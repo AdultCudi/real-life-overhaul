@@ -18,6 +18,7 @@ namespace RealLifeOverhaul.Ui
         private readonly UiDesignerModel _m = new UiDesignerModel();
         private readonly float[] _blocks = new float[12];
         private UiFrame _frame;
+        private readonly UiWheelCarry _wheel = new UiWheelCarry();   // the parts of a notch the grids' wheel has gathered toward a whole row
         private float _tabX;   // where the pointer last was across the row of tabs, px
         private bool _dirty = true;
         private float _next;
@@ -213,13 +214,13 @@ namespace RealLifeOverhaul.Ui
             switch (_m.Panel)
             {
                 case UiDesignerPanelKind.Furniture:
-                    _m.Catalogue.Scroll = Math.Max(0f, _m.Catalogue.Scroll - UiDesignerPanels.WheelRows(notches, UiDesignerPanels.RowsFor(_frame.Height)) * UiDesignerPanels.RowStep);
+                    _m.Catalogue.Scroll = Math.Max(0f, _m.Catalogue.Scroll - _wheel.Rows(notches, 1, Time.unscaledTime, UiDesignerPanels.RowsFor(_frame.Height)) * UiDesignerPanels.RowStep);
                     break;
                 case UiDesignerPanelKind.Materials:
-                    _m.Materials.Scroll = Math.Max(0f, _m.Materials.Scroll - UiDesignerPanels.WheelRows(notches, UiDesignerPanels.RowsFor(_frame.Height)) * UiDesignerPanels.RowStep);
+                    _m.Materials.Scroll = Math.Max(0f, _m.Materials.Scroll - _wheel.Rows(notches, 2, Time.unscaledTime, UiDesignerPanels.RowsFor(_frame.Height)) * UiDesignerPanels.RowStep);
                     break;
                 case UiDesignerPanelKind.Items:
-                    _m.Items.Scroll = Math.Max(0f, _m.Items.Scroll - UiDesignerPanels.WheelRows(notches, UiDesignerPanels.ItemRows) * UiDesignerPanels.ItemStep);
+                    _m.Items.Scroll = Math.Max(0f, _m.Items.Scroll - _wheel.Rows(notches, 3, Time.unscaledTime, UiDesignerPanels.ItemRows) * UiDesignerPanels.ItemStep);
                     break;
                 case UiDesignerPanelKind.BusinessType:
                     UiDesignerBusinessType t = _m.BusinessType;

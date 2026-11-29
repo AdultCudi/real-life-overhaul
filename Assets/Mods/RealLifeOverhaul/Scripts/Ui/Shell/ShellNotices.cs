@@ -651,6 +651,7 @@ namespace RealLifeOverhaul.Ui
             private readonly List<Notification> _all = new List<Notification>(64);
             private int _count = -1, _fit = 3;
             private bool _dirty = true;
+            private readonly UiWheelCarry _wheel = new UiWheelCarry();   // a smooth wheel's parts of a notch gather into whole rows
             private bool _reread = true;   // the rows are read from the save again: it changed, or the list was just opened; a scroll only lays the rows it has
 
             public string Id => "notice_list";
@@ -709,7 +710,7 @@ namespace RealLifeOverhaul.Ui
 
             public void Wheel(int clip, float notches)
             {
-                Move(-(int)Math.Round(notches));
+                Move(-_wheel.Rows(notches, 1, Time.unscaledTime, 6));
             }
 
             private void Move(int rows)

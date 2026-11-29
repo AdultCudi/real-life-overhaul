@@ -71,7 +71,44 @@ internal static partial class Program
         Check(notices.Contains("UiNoticeQueue.Tick(_slots, seconds, PointerOver(), UiNotices.MostCards)") && notices.Contains("UiNoticeQueue.Fold(_slots, UiNotices.MostCards)") && notices.Contains("command == UiNotices.MoreCommand")
               && notices.Contains("Asks[id] = new Ask { Seconds = seconds, Click = click }") && notices.Contains("_reread"),
             "notice cards source: the cards run on the queue's clock with the pointer's pause, the waiting row opens the list, and the list is read from the save once, not at every step of the wheel");
-        Check(look.Contains("KeepDropped(type, key, data, duplicate, track, made);") && look.Contains("made.gameObject.activeSelf") && look.Contains("save.notifications.Enqueue(new Notification { type = type, key = key, notificationData = words"),
+        // A dropped notice is written only when its words are new for its id today, at most forty a day; the same notice a thousand times adds nothing.
+        var twins = new RealLifeOverhaul.GameUi.NoticeTwins();
+        var same = new Dictionary<string, string> { { "name", "Bakery" }, { "amount", "$40" } };
+        long first = RealLifeOverhaul.GameUi.NoticeTwins.Hash("reallife_bill", same);
+        twins.Shown("bill", 12, first);
+        int repeats = 0;
+        for (int i = 0; i < 1000; i++)
+        {
+            repeats += twins.Keep("bill", 12, RealLifeOverhaul.GameUi.NoticeTwins.Hash("reallife_bill", new Dictionary<string, string> { { "amount", "$40" }, { "name", "Bakery" } })) ? 1 : 0;
+        }
+        var bills = new RealLifeOverhaul.GameUi.NoticeTwins();
+        int kept = 0;
+        for (int b = 0; b < 30; b++)
+        {
+            long words = RealLifeOverhaul.GameUi.NoticeTwins.Hash("reallife_bill", new Dictionary<string, string> { { "name", "Business " + b } });
+            if (b == 0)
+            {
+                bills.Shown("bills", 5, words);   // the first came before the toast and was kept by the game
+            }
+            else
+            {
+                kept += bills.Keep("bills", 5, words) ? 1 : 0;
+            }
+        }
+        var flood = new RealLifeOverhaul.GameUi.NoticeTwins();
+        int flooded = 0, nextDay = 0;
+        for (int b = 0; b < 500; b++)
+        {
+            flooded += flood.Keep("flood", 3, RealLifeOverhaul.GameUi.NoticeTwins.Hash("k", new Dictionary<string, string> { { "n", b.ToString() } })) ? 1 : 0;
+        }
+        nextDay = flood.Keep("flood", 4, RealLifeOverhaul.GameUi.NoticeTwins.Hash("k", new Dictionary<string, string> { { "n", "0" } })) ? 1 : 0;
+        flood.Clear();
+        bool cleared = flood.Keep("flood", 3, RealLifeOverhaul.GameUi.NoticeTwins.Hash("k", new Dictionary<string, string> { { "n", "0" } }));
+        Check(repeats == 0 && kept == 29 && flooded == RealLifeOverhaul.GameUi.NoticeTwins.MostPerDay && nextDay == 1 && cleared
+              && RealLifeOverhaul.GameUi.NoticeTwins.Hash("a", null) != RealLifeOverhaul.GameUi.NoticeTwins.Hash("b", null),
+            "notice list: the same dropped notice a thousand times adds nothing (" + repeats + "), thirty businesses' bills under one id add 29 (" + kept + "), no id adds more than "
+            + RealLifeOverhaul.GameUi.NoticeTwins.MostPerDay + " a day (" + flooded + "), a new day starts again, and clearing forgets all");
+        Check(look.Contains("KeepDropped(type, key, data, duplicate, track, made);") && look.Contains("made.gameObject.activeSelf") && look.Contains("save.notifications.Enqueue(new Notification { type = type, key = key, notificationData = words") && look.Contains("Twins.Keep(duplicate, save.Day, hash)") && look.Contains("Twins.Clear();"),
             "notice list source: a notice the game dropped for its duplicate id is written into the save's list as the maker writes one");
     }
 
