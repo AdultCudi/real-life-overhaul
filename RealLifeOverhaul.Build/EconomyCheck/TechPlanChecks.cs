@@ -122,7 +122,7 @@ internal static partial class Program
             Crew c = k.C;
             SectorTeam t = k.T;
             TeamNeed d = TeamNeedRules.Designers(c, t), s = TeamNeedRules.Sellers(c, t), r = TeamNeedRules.Reliability(c, t), x = TeamNeedRules.Security(c, t), p = TeamNeedRules.Product(c, t);
-            bool ok = TechPlanNeedHolds(d, a => SectorRules.Lift(a, (long)c.Engineering + 1, SectorCatalogue.DesignGain))
+            bool ok = TechPlanNeedHolds(d, a => SectorRules.Lift(a, SectorRules.DesignHalf(c.Engineering), SectorCatalogue.DesignGain))
                       && TechPlanNeedHolds(s, a => SectorRules.Lift(a, SectorCatalogue.SellingHalf, SectorCatalogue.SellingGain))
                       && TechPlanNeedHolds(r, a => SectorRules.Posture(FirmsCatalogue.ReliabilityBase, a, SectorCatalogue.ReliabilityHalf))
                       && TechPlanNeedHolds(x, a => SectorRules.Posture(FirmsCatalogue.SecurityBase, a, SectorCatalogue.SecurityHalf))
@@ -143,12 +143,13 @@ internal static partial class Program
         // a twin: the same comparison given a wrong answer refuses it
         TechPlanCase lab = TechPlanCases()[0];
         TeamNeed good = TeamNeedRules.Designers(lab.C, lab.T);
-        Func<long, int> lift = a => SectorRules.Lift(a, (long)lab.C.Engineering + 1, SectorCatalogue.DesignGain);
+        Func<long, int> lift = a => SectorRules.Lift(a, SectorRules.DesignHalf(lab.C.Engineering), SectorCatalogue.DesignGain);
         Check(TechPlanNeedHolds(good, lift) && !TechPlanNeedHolds(good, lift, 1), "techplan29 needs: a check of the people for a figure refuses a count one too many");
         // the numbers the player's picture gives
         TeamNeed lead = TeamNeedRules.Designers(lab.C, lab.T);
-        Check(lead.Now == SectorRules.Lift(32, 1924, 400) && lead.Top == 400 && lead.FullFigure == 360 && lead.HalfFigure == 200 && lead.Have == 4 && lead.More > 1000 && lead.EachFigure > 0 && lead.EachFigure <= 2,
-            "techplan29 needs: the thread's 4 designers beside 121 engineers lift appeal by " + lead.Now + " thousandths, and nine tenths of the most (+36%) takes " + lead.FullPeople + " designers, so the line says what each one adds instead (" + lead.EachFigure + " thousandths)");
+        Check(lead.Now == SectorRules.Lift(32, SectorRules.DesignHalf(1923), 400) && lead.Top == 400 && lead.FullFigure == 360 && lead.HalfFigure == 200 && lead.Have == 4 && lead.More > 40 && lead.More < 100
+              && lead.EachFigure > 0 && lead.EachFigure <= 40,
+            "techplan29 needs: the thread's 4 designers beside 121 engineers lift appeal by " + lead.Now + " thousandths, and nine tenths of the most (+36%) takes " + lead.FullPeople + " designers (it took more than 2,000), what each one adds is " + lead.EachFigure + " thousandths");
         TeamNeed sell = TeamNeedRules.Sellers(lab.C, lab.T);
         Check(sell.HalfFigure == 1000 && sell.HalfPeople >= sell.Have && TeamNeedRules.AmountFor(1000, SectorCatalogue.SellingHalf, SectorCatalogue.SellingGain) == 40,
             "techplan29 needs: sellers reach +100% (half the most, the 55% the thread asked about more than doubled) at 40 points a day: " + sell.HalfPeople + " sellers of " + sell.Each + " points");
