@@ -375,7 +375,7 @@ namespace RealLifeOverhaul.Ui
             }
             float th = Math.Max(UiTokens.S6, h * h / content);
             float ty = y + (h - th) * Math.Max(0f, Math.Min(1f, offset / (content - h)));
-            s.AddThumb(Box(s, at, x, ty, UiTokens.S1, th, UiRole.Muted, UiRole.None, UiTokens.S1 / 2f, UiFlags.Decor), content);
+            s.AddThumb(Box(s, at, x, ty, UiTokens.S1, th, UiRole.Muted, UiRole.None, UiTokens.S1 / 2f, UiFlags.Decor | UiFlags.Grab), h, content, offset);
         }
 
         /// <summary>A rating in stars out of five, by halves: gold for what it has, grey for the rest, as Football Manager rates. Returns its width.</summary>

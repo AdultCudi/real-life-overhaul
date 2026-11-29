@@ -38,10 +38,7 @@ namespace RealLifeOverhaul.Ui
             return best;
         }
 
-        /// <summary>
-        /// The scroll region whose thumb strip holds a place, or -1 (an open drop-down list's is the right edge of its rows, a hand's width; another list's is where its
-        /// thumb was drawn): a press there drags the thumb, which moves the list at the content's pace of the thumb's travel, whichever way the drag goes.
-        /// </summary>
+        /// <summary>The open drop-down list whose thumb strip (the right edge of its rows, a hand's width) holds a place, or -1.</summary>
         public static int ThumbAt(UiScene s, float x, float y)
         {
             for (int i = 0; i < s.ClipCount; i++)
@@ -52,44 +49,42 @@ namespace RealLifeOverhaul.Ui
                     return i;
                 }
             }
+            return -1;
+        }
+
+        /// <summary>
+        /// The drawn thumb whose strip holds a place, as its index among the scene's thumbs, or -1: a press there drags it, which moves its list at the content's pace
+        /// of the thumb's travel, whichever way the drag goes. Its own figures count, not a region's: a list that lays only the rows in view has no content to move.
+        /// </summary>
+        public static int DrawnThumbAt(UiScene s, float x, float y)
+        {
             int top = UiFocusRules.TopLayer(s);
-            for (int t = 0; t < s.ThumbCount; t++)
+            for (int t = s.ThumbCount - 1; t >= 0; t--)
             {
                 ref UiItem b = ref s.Items[s.Thumbs[t].Item];
-                if (b.Clip < 0 && Math.Abs(x - b.X - b.W / 2f) <= UiTokens.S2)
+                if (b.Clip < 0 && (top <= 0 || b.Layer == top) && Math.Abs(x - b.X - b.W / 2f) <= b.W / 2f + UiTokens.S2 && y >= b.Y && y <= b.Y + b.H)
                 {
-                    int clip = ClipOf(s, b, s.Thumbs[t].Content);
-                    if (clip >= 0 && y >= s.Clips[clip].Y && y <= s.Clips[clip].Y + s.Clips[clip].H && (top <= 0 || HasTarget(s, clip, top)))
-                    {
-                        return clip;
-                    }
+                    return t;
                 }
             }
             return -1;
         }
 
-        // The region a drawn thumb stands for: the thumb beside or inside its right edge and between its ends, its content about as long.
-        private static int ClipOf(UiScene s, in UiItem b, float content)
+        /// <summary>The scroll region a drawn thumb moves, as the screen's wheel is told it: the smallest one level with the thumb that it stands in or beside, or -1.</summary>
+        public static int ClipOf(UiScene s, int thumb)
         {
+            ref UiItem b = ref s.Items[s.Thumbs[thumb].Item];
+            float middle = b.Y + b.H / 2f, least = float.MaxValue;
             int best = -1;
-            float least = UiTokens.S16;
             for (int i = 0; i < s.ClipCount; i++)
             {
                 ref UiClip c = ref s.Clips[i];
-                if (c.ContentHeight <= c.H + 0.5f || Math.Abs(b.X - (c.X + c.W)) > UiTokens.S6)
+                if (b.X < c.X || b.X > c.X + c.W + UiTokens.S6 || middle < c.Y || middle > c.Y + c.H || c.W * c.H >= least)
                 {
                     continue;
                 }
-                if (b.Y < c.Y - UiTokens.S2 || b.Y + b.H > c.Y + c.H + UiTokens.S2)
-                {
-                    continue;
-                }
-                float off = Math.Abs(c.ContentHeight - content) + Math.Abs(b.X - (c.X + c.W)) / UiTokens.S6;
-                if (off < least)
-                {
-                    least = off;
-                    best = i;
-                }
+                least = c.W * c.H;
+                best = i;
             }
             return best;
         }

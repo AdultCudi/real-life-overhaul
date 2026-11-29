@@ -39,6 +39,7 @@ namespace RealLifeOverhaul.Ui
         Prompt = 8192,     // part of the prompt bar, on the game's own bottom bar rather than a panel
         Panel = 16384,     // a screen's framed panel
         Chrome = 32768,    // a window's title strip or the status bar: the screen's frame, not the page's own words
+        Grab = 131072,     // a scroll thumb: it takes the pointer itself, a hand's width round it
         Cover = 65536      // a picture that fills its box, cropped to the box's shape and centred (a photo in a tile), never stretched
     }
 
@@ -97,11 +98,11 @@ namespace RealLifeOverhaul.Ui
         public bool Choice;            // an open drop-down list's rows: the host scrolls it itself, whatever the screen under it does (UiChoiceScroll)
     }
 
-    /// <summary>A scroll thumb as drawn: its item (read where it stands now, as a layout may be moved whole) and the content it stands for.</summary>
+    /// <summary>A scroll thumb as drawn: its item (read where it stands now, as a layout may be moved whole), its track's height, and the content it stands for and where that is.</summary>
     public struct UiThumb
     {
         public int Item;
-        public float Content;
+        public float H, Content, Offset;
     }
 
     /// <summary>A list whose rows are virtualised: only those in view are in the scene, the rest are counted.</summary>
@@ -283,13 +284,13 @@ namespace RealLifeOverhaul.Ui
         }
 
         /// <summary>Remembers a scroll thumb, so a drag on it finds the region it scrolls.</summary>
-        public void AddThumb(int item, float content)
+        public void AddThumb(int item, float h, float content, float offset)
         {
             if (ThumbCount == Thumbs.Length)
             {
                 Array.Resize(ref Thumbs, Thumbs.Length * 2);
             }
-            Thumbs[ThumbCount++] = new UiThumb { Item = item, Content = content };
+            Thumbs[ThumbCount++] = new UiThumb { Item = item, H = h, Content = content, Offset = offset };
         }
 
         /// <summary>Adds a virtualised list and returns its index.</summary>

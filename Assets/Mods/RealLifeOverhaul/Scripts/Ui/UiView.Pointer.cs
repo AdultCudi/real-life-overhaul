@@ -40,7 +40,8 @@ namespace RealLifeOverhaul.Ui
         private Vector2 _downPx;
         private int _panClip = -1, _panStuck;
         private bool _panThumb;
-        private float _panStart, _panFrom, _panStep = UiTokens.S16;
+        private int _panDrawn = -1;
+        private float _panStart, _panFrom, _panRow, _panStep = UiTokens.S16;
 
         /// <summary>The pointer went down, drags or let go at the root (UiPointer): the target is the one the press began on, found again in the scene as it is now.</summary>
         internal void PointerPhase(PointerEventData data, UiDrag phase)
@@ -89,52 +90,58 @@ namespace RealLifeOverhaul.Ui
                     return;
                 }
                 float dx = now.x - _downPx.x, dy = now.y - _downPx.y;
-                int thumb = UiPanRules.ThumbAt(_scene, _downPx.x, _downPx.y);
+                _panDrawn = UiPanRules.DrawnThumbAt(_scene, _downPx.x, _downPx.y);
+                int thumb = _panDrawn >= 0 ? UiPanRules.ClipOf(_scene, _panDrawn) : UiPanRules.ThumbAt(_scene, _downPx.x, _downPx.y);
                 if (thumb < 0 && Mathf.Abs(dx) > Mathf.Abs(dy))
                 {
                     return;   // a sideways drag: the regions scroll up and down only
                 }
                 _panThumb = thumb >= 0;
+                _panDrawn = _panThumb ? _panDrawn : -1;
                 int clip = _panThumb ? thumb : UiPanRules.ClipAt(_scene, _downPx.x, _downPx.y, dy);
                 if (clip < 0)
                 {
                     return;
                 }
                 _panClip = clip;
-                _panStart = _scene.Clips[clip].Offset;
+                _panStart = PanOffset();
                 _panFrom = now.y;
                 _panStep = _scene.Clips[clip].Choice ? UiChoiceScroll.Notch : UiTokens.S16;   // a drop-down list's wheel notch is known
                 _panStuck = 0;
+                _panRow = 0f;
                 _pressed.Dragged();   // the control under the press is not pressed when the drag ends
             }
             else if (phase == UiDrag.Move && _panClip >= 0)
             {
-                if (_panClip >= _scene.ClipCount || !ToLayout(data.position, data.pressEventCamera, out Vector2 now))
+                if (_panClip >= _scene.ClipCount || _panDrawn >= _scene.ThumbCount || !ToLayout(data.position, data.pressEventCamera, out Vector2 now))
                 {
                     _panClip = -1;
                     return;
                 }
-                float dragged = now.y - _panFrom, content = _scene.Clips[_panClip].ContentHeight, view = _scene.Clips[_panClip].H;
+                float dragged = now.y - _panFrom;
+                float content = _panDrawn >= 0 ? _scene.Thumbs[_panDrawn].Content : _scene.Clips[_panClip].ContentHeight;
+                float view = _panDrawn >= 0 ? _scene.Thumbs[_panDrawn].H : _scene.Clips[_panClip].H;
                 float want = _panThumb ? UiPanRules.ThumbWant(_panStart, dragged, content, view) : UiPanRules.Want(_panStart, dragged, content, view);
-                float before = _scene.Clips[_panClip].Offset, change = want - before;
-                if (Mathf.Abs(change) < 0.5f)
+                float before = PanOffset(), change = want - before;
+                if (Mathf.Abs(change) < Mathf.Max(0.5f, _panRow / 2f))
                 {
                     return;
                 }
-                float notches = UiPanRules.Notches(change, _panStep);
+                float notches = UiPanRules.Notches(change, _panStep) * (1 + _panStuck);   // a list that gathers parts of a row is asked for more until it moves
                 Wheeled?.Invoke(_panClip, notches);
-                if (_panClip >= _scene.ClipCount)
+                if (_panClip >= _scene.ClipCount || _panDrawn >= _scene.ThumbCount)
                 {
                     _panClip = -1;
                     return;
                 }
-                float shifted = _scene.Clips[_panClip].Offset - before;
+                float shifted = PanOffset() - before;
                 if (Mathf.Abs(shifted) > 0.01f)
                 {
                     _panStep = UiPanRules.Step(shifted, notches, _panStep);
+                    _panRow = Mathf.Abs(shifted - change) > 1f ? Mathf.Abs(shifted) : 0f;   // whole rows: it moves again once the pointer is half a row on, so it never rocks
                     _panStuck = 0;
                 }
-                else if (Mathf.Abs(change) > view && ++_panStuck > 3)   // a list that moves by whole rows waits for the pointer to have gone one
+                else if (++_panStuck > 3 && Mathf.Abs(change) > view)   // a list that moves by whole rows waits for the pointer to have gone one
                 {
                     _panClip = -1;   // the screen moved nothing for this region: leave it
                 }
@@ -143,6 +150,22 @@ namespace RealLifeOverhaul.Ui
             {
                 _panClip = -1;
             }
+        }
+
+        // Where the dragged list stands: a drawn thumb's own figure, as a list that lays only the rows in view keeps its region still.
+        private float PanOffset() => _panDrawn >= 0 ? _scene.Thumbs[_panDrawn].Offset : _scene.Clips[_panClip].Offset;
+
+        /// <summary>The scroll region whose drawn thumb an item is, or -1: the wheel over the thumb is its list's.</summary>
+        internal int ThumbClip(int item)
+        {
+            for (int t = 0; _scene != null && t < _scene.ThumbCount; t++)
+            {
+                if (_scene.Thumbs[t].Item == item)
+                {
+                    return UiPanRules.ClipOf(_scene, t);
+                }
+            }
+            return -1;
         }
 
         /// <summary>The pointer came up: the press the pointer went down on is told, once, if the pointer is still over that target.</summary>

@@ -251,10 +251,11 @@ internal static partial class Program
         short list = moved.AddClip(100f, 100f, 300f, 200f, 0f);
         moved.Clips[list].ContentHeight = 800f;
         UiDraw.ScrollThumb(moved, new UiAt { Parent = -1, Clip = -1, Order = -1 }, 404f, 100f, 200f, 0f, 800f);
-        bool before = UiPanRules.ThumbAt(moved, 405f, 110f) == list;
+        bool before = UiPanRules.DrawnThumbAt(moved, 405f, 110f) == 0 && UiPanRules.ClipOf(moved, 0) == list;
         UiDraw.Lift(moved, 0, 0, 0, 60f);
-        Check(before && UiPanRules.ThumbAt(moved, 405f, 350f) == list && UiPanRules.ThumbAt(moved, 405f, 110f) == -1 && UiPanRules.ThumbAt(moved, 300f, 200f) == -1,
-            "drag: a list's thumb is found where a moved layout shows it, the whole strip of it and nothing beside");
+        Check(before && UiPanRules.DrawnThumbAt(moved, 405f, 170f) == 0 && UiPanRules.ClipOf(moved, 0) == list && UiPanRules.DrawnThumbAt(moved, 405f, 110f) == -1
+              && UiPanRules.DrawnThumbAt(moved, 300f, 170f) == -1,
+            "drag: a list's thumb is found where a moved layout shows it, and nothing beside it");
         Check(Math.Abs(UiPanRules.Want(100f, 40f, 600f, 200f) - 60f) < 0.01f && Math.Abs(UiPanRules.Want(100f, -40f, 600f, 200f) - 140f) < 0.01f,
             "drag: the content follows the pointer, down for down");
         Check(UiPanRules.Want(100f, 500f, 600f, 200f) == 0f && UiPanRules.Want(100f, -900f, 600f, 200f) == 400f && UiPanRules.Want(100f, -900f, 100f, 200f) == 0f,
