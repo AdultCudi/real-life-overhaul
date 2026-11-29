@@ -9,7 +9,7 @@ internal static partial class Program
         UiAllApps.ResetCommand
     };
     private static readonly int[] CardCommands = { UiCard.ButtonCommand, UiCard.CheckCommand, UiCard.FieldCommand };
-    private static readonly int[] NoticeCommands = { UiNotices.CardCommand, UiNotices.ClearCommand };
+    private static readonly int[] NoticeCommands = { UiNotices.CardCommand, UiNotices.ClearCommand, UiNotices.MoreCommand };
 
     // The frame and the boxes and notices every screen uses: each folder of All apps (other mods', none of them), the
     // question plain, negative and long, the acknowledgement, the text box empty and typed, the mod's message, the notice
@@ -59,6 +59,8 @@ internal static partial class Program
                 }
                 cases.Add(new UiScreenCase { Def = def, Name = def.Id + " (a long one)", Title = "Notices", Commands = NoticeCommands, Overlay = true,
                     Lay = (s, f, dark, k, t) => UiNotices.LayCards(s, UiSamples.NoticeCards(t, 3, 1, true), f, dark, k) });
+                cases.Add(new UiScreenCase { Def = def, Name = def.Id + " (more waiting)", Title = "Notices", Commands = NoticeCommands, Overlay = true,
+                    Lay = (s, f, dark, k, t) => UiNotices.LayCards(s, UiSamples.NoticeCards(t, 0, 3, false, 7), f, dark, k) });
                 return;
             case "notice_list":
                 cases.Add(new UiScreenCase { Def = def, Name = def.Id, Title = "Notifications", Commands = NoticeCommands, Lay = (s, f, dark, k, t) => UiNotices.LayList(s, UiSamples.NoticeList(t, false), f, dark, k) });

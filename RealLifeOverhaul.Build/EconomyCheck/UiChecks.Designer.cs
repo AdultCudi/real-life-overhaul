@@ -205,6 +205,34 @@ internal static partial class Program
             "designer places: the wheel moves the tiles a whole row at a time and never past the last");
         Check(UiDesignerPanels.ItemsScrolled(3, 100f) == 0f && UiDesignerPanels.ItemsScrolled(20, 100f) == Math.Round(100f / UiDesignerPanels.ItemStep) * UiDesignerPanels.ItemStep
               && UiDesignerPanels.ItemsVisible(20, 0f, out int ifirst, out int ilast) && ifirst == 0 && ilast == UiDesignerPanels.ItemRows - 1, "designer places: an item list scrolls a whole row at a time");
+        // A player's report of 28 Nov 2026: the walls and floors scrolled from the top to the foot. The engine's number for a wheel event can be a part of a notch (the game's
+        // cursor module hands on the axis, 0.1 a notch, times its speed) or many, so the pointer caps the large side only (UiHit) and a list that moves by rows gathers the parts
+        // until a row is due (UiWheelCarry): twenty events of a tenth are two rows, one event of a whole notch is one, one of 45 is no more than a page.
+        var carry = new UiWheelCarry();
+        int tenths = 0, most = 0;
+        for (int e = 0; e < 20; e++)
+        {
+            int r = carry.Rows(-0.1f, 1, e * 0.05f, 3);
+            tenths += r;
+            most = Math.Max(most, Math.Abs(r));
+        }
+        int whole = new UiWheelCarry().Rows(1f, 1, 0f, 3), big = new UiWheelCarry().Rows(Math.Max(-2f, Math.Min(2f, -45f)), 1, 0f, UiDesignerPanels.Rows);
+        var turned = new UiWheelCarry();
+        int up = turned.Rows(0.4f, 1, 0f, 3), down = turned.Rows(-0.4f, 1, 0.1f, 3), later = turned.Rows(-0.4f, 1, 2f, 3), other = turned.Rows(-0.9f, 2, 2.1f, 3);
+        Check(tenths == -2 && most == 1 && whole == 1 && big == -UiDesignerPanels.Rows && up == 0 && down == 0 && later == 0 && other == 0,
+            "designer places: twenty wheel events of a tenth move two rows, one of a notch one row, one of 45 no more than a page; a part left over is let go when the direction, the list or the time changes ("
+            + tenths + ", " + whole + ", " + big + ")");
+        float afterBig = UiDesignerPanels.Scrolled(400, cols, 0f - big * step);
+        Check(afterBig == UiDesignerPanels.Rows * step && afterBig < UiDesignerPanels.Scrolled(400, cols, step * 1000f),
+            "designer places: one big turn of the wheel on four hundred materials stops a page down, not at the foot of the list");
+        string hit = ModSource("Ui/UiHit.cs");
+        Check(hit.Contains("MostNotches") && hit.Contains("Mathf.Clamp(known ? own * ListSteps : told, -MostNotches, MostNotches)") && !hit.Contains("LeastNotches") && !hit.Contains("Invoke(_clip, data.scrollDelta.y)"),
+            "designer places: the pointer counts the engine's own notches, caps a wheel event and leaves a part of a notch as it is");
+        Check(DesignerRules.Paint("Wall_WoodPannel_2", "Wall_WoodPannel_2") == "Wood Panel 2" && DesignerRules.Paint("Floor_FlowerCarpet", "Floor_FlowerCarpet") == "Flower Carpet"
+              && DesignerRules.Paint("Oak boards", "floor_oak") == "Oak boards" && DesignerRules.Paint("Eiche", "floor_oak") == "Eiche" && DesignerRules.Paint(null, null).Length == 0,
+            "designer places: a paint the game has no words for reads as plain words, and one it has words for keeps them");
+        string face = ModSource("Ui/Designer/DesignerFace.cs");
+        Check(face.Contains("notches / UiHit.Notch") && face.Contains("_wheel.Rows(rows, 1,") && face.Contains("_wheel.Rows(rows, 2,") && face.Contains("_wheel.Rows(rows, 3,"), "designer places: the grids and the item list gather the wheel's parts into rows");
         // The row of categories is one target: the face tells which tab a place across it means from where the layout stood each one, at every frame.
         bool tabs = true;
         foreach (float aspect in UiAspects)

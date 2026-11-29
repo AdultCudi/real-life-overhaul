@@ -109,6 +109,17 @@ namespace RealLifeOverhaul.Schemes
     /// </summary>
     public sealed class SchemeState
     {
+        /// <summary>
+        /// A business moved to another building (BusinessMoves): its settings and window at the bank go with it, and the acts done there stay its
+        /// history under the new place. Settings already at the new
+        /// place are the replaced business's and stay.
+        /// </summary>
+        public int Moved(string from, string to, bool replaced)
+        {
+            return MoveRecords.Own(Shops, s => s.Place, (s, p) => { s.Place = p; return s; }, from, to)
+                   + MoveRecords.History(Acts, a => a.Place, (a, p) => { a.Place = p; return a; }, from, to);
+        }
+
         public const int Rivals = 3;           // as many as the rival tycoons (Rivals/RivalCatalogue.TycoonCount)
 
         public int Seed;                       // from the save's own seed: every draw comes from it

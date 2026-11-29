@@ -139,6 +139,10 @@ namespace RealLifeOverhaul.Tech
                 }
                 StockInfo info = StockBridges.LookNow(place);
                 StockFirm rec = _stock.Of(place);
+                if (!info.Live && open && StockFollowMoves(place))
+                {
+                    info = StockBridges.LookNow(place);   // its business moved and the stock did not follow, or left the market for it: it is back
+                }
                 if (info.Live)
                 {
                     StockReconcile(c, place, info, day);
@@ -155,13 +159,23 @@ namespace RealLifeOverhaul.Tech
                 }
                 if (rec != null && rec.ListDay == e.ListDay && rec.OpenDay > 0)
                 {
-                    if (rec.EndDay == 0 && open)
+                    if (rec.EndDay == 0 && open && MovedSince(place, rec.OpenDay))
                     {
-                        rec.EndDay = day;   // it left the market by the market's own hand: not made again for this listing
-                        rec.Ended = StockEnd.Gone;
-                        Logger?.Info("Tech: the stock of " + firm.File.Name + " is not on the market any more; it is not made again for this listing.");
+                        // it left the market with its firm's move (the sweep took it for a firm that was not listed) and could not be listed again as it stood:
+                        // made again for the listing it has, on its lock-up
+                        rec.OpenDay = 0;
+                        Logger?.Info("Tech: the stock of " + firm.File.Name + " left the market when its business moved; it is made again on the listing's own lock-up.");
                     }
-                    continue;
+                    else
+                    {
+                        if (rec.EndDay == 0 && open)
+                        {
+                            rec.EndDay = day;   // it left the market by the market's own hand: not made again for this listing
+                            rec.Ended = StockEnd.Gone;
+                            Logger?.Info("Tech: the stock of " + firm.File.Name + " is not on the market any more; it is not made again for this listing.");
+                        }
+                        continue;
+                    }
                 }
                 if (open)
                 {
@@ -174,6 +188,97 @@ namespace RealLifeOverhaul.Tech
                 if (swept > 0)
                 {
                     Logger?.Info("Tech: " + swept + " stock(s) of firms that are not listed any more left the market.");
+                }
+            }
+        }
+
+        // ---------------------------------------------------------------- a firm's business moved
+
+        /// <summary>
+        /// The firm's business was moved by the moving company: its stock on the market names the new place (the market does it where it runs; a day finds the rest, StockFollowMoves).
+        /// </summary>
+        private void StockFollowMove(string from, string to, int day)
+        {
+            if (!_ventureOn || _stock == null || StockBridges.Move == null || !StockBridges.OpenNow())
+            {
+                return;
+            }
+            int done = StockBridges.Move(from, to, day);
+            if (done != StockBridges.StockMove.None)
+            {
+                Logger?.Info("Tech: the stock of the firm moved from " + from + " to " + to + " " + (done == StockBridges.StockMove.Listed ? "is listed again" : "stays on the market") + ".");
+            }
+        }
+
+        // The latest move the firm was recorded to have made into a place, as far back as its moves go.
+        private MoveRecord MoveInto(string place, string not)
+        {
+            MoveRecord found = null;
+            for (int i = 0; _talent != null && i < _talent.Moves.Count; i++)
+            {
+                MoveRecord r = _talent.Moves[i];
+                if (r.To == place && r.From != place && r.From != not && (found == null || r.Day > found.Day || (r.Day == found.Day && r.Hour >= found.Hour)))
+                {
+                    found = r;
+                }
+            }
+            return found;
+        }
+
+        // Whether the firm moved into the place on or after a day.
+        private bool MovedSince(string place, int day)
+        {
+            MoveRecord r = MoveInto(place, null);
+            return r != null && r.Day >= day;
+        }
+
+        /// <summary>
+        /// The firm's stock found again after a move it did not follow: a listed firm whose stock is not on the market, though its business moved into the place, has the stock that was under
+        /// an earlier place of the firm renamed, or, if the sweep took it off the market for the move (a version before the moves were followed), listed again as it stood.
+        /// True if the market gave one back.
+        /// </summary>
+        private bool StockFollowMoves(string place)
+        {
+            if (StockBridges.Move == null)
+            {
+                return false;
+            }
+            string at = place, came = null;
+            for (int hop = 0; hop <= MoveRules.HopsMost; hop++)
+            {
+                MoveRecord r = MoveInto(at, came);
+                if (r == null)
+                {
+                    return false;
+                }
+                int done = StockBridges.Move(r.From, place, r.Day);
+                if (done != StockBridges.StockMove.None)
+                {
+                    Logger?.Info("Tech: the stock of the firm that moved from " + r.From + " to " + place + " on day " + r.Day + " " + (done == StockBridges.StockMove.Listed
+                        ? "had left the market with the move and is listed again as it stood" : "named the old building and now names the new one") + ".");
+                    ChangedTech();
+                    return true;
+                }
+                came = at;
+                at = r.From;
+            }
+            return false;
+        }
+
+        /// <summary>The listings of firms that moved are looked at now (a part started, the market came up): each that has no stock on the market is given back the one it lost.</summary>
+        private void StockRestore(int day)
+        {
+            if (!_ventureOn || _stock == null || _exits == null || _talent == null || _talent.Moves.Count == 0 || !StockBridges.Ready || !StockBridges.OpenNow())
+            {
+                return;
+            }
+            for (int i = 0; i < _venture.Caps.Count; i++)
+            {
+                Cap c = _venture.Caps[i];
+                FirmExit e = _exits.Exit(c.Place, false);
+                if (e != null && e.Stage == ListStage.Listed && StartupMoney.Has(c) && !StockBridges.LookNow(c.Place).Live)
+                {
+                    StockFollowMoves(c.Place);
                 }
             }
         }

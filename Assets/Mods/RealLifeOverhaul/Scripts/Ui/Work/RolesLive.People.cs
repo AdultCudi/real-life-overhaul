@@ -978,7 +978,7 @@ namespace RealLifeOverhaul.Ui
                 }
                 career.Rows.Add(new WorkFormRow { Field = WorkField.Button, Label = w.T("reallife_tech_pin_label", "Role"), Act = Act(PinRole, 0,
                     w.T(p.Pinned ? "reallife_tech_pin_on" : "reallife_tech_pin_off",
-                        p.Pinned ? "Kept by you: unpin" : "Let the manager assign: pin it"), UiButtonKind.Secondary,
+                        p.Pinned ? "Role kept by you: On" : "Role kept by you: Off"), UiButtonKind.Secondary,
                         p.Pinned ? UiIcon.Check : UiIcon.Close) });
                 career.Rows.Add(new WorkFormRow { Field = WorkField.Label, Label = w.T("reallife_work_experience", "Experience"),
                     Value = TechText.Years(p.YearsDays + (day - p.Joined) * 365 / Math.Max(60, year)) });

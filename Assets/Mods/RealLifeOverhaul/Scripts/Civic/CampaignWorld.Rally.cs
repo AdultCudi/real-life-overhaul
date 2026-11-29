@@ -176,7 +176,7 @@ namespace RealLifeOverhaul
         // Finds a wide piece of pavement out of view, a place for the speaker and for two or three listeners in front, and puts them all there.
         private bool Stage(Vector3 player)
         {
-            if (!CitySpots.PavementRing(player, 32f, 70f, true, out Vector3 spot) || !CitySpots.Stand(spot, 0.9f, out spot) || !CitySpots.Along(spot, out Vector3 along))
+            if (!CitySpots.PlayerRing(player, 32f, 70f, true, out Vector3 spot) || !CitySpots.Stand(spot, 0.9f, out spot) || !CitySpots.Along(spot, out Vector3 along))
             {
                 return false;
             }

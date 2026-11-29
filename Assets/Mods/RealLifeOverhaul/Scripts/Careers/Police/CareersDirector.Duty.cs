@@ -26,9 +26,16 @@ namespace RealLifeOverhaul.Careers
         private readonly int[] _dutyKept = new int[Kept];
         private readonly List<DutyEntry> _dutyEntries = new List<DutyEntry>(5);
         private DutyCall _dutyOpen;                  // the incident whose list is up
+        private bool _dutyCall;                      // an incident is on the dispatcher's list and not yet answered (see DutyDispatch)
+        private int _dutyMarkKey;                    // the incident the marker's words are made for
+        private string _dutyMarkWords;
+        private GameUi.GuideMark _dutyMark;
 
         /// <summary>True while the player is on a police shift.</summary>
         public bool DutyOn => _dutyOn;
+
+        /// <summary>True while an officer on a shift has been sent to an incident and has not answered it: speeding and a red light on the way are overlooked (Crime/PoliceAttention).</summary>
+        public bool DutyCallUnderWay => _dutyOn && _dutyCall;
 
         // ------------------------------------------------------------------------------------------------- who may serve
 
@@ -114,6 +121,7 @@ namespace RealLifeOverhaul.Careers
             _dutyAnswered = 0;
             _dutyTold = -1;
             _dutyQuiet = 0f;
+            _dutyCall = false;
             Array.Clear(_dutyKept, 0, _dutyKept.Length);
             _caseBusyUntil = -1;
             return DutyDress(true);
@@ -131,6 +139,7 @@ namespace RealLifeOverhaul.Careers
             {
                 DutyBank();
                 _dutyOn = false;
+                DutyMarkOff();
                 _dutyDesk?.Close();
                 DutyDress(false);
                 DutyLoad();
@@ -157,6 +166,7 @@ namespace RealLifeOverhaul.Careers
                 Fault("the end of a patrol", e);
             }
             _dutyOn = false;
+            DutyMarkOff();
             Changed();
         }
 
@@ -179,6 +189,7 @@ namespace RealLifeOverhaul.Careers
                     Logger?.Info("Careers: the patrol stopped (" + why + ").");
                 }
                 _dutyPending = 0;
+                DutyMarkOff();
                 _dutyDesk?.Close();
                 DutyDress(false);
             }
@@ -282,6 +293,8 @@ namespace RealLifeOverhaul.Careers
                     return;
                 }
             }
+            DutyCall call = CareersBridges.IncidentNow();
+            DutyDispatch(call);   // the marker and the call under way, whatever the desk and the court are doing
             if (_dutyDesk != null && _dutyDesk.Watch())
             {
                 return;
@@ -294,14 +307,13 @@ namespace RealLifeOverhaul.Careers
             {
                 return;
             }
-            DutyCall call = CareersBridges.IncidentNow();
             if (!call.Present || DutyKept(call.Key))
             {
                 return;
             }
             if (call.Metres > PoliceRules.ArriveMetres)
             {
-                if (call.Metres <= PoliceRules.NoticeMetres && _dutyTold != call.Key)
+                if (_dutyTold != call.Key)
                 {
                     _dutyTold = call.Key;
                     Notifications.Show(call.Danger >= PoliceRules.Risky ? NotificationType.Warning : NotificationType.Info, "reallife_police_note_call",
@@ -347,7 +359,7 @@ namespace RealLifeOverhaul.Careers
             for (int i = 0; i < moves.Length; i++)
             {
                 DutyMove move = moves[i];
-                PoliceRules.Odds(move, call.Danger, rank, DutyPoints(move), out int success, out int hurt, out _);
+                PoliceRules.Odds(move, call.Danger, rank, DutyPoints(move), out int success, out int hurt, out _, DutyAcademy(move));
                 string key = move == DutyMove.Backup ? "reallife_police_list_backup" : hurt > 0 ? "reallife_police_list_odds" : "reallife_police_list_odds_safe";
                 _dutyEntries.Add(new DutyEntry
                 {
@@ -384,6 +396,17 @@ namespace RealLifeOverhaul.Careers
             return skill < 0 || _study == null ? 0 : StudyRules.Points(_study, skill);
         }
 
+        // What the grade of the police academy's exam adds to a move that rides on a skill: nothing for a move that does not, for a bare pass or for no exam on file.
+        private int DutyAcademy(DutyMove move)
+        {
+            if (PoliceRules.SkillOf(move) < 0 || _study == null)
+            {
+                return 0;
+            }
+            int score = _study.ScoreOf(StudyCatalogue.PoliceAcademy);
+            return score < 0 ? 0 : PoliceRules.AcademyBonus(RosterRules.PointsOf(score));
+        }
+
         // ------------------------------------------------------------------------------------------------- the answer
 
         private void DutyAnswer(DutyCall call, DutyMove move)
@@ -400,8 +423,8 @@ namespace RealLifeOverhaul.Careers
             if (move != DutyMove.BackOff)
             {
                 int roll = PoliceRules.Roll(StudySeed, day, f.Answered, rank);
-                result = PoliceRules.Result(move, call.Danger, rank, DutyPoints(move), roll);
-                PoliceRules.Odds(move, call.Danger, rank, DutyPoints(move), out int chance, out _, out _);
+                result = PoliceRules.Result(move, call.Danger, rank, DutyPoints(move), roll, DutyAcademy(move));
+                PoliceRules.Odds(move, call.Danger, rank, DutyPoints(move), out int chance, out _, out _, DutyAcademy(move));
                 margin = chance - roll;   // how far under the chance the roll fell: the arrest's quality
             }
             f.Answered++;

@@ -81,6 +81,7 @@ namespace RealLifeOverhaul.Tech
             {
                 Logger?.Info("Tech: " + renamed + " rival game(s) of an older save shared a name and were given their own.");
             }
+            CatchUpMoves(MoveRules.PartStudio);
             int taken = CatchUpStudio(save.Day);
             SharedCity.Register(new SharedCityPart
             {

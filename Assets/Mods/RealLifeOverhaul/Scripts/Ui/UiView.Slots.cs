@@ -377,8 +377,10 @@ namespace RealLifeOverhaul.Ui
                 b.Edge.color = Colour(it.Edge, 1f);
             }
             bool face = it.Node >= 0 && _scene.Nodes[it.Node].Face == index;
-            b.Fill.raycastTarget = face;
-            b.Hit.Face(face ? this : null, it.Node, it.Clip);   // a row in a list hands the wheel on to its list
+            bool grab = (it.Flags & UiFlags.Grab) != 0;
+            b.Fill.raycastTarget = face || grab;
+            b.Fill.raycastPadding = grab ? new Vector4(-UiTokens.S2 * Scale, 0f, -UiTokens.S2 * Scale, 0f) : Vector4.zero;   // a thumb is thin: a hand's width takes the press
+            b.Hit.Face(face || grab ? this : null, face ? it.Node : -1, grab ? ThumbClip(index) : it.Clip);   // a row in a list, and a list's thumb, hand the wheel on to the list
             // No panel wears a head rule now: a title strip's hairline is the only line on a panel's head.
             bool rule = false;
             if (rule && b.Rule == null)

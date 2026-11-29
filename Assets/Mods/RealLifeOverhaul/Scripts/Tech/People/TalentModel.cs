@@ -52,6 +52,7 @@ namespace RealLifeOverhaul.Tech
         public int WeekHours;            // hours worked this week, as the game counts them
         public bool Seen;
         public bool Managing;            // named a firm's manager (ManagerPost), read each time the people are read: part of their hours is the team's (TalentRules.Output)
+        public int Gripe;                // the game's own complaint they have open (TalentGame.Gripe), 0 none: what the manager's week says of one who then left unasked
 
         public bool Payroll => Id.StartsWith("pro:", System.StringComparison.Ordinal);
 

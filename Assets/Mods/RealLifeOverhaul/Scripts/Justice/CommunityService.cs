@@ -484,7 +484,7 @@ namespace RealLifeOverhaul
             Vector3 route = Active && _picked > 0 ? _at : from;
             for (int attempt = 0; attempt < 14; attempt++)
             {
-                if (!CitySpots.PavementRing(from, 9f, 36f, false, out Vector3 spot) || !CitySpots.Stand(spot, 0.5f, out spot)
+                if (!CitySpots.PlayerRing(from, 9f, 36f, false, out Vector3 spot) || !CitySpots.Stand(spot, 0.5f, out spot)
                     || !(CitySpots.Reachable(from, spot) || CitySpots.Reachable(route, spot)))
                 {
                     continue;

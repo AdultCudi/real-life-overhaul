@@ -71,6 +71,7 @@ namespace RealLifeOverhaul.Tech
             SeatGame.Apply();   // the game's desks take the customer service, sales and support roles of the firms (SeatRules)
             _moveAsked.Clear();
             _movesBooked = MovesGame.Booked();
+            CatchUpMoves(MoveRules.PartManagers);
             FollowMoves();
             int mended = MendNames(save.Day, false);   // staff of one name, as a save from before the repair holds them: before they are read
             int made = ReadPeople(save.Day);
@@ -169,6 +170,11 @@ namespace RealLifeOverhaul.Tech
                 Profile p = _talent.People[i];
                 if (!p.Seen)
                 {
+                    if (!p.Payroll)
+                    {
+                        // gone from the game's staff with no notice of the sector's: its own complaint's resignation, or one that went with a rival's offer
+                        ManagerLeft(p, (LeaveKind)p.Leaving, day);
+                    }
                     _talent.People.RemoveAt(i);
                 }
                 else if (p.Payroll)
@@ -203,6 +209,7 @@ namespace RealLifeOverhaul.Tech
             _personNext[p] = person;
             person.File = p;
             p.Managing = IsManager(p);   // named the firm's manager: part of their hours is the team's
+            p.Gripe = e != null ? TalentGame.Gripe(e) : 0;   // a complaint of the game's they have open: what the manager's week says of one who leaves unasked
             person.Game = e;
             person.At = null;
             person.Assigned = null;
@@ -795,7 +802,7 @@ namespace RealLifeOverhaul.Tech
                     TalentGame.Resign(person.Game);
                 }
             }
-            ManagerLeft(person, why, day);   // the firm's manager means to fill the place of one who resigned
+            ManagerLeft(p, why, day);   // the firm's manager means to fill the place of one who resigned
             _talent.People.Remove(p);
             Tell(NotificationType.Info, "reallife_talent_note_left", Data("name", person.Name), TabTeam, null);
         }

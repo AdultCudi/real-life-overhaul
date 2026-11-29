@@ -64,6 +64,7 @@ namespace RealLifeOverhaul
             GameObject copy = UnityEngine.Object.Instantiate(source, _asleep, false);
             copy.name = "Game " + prefab;
             int seats = ReadSeats(copy);
+            DropIndicators(copy);
             Strip(copy.transform);
             for (int i = 0; i < seats; i++)
             {
@@ -199,6 +200,44 @@ namespace RealLifeOverhaul
                 }
             }
         }
+
+        // The placing indicators the item's own script lists (a bright green plate where a wall item or cabinet stands, arrows): the
+        // game switches them off in Awake, which a copy never runs, and not every one is named as HelperPrefixes expects.
+        private static void DropIndicators(GameObject copy)
+        {
+            try
+            {
+                copy.GetComponentsInChildren(true, Items);
+                for (int i = 0; i < Items.Count; i++)
+                {
+                    GroundIndicator[] ground = Items[i].GetGroundIndicators();
+                    for (int g = 0; ground != null && g < ground.Length; g++)
+                    {
+                        Drop(ground[g].renderer != null ? ground[g].renderer.transform : ground[g].transform, copy.transform);
+                    }
+                    GameObject[] arrows = Items[i].GetDirectionIndicators();
+                    for (int a = 0; arrows != null && a < arrows.Length; a++)
+                    {
+                        Drop(arrows[a] != null ? arrows[a].transform : null, copy.transform);
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                Logger?.Warn("Game furniture: the placing indicators of '" + copy.name + "' could not be read (" + e.Message + ").");
+            }
+            Items.Clear();
+        }
+
+        private static void Drop(Transform indicator, Transform root)
+        {
+            if (indicator != null && indicator != root && indicator.IsChildOf(root))
+            {
+                SceneryTrees.DestroyNow(indicator.gameObject);
+            }
+        }
+
+        private static readonly List<ItemController> Items = new List<ItemController>(4);
 
         private static void Strip(Transform root)
         {

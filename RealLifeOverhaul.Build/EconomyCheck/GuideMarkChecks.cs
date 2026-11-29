@@ -511,12 +511,12 @@ internal static partial class Program
         foreach (string file in System.IO.Directory.GetFiles(scripts, "*.cs", System.IO.SearchOption.AllDirectories))
         {
             string name = System.IO.Path.GetFileName(file);
-            if (name != "PracticalTest.cs" && name != "JogRun.cs" && System.IO.File.ReadAllText(file).Contains("GuideMarkRank.Course)"))
+            if (name != "PracticalTest.cs" && name != "JogRun.cs" && name != "CareersDirector.Dispatch.cs" && System.IO.File.ReadAllText(file).Contains("GuideMarkRank.Course)"))
             {
                 ranked.Add(name);
             }
         }
-        Check(ranked.Count == 0, "guide mark course: no scene or errand is a course, so with no course running every mark keeps the guider as before (" + string.Join(", ", ranked) + ")");
+        Check(ranked.Count == 0, "guide mark course: only a run, a lesson or test and an officer's call on a shift are courses, so with no course running every mark keeps the guider as before (" + string.Join(", ", ranked) + ")");
         string flat = test.Replace("\r\n", "\n");
         int drive = flat.IndexOf("private void Drive(float now)", StringComparison.Ordinal);
         int driveEnd = drive >= 0 ? flat.IndexOf("\n        private ", drive + 10, StringComparison.Ordinal) : -1;

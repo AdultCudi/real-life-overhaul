@@ -21,6 +21,7 @@ namespace RealLifeOverhaul
         ///   Hurt        an injury on duty: Health names it as an accident at work and Permadeath judges it as it judges every danger
         ///   GigOn       the two kinds of shift share the player's work clothes, so only one is on
         ///   OnDuty      the crime roll sends an officer where the crime is, and a minor traffic stop of theirs ends in a word (Crime)
+        ///   OnCall      a call is being answered: a scene waits for the officer to reach it, and speeding and a red light on the way are not noticed (Crime)
         ///   Duty        the front desk's entry: go on patrol, end the shift (Law)
         ///
         /// Each is asked once a second at most, on an event or on a press; never per frame. A part that is away answers as nothing to offer, and a fault is said
@@ -37,6 +38,7 @@ namespace RealLifeOverhaul
                 CareersBridges.Hurt = Hurt;
                 CareersBridges.GigOn = () => JobDirector.OnShift;
                 CityWatch.OnDuty = () => CareersDirector.Instance != null && CareersDirector.Instance.DutyOn;
+                CityWatch.OnCall = () => CareersDirector.Instance != null && CareersDirector.Instance.DutyCallUnderWay;
                 Law.Bridges.Duty = DeskView;
                 Law.Bridges.DutyPress = DeskPress;
                 Law.Bridges.CasePress = CasePress;
@@ -52,6 +54,7 @@ namespace RealLifeOverhaul
                 CareersBridges.Hurt = null;
                 CareersBridges.GigOn = null;
                 CityWatch.OnDuty = null;
+                CityWatch.OnCall = null;
                 Law.Bridges.Duty = null;
                 Law.Bridges.DutyPress = null;
                 Law.Bridges.CasePress = null;
@@ -156,7 +159,11 @@ namespace RealLifeOverhaul
                     return;
                 }
                 bestSqr = sqr;
-                best = new DutyCall { Present = true, Source = source, Kind = kind, Danger = danger, Key = key, Metres = Mathf.RoundToInt(Mathf.Sqrt(sqr)), Id = id };
+                best = new DutyCall
+                {
+                    Present = true, Source = source, Kind = kind, Danger = danger, Key = key, Metres = Mathf.RoundToInt(Mathf.Sqrt(sqr)), Id = id,
+                    X = where.x, Y = where.y, Z = where.z
+                };
             }
 
             private static bool Settle(DutyCall call, DutyMove move, DutyResult result)

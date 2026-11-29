@@ -38,10 +38,7 @@ namespace RealLifeOverhaul.Ui
             return best;
         }
 
-        /// <summary>
-        /// The open drop-down list whose thumb strip (the right edge of its rows, a hand's width) holds a place, or -1: a press there drags the thumb, which moves the list
-        /// at the content's pace of the thumb's travel, whichever way the drag goes.
-        /// </summary>
+        /// <summary>The open drop-down list whose thumb strip (the right edge of its rows, a hand's width) holds a place, or -1.</summary>
         public static int ThumbAt(UiScene s, float x, float y)
         {
             for (int i = 0; i < s.ClipCount; i++)
@@ -53,6 +50,43 @@ namespace RealLifeOverhaul.Ui
                 }
             }
             return -1;
+        }
+
+        /// <summary>
+        /// The drawn thumb whose strip holds a place, as its index among the scene's thumbs, or -1: a press there drags it, which moves its list at the content's pace
+        /// of the thumb's travel, whichever way the drag goes. Its own figures count, not a region's: a list that lays only the rows in view has no content to move.
+        /// </summary>
+        public static int DrawnThumbAt(UiScene s, float x, float y)
+        {
+            int top = UiFocusRules.TopLayer(s);
+            for (int t = s.ThumbCount - 1; t >= 0; t--)
+            {
+                ref UiItem b = ref s.Items[s.Thumbs[t].Item];
+                if (b.Clip < 0 && (top <= 0 || b.Layer == top) && Math.Abs(x - b.X - b.W / 2f) <= b.W / 2f + UiTokens.S2 && y >= b.Y && y <= b.Y + b.H)
+                {
+                    return t;
+                }
+            }
+            return -1;
+        }
+
+        /// <summary>The scroll region a drawn thumb moves, as the screen's wheel is told it: the smallest one level with the thumb that it stands in or beside, or -1.</summary>
+        public static int ClipOf(UiScene s, int thumb)
+        {
+            ref UiItem b = ref s.Items[s.Thumbs[thumb].Item];
+            float middle = b.Y + b.H / 2f, least = float.MaxValue;
+            int best = -1;
+            for (int i = 0; i < s.ClipCount; i++)
+            {
+                ref UiClip c = ref s.Clips[i];
+                if (b.X < c.X || b.X > c.X + c.W + UiTokens.S6 || middle < c.Y || middle > c.Y + c.H || c.W * c.H >= least)
+                {
+                    continue;
+                }
+                least = c.W * c.H;
+                best = i;
+            }
+            return best;
         }
 
         /// <summary>Where the content's offset should be once the thumb has been dragged <paramref name="moved"/> px down from where it was taken.</summary>

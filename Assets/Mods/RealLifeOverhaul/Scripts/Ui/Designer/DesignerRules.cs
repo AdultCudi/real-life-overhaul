@@ -22,6 +22,47 @@ namespace RealLifeOverhaul.Ui
         // ------------------------------------------------------------------ the search
 
         /// <summary>
+        /// A paint's name: the game's words where it has any, else its key as plain words ("Wall_WoodPannel_2" reads "Wood Panel 2"), the
+        /// "Wall" or "Floor" in front left off, as the tab says it.
+        /// </summary>
+        public static string Paint(string words, string key)
+        {
+            if (string.IsNullOrEmpty(words) || words != key || words.IndexOf(' ') >= 0)
+            {
+                return words ?? string.Empty;
+            }
+            string s = words;
+            foreach (string front in new[] { "Wall_", "Floor_", "wall_", "floor_" })
+            {
+                if (s.Length > front.Length && s.StartsWith(front, System.StringComparison.Ordinal))
+                {
+                    s = s.Substring(front.Length);
+                    break;
+                }
+            }
+            s = s.Replace("Pannel", "Panel").Replace("Coblestone", "Cobblestone");
+            var b = new System.Text.StringBuilder(s.Length + 4);
+            foreach (char ch in s)
+            {
+                char last = b.Length > 0 ? b[b.Length - 1] : ' ';
+                if (ch == '_' || ch == ' ')
+                {
+                    if (last != ' ')
+                    {
+                        b.Append(' ');
+                    }
+                    continue;
+                }
+                if (last != ' ' && ((char.IsUpper(ch) && !char.IsUpper(last)) || (char.IsDigit(ch) && !char.IsDigit(last))))
+                {
+                    b.Append(' ');
+                }
+                b.Append(b.Length == 0 ? char.ToUpperInvariant(ch) : ch);
+            }
+            return b.ToString().TrimEnd();
+        }
+
+        /// <summary>
         /// The game's own test of a furniture search (FurnitureItemSearch): the item's name in lower case with its spaces taken out holds the typed words,
         /// lower case with their spaces taken out. An empty search holds everything.
         /// </summary>

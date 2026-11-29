@@ -59,6 +59,7 @@ namespace RealLifeOverhaul.Tech
             _hiring = file;
             _hiringOn = true;
             CatchUpMoves(MoveRules.PartHiring);
+            CatchUpMoves(MoveRules.PartCampaigns);
             FollowMoves();
             _rate = (role, points) => TalentGame.GameRate(role.GameSkill, points);
             HiringGame.Districts(_districts);

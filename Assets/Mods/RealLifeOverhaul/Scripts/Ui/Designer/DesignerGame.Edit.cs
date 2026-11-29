@@ -95,7 +95,7 @@ namespace RealLifeOverhaul.Ui
                 return;
             }
             string kind = reg.businessTypeName == "ba:businesstype_empty" || string.IsNullOrEmpty(reg.businessTypeName) ? null : Say(reg.businessTypeName);
-            string place = UiText.Place(BusinessGame.Place(reg));
+            string place = PlaceOf(reg);
             string district = GameRegistrations.District(reg);
             string area = string.IsNullOrEmpty(district) ? null : Say(district);
             string name = BusinessGame.Name(reg);

@@ -29,6 +29,12 @@ namespace RealLifeOverhaul.Tech
         /// <summary>The firms of the player's still listed, by place: any stock of theirs for a firm that is not among them leaves the market. Returns how many left.</summary>
         public static Func<System.Collections.Generic.IList<string>, int> Sweep;
 
+        /// <summary>
+        /// A firm's business moved to another building: the old place, the new one and the day of the move. The market's stock follows it (<see cref="StockMove"/>), or, if it left the market
+        /// for the move, is listed again; returns that as a number (0 nothing, 1 followed, 2 listed again).
+        /// </summary>
+        public static Func<string, string, int, int> Move;
+
         /// <summary>A startup of the city that listed, as a company of the market's. Null for the reason it could not (None: it is on the market).</summary>
         public static Func<StartupAsk, StockWhy> Startup;
 
@@ -47,6 +53,12 @@ namespace RealLifeOverhaul.Tech
             {
                 return false;
             }
+        }
+
+        /// <summary>What the market did for a firm's move: nothing, its stock followed, or it was listed again.</summary>
+        public static class StockMove
+        {
+            public const int None = 0, Followed = 1, Listed = 2;
         }
 
         /// <summary>A firm's stock as the market has it; a stock that is not there when the market cannot be asked.</summary>
@@ -71,6 +83,7 @@ namespace RealLifeOverhaul.Tech
             Grow = null;
             Cancel = null;
             Sweep = null;
+            Move = null;
             Startup = null;
             Show = null;
         }

@@ -376,6 +376,7 @@ namespace RealLifeOverhaul
 
         private void Hourly(int day, int hour, bool newDay)
         {
+            BusinessMoves.Settle();   // a move made this hour is followed before the changes of a business that is gone are ended
             // Footfall changes end on their day; the rest are put back over the figure the game recomputes at midnight.
             for (int i = BusinessState.Effects.Count - 1; i >= 0; i--)
             {

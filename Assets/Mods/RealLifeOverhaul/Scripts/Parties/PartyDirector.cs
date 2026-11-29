@@ -26,6 +26,12 @@ namespace RealLifeOverhaul.Parties
         public static IModLogger Logger;
         public static PartyDirector Instance { get; private set; }
 
+        /// <summary>A business moved to another building (BusinessMoves): its schedule of company events follows it. Returns the records moved.</summary>
+        public int BusinessMoved(string from, string to, bool replaced)
+        {
+            return _file != null ? _file.Moved(from, to, replaced) : 0;
+        }
+
         private readonly PartyGame _world = new PartyGame();
         private PartyFile _file;
         private GameInstance _save;

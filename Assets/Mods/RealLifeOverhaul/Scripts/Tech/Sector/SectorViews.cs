@@ -252,7 +252,7 @@ namespace RealLifeOverhaul.Tech
             {
                 Line(sec, P + "team_testers", t.Testers == 0 && t.Builders >= 4 ? ViewTone.Warn : ViewTone.Plain, "count", fmt.Whole(t.Testers));
                 NeedTesters(sec, s, fmt);
-                int designLift = SectorRules.Lift(s.Crew.Design, s.Crew.Engineering + 1, SectorCatalogue.DesignGain);
+                int designLift = SectorRules.DesignLift(s.Crew);
                 Line(sec, P + "team_designers", ViewTone.Plain, "count", fmt.Whole(t.Designers), "lift", fmt.Mille(designLift));
                 NeedCurve(sec, TeamNeedRules.Designers(s.Crew, t), true, fmt);
                 Line(sec, P + "team_product", ViewTone.Plain, "count", fmt.Whole(t.Product), "boost", fmt.Mille(SectorRules.ProductBoost(s.Crew)));

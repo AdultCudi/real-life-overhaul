@@ -79,6 +79,25 @@ namespace RealLifeOverhaul.Markets
             return done;
         }
 
+        /// <summary>A firm's business moved to another building: its stock follows it (see <see cref="MarketEngine.MoveFirm"/>).</summary>
+        public FirmMove MoveFirm(string from, string to, int sinceDay)
+        {
+            if (!FirmsOpen)
+            {
+                return FirmMove.None;
+            }
+            FinishMoment();
+            FirmMove done = _engine.MoveFirm(from, to, sinceDay);
+            if (done != FirmMove.None)
+            {
+                Logger?.Info("Stock market: the stock of a firm of the player's "
+                             + (done == FirmMove.Revived ? "that left the market with its move is listed again" : "follows its business") + ", from "
+                             + from + " to " + to + ".");
+                Changes();
+            }
+            return done;
+        }
+
         /// <summary>The player's firms on the market that the tech sector no longer lists leave it. Returns how many.</summary>
         public int SweepFirms(IList<string> places)
         {

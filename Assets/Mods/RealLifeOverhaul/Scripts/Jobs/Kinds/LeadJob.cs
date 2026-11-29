@@ -142,7 +142,7 @@ namespace RealLifeOverhaul
         {
             for (int attempt = 0; attempt < 4 && _staff[index] == null; attempt++)
             {
-                if (!CitySpots.PavementRing(_anchor, 14f, 34f, true, out Vector3 near) || !CitySpots.Stand(near, 0.45f, out Vector3 spot))
+                if (!CitySpots.PlayerRing(_anchor, 14f, 34f, true, out Vector3 near) || !CitySpots.Stand(near, 0.45f, out Vector3 spot))
                 {
                     continue;
                 }

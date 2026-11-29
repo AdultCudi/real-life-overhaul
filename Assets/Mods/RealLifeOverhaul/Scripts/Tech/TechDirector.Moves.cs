@@ -21,7 +21,23 @@ namespace RealLifeOverhaul.Tech
         // The parts running now, as MoveRules marks them.
         private int MoveParts()
         {
-            return MoveRules.PartPeople | (_hiringOn ? MoveRules.PartHiring : 0) | (_firmsOn ? MoveRules.PartFirms : 0) | (_ventureOn ? MoveRules.PartVenture : 0);
+            return MoveRules.PartPeople | MoveRules.PartManagers | (_hiringOn ? MoveRules.PartHiring | MoveRules.PartCampaigns : 0) | (_firmsOn ? MoveRules.PartFirms : 0)
+                   | (_ventureOn ? MoveRules.PartVenture : 0) | (ExitsLoaded ? MoveRules.PartExits : 0) | (_studioOn && _studio != null ? MoveRules.PartStudio : 0)
+                   | (_sectorOn && _sector != null ? MoveRules.PartSector : 0);
+        }
+
+        // The startups part's other files (the way to the market, its stock, the tax basis, competition, founding) are loaded one after the other when it starts.
+        private bool ExitsLoaded => _ventureOn && _exits != null && _stock != null && _gains != null && _rival != null && _founding != null;
+
+        // The files of the parts given that keep a firm's data under its building's place and are loaded now.
+        private MoveExtras MoveExtrasOf(int parts)
+        {
+            bool exits = (parts & MoveRules.PartExits) != 0 && ExitsLoaded;
+            return new MoveExtras
+            {
+                Exits = exits ? _exits : null, Stock = exits ? _stock : null, Gains = exits ? _gains : null, Rivalry = exits ? _rival : null, Founded = exits ? _founding : null,
+                Studio = (parts & MoveRules.PartStudio) != 0 && _studioOn ? _studio : null, Sector = (parts & MoveRules.PartSector) != 0 && _sectorOn ? _sector : null
+            };
         }
 
         /// <summary>The parts follow any move of the player's businesses that left their data where no business stands. Returns the moves followed.</summary>
@@ -71,8 +87,10 @@ namespace RealLifeOverhaul.Tech
                     }
                     continue;
                 }
-                MoveCount n = MoveRules.Follow(from, to, firms, _talent, hiring, venture, Save.Day);
-                MoveRules.Record(_talent, from, to, move.Day, move.Hour, MoveParts(), n.Firm > 0, n.Closed > 0);
+                int parts = MoveParts();
+                MoveCount n = MoveRules.Follow(from, to, firms, _talent, hiring, venture, Save.Day, MoveExtrasOf(parts));
+                MoveRules.Record(_talent, from, to, move.Day, move.Hour, parts, n.Firm > 0, n.Closed > 0);
+                StockFollowMove(from, to, move.Day);   // the firm's stock on the market follows too, or the next sweep takes it for a firm that is not listed
                 followed++;
                 Logger?.Info("Tech check (move, day " + Save.Day + "): " + move.Name + " was moved by the moving company from " + Where(from) + " to " + Where(to) + " on day " + move.Day
                              + "; followed by " + Counts(n) + " (wanted: everything at the old building at the new one, none left behind): "
@@ -89,6 +107,20 @@ namespace RealLifeOverhaul.Tech
                 return;
             }
             var n = new MoveCount();
+            if (part >= MoveRules.PartManagers)
+            {
+                MovesGame.Businesses(_now);
+                int more = MoveRules.CatchUpMore(_talent, part, part == MoveRules.PartCampaigns ? _hiring : null, MoveExtrasOf(part), _now, ref n);
+                if (n.Total > 0)
+                {
+                    Logger?.Info("Tech check (moves on start, day " + Save.Day + "): " + more + " earlier move(s) followed by " + Counts(n) + ": PASS");
+                }
+                if (part == MoveRules.PartExits)
+                {
+                    StockRestore(Save.Day);   // a listing the sweep took after a move this version did not follow is listed again, if the market runs
+                }
+                return;
+            }
             int followed = MoveRules.CatchUp(_talent, part, part == MoveRules.PartFirms ? _firmsFile : null, part == MoveRules.PartHiring ? _hiring : null,
                 part == MoveRules.PartVenture ? _venture : null, Save.Day, ref n);
             if (n.Total > 0)
@@ -129,14 +161,27 @@ namespace RealLifeOverhaul.Tech
             {
                 n += _hiring.Ads[i].Place == place ? 1 : 0;
             }
+            for (int i = 0; _talent != null && i < _talent.Managers.Count; i++)
+            {
+                n += _talent.Managers[i].Place == place ? 1 : 0;
+            }
+            MoveExtras x = MoveExtrasOf(MoveRules.PartsAll);
+            n += x.Exits != null && x.Exits.Exit(place, false) != null ? 1 : 0;
+            n += x.Stock != null && x.Stock.Of(place) != null ? 1 : 0;
+            n += x.Founded != null && x.Founded.Of(place) != null ? 1 : 0;
+            n += x.Studio != null && (x.Studio.DraftAt(place) != null || x.Studio.EngineAt(place) != null) ? 1 : 0;
+            n += x.Sector != null && x.Sector.FirmAt(place) != null ? 1 : 0;
             return n;
         }
 
         private static string Counts(MoveCount n)
         {
             return n.Firm + " firm, " + n.Products + " product(s), " + n.Contracts + " contract(s), " + n.Clients + " contract(s) for it as a client, " + n.People + " professional(s), "
-                   + n.Ads + " ad(s), " + n.Caps + " cap table(s)" + (n.Closed > 0 ? "; " + n.Closed + " firm at the new building closed, its business replaced" : string.Empty)
-                   + (n.CapsDropped > 0 ? ", " + n.CapsDropped + " cap table(s) of a replaced firm dropped" : string.Empty);
+                   + n.Ads + " ad(s), " + n.Caps + " cap table(s), " + n.Managers + " manager post(s), " + n.Campaigns + " campaign(s), " + n.Exits + " way(s) to the market, " + n.Stocks
+                   + " stock record(s), " + n.Gains + " tax basis line(s), " + n.Rivalry + " competition record(s), " + n.Founded + " founded startup(s), " + n.Studios + " studio record(s), "
+                   + n.Sectors + " market record(s)" + (n.Closed > 0 ? "; " + n.Closed + " firm at the new building closed, its business replaced" : string.Empty)
+                   + (n.CapsDropped > 0 ? ", " + n.CapsDropped + " cap table(s) of a replaced firm dropped" : string.Empty)
+                   + (n.Dropped > 0 ? ", " + n.Dropped + " record(s) of a replaced firm dropped" : string.Empty);
         }
 
         private static string Where(string place)

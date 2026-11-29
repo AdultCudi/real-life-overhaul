@@ -196,6 +196,16 @@ namespace RealLifeOverhaul.Economy
     /// <summary>What running a business keeps for a save.</summary>
     public sealed class CompanyState
     {
+        /// <summary>
+        /// A business moved to another building (BusinessMoves): its file (what is kept off the books, its cover, permits and campaign) goes with it. A file already at the new place is the replaced
+        /// business's and stays. The staff's files follow their employees (the game moves them and the company reads their place each day), the claims and the campaign reports are history of the
+        /// building's trade and are not moved.
+        /// </summary>
+        public int Moved(string from, string to, bool replaced)
+        {
+            return MoveRecords.Own(Shops, s => s.Place, (s, p) => { s.Place = p; return s; }, from, to);
+        }
+
         public int Seed;
         public int FirstDay;            // the day the mod first ran in the save
         public int LastDay;             // the game's day last counted

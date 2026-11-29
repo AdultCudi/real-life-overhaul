@@ -24,6 +24,7 @@ namespace RealLifeOverhaul
         private void Awake()
         {
             FoundingGame.Logger = Logger;
+            BusinessMoves.Logger = Logger;
             _onSave = OnSave;
             StartCoroutine(Guard.Routine(Tick()));
         }
@@ -45,6 +46,7 @@ namespace RealLifeOverhaul
                 }
                 SaveHook.Keep(_onSave);
                 FoundingGame.Watch();
+                BusinessMoves.Watch();
             }
         }
 

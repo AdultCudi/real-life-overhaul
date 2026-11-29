@@ -33,7 +33,7 @@ internal static partial class Program
         Check(!conceal.Contains("Update()") && !conceal.Contains("LateUpdate") && !conceal.Contains("FindObject") && notices.Contains("Every = 0.25f")
             && !takeBody.Contains("FindObject"),
             "toast hover: no per-frame work, the hold is set once a toast and the stack is looked at four times a second as before");
-        Check(notices.Contains("Press(int command, int arg)") && notices.Contains("UiWidgets.Press(_entries[at].GetComponent<Button>())"),
+        Check(notices.Contains("Press(int command, int arg)") && notices.Contains("UiWidgets.Press(entry.GetComponent<Button>())"),
             "toast hover: a click on the card still runs the entry's own button, which needs no pointer on the entry");
     }
 }

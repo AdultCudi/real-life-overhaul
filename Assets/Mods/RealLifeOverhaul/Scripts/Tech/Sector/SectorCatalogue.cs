@@ -81,7 +81,10 @@ namespace RealLifeOverhaul.Tech
         public static readonly int[] WordOfMouth = { 3000, 1000, 500 };
 
         public const int FeatureCurve = 1000;        // thousandths: a product with its market's leader's features appeals 1000; twice as many 1333, a third 500 (2r/(1+r), with no clamp)
-        public const int DesignGain = 400;           // thousandths of appeal designers lift a product towards: a designer's points for an engineer's give half (200), with no cap but the curve
+        public const int DesignGain = 400;           // thousandths of appeal designers lift a product towards, with no cap but the curve
+        // The designers' points that give half of it (200): three hundredths of the engineers' points (a design team of 7 for 120 engineers), and never fewer than six mid-level designers' own,
+        // so a firm of a handful of engineers is not made good by one hire. It was the engineers' whole points: 2,000 designers for nine tenths of it in a firm of 120 (a player, 28 Nov 2026).
+        public const int DesignHalfShare = 30, DesignHalfLeast = 6 * FirmsCatalogue.PointsPerDay;
         public const int SellingGain = 2000;         // thousandths faster business and company buyers sign with sellers: half of it at SellingHalf points
         public const int SellingHalf = 40;           // ...a seller in good heart gives 8 points a day, so five sellers bring half
         public const int ProductGain = 400;          // thousandths more feature points product people give towards: half at one for every engineer

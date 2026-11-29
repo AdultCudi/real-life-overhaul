@@ -25,6 +25,12 @@ namespace RealLifeOverhaul.Schemes
         public static IModLogger Logger;
         public static SchemeDirector Instance { get; private set; }
 
+        /// <summary>A business moved to another building (BusinessMoves): its settings at the bank follow it. Returns the records moved.</summary>
+        public int BusinessMoved(string from, string to, bool replaced)
+        {
+            return _state != null ? _state.Moved(from, to, replaced) : 0;
+        }
+
         private readonly SchemeWorld _world = new SchemeWorld();
         private readonly List<SchemeEvent> _events = new List<SchemeEvent>(16);
         private readonly List<SchemeShopInfo> _shops = new List<SchemeShopInfo>(16);

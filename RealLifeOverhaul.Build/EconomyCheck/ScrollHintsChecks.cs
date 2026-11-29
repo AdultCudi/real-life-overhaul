@@ -94,12 +94,12 @@ internal static partial class Program
         Check(WheelReachesList(hit, slots), "scroll: a target's face in a list is bound with the list's scroll region and hands the wheel on to it (UiHit.Face, UiView.Slots)");
         // The rule must be able to fail: the sources as they were before the fix, a face that forgets its region, and a wheel that waits on the target.
         string oldHit = hit.Replace("public void Face(UiView view, int node, int clip)", "public void Face(UiView view, int node)").Replace("_clip = view != null ? clip : -1;", "_clip = -1;");
-        Check(!WheelReachesList(oldHit, slots.Replace("b.Hit.Face(face ? this : null, it.Node, it.Clip)", "b.Hit.Face(face ? this : null, it.Node)")),
+        Check(!WheelReachesList(oldHit, slots.Replace("b.Hit.Face(face || grab ? this : null, face ? it.Node : -1, grab ? ThumbClip(index) : it.Clip)", "b.Hit.Face(face ? this : null, it.Node)")),
             "scroll: the sources as they were (a face pointed at its target and at no region) are found");
         Check(!WheelReachesList(hit.Replace("_clip = view != null ? clip : -1;", "_clip = -1;"), slots), "scroll: a face that forgets its region is found");
         Check(!WheelReachesList(hit.Replace("_view == null || _clip < 0 || data == null", "_view == null || _clip < 0 || _node >= 0 || data == null"), slots),
             "scroll: a wheel that stops on a target's face is found");
-        Check(!WheelReachesList(hit, slots.Replace("it.Node, it.Clip)", "it.Node, -1)")), "scroll: a face bound with no region is found");
+        Check(!WheelReachesList(hit, slots.Replace("ThumbClip(index) : it.Clip)", "ThumbClip(index) : -1)")), "scroll: a face bound with no region is found");
 
         // Every registered screen: the rows and buttons inside a scroll region that holds more than it shows are faces bound
         // with that region, so the wheel over any of them turns it. Counted, so the case is known to be met.
@@ -148,8 +148,9 @@ internal static partial class Program
         string scroll = MemberText(hit, "public void OnScroll(PointerEventData data)");
         return face.Contains("_clip = view != null ? clip : -1;")
                && scroll.Contains("_view == null || _clip < 0 || data == null") && !scroll.Contains("_node")
-               && scroll.Contains("_view.Wheeled?.Invoke(_clip, data.scrollDelta.y);")
-               && slots.Contains("b.Hit.Face(face ? this : null, it.Node, it.Clip)");
+               && scroll.Contains("_view.Wheeled?.Invoke(_clip, Turn(Input.mouseScrollDelta.y, data.scrollDelta.y));")
+               && hit.Contains("Mathf.Clamp(known ? own * ListSteps : told, -MostNotches, MostNotches)")
+               && slots.Contains("b.Hit.Face(face || grab ? this : null, face ? it.Node : -1, grab ? ThumbClip(index) : it.Clip)");
     }
 
     // The kit's phone folds with the game's and stays clear of the HUD's bar while open.

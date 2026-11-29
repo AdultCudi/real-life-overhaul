@@ -148,7 +148,7 @@ namespace RealLifeOverhaul.Ui
             List<InteriorMaterialPreset> all = Library[kind];
             for (int i = 0; i < all.Count; i++)
             {
-                if (string.IsNullOrEmpty(_materialSearch) || DesignerRules.Matches(NameOf(all[i].localizeKey), _materialSearch))
+                if (string.IsNullOrEmpty(_materialSearch) || DesignerRules.Matches(PaintOf(all[i].localizeKey), _materialSearch))
                 {
                     Shelf.Add(all[i]);
                 }
@@ -168,7 +168,7 @@ namespace RealLifeOverhaul.Ui
                 chosen = picked ? i : chosen;
                 m.Cards[i] = new UiDesignerMaterial
                 {
-                    Index = i, Name = NameOf(p.localizeKey), Price = UiText.Money(p.price), Picture = MaterialPictureKey(p.uuid, picked ? colour : 0),
+                    Index = i, Name = PaintOf(p.localizeKey), Price = UiText.Money(p.price), Picture = MaterialPictureKey(p.uuid, picked ? colour : 0),
                     HasShades = p.variants != null && p.variants.Count > 1
                 };
             }
@@ -192,7 +192,7 @@ namespace RealLifeOverhaul.Ui
                 return;
             }
             int shades = p.variants != null ? p.variants.Count : 0;
-            m.DetailName = NameOf(p.localizeKey);
+            m.DetailName = PaintOf(p.localizeKey);
             string name = UiText.T(kind == 0 ? "interior_designer_floor" : "interior_designer_wall");
             m.DetailKind = shades > 1 ? name + ", " + UiText.Fill("reallife_ui_designer_shades", "n", UiText.Whole(shades)) : name;
             m.DetailLabels[0] = UiText.T("reallife_ui_designer_price_piece");

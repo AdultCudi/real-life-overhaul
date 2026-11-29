@@ -1707,6 +1707,14 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--tech36")
+        {
+            TechMoves();   // (a listed tech firm that moved keeps its listing, its lock-up and everything kept under its building; the designers' lift of appeal; the manager's rival offers and leavers; contracts: Tech36Checks.cs, with the older move checks)
+            Tech36();
+            TechPlan29();
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--tech-points")
         {
             TechPoints();   // (a model's wait for its training and a product's reason for no customers alone: TechPointsChecks.cs)
@@ -1752,6 +1760,7 @@ internal static partial class Program
             RivalOffers();
             StartupRivalsChecks();
             TechMoves();
+            Tech36();
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -2187,6 +2196,7 @@ internal static partial class Program
         ClientHours();  // cleaning and stocking: a client open for the walk and the work, one closing calls the job off, the clock paid up to closing (ClientHoursChecks.cs)
         TechFixes();    // the tech sector: a board that cannot hire, a pitch whose meeting never opened, the utilities asked safely, an interview cut short (TechFixChecks.cs)
         TechMoves();    // a tech firm moved by the moving company: its data follows whole, a save left behind is put back, nothing followed with a doubt (TechMoveChecks.cs)
+        Tech36();       // a listed tech firm that moved keeps its listing and lock-up and all that is kept under its building; the designers' lift; the manager's rival offers and leavers; contracts (Tech36Checks.cs)
         TechUpdate();   // a tech firm's record kept when its business is not read, the copy of the last good read and the one-time repair (TechUpdateChecks.cs)
         BusKerb();      // no car but the player's stands in any bus stop: every place's zone, the game's cars gone at once and its lanes gated, every path of the mod asking one question (BusKerbChecks.cs)
         VehicleFeelAll(); // a car of another mod given the game's soft ride, the front springs' travel kept at the full pedal: the rules, the model, the sources, the texts (VehicleFeelChecks.cs)

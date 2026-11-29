@@ -95,8 +95,8 @@ internal static partial class Program
         Check(plotRent == BuildModeRules.RentRamp + 2 && plotTraffic == BuildModeRules.TrafficRamp + 1 && plotNone == BuildModeRules.Nothing,
             "build mode kit layers: the city's plots by the same steps, none tinted where their use has no rent read");
         string director = ModSource(@"Construction\ConstructionDirector.BuildMode.cs");
-        Check(MethodText(director, "public void RentAndTraffic(").Contains("RentRange(") && director.Contains("EstateDirector.Instance.Rents") && director.Contains("lot.Traffic")
-              && !MethodText(director, "private void RentRange(").Contains("Random"),
+        Check(MethodText(director, "public void RentAndTraffic(").Contains("RentStepOf(") && director.Contains("EstateDirector.Instance.Rents") && director.Contains("view.Traffic")
+              && !MethodText(director, "public void BeginRentSteps(").Contains("Random"),
             "build mode kit layers: rents from the estate's own rent map and traffic from each lot's index, nothing made up");
     }
 

@@ -403,7 +403,7 @@ namespace RealLifeOverhaul
             };
             // A crime against the player happens where they are; any other street crime on a pavement some way off.
             if (place == CrimePlace.Street && entry.Family != CrimeFamily.Player
-                && !StreetSpots.PavementAround(player, MinDistance, MaxDistance, true, out setup.Spot))
+                && !StreetSpots.PlayerAround(player, MinDistance, MaxDistance, true, out setup.Spot))
             {
                 return false;
             }
