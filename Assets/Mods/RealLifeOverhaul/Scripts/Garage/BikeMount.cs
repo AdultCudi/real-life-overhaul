@@ -44,6 +44,8 @@ namespace RealLifeOverhaul
         private ScooterController _scooter;
         private NwhVehicle _nwh;
         private Rigidbody _rigidbody;
+        private CollisionDetectionMode _detectionWas;   // the game's own, put back when the rider is off
+        private bool _detectionKept;
         private BikeBody _body;
         private readonly List<Renderer> _hidden = new List<Renderer>(8);
         private PointOfInterest _poi;   // the game's own vehicle marker, which it does not give a scooter
@@ -328,6 +330,27 @@ namespace RealLifeOverhaul
             _bars.gameObject.layer = LayerHelper.VehiclesLayerIndex;
             _bars.enabled = true;
             PutMassBack();
+        }
+
+        // A ridden bike is swept through the world, not stepped: at speed a discrete step carries a thin wall's box across in one
+        // physics step, and the bike is then inside the wall with nothing left to push it out.
+        private void Sweep(bool on)
+        {
+            if (_rigidbody == null)
+            {
+                return;
+            }
+            if (on && !_detectionKept)
+            {
+                _detectionWas = _rigidbody.collisionDetectionMode;
+                _detectionKept = true;
+                _rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            }
+            else if (!on && _detectionKept)
+            {
+                _rigidbody.collisionDetectionMode = _detectionWas;
+                _detectionKept = false;
+            }
         }
 
         /// <summary>The bars box off, traffic told first: else a car that had sensed it waits for ever. Safe to ask twice.</summary>
@@ -854,6 +877,7 @@ namespace RealLifeOverhaul
             _steerShown = _front != null ? _front.SteerAngle : 0f;
             KeepMass();       // the game has just let it go and written its own values
             BarsOn();
+            Sweep(true);
             TurnCheck();
             HookExit(true);
             _animator = PlayerHelper.GetAnimator();
@@ -925,6 +949,7 @@ namespace RealLifeOverhaul
             _ridden = false;
             enabled = false;
             BarsOff();
+            Sweep(false);
             if (_exitHooked)
             {
                 HookExit(false);
