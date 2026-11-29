@@ -523,6 +523,7 @@ namespace RealLifeOverhaul
                         }
                         else if (attached != null)
                         {
+                            Unpin(attached, gm, "loaded");   // a save made with it in a wall, or a bike put back there
                             WarnIfWalled(attached);
                         }
                     }

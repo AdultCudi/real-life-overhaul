@@ -15,10 +15,25 @@ internal static partial class Program
     private static void DeskScreens()
     {
         DeskScreensComponent();
+        FurnitureIndicators();
         DeskScreensPlayer();
         DeskScreensCast();
         DeskScreensEvery();
         DeskScreensTexts();
+    }
+
+    // A player saw a bright green plate where the wall clock, posters and a cabinet of a police station should hang: the game
+    // switches its placing indicators off in Awake, which a stripped copy never runs, and one not named as the helper list expects
+    // stayed drawn. Now the copy's own script is asked for its ground and direction indicators and they go before the strip.
+    private static void FurnitureIndicators()
+    {
+        string furniture = ModSource(@"Core\GameFurniture.cs");
+        string make = MethodText(furniture, "public static Transform Make(string prefab, Transform parent)");
+        string drop = MethodText(furniture, "private static void DropIndicators(GameObject copy)");
+        Check(drop.Contains("GetGroundIndicators()") && drop.Contains("GetDirectionIndicators()") && MethodText(furniture, "private static void Drop(Transform indicator, Transform root)").Contains("DestroyNow(")
+              && make.IndexOf("DropIndicators(copy)", StringComparison.Ordinal) > 0
+              && make.IndexOf("DropIndicators(copy)", StringComparison.Ordinal) < make.IndexOf("Strip(copy.transform)", StringComparison.Ordinal),
+            "furniture copies: the placing indicators the item's own script lists (the green plate under a wall item, the arrows) are removed from every copy, whatever they are named, before it is stripped");
     }
 
     // The game's own component, kept on the copies and driven only by an event.

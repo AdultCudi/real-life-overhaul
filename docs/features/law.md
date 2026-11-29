@@ -104,6 +104,8 @@ With **Furnished police stations** on (`law_station_furniture`, `StationInterior
 
 Each piece is a copy of one of the game's item prefabs (`PrefabHelper.LoadPrefabAssetByName`), made under a switched-off holder so that none of its scripts runs, and stripped while asleep of what makes it an item: the ground and direction indicators, attachment points and their decals, navigation targets, the "for sale" sign, a counter's waiting line, and every script, collider and obstacle (`Core/GameFurniture.cs`).
 
+Before the strip, the placing indicators the item's own script lists (`ItemController.GetGroundIndicators`, `GetDirectionIndicators`: the green plate under a wall item or cabinet, the arrows) are removed whatever they are named, since the game switches them off in `Awake`, which a copy never runs (a player saw green plates round the wall clock and posters of a station, 28 Nov 2026).
+
 What is left is the game's meshes and materials; a lamp keeps its light with its shadows off.
 Every item prefab stands on the floor at its pivot with its front towards +Z (read from the game's own prefabs); sizes are measured from the copy's meshes.
 

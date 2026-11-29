@@ -136,8 +136,12 @@ internal static partial class Program
         int onCheck = changed.IndexOf("Unpin(_riding, gm, \"got on\")", StringComparison.Ordinal);
         Check(off >= 0 && leftCheck > off && leftCheck < reassigned && on > reassigned && onCheck > on,
             "bikes left source: the place is checked right after a bike is got off (before the ride is let go of) and right after it is got on");
-        Check(Count(frameBody, "Unpin(") == 2 && Count(two, "Unpin(") == 3,
-            "bikes left source: the check is made only when the bike ridden changes, never on the frames between");
+        Check(Count(frameBody, "Unpin(") == 2 && Count(two, "Unpin(") == 4,
+            "bikes left source: the check is made only when the bike ridden changes (and once as a bike is found in a loaded save), never on the frames between");
+        string slow = Body(two, "public void Slow(");
+        Check(slow.Contains("Unpin(attached, gm, \"loaded\")") && slow.IndexOf("Unpin(attached", StringComparison.Ordinal) < slow.IndexOf("WarnIfWalled(attached)", StringComparison.Ordinal)
+              && slow.IndexOf("Unpin(attached", StringComparison.Ordinal) > slow.IndexOf("BikeMount.Attach(", StringComparison.Ordinal),
+            "bikes left source: a bike found standing in something as a save loads is stood on clear ground, once, as it is dressed");
         Check(Body(two, "private void Fall(").Contains("scooter.ExitVehicle()") && Body(two, "private void Return(").Contains("mount.Scooter.ExitVehicle()"),
             "bikes left source: a fall and the dock's return get off through the game's own way off, so they come through the same check");
         string unpin = Body(two, "private void Unpin(");
@@ -149,6 +153,11 @@ internal static partial class Program
               && spot.Contains("Quaternion.Euler(0f, bike.eulerAngles.y, 0f)"),
             "bikes left source: the new place is the rules' nearest, pavement first, clear of people too, never through a wall, and the bike stood upright");
         string mount = Source(scripts, @"Garage\BikeMount.cs");
+        string mounted = Body(mount, "public void Mounted(");
+        string dismounted = Body(mount, "public void Dismounted(");
+        string sweep = Body(mount, "private void Sweep(");
+        Check(mounted.Contains("Sweep(true)") && dismounted.Contains("Sweep(false)") && sweep.Contains("CollisionDetectionMode.ContinuousDynamic") && sweep.Contains("_detectionWas"),
+            "bikes left source: a ridden bike is swept through the world (continuous detection), so it cannot be carried through a thin wall, and the game's own mode is put back when the rider is off");
         string pinnedBody = Body(mount, "public bool Pinned(");
         string boxed = Body(mount, "private bool Boxed(");
         Check(pinnedBody.Contains("Boxed(frame,") && pinnedBody.Contains("Boxed(_bars,") && boxed.Contains("Physics.OverlapBoxNonAlloc(") && boxed.Contains("BikeClearRules.Inner(")
