@@ -404,6 +404,7 @@ namespace RealLifeOverhaul.Careers
         public int Danger;      // PoliceRules.Routine to Deadly
         public int Key;         // names this incident among the others, as long as it lasts
         public int Metres;      // from the player, flat
+        public float X, Y, Z;   // where it is, for the dispatcher's marker (the game's ground, metres)
         public string Id;       // a crime's id in the catalogue, for the log; null for the others
     }
 

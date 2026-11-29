@@ -33,6 +33,7 @@ internal static partial class Program
         PoliceFile();
         PoliceCases();
         PoliceIncidents();
+        PoliceCalls();
         PoliceSources();
         PoliceWords();
         Console.WriteLine("  Police career: " + (_run - before) + " checks, " + (_failed - failedBefore) + " failed, " + watch.ElapsedMilliseconds + " ms");
@@ -777,7 +778,7 @@ internal static partial class Program
         keys.AddRange(PoliceRules.KindKeys);
         string all = PoliceSource("Careers/Police/CareersDirector.Duty.cs") + PoliceSource("Careers/Police/PoliceRules.cs") + PoliceSource("Wiring/Wiring.PoliceLinks.cs") + PoliceSource("Careers/CareersDirector.Work.cs")
                      + PoliceSource("Careers/CareersDirector.Life.cs") + PoliceSource("Careers/CareersDirector.DeskDay.cs") + PoliceSource("Careers/CareersDirector.Desk.cs") + PoliceSource("Crime/PoliceAttention.Stop.cs")
-                     + PoliceSource("Careers/Police/PoliceDesk.cs") + PoliceSource("Careers/Police/CareersDirector.Cases.cs") + PoliceSource("Ui/Work/CareerLive.cs") + PoliceSource("Core/RealLifeOverhaulMod.cs") + PoliceSource("Permadeath/PermadeathDirector.cs");
+                     + PoliceSource("Careers/Police/PoliceDesk.cs") + PoliceSource("Careers/Police/CareersDirector.Dispatch.cs") + PoliceSource("Careers/Police/CareersDirector.Cases.cs") + PoliceSource("Ui/Work/CareerLive.cs") + PoliceSource("Core/RealLifeOverhaulMod.cs") + PoliceSource("Permadeath/PermadeathDirector.cs");
         foreach (Match m in Regex.Matches(all, "\"(reallife_(?:police|pd_near_duty)[a-z_]*)\""))
         {
             if (!keys.Contains(m.Groups[1].Value))
@@ -814,7 +815,7 @@ internal static partial class Program
               && english["reallife_police_note_call"].Contains("{kind}") && english["reallife_police_note_call"].Contains("{danger}") && english["reallife_police_note_call"].Contains("{metres}")
               && english["reallife_police_why_record"].Contains("{days}"), "police texts: the figures a line is told are in it");
         string guide = english.TryGetValue("reallife_guide_careers_jobs", out string g) ? g : string.Empty;
-        string[] facts = { "{police_clean_days}", "{police_from}", "{police_to}", "{police_crime_times}", "{police_back_off}", "{police_start}", "{police_commend}", "{police_fatal_one_in}", "{police_thrown_days}", "{police_detective}", "{police_actions}" };
+        string[] facts = { "{police_clean_days}", "{police_from}", "{police_to}", "{police_crime_times}", "{police_back_off}", "{police_grade_most}", "{police_start}", "{police_commend}", "{police_fatal_one_in}", "{police_thrown_days}", "{police_detective}", "{police_actions}" };
         bool filled = true;
         foreach (string fact in facts)
         {

@@ -58,11 +58,36 @@ namespace RealLifeOverhaul.Careers
 
         public const int Hour = 14;                 // the hour a shift starts: the afternoon into the evening, when the city has most to answer
         public const int Hours = 8;                 // its length, so it ends at 22:00 inside the day
-        public const int NoticeMetres = 130;        // an incident this near is said once, with its danger: the dispatcher's call
-        public const int ArriveMetres = 14;         // ...and this near, on foot, the list of moves opens
+        public const int ArriveMetres = 14;         // an incident this near, on foot, opens the list of moves (the dispatcher's call is said once, however far)
         public const int MostJumpMinutes = 12;      // game minutes one look may see pass and count: a longer jump is a sleep or a skip, and ends the shift
         public const float PromptGapSeconds = 20f;  // real seconds before a list the officer closed is offered again
         public const int LookEverySeconds = 5;      // seconds between looks at the officer's health and licence
+
+        // ------------------------------------------------------------------------------------------------- reaching a call
+
+        public const float FootPace = 4f;           // m/s: the game's jog (GlobalReferences.walkingSpeedJog), the pace the player's character goes at unless they hold run
+        public const float RunPace = 6f;            // m/s: the game's run (walkingSpeedRun), for as long as the stamina lasts
+        public const float BikePace = 7f;           // m/s: a city bicycle's pedalling through junctions (it cruises at 38 km/h on a clear flat)
+        public const float CarPace = 9f;            // m/s: a car through the city's lights and turns, parking and getting out included (the limit is 50 km/h, 13.9 m/s)
+        public const float Detour = 1.4f;           // a walk's length over the straight line: pavements, crossings and corners
+        public const float CarDetour = 1.6f;        // a drive's: one-way streets and the way round a block
+        public const int ReachMarginSeconds = 10;   // seconds to read the call and square up at the end of the walk: the list opens 14 m out
+        public const int AnswerSeconds = 30;        // seconds a scene also waits for the officer to choose a move from the list (the list is offered again after 20 closed)
+
+        /// <summary>Seconds a walk of so many straight metres takes at a pace over the ground, a detour of <see cref="Detour"/> included (whole seconds, up).</summary>
+        public static int ReachSeconds(float metres, float pace, float detour) => metres <= 0f ? 0 : (int)Math.Ceiling(metres * detour / Math.Max(0.5f, pace));
+
+        /// <summary>
+        /// How long a call must stand for the officer on foot to reach it from so many straight metres: the walk at the game's jog, and the margin. A scene
+        /// that waits this long on an officer's shift, from the moment it begins, can be reached by anyone, since a bike or a car is quicker over the same ground.
+        /// </summary>
+        public static int CallStands(float metres) => ReachSeconds(metres, FootPace, Detour) + ReachMarginSeconds;
+
+        /// <summary>The same where the navigation mesh gave the walk's real length: no detour is added to it.</summary>
+        public static int CallStandsPath(float walkMetres) => ReachSeconds(walkMetres, FootPace, 1f) + ReachMarginSeconds;
+
+        /// <summary>True if an officer who sets out from so many metres, at a pace over a detour, reaches a call that stands this many seconds.</summary>
+        public static bool Reaches(float metres, float pace, float detour, float standsSeconds) => ReachSeconds(metres, pace, detour) + ReachMarginSeconds <= standsSeconds;
 
         // ------------------------------------------------------------------------------------------------- danger
 
@@ -91,12 +116,15 @@ namespace RealLifeOverhaul.Careers
 
         // ------------------------------------------------------------------------------------------------- the odds (thousandths)
 
-        public const int OddsBase = 450;            // the chance at a routine incident for someone with no skill on the entry rung
+        public const int OddsBase = 500;            // the chance at a routine incident for someone with no skill on the entry rung (450 before the academy's grade counted)
         public const int OddsPerPoint = 3;          // each point (0 to 100) of the skill a move rides on
         public const int OddsPerRank = 30;          // each rung
         public const int OddsPerDanger = 150;       // each step of danger takes this off
         public const int OddsArrestExtra = 50;      // an arrest is harder than talking
         public const int OddsAidExtra = 50;         // first aid is not about a fight
+        public const int OddsPerGradePoint = 30;    // each grade point (hundredths 0 to 400) of the police academy's exam above a bare pass (1.0) adds this: a 4.0 is 90, a 2.0 is 30
+        public const int OddsGradeMost = 90;        // the most the academy's grade adds: three rungs' worth, so a good pupil starts ahead and the street still has to be learned
+        public const int GradeBare = 100;           // hundredths of a grade point (a D) that earns nothing: only a better grade helps, a poor one is not punished twice
         public const int OddsLeast = 100, OddsMost = 950;   // nothing is certain either way
         public const int HurtPerDanger = 90;        // the chance of an injury for each step of danger, before skill and rank
         public const int HurtArrestExtra = 40;
@@ -213,11 +241,17 @@ namespace RealLifeOverhaul.Careers
         // ------------------------------------------------------------------------------------------------- the odds
 
         /// <summary>
+        /// What the police academy's exam adds to the chance of a move that rides on a skill (a talk, an arrest, first aid), in thousandths, from the exam's grade
+        /// in hundredths of a grade point (<see cref="RosterRules.PointsOf"/>); -1 or a bare pass adds nothing. Bounded by <see cref="OddsGradeMost"/>.
+        /// </summary>
+        public static int AcademyBonus(int gradeHundredths) => gradeHundredths <= GradeBare ? 0 : Math.Min(OddsGradeMost, (gradeHundredths - GradeBare) * OddsPerGradePoint / 100);
+
+        /// <summary>
         /// The chances of each outcome of a move, in thousandths, which always add to 1000: <paramref name="success"/> it is settled,
         /// <paramref name="hurt"/> the officer is injured and it is not, and what is left it fails with nobody hurt. A routine incident
         /// never hurts anyone; backing off is no move and has no odds.
         /// </summary>
-        public static void Odds(DutyMove move, int danger, int rank, int points, out int success, out int hurt, out int failed)
+        public static void Odds(DutyMove move, int danger, int rank, int points, out int success, out int hurt, out int failed, int academy = 0)
         {
             danger = TalentCatalogue.Clamp(danger, Routine, Deadly);
             rank = Math.Max(0, rank);
@@ -240,7 +274,8 @@ namespace RealLifeOverhaul.Careers
                     return;
             }
             bool aid = move == DutyMove.FirstAid;
-            int chance = OddsBase + points * OddsPerPoint + rank * OddsPerRank - danger * OddsPerDanger - (move == DutyMove.Arrest ? OddsArrestExtra : 0) + (aid ? OddsAidExtra : 0);
+            int chance = OddsBase + points * OddsPerPoint + rank * OddsPerRank + TalentCatalogue.Clamp(academy, 0, OddsGradeMost) - danger * OddsPerDanger
+                         - (move == DutyMove.Arrest ? OddsArrestExtra : 0) + (aid ? OddsAidExtra : 0);
             success = TalentCatalogue.Clamp(chance, OddsLeast, OddsMost);
             if (danger == Routine)
             {
@@ -270,9 +305,9 @@ namespace RealLifeOverhaul.Careers
         private const int SaltRoll = 9301;
 
         /// <summary>What a roll comes to against the odds of a move.</summary>
-        public static DutyResult Result(DutyMove move, int danger, int rank, int points, int roll)
+        public static DutyResult Result(DutyMove move, int danger, int rank, int points, int roll, int academy = 0)
         {
-            Odds(move, danger, rank, points, out int success, out int hurt, out _);
+            Odds(move, danger, rank, points, out int success, out int hurt, out _, academy);
             return roll < success ? DutyResult.Success : roll < success + hurt ? DutyResult.Hurt : DutyResult.Failed;
         }
 
@@ -410,6 +445,13 @@ namespace RealLifeOverhaul.Careers
         /// and there was no drink. Anything else is as it always was.
         /// </summary>
         public static bool Courtesy(bool onShift, int hurt, int killed, int owed, bool drunk) => onShift && hurt == 0 && killed == 0 && owed <= 0 && !drunk;
+
+        /// <summary>
+        /// True if speeding or running a red light is not even noticed: the officer is on a shift with a call to answer (one the dispatcher has sent them to and they have
+        /// not yet answered), as a patrol car on its way to a scene is waved through. Only these two: anyone hurt or killed on the way, damage owed, drink, driving
+        /// on the pavement or against the traffic are other offences and are looked for as ever, and so are the crashes themselves (<see cref="Courtesy"/>).
+        /// </summary>
+        public static bool CallExcuses(bool callUnderWay, bool speeding, bool redLight) => callUnderWay && (speeding || redLight);
 
         /// <summary>Counted minutes of a look: the clock's move since the last, or 0 for a jump too long to have been watched (a sleep, a skip).</summary>
         public static int Counted(int minutes) => minutes >= 0 && minutes <= MostJumpMinutes ? minutes : 0;

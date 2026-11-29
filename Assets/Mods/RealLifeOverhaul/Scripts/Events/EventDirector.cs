@@ -519,7 +519,7 @@ namespace RealLifeOverhaul.Events
                 {
                     return;   // its people are still being made, a couple of seconds each
                 }
-                if (!CitySpots.PavementRing(at, 55f, 110f, true, out Vector3 place))
+                if (!CitySpots.PlayerRing(at, 55f, 110f, true, out Vector3 place))
                 {
                     return;   // nowhere out of view just now: looked for again in twenty seconds
                 }
@@ -550,7 +550,7 @@ namespace RealLifeOverhaul.Events
             float pick = Random.value;
             FireKind kind = pick < 0.4f ? FireKind.Car : pick < 0.72f ? FireKind.Bin : FireKind.Building;
             Vector3 near = at;
-            if (kind != FireKind.Car && !CitySpots.PavementRing(at, 30f, 80f, true, out near))
+            if (kind != FireKind.Car && !CitySpots.PlayerRing(at, 30f, 80f, true, out near))
             {
                 return;
             }
