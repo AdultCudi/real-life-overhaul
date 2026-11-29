@@ -143,6 +143,25 @@ namespace RealLifeOverhaul.Economy.Brands
     /// <summary>Everything brands and franchises keep for one save. A look-up walks a short list.</summary>
     public sealed class BrandsState
     {
+        /// <summary>
+        /// A business moved to another building (BusinessMoves): its place under a brand and under a chain go with it. One already at the new place is the replaced business's and stays. The franchise
+        /// records are the buildings' and are not moved.
+        /// </summary>
+        public int Moved(string from, string to, bool replaced)
+        {
+            int n = MoveRecords.Own(Members, m => m.Place, (m, p) => { m.Place = p; return m; }, from, to)
+                    + MoveRecords.Own(Taken, t => t.Place, (t, p) => { t.Place = p; return t; }, from, to);
+            for (int i = 0; i < Brands.Count && !replaced; i++)
+            {
+                if (Brands[i].Flagship == from && !string.IsNullOrEmpty(to))
+                {
+                    Brands[i].Flagship = to;   // the shop a brand's prices and hours are copied from
+                    n++;
+                }
+            }
+            return n;
+        }
+
         public int Seed;
         public int FirstDay, LastDay;
         public int NextId = 1;

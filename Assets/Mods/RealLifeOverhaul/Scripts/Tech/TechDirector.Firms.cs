@@ -472,6 +472,7 @@ namespace RealLifeOverhaul.Tech
                         continue;
                     }
                     int need = FirmsRules.Need(w, day), give = FirmsRules.Give(w.K, need, ref engineering, ref design, ref web);
+                    w.Gave = give;
                     if (give > 0)
                     {
                         w.Told &= ~Contract.ToldBehind;

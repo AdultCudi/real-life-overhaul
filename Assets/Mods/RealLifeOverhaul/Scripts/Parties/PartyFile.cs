@@ -158,6 +158,17 @@ namespace RealLifeOverhaul.Parties
     /// </summary>
     public sealed class PartyFile
     {
+        /// <summary>
+        /// A business moved to another building (BusinessMoves): its schedule of company events goes with it, and the events it held stay its history
+        /// under the new place. A schedule already at the new
+        /// place is the replaced business's and stays.
+        /// </summary>
+        public int Moved(string from, string to, bool replaced)
+        {
+            return MoveRecords.Own(Plans, p => p.Place, (p, place) => { p.Place = place; return p; }, from, to)
+                   + MoveRecords.History(Events, e => e.Place, (e, place) => { e.Place = place; return e; }, from, to);
+        }
+
         public int Seed;
         public int NextId = 1;
         public int Settled = -1;               // the last day the day's round ran for; -1 for a new file

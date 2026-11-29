@@ -199,6 +199,22 @@ namespace RealLifeOverhaul.Suppliers
     /// <summary>Suppliers and contracts as the save keeps them (<see cref="SupplierStore"/>). Game-free.</summary>
     public sealed class SupplierState
     {
+        /// <summary>
+        /// A business moved to another building (BusinessMoves): its contracts with suppliers go with it, and the log of what was delivered stays its
+        /// history under the new place; the contracts' ids, what is
+        /// owed on them and their terms do not change. A move over another business of the player's moves nothing: that business's contracts are at the new place, and the moved business's end by
+        /// the feature's own rule for a place that is gone (<see cref="SupplyEventKind.EndedPlace"/>).
+        /// </summary>
+        public int Moved(string from, string to, bool replaced)
+        {
+            if (replaced)
+            {
+                return 0;
+            }
+            return MoveRecords.History(Contracts, c => c.Place, (c, p) => { c.Place = p; return c; }, from, to)
+                   + MoveRecords.History(Log, l => l.Place, (l, p) => { l.Place = p; return l; }, from, to);
+        }
+
         public const int Rivals = 3;        // the rival tycoons (RivalCatalogue.TycoonCount)
 
         public int Seed;

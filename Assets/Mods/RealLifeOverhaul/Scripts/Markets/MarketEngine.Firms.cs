@@ -192,6 +192,78 @@ namespace RealLifeOverhaul.Markets
         }
 
         /// <summary>
+        /// A firm's business moved to another building (the game's moving company), so the firm's place changed and its stock must follow, or the sweep below takes it for a firm
+        /// the tech sector no longer lists. A stock still listed under <paramref name="from"/> names <paramref name="to"/> from then on, with everything else it has. One that left the
+        /// market with nothing paid on or after <paramref name="sinceDay"/> (the sweep, after a move a version before this did not follow) is listed again as it stood: its shares, the
+        /// founder's and the public's, the lock-up, the vesting and the last price. What was paid out to those who held it, and its chart, are not given back. Nothing else moves.
+        /// </summary>
+        public FirmMove MoveFirm(string from, string to, int sinceDay)
+        {
+            Finish();
+            string a = MarketStore.Clean(from), b = MarketStore.Clean(to);
+            if (State.Me == 0UL || State.Following || string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b) || a == b)
+            {
+                return FirmMove.None;
+            }
+            Stock live = null, gone = null;
+            int mine = 0;
+            for (int i = 0; i < State.Stocks.Count; i++)
+            {
+                Stock s = State.Stocks[i];
+                if (s.Own == null || !s.Own.Firm || s.Own.Owner != State.Me)
+                {
+                    continue;
+                }
+                if (s.Listed)
+                {
+                    mine++;
+                    if (s.Own.Place == b)
+                    {
+                        return FirmMove.None;   // a stock is listed at the new place already: it is that firm's
+                    }
+                    if (s.Own.Place == a)
+                    {
+                        live = s;
+                    }
+                }
+                else if (s.Own.Place == a && s.Reason == GoneReason.Delisted && s.GoneCents == 0 && s.GoneDay >= sinceDay && (gone == null || s.GoneDay > gone.GoneDay))
+                {
+                    gone = s;
+                }
+            }
+            if (live != null)
+            {
+                live.Own.Place = b;
+                return FirmMove.Renamed;
+            }
+            if (gone == null || mine >= MarketEnv.FirmsMost)
+            {
+                return FirmMove.None;
+            }
+            gone.Status = StockStatus.Listed;
+            gone.GoneDay = 0;
+            gone.Reason = GoneReason.None;
+            gone.GoneCents = 0;
+            gone.Own.Place = b;
+            ReweighBack(gone);
+            return FirmMove.Revived;
+        }
+
+        // A stock that left and is listed again joins the indices at its level now, as a new listing does (Reweigh): it is in the list already, so it is the whole against the whole without it.
+        private void ReweighBack(Stock s)
+        {
+            Index(out int index);
+            double value = MarketIndex.Value(s);
+            if (index > 0 && State.IndexDivisor > 0.0)
+            {
+                double before = MarketIndex.Total(State.Stocks, s, null, ref _capped);
+                double after = MarketIndex.Total(State.Stocks, null, null, ref _capped);
+                State.IndexDivisor = before > 0.0 && after > 0.0 ? State.IndexDivisor * after / before : 0.0;
+            }
+            SectorWeigh((int)s.Sector, value, true);
+        }
+
+        /// <summary>
         /// The player's firms on the market whose place the tech sector no longer lists (a firm set aside while its player was a guest and wound down meanwhile, a
         /// stock left over) leave it, paying nothing. Returns how many left.
         /// </summary>

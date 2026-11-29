@@ -16,6 +16,9 @@ namespace RealLifeOverhaul.Tech
         public const int RetryDays = 5;             // days before the manager tries again after an ad could not be paid for
         // the routine raise a manager agrees alone: what a review of rating 4 or 5 asks for. Above it, or the player's own limit when higher, it waits for the player
         public const int RaiseCeilingBp = 600;
+        // a rival's offer is always the sector's own premium (TalentCatalogue.PoachPremiumBp), so the routine raise's ceiling above could never match one: a manager with the raises duty on
+        // matched nothing, and the people they were to keep left after the three days to answer (a player, 28 Nov 2026: "my employees keep resigning even when I let my managers take over")
+        public const int OfferCeilingBp = TalentCatalogue.PoachPremiumBp;
         public const int HaggleMost = 150;          // thousandths a top manager takes off the raise a person asked for
         public const int WornFrom = 500;            // burnout, thousandths, from which a skilled manager flags somebody as wearing thin
         public const int WornSlack = 5;             // thousandths of burnout a manager is slower to see for each point of skill under SeesThroughAt
@@ -52,13 +55,14 @@ namespace RealLifeOverhaul.Tech
         public int Since, LastDay = -1, ReportDay;               // the day they were named, the last day they ran the firm, the last day they reported
         public int Duties = FirmManagerCatalogue.DutiesAll;
         public int WMoves, WRaises, WAds, WOffers, WWorn, WIdle; // this week's tally: role moves, raises agreed, ads posted, offers made, those flagged wearing thin, those flagged idle
+        public int WQuit, WPoached, WBurnt, WGripes;             // ...and who left this week: resigned (the game's own complaints), for a rival's offer, burnt out; the most complaints open on a day
         public readonly List<ManagerTarget> Targets = new List<ManagerTarget>(FirmManagerCatalogue.TargetsMost);
         public readonly List<Vacancy> Vacancies = new List<Vacancy>(4);
         public readonly List<int> Ads = new List<int>(FirmManagerCatalogue.AdsMost);
         // read or kept for the session, never saved
         public int RetryDay;
         public string Name = string.Empty, Last = string.Empty;   // the manager's name as read, and what they did last (the Team page's line)
-        public readonly List<string> Worn = new List<string>(3), Idle = new List<string>(3);   // who they flagged on their last run (names), the first few
+        public readonly List<string> Worn = new List<string>(3), Idle = new List<string>(3), Gripes = new List<string>(3);   // who they flagged on their last run (names), the first few
 
         public bool Has(int duty) => (Duties & duty) != 0;
 
@@ -108,10 +112,29 @@ namespace RealLifeOverhaul.Tech
 
         public void ClearWeek()
         {
-            WMoves = WRaises = WAds = WOffers = WWorn = WIdle = 0;
+            WMoves = WRaises = WAds = WOffers = WWorn = WIdle = WQuit = WPoached = WBurnt = WGripes = 0;
         }
 
-        public bool QuietWeek => WMoves + WRaises + WAds + WOffers + WWorn + WIdle == 0;
+        /// <summary>Somebody of the firm left (not laid off or dismissed by the player): counted under why they went, for the week's report.</summary>
+        public void LeftFor(LeaveKind why)
+        {
+            if (why == LeaveKind.Poached)
+            {
+                WPoached++;
+            }
+            else if (why == LeaveKind.BurntOut)
+            {
+                WBurnt++;
+            }
+            else
+            {
+                WQuit++;
+            }
+        }
+
+        public int WLeft => WQuit + WPoached + WBurnt;
+
+        public bool QuietWeek => WMoves + WRaises + WAds + WOffers + WWorn + WIdle + WLeft + WGripes == 0;
     }
 
     /// <summary>One applicant the manager may offer: what their CV claims, what they truly can do, what they ask and the going rate for the post.</summary>
@@ -168,6 +191,9 @@ namespace RealLifeOverhaul.Tech
             }
             return Math.Max(Math.Min(askBp, 100), (int)((long)askBp * (1000 - Haggle(skill)) / 1000));
         }
+
+        /// <summary>The most a rival's offer may be, basis points over the pay, for the manager to match it alone: the sector's own offer, or the player's own limit when that is higher.</summary>
+        public static int OfferCeiling(int playerLimitBp) => Math.Max(FirmManagerCatalogue.OfferCeilingBp, Ceiling(playerLimitBp));
 
         /// <summary>True if a rival's offer, as basis points over the pay, is within what the manager matches alone (the ceiling): a bigger one is the player's to answer.</summary>
         public static bool Match(int offerBp, int ceilingBp) => offerBp > 0 && offerBp <= ceilingBp;

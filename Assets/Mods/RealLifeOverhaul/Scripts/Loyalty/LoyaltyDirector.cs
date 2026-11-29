@@ -24,6 +24,12 @@ namespace RealLifeOverhaul.Loyalty
         public static IModLogger Logger;
         public static LoyaltyDirector Instance { get; private set; }
 
+        /// <summary>A business moved to another building (BusinessMoves): its loyalty file follows it. Returns the records moved.</summary>
+        public int BusinessMoved(string from, string to, bool replaced)
+        {
+            return _state != null ? _state.Moved(from, to, replaced) : 0;
+        }
+
         private readonly Dictionary<string, BuildingRegistration> _shops = new Dictionary<string, BuildingRegistration>(16, StringComparer.Ordinal);
         private readonly Dictionary<BuildingRegistration, LoyaltyFile> _byReg = new Dictionary<BuildingRegistration, LoyaltyFile>(8);
         private readonly Dictionary<BuildingRegistration, int> _due = new Dictionary<BuildingRegistration, int>(4);   // baskets waiting for a redraw, by the hour due
@@ -178,6 +184,7 @@ namespace RealLifeOverhaul.Loyalty
         // The save's line: a scheme of a business that is no longer the player's, or one long over, is not kept.
         private void Write()
         {
+            BusinessMoves.Settle();   // a move made this hour is followed before the file of a business that is gone is let go
             GameInstance save = SaveGameManager.Current;
             if (save == null)
             {

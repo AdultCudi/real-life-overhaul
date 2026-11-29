@@ -109,6 +109,22 @@ namespace RealLifeOverhaul
             return true;
         }
 
+        /// <summary>A business moved to another building (BusinessMoves): the pressure on it, its footfall changes, its closures and the racket's
+        /// place follow it. Returns the records changed.</summary>
+        public static int Moved(string from, string to, bool replaced)
+        {
+            // An issue already open of the same kind at the new place is the replaced business's and stays; the footfall changes and closures are the business's history and follow it.
+            int n = MoveRecords.Own(Issues, i => i.Place, (i, p) => { i.Place = p; return i; }, from, to, i => i.Kind)
+                    + MoveRecords.History(Effects, e => e.Place, (e, p) => { e.Place = p; return e; }, from, to)
+                    + MoveRecords.History(Closures, c => c.Place, (c, p) => { c.Place = p; return c; }, from, to);
+            if (RacketPlace == from && !string.IsNullOrEmpty(to))
+            {
+                RacketPlace = to;
+                n++;
+            }
+            return n;
+        }
+
         public static void Reset()
         {
             Loaded = false;

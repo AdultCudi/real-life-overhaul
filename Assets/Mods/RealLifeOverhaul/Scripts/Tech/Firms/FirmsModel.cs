@@ -93,6 +93,7 @@ namespace RealLifeOverhaul.Tech
         public long Bid;                      // the player's bid on a tender, cents
         public int Rivals;                    // firms bidding against the player
         public int LastBilled;                // day
+        public int Gave = -1;                 // the points it was given the day before, -1 until a day has run (never saved)
         public int Told;                      // bits: ToldNobody, ToldBehind
         // Who is asking and on what terms (ClientRules). Appended to the saved record: a contract from before the kinds has 0 in each and is a classic client's.
         public int Deal;                      // ClientKind

@@ -268,15 +268,21 @@ namespace RealLifeOverhaul.Tech
             return p.RaiseAsk > 0 && p.RaiseAsk <= FirmManagerRules.Ceiling(limit) && Save != null && TalentRules.CanRise(p, Save.Day);
         }
 
-        // Somebody left (resigned, was poached or burnt out): the manager means to fill the place. A lay-off or dismissal is the player's own decision and is not filled.
-        private void ManagerLeft(Person person, LeaveKind why, int day)
+        // Somebody left the firm: the week's report counts them under why (a rival's offer, burning out, or the game's own complaint resigning them), and the manager with the hiring duty means to
+        // fill the place. A lay-off or dismissal is the player's own decision: not counted, not filled. One who left with no notice of the sector's and no complaint open is not known to have resigned
+        // (the player may have let them go in the game's own screens), so they are neither.
+        private void ManagerLeft(Profile p, LeaveKind why, int day)
         {
-            ManagerPost post = ManagerOf(person.File.Place);
-            if (post == null || post.Id == person.File.Id || !post.Has(FirmManagerCatalogue.DutyHire) || why == LeaveKind.LaidOff || why == LeaveKind.Dismissed)
+            ManagerPost post = ManagerOf(p.Place);
+            if (post == null || post.Id == p.Id || why == LeaveKind.LaidOff || why == LeaveKind.Dismissed || (why == LeaveKind.None && p.Gripe == 0))
             {
                 return;
             }
-            FirmManagerRules.Left(post, person.File.Role, person.File.Level, day);
+            post.LeftFor(why);
+            if (post.Has(FirmManagerCatalogue.DutyHire))
+            {
+                FirmManagerRules.Left(post, p.Role, p.Level, day);
+            }
         }
 
         // ---------------------------------------------------------------- the morning
@@ -366,7 +372,7 @@ namespace RealLifeOverhaul.Tech
         private void ManagerRaises(ManagerPost post, Person boss, int skill, int day)
         {
             int limit = RivalMatchRules.Limit(Settings.EconomyCompanyAgreeUpTo, Economy.CompanyCatalogue.AgreeUpToMost) * 100;
-            int ceiling = FirmManagerRules.Ceiling(limit);
+            int ceiling = FirmManagerRules.Ceiling(limit), offerCeiling = FirmManagerRules.OfferCeiling(limit);
             for (int i = 0; i < _people.Count; i++)
             {
                 Person person = _people[i];
@@ -385,7 +391,7 @@ namespace RealLifeOverhaul.Tech
                         post.WRaises++;
                     }
                 }
-                else if (TalentRules.OfferOpen(p, day) && FirmManagerRules.Match(p.PoachBp, ceiling) && !(person.Game != null && TalentRules.GivesWay(p, TalentGame.GameOffer(person.Game))))
+                else if (TalentRules.OfferOpen(p, day) && FirmManagerRules.Match(p.PoachBp, offerCeiling) && !(person.Game != null && TalentRules.GivesWay(p, TalentGame.GameOffer(person.Game))))
                 {
                     Raise(person, p.PoachBp, day);
                     TalentRules.Answer(p, true, day, Year);
@@ -397,9 +403,10 @@ namespace RealLifeOverhaul.Tech
         // Who is wearing thin (by the manager's own eye) and who has had no work for days: counted, their names kept for the page; the week keeps the most on any one day.
         private void ManagerWatch(ManagerPost post, Person boss, int skill)
         {
-            int worn = 0, idle = 0;
+            int worn = 0, idle = 0, gripes = 0;
             post.Worn.Clear();
             post.Idle.Clear();
+            post.Gripes.Clear();
             for (int i = 0; i < _people.Count; i++)
             {
                 Person person = _people[i];
@@ -407,6 +414,14 @@ namespace RealLifeOverhaul.Tech
                 if (p.Place != post.Place || p.Id == post.Id || p.NoticeEnd > 0)
                 {
                     continue;
+                }
+                if (p.Gripe > 0)
+                {
+                    gripes++;   // the game's own complaint is open: only the player can answer it, and left unanswered past its deadline it resigns them
+                    if (post.Gripes.Count < 3)
+                    {
+                        post.Gripes.Add(person.Name);
+                    }
                 }
                 if (FirmManagerRules.WearingThin(p.Burnout, skill))
                 {
@@ -434,6 +449,7 @@ namespace RealLifeOverhaul.Tech
             }
             post.WWorn = Math.Max(post.WWorn, worn);
             post.WIdle = Math.Max(post.WIdle, idle);
+            post.WGripes = Math.Max(post.WGripes, gripes);
         }
 
         // The firm's roles brought to the post's targets: a few moves a day by the manager's span, the best fit first, from roles that have a surplus, by the bulk change's own
@@ -532,6 +548,10 @@ namespace RealLifeOverhaul.Tech
                 JobAd ad = _hiring.AdOf(post.Ads[i]);
                 if (ad == null || (day >= ad.To && !AnyLive(ad.Id)))
                 {
+                    if (ad != null && !AdHired(ad.Id))
+                    {
+                        FirmManagerRules.Left(post, ad.Role, ad.Level, ad.From);   // the ad ran out with nobody taken on: the place is still to fill, and is advertised again while it is fresh
+                    }
                     post.Ads.RemoveAt(i);
                 }
             }
@@ -547,6 +567,7 @@ namespace RealLifeOverhaul.Tech
                 if (!posted || _hiring.Ads.Count <= before)
                 {
                     post.RetryDay = day + FirmManagerCatalogue.RetryDays;
+                    post.Last = TechText.Fill("reallife_tech_mgr_ad_held", "role", TechText.Role(r.Id), "days", FirmManagerCatalogue.RetryDays.ToString(CultureInfo.InvariantCulture));
                     break;
                 }
                 post.Ads.Add(_hiring.Ads[_hiring.Ads.Count - 1].Id);
@@ -562,6 +583,20 @@ namespace RealLifeOverhaul.Tech
                     ManagerOffer(post, boss, ad, skill, day);
                 }
             }
+        }
+
+        // Whether anybody was taken on from an ad: an offer accepted or a hire started.
+        private bool AdHired(int ad)
+        {
+            for (int i = 0; i < _hiring.Applicants.Count; i++)
+            {
+                Applicant a = _hiring.Applicants[i];
+                if (a.Ad == ad && (a.Stage == (int)ApplyStage.Accepted || a.Stage == (int)ApplyStage.Started))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private void ManagerOffer(ManagerPost post, Person boss, JobAd ad, int skill, int day)
@@ -635,7 +670,10 @@ namespace RealLifeOverhaul.Tech
                 Tell(NotificationType.Info, "reallife_tech_mgr_week", Data("name", boss.Name, "firm", boss.Business, "moves", post.WMoves.ToString(CultureInfo.InvariantCulture),
                     "raises", post.WRaises.ToString(CultureInfo.InvariantCulture), "ads", post.WAds.ToString(CultureInfo.InvariantCulture), "offers",
                         post.WOffers.ToString(CultureInfo.InvariantCulture),
-                    "worn", post.WWorn.ToString(CultureInfo.InvariantCulture), "idle", post.WIdle.ToString(CultureInfo.InvariantCulture)), TabTeam, Row(boss.File));
+                    "worn", post.WWorn.ToString(CultureInfo.InvariantCulture), "idle", post.WIdle.ToString(CultureInfo.InvariantCulture),
+                    "quit", post.WQuit.ToString(CultureInfo.InvariantCulture), "poached", post.WPoached.ToString(CultureInfo.InvariantCulture),
+                    "burnt", post.WBurnt.ToString(CultureInfo.InvariantCulture),
+                    "gripes", post.WGripes.ToString(CultureInfo.InvariantCulture)), TabTeam, Row(boss.File));
             }
             post.ClearWeek();
             post.ReportDay = day;
@@ -672,6 +710,13 @@ namespace RealLifeOverhaul.Tech
             string week = TechText.Fill("reallife_tech_mgr_tally", "moves", post.WMoves.ToString(CultureInfo.InvariantCulture), "raises", post.WRaises.ToString(CultureInfo.InvariantCulture),
                 "ads", post.WAds.ToString(CultureInfo.InvariantCulture), "offers", post.WOffers.ToString(CultureInfo.InvariantCulture));
             return TechText.Fill("reallife_tech_mgr_line", "name", post.Name, "skill", skill.ToString(CultureInfo.InvariantCulture), "span", span.ToString(CultureInfo.InvariantCulture), "week", week);
+        }
+
+        /// <summary>Who left the firm this week and why, for the manager's page; empty when nobody did.</summary>
+        internal string ManagerLeftLine(ManagerPost post)
+        {
+            return post == null || post.WLeft == 0 ? string.Empty : TechText.Fill("reallife_tech_mgr_left_line", "quit", post.WQuit.ToString(CultureInfo.InvariantCulture), "poached",
+                post.WPoached.ToString(CultureInfo.InvariantCulture), "burnt", post.WBurnt.ToString(CultureInfo.InvariantCulture));
         }
     }
 }

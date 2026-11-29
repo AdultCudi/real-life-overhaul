@@ -207,6 +207,19 @@ namespace RealLifeOverhaul.Tech
             return (int)((long)gain * amount / (amount + Math.Max(1L, half)));
         }
 
+        /// <summary>
+        /// The designers' points that give half of the lift of appeal they can give: a share of the engineers' points, never under a small team's own (<see cref="SectorCatalogue.DesignHalfShare"/>),
+        /// and never more than the engineers' own points (and one), which it was: so a firm of a handful of engineers, where that is the less, gets what it did, and no firm's lift falls.
+        /// </summary>
+        public static long DesignHalf(long engineering)
+        {
+            long e = Math.Max(0L, engineering);
+            return Math.Min(e + 1, Math.Max(SectorCatalogue.DesignHalfLeast, e * SectorCatalogue.DesignHalfShare / 1000));
+        }
+
+        /// <summary>The lift of a product's appeal its firm's designers give, thousandths: a curve of their points against the half-way amount for the firm's engineers.</summary>
+        public static int DesignLift(in Crew c) => Lift(c.Design, DesignHalf(c.Engineering), SectorCatalogue.DesignGain);
+
         /// <summary>A firm's reliability or security posture from what its people bring (thousandths summed, uncapped): its base with none, rising towards 1000 by the curve.</summary>
         public static int Posture(int baseline, long brought, int half) => baseline + Lift(brought, half, 1000 - baseline);
 
@@ -230,7 +243,7 @@ namespace RealLifeOverhaul.Tech
             a = a * Soundness(p.Bugs, FirmsRules.Allowance(p)) / 1000;
             a = a * PriceAppeal(p.Tier, m.Going) / 1000;
             a = a * (500 + Clamp(firm.Reputation, 0, 1000)) / 1000;
-            a = a * (1000 + Lift(c.Design, c.Engineering + 1, SectorCatalogue.DesignGain)) / 1000;
+            a = a * (1000 + DesignLift(c)) / 1000;
             return (int)Math.Min(int.MaxValue / 4, a);
         }
 

@@ -127,10 +127,12 @@ namespace RealLifeOverhaul.Tech
             return n;
         }
 
-        /// <summary>The designers' lift of a product's appeal: their points over the engineers' (and one), up to <see cref="SectorCatalogue.DesignGain"/>.</summary>
+        /// <summary>
+        /// The designers' lift of a product's appeal: their points against a share of the engineers' (<see cref="SectorRules.DesignHalf"/>), up to <see cref="SectorCatalogue.DesignGain"/>.
+        /// </summary>
         public static TeamNeed Designers(in Crew c, in SectorTeam t)
         {
-            return Curve(NeedRole.Designers, t.Designers, c.Design, EachOf(c.Design, t.Designers, DefaultPoints), 0, SectorCatalogue.DesignGain, (long)c.Engineering + 1);
+            return Curve(NeedRole.Designers, t.Designers, c.Design, EachOf(c.Design, t.Designers, DefaultPoints), 0, SectorCatalogue.DesignGain, SectorRules.DesignHalf(c.Engineering));
         }
 
         /// <summary>The sellers' speed of business buyers, up to <see cref="SectorCatalogue.SellingGain"/>.</summary>

@@ -23,8 +23,11 @@ namespace RealLifeOverhaul.Tech
         public int Firm;          // the firm's own record (its founding, reputation, debt, register, takings of 30 days)
         public int Closed;        // a firm of the player's that stood at the new building before, whose business the move replaced
         public int Products, Contracts, Clients, People, Ads, Caps, CapsDropped;
+        public int Managers, Campaigns;                                   // the firm's named manager, the recruitment office's campaigns
+        public int Exits, Stocks, Gains, Rivalry, Founded, Studios, Sectors;   // records of the firm's way to the market and the rest (MoveRules.More)
+        public int Dropped;                                               // records at the new building that were the replaced firm's, taken out for the moved firm's
 
-        public int Total => Firm + Products + Contracts + Clients + People + Ads + Caps;
+        public int Total => Firm + Products + Contracts + Clients + People + Ads + Caps + Managers + Campaigns + Exits + Stocks + Gains + Rivalry + Founded + Studios + Sectors;
     }
 
     /// <summary>Whether the Tech parts follow a move now.</summary>
@@ -43,9 +46,13 @@ namespace RealLifeOverhaul.Tech
     /// client. A move is only followed when the game's own account of it says where the business went and nothing leaves a
     /// doubt; a part not running then follows it when it starts, from <see cref="TalentFile.Moves"/>. Game-free.
     /// </summary>
-    public static class MoveRules
+    public static partial class MoveRules
     {
-        public const int PartPeople = 1, PartHiring = 2, PartFirms = 4, PartVenture = 8, PartsAll = 15;
+        public const int PartPeople = 1, PartHiring = 2, PartFirms = 4, PartVenture = 8;
+        // A part that has since come to follow moves too (a version before it left the move's data where it was): marked apart from the four,
+        // so a save's older moves are followed by it once, when it starts.
+        public const int PartManagers = 16, PartCampaigns = 32, PartExits = 64, PartStudio = 128, PartSector = 256;
+        public const int PartsMain = 15, PartsAll = 511;
         public const int RecordsMost = 16;   // moves kept in the save: enough to know a later one from one already followed
         public const int HopsMost = 8;       // moves in a row followed at once (moved, then moved again before the parts looked)
         public const string DoneKey = "ba:messagetype_dialog_moving_service_done";
@@ -266,7 +273,7 @@ namespace RealLifeOverhaul.Tech
         }
 
         /// <summary>Every part given follows a move now (a null part is not running). The counts say what went.</summary>
-        public static MoveCount Follow(string from, string to, FirmsFile firms, TalentFile talent, HiringFile hiring, VentureFile venture, int day)
+        public static MoveCount Follow(string from, string to, FirmsFile firms, TalentFile talent, HiringFile hiring, VentureFile venture, int day, MoveExtras more = null)
         {
             var n = new MoveCount();
             if (string.IsNullOrEmpty(from) || string.IsNullOrEmpty(to) || from == to)
@@ -277,6 +284,9 @@ namespace RealLifeOverhaul.Tech
             People(talent, from, to, ref n);
             Ads(hiring, from, to, ref n);
             Caps(venture, from, to, n.Firm > 0, n.Closed > 0, ref n);
+            Managers(talent, from, to, n.Firm > 0, n.Closed > 0, ref n);
+            Campaigns(hiring, from, to, ref n);
+            More(more, from, to, n.Firm > 0, n.Closed > 0, ref n);
             return n;
         }
 

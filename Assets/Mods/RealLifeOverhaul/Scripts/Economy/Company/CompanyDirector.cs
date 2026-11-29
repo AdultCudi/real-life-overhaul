@@ -32,6 +32,12 @@ namespace RealLifeOverhaul.Economy
         public static IModLogger Logger;
         public static CompanyDirector Instance { get; private set; }
 
+        /// <summary>A business moved to another building (BusinessMoves): its file, policy, managers and watch follow it. Returns the records moved.</summary>
+        public int BusinessMoved(string from, string to, bool replaced)
+        {
+            return (_state != null ? _state.Moved(from, to, replaced) : 0) + (_hier != null ? _hier.Moved(from, to, replaced) : 0) + (_mgr != null ? _mgr.Moved(from, to, replaced) : 0);
+        }
+
         private readonly List<CompanyShop> _shops = new List<CompanyShop>(16);
         private readonly List<CompanyShop> _pool = new List<CompanyShop>(16);
         private readonly ListIndex<CompanyShop, string> _places = new ListIndex<CompanyShop, string>(PlaceOf, StringComparer.Ordinal);

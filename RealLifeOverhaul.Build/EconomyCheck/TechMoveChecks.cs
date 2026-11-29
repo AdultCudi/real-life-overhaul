@@ -299,7 +299,7 @@ internal static partial class Program
         MoveRules.CatchUp(t, MoveRules.PartFirms, f, null, null, 30, ref c);
         MoveRules.CatchUp(t, MoveRules.PartVenture, null, null, v, 30, ref c);
         Check(n.People == 2 && h.Ads[0].Place == MoveTo && f.FirmAt(MoveTo) != null && f.FirmAt(MoveTo).Founded == 10 && CountAt(f.Products, p => p.Place, MoveTo) == 3 && v.CapOf(MoveTo) != null
-              && t.Moves[0].Whole && t.Moves[0].Parts == MoveRules.PartsAll,
+              && t.Moves[0].Whole && t.Moves[0].Parts == MoveRules.PartsMain,
             "moves: with only the people part running at the move, the firms, ads and cap table follow as each part starts");
 
         var r = new TalentFile();

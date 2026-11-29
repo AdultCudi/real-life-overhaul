@@ -409,6 +409,22 @@ namespace RealLifeOverhaul.Tech
             return StaffLeave.Resign(e, "the tech sector");
         }
 
+        /// <summary>
+        /// The kind of the game's own complaint an employee has open, the thing that makes them resign when it is left unanswered past its deadline (EmployeeInstance.UpdateCurrentComplaintState):
+        /// 1 low satisfaction, 2 low skill, 3 no task, 4 unfulfilled demands, 5 any other; 0 for none. Never saved.
+        /// </summary>
+        public static int Gripe(EmployeeInstance e)
+        {
+            EmployeeComplaintData c = e != null ? e.complaintData : null;
+            if (c == null || !c.isComplaining || c.currentComplaint == null)
+            {
+                return 0;
+            }
+            global::AI.Employees.Complaint k = c.currentComplaint;
+            return k is global::AI.Employees.LowSatisfactionComplaint ? 1 : k is global::AI.Employees.LowSkillComplaint ? 2 : k is global::AI.Employees.NoTaskAssignedComplaint ? 3
+                : k is global::AI.Employees.UnfulfilledDemandsComplaint ? 4 : 5;
+        }
+
         /// <summary>True while the game's own rival offer to the employee is open (Core/RivalOfferGuard): the sector's own offer waits for it, or gives way.</summary>
         public static bool GameOffer(EmployeeInstance e) => RivalOfferGuard.OfferOpen(e);
 

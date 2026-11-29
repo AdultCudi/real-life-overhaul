@@ -124,6 +124,7 @@ namespace RealLifeOverhaul.Ui
                             ? TechText.Fill("reallife_tech_contract_running", "satisfaction", TechText.Mille(w.Satisfaction), "paid", Cents(Level(w.Paid)), "day", w.End.ToString(Inv))
                             : TechText.Fill("reallife_tech_contract_progress", "done", w.Done.ToString(Inv), "points", w.Points.ToString(Inv), "due", w.Due.ToString(Inv), "paid",
                                 Cents(Level(w.Paid))));
+                        now.Say(TechText.ContractAsk(w, SaveGameManager.Current != null ? SaveGameManager.Current.Day : 0));
                         if (firm != null)
                         {
                             idle = WorkLines(now, firm, w.Kind, true);

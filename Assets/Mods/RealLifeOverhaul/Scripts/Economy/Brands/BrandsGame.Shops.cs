@@ -24,6 +24,7 @@ namespace RealLifeOverhaul.Economy.Brands
         /// </summary>
         public static void ReadShops(BrandsState state, List<BrandShop> into, List<BrandShop> pool, int day, out int left)
         {
+            BusinessMoves.Settle();   // a business the moving company just moved is followed before the places not seen are let go
             left = 0;
             Before.Clear();
             Before.AddRange(into);   // a shop still the player's keeps its object, and with it what was last asked for and written there

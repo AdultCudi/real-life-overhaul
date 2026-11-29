@@ -33,6 +33,12 @@ namespace RealLifeOverhaul.Economy.Brands
         public static IModLogger Logger;
         public static BrandsDirector Instance { get; private set; }
 
+        /// <summary>A business moved to another building (BusinessMoves): its brand and chain places follow it. Returns the records moved.</summary>
+        public int BusinessMoved(string from, string to, bool replaced)
+        {
+            return _state != null ? _state.Moved(from, to, replaced) : 0;
+        }
+
         private readonly List<BrandShop> _shops = new List<BrandShop>(16);
         private readonly List<BrandShop> _pool = new List<BrandShop>(16);
         private readonly ListIndex<BrandShop, string> _places = new ListIndex<BrandShop, string>(PlaceOf, StringComparer.Ordinal);

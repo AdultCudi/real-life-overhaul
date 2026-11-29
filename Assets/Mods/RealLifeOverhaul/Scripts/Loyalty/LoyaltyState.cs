@@ -93,6 +93,16 @@ namespace RealLifeOverhaul.Loyalty
     /// <summary>Everything the feature keeps in a save.</summary>
     public sealed class LoyaltyState
     {
+        /// <summary>
+        /// A business moved to another building (BusinessMoves): its file goes with it. A file already at the new place is the replaced business's:
+        /// it stays as it stands and the moved file is left, as the
+        /// feature's own save-time drop (LoyaltyDirector) lets go of the file of a business that is gone. Returns the files moved.
+        /// </summary>
+        public int Moved(string from, string to, bool replaced)
+        {
+            return MoveRecords.Own(Files, f => f.Place, (f, p) => { f.Place = p; return f; }, from, to);
+        }
+
         public readonly List<LoyaltyFile> Files = new List<LoyaltyFile>(8);
 
         public LoyaltyFile File(string place)

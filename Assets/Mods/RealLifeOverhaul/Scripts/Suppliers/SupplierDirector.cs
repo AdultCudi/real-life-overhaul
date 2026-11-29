@@ -21,6 +21,12 @@ namespace RealLifeOverhaul.Suppliers
     {
         public static IModLogger Logger;
         public static SupplierDirector Instance { get; private set; }
+
+        /// <summary>A business moved to another building (BusinessMoves): its supplier contracts follow it. Returns the records moved.</summary>
+        public int BusinessMoved(string from, string to, bool replaced)
+        {
+            return _state != null ? _state.Moved(from, to, replaced) : 0;
+        }
         public const string TestKey = "reallife:suppliers_test";
 
         private static readonly int HotDay = HotSpots.Slot("Suppliers: the day's pass");
@@ -131,6 +137,7 @@ namespace RealLifeOverhaul.Suppliers
                 _hourDay = day;
                 _hour = hour;
                 using var hotSpot = HotSpots.Time(HotHour);
+                BusinessMoves.Settle();   // a move made this hour is followed before a delivery looks for its place
                 SupplierEngine.Hour(_state, _world);
                 Flush();
             }

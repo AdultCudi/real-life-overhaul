@@ -817,6 +817,7 @@ namespace RealLifeOverhaul.Tech
                     box.Line(w.Monthly
                         ? TechText.Fill("reallife_tech_contract_running", "satisfaction", TechText.Mille(w.Satisfaction), "paid", TechText.Cents(Level(w.Paid)), "day", w.End.ToString())
                         : TechText.Fill("reallife_tech_contract_progress", "done", w.Done.ToString(), "points", w.Points.ToString(), "due", w.Due.ToString(), "paid", TechText.Cents(Level(w.Paid))));
+                    box.Line(TechText.ContractAsk(w, day));
                     if (firm != null)
                     {
                         idle = WorkLines(box, firm, w.Kind, true);
