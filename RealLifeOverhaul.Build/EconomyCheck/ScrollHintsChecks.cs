@@ -148,7 +148,7 @@ internal static partial class Program
         string scroll = MemberText(hit, "public void OnScroll(PointerEventData data)");
         return face.Contains("_clip = view != null ? clip : -1;")
                && scroll.Contains("_view == null || _clip < 0 || data == null") && !scroll.Contains("_node")
-               && scroll.Contains("_view.Wheeled?.Invoke(_clip, data.scrollDelta.y);")
+               && scroll.Contains("_view.Wheeled?.Invoke(_clip, Mathf.Clamp(data.scrollDelta.y, -MostNotches, MostNotches));")
                && slots.Contains("b.Hit.Face(face ? this : null, it.Node, it.Clip)");
     }
 
