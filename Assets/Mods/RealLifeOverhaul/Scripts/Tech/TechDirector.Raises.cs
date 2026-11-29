@@ -103,7 +103,7 @@ namespace RealLifeOverhaul.Tech
         private bool MatchOffer(Person person, int day)
         {
             Profile p = person.File;
-            int limit = RivalMatchRules.Limit(Settings.EconomyCompanyAgreeUpTo, Economy.CompanyCatalogue.AgreeUpToMost);
+            int limit = RivalAnswerRules.OfferLimit(Settings.EconomyCompanyAgreeUpTo, Economy.CompanyCatalogue.AgreeUpToMost);
             if (!Settings.EconomyCompanyMatchRivals || !TalentRules.OfferOpen(p, day) || !RivalMatchRules.WithinBp(p.PoachBp, limit))
             {
                 return false;

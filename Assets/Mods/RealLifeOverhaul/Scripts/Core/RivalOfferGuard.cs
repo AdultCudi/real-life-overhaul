@@ -112,6 +112,12 @@ namespace RealLifeOverhaul
             using var hotSpot = HotSpots.Time(HotEvent);
             Sweep(name.Length == 0 ? "a change of the game's own, as a firing"
                   : name == NewHour ? "the game's hour" : "a rival beaten");
+            if (name == NewHour)
+            {
+                // Whoever may answers the game's own offers from here, whichever parts of the mod run: the Company's and the Tech sector's own hours are not where an offer is
+                // saved, and they stop for a fault or a switch, which left offers to run out unanswered.
+                RivalMatches.Flush(Save.Day, Save.Hour);
+            }
         }
 
         /// <summary>The mod has just let an employee go: a rival's offer to them loses its buttons now. Never throws.</summary>

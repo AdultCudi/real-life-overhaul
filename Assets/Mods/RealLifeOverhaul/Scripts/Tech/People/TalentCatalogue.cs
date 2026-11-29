@@ -276,7 +276,9 @@ namespace RealLifeOverhaul.Tech
 
         // Poaching of professionals
         public const int PoachLevel = Senior;      // rivals go after seniors and above
-        public const int PoachChance = 6;          // per mille a day, before shortage, mood and pay
+        // 2 per mille a day is one approach in about 500 days (a year and a third) for a senior of average mood, paid fairly: how often a real senior hears from a rival worth answering.
+        // It was 6, one in 167 days, so a firm of 50 seniors had 2.1 offers to answer every week, each a 15% rise when matched, and lost the ones nobody answered.
+        public const int PoachChance = 2;          // per mille a day, before shortage, mood and pay
         public const int PoachPremiumBp = 1500;    // what a rival offers over the professional's pay
         public const int PoachAnswerDays = 3;      // days to answer an approach
         public const int PoachRestDays = 21;       // days after an answer before the next approach

@@ -317,7 +317,7 @@ namespace RealLifeOverhaul.Economy
             {
                 return;
             }
-            int limit = RivalMatchRules.Limit(Settings.EconomyCompanyAgreeUpTo, CompanyCatalogue.AgreeUpToMost);
+            int limit = RivalAnswerRules.OfferLimit(Settings.EconomyCompanyAgreeUpTo, CompanyCatalogue.AgreeUpToMost);
             int answered = 0;
             for (int i = 0; i < _state.Staff.Count; i++)
             {

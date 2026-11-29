@@ -53,6 +53,7 @@ namespace RealLifeOverhaul.Tech
         public bool Seen;
         public bool Managing;            // named a firm's manager (ManagerPost), read each time the people are read: part of their hours is the team's (TalentRules.Output)
         public int Gripe;                // the game's own complaint they have open (TalentGame.Gripe), 0 none: what the manager's week says of one who then left unasked
+        public bool GameOffer;           // the game's own rival offer is open for them (TalentGame.GameOffer), as last read: one who leaves with it open is counted as poached. Never saved
 
         public bool Payroll => Id.StartsWith("pro:", System.StringComparison.Ordinal);
 

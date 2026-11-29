@@ -77,3 +77,4 @@ Nothing per frame. A rush is a click: one pass over the player's ads (twelve job
 ## Not seen in the game
 
 Everything above is built and checked offline. Not seen in play: the line and button on a search's page, the question box, the band on the RLO interface and a search firm's candidates in its Applicants tab.
+- The firm's manager on duty also answers the game's own rival offers to the firm's professionals, by the ceiling of the sector's own offers (`TechDirector.GameOfferDesk`), and a professional who asked for a raise and has an offer open has the offer answered first. The week says how many were lost to an offer and why. The sector's own approach is 2 per mille a day (one in about 500 days for a senior of average mood), 50 seniors giving about 0.7 offers a week; it was 6, which gave 2.1.

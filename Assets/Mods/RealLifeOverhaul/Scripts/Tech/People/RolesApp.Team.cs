@@ -145,8 +145,8 @@ namespace RealLifeOverhaul.Tech
                     Refresh();
                 });
             }
-            int limit = RivalMatchRules.Limit(Settings.EconomyCompanyAgreeUpTo, Economy.CompanyCatalogue.AgreeUpToMost);
-            box.Note(limit > 0 ? TechText.Fill("reallife_roles_match_note", "limit", limit + "%") : TechText.T("reallife_roles_match_note_off"));
+            int option = RivalMatchRules.Limit(Settings.EconomyCompanyAgreeUpTo, Economy.CompanyCatalogue.AgreeUpToMost), limit = RivalAnswerRules.OfferLimit(option, Economy.CompanyCatalogue.AgreeUpToMost);
+            box.Note(TechText.Fill(option > 0 ? "reallife_roles_match_note" : "reallife_roles_match_note_default", "limit", limit + "%"));
         }
 
         // The question the raise for everyone asks first: who, what share and the new monthly cost, as the page said it. The people are read again when it is answered.

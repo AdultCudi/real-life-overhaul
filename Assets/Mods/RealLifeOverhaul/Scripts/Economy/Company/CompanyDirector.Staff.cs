@@ -190,7 +190,7 @@ namespace RealLifeOverhaul.Economy
         /// </summary>
         private bool MatchRival(StaffFile f, int day)
         {
-            int limit = RivalMatchRules.Limit(Settings.EconomyCompanyAgreeUpTo, CompanyCatalogue.AgreeUpToMost);
+            int limit = RivalAnswerRules.OfferLimit(Settings.EconomyCompanyAgreeUpTo, CompanyCatalogue.AgreeUpToMost);
             if (!Settings.EconomyCompanyMatchRivals || f.PoachDay == 0 || StaffRules.GivesWay(f) || Manages(f.Place, ManagerTask.Offers, f.Id)
                 || !RivalMatchRules.WithinOffer(f.Paid, f.PoachOffer, limit))
             {

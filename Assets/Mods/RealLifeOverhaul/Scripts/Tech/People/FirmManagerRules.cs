@@ -55,6 +55,7 @@ namespace RealLifeOverhaul.Tech
         public int Since, LastDay = -1, ReportDay;               // the day they were named, the last day they ran the firm, the last day they reported
         public int Duties = FirmManagerCatalogue.DutiesAll;
         public int WMoves, WRaises, WAds, WOffers, WWorn, WIdle; // this week's tally: role moves, raises agreed, ads posted, offers made, those flagged wearing thin, those flagged idle
+        public int WWhyOver, WWhyNobody, WWhyOff;                // ...of those who left for a rival's offer, how many it went unmatched for each reason (RivalAnswerRules.Why)
         public int WQuit, WPoached, WBurnt, WGripes;             // ...and who left this week: resigned (the game's own complaints), for a rival's offer, burnt out; the most complaints open on a day
         public readonly List<ManagerTarget> Targets = new List<ManagerTarget>(FirmManagerCatalogue.TargetsMost);
         public readonly List<Vacancy> Vacancies = new List<Vacancy>(4);
@@ -112,7 +113,7 @@ namespace RealLifeOverhaul.Tech
 
         public void ClearWeek()
         {
-            WMoves = WRaises = WAds = WOffers = WWorn = WIdle = WQuit = WPoached = WBurnt = WGripes = 0;
+            WMoves = WRaises = WAds = WOffers = WWorn = WIdle = WQuit = WPoached = WBurnt = WGripes = WWhyOver = WWhyNobody = WWhyOff = 0;
         }
 
         /// <summary>Somebody of the firm left (not laid off or dismissed by the player): counted under why they went, for the week's report.</summary>
@@ -130,6 +131,14 @@ namespace RealLifeOverhaul.Tech
             {
                 WQuit++;
             }
+        }
+
+        /// <summary>One of those counted as poached went because nobody matched the game's own offer, for this reason.</summary>
+        public void WhyLeft(RivalAnswerRules.Why why)
+        {
+            WWhyOver += why == RivalAnswerRules.Why.OverLimit ? 1 : 0;
+            WWhyNobody += why == RivalAnswerRules.Why.NobodyFree ? 1 : 0;
+            WWhyOff += why == RivalAnswerRules.Why.MatchOff ? 1 : 0;
         }
 
         public int WLeft => WQuit + WPoached + WBurnt;

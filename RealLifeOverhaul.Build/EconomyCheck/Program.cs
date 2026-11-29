@@ -647,6 +647,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--rival-answers")
+        {
+            RivalAnswerSeason50();   // who answers the game's own rival offers, who is lost and why, a skipped week of 50 staff (RivalAnswerChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--heavy-licence")
         {
             HeavyLicence();
@@ -2257,6 +2263,7 @@ internal static partial class Program
         MoodBuffs();    // the mod's moods: a cap from each catalogue entry, a load puts saved moods back as saved (never through Going Public's scaled add), a save past the cap trimmed once (MoodBuffChecks.cs)
         LaterLanguages(); // Dutch and Turkish: listed wherever the other languages are, as complete as the other translations, What's new numbered and marked (LaterLanguageChecks.cs)
         RivalOffers();  // a rival's offer whose employee has left loses its buttons, every way of leaving, an older save (RivalOfferChecks.cs)
+        RivalAnswerSeason50(); // who answers the game's own rival offers (the switch, the manager, the people chief), who is lost and why, a week skipped, the rate offers come at (RivalAnswerChecks.cs)
         HeadhunterAndProducts(); // names no two people share (a list of everyone in use, doubled names mended), a hire the game refuses, a start that fails said; product limits 12 a firm and 36 together, withdrawn kept 12, said in the app and the Guide (HeadhunterChecks.cs)
         StaffLeaving(); // an employee the mod lets go leaves once, with one wage and one notice; one rival's offer to an employee at a time (StaffLeaveChecks.cs)
         HardTimesTriggers(); // a difficult moment at home comes of what is going on: each one's causes, nothing when all is well, a cause gone, the options, the save, the same state (HardTimesChecks.cs)
