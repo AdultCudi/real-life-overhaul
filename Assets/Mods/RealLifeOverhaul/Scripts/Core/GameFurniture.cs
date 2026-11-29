@@ -213,6 +213,10 @@ namespace RealLifeOverhaul
                     GroundIndicator[] ground = Items[i].GetGroundIndicators();
                     for (int g = 0; ground != null && g < ground.Length; g++)
                     {
+                        if (ground[g] == null)
+                        {
+                            continue;
+                        }
                         Drop(ground[g].renderer != null ? ground[g].renderer.transform : ground[g].transform, copy.transform);
                     }
                     GameObject[] arrows = Items[i].GetDirectionIndicators();
