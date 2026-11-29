@@ -314,9 +314,10 @@ internal static partial class UiSamples
     };
 
     /// <summary>The notice cards over the world: three at once, or one of each kind from <paramref name="first"/>, or one long one.</summary>
-    public static UiNoticeCardsModel NoticeCards(UiWords t, int first, int count, bool longBody)
+    public static UiNoticeCardsModel NoticeCards(UiWords t, int first, int count, bool longBody, int waiting = 0)
     {
         var m = new UiNoticeCardsModel { Cards = new UiNotice[count], CardCount = count, Top = 64f };
+        m.More = waiting > 0 ? t("reallife_ui_notice_more", "{count} more waiting, open the list").Replace("{count}", waiting.ToString()) : null;
         for (int i = 0; i < count; i++)
         {
             int k = (first + i) % NoticeGlyphs.Length;

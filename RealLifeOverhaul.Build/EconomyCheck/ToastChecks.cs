@@ -16,6 +16,85 @@ internal static partial class Program
         ToastStackChecks();
         ToastPressChecks();
         ToastSourceChecks();
+        NoticeQueueChecks();
+    }
+
+    // A player's report of 28 Nov 2026: at midnight a lot of notices come at once, they cannot be paused and go before they are read, and the list does not show them
+    // whole. The cards now wait their turn in the order they came, are held long enough to read and while the pointer is over them, the ones past the few drawn are one
+    // row that opens the list, the list shows every notice with its full text, and a notice the game dropped for its duplicate id is written into the list.
+    private static void NoticeQueueChecks()
+    {
+        Check(UiNoticeQueue.Hold(4f, 10) == 4f && UiNoticeQueue.Hold(4f, 240) > 12f && UiNoticeQueue.Hold(4f, 240) <= UiNoticeQueue.MostHold && UiNoticeQueue.Hold(4f, 100000) == UiNoticeQueue.MostHold
+              && UiNoticeQueue.Hold(30f, 5) == UiNoticeQueue.MostHold && UiNoticeQueue.Hold(0f, 0) == UiNoticeQueue.LeastHold,
+            "notice cards: a toast is held for what its sender asked or long enough to read its words, never past " + UiNoticeQueue.MostHold + " seconds, never under " + UiNoticeQueue.LeastHold);
+        List<UiNoticeSlot> line = NoticeLine(5, 4f);
+        bool none = !UiNoticeQueue.Tick(line, 3.9f, false, UiNotices.MostCards) && line.Count == 5;
+        bool held = !UiNoticeQueue.Tick(line, 60f, true, UiNotices.MostCards) && line.Count == 5 && Math.Abs(line[0].Left - 0.1f) < 0.001f;
+        bool waited = Math.Abs(line[3].Left - 4f) < 0.001f && Math.Abs(line[4].Left - 4f) < 0.001f;   // those waiting have not run any of their time
+        bool gone = UiNoticeQueue.Tick(line, 0.2f, false, UiNotices.MostCards) && line.Count == 2 && line[0].Id == 3 && line[1].Id == 4;
+        Check(none && held && waited && gone, "notice cards: only the cards drawn run their time, none while the pointer is over the stack, and the ones that waited come forward in the order they came");
+        List<UiNoticeSlot> burst = NoticeLine(12, 4f);
+        int folded = UiNoticeQueue.Fold(burst, UiNotices.MostCards);
+        Check(folded == 12 - UiNotices.MostCards - UiNoticeQueue.MostWaiting && burst.Count == UiNotices.MostCards + UiNoticeQueue.MostWaiting && burst[0].Id == 0 && burst[UiNotices.MostCards].Id == folded + UiNotices.MostCards,
+            "notice cards: a burst keeps the cards drawn and a few waiting, the oldest waiting are folded into the list (" + folded + " of 12)");
+        // The row under the cards opens the list, and is one target of the layout.
+        var more = new UiScene();
+        UiNotices.LayCards(more, UiSamples.NoticeCards((key, english) => english, 0, 3, false, 7), UiFrame.FullMenu(16f / 9f, "Notices"), true, UiDefaultKeys.Keyboard);
+        var plain = new UiScene();
+        UiNotices.LayCards(plain, UiSamples.NoticeCards((key, english) => english, 0, 3, false), UiFrame.FullMenu(16f / 9f, "Notices"), true, UiDefaultKeys.Keyboard);
+        Check(more.FindNode(UiNotices.MoreCommand, 0) >= 0 && plain.FindNode(UiNotices.MoreCommand, 0) < 0, "notice cards: the row of those waiting is a button that opens the list, and there is none when none wait");
+        // The list shows every notice whole, however many, and scrolls to the last.
+        var m = new UiNoticeListModel { Title = "Notifications", Empty = "None", ClearLabel = "Clear all", CanClear = true, RowCount = 300, Rows = new UiNotice[300] };
+        string[] bodies = new string[300];
+        for (int i = 0; i < 300; i++)
+        {
+            bodies[i] = "Notice number " + i + ": " + (i % 3 == 0 ? "a long one that takes several lines of the list, with the figures of a day's bills and what is left in the account afterwards, so a player can read all of it." : "a short one.");
+            m.Rows[i] = new UiNotice { Icon = UiIcon.Info, Header = "Info", Body = bodies[i], Age = "Day 12, 00:00" };
+        }
+        var top = new UiScene();
+        UiNotices.LayList(top, m, UiFrame.FullMenu(16f / 9f, "Notices"), true, UiDefaultKeys.Keyboard);
+        int shownTop = m.Shown;
+        bool whole = true;
+        for (int i = 0; i < shownTop; i++)
+        {
+            whole &= SceneHasText(top, bodies[m.First + i]);   // the body in full, not one cut line
+        }
+        Check(shownTop >= 1 && whole && m.MaxFirst > 0 && m.MaxFirst < 300, "notice list: the notices in view are shown with their full text (" + shownTop + " rows, the last first row " + m.MaxFirst + ")");
+        m.First = 100000;
+        var end = new UiScene();
+        UiNotices.LayList(end, m, UiFrame.FullMenu(16f / 9f, "Notices"), true, UiDefaultKeys.Keyboard);
+        bool last = SceneHasText(end, bodies[299]) && m.First == m.MaxFirst && m.First + m.Shown == 300;
+        Check(last, "notice list: scrolled to its end the list shows its last notice whole and no row is left empty below it (first " + m.First + ", shown " + m.Shown + ")");
+        string scripts = System.IO.Path.Combine(FindRoot(), "Assets", "Mods", "RealLifeOverhaul", "Scripts");
+        string notices = File.ReadAllText(System.IO.Path.Combine(scripts, "Ui", "Shell", "ShellNotices.cs"));
+        string look = File.ReadAllText(System.IO.Path.Combine(scripts, "Core", "GameUi", "NoticeLook.cs"));
+        Check(notices.Contains("UiNoticeQueue.Tick(_slots, seconds, PointerOver(), UiNotices.MostCards)") && notices.Contains("UiNoticeQueue.Fold(_slots, UiNotices.MostCards)") && notices.Contains("command == UiNotices.MoreCommand")
+              && notices.Contains("Asks[id] = new Ask { Seconds = seconds, Click = click }") && notices.Contains("_reread"),
+            "notice cards source: the cards run on the queue's clock with the pointer's pause, the waiting row opens the list, and the list is read from the save once, not at every step of the wheel");
+        Check(look.Contains("KeepDropped(type, key, data, duplicate, track, made);") && look.Contains("made.gameObject.activeSelf") && look.Contains("save.notifications.Enqueue(new Notification { type = type, key = key, notificationData = words"),
+            "notice list source: a notice the game dropped for its duplicate id is written into the save's list as the maker writes one");
+    }
+
+    private static List<UiNoticeSlot> NoticeLine(int count, float left)
+    {
+        var line = new List<UiNoticeSlot>();
+        for (int i = 0; i < count; i++)
+        {
+            line.Add(new UiNoticeSlot { Id = i, Left = left, Card = new UiNotice { Icon = UiIcon.Info, Header = "Info", Body = "Notice " + i } });
+        }
+        return line;
+    }
+
+    private static bool SceneHasText(UiScene scene, string text)
+    {
+        for (int i = 0; i < scene.ItemCount; i++)
+        {
+            if (scene.Items[i].Text == text)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     // The host shows the kit at the bind over an object that is on all the time, and only for such a screen.

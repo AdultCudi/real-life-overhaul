@@ -25,6 +25,14 @@ namespace RealLifeOverhaul.Ui
         private static readonly UiGameHost Cards = new UiGameHost(new CardsBox());
         private static readonly UiGameHost List = new UiGameHost(new ListBox());
         private static readonly Dictionary<int, UiIcon> Kinds = new Dictionary<int, UiIcon>(16);   // a toast's object by its id: its kind's glyph
+        private static readonly Dictionary<int, Ask> Asks = new Dictionary<int, Ask>(16);          // a toast's object by its id: what its sender asked of it
+
+        // What the sender gave the game with a toast: the seconds it should stand and the click on it. The cards keep the toast for long enough to read, and press this.
+        private struct Ask
+        {
+            public float Seconds;
+            public Action Click;
+        }
         private static Action<NotificationType, string, Dictionary<string, string>, float, string, Action, bool, bool> _onShow;
         private static NotificationsUI _toasts;
         private static float _boxX, _boxY, _boxW, _boxH;   // the cards' stack as shares of the screen from its top left, as last laid; 0 wide for none
@@ -79,6 +87,7 @@ namespace RealLifeOverhaul.Ui
             _toasts = null;
             _live = null;
             Kinds.Clear();
+            Asks.Clear();
             Cards.Rearm();
             List.Rearm();
         }
@@ -181,6 +190,7 @@ namespace RealLifeOverhaul.Ui
             if (Kinds.Count > 64)
             {
                 Kinds.Clear();   // the stack keeps a few at once: an old id is never asked again
+                Asks.Clear();
             }
             int id = newest.gameObject.GetInstanceID();
             if (Kinds.ContainsKey(id))
@@ -188,6 +198,7 @@ namespace RealLifeOverhaul.Ui
                 return;   // a repeat of a notice the stack shows already: the game made no new entry
             }
             Kinds[id] = Glyph(key, type);
+            Asks[id] = new Ask { Seconds = seconds, Click = click };
             if (_live != null)
             {
                 _live.Arrived(newest);   // its own picture goes unseen now, before the game's fade shows any of it
@@ -261,7 +272,12 @@ namespace RealLifeOverhaul.Ui
             private readonly UiConceal _hidden;   // the host's hold on the game's pieces: given back with them when the cards go or the switch is off
             private readonly UiNoticeCardsModel _m = new UiNoticeCardsModel();
             private readonly List<Transform> _entries = new List<Transform>(8);
+            private readonly List<UiNoticeSlot> _slots = new List<UiNoticeSlot>(16);   // the toasts in the order they came: the first few are drawn, the rest wait their turn
+            private readonly HashSet<int> _taken = new HashSet<int>();                  // the game's entries already made a slot of, so one that outlives its slot is not drawn again
+            private readonly List<int> _gone = new List<int>(8);
             private readonly Vector3[] _corners = new Vector3[4];
+            private int _folded;      // the toasts that waited too long and are only in the list now, counted in the row under the cards
+            private float _clock;     // unscaled time of the last look, for the seconds the cards have run
             private long _seen;
             private float _next;
             private bool _dirty = true;
@@ -286,6 +302,7 @@ namespace RealLifeOverhaul.Ui
                         long now = Signature();
                         _dirty |= now != _seen;
                         _seen = now;
+                        _dirty |= Run();
                     }
                     return _dirty;
                 }
@@ -309,13 +326,75 @@ namespace RealLifeOverhaul.Ui
 
             public bool Press(int command, int arg)
             {
-                int at = UiNoticeRules.EntryFor(command, arg, _entries.Count);
-                if (at < 0 || _entries[at] == null)
+                if (command == UiNotices.MoreCommand)
+                {
+                    return OpenList();
+                }
+                int at = UiNoticeRules.EntryFor(command, arg, Math.Min(_slots.Count, UiNotices.MostCards));
+                if (at < 0)
                 {
                     return false;
                 }
+                UiNoticeSlot slot = _slots[at];
+                _slots.RemoveAt(at);
                 _dirty = true;
-                return UiWidgets.Press(_entries[at].GetComponent<Button>());
+                var entry = slot.Entry as Transform;
+                if (entry != null)
+                {
+                    return UiWidgets.Press(entry.GetComponent<Button>());   // the game's own button: the sender's click, and the entry goes
+                }
+                if (slot.Click == null)
+                {
+                    return true;   // the entry went before the press and its sender gave no click: the card is only put away
+                }
+                slot.Click();
+                return true;
+            }
+
+            // The row under the cards: the list opens, where every notice stands, and the toasts that waited are let go (the list has them).
+            private bool OpenList()
+            {
+                UIs uis = InstanceBehavior<UIs>.Instance;
+                if (uis == null || uis.notificationsListUI == null)
+                {
+                    return false;
+                }
+                if (_slots.Count > UiNotices.MostCards)
+                {
+                    _slots.RemoveRange(UiNotices.MostCards, _slots.Count - UiNotices.MostCards);
+                }
+                _folded = 0;
+                _dirty = true;
+                uis.notificationsListUI.Toggle(true);
+                return true;
+            }
+
+            // The seconds that have passed since the last look run on the cards drawn, unless the pointer is over the stack; a toast whose time is used goes.
+            private bool Run()
+            {
+                float now = Time.unscaledTime, seconds = _clock > 0f ? Mathf.Min(1f, now - _clock) : 0f;
+                _clock = _slots.Count > 0 ? now : 0f;
+                if (_slots.Count == 0)
+                {
+                    _folded = 0;
+                    return false;
+                }
+                bool gone = UiNoticeQueue.Tick(_slots, seconds, PointerOver(), UiNotices.MostCards);
+                int before = _folded;
+                _folded += UiNoticeQueue.Fold(_slots, UiNotices.MostCards);
+                return gone || _folded != before;
+            }
+
+            // The pointer is over where the stack was last laid (the screen's pixels, the mouse from the foot): a card being read keeps its time.
+            private bool PointerOver()
+            {
+                if (_boxW <= 0f || _boxH <= 0f)
+                {
+                    return false;
+                }
+                Vector3 mouse = Input.mousePosition;
+                float x = _boxX * Screen.width, y = _boxY * Screen.height, top = Screen.height - mouse.y;
+                return mouse.x >= x && mouse.x <= x + _boxW * Screen.width && top >= y && top <= y + _boxH * Screen.height;
             }
 
             /// <summary>The game just made this entry: its pieces go unseen at once and the cards are laid out next frame.</summary>
@@ -365,21 +444,15 @@ namespace RealLifeOverhaul.Ui
                     _entries.Add(entry);
                 }
                 _hidden.Hide();
-                if (_m.Cards.Length < _entries.Count)
+                TakeSlots();
+                int drawn = Math.Min(_slots.Count, UiNotices.MostCards);
+                for (int i = 0; i < drawn; i++)
                 {
-                    _m.Cards = new UiNotice[_entries.Count + 4];
+                    _m.Cards[i] = _slots[i].Card;
                 }
-                for (int i = 0; i < _entries.Count; i++)
-                {
-                    Transform entry = _entries[i];
-                    UiIcon glyph = Kinds.TryGetValue(entry.gameObject.GetInstanceID(), out UiIcon g) ? g : UiIcon.Info;
-                    _m.Cards[i] = new UiNotice
-                    {
-                        Icon = glyph, Header = UiText.T(KindKey(glyph)), Body = UiWidgets.Text(Own(entry.Find("Text"))), Age = UiWidgets.Text(Own(entry.Find("Text/Timestamp")))
-                    };
-                }
-                _m.CardCount = _entries.Count;
-                _m.More = _entries.Count > UiNotices.MostCards ? UiText.Fill("reallife_ui_notice_more", "count", UiText.Whole(_entries.Count - UiNotices.MostCards)) : null;
+                _m.CardCount = drawn;
+                int waiting = _slots.Count - drawn + _folded;
+                _m.More = waiting > 0 ? UiText.Fill("reallife_ui_notice_more", "count", UiText.Whole(waiting)) : null;
                 UiMinimapBox.Read(frame.Width, frame.Height, out _m.AvoidX, out _m.AvoidY, out _m.AvoidW, out _m.AvoidH);
                 var rect = _stack as RectTransform;
                 if (rect != null)
@@ -387,6 +460,50 @@ namespace RealLifeOverhaul.Ui
                     rect.GetWorldCorners(_corners);
                     float top = Screen.height - _corners[1].y;   // the stack's top in screen pixels, from the top
                     _m.Top = Math.Max(UiTokens.S4, top / Math.Max(1f, Screen.height) * frame.Height);
+                }
+            }
+
+            // A toast the game made since the last look becomes a slot at the end of the line: its words as the game wrote them, how long it is to stand, its click.
+            // A slot is not tied to its entry, which the game takes away on its own clock whether it was read or not.
+            private void TakeSlots()
+            {
+                for (int i = 0; i < _entries.Count; i++)
+                {
+                    Transform entry = _entries[i];
+                    int id = entry.gameObject.GetInstanceID();
+                    if (!_taken.Add(id))
+                    {
+                        continue;
+                    }
+                    UiIcon glyph = Kinds.TryGetValue(id, out UiIcon g) ? g : UiIcon.Info;
+                    Asks.TryGetValue(id, out Ask ask);
+                    string body = UiWidgets.Text(Own(entry.Find("Text")));
+                    _slots.Add(new UiNoticeSlot
+                    {
+                        Id = id, Entry = entry, Click = ask.Click, Left = UiNoticeQueue.Hold(ask.Seconds > 0f ? ask.Seconds : 4f, body != null ? body.Length : 0),
+                        Card = new UiNotice { Icon = glyph, Header = UiText.T(KindKey(glyph)), Body = body, Age = UiWidgets.Text(Own(entry.Find("Text/Timestamp"))) }
+                    });
+                }
+                if (_taken.Count > 64)
+                {
+                    // Entries the game has taken away are forgotten; the stack keeps a few at once.
+                    _gone.Clear();
+                    foreach (int id in _taken)
+                    {
+                        bool standing = false;
+                        for (int i = 0; i < _entries.Count && !standing; i++)
+                        {
+                            standing = _entries[i].gameObject.GetInstanceID() == id;
+                        }
+                        if (!standing)
+                        {
+                            _gone.Add(id);
+                        }
+                    }
+                    for (int i = 0; i < _gone.Count; i++)
+                    {
+                        _taken.Remove(_gone[i]);
+                    }
                 }
             }
 
@@ -534,6 +651,7 @@ namespace RealLifeOverhaul.Ui
             private readonly List<Notification> _all = new List<Notification>(64);
             private int _count = -1, _fit = 3;
             private bool _dirty = true;
+            private bool _reread = true;   // the rows are read from the save again: it changed, or the list was just opened; a scroll only lays the rows it has
 
             public string Id => "notice_list";
 
@@ -542,7 +660,12 @@ namespace RealLifeOverhaul.Ui
             public void Lay(UiScene s, UiFrame frame, bool dark, IUiKeys keys)
             {
                 _fit = UiNotices.RowsFit(frame);
-                Build();
+                GameInstance save = SaveGameManager.Current;
+                if (_reread || (save != null && save.notifications.Count != _count))
+                {
+                    Build();   // every notice of the year the game keeps, each worded once, not again at every step of the wheel
+                    _reread = false;
+                }
                 UiNotices.LayList(s, _m, frame, dark, keys);
                 _dirty = false;
             }
@@ -575,7 +698,7 @@ namespace RealLifeOverhaul.Ui
 
             public void Tab(int step)
             {
-                Move(step * _fit);
+                Move(step * Math.Max(1, _m.Shown > 0 ? _m.Shown : _fit));   // a page is the rows the room held at the last layout
             }
 
             public bool Act(UiAction action) => action == UiAction.Option && Press(UiNotices.ClearCommand, 0);
@@ -591,7 +714,7 @@ namespace RealLifeOverhaul.Ui
 
             private void Move(int rows)
             {
-                int next = Math.Max(0, Math.Min(Math.Max(0, _m.RowCount - _fit), _m.First + rows));
+                int next = Math.Max(0, Math.Min(_m.MaxFirst, _m.First + rows));   // MaxFirst: the last first row that still fills the room, set by the layout
                 if (next != _m.First)
                 {
                     _m.First = next;
@@ -628,7 +751,7 @@ namespace RealLifeOverhaul.Ui
                 }
                 _m.RowCount = _all.Count;
                 HudStatusGame.NoticesRead();   // the list is up: its notices are read
-                _m.First = Math.Max(0, Math.Min(_m.First, _m.RowCount - _fit));
+                _m.First = Math.Max(0, Math.Min(_m.First, Math.Max(0, _m.RowCount - 1)));   // the layout holds it to the room
                 _m.Title = UiText.T("reallife_ui_notice_list");
                 _m.Empty = UiText.T("reallife_ui_notice_none");
                 _m.ClearLabel = UiText.T("reallife_ui_notice_clear");

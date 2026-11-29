@@ -89,7 +89,7 @@ namespace RealLifeOverhaul.GameUi
         private Sprite _disc;
         private Color _rowDisc = Color.white;
         private bool _attached;
-        private bool _toastSaid, _rowSaid, _failSaid;
+        private bool _toastSaid, _rowSaid, _failSaid, _droppedSaid;
         private Coroutine _test;
 
         private void Awake()
@@ -259,6 +259,7 @@ namespace RealLifeOverhaul.GameUi
                 {
                     return;   // kept from popping up (NoticeMute): no toast was made, and the newest one up is an older one's
                 }
+                KeepDropped(type, key, data, duplicate, track, made);
                 _lastToast = made;
                 NoticeKind kind = Settings.NoticeLook ? NoticeKinds.Of(key) : NoticeKind.None;
                 if (kind == NoticeKind.None)
@@ -297,6 +298,31 @@ namespace RealLifeOverhaul.GameUi
             catch (Exception e)
             {
                 Logger?.Error(e);
+            }
+        }
+
+        // The game's maker drops a notice whose duplicate id is on screen already (NotificationsUI.PlayNotification returns before it writes the notice into the
+        // save's list), so a burst of one kind (a night's bills, one per business) was in the list once. The entry it made and dropped is the last of its container
+        // and still switched off, where a toast it kept is switched on; such a notice is written into the list as the maker would have written it, the words copied
+        // because a sender may use its dictionary again. Only what its sender asked for the list (track); once per notice, and only for one with a duplicate id.
+        private void KeepDropped(NotificationType type, string key, Dictionary<string, string> data, string duplicate, bool track, Transform made)
+        {
+            if (!track || duplicate == null || made.gameObject.activeSelf)
+            {
+                return;
+            }
+            GameInstance save = SaveGameManager.Current;
+            if (save == null || save.notifications == null)
+            {
+                return;
+            }
+            Dictionary<string, string> words = data == null ? null : new Dictionary<string, string>(data, data.Comparer);
+            save.notifications.Enqueue(new Notification { type = type, key = key, notificationData = words, date = TimeHelper.Now() });
+            if (Meta.Dev.Verbose && !_droppedSaid)
+            {
+                _droppedSaid = true;
+                Logger?.Info("Notice check (list): " + key + " came while a toast with its duplicate id was up; the game dropped it, and it is written into the notification list ("
+                             + save.notifications.Count + " there): PASS.");
             }
         }
 
