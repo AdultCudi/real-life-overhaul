@@ -24,8 +24,9 @@ namespace RealLifeOverhaul.Economy
                 return false;
             }
             int raise = PaidWage.RaiseOf(e.id);
-            d.Paid = f.Paid;
-            d.Asked = PaidWage.Cents(PaidWage.Base(e.poachProposedHourlyWage), Prices.Level, raise);
+            RivalAnswerRules.Units(PaidWage.Base(e.hourlyWage), PaidWage.Base(e.poachProposedHourlyWage), Prices.Level, raise, out int paidNow, out int asked);
+            d.Paid = paidNow;   // what the file holds as Paid (Wage + Raise), read live
+            d.Asked = asked;
             int band = Rule(mp, PolicyField.PayBand), most = Rule(mp, PolicyField.RaiseMost);
             ManagerFile own = mp.Own != null && mp.Own.Seen ? mp.Own : null;
             d.ManagerPost = own != null && own.Id != f.Id && ManagerRules.Runs(own.Tasks, mp.Kind, ManagerTask.Offers) && PolicyAllows(mp, ManagerTask.Offers);

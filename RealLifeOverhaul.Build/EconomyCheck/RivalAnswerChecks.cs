@@ -50,6 +50,16 @@ internal static partial class Program
         d.ChiefDue = true;
         Check(RivalAnswerRules.Decide(d) == RivalAnswerRules.By.Chief, "rival answers: the chief matches once the policy's days have passed");
 
+        // Units: StaffFile.Paid is PaidWage.Cents(base, level, 0) + Raise and Going is at today's prices too (CompanyGame.ReadStaff), so Paid and Asked from Units are one unit.
+        foreach (int level in new[] { 1000, 1250 })
+        {
+            int wasBase = 2000, askBase = 2240, raise = 150;   // a 12 per cent offer over a 20.00 wage, 1.50 of agreed raise on top
+            RivalAnswerRules.Units(wasBase, askBase, level, raise, out int paid, out int asked);
+            double scaledShare = (double)PaidWage.Cents(wasBase, level, 0) / paid;
+            double ratio = (double)asked / paid - 1.0, expect = 0.12 * scaledShare;
+            Check(paid == PaidWage.Cents(wasBase, level, 0) + raise && asked == PaidWage.Cents(askBase, level, 0) + raise && Math.Abs(ratio - expect) < 0.002,
+                "rival answers: at price level " + level + " Paid and Asked are one unit, and Asked/Paid - 1 is " + ratio.ToString("0.0000") + ", the offer's 12 per cent less the raise's share (" + expect.ToString("0.0000") + ")");
+        }
         var tally = new RivalLossTally();
         Check(!tally.Take(10, 5, out _, out _, out _, out _) && tally.Write().Length == 0, "rival answers: nothing lost, nothing to say");
         tally.Add(10, RivalAnswerRules.Why.OverLimit, "Ana Lopez");

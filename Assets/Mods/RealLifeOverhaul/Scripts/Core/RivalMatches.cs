@@ -28,6 +28,7 @@ namespace RealLifeOverhaul
             Tally.Read(data != null && data.TryGetValue(Key, out string line) ? line : null);
             Losses.Read(data != null && data.TryGetValue(LossKey, out string lost) ? lost : null);
             Ledger.Clear();
+            Failed.Clear();
             _passed = -1;
         }
 
@@ -66,6 +67,7 @@ namespace RealLifeOverhaul
 
         private static readonly RivalOfferLedger Ledger = new RivalOfferLedger();
         private static readonly HashSet<string> Seen = new HashSet<string>();
+        private static readonly HashSet<string> Failed = new HashSet<string>();
         private static int _passed = -1;
 
         /// <summary>The reason somebody who has just left was lost to an offer nobody matched; None for anybody else. Kept three days for the firms' reports.</summary>
@@ -125,7 +127,18 @@ namespace RealLifeOverhaul
                     continue;   // another player's staff are theirs to answer
                 }
                 Seen.Add(e.id);
-                any |= Answer(e, day, hour, limit);
+                try
+                {
+                    any |= Answer(e, day, hour, limit);
+                }
+                catch (Exception ex)
+                {
+                    // one employee's failure must not stop everybody after them, every hour; said once for the offer
+                    if (Failed.Add(e.id))
+                    {
+                        RivalOfferGuard.Logger?.Warn("Rival offers: answering " + NameOf(e) + "'s offer failed and it is left for the player: " + ex.Message);
+                    }
+                }
             }
             Ledger.Close(Seen, id => StillHere(staff, id), day, Losses, l => RivalOfferGuard.Logger?.Info("Rival offers: " + l.Name + " left for " + l.Rival + " on day " + day
                                                                                                             + ", the offer unanswered: " + RivalAnswerRules.WhyKey(l.Why) + "."));

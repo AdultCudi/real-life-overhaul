@@ -52,6 +52,16 @@ namespace RealLifeOverhaul
             return limit > 0 ? limit : System.Math.Min(DefaultOfferLimit, most);
         }
 
+        /// <summary>
+        /// The pay now and the pay an offer asks, in the Company's unit (hundredths an hour at today's prices, the raise on top: StaffFile.Paid = PaidWage.Cents(base, level, raise)),
+        /// from the game's two wages in hundredths. Going is in that unit too, so ceilings compare with both.
+        /// </summary>
+        public static void Units(int baseWas, int baseAsked, int level, int raise, out int paid, out int asked)
+        {
+            paid = PaidWage.Cents(baseWas, level, raise);
+            asked = PaidWage.Cents(baseAsked, level, raise);
+        }
+
         /// <summary>Who matches the offer now, in the order the player would trust: the switch, the place's manager, the people chief.</summary>
         public static By Decide(in Desk d)
         {
