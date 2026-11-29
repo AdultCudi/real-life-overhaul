@@ -263,6 +263,10 @@ namespace RealLifeOverhaul
                 {
                     continue;
                 }
+                if (!StreetReach.Walkable(centre, found))
+                {
+                    continue;   // beyond a closed road, a fence or the city's edge: nobody can walk there
+                }
                 spot = found;
                 return true;
             }

@@ -185,7 +185,7 @@ namespace RealLifeOverhaul
             if (_driving && (_state == State.Signalled || _state == State.Fleeing))
             {
                 Offence more = _offences.Driving(_body, now, Settings.Offences);
-                if (more != Offence.None)
+                if (more != Offence.None && !Careers.PoliceRules.CallExcuses(CityWatch.OnCallNow, more == Offence.Speeding, more == Offence.RedLight))
                 {
                     Book(more);
                 }

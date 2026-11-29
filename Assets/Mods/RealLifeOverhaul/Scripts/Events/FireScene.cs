@@ -167,7 +167,7 @@ namespace RealLifeOverhaul.Events
                 }
                 Vector3 at = hit.bounds.center;
                 float sqr = CitySpots.Flat(at - near);
-                if (sqr < nearest && hit.bounds.size.y < 2.2f && (_test || !CitySpots.InView(at)) && EventRoad.Lane(at, 14f, out _, out _))
+                if (sqr < nearest && hit.bounds.size.y < 2.2f && (_test || !CitySpots.InView(at)) && EventRoad.Lane(at, 14f, out _, out _) && StreetReach.Walkable(near, at))
                 {
                     nearest = sqr;
                     best = hit;
@@ -180,7 +180,8 @@ namespace RealLifeOverhaul.Events
                 {
                     float angle = Random.value * Mathf.PI * 2f;
                     Vector3 probe = near + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * (attempt * 3f);
-                    if (CitySpots.Pavement(probe, 6f, out Vector3 pavement) && CitySpots.ClearQuietly(pavement, 0.6f) && (_test || !CitySpots.InView(pavement)) && RoadBeside(pavement))
+                    if (CitySpots.Pavement(probe, 6f, out Vector3 pavement) && CitySpots.ClearQuietly(pavement, 0.6f) && (_test || !CitySpots.InView(pavement)) && RoadBeside(pavement)
+                        && StreetReach.Walkable(near, pavement))
                     {
                         _ownBin = _director.Props.Stand(EventProps.Bin, pavement, Random.value * 360f);
                         _seat = pavement + Vector3.up * 0.85f;
@@ -223,7 +224,7 @@ namespace RealLifeOverhaul.Events
                 {
                     continue;
                 }
-                if ((!_test && CitySpots.InView(stand)) || !RoadBeside(stand))
+                if ((!_test && CitySpots.InView(stand)) || !RoadBeside(stand) || !StreetReach.Walkable(near, stand))
                 {
                     continue;
                 }

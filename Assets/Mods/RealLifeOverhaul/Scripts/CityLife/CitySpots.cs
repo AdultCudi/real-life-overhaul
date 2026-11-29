@@ -359,9 +359,9 @@ namespace RealLifeOverhaul
                     continue;
                 }
                 float sqr = Flat(found - centre);
-                if (sqr < low * low || sqr > high * high || (unseen && InView(found)))
+                if (sqr < low * low || sqr > high * high || (unseen && InView(found)) || !StreetReach.Walkable(centre, found))
                 {
-                    continue;
+                    continue;   // out of range or in view, or beyond a closed road, a fence or the city's edge (StreetReach)
                 }
                 spot = found;
                 return true;

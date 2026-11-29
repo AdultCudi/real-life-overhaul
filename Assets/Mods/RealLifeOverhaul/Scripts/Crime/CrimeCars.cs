@@ -51,6 +51,8 @@ namespace RealLifeOverhaul
             return true;
         }
 
+        private const int ReachTries = 6;   // cars whose place is tried against the walking mesh for one scene (one path query each)
+
         /// <summary>
         /// An ordinary car in traffic between two distances from the player, moving (or, with <paramref name="stopped"/>,
         /// standing at a light), or null. The search starts at a random car.
@@ -63,6 +65,7 @@ namespace RealLifeOverhaul
             }
             List<VehicleComponent> pool = Manager.GetVehicleList();
             int start = Random.Range(0, pool.Count);
+            int asked = 0;
             for (int i = 0; i < pool.Count; i++)
             {
                 VehicleComponent car = pool[(start + i) % pool.Count];
@@ -78,7 +81,16 @@ namespace RealLifeOverhaul
                 float sqr = (car.transform.position - player).sqrMagnitude;
                 if (sqr > minDistance * minDistance && sqr < maxDistance * maxDistance)
                 {
-                    return car;
+                    // A scene on a road beyond a closed road or the city's edge cannot be walked to: a few cars are tried against the walking mesh, then none.
+                    if (asked >= ReachTries)
+                    {
+                        return null;
+                    }
+                    asked++;
+                    if (StreetReach.Walkable(player, car.transform.position))
+                    {
+                        return car;
+                    }
                 }
             }
             return null;

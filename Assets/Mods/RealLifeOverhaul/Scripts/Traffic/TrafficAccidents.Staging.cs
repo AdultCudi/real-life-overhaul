@@ -13,6 +13,7 @@ namespace RealLifeOverhaul
     public sealed partial class TrafficAccidents : MonoBehaviour
     {
         private const float PartnerDistance = 40f;  // metres: the second car of a collision is looked for this near the first
+        private const int ReachTries = 6;          // cars whose place is tried against the walking mesh for one crash (one path query each)
         private const int OpenRoadPoints = 7;       // road points each way that must be plain lane for a stretch to count as open road
         private const float TumbleChance = 0.4f;        // of severe accidents
         private const float HitAndRunChance = 0.25f;    // of accidents with two or more cars that did not roll
@@ -225,6 +226,7 @@ namespace RealLifeOverhaul
         {
             List<VehicleComponent> pool = Manager.GetVehicleList();
             int start = Random.Range(0, pool.Count);
+            int asked = 0;
             for (int i = 0; i < pool.Count; i++)
             {
                 VehicleComponent car = pool[(start + i) % pool.Count];
@@ -235,7 +237,16 @@ namespace RealLifeOverhaul
                 float sqr = (car.transform.position - player).sqrMagnitude;
                 if (sqr > _searchFrom * _searchFrom && sqr < _searchTo * _searchTo && (!openRoadOnly || IsOnOpenRoad(car)))
                 {
-                    return car;
+                    // A crash beyond a closed road or the city's edge cannot be walked to: a few cars are tried, then none.
+                    if (asked >= ReachTries)
+                    {
+                        return null;
+                    }
+                    asked++;
+                    if (StreetReach.Walkable(player, car.transform.position))
+                    {
+                        return car;
+                    }
                 }
             }
             return null;

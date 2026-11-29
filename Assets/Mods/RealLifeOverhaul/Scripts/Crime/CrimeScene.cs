@@ -147,6 +147,7 @@ namespace RealLifeOverhaul
             }
             Active = true;
             _deadline = now + MaxTime;
+            BeginHold(now, setup.Player);
             string start = CrimeDeck.DrawText(entry.Starts, _lastStart, Crime.Random01);
             _lastStart = start;
             if (start != null)
@@ -166,6 +167,7 @@ namespace RealLifeOverhaul
             Second.Tick(now);
             Third.Tick(now);
             Cop.Tick(now);
+            HoldTick(now);
             if (now >= _deadline || (player - Focus).sqrMagnitude > AbandonDistance * AbandonDistance)
             {
                 End();

@@ -223,6 +223,10 @@ namespace RealLifeOverhaul
                     return;
                 }
                 Offence offence = _offences.Driving(_body, now, on);
+                if (offence != Offence.None && Careers.PoliceRules.CallExcuses(CityWatch.OnCallNow, offence == Offence.Speeding, offence == Offence.RedLight))
+                {
+                    offence = Offence.None;   // an officer on the way to a call they were sent to: no patrol car stops them for the speed or the light
+                }
                 // Speeding, possible on every straight, is looked at once and then not for a while, seen or not.
                 if (offence != Offence.None && now >= _nextOffence && (offence != Offence.Speeding || now >= _nextSpeeding)
                     && !IsBusy && LifeEvents.IsSafeForEvent())

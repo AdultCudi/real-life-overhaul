@@ -149,6 +149,7 @@ namespace RealLifeOverhaul.Careers
                 .Fact("police_to", () => CareersText.Hour(PoliceRules.Hour + PoliceRules.Hours))
                 .Fact("police_crime_times", () => Whole((int)CityWatch.DutyCrime))
                 .Fact("police_back_off", () => Whole(PoliceRules.LossBackOff))
+                .Fact("police_grade_most", () => Whole(PoliceRules.OddsGradeMost / 10))
                 .Fact("police_start", () => Whole(PoliceRules.RatingStart))
                 .Fact("police_commend", () => Whole(PoliceRules.CommendRating))
                 .Fact("police_thrown_days", () => Whole(TalentCatalogue.Scaled(CaseRules.ThrownDays, GameCalendar.DaysPerYear)))

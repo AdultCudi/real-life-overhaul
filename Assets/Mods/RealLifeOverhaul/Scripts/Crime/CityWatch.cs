@@ -14,6 +14,9 @@ namespace RealLifeOverhaul
         /// <summary>True while the player is on a police shift in uniform (Wiring/PoliceLinks); null for no.</summary>
         public static System.Func<bool> OnDuty;
 
+        /// <summary>True while an officer on a shift has a call under way: the dispatcher sent them to an incident and they have not yet answered it (Wiring/PoliceLinks); null for no.</summary>
+        public static System.Func<bool> OnCall;
+
         private static bool _patrol;
         private static float _dark = 1f;
 
@@ -25,6 +28,22 @@ namespace RealLifeOverhaul
                 try
                 {
                     return OnDuty != null && OnDuty();
+                }
+                catch (System.Exception)
+                {
+                    return false;
+                }
+            }
+        }
+
+        /// <summary>True while the player is on a police shift with a call under way. Asked at an offence at the wheel, a few times a second at most: one delegate call.</summary>
+        public static bool OnCallNow
+        {
+            get
+            {
+                try
+                {
+                    return OnCall != null && OnCall();
                 }
                 catch (System.Exception)
                 {

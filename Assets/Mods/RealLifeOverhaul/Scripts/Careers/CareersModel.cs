@@ -128,6 +128,20 @@ namespace RealLifeOverhaul.Careers
             return best;
         }
 
+        /// <summary>The best exam score of a passed course, or -1 if it was never passed.</summary>
+        public int ScoreOf(int course)
+        {
+            int best = -1;
+            for (int i = 0; i < Results.Count; i++)
+            {
+                if (Results[i].Course == course && Results[i].Stage == (int)EnrolStage.Passed && Results[i].Score > best)
+                {
+                    best = Results[i].Score;
+                }
+            }
+            return best;
+        }
+
         public void Finish(Enrolment e)
         {
             Courses.Remove(e);

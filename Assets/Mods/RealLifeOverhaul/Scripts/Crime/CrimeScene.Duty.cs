@@ -18,6 +18,7 @@ namespace RealLifeOverhaul
             {
                 return false;
             }
+            HoldEnd();
             if (move == DutyMove.Backup)
             {
                 if (!Cop.Present && !Indoors)
