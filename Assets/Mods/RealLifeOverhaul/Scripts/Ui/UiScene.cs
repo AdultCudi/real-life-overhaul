@@ -97,6 +97,12 @@ namespace RealLifeOverhaul.Ui
         public bool Choice;            // an open drop-down list's rows: the host scrolls it itself, whatever the screen under it does (UiChoiceScroll)
     }
 
+    /// <summary>A scroll thumb as drawn: its strip, and the content it stands for, so a drag on it finds the region it scrolls.</summary>
+    public struct UiThumb
+    {
+        public float X, Y, H, Content;
+    }
+
     /// <summary>A list whose rows are virtualised: only those in view are in the scene, the rest are counted.</summary>
     public struct UiList
     {
@@ -120,12 +126,12 @@ namespace RealLifeOverhaul.Ui
     /// </summary>
     public struct UiMark
     {
-        private int _items, _nodes, _clips, _lists, _prompts, _focus, _caret;
+        private int _items, _nodes, _clips, _lists, _prompts, _thumbs, _focus, _caret;
 
         /// <summary>The scene as it stands now.</summary>
         public static UiMark Of(UiScene s) => new UiMark
         {
-            _items = s.ItemCount, _nodes = s.NodeCount, _clips = s.ClipCount, _lists = s.ListCount, _prompts = s.PromptCount, _focus = s.FocusFirst, _caret = s.CaretItem
+            _items = s.ItemCount, _nodes = s.NodeCount, _clips = s.ClipCount, _lists = s.ListCount, _prompts = s.PromptCount, _thumbs = s.ThumbCount, _focus = s.FocusFirst, _caret = s.CaretItem
         };
 
         /// <summary>Takes away everything laid since the mark.</summary>
@@ -140,6 +146,7 @@ namespace RealLifeOverhaul.Ui
             s.ClipCount = _clips;
             s.ListCount = _lists;
             s.PromptCount = _prompts;
+            s.ThumbCount = _thumbs;
             s.FocusFirst = _focus;
             s.CaretItem = _caret;
         }
@@ -159,6 +166,8 @@ namespace RealLifeOverhaul.Ui
         public int NodeCount;
         public UiClip[] Clips = new UiClip[4];
         public int ClipCount;
+        public UiThumb[] Thumbs = new UiThumb[4];
+        public int ThumbCount;
         public UiList[] Lists = new UiList[4];
         public int ListCount;
         public UiPrompt[] Prompts = new UiPrompt[8];
@@ -195,6 +204,7 @@ namespace RealLifeOverhaul.Ui
             Height = height;
             Dark = dark;
             ItemCount = NodeCount = ClipCount = ListCount = PromptCount = 0;
+            ThumbCount = 0;
             FocusFirst = -1;
             FocusReset = false;
             CaretItem = -1;
@@ -269,6 +279,16 @@ namespace RealLifeOverhaul.Ui
             }
             Clips[ClipCount] = new UiClip { X = x, Y = y, W = w, H = h, Offset = offset, List = -1, Window = _inWindow };
             return (short)ClipCount++;
+        }
+
+        /// <summary>Remembers a scroll thumb's strip.</summary>
+        public void AddThumb(float x, float y, float h, float content)
+        {
+            if (ThumbCount == Thumbs.Length)
+            {
+                Array.Resize(ref Thumbs, Thumbs.Length * 2);
+            }
+            Thumbs[ThumbCount++] = new UiThumb { X = x, Y = y, H = h, Content = content };
         }
 
         /// <summary>Adds a virtualised list and returns its index.</summary>

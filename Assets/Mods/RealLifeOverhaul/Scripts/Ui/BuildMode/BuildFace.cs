@@ -196,7 +196,7 @@ namespace RealLifeOverhaul.Ui
                 return;
             }
             float step = UiBuildPanels.CardHeight + UiTokens.S2;
-            _m.Catalogue.Scroll = Math.Max(0f, _m.Catalogue.Scroll - notches * step);
+            _m.Catalogue.Scroll = Math.Max(0f, _m.Catalogue.Scroll - notches / UiHit.Notch * step);
             _dirty = true;
         }
 

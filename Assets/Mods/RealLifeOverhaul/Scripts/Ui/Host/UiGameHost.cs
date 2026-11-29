@@ -557,6 +557,13 @@ namespace RealLifeOverhaul.Ui
             }
             if (_screen.Kind != UiGameKind.App)
             {
+                // The game writes its overlay's groups again as it opens (the designer's toolbar came back over the kit's own).
+                int again = _screen.Kind == UiGameKind.Overlay ? _conceal.Reassert() : 0;
+                if (again > 0 && !_saidAgain)
+                {
+                    _saidAgain = true;
+                    UiDirector.Logger?.Info(_screen.Name + " (kit): " + again + " piece(s) of the game's own came back under it and were hidden again (said the first time only).");
+                }
                 if (_screen.Kind == UiGameKind.Overlay && _screen is IUiGameWay keyed && keyed.Keys)
                 {
                     // An overlay with keys of its own (Fred's card): the game's pause menu, options, blueprints, All apps, a box or another
@@ -617,6 +624,8 @@ namespace RealLifeOverhaul.Ui
             }
             return shown > 0;
         }
+
+        private bool _saidAgain;
 
         // Shows the kit over the game's screen, its leaves hidden, arriving.
         private void Bring()

@@ -256,7 +256,7 @@ namespace RealLifeOverhaul.Ui
             var field = BuyKits.Get<TMP_InputField>(GameContract.DesignerBlueprintName, ui);
             string name = field != null ? field.text ?? string.Empty : string.Empty;
             b.Title = UiText.T("reallife_ui_designer_bp_title");
-            b.Sub = reg != null ? BusinessGame.Name(reg) + ", " + UiText.Place(BusinessGame.Place(reg)) : null;
+            b.Sub = reg != null ? BusinessGame.Name(reg) + ", " + PlaceOf(reg) : null;
             b.NameLabel = UiText.T("reallife_ui_designer_bp_name");
             b.Name = name;
             b.NamePlaceholder = UiText.T("reallife_ui_designer_bp_placeholder");
@@ -292,6 +292,14 @@ namespace RealLifeOverhaul.Ui
             b.SaveLabel = UiText.T("reallife_ui_designer_bp_save");
             b.SaveOff = problem != 0 || gift;
             return true;
+        }
+
+        // The address in words. BusinessGame.Place is the save's own key for it and is never shown.
+        // "|t" leaves the business's own name out of it.
+        private static string PlaceOf(BuildingRegistration reg)
+        {
+            string number = reg.StreetNumber.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return UiText.Place(reg.StreetName + "|" + number + "|t");
         }
 
         private static void FillFacts(UiDesignerBlueprint b, BuildingRegistration reg)

@@ -280,6 +280,9 @@ namespace RealLifeOverhaul.Ui
             c.Chosen = chosen;
         }
 
+        // A paint's words. The game has none for most of its walls and floors, so their keys are read as plain words.
+        private static string PaintOf(string key) => DesignerRules.Paint(NameOf(key), key);
+
         private static string NameOf(string itemName)
         {
             if (!Named.TryGetValue(itemName, out string words))

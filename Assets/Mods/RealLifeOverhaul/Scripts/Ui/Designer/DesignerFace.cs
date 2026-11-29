@@ -211,16 +211,18 @@ namespace RealLifeOverhaul.Ui
 
         public void Wheel(int clip, float notches)
         {
+            float rows = notches / UiHit.Notch;
+            int page = UiDesignerPanels.RowsFor(_frame.Height);
             switch (_m.Panel)
             {
                 case UiDesignerPanelKind.Furniture:
-                    _m.Catalogue.Scroll = Math.Max(0f, _m.Catalogue.Scroll - _wheel.Rows(notches, 1, Time.unscaledTime, UiDesignerPanels.RowsFor(_frame.Height)) * UiDesignerPanels.RowStep);
+                    _m.Catalogue.Scroll = Math.Max(0f, _m.Catalogue.Scroll - _wheel.Rows(rows, 1, Time.unscaledTime, page) * UiDesignerPanels.RowStep);
                     break;
                 case UiDesignerPanelKind.Materials:
-                    _m.Materials.Scroll = Math.Max(0f, _m.Materials.Scroll - _wheel.Rows(notches, 2, Time.unscaledTime, UiDesignerPanels.RowsFor(_frame.Height)) * UiDesignerPanels.RowStep);
+                    _m.Materials.Scroll = Math.Max(0f, _m.Materials.Scroll - _wheel.Rows(rows, 2, Time.unscaledTime, page) * UiDesignerPanels.RowStep);
                     break;
                 case UiDesignerPanelKind.Items:
-                    _m.Items.Scroll = Math.Max(0f, _m.Items.Scroll - _wheel.Rows(notches, 3, Time.unscaledTime, UiDesignerPanels.ItemRows) * UiDesignerPanels.ItemStep);
+                    _m.Items.Scroll = Math.Max(0f, _m.Items.Scroll - _wheel.Rows(rows, 3, Time.unscaledTime, UiDesignerPanels.ItemRows) * UiDesignerPanels.ItemStep);
                     break;
                 case UiDesignerPanelKind.BusinessType:
                     UiDesignerBusinessType t = _m.BusinessType;

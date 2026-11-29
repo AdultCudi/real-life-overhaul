@@ -39,8 +39,8 @@ namespace RealLifeOverhaul.Ui
         }
 
         /// <summary>
-        /// The open drop-down list whose thumb strip (the right edge of its rows, a hand's width) holds a place, or -1: a press there drags the thumb, which moves the list
-        /// at the content's pace of the thumb's travel, whichever way the drag goes.
+        /// The scroll region whose thumb strip holds a place, or -1 (an open drop-down list's is the right edge of its rows, a hand's width; another list's is where its
+        /// thumb was drawn): a press there drags the thumb, which moves the list at the content's pace of the thumb's travel, whichever way the drag goes.
         /// </summary>
         public static int ThumbAt(UiScene s, float x, float y)
         {
@@ -52,7 +52,42 @@ namespace RealLifeOverhaul.Ui
                     return i;
                 }
             }
+            int top = UiFocusRules.TopLayer(s);
+            for (int t = 0; t < s.ThumbCount; t++)
+            {
+                ref UiThumb b = ref s.Thumbs[t];
+                if (Math.Abs(x - b.X - UiTokens.S1 / 2f) <= UiTokens.S2 && y >= b.Y && y <= b.Y + b.H)
+                {
+                    int clip = ClipOf(s, b);
+                    if (clip >= 0 && (top <= 0 || HasTarget(s, clip, top)))
+                    {
+                        return clip;
+                    }
+                }
+            }
             return -1;
+        }
+
+        // The region a drawn thumb stands for: beside or inside its right edge, about as high, its content about as long.
+        private static int ClipOf(UiScene s, UiThumb b)
+        {
+            int best = -1;
+            float least = UiTokens.S16;
+            for (int i = 0; i < s.ClipCount; i++)
+            {
+                ref UiClip c = ref s.Clips[i];
+                if (c.ContentHeight <= c.H + 0.5f || Math.Abs(b.X - (c.X + c.W)) > UiTokens.S6)
+                {
+                    continue;
+                }
+                float off = Math.Abs(c.Y - b.Y) + Math.Abs(c.H - b.H) + Math.Abs(c.ContentHeight - b.Content);
+                if (off < least)
+                {
+                    least = off;
+                    best = i;
+                }
+            }
+            return best;
         }
 
         /// <summary>Where the content's offset should be once the thumb has been dragged <paramref name="moved"/> px down from where it was taken.</summary>

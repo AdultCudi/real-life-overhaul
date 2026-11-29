@@ -234,15 +234,15 @@ namespace RealLifeOverhaul.Ui
             float step = UiMapFilters.RowStep(_panel) * 3f;
             if (_dock == Dock.Filters)
             {
-                _panel.Offset = Math.Max(0f, _panel.Offset - notches * step);
+                _panel.Offset = Math.Max(0f, _panel.Offset - notches / UiHit.Notch * step);
             }
             else if (_dock == Dock.Place)
             {
-                _place.Offset = Math.Max(0f, _place.Offset - notches * step);
+                _place.Offset = Math.Max(0f, _place.Offset - notches / UiHit.Notch * step);
             }
             else if (_district != null)
             {
-                _district.Offset = Math.Max(0f, _district.Offset - notches * UiTokens.TableRow * 3f);
+                _district.Offset = Math.Max(0f, _district.Offset - notches / UiHit.Notch * UiTokens.TableRow * 3f);
             }
             _dirty = true;
         }

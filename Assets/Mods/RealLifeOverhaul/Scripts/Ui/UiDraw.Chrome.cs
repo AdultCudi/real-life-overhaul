@@ -365,7 +365,7 @@ namespace RealLifeOverhaul.Ui
 
         /// <summary>
         /// A list's thin scroll thumb at its right edge, as a city builder's lists show it, when its rows run past its room:
-        /// how much is in view and where. It only shows: the wheel and the keys scroll the list.
+        /// how much is in view and where. The wheel, the keys and a drag on it scroll the list (UiPanRules.ThumbAt).
         /// </summary>
         public static void ScrollThumb(UiScene s, UiAt at, float x, float y, float h, float offset, float content)
         {
@@ -376,6 +376,7 @@ namespace RealLifeOverhaul.Ui
             float th = Math.Max(UiTokens.S6, h * h / content);
             float ty = y + (h - th) * Math.Max(0f, Math.Min(1f, offset / (content - h)));
             Box(s, at, x, ty, UiTokens.S1, th, UiRole.Muted, UiRole.None, UiTokens.S1 / 2f, UiFlags.Decor);
+            s.AddThumb(x, y, h, content);
         }
 
         /// <summary>A rating in stars out of five, by halves: gold for what it has, grey for the rest, as Football Manager rates. Returns its width.</summary>

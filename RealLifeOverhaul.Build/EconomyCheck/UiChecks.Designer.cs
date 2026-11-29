@@ -226,10 +226,13 @@ internal static partial class Program
         Check(afterBig == UiDesignerPanels.Rows * step && afterBig < UiDesignerPanels.Scrolled(400, cols, step * 1000f),
             "designer places: one big turn of the wheel on four hundred materials stops a page down, not at the foot of the list");
         string hit = ModSource("Ui/UiHit.cs");
-        Check(hit.Contains("MostNotches") && hit.Contains("Mathf.Clamp(data.scrollDelta.y, -MostNotches, MostNotches)") && !hit.Contains("LeastNotches") && !hit.Contains("Invoke(_clip, data.scrollDelta.y)"),
-            "designer places: the pointer caps a wheel event at two notches and leaves a part of a notch as it is");
+        Check(hit.Contains("MostNotches") && hit.Contains("Mathf.Clamp(known ? own * ListSteps : told, -MostNotches, MostNotches)") && !hit.Contains("LeastNotches") && !hit.Contains("Invoke(_clip, data.scrollDelta.y)"),
+            "designer places: the pointer counts the engine's own notches, caps a wheel event and leaves a part of a notch as it is");
+        Check(DesignerRules.Paint("Wall_WoodPannel_2", "Wall_WoodPannel_2") == "Wood Panel 2" && DesignerRules.Paint("Floor_FlowerCarpet", "Floor_FlowerCarpet") == "Flower Carpet"
+              && DesignerRules.Paint("Oak boards", "floor_oak") == "Oak boards" && DesignerRules.Paint("Eiche", "floor_oak") == "Eiche" && DesignerRules.Paint(null, null).Length == 0,
+            "designer places: a paint the game has no words for reads as plain words, and one it has words for keeps them");
         string face = ModSource("Ui/Designer/DesignerFace.cs");
-        Check(face.Contains("_wheel.Rows(notches, 1,") && face.Contains("_wheel.Rows(notches, 2,") && face.Contains("_wheel.Rows(notches, 3,"), "designer places: the grids and the item list gather the wheel's parts into rows");
+        Check(face.Contains("notches / UiHit.Notch") && face.Contains("_wheel.Rows(rows, 1,") && face.Contains("_wheel.Rows(rows, 2,") && face.Contains("_wheel.Rows(rows, 3,"), "designer places: the grids and the item list gather the wheel's parts into rows");
         // The row of categories is one target: the face tells which tab a place across it means from where the layout stood each one, at every frame.
         bool tabs = true;
         foreach (float aspect in UiAspects)

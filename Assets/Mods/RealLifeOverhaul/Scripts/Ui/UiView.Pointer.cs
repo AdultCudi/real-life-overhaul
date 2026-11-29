@@ -134,7 +134,7 @@ namespace RealLifeOverhaul.Ui
                     _panStep = UiPanRules.Step(shifted, notches, _panStep);
                     _panStuck = 0;
                 }
-                else if (++_panStuck > 3)
+                else if (Mathf.Abs(change) > view && ++_panStuck > 3)   // a list that moves by whole rows waits for the pointer to have gone one
                 {
                     _panClip = -1;   // the screen moved nothing for this region: leave it
                 }

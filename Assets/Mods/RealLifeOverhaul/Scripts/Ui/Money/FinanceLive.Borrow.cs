@@ -214,11 +214,11 @@ namespace RealLifeOverhaul.Ui
             LoanQuote quote = PhoneLending.Quote(lender, amount, score.Value);
             q.Rate = w.F("reallife_fin_rate_year", "{rate}% a year", "rate", quote.AnnualRate.ToString("0.#", Inv));
             q.Big = w.F("reallife_fin_a_day", "{money} a day", "money", Money(quote.DailyPayment + quote.DailyInterest));
-            q.BigNote = FinanceText.T("reallife_econ_borrow_fee_note", "share", (CreditCatalogue.PhoneFeeShare * 100f).ToString("0.#", Inv), "least", Money(CreditCatalogue.PhoneFeeLeast));
+            q.BigNote = FinanceText.T("reallife_econ_borrow_fee_note", "share", (CreditCatalogue.PhoneFeeShare * 100f).ToString("0.#", Inv) + "%", "least", Money(CreditCatalogue.PhoneFeeLeast));
             Range(q, amount, least, most, w);
             Lines(q, w.T("reallife_fin_l_borrow", "You borrow"), Money(amount), Label("reallife_econ_offer_fee"), Money(quote.Fee),
                 w.F("reallife_fin_l_interest", "Interest over {days} days", "days", quote.Days.ToString(Inv)), Money(quote.DailyInterest * quote.Days),
-                Label("reallife_econ_offer_payment"), Money(quote.DailyPayment), w.T("reallife_fin_l_total", "All you repay"), Money(amount + quote.Cost));
+                Label("reallife_econ_offer_payment"), Money(quote.DailyPayment + quote.DailyInterest), w.T("reallife_fin_l_total", "All you repay"), Money(amount + quote.Cost));
             float already = Books.Tomorrow(CreditLedger.File).Loans + Books.Tomorrow(CreditLedger.File).Accounts;
             q.Note = FinanceText.T("reallife_money_adds", "add", Money(quote.DailyPayment + quote.DailyInterest), "already", Money(already));
             float best = PhoneLending.RateOffered(lender, CreditCatalogue.ScoreMax);
