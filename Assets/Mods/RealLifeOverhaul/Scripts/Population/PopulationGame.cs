@@ -278,7 +278,7 @@ namespace RealLifeOverhaul.Population
         /// <summary>The player's businesses' customers still to come today drawn again with the day's figures (Core/CustomerDraw spreads it over frames).</summary>
         public static int RedrawMine()
         {
-            List<BuildingRegistration> all = Save != null ? Save.BuildingRegistrations : null;
+            List<BuildingRegistration> all = Save != null && !CustomerDraw.Going ? Save.BuildingRegistrations : null;
             int asked = 0;
             for (int i = 0; all != null && i < all.Count; i++)
             {
