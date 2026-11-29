@@ -93,7 +93,8 @@ namespace RealLifeOverhaul.Ui
             cy = Sentence(s, on, body, ix, cy, iw, UiRole.Text2, 2);
             if (!string.IsNullOrEmpty(action) && cy + UiTokens.Control <= y + h)
             {
-                var go = new UiActionModel { Label = action, Kind = UiButtonKind.Secondary, Icon = UiIcon.Bank, Key = UiAction.Count, Command = UiAppWindow.NavCommand, Arg = Borrow };
+                var go = new UiActionModel { Label = action, Kind = UiButtonKind.Secondary, Icon = UiIcon.Bank, Key = UiAction.Count, Command = Link, Arg = Borrow };
+                // Its own command: a twin of the sidebar row's would be told from it by the pointer alone.
                 Buttons(s, on, new[] { go }, ix, cy, iw, keys);
             }
         }

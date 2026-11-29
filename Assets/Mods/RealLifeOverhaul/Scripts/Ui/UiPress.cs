@@ -15,6 +15,7 @@ namespace RealLifeOverhaul.Ui
         private int _command;
         private int _arg;
         private byte _layer;
+        private float _x, _y;   // the middle of the target the pointer went down on, to tell it from another target that runs the same command
 
         /// <summary>The pointer is down on a target and has not come up.</summary>
         public bool Armed => _armed;
@@ -30,6 +31,9 @@ namespace RealLifeOverhaul.Ui
                 _command = scene.Nodes[node].Command;
                 _arg = scene.Nodes[node].Arg;
                 _layer = scene.Nodes[node].Layer;
+                scene.NodeBox(node, out float x, out float y, out float w, out float h);
+                _x = x + w / 2f;
+                _y = y + h / 2f;
             }
         }
 
@@ -49,7 +53,7 @@ namespace RealLifeOverhaul.Ui
         /// The number the pressed target has in this scene, or -1 when it is gone. It is still named after the pointer came up, until the
         /// next press: the engine tells the up before the end of a drag, and a drag that lost its target then was never let go of.
         /// </summary>
-        public int Current(UiScene scene) => _known && scene != null ? Find(scene, _command, _arg, _layer) : -1;
+        public int Current(UiScene scene) => _known && scene != null ? Find(scene, _command, _arg, _layer, _x, _y) : -1;
 
         /// <summary>
         /// The pointer came up at a place of the layout (px). The node to press, or -1: none when it was not down on a target,
@@ -94,6 +98,30 @@ namespace RealLifeOverhaul.Ui
                 }
             }
             return best;
+        }
+
+        /// <summary>
+        /// The node of a layer that runs a command with an argument and has the place (px) inside it, or else the first that runs it, or -1. Two
+        /// targets of one screen may run the same command (a button in a page that does what a sidebar row does): the one pressed is the one
+        /// under the pointer, so the release is not judged against its twin.
+        /// </summary>
+        public static int Find(UiScene scene, int command, int arg, int layer, float x, float y)
+        {
+            int first = -1;
+            for (int i = 0; i < scene.NodeCount; i++)
+            {
+                ref UiNode n = ref scene.Nodes[i];
+                if (n.Command != command || n.Arg != arg || n.Layer != layer)
+                {
+                    continue;
+                }
+                if (Over(scene, i, x, y))
+                {
+                    return i;
+                }
+                first = first < 0 ? i : first;
+            }
+            return first;
         }
 
         /// <summary>The node of a layer that runs a command with an argument, or -1.</summary>
