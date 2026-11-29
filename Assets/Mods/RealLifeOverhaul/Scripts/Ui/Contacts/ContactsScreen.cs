@@ -44,6 +44,8 @@ namespace RealLifeOverhaul.Ui
         private int _second = -1;          // the call's length in whole seconds as last laid out
         private object _talk;              // the conversation the game runs now, as last seen
         private float _talkSince;          // when it began, real time
+        private float _lineOffset;             // how far the call's line, where it outgrows the card, is scrolled
+        private string _lineScrolled;          // the line that offset belongs to: a new line starts at its top
         private Button _call, _map, _hangUp;
         private Contact _clearing;         // the contact whose Clear chat was pressed, until the game has emptied its texts (ChatCleared)
         private Contact _revealed;         // the open contact as last built, so a new one opened from another app is seen once (Reveal)
@@ -414,6 +416,11 @@ namespace RealLifeOverhaul.Ui
             else if (clip == _m.AsideClip)
             {
                 _m.AsideOffset = Math.Max(0f, _m.AsideOffset + by);
+            }
+            else if (_m.Call != null && clip >= 0 && clip == _m.Call.LineClip)
+            {
+                _lineOffset = Math.Max(0f, _m.Call.LineOffset + by);   // the card's own offset is held to the line's length when it is laid
+                _m.Call.LineOffset = _lineOffset;
             }
             _dirty = true;
         }

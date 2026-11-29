@@ -697,6 +697,12 @@ namespace RealLifeOverhaul.Ui
             if (view != null)
             {
                 call.Line = CallSaidBack(view) ?? Words(view.transform);
+                if (!string.Equals(_lineScrolled, call.Line, StringComparison.Ordinal))
+                {
+                    _lineScrolled = call.Line;
+                    _lineOffset = 0f;
+                }
+                call.LineOffset = _lineOffset;
                 call.Mood = LineMood();
                 bool drawn = CallForm(call);   // read first: the bank's loan tells its line what taking it costs
                 call.Choices = Choices(view.transform, false, out _hangUp);
