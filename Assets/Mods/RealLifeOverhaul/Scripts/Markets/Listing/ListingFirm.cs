@@ -14,6 +14,14 @@ namespace RealLifeOverhaul.Markets
         Full        // the market holds as many companies as it may
     }
 
+    /// <summary>What a move of a firm's business to another building did to its stock (<see cref="MarketEngine.MoveFirm"/>).</summary>
+    public enum FirmMove
+    {
+        None = 0,
+        Renamed,    // the listed stock now names the firm's new place
+        Revived     // a stock that left the market for the move, with nothing paid, is listed again under the new place
+    }
+
     /// <summary>
     /// A firm of the player's that listed, as the market needs it to make its stock: the firm as the tech sector knows it, in the market's own
     /// figures (whole units of money, a share's price in cents at today's prices). Game-free.

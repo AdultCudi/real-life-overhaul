@@ -67,6 +67,7 @@ namespace RealLifeOverhaul.Tech
             }
             StartExits();
             StartGains();
+            CatchUpMoves(MoveRules.PartExits);   // every file that keeps a firm under its building's place is loaded now: the moves they missed are followed
             Logger?.Info("Tech: startups " + (fresh ? "opened for this save" : "loaded (version " + version + ")") + " on day " + save.Day + ": " + _venture.Startups.Count + " startup(s), "
                          + _venture.Caps.Count + " firm(s) of the player's with investors.");
         }

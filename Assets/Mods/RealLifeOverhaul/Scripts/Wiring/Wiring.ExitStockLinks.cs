@@ -31,6 +31,7 @@ namespace RealLifeOverhaul
                 StockBridges.Grow = Grow;
                 StockBridges.Cancel = Cancel;
                 StockBridges.Sweep = Sweep;
+                StockBridges.Move = Move;
                 StockBridges.Startup = Startup;
                 StockBridges.Show = Show;
                 MarketBridges.FirmDealt = Dealt;
@@ -193,6 +194,21 @@ namespace RealLifeOverhaul
                 {
                     Fault("ExitStockLinks.Sweep", e);
                     return 0;
+                }
+            }
+
+            private static int Move(string from, string to, int day)
+            {
+                try
+                {
+                    MarketDirector m = MarketDirector.Instance;
+                    FirmMove done = m != null ? m.MoveFirm(from, to, day) : FirmMove.None;
+                    return done == FirmMove.Revived ? StockBridges.StockMove.Listed : done == FirmMove.Renamed ? StockBridges.StockMove.Followed : StockBridges.StockMove.None;
+                }
+                catch (Exception e)
+                {
+                    Fault("ExitStockLinks.Move", e);
+                    return StockBridges.StockMove.None;
                 }
             }
 

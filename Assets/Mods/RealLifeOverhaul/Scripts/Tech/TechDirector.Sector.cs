@@ -47,6 +47,7 @@ namespace RealLifeOverhaul.Tech
             _sector = file;
             _sector.YearDays = GameCalendar.DaysPerYear;
             _sectorOn = true;
+            CatchUpMoves(MoveRules.PartSector);
             SharedCity.Register(new SharedCityPart
             {
                 Id = SectorShare.Part, Name = "tech markets",
