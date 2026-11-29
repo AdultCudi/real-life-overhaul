@@ -283,6 +283,30 @@ namespace RealLifeOverhaul
 
         private static readonly Vector3[] Corners = new Vector3[32];   // a route's corners, read into this one buffer
 
+        /// <summary>
+        /// The whole route between two places, its corners read into <paramref name="corners"/> (as many as fit; <paramref name="count"/> says how many) and its length in metres
+        /// (the corners then the last leg straight, so a longer route than the buffer is measured short). False with no whole route.
+        /// </summary>
+        public static bool Route(Vector3 from, Vector3 to, Vector3[] corners, out int count, out float length)
+        {
+            count = 0;
+            length = -1f;
+            if (!Reachable(from, to))
+            {
+                return false;
+            }
+            count = _path.GetCornersNonAlloc(corners);
+            float sum = 0f;
+            Vector3 last = from;
+            for (int i = 0; i < count; i++)
+            {
+                sum += Vector3.Distance(last, corners[i]);
+                last = corners[i];
+            }
+            length = sum + Vector3.Distance(last, to);
+            return true;
+        }
+
         /// <summary>The same, with the walk's length in metres (-1 with no whole route); a route of more corners than the buffer is measured straight on.</summary>
         public static bool Reachable(Vector3 from, Vector3 to, out float length)
         {
@@ -343,6 +367,18 @@ namespace RealLifeOverhaul
                     : "Chess check (crossing clearance): a crossing under the table, stools, approaches or onlookers, the place refused: PASS");
             }
             return clear;
+        }
+
+        /// <summary>
+        /// The same for a place the player must reach (an incident, an event, a job, a service): the route to it is also cast against what stops the player, so nothing is put
+        /// behind the invisible walls of a closed street end or the city's edge (<see cref="StreetReach.ForPlayer"/>).
+        /// </summary>
+        public static bool PlayerRing(Vector3 centre, float minDistance, float maxDistance, bool unseen, out Vector3 spot)
+        {
+            using (StreetReach.ForPlayer())
+            {
+                return PavementRing(centre, minDistance, maxDistance, unseen, out spot);
+            }
         }
 
         /// <summary>A random point of pavement between two distances from a centre; with unseen, only one out of view.</summary>

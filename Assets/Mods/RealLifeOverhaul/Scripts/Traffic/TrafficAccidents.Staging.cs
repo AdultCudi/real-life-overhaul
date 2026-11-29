@@ -227,6 +227,7 @@ namespace RealLifeOverhaul
             List<VehicleComponent> pool = Manager.GetVehicleList();
             int start = Random.Range(0, pool.Count);
             int asked = 0;
+            using var strict = StreetReach.ForPlayer();   // a crash behind an invisible wall cannot be walked to
             for (int i = 0; i < pool.Count; i++)
             {
                 VehicleComponent car = pool[(start + i) % pool.Count];

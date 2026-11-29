@@ -133,6 +133,35 @@ internal static partial class Program
         Check(RealLifeOverhaul.StreetReachRules.Reaches(true, 600f, 1790f) && !RealLifeOverhaul.StreetReachRules.Reaches(true, 600f, 1810f) && RealLifeOverhaul.StreetReachRules.Reaches(true, 0f, 0f) && RealLifeOverhaul.StreetReachRules.Reaches(true, -3f, 10f),
             "street reach: a far place may be three times as far by the pavement, and odd figures do not throw");
         Check(RealLifeOverhaul.StreetReachRules.MostWalk(80f) == RealLifeOverhaul.StreetReachRules.MostWalk(80f), "street reach: the same two places give the same answer");
+        // The strict form: what is across the route is a barrier only if nobody walks round it within a few metres.
+        Check(!RealLifeOverhaul.StreetReachRules.IsBarrier(0f, 0.3f) && !RealLifeOverhaul.StreetReachRules.IsBarrier(0.5f, 1f) && !RealLifeOverhaul.StreetReachRules.IsBarrier(0f, 3.9f)
+              && !RealLifeOverhaul.StreetReachRules.IsBarrier(0f, 0.1f),
+            "street barrier: a trunk, a bench, a bin or a lamp across the route, even a 7 m hedge, is walked round and is no barrier");
+        Check(RealLifeOverhaul.StreetReachRules.IsBarrier(0f, 8.65f) && RealLifeOverhaul.StreetReachRules.IsBarrier(1f, 13.65f) && RealLifeOverhaul.StreetReachRules.IsBarrier(-3f, 7.5f)
+              && !RealLifeOverhaul.StreetReachRules.IsBarrier(0f, 3.9f) && !RealLifeOverhaul.StreetReachRules.IsBarrier(20f, 8.65f) && !RealLifeOverhaul.StreetReachRules.IsBarrier(-3f, 6.5f),
+            "street barrier: a wall as wide as a street (17.3 m, 27.3 m) across the route is one, a gap within 4 m of the route or a wall off to one side is not");
+        Check(RealLifeOverhaul.StreetReachRules.LowHeight < 1f && RealLifeOverhaul.StreetReachRules.HighHeight > 1.5f && RealLifeOverhaul.StreetReachRules.SideOffsets.Length == 4,
+            "street barrier: the casts are above a kerb and a step and at a trunk's and a wall's height");
+        // what stops the player at a closed street end: the game's invisible walls, boxes on the StreetProps layer (the mod's own district edge copies them)
+        string ground = PoliceSource("Uptown/GroundGame.cs");
+        Check(ground.Contains("\"City Bounds Colliders\"") && ground.Contains("PropsLayer = \"StreetProps\"") && ground.Contains("the layer of the game's invisible walls"),
+            "street barrier: the mod's own record is that the game's wall across a street end is a collider on the StreetProps layer, which the pedestrians' mesh runs through");
+        string strict = PoliceSource("CityLife/StreetReach.cs");
+        Check(strict.Contains("Physics.GetIgnoreLayerCollision(own, layer)") && strict.Contains("RaycastNonAlloc") && strict.Contains("QueryTriggerInteraction.Ignore") && strict.Contains("attachedRigidbody")
+              && strict.Contains("ThirdPersonCharacter") && strict.Contains("VehicleComponent") && strict.Contains("CityLifeDirector.Logger?.Info(\"Street reach: a place "),
+            "street barrier: the cast uses the layers the player collides with, ignores triggers, people, vehicles and moving bodies, and says in the log when a place is refused");
+        Check(strict.Contains("_toldPick != _pick") && !Regex.IsMatch(strict, "\\b(Update|LateUpdate|FixedUpdate)\\s*\\("), "street barrier: a refusal is logged once for a pick, and the test never runs in a frame");
+        string[] playersPicks = { "Crime/CrimeDirector.cs|StreetSpots.PlayerAround(", "Events/EventDirector.cs|CitySpots.PlayerRing(at, 55f", "Events/EventDirector.cs|CitySpots.PlayerRing(at, 30f", "Jobs/Kinds/LeadJob.cs|CitySpots.PlayerRing(",
+            "Justice/CommunityService.cs|CitySpots.PlayerRing(", "Civic/CampaignWorld.cs|CitySpots.PlayerRing(", "Civic/CampaignWorld.Rally.cs|CitySpots.PlayerRing(", "Traffic/TrafficAccidents.Staging.cs|StreetReach.ForPlayer()",
+            "Crime/CrimeCars.cs|StreetReach.ForPlayer()", "Events/FireScene.cs|StreetReach.ForPlayer()" };
+        bool allStrict = true;
+        foreach (string pick in playersPicks)
+        {
+            string[] parts = pick.Split('|');
+            allStrict &= PoliceSource(parts[0]).Contains(parts[1]);
+        }
+        Check(allStrict && !PoliceSource("Social/SocialPlaces.cs").Contains("PlayerRing(") && !PoliceSource("CityLife/CityActivity.cs").Contains("PlayerRing(") && !PoliceSource("Events/EventPeople.cs").Contains("PlayerRing("),
+            "street barrier: the places the player must reach (crimes, accidents, car scenes, fires, events, a lead job, community service, rallies) use the strict form, and ambient people's strolls and departures the plain one");
         // every pick of a place goes through the one test
         string spots = PoliceSource("People/StreetSpots.cs");
         string city = PoliceSource("CityLife/CitySpots.cs");
@@ -147,7 +176,7 @@ internal static partial class Program
         Check(PoliceBetween(cars, "public static VehicleComponent FindTrafficCar(", "internal static bool IsOrdinary").Contains("StreetReach.Walkable(player, car.transform.position)")
               && fire.Contains("StreetReach.Walkable(near, at)") && fire.Contains("StreetReach.Walkable(near, pavement)") && fire.Contains("StreetReach.Walkable(near, stand)"),
             "street reach: the traffic car every crime and fire of a car is made of, and the bin and the shopfront a fire is made at, pass the same test");
-        Check(reach.Contains("CitySpots.Reachable(start, end, out float walk)") && reach.Contains("StreetReachRules.Reaches(whole,") && !Regex.IsMatch(reach, "\\b(Update|LateUpdate|FixedUpdate)\\s*\\("),
+        Check(reach.Contains("CitySpots.Route(start, end, Corners, out int count, out float walk)") && reach.Contains("StreetReachRules.Reaches(whole,") && !Regex.IsMatch(reach, "\\b(Update|LateUpdate|FixedUpdate)\\s*\\("),
             "street reach: the test is the walking mesh's own whole route, asked when a place is picked and never in a frame");
         // no other place on the street picks a spot by its own ring: Events, CityLife, Street, Crime and Careers reach the helpers above (a heading, a hose's spray and a wreck's debris are no place; the fire's own probes sit within 16 m of a place that passed)
         string[] folders = { "Events", "CityLife", "Street", "Crime", "Careers", "Ragdoll", "Traffic" };

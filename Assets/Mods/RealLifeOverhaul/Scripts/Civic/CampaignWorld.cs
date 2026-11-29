@@ -323,7 +323,7 @@ namespace RealLifeOverhaul
                 _nextPeople = now + 3f;
                 return;
             }
-            if (!CitySpots.PavementRing(player, 28f, 65f, true, out Vector3 spot) || !CitySpots.Stand(spot, 0.7f, out spot) || !CitySpots.Along(spot, out Vector3 along))
+            if (!CitySpots.PlayerRing(player, 28f, 65f, true, out Vector3 spot) || !CitySpots.Stand(spot, 0.7f, out spot) || !CitySpots.Along(spot, out Vector3 along))
             {
                 return;
             }

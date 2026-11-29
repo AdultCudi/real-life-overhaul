@@ -237,6 +237,15 @@ namespace RealLifeOverhaul
             return false;
         }
 
+        /// <summary>The same for a place the player must reach: the route to it is also cast against what stops the player (<see cref="StreetReach.ForPlayer"/>).</summary>
+        public static bool PlayerAround(Vector3 centre, float minDistance, float maxDistance, bool unseen, out Vector3 spot)
+        {
+            using (StreetReach.ForPlayer())
+            {
+                return PavementAround(centre, minDistance, maxDistance, unseen, out spot);
+            }
+        }
+
         /// <summary>
         /// A random pavement point between two distances from a centre; with <paramref name="unseen"/>, the first tries
         /// take only points out of view.

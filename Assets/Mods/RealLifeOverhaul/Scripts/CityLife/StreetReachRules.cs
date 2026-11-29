@@ -14,6 +14,32 @@ namespace RealLifeOverhaul
         public const float FromRadius = 8f;     // metres the start (the player, perhaps in a car on the road) may be moved to meet the walking mesh
         public const float ToRadius = 6f;       // metres the place may be moved to meet it
 
+        // The strict form (a place the player must reach): what stops the player is cast for along the route.
+        public const float LowHeight = 0.6f;    // m above the route: a cast here and one at HighHeight must both be stopped (a kerb or a step stops neither, a hose or a chain only one)
+        public const float HighHeight = 1.7f;   // m: above a bench, a bin, a hydrant and a car's bonnet, at the height of a wall, a fence or a trunk
+        public const float SegmentLeast = 0.5f; // m: a shorter piece of the route is a corner's turn and is not cast along
+        public static readonly float[] SideOffsets = { -4f, -2f, 2f, 4f };   // m to each side: the lines beside the route that must be stopped too, or the obstacle is walked round
+
+        /// <summary>
+        /// True if an obstacle across a route that spans this much of the width of it (its middle <paramref name="centre"/> and half its width, metres from the route's line) is a barrier:
+        /// it stops the route itself and every line beside it, so nobody can walk round it within a few metres. A bench, a tree, a bin or a lamp never is; a wall across a street is.
+        /// </summary>
+        public static bool IsBarrier(float centre, float halfWidth)
+        {
+            if (Math.Abs(centre) > halfWidth)
+            {
+                return false;   // the route's own line is clear
+            }
+            for (int i = 0; i < SideOffsets.Length; i++)
+            {
+                if (Math.Abs(SideOffsets[i] - centre) > halfWidth)
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
         /// <summary>The longest walk accepted between two places this many straight metres apart.</summary>
         public static float MostWalk(float straight) => Math.Max(straight * MostDetour, straight + MostExtra);
 

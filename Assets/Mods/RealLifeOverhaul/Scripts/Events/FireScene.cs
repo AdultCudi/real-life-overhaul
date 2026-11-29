@@ -155,6 +155,7 @@ namespace RealLifeOverhaul.Events
         private bool FindBin(Vector3 near)
         {
             int mask = LayerMask.GetMask("StreetProps");
+            using var strict = StreetReach.ForPlayer();   // a fire behind an invisible wall cannot be walked to
             Collider[] hits = mask != 0 ? Physics.OverlapSphere(near, _test ? 40f : 60f, mask, QueryTriggerInteraction.Ignore) : Array.Empty<Collider>();
             Collider best = null;
             float nearest = float.MaxValue;
@@ -212,6 +213,7 @@ namespace RealLifeOverhaul.Events
         // The nearest shopfront: a flat wall with pavement in front of it and a road beside that.
         private bool FindShopfront(Vector3 near)
         {
+            using var strict = StreetReach.ForPlayer();
             for (int attempt = 0; attempt < 6; attempt++)
             {
                 Vector3 probe = near;
