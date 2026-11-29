@@ -212,6 +212,15 @@ namespace RealLifeOverhaul.Ui
             {
                 band.Rows.Add(new WorkFormRow { Field = WorkField.Text, Value = TechText.Fill("reallife_tech_mgr_idle_names", "names", string.Join(", ", post.Idle)) });
             }
+            string left = d.ManagerLeftLine(post);
+            if (left.Length > 0)
+            {
+                band.Rows.Add(new WorkFormRow { Field = WorkField.Text, Value = left });
+            }
+            if (post.Gripes.Count > 0)
+            {
+                band.Rows.Add(new WorkFormRow { Field = WorkField.Text, Value = TechText.Fill("reallife_tech_mgr_gripe_names", "names", string.Join(", ", post.Gripes)) });
+            }
             int[] duties = { FirmManagerCatalogue.DutyBalance, FirmManagerCatalogue.DutyHire, FirmManagerCatalogue.DutyRaises, FirmManagerCatalogue.DutyWatch };
             string[] dutyOn = { "reallife_tech_mgr_duty_balance_on", "reallife_tech_mgr_duty_hire_on", "reallife_tech_mgr_duty_raises_on", "reallife_tech_mgr_duty_watch_on" };
             string[] dutyOff = { "reallife_tech_mgr_duty_balance_off", "reallife_tech_mgr_duty_hire_off", "reallife_tech_mgr_duty_raises_off", "reallife_tech_mgr_duty_watch_off" };

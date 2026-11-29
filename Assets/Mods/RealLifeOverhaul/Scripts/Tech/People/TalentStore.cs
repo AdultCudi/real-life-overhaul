@@ -62,6 +62,7 @@ namespace RealLifeOverhaul.Tech
                     {
                         w.Add(g.Ads[a]);
                     }
+                    w.Add(g.WQuit).Add(g.WPoached).Add(g.WBurnt).Add(g.WGripes);   // appended: a version before reads the line to the ads and no further
                 }
             }
             return w.ToString();
@@ -165,6 +166,10 @@ namespace RealLifeOverhaul.Tech
                 {
                     g.Ads.Add(x.Int());
                 }
+                g.WQuit = Math.Max(0, x.Int());
+                g.WPoached = Math.Max(0, x.Int());
+                g.WBurnt = Math.Max(0, x.Int());
+                g.WGripes = Math.Max(0, x.Int());
                 if (g.Place.Length > 0 && g.Id.Length > 0 && f.ManagerAt(g.Place) == null && f.Managers.Count < ManagersMost)
                 {
                     f.Managers.Add(g);

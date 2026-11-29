@@ -193,12 +193,21 @@ namespace RealLifeOverhaul.Tech
             {
                 box.Note(TechText.Fill("reallife_tech_mgr_idle_names", "names", string.Join(", ", post.Idle)));
             }
+            string left = _director.ManagerLeftLine(post);
+            if (left.Length > 0)
+            {
+                box.Note(left);
+            }
+            if (post.Gripes.Count > 0)
+            {
+                box.Note(TechText.Fill("reallife_tech_mgr_gripe_names", "names", string.Join(", ", post.Gripes)));
+            }
             if (box.HasSwitch)
             {
-                Duty(box, post, place, FirmManagerCatalogue.DutyBalance, "reallife_tech_mgr_duty_balance");
-                Duty(box, post, place, FirmManagerCatalogue.DutyHire, "reallife_tech_mgr_duty_hire");
-                Duty(box, post, place, FirmManagerCatalogue.DutyRaises, "reallife_tech_mgr_duty_raises");
-                Duty(box, post, place, FirmManagerCatalogue.DutyWatch, "reallife_tech_mgr_duty_watch");
+                Duty(box, post, place, FirmManagerCatalogue.DutyBalance, "reallife_tech_mgr_duty_balance_on", "reallife_tech_mgr_duty_balance_off");
+                Duty(box, post, place, FirmManagerCatalogue.DutyHire, "reallife_tech_mgr_duty_hire_on", "reallife_tech_mgr_duty_hire_off");
+                Duty(box, post, place, FirmManagerCatalogue.DutyRaises, "reallife_tech_mgr_duty_raises_on", "reallife_tech_mgr_duty_raises_off");
+                Duty(box, post, place, FirmManagerCatalogue.DutyWatch, "reallife_tech_mgr_duty_watch_on", "reallife_tech_mgr_duty_watch_off");
             }
             for (int i = 0; i < post.Targets.Count; i++)
             {
@@ -233,9 +242,10 @@ namespace RealLifeOverhaul.Tech
                     null, null, null, true, true));
         }
 
-        private void Duty(InfoBox box, ManagerPost post, string place, int duty, string key)
+        // The switch says plainly whether the duty is on or off in its own words (the page is drawn again after each press, so the words follow it).
+        private void Duty(InfoBox box, ManagerPost post, string place, int duty, string keyOn, string keyOff)
         {
-            box.Switch(key, post.Has(duty), on =>
+            box.Switch(post.Has(duty) ? keyOn : keyOff, post.Has(duty), on =>
             {
                 _director.SetManagerDuty(place, duty, on);
                 Refresh();
