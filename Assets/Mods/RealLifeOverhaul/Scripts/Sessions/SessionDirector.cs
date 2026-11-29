@@ -24,6 +24,12 @@ namespace RealLifeOverhaul.Sessions
         public static IModLogger Logger;
         public static SessionDirector Instance { get; private set; }
 
+        /// <summary>A business moved to another building (BusinessMoves): its session records follow it. Returns the records moved.</summary>
+        public int BusinessMoved(string from, string to, bool replaced)
+        {
+            return _file != null ? _file.Moved(from, to, replaced) : 0;
+        }
+
         private SessionFile _file;
         private GameInstance _save;
         private Action _onSave;

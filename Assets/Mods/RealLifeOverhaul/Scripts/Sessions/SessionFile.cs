@@ -38,6 +38,22 @@ namespace RealLifeOverhaul.Sessions
     /// <summary>Everything the sessions keep for a save: its seed for the managers' rolls, the day of the last reminder, the records, and a sitting in hand.</summary>
     public sealed class SessionFile
     {
+        /// <summary>
+        /// A business moved to another building (BusinessMoves): its records, one for each kind of session, and a sitting in hand at it go with it. A
+        /// record of a kind already at the new place is the replaced
+        /// business's and stays, the moved one left for the day's own clearing of what is not held.
+        /// </summary>
+        public int Moved(string from, string to, bool replaced)
+        {
+            int n = MoveRecords.Own(Records, r => r.Place, (r, p) => { r.Place = p; return r; }, from, to, r => r.Session);
+            if (Sitting != null && Sitting.Place == from && !string.IsNullOrEmpty(to))
+            {
+                Sitting.Place = to;
+                n++;
+            }
+            return n;
+        }
+
         public const int SittingDays = 1;           // days after the save's day that a sitting in hand can still be carried on
         public int Seed = 1;
         public int Reminded = SessionRules.Never;   // the day the one reminder of a day last went

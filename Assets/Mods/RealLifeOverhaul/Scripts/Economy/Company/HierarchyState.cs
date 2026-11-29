@@ -136,6 +136,19 @@ namespace RealLifeOverhaul.Economy
     /// <summary>What the hierarchy keeps for a save.</summary>
     public sealed class HierarchyState
     {
+        /// <summary>
+        /// A business moved to another building (BusinessMoves): its policy, its watch and the area it was given go with it, and the log of what was raised and moved there stays its history under the
+        /// new place. One already at the new place is the replaced business's and stays. Open escalations and the executives' places are not moved
+        /// (an escalation is a decision in hand, with ids elsewhere).
+        /// </summary>
+        public int Moved(string from, string to, bool replaced)
+        {
+            return MoveRecords.Own(Stores, s => s.Scope, (s, p) => { s.Scope = p; return s; }, from, to)
+                   + MoveRecords.Own(Watches, w => w.Place, (w, p) => { w.Place = p; return w; }, from, to)
+                   + MoveRecords.Own(AreaPicks, a => a.Place, (a, p) => { a.Place = p; return a; }, from, to)
+                   + MoveRecords.History(Entries, e => e.Place, (e, p) => { e.Place = p; return e; }, from, to);
+        }
+
         public const int EscalationsKept = 120, EntriesKept = 160, WatchesMost = 96, AreaPicksMost = 64;
 
         public readonly PolicySet Company = new PolicySet();

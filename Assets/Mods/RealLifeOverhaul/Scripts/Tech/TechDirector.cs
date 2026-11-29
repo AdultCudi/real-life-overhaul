@@ -242,7 +242,6 @@ namespace RealLifeOverhaul.Tech
                 {
                     using var moves = HotSpots.Time(HotDayMoves);
                     FollowMoves();   // a move made since the last read is followed before the day is worked
-                    CatchUpBusiness();
                 }
                 if (_hiringOn)
                 {

@@ -121,6 +121,16 @@ namespace RealLifeOverhaul.Economy
     /// <summary>What the managers keep for a save.</summary>
     public sealed class ManagerState
     {
+        /// <summary>
+        /// A business moved to another building (BusinessMoves): its manager's post goes with it, and what they decided there stays history under the new place. A post already at the new place is the
+        /// replaced business's and stays.
+        /// </summary>
+        public int Moved(string from, string to, bool replaced)
+        {
+            return MoveRecords.Own(Managers, m => m.Place, (m, p) => { m.Place = p; return m; }, from, to)
+                   + MoveRecords.History(Decisions, d => d.Place, (d, p) => { d.Place = p; return d; }, from, to);
+        }
+
         public int MonthFrom;                   // the first day of the month the reports count
         public int NextId = 1;
         public int Today;                       // decisions made since the last notice of them

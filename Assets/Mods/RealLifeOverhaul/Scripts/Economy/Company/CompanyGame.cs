@@ -413,6 +413,7 @@ namespace RealLifeOverhaul.Economy
         /// </summary>
         public static void ReadShops(CompanyState state, List<CompanyShop> into, List<CompanyShop> pool, int day, bool ranBefore, out int added, out int dropped)
         {
+            BusinessMoves.Settle();   // a business the moving company just moved is followed before the files of businesses not seen are let go
             added = dropped = 0;
             for (int i = 0; i < into.Count; i++)
             {
