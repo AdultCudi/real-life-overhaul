@@ -109,6 +109,19 @@ namespace RealLifeOverhaul
             return true;
         }
 
+        /// <summary>A business moved to another building (BusinessMoves): the pressure on it, its footfall changes, its closures and the racket's
+        /// place follow it. Returns the records changed.</summary>
+        public static int Moved(string from, string to, bool replaced)
+        {
+            int n = PlaceRemap.Apply(Issues, from, to, replaced).Renamed + PlaceRemap.Apply(Effects, from, to, replaced).Renamed + PlaceRemap.Apply(Closures, from, to, replaced).Renamed;
+            if (RacketPlace == from)
+            {
+                RacketPlace = to;
+                n++;
+            }
+            return n;
+        }
+
         public static void Reset()
         {
             Loaded = false;

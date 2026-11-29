@@ -7,6 +7,21 @@ namespace RealLifeOverhaul.Tech
     /// <summary>The tech sector's words: every figure it shows, written the same way in its apps, notifications and the Guide.</summary>
     public static class TechText
     {
+        /// <summary>
+        /// A contract under way's page line: the points it asks today (<see cref="FirmsRules.Need"/>, what the firm's day gives it first) and what it
+        /// got yesterday, when the day has run since the save
+        /// was loaded (the figure is not saved: with none, the ask alone).
+        /// </summary>
+        public static string ContractAsk(Contract w, int day)
+        {
+            int ask = FirmsRules.Need(w, day);
+            bool known = w.Gave >= 0;
+            string key = w.Monthly
+                ? (known ? "reallife_tech_contract_ask_managed_got" : "reallife_tech_contract_ask_managed")
+                : (known ? "reallife_tech_contract_ask_got" : "reallife_tech_contract_ask");
+            return known ? Fill(key, "ask", ask.ToString(), "got", w.Gave.ToString()) : Fill(key, "ask", ask.ToString());
+        }
+
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         private const string Mod = "reallife";   // keys built from parts start with this, so the text check reads only whole keys
 

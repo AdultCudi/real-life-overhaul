@@ -20,6 +20,7 @@ internal static partial class Program
         Tech36Manager();
         Tech36Contracts();
         Tech36Sources();
+        Tech36Business();
     }
 
     // The files of a firm that listed, at the old building, all of them.
@@ -205,7 +206,7 @@ internal static partial class Program
         var old = new TalentFile();
         MoveRules.Record(old, "a~1", "b~1", 5, 5, MoveRules.PartsMain, false, false);
         TalentFile back = TalentStore.Read(TalentStore.Write(old), out _);
-        Check(MoveRules.PartsAll == 511 && back.Moves.Count == 1 && back.Moves[0].Parts == MoveRules.PartsMain && (back.Moves[0].Parts & (MoveRules.PartExits | MoveRules.PartStudio | MoveRules.PartSector | MoveRules.PartManagers)) == 0,
+        Check(MoveRules.PartsAll == 1023 && back.Moves.Count == 1 && back.Moves[0].Parts == MoveRules.PartsMain && (back.Moves[0].Parts & (MoveRules.PartExits | MoveRules.PartStudio | MoveRules.PartSector | MoveRules.PartManagers)) == 0,
             "tech36 restore: a move an older version followed carries the four parts' bits only, so each new part follows it once when it starts");
     }
 

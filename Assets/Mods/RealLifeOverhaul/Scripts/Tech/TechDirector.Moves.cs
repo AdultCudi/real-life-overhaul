@@ -17,11 +17,12 @@ namespace RealLifeOverhaul.Tech
         private readonly List<MoveSeen> _movesSeen = new List<MoveSeen>(4);
         private readonly HashSet<string> _moveAsked = new HashSet<string>(StringComparer.Ordinal);   // places with no move found for them this session
         private int _movesBooked = -1;
+        private bool _businessCaught;
 
         // The parts running now, as MoveRules marks them.
         private int MoveParts()
         {
-            return MoveRules.PartPeople | MoveRules.PartManagers | (_hiringOn ? MoveRules.PartHiring | MoveRules.PartCampaigns : 0) | (_firmsOn ? MoveRules.PartFirms : 0)
+            return MoveRules.PartPeople | MoveRules.PartManagers | MoveRules.PartBusiness | (_hiringOn ? MoveRules.PartHiring | MoveRules.PartCampaigns : 0) | (_firmsOn ? MoveRules.PartFirms : 0)
                    | (_ventureOn ? MoveRules.PartVenture : 0) | (ExitsLoaded ? MoveRules.PartExits : 0) | (_studioOn && _studio != null ? MoveRules.PartStudio : 0)
                    | (_sectorOn && _sector != null ? MoveRules.PartSector : 0);
         }
@@ -90,6 +91,7 @@ namespace RealLifeOverhaul.Tech
                 int parts = MoveParts();
                 MoveCount n = MoveRules.Follow(from, to, firms, _talent, hiring, venture, Save.Day, MoveExtrasOf(parts));
                 MoveRules.Record(_talent, from, to, move.Day, move.Hour, parts, n.Firm > 0, n.Closed > 0);
+                BusinessMoves.Moved(from, to, n.Closed > 0);   // every other feature's records of the business follow too
                 StockFollowMove(from, to, move.Day);   // the firm's stock on the market follows too, or the next sweep takes it for a firm that is not listed
                 followed++;
                 Logger?.Info("Tech check (move, day " + Save.Day + "): " + move.Name + " was moved by the moving company from " + Where(from) + " to " + Where(to) + " on day " + move.Day
@@ -126,6 +128,26 @@ namespace RealLifeOverhaul.Tech
             if (n.Total > 0)
             {
                 Logger?.Info("Tech check (moves on start, day " + Save.Day + "): " + followed + " earlier move(s) followed by " + Counts(n) + ": PASS");
+            }
+        }
+
+        /// <summary>
+        /// The other features' records of businesses the Tech parts recorded moves of before this version followed them are given the new place, once per session, from the day's first pass (the
+        /// features have loaded by then): only where nothing of the player's stands at the old building and a business does at the new one.
+        /// </summary>
+        private void CatchUpBusiness()
+        {
+            if (_businessCaught || _talent == null || Save == null)
+            {
+                return;
+            }
+            _businessCaught = true;
+            MovesGame.Businesses(_now);
+            var n = new MoveCount();
+            int followed = MoveRules.CatchUpMore(_talent, MoveRules.PartBusiness, null, null, _now, ref n, BusinessMoves.Moved);
+            if (followed > 0)
+            {
+                Logger?.Info("Tech check (business moves on start, day " + Save.Day + "): " + followed + " earlier move(s) followed by " + n.Others + " record(s) of the other features: PASS");
             }
         }
 

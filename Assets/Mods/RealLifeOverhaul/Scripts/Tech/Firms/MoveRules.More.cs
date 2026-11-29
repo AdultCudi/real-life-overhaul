@@ -298,7 +298,8 @@ namespace RealLifeOverhaul.Tech
         /// <see cref="TalentFile.Moves"/> the part has not followed is followed now, oldest first, but only where nothing of the player's stands at the old building any more and a business of the
         /// player's stands at the new one, or the data would be taken from a business that is there. Every record is marked, so none is looked at twice.
         /// </summary>
-        public static int CatchUpMore(TalentFile talent, int part, HiringFile hiring, MoveExtras more, IReadOnlyList<BusinessNow> now, ref MoveCount n)
+        public static int CatchUpMore(TalentFile talent, int part, HiringFile hiring, MoveExtras more, IReadOnlyList<BusinessNow> now, ref MoveCount n,
+            System.Func<string, string, bool, int> other = null)
         {
             int followed = 0;
             for (int i = 0; talent != null && i < talent.Moves.Count; i++)
@@ -326,6 +327,10 @@ namespace RealLifeOverhaul.Tech
                 else if (part == PartCampaigns)
                 {
                     Campaigns(hiring, r.From, r.To, ref n);
+                }
+                else if (part == PartBusiness)
+                {
+                    n.Others += other != null ? other(r.From, r.To, r.Replaced) : 0;   // the other features' records of the business
                 }
                 else
                 {

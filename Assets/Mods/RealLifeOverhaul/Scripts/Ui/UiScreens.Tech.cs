@@ -70,6 +70,7 @@ namespace RealLifeOverhaul.Ui
                 "reallife_tech_contract_monthly", "reallife_tech_contract_no_taker", "reallife_tech_contract_nobody", "reallife_tech_contract_offered",
                 "reallife_tech_contract_own", "reallife_tech_contract_paid", "reallife_tech_contract_progress", "reallife_tech_contract_project",
                 "reallife_tech_contract_rivals_named", "reallife_tech_contract_running", "reallife_tech_contract_tender", "reallife_tech_contract_worked",
+                "reallife_tech_contract_ask", "reallife_tech_contract_ask_got", "reallife_tech_contract_ask_managed", "reallife_tech_contract_ask_managed_got",
                 "reallife_tech_contracts_about", "reallife_tech_contracts_title", "reallife_tech_firm_focus", "reallife_tech_firm_registered",
                 "reallife_tech_firm_unregistered", "reallife_tech_mkt_product_build", "reallife_tech_mkt_product_quality", "reallife_tech_needs_app",
                 "reallife_tech_needs_game", "reallife_tech_needs_licence", "reallife_tech_needs_model", "reallife_tech_needs_saas", "reallife_tech_new_full_all",

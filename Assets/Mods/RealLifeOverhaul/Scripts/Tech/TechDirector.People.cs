@@ -71,6 +71,7 @@ namespace RealLifeOverhaul.Tech
             SeatGame.Apply();   // the game's desks take the customer service, sales and support roles of the firms (SeatRules)
             _moveAsked.Clear();
             _movesBooked = MovesGame.Booked();
+            _businessCaught = false;
             CatchUpMoves(MoveRules.PartManagers);
             FollowMoves();
             int mended = MendNames(save.Day, false);   // staff of one name, as a save from before the repair holds them: before they are read
