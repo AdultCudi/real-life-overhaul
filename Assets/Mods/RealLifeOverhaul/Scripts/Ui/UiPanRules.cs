@@ -55,11 +55,11 @@ namespace RealLifeOverhaul.Ui
             int top = UiFocusRules.TopLayer(s);
             for (int t = 0; t < s.ThumbCount; t++)
             {
-                ref UiThumb b = ref s.Thumbs[t];
-                if (Math.Abs(x - b.X - UiTokens.S1 / 2f) <= UiTokens.S2 && y >= b.Y && y <= b.Y + b.H)
+                ref UiItem b = ref s.Items[s.Thumbs[t].Item];
+                if (b.Clip < 0 && Math.Abs(x - b.X - b.W / 2f) <= UiTokens.S2)
                 {
-                    int clip = ClipOf(s, b);
-                    if (clip >= 0 && (top <= 0 || HasTarget(s, clip, top)))
+                    int clip = ClipOf(s, b, s.Thumbs[t].Content);
+                    if (clip >= 0 && y >= s.Clips[clip].Y && y <= s.Clips[clip].Y + s.Clips[clip].H && (top <= 0 || HasTarget(s, clip, top)))
                     {
                         return clip;
                     }
@@ -68,8 +68,8 @@ namespace RealLifeOverhaul.Ui
             return -1;
         }
 
-        // The region a drawn thumb stands for: beside or inside its right edge, about as high, its content about as long.
-        private static int ClipOf(UiScene s, UiThumb b)
+        // The region a drawn thumb stands for: the thumb beside or inside its right edge and between its ends, its content about as long.
+        private static int ClipOf(UiScene s, in UiItem b, float content)
         {
             int best = -1;
             float least = UiTokens.S16;
@@ -80,7 +80,11 @@ namespace RealLifeOverhaul.Ui
                 {
                     continue;
                 }
-                float off = Math.Abs(c.Y - b.Y) + Math.Abs(c.H - b.H) + Math.Abs(c.ContentHeight - b.Content);
+                if (b.Y < c.Y - UiTokens.S2 || b.Y + b.H > c.Y + c.H + UiTokens.S2)
+                {
+                    continue;
+                }
+                float off = Math.Abs(c.ContentHeight - content) + Math.Abs(b.X - (c.X + c.W)) / UiTokens.S6;
                 if (off < least)
                 {
                     least = off;

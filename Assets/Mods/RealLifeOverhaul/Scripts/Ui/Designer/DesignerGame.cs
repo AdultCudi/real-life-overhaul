@@ -100,7 +100,21 @@ namespace RealLifeOverhaul.Ui
                 return;
             }
             GameObject toolbar = Toolbar();
-            conceal.Add(toolbar != null ? toolbar.transform : null);   // another mod's tools get a tile in the kit's own row (Extras)
+            // Another mod's tools get a tile in the kit's own row (Extras). The toolbar bears a name the host never gives a group (the top bar's), so its
+            // pieces are hidden one by one where it does.
+            if (toolbar != null && !conceal.Add(toolbar.transform))
+            {
+                UnityEngine.UI.Graphic back = toolbar.GetComponent<UnityEngine.UI.Graphic>();
+                if (back != null)
+                {
+                    conceal.Add(back);
+                }
+                foreach (Transform piece in toolbar.transform)
+                {
+                    conceal.Add(piece);
+                }
+                UiDirector.Logger?.Info("UI: the interior designer's toolbar (" + toolbar.name + ") is hidden piece by piece: " + toolbar.transform.childCount + ".");
+            }
             ConcealPanels(conceal, Part(GameContract.DesignerInfoPanels, ui), GameContract.DesignerInfoList);
             ConcealPanels(conceal, Part(GameContract.DesignerActionPanels, ui), GameContract.DesignerPanelList);
             ConcealMore();

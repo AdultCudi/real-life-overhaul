@@ -97,10 +97,11 @@ namespace RealLifeOverhaul.Ui
         public bool Choice;            // an open drop-down list's rows: the host scrolls it itself, whatever the screen under it does (UiChoiceScroll)
     }
 
-    /// <summary>A scroll thumb as drawn: its strip, and the content it stands for, so a drag on it finds the region it scrolls.</summary>
+    /// <summary>A scroll thumb as drawn: its item (read where it stands now, as a layout may be moved whole) and the content it stands for.</summary>
     public struct UiThumb
     {
-        public float X, Y, H, Content;
+        public int Item;
+        public float Content;
     }
 
     /// <summary>A list whose rows are virtualised: only those in view are in the scene, the rest are counted.</summary>
@@ -281,14 +282,14 @@ namespace RealLifeOverhaul.Ui
             return (short)ClipCount++;
         }
 
-        /// <summary>Remembers a scroll thumb's strip.</summary>
-        public void AddThumb(float x, float y, float h, float content)
+        /// <summary>Remembers a scroll thumb, so a drag on it finds the region it scrolls.</summary>
+        public void AddThumb(int item, float content)
         {
             if (ThumbCount == Thumbs.Length)
             {
                 Array.Resize(ref Thumbs, Thumbs.Length * 2);
             }
-            Thumbs[ThumbCount++] = new UiThumb { X = x, Y = y, H = h, Content = content };
+            Thumbs[ThumbCount++] = new UiThumb { Item = item, Content = content };
         }
 
         /// <summary>Adds a virtualised list and returns its index.</summary>
