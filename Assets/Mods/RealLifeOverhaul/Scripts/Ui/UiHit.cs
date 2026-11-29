@@ -15,6 +15,10 @@ namespace RealLifeOverhaul.Ui
     {
         private static readonly FeatureGuard FrameGuard = Guard.For("ui", "UiHit", typeof(UiHit));   // the engine's calls of it (Core/Guard)
 
+        // A wheel event is one to this many notches. The game's cursor module hands on the wheel's axis times its own speed (a part of a notch), and a pad's
+        // virtual mouse many notches: a screen that moves a row a notch would then stall on a part of one, or take one event from the top of a long list to its foot.
+        private const float LeastNotches = 1f, MostNotches = 2f;
+
         private UiView _view;
         private int _node = -1;
         private int _clip = -1;
@@ -110,7 +114,8 @@ namespace RealLifeOverhaul.Ui
             }
             try
             {
-                _view.Wheeled?.Invoke(_clip, data.scrollDelta.y);
+                float turn = data.scrollDelta.y;
+                _view.Wheeled?.Invoke(_clip, turn == 0f ? 0f : Mathf.Sign(turn) * Mathf.Clamp(Mathf.Abs(turn), LeastNotches, MostNotches));
             }
             catch (Exception e)
             {

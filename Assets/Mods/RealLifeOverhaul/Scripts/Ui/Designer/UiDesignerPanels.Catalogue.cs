@@ -36,6 +36,20 @@ namespace RealLifeOverhaul.Ui
         /// <summary>One row of tiles with the gap under it: how far the wheel moves the grid a notch.</summary>
         public static float RowStep => TileH + TileGap;
 
+        /// <summary>
+        /// The rows a wheel event moves a list that scrolls by whole rows (positive up, so the scroll falls): at least one for any turn, so a part of a notch is
+        /// never rounded away, and at most a page, so no event takes a long list from its top to its foot whatever the number the engine hands on.
+        /// </summary>
+        public static float WheelRows(float notches, int pageRows)
+        {
+            if (notches == 0f)
+            {
+                return 0f;
+            }
+            float rows = Math.Max(1f, Math.Min(Math.Max(1, pageRows), (float)Math.Round(Math.Abs(notches))));
+            return notches > 0f ? rows : -rows;
+        }
+
         /// <summary>The tiles in view for a scroll (the first and the last index), so the face has their pictures ready; false when there are none.</summary>
         public static bool Visible(int count, int columns, float scroll, out int first, out int last, int viewRows = Rows)
         {

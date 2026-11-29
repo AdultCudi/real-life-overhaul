@@ -205,6 +205,17 @@ internal static partial class Program
             "designer places: the wheel moves the tiles a whole row at a time and never past the last");
         Check(UiDesignerPanels.ItemsScrolled(3, 100f) == 0f && UiDesignerPanels.ItemsScrolled(20, 100f) == Math.Round(100f / UiDesignerPanels.ItemStep) * UiDesignerPanels.ItemStep
               && UiDesignerPanels.ItemsVisible(20, 0f, out int ifirst, out int ilast) && ifirst == 0 && ilast == UiDesignerPanels.ItemRows - 1, "designer places: an item list scrolls a whole row at a time");
+        // A player's report of 28 Nov 2026: the walls and floors scrolled from the top to the foot at one turn of the wheel. The engine's number for a turn can be a
+        // part of a notch or many, so the wheel is one to two notches at the pointer and the designer moves a row to a page for any number.
+        Check(UiDesignerPanels.WheelRows(0.5f, 3) == 1f && UiDesignerPanels.WheelRows(-0.5f, 3) == -1f && UiDesignerPanels.WheelRows(0f, 3) == 0f && UiDesignerPanels.WheelRows(1f, 3) == 1f
+              && UiDesignerPanels.WheelRows(45f, 3) == 3f && UiDesignerPanels.WheelRows(-120f, 2) == -2f,
+            "designer places: a turn of the wheel moves the tiles at least a row and at most a page, whatever number the engine hands on");
+        float afterBig = UiDesignerPanels.Scrolled(400, cols, 0f - UiDesignerPanels.WheelRows(-45f, UiDesignerPanels.Rows) * step);
+        Check(afterBig == UiDesignerPanels.Rows * step && afterBig < UiDesignerPanels.Scrolled(400, cols, step * 1000f),
+            "designer places: one big turn of the wheel on four hundred materials stops a page down, not at the foot of the list");
+        string hit = ModSource("Ui/UiHit.cs");
+        Check(hit.Contains("LeastNotches") && hit.Contains("Mathf.Clamp(Mathf.Abs(turn), LeastNotches, MostNotches)") && !hit.Contains("Invoke(_clip, data.scrollDelta.y)"),
+            "designer places: the pointer hands every kit list one to two notches a wheel event, never the engine's raw number");
         // The row of categories is one target: the face tells which tab a place across it means from where the layout stood each one, at every frame.
         bool tabs = true;
         foreach (float aspect in UiAspects)

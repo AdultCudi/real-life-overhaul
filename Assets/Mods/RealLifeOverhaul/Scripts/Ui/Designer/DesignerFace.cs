@@ -213,13 +213,13 @@ namespace RealLifeOverhaul.Ui
             switch (_m.Panel)
             {
                 case UiDesignerPanelKind.Furniture:
-                    _m.Catalogue.Scroll = Math.Max(0f, _m.Catalogue.Scroll - notches * UiDesignerPanels.RowStep);
+                    _m.Catalogue.Scroll = Math.Max(0f, _m.Catalogue.Scroll - UiDesignerPanels.WheelRows(notches, UiDesignerPanels.RowsFor(_frame.Height)) * UiDesignerPanels.RowStep);
                     break;
                 case UiDesignerPanelKind.Materials:
-                    _m.Materials.Scroll = Math.Max(0f, _m.Materials.Scroll - notches * UiDesignerPanels.RowStep);
+                    _m.Materials.Scroll = Math.Max(0f, _m.Materials.Scroll - UiDesignerPanels.WheelRows(notches, UiDesignerPanels.RowsFor(_frame.Height)) * UiDesignerPanels.RowStep);
                     break;
                 case UiDesignerPanelKind.Items:
-                    _m.Items.Scroll = Math.Max(0f, _m.Items.Scroll - notches * UiDesignerPanels.ItemStep);
+                    _m.Items.Scroll = Math.Max(0f, _m.Items.Scroll - UiDesignerPanels.WheelRows(notches, UiDesignerPanels.ItemRows) * UiDesignerPanels.ItemStep);
                     break;
                 case UiDesignerPanelKind.BusinessType:
                     UiDesignerBusinessType t = _m.BusinessType;
