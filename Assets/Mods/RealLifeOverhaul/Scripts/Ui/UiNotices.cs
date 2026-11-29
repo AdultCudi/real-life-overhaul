@@ -16,7 +16,7 @@ namespace RealLifeOverhaul.Ui
     {
         public UiNotice[] Cards = new UiNotice[0];
         public int CardCount;
-        public string More;               // "2 earlier" under the newest cards while more toasts stand than are drawn; null for none
+        public string More;               // "5 more, open the list" under the cards while more notices wait than are drawn: a button that opens the list; null for none
         public float Top = UiTokens.S4;   // px: where the game's stack starts (the mod's panels push it down)
         public float AvoidX, AvoidY, AvoidW, AvoidH;   // px of the layout: the mod's minimap card, kept clear of; 0 wide for none
     }
@@ -28,7 +28,9 @@ namespace RealLifeOverhaul.Ui
         public UiNotice[] Rows = new UiNotice[0];
         public int RowCount;
         public int First;                 // the first row in view
-        public string Empty;              // the sentence when there are none
+        public int Shown;                 // set by the layout: how many rows the room held from First, for the paging keys
+        public int MaxFirst;              // set by the layout: the last first row that still fills the room, so the end of the list shows whole rows
+        public string Empty;             // the sentence when there are none
         public string ClearLabel;
         public bool CanClear;
         public UiPrompt[] Prompts = new UiPrompt[0];
@@ -66,6 +68,70 @@ namespace RealLifeOverhaul.Ui
         }
     }
 
+    /// <summary>One toast the cards hold: what it says, how long it still has to show, and what a press on it runs.</summary>
+    public sealed class UiNoticeSlot
+    {
+        public int Id;                    // the game's entry it was made from
+        public float Left;                // seconds of showing still to run; it runs only while the card is one of those drawn and the pointer is not over the stack
+        public UiNotice Card;
+        public Action Click;              // the click the sender gave the game's entry
+        public object Entry;              // the game's entry while it stands, to press its own button
+    }
+
+    /// <summary>
+    /// The timing of the cards, game-free so EconomyCheck holds it. The game shows a toast for the seconds its sender asked and takes it away
+    /// whether or not it was read, so a burst (midnight's bills, a night's news) went by with only the newest three drawn and the older ones timing out
+    /// behind them. Here each toast waits its turn in the order it came, is drawn for long enough to read (<see cref="Hold"/>), keeps its
+    /// time while the pointer is over the stack, and the cards past the few drawn are folded into one row that opens the list. Cost: a few
+    /// comparisons a look, four looks a second while a toast stands.
+    /// </summary>
+    public static class UiNoticeQueue
+    {
+        public const float LeastHold = 3f;        // seconds: the least any toast is drawn
+        public const float MostHold = 20f;        // seconds: the most a long text is held for
+        public const float PerLetter = 0.05f;     // seconds a letter adds, as a person reads (about twenty letters a second is quick)
+        public const int MostWaiting = 6;         // toasts waiting behind the cards drawn; older ones past it are only in the list
+
+        /// <summary>How long a toast is drawn: what its sender asked, or long enough to read its words, whichever is longer, never past <see cref="MostHold"/>.</summary>
+        public static float Hold(float asked, int letters) => Math.Min(MostHold, Math.Max(asked, LeastHold + Math.Max(0, letters) * PerLetter));
+
+        /// <summary>
+        /// Time passes by <paramref name="seconds"/>: the first <paramref name="drawn"/> toasts, the ones on show, lose it unless the pointer is over
+        /// the stack, and a toast whose time is used goes. True when any went.
+        /// </summary>
+        public static bool Tick(System.Collections.Generic.List<UiNoticeSlot> slots, float seconds, bool paused, int drawn)
+        {
+            bool gone = false;
+            for (int i = 0; i < slots.Count && i < drawn;)
+            {
+                if (!paused)
+                {
+                    slots[i].Left -= seconds;
+                }
+                if (slots[i].Left <= 0f)
+                {
+                    slots.RemoveAt(i);
+                    gone = true;
+                    continue;
+                }
+                i++;
+            }
+            return gone;
+        }
+
+        /// <summary>The oldest of those waiting go beyond <see cref="MostWaiting"/>: how many were folded into the list this look.</summary>
+        public static int Fold(System.Collections.Generic.List<UiNoticeSlot> slots, int drawn)
+        {
+            int folded = 0;
+            while (slots.Count - drawn > MostWaiting)
+            {
+                slots.RemoveAt(drawn);
+                folded++;
+            }
+            return folded;
+        }
+    }
+
     /// <summary>
     /// The game's notices in the kit's parts. The cards: slate cards where the game's stack sits at the top right, each
     /// with its kind's glyph on a tile in its own colour, the header in the title's style with its age at the right in the
@@ -78,8 +144,8 @@ namespace RealLifeOverhaul.Ui
     /// </summary>
     public static class UiNotices
     {
-        public const int CardCommand = 1, ClearCommand = 3;
-        public const int MostCards = 3;           // cards at once: the game's stack shows a few, the rest wait their turn
+        public const int CardCommand = 1, ClearCommand = 3, MoreCommand = 4;   // the last is the row under the cards that opens the list
+        public const int MostCards = 3;           // cards at once: the game's stack shows a few, the rest wait their turn (UiNoticeQueue)
         public const float CardWidth = 400f;      // px
         public const float ListWidth = 440f;      // px: as the info panel and All apps
         // A notice of the mod's holds 240 characters at most (NoticeCheck): six lines of a card. A card of lines (an outing's: what it cost, what changed and how far
@@ -102,8 +168,9 @@ namespace RealLifeOverhaul.Ui
             }
             if (!string.IsNullOrEmpty(m.More))
             {
-                // The older toasts wait behind the newest and come forward as those go, with their own click.
-                UiDraw.Text(s, UiAt.Screen, x, y, CardWidth, UiStyle.Small, UiRole.Text2, m.More, UiFlags.Right | UiFlags.Truncate | UiFlags.Middle);
+                // The toasts that wait come forward as these go; the row says how many, and a press opens the list, where every one of them stands.
+                float bw = Math.Min(CardWidth, UiDraw.ButtonWidth(UiButtonKind.Secondary, m.More, UiIcon.Bell, UiAction.Count, keys));
+                UiDraw.Button(s, UiAt.Screen, x + CardWidth - bw, y, bw, UiTokens.Control, UiButtonKind.Secondary, m.More, UiIcon.Bell, UiAction.Count, keys, MoreCommand, 0);
             }
         }
 
@@ -126,7 +193,7 @@ namespace RealLifeOverhaul.Ui
             {
                 h += CardHeight(ref m.Cards[i]) + (i > from ? UiTokens.S2 : 0f);
             }
-            return string.IsNullOrEmpty(m.More) ? h : h + UiTokens.S2 + UiTextRules.LineHeight(UiStyle.Small);
+            return string.IsNullOrEmpty(m.More) ? h : h + UiTokens.S2 + UiTokens.Control;
         }
 
         /// <summary>A card's height for its words.</summary>
@@ -187,10 +254,24 @@ namespace RealLifeOverhaul.Ui
             return UiTextRules.Cut(body, UiStyle.Body, width);
         }
 
-        /// <summary>How many rows the list shows in its room.</summary>
-        public static int RowsFit(UiFrame frame) => Math.Max(3, (int)((ListRoom(frame) - UiFrame.Strip - UiTokens.S2 * 2f - UiTokens.Control - UiTokens.S4) / RowHeight));
+        /// <summary>How many rows of the least height the list shows in its room: the most it can show, and the paging keys' first guess before a layout says how many it did.</summary>
+        public static int RowsFit(UiFrame frame) => Math.Max(3, (int)(BodyRoom(frame) / RowHeight));
 
+        private static float BodyRoom(UiFrame frame) => UiDraw.SnapDown(ListRoom(frame) - UiFrame.Strip - UiTokens.S2 * 2f - UiTokens.Control - UiTokens.S4);
+
+        // The least a row takes: its header and one line.
         private static float RowHeight => UiDraw.Snap(UiTokens.S2 * 2f + UiTextRules.LineHeight(UiStyle.BodyStrong) + UiTextRules.LineHeight(UiStyle.Small));
+
+        // A row's height: the header, and the rest whole in as many lines as it takes (a body past BodyLines lines ends at a whole word), as the cards show it.
+        private static float RowHeightOf(ref UiNotice n, float textWidth)
+        {
+            float h = UiTokens.S2 * 2f + UiTextRules.LineHeight(UiStyle.BodyStrong);
+            if (!string.IsNullOrEmpty(n.Body))
+            {
+                h += UiTextRules.WrappedHeight(Clip(n.Body, textWidth), UiStyle.Small, textWidth, BodyLines);
+            }
+            return UiDraw.Snap(Math.Max(RowHeight, h));
+        }
 
         // The list's tallest: the world's room above the status bar, less a margin top and bottom.
         private static float ListRoom(UiFrame frame) => UiDraw.SnapDown(Math.Min(frame.BandY - UiTokens.S16 * 2f, UiTokens.S16 * 9f));
@@ -201,10 +282,36 @@ namespace RealLifeOverhaul.Ui
             s.Begin("notice list", frame.Width, frame.Height, dark);
             s.Pointer = frame.Pointer;
             s.Floats = true;
-            int fit = RowsFit(frame);
-            int shown = Math.Min(fit, Math.Max(0, m.RowCount - m.First));
+            float room = BodyRoom(frame), textW = ListWidth - UiTokens.S4 * 2f - RowTile - UiTokens.S3;
+            // The last first row that still fills the room, so the end of the list stands whole; then the rows the room holds from the first one in view.
+            int maxFirst = Math.Max(0, m.RowCount - 1);
+            float back = 0f;
+            for (int i = m.RowCount - 1; i >= 0; i--)
+            {
+                back += RowHeightOf(ref m.Rows[i], textW);
+                if (back > room && i < m.RowCount - 1)
+                {
+                    break;
+                }
+                maxFirst = i;
+            }
+            m.MaxFirst = maxFirst;
+            m.First = Math.Max(0, Math.Min(m.First, maxFirst));
+            int shown = 0;
+            float used = 0f;
+            for (int i = m.First; i < m.RowCount; i++)
+            {
+                float rh = RowHeightOf(ref m.Rows[i], textW);
+                if (shown > 0 && used + rh > room)
+                {
+                    break;
+                }
+                used += rh;
+                shown++;
+            }
+            m.Shown = shown;
             float emptyH = UiDraw.Snap(UiTextRules.WrappedHeight(m.Empty, UiStyle.Body, ListWidth - UiTokens.S4 * 2f, 3)) + UiTokens.S4 * 2f;
-            float bodyH = m.RowCount == 0 ? emptyH : shown * RowHeight;
+            float bodyH = m.RowCount == 0 ? emptyH : maxFirst > 0 ? room : used;   // a list longer than its room keeps one height as it scrolls
             float h = UiDraw.Snap(UiFrame.Strip + UiTokens.S2 + bodyH + UiTokens.S2 + UiTokens.Control + UiTokens.S4);
             float x = UiDraw.SnapDown(frame.Width - UiTokens.S4 - ListWidth), y = UiDraw.SnapDown(frame.BandY - UiTokens.S4 - h);
             int panel = UiDraw.Box(s, UiAt.Screen, x, y, ListWidth, h, UiRole.Panel, UiRole.None, UiTokens.RadiusPanel, UiFlags.Panel);
@@ -218,11 +325,14 @@ namespace RealLifeOverhaul.Ui
             }
             else
             {
+                float ry = cy;
                 for (int i = 0; i < shown; i++)
                 {
-                    Row(s, at.Arriving(i), ref m.Rows[m.First + i], ix, cy + i * RowHeight, iw);
+                    float rh = RowHeightOf(ref m.Rows[m.First + i], textW);
+                    Row(s, at.Arriving(i), ref m.Rows[m.First + i], ix, ry, iw, rh);
+                    ry += rh;
                 }
-                if (m.RowCount > shown)
+                if (maxFirst > 0)
                 {
                     // More above or below: the thumb in the panel's right margin says where the rows in view stand.
                     UiDraw.ScrollThumb(s, at, x + ListWidth - UiTokens.S2, cy, bodyH, m.First * RowHeight, m.RowCount * RowHeight);
@@ -241,13 +351,13 @@ namespace RealLifeOverhaul.Ui
             UiDraw.PromptBar(s, frame, keys);
         }
 
-        // A row: the kind's glyph on its tile, the header and its age, one line of the rest. The game's list takes no press,
+        // A row: the kind's glyph on its tile, the header and its age, the rest whole under them. The game's list takes no press,
         // so neither does the row: the wheel and the tab keys move the list.
-        private static void Row(UiScene s, UiAt at, ref UiNotice n, float x, float y, float w)
+        private static void Row(UiScene s, UiAt at, ref UiNotice n, float x, float y, float w, float h)
         {
-            float h = RowHeight;
-            int tile = UiDraw.Tile(s, at, x, y + (h - RowTile) / 2f, RowTile, UiIconTints.Of(n.Icon), false);
-            UiDraw.Icon(s, at.In(tile), x + (RowTile - UiTokens.Icon) / 2f, y + (h - UiTokens.Icon) / 2f, UiTokens.Icon, n.Icon, UiRole.None, UiFlags.Middle | UiFlags.Centre, true);
+            int tile = UiDraw.Tile(s, at, x, y + UiTokens.S2, RowTile, UiIconTints.Of(n.Icon), false);
+            float gy = y + UiTokens.S2 + (RowTile - UiTokens.Icon) / 2f;
+            UiDraw.Icon(s, at.In(tile), x + (RowTile - UiTokens.Icon) / 2f, gy, UiTokens.Icon, n.Icon, UiRole.None, UiFlags.Middle | UiFlags.Centre, true);
             float cx = x + RowTile + UiTokens.S3, cw = w - RowTile - UiTokens.S3;
             float lh = UiTextRules.LineHeight(UiStyle.BodyStrong);
             float ty = y + UiTokens.S2;
@@ -259,7 +369,8 @@ namespace RealLifeOverhaul.Ui
             }
             if (!string.IsNullOrEmpty(n.Body))
             {
-                UiDraw.Text(s, at, cx, ty + lh, cw, UiStyle.Small, UiRole.Text2, n.Body, UiFlags.Truncate | UiFlags.Middle);
+                string body = Clip(n.Body, cw);
+                UiDraw.Text(s, at, cx, ty + lh, cw, UiStyle.Small, UiRole.Text2, body, UiFlags.Wrap | UiFlags.Middle, BodyLines);
             }
         }
     }

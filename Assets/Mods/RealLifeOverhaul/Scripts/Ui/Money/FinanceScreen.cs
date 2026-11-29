@@ -109,6 +109,8 @@ namespace RealLifeOverhaul.Ui
                     return Fold(arg);
                 case UiStatement.First + UiStatement.Line:
                     return true;   // a line of the statement is read, a stop for the keys and the pad on the way down the list: a press asks nothing of the game
+                case FinanceFace.Link:
+                    return ShowTab(arg);   // a button in a page that goes to another tab, as the sidebar's row does
                 case FinanceFace.Answer:
                     return Answer(arg);
                 default:

@@ -25,6 +25,8 @@ namespace RealLifeOverhaul.Ui
         public UiFormPick Pick = new UiFormPick();
         public UiPrompt[] Prompts = new UiPrompt[0];
         public int PromptCount;
+        public float LineOffset;                    // px: how far a line too long for the card is scrolled; the layout holds it to the line's own length
+        public short LineClip = -1;                 // set by the layout: the scroll region of a long line, -1 while the line shows whole
     }
 
     /// <summary>
@@ -43,6 +45,7 @@ namespace RealLifeOverhaul.Ui
         private const float Side = 296f;      // px: the face's column, as the decision card's
         private const float Face = 144f;      // px: the caller's face, a step under the card's emblem with its ring
         private const float Dots = 40f;       // px: the typing dots' bubble
+        private const int LeastLines = 3;     // a long line keeps at least this many lines in view, whatever else the card holds
 
         public static void Lay(UiScene s, UiCallModel m, UiFrame frame, bool dark, IUiKeys keys)
         {
@@ -51,7 +54,8 @@ namespace RealLifeOverhaul.Ui
             s.Floats = true;
             UiDraw.Box(s, UiAt.Screen, 0f, 0f, frame.Width, frame.BandY, UiRole.Scrim, UiRole.None, 0f, UiFlags.Decor);   // the world dimmed, the status bar left clear
             float width = UiDecision.Width, inner = width - Side - UiTokens.S8 * 2f;
-            float h = Height(m, inner);
+            float maxH = UiDraw.SnapDown(frame.BandY - UiTokens.S8);   // the card never stands taller than the screen above the bar
+            float h = Height(m, inner, maxH);
             float x = UiDraw.SnapDown((frame.Width - width) / 2f), y = UiDraw.SnapDown((frame.BandY - h) / 2f);
             int card = UiDraw.Box(s, UiAt.Screen, x, y, width, h, UiRole.Panel, UiRole.None, UiTokens.RadiusPanel, UiFlags.Panel);
             UiAt at = UiAt.Screen.In(card);
@@ -68,12 +72,33 @@ namespace RealLifeOverhaul.Ui
             if (!string.IsNullOrEmpty(m.Line))
             {
                 float lead = MoodLead(m);
-                float lh = UiTextRules.WrappedHeight(m.Line, UiStyle.Body, inner - lead, 8);
+                float lh = Shown(m, inner, Rest(m, inner), maxH, out float full);
+                int count = UiTextRules.Lines(m.Line, UiStyle.Body, inner - lead, 0, out float _);
+                m.LineClip = -1;
+                UiAt lat = at;
+                float ly = cy, lx = cx;
+                if (full > lh + 0.5f)
+                {
+                    // Longer than the card can be: the line scrolls in the room it has, so it never runs under the replies and the way out.
+                    float offset = Math.Max(0f, Math.Min(m.LineOffset, full - lh));
+                    m.LineOffset = offset;
+                    short clip = s.AddClip(cx, cy, inner, lh, offset);
+                    s.Clips[clip].ContentHeight = full;
+                    m.LineClip = clip;
+                    UiDraw.ScrollThumb(s, at, cx + inner + UiTokens.S1, cy, lh, offset, full);
+                    lat = new UiAt { Parent = -1, Clip = clip, Layer = at.Layer, Order = -1, Region = at.Region };
+                    lx = 0f;
+                    ly = 0f;
+                }
+                else
+                {
+                    m.LineOffset = 0f;
+                }
                 if (lead > 0f)
                 {
-                    UiDraw.Icon(s, at, cx, cy + (UiTextRules.LineHeight(UiStyle.Body) - UiTokens.Icon) / 2f, UiTokens.Icon, m.Mood, UiRole.None, UiFlags.Middle, true);
+                    UiDraw.Icon(s, lat, lx, ly + (UiTextRules.LineHeight(UiStyle.Body) - UiTokens.Icon) / 2f, UiTokens.Icon, m.Mood, UiRole.None, UiFlags.Middle, true);
                 }
-                UiDraw.Text(s, at, cx + lead, cy, inner - lead, UiStyle.Body, UiRole.Text, m.Line, UiFlags.Label | UiFlags.Wrap | UiFlags.Middle, 8);
+                UiDraw.Text(s, lat, lx + lead, ly, inner - lead, UiStyle.Body, UiRole.Text, m.Line, UiFlags.Label | UiFlags.Wrap | UiFlags.Middle, Math.Max(1, count));
                 cy += UiDraw.Snap(lh) + UiTokens.S5;
             }
             if (m.Waiting)
@@ -147,8 +172,38 @@ namespace RealLifeOverhaul.Ui
             }
         }
 
-        /// <summary>The card's height at its content's width: what they do, the name, the line, the replies, the buttons; never shorter than the caller's side.</summary>
-        public static float Height(UiCallModel m, float inner)
+        /// <summary>
+        /// The card's height at its content's width: what they do, the name, the line, the replies, the buttons; never shorter than the caller's side.
+        /// With a tallest height (0: none) a line that would take the card past it is given the room left and scrolls (<see cref="Shown"/>).
+        /// </summary>
+        public static float Height(UiCallModel m, float inner, float most = 0f)
+        {
+            float h = Rest(m, inner);
+            if (!string.IsNullOrEmpty(m.Line))
+            {
+                h += UiDraw.Snap(Shown(m, inner, h, most, out float _)) + UiTokens.S5;
+            }
+            return Math.Max(UiDraw.Snap(h), SideHeight(m) + UiTokens.S12 * 2f);
+        }
+
+        /// <summary>
+        /// The height the line takes: all of it, or, past the tallest card, the whole lines of the room the rest of the card leaves (at least three);
+        /// <paramref name="full"/> is all of it.
+        /// </summary>
+        private static float Shown(UiCallModel m, float inner, float rest, float most, out float full)
+        {
+            full = UiTextRules.WrappedHeight(m.Line, UiStyle.Body, inner - MoodLead(m), 0);
+            if (most <= 0f)
+            {
+                return full;
+            }
+            float lh = UiTextRules.LineHeight(UiStyle.Body);
+            float fit = Math.Max(LeastLines, (float)Math.Floor((most - rest - UiTokens.S5) / lh)) * lh;
+            return Math.Min(full, fit);
+        }
+
+        // Everything of the card but the line itself.
+        private static float Rest(UiCallModel m, float inner)
         {
             float h = UiTokens.S8;
             if (!string.IsNullOrEmpty(m.Role))
@@ -156,18 +211,13 @@ namespace RealLifeOverhaul.Ui
                 h += UiDraw.Snap(UiTextRules.LineHeight(UiStyle.SectionHeader)) + UiTokens.S2;
             }
             h += UiDraw.Snap(UiTextRules.LineHeight(UiStyle.AppTitle)) + UiTokens.S4;
-            if (!string.IsNullOrEmpty(m.Line))
-            {
-                h += UiDraw.Snap(UiTextRules.WrappedHeight(m.Line, UiStyle.Body, inner - MoodLead(m), 8)) + UiTokens.S5;
-            }
             h += m.Waiting ? Dots + UiTokens.S5 : 0f;
             h += m.RowCount > 0 ? UiFormRows.Height(m.Rows, m.RowCount, inner, m.Pick) + UiTokens.S5 : 0f;
             for (int i = 0; i < m.Choices.Length; i++)
             {
                 h += UiConversation.ChoiceHeight(ref m.Choices[i]) + UiTokens.S2;
             }
-            h += (m.Buttons.Length > 0 ? UiTokens.S4 + UiTokens.Control : 0f) + UiTokens.S8;
-            return Math.Max(UiDraw.Snap(h), SideHeight(m) + UiTokens.S12 * 2f);
+            return h + (m.Buttons.Length > 0 ? UiTokens.S4 + UiTokens.Control : 0f) + UiTokens.S8;
         }
 
         // The room the mood's glyph takes before the line, when the game shows one.

@@ -634,6 +634,37 @@ internal static partial class Program
             : s.FindNode(UiFormRows.RowCommand, 1) < 0 ? "the second option's press" : "none";
         Check(towWhy == "none", "dialog: a tow by phone offers the game's two places as options on the call card, each with its price, and Accept says what it costs now (" + towWhy + ")");
 
+        // A player's report of 28 Nov 2026: the People number's line (a dozen and more lines) ran under the replies and the Hang up button, because the card
+        // was laid for at most eight lines and drew them all. A line too long for the screen now scrolls in the room that is left, above the replies.
+        UiContactsModel longCall = UiSamples.TowCall(en);
+        var speech = new System.Text.StringBuilder("Keisha Castellano, 24: a close friend");
+        for (int k = 1; k < 60; k++)
+        {
+            speech.Append("\nThings you know about them: item ").Append(k);
+        }
+        longCall.Call.Line = speech.ToString();
+        longCall.Call.Rows = new UiFormRow[0];
+        longCall.Call.RowCount = 0;
+        longCall.Call.LineOffset = 0f;
+        UiContacts.Lay(s, longCall, contacts, true, UiDefaultKeys.Keyboard);
+        short speechClip = longCall.Call.LineClip;
+        int speechReply = s.FindNode(UiCallCard.ChoiceCommand, 0), speechHang = s.FindNode(UiCallCard.ButtonCommand, 0);
+        bool speechAbove = speechClip >= 0 && speechReply >= 0 && speechHang >= 0 && s.Clips[speechClip].Y + s.Clips[speechClip].H <= s.Nodes[speechReply].Y + 0.5f && s.Nodes[speechReply].Y < s.Nodes[speechHang].Y
+                     && s.Nodes[speechHang].Y + s.Nodes[speechHang].H <= contacts.BandY && s.Clips[speechClip].ContentHeight > s.Clips[speechClip].H;
+        int speechUnder = 0;
+        for (int q = 0; q < s.ItemCount; q++)
+        {
+            speechUnder += s.Items[q].Kind == UiKind.Text && s.Items[q].Clip < 0 && s.Items[q].Text != null && s.Items[q].Text.Contains("Things you know") ? 1 : 0;
+        }
+        Check(speechAbove && speechUnder == 0, "call: a line of many lines scrolls in a region above the replies and the way out, never under them (" + (speechClip >= 0 ? "scrolls" : "not scrolled") + ")");
+        longCall.Call.LineOffset = 100000f;
+        UiContacts.Lay(s, longCall, contacts, true, UiDefaultKeys.Keyboard);
+        Check(speechClip >= 0 && longCall.Call.LineOffset > 0f && Math.Abs(longCall.Call.LineOffset - (s.Clips[longCall.Call.LineClip].ContentHeight - s.Clips[longCall.Call.LineClip].H)) < 1f,
+            "call: a line scrolled past its end is held at its last line");
+        longCall.Call.Line = "Short.";
+        UiContacts.Lay(s, longCall, contacts, true, UiDefaultKeys.Keyboard);
+        Check(longCall.Call.LineClip < 0 && longCall.Call.LineOffset == 0f, "call: a short line has no scroll region and no offset");
+
         UiConversationModel wage = UiSamples.MoodCall(en).Talk;
         Check(wage.Choices.Length > 0 && DialogHas(wage.Choices[0].Lines, "$18.50 an hour and $250 on signing, if they agree", UiConsequence.Loss) && DialogHas(wage.Choices[0].Lines, "They asked for $19.50 an hour and $400", 0),
             "dialog: a wage offer typed in a Contacts thread says under Send Offer what it pays and on signing, beside what the candidate asked");

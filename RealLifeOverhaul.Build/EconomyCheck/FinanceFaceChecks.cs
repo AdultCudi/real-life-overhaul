@@ -83,6 +83,7 @@ internal static partial class Program
             return;
         }
         FinanceFaceChecksRun = true;
+        FinanceBorrowLinkChecks();
         // Each tab is its own page: seven tabs, seven different sets of words, and no tab shows another's parts.
         var pages = new string[FinanceFace.Tabs];
         for (int tab = 0; tab < FinanceFace.Tabs; tab++)
@@ -258,6 +259,47 @@ internal static partial class Program
             }
             Check(pressed > 40 && silent == 0, "finance: every button of every state does something (" + pressed + " pressed, " + silent + " silent; " + quiet + ")");
         }
+    }
+
+    // A player's report of 28 Nov 2026: "See what you can borrow" on Overview and Accounts did nothing. The button ran the same command and argument as the
+    // sidebar's Borrow row, and a press is told by what its target is (UiPress): the release was judged against the sidebar row, found first, and dropped.
+    private static void FinanceBorrowLinkChecks()
+    {
+        FinanceScreen screen = ScreenWith(FinanceFace.Overview, "overview_new");
+        UiScene s = LayFinance(screen);
+        int link = s.FindNode(FinanceFace.Link, FinanceFace.Borrow);
+        Check(link >= 0 && !s.Nodes[link].Disabled, "finance: the no-debts card on Overview has its See what you can borrow button");
+        bool went = link >= 0 && screen.Press(FinanceFace.Link, FinanceFace.Borrow) && screen.View.Tab == FinanceFace.Borrow;
+        Check(went, "finance: See what you can borrow opens Borrow");
+        // The pointer: down on the button and up on it presses that very button, also where another target runs the same command and argument first.
+        var twin = new UiScene();
+        twin.Begin("twin", 400f, 300f, true);
+        foreach (float y in new[] { 0f, 100f })
+        {
+            var n = new UiNode { X = 0f, Y = y, W = 100f, H = 30f, Clip = -1, Layer = 0, Command = 1, Arg = 2, Face = -1, List = -1, Key = UiAction.Count, Up = -1, Down = -1, Left = -1, Right = -1 };
+            twin.AddNode(ref n);
+        }
+        var press = new UiPress();
+        press.Down(twin, 1);
+        Check(press.Current(twin) == 1 && press.Up(twin, 50f, 115f) == 1, "press: a release over the second of two targets that run one command presses it, not its twin");
+        press.Down(twin, 0);
+        Check(press.Up(twin, 50f, 115f) < 0 && press.Why == "the pointer left the target", "press: a release over another target than the one pressed down on still presses nothing");
+        // Every kit button of Finance has a command and argument of its own, so none is drawn as a twin of another.
+        string twins = "none";
+        foreach (string state in UiSamples.FinanceStates)
+        {
+            UiScene t = LayFinance(ScreenWith(FinanceFaceTab(state), state));
+            for (int i = 0; i < t.NodeCount; i++)
+            {
+                for (int j = i + 1; j < t.NodeCount; j++)
+                {
+                    bool same = t.Nodes[i].Command == t.Nodes[j].Command && t.Nodes[i].Arg == t.Nodes[j].Arg && t.Nodes[i].Layer == t.Nodes[j].Layer
+                        && t.Nodes[i].Command != UiChart.First + UiChart.Point;
+                    twins = same && twins == "none" ? state + ": " + t.Nodes[i].Command + "," + t.Nodes[i].Arg : twins;
+                }
+            }
+        }
+        Check(twins == "none", "finance: no two targets of a page run the same command with the same argument (" + twins + ")");
     }
 
     private static int FinanceFaceTab(string state)
