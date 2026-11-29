@@ -41,7 +41,7 @@ Scripts/Home/
   HomeReport     the "How am I doing" page and the morning's summary, with the city's news held while the player slept (Core/MorningNews)
   HomePhone      the "Wellbeing" contact and its call (WellbeingDialog)
   DoctorVisit    the doctor's consultation (ClinicDialog)
-  HomeNeedsBar   hygiene, stress and home as three more of the game's bars, in a tab under its top bar
+  HomeNeedsBar   hygiene, stress, home and (while fitness is kept) fitness as more of the game's bars, in a tab under its top bar
   HomeBarRules   when those bars stand and how many of them (game-free)
 ```
 
@@ -74,7 +74,7 @@ The director looks at the game's own panel once a second (`ReadDoing`) and takes
 
   *Home*: the tidiness of the player's home, which is **the game's own floor dirt** where the home has floor cells (living there puts a little on a third of the cells, never more than 60 a cell; the game's own mop takes it off; tidying up takes it off everywhere) and a figure in the mod's state where it has none. -1.6 an hour at home awake.
 
-  The three are shown all the time the game's top bar is, as three more of the game's own bars (`HomeNeedsBar`, below), wherever the player is and however well they are.
+  The three are shown all the time the game's top bar is, as three more of the game's own bars (`HomeNeedsBar`, below), wherever the player is and however well they are, with a fourth bar for fitness beside them while it is kept (it takes the home bar's place until there is a home).
   They used to stand only at home, while hygiene was under 35 or stress over 65, and while ill, so a player away from home with every need in the clear saw nothing: a new game, or a shower that put hygiene back over 35.
   With no home of the player's own the home bar is left out, as the interface HUD leaves out its home need (`HomeBarRules`).
   "Easy needs" halves what wears a need down and every chance of illness.
