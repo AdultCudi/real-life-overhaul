@@ -20,6 +20,7 @@ namespace RealLifeOverhaul.Ui
         public string Label;         // "Tuesday, Day 412", "Wages"
         public string Total;         // the group's sum as the game writes it
         public bool TotalGood;       // the sum is money in (green) or out (red)
+        public int TotalColumn;      // 0: at the band's right edge; 2: in the money in column; 3: in the money out column, as the lines under it stand
         public bool Folded;          // only its band shows
         public UiStatementLine[] Lines;
     }
@@ -231,7 +232,7 @@ namespace RealLifeOverhaul.Ui
                 UiAt arriving = inClip.Arriving(r - first);
                 if (line < 0)
                 {
-                    BandAt(s, arriving, m, g, tops[r], w, list, r, command);
+                    BandAt(s, arriving, m, g, tops[r], w, list, r, command, cx, cw, x);
                 }
                 else
                 {
@@ -243,7 +244,7 @@ namespace RealLifeOverhaul.Ui
         }
 
         // A group's band: its chevron (down while open), its name (a date reads as a heading, not a label) and its sum at the right in good or bad's colour.
-        private static void BandAt(UiScene s, UiAt at, UiStatementModel m, int g, float y, float w, short list, int row, int command)
+        private static void BandAt(UiScene s, UiAt at, UiStatementModel m, int g, float y, float w, short list, int row, int command, float[] cx, float[] cw, float x0)
         {
             ref UiStatementGroup grp = ref m.Groups[g];
             int face = UiDraw.Box(s, at, 0f, y, w, BandRow, UiRole.Band, UiRole.None, UiTokens.RadiusMedium);
@@ -251,10 +252,13 @@ namespace RealLifeOverhaul.Ui
             UiDraw.Icon(s, inside, UiTokens.S2, y + (BandRow - UiTokens.Icon) / 2f, UiTokens.Icon, grp.Folded ? UiIcon.Next : UiIcon.Down, UiRole.AccentText, UiFlags.Middle);
             float tw = string.IsNullOrEmpty(grp.Total) ? 0f : UiDraw.Snap(UiTextRules.Width(grp.Total, UiStyle.BodyStrong) + UiTokens.S1);
             float lx = UiTokens.S2 + UiTokens.Icon + UiTokens.S2;
-            UiDraw.TextMiddle(s, inside, lx, y, BandRow, w - lx - tw - UiTokens.S6, UiStyle.Title, UiRole.Text, grp.Label, UiFlags.Truncate);
+            // A sum that belongs to a column ends where the lines' figures of that column end, so a heading's sum reads in the money in or the money out under its title.
+            int col = grp.TotalColumn;
+            float tx = col >= 2 && col < cx.Length ? cx[col] - x0 + cw[col] - tw : w - UiTokens.S4 - tw;
+            UiDraw.TextMiddle(s, inside, lx, y, BandRow, Math.Max(0f, tx - lx - UiTokens.S6), UiStyle.Title, UiRole.Text, grp.Label, UiFlags.Truncate);
             if (tw > 0f)
             {
-                UiDraw.TextMiddle(s, inside, w - UiTokens.S4 - tw, y, BandRow, tw, UiStyle.BodyStrong, grp.TotalGood ? UiRole.OkText : UiRole.Text, grp.Total, UiFlags.Right);
+                UiDraw.TextMiddle(s, inside, tx, y, BandRow, tw, UiStyle.BodyStrong, grp.TotalGood ? UiRole.OkText : UiRole.Text, grp.Total, UiFlags.Right);
             }
             UiDraw.Node(s, at, 0f, y, w, BandRow, command + Group, g, face, false, list, row);
         }

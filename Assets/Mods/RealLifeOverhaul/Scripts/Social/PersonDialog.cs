@@ -261,7 +261,15 @@ namespace RealLifeOverhaul
             string action = _actions[at % _actions.Count];
             int next = (at + 1) % _actions.Count;
 
-            DialogEntry entry = new DialogEntry { messageData = "reallife_social_menu".Localize(SocialLife.Data(_p)), OnCancel = PhoneContacts.HangUp };
+            // With Ask them out missing for somebody the player could have expected to ask, the call says why in one line under the greeting.
+            string why = LoveHooks.CallLine(_p);
+            Dictionary<string, string> hello = SocialLife.Data(_p);
+            string said = why != null ? SocialLife.T("reallife_social_menu", hello) + "\n" + why : null;
+            DialogEntry entry = new DialogEntry
+            {
+                messageData = said != null ? SocialLinks.WordsKey.Localize(new Dictionary<string, string> { { "text", said } }) : "reallife_social_menu".Localize(hello),
+                OnCancel = PhoneContacts.HangUp
+            };
             switch (action)
             {
                 case "birthday":

@@ -29,13 +29,24 @@ namespace RealLifeOverhaul.Markets
         }
 
         private readonly long[] _takings = new long[MarketInputs.Trades.Length];   // the player's takings by trade over the last quarter (Takings)
-        private int _classifiedDay = -1;
+        private int _classifiedDay = -1, _namedDay = -1;
 
-        // The company's name to begin with, until the prospectus gives it its own; its sector follows what it earns in until
-        // the prospectus is out, once a day at most.
+        // The company's name to begin with, until the prospectus gives it its own: the largest business's, read again once a day while the way is
+        // not yet at the prospectus, so a business sold does not stay on the page as the company. Its sector follows what it earns in until the
+        // prospectus is out, once a day at most.
         private void Named(ListingFile f)
         {
-            if (string.IsNullOrEmpty(f.Name))
+            if (f.Stage < ListingStage.Building && !f.Test && (string.IsNullOrEmpty(f.Name) || Save.Day != _namedDay))
+            {
+                _namedDay = Save.Day;
+                string now = MarketBridges.Name != null ? MarketBridges.Name() ?? string.Empty : string.Empty;
+                if (now != f.Name)
+                {
+                    f.Name = now;
+                    f.Ticker = ListingRules.TickerOf(now);
+                }
+            }
+            else if (string.IsNullOrEmpty(f.Name))
             {
                 f.Name = MarketBridges.Name != null ? MarketBridges.Name() ?? string.Empty : string.Empty;
                 f.Ticker = ListingRules.TickerOf(f.Name);

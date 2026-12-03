@@ -180,9 +180,9 @@ namespace RealLifeOverhaul.Ui
             }
             UiShellApps.Refresh();
             _apps.Show(folder, ShellApps.Open());
-            _appsCanvas.overrideSorting = true;
-            _appsCanvas.sortingOrder = UiGameHost.AppOrder() + 1;
             _appsRoot.SetActive(true);
+            _appsCanvas.overrideSorting = true;   // after it is on: a canvas switched off is not nested yet and does not keep it, so the panel stood behind the mod's own apps
+            _appsCanvas.sortingOrder = UiGameHost.AppOrder() + 1;
             _appsRoot.transform.SetAsLastSibling();
             _appsHost.Show();
             _appsOpen = true;

@@ -6,6 +6,9 @@ namespace RealLifeOverhaul
     /// <summary>What a loan to a friend asks of the day: nothing, the day they said they would pay it back, or the end of the days more they asked for.</summary>
     public enum LoanStep { None, Due, GraceOver }
 
+    /// <summary>Why Ask them out is not on somebody's menu, or None when it is. Never saved.</summary>
+    public enum AskOutBlock { None, Together, NotOpen, Sex, Age, Taken, Second, NotFriend }
+
     /// <summary>The three figures of a relationship, each 0 to 100.</summary>
     public enum SocialMeter { Familiarity, Affection, Trust }
 
@@ -73,11 +76,52 @@ namespace RealLifeOverhaul
         public const float CloseFamiliarity = 60f, CloseAffection = 60f, CloseTrust = 55f;
         public const int CloseShared = 5, CloseDays = 10;
         public const float DateAffection = 60f, DateTrust = 45f;
-        public const float PartnerAffection = 80f, PartnerTrust = 70f;
-        public const int PartnerDays = 14, PartnerDates = 4;
+        public const float PartnerAffection = 80f, PartnerTrust = 70f;   // the figures at the full pace (the option left at its most)
+        public const int PartnerDaysFull = 14, PartnerDatesFull = 4;
         public const float MoveInTrust = 85f;
-        public const int MoveInDays = 21;
-        public const int AskOutGapDays = 5;   // days after being asked out before they hear it again, so a no is not asked round at once
+        public const int MoveInDaysFull = 21;
+        public const int AskOutGapDaysFull = 5;   // days after being asked out before they hear it again, so a no is not asked round at once
+
+        // The pace of a relationship (the option "Days a stage of a relationship takes"): no stage takes longer than this many days, and
+        // a stage that took fewer keeps its own length. At the most every wait is what it always was.
+        public const int StageDaysMost = 21;
+        public const int StageDaysLeast = 1;
+        // What a day of outings and chats can fairly earn: a shortened stage asks no more than this for each of its days.
+        public const float DayAffection = 8f, DayTrust = 3f;
+
+        /// <summary>
+        /// The longest any stage of a relationship takes, in days: the option, between <see cref="StageDaysLeast"/> and <see cref="StageDaysMost"/>.
+        /// Set through <see cref="StagePace"/>.
+        /// </summary>
+        public static int StageDays { get; private set; } = StageDaysMost;
+
+        /// <summary>Gives the rules the option, kept inside its range so a saved value from nowhere is never a stage that cannot be passed.</summary>
+        public static void StagePace(int days)
+        {
+            StageDays = Math.Max(StageDaysLeast, Math.Min(StageDaysMost, days));
+        }
+
+        /// <summary>A wait of <paramref name="full"/> days at the full pace, as the pace of a relationship makes it: never longer than the option, never under a day.</summary>
+        public static int Paced(int full) => Math.Max(1, Math.Min(full, StageDays));
+
+        /// <summary>
+        /// A figure the next stage asks, kept to what the stage's days can earn: from <paramref name="floor"/> (what the stage before already asked)
+        /// up to <paramref name="full"/>, by <paramref name="perDay"/> for each of <paramref name="days"/>. The full figure whenever the days are enough for it,
+        /// so at today's lengths nothing changes; one day alone asks only what a day can give.
+        /// </summary>
+        public static float Earnable(float floor, float full, int days, float perDay)
+        {
+            float room = full - floor;
+            return room <= 0f ? full : floor + Math.Min(room, Math.Max(1, days) * perDay);
+        }
+
+        public static int PartnerDays => Paced(PartnerDaysFull);
+        public static int PartnerDates => Paced(PartnerDatesFull);   // a date a day at the most, so a stage of one day asks for one
+        public static int MoveInDays => Paced(MoveInDaysFull);
+        public static int AskOutGapDays => Paced(AskOutGapDaysFull);
+        public static float PartnerAffectionNeed => Earnable(DateAffection, PartnerAffection, PartnerDays, DayAffection);
+        public static float PartnerTrustNeed => Earnable(DateTrust, PartnerTrust, PartnerDays, DayTrust);
+        public static float MoveInTrustNeed => Earnable(PartnerTrust, MoveInTrust, MoveInDays, DayTrust);
         public const float BreakUpAffection = 35f, BreakUpTrust = 25f;
         public const float Slack = 10f;               // a stage is kept until this far below what earned it
         public const float DriftFamiliarity = 8f;
@@ -101,9 +145,9 @@ namespace RealLifeOverhaul
                 case SocialGoal.Date:
                     return meter == SocialMeter.Affection ? DateAffection : meter == SocialMeter.Trust ? DateTrust : 0f;
                 case SocialGoal.Partner:
-                    return meter == SocialMeter.Affection ? PartnerAffection : meter == SocialMeter.Trust ? PartnerTrust : 0f;
+                    return meter == SocialMeter.Affection ? PartnerAffectionNeed : meter == SocialMeter.Trust ? PartnerTrustNeed : 0f;
                 case SocialGoal.MoveIn:
-                    return meter == SocialMeter.Trust ? MoveInTrust : 0f;
+                    return meter == SocialMeter.Trust ? MoveInTrustNeed : 0f;
                 default:
                     return 0f;
             }
@@ -255,6 +299,41 @@ namespace RealLifeOverhaul
                    && RomanceRules.Fits(interest, person.Female, AgeOn(person.Age, person.AgeDay, person.Birthday, day, daysPerYear), playerAge);
         }
 
+        /// <summary>
+        /// Why Ask them out is not offered for somebody, the first reason that holds, or <see cref="AskOutBlock.None"/> when it is offered:
+        /// already together; not open to a romance (rolled when they were made or met); not of the sex the player is interested in; outside
+        /// the player's age window; the player has a partner and the option for a second is off, or a second is already there; not yet a
+        /// friend. The one rule behind the menu and the line that says why, so the two never differ.
+        /// </summary>
+        public static AskOutBlock AskOutWhy(SocialPerson person, int interest, int playerAge, int day, int daysPerYear, bool seeingOn, bool hasPartner, bool hasSecond)
+        {
+            if (person == null)
+            {
+                return AskOutBlock.NotOpen;
+            }
+            if (person.Together)
+            {
+                return AskOutBlock.Together;
+            }
+            if (!person.Compatible)
+            {
+                return AskOutBlock.NotOpen;
+            }
+            if (!RomanceRules.SexFits(interest, person.Female))
+            {
+                return AskOutBlock.Sex;
+            }
+            if (!RomanceRules.AgeFits(AgeOn(person.Age, person.AgeDay, person.Birthday, day, daysPerYear), playerAge))
+            {
+                return AskOutBlock.Age;
+            }
+            if (hasPartner && !(seeingOn && !hasSecond))
+            {
+                return seeingOn ? AskOutBlock.Second : AskOutBlock.Taken;
+            }
+            return person.Stage < SocialStage.Friend ? AskOutBlock.NotFriend : AskOutBlock.None;
+        }
+
         /// <summary><paramref name="romantic"/> is <see cref="Romantic"/>: only somebody the player could fall for says yes, and then at their figures.</summary>
         public static bool WouldDate(SocialPerson person, bool romantic)
         {
@@ -264,7 +343,7 @@ namespace RealLifeOverhaul
 
         public static bool WouldCommit(SocialPerson person, int day)
         {
-            return person.Stage == SocialStage.Dating && person.Affection >= PartnerAffection && person.Trust >= PartnerTrust
+            return person.Stage == SocialStage.Dating && person.Affection >= PartnerAffectionNeed && person.Trust >= PartnerTrustNeed
                    && day - person.StageDay >= PartnerDays && person.Dates >= PartnerDates;
         }
 
@@ -300,7 +379,7 @@ namespace RealLifeOverhaul
 
         public static bool WouldMoveIn(SocialPerson person, int day)
         {
-            return person.Stage == SocialStage.Partner && !person.MovedIn && person.Trust >= MoveInTrust && day - person.StageDay >= MoveInDays;
+            return person.Stage == SocialStage.Partner && !person.MovedIn && person.Trust >= MoveInTrustNeed && day - person.StageDay >= MoveInDays;
         }
 
         /// <summary>How much they like a kind of outing: 0.7 (not their thing) to 1.4 (exactly their thing).</summary>

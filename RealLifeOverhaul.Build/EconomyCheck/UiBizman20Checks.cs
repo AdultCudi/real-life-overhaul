@@ -120,6 +120,101 @@ internal static partial class Program
         Check(cut == 0 && whole == 2 && split == 0 && unfit == 0, "bizman20: in a narrow table a district's name is whole on one line or two, and the head's word is not split (cut " + cut + ", whole " + whole
             + ", split " + split + ", seen " + seen + ", unfit " + string.Join(" | ", found) + ")");
 
+        // Columns that share the width are given what their words need: the bank's cards table (every column shared) and the purchasing table (nine columns of
+        // their own width and a tile for the name) at a full HD page's width keep every name whole, none cut and no cell run out of the table.
+        var cards = new UiDataTableModel
+        {
+            Columns = new[]
+            {
+                new UiDataColumn { Title = "Cards for", Kind = UiCellKind.Text }, new UiDataColumn { Title = "Cards", Kind = UiCellKind.Figure },
+                new UiDataColumn { Title = "Limit", Kind = UiCellKind.Figure }, new UiDataColumn { Title = "Balance", Kind = UiCellKind.Figure },
+                new UiDataColumn { Title = "In arrears", Kind = UiCellKind.Figure }, new UiDataColumn { Title = "Defaults a year", Kind = UiCellKind.Figure },
+                new UiDataColumn { Title = "Waiting", Kind = UiCellKind.Figure }, new UiDataColumn { Title = "Issuing", Kind = UiCellKind.Chip }
+            },
+            Rows = new[]
+            {
+                new UiDataRow { Cells = new[] { "Starter (Young adults)", "0", "$304", "$0", "$0", "27%", "0", "no" }, Values = new int[8], Tones = new UiRole[8] },
+                new UiDataRow { Cells = new[] { "Gold (People with means)", "0", "$4,064", "$0", "$0", "2%", "0", "yes" }, Values = new int[8], Tones = new UiRole[8] },
+                new UiDataRow { Cells = new[] { "Corporate (Established companies)", "0", "$25,400", "$0", "$0", "2%", "0", "yes" }, Values = new int[8], Tones = new UiRole[8] }
+            },
+            RowCount = 3
+        };
+        string[] cardNames = { "Starter (Young adults)", "Gold (People with means)", "Corporate (Established companies)" };
+        int cardCut = 0, cardWhole = 0;
+        float cardRight = 0f;
+        string cardEdge = string.Empty, cardSeen = string.Empty;
+        var cs = new UiScene();
+        cs.Begin("cards", 1920f, 1080f, true);
+        UiDataTable.Lay(cs, UiAt.Screen, cards, 100f, 100f, 880f, 300f, UiDefaultKeys.Keyboard);
+        for (int i = 0; i < cs.ItemCount; i++)
+        {
+            ref UiItem it = ref cs.Items[i];
+            cardCut += it.Kind == UiKind.Text && it.Text != null && (it.Text.Contains("...") || it.Text.Contains(UiTextRules.Ellipsis)) ? 1 : 0;
+            cardWhole += it.Kind == UiKind.Text && Array.IndexOf(cardNames, it.Text) >= 0 && UiTextRules.Fits(it.Text, it.Style, it.W) ? 1 : 0;
+            if (it.Kind == UiKind.Text && it.X + it.W > cardRight)
+            {
+                cardRight = it.X + it.W;
+                cardEdge = it.Text + "@" + (int)it.X + "+" + (int)it.W;
+            }
+            cardSeen += it.Kind == UiKind.Text && it.Text != null && it.Text.IndexOf('(') > 0 ? it.Text + "@" + (int)it.W + "x" + UiTextRules.Lines(it.Text, it.Style, it.W, 0, out float _) + ";" : string.Empty;
+        }
+        Check(cardCut == 0 && cardWhole == 3 && cardRight <= 980.5f,
+            "bizman20: the bank's cards table gives its first column the room its names need (cut " + cardCut + ", whole " + cardWhole + ", right edge " + (int)cardRight + " of 980 " + cardEdge + " " + cardSeen + ")");
+        var buy = new UiDataTableModel
+        {
+            Columns = new[]
+            {
+                new UiDataColumn { Title = "Product", Kind = UiCellKind.Tile }, new UiDataColumn { Title = "Target", Kind = UiCellKind.Figure, Width = 96f },
+                new UiDataColumn { Title = "Price", Kind = UiCellKind.Money, Width = 128f }, new UiDataColumn { Title = "Warehouse stock", Kind = UiCellKind.Figure, Width = 136f },
+                new UiDataColumn { Title = "Weekly limit", Kind = UiCellKind.Figure, Width = 88f }, new UiDataColumn { Title = "Index", Kind = UiCellKind.Figure, Width = 72f },
+                new UiDataColumn { Title = "Ordered last week", Kind = UiCellKind.Figure, Width = 96f }, new UiDataColumn { Title = "Sold last week", Kind = UiCellKind.Figure, Width = 88f },
+                new UiDataColumn { Title = "Designated warehouse", Kind = UiCellKind.Text, Width = 200f }
+            },
+            Rows = new[]
+            {
+                new UiDataRow { Cells = new[] { "Chocolate Croissants", "10000", "$18,605.34", "7763", "25,000", "1.3", "10,000", "13,250", "Nexus Storage" }, Values = new[] { (int)UiIcon.Package, 0, 0, 0, 0, 0, 0, 0, 0 } },
+                new UiDataRow { Cells = new[] { "Smoked Salmon Bagels", "3000", "$11,750.65", "3000", "25,000", "1.1", "3,000", "827", "Nexus Storage" }, Values = new[] { (int)UiIcon.Package, 0, 0, 0, 0, 0, 0, 0, 0 } }
+            },
+            RowCount = 2
+        };
+        var bs = new UiScene();
+        bs.Begin("buy", 1920f, 1080f, true);
+        UiDataTable.Lay(bs, UiAt.Screen, buy, 100f, 100f, 990f, 300f, UiDefaultKeys.Keyboard);
+        int buyCut = 0, buyName = 0;
+        float buyRight = 0f;
+        for (int i = 0; i < bs.ItemCount; i++)
+        {
+            ref UiItem it = ref bs.Items[i];
+            buyCut += it.Kind == UiKind.Text && it.Text != null && (it.Text.Contains("...") || it.Text.Contains(UiTextRules.Ellipsis)) ? 1 : 0;
+            buyName += it.Kind == UiKind.Text && (it.Text == "Chocolate Croissants" || it.Text == "Smoked Salmon Bagels") && UiTextRules.Lines(it.Text, it.Style, it.W, 0, out float _) <= 2 ? 1 : 0;
+            buyRight = Math.Max(buyRight, it.Kind == UiKind.Text ? it.X + it.W : 0f);
+        }
+        Check(buyCut == 0 && buyName == 2 && buyRight <= 1090.5f,
+            "bizman20: the purchasing table at 990 px keeps its product names whole and no cell past its right edge (cut " + buyCut + ", names " + buyName + ", right edge " + (int)buyRight + " of 1090)");
+        var wide = new float[3];
+        UiDataTableWidths.Fill(new[] { 100f, 100f, 100f }, new[] { true, true, true }, new[] { false, false, false }, 600f, wide);
+        var uneven = new float[3];
+        UiDataTableWidths.Fill(new[] { 400f, 64f, 64f }, new[] { true, true, true }, new[] { false, false, false }, 600f, uneven);
+        var crowded = new float[2];
+        UiDataTableWidths.Fill(new[] { 300f, 100f }, new[] { true, true }, new[] { false, false }, 200f, crowded);
+        var figures = new float[3];
+        UiDataTableWidths.Fill(new[] { 400f, 80f, 80f }, new[] { true, true, true }, new[] { false, true, true }, 400f, figures);
+        Check(wide[0] == wide[1] && wide[1] == wide[2] && wide[0] >= 192f && uneven[0] >= 400f && uneven[1] == uneven[2] && uneven[0] + uneven[1] + uneven[2] <= 600.5f
+              && crowded[0] > crowded[1] && crowded[0] + crowded[1] <= 200.5f && figures[1] == 80f && figures[2] == 80f && figures[0] <= 240f,
+            "bizman20: shared columns share equally where all fit, a column that needs more takes its need and the rest share what is left, and a crowded table splits by need");
+        string tableSource = ModSource(@"Ui\UiDataTable.cs");
+        string purchasing = ModSource(@"Ui\BizMan\Ops\BizManScreen.Managers.cs");
+        Check(tableSource.Contains("UiDataTableWidths.Squeeze(") && tableSource.Contains("UiDataTableWidths.Fill(") && purchasing.Contains("_good = row;   // a press on the chosen good keeps it")
+              && !purchasing.Contains("_good = _good == row ? -1 : row;") && purchasing.Contains("o.RowsHold = _good < 0 && n > 0 ? GoodFormHold()"),
+            "bizman20: a press on the chosen good in the purchasing table keeps it chosen and the room for its form is held, so the table does not jump");
+
+        // The colour picker's frame is backed with the panel's colour and shows the colour chosen, as a swatch with its hex.
+        string picker = ModSource(@"Ui\World\ColourPickerKit.cs");
+        Check(UiColourRules.Rgb(0.4941f, 0.3608f, 0.1608f) == 0x7E5C29 && UiColourRules.Hex(0x7E5C29) == "#7E5C29" && UiColourRules.Hex(0x0000FF) == "#0000FF" && UiColourRules.Rgb(2f, -1f, 0.5f) == 0xFF0080
+              && picker.Contains("typeof(Image)") && picker.Contains("SetAsFirstSibling()") && picker.Contains("UiColour.Of(UiRole.Panel, dark)") && picker.Contains("UiToolKind.Swatches")
+              && picker.Contains("UiDraw.SwatchKey(rgb)") && ModSource(@"Core\GameContract.World2.cs").Contains("\"_colorSelected\""),
+            "bizman20: the colour picker's frame is backed with the panel's colour, so the world does not show through it, and shows the chosen colour as a swatch with its hex");
+
         // The screens' own rooms.
         string face = ModSource(@"Ui\Construction\ConstructionFace.cs");
         Check(face.Contains("LeadLines = 3") && face.Contains("lead.Title, UiFlags.Label | UiFlags.Truncate | UiFlags.Middle") && face.Contains("lead.Body, UiFlags.Wrap | UiFlags.Label, LeadLines"),

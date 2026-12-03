@@ -15,6 +15,7 @@ internal static partial class Program
         TripCosts();
         TripSave();
         SpoilBatches();
+        SpoilAges();
         SpoilLives();
         SpoilSave();
         SpoilPace();
@@ -183,6 +184,40 @@ internal static partial class Program
             "trips' save: another version or a broken line reads as none, so it is kept as it was and the trips start afresh");
     }
 
+    // The report that a Monday restock was thrown out as last week's: new stock must never take an old batch's age.
+    private static void SpoilAges()
+    {
+        // Fresh stock under a big old batch: the folding keeps the old batch's day for the old pieces and the new pieces' own day.
+        var fold = new List<Cohort>();
+        for (int d = 0; d < SpoilRules.CohortsMost; d++)
+        {
+            SpoilRules.Add(fold, d == 0 ? 0 : 20 + d, d == 0 ? 500 : 10);
+        }
+        SpoilRules.Add(fold, 30, 40);
+        Check(fold.Count == SpoilRules.CohortsMost && SpoilRules.Total(fold) == 500 + 5 * 10 + 40 && fold[0].Day == 0 && fold[0].Count == 500 && fold[fold.Count - 1].Day == 30 && fold[fold.Count - 1].Count == 40,
+            "spoilage ages: past the most batches the closest in age fold, so fresh stock is not aged to the oldest batch's day");
+        // A place sold out and stocked again between two looks (a sell-out and refill, a skip): read as one figure it would keep the old batch.
+        var shelf = new List<Cohort> { new Cohort(10, 100) };
+        SpoilRules.Match(shelf, 0, 14);                 // the hour's look: all of it sold
+        int came = SpoilRules.Match(shelf, 100, 14);    // the next hour's look: a new delivery
+        Check(came == 100 && shelf.Count == 1 && shelf[0].Day == 14 && SpoilRules.Expired(shelf, 4, 14) == 0 && SpoilRules.Expired(new List<Cohort> { new Cohort(10, 100) }, 4, 14) == 100,
+            "spoilage ages: stock stocked again after a sell-out carries today's day, not the sold-out batch's");
+        // A save from before: the ages are read afresh once, and the saved line says it was done.
+        var state = new SpoilState();
+        SpoilRules.Add(state.Place("a~1").Of("ba:itemname_milk"), 3, 20);
+        state.Mended = true;
+        string line = SpoilStore.Write(state);
+        SpoilState back = SpoilStore.Read(line);
+        Check(line.Contains("^R|1^N|") && back != null && back.Mended && !SpoilStore.Read("v=1^N|-1").Mended && SpoilStore.Read("v=1^R|2^N|-1") == null && SpoilStore.Write(back) == line,
+            "spoilage ages: the one-time mend of a save's ages is kept in the save, and a save without it asks for it");
+        string spoil = ModSource(@"Economy\Logistics\LogisticsDirector.Spoil.cs"), main = ModSource(@"Economy\Logistics\LogisticsDirector.cs");
+        string visit = MemberText(spoil, "private void Visit(BuildingRegistration reg, int today)");
+        Check(visit.IndexOf("Settle(reg, today)", StringComparison.Ordinal) >= 0 && visit.IndexOf("Settle(reg, today)", StringComparison.Ordinal) < visit.IndexOf("Turn(reg, p, today)", StringComparison.Ordinal)
+              && MemberText(main, "private void OnHour()").Contains("HourRound();") && MemberText(spoil, "private void RoundStep(int today)").Contains("RoundBudgetTicks") && MemberText(spoil, "private void HourRound()").Contains("_roundAgain = true") && MemberText(main, "private void StartUp()").Contains("MendAges();")
+              && MemberText(spoil, "private void MendAges()").Contains("Batches.Clear()"),
+            "spoilage ages: every place's batches follow its stock before the turn throws anything out, are read again each game hour as a round spread over the seconds within a budget, and a save's ages are mended once at start");
+    }
+
     private static void SpoilBatches()
     {
         var b = new List<Cohort>();
@@ -207,7 +242,7 @@ internal static partial class Program
             rising &= many[i].Day > many[i - 1].Day;
         }
         Check(many.Count == SpoilRules.CohortsMost && SpoilRules.Total(many) == (SpoilRules.CohortsMost + 3) * 10 && rising && many[0].Day <= 6,
-            "spoilage: past " + SpoilRules.CohortsMost + " batches the two oldest fold into one at their mean day, never younger, every piece kept");
+            "spoilage: past " + SpoilRules.CohortsMost + " batches the two closest in age fold into one at their mean day, every piece kept");
         var m = new List<Cohort> { new Cohort(3, 10), new Cohort(4, 10) };
         Check(SpoilRules.Match(m, 15, 9) == 0 && SpoilRules.Total(m) == 15 && m[0].Day == 3 && m[0].Count == 5 && SpoilRules.Match(m, 20, 9) == 5 && m[m.Count - 1].Day == 9,
             "spoilage: a place's batches follow what it holds: less is sold from the oldest, more came in today");

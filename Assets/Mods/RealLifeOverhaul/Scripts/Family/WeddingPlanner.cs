@@ -17,7 +17,6 @@ namespace RealLifeOverhaul.Family
         };
 
         private static readonly int[] CrowdByTier = { 4, 14, 30 };
-        private static readonly int[] DaysAhead = { 7, 14, 21 };
         private static readonly string[] MomInvite = { "reallife_family_mom_invited_1", "reallife_family_mom_invited_2" };
 
         private static readonly List<PersonInfo> Close = new List<PersonInfo>(8);
@@ -163,7 +162,7 @@ namespace RealLifeOverhaul.Family
         private static DialogEntry DateStep(int index)
         {
             int pick = (index % 3 + 3) % 3;
-            int day = TimeHelper.CurrentDay + DaysAhead[pick];
+            int day = TimeHelper.CurrentDay + FamilyPace.WeddingLead(pick);
             return FamilyTalk.Either(FamilyText.Say("reallife_family_plan_date", Args.Us.On(FamilyText.When(day))),
                 "reallife_family_plan_choose", () =>
                 {

@@ -647,6 +647,18 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--rival-answers")
+        {
+            RivalAnswerSeason50();   // who answers the game's own rival offers, who is lost and why, a skipped week of 50 staff (RivalAnswerChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--roles-team")
+        {
+            RolesTeam37();   // the Team page lists everyone, a business filter on both interfaces, buttons that stay in the row, what a raise or a move reaches (RolesTeamChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--heavy-licence")
         {
             HeavyLicence();
@@ -843,6 +855,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--money37")
+        {
+            Money37();   // (the bank's Cards page, EconoView's business page and the company's listing page alone, while working on them: Money37Checks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--branch")
         {
             Branches();   // (the bank branches' checks alone, while working on them: BranchChecks.cs)
@@ -944,6 +962,12 @@ internal static partial class Program
         {
             LoanMeans();   // (the loan means test and the game's year, with the bank's checks beside it, while working on them: LoanMeansChecks.cs, BankChecks.cs)
             Banks();
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--love-stages")
+        {
+            LoveStages();   // (how many days each stage of a relationship takes, the figures that follow, and why Ask them out is not there: LoveStageChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -1168,6 +1192,12 @@ internal static partial class Program
         if (args.Length == 1 && args[0] == "--demand")
         {
             PopDemandChecks();   // (what the people bring the mod's own businesses alone, while working on it: PopDemandChecks.cs; RLO_POPULATION_REPORT=1 prints the figures)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--stock-heal")
+        {
+            StockHealChecks();   // (a listed firm's price follows its real earnings over a move: StockHealChecks.cs; RLO_STOCK_REPORT=1 prints the figures)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -2181,6 +2211,7 @@ internal static partial class Program
         StartDebtChecks(); // the student loan a new game starts with: the amounts held to the courses' fees, a payment the loans page leaves alone, which game is new, what a missed payment does, the save, the option and its texts (StartDebtChecks.cs)
         SocialFixes();  // the social life: a loan's few more days, a report placed indoors, a missed call's favour, one trainer a cast, an outing put forward kept (SocialFixChecks.cs)
         SocialSteps();  // a step asked too early says how many days to wait and stays; the age a stranger is told matches the face (SocialStepChecks.cs)
+        LoveStages();   // the pace of a relationship (days a stage takes and the figures that follow) and why Ask them out is not there (LoveStageChecks.cs)
         DateTiming();   // a greeting fits the days apart, lateness is the player's own, a walking companion keeps the player's pace and starts at a sight (DateTimingChecks.cs)
         PeopleAge();    // the People page: each person's age, a year more at each birthday, in every language; the Guide names People as a contact (PeopleAgeChecks.cs)
         MorePeople();   // more people to meet: the first eight kept, every place bringing somebody new up to 400, the later people's own record, the circle (MorePeopleChecks.cs)
@@ -2207,6 +2238,7 @@ internal static partial class Program
         FoundBizAll();  // a business started from an empty rented place for every kind, each page action in its own case, the open switch, a refused press said (FoundBizChecks.cs)
         BizPaceAll();   // what the mod adds to BizMan's open, switch and tab change: the rules, the book, the registration filter and the start screen's walk timed on a large save, the sources, the texts (BizPaceChecks.cs)
         DaySpreadAll(); // the game's midnight spread over frames: a step queued is played in a later frame, a slice a frame equals the job at once, the save and the next day finish it, the weekly look of the investors (DaySpreadChecks.cs)
+        Money37();      // the bank's Cards page whole and truthful, EconoView's business page telling where the money came in, the listing page's requirements and name (Money37Checks.cs)
         BizIncome();    // BizMan's income: every money line through BizBooks.Book, every key of the mod's businesses in one list of BizLines, the day's refresh, the self-check line (BizIncomeChecks.cs)
         DayResults();   // the day-end panel and the top bar show the game's profit or loss with the mod's money, transfers left out: the counting rules, the self-check line, the option and the texts (DayResultChecks.cs)
         KitFlareNeeds(); // Flare's rating and address on the kit, raw keys among words, the needs' bars' size and place (KitFlareNeedsChecks.cs)
@@ -2257,6 +2289,8 @@ internal static partial class Program
         MoodBuffs();    // the mod's moods: a cap from each catalogue entry, a load puts saved moods back as saved (never through Going Public's scaled add), a save past the cap trimmed once (MoodBuffChecks.cs)
         LaterLanguages(); // Dutch and Turkish: listed wherever the other languages are, as complete as the other translations, What's new numbered and marked (LaterLanguageChecks.cs)
         RivalOffers();  // a rival's offer whose employee has left loses its buttons, every way of leaving, an older save (RivalOfferChecks.cs)
+        RivalAnswerSeason50(); // who answers the game's own rival offers (the switch, the manager, the people chief), who is lost and why, a week skipped, the rate offers come at (RivalAnswerChecks.cs)
+        RolesTeam37();         // the Team page lists everyone, a business filter on both interfaces, buttons that stay in the row, what a raise or a move reaches (RolesTeamChecks.cs)
         HeadhunterAndProducts(); // names no two people share (a list of everyone in use, doubled names mended), a hire the game refuses, a start that fails said; product limits 12 a firm and 36 together, withdrawn kept 12, said in the app and the Guide (HeadhunterChecks.cs)
         StaffLeaving(); // an employee the mod lets go leaves once, with one wage and one notice; one rival's offer to an employee at a time (StaffLeaveChecks.cs)
         HardTimesTriggers(); // a difficult moment at home comes of what is going on: each one's causes, nothing when all is well, a cause gone, the options, the save, the same state (HardTimesChecks.cs)

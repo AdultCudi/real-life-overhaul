@@ -78,6 +78,12 @@ namespace RealLifeOverhaul.Ui
             string going = Signed(figures.GoingMonthly(month)), fromName = TechText.Role(from), toName = TechText.Role(to);
             var labels = new List<string>(6);
             var values = new List<string>(6);
+            string scope = ScopeText(d, view, ids.Count);   // what a filter or the search leaves out is not moved: said beside the plan
+            if (scope != null)
+            {
+                labels.Add(TechText.T("reallife_roles_move_lbl_scope"));
+                values.Add(scope);
+            }
             labels.Add(TechText.T("reallife_roles_move_lbl_plan"));
             values.Add(plan.Moved > 0 ? TechText.Fill("reallife_roles_move_plan", "count", plan.Moved.ToString(Inv), "from", fromName, "to", toName, "going", going)
                 : TechText.T("reallife_roles_move_none"));
@@ -144,7 +150,9 @@ namespace RealLifeOverhaul.Ui
                 return false;
             }
             string count = plan.Moved.ToString(Inv), going = Signed(figures.GoingMonthly(GameCalendar.MonthDays)), fromName = TechText.Role(from), toName = TechText.Role(to);
-            GameConfirm.Show("reallife_roles_confirm_move_title".Localize(new { count, to = toName }),
+            string business = FirmChosen(TeamFirms(d), view);
+            string title = business != null ? "reallife_roles_confirm_move_title_in" : "reallife_roles_confirm_move_title";
+            GameConfirm.Show(title.Localize(new { count, to = toName, business = business ?? string.Empty }),
                 "reallife_roles_confirm_move_body".Localize(new { count, from = fromName, to = toName, going }),
                 () =>
                 {

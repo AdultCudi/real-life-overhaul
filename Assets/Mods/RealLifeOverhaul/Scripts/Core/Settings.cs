@@ -177,6 +177,7 @@
         public const string FamilyInterestId = "family_interest";   // who the player is interested in; saved under the id it had as Family's option
         public const string RomanceYoungerId = "romance_younger";   // years younger than the player that somebody they could fall for may be
         public const string RomanceOlderId = "romance_older";       // ...and years older
+        public const string RomanceStageDaysId = "romance_stage_days";   // the most days any stage of a relationship takes: dating to partner, moving in, the ring, the wedding date
         public const string FriendsQuizId = "friends_quiz";         // friends drop hints about themselves, and quiz the player when they bring them to meet their friends
         public const string FirstImpressionsId = "social_first_impressions";   // somebody newly met has heard of the player's name: their first trust moves with it
         public const string FamilyYearWeeksId = "family_year_weeks";
@@ -636,6 +637,7 @@
         public static int FamilyInterest = 0;            // who the player is interested in (RomanceRules): 0 anyone, 1 women, 2 men
         public static int RomanceYounger = RomanceRules.AgeGap;   // years under their own age that somebody they could fall for may be, 2 to 25 (RomanceRules.Window)
         public static int RomanceOlder = RomanceRules.AgeGap;     // ...and years over it
+        public static int RomanceStageDays = SocialRules.StageDaysMost;   // the most days a stage of a relationship takes, 1 to 21 (SocialRules.StagePace); 21 is every wait as it always was
         public static bool FriendsQuiz = true;           // hints from people, and the quiz when they introduce their friends (off: an introduction is as it was)
         public static bool FirstImpressions = true;      // the player's name goes before them: a new person's first trust is a little higher or lower for it
         public static int FamilyYearWeeks = 4;           // in-game weeks per year of a child's age
@@ -1161,9 +1163,11 @@
             FamilyInterest = Int(modId, FamilyInterestId, FamilyInterest);
             RomanceYounger = Int(modId, RomanceYoungerId, RomanceYounger);
             RomanceOlder = Int(modId, RomanceOlderId, RomanceOlder);
+            RomanceStageDays = Int(modId, RomanceStageDaysId, RomanceStageDays);
             FriendsQuiz = Bool(modId, FriendsQuizId, FriendsQuiz);
             FirstImpressions = Bool(modId, FirstImpressionsId, FirstImpressions);
             RomanceRules.Window(RomanceYounger, RomanceOlder);
+            SocialRules.StagePace(RomanceStageDays);
             FamilyYearWeeks = Int(modId, FamilyYearWeeksId, FamilyYearWeeks);
             FamilyMomContact = Bool(modId, FamilyMomContactId, FamilyMomContact);
             Civic = Bool(modId, CivicId, Civic);

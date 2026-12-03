@@ -238,3 +238,5 @@ That business pressure's closure and the company's strike read well together whe
 
 That a tax case opened by a summons is heard as Justice's other summonses are.
 The milliseconds of the day's pass in a late save.
+
+- The game's own rival offers (`EmployeeInstance.PoachByRival`: its rivals' planned moves and business pressure's poaching) are answered once an hour from the game's hour event (`Core/RivalMatches`, not from the Company's or the Tech sector's hour, so a part that is off or faulted no longer leaves them to run out). Who answers is `Core/RivalAnswerRules.Decide`: the switch within its limit (the option, or 20 per cent when it is 0, which used to match nothing), else the place's manager on duty within their ceiling (`CompanyDirector.GameOfferDesk`, the same gates as their own offers), else the people chief once the offer has waited the policy's days. An offer none may answer keeps its buttons; if the game's three days run out the person is counted lost with the reason (over the limit, nobody free, matching off), told once the next morning and kept in the save until told (`reallife:rival_losses`). Checks: `EconomyCheck` (`RivalAnswerChecks.cs`).

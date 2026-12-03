@@ -188,6 +188,18 @@ namespace RealLifeOverhaul.Flare
         /// <summary>Per cent of a day's customers a post may add, by tier. It sits beside the game's own marketing, and stops here.</summary>
         public static readonly int[] PercentCap = { 8, 12, 16, 22, 28 };
 
+        /// <summary>
+        /// Points of a day's customers a promotion adds to the tier's cap for each thousand residents a day it buys, so what is paid for
+        /// shows in the forecast and is worth its price.
+        /// </summary>
+        public const int AdPointsPerThousand = 2;
+
+        /// <summary>The most a promotion may take a post to: the tier's cap and what the reach bought lifts it by. A free post gets the tier's cap.</summary>
+        public static int PostCap(int followers, int reachPaid)
+        {
+            return TierCap(followers) + (reachPaid > 0 ? (int)((long)reachPaid * AdPointsPerThousand / 1000) : 0);
+        }
+
         /// <summary>Thousandths a job offer pays over the post's rate, by tier.</summary>
         public static readonly int[] JobExtraOf = { 0, 0, 40, 80, 120 };
 
@@ -281,7 +293,7 @@ namespace RealLifeOverhaul.Flare
             e.Peak = e.HourFit >= 1200;
             int districts = b.Districts < 1 ? 1 : b.Districts;
             int organic = FlareRules.Reach(Math.Max(0, b.Followers), 1000, 1000);
-            int reach = b.ReachPaid > 0 ? b.ReachPaid : organic;
+            int reach = organic + (b.ReachPaid > 0 ? b.ReachPaid : 0);   // what is paid for is shown on top of the followers who see the post anyway
             reach = (int)((long)reach * e.HourFit / 1000 * e.PhotoFit / 1000 * e.DistrictFit / 1000);
             if (districts > 1)
             {
@@ -294,7 +306,7 @@ namespace RealLifeOverhaul.Flare
                 raw = e.Peak ? FloorPeak : FloorQuiet;
             }
             int day = b.DayCustomers > 0 ? b.DayCustomers : DayDefault;
-            int cap = TierCap(b.Followers);
+            int cap = PostCap(b.Followers, b.ReachPaid);
             int percent = raw * 100 / day;
             if (percent > cap)
             {

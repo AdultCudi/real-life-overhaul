@@ -406,6 +406,7 @@ namespace RealLifeOverhaul.Careers
         public int Metres;      // from the player, flat
         public float X, Y, Z;   // where it is, for the dispatcher's marker (the game's ground, metres)
         public string Id;       // a crime's id in the catalogue, for the log; null for the others
+        public bool Own;        // the person lying there was put there by the officer's own vehicle: tending to them earns nothing
     }
 
     /// <summary>One rival's ad on the jobs board, as careers read it.</summary>

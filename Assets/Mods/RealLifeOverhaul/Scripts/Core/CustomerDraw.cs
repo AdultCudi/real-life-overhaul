@@ -176,9 +176,12 @@ namespace RealLifeOverhaul
             }
         }
 
+        /// <summary>True while the city is going (unloading, or no save): the game's customer lists are being taken apart and no redraw may touch them.</summary>
+        public static bool Going => GameManager.isCitySceneBeingUnloaded || SaveGameManager.Current == null;
+
         private static void Ask(BuildingRegistration reg, bool always)
         {
-            if (reg == null)
+            if (reg == null || Going)
             {
                 return;
             }
@@ -447,6 +450,10 @@ namespace RealLifeOverhaul
 
         private static void Draw(BuildingRegistration reg, DayOfWeekOrdered day)
         {
+            if (Going || reg == null || !reg.HasValidAddress)
+            {
+                return;   // the game's helper keys its lists by the address: a city unloading (or a registration with none) throws
+            }
             if (!OtherMods.MeaningfulAmbience.Loaded)
             {
                 CustomerEntriesHelper.UpdateCustomerEntriesForPlayerBusiness(reg, day);

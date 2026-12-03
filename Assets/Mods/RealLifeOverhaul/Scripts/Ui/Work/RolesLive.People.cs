@@ -710,22 +710,61 @@ namespace RealLifeOverhaul.Ui
         // ------------------------------------------------------------------------------------------------- Team
 
         private const int RaiseAmount = 9;   // the amount the share of a raise for everyone is kept in (the view's, apart from the new ad's 0 to 8)
-        private const int TeamRows = 60;     // the people the Team page lists
+        private const int TeamRows = 64;     // the capacity the page's lists of people start with: the page lists everyone, the table scrolls
 
-        // The professionals the page lists that its search leaves: who a raise for everyone reaches.
+        /// <summary>The businesses the team works at, in the order the list first meets them: the chips of the page's business filter, which has none for fewer than two.</summary>
+        private static List<string> TeamFirms(TechDirector d)
+        {
+            var firms = new List<string>(8);
+            for (int i = 0; i < d.People.Count; i++)
+            {
+                string business = d.People[i].Business;
+                if (!string.IsNullOrEmpty(business) && !firms.Contains(business))
+                {
+                    firms.Add(business);
+                }
+            }
+            return firms;
+        }
+
+        /// <summary>The business the filter has chosen (its chip is the filter's number, the first after All being 1), or null for all of them.</summary>
+        private static string FirmChosen(List<string> firms, WorkView view)
+        {
+            int at = view != null ? view.Filter : 0;
+            return firms.Count > 1 && at >= 1 && at <= firms.Count ? firms[at - 1] : null;
+        }
+
+        // The professionals the page lists that its business filter and its search leave: who a raise for everyone, and a move of roles, reach.
         private static void ShownTeam(TechDirector d, WorkView view, List<string> ids)
         {
             ids.Clear();
             string query = view != null ? view.Query ?? string.Empty : string.Empty;
-            for (int i = 0; i < d.People.Count && i < TeamRows; i++)
+            string only = FirmChosen(TeamFirms(d), view);
+            for (int i = 0; i < d.People.Count; i++)
             {
                 Person p = d.People[i];
+                if (only != null && !string.Equals(p.Business, only, StringComparison.Ordinal))
+                {
+                    continue;
+                }
                 if (query.Length == 0 || p.Name.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
                     || (p.Business != null && p.Business.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0))
                 {
                     ids.Add(p.File.Id);
                 }
             }
+        }
+
+        /// <summary>What a raise or a move of roles is limited to when the filter or the search leaves some of the team out, in words; null when everyone is shown.</summary>
+        private static string ScopeText(TechDirector d, WorkView view, int shown)
+        {
+            if (shown == d.People.Count)
+            {
+                return null;
+            }
+            string only = FirmChosen(TeamFirms(d), view), count = shown.ToString(Inv), total = d.People.Count.ToString(Inv);
+            return only != null ? TechText.Fill("reallife_roles_scope_business", "count", count, "business", only, "total", total)
+                : TechText.Fill("reallife_roles_scope_shown", "count", count, "total", total);
         }
 
         private WorkTab Team(TechDirector d, int day, WorkView view)
@@ -750,23 +789,33 @@ namespace RealLifeOverhaul.Ui
             var allJoined = new List<int>(8);
             var allJoinedText = new List<string>(8);
             long payroll = 0;
-            int moraleSum = 0, leaving = 0;
-            for (int i = 0; i < d.People.Count && i < TeamRows; i++)
+            int moraleSum = 0, leaving = 0, counted = 0;
+            // the business filter: one chip a business after All (none while the team is at one), each row in the chip of its own; the figures and bands under the table are of the business chosen
+            List<string> firms = TeamFirms(d);
+            string only = FirmChosen(firms, view);
+            if (firms.Count > 1)
+            {
+                t.Chips = firms.ToArray();
+                t.AllWord = w.T("reallife_tab_all_businesses", "All businesses");
+            }
+            for (int i = 0; i < d.People.Count; i++)
             {
                 Person p = d.People[i];
                 Profile f = p.File;
                 int paid = p.Game != null ? TalentGame.PaidCents(p.Game) : f.GameWage;
-                payroll += paid;
-                moraleSum += f.Morale / 10;
-                leaving += f.NoticeEnd > 0 ? 1 : 0;
+                bool inFirm = only == null || string.Equals(p.Business, only, StringComparison.Ordinal);
+                counted += inFirm ? 1 : 0;
+                payroll += inFirm ? paid : 0;
+                moraleSum += inFirm ? f.Morale / 10 : 0;
+                leaving += inFirm && f.NoticeEnd > 0 ? 1 : 0;
                 int goingPay = p.Game != null ? PaidWage.Cents(f.Going, Prices.Level, 0) : f.Going;
-                if (goingPay - paid >= GapMost)
+                if (inFirm && goingPay - paid >= GapMost)
                 {
                     gapNames.Add(p.Name);
                     gapRoles.Add(w.F("reallife_work_paid_going", "Paid {paid}, going {going}", "paid", TechText.Rate(paid), "going", TechText.Rate(goingPay)));
                     gapRights.Add("-" + TechText.Rate(goingPay - paid));
                 }
-                if (f.Burnout / 10 >= WornFrom)
+                if (inFirm && f.Burnout / 10 >= WornFrom)
                 {
                     wornNames.Add(p.Name);
                     wornRoles.Add(TechText.Role(f.Role) + ", " + TechText.Level(f.Level));
@@ -774,11 +823,14 @@ namespace RealLifeOverhaul.Ui
                 }
                 string state = TalentRules.OfferOpen(f, day) ? TechText.T("reallife_roles_state_offer") : f.NoticeEnd > 0 ? TechText.T("reallife_roles_state_leaving", "day", f.NoticeEnd.ToString())
                     : f.RaiseAsk > 0 ? TechText.T("reallife_roles_state_asks", "percent", TechText.Bp(f.RaiseAsk)) : null;
-                allNames.Add(p.Name);
-                allRoles.Add(TechText.Role(f.Role) + ", " + TechText.Level(f.Level));
-                allJoined.Add(f.Joined);
-                allJoinedText.Add(TechText.Day(f.Joined));
-                var r = new WorkRow { Id = i, Person = p.Name, Name = p.Name, Sub = p.Business, Ring = state != null ? UiRole.Warn : UiRole.Ok,
+                if (inFirm)
+                {
+                    allNames.Add(p.Name);
+                    allRoles.Add(TechText.Role(f.Role) + ", " + TechText.Level(f.Level));
+                    allJoined.Add(f.Joined);
+                    allJoinedText.Add(TechText.Day(f.Joined));
+                }
+                var r = new WorkRow { Id = i, Person = p.Name, Name = p.Name, Sub = p.Business, Group = firms.IndexOf(p.Business ?? string.Empty), Ring = state != null ? UiRole.Warn : UiRole.Ok,
                     Cells = new[] { null, TechText.Role(f.Role) + ", " + TechText.Level(f.Level), Math.Min(100, p.MainPoints).ToString(Inv), TechText.Rate(paid), (f.Morale / 10).ToString(Inv) },
                     Values = new[] { 0, 0, Math.Min(100, p.MainPoints), 0, Math.Max(0, Math.Min(100, f.Morale / 10)) }, Open = Act(OpenPerson, i,
                         string.Empty, UiButtonKind.Secondary, UiIcon.Person, true) };
@@ -807,10 +859,10 @@ namespace RealLifeOverhaul.Ui
             AddRaiseAll(d, view, t, w);
             AddMoveRoles(d, view, t, w);   // roles changed together, and the managers (Moves.cs)
             AddManagerLines(d, t);
-            if (d.People.Count > 0)
+            if (counted > 0)
             {
                 t.Stats.Add(new KeyValuePair<string, string>(w.T("reallife_work_stat_payroll", "Payroll an hour"), TechText.Money((int)(payroll / 100))));
-                t.Stats.Add(new KeyValuePair<string, string>(w.T("reallife_work_stat_morale", "Average morale"), (moraleSum / d.People.Count).ToString(Inv)));
+                t.Stats.Add(new KeyValuePair<string, string>(w.T("reallife_work_stat_morale", "Average morale"), (moraleSum / counted).ToString(Inv)));
                 t.Stats.Add(new KeyValuePair<string, string>(w.T("reallife_work_stat_leaving", "Leaving"), leaving.ToString(Inv)));
             }
             WorkBands.AddIfAny(t.Below, WorkBands.People(w.T("reallife_work_band_under_going", "Paid under the going rate"), gapNames.ToArray(), gapRoles.ToArray(), gapRights.ToArray(), 2));
@@ -847,7 +899,9 @@ namespace RealLifeOverhaul.Ui
             }
             string why = plan.Any ? null : w.T(ids.Count == 0 ? "reallife_roles_raise_nobody" : "reallife_roles_raise_none",
                 "Nobody shown can be raised now: each was raised lately, is on notice or is at the top of the pay scale.");
-            t.Acts.Add(Act(RaiseAll, 0, w.F("reallife_work_raise_all", "Raise everyone by {percent}", "percent", percent), UiButtonKind.Primary, UiIcon.Check, false, why));
+            // with the filter or the search leaving some out, the button says how many it reaches instead of everyone
+            t.Acts.Add(Act(RaiseAll, 0, ids.Count == d.People.Count ? w.F("reallife_work_raise_all", "Raise everyone by {percent}", "percent", percent)
+                : w.F("reallife_work_raise_shown", "Raise {count} shown by {percent}", "count", plan.Raised.ToString(Inv), "percent", percent), UiButtonKind.Primary, UiIcon.Check, false, why));
             for (int i = 0; i < d.FirmPlaces.Count && i < 6; i++)
             {
                 FirmPlace fp = d.FirmPlaces[i];
@@ -1103,7 +1157,9 @@ namespace RealLifeOverhaul.Ui
                 return false;
             }
             string count = plan.Raised.ToString(), percent = TechText.Bp(bp), total = TechText.Cents(plan.TotalMonthly(month)), extra = TechText.Cents(plan.ExtraMonthly(month));
-            GameConfirm.Show("reallife_roles_confirm_raise_title".Localize(new { count, percent }),
+            string business = FirmChosen(TeamFirms(d), view);
+            string title = business != null ? "reallife_roles_confirm_raise_title_in" : "reallife_roles_confirm_raise_title";
+            GameConfirm.Show(title.Localize(new { count, percent, business = business ?? string.Empty }),
                 "reallife_roles_confirm_raise_body".Localize(new { count, percent, total, extra }),
                 () =>
                 {

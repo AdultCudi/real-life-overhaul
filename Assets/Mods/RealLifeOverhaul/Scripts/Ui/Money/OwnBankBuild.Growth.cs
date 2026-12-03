@@ -188,8 +188,8 @@ namespace RealLifeOverhaul.Ui
 
         private static void CardsPage(MoneyModel m, OwnBankFacts f, UtilitiesWords w, BankCards cards)
         {
-            var rows = new List<UiDataRow>(BankCardsKinds);
-            var ids = new string[f.CardKinds.Length];
+            var rows = new List<UiDataRow>(BankCardsKinds + 1);
+            var ids = new string[f.CardKinds.Length + 1];
             int selected = -1;
             for (int j = 0; j < f.CardKinds.Length; j++)
             {
@@ -199,9 +199,18 @@ namespace RealLifeOverhaul.Ui
                 rows.Add(BankParts.Row(new[]
                 {
                     k.Tier + " (" + k.Name + ")", Whole(k.Holders), C(w, k.LimitCents), C(w, k.Balance), C(w, k.Arrears), Pct(k.DefaultPerMille), Whole(k.Queue),
-                    k.Issue ? w.T("reallife_ob_lends_yes", "yes") : w.T("reallife_ob_lends_no", "no")
+                    IssuingWords(w, k.Issue, f.CardsOn)
                 }, BankParts.Tones(8, 7, k.Issue && f.CardsOn ? UiRole.Ok : UiRole.Warn)));
             }
+            // The Black card is the sixth line: its terms and its books are a page of their own, as a kind's are.
+            int black = f.CardKinds.Length;
+            ids[black] = BlackRow;
+            selected = m.View.Row == BlackRow ? black : selected;
+            rows.Add(BankParts.Row(new[]
+            {
+                w.T("reallife_ob_black_tier", "Black card service"), Whole(f.BlackHolders), "-", C(w, f.BlackBook), C(w, f.BlackArrears), Pct(f.BlackDefaultPerMille), "-",
+                IssuingWords(w, f.BlackOn, f.CardsOn)
+            }, BankParts.Tones(8, 7, f.BlackOn && f.CardsOn ? UiRole.Ok : UiRole.Warn)));
             m.Table = BankParts.Table(new[] { w.T("reallife_ob_card_col_kind", "Cards for"), w.T("reallife_ob_card_col_cards", "Cards"), w.T("reallife_ob_card_col_limit", "Limit"),
                 w.T("reallife_ob_card_col_balance", "Balance"), w.T("reallife_ob_col_arrears", "In arrears"), w.T("reallife_ob_col_defaults", "Defaults a year"),
                 w.T("reallife_ob_card_col_wait", "Waiting"), w.T("reallife_ob_card_col_issue", "Issuing") },
@@ -222,10 +231,24 @@ namespace RealLifeOverhaul.Ui
                 CardRulesCard(m, f, w, cards);
                 CardMonthCard(f, w, cards);
                 OwnCardCard(m, f, w, cards);
-                BlackTierCard(f, w, cards);
+                return;
+            }
+            if (selected == black)
+            {
+                BlackTermsCard(f, w, cards);
+                BlackFactsCard(f, w, cards);
                 return;
             }
             CardKindCard(m, f, w, cards, selected);
+        }
+
+        /// <summary>The row of the Black card in the cards table.</summary>
+        public const string BlackRow = "c|black";
+
+        // The Issuing cell: yes, no, or Stopped for a kind that is on while the bank's card business is off, so the list never says yes of a card nothing issues.
+        private static string IssuingWords(UtilitiesWords w, bool kindOn, bool businessOn)
+        {
+            return !kindOn ? w.T("reallife_ob_lends_no", "no") : businessOn ? w.T("reallife_ob_lends_yes", "yes") : w.T("reallife_ibox_chip_stopped", "Stopped");
         }
 
         private const int BankCardsKinds = 5;
@@ -302,7 +325,7 @@ namespace RealLifeOverhaul.Ui
             cards.Add(new UtilitiesCard
             {
                 Title = w.T("reallife_ob_card_title", "Credit cards"), Sub = f.Name, Lines = lines.ToArray(), Steps = steps.ToArray(), SwitchLabel = w.T("reallife_ob_card_switch",
-                    "Issue cards"), SwitchOn = f.CardsOn
+                    "Issue cards"), SwitchOn = f.CardsOn, SwitchFirst = true
             }, moves.ToArray(), MoneyAct.CardsOn);
         }
 
@@ -365,6 +388,12 @@ namespace RealLifeOverhaul.Ui
                 actions.Add(BankParts.Button(w.T("reallife_ob_card_decline", "Decline them all"), UiButtonKind.Secondary, UiIcon.Minus, MoneyAct.CardRefuse, false, false, j));
                 lines.Add(BankParts.Say(w.T("reallife_ob_card_queue_note", "Approved applicants have scores under your line, so their cards fail more often."), UiRole.Text2));
             }
+            if (!f.CardsOn)
+            {
+                // The card business is the bank's own switch: while it is off no kind issues, whatever this kind's switch says.
+                lines.Insert(0, BankParts.Say(w.T("reallife_ob_card_business_off", "The card business is off, so no kind is issuing. Switch it on to issue cards."), UiRole.WarnText));
+                actions.Add(BankParts.Button(w.T("reallife_ob_card_switch", "Issue cards"), UiButtonKind.Primary, UiIcon.Check, MoneyAct.CardsStart, true));
+            }
             cards.Add(new UtilitiesCard
             {
                 Title = k.Tier, Sub = k.Name, Chip = k.Issue && f.CardsOn ? w.T("reallife_ob_card_chip_issuing", "Issuing") : w.T("reallife_ibox_chip_stopped", "Stopped"), ChipTone = k.Issue
@@ -423,8 +452,8 @@ namespace RealLifeOverhaul.Ui
                 Steps = steps.ToArray(), Actions = actions.ToArray() }, moves.ToArray());
         }
 
-        // The Black card tier: whom it is offered to (the least wealth and credit score), what it costs them a year and what it pays back, and how it stands in the books.
-        private static void BlackTierCard(OwnBankFacts f, UtilitiesWords w, BankCards cards)
+        // The Black card tier's terms: whom it is offered to (the least wealth and credit score), what it costs them a year and what it pays back.
+        private static void BlackTermsCard(OwnBankFacts f, UtilitiesWords w, BankCards cards)
         {
             var steps = new List<UtilitiesStep>(4);
             var moves = new List<MoneyStep>(4);
@@ -471,6 +500,23 @@ namespace RealLifeOverhaul.Ui
                     out MoneyStep reward));
                 moves.Add(reward);
             }
+            var lines = new List<UtilitiesLine>(2);
+            if (f.BlackOn && !f.CardsOn)
+            {
+                lines.Add(BankParts.Say(w.T("reallife_ob_black_needs_cards", "Open the card business first."), UiRole.WarnText));
+            }
+            cards.Add(new UtilitiesCard
+            {
+                Title = w.T("reallife_ob_black_tier", "Black card service"), Sub = f.Name,
+                Chip = f.BlackOn && f.CardsOn ? w.T("reallife_ob_card_chip_issuing", "Issuing") : w.T("reallife_ibox_chip_stopped", "Stopped"),
+                ChipTone = f.BlackOn && f.CardsOn ? UiRole.Ok : UiRole.Warn, Lines = lines.ToArray(), Steps = steps.ToArray(), SwitchLabel = w.T("reallife_ob_black_switch", "Offer the Black card"),
+                SwitchOn = f.BlackOn, SwitchFirst = true
+            }, moves.ToArray(), MoneyAct.BlackOn);
+        }
+
+        // How the Black card stands: who qualifies, the cards out and the book, and the month.
+        private static void BlackFactsCard(OwnBankFacts f, UtilitiesWords w, BankCards cards)
+        {
             var lines = new List<UtilitiesLine>(9)
             {
                 BankParts.Pair(w.T("reallife_ob_black_rich", "Savers who qualify by wealth"), Whole(f.BlackRich)),
@@ -486,17 +532,7 @@ namespace RealLifeOverhaul.Ui
                     "The Black card is for your richest savers. It pays them rewards and a concierge, brings in a yearly fee and a bigger share of every sale, "
                         + "and counts in the card books and the regulator's risk like any card."))
             };
-            if (f.BlackOn && !f.CardsOn)
-            {
-                lines.Add(BankParts.Say(w.T("reallife_ob_black_needs_cards", "Open the card business first."), UiRole.WarnText));
-            }
-            cards.Add(new UtilitiesCard
-            {
-                Title = w.T("reallife_ob_black_tier", "Black card service"), Sub = f.Name,
-                Chip = f.BlackOn && f.CardsOn ? w.T("reallife_ob_card_chip_issuing", "Issuing") : w.T("reallife_ibox_chip_stopped", "Stopped"),
-                ChipTone = f.BlackOn && f.CardsOn ? UiRole.Ok : UiRole.Warn, Lines = lines.ToArray(), Steps = steps.ToArray(), SwitchLabel = w.T("reallife_ob_black_switch", "Offer the Black card"),
-                SwitchOn = f.BlackOn
-            }, moves.ToArray(), MoneyAct.BlackOn);
+            cards.Add(new UtilitiesCard { Title = w.T("reallife_ibox_sec_now", "Now"), Heading = true, Sub = f.Name, Lines = lines.ToArray() });
         }
 
         /// <summary>The limit asked for the owner's own card: the player's figure kept to the least and the most, else the most.</summary>

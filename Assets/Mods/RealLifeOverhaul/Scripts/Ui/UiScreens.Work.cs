@@ -83,7 +83,7 @@ namespace RealLifeOverhaul.Ui
                 "reallife_own_practice", "reallife_own_practice_about", "reallife_own_practice_leave_label", "reallife_own_registration",
                 "reallife_own_step_offered", "reallife_own_step_taken", "reallife_police_button_end", "reallife_police_button_start", "reallife_police_file_aid", "reallife_police_file_arrests",
                 "reallife_police_file_backed_off", "reallife_police_file_commendations", "reallife_police_file_hurt", "reallife_police_file_rating",
-                "reallife_police_file_tickets", "reallife_pro_name_accountancy", "reallife_pro_name_bar",
+                "reallife_police_file_struck", "reallife_police_file_tickets", "reallife_police_file_weight", "reallife_pro_name_accountancy", "reallife_pro_name_bar",
                 "reallife_pro_name_carpenter", "reallife_pro_name_chef", "reallife_pro_name_guard", "reallife_pro_name_it_support",
                 "reallife_pro_name_nursing", "reallife_pro_name_police", "reallife_pro_name_sales", "reallife_pro_name_warehouse", "reallife_pro_rank_accountancy_0",
                 "reallife_pro_rank_accountancy_1", "reallife_pro_rank_accountancy_2", "reallife_pro_rank_accountancy_3", "reallife_pro_rank_bar_0",
@@ -339,7 +339,7 @@ namespace RealLifeOverhaul.Ui
                 "reallife_study_exam_line_later_homework", "reallife_study_exam_line_short", "reallife_work_missing_one_of", "reallife_work_why_no_chance",
                 "reallife_ladder_why_days", "reallife_ladder_why_score", "reallife_ladder_why_skills", "reallife_ladder_why_stores", "reallife_ladder_why_recommend",
                 "reallife_roles_sec_raise", "reallife_roles_raise_nobody", "reallife_roles_raise_none", "reallife_work_raise_note", "reallife_work_stat_raise",
-                "reallife_work_raise_all", "reallife_work_match_on", "reallife_work_match_off"
+                "reallife_work_raise_all", "reallife_work_raise_shown", "reallife_work_match_on", "reallife_work_match_off"
             };
         }
     }

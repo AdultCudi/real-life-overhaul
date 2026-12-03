@@ -315,13 +315,13 @@ internal static partial class Program
         Check(!loaded.Take(31, 5, out _, out _), "match rivals: a damaged line leaves nothing to tell");
         string guard = ModSource(@"Core\RivalOfferGuard.cs"), matchSrc = ModSource(@"Core\RivalMatches.cs");
         Check(guard.Contains("SaveHook.Keep(_onSave);") && guard.Contains("RivalMatches.Load(Save.modData);") && guard.Contains("RivalMatches.Write(save.modData);") && guard.Contains("SaveHook.Drop(_onSave);")
-              && guard.Contains("ReferenceEquals(save, _of)") && matchSrc.Contains("public const string Key = \"reallife:rival_matches\";") && matchSrc.Contains("data.Remove(Key);"),
+              && guard.Contains("ReferenceEquals(save, _of)") && matchSrc.Contains("public const string Key = \"reallife:rival_matches\";") && matchSrc.Contains("data.Remove(key);"),
             "match rivals: the guard puts the tally into the save as it is written, takes it from the save as it loads, and the line is taken out when nothing waits");
 
         string company = ModSource(@"Economy\Company\CompanyDirector.Staff.cs"), rivals = ModSource(@"Economy\Company\CompanyDirector.Rivals.cs");
         string staff = MemberText(company, "private bool MatchRival(StaffFile f, int day)");
         Check(staff.Contains("Settings.EconomyCompanyMatchRivals") && staff.Contains("StaffRules.GivesWay(f)") && staff.Contains("Manages(f.Place, ManagerTask.Offers, f.Id)")
-              && staff.Contains("RivalMatchRules.WithinOffer(f.Paid, f.PoachOffer, limit)") && staff.Contains("RivalMatchRules.Limit(Settings.EconomyCompanyAgreeUpTo, CompanyCatalogue.AgreeUpToMost)")
+              && staff.Contains("RivalMatchRules.WithinOffer(f.Paid, f.PoachOffer, limit)") && staff.Contains("RivalAnswerRules.OfferLimit(Settings.EconomyCompanyAgreeUpTo, CompanyCatalogue.AgreeUpToMost)")
               && staff.Contains("StaffRules.OfferAnswer(f, true, day);") && staff.Contains("RivalMatches.Matched(day,") && !staff.Contains("Tell("),
             "match rivals, staff: the offer is answered as Match it answers it, only inside the limit, with the option on, where no manager answers offers, and no notice of its own");
         Check(MemberText(company, "private void Approach(int day)").Contains("if (MatchRival(f, day))") && rivals.Contains("if (MatchRival(best, Save.Day))")
@@ -341,10 +341,10 @@ internal static partial class Program
               && ModSource(@"Meta\FeatureList.Economy.cs").Contains("Settings.EconomyCompanyMatchRivalsId") && tree.Contains(".Opt(\"economy_company_match_rivals\", \"economy_company_staff\")"),
             "match rivals: the option is off by default, kept, written from the page too, listed with the Company and needs staff pay on");
         string notice = ModSource(@"Core\RivalMatches.cs");
-        string game = MemberText(notice, "private static void MatchGameOffers(int day)");
-        Check(game.Contains("RivalMatchRules.WithinOffer(was, asked, limit)") && game.Contains("RivalOfferGuard.OfferOpen(e)") && game.Contains("Accept.Invoke(e, null);")
-              && game.Contains("!Settings.EconomyCompanyMatchRivals") && game.Contains("limit <= 0") && game.Contains("GoingPublic.InSession && !GoingPublic.Mine(at)")
-              && game.Contains("Matched(day,") && !game.Contains("Notifications") && notice.Contains("MatchGameOffers(day);")
+        string game = MemberText(notice, "private static bool Answer(Entities.EmployeeInstance e, int day, int hour, int limit)"), pass = MemberText(notice, "private static void Pass(GameInstance save, int day, int hour)");
+        Check(game.Contains("RivalMatchRules.WithinOffer(was, asked, limit)") && pass.Contains("RivalOfferGuard.OfferOpen(e)") && game.Contains("Accept.Invoke(e, null);")
+              && game.Contains("Settings.EconomyCompanyMatchRivals") && pass.Contains("GoingPublic.InSession && !GoingPublic.Mine(at)")
+              && game.Contains("Matched(day,") && !game.Contains("Notifications") && notice.Contains("AnswerGameOffers(day, hour);")
               && ModSource(@"Core\GameContract.cs").Contains("\"AcceptPoachPayRaise\""),
             "match rivals, the game's own offers: answered through the game's own Accept, only inside the limit, only the player's own staff, counted in the same one notice, hourly and never per frame");
         Check(notice.Contains("\"reallife_rival_matches_notice\"") && Occurs(notice, "Notifications.Show(") == 1, "match rivals: one notice for the day's matches, from one place");

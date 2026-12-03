@@ -173,12 +173,18 @@ namespace RealLifeOverhaul.Ui
                         met += r[i].Met ? 1 : 0;
                     }
                     m.Title = w("reallife_lst_engage", "Engage advisers");
-                    m.Fields = new[]
+                    // Which requirements, as the old page's table lists them: what the books hold against what it takes.
+                    var facts = new List<StocksFieldModel>(r.Length + 3)
                     {
-                        Fact(w("reallife_stk_sh_requirements", "Requirements met"), met + " / " + r.Length, ready ? 1 : -1),
-                        Fact(w("reallife_stk_sh_fee", "Commission"), Money(d.Retainer())),
-                        Note(Plain(MarketText.T("reallife_lst_box_steps")))
+                        Fact(w("reallife_stk_sh_requirements", "Requirements met"), met + " / " + r.Length, ready ? 1 : -1)
                     };
+                    for (int i = 0; i < r.Length; i++)
+                    {
+                        facts.Add(Fact(ListingText.Need(i), MarketApp.Figure(r[i], r[i].Has, s.YearDays) + " / " + MarketApp.Figure(r[i], r[i].Needed, s.YearDays), r[i].Met ? 1 : -1));
+                    }
+                    facts.Add(Fact(w("reallife_stk_sh_fee", "Commission"), Money(d.Retainer())));
+                    facts.Add(Note(Plain(MarketText.T("reallife_lst_box_steps"))));
+                    m.Fields = facts.ToArray();
                     m.Confirm = w("reallife_lst_engage", "Engage advisers");
                     m.ConfirmOff = !ready;
                     m.Reason = ready ? null : Plain(MarketText.Fill("reallife_lst_box_not_ready", "amount", Money(d.Retainer())));

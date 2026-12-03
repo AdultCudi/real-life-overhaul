@@ -345,6 +345,32 @@ namespace RealLifeOverhaul.Careers
             return worked;
         }
 
+        /// <summary>
+        /// At a save: the stamp and the minutes written into the job's line for a shift under way (or kept from the load, so a second save before the day is
+        /// over still carries it). Only the saved line carries them: <see cref="LostDone"/> takes them off the live job at once.
+        /// </summary>
+        public static void LostWrite(Job j, bool shift, int day, int honoured, int minutes, bool overtime)
+        {
+            j.LostDay = shift || honoured == day ? day : -1;
+            j.LostMinutes = shift ? (overtime ? -minutes : minutes) : 0;
+        }
+
+        /// <summary>After the save's line is written: the live job carries neither, so only a load can bring them back.</summary>
+        public static void LostDone(Job j)
+        {
+            j.LostDay = -1;
+            j.LostMinutes = 0;
+        }
+
+        /// <summary>At a load: the day a shift was cut short (-1 for none) and the signed minutes it had run, owed once; both are taken off the job.</summary>
+        public static int LostRead(Job j, int day, out int minutes)
+        {
+            int was = j.LostDay;
+            minutes = was == day ? j.LostMinutes : 0;
+            LostDone(j);
+            return was;
+        }
+
         /// <summary>A settled day that was not worked, excused (off sick, on leave, an internet outage on a day from home): taken back out of the days due and missed, so it is neither.</summary>
         public static void Excuse(Job j)
         {

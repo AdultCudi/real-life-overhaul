@@ -351,6 +351,7 @@ namespace RealLifeOverhaul.Construction
     {
         public int Day;
         public long In, Out;
+        public long SheetIn, SheetOut;   // the part of In and Out that is in the game's statement of the office already (takings and running costs booked there)
     }
 
     /// <summary>A future of a project's hedge still on the exchange's book, and what it had made at the last look, in cents.</summary>
@@ -439,7 +440,7 @@ namespace RealLifeOverhaul.Construction
         }
 
         // A day's line, kept as long as a listed company's year of books reaches back (ExposureRules.BooksDays).
-        private void Book(int day, long earned, long spent)
+        private void Book(int day, long earned, long spent, long sheetIn = 0L, long sheetOut = 0L)
         {
             int last = Books.Count - 1;
             if (last >= 0 && Books[last].Day == day)
@@ -447,11 +448,13 @@ namespace RealLifeOverhaul.Construction
                 DayBook b = Books[last];
                 b.In += earned;
                 b.Out += spent;
+                b.SheetIn += sheetIn;
+                b.SheetOut += sheetOut;
                 Books[last] = b;
             }
             else
             {
-                Books.Add(new DayBook { Day = day, In = earned, Out = spent });
+                Books.Add(new DayBook { Day = day, In = earned, Out = spent, SheetIn = sheetIn, SheetOut = sheetOut });
             }
             while (Books.Count > 0 && (Books[0].Day < day - ExposureRules.BooksDays || Books.Count > ExposureRules.BooksDays))
             {
@@ -459,7 +462,19 @@ namespace RealLifeOverhaul.Construction
             }
         }
 
-        /// <summary>The company's takings and costs over the days from one day up to, not with, another; how many days had any.</summary>
+        /// <summary>Money booked today at the office under a takings or running cost key: it is in the game's statement of the office, so <see cref="BooksOver"/> leaves it out.</summary>
+        public void OnSheet(int day, long takings, long costs)
+        {
+            if (takings > 0 || costs > 0)
+            {
+                Book(day, 0L, 0L, Math.Max(0L, takings), Math.Max(0L, costs));
+            }
+        }
+
+        /// <summary>
+        /// The company's takings and costs over the days from one day up to, not with, another, without what the game's statement of the office holds already (contract takings, crews, plant,
+        /// fees, interest, taxes and cover: a listed company reads that statement); how many days had any.
+        /// </summary>
         public int BooksOver(int from, int to, out long earned, out long spent)
         {
             earned = 0L;
@@ -474,8 +489,8 @@ namespace RealLifeOverhaul.Construction
                 }
                 if (b.Day < to)
                 {
-                    earned += b.In;
-                    spent += b.Out;
+                    earned += Math.Max(0L, b.In - b.SheetIn);
+                    spent += Math.Max(0L, b.Out - b.SheetOut);
                     days++;
                 }
             }

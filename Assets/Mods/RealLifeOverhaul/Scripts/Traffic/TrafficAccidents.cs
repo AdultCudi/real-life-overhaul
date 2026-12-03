@@ -72,14 +72,15 @@ namespace RealLifeOverhaul
 
         /// <summary>
         /// The accident on the street now, for an officer on a police shift (Wiring/PoliceLinks): where it is, how serious (0 slight, 1 serious, 2 severe) and
-        /// whether it is a person struck. False for none. Field reads only.
+        /// whether it is a person struck, and whether the player's own vehicle struck them. False for none. Field reads only.
         /// </summary>
-        internal static bool Duty(out Vector3 where, out int severity, out bool person)
+        internal static bool Duty(out Vector3 where, out int severity, out bool person, out bool own)
         {
             TrafficAccidents a = Instance;
             where = Vector3.zero;
             severity = 0;
             person = false;
+            own = false;
             if (a == null || !a.HasActiveAccident)
             {
                 return false;
@@ -87,6 +88,7 @@ namespace RealLifeOverhaul
             where = a._scene;
             severity = (int)a._severity;
             person = a._casualtyScene;
+            own = a._casualtyScene && !a._thanksForStopping;   // the player did it: walking up earns no thanks (StageCasualty)
             return true;
         }
 

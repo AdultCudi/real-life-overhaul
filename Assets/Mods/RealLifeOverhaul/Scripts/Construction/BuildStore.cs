@@ -118,6 +118,7 @@ namespace RealLifeOverhaul.Construction
                 {
                     DayBook b = s.Books[i];
                     t.Append(n > 0 ? ";" : string.Empty).Append(b.Day.ToString(Inv)).Append('|').Append(b.In.ToString(Inv)).Append('|').Append(b.Out.ToString(Inv));
+                    t.Append('|').Append(b.SheetIn.ToString(Inv)).Append('|').Append(b.SheetOut.ToString(Inv));
                 }
             }
             WriteCity(t, s);
@@ -406,7 +407,7 @@ namespace RealLifeOverhaul.Construction
                             foreach (string rec in Records(body))
                             {
                                 var r = new Fields(rec);
-                                var b = new DayBook { Day = r.I(0), In = Math.Max(0L, r.L(0L)), Out = Math.Max(0L, r.L(0L)) };
+                                var b = new DayBook { Day = r.I(0), In = Math.Max(0L, r.L(0L)), Out = Math.Max(0L, r.L(0L)), SheetIn = Math.Max(0L, r.L(0L)), SheetOut = Math.Max(0L, r.L(0L)) };
                                 if (b.Day > 0 && s.Books.Count < ExposureRules.BooksDays && (s.Books.Count == 0 || s.Books[s.Books.Count - 1].Day < b.Day))
                                 {
                                     s.Books.Add(b);

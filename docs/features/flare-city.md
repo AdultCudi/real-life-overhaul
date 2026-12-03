@@ -43,6 +43,9 @@ A resident aged 14 or over follows up to eight accounts, made from who they are 
 
 Each follower sees an ordinary post at Flare's own reach share (30% times its quality and tone fit; 75% viral). Those who care for what it is about are interested 65% of the time, others 22%. An interested resident shares it 5% of the time (20% viral) with their household, two people at work and a neighbour, each seeing it 60% of the time. A few residents of the business's district come across it by its tags (0.3% of them; 4% viral). Each resident counts once a post. An interested resident who hears of a business adds one to the district's count of who heard good (or bad) things, as the share of the district who had not heard yet, so a district's count never passes its adults.
 
+A post about the player's own business that buys reach (2,000, 5,000 or 10,000 residents a day) shows more reach and more likely visitors than a free one, and brings them: the reach bought is added to the followers' own (`FlareUseRules.Expect`), and each thousand of it lifts the tier's cap on the customers a post may add (8, 12, 16, 22 and 28 per cent of a day's customers) by two points (`FlareUseRules.PostCap`), so the price is worth about what it buys. The same forecast is the real grant: the boost kept for the post carries the same per cent, and a rival's promotion is figured by the same rule. Checked in `EconomyCheck --flare-use`.
+
+
 What is heard: the player's posts and replies, reviews and announcements (the player's, the voices', the session players'), the city's businesses' own posts, influencers' visits, a hire that backfired or an influencer's scandal, a complaint's inspection, a guest's post about a business on the host. Paid influencer deals and the Company app's sponsored post stay the Company's campaigns (their customers through the population's levers), so nothing is counted twice.
 
 ## Attention, people moved and the lift

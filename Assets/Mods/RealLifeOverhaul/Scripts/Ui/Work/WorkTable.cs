@@ -115,9 +115,18 @@ namespace RealLifeOverhaul.Ui
             {
                 return y;
             }
-            float h = UiTokens.ControlSmall + UiTokens.S1;
-            float right = x + w;
-            for (int i = m.PageActs.Length - 1; i >= 0; i--)
+            // Nothing runs off the row's left or right end: a few buttons stand at the right of the first line, more (a firm's switch each) lie on lines of their own under the
+            // chips, and chips and buttons that do not fit a line go on to the next.
+            float h = UiTokens.ControlSmall + UiTokens.S1, line = UiTokens.Control + UiTokens.S3, full = x + w;
+            float actsWidth = 0f;
+            for (int i = 0; i < m.PageActs.Length; i++)
+            {
+                UiActionModel a = m.PageActs[i];
+                actsWidth += UiDraw.ButtonWidth(a.Kind, a.Label, a.Icon, a.Key, keys) + UiTokens.S3;
+            }
+            bool beside = actsWidth <= UiDraw.SnapDown(w * 0.45f);
+            float right = full;
+            for (int i = beside ? m.PageActs.Length - 1 : -1; i >= 0; i--)
             {
                 UiActionModel a = m.PageActs[i];
                 float bw = UiDraw.ButtonWidth(a.Kind, a.Label, a.Icon, a.Key, keys);
@@ -125,27 +134,66 @@ namespace RealLifeOverhaul.Ui
                 UiDraw.Button(s, at, right, y, bw, UiTokens.Control, a.Kind, a.Label, a.Icon, a.Key, keys, a.Command, a.Arg, a.Disabled);
                 right -= UiTokens.S3;
             }
-            float cx = x;
+            float cx = x, edge = right;
+            bool used = false;
             for (int i = 0; i < m.Chips.Length; i++)
             {
+                float cw = ChipWidth(m.Chips[i], i == m.ChosenChip);
+                if (cx > x && cx + cw > edge)
+                {
+                    y += line;
+                    cx = x;
+                    edge = full;
+                }
                 cx += Chip(s, at, m.Chips[i], i == m.ChosenChip, cx, y + UiDraw.SnapDown((UiTokens.Control - h) / 2f), h) + UiTokens.S2;
+                used = true;
             }
             if (!string.IsNullOrEmpty(m.SearchHint))
             {
-                float sw = UiDraw.SnapDown(Math.Min(300f, right - cx - UiTokens.S2));
+                float sw = UiDraw.SnapDown(Math.Min(300f, edge - cx - UiTokens.S2));
+                if (sw < 160f && used)
+                {
+                    y += line;   // no room beside the chips: the search stands on a line of its own
+                    cx = x;
+                    edge = full;
+                    sw = UiDraw.SnapDown(Math.Min(300f, edge - cx - UiTokens.S2));
+                }
                 if (sw >= 160f)
                 {
-                    UiDraw.Search(s, at, right - sw, y, sw, m.SearchHint, m.Query, null, WorkCmd.Search);
+                    UiDraw.Search(s, at, edge - sw, y, sw, m.SearchHint, m.Query, null, WorkCmd.Search);
+                    used = true;
                 }
             }
-            return y + UiTokens.Control + UiTokens.S3;
+            if (!beside)
+            {
+                y += used ? line : 0f;
+                float ax = x;
+                for (int i = 0; i < m.PageActs.Length; i++)
+                {
+                    UiActionModel a = m.PageActs[i];
+                    float bw = UiDraw.ButtonWidth(a.Kind, a.Label, a.Icon, a.Key, keys);
+                    if (ax > x && ax + bw > full)
+                    {
+                        y += line;
+                        ax = x;
+                    }
+                    UiDraw.Button(s, at, ax, y, bw, UiTokens.Control, a.Kind, a.Label, a.Icon, a.Key, keys, a.Command, a.Arg, a.Disabled);
+                    ax += bw + UiTokens.S3;
+                }
+            }
+            return y + line;
+        }
+
+        private static float ChipWidth(UiActionModel a, bool chosen)
+        {
+            return UiDraw.Snap(UiTextRules.Width(a.Label, UiStyle.Nav) + UiTokens.S4 * 2f + (chosen ? UiTokens.IconSmall + UiTokens.S1 : 0f));
         }
 
         /// <summary>A filter chip: the chosen one a cyan fill with dark ink and a tick, the others a field's face. A target of its action.</summary>
         public static float Chip(UiScene s, UiAt at, UiActionModel a, bool chosen, float x, float y, float h)
         {
             float tick = chosen ? UiTokens.IconSmall + UiTokens.S1 : 0f;
-            float w = UiDraw.Snap(UiTextRules.Width(a.Label, UiStyle.Nav) + UiTokens.S4 * 2f + tick);
+            float w = ChipWidth(a, chosen);
             int face = UiDraw.Box(s, at, x, y, w, h, chosen ? UiRole.Accent : UiRole.Field, UiRole.None, UiTokens.RadiusLarge, chosen ? UiFlags.Selected : UiFlags.None);
             UiAt inside = at.In(face);
             UiRole ink = chosen ? UiRole.OnAccent : UiRole.Text;

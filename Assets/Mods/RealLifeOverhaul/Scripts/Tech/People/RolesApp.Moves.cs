@@ -23,6 +23,7 @@ namespace RealLifeOverhaul.Tech
         private void WriteMoveRoles(InfoBox box)
         {
             box.Section("reallife_roles_sec_move");
+            ScopeNote(box);
             _director.RolesHeld(_raiseIds, _heldBy);
             int nFrom = 0;
             for (int r = 0; r < _heldBy.Length; r++)
@@ -111,7 +112,9 @@ namespace RealLifeOverhaul.Tech
         private void ConfirmMove(List<string> ids, int from, int to, int asked, int moved, string going)
         {
             string count = moved.ToString(CultureInfo.InvariantCulture), fromRole = TechText.Role(from), toRole = TechText.Role(to);
-            GameConfirm.Show("reallife_roles_confirm_move_title".Localize(new { count, to = toRole }),
+            string business = _scopeBusiness;
+            string title = business != null ? "reallife_roles_confirm_move_title_in" : "reallife_roles_confirm_move_title";
+            GameConfirm.Show(title.Localize(new { count, to = toRole, business = business ?? string.Empty }),
                 "reallife_roles_confirm_move_body".Localize(new { count, from = fromRole, to = toRole, going }),
                 () => UiClone.Safe(() => Do(() => _director.MoveRoles(ids, from, to, asked))), null, null, null, true, false);
         }

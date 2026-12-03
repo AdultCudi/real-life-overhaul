@@ -272,6 +272,28 @@ namespace RealLifeOverhaul.Markets
             return ToReserve(s, ni / s.Shares);
         }
 
+        /// <summary>
+        /// A statement day no one counted for a stock (its firm was off the market, or its place was not found) into the quarter that holds it and into the equity, as <see cref="Day"/> counts
+        /// a day, so the quarter's results are the firm's whole quarter. What the market follows (the rates a day) is left as it is.
+        /// </summary>
+        public static void Late(Stock s, in MarketEnv env, int year, int statement, double rev, double before)
+        {
+            double profit = before > 0.0 ? before * (1.0 - s.Own.PayBp / 10000.0) : before;
+            double ni = profit > 0.0 ? profit * (1.0 - MarketInputs.TaxRate(env)) : profit;
+            int q = MarketCatalogue.QuarterOf(statement, year);
+            if (q == s.Quarter)
+            {
+                s.QRev += Math.Max(0.0, rev);
+                s.QNi += ni;
+            }
+            else if (q == s.PendingQuarter)
+            {
+                s.PendingRev += Math.Max(0.0, rev);
+                s.PendingNi += ni;
+            }
+            s.Equity += ni;
+        }
+
         /// <summary>The reserve a share moved by so much; returns the other holders' part, moved from the founder's cash.</summary>
         public static double ToReserve(Stock s, double perShare)
         {
@@ -523,6 +545,10 @@ namespace RealLifeOverhaul.Markets
             if (Closed(s, day, year))
             {
                 return OwnWhy.Closed;
+            }
+            if (shares > 0 && ListingFirm.Healing(s))
+            {
+                return OwnWhy.Healing;   // the founder knows the books first: no buying a firm's shares while they stand far under what the books are worth
             }
             if (shares < 0 && day < o.LockDay)
             {

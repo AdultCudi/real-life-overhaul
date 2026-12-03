@@ -189,6 +189,7 @@ namespace RealLifeOverhaul.Meta
                 .About("reallife_guide_social_about").Help("reallife_guide_social")
                 .Owns(Settings.SocialId, Settings.SocialMeetingsId, Settings.SocialOutingsId, Settings.SocialPassionsId, Settings.SocialMomentsId)
                 .Owns(Settings.FamilyInterestId)   // who the player is interested in: the people who can fall for them, who they can ask out; no preset sets it, it is their own
+                .Owns(Settings.RomanceStageDaysId)   // how long the stages of a relationship take: the player's own pace, no preset sets it
                 .Owns(Settings.RomanceYoungerId, Settings.RomanceOlderId)   // the age window of the same: years younger and older than the player; their own, like the wish
                 .Owns(Settings.FriendsQuizId, Settings.FirstImpressionsId)   // hints and the quiz of meeting their friends, and a first trust that follows the player's name: no preset sets them
                 .OnFrom(Settings.SocialRelationshipsId, Intensity.Standard)
@@ -216,18 +217,20 @@ namespace RealLifeOverhaul.Meta
                 .Fact("social_age_gap", () => RomanceRules.AgeGap.ToString(CultureInfo.InvariantCulture))
                 .Fact("social_age_least", () => RomanceRules.WindowLeast.ToString(CultureInfo.InvariantCulture))
                 .Fact("social_age_most", () => RomanceRules.WindowMost.ToString(CultureInfo.InvariantCulture))
+                .Fact("social_stage_least", () => SocialRules.StageDaysLeast.ToString(CultureInfo.InvariantCulture))
+                .Fact("social_stage_most", () => SocialRules.StageDaysMost.ToString(CultureInfo.InvariantCulture))
                 .Fact("social_quiz_gap", () => SocialFriendsRules.IntroGapDays.ToString(CultureInfo.InvariantCulture))
                 .Fact("social_quiz_right_trust", () => Guide.Number(SocialFriendsRules.RightTrust))
                 .Fact("social_quiz_wrong_trust", () => Guide.Number(-SocialFriendsRules.WrongTrust))
                 .Fact("social_quiz_perfect_trust", () => Guide.Number(SocialFriendsRules.PerfectTrust))
                 .Fact("social_impression_most", () => SocialImpression.Most.ToString(CultureInfo.InvariantCulture))
-                .Fact("social_partner_aff", () => Guide.Number(SocialRules.PartnerAffection))
-                .Fact("social_partner_trust", () => Guide.Number(SocialRules.PartnerTrust))
+                .Fact("social_partner_aff", () => Guide.Number(SocialRules.PartnerAffectionNeed))
+                .Fact("social_partner_trust", () => Guide.Number(SocialRules.PartnerTrustNeed))
                 .Fact("social_partner_days", () => SocialRules.PartnerDays.ToString(CultureInfo.InvariantCulture))
                 .Fact("social_partner_dates", () => SocialRules.PartnerDates.ToString(CultureInfo.InvariantCulture))
                 .Fact("social_breakup_aff", () => Guide.Number(SocialRules.BreakUpAffection))
                 .Fact("social_breakup_trust", () => Guide.Number(SocialRules.BreakUpTrust))
-                .Fact("social_movein_trust", () => Guide.Number(SocialRules.MoveInTrust))
+                .Fact("social_movein_trust", () => Guide.Number(SocialRules.MoveInTrustNeed))
                 .Fact("social_movein_days", () => SocialRules.MoveInDays.ToString(CultureInfo.InvariantCulture))
                 .Fact("social_topics", () => SocialRules.CallTopics.ToString(CultureInfo.InvariantCulture))
                 .Fact("social_ask_window", () => SocialRules.AskWindowDays.ToString(CultureInfo.InvariantCulture))

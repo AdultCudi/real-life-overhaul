@@ -51,6 +51,16 @@ namespace RealLifeOverhaul.Ui
                 cy += UiTokens.PairRow;
             }
             cy += UiTokens.S2;
+            bool switchDone = false;
+            if (c.SwitchFirst && !string.IsNullOrEmpty(c.SwitchLabel) && cy + UiTokens.Control <= foot)
+            {
+                if (draw)
+                {
+                    SwitchRow(s, on, c, x0, cy, iw, switchCommand);
+                }
+                cy += UiTokens.Control;
+                switchDone = true;
+            }
             for (int i = 0; i < c.Lines.Length; i++)
             {
                 float h = LineHeight(c.Lines[i], iw);
@@ -77,12 +87,11 @@ namespace RealLifeOverhaul.Ui
                 }
                 cy += h;
             }
-            if (!string.IsNullOrEmpty(c.SwitchLabel) && cy + UiTokens.Control <= foot)
+            if (!switchDone && !string.IsNullOrEmpty(c.SwitchLabel) && cy + UiTokens.Control <= foot)
             {
                 if (draw)
                 {
-                    UiDraw.TextMiddle(s, on, x0, cy, UiTokens.Control, iw - UiTokens.S16 * 2f, UiStyle.Body, UiRole.Text2, c.SwitchLabel, UiFlags.Label | UiFlags.Truncate);
-                    UiDraw.Switch(s, on, x0, cy, iw, c.SwitchOn, null, switchCommand, 0, c.SwitchDisabled);
+                    SwitchRow(s, on, c, x0, cy, iw, switchCommand);
                 }
                 cy += UiTokens.Control;
             }
@@ -96,6 +105,12 @@ namespace RealLifeOverhaul.Ui
                 cy = ay + actionsH;
             }
             return Math.Min(limit, UiDraw.Snap(cy - y + pad));
+        }
+
+        private static void SwitchRow(UiScene s, UiAt at, UtilitiesCard c, float x, float y, float w, int switchCommand)
+        {
+            UiDraw.TextMiddle(s, at, x, y, UiTokens.Control, w - UiTokens.S16 * 2f, UiStyle.Body, UiRole.Text2, c.SwitchLabel, UiFlags.Label | UiFlags.Truncate);
+            UiDraw.Switch(s, at, x, y, w, c.SwitchOn, null, switchCommand, 0, c.SwitchDisabled);
         }
 
         /// <summary>The height a card takes at a width with everything it holds.</summary>

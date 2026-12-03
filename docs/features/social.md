@@ -187,6 +187,23 @@ Not changed: Family's own stand-in partner (the "Someone special" contact while 
 Self-check (Developer diagnostics): `Social check (romance)` for each new person open to a romance, with their sex and age, the player's and the wish, PASS or FAIL.
 The test "Move the chosen person one stage closer" (`SocialDirector.TestAdvance`) asks the same rule before it starts a dating.
 
+## The pace of a relationship (`SocialRules.StagePace`)
+
+A player (27 Nov) found every stage from dating to the wedding far too long and asked to finish each in a day; the owner promised a slider.
+One option under Friends and social life, **Days a stage of a relationship takes, at most** (`romance_stage_days`), from 1 to 21 (`StageDaysLeast`, `StageDaysMost`), 21 by default, which is every wait as it always was.
+
+- `SocialRules.StageDays` holds it; only `StagePace(days)` moves it, kept between 1 and 21. `Settings.RomanceStageDays` is the saved option, handed over when the settings load, by the slider and by `SocialLife.ApplyWindow`.
+- `Paced(full)` is a wait at the full pace kept to the option: dating to partner `PartnerDays` (14), the dates asked `PartnerDates` (4, never more than the days), moving in `MoveInDays` (21), asking out again `AskOutGapDays` (5). Family's own: `FamilyBalance.MoveInDaysTogether` (7), `ProposeDaysTogether` (14), `ProposeAgainDays` (7) and the three wedding dates `WeddingLead` (7, 14, 21 ahead, kept to the option times their place, so a short pace offers 1, 2 and 3 days).
+- The figures follow (`Earnable(floor, full, days, perDay)`): a stage asks no more than the stage before asked plus what its days can earn, `DayAffection` (8) and `DayTrust` (3) a day, so at one day official asks affection 68, trust 48 and one date, moving in trust 73, and from 9 days up nothing is different from before. The check `--love-stages` shows that three of the poorest outings and a chat earn more than a day's figures.
+- The People page's next step, the call's waits ("ask me again in N days") and the Guide's facts all read these values. The city's own couples and the rivals do not read the option.
+
+## Why Ask them out is missing (`SocialRules.AskOutWhy`)
+
+A player (29 Nov) had a close friend at affection 100 and trust 94, single, with the sex and age options fitting, and Ask them out never appeared.
+The rule was not wrong: half of everybody is rolled not open to romance when they are made or met (`SocialPerson.Compatible`), and nothing said so.
+`AskOutWhy` is the one rule behind the menu (`LoveHooks.MayAskOut` is "no reason holds") and gives the first reason that holds: together, not open, the sex option, the age options, with a partner and the second-relationship option off (or a second already), not yet a friend.
+`LoveHooks.WhyLine` makes it one plain line (`reallife_social_why_*`): the People page shows it where it shows "They could be more than a friend", and the call shows it under the greeting. Both are dialogue text, so the old interface and the kit show it alike. Family and somebody not met get no line.
+
 ## The age window (`RomanceRules.Window`)
 
 A player (24 Nov) asked for "a slider for age range limit in case some people find it too broad or too narrow".

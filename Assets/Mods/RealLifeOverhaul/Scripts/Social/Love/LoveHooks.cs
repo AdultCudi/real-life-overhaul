@@ -46,7 +46,49 @@ namespace RealLifeOverhaul
         /// <summary>Asking them out is possible: not already together, a friend or more, somebody the player could fall for, and the rule above.</summary>
         public static bool MayAskOut(SocialPerson p)
         {
-            return p != null && !p.Together && p.Stage >= SocialStage.Friend && CanDate && SocialLife.Romantic(p);
+            return Why(p) == AskOutBlock.None;
+        }
+
+        /// <summary>The first reason Ask them out is not offered for somebody (<see cref="SocialRules.AskOutWhy"/>), None when it is.</summary>
+        public static AskOutBlock Why(SocialPerson p)
+        {
+            return SocialRules.AskOutWhy(p, SocialLife.Interest, SocialLife.PlayerYears(), SocialLife.Day, SocialPlaces.DaysPerYear, SeeingOn, Taken, HasSecond);
+        }
+
+        /// <summary>
+        /// One plain line for the People page and the call that says why Ask them out is not there for somebody the player knows: not looking for
+        /// romance, not of the sex or the age the options allow, the player taken, not yet a friend, already together. Null when it is offered, and
+        /// for family and somebody not yet met, where it would only be noise. Built when a page or a menu is made, never per frame.
+        /// </summary>
+        public static string WhyLine(SocialPerson p)
+        {
+            if (p == null || !p.Met || p.IsFamily)
+            {
+                return null;
+            }
+            string key;
+            switch (Why(p))
+            {
+                case AskOutBlock.Together: key = "reallife_social_why_together"; break;
+                case AskOutBlock.NotOpen: key = "reallife_social_why_not_open"; break;
+                case AskOutBlock.Sex: key = "reallife_social_why_sex"; break;
+                case AskOutBlock.Age: key = "reallife_social_why_age"; break;
+                case AskOutBlock.Taken: key = "reallife_social_why_taken"; break;
+                case AskOutBlock.Second: key = "reallife_social_why_second"; break;
+                case AskOutBlock.NotFriend: key = "reallife_social_why_friend"; break;
+                default: return null;
+            }
+            SocialPerson first = SocialState.Partner;
+            return SocialLife.T(key, SocialLife.Data(p, "partner", first != null ? SocialLife.First(first) : string.Empty));
+        }
+
+        /// <summary>
+        /// The same line for the greeting of a call, only where the player could have expected Ask them out: single, fond enough of by the person for
+        /// a date, and the person not looking for romance. Any other reason is on their People page, so a call to a friend is not a refusal.
+        /// </summary>
+        public static string CallLine(SocialPerson p)
+        {
+            return p != null && !Taken && p.Affection >= SocialRules.DateAffection && Why(p) == AskOutBlock.NotOpen ? WhyLine(p) : null;
         }
 
         /// <summary>

@@ -42,12 +42,48 @@ namespace RealLifeOverhaul.Ui
             }
             if (!left)
             {
-                CardsAcross(s, at, m, x, y, w, bottom, keys);
+                CardsAcross(s, at, m, x, y, w, bottom, keys, 0, Math.Min(m.Cards.Length, MoneyCommands.CardsMost));
                 return;
             }
-            float lw = UiDraw.SnapDown((w - gap) * 0.6f);
-            LeftColumn(s, at, m, x, y, lw, bottom, keys);
-            CardColumn(s, at, m, x + lw + gap, y, w - lw - gap, bottom, keys);
+            float lw = UiDraw.SnapDown((w - gap) * 0.6f), rw = w - lw - gap;
+            int n = Math.Min(m.Cards.Length, MoneyCommands.CardsMost);
+            int split = TableOnly(m) && TableHeight(m) <= (bottom - y) * 0.5f ? CardsThatFit(m, n, rw, bottom - y, keys) : n;
+            if (split >= n)
+            {
+                LeftColumn(s, at, m, x, y, lw, bottom, keys);
+                CardColumn(s, at, m, x + lw + gap, y, rw, bottom, keys, 0, n);
+                return;
+            }
+            // A short table leaves the room under it empty while the cards at the right run out of height: the cards that do not fit there stand under the table.
+            float tableH = UiDraw.SnapDown(TableHeight(m));
+            LeftColumn(s, at, m, x, y, lw, y + tableH, keys);
+            CardColumn(s, at, m, x + lw + gap, y, rw, bottom, keys, 0, split);
+            CardsAcross(s, at, m, x, y + tableH + UiTokens.S4, lw, bottom, keys, split, n);
+        }
+
+        // What a table of its rows takes, with its head: a short one is laid at this height when cards go under it.
+        private static float TableHeight(MoneyModel m) => m.Table.Rows.Length * UiTokens.TableRow + UiTokens.S16 * 2f;
+
+        // A page whose left side is one table and nothing else.
+        private static bool TableOnly(MoneyModel m)
+        {
+            return m.Table != null && m.Table2 == null && m.Statement == null && m.Chart == null && m.Donut.Length == 0 && m.Lines.Length == 0 && m.Marks.Length == 0
+                && string.IsNullOrEmpty(m.Note);
+        }
+
+        // How many of the cards, from the first, stand whole in a column of this width and height; at least one.
+        private static int CardsThatFit(MoneyModel m, int n, float w, float room, IUiKeys keys)
+        {
+            float used = 0f;
+            for (int k = 0; k < n; k++)
+            {
+                used += UtilitiesFace.CardHeight(m.Cards[k], w, keys, true) + UiTokens.S3;
+                if (used - UiTokens.S3 > room)
+                {
+                    return Math.Max(1, k);
+                }
+            }
+            return n;
         }
 
         // The banks as a strip: each its own target, the chosen one lit, so a pointer and the keys both pick.
@@ -157,16 +193,17 @@ namespace RealLifeOverhaul.Ui
         /// <summary>The second table's commands run from here, as the first's from <see cref="UiDataTable.First"/>.</summary>
         public const int Table2Base = 600;
 
-        private static void CardColumn(UiScene s, UiAt at, MoneyModel m, float x, float y, float w, float bottom, IUiKeys keys)
+        // The cards from first to last (not included) in one column; a card keeps its own number for its commands wherever it stands.
+        private static void CardColumn(UiScene s, UiAt at, MoneyModel m, float x, float y, float w, float bottom, IUiKeys keys, int first, int last)
         {
             float cy = y;
-            int n = Math.Min(m.Cards.Length, MoneyCommands.CardsMost);
+            int n = last;
             var need = new float[n];
-            for (int k = 0; k < n; k++)
+            for (int k = first; k < n; k++)
             {
                 need[k] = UtilitiesFace.CardHeight(m.Cards[k], w, keys, true);
             }
-            for (int k = 0; k < n; k++)
+            for (int k = first; k < n; k++)
             {
                 float room = bottom - cy;
                 if (room < UiTokens.S16 * 2f)
@@ -185,15 +222,14 @@ namespace RealLifeOverhaul.Ui
             }
         }
 
-        // Cards and nothing beside them: two columns, each card as tall as it needs.
-        private static void CardsAcross(UiScene s, UiAt at, MoneyModel m, float x, float y, float w, float bottom, IUiKeys keys)
+        // Cards from first to n (not included) in two columns, each card as tall as it needs; the page with nothing beside them, or the cards that did not fit at the right of a short table.
+        private static void CardsAcross(UiScene s, UiAt at, MoneyModel m, float x, float y, float w, float bottom, IUiKeys keys, int first, int n)
         {
-            int n = Math.Min(m.Cards.Length, MoneyCommands.CardsMost);
             float gap = UiTokens.S4;
-            int cols = n > 1 ? 2 : 1;
+            int cols = n - first > 1 ? 2 : 1;
             float cw = cols == 2 ? UiDraw.SnapDown((w - gap) / 2f) : UiDraw.SnapDown(w * 0.62f);
             var top = new float[2] { y, y };
-            for (int k = 0; k < n; k++)
+            for (int k = first; k < n; k++)
             {
                 int col = cols == 1 ? 0 : (top[0] <= top[1] ? 0 : 1);
                 float cx = x + col * (cw + gap);

@@ -31,12 +31,14 @@ namespace RealLifeOverhaul
             Dictionary<string, string> data = SocialLife.Data(p, "place", play.Place ?? string.Empty);
             SocialLife.Said(p, d.Situation, data);
             var entry = new DialogEntry { messageData = d.Situation.Localize(data) };
+            // All three answers are filled in with the person's data. The panel takes the second and third as keys and fills them in with none,
+            // so they are given as words, as the game's own doctor dialog gives its second button, and no "{first}" stands in them.
             MomentReaction a = d.Reactions[0], b = d.Reactions[1], c = d.Reactions[2];
             entry.ConfirmTextOverride = a.Label.Localize(data);
             entry.OnConfirm = () => Result(play, 0);
-            entry.SecondOptionTextOverride = b.Label;
+            entry.SecondOptionTextOverride = SocialLife.T(b.Label, data);
             entry.OnSecondOption = () => Result(play, 1);
-            entry.CancelTextOverride = c.Label;
+            entry.CancelTextOverride = SocialLife.T(c.Label, data);
             entry.OnCancel = () => DialogController.current.ShowEntry(Guard.Entry(Result(play, 2)));
             Cost(entry, DialogButton.Confirm, a);
             Cost(entry, DialogButton.Second, b);

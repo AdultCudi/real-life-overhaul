@@ -22,6 +22,8 @@ namespace RealLifeOverhaul.Economy
             _ownedHour = -1;
             _spoilAt = 0;
             _roundDay = -1;
+            _roundAt = -1;
+            _roundAgain = false;
         }
 
         private void SpoilStop()
@@ -34,6 +36,7 @@ namespace RealLifeOverhaul.Economy
         // past its life thrown out. The list of places is read again each game hour.
         private void SpoilSecond(int today)
         {
+            RoundStep(today);
             int hour = LogisticsGame.Now / 60;
             if (hour != _ownedHour)
             {
@@ -58,15 +61,32 @@ namespace RealLifeOverhaul.Economy
 
         private void Visit(BuildingRegistration reg, int today)
         {
-            if (reg == null || reg.Address == null)
+            SpoilPlace p = Settle(reg, today);
+            if (p == null)
             {
                 return;
+            }
+            if (p.Turned < today)
+            {
+                Turn(reg, p, today);   // after the batches were made to hold what the place holds now: stock that came in since the last look is today's, never an older batch's
+            }
+            GiveEvening(reg, p, today);
+        }
+
+        // The place's batches made to hold what it holds now (stock come in is today's, stock gone is taken from the oldest), its lives and cold
+        // shares read again. Nothing is thrown out here. Also run for every place once each game hour (a round, spread over the seconds), so a day of selling out and stocking up again
+        // (or a skip of several days) is read hour by hour and never as one net figure that leaves the old batch standing for the new stock.
+        private SpoilPlace Settle(BuildingRegistration reg, int today)
+        {
+            if (reg == null || reg.Address == null)
+            {
+                return null;
             }
             string key = LogisticsGame.Key(reg.Address);
             LogisticsGame.Spoilable(reg, _spoilItems, _spoilLives, _spoilChilled, _spoilColdLives);
             if (_spoilItems.Count == 0 && !_spoil.Places.ContainsKey(key))
             {
-                return;   // nothing here spoils: no record is made
+                return null;   // nothing here spoils: no record is made
             }
             SpoilPlace p = _spoil.Place(key);
             if (p.Turned < 0)
@@ -77,10 +97,6 @@ namespace RealLifeOverhaul.Economy
             if (p.Pace != pace)
             {
                 Repace(p, pace, today);
-            }
-            if (p.Turned < today)
-            {
-                Turn(reg, p, today);
             }
             for (int i = 0; i < _spoilItems.Count; i++)
             {
@@ -115,7 +131,76 @@ namespace RealLifeOverhaul.Economy
                 p.Chilled.Remove(_gone[i]);
                 p.ColdLives.Remove(_gone[i]);
             }
-            GiveEvening(reg, p, today);
+            return p;
+        }
+
+        // The game hour only marks that a round of the places is due (HourRound); the second then settles them a few at a time inside a small
+        // budget, so a player with many places gets no spike at the hour. A new hour that comes before the round ends carries the round on and
+        // asks for one more after it (never restarting at the first place, so the last places are not starved in a skip). Not saved.
+        private static readonly long RoundBudgetTicks = System.Diagnostics.Stopwatch.Frequency / 1000;   // one millisecond of a second's look
+        private int _roundAt = -1;       // the next place of the hour's round, -1 when no round is due
+        private bool _roundAgain;        // an hour came while a round was on
+
+        private void HourRound()
+        {
+            if (_roundAt < 0)
+            {
+                _roundAt = 0;
+            }
+            else
+            {
+                _roundAgain = true;
+            }
+        }
+
+        private void RoundStep(int today)
+        {
+            if (_roundAt < 0)
+            {
+                return;
+            }
+            if (_roundAt == 0)
+            {
+                LogisticsGame.Owned(_owned);
+                _ownedHour = LogisticsGame.Now / 60;
+            }
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            while (_roundAt < _owned.Count)
+            {
+                Settle(_owned[_roundAt++], today);
+                if (System.Diagnostics.Stopwatch.GetTimestamp() - start >= RoundBudgetTicks)
+                {
+                    break;
+                }
+            }
+            if (_roundAt >= _owned.Count)
+            {
+                _roundAt = _roundAgain ? 0 : -1;
+                _roundAgain = false;
+            }
+        }
+
+        // A save from before the batches were read at every arrival may hold ages that are wrong (new stock under an old day, which the next turn
+        // would throw out). Once, the places' batches are dropped, and what each holds is taken as stocked the day it is next read, as when the
+        // option is first switched on. Saved, so it is not done again.
+        private void MendAges()
+        {
+            if (_spoil == null || _spoil.Mended)
+            {
+                return;
+            }
+            int n = 0;
+            foreach (KeyValuePair<string, SpoilPlace> kv in _spoil.Places)
+            {
+                n += kv.Value.Batches.Count;
+                kv.Value.Batches.Clear();
+            }
+            _spoil.Mended = true;
+            if (n > 0)
+            {
+                Logger?.Info("Food spoilage: the ages of the goods kept before this version were read afresh (" + n + " product(s) at "
+                             + _spoil.Places.Count + " place(s)); what is held counts as stocked today.");
+            }
         }
 
         // The option moved since this place was last looked at: its batches keep the share of their life they have used, so nothing

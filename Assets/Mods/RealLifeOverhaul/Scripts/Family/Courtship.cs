@@ -75,7 +75,7 @@ namespace RealLifeOverhaul.Family
             }
             int day = TimeHelper.CurrentDay;
             int hour = TimeHelper.CurrentHour;
-            float odds = 0.42f + Mathf.Clamp((Partner.Affection - FamilyBalance.ProposeAffection) * 0.012f, -0.1f, 0.3f)
+            float odds = 0.42f + Mathf.Clamp((Partner.Affection - FamilyBalance.ProposeAffectionFull) * 0.012f, -0.1f, 0.3f)
                          + Mathf.Clamp((s.Harmony - 60f) * 0.004f, -0.2f, 0.16f) + FamilyBalance.RingOdds[Mathf.Clamp(s.Ring, 0, 4)];
             if (Partner.DaysTogether >= 30)
             {

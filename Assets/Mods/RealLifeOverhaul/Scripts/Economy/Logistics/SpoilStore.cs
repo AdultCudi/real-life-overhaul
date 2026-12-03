@@ -85,6 +85,10 @@ namespace RealLifeOverhaul.Economy
                 Week(t, s.GaveStanding);
                 Week(t, s.GaveMood);
             }
+            if (s.Mended)
+            {
+                t.Append("^R|1");
+            }
             t.Append("^N|").Append(N(s.Told));
             return t.ToString();
         }
@@ -106,6 +110,7 @@ namespace RealLifeOverhaul.Economy
             {
                 string[] c = records[i].Split('|');
                 bool ok = c[0] == "P" ? PlaceOf(c, s) : c[0] == "S" ? SoldOf(c, s) : c[0] == "G" ? GaveOf(c, s) : c[0] == "M" ? MoodOf(c, s)
+                    : c[0] == "R" && c.Length == 2 && MendedOf(c, s) ? true
                     : c[0] == "N" && c.Length == 2 && I(c[1], out s.Told);
                 if (!ok)
                 {
@@ -113,6 +118,12 @@ namespace RealLifeOverhaul.Economy
                 }
             }
             return s;
+        }
+
+        private static bool MendedOf(string[] c, SpoilState s)
+        {
+            s.Mended = c[1] == "1";
+            return c[1] == "1";
         }
 
         private static bool PlaceOf(string[] c, SpoilState s)

@@ -19,6 +19,8 @@ The city's stock market in the **Stocks** app: the player's own businesses liste
 
 ## Your company on the market (`Scripts/Markets/Listing`)
 
+The company's name on the listing page is the largest business's, read again once a day until the prospectus (`MarketDirector.Named`), so a business sold stops being the company. The kit's Engage advisers sheet lists the six requirements with what is held against what is asked, as the old page's table does.
+
 The player's businesses together come to the city's stock market (Scripts/Markets) as a company with shareholders (option "Listing your own company", id `markets_listing`, under the stock market's header, on by default).
 
 It has no Update and no Harmony patch: its price, results, meetings and bids ride the market's own steps (`MarketEngine.Own.cs`), its way to the market and its year ride the market director's one-second timer (`MarketDirector.Own.cs`), and the Stocks app and the Company app write its pages when they are opened.
@@ -452,7 +454,7 @@ The project keeps its futures' ids and what each had made (`ProjectFile.Hedges`,
 
 ### A company of the player's with a construction business
 
-A construction company's money is the player's own (`ConstructionGame.Take`), not its office's statement, which holds only its wages and rent; so the listed company's books (`ListingLinks.Statements`) add the construction company's own takings and costs by day (`BuildState.Books`, kept 400 days, counted by `TakeIn` and `PayOut` wherever the company's `Earned` and `Spent` were), and a construction company's works count towards the construction sector in the listed company's sector (`ListingSector`).
+A construction company's money is the player's own (`ConstructionGame.Take`), not its office's statement, which holds only its wages and rent; so the listed company's books (`ListingLinks.Statements`) add the construction company's own takings and costs by day (`BuildState.Books`, kept 400 days, counted by `TakeIn` and `PayOut` wherever the company's `Earned` and `Spent` were). That sentence was wrong from the day the mod's lines reached the office's statement (`GameBooks.Refresh`, `BizLines`): contract takings and the crews, plant, fees, interest, taxes and cover are takings and cost lines at the office address, so the statement holds them, and the books counted them twice (3 Dec 2026). `ConstructionGame` now notes each such payment as the statement's (`DayBook.SheetIn`, `SheetOut`) and `BuildState.BooksOver` leaves it out; what the statement does not hold (a flat sold, materials, land, the car park leases) is still added. Days booked before this version keep their old figures (the market reads only the days since its last morning), and a construction company's works count towards the construction sector in the listed company's sector (`ListingSector`).
 
 ### Going Public
 

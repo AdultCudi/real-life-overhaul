@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using RealLifeOverhaul.Tech;
 
 namespace RealLifeOverhaul.Careers
 {
@@ -45,7 +46,7 @@ namespace RealLifeOverhaul.Careers
             _dutyRead = false;
         }
 
-        /// <summary>What the last shift ratings add to a review's score, within the rules' bounds; 0 for anyone but an officer.</summary>
+        /// <summary>What the last shift ratings and the commendations add to a review's score, and the cases thrown out and the hits on duty take off; 0 for anyone but an officer.</summary>
         private int DutyReviewBonus(Job j)
         {
             if (!IsPolice(j))
@@ -53,7 +54,13 @@ namespace RealLifeOverhaul.Careers
                 return 0;
             }
             DutyFile f = Duty;
-            return f != null ? PoliceRules.ReviewBonus(f.Ring, f.Count) - CaseRules.ThrownPenalty(f.Cases, Save != null ? Save.Day : 0, GameCalendar.DaysPerYear) : 0;
+            if (f == null)
+            {
+                return 0;
+            }
+            int today = Save != null ? Save.Day : 0;
+            return PoliceRules.ReviewBonus(f.Ring, f.Count) + PoliceRules.CommendBonus(f.Commendations) - CaseRules.ThrownPenalty(f.Cases, today, GameCalendar.DaysPerYear)
+                   - PoliceRules.StruckPenalty(f.StruckDay, f.StruckRun, today, TalentCatalogue.Scaled(PoliceRules.StruckDays, GameCalendar.DaysPerYear));
         }
 
         /// <summary>The rating a shift of a day is recorded with: today's while the file is for the day, else the quiet shift's.</summary>
