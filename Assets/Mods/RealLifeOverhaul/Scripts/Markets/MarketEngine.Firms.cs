@@ -249,6 +249,56 @@ namespace RealLifeOverhaul.Markets
             return FirmMove.Revived;
         }
 
+        /// <summary>
+        /// A firm's stock brought back to its firm's real books, once the tech sector has the statements of every building the firm stood in (<see cref="FirmBooks"/>). Days after a move that no
+        /// one counted go into the quarter under way. A stock whose books were starved of takings (its days were taken for none, or counted as nothing, while its place was not found) has
+        /// the books the statements give, and its price stays where it is: the worth under it is the real one again, and the pull of <see cref="ListingFirm.Pull"/> takes the price up from there
+        /// over weeks, never in one day. A stock whose books are as the statements say is left as it is. Only the player's own firm, on the machine that plays the market alone.
+        /// </summary>
+        public FirmMend MendFirm(string place, in FirmBooks b)
+        {
+            Finish();
+            Stock s = FirmByPlace(place);
+            if (s == null || s.Own == null || !s.Listed || State.Following || !Mine(s))
+            {
+                return FirmMend.None;
+            }
+            var done = FirmMend.None;
+            for (int i = 0; i < b.GapCount && b.GapDay != null && b.GapRev != null && b.GapProfit != null && i < b.GapDay.Length && i < b.GapRev.Length && i < b.GapProfit.Length; i++)
+            {
+                if (b.GapDay[i] < State.BusinessDay)   // the days from the market's last counted day on are the next morning's
+                {
+                    ListingRules.Late(s, State.Env, Year, b.GapDay[i], b.GapRev[i], b.GapProfit[i]);
+                    done |= FirmMend.Gap;
+                }
+            }
+            if (!ListingFirm.Starved(s.Own, b.RevDay))
+            {
+                return done;
+            }
+            var f = new ListingFile { Stage = ListingStage.Listed, StockId = s.Id };
+            for (int i = 0; b.Books != null && i < b.Books.Length && f.Books.Count < 12; i++)
+            {
+                if (b.Books[i].Days > 0)
+                {
+                    f.Books.Add(b.Books[i]);
+                }
+            }
+            ListingFirm.WithMonth(f, b.RevDay, b.ProfitDay, State.Day, Year);
+            ListingRules.Books(f, State.Day, Year, out double revY, out double niY, out double revQ, out double niQ, out double growth);
+            if (revY <= 0.0)
+            {
+                return done;
+            }
+            double was = s.LogFair;
+            ListingRules.Seed(s, State.Env, Year, revY, niY, revQ, niQ, s.Debt, growth);
+            s.LogFair = MarketLife.LogFairOf(s, State.Env, State.Day, Year);
+            double moved = s.LogFair - was;
+            s.Mis -= moved;   // the price stays where it was: only what it is measured against is mended
+            s.Sent -= moved;
+            return done | FirmMend.Books;
+        }
+
         // A stock that left and is listed again joins the indices at its level now, as a new listing does (Reweigh): it is in the list already, so it is the whole against the whole without it.
         private void ReweighBack(Stock s)
         {

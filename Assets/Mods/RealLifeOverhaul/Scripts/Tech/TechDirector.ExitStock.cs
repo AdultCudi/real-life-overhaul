@@ -17,6 +17,8 @@ namespace RealLifeOverhaul.Tech
         private StockFile _stock;
         private readonly HashSet<string> _stockRefused = new HashSet<string>();
         private readonly List<string> _stockPlaces = new List<string>(8);
+        private readonly MoveRecord[] _spanMoves = new MoveRecord[MoveRules.HopsMost + 1];
+        private readonly HashSet<string> _stockMended = new HashSet<string>();   // the firms whose stock was brought back to their books since this load (once each, then a move)
 
         /// <summary>What the tech sector remembers of its firms on the market; null while the venture part is off.</summary>
         public StockFile StockRecord => _ventureOn ? _stock : null;
@@ -27,6 +29,7 @@ namespace RealLifeOverhaul.Tech
             bool fresh = file == null;
             _stock = file ?? new StockFile();
             _stockRefused.Clear();
+            _stockMended.Clear();
             Logger?.Info("Tech: firms on the market " + (fresh ? "opened for this save" : "loaded (version " + version + ")") + " on day " + Save.Day + ": " + _stock.Firms.Count + " record(s).");
         }
 
@@ -146,6 +149,10 @@ namespace RealLifeOverhaul.Tech
                 if (info.Live)
                 {
                     StockReconcile(c, place, info, day);
+                    if (open && !_stockMended.Contains(place))
+                    {
+                        StockMend(place, 0);   // once a load: a stock whose books were starved of takings by a move or a lost place is given the firm's real ones
+                    }
                     if (rec == null || rec.ListDay != e.ListDay)
                     {
                         rec = rec != null && rec.OpenDay == 0 ? rec : _stock.Make(place);
@@ -207,22 +214,44 @@ namespace RealLifeOverhaul.Tech
             if (done != StockBridges.StockMove.None)
             {
                 Logger?.Info("Tech: the stock of the firm moved from " + from + " to " + to + " " + (done == StockBridges.StockMove.Listed ? "is listed again" : "stays on the market") + ".");
+                StockMend(to, done == StockBridges.StockMove.Listed ? day : 0);
             }
+        }
+
+        /// <summary>
+        /// The stock of a firm brought back to the firm's real books: the market is given the statements of every building the firm has stood in, which it reads at the firm's address now
+        /// alone. Days after a move that no one counted (<paramref name="gapFrom"/>) and takings its books lost while its place was not found are mended there; a stock whose books are as the
+        /// statements say is left as it is.
+        /// </summary>
+        private void StockMend(string place, int gapFrom)
+        {
+            if (StockBridges.Mend == null || !StockBridges.OpenNow())
+            {
+                return;
+            }
+            _stockMended.Add(place);
+            int done = StockBridges.Mend(place, gapFrom);
+            if (done != 0)
+            {
+                Logger?.Info("Tech: the stock of the firm at " + place + " was brought back to the firm's books" + ((done & 1) != 0 ? ", the days after its move counted" : string.Empty)
+                             + ((done & 2) != 0 ? ", its books mended from the statements and its price kept where it was" : string.Empty) + ".");
+                ChangedTech();
+            }
+        }
+
+        /// <summary>
+        /// The buildings a firm's business stood in, from the moves recorded, newest first: the first is its place now (from the day it arrived), each after it the place before the move that
+        /// came into the one before, up to the day it moved out. The firm's statements of those days are at those addresses.
+        /// </summary>
+        internal void PlaceSpans(string place, List<StockBridges.PlaceSpan> into)
+        {
+            MoveRules.Spans(_talent, place, _spanMoves, into);
         }
 
         // The latest move the firm was recorded to have made into a place, as far back as its moves go.
         private MoveRecord MoveInto(string place, string not)
         {
-            MoveRecord found = null;
-            for (int i = 0; _talent != null && i < _talent.Moves.Count; i++)
-            {
-                MoveRecord r = _talent.Moves[i];
-                if (r.To == place && r.From != place && r.From != not && (found == null || r.Day > found.Day || (r.Day == found.Day && r.Hour >= found.Hour)))
-                {
-                    found = r;
-                }
-            }
-            return found;
+            return MoveRules.Into(_talent, place, not);
         }
 
         // Whether the firm moved into the place on or after a day.
@@ -257,6 +286,7 @@ namespace RealLifeOverhaul.Tech
                     Logger?.Info("Tech: the stock of the firm that moved from " + r.From + " to " + place + " on day " + r.Day + " " + (done == StockBridges.StockMove.Listed
                         ? "had left the market with the move and is listed again as it stood" : "named the old building and now names the new one") + ".");
                     ChangedTech();
+                    StockMend(place, done == StockBridges.StockMove.Listed ? r.Day : 0);
                     return true;
                 }
                 came = at;
@@ -324,8 +354,8 @@ namespace RealLifeOverhaul.Tech
             long value, over;
             if (old)
             {
-                FirmValue(firm, out long book, out _);
-                value = Level(Math.Max(1L, book));
+                // a listing from before there was a stock is priced as a new one is: its books' value or what the market's own model makes of them, the larger
+                value = Level(Math.Max(1L, ListValueOf(firm)));
                 over = Math.Max(1L, c.Total);
             }
             else

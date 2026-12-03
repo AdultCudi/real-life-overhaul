@@ -159,6 +159,12 @@ namespace RealLifeOverhaul.Markets
                 double was = s.Sent;
                 s.Sent = s.Sent * (1.0 - Kappa * night) + mood;
                 s.Mis += news + (s.Sent - was);
+                double pull = s.Own != null && s.Own.Firm ? ListingFirm.Pull(s.Mis) : 0.0;   // a firm priced far under its books' worth is taken back a market day at a time
+                if (pull > 0.0)
+                {
+                    s.Sent += pull;
+                    s.Mis += pull;
+                }
             }
             ExtrasCap(s);   // a bank's stock is never worth more than three times the capital it holds (Extras/MarketEngine.Extras.cs)
             if (s.LastBarCount >= 0 && s.BarCount > 0)

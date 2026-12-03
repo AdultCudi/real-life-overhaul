@@ -449,5 +449,59 @@ namespace RealLifeOverhaul.Tech
             }
             return followed;
         }
+
+        /// <summary>
+        /// The latest move the firm was recorded to have made into a place (not one that came from that place or from <paramref name="not"/>), as far back as its moves go; null for none.
+        /// </summary>
+        public static MoveRecord Into(TalentFile talent, string place, string not)
+        {
+            MoveRecord found = null;
+            for (int i = 0; talent != null && i < talent.Moves.Count; i++)
+            {
+                MoveRecord r = talent.Moves[i];
+                if (r.To == place && r.From != place && r.From != not && (found == null || r.Day > found.Day || (r.Day == found.Day && r.Hour >= found.Hour)))
+                {
+                    found = r;
+                }
+            }
+            return found;
+        }
+
+        /// <summary>
+        /// The buildings a firm's business stood in, from the moves recorded, newest first: the first is its place now (from the day it moved in, or as far back as the books go), each after it the
+        /// place before the move that came into the one before, up to the day it moved out. The firm's statements of those days are at those addresses. <paramref name="scratch"/> holds the
+        /// moves found, at least <see cref="HopsMost"/> and one more.
+        /// </summary>
+        public static void Spans(TalentFile talent, string place, MoveRecord[] scratch, List<StockBridges.PlaceSpan> into)
+        {
+            into.Clear();
+            int n = 0;
+            string at = place;
+            int before = int.MaxValue;
+            while (n < scratch.Length)
+            {
+                MoveRecord r = null;   // the latest move into the building before the last one found: a building it came back to is counted for each stay
+                for (int i = 0; talent != null && i < talent.Moves.Count; i++)
+                {
+                    MoveRecord m = talent.Moves[i];
+                    if (m.To == at && m.From != at && m.Day < before && (r == null || m.Day > r.Day || (m.Day == r.Day && m.Hour >= r.Hour)))
+                    {
+                        r = m;
+                    }
+                }
+                if (r == null)
+                {
+                    break;
+                }
+                scratch[n++] = r;
+                before = r.Day;
+                at = r.From;
+            }
+            into.Add(new StockBridges.PlaceSpan { Place = place, From = n > 0 ? scratch[0].Day : int.MinValue, Until = int.MaxValue });
+            for (int i = 0; i < n; i++)
+            {
+                into.Add(new StockBridges.PlaceSpan { Place = scratch[i].From, From = i + 1 < n ? scratch[i + 1].Day : int.MinValue, Until = scratch[i].Day });
+            }
+        }
     }
 }

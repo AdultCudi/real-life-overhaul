@@ -1171,6 +1171,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--stock-heal")
+        {
+            StockHealChecks();   // (a listed firm's price follows its real earnings over a move: StockHealChecks.cs; RLO_STOCK_REPORT=1 prints the figures)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--exit-stock")
         {
             ExitStockChecks();   // (a firm that listed on its own as a stock: the shares, the lock-up, the money, the endings, the city's startups and the saves alone, while working on them: ExitStockChecks.cs)

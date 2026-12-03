@@ -21,6 +21,10 @@ namespace RealLifeOverhaul
             private static readonly List<BuildingRegistration> Mine = new List<BuildingRegistration>(16);
             private static readonly long[] QuarterRev = new long[10], QuarterProfit = new long[10];
             private static readonly int[] QuarterDays = new int[10];
+            private static readonly List<StockBridges.PlaceSpan> Spans = new List<StockBridges.PlaceSpan>(10);
+            private static readonly string[] SpanStreet = new string[10];                     // the buildings a firm's business stood in, as the game's addresses name them...
+            private static readonly int[] SpanNumber = new int[10], SpanFrom = new int[10], SpanUntil = new int[10];   // ...and the days of the statements that are the firm's at each
+            private static int _spans;
 
             internal static void Connect()
             {
@@ -32,6 +36,7 @@ namespace RealLifeOverhaul
                 StockBridges.Cancel = Cancel;
                 StockBridges.Sweep = Sweep;
                 StockBridges.Move = Move;
+                StockBridges.Mend = Mend;
                 StockBridges.Startup = Startup;
                 StockBridges.Show = Show;
                 MarketBridges.FirmDealt = Dealt;
@@ -125,7 +130,7 @@ namespace RealLifeOverhaul
                         Founder = a.Founder, Float = a.Float, PriceCents = a.PriceCents, LockDay = a.LockDay, ListedDay = a.ListedDay, VestBase = a.VestBase, VestDay = a.VestDay,
                         VestCliff = a.VestCliff, VestSpan = a.VestSpan, Debt = a.Debt / 100
                     };
-                    r.Books = Quarters(reg != null ? reg.Address : null, save.Day, year, out r.RevDay, out r.ProfitDay);
+                    r.Books = Quarters(a.Place, reg != null ? reg.Address : null, save.Day, year, out r.RevDay, out r.ProfitDay);
                     Stock s = m.ListFirm(r, out FirmWhy why);
                     if (s == null)
                     {
@@ -385,8 +390,13 @@ namespace RealLifeOverhaul
                         {
                             reg = all[k] != null && GoingPublic.Mine(all[k]) && all[k].HasValidAddress && MarketStore.Clean(TalentGame.Place(all[k])) == s.Own.Place ? all[k] : null;
                         }
+                        bool bank = BankFloatRules.IsBank(s.Own.Place);
+                        if (reg == null && !bank)
+                        {
+                            continue;   // its business is not found here (sold, closed, moved where no record says): the days are not counted, never as days of nothing
+                        }
                         e.FirmStock[found] = s.Id;
-                        if (BankFloatRules.IsBank(s.Own.Place))
+                        if (bank)
                         {
                             // The player's bank on the market on its own: its days are the bank's own books, not a business's statements.
                             m.BankDays(from, day, out long bankRevenue, out long bankProfit);
@@ -397,7 +407,8 @@ namespace RealLifeOverhaul
                         }
                         if (reg != null && e.FirmDays > 0)
                         {
-                            Statements(reg.Address, from, day, out long revenue, out long profit);
+                            Stood(TalentGame.Place(reg), reg.Address);
+                            Statements(from, day, out long revenue, out long profit);
                             e.FirmRev[found] = revenue;
                             e.FirmProfit[found] = profit;
                         }
@@ -428,7 +439,7 @@ namespace RealLifeOverhaul
                     MarketState state = m.State;
                     int year = Math.Max(8, state.YearDays), trade = MarketInputs.TradeOf(reg.businessTypeName);
                     var f = new ListingFile { Stage = ListingStage.Listed, Sector = trade >= 0 ? (int)ListingSector.SectorOf(trade) : (int)MarketSector.Software, Trade = trade };
-                    BookQuarter[] books = Quarters(reg.Address, save.Day, year, out double _, out double _);
+                    BookQuarter[] books = Quarters(place, reg.Address, save.Day, year, out double _, out double _);
                     for (int i = 0; i < books.Length; i++)
                     {
                         if (books[i].Days > 0)
@@ -446,16 +457,64 @@ namespace RealLifeOverhaul
                 }
             }
 
-            // A business's takings and profit over the statement days from one day up to, not with, another.
-            private static void Statements(Address address, int from, int to, out long revenue, out long profit)
+            // The buildings a firm's business stood in and the days of each (Tech: PlaceSpans), as the game's addresses name them: the statements of those days are the firm's.
+            // The place now is the first; a firm that never moved stands in one. Moves are rare and the list short, so nothing is allocated here.
+            private static void Stood(string place, Address now)
+            {
+                _spans = 0;
+                Spans.Clear();
+                TechDirector tech = TechDirector.Instance;
+                if (tech != null)
+                {
+                    tech.PlaceSpans(place, Spans);
+                }
+                if (Spans.Count == 0)
+                {
+                    Spans.Add(new StockBridges.PlaceSpan { Place = place, From = int.MinValue, Until = int.MaxValue });
+                }
+                for (int i = 0; i < Spans.Count && _spans < SpanStreet.Length; i++)
+                {
+                    string street;
+                    int number;
+                    if (i == 0 && now != null)
+                    {
+                        street = now.streetName;
+                        number = now.streetNumber;
+                    }
+                    else if (!PlaceRules.Street(Spans[i].Place, out street) || !PlaceRules.Number(Spans[i].Place, out number))
+                    {
+                        continue;
+                    }
+                    SpanStreet[_spans] = street;
+                    SpanNumber[_spans] = number;
+                    SpanFrom[_spans] = Spans[i].From;
+                    SpanUntil[_spans] = Spans[i].Until;
+                    _spans++;
+                }
+            }
+
+            // Whether a statement of a day at an address is the firm's: at the building it stood in on that day.
+            private static bool Stands(Address a, int day)
+            {
+                for (int i = 0; a != null && i < _spans; i++)
+                {
+                    if (a.streetNumber == SpanNumber[i] && day >= SpanFrom[i] && day < SpanUntil[i] && string.Equals(a.streetName, SpanStreet[i], StringComparison.Ordinal))
+                    {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            // A firm's takings and profit over the statement days from one day up to, not with, another, at the buildings it stood in on those days (Stood first).
+            private static void Statements(int from, int to, out long revenue, out long profit)
             {
                 revenue = profit = 0;
                 GameInstance save = SaveGameManager.Current;
-                if (save == null || save.financialSummaries == null || address == null || to <= from)
+                if (save == null || save.financialSummaries == null || _spans == 0 || to <= from)
                 {
                     return;
                 }
-                string key = Books.Key(address);
                 double rev = 0.0, gain = 0.0;
                 List<FinancialSummary> all = save.financialSummaries;
                 for (int i = all.Count - 1; i >= 0; i--)
@@ -476,7 +535,7 @@ namespace RealLifeOverhaul
                     for (int k = 0; k < day.businessIncomeStatements.Count; k++)
                     {
                         FinancialSummary.BusinessIncomeStatement s = day.businessIncomeStatements[k];
-                        if (s != null && s.Address != null && Books.Key(s.Address) == key)
+                        if (s != null && Stands(s.Address, day.dayNumber))
                         {
                             rev += Math.Max(0f, s.TotalSales);
                             gain += s.TotalProfit;
@@ -487,20 +546,21 @@ namespace RealLifeOverhaul
                 profit = (long)Math.Round(gain);
             }
 
-            // A firm's own quarters from the game's statements, the last eight and the one under way, oldest first; and its last month's takings and profit a day.
-            private static BookQuarter[] Quarters(Address address, int today, int year, out double revDay, out double profitDay)
+            // A firm's own quarters from the game's statements, the last eight and the one under way, oldest first; and its last month's takings and profit a day. The statements of the
+            // buildings the firm stood in before a move count for the days it stood there.
+            private static BookQuarter[] Quarters(string place, Address now, int today, int year, out double revDay, out double profitDay)
             {
                 revDay = profitDay = 0.0;
                 GameInstance save = SaveGameManager.Current;
-                if (save == null || save.financialSummaries == null || address == null)
+                if (save == null || save.financialSummaries == null || now == null)
                 {
                     return new BookQuarter[0];
                 }
-                int now = MarketCatalogue.QuarterOf(today, year), first = now - 8;
+                Stood(place, now);
+                int quarterNow = MarketCatalogue.QuarterOf(today, year), first = quarterNow - 8;
                 Array.Clear(QuarterRev, 0, QuarterRev.Length);
                 Array.Clear(QuarterProfit, 0, QuarterProfit.Length);
                 Array.Clear(QuarterDays, 0, QuarterDays.Length);
-                string key = Books.Key(address);
                 double monthRev = 0.0, monthProfit = 0.0;
                 int monthDays = 0, month = Math.Max(7, year / 2);
                 List<FinancialSummary> all = save.financialSummaries;
@@ -524,7 +584,7 @@ namespace RealLifeOverhaul
                     for (int k = 0; k < day.businessIncomeStatements.Count && q >= 0 && q < QuarterRev.Length; k++)
                     {
                         FinancialSummary.BusinessIncomeStatement s = day.businessIncomeStatements[k];
-                        if (s != null && s.Address != null && Books.Key(s.Address) == key)
+                        if (s != null && Stands(s.Address, day.dayNumber))
                         {
                             QuarterRev[q] += (long)Math.Round(Math.Max(0f, s.TotalSales));
                             QuarterProfit[q] += (long)Math.Round(s.TotalProfit);
@@ -553,6 +613,47 @@ namespace RealLifeOverhaul
                     profitDay = monthProfit / monthDays;
                 }
                 return books.ToArray();
+            }
+
+            // The firm's stock brought back to its books: the statements of every building it stood in, and the days after a move that no one counted.
+            private static int Mend(string place, int gapFrom)
+            {
+                try
+                {
+                    MarketDirector m = MarketDirector.Instance;
+                    GameInstance save = SaveGameManager.Current;
+                    BuildingRegistration reg = TalentGame.Find(place);
+                    if (m == null || !m.FirmsOpen || save == null || reg == null || BankFloatRules.IsBank(MarketStore.Clean(place)))
+                    {
+                        return 0;
+                    }
+                    int year = Math.Max(8, m.State.YearDays);
+                    var b = new FirmBooks();
+                    b.Books = Quarters(place, reg.Address, save.Day, year, out b.RevDay, out b.ProfitDay);   // leaves the buildings it stood in (Stood) for the days below
+                    int count = 0;
+                    if (gapFrom > 0 && m.State.BusinessDay > gapFrom)
+                    {
+                        int days = Math.Min(m.State.BusinessDay - gapFrom, 60);
+                        b.GapDay = new int[days];
+                        b.GapRev = new long[days];
+                        b.GapProfit = new long[days];
+                        for (int d = m.State.BusinessDay - days; d < m.State.BusinessDay; d++)
+                        {
+                            Statements(d, d + 1, out long revenue, out long profit);
+                            b.GapDay[count] = d;
+                            b.GapRev[count] = revenue;
+                            b.GapProfit[count] = profit;
+                            count++;
+                        }
+                    }
+                    b.GapCount = count;
+                    return (int)m.MendFirm(place, b);
+                }
+                catch (Exception e)
+                {
+                    Fault("ExitStockLinks.Mend", e);
+                    return 0;
+                }
             }
         }
     }

@@ -35,6 +35,12 @@ namespace RealLifeOverhaul.Tech
         /// </summary>
         public static Func<string, string, int, int> Move;
 
+        /// <summary>
+        /// A firm's stock brought back to the firm's real books: the firm's place and the day after which statements were not counted for it (0 for none). The wiring reads the statements of every
+        /// building the firm has stood in. Returns what the market mended, as numbers (0 nothing, 1 days counted, 2 books starved of takings mended).
+        /// </summary>
+        public static Func<string, int, int> Mend;
+
         /// <summary>A startup of the city that listed, as a company of the market's. Null for the reason it could not (None: it is on the market).</summary>
         public static Func<StartupAsk, StockWhy> Startup;
 
@@ -53,6 +59,14 @@ namespace RealLifeOverhaul.Tech
             {
                 return false;
             }
+        }
+
+        /// <summary>A stretch of days a firm's business stood in one building (the move that took it there, and the one that took it away), as the statements of those days are the firm's.</summary>
+        public struct PlaceSpan
+        {
+            public string Place;
+            public int From;    // the first day it stood there (int.MinValue: as far back as the books go)
+            public int Until;   // the day it moved out of it, not with (int.MaxValue: it stands there now)
         }
 
         /// <summary>What the market did for a firm's move: nothing, its stock followed, or it was listed again.</summary>
@@ -84,6 +98,7 @@ namespace RealLifeOverhaul.Tech
             Cancel = null;
             Sweep = null;
             Move = null;
+            Mend = null;
             Startup = null;
             Show = null;
         }

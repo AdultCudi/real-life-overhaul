@@ -106,7 +106,16 @@ namespace RealLifeOverhaul.Construction
         /// <summary>Takes an amount if the cash is there, as the game's own purchases do; a business cost is marked deductible by its label's words.</summary>
         internal static bool Take(long amount, string key, string name, bool deductible)
         {
-            return amount <= 0 || (SaveGameManager.Current != null && RealLifeOverhaul.Economy.BizBooks.Book(-(float)amount, Info(key, name, deductible), null, At(key), false, true));
+            if (amount <= 0)
+            {
+                return true;
+            }
+            bool paid = SaveGameManager.Current != null && RealLifeOverhaul.Economy.BizBooks.Book(-(float)amount, Info(key, name, deductible), null, At(key), false, true);
+            if (paid)
+            {
+                OnSheet(key, amount, false);
+            }
+            return paid;
         }
 
         /// <summary>Takes an amount whether or not it is there: wages, interest and hire run on as the game's own loan interest does.</summary>
@@ -115,6 +124,7 @@ namespace RealLifeOverhaul.Construction
             if (amount > 0 && SaveGameManager.Current != null)
             {
                 RealLifeOverhaul.Economy.BizBooks.Book(-(float)amount, Info(key, name, deductible), null, At(key), true);
+                OnSheet(key, amount, false);
             }
         }
 
@@ -123,6 +133,19 @@ namespace RealLifeOverhaul.Construction
             if (amount > 0 && SaveGameManager.Current != null)
             {
                 RealLifeOverhaul.Economy.BizBooks.Book(amount, Info(key, name, false), null, At(key), true);
+                OnSheet(key, amount, true);
+            }
+        }
+
+        // Money booked at the office under a takings or running cost key of the table (BizLines) is in the game's statement of that office (GameBooks.Refresh): the company's own books keep how much,
+        // so a listed company's books, which read that statement, do not count it again with the company's works (MarketsBuildLinks.ConstructionBooks).
+        private static void OnSheet(string key, long amount, bool takings)
+        {
+            RealLifeOverhaul.Economy.BizLine kind = RealLifeOverhaul.Economy.BizLines.Of(key);
+            if ((kind == RealLifeOverhaul.Economy.BizLine.Takings || kind == RealLifeOverhaul.Economy.BizLine.Cost) && At(key) != null)
+            {
+                bool counted = takings && kind == RealLifeOverhaul.Economy.BizLine.Takings, spent = !takings && kind == RealLifeOverhaul.Economy.BizLine.Cost;
+                ConstructionDirector.Instance?.State?.OnSheet(Day, counted ? amount : 0L, spent ? amount : 0L);
             }
         }
 
