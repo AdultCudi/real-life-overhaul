@@ -41092,7 +41092,7 @@
   "reallife_rival_why_off": "{count} sont partis avec l'égalisation désactivée et sans personne désignée pour répondre",
   "reallife_rival_why_other": "{count} pour une raison que le jeu n'a pas donnée",
   "reallife_rival_losses_notice": "{count} sont partis pour une offre de concurrent que personne n'a égalée : {who}. Raison : {why}.",
-  "reallife_tech_mgr_week_why": "{name} chez {firm} a perdu des employés au profit des offres des concurrents du jeu cette semaine. {over} ont demandé plus que votre limite, {nobody} n'avaient personne de libre pour répondre et {off} sont partis avec l'égalisation désactivée.",
+  "reallife_tech_mgr_week_why": "{name} chez {firm} a perdu du monde cette semaine face aux offres rivales du jeu. {over} demandaient plus que votre limite, {nobody} n'avaient personne de libre pour répondre et {off} sont partis avec l'égalisation désactivée.",
   "reallife_tech_mgr_left_why": "Parmi ceux partis pour l'offre d'un concurrent, {over} ont demandé plus que votre limite, {nobody} n'avaient personne de libre et {off} sont partis avec l'égalisation désactivée.",
   "reallife_roles_match_note_default": "Activée, une offre de concurrent est égalée tout de suite quand elle se situe à moins de {limit} du salaire, y compris les offres du jeu. Accepter les hausses automatiquement est à 0 dans les options, donc l'interrupteur utilise cette valeur. Un manager ou le chef du personnel de service répond à ce qui dépasse.",
   "reallife_roles_scope_business": "Ceux-ci ne touchent que les {count} personnes affichées chez {business}, et non toute votre équipe de {total}.",
