@@ -329,10 +329,10 @@ namespace RealLifeOverhaul.SelfTest
             applicationType.GetField("Score").SetValue(application, 90);
             object post = applicationType.GetField("Post").GetValue(application);
             pick.GetType().GetMethod("CopyTo").Invoke(pick, new[] { post });
-            dirType.GetMethod("Offer", All).Invoke(dir, new object[] { application, day });
+            dirType.GetMethod("Offer", All, null, new[] { applicationType, typeof(int) }, null).Invoke(dir, new object[] { application, day });   // by its types: Offer has two forms
             ((System.Collections.IList)Get(work, "Applications")).Add(application);
             int id = (int)Get(post, "Id");
-            object refused = dirType.GetMethod("Accept", All).Invoke(dir, new object[] { id });
+            object refused = dirType.GetMethod("Accept", All, null, new[] { typeof(int) }, null).Invoke(dir, new object[] { id });
             if (refused != null)
             {
                 words = "the careers refused the offer: " + refused;
