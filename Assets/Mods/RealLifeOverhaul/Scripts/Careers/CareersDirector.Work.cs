@@ -35,6 +35,7 @@ namespace RealLifeOverhaul.Careers
             _workOn = true;
             _employersDay = -1;
             WorkFile w = _study.Work;
+            LostRead();                   // a shift a save cut short: its minutes paid once, its day excused
             KeepShifts(Save.Day, true);   // a save from before the weeks were fitted, or a place whose hours changed while it was away
             LadderKeep(Save.Day);         // the company of a job at one of the city's businesses, there for the Career app at once
             Guard.Step("the recruitment desk's two ways", AgencyDesk.Take);   // sitting at a recruitment office's desk offers the jobs board or recruitment
@@ -202,6 +203,14 @@ namespace RealLifeOverhaul.Careers
             if (Excused(day) || j.OffUntil >= day)
             {
                 ProRules.Excuse(j);
+                return;
+            }
+            if (ShiftLost(j, day))
+            {
+                // a shift under way when the game was saved and loaded cannot come back as it was: its lost part is never the player's absence
+                ProRules.Excuse(j);
+                Tell2(NotificationType.Info, "reallife_work_note_shift_lost", Data("employer", CareersText.Employer(j.Post.Employer), "day", CareersText.Day(day)), TabJob, null);
+                Logger?.Info("Careers: the working day " + day + " at " + j.Post.Employer + " was cut short by a save and a load; it is excused.");
                 return;
             }
             if (ShutExcused(j, day))

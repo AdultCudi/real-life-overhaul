@@ -282,6 +282,8 @@ namespace RealLifeOverhaul.Ui
                 case "reallife_police_file_aid": return "First aid given";
                 case "reallife_police_file_hurt": return "Injuries on duty";
                 case "reallife_police_file_backed_off": return "Backed off";
+                case "reallife_police_file_struck": return "People hit by your vehicle on duty";
+                case "reallife_police_file_weight": return "Review points from commendations and hits";
                 default: return "Shift rating";
             }
         }

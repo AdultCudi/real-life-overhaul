@@ -113,6 +113,13 @@ namespace RealLifeOverhaul.Careers
         public const int LossBackOffStep = 2;
         public const int CommendRating = 90;        // a shift that ends at this rating or more earns a commendation, as does a settled risky or deadly incident
         public const int ReviewSteps = 6;           // rating points that move a review's score by one
+        public const int HitLossKnocked = 10;       // shift rating lost for knocking somebody down with any vehicle while on duty, a scooter included: a nudge at a walking pace costs the least
+        public const int HitLossInjured = 25;       // ...for putting somebody in the road hurt
+        public const int HitLossKilled = 40;        // ...for killing them
+        public const int StruckDays = 28;           // days (of a 365-day year, scaled to the game's) in which hits on duty count as repeated
+        public const int StruckMost = 3;            // points a review's score loses at most for repeated hits
+        public const int CommendEvery = 4;          // commendations that add one point to a review's score
+        public const int CommendMost = 2;           // the most points commendations add: a good record helps a promotion, it never makes one
 
         // ------------------------------------------------------------------------------------------------- the odds (thousandths)
 
@@ -353,6 +360,33 @@ namespace RealLifeOverhaul.Careers
         }
 
         public static int Clamp(int rating) => TalentCatalogue.Clamp(rating, RatingLeast, RatingMost);
+
+        /// <summary>The shift rating a hit on duty costs, by what became of the person: 0 knocked down, 1 hurt, 2 dead. Any vehicle, the officer's own scooter included.</summary>
+        public static int HitLoss(int outcome) => outcome >= 2 ? HitLossKilled : outcome == 1 ? HitLossInjured : HitLossKnocked;
+
+        /// <summary>How many hits on duty count as repeated at <paramref name="day"/>: the earlier run if the last hit was within the window, else this one alone.</summary>
+        public static int StruckRun(int lastDay, int run, int day, int window) => lastDay >= 0 && day - lastDay >= 0 && day - lastDay <= window ? run + 1 : 1;
+
+        /// <summary>
+        /// What repeated hits on duty take off a review's score: one point for each hit after the first within the window, up to <see cref="StruckMost"/>;
+        /// nothing once the window has passed.
+        /// </summary>
+        public static int StruckPenalty(int lastDay, int run, int today, int window)
+        {
+            return lastDay >= 0 && today - lastDay <= window ? Math.Min(StruckMost, Math.Max(0, run - 1)) : 0;
+        }
+
+        /// <summary>What the officer's commendations add to a review's score: one point for each <see cref="CommendEvery"/>, up to <see cref="CommendMost"/>.</summary>
+        public static int CommendBonus(int commendations) => Math.Min(CommendMost, Math.Max(0, commendations) / CommendEvery);
+
+        /// <summary>
+        /// True if a shift that began on a day and was never ended through the shift's own ways (a save left, a switch-off), and whose day was then settled as
+        /// missed, may have its warning taken back.
+        /// </summary>
+        public static bool LostShift(int fileDay, int ringDay, int settledDay, int todayDay, int todayMinutes, int hours, int share, int mended)
+        {
+            return fileDay >= 0 && fileDay == settledDay && todayDay == settledDay && ringDay != settledDay && mended != settledDay && todayMinutes * 1000 < hours * 60 * share;
+        }
 
         /// <summary>True if a settled incident earns a commendation: an arrest, a talk or first aid at a risky or a deadly one (never a call for backup).</summary>
         public static bool Commended(DutyMove move, DutyResult result, int danger)

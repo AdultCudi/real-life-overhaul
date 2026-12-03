@@ -34,6 +34,7 @@ internal static partial class Program
         PoliceCases();
         PoliceIncidents();
         PoliceCalls();
+        PoliceKept();
         PoliceSources();
         PoliceWords();
         Console.WriteLine("  Police career: " + (_run - before) + " checks, " + (_failed - failedBefore) + " failed, " + watch.ElapsedMilliseconds + " ms");
@@ -699,7 +700,7 @@ internal static partial class Program
         // nothing per frame: no Update, no LateUpdate, no FixedUpdate, no Find in the career's own files; the look rides the one-second timer
         Check(!Regex.IsMatch(duty + dutyFile + desk, "\\b(Update|LateUpdate|FixedUpdate)\\s*\\(") && !duty.Contains("FindObjectsByType") && !duty.Contains("FindObjectOfType") && !desk.Contains("FindObjectsByType"),
             "police sources: nothing of the career runs in a frame, and nothing searches the scene");
-        Check(Regex.IsMatch(director, "WorkDesks\\(\\);\\s*OwnDeskSecond\\(\\);\\s*DutyTick\\(\\);"), "police sources: the officer's look rides the careers' one-second timer, inside the working life");
+        Check(Regex.IsMatch(director, "WorkDesks\\(\\);\\s*OwnDeskSecond\\(\\);\\s*DutyResume\\(\\);\\s*DutyTick\\(\\);"), "police sources: the officer's look rides the careers' one-second timer, inside the working life");
         Check(duty.Contains("private void DutyTick()") && duty.Contains("if (!_dutyOn)") && duty.IndexOf("if (!_dutyOn)", StringComparison.Ordinal) < duty.IndexOf("CareersBridges.IncidentNow()", StringComparison.Ordinal),
             "police sources: off duty the timer costs one flag test, and no incident is looked for");
         // the uniform comes off on every way out
@@ -751,6 +752,98 @@ internal static partial class Program
         Check(PoliceSource("Core/RealLifeOverhaulMod.cs").Contains("\"reallife_police_test_patrol\", () => Careers.CareersDirector.Instance?.TestDuty()")
               && PoliceSource("Core/RealLifeOverhaulMod.cs").Contains("\"reallife_police_test_hurt\", () => Careers.CareersDirector.Instance?.TestDutyHurt()"), "police sources: both tests are on the options page");
         Check(PoliceSource("Permadeath/PermadeathDirector.cs").Contains("case DeathCause.Duty: return \"reallife_pd_near_duty\""), "police sources: the near miss has its words");
+    }
+
+    // A shift survives a save and a load, a lost one is never a strike, a hit with any vehicle on duty costs, and commendations count.
+    private static void PoliceKept()
+    {
+        // the hit: any vehicle, graded by what became of the person, never free, and a clean streak cannot hide it
+        Check(PoliceRules.HitLoss(0) >= 8 && PoliceRules.HitLoss(0) < PoliceRules.HitLoss(1) && PoliceRules.HitLoss(1) < PoliceRules.HitLoss(2) && PoliceRules.HitLoss(2) == PoliceRules.HitLossKilled,
+            "police kept: a hit on duty costs the shift's rating, more the worse the person is hurt (" + PoliceRules.HitLossKnocked + ", " + PoliceRules.HitLossInjured + ", " + PoliceRules.HitLossKilled + ")");
+        int streak = PoliceRules.Clamp(PoliceRules.RatingStart + 4 * PoliceRules.Change(DutyMove.FirstAid, DutyResult.Success, PoliceRules.Risky));
+        Check(streak == PoliceRules.RatingMost && PoliceRules.Clamp(streak - PoliceRules.HitLoss(0)) < PoliceRules.RatingMost && PoliceRules.Clamp(0 - PoliceRules.HitLoss(2)) == PoliceRules.RatingLeast,
+            "police kept: a run of fine work reaches 100 but a single knocked-down person takes it below, and the rating never goes under 0");
+        int window = 28;
+        int run = PoliceRules.StruckRun(-1, 0, 10, window);
+        Check(run == 1 && PoliceRules.StruckPenalty(10, run, 10, window) == 0, "police kept: one hit is the shift's rating only, the file's review is not touched");
+        run = PoliceRules.StruckRun(10, run, 12, window);
+        Check(run == 2 && PoliceRules.StruckPenalty(12, run, 12, window) == 1, "police kept: a second hit within the window takes a point off the reviews");
+        for (int i = 0; i < 6; i++)
+        {
+            run = PoliceRules.StruckRun(12, run, 13, window);
+        }
+        Check(PoliceRules.StruckPenalty(13, run, 13, window) == PoliceRules.StruckMost && PoliceRules.StruckRun(13, run, 13 + window + 1, window) == 1 && PoliceRules.StruckPenalty(13, run, 13 + window + 1, window) == 0,
+            "police kept: repeated hits take at most " + PoliceRules.StruckMost + " points, and the window lets them go");
+        // the commendations count, a little
+        Check(PoliceRules.CommendBonus(0) == 0 && PoliceRules.CommendBonus(PoliceRules.CommendEvery - 1) == 0 && PoliceRules.CommendBonus(PoliceRules.CommendEvery) == 1
+              && PoliceRules.CommendBonus(1000) == PoliceRules.CommendMost && PoliceRules.CommendMost < PoliceRules.ReviewBonusMost, "police kept: commendations add one review point for each " + PoliceRules.CommendEvery + ", at most " + PoliceRules.CommendMost);
+        // the lost shift: begun, never closed in its own ways, its day settled short
+        int hours = PoliceRules.Hours, share = ProRules.CountedShare;
+        Check(PoliceRules.LostShift(10, 9, 10, 10, 60, hours, share, -1), "police kept: a shift begun and never ended in its own ways whose day was settled short is a lost shift");
+        Check(!PoliceRules.LostShift(10, 10, 10, 10, 60, hours, share, -1), "police kept: a shift the officer ended (the ring closed for the day) is not a lost one");
+        Check(!PoliceRules.LostShift(10, 9, 10, 10, hours * 60, hours, share, -1), "police kept: a day worked in full is not a miss to take back");
+        Check(!PoliceRules.LostShift(10, 9, 10, 10, 60, hours, share, 10), "police kept: a lost shift is mended once");
+        Check(!PoliceRules.LostShift(-1, -1, 10, 10, 0, hours, share, -1) && !PoliceRules.LostShift(8, 7, 10, 10, 0, hours, share, -1) && !PoliceRules.LostShift(10, 9, 10, 9, 0, hours, share, -1),
+            "police kept: a day with no shift on the file, or another day's, is the officer's own absence");
+        // the save carries the shift under way, the hits and the mend; a line from before reads as none
+        var f = new DutyFile { Struck = 3, StruckDay = 12, StruckRun = 2, Live = 14, Mended = 9 };
+        DutyFile back = DutyStore.Read(DutyStore.Write(f), out _);
+        Check(back.Struck == 3 && back.StruckDay == 12 && back.StruckRun == 2 && back.Live == 14 && back.Mended == 9, "police kept: the shift under way, the hits and the mended day come back from the save");
+        DutyFile older = DutyStore.Read("v=1~h:3|1|0|0|0|0|0|0|1|4|9|60|1|2", out _);
+        Check(older != null && older.Live == -1 && older.StruckDay == -1 && older.Struck == 0 && older.Mended == -1, "police kept: a file from before reads as no shift under way and no hits");
+        // an autosave in the middle of a shift, then the shift left early with no load: nothing was cut short, the day is the officer's own absence
+        var live = new Job { Hired = 1 };
+        ProRules.LostWrite(live, true, 10, -1, 90, false);
+        Check(live.LostDay == 10 && live.LostMinutes == 90, "police kept: a save writes the stamp and the minutes into the job's line");
+        ProRules.LostDone(live);
+        int honoured = -1;   // what the director holds: only ever set by a load
+        Check(live.LostDay == -1 && live.LostMinutes == 0 && honoured != 10, "police kept: once the line is written the live job carries nothing, so an autosave then leaving early is a missed day and a warning");
+        // a save, then a load: the minutes are owed once, the day is excused, and a second save before the day is over carries the excuse on
+        var sf = new StudyFile { Seed = 5 };
+        sf.Work.Job = new Job { Hired = 1, RankDay = 1, Pay = 1800 };
+        new Opening { Prof = ProCatalogue.Police, Rank = 0, Kind = (int)EmployerKind.Public, Employer = "Station" }.CopyTo(sf.Work.Job.Post);
+        ProRules.LostWrite(sf.Work.Job, true, 10, -1, 95, true);
+        StudyFile loaded = CareersStore.Read(CareersStore.Write(sf), out _);
+        ProRules.LostDone(sf.Work.Job);
+        Job lj = loaded.Work.Job;
+        Check(lj != null && lj.LostDay == 10 && lj.LostMinutes == -95, "police kept: the stamp and the overtime minutes come back from the save");
+        int owed;
+        int read = ProRules.LostRead(lj, 10, out owed);
+        Check(read == 10 && owed == -95 && lj.LostDay == -1 && lj.LostMinutes == 0, "police kept: a load reads the day cut short and the minutes owed, once, and takes both off");
+        ProRules.LostWrite(lj, false, 10, read, 0, false);
+        Check(lj.LostDay == 10 && lj.LostMinutes == 0, "police kept: a second save the same day carries the excuse on and owes no minutes again");
+        ProRules.LostWrite(lj, false, 11, read, 0, false);
+        Check(lj.LostDay == -1, "police kept: the next day it is gone");
+        Check(ProRules.LostRead(new Job { Hired = 1 }, 10, out owed) == -1 && owed == 0, "police kept: a save from before reads as nothing cut short");
+        Check(ProRules.Wage(1800, 95) == 2850, "police kept: the pay for the minutes owed is the wage of the whole count, paid once, so nothing is lost to rounding at each save");
+        // the sources: where it all hangs together
+        string keptSrc = PoliceSource("Careers/Police/CareersDirector.DutyKept.cs");
+        string duty = PoliceSource("Careers/Police/CareersDirector.Duty.cs");
+        string director = PoliceSource("Careers/CareersDirector.cs");
+        string work = PoliceSource("Careers/CareersDirector.Work.cs");
+        string links = PoliceSource("Wiring/Wiring.PoliceLinks.cs");
+        string store = PoliceSource("Careers/Work/WorkStore.cs");
+        Check(director.Contains("WorkSaved();") && director.IndexOf("DutyResume();", StringComparison.Ordinal) > 0 && director.IndexOf("DutyResume();", StringComparison.Ordinal) < director.IndexOf("DutyTick();", StringComparison.Ordinal)
+              && keptSrc.Contains("_duty.Live = _dutyOn ? _dutyDay : -1") && keptSrc.Contains("DutyStart(day)") && keptSrc.Contains("DutyMend(j, f)"),
+            "police kept: a save writes the shift under way, and the first look of the working life picks it up before the patrol's own tick");
+        Check(work.Contains("if (ShiftLost(j, day))") && work.IndexOf("if (ShiftLost(j, day))", StringComparison.Ordinal) < work.IndexOf("j.Warnings++;", StringComparison.Ordinal)
+              && keptSrc.Contains("ProRules.LostWrite(j,") && keptSrc.Contains("_lostHonoured == day") && director.Contains("WorkSavedDone();") && work.Contains("LostRead();"),
+            "police kept: only a stamp read from the save excuses a day (an autosave never does), the live job is cleaned once the line is written, and nothing is paid at a save");
+        Check(store.Contains(".Add(j.LostDay).Add(j.LostMinutes);") && store.Contains("j.LostDay = x.Int(-1);") && store.Contains("j.LostMinutes = x.Int();"), "police kept: the lost-day stamp is appended at the end of the job's record");
+        Check(PoliceSource("Ragdoll/PedestrianIncidents.cs").Contains("PlayerStruck?.Invoke(") && links.Contains("PedestrianIncidents.PlayerStruck = Struck;") && links.Contains("PedestrianIncidents.PlayerStruck = null;")
+              && keptSrc.Contains("PoliceRules.HitLoss(outcome)") && keptSrc.Contains("if (!_dutyOn || Save == null)"),
+            "police kept: a person put down by the player's vehicle, whatever the vehicle, reaches an officer on a shift and no one else, and the bridge is taken down with the part");
+        Check(duty.Contains("if (call.Own)") && duty.IndexOf("if (call.Own)", StringComparison.Ordinal) < duty.IndexOf("PoliceRules.Roll(", StringComparison.Ordinal) && links.Contains("Own = own")
+              && PoliceSource("Traffic/TrafficAccidents.cs").Contains("own = a._casualtyScene && !a._thanksForStopping;") && PoliceSource("Ragdoll/PedestrianIncidents.cs").Contains("own = casualty.ByPlayer;"),
+            "police kept: somebody the officer's own vehicle put down is marked as the officer's own, and answered before any roll, rating or tally");
+        string tend = PoliceBetween(keptSrc, "private void DutyTendOwn(", "no such end, so to the end of the file");
+        Check(tend.Length > 0 && !tend.Contains("Rating") && !tend.Contains("Commendations") && !tend.Contains("Aid++") && !tend.Contains("CaseOpen"), "police kept: tending to one's own victim touches no rating, tally, commendation or case");
+        string review = PoliceSource("Careers/Police/CareersDirector.DutyFile.cs");
+        Check(review.Contains("PoliceRules.CommendBonus(f.Commendations)") && review.Contains("PoliceRules.StruckPenalty("), "police kept: the review reads the commendations and the repeated hits");
+        string lines = PoliceBetween(duty, "public void DutyLines(", "StartButtonKey");
+        Check(lines.Contains("reallife_police_file_weight") && lines.Contains("reallife_police_file_struck") && PoliceSource("Ui/Work/CareerLive.cs").Contains("case \"reallife_police_file_weight\"")
+              && PoliceSource("Ui/UiScreens.Work.cs").Contains("\"reallife_police_file_weight\"") && PoliceSource("Ui/UiScreens.Work.cs").Contains("\"reallife_police_file_struck\"")
+              && PoliceSource("Careers/CareerApp.Life.cs").Contains("_director.DutyLines(_file)"), "police kept: the commendations and what they and the hits weigh show on the Career page of both interfaces");
     }
 
     private static string PoliceBetween(string text, string from, string to)

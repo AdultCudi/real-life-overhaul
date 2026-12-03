@@ -83,7 +83,7 @@ namespace RealLifeOverhaul.Ui
                 "reallife_own_practice", "reallife_own_practice_about", "reallife_own_practice_leave_label", "reallife_own_registration",
                 "reallife_own_step_offered", "reallife_own_step_taken", "reallife_police_button_end", "reallife_police_button_start", "reallife_police_file_aid", "reallife_police_file_arrests",
                 "reallife_police_file_backed_off", "reallife_police_file_commendations", "reallife_police_file_hurt", "reallife_police_file_rating",
-                "reallife_police_file_tickets", "reallife_pro_name_accountancy", "reallife_pro_name_bar",
+                "reallife_police_file_struck", "reallife_police_file_tickets", "reallife_police_file_weight", "reallife_pro_name_accountancy", "reallife_pro_name_bar",
                 "reallife_pro_name_carpenter", "reallife_pro_name_chef", "reallife_pro_name_guard", "reallife_pro_name_it_support",
                 "reallife_pro_name_nursing", "reallife_pro_name_police", "reallife_pro_name_sales", "reallife_pro_name_warehouse", "reallife_pro_rank_accountancy_0",
                 "reallife_pro_rank_accountancy_1", "reallife_pro_rank_accountancy_2", "reallife_pro_rank_accountancy_3", "reallife_pro_rank_bar_0",

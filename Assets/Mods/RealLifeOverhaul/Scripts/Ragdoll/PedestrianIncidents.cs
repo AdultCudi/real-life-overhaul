@@ -68,14 +68,18 @@ namespace RealLifeOverhaul
             return false;
         }
 
+        /// <summary>The player's vehicle has put somebody down: 0 knocked, 1 hurt, 2 dead (an officer on a shift loses rating for it, Wiring/PoliceLinks). Null for none listening.</summary>
+        internal static Action<int> PlayerStruck;
+
         /// <summary>
         /// The nearest person still lying in the road to a point, for an officer on a police shift (Wiring/PoliceLinks): where, and a number for them that
-        /// lasts as long as they lie there. False for none. At most six, once a second.
+        /// lasts as long as they lie there, and whether the player's own vehicle put them there. False for none. At most six, once a second.
         /// </summary>
-        internal static bool Duty(Vector3 from, out Vector3 where, out int key)
+        internal static bool Duty(Vector3 from, out Vector3 where, out int key, out bool own)
         {
             where = Vector3.zero;
             key = 0;
+            own = false;
             PedestrianIncidents incidents = Instance;
             if (incidents == null)
             {
@@ -96,6 +100,7 @@ namespace RealLifeOverhaul
                     best = sqr;
                     where = casualty.Position;
                     key = Mathf.RoundToInt(casualty.StruckAt * 10f) | 1;
+                    own = casualty.ByPlayer;
                 }
             }
             return best < float.MaxValue;
@@ -492,6 +497,14 @@ namespace RealLifeOverhaul
             _anyone = true;
             _nextTick = Time.time + TickInterval;
             Logger?.Info($"Pedestrian hit by the player at {speed * 3.6f:F0} km/h: {casualty.Result}.");
+            try
+            {
+                PlayerStruck?.Invoke(casualty.Result == Casualty.Outcome.Dead ? 2 : casualty.Result == Casualty.Outcome.Injured ? 1 : 0);   // whatever the vehicle: a scooter, a bike, a car
+            }
+            catch (Exception e)
+            {
+                Logger?.Error(e);
+            }
             if (casualty.Result == Casualty.Outcome.Knocked)
             {
                 Notifications.Show(NotificationType.Warning, "reallife_pedhit_knocked", null, 6f);
