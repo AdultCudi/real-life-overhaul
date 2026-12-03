@@ -611,12 +611,12 @@ internal static partial class Program
         Check(moves.Contains("Tech check (roles moved together") && moves.Contains("\"reallife_roles_moved_all\"") && Occurs(moves, "Tell(") == 1, "tech staff sources: one notice for a whole move, and a self-check line with PASS or FAIL");
         // the old interface and the kit
         Check(team.Contains("WriteMoveRoles(box);") && team.Contains("WriteManagers(box);") && team.Contains("WriteManagerPage(box, person);") && team.Contains("StudioFeeds.RoleKey(feed)")
-              && oldMoves.Contains("_director.MoveRoles(ids, from, to, asked)") && oldMoves.Contains("GameConfirm.Show(\"reallife_roles_confirm_move_title\"") && oldMoves.Contains("_director.NameManager(id)")
+              && oldMoves.Contains("_director.MoveRoles(ids, from, to, asked)") && oldMoves.Contains("\"reallife_roles_confirm_move_title\"") && oldMoves.Contains("GameConfirm.Show(title.Localize(") && oldMoves.Contains("_director.NameManager(id)")
               && oldMoves.Contains("_director.RemoveManager(place)") && oldMoves.Contains("_director.SetManagerTarget(place, role, count)"),
             "tech staff sources: the game's frame has the move (asked first), the roles' work for a game on a person's file, and the manager's naming, targets, duties and end");
         Check(live.Contains("AddMoveRoles(d, view, t, w);") && live.Contains("AddManagerLines(d, t);") && live.Contains("AddManagerBand(d, view, t, form, person);") && live.Contains("StudioFeeds.RoleKey(feed)")
               && live.Contains("case MoveRoles: return AskMoveRoles(d, view);") && live.Contains("case NameManager: return AskNameManager(d, person);") && live.Contains("case RemoveManager: return AskRemoveManager(d, person);")
-              && liveMoves.Contains("GameConfirm.Show(\"reallife_roles_confirm_move_title\"") && liveMoves.Contains("d.MoveRoles(ids, from, to, asked);") && liveMoves.Contains("d.NameManager(id);"),
+              && liveMoves.Contains("\"reallife_roles_confirm_move_title\"") && liveMoves.Contains("GameConfirm.Show(title.Localize(") && liveMoves.Contains("d.MoveRoles(ids, from, to, asked);") && liveMoves.Contains("d.NameManager(id);"),
             "tech staff sources: the kit has the same: the move asked first, the manager named and ended, targets and duties, and the roles' work for a game");
         Check(liveHead.Contains("MoveRoles = 154, NameManager = 155, RemoveManager = 156, SetTarget = 157, ClearTargets = 158, ToggleDuty = 159") && Occurs(liveHead, "= 154") == 1 && Occurs(liveHead, "= 159") == 1
               && liveMoves.Contains("MoveFrom = 10, MoveTo = 11, MoveCount = 12, TargetRole = 13, TargetCount = 14"),

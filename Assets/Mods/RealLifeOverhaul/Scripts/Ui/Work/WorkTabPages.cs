@@ -143,6 +143,7 @@ namespace RealLifeOverhaul.Ui
             int group = t.Aside != null && t.Aside.Rows.Count > 0 ? t.Aside.Rows[asideRole].Id : int.MinValue;
             var shown = new List<WorkRow>(t.Rows.Count);
             string query = v.Query ?? string.Empty;
+            int filter = Math.Min(v.Filter, t.Chips.Length);   // a chip the page no longer has (a business sold) leaves everything shown, as All does
             for (int i = 0; i < t.Rows.Count; i++)
             {
                 WorkRow r = t.Rows[i];
@@ -150,7 +151,7 @@ namespace RealLifeOverhaul.Ui
                 {
                     continue;
                 }
-                if (v.Filter != 0 && !Counts(t, r, v.Filter))
+                if (filter > 0 && !Counts(t, r, filter))
                 {
                     continue;
                 }

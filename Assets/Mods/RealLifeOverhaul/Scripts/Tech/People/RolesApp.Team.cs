@@ -18,6 +18,8 @@ namespace RealLifeOverhaul.Tech
         private int _exam;
         private int _raiseAt = BulkRaiseRules.StartAt;                          // the share a raise for everyone shown is chosen at
         private readonly List<string> _raiseIds = new List<string>(64);         // the professionals the table shows under its filters, for that raise
+        private string _scopeBusiness;                                          // the business the table's filter has chosen, or null
+        private bool _narrowed;                                                 // the filters leave some of the team out: a raise and a move of roles reach only those shown
 
         // What a page of the Team tab reads of one business to say whether its people have a desk and a shift: who holds a shift at a placed desk (one pass over its
         // week) and, only when somebody has none, its placed workstations by the skills they list (one pass over its items). Asked for each of thousands of rows,
@@ -70,6 +72,8 @@ namespace RealLifeOverhaul.Tech
                 morale += p.Morale;
                 picked = p.Id == id ? person : picked;
             }
+            _scopeBusiness = business;
+            _narrowed = _raiseIds.Count != people.Count;
             if (_rows.Count == 0)
             {
                 Say(TechText.T("reallife_roles_row_no_team"));
@@ -106,6 +110,7 @@ namespace RealLifeOverhaul.Tech
             string percent = TechText.Bp(bp);
             BulkRaiseRules.Plan plan = _director.PlanRaises(_raiseIds, bp);
             box.Section("reallife_roles_sec_raise");
+            ScopeNote(box);
             if (box.HasSelector)
             {
                 box.Selector(BulkRaiseRules.Percents.Length, BulkRaiseRules.At(_raiseAt), i => TechText.Bp(BulkRaiseRules.Bp(i)), i =>
@@ -145,8 +150,21 @@ namespace RealLifeOverhaul.Tech
                     Refresh();
                 });
             }
-            int limit = RivalMatchRules.Limit(Settings.EconomyCompanyAgreeUpTo, Economy.CompanyCatalogue.AgreeUpToMost);
-            box.Note(limit > 0 ? TechText.Fill("reallife_roles_match_note", "limit", limit + "%") : TechText.T("reallife_roles_match_note_off"));
+            int most = Economy.CompanyCatalogue.AgreeUpToMost;
+            int option = RivalMatchRules.Limit(Settings.EconomyCompanyAgreeUpTo, most), limit = RivalAnswerRules.OfferLimit(option, most);
+            box.Note(TechText.Fill(option > 0 ? "reallife_roles_match_note" : "reallife_roles_match_note_default", "limit", limit + "%"));
+        }
+
+        // With the filters leaving some of the team out, a raise and a move of roles say whom they reach: those shown, at the business chosen if one is.
+        private void ScopeNote(InfoBox box)
+        {
+            if (!_narrowed)
+            {
+                return;
+            }
+            string count = _raiseIds.Count.ToString(), total = _director.People.Count.ToString();
+            box.Note(_scopeBusiness != null ? TechText.Fill("reallife_roles_scope_business", "count", count, "business", _scopeBusiness, "total", total)
+                : TechText.Fill("reallife_roles_scope_shown", "count", count, "total", total));
         }
 
         // The question the raise for everyone asks first: who, what share and the new monthly cost, as the page said it. The people are read again when it is answered.
@@ -155,7 +173,9 @@ namespace RealLifeOverhaul.Tech
             int month = GameCalendar.MonthDays;
             var ids = new List<string>(_raiseIds);
             string count = plan.Raised.ToString(), percent = TechText.Bp(bp), total = TechText.Cents(plan.TotalMonthly(month)), extra = TechText.Cents(plan.ExtraMonthly(month));
-            GameConfirm.Show("reallife_roles_confirm_raise_title".Localize(new { count, percent }),
+            string business = _scopeBusiness;
+            string title = business != null ? "reallife_roles_confirm_raise_title_in" : "reallife_roles_confirm_raise_title";
+            GameConfirm.Show(title.Localize(new { count, percent, business = business ?? string.Empty }),
                 "reallife_roles_confirm_raise_body".Localize(new { count, percent, total, extra }),
                 () => UiClone.Safe(() => Do(() => _director.GiveRaises(ids, bp))), null, null, null, true, false);
         }

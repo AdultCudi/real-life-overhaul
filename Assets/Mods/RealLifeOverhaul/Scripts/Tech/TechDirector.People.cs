@@ -209,6 +209,7 @@ namespace RealLifeOverhaul.Tech
             _personNext[p] = person;
             person.File = p;
             p.Managing = IsManager(p);   // named the firm's manager: part of their hours is the team's
+            p.GameOffer = e != null && TalentGame.GameOffer(e);
             p.Gripe = e != null ? TalentGame.Gripe(e) : 0;   // a complaint of the game's they have open: what the manager's week says of one who leaves unasked
             person.Game = e;
             person.At = null;
