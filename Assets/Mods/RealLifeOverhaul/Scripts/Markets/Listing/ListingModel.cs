@@ -25,6 +25,7 @@ namespace RealLifeOverhaul.Markets
         Firm,        // a firm of the founder's that raised money: only its founder's deals are open, the rest is the firm's own page
         FirmLocked,  // the lock-up after a firm's listing has not run out
         Unvested,    // the shares left are the ones still vesting
+        Healing,     // a firm's price stands far under its books' worth and is being taken back: its founder buys none meanwhile
         Count
     }
 

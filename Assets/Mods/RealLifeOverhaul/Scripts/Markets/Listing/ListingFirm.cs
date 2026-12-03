@@ -44,6 +44,28 @@ namespace RealLifeOverhaul.Markets
         public BookQuarter[] Books;       // the firm's own quarters from the game's statements, oldest first (the one under way too)
     }
 
+    /// <summary>
+    /// What a mend of a firm's stock reads (<see cref="MarketEngine.MendFirm"/>): the firm's books from the game's statements over every building it has stood in,
+    /// and the days since a move that no one counted.
+    /// </summary>
+    public struct FirmBooks
+    {
+        public double RevDay, ProfitDay;  // money a day over the last month
+        public BookQuarter[] Books;       // the last quarters and the one under way, oldest first
+        public int GapCount;              // statement days not counted for the stock (it was off the market, or its place was not found): the first this many of the arrays below
+        public int[] GapDay;
+        public long[] GapRev, GapProfit;  // money
+    }
+
+    /// <summary>What a mend did.</summary>
+    [Flags]
+    public enum FirmMend
+    {
+        None = 0,
+        Gap = 1,      // days no one counted were put into the quarter under way
+        Books = 2     // the stock's own books had been starved of takings: they are the statements' again, and the price is where it was
+    }
+
     /// <summary>A city startup that listed, as the market needs it to make a company of it. Game-free.</summary>
     public struct StartupListing
     {
@@ -145,6 +167,46 @@ namespace RealLifeOverhaul.Markets
             return fe;
         }
 
+        // A firm's price follows its books. What it was listed at, or a mood, can leave it far under what its books are worth; the pull below takes it back at a pace that is
+        // the market's own kind of move (a day's pull is about what a good set of results does), so no day jumps and the gain comes over weeks, never in one day.
+        public const double HealFrom = 0.5;       // ln: a firm's price this far under its worth (about 40% under) is pulled back
+        public const double HealShare = 0.15;     // of the part of the gap beyond that, a market day
+        public const double HealMost = 0.05;      // ln, the most a market day's pull moves the price (5%)
+        public const double StarvedShare = 0.3;   // a firm whose quarter's takings are followed under this share of its last month's has books starved of takings, not a business that fell
+
+        /// <summary>
+        /// A market day's pull of a firm's price (ln) towards its worth, from how far under it stands (<see cref="Stock.Mis"/>, negative under); 0 at and above <see cref="HealFrom"/>.
+        /// </summary>
+        public static double Pull(double mis)
+        {
+            double beyond = -mis - HealFrom;
+            return beyond <= 0.0 ? 0.0 : Math.Min(HealMost, HealShare * beyond);
+        }
+
+        /// <summary>True for a firm's stock whose price stands far enough under its worth to be pulled back. A founder buys none of it then: the books are what they know first.</summary>
+        public static bool Healing(Stock s)
+        {
+            return s != null && s.Own != null && s.Own.Firm && s.Listed && s.BidCents <= 0 && s.Mis < -HealFrom;
+        }
+
+        /// <summary>True when a firm's books follow far less than the statements say it takes now: its last month's takings against the quarter's it is valued on.</summary>
+        public static bool Starved(OwnListing o, double revDay)
+        {
+            return o != null && revDay > 0.0 && o.RevQ < StarvedShare * revDay;
+        }
+
+        /// <summary>A firm with no complete quarter in its books yet is followed from the last month's rates: a quarter made of them, before the one under way.</summary>
+        public static void WithMonth(ListingFile f, double revDay, double profitDay, int day, int year)
+        {
+            int now = MarketCatalogue.QuarterOf(day, year);
+            if (ListingBook.Last(f, day, year, 1, out long _, out long _, out int _) == 0 && revDay > 0.0)
+            {
+                int days = Math.Max(1, MarketCatalogue.QuarterStart(now, year) - MarketCatalogue.QuarterStart(now - 1, year));
+                f.Books.Add(new BookQuarter { Quarter = now - 1, Revenue = (long)Math.Round(revDay * days), Profit = (long)Math.Round(profitDay * days), Days = days });
+                f.Books.Sort((a, b) => a.Quarter.CompareTo(b.Quarter));
+            }
+        }
+
         /// <summary>
         /// The stock of a firm on its first day: made as a player's company is (its price, its results from the books' quarters), with the firm's own shares,
         /// price and lock-up in place of a way to the market's. A firm with no complete quarter yet is followed from the last month's rates until it has one.
@@ -164,13 +226,7 @@ namespace RealLifeOverhaul.Markets
                     f.Books.Add(r.Books[i]);
                 }
             }
-            int now = MarketCatalogue.QuarterOf(day, year);
-            if (ListingBook.Last(f, day, year, 1, out long _, out long _, out int _) == 0 && r.RevDay > 0.0)
-            {
-                int days = Math.Max(1, MarketCatalogue.QuarterStart(now, year) - MarketCatalogue.QuarterStart(now - 1, year));
-                f.Books.Add(new BookQuarter { Quarter = now - 1, Revenue = (long)Math.Round(r.RevDay * days), Profit = (long)Math.Round(r.ProfitDay * days), Days = days });
-                f.Books.Sort((a, b) => a.Quarter.CompareTo(b.Quarter));
-            }
+            WithMonth(f, r.RevDay, r.ProfitDay, day, year);
             Stock s = ListingBook.Make(f, owner, day, year, env, Math.Max(0L, r.Debt), indexNow);
             OwnListing o = s.Own;
             o.Firm = true;

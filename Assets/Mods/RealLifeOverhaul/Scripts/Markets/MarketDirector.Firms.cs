@@ -98,6 +98,23 @@ namespace RealLifeOverhaul.Markets
             return done;
         }
 
+        /// <summary>A firm's stock brought back to the firm's real books (see <see cref="MarketEngine.MendFirm"/>); what was mended.</summary>
+        public FirmMend MendFirm(string place, in FirmBooks books)
+        {
+            if (!FirmsOpen)
+            {
+                return FirmMend.None;
+            }
+            FinishMoment();
+            FirmMend done = _engine.MendFirm(place, books);
+            if (done != FirmMend.None)
+            {
+                Logger?.Info("Stock market: the stock of the player's firm at " + place + " is brought back to the firm's books (" + done + ").");
+                Changes();
+            }
+            return done;
+        }
+
         /// <summary>The player's firms on the market that the tech sector no longer lists leave it. Returns how many.</summary>
         public int SweepFirms(IList<string> places)
         {
