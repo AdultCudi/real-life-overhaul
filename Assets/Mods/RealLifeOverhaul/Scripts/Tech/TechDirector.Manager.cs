@@ -274,11 +274,16 @@ namespace RealLifeOverhaul.Tech
         private void ManagerLeft(Profile p, LeaveKind why, int day)
         {
             ManagerPost post = ManagerOf(p.Place);
-            if (post == null || post.Id == p.Id || why == LeaveKind.LaidOff || why == LeaveKind.Dismissed || (why == LeaveKind.None && p.Gripe == 0))
+            bool game = why == LeaveKind.None && p.GameOffer;   // gone with the game's own rival offer open: its days ran out
+            if (post == null || post.Id == p.Id || why == LeaveKind.LaidOff || why == LeaveKind.Dismissed || (why == LeaveKind.None && p.Gripe == 0 && !game))
             {
                 return;
             }
-            post.LeftFor(why);
+            post.LeftFor(game ? LeaveKind.Poached : why);
+            if (game)
+            {
+                post.WhyLeft(RivalMatches.ReasonOf(p.Id));
+            }
             if (post.Has(FirmManagerCatalogue.DutyHire))
             {
                 FirmManagerRules.Left(post, p.Role, p.Level, day);
@@ -381,7 +386,17 @@ namespace RealLifeOverhaul.Tech
                 {
                     continue;
                 }
-                if (p.RaiseAsk > 0)
+                // An offer first and not "else" of a request: somebody who had asked for a raise this review and had an offer at the same time was passed over for it, and was lost
+                // when its three days ran out. A matched offer settles the request too.
+                if (TalentRules.OfferOpen(p, day) && FirmManagerRules.Match(p.PoachBp, offerCeiling) && !(person.Game != null && TalentRules.GivesWay(p, TalentGame.GameOffer(person.Game))))
+                {
+                    Raise(person, p.PoachBp, day);
+                    TalentRules.Answer(p, true, day, Year);
+                    p.RaiseAsk = 0;
+                    p.AskEnd = 0;
+                    post.WRaises++;
+                }
+                else if (p.RaiseAsk > 0)
                 {
                     int bp = FirmManagerRules.Raise(skill, p.RaiseAsk, ceiling, !TalentRules.CanRise(p, day));
                     if (bp > 0)
@@ -390,12 +405,6 @@ namespace RealLifeOverhaul.Tech
                         TalentRules.Raised(p, day, bp);
                         post.WRaises++;
                     }
-                }
-                else if (TalentRules.OfferOpen(p, day) && FirmManagerRules.Match(p.PoachBp, offerCeiling) && !(person.Game != null && TalentRules.GivesWay(p, TalentGame.GameOffer(person.Game))))
-                {
-                    Raise(person, p.PoachBp, day);
-                    TalentRules.Answer(p, true, day, Year);
-                    post.WRaises++;
                 }
             }
         }
@@ -675,6 +684,11 @@ namespace RealLifeOverhaul.Tech
                     "burnt", post.WBurnt.ToString(CultureInfo.InvariantCulture),
                     "gripes", post.WGripes.ToString(CultureInfo.InvariantCulture)), TabTeam, Row(boss.File));
             }
+            if (post.WWhyOver + post.WWhyNobody + post.WWhyOff > 0)
+            {
+                Tell(NotificationType.Warning, "reallife_tech_mgr_week_why", Data("name", boss.Name, "firm", boss.Business, "over", post.WWhyOver.ToString(CultureInfo.InvariantCulture),
+                    "nobody", post.WWhyNobody.ToString(CultureInfo.InvariantCulture), "off", post.WWhyOff.ToString(CultureInfo.InvariantCulture)), TabTeam, Row(boss.File));
+            }
             post.ClearWeek();
             post.ReportDay = day;
         }
@@ -715,8 +729,14 @@ namespace RealLifeOverhaul.Tech
         /// <summary>Who left the firm this week and why, for the manager's page; empty when nobody did.</summary>
         internal string ManagerLeftLine(ManagerPost post)
         {
-            return post == null || post.WLeft == 0 ? string.Empty : TechText.Fill("reallife_tech_mgr_left_line", "quit", post.WQuit.ToString(CultureInfo.InvariantCulture), "poached",
-                post.WPoached.ToString(CultureInfo.InvariantCulture), "burnt", post.WBurnt.ToString(CultureInfo.InvariantCulture));
+            if (post == null || post.WLeft == 0)
+            {
+                return string.Empty;
+            }
+            string line = TechText.Fill("reallife_tech_mgr_left_line", "quit", post.WQuit.ToString(CultureInfo.InvariantCulture), "poached", post.WPoached.ToString(CultureInfo.InvariantCulture),
+                "burnt", post.WBurnt.ToString(CultureInfo.InvariantCulture));
+            return post.WWhyOver + post.WWhyNobody + post.WWhyOff == 0 ? line : line + " " + TechText.Fill("reallife_tech_mgr_left_why", "over", post.WWhyOver.ToString(CultureInfo.InvariantCulture),
+                "nobody", post.WWhyNobody.ToString(CultureInfo.InvariantCulture), "off", post.WWhyOff.ToString(CultureInfo.InvariantCulture));
         }
     }
 }

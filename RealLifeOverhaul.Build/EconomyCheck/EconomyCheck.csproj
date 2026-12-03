@@ -1579,6 +1579,7 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Licences\LicenceTerm.cs" Link="Mod\LicenceTerm.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Phone\Contacts\MomRules.cs" Link="Mod\MomRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Core\RivalMatchRules.cs" Link="Mod\RivalMatchRules.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Core\RivalAnswerRules.cs" Link="Mod\RivalAnswerRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\People\BulkRaiseRules.cs" Link="Mod\BulkRaiseRules.cs" />
     <!-- The tech staff's role change, manager and the roles' work for a game (TechStaff29Checks.cs): all game-free. -->
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\People\RoleMoveRules.cs" Link="Mod\RoleMoveRules.cs" />
