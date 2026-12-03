@@ -279,7 +279,7 @@ namespace RealLifeOverhaul.Economy
             {
                 try
                 {
-                    SpoilHour(LogisticsGame.Day);
+                    HourRound();
                 }
                 catch (Exception e)
                 {

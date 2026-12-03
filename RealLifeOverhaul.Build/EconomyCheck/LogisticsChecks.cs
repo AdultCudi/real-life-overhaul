@@ -213,9 +213,9 @@ internal static partial class Program
         string spoil = ModSource(@"Economy\Logistics\LogisticsDirector.Spoil.cs"), main = ModSource(@"Economy\Logistics\LogisticsDirector.cs");
         string visit = MemberText(spoil, "private void Visit(BuildingRegistration reg, int today)");
         Check(visit.IndexOf("Settle(reg, today)", StringComparison.Ordinal) >= 0 && visit.IndexOf("Settle(reg, today)", StringComparison.Ordinal) < visit.IndexOf("Turn(reg, p, today)", StringComparison.Ordinal)
-              && MemberText(main, "private void OnHour()").Contains("SpoilHour(LogisticsGame.Day)") && MemberText(main, "private void StartUp()").Contains("MendAges();")
+              && MemberText(main, "private void OnHour()").Contains("HourRound();") && MemberText(spoil, "private void RoundStep(int today)").Contains("RoundBudgetTicks") && MemberText(spoil, "private void HourRound()").Contains("_roundAgain = true") && MemberText(main, "private void StartUp()").Contains("MendAges();")
               && MemberText(spoil, "private void MendAges()").Contains("Batches.Clear()"),
-            "spoilage ages: every place's batches follow its stock before the turn throws anything out, are read again each game hour, and a save's ages are mended once at start");
+            "spoilage ages: every place's batches follow its stock before the turn throws anything out, are read again each game hour as a round spread over the seconds within a budget, and a save's ages are mended once at start");
     }
 
     private static void SpoilBatches()

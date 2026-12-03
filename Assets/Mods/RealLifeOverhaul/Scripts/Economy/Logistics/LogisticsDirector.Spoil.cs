@@ -22,6 +22,8 @@ namespace RealLifeOverhaul.Economy
             _ownedHour = -1;
             _spoilAt = 0;
             _roundDay = -1;
+            _roundAt = -1;
+            _roundAgain = false;
         }
 
         private void SpoilStop()
@@ -34,6 +36,7 @@ namespace RealLifeOverhaul.Economy
         // past its life thrown out. The list of places is read again each game hour.
         private void SpoilSecond(int today)
         {
+            RoundStep(today);
             int hour = LogisticsGame.Now / 60;
             if (hour != _ownedHour)
             {
@@ -71,7 +74,7 @@ namespace RealLifeOverhaul.Economy
         }
 
         // The place's batches made to hold what it holds now (stock come in is today's, stock gone is taken from the oldest), its lives and cold
-        // shares read again. Nothing is thrown out here. Also run for every place at each game hour, so a day of selling out and stocking up again
+        // shares read again. Nothing is thrown out here. Also run for every place once each game hour (a round, spread over the seconds), so a day of selling out and stocking up again
         // (or a skip of several days) is read hour by hour and never as one net figure that leaves the old batch standing for the new stock.
         private SpoilPlace Settle(BuildingRegistration reg, int today)
         {
@@ -131,14 +134,49 @@ namespace RealLifeOverhaul.Economy
             return p;
         }
 
-        // The game hour: every place read, so what came in and what went out are seen an hour at a time.
-        private void SpoilHour(int today)
+        // The game hour only marks that a round of the places is due (HourRound); the second then settles them a few at a time inside a small
+        // budget, so a player with many places gets no spike at the hour. A new hour that comes before the round ends carries the round on and
+        // asks for one more after it (never restarting at the first place, so the last places are not starved in a skip). Not saved.
+        private static readonly long RoundBudgetTicks = System.Diagnostics.Stopwatch.Frequency / 1000;   // one millisecond of a second's look
+        private int _roundAt = -1;       // the next place of the hour's round, -1 when no round is due
+        private bool _roundAgain;        // an hour came while a round was on
+
+        private void HourRound()
         {
-            LogisticsGame.Owned(_owned);
-            _ownedHour = LogisticsGame.Now / 60;
-            for (int i = 0; i < _owned.Count; i++)
+            if (_roundAt < 0)
             {
-                Settle(_owned[i], today);
+                _roundAt = 0;
+            }
+            else
+            {
+                _roundAgain = true;
+            }
+        }
+
+        private void RoundStep(int today)
+        {
+            if (_roundAt < 0)
+            {
+                return;
+            }
+            if (_roundAt == 0)
+            {
+                LogisticsGame.Owned(_owned);
+                _ownedHour = LogisticsGame.Now / 60;
+            }
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            while (_roundAt < _owned.Count)
+            {
+                Settle(_owned[_roundAt++], today);
+                if (System.Diagnostics.Stopwatch.GetTimestamp() - start >= RoundBudgetTicks)
+                {
+                    break;
+                }
+            }
+            if (_roundAt >= _owned.Count)
+            {
+                _roundAt = _roundAgain ? 0 : -1;
+                _roundAgain = false;
             }
         }
 
