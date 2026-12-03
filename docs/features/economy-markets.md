@@ -19,6 +19,8 @@ The city's stock market in the **Stocks** app: the player's own businesses liste
 
 ## Your company on the market (`Scripts/Markets/Listing`)
 
+The company's name on the listing page is the largest business's, read again once a day until the prospectus (`MarketDirector.Named`), so a business sold stops being the company. The kit's Engage advisers sheet lists the six requirements with what is held against what is asked, as the old page's table does.
+
 The player's businesses together come to the city's stock market (Scripts/Markets) as a company with shareholders (option "Listing your own company", id `markets_listing`, under the stock market's header, on by default).
 
 It has no Update and no Harmony patch: its price, results, meetings and bids ride the market's own steps (`MarketEngine.Own.cs`), its way to the market and its year ride the market director's one-second timer (`MarketDirector.Own.cs`), and the Stocks app and the Company app write its pages when they are opened.

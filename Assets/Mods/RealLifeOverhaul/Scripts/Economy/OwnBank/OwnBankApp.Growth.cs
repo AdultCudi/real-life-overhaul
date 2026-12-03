@@ -190,7 +190,7 @@ namespace RealLifeOverhaul.Economy
                 row.Set(4, OwnBankText.Money(k.Arrears), k.Arrears / 100.0, k.Arrears > 0 ? TableRow.Yellow : TableRow.Plain);
                 row.Set(5, Pct(k.DefaultPerMille), k.DefaultPerMille, k.DefaultPerMille >= 100 ? TableRow.Red : k.DefaultPerMille >= 40 ? TableRow.Yellow : TableRow.Plain);
                 row.Set(6, Whole(k.Queue), k.Queue, k.Queue > 0 ? TableRow.Yellow : TableRow.Plain);
-                row.Set(7, OwnBankText.T(k.Issue && f.CardsOn ? "reallife_ob_lends_yes" : "reallife_ob_lends_no"));
+                row.Set(7, OwnBankText.T(!k.Issue ? "reallife_ob_lends_no" : f.CardsOn ? "reallife_ob_lends_yes" : "reallife_ibox_chip_stopped"));
             }
             if (picked >= 0)
             {
@@ -353,6 +353,16 @@ namespace RealLifeOverhaul.Economy
             box.Title(k.Tier);
             box.Subtitle(k.Name);
             box.Chip(OwnBankText.T(k.Issue && f.CardsOn ? "reallife_ob_card_chip_issuing" : "reallife_ibox_chip_stopped"), k.Issue && f.CardsOn ? CellTone.Green : CellTone.Yellow);
+            if (!f.CardsOn)
+            {
+                // The card business is the bank's own switch: while it is off no kind issues, whatever this kind's switch says.
+                box.Line(OwnBankText.T("reallife_ob_card_business_off"), CellTone.Yellow);
+                box.Switch("reallife_ob_card_switch", f.CardsOn, on => UiClone.Safe(() =>
+                {
+                    _director.SetCards(on);
+                    Refresh();
+                }));
+            }
             box.Section("reallife_ibox_sec_now");
             box.Row("reallife_ob_card_holders", OwnBankText.Fill("reallife_ob_card_holders_value", "now", Whole(k.Holders), "wanted", Whole(k.Wanted)));
             box.Row("reallife_ob_card_balance", OwnBankText.Money(k.Balance));
