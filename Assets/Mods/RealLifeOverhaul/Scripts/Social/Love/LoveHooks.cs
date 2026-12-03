@@ -83,6 +83,15 @@ namespace RealLifeOverhaul
         }
 
         /// <summary>
+        /// The same line for the greeting of a call, only where the player could have expected Ask them out: single, fond enough of by the person for
+        /// a date, and the person not looking for romance. Any other reason is on their People page, so a call to a friend is not a refusal.
+        /// </summary>
+        public static string CallLine(SocialPerson p)
+        {
+            return p != null && !Taken && p.Affection >= SocialRules.DateAffection && Why(p) == AskOutBlock.NotOpen ? WhyLine(p) : null;
+        }
+
+        /// <summary>
         /// The person was asked and said yes while the player has a partner: they are the second, secret from the first,
         /// and the first from them. Called before their stage is set, so Family goes on seeing the first as the partner.
         /// </summary>

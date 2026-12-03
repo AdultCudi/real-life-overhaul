@@ -194,8 +194,8 @@ internal static partial class Program
         Dictionary<string, string> en = LocaleFile("en");
         Check(en.TryGetValue("reallife_ob_card_business_off", out string said) && said.Length > 0 && !said.Contains("!") && !said.Contains("—") && !said.Contains("–") && !said.Contains(" - "),
             "money37 texts: the card business notice is in en, in plain words");
-        Check(WhatsNewHas(en, "EconoView's business page now says what brought the money in") && WhatsNewHas(en, "a business you sold no longer stays as your company's name")
-              && WhatsNewHas(en, "the Issue cards switch can no longer be pushed off the card"), "money37 texts: What's new tells of the three fixes");
+        Check(WhatsNewHas(en, "EconoView shows where the money came from") && WhatsNewHas(en, "no longer keeps a business you sold")
+              && WhatsNewHas(en, "shows the switch that starts issuing cards"), "money37 texts: What's new tells of the three fixes");
         string keys = ModSource(@"Ui\UiScreens.Money.Bank.cs");
         Check(keys.Contains("\"reallife_ob_card_business_off\"") && keys.Contains("\"reallife_ibox_sec_now\""), "money37 texts: the Your bank screen lists the keys the cards page now writes");
     }

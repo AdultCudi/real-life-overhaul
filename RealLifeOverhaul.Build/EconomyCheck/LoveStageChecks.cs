@@ -281,7 +281,7 @@ internal static partial class Program
         Check(strangers.Count == 0, "love stages: the city's own couples and the rivals keep their own pace, the option never reaches them (" + string.Join(", ", strangers) + ")");
         // Both interfaces show the same words: the line is part of the call's own message and the People page's text, which the kit reads from the game's dialogue.
         Check(hooks.Contains("public static string WhyLine(SocialPerson p)") && hooks.Contains("return Why(p) == AskOutBlock.None;") && people.Contains("LoveHooks.MayAskOut(p) ? SocialLife.T(\"reallife_social_people_romance\") : LoveHooks.WhyLine(p)")
-              && person.Contains("string why = LoveHooks.WhyLine(_p);") && person.Contains("greeting + \"\\n\" + why"),
+              && person.Contains("string why = LoveHooks.CallLine(_p);") && person.Contains("+ \"\\n\" + why"),
             "love why: the People page and the call both say why Ask them out is not there, from the one rule, in the dialogue text both interfaces draw");
         foreach (string key in new[]
                  {
@@ -316,7 +316,7 @@ internal static partial class Program
         bool tip = en.TryGetValue("reallife_romance_stage_days", out string label) && label.Length > 0 && label.Length <= 60 && en.TryGetValue("reallife_opt_tip_romance_stage_days", out string tipText)
                    && tipText.Length <= 190 && tipText.Split(' ').Length <= 32 && tipText.Contains("21") && !tipText.Contains(";");
         Check(tip, "love stages: the option has a short label and a tip of at most 32 words and 190 characters that names the usual 21");
-        Check(WhatsNewHas(en, "Ask them out never appeared for a friend who was not open to romance") && WhatsNewHas(en, "A new option sets how many days each step of a relationship takes"),
+        Check(WhatsNewHas(en, "say why you cannot ask them out") && WhatsNewHas(en, "A new option sets how many days each step of a relationship takes"),
             "love stages: What's new tells of the fix and the option");
         string guide = en.TryGetValue("reallife_guide_social", out string g) ? g : string.Empty;
         string family = en.TryGetValue("reallife_guide_family", out string f) ? f : string.Empty;

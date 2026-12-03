@@ -139,6 +139,6 @@ internal static partial class Program
         Check(texts && en["reallife_roles_scope_business"].Contains("{business}") && en["reallife_roles_scope_business"].Contains("{count}") && en["reallife_roles_scope_business"].Contains("{total}")
               && en["reallife_roles_confirm_raise_title_in"].Contains("{business}") && en["reallife_roles_confirm_move_title_in"].Contains("{business}") && en["reallife_work_raise_shown"].Contains("{count}"),
             "roles team: the new texts are in en.json with their figures, no dash, no exclamation mark and no semicolon");
-        Check(en != null && WhatsNewHas(en, "now lists everyone instead of stopping at 60"), "roles team: What's new tells of the fix");
+        Check(en != null && WhatsNewHas(en, "the Team page in Open Roles lists everyone"), "roles team: What's new tells of the fix");
     }
 }

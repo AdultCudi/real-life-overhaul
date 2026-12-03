@@ -507,7 +507,7 @@ internal static partial class Program
             "Black card: a bank wound up or started again has no tier left");
         Check(store.Contains("\"^x:\"") && store.Contains("case 'x':") && director.Contains("public void SetBlack(bool on)") && director.Contains("public void SetBlackLines(int wealth, int score, int fee, int reward)"),
             "Black card: the tier is saved in a part of its own, and the owner's choices go through the director, held to their steps");
-        Check(reader.Contains("f.BlackWanted = b.CardsOn && b.BlackOn ? OwnBankRules.BlackWanted(b) : 0;") && app.Contains("WriteBlackTier(box, f);") && build.Contains("BlackTierCard(f, w, cards);"),
+        Check(reader.Contains("f.BlackWanted = b.CardsOn && b.BlackOn ? OwnBankRules.BlackWanted(b) : 0;") && app.Contains("WriteBlackTier(box, f);") && build.Contains("BlackTermsCard(f, w, cards);"),
             "Black card: the Cards tab shows the tier in both interfaces, from the same facts");
         Check(model.Contains("BlackOn, BlackWealth, BlackScore, BlackFee, BlackReward") && live.Contains("case MoneyAct.BlackOn: director.SetBlack(value == 1); return true;") && live.Contains("case MoneyAct.BlackReward:"),
             "Black card: every choice of the kit's card reaches the director");

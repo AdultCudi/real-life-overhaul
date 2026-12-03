@@ -261,8 +261,8 @@ namespace RealLifeOverhaul
             string action = _actions[at % _actions.Count];
             int next = (at + 1) % _actions.Count;
 
-            // With Ask them out missing for somebody the player knows, the call says why in one line under the greeting.
-            string why = LoveHooks.WhyLine(_p);
+            // With Ask them out missing for somebody the player could have expected to ask, the call says why in one line under the greeting.
+            string why = LoveHooks.CallLine(_p);
             Dictionary<string, string> hello = SocialLife.Data(_p);
             string said = why != null ? SocialLife.T("reallife_social_menu", hello) + "\n" + why : null;
             DialogEntry entry = new DialogEntry
