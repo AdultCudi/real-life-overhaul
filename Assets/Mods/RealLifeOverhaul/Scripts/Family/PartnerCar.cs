@@ -279,7 +279,7 @@ namespace RealLifeOverhaul.Family
                 foreach (GasStationTrigger t in station.repairStationTriggers)
                 {
                     Bounds b = t.stationCollider.bounds;
-                    if (Physics.OverlapBoxNonAlloc(b.center, b.extents, hit, Quaternion.identity, LayerHelper.vehicleAndHumanConflictMask) == 0)
+                    if (Physics.OverlapBoxNonAlloc(b.center, b.extents, hit, Quaternion.identity, LayerHelper.vehicleAndHumanConflictMask) == 0 && WholeCar.SpotClear(b.center))
                     {
                         best = shop;
                         bay = t;
@@ -292,21 +292,9 @@ namespace RealLifeOverhaul.Family
             {
                 return null;
             }
-            save.VehicleInstances.Remove(v);   // CreateAndSpawnVehicle adds it to the list again
-            try
-            {
-                VehicleController car = VehicleHelper.CreateAndSpawnVehicle(v, bay.transform.position, Quaternion.LookRotation(bay.transform.up));
-                VehicleHelper.TeleportVehicleToGround(car, bay.transform.position, Quaternion.LookRotation(bay.transform.up));
-                car.SavePosition();
-            }
-            catch (Exception)
-            {
-                if (!save.VehicleInstances.Contains(v))
-                {
-                    save.VehicleInstances.Add(v);   // whatever happened, the car stays the player's
-                }
-                throw;
-            }
+            VehicleController car = WholeCar.Remake(v, bay.transform.position, Quaternion.LookRotation(bay.transform.up));   // a car the game half made is taken out; the car stays the player's
+            VehicleHelper.TeleportVehicleToGround(car, bay.transform.position, Quaternion.LookRotation(bay.transform.up));
+            car.SavePosition();
             v.SetStreetData(string.Empty, 0);
             return best.building.Address;
         }

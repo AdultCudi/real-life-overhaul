@@ -17,6 +17,7 @@ internal static partial class Program
         ShowroomStandChain();
         ShowroomStandSources();
         ShowroomStandWords();
+        WholeCarMakers();
     }
 
     private static void ShowroomStandRules()
@@ -177,4 +178,35 @@ internal static partial class Program
         Check(plain, "showroom stand: the texts have no dash or exclamation mark and keep to 240 characters");
         Check(WhatsNewHas(en, "Fixed: A car bought for a Car Showroom is now checked against the model you paid for"), "showroom stand: What's new has the line in English");
     }
+
+    // Every place that makes a player's vehicle goes through WholeCar: a source file that calls the game's make itself is a place the next throw leaves a half-made car in (registered with the
+    // game, out of the save, thrown on by every update). The dealer is the one other place: it reads the model back and cleans up in its own Spawn/Unmake, and a new place may not be added without that.
+    private static void WholeCarMakers()
+    {
+        string scripts = System.IO.Path.GetFullPath(System.IO.Path.Combine(LocalesFolder(), "..", "Scripts"));
+        var strays = new System.Collections.Generic.List<string>();
+        foreach (string file in Directory.GetFiles(scripts, "*.cs", SearchOption.AllDirectories))
+        {
+            string rel = System.IO.Path.GetRelativePath(scripts, file).Replace(System.IO.Path.DirectorySeparatorChar, '/');
+            if (rel == "Core/WholeCar.cs" || rel == "Economy/Dealer/DealerGame.cs")
+            {
+                continue;
+            }
+            foreach (string line in File.ReadAllLines(file))
+            {
+                string code = line.TrimStart();
+                if (!code.StartsWith("//", StringComparison.Ordinal) && code.Contains("CreateAndSpawnVehicle("))
+                {
+                    strays.Add(rel);
+                    break;
+                }
+            }
+        }
+        Check(strays.Count == 0, "whole cars: no place makes a player's vehicle with the game's own make but WholeCar and the dealer" + (strays.Count > 0 ? " (stray: " + string.Join(", ", strays) + ")" : string.Empty));
+        Check(TextsSource("Economy/Dealer/DealerGame.cs").Contains("Unmake(v, made)"), "whole cars: the dealer, the one place outside WholeCar that makes a car itself, takes a car it half made out again");
+        string whole = TextsSource("Core/WholeCar.cs");
+        Check(whole.Contains("public static VehicleController Spawn(") && whole.Contains("public static VehicleController Remake(") && whole.Contains("public static bool SpotClear("),
+            "whole cars: WholeCar makes a car whole or not at all, makes an owned car again keeping its entry, and checks the spot for a prop the game cannot clear");
+    }
+
 }

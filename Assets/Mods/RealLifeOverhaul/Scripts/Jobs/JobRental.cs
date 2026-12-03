@@ -166,7 +166,14 @@ namespace RealLifeOverhaul
                 {
                     instance.vehicleColorName = colour;
                 }
-                made = VehicleHelper.CreateAndSpawnVehicle(instance, spot, heading);
+                made = WholeCar.Spawn(instance, spot, heading, e => _logger?.Error(e));   // a car the game half made is taken out whole
+                if (made == null)
+                {
+                    _logger?.Warn("Jobs: the game would not make a hired van; no vehicle is hired out this session.");
+                    _failed = true;
+                    reasonKey = "reallife_job_no_car";
+                    return null;
+                }
                 var car = made as CarController;
                 if (car == null || made.GetComponent<DeliveryJobVehicle>() == null)
                 {
@@ -238,7 +245,13 @@ namespace RealLifeOverhaul
                     zeroSellingPrice = true,
                     preventWarehouseAssign = true
                 };
-                made = VehicleHelper.CreateAndSpawnVehicle(instance, spot, heading);
+                made = WholeCar.Spawn(instance, spot, heading, e => _logger?.Error(e));   // a car the game half made is taken out whole
+                if (made == null)
+                {
+                    _logger?.Warn("Jobs: the game would not make a hired truck; no truck is hired out this session.");
+                    _truckFailed = true;
+                    return null;
+                }
                 var car = made as CarController;
                 if (car == null)
                 {
@@ -590,6 +603,7 @@ namespace RealLifeOverhaul
                     }
                     at.y = ground + 0.05f;
                     if (SceneParking.Stands(at, along, heavy ? TruckHalfWidth : HalfWidth, heavy ? TruckHalfLength : HalfLength, 0.5f)
+                        && WholeCar.SpotClear(at)   // nothing the game's parking does not know, which its clearing of the spot throws on
                         && JobSpots.Flat(at, near) > (heavy ? TruckFromPlayer : 5f))   // never on top of the player
                     {
                         spot = at;

@@ -112,7 +112,13 @@ namespace RealLifeOverhaul
                     zeroSellingPrice = true,
                     preventWarehouseAssign = true
                 };
-                made = VehicleHelper.CreateAndSpawnVehicle(instance, spot, heading);
+                made = WholeCar.Spawn(instance, spot, heading, e => _logger?.Error(e));   // a car the game half made is taken out whole
+                if (made == null)
+                {
+                    _logger?.Warn("Licences: the game would not make the school's car; no lessons or tests this session.");
+                    _failed = true;
+                    return null;
+                }
                 var car = made as CarController;
                 if (car == null)
                 {
@@ -504,7 +510,8 @@ namespace RealLifeOverhaul
                 flat.y = 0f;
                 float apart = truck ? TruckFromDesk : 5f;
                 if (flat.sqrMagnitude > apart * apart
-                    && SceneParking.Stands(at, along, truck ? TruckHalfWidth : HalfWidth, truck ? TruckHalfLength : HalfLength, 0.5f))
+                    && SceneParking.Stands(at, along, truck ? TruckHalfWidth : HalfWidth, truck ? TruckHalfLength : HalfLength, 0.5f)
+                    && WholeCar.SpotClear(at))   // nothing the game's parking does not know, which its clearing of the spot throws on
                 {
                     spot = at;
                     heading = along;
