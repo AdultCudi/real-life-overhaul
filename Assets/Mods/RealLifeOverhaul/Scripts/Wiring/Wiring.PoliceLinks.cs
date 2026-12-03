@@ -18,6 +18,7 @@ namespace RealLifeOverhaul
         ///   Conduct     the record, the courts, the driving licence and the player's health: who may join, who may go on patrol, who is let go
         ///   Incident    the nearest incident an officer on a shift can answer: a street crime (Crime), a road accident (Traffic) or a person lying in the road (Ragdoll)
         ///   Settle      the scene plays out what the officer's move came to
+        ///   Struck      the player's vehicle put somebody down: an officer on a shift loses rating, and tending to them earns nothing (a call marked Own)
         ///   Hurt        an injury on duty: Health names it as an accident at work and Permadeath judges it as it judges every danger
         ///   GigOn       the two kinds of shift share the player's work clothes, so only one is on
         ///   OnDuty      the crime roll sends an officer where the crime is, and a minor traffic stop of theirs ends in a word (Crime)
@@ -36,6 +37,7 @@ namespace RealLifeOverhaul
                 CareersBridges.Incident = Incident;
                 CareersBridges.Settle = Settle;
                 CareersBridges.Hurt = Hurt;
+                PedestrianIncidents.PlayerStruck = Struck;
                 CareersBridges.GigOn = () => JobDirector.OnShift;
                 CityWatch.OnDuty = () => CareersDirector.Instance != null && CareersDirector.Instance.DutyOn;
                 CityWatch.OnCall = () => CareersDirector.Instance != null && CareersDirector.Instance.DutyCallUnderWay;
@@ -52,6 +54,7 @@ namespace RealLifeOverhaul
                 CareersBridges.Incident = null;
                 CareersBridges.Settle = null;
                 CareersBridges.Hurt = null;
+                PedestrianIncidents.PlayerStruck = null;
                 CareersBridges.GigOn = null;
                 CityWatch.OnDuty = null;
                 CityWatch.OnCall = null;
@@ -131,15 +134,15 @@ namespace RealLifeOverhaul
                     {
                         Consider(ref best, ref bestSqr, DutySource.Crime, kind, danger, key, focus, at, id);
                     }
-                    if (TrafficAccidents.Duty(out Vector3 spot, out int severity, out bool person))
+                    if (TrafficAccidents.Duty(out Vector3 spot, out int severity, out bool person, out bool ownScene))
                     {
                         int akey = unchecked(Mathf.RoundToInt(spot.x * 2f) * 7919 + Mathf.RoundToInt(spot.z * 2f)) | 1;
                         Consider(ref best, ref bestSqr, person ? DutySource.Casualty : DutySource.Accident, person ? DutyKind.Casualty : DutyKind.Accident,
-                            person ? PoliceRules.CasualtyDanger : PoliceRules.AccidentDanger(severity), akey, spot, at, null);
+                            person ? PoliceRules.CasualtyDanger : PoliceRules.AccidentDanger(severity), akey, spot, at, null, ownScene);
                     }
-                    if (PedestrianIncidents.Duty(at, out Vector3 lying, out int ckey))
+                    if (PedestrianIncidents.Duty(at, out Vector3 lying, out int ckey, out bool ownLying))
                     {
-                        Consider(ref best, ref bestSqr, DutySource.Casualty, DutyKind.Casualty, PoliceRules.CasualtyDanger, ckey, lying, at, null);
+                        Consider(ref best, ref bestSqr, DutySource.Casualty, DutyKind.Casualty, PoliceRules.CasualtyDanger, ckey, lying, at, null, ownLying);
                     }
                     return best;
                 }
@@ -150,7 +153,7 @@ namespace RealLifeOverhaul
                 }
             }
 
-            private static void Consider(ref DutyCall best, ref float bestSqr, DutySource source, DutyKind kind, int danger, int key, Vector3 where, Vector3 at, string id)
+            private static void Consider(ref DutyCall best, ref float bestSqr, DutySource source, DutyKind kind, int danger, int key, Vector3 where, Vector3 at, string id, bool own = false)
             {
                 float dx = where.x - at.x, dz = where.z - at.z;
                 float sqr = dx * dx + dz * dz;
@@ -162,7 +165,7 @@ namespace RealLifeOverhaul
                 best = new DutyCall
                 {
                     Present = true, Source = source, Kind = kind, Danger = danger, Key = key, Metres = Mathf.RoundToInt(Mathf.Sqrt(sqr)), Id = id,
-                    X = where.x, Y = where.y, Z = where.z
+                    X = where.x, Y = where.y, Z = where.z, Own = own
                 };
             }
 
@@ -189,6 +192,23 @@ namespace RealLifeOverhaul
                 {
                     Fault("PoliceLinks.Settle", e);
                     return false;
+                }
+            }
+
+            // The player's vehicle put somebody down (any vehicle: a car, a bike, the game's scooter): an officer on a shift pays for it in the shift's rating and file.
+            private static void Struck(int outcome)
+            {
+                try
+                {
+                    CareersDirector director = CareersDirector.Instance;
+                    if (director != null)
+                    {
+                        director.DutyStruck(outcome);
+                    }
+                }
+                catch (Exception e)
+                {
+                    Fault("PoliceLinks.Struck", e);
                 }
             }
 

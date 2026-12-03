@@ -148,6 +148,7 @@ namespace RealLifeOverhaul.Careers
             {
                 WorkDesks();
                 OwnDeskSecond();
+                DutyResume();
                 DutyTick();
             }
             LookAtSittings();
@@ -266,6 +267,7 @@ namespace RealLifeOverhaul.Careers
                     Save.modData = new Dictionary<string, string>();
                 }
                 DutyBank();   // the minutes patrolled since the hour are worked and paid before the save is taken
+                WorkSaved();
                 WriteStudy(Save.modData);
                 WriteCampus(Save.modData);
                 if (_news != null && ReferenceEquals(_newsOf, Save))

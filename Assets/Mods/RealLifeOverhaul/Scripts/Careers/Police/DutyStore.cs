@@ -9,7 +9,7 @@ namespace RealLifeOverhaul.Careers
     /// (Tech/TechCodec). Fields a later version adds at the end of a record read as nothing here. Game-free.
     ///
     ///   h  arrests|tickets|commendations|aid|talked|backups|backed off|hurt|shifts|answered|day|rating|today|count|ring day
-    ///      then, appended: next case|actions today|notice day|pending opened|released|convicted|acquitted|commended
+    ///      then, appended: next case|actions today|notice day|pending opened|released|convicted|acquitted|commended|hit on duty|its day|its run|shift under way|mended day
     ///   r  the ring: the ratings of the last shifts, oldest first
     ///   c  each case of the book: id|name|person|offence|district|day|hearing|quality|strength|worked day|done|witness|summoned|end|end day|
     ///      sentence
@@ -26,7 +26,7 @@ namespace RealLifeOverhaul.Careers
             var w = new TechWriter(Version);
             w.Part('h').Record().Add(f.Arrests).Add(f.Tickets).Add(f.Commendations).Add(f.Aid).Add(f.Talked).Add(f.Backups).Add(f.BackedOff).Add(f.Hurt).Add(f.Shifts)
                 .Add(f.Answered).Add(f.Day).Add(f.Rating).Add(f.Today).Add(f.Count).Add(f.RingDay).Add(f.NextCase).Add(f.ActionsToday).Add(f.NoticeDay).Add(f.PendOpened)
-                .Add(f.PendReleased).Add(f.PendConvicted).Add(f.PendAcquitted).Add(f.PendCommended);
+                .Add(f.PendReleased).Add(f.PendConvicted).Add(f.PendAcquitted).Add(f.PendCommended).Add(f.Struck).Add(f.StruckDay).Add(f.StruckRun).Add(f.Live).Add(f.Mended);
             w.Part('r');
             for (int i = 0; i < f.Count && i < f.Ring.Length; i++)
             {
@@ -71,6 +71,11 @@ namespace RealLifeOverhaul.Careers
             f.PendConvicted = More(h.Int());
             f.PendAcquitted = More(h.Int());
             f.PendCommended = More(h.Int());
+            f.Struck = More(h.Int());
+            f.StruckDay = h.Int(-1);
+            f.StruckRun = More(h.Int());
+            f.Live = h.Int(-1);
+            f.Mended = h.Int(-1);
             foreach (Fields x in r.Records('r'))
             {
                 if (f.Count < count)

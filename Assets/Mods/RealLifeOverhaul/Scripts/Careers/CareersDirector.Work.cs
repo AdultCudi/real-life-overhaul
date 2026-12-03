@@ -204,6 +204,14 @@ namespace RealLifeOverhaul.Careers
                 ProRules.Excuse(j);
                 return;
             }
+            if (ShiftLost(j, day))
+            {
+                // a shift under way when the game was saved and loaded cannot come back as it was: its lost part is never the player's absence
+                ProRules.Excuse(j);
+                Tell2(NotificationType.Info, "reallife_work_note_shift_lost", Data("employer", CareersText.Employer(j.Post.Employer), "day", CareersText.Day(day)), TabJob, null);
+                Logger?.Info("Careers: the working day " + day + " at " + j.Post.Employer + " was cut short by a save and a load; it is excused.");
+                return;
+            }
             if (ShutExcused(j, day))
             {
                 // the door was shut at the day's start: never the player's absence
@@ -492,6 +500,7 @@ namespace RealLifeOverhaul.Careers
         private void WorkEnded(Sitting s, int minutes)
         {
             Job j = _study.Work.Job;
+            minutes -= s.Paid;   // what a save taken in the middle of it has counted already (WorkSaved)
             if (j == null || minutes <= 0)
             {
                 return;

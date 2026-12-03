@@ -26,6 +26,11 @@ namespace RealLifeOverhaul.Careers
         public int NextCase = 1;     // the number of the next case in the book
         public int ActionsToday;     // a detective's actions this shift's day, over all cases
         public int NoticeDay = -1;   // the last day a case notice was sent: one a day
+        public int Struck;           // people hit with a vehicle while on duty
+        public int StruckDay = -1;   // the day of the latest such hit
+        public int StruckRun;        // hits in the run that ends with it (repeated ones count in a review)
+        public int Live = -1;        // the day a shift was under way when the save was taken; -1 none (written by the save, read once at load)
+        public int Mended = -1;      // the day whose shift lost to a load was mended as an undeserved miss (once)
         public int PendOpened, PendReleased, PendConvicted, PendAcquitted, PendCommended;   // the day's case news, summed into the one notice
         public readonly System.Collections.Generic.List<OfficerCase> Cases = new System.Collections.Generic.List<OfficerCase>(8);   // the case book
         public int RingDay = -1;     // the day of the rating the ring ends with: a shift begun again the same day is the same day's

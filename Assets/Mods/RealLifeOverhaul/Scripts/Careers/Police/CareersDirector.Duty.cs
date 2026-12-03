@@ -416,6 +416,11 @@ namespace RealLifeOverhaul.Careers
             {
                 return;
             }
+            if (call.Own)
+            {
+                DutyTendOwn(call, move);   // somebody the officer's own vehicle put down: tended to, and nothing earned
+                return;
+            }
             DutyLoad();
             DutyFile f = _duty;
             int day = Save.Day, rank = j.Post.Rank, margin = 0;
@@ -619,6 +624,10 @@ namespace RealLifeOverhaul.Careers
             into.Add(new KeyValuePair<string, string>("reallife_police_file_hurt", f.Hurt.ToString()));
             into.Add(new KeyValuePair<string, string>("reallife_police_file_backed_off", f.BackedOff.ToString()));
             int day = Save != null ? Save.Day : 0;
+            into.Add(new KeyValuePair<string, string>("reallife_police_file_struck", f.Struck.ToString()));
+            int weight = PoliceRules.CommendBonus(f.Commendations)
+                         - PoliceRules.StruckPenalty(f.StruckDay, f.StruckRun, day, TalentCatalogue.Scaled(PoliceRules.StruckDays, GameCalendar.DaysPerYear));
+            into.Add(new KeyValuePair<string, string>("reallife_police_file_weight", (weight > 0 ? "+" : string.Empty) + weight.ToString(System.Globalization.CultureInfo.InvariantCulture)));
             into.Add(new KeyValuePair<string, string>("reallife_police_file_rating", _dutyOn || f.Day == day ? f.Rating.ToString() : "-"));
         }
 

@@ -34,6 +34,12 @@ namespace RealLifeOverhaul.Careers
 
         private int _banked = -1;   // homework: the minutes last written to the enrolment while it ran
 
+        /// <summary>A working day or its overtime: the minutes passed so far, as the game's clock moves (a field write).</summary>
+        internal int Passed;
+
+        /// <summary>A working day or its overtime: the minutes already worked and paid, when a save was taken in the middle of it; the end counts only the rest.</summary>
+        internal int Paid;
+
         public Sitting(CareersDirector director, SittingKind kind, int of, int minutes, string title, bool tiring, params string[] lines)
         {
             _director = director;
@@ -92,6 +98,11 @@ namespace RealLifeOverhaul.Careers
 
         public void SkipWorked(int minutes)
         {
+            if (Kind == SittingKind.Work || Kind == SittingKind.Overtime)
+            {
+                Passed = minutes;
+                return;
+            }
             if (Kind == SittingKind.Homework && minutes != _banked && Record.Begun && !Record.Settled)
             {
                 _banked = minutes;
