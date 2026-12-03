@@ -356,6 +356,7 @@ namespace RealLifeOverhaul.Ui
             o.PlansNote = o.PlansTitle = o.PlansEmpty = o.PlansEmptyBody = o.FormTitle = o.FormLead = o.FormEmpty = o.FormEmptyBody = o.TableTitle = o.TableLead = o.StopsTitle = null;
             o.PlanActions = new UiActionModel[0];
             o.Rows = new BizOpsRow[0];
+            o.RowsHold = new BizOpsRow[0];
             o.Stops = new BizOpsStop[0];
             o.Actions = new UiActionModel[0];
             o.Options = new string[0];

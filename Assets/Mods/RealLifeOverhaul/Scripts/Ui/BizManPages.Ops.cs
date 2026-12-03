@@ -707,7 +707,18 @@ namespace RealLifeOverhaul.Ui
                 UiDraw.Tabs(s, at, x, fy, Math.Min(w, TabsWidth(o.FormTabs)), o.FormTabs, o.FormTab, null, OpsFormTab);
                 fy += UiTokens.Control + UiTokens.S5;
             }
-            fy = Rows(s, at, o.Rows, x, fy, w, keys);
+            float rowsEnd = Rows(s, at, o.Rows, x, fy, w, keys);
+            if (o.RowsHold.Length > 0)
+            {
+                // The room the rows a choice adds would take is kept while none is made, so choosing a row never moves the table under the form.
+                var all = new BizOpsRow[o.Rows.Length + o.RowsHold.Length];
+                Array.Copy(o.Rows, all, o.Rows.Length);
+                Array.Copy(o.RowsHold, 0, all, o.Rows.Length, o.RowsHold.Length);
+                UiMark mark = UiMark.Of(s);
+                rowsEnd = Math.Max(rowsEnd, Rows(s, at, all, x, fy, w, keys));
+                mark.Back(s);
+            }
+            fy = rowsEnd;
             if (!onTitle && o.Actions.Length > 0)
             {
                 fy += UiTokens.S2;
