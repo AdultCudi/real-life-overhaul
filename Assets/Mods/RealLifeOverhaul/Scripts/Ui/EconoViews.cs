@@ -329,7 +329,11 @@ namespace RealLifeOverhaul.Ui
                     continue;   // a heading the game made with nothing under it and nothing on it says nothing
                 }
                 bool good = rows[r].Values != null ? At(rows[r].Values, p) > 0f : UiModels.Sign(sum) >= 0 && !Zero(rows[r].Texts, p);
-                groups.Add(new UiStatementGroup { Label = rows[r].Name, Total = sum, TotalGood = good, Folded = rows[r].Folded, Lines = lines.ToArray() });
+                // The sum stands in the column its lines do: money in under "Money in", money out (without its sign, as the lines write it) under "Money out".
+                groups.Add(new UiStatementGroup
+                {
+                    Label = rows[r].Name, Total = good ? sum : Unsigned(sum), TotalGood = good, TotalColumn = good ? 2 : 3, Folded = rows[r].Folded, Lines = lines.ToArray()
+                });
                 heads.Add(r);
                 under.Add(lineRows.ToArray());
             }

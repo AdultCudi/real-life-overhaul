@@ -212,6 +212,7 @@ namespace RealLifeOverhaul.Markets
                 TestBooksGone(f);   // the test company is gone: the books are the game's statements again
             }
             Books(f, day);
+            Named(f);   // the page's name follows the player's largest business: a business sold is no longer the company
             ListingFacts facts = Facts();
             f.FirstDay = facts.FirstDay;
             if (f.Stage == ListingStage.Auditing && day >= f.AuditDone)

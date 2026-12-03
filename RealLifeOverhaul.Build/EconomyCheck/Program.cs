@@ -843,6 +843,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--money37")
+        {
+            Money37();   // (the bank's Cards page, EconoView's business page and the company's listing page alone, while working on them: Money37Checks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--branch")
         {
             Branches();   // (the bank branches' checks alone, while working on them: BranchChecks.cs)
@@ -2207,6 +2213,7 @@ internal static partial class Program
         FoundBizAll();  // a business started from an empty rented place for every kind, each page action in its own case, the open switch, a refused press said (FoundBizChecks.cs)
         BizPaceAll();   // what the mod adds to BizMan's open, switch and tab change: the rules, the book, the registration filter and the start screen's walk timed on a large save, the sources, the texts (BizPaceChecks.cs)
         DaySpreadAll(); // the game's midnight spread over frames: a step queued is played in a later frame, a slice a frame equals the job at once, the save and the next day finish it, the weekly look of the investors (DaySpreadChecks.cs)
+        Money37();      // the bank's Cards page whole and truthful, EconoView's business page telling where the money came in, the listing page's requirements and name (Money37Checks.cs)
         BizIncome();    // BizMan's income: every money line through BizBooks.Book, every key of the mod's businesses in one list of BizLines, the day's refresh, the self-check line (BizIncomeChecks.cs)
         DayResults();   // the day-end panel and the top bar show the game's profit or loss with the mod's money, transfers left out: the counting rules, the self-check line, the option and the texts (DayResultChecks.cs)
         KitFlareNeeds(); // Flare's rating and address on the kit, raw keys among words, the needs' bars' size and place (KitFlareNeedsChecks.cs)

@@ -292,7 +292,7 @@ namespace RealLifeOverhaul.Markets
             }
         }
 
-        private static string Figure(in Requirement r, long value, int year)
+        internal static string Figure(in Requirement r, long value, int year)
         {
             switch (r.Which)
             {

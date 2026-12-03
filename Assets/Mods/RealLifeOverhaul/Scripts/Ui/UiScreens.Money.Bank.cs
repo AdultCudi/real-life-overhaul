@@ -46,7 +46,8 @@ namespace RealLifeOverhaul.Ui
             return new[]
             {
                 "reallife_ob_card_applicants", "reallife_ob_card_applicants_value", "reallife_ob_card_approve", "reallife_ob_card_auto_head",
-                "reallife_ob_card_auto_hint", "reallife_ob_card_balance", "reallife_ob_card_chip_issuing", "reallife_ob_card_col_balance", "reallife_ob_card_col_cards",
+                "reallife_ob_card_auto_hint", "reallife_ob_card_balance", "reallife_ob_card_business_off", "reallife_ob_card_chip_issuing", "reallife_ob_card_col_balance",
+                "reallife_ob_card_col_cards",
                 "reallife_ob_card_col_issue", "reallife_ob_card_col_kind", "reallife_ob_card_col_limit", "reallife_ob_card_col_wait", "reallife_ob_card_costs",
                 "reallife_ob_card_decline", "reallife_ob_card_decline_head", "reallife_ob_card_decline_hint", "reallife_ob_card_empty", "reallife_ob_card_f_book",
                 "reallife_ob_card_f_cards", "reallife_ob_card_f_month", "reallife_ob_card_f_waiting", "reallife_ob_card_fee_head", "reallife_ob_card_fee_hint",
@@ -54,7 +55,7 @@ namespace RealLifeOverhaul.Ui
                 "reallife_ob_card_holders_value", "reallife_ob_card_interchange", "reallife_ob_card_interest", "reallife_ob_card_issue_switch",
                 "reallife_ob_card_limit_head", "reallife_ob_card_lost", "reallife_ob_card_note", "reallife_ob_card_queue", "reallife_ob_card_queue_note",
                 "reallife_ob_card_rate_head", "reallife_ob_card_rate_option", "reallife_ob_card_rival", "reallife_ob_card_spend", "reallife_ob_card_switch",
-                "reallife_ob_card_title", "reallife_ob_card_yours", "reallife_ob_desk_activity", "reallife_ob_desk_activity_value", "reallife_ob_desk_all",
+                "reallife_ob_card_title", "reallife_ob_card_yours", "reallife_ibox_sec_now", "reallife_ob_desk_activity", "reallife_ob_desk_activity_value", "reallife_ob_desk_all",
                 "reallife_ob_desk_cuts", "reallife_ob_desk_cuts_value", "reallife_ob_desk_derivs", "reallife_ob_desk_empty", "reallife_ob_desk_f_book",
                 "reallife_ob_desk_f_commission", "reallife_ob_desk_f_custody", "reallife_ob_desk_f_drawdown", "reallife_ob_desk_limit", "reallife_ob_desk_limit_hint",
                 "reallife_ob_desk_limit_option", "reallife_ob_desk_mandate", "reallife_ob_desk_mandate_hint", "reallife_ob_desk_market_off",

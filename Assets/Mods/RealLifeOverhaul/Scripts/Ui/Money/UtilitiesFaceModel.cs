@@ -36,6 +36,7 @@ namespace RealLifeOverhaul.Ui
         public string SwitchLabel;      // null for none
         public bool SwitchOn;
         public bool SwitchDisabled;
+        public bool SwitchFirst;        // the switch stands under the title, ahead of the lines, so a card cut short for room still shows it
         public UiActionModel[] Actions = new UiActionModel[0];
     }
 

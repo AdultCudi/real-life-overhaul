@@ -675,11 +675,11 @@ namespace RealLifeOverhaul.Ui
                 v.BusinessProfit[i] = d.TotalProfit;
                 v.BusinessCosts[i] = new[] { d.SalaryExpenses, d.RentExpenses, d.MarketingExpenses, d.Theft, d.LicensingFees, d.TotalResources };   // the order of EconoViews.CostKeys
             }
-            Sold(v, days, n);
+            Sold(v, days, n, _app.selectedBusiness != null ? _app.selectedBusiness.Address : null);
         }
 
         // Each day's goods sold, only those the game's page lists (its sales rows: it leaves out the bags), by their keys.
-        private static void Sold(EconoState v, List<FinancialSummary.BusinessIncomeStatement> days, int n)
+        private static void Sold(EconoState v, List<FinancialSummary.BusinessIncomeStatement> days, int n, Address at)
         {
             var listed = new HashSet<string>(StringComparer.Ordinal);
             for (int r = 0; r < v.BusinessRows.Length; r++)
@@ -704,8 +704,38 @@ namespace RealLifeOverhaul.Ui
                         amounts.Add(sales[k].Amount);
                     }
                 }
+                OwnTakings(v, days[i], i, at, names, amounts);
                 v.BusinessItems[i] = names.ToArray();
                 v.BusinessItemSales[i] = amounts.ToArray();
+            }
+        }
+
+        private static readonly List<string> OwnKeys = new List<string>(8);
+        private static readonly List<float> OwnAmounts = new List<float>(8);
+
+        // What the game's goods leave out of a day's sales: the mod's own takings (an office's contracts, a bank's income, a dealership's cars), which the statement adds to its total
+        // without a row each, so the money in is told by what brought it and adds up to the sales.
+        private static void OwnTakings(EconoState v, FinancialSummary.BusinessIncomeStatement day, int index, Address at, List<string> names, List<float> amounts)
+        {
+            if (day == null || index >= v.DayNumbers.Length)
+            {
+                return;
+            }
+            float listed = 0f;
+            for (int k = 0; k < amounts.Count; k++)
+            {
+                listed += amounts[k];
+            }
+            if (day.TotalSales - listed <= 0.5f)
+            {
+                return;
+            }
+            RealLifeOverhaul.Economy.GameBooks.OwnTakings(v.DayNumbers[index], at, OwnKeys, OwnAmounts);
+            for (int k = 0; k < OwnKeys.Count; k++)
+            {
+                string label = OwnKeys[k] + LabelSuffix;
+                names.Add(LocalizorManager.IsLocalizedKey(label) ? LocalizorManager.GetLocalization(label) : Localised(OwnKeys[k]));
+                amounts.Add(OwnAmounts[k]);
             }
         }
 

@@ -250,6 +250,7 @@ namespace RealLifeOverhaul.Ui
                 case MoneyAct.DividendShare: director.SetDividendShare(value); return true;
                 case MoneyAct.MoveUp: return MoveUp(director, bank);
                 case MoneyAct.CardsOn: director.SetCards(value == 1); return true;
+                case MoneyAct.CardsStart: director.SetCards(true); return true;
                 case MoneyAct.CardIssue:
                     {
                         int kind = RowKind(view.Row, "c|");
