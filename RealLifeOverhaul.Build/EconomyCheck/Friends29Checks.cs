@@ -793,7 +793,7 @@ internal static partial class Program
         int knowing = tree.IndexOf("S(\"knowing\")", StringComparison.Ordinal), love = tree.IndexOf("S(\"love\")", StringComparison.Ordinal);
         string section = social >= 0 && texts > social ? tree.Substring(social, texts - social) : string.Empty;
         string know = knowing >= 0 && love > knowing ? tree.Substring(knowing, love - knowing) : string.Empty;
-        Check(section.Contains("FreeOpts(\"romance_younger\", \"romance_older\")") && section.Contains("FreeOpts(\"family_interest\")")
+        Check(section.Contains("FreeOpts(\"romance_younger\", \"romance_older\", \"romance_stage_days\")") && section.Contains("FreeOpts(\"family_interest\")")
               && know.Contains(".Guide(\"social\").Need(\"social\")") && know.Contains("Opts(\"friends_quiz\", \"social_first_impressions\")"),
             "friends: the age sliders stand under Friends and social life beside 'Who you are interested in', the quiz and first impressions under Getting to know people");
         int socialFeature = features.IndexOf("Features.Add(\"social\"", StringComparison.Ordinal), ledgerFeature = features.IndexOf("Features.Add(\"ledger\"", StringComparison.Ordinal);

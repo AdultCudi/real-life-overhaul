@@ -159,10 +159,14 @@ namespace RealLifeOverhaul
             }
         }
 
-        /// <summary>The options "Partners younger than you, at most" and "Partners older than you, at most" given to <see cref="RomanceRules"/>, which keeps each between 2 and 25 years.</summary>
+        /// <summary>
+        /// The options "Partners younger than you, at most" and "Partners older than you, at most" given to <see cref="RomanceRules"/>, which keeps each
+        /// between 2 and 25 years, and the pace of a relationship ("Days a stage of a relationship takes, at most") given to <see cref="SocialRules"/>.
+        /// </summary>
         public static void ApplyWindow()
         {
             RomanceRules.Window(Settings.RomanceYounger, Settings.RomanceOlder);
+            SocialRules.StagePace(Settings.RomanceStageDays);
         }
 
         /// <summary>

@@ -702,6 +702,8 @@ namespace RealLifeOverhaul
                     v => { Settings.RomanceYounger = v; SocialLife.ApplyWindow(); }, Meta.SettingsTable.SliderValue)
                 .AddSlider(Settings.RomanceOlderId, "reallife_romance_older", RomanceRules.WindowLeast, RomanceRules.WindowMost, Settings.RomanceOlder,
                     v => { Settings.RomanceOlder = v; SocialLife.ApplyWindow(); }, Meta.SettingsTable.SliderValue)
+                .AddSlider(Settings.RomanceStageDaysId, "reallife_romance_stage_days", SocialRules.StageDaysLeast, SocialRules.StageDaysMost, Settings.RomanceStageDays,
+                    v => { Settings.RomanceStageDays = v; SocialLife.ApplyWindow(); }, Meta.SettingsTable.SliderValue)
                 .AddToggle(Settings.FriendsQuizId, "reallife_friends_quiz", Settings.FriendsQuiz,
                     v => Settings.FriendsQuiz = v)
                 .AddToggle(Settings.FirstImpressionsId, "reallife_social_first_impressions", Settings.FirstImpressions,

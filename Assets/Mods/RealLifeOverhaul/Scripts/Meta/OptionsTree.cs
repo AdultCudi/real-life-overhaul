@@ -242,11 +242,12 @@ namespace RealLifeOverhaul.Meta
                     "family_year_weeks").FreeOpts("family_mom_contact").Buttons("reallife_family_test_page").Also("partner spouse wife husband marriage kids baby"),
                 S("partner").Guide("family").Need("family").Opts("family_work", "family_wealth_mood", "family_expect").Also("partner money rich wealth job work half days part time"),
                 S("social").For("social").Main("social").Opts("social_meetings", "social_relationships", "social_outings", "social_contact")
-                    .FreeOpts("family_interest").FreeOpts("romance_younger", "romance_older")
+                    .FreeOpts("family_interest").FreeOpts("romance_younger", "romance_older", "romance_stage_days")
                     .Also("friends dating date people calls staff")
                     .Also("family_interest", "sexuality orientation preference gay straight bisexual men women both anyone romance romantic flirt ask out date partner someone special")
                     .Also("romance_younger", "age range gap younger partner dating romance window years limit too broad too narrow")
-                    .Also("romance_older", "age range gap older partner dating romance window years limit too broad too narrow"),
+                    .Also("romance_older", "age range gap older partner dating romance window years limit too broad too narrow")
+                    .Also("romance_stage_days", "relationship pace speed days stage dating partner engaged wedding move in slower faster shorter quicker timeline too long wait"),
                 S("socialtexts").Guide("social").Need("social").Opts("social_texts").Opt("social_texts_max", "social_texts")
                     .Opt("social_composer", "texts", "texts_people").Opt("texts_city", "texts", "texts_people")
                     .Also("texts messages typing reply gossip staff news"),

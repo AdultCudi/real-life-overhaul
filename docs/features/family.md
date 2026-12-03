@@ -208,7 +208,7 @@ A screenshot of the partner on a sofa and one of the two on a bench settle the l
   Venue: a registry wedding at the city offices (the tax office stands in for a town hall, which the city does not have) 500, an open-air wedding on the spot where the player stands when they choose it 1,500, a restaurant 6,000, a theatre 12,000.
   Size: simple x1, classic x1.8, grand x3.2.
   Flowers 800, music 1,200, catering 85 a guest.
-  A day 7, 14 or 21 days ahead.
+  A day 7, 14 or 21 days ahead (`FamilyBalance.WeddingLead`; nearer when the option "Days a stage of a relationship takes, at most" is under 21: 1, 2 and 3 days at one day).
 
   A quarter is paid as a deposit, the rest on the day.
 
