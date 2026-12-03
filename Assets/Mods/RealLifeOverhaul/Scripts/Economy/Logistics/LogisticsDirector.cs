@@ -178,6 +178,7 @@ namespace RealLifeOverhaul.Economy
             }
             _trips = Load(save.modData, TripStore.Key, TripStore.Read) ?? new TripState();
             _spoil = Load(save.modData, SpoilStore.Key, SpoilStore.Read) ?? new SpoilState();
+            MendAges();
             _running = true;
             _tripsOn = TripsWanted;
             _spoilOn = SpoilWanted;
@@ -274,6 +275,18 @@ namespace RealLifeOverhaul.Economy
         private void OnHour()
         {
             using var hotSpot = HotSpots.Time(HotHour);
+            if (SpoilOn && !_broken && Save != null && !LoadScene.isLoading)
+            {
+                try
+                {
+                    SpoilHour(LogisticsGame.Day);
+                }
+                catch (Exception e)
+                {
+                    Fault("the hour's look at the stock", e);
+                    return;
+                }
+            }
             if (!TripsOn || _broken || Save == null || Save.Hour != TripRules.GameRunHour)
             {
                 return;

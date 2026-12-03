@@ -58,15 +58,32 @@ namespace RealLifeOverhaul.Economy
 
         private void Visit(BuildingRegistration reg, int today)
         {
-            if (reg == null || reg.Address == null)
+            SpoilPlace p = Settle(reg, today);
+            if (p == null)
             {
                 return;
+            }
+            if (p.Turned < today)
+            {
+                Turn(reg, p, today);   // after the batches were made to hold what the place holds now: stock that came in since the last look is today's, never an older batch's
+            }
+            GiveEvening(reg, p, today);
+        }
+
+        // The place's batches made to hold what it holds now (stock come in is today's, stock gone is taken from the oldest), its lives and cold
+        // shares read again. Nothing is thrown out here. Also run for every place at each game hour, so a day of selling out and stocking up again
+        // (or a skip of several days) is read hour by hour and never as one net figure that leaves the old batch standing for the new stock.
+        private SpoilPlace Settle(BuildingRegistration reg, int today)
+        {
+            if (reg == null || reg.Address == null)
+            {
+                return null;
             }
             string key = LogisticsGame.Key(reg.Address);
             LogisticsGame.Spoilable(reg, _spoilItems, _spoilLives, _spoilChilled, _spoilColdLives);
             if (_spoilItems.Count == 0 && !_spoil.Places.ContainsKey(key))
             {
-                return;   // nothing here spoils: no record is made
+                return null;   // nothing here spoils: no record is made
             }
             SpoilPlace p = _spoil.Place(key);
             if (p.Turned < 0)
@@ -77,10 +94,6 @@ namespace RealLifeOverhaul.Economy
             if (p.Pace != pace)
             {
                 Repace(p, pace, today);
-            }
-            if (p.Turned < today)
-            {
-                Turn(reg, p, today);
             }
             for (int i = 0; i < _spoilItems.Count; i++)
             {
@@ -115,7 +128,41 @@ namespace RealLifeOverhaul.Economy
                 p.Chilled.Remove(_gone[i]);
                 p.ColdLives.Remove(_gone[i]);
             }
-            GiveEvening(reg, p, today);
+            return p;
+        }
+
+        // The game hour: every place read, so what came in and what went out are seen an hour at a time.
+        private void SpoilHour(int today)
+        {
+            LogisticsGame.Owned(_owned);
+            _ownedHour = LogisticsGame.Now / 60;
+            for (int i = 0; i < _owned.Count; i++)
+            {
+                Settle(_owned[i], today);
+            }
+        }
+
+        // A save from before the batches were read at every arrival may hold ages that are wrong (new stock under an old day, which the next turn
+        // would throw out). Once, the places' batches are dropped, and what each holds is taken as stocked the day it is next read, as when the
+        // option is first switched on. Saved, so it is not done again.
+        private void MendAges()
+        {
+            if (_spoil == null || _spoil.Mended)
+            {
+                return;
+            }
+            int n = 0;
+            foreach (KeyValuePair<string, SpoilPlace> kv in _spoil.Places)
+            {
+                n += kv.Value.Batches.Count;
+                kv.Value.Batches.Clear();
+            }
+            _spoil.Mended = true;
+            if (n > 0)
+            {
+                Logger?.Info("Food spoilage: the ages of the goods kept before this version were read afresh (" + n + " product(s) at "
+                             + _spoil.Places.Count + " place(s)); what is held counts as stocked today.");
+            }
         }
 
         // The option moved since this place was last looked at: its batches keep the share of their life they have used, so nothing

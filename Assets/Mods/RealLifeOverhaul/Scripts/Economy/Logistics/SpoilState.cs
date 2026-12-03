@@ -95,6 +95,7 @@ namespace RealLifeOverhaul.Economy
         public readonly WeekRing GaveMood = new WeekRing();       // and of the days the good mood came
         public readonly Dictionary<string, SpoilPlace> Places = new Dictionary<string, SpoilPlace>(StringComparer.Ordinal);
         public int Told = -1;
+        public bool Mended;   // the batches' ages were read afresh once (a save from before the stock's ages were kept at every arrival): saved, so it is done once
 
         public SpoilPlace Place(string key)
         {
