@@ -35,6 +35,7 @@ namespace RealLifeOverhaul.Careers
             _workOn = true;
             _employersDay = -1;
             WorkFile w = _study.Work;
+            LostRead();                   // a shift a save cut short: its minutes paid once, its day excused
             KeepShifts(Save.Day, true);   // a save from before the weeks were fitted, or a place whose hours changed while it was away
             LadderKeep(Save.Day);         // the company of a job at one of the city's businesses, there for the Career app at once
             Guard.Step("the recruitment desk's two ways", AgencyDesk.Take);   // sitting at a recruitment office's desk offers the jobs board or recruitment
@@ -500,7 +501,6 @@ namespace RealLifeOverhaul.Careers
         private void WorkEnded(Sitting s, int minutes)
         {
             Job j = _study.Work.Job;
-            minutes -= s.Paid;   // what a save taken in the middle of it has counted already (WorkSaved)
             if (j == null || minutes <= 0)
             {
                 return;

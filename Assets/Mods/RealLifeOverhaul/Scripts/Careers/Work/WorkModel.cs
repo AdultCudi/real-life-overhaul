@@ -161,6 +161,7 @@ namespace RealLifeOverhaul.Careers
         public int ShutDay = -1;      // a working day the workplace was shut at its start: excused, never a warning
         public int FitWarnDay;        // the day a warning for fitness far below what the job asks was given; 0 none (Careers/Work/FitnessJobRules)
         public int FitStrikeDay;      // the day of the latest fitness strike on the ladder of warnings; 0 none
+        public int LostMinutes;       // written at a save while a desk day or overtime runs: its minutes so far, negative for overtime; paid once, at the load
         public int LostDay = -1;      // the day a shift under way was lost to a save and a load: that day's miss is never a warning (-1 none)
 
         public Profession Def => Post.Def;

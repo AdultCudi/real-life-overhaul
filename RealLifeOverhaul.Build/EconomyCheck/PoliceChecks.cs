@@ -791,6 +791,31 @@ internal static partial class Program
         Check(back.Struck == 3 && back.StruckDay == 12 && back.StruckRun == 2 && back.Live == 14 && back.Mended == 9, "police kept: the shift under way, the hits and the mended day come back from the save");
         DutyFile older = DutyStore.Read("v=1~h:3|1|0|0|0|0|0|0|1|4|9|60|1|2", out _);
         Check(older != null && older.Live == -1 && older.StruckDay == -1 && older.Struck == 0 && older.Mended == -1, "police kept: a file from before reads as no shift under way and no hits");
+        // an autosave in the middle of a shift, then the shift left early with no load: nothing was cut short, the day is the officer's own absence
+        var live = new Job { Hired = 1 };
+        ProRules.LostWrite(live, true, 10, -1, 90, false);
+        Check(live.LostDay == 10 && live.LostMinutes == 90, "police kept: a save writes the stamp and the minutes into the job's line");
+        ProRules.LostDone(live);
+        int honoured = -1;   // what the director holds: only ever set by a load
+        Check(live.LostDay == -1 && live.LostMinutes == 0 && honoured != 10, "police kept: once the line is written the live job carries nothing, so an autosave then leaving early is a missed day and a warning");
+        // a save, then a load: the minutes are owed once, the day is excused, and a second save before the day is over carries the excuse on
+        var sf = new StudyFile { Seed = 5 };
+        sf.Work.Job = new Job { Hired = 1, RankDay = 1, Pay = 1800 };
+        new Opening { Prof = ProCatalogue.Police, Rank = 0, Kind = (int)EmployerKind.Public, Employer = "Station" }.CopyTo(sf.Work.Job.Post);
+        ProRules.LostWrite(sf.Work.Job, true, 10, -1, 95, true);
+        StudyFile loaded = CareersStore.Read(CareersStore.Write(sf), out _);
+        ProRules.LostDone(sf.Work.Job);
+        Job lj = loaded.Work.Job;
+        Check(lj != null && lj.LostDay == 10 && lj.LostMinutes == -95, "police kept: the stamp and the overtime minutes come back from the save");
+        int owed;
+        int read = ProRules.LostRead(lj, 10, out owed);
+        Check(read == 10 && owed == -95 && lj.LostDay == -1 && lj.LostMinutes == 0, "police kept: a load reads the day cut short and the minutes owed, once, and takes both off");
+        ProRules.LostWrite(lj, false, 10, read, 0, false);
+        Check(lj.LostDay == 10 && lj.LostMinutes == 0, "police kept: a second save the same day carries the excuse on and owes no minutes again");
+        ProRules.LostWrite(lj, false, 11, read, 0, false);
+        Check(lj.LostDay == -1, "police kept: the next day it is gone");
+        Check(ProRules.LostRead(new Job { Hired = 1 }, 10, out owed) == -1 && owed == 0, "police kept: a save from before reads as nothing cut short");
+        Check(ProRules.Wage(1800, 95) == 2850, "police kept: the pay for the minutes owed is the wage of the whole count, paid once, so nothing is lost to rounding at each save");
         // the sources: where it all hangs together
         string keptSrc = PoliceSource("Careers/Police/CareersDirector.DutyKept.cs");
         string duty = PoliceSource("Careers/Police/CareersDirector.Duty.cs");
@@ -802,8 +827,9 @@ internal static partial class Program
               && keptSrc.Contains("_duty.Live = _dutyOn ? _dutyDay : -1") && keptSrc.Contains("DutyStart(day)") && keptSrc.Contains("DutyMend(j, f)"),
             "police kept: a save writes the shift under way, and the first look of the working life picks it up before the patrol's own tick");
         Check(work.Contains("if (ShiftLost(j, day))") && work.IndexOf("if (ShiftLost(j, day))", StringComparison.Ordinal) < work.IndexOf("j.Warnings++;", StringComparison.Ordinal)
-              && work.Contains("minutes -= s.Paid;") && keptSrc.Contains("j.LostDay = Save.Day;"), "police kept: a day cut short by a load is excused before a warning is given, and the minutes a save counted are not counted twice");
-        Check(store.Contains(".Add(j.LostDay);") && store.Contains("j.LostDay = x.Int(-1);"), "police kept: the lost-day stamp is appended at the end of the job's record");
+              && keptSrc.Contains("ProRules.LostWrite(j,") && keptSrc.Contains("_lostHonoured == day") && director.Contains("WorkSavedDone();") && work.Contains("LostRead();"),
+            "police kept: only a stamp read from the save excuses a day (an autosave never does), the live job is cleaned once the line is written, and nothing is paid at a save");
+        Check(store.Contains(".Add(j.LostDay).Add(j.LostMinutes);") && store.Contains("j.LostDay = x.Int(-1);") && store.Contains("j.LostMinutes = x.Int();"), "police kept: the lost-day stamp is appended at the end of the job's record");
         Check(PoliceSource("Ragdoll/PedestrianIncidents.cs").Contains("PlayerStruck?.Invoke(") && links.Contains("PedestrianIncidents.PlayerStruck = Struck;") && links.Contains("PedestrianIncidents.PlayerStruck = null;")
               && keptSrc.Contains("PoliceRules.HitLoss(outcome)") && keptSrc.Contains("if (!_dutyOn || Save == null)"),
             "police kept: a person put down by the player's vehicle, whatever the vehicle, reaches an officer on a shift and no one else, and the bridge is taken down with the part");

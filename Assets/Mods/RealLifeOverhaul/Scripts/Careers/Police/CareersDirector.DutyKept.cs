@@ -13,13 +13,14 @@ namespace RealLifeOverhaul.Careers
     public sealed partial class CareersDirector
     {
         private bool _dutyLooked;   // the one look at a saved shift, made once for a city
+        private int _lostHonoured = -1;   // the day a load cut a shift short, as the save says; -1 none (never set by a save made in this session)
 
         /// <summary>True if a working day cut short by a save and a load is never counted as missed: the job's own stamp, or an officer's shift begun and never ended in its own ways.</summary>
         private bool ShiftLost(Job j, int day)
         {
-            if (j.LostDay == day)
+            if (_lostHonoured == day)
             {
-                return true;
+                return true;   // read from the save: only a load can cut a shift short, an autosave in the middle of one cuts nothing
             }
             if (!IsPolice(j) || _dutyOn)
             {
@@ -29,8 +30,9 @@ namespace RealLifeOverhaul.Careers
             return f != null && PoliceRules.LostShift(f.Day, f.RingDay, day, j.TodayDay, j.TodayMinutes, j.Def.Hours, ProRules.CountedShare, f.Mended);
         }
 
-        // At a save: the minutes a working day or its overtime has run are counted and paid now (the end counts only the rest), and the day is stamped as one a load
-        // would cut short; a patrol under way is written as the day it is on.
+        // At a save: the day is stamped, and the minutes a desk day or overtime has run are written, in the job's line only (WorkSavedDone takes them off the live job
+        // after the line is written). Nothing is paid or told here, so any number of autosaves in one day change nothing: the load pays the minutes once (LostRead).
+        // A patrol under way is written as the day it is on, and its minutes are banked as at every hour.
         private void WorkSaved()
         {
             if (_dutyRead && _duty != null)
@@ -44,18 +46,33 @@ namespace RealLifeOverhaul.Careers
             }
             Sitting s = _sitting;
             bool sitting = s != null && (s.Kind == SittingKind.Work || s.Kind == SittingKind.Overtime) && s.Record.Begun && !s.Record.Settled;
-            if (sitting)
+            ProRules.LostWrite(j, sitting || _dutyOn, Save.Day, _lostHonoured, sitting ? s.Passed : 0, sitting && s.Kind == SittingKind.Overtime);
+        }
+
+        private void WorkSavedDone()
+        {
+            Job j = Work != null ? Work.Job : null;
+            if (j != null)
             {
-                int more = s.Passed - s.Paid;
-                if (more > 0)
-                {
-                    s.Paid += more;
-                    WorkBanked(j, s.Kind == SittingKind.Overtime, more);
-                }
+                ProRules.LostDone(j);
             }
-            if (sitting || _dutyOn)
+        }
+
+        // At a load: a shift the save says was cut short is excused for its day, and the minutes it had run are worked and paid now, once (the save's money lacks them).
+        private void LostRead()
+        {
+            Job j = _study.Work.Job;
+            _lostHonoured = -1;
+            if (j == null)
             {
-                j.LostDay = Save.Day;
+                return;
+            }
+            int was = ProRules.LostRead(j, Save.Day, out int minutes);
+            _lostHonoured = was == Save.Day ? was : -1;
+            if (minutes != 0)
+            {
+                WorkBanked(j, minutes < 0, Math.Abs(minutes));
+                Logger?.Info("Careers: " + Math.Abs(minutes) + " minute(s) of a working day cut short by the save were worked and paid on loading.");
             }
         }
 
@@ -87,7 +104,7 @@ namespace RealLifeOverhaul.Careers
                 return;   // the hours are over, or the officer is not well: the shift does not come back, and the day is not held against them (ShiftLost)
             }
             bool dressed = DutyStart(day);
-            j.LostDay = -1;
+            _lostHonoured = -1;   // it came back, so nothing was lost
             Logger?.Info("Careers: the patrol saved on day " + day + " carries on, rating " + f.Rating + ", " + f.Today + " incident(s) answered"
                          + (dressed ? "." : "; the uniform could not be put on."));
             Tell2(NotificationType.Info, "reallife_police_note_resumed", Data("until", CareersText.Hour((j.Def.Hour + j.Def.Hours) % 24)), TabJob, null);
@@ -99,7 +116,7 @@ namespace RealLifeOverhaul.Careers
         private void DutyMend(Job j, DutyFile f)
         {
             int day = j.SettledDay;
-            if (day < 0 || j.LostDay == day || j.ShutDay == day || j.OffUntil >= day || j.Warnings <= 0 || j.Absent <= 0 || Excused(day))
+            if (day < 0 || _lostHonoured == day || j.ShutDay == day || j.OffUntil >= day || j.Warnings <= 0 || j.Absent <= 0 || Excused(day))
             {
                 return;
             }

@@ -268,7 +268,14 @@ namespace RealLifeOverhaul.Careers
                 }
                 DutyBank();   // the minutes patrolled since the hour are worked and paid before the save is taken
                 WorkSaved();
-                WriteStudy(Save.modData);
+                try
+                {
+                    WriteStudy(Save.modData);
+                }
+                finally
+                {
+                    WorkSavedDone();
+                }
                 WriteCampus(Save.modData);
                 if (_news != null && ReferenceEquals(_newsOf, Save))
                 {
