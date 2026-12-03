@@ -9,11 +9,13 @@ namespace RealLifeOverhaul.Family
         public const float AffectionDate = 9f;
         public const float AffectionNeglectPerDay = 1.5f;   // after NeglectDays without a word
         public const int NeglectDays = 4;
-        public const float MoveInAffection = 60f;
-        public const int MoveInDaysTogether = 7;
-        public const float ProposeAffection = 75f;
-        public const int ProposeDaysTogether = 14;
-        public const int ProposeAgainDays = 7;
+        public const float MoveInAffectionFull = FamilyPace.MoveInAffectionFull;   // at the full pace (the option "Days a stage of a relationship takes" left at its most)
+        public static float MoveInAffection => FamilyPace.MoveInAffection;
+        public static int MoveInDaysTogether => FamilyPace.MoveInDays;
+        public const float ProposeAffectionFull = FamilyPace.ProposeAffectionFull;
+        public static float ProposeAffection => FamilyPace.ProposeAffection;
+        public static int ProposeDaysTogether => FamilyPace.ProposeDays;
+        public static int ProposeAgainDays => FamilyPace.ProposeAgainDays;
         public const int MeetAgainDays = 14;            // after a divorce or a parting, before the default bridge introduces someone new
 
         // The home.
