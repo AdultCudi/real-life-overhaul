@@ -15,6 +15,23 @@ internal static partial class Program
         Check(reach.Visitors > 0 && reach.Cost > 0 && FlareUseRules.KeepsBoost(paid.ReachPaid, reach.Visitors, false)
               && !FlareUseRules.KeepsBoost(paid.ReachPaid, reach.Visitors, true),
             "Flare play: paying for reach still grants the visitors the preview priced (" + reach.Visitors + ")");
+        // A local account at a business of about fifty customers a day: the tier's cap held every promotion at the same six visitors.
+        var step = new FlareBrief
+        {
+            Followers = 1900, Hour = 12, Photo = true, PhotoHere = true, SameDistrict = 1, DayCustomers = 50, BasketCents = 2500,
+            Districts = 1, PriceLevel = 1000, AdDays = 1, Reliability = -1, Seed = 3, RollKey = 1
+        };
+        FlareExpect free0 = FlareUseRules.Expect(in step);
+        step.ReachPaid = 2000;
+        FlareExpect p2 = FlareUseRules.Expect(in step);
+        step.ReachPaid = 5000;
+        FlareExpect p5 = FlareUseRules.Expect(in step);
+        step.ReachPaid = 10000;
+        FlareExpect p10 = FlareUseRules.Expect(in step);
+        Check(free0.Visitors == 6 && p2.Visitors > free0.Visitors && p5.Visitors > p2.Visitors && p10.Visitors > p5.Visitors
+              && p2.Reach > free0.Reach && p5.Reach > p2.Reach && p10.Reach > p5.Reach && p2.Percent > free0.Percent
+              && p2.Cost < p2.Cents && p10.Cost < p10.Cents && p5.Cost > p2.Cost && p10.Cost > p5.Cost,
+            "Flare play: each promotion step shows more reach and more visitors than the one before, and is worth about what it costs (" + free0.Visitors + ", " + p2.Visitors + ", " + p5.Visitors + ", " + p10.Visitors + ")");
         var stored = new List<FlareBoost>
         {
             new FlareBoost { Place = "cafe~1", FromMinute = 0, Hours = reach.Hours, Visitors = reach.Visitors, Cents = reach.Cents, Percent = reach.Percent }

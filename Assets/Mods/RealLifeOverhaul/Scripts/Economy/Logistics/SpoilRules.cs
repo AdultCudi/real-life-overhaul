@@ -144,7 +144,7 @@ namespace RealLifeOverhaul.Economy
 
         /// <summary>
         /// Stock come in on a day: a batch of that day, merged into the newest if it is the same day; past <see cref="CohortsMost"/> the
-        /// two oldest are folded into one at their weighted mean day (rounded down, so never younger than they were).
+        /// two batches closest in age are folded into one at their weighted mean day (rounded down).
         /// </summary>
         public static void Add(List<Cohort> batches, int day, int count)
         {
@@ -167,10 +167,20 @@ namespace RealLifeOverhaul.Economy
             }
             while (batches.Count > CohortsMost)
             {
-                Cohort a = batches[0], b = batches[1];
+                // The two batches closest in age are folded, so no stock is given an age far from its own (folding the two oldest every time
+                // aged a day's fresh stock to the oldest batch's day when a slow pace kept many days at once).
+                int at2 = 1;
+                for (int i = 2; i < batches.Count; i++)
+                {
+                    if (batches[i].Day - batches[i - 1].Day < batches[at2].Day - batches[at2 - 1].Day)
+                    {
+                        at2 = i;
+                    }
+                }
+                Cohort a = batches[at2 - 1], b = batches[at2];
                 long mean = ((long)a.Day * a.Count + (long)b.Day * b.Count) / Math.Max(1, a.Count + b.Count);
-                batches[0] = new Cohort((int)Math.Min(mean, b.Day), a.Count + b.Count);
-                batches.RemoveAt(1);
+                batches[at2 - 1] = new Cohort((int)Math.Min(mean, b.Day), a.Count + b.Count);
+                batches.RemoveAt(at2);
             }
         }
 
