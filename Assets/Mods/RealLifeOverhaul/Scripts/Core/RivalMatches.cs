@@ -177,8 +177,9 @@ namespace RealLifeOverhaul
             Matched(day, RivalMatchRules.Monthly(Math.Max(0, after - before), GameCalendar.MonthDays));
             Ledger.Matched(e.id);
             string who = by == RivalAnswerRules.By.Manager ? desk.ManagerName : by == RivalAnswerRules.By.Chief ? desk.ChiefName : null;
+            string answerer = by == RivalAnswerRules.By.Auto ? "the switch (limit " + limit + "%)" : (by == RivalAnswerRules.By.Manager ? "the manager " : "the people chief ") + who;
             RivalOfferGuard.Logger?.Info("Rival offers: " + NameOf(e) + "'s offer of " + asked + " an hour (hundredths) over " + was + " matched on day " + day + " hour " + hour + " by "
-                                         + (by == RivalAnswerRules.By.Auto ? "the switch (limit " + limit + "%)" : (by == RivalAnswerRules.By.Manager ? "the manager " : "the people chief ") + who) + ".");
+                                         + answerer + ".");
             if (by == RivalAnswerRules.By.Manager || by == RivalAnswerRules.By.Chief)
             {
                 if (tech)
