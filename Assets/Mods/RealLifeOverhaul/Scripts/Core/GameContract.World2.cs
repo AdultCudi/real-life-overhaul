@@ -55,5 +55,7 @@ namespace RealLifeOverhaul
 
         // The custom colour picker (CustomColorPicker): the game's own colour field, which the kit frames and never draws.
         public static readonly GameMember ColourField = Field(UiWorldColour, Game, "CustomColorPicker", "picker", "ColorPicker");
+        // ...and the colour it holds now (what its Add keeps), which the kit shows as a swatch the game's field has no room for.
+        public static readonly GameMember ColourChosen = Field(UiWorldColour, Game, "CustomColorPicker", "_colorSelected", "Color");
     }
 }

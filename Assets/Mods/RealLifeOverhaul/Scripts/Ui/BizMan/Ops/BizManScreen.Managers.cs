@@ -1191,6 +1191,7 @@ namespace RealLifeOverhaul.Ui
             t.RowCount = n;
             t.Selected = _good;
             o.Table = t;
+            o.RowsHold = _good < 0 && n > 0 ? GoodFormHold() : new BizOpsRow[0];
             if (_good >= 0 && Cell(goods, _good) is PurchasingAgentProductCellView cell)
             {
                 _right = true;
@@ -1201,6 +1202,15 @@ namespace RealLifeOverhaul.Ui
                 _right = false;
             }
         }
+
+        // The lines a chosen good adds to the form (its name, its target, its warehouse, its pick), as blanks to measure: the room is kept before a good is chosen.
+        private static BizOpsRow[] GoodFormHold() => new[]
+        {
+            new BizOpsRow { Kind = BizOpsRowKind.Heading, Label = " ", Right = true },
+            new BizOpsRow { Kind = BizOpsRowKind.Stepper, Label = " ", Value = " ", Right = true },
+            new BizOpsRow { Kind = BizOpsRowKind.Choice, Label = " ", Value = " ", Right = true },
+            new BizOpsRow { Kind = BizOpsRowKind.Switch, Label = " ", Value = " ", Right = true }
+        };
 
         // ------------------------------------------------------------------------------------------------- HR managers
 
@@ -1605,7 +1615,7 @@ namespace RealLifeOverhaul.Ui
         {
             if (_shown == BizManRules.PurchasingAgents)
             {
-                _good = _good == row ? -1 : row;
+                _good = row;   // a press on the chosen good keeps it, as the other managers' tables do: letting go would close the form under the table and move it
                 return true;
             }
             if (_shown == BizManRules.PricingManagers || _shown == BizManRules.LogisticsManagers)

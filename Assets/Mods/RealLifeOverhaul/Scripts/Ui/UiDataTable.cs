@@ -289,7 +289,7 @@ namespace RealLifeOverhaul.Ui
             float rowH = RowHeight(m);
             // A table that can pick keeps its pick boxes' room either way, so its columns stand still when picking starts.
             float lead = !string.IsNullOrEmpty(m.PickWords) ? PickBox + UiTokens.S3 : 0f;
-            float[] cx = Columns(m.Columns, x + UiTokens.S2 + lead, w - UiTokens.S4 - lead, out float[] cw);
+            float[] cx = Columns(m, x + UiTokens.S2 + lead, w - UiTokens.S4 - lead, out float[] cw);
             float headH = HeadHeight(m, cw);
             HeadRow(s, at, m, cx, cw, ty, headH, command);
             ty += headH;
@@ -432,8 +432,9 @@ namespace RealLifeOverhaul.Ui
             Math.Max(LeastFilter, Math.Min(MostFilter, UiDraw.Snap(UiTokens.S4 + UiTextRules.Width(value, UiStyle.Body) + UiTokens.S1 + UiTokens.S2 + UiTokens.Icon + UiTokens.S3)));
 
         // The columns' lefts and widths: the fixed ones as given, the rest sharing what they leave, a gutter between each.
-        private static float[] Columns(UiDataColumn[] columns, float x, float w, out float[] widths)
+        private static float[] Columns(UiDataTableModel m, float x, float w, out float[] widths)
         {
+            UiDataColumn[] columns = m.Columns;
             int n = columns.Length;
             var lefts = new float[n];
             widths = new float[n];
@@ -465,12 +466,39 @@ namespace RealLifeOverhaul.Ui
                     }
                 }
             }
-            float spare = Math.Max(UiTokens.S16, w - fixedW - UiTokens.S4 * (n - 1));
-            float share = UiDraw.SnapDown(spare / Math.Max(1, shares));
+            float[] given = new float[n];
+            if (shares > 0)
+            {
+                // A shared column is given what its words need where an equal share is not enough, the columns with a width of their own giving up what
+                // they hold above their own words first, so a name is never cut to its first letters beside figures that have room to spare.
+                var shared = new bool[n];
+                var firm = new bool[n];
+                var need = new float[n];
+                float asked = 0f;
+                for (int c = 0; c < n; c++)
+                {
+                    shared[c] = columns[c].Width <= 0f;
+                    firm[c] = UiDataTableWidths.Firm(columns[c].Kind);
+                    need[c] = shared[c] ? UiDataTableWidths.Need(m, c) : 0f;
+                    asked += need[c];
+                }
+                float left = w - fixedW - UiTokens.S4 * (n - 1);   // as it is, below the least the shared columns keep where the fixed ones overrun the width
+                if (asked > left)
+                {
+                    var floors = new float[n];
+                    for (int c = 0; c < n; c++)
+                    {
+                        // A column of its own width gives up what it holds above its words (never below its head's two lines, which Need holds); one drawn from values keeps its width.
+                        floors[c] = shared[c] ? 0f : UiDataTableWidths.Measured(columns[c].Kind) ? Math.Min(widths[c], UiDataTableWidths.Need(m, c)) : widths[c];
+                    }
+                    left += UiDataTableWidths.Squeeze(widths, floors, shared, asked - left);
+                }
+                UiDataTableWidths.Fill(need, shared, firm, Math.Max(UiTokens.S16, left), given);
+            }
             float cx = x;
             for (int c = 0; c < n; c++)
             {
-                widths[c] = columns[c].Width > 0f ? widths[c] : share;
+                widths[c] = columns[c].Width > 0f ? widths[c] : given[c];
                 lefts[c] = cx;
                 cx += widths[c] + UiTokens.S4;
             }

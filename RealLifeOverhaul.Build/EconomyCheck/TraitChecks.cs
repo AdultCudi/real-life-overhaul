@@ -531,6 +531,39 @@ internal static partial class Program
         }
         Check(built && mix && costed && missing == 0 && style == 0 && tall == 0,
             "traits: 48 moments, six for each of eight outings with all three tones, every line of them and of the passions in en.json, none with a dash, an exclamation mark or a semicolon, none too long (missing " + missing + " " + first + ")");
+        // Every placeholder of a moment's lines is one its data supplies (the person's first name and the place), in every language, and the three answers are all
+        // filled in with that data: the second and third are taken by the panel as bare keys, so "Tell {first} he is almost certainly wrong" showed its brace.
+        var supplied = new HashSet<string> { "{first}", "{place}" };
+        int stray = 0, labelsWith = 0;
+        string strayAt = string.Empty;
+        foreach (string code in new[] { "en", "pt", "zh-cn", "de", "fr", "es", "ru", "nl", "tr", "pl", "ko" })
+        {
+            Dictionary<string, string> words = LoadWords(System.IO.Path.Combine(LocalesFolder(), code + ".json"));
+            if (words == null)
+            {
+                continue;
+            }
+            foreach (KeyValuePair<string, string> line in words)
+            {
+                if (!line.Key.StartsWith("reallife_moment_", StringComparison.Ordinal) || line.Key == SocialMomentCatalogue.Title || line.Value == null)
+                {
+                    continue;
+                }
+                foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(line.Value, @"\{[^}]*\}"))
+                {
+                    if (!supplied.Contains(m.Value))
+                    {
+                        stray++;
+                        strayAt = strayAt.Length == 0 ? code + " " + line.Key + " " + m.Value : strayAt;
+                    }
+                }
+                labelsWith += code == "en" && System.Text.RegularExpressions.Regex.IsMatch(line.Key, @"_a\d$") && line.Value.Contains("{") ? 1 : 0;
+            }
+        }
+        string talk = ModSource(@"Social\SocialMomentTalk.cs");
+        Check(stray == 0 && labelsWith > 0 && talk.Contains("entry.ConfirmTextOverride = a.Label.Localize(data);") && talk.Contains("entry.SecondOptionTextOverride = SocialLife.T(b.Label, data);")
+              && talk.Contains("entry.CancelTextOverride = SocialLife.T(c.Label, data);") && !talk.Contains("TextOverride = b.Label;") && !talk.Contains("TextOverride = c.Label;"),
+            "traits: a moment's lines use only the first name and the place, and all three answers are filled in with them (" + labelsWith + " answers hold a name; stray " + strayAt + ")");
         Check(en["reallife_opt_tip_social_passions"].Length <= 190 && en["reallife_opt_tip_social_moments"].Length <= 190
               && en["reallife_opt_tip_social_passions"].Split(' ').Length <= 32 && en["reallife_opt_tip_social_moments"].Split(' ').Length <= 32,
             "traits: the two options' tips fit the 32 words and 190 characters");

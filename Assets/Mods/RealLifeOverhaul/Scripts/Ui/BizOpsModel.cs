@@ -117,6 +117,7 @@ namespace RealLifeOverhaul.Ui
         public string FormLead;                         // a sentence over the form (the businesses it covers)
         public string FormEmpty, FormEmptyBody;         // no plan chosen yet: what the right side will hold and how
         public BizOpsRow[] Rows = new BizOpsRow[0];
+        public BizOpsRow[] RowsHold = new BizOpsRow[0];   // rows only measured, never drawn: the room a choice will add to the form, kept so the table under it does not move when it is made
         public string TableTitle;
         public string TableLead;                        // a sentence over the table where a title would repeat its head (whose goods a route's stop takes)
         public UiDataTableModel Table;
