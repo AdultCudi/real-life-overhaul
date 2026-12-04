@@ -62,6 +62,7 @@ internal static partial class Program
         OfficeConversions();
         DrivingOfficeFixes();   // the car tuning on the player's own car only, the rivals' list changed only where the mod added to it (DrivingFixCheck.cs)
         FrontSigns();
+        NameLogos();    // a logo for a business whose name the game has none for (NameLogoCheck.cs)
         Fits();
         FitPresets();
         DeskReaches();   // where the player stands to sit at their desk, a desk that cannot be walked to passed over (DeskReachCheck.cs)

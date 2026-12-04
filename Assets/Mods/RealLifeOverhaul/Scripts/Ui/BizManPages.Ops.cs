@@ -1028,6 +1028,8 @@ namespace RealLifeOverhaul.Ui
                     break;
                 case BizOpsRowKind.Slider:
                     UiDraw.Slider(s, at, x, y, w, r.Value, r.Share, OpsSlider, i, r.Disabled, r.Held);
+                    r.SliderX = x;
+                    r.SliderW = w;
                     break;
                 case BizOpsRowKind.Stepper:
                 {

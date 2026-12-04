@@ -330,6 +330,9 @@ namespace RealLifeOverhaul
         private const float SignCullRadius = 2f; // metres round a sign's foot: all of it (Performance/ModCulling)
         internal const float Reach = 1.7f;       // metres from a desk's front that count as at it
         private const string SchoolType = "ba:businesstype_school";
+        internal const int Steps = 4;            // places tried along each side of the door, the first at Aside and each next this far on
+        internal const float StepAlong = 1.2f;   // metres
+        internal const int Retries = 5;          // later passes over the schools that got no board: a street's tree, lights or a stall may stand where it was wanted at the load
 
         private readonly Transform _parent;
         private readonly IModLogger _logger;
@@ -338,7 +341,9 @@ namespace RealLifeOverhaul
         private readonly List<Vector3> _fronts = new List<Vector3>(Most);
         private readonly List<string> _addresses = new List<string>(Most);
         private readonly List<CityBuildingController> _buildings = new List<CityBuildingController>(Most);
+        private readonly List<CityBuildingController> _missed = new List<CityBuildingController>(Most);   // schools no place was found at, tried again by Again
         private int _next;
+        private int _again;
         private bool _searched;
         private bool _failed;
 
@@ -398,6 +403,10 @@ namespace RealLifeOverhaul
                 {
                     Search();
                 }
+                else if (_missed.Count > 0 && _again < Retries && _fronts.Count < Most)
+                {
+                    Again();
+                }
                 int at = -1;
                 for (int i = 0; i < _fronts.Count && at < 0; i++)
                 {
@@ -436,6 +445,7 @@ namespace RealLifeOverhaul
             _fronts.Clear();
             _addresses.Clear();
             _buildings.Clear();
+            _missed.Clear();
             At = -1;
         }
 
@@ -455,7 +465,10 @@ namespace RealLifeOverhaul
                 {
                     continue;
                 }
-                Place(building);
+                if (!Place(building))
+                {
+                    _missed.Add(building);
+                }
             }
             if (_next >= buildings.Length || _fronts.Count >= Most)
             {
@@ -464,38 +477,61 @@ namespace RealLifeOverhaul
             }
         }
 
-        // On the pavement to one side of the school's door, a step out from the wall, where nothing else stands.
-        private void Place(CityBuildingController building)
+        // A second look, once a second, at each school that got no board: the pavement is asked afresh (a stall, a tree or a string of
+        // lights the game puts out for a season may have stood there, or a ray of the first look may have missed), up to Retries times.
+        private void Again()
+        {
+            _again++;
+            for (int i = _missed.Count - 1; i >= 0 && _fronts.Count < Most; i--)
+            {
+                if (_missed[i] == null || Place(_missed[i]))
+                {
+                    _missed.RemoveAt(i);
+                }
+            }
+            if (_again >= Retries && _missed.Count > 0)
+            {
+                _logger?.Warn("Licences: " + _missed.Count + " school building(s) have no board or desk this session: no clear place by the door in " + (Retries + 1) + " looks.");
+            }
+        }
+
+        // On the pavement to one side of the school's door, a step out from the wall, where nothing else stands; a place further along
+        // the wall when the nearest is taken. True when a board stands.
+        private bool Place(CityBuildingController building)
         {
             if (!JobSpots.Front(building, out Vector3 front) || !CitySpots.Along(front, out Vector3 along))
             {
-                return;
+                return false;
             }
-            for (int side = -1; side <= 1; side += 2)
+            for (int step = 0; step < Steps; step++)
             {
-                if (!CitySpots.Shopfront(front + along * (side * Aside), FromWall + 0.45f, 0.6f, out Vector3 stand, out Vector3 outward))
+                for (int side = -1; side <= 1; side += 2)
                 {
-                    continue;
+                    if (!CitySpots.Shopfront(front + along * (side * (Aside + step * StepAlong)), FromWall + 0.45f, 0.6f, out Vector3 stand, out Vector3 outward))
+                    {
+                        continue;
+                    }
+                    Vector3 at = stand - outward * 0.45f;
+                    if (!CitySpots.Ground(at, out float ground) || Mathf.Abs(ground - stand.y) > 0.25f || JobSpots.Flat(at, front) < 2.4f)
+                    {
+                        continue;
+                    }
+                    at.y = ground;
+                    Transform sign = LicenceProps.Make(LicenceProps.SchoolSign, _parent);
+                    if (sign == null)
+                    {
+                        return false;
+                    }
+                    sign.SetPositionAndRotation(at, Quaternion.LookRotation(outward, Vector3.up));
+                    _signs.Add(sign);
+                    _culls.Add(ModCulling.Add(CullRules.Kind.BuildingSign, sign, at, SignCullRadius));
+                    _fronts.Add(stand + outward * 0.6f);
+                    _addresses.Add(building.building.Address.ToFormattedString());
+                    _buildings.Add(building);
+                    return true;
                 }
-                Vector3 at = stand - outward * 0.45f;
-                if (!CitySpots.Ground(at, out float ground) || Mathf.Abs(ground - stand.y) > 0.25f || JobSpots.Flat(at, front) < 2.4f)
-                {
-                    continue;
-                }
-                at.y = ground;
-                Transform sign = LicenceProps.Make(LicenceProps.SchoolSign, _parent);
-                if (sign == null)
-                {
-                    return;
-                }
-                sign.SetPositionAndRotation(at, Quaternion.LookRotation(outward, Vector3.up));
-                _signs.Add(sign);
-                _culls.Add(ModCulling.Add(CullRules.Kind.BuildingSign, sign, at, SignCullRadius));
-                _fronts.Add(stand + outward * 0.6f);
-                _addresses.Add(building.building.Address.ToFormattedString());
-                _buildings.Add(building);
-                return;
             }
+            return false;
         }
     }
 

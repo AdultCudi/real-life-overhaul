@@ -174,10 +174,9 @@ namespace RealLifeOverhaul.Economy
                 return null;
             }
             var instance = new DeliveryVehicleInstance(TestCarType) { fuel = type.maxFuel, zeroSellingPrice = true, preventWarehouseAssign = true };
-            VehicleController made = VehicleHelper.CreateAndSpawnVehicle(instance, spot, heading);
+            VehicleController made = WholeCar.Spawn(instance, spot, heading, e => Logger?.Error(e));   // a car the game half made is taken out whole
             if (made == null)
             {
-                Save.VehicleInstances.Remove(instance);
                 return null;
             }
             return instance;

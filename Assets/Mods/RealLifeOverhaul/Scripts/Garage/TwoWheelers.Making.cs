@@ -21,10 +21,10 @@ namespace RealLifeOverhaul
             }
             // The game bills and tickets a parked vehicle in a public space; a bicycle on the pavement owes nobody anything.
             var instance = new VehicleInstance(ScooterType) { parkingState = ParkingState.Undefined };
-            var scooter = VehicleHelper.CreateAndSpawnVehicle(instance, position, rotation) as ScooterController;
+            var scooter = WholeCar.Spawn(instance, position, rotation, e => Logger?.Error(e)) as ScooterController;   // a scooter the game half made is taken out whole
             if (scooter == null)
             {
-                save.VehicleInstances.Remove(instance);
+                WholeCar.Unmake(instance, e => Logger?.Error(e));   // a prefab that is no scooter was made whole, and is taken out too
                 Logger?.Warn("Two-wheelers: the game's scooter prefab has no ScooterController; no two-wheeler was made.");
                 return null;
             }

@@ -19,9 +19,59 @@ internal static partial class Program
         Map5MinimapChecks();
         Map5HeadChecks();   // the minimap's headline band and district strip (Map5HeadChecks.cs)
         Map5RuleChecks();
+        Map5RivalSortChecks();
+        Map5RenameChecks();
+        Map5SwitchChecks();   // a group's master switch, and the sliders of BizMan's pages, taken by the pointer
         Map6Checks();
         Map5TextChecks();   // the game's words on the place card: no tag drawn as text, and the chips whole
         WorkQueueChecks();   // the wraps on the game's queue of work on the city map's buildings, against replicas of its class
+    }
+
+    // ------------------------------------------------------------------------------------------------- presses the game would take
+
+    private static void Map5SwitchChecks()
+    {
+        string actions = Map5Source("Ui/MapDock/MapLive.Actions.cs");
+        Check(actions.Contains("PressGroupAll(cat)") && actions.Contains("PressGroupAll(layer.Cat)") && actions.Contains("OnToggleAllClick(want)") && !actions.Contains("UiWidgets.Set(cat.Obj.ToggleAll")
+              && !actions.Contains("UiWidgets.Set(layer.Cat.Obj.ToggleAll"), "map filters: both ways to a group's master switch (its row and the layers list) go through PressGroupAll, which calls the game's own handler where its switch is already lit");
+        string screen = Map5Source("Ui/BizMan/Ops/BizManScreen.Schedule.cs"), ops = Map5Source("Ui/BizMan/Ops/BizManScreen.Ops.cs"), pages = Map5Source("Ui/BizManPages.Ops.cs");
+        Check(screen.Contains("command == BizManPages.OpsSlider") && screen.Contains("command == BizManPages.Slider") && screen.Contains("SlideTo(_slideCommand, _slideArg, x)")
+              && ops.Contains("UiDraw.SliderShare(width,") && pages.Contains("r.SliderW = w;"),
+            "BizMan: the sliders of its pages (HR training, the headhunter's target, the new rent) follow the pointer's click and drag, by the face the layout recorded");
+    }
+
+    private static void Map5RivalSortChecks()
+    {
+        var rows = new[]
+        {
+            new RivalRow { Name = "Mia Cole", Level = 40, Age = 31, Hours = 20, WageFigure = 18f, Talking = true },
+            new RivalRow { Name = "Abe Ward", Level = 90, Age = 25, Hours = 38, WageFigure = 30f },
+            new RivalRow { Name = "Zed Hart", Level = 65, Age = 52, Hours = 30, WageFigure = 12f, Poached = true },
+        };
+        var m = new UiStaffModel();
+        StaffViews.Rival(m, (k, d) => d, "Staff", rows, 0, new RivalChosenView());
+        bool unsorted = m.Table.Rows[0].Cells[0] == "Mia Cole" && m.Table.SortColumn == -1;
+        bool heads = true;
+        for (int c = 0; c < m.Table.Columns.Length; c++)
+        {
+            heads &= m.Table.Columns[c].Sortable;
+        }
+        StaffViews.Rival(m, (k, d) => d, "Staff", rows, 0, new RivalChosenView(), 3, true);
+        bool wage = m.Table.Rows[0].Cells[0] == "Abe Ward" && m.Table.Rows[2].Cells[0] == "Zed Hart" && m.Table.Rows[0].Key == 2 && m.Table.Selected == 1 && m.Table.Rows[m.Table.Selected].Cells[0] == "Mia Cole";
+        StaffViews.Rival(m, (k, d) => d, "Staff", rows, 0, new RivalChosenView(), 0, false);
+        bool name = m.Table.Rows[0].Cells[0] == "Abe Ward" && m.Table.Rows[1].Cells[0] == "Mia Cole" && m.Table.Rows[2].Key == 3;
+        Check(unsorted && heads && wage && name,
+            "rival staff: every column sorts (the game's order kept when none is pressed), the highest wage first when it is pressed, names A to Z, and each row keeps the place the game's table has it in (Key) so Negotiate reaches the right person");
+    }
+
+    private static void Map5RenameChecks()
+    {
+        string click = Map5Source("Ui/Overlays/OverlayCardsLive.Click.cs"), cards = Map5Source("Ui/Overlays/OverlayCardsLive.cs");
+        int focus = click.IndexOf("private void FocusRename()", StringComparison.Ordinal);
+        string body = focus >= 0 ? click.Substring(focus) : string.Empty;
+        Check(focus >= 0 && body.IndexOf("ignoreParentGroups = true", StringComparison.Ordinal) is int g && g >= 0 && g < body.IndexOf("ActivateInputField()", StringComparison.Ordinal) && body.Contains("interactable = true")
+              && cards.Contains("ReleaseRename(true)") && cards.Contains("ReleaseRename(false)"),
+            "item cards: Rename gives the game's hidden name field a group that ignores the hidden ones above it before it takes focus (a field under a group that is not interactable takes none), and gives it back");
     }
 
     // ------------------------------------------------------------------------------------------------- the minimap's destination block

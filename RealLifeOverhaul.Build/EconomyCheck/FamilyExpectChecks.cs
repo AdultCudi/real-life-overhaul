@@ -82,7 +82,7 @@ internal static partial class Program
         string expect = ModSource(@"Family\PartnerExpect.cs");
         string car = ModSource(@"Family\PartnerCar.cs");
         Check(car.Contains("!Dealerships.Stock(v.vehicleInstance)") && car.Contains("GoingPublic.MineVehicle(v)") && car.Contains("!v.controlledByPlayer") && car.Contains("Economy.EstateGame.Hide(")
-              && car.Contains("Park(v)") && car.Contains("VehicleHelper.CreateAndSpawnVehicle(v, bay.transform.position") && !car.Contains("TowVehicle") && car.Contains("!GoingPublic.InSession")
+              && car.Contains("Park(v)") && car.Contains("WholeCar.Remake(v, bay.transform.position") && !car.Contains("TowVehicle") && car.Contains("!GoingPublic.InSession")
               && ModSource(@"Transport\CarOwnership.cs").Contains("Family.PartnerCar.Is(instance)") && ModSource(@"Economy\Banking\Desk\CreditDesk.Finance.cs").Contains("Family.PartnerCar.Is(v)")
               && ModSource(@"Licences\LicenceDirector.cs").Contains("Family.PartnerCar.Is(instance)") && ModSource(@"Transport\CarPhone.cs").Contains("!Family.PartnerCar.Is(car)"),
             "family expectations: the car handed over is one of the player's own they are not driving, kept out of the city, left alone by insurance, credit, licences and roadside help, made again at a free repair bay when asked back (it has no object for the tow to move), and never in Going Public");

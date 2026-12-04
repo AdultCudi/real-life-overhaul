@@ -36,6 +36,7 @@ namespace RealLifeOverhaul.Ui
         public UiRole Tone;         // a fact's value's tone; a button's danger
         public UiIcon Icon;         // a button's glyph
         public int Arg;             // what the screen presses for it
+        public float SliderX, SliderW;   // a slider's face across the screen as it was last laid out (px), so a pointer's place on it maps to its value
     }
 
     /// <summary>A warehouse's vehicle slot as a card: its vehicle, its load, its driver as a choice, and where it is.</summary>

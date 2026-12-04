@@ -76,6 +76,11 @@ internal static partial class Program
         Check(watch.Elapsed.TotalMilliseconds / 20.0 < 2.0, "map filters: counting 120 lines over 883 buildings takes " + (watch.Elapsed.TotalMilliseconds / 20.0).ToString("F2", CultureInfo.InvariantCulture) + " ms (under 2), once when the map opens");
         MapCountRules.Tally(new[] { true, false, true, true }, new[] { true, true, false, true }, out int lit, out int total);
         Check(lit == 2 && total == 3, "map filters: '2 of 3 on' counts only lines the map can show now (a line it cannot show is not a line)");
+        // The game lights a group's switch while any line is on, so "all on" asked of 2 of 33 must call the game's handler: setting the lit switch fires nothing.
+        Check(MapCountRules.GroupWant(2, 33) && MapCountRules.SwitchIsStale(true, MapCountRules.GroupWant(2, 33)),
+            "map filters: a group with 2 of 33 lines on, pressed, wants all on, and the game's switch (lit while any line is on) is already on, so its handler is called directly");
+        Check(MapCountRules.GroupWant(0, 9) && !MapCountRules.SwitchIsStale(false, MapCountRules.GroupWant(0, 9)) && !MapCountRules.GroupWant(9, 9) && !MapCountRules.SwitchIsStale(true, MapCountRules.GroupWant(9, 9)),
+            "map filters: a group with none on is set on through the switch, and a group with all on is set off through it");
     }
 
     // ------------------------------------------------------------------------------------------------- chips
