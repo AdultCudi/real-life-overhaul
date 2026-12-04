@@ -17,6 +17,7 @@ namespace RealLifeOverhaul
     public static class BridgeHold
     {
         private const string Search = "camera: the city's bridges being found (a search of the whole scene, once a city)";
+        private const float Slack = 6f;      // metres a bridge's colliders' box is widened by for the quick test of whether a person is near it
         private const float Every = 0.25f;   // seconds between asks, as the game's BridgeTriggerController.StatusUpdateInterval
 
         private static IModLogger Logger => ThirdPersonCamera.Logger;
@@ -26,6 +27,10 @@ namespace RealLifeOverhaul
         private static readonly List<ViewBlockingEntity> Pieces = new List<ViewBlockingEntity>(128);
         private static readonly List<bool> Mine = new List<bool>(128);   // switched off by this, to be switched on again
         private static readonly List<ViewBlockingEntity> Under = new List<ViewBlockingEntity>(16);
+        private static readonly List<Collider> Surfaces = new List<Collider>(256);   // every solid collider under each bridge: what a person on foot or a bike stands on
+        private static readonly List<int> SurfaceStart = new List<int>(33);          // the first of each bridge's, and one past the last
+        private static readonly List<Bounds> Reach = new List<Bounds>(32);           // each bridge's colliders together, a little wider than they are
+        private static readonly List<Collider> Found = new List<Collider>(64);
         private static int _held = -1;    // the bridge held, or -1
         private static int _under = -1;   // the bridge under the player at the last ask, or -1
         private static float _next;       // unscaled seconds
@@ -39,6 +44,9 @@ namespace RealLifeOverhaul
             Start.Clear();
             Pieces.Clear();
             Mine.Clear();
+            Surfaces.Clear();
+            SurfaceStart.Clear();
+            Reach.Clear();
             _under = -1;
             _next = 0f;
             BridgeController[] bridges = SceneFinds.All<BridgeController>(Search, FindObjectsInactive.Include);
@@ -50,6 +58,31 @@ namespace RealLifeOverhaul
                 }
                 Bridges.Add(bridges[i]);
                 Start.Add(Pieces.Count);
+                SurfaceStart.Add(Surfaces.Count);
+                bridges[i].GetComponentsInChildren(true, Found);
+                var reach = new Bounds();
+                bool any = false;
+                for (int j = 0; j < Found.Count; j++)
+                {
+                    Collider solid = Found[j];
+                    if (solid == null || solid.isTrigger)
+                    {
+                        continue;
+                    }
+                    Surfaces.Add(solid);
+                    if (any)
+                    {
+                        reach.Encapsulate(solid.bounds);
+                    }
+                    else
+                    {
+                        reach = solid.bounds;
+                        any = true;
+                    }
+                }
+                Found.Clear();
+                reach.Expand(Slack);
+                Reach.Add(reach);
                 Under.Clear();
                 bridges[i].GetComponentsInChildren(true, Under);   // the bridge itself first
                 for (int j = 0; j < Under.Count; j++)
@@ -62,6 +95,7 @@ namespace RealLifeOverhaul
                 }
             }
             Start.Add(Pieces.Count);
+            SurfaceStart.Add(Surfaces.Count);
             Under.Clear();
             return true;
         }
@@ -78,7 +112,8 @@ namespace RealLifeOverhaul
             return _under >= 0;
         }
 
-        // The bridge under the player or the car, as the game finds it.
+        // The bridge under the player or the car, as the game finds it; for a person on foot or a bike also what they stand on
+        // beside the road (the pavement of a bridge or its ramp, which the game's own road test does not count as road).
         private static int Below(GameManager gm)
         {
             if (Bridges.Count == 0 || gm == null || gm.playerController == null)
@@ -97,6 +132,28 @@ namespace RealLifeOverhaul
                 if (Bridges[i] != null && Bridges[i].IsRoadBelow(at))
                 {
                     return i;
+                }
+            }
+            return Walked(at);
+        }
+
+        // The bridge one of whose solid colliders is under the point, within the game's own reach for a road (2 m up, 2.5 m down).
+        private static int Walked(Vector3 at)
+        {
+            var ray = new Ray(at + Vector3.up * 2f, Vector3.down);
+            for (int i = 0; i < Reach.Count && i + 1 < SurfaceStart.Count; i++)
+            {
+                if (Bridges[i] == null || !Reach[i].Contains(at))
+                {
+                    continue;
+                }
+                for (int j = SurfaceStart[i]; j < SurfaceStart[i + 1]; j++)
+                {
+                    Collider solid = Surfaces[j];
+                    if (solid != null && solid.enabled && solid.Raycast(ray, out RaycastHit _, 4.5f))
+                    {
+                        return i;
+                    }
                 }
             }
             return -1;

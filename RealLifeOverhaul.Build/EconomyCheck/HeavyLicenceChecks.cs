@@ -22,7 +22,29 @@ internal static partial class Program
         HeavyRecord();
         HeavyLoads();
         HeavySources();
+        SchoolBoards();
         HeavyTexts();
+    }
+
+    // A player's driving school had no board for a session (the game's Christmas street trees and lights were out) and had it again
+    // at the next one: a school whose door had nothing clear within one step of the wall was left without a board, and so without a
+    // desk, for the whole session. Now the board goes to the nearest clear place along the wall and a school left without is looked at
+    // again a few times.
+    private static void SchoolBoards()
+    {
+        string school = ScriptSource(@"Licences\Driving\DrivingSchool.cs");
+        string place = MethodText(school, "private bool Place(CityBuildingController building)");
+        string again = MethodText(school, "private void Again()");
+        string search = MethodText(school, "private void Search()");
+        string tick = MethodText(school, "public void Tick(Vector3 player)");
+        Check(place.Contains("step < Steps") && place.Contains("Aside + step * StepAlong") && place.Contains("return true;") && place.Contains("_culls.Add(ModCulling.Add(CullRules.Kind.BuildingSign"),
+            "school boards: a board goes to the nearest clear place along the wall, on either side of the door, not only the first");
+        Check(search.Contains("if (!Place(building))") && search.Contains("_missed.Add(building)") && tick.Contains("_missed.Count > 0 && _again < Retries && _fronts.Count < Most") && tick.Contains("Again();"),
+            "school boards: a school left without a board is remembered and asked again from the one-second tick");
+        Check(again.Contains("_again++") && again.Contains("Place(_missed[i])") && again.Contains("_missed.RemoveAt(i)") && again.Contains("Warn("),
+            "school boards: the second looks are few, take the school off the list once it has a board, and the last says so in the log");
+        Check(school.Contains("internal const float StepAlong = 1.2f") && school.Contains("internal const float Aside = 4.3f") && !place.Contains("Random") && !again.Contains("Update"),
+            "school boards: the first place is still the one the campus door's figures were made for, further ones only further from the door");
     }
 
     private static void HeavyClasses()

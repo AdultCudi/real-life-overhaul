@@ -7,7 +7,7 @@ The third-person camera on foot (driving the game's own pedestrian camera), the 
 - `ThirdPersonCamera.cs`: the camera on foot and mouse look.
 - `ChaseCamera.cs`: the camera behind the car.
 - `CameraYield.cs`: standing aside for the game's own camera moments and for other mods.
-- `BridgeHold.cs`: the bridge the player is on kept in sight under the close cameras.
+- `BridgeHold.cs`: the bridge the player is on (its road, and for a person on foot or a bike its pavement and ramp too) kept in sight under the close cameras, and on foot under any camera.
 
 ## Documentation
 

@@ -135,8 +135,10 @@ namespace RealLifeOverhaul
             bool pointer = s.MouseLook && !s.CursorFreed && s.Focused && !s.Screen && !s.Dead;
             o.Look = carried && pointer && !s.Talk;
             o.ChaseLook = o.Chase && pointer && !s.CarMouse;
-            // The look-back camera takes a second to swing away from the deck: the hold lasts through the blend out.
-            o.HoldBridges = s.OnBridge && (o.Chase || (s.View == GameView.OnFoot && o.OutdoorFigures) || (mine && s.CloseInPicture));
+            // The look-back camera takes a second to swing away from the deck: the hold lasts through the blend out. On foot the bridge
+            // is held whoever drives the camera (this mod's, another mod's close one, or the game's own): the game hides the deck from any
+            // camera within a few metres of it, and from the game's own camera 15 to 35 m up nothing is within reach to hide.
+            o.HoldBridges = s.OnBridge && (o.Chase || s.View == GameView.OnFoot || (mine && s.CloseInPicture));
             o.Moment = mine && !play;
             o.OutdoorLinger = o.Moment;
             o.IndoorLinger = o.Moment && s.Indoors;
