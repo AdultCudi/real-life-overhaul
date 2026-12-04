@@ -1,22 +1,13 @@
-1.0.37
+1.0.38
 
 New
-- A new option sets how many days each step of a relationship takes, from one day up to the usual lengths. Commendations now add a few points to a police review.
+- A rival's staff list opened from BizMan can be sorted by any column.
 
 Fixed
-- A police patrol under way when you save carries on after you load, and a working day cut short by a load no longer brings a warning.
-- Hitting people with a vehicle on a police shift costs shift rating, and helping somebody you hurt yourself earns nothing.
-- The game's own rival offers to your staff are now answered by the matching switch, a manager on duty or the people chief, and a notice says who left and why.
-- The Team page in Open Roles lists everyone, can show one business at a time and keeps its buttons inside the window.
-- Your bank's Cards page shows the switch that starts issuing cards, and says Stopped while it is off.
-- EconoView shows where the money came from for offices, banks and construction companies.
-- The listing page names the six requirements and no longer keeps a business you sold.
-- Paying to promote a business on Flare now brings more visitors at each step.
-- With food spoilage on, new stock is no longer thrown out with older stock.
-- Table columns give names the room they need, as on the Purchasing and Cards pages.
-- The interior designer's custom colour picker has a solid back and shows the colour you picked.
-- A person's name is filled in in every answer on an outing.
-- A friend's page and calls say why you cannot ask them out.
-- A listed tech firm's stock follows its real takings and profit after it moves to another building, and one that sank to cents climbs back over the following months.
-- A listed construction company no longer counts its contract takings twice.
-- All apps opens in front of the mod's own apps.
+- When the game fails while making a car for you, the half-made car no longer stays behind to throw errors in the game's update, and a car bought from the mod's dealer gives the price back.
+- Rename on the card of a workstation or computer lets you type the new name.
+- The training slider on the headquarters staffing page and two other BizMan sliders follow the mouse.
+- A map filter category's switch turns all its entries on when only some are on.
+- Billboards and signs of businesses the mod names show a logo instead of a question mark.
+- A road over the water stays in view while you walk or cycle across it.
+- The board and desk of a driving school no longer go missing when the spot by its door is taken.
