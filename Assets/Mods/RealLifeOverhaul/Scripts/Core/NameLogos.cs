@@ -215,6 +215,10 @@ namespace RealLifeOverhaul
             };
             want.Path = Path.Combine(Application.temporaryCachePath, Folder,
                 LogoHelper.GetBusinessNamePathSafe(want.Name) + "-" + FrontSignRules.Mark(want.Name, s).ToString("x8", System.Globalization.CultureInfo.InvariantCulture));
+            if (Picture(LogoSize.SquareSign, want.Name) != null && Picture(LogoSize.Billboard, want.Name) != null && Picture(LogoSize.WideSign, want.Name) != null)
+            {
+                return;   // drawn before this load: the game keeps its pictures for the whole session, and signs may be showing them
+            }
             for (int i = 0; i < Sizes.Length; i++)
             {
                 object key = _key.Invoke(new object[] { want.Name, Sizes[i], false });
