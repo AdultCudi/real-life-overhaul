@@ -310,20 +310,12 @@ namespace RealLifeOverhaul.Economy
                     return false;
                 }
             }
+            if (!WholeCar.SpotClear(at))
+            {
+                return false;   // something the game's parking does not know stands there: the game's clearing of the spot would throw
+            }
             Wear(v, r, day);
-            save.VehicleInstances.Remove(v);   // CreateAndSpawnVehicle adds it to the list again
-            try
-            {
-                VehicleHelper.CreateAndSpawnVehicle(v, at, Quaternion.Euler(0f, car.Yaw / 10f, 0f));
-            }
-            catch (Exception)
-            {
-                if (!save.VehicleInstances.Contains(v))
-                {
-                    save.VehicleInstances.Add(v);   // whatever happened, the car stays the player's
-                }
-                throw;
-            }
+            WholeCar.Remake(v, at, Quaternion.Euler(0f, car.Yaw / 10f, 0f));   // a car the game half made is taken out; the car stays the player's
             return true;
         }
 

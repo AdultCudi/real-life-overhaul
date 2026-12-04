@@ -217,9 +217,15 @@ namespace RealLifeOverhaul
             Quaternion facing = old.transform.rotation;
             old.gameObject.SetActive(false);
             UnityEngine.Object.Destroy(old.gameObject);
-            save.VehicleInstances.Remove(v);
-            VehicleHelper.CreateAndSpawnVehicle(v, at, facing);
-            return true;
+            try
+            {
+                WholeCar.Remake(v, at, facing);   // a car the game half made is taken out; the car stays in the save, as the game makes it from its type
+            }
+            catch (Exception e)
+            {
+                Logger?.Error(e);
+            }
+            return true;   // the entry went to the list's end either way
         }
 
         // ---------------------------------------------------------------- the prefabs
@@ -617,11 +623,19 @@ namespace RealLifeOverhaul
             }
             var colours = InstanceBehavior<GlobalReferences>.Instance.vehicleColors;
             string colour = colours != null && colours.Length > 0 ? colours[UnityEngine.Random.Range(0, colours.Length)].name : null;
-            VehicleController car = VehicleHelper.CreateAndSpawnVehicle(new VehicleInstance(d.TypeName) { vehicleColorName = colour, fuel = d.MaxFuel * NewFuel },
-                bay, place.Bay.rotation);
+            VehicleController car = WholeCar.Spawn(new VehicleInstance(d.TypeName) { vehicleColorName = colour, fuel = d.MaxFuel * NewFuel },
+                bay, place.Bay.rotation, e => Logger?.Error(e));   // a car the game half made is taken out whole
+            if (car == null)
+            {
+                var back = new TransactionInfo("ba:transaction_itemsold", new Dictionary<string, string>(1) { { "itemSoldInfo", d.TypeName } });
+                RealLifeOverhaul.Economy.BizBooks.Book(d.Price, back, null, null, force: true, showNotification: false);   // the car was not made: the price goes back
+                Notifications.Show(NotificationType.Warning, "reallife_cars_unready", null, 7f);
+                Logger?.Warn("Cars: the game would not make a " + d.Id + "; the price of " + d.Price + " was returned.");
+                return false;
+            }
             Notifications.Show(NotificationType.Success, "reallife_cars_bought", new Dictionary<string, string>(1) { { "name", d.TypeName.GetLocalization() } }, 10f);
             Logger?.Info("Cars: a " + d.Id + " was bought for " + d.Price + " and stands in the dealer's bay at "
-                         + bay.ToString("F1", CultureInfo.InvariantCulture) + (car != null ? "." : ", but the game returned no car."));
+                         + bay.ToString("F1", CultureInfo.InvariantCulture) + ".");
             return true;
         }
 

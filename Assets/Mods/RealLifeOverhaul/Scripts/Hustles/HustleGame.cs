@@ -457,12 +457,13 @@ namespace RealLifeOverhaul.Hustles
             {
                 v.vehicleColorName = o.Colour;
             }
-            VehicleController made = VehicleHelper.CreateAndSpawnVehicle(v, spot, heading);   // it adds the vehicle to the save
-            if (made != null)
+            VehicleController made = WholeCar.Spawn(v, spot, heading, e => HustleDirector.Logger?.Error(e));   // it adds the vehicle to the save; a car the game half made is taken out whole
+            if (made == null)
             {
-                VehicleHelper.TeleportVehicleToGround(made, spot, heading);
-                made.SavePosition();
+                return null;   // the caller tells the player and the car waits to be collected
             }
+            VehicleHelper.TeleportVehicleToGround(made, spot, heading);
+            made.SavePosition();
             return v.id;
         }
 
