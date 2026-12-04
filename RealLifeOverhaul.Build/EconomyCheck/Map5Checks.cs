@@ -69,7 +69,9 @@ internal static partial class Program
         string click = Map5Source("Ui/Overlays/OverlayCardsLive.Click.cs"), cards = Map5Source("Ui/Overlays/OverlayCardsLive.cs");
         int focus = click.IndexOf("private void FocusRename()", StringComparison.Ordinal);
         string body = focus >= 0 ? click.Substring(focus) : string.Empty;
-        Check(focus >= 0 && body.IndexOf("ignoreParentGroups = true", StringComparison.Ordinal) is int g && g >= 0 && g < body.IndexOf("ActivateInputField()", StringComparison.Ordinal) && body.Contains("interactable = true")
+        string held = Map5Source("Ui/Host/UiHeldField.cs");
+        Check(focus >= 0 && body.IndexOf("_renameHold.Take(", StringComparison.Ordinal) is int g && g >= 0 && g < body.IndexOf("ActivateInputField()", StringComparison.Ordinal)
+              && held.Contains("ignoreParentGroups = true") && held.Contains("interactable = true") && held.Contains("ignoreParentGroups = _ignores") && body.Contains("_renameHold.GiveBack(force)")
               && cards.Contains("ReleaseRename(true)") && cards.Contains("ReleaseRename(false)"),
             "item cards: Rename gives the game's hidden name field a group that ignores the hidden ones above it before it takes focus (a field under a group that is not interactable takes none), and gives it back");
     }
