@@ -74,6 +74,7 @@ namespace RealLifeOverhaul.Ui
         private bool _pinned;                       // the held end is at its limit and the pointer is past it
         private string _renaming;                   // the workstation whose name is being typed
         private string _crewPick;                   // the person chosen in the people beside the board, to be put on the next hour pressed
+        private int _slideCommand = -1, _slideArg;   // a slider (the rent's, or an operations row's) the pointer drags, or -1
         private bool _crewDrag;                     // a person of the column held by the pointer
         private int _crewLane = -1, _crewHour = -1; // where that drag rests: a lane and an hour, or -1
         private bool _hoursOpen;                    // the opening hours' sheet is open
@@ -1611,7 +1612,11 @@ namespace RealLifeOverhaul.Ui
 
         public void PointerDown(int command, int arg, float x, float y)
         {
-            if (command == UiBoard.LaneCommand)
+            if (command == BizManPages.Slider || command == BizManPages.OpsSlider)
+            {
+                SlideTo(command, arg, x);   // a click on the track puts the knob there
+            }
+            else if (command == UiBoard.LaneCommand)
             {
                 _downLane = arg;
                 _downX = x;
@@ -1626,6 +1631,13 @@ namespace RealLifeOverhaul.Ui
 
         public bool DragBegin(int command, int arg, float x, float y)
         {
+            if (command == BizManPages.Slider || command == BizManPages.OpsSlider)
+            {
+                _slideCommand = command;
+                _slideArg = arg;
+                SlideTo(command, arg, x);
+                return true;
+            }
             UiBoardModel board = _m.Ops.Board;
             if (_m.Part == BizManPart.Schedule && command == BizManPages.Crew + UiDataTable.Row && board != null && arg >= 0 && arg < _crew.Count)
             {
@@ -1673,6 +1685,11 @@ namespace RealLifeOverhaul.Ui
 
         public void DragMove(float x, float y)
         {
+            if (_slideCommand >= 0)
+            {
+                SlideTo(_slideCommand, _slideArg, x);
+                return;
+            }
             UiBoardModel board = _m.Ops.Board;
             if (_crewDrag)
             {
@@ -1719,6 +1736,11 @@ namespace RealLifeOverhaul.Ui
 
         public void DragEnd(bool cancelled)
         {
+            if (_slideCommand >= 0)
+            {
+                _slideCommand = -1;   // the knob stays where it was let go
+                return;
+            }
             if (_crewDrag)
             {
                 _crewDrag = false;

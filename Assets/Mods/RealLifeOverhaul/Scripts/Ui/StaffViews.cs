@@ -47,6 +47,7 @@ namespace RealLifeOverhaul.Ui
         public string SkillKey;      // the game's name for their skill, for its glyph
         public int Age;
         public string Wage;          // what they would ask an hour, at the city's prices
+        public float WageFigure;     // ...as a figure, for the column to sort by
         public string Face;          // the key the face is drawn by (FaceSources.Key); null: the name
     }
 
@@ -780,7 +781,7 @@ namespace RealLifeOverhaul.Ui
         /// them (their age, the wage they would ask at the city's prices, the hours they look for, their skill and their
         /// wants and demands) with Negotiate at its foot.
         /// </summary>
-        public static void Rival(UiStaffModel m, UiWords t, string title, RivalRow[] rows, int chosen, RivalChosenView offer)
+        public static void Rival(UiStaffModel m, UiWords t, string title, RivalRow[] rows, int chosen, RivalChosenView offer, int sortColumn = -1, bool sortDown = false)
         {
             m.Title = title;
             m.Icon = PhoneLooks.Glyph(RivalsApp);
@@ -811,12 +812,12 @@ namespace RealLifeOverhaul.Ui
             UiDataTableModel table = m.Table;
             table.Columns = new[]
             {
-                new UiDataColumn { Title = t("myemployees_employee_name", "Employee Name"), Kind = UiCellKind.Person },
-                new UiDataColumn { Title = t("myemployees_age", "Age"), Kind = UiCellKind.Figure, Width = 64f },
-                new UiDataColumn { Title = t("myemployees_jobtype", "Skill"), Kind = UiCellKind.Meter, Width = 200f },
-                new UiDataColumn { Title = t("reallife_ui_staff_asking", "Asking wage"), Kind = UiCellKind.Money, Width = 128f },
-                new UiDataColumn { Title = t("reallife_ui_staff_week", "Hours a week"), Kind = UiCellKind.Figure, Width = 128f },
-                new UiDataColumn { Title = t("bizman_status", "Status"), Kind = UiCellKind.Chip, Width = 160f },
+                new UiDataColumn { Title = t("myemployees_employee_name", "Employee Name"), Kind = UiCellKind.Person, Sortable = true },
+                new UiDataColumn { Title = t("myemployees_age", "Age"), Kind = UiCellKind.Figure, Width = 64f, Sortable = true },
+                new UiDataColumn { Title = t("myemployees_jobtype", "Skill"), Kind = UiCellKind.Meter, Width = 200f, Sortable = true },
+                new UiDataColumn { Title = t("reallife_ui_staff_asking", "Asking wage"), Kind = UiCellKind.Money, Width = 128f, Sortable = true },
+                new UiDataColumn { Title = t("reallife_ui_staff_week", "Hours a week"), Kind = UiCellKind.Figure, Width = 128f, Sortable = true },
+                new UiDataColumn { Title = t("bizman_status", "Status"), Kind = UiCellKind.Chip, Width = 160f, Sortable = true },
             };
             table.Rows = new UiDataRow[rows.Length];
             for (int i = 0; i < rows.Length; i++)
@@ -827,11 +828,15 @@ namespace RealLifeOverhaul.Ui
                 {
                     Cells = new[] { r.Name, Whole(r.Age), Whole(r.Level), r.Wage, Whole(r.Hours), state }, Values = new[] { -1, -1, r.Level, -1, -1, -1 },
                     Tones = new[] { UiRole.None, UiRole.None, UiRole.None, UiRole.None, UiRole.None, r.Talking ? UiRole.Accent : UiRole.Warn }, Sub = r.Skill,
-                    Face = r.Face, Hue = UiColour.HueOf(r.Name ?? string.Empty), Ring = UiRole.None
+                    Face = r.Face, Hue = UiColour.HueOf(r.Name ?? string.Empty), Ring = UiRole.None,
+                    Sorts = new[] { UiDataSort.None, r.Age, r.Level, r.WageFigure, r.Hours, UiDataSort.None }, Key = i + 1   // the game's own place of the row, kept through a sort
                 };
             }
             table.RowCount = rows.Length;
             table.Selected = at;
+            table.SortColumn = sortColumn >= 0 && sortColumn < table.Columns.Length ? sortColumn : -1;
+            table.SortDown = sortDown;
+            UiDataSort.Sort(table);
             table.Filters = new string[0];
             table.SearchPlaceholder = null;
             table.Picking = false;

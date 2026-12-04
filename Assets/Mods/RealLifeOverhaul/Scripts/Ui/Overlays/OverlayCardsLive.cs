@@ -136,6 +136,7 @@ namespace RealLifeOverhaul.Ui
                 _due = 0f;
             }
             bool renaming = _form == Form.Click && Typing();
+            ReleaseRename(false);
             bool read = now >= _due || _relay || renaming;
             if (read)
             {
@@ -187,6 +188,7 @@ namespace RealLifeOverhaul.Ui
                 _view.Root.gameObject.SetActive(false);
                 _leader.Root.gameObject.SetActive(false);
             }
+            ReleaseRename(true);
             _simpleHide.Show();
             _detailHide.Show();
             _simpleSeen = _detailSeen = -1;   // the next card looks through the box again
