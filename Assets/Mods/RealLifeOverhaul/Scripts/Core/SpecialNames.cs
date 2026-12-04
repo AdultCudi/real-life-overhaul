@@ -130,6 +130,7 @@ namespace RealLifeOverhaul
             SpecialBuildings.Clear();
             ClaimedOffers.Forget();
             FrontSigns.Forget();
+            NameLogos.Forget();
             if (_instance == this)
             {
                 _instance = null;
@@ -209,6 +210,7 @@ namespace RealLifeOverhaul
             ClaimedOffers.Keep();   // the mod's buildings off the market: two null tests once its pages are watched
             ClaimedMap.Keep();      // ...and out of the city map's rows to let and for sale: set up once
             FrontSigns.Keep();      // their fronts: no "For rent", their own sign: a few flag reads a building
+            NameLogos.Keep();       // a logo for each named business the game has none for: a pass over the city every ten seconds
             SpecialBuildings.LookShown();
             UIs uis = InstanceBehavior<UIs>.Instance;
             BuildingResume card = uis != null ? uis.buildingResume : null;

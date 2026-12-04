@@ -492,6 +492,9 @@ namespace RealLifeOverhaul
         public static readonly GameMember SignTypes = Field(FrontSignsPart, Game, "BuildingSignController", "wideSignTypes", "WideSignTypes");
         public static readonly GameMember LogoFace = Field(FrontSignsPart, Game, "BuildingLogoSignController", "logoSignRenderer", "Renderer");
 
+        // Core/NameLogos: the game's cache of the pictures of businesses by name, which its logo maker stores into only under a key it already holds
+        public static readonly GameMember LogoCache = StaticField(FrontSignsPart, Game, "LogoHelper", "BusinessLogos", "Dictionary<LogoHelper.BusinessLogoKey,BusinessLogoCacheEntry>");
+
         // Core/ClaimedMap: the step of the city map's look at its buildings, as the game declares it (read on the closed type)
         public static readonly GameMember MapLookStep = Field(ClaimedRows, Game, "Helpers.DistributedWork`1", "_updateAction", "Action<T>");
         public static readonly GameMember EmptyUnits = Optional(StaticMethod(HeldPass, Game, "Helpers.CompetitionHelper", "GetEmptyBuildings",
