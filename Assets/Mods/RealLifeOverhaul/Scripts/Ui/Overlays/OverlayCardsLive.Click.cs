@@ -25,11 +25,7 @@ namespace RealLifeOverhaul.Ui
         private Slider _slider;
         private EditableWorkstationHeader _renameHeader;
         private TMP_InputField _rename;
-        private CanvasGroup _renameGroup;      // the field's own group while it is typed in (FocusRename), given back by ReleaseRename
-        private float[] _renameWas;            // ...what it was: alpha, interactable, blocksRaycasts, ignoreParentGroups
-        private bool _renameHeld, _renameAdded;
-        private float _renameAt;
-        private const float RenameGrace = 0.3f;   // s: after the press, before an unfocused field counts as done with
+        private readonly UiHeldField _renameHold = new UiHeldField();   // the hidden name field while it is typed in
         private EmployeeOverlay _person;
         private int _openChoice = -1, _page, _actionPage;
 
@@ -283,59 +279,25 @@ namespace RealLifeOverhaul.Ui
             m.AddAction(action);
         }
 
-        // The game's name field sits in the box the card hides, whose groups are not interactable, and an input field that is not interactable takes no focus
-        // (TMP_InputField.ActivateInputField returns at once). So for the typing the field gets a group of its own that ignores the hidden ones above it: still unseen
-        // (alpha 0), no pointer, but interactable. What the field's object had is given back when the typing ends or the card goes (ReleaseRename).
+        // The game's name field sits in the box the card hides, where it takes no focus: the host lets it be typed in (UiHeldField) until ReleaseRename.
         private void FocusRename()
         {
             if (_rename == null)
             {
                 return;
             }
-            if (!_renameHeld)
-            {
-                _renameGroup = _rename.GetComponent<CanvasGroup>();
-                _renameAdded = _renameGroup == null;
-                if (_renameAdded)
-                {
-                    _renameGroup = _rename.gameObject.AddComponent<CanvasGroup>();
-                }
-                _renameWas = new float[] { _renameGroup.alpha, _renameGroup.interactable ? 1f : 0f, _renameGroup.blocksRaycasts ? 1f : 0f, _renameGroup.ignoreParentGroups ? 1f : 0f };
-                _renameHeld = true;
-            }
-            _renameGroup.ignoreParentGroups = true;
-            _renameGroup.alpha = 0f;
-            _renameGroup.interactable = true;
-            _renameGroup.blocksRaycasts = false;
-            _renameAt = Time.unscaledTime;
+            _renameHold.Take(_rename.gameObject);
             _rename.Select();
             _rename.ActivateInputField();
         }
 
-        // The field's group as it was found, once the typing is over (a moment of grace after the press lets the game's focus settle) or the card is put away.
+        // The field as it was found, once the typing is over or the card is put away.
         private void ReleaseRename(bool force)
         {
-            if (!_renameHeld || (!force && (Typing() || Time.unscaledTime < _renameAt + RenameGrace)))
+            if (_renameHold.Held && (force || !Typing()))
             {
-                return;
+                _renameHold.GiveBack(force);
             }
-            _renameHeld = false;
-            if (_renameGroup == null)
-            {
-                return;
-            }
-            if (_renameAdded)
-            {
-                UnityEngine.Object.Destroy(_renameGroup);
-            }
-            else
-            {
-                _renameGroup.alpha = _renameWas[0];
-                _renameGroup.interactable = _renameWas[1] > 0f;
-                _renameGroup.blocksRaycasts = _renameWas[2] > 0f;
-                _renameGroup.ignoreParentGroups = _renameWas[3] > 0f;
-            }
-            _renameGroup = null;
         }
 
         // A drop-down of the game's as a choice: the words it shows now, how many options it holds and which is chosen.

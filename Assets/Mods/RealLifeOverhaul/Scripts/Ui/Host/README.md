@@ -88,6 +88,11 @@ so not a leaf of them may be given a group of the kit's. Such a panel goes onto 
 kit draws it, remembering what the game writes there and giving it back the moment the kit stops. The item panel
 (`Scripts/Ui/Buy/ItemPanelKit.cs`) is the example.
 
+## A hidden text field that is typed in
+
+A field in a box the kit hides takes no focus, since the box's groups are not interactable. `UiHeldField` makes that one field
+interactable, still unseen, for the typing and gives its group back after (Rename on an item's card).
+
 ## Every press reaches the game, or is said
 
 A press that answers false gets the error sound and nothing else. Five rules keep that from hiding a fault:
