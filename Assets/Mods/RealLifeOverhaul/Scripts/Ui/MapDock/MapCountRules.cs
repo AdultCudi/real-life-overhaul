@@ -90,6 +90,15 @@ namespace RealLifeOverhaul.Ui
 
         private static int Get(Dictionary<string, int> from, string key) => key != null && from.TryGetValue(key, out int n) ? n : 0;
 
+        /// <summary>What a group's master switch is pressed to: all its lines on, or all off when they all are already.</summary>
+        public static bool GroupWant(int on, int total) => !(total > 0 && on == total);
+
+        /// <summary>
+        /// Whether the game's own switch already shows what a press asks for, so setting it fires nothing: the game lights a group's switch while any line is on, so
+        /// "all on" asked of a group with some lines on needs the game's handler called, not the switch set.
+        /// </summary>
+        public static bool SwitchIsStale(bool switchOn, bool want) => switchOn == want;
+
         /// <summary>The lines on and the lines there are, for "11 of 31 on": only the lines the map can show now are counted.</summary>
         public static void Tally(IList<bool> on, IList<bool> available, out int lit, out int total)
         {

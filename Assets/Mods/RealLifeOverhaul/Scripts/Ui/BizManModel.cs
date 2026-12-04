@@ -303,6 +303,7 @@ namespace RealLifeOverhaul.Ui
         public string SliderFigure;
         public float SliderShare;
         public bool SliderHeld;
+        public float SliderX, SliderW;   // the rent slider's face across the screen as it was last laid out (px), so a pointer's place on it maps to its value
 
         // The operations: the schedule, the managers, the factory, the warehouse
         public BizOpsModel Ops = new BizOpsModel();

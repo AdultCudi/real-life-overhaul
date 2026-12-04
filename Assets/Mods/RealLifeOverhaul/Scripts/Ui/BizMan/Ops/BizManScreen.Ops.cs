@@ -299,6 +299,55 @@ namespace RealLifeOverhaul.Ui
 
         private Component WidgetAt(int arg) => arg >= 0 && arg < _widgets.Count ? _widgets[arg].Main : null;
 
+        // The game's own slider under a slider row's command: the rent's, or an operations row's widget.
+        private Slider SliderOf(int command, int arg)
+        {
+            if (command == BizManPages.Slider)
+            {
+                BizManBusiness b = _app.business;
+                return b != null ? Get<Slider>(GameContract.EstateSlider, PageOf<RealEstateSettings>(b, BizManRules.RealEstate)) : null;
+            }
+            return WidgetAt(arg) as Slider;
+        }
+
+        // The pointer's place across a slider's face, as the game's own slider takes it: the knob goes where the pointer is, through the game's slider (so its
+        // listeners hear it as they would a drag of its own). Nothing is done before the slider has been laid out, nor where the game holds it.
+        private void SlideTo(int command, int arg, float x)
+        {
+            float left = 0f, width = 0f;
+            string figure = null;
+            if (command == BizManPages.Slider)
+            {
+                left = _m.SliderX;
+                width = _m.SliderW;
+                figure = _m.SliderFigure;
+            }
+            else
+            {
+                BizOpsRow[] rows = _m.Ops.Rows;
+                for (int i = 0; i < rows.Length; i++)
+                {
+                    if (rows[i].Kind == BizOpsRowKind.Slider && rows[i].Arg == arg)
+                    {
+                        left = rows[i].SliderX;
+                        width = rows[i].SliderW;
+                        figure = rows[i].Value;
+                        break;
+                    }
+                }
+            }
+            Slider s = width > 0f ? SliderOf(command, arg) : null;
+            if (s == null || !s.gameObject.activeInHierarchy || s.maxValue <= s.minValue)
+            {
+                return;
+            }
+            float share = UiDraw.SliderShare(width, figure ?? string.Empty, Mathf.Clamp01((x - left) / width));
+            if (UiWidgets.Slide(s, Mathf.Lerp(s.minValue, s.maxValue, share)))
+            {
+                _dirty = true;
+            }
+        }
+
         // A held slider stepped a twentieth of its way, or one whole step where it takes whole numbers, through the game's own slider.
         private void StepSlider(int arg, int step)
         {

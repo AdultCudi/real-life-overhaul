@@ -660,6 +660,8 @@ namespace RealLifeOverhaul.Ui
                     Label(s, at, x, ly, UiDraw.SnapDown(cw * 0.3f), m.SliderLabel);
                     float sx = x + UiDraw.SnapDown(cw * 0.3f) + UiTokens.S3, sw = cw - (sx - x) - (bw > 0f ? bw + UiTokens.S3 : 0f);
                     UiDraw.Slider(s, at, sx, ly, sw, m.SliderFigure, m.SliderShare, Slider, 0, false, m.SliderHeld);
+                    m.SliderX = sx;
+                    m.SliderW = sw;
                     if (apply >= 0)
                     {
                         ref UiActionModel a = ref m.Actions[apply];

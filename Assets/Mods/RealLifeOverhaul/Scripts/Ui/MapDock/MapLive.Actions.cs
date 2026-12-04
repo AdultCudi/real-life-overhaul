@@ -99,7 +99,31 @@ namespace RealLifeOverhaul.Ui
         public bool GroupAll(int row)
         {
             Cat cat = CatOfRow(row);
-            return cat != null && LineOfRow(row) == null && cat.Obj.ToggleAll != null && UiWidgets.Set(cat.Obj.ToggleAll, !(cat.Total > 0 && cat.On == cat.Total));
+            return cat != null && LineOfRow(row) == null && PressGroupAll(cat);
+        }
+
+        /// <summary>
+        /// A group's master switch pressed: all of its lines on, or all off where they already are. The game keeps its own switch lit while any line of the group is on
+        /// (CityMapFilterCategory.UpdateToggleAllState), so with some lines on, setting it on changes nothing and the game hears no click; its own handler is called then,
+        /// as its click would, and the lines come on.
+        /// </summary>
+        private static bool PressGroupAll(Cat cat)
+        {
+            Toggle all = cat.Obj.ToggleAll;
+            if (all == null || !all.gameObject.activeInHierarchy || !all.interactable)
+            {
+                return false;
+            }
+            bool want = MapCountRules.GroupWant(cat.On, cat.Total);
+            if (!MapCountRules.SwitchIsStale(all.isOn, want))
+            {
+                return UiWidgets.Set(all, want);
+            }
+            using (HotSpots.Game())
+            {
+                cat.Obj.OnToggleAllClick(want);
+            }
+            return true;
         }
 
         public bool Line(int row)
@@ -229,7 +253,7 @@ namespace RealLifeOverhaul.Ui
             {
                 return layer.Line.Obj.Toggle != null && UiWidgets.SetHidden(layer.Line.Obj.Toggle, !layer.Line.On);
             }
-            return layer.Cat != null && layer.Cat.Obj.ToggleAll != null && UiWidgets.Set(layer.Cat.Obj.ToggleAll, !(layer.Cat.Total > 0 && layer.Cat.On == layer.Cat.Total));
+            return layer.Cat != null && PressGroupAll(layer.Cat);
         }
 
         public bool HideAll()

@@ -26,7 +26,9 @@ namespace RealLifeOverhaul.Ui
 
         private readonly RivalEmployeesUi _ui;
         private readonly UiStaffModel _m = new UiStaffModel();
-        private int _chosen;
+        private int _chosen;              // the chosen row's place in the game's own table, which is not its place on the screen once the table is sorted
+        private int _column = -1;         // the column the table is sorted by on this screen, or -1
+        private bool _down;
         private bool _dirty = true;
         private float _next;
         private long _seen;
@@ -71,12 +73,16 @@ namespace RealLifeOverhaul.Ui
             switch (command)
             {
                 case UiDataTable.First + UiDataTable.Row:
+                    arg = Place(arg);
                     if (data == null || arg < 0 || arg >= data.Count)
                     {
                         return false;
                     }
                     _chosen = arg;
                     return true;
+                case UiDataTable.First + UiDataTable.Head:
+                    // A head sorts the staff by its column, a second press turns the order round; the game's table keeps its own order, which Negotiate reads.
+                    return UiDataSort.Press(_m.Table.Columns, ref _column, ref _down, arg);
                 case UiStaff.PreviewCommand:
                     return arg == 0 && Negotiate(data);
                 default:
@@ -86,9 +92,9 @@ namespace RealLifeOverhaul.Ui
 
         public void Focused(int command, int arg)
         {
-            if (command == UiDataTable.First + UiDataTable.Row && arg != _chosen)
+            if (command == UiDataTable.First + UiDataTable.Row && Place(arg) != _chosen && Place(arg) >= 0)
             {
-                _chosen = arg;   // the cursor chooses, as a squad screen follows it: Negotiate names the one under it
+                _chosen = Place(arg);   // the cursor chooses, as a squad screen follows it: Negotiate names the one under it
                 _dirty = true;
             }
         }
@@ -115,6 +121,13 @@ namespace RealLifeOverhaul.Ui
         {
             _m.Table.Offset = Math.Max(0f, _m.Table.Offset - notches * UiTokens.S16);
             _dirty = true;
+        }
+
+        // A row's place in the game's table from its place on the screen (the two differ once a column sorts it); -1 for a row that is not there.
+        private int Place(int shown)
+        {
+            UiDataRow[] rows = _m.Table.Rows;
+            return shown >= 0 && shown < _m.Table.RowCount && shown < rows.Length ? rows[shown].Key - 1 : -1;
         }
 
         // ------------------------------------------------------------------------------------------------- the game's state
@@ -158,7 +171,7 @@ namespace RealLifeOverhaul.Ui
                 Offered(e, ref rows[i]);
             }
             RivalChosenView offer = data.Count > 0 ? Offer(data[_chosen]) : null;
-            StaffViews.Rival(_m, UiText.Words, string.IsNullOrEmpty(titled) ? UiText.T("smartphone_rivals") : titled, rows, _chosen, offer);
+            StaffViews.Rival(_m, UiText.Words, string.IsNullOrEmpty(titled) ? UiText.T("smartphone_rivals") : titled, rows, _chosen, offer, _column, _down);
         }
 
         // A row's age and the wage they would ask at the city's prices, from the person the game would offer, made once each.
@@ -177,13 +190,15 @@ namespace RealLifeOverhaul.Ui
                 {
                     Face = face,
                     Age = e != null && e.characterData != null ? TimeHelper.GetYearsByDays(e.characterData.ageInDays) : 0,
-                    Wage = e != null ? PaidWage.NowMoney(e.hourlyWage, e.id).ToCurrencyFormat() : null
+                    Wage = e != null ? PaidWage.NowMoney(e.hourlyWage, e.id).ToCurrencyFormat() : null,
+                    WageFigure = e != null ? PaidWage.NowMoney(e.hourlyWage, e.id) : 0f
                 };
                 _asks[data.id] = ask;
             }
             row.Face = ask.Face;
             row.Age = ask.Age;
             row.Wage = ask.Wage;
+            row.WageFigure = ask.WageFigure;
         }
 
         private struct Ask
@@ -191,6 +206,7 @@ namespace RealLifeOverhaul.Ui
             public string Face;
             public int Age;
             public string Wage;
+            public float WageFigure;
         }
 
         // The chosen one as the game would offer them: the game makes the person it negotiates with from its own record
