@@ -221,6 +221,20 @@ internal static partial class Program
         s.OtherMod = true;
         Check(!CameraYieldRules.Decide(s).HoldBridges, "highway: another mod's camera: the bridges the game's");
 
+        // A player on a bike on the road to the Hamptons lost the bridge under whichever camera was close: the hold followed this mod's
+        // camera alone. On foot (or on a bike) it follows the bridge under the player whoever drives the camera.
+        s = Walking();
+        s.CameraOn = false;
+        Check(CameraYieldRules.Decide(s).HoldBridges, "bridge on foot: this mod's camera off (the game's own, or another mod's low one): the bridge under the player is still held");
+        s = Walking();
+        s.OtherMod = true;
+        Check(CameraYieldRules.Decide(s).HoldBridges, "bridge on foot: another mod's camera: the bridge under the player is still held");
+        s.OnBridge = false;
+        Check(!CameraYieldRules.Decide(s).HoldBridges, "bridge on foot: another mod's camera, under a viaduct: nothing held");
+        s = Walking();
+        s.View = GameView.Indoor;
+        Check(!CameraYieldRules.Decide(s).HoldBridges, "bridge on foot: indoors: nothing held");
+
         // Only the bridge under the player: an elevated road or a viaduct overhead stays the game's to hide, so it never
         // covers the car or holds the chase camera inside it (the level14 junction and HighwayAvenue, the Park Ave viaduct).
         s = Driving();
@@ -267,20 +281,20 @@ internal static partial class Program
                 combos++;
                 bool off = !s.CameraOn || s.OtherMod;
                 bool ok = SameOrders(o, again)
-                          && (!off || (Nothing(o) && !o.Moment && !o.OutdoorLinger && !o.IndoorLinger))
+                          && (!off || (!o.OutdoorFigures && !o.IndoorFigures && !o.Chase && !o.Look && !o.ChaseLook && (!o.HoldBridges || (s.OnBridge && view == GameView.OnFoot)) && !o.Moment && !o.OutdoorLinger && !o.IndoorLinger))
                           && (!o.Chase || (view == GameView.Driving && s.InCar && s.CarCamera))
                           && (!o.ChaseLook || (o.Chase && !s.Screen && !s.CarMouse && !s.CursorFreed && s.Focused && s.MouseLook && !s.Dead))
                           && (!o.Look || ((view == GameView.OnFoot || view == GameView.Indoor) && !s.Screen && !s.Talk && !s.CursorFreed && s.Focused && s.MouseLook && !s.Dead))
                           && (!o.Look || !o.Chase)
-                          && (!o.HoldBridges || (s.OnBridge && (o.Chase || (view == GameView.OnFoot && o.OutdoorFigures) || s.CloseInPicture)))
-                          && (!(s.OnBridge && (o.Chase || (view == GameView.OnFoot && o.OutdoorFigures))) || o.HoldBridges)
+                          && (!o.HoldBridges || (s.OnBridge && (o.Chase || view == GameView.OnFoot || (s.CloseInPicture && !off))))
+                          && (!(s.OnBridge && (o.Chase || view == GameView.OnFoot)) || o.HoldBridges)
                           && (view != GameView.Moment || (!o.OutdoorFigures && !o.IndoorFigures && !o.Look && !o.Chase && (!o.HoldBridges || s.CloseInPicture) && (off || o.Moment)))
                           && (!o.IndoorFigures || s.Indoors)
                           && (o.Moment == (view == GameView.Moment && !off));
                 bad += ok ? 0 : 1;
             }
         }
-        Check(bad == 0, "yield: every one of " + combos + " combinations of the signals keeps the rule (nothing while off, the chase only for the game's driving camera, mouse look only on the camera carrying the figures, only the bridge under the player and only under the close camera or its blend out, a moment's camera never steered), the same twice: " + bad + " broke it");
+        Check(bad == 0, "yield: every one of " + combos + " combinations of the signals keeps the rule (nothing while off, the chase only for the game's driving camera, mouse look only on the camera carrying the figures, only the bridge under the player, on foot under any camera or else only under the close camera or its blend out, a moment's camera never steered), the same twice: " + bad + " broke it");
     }
 
     // The game's figures given back exactly as they were taken.
@@ -364,6 +378,10 @@ internal static partial class Program
         string find = Body(hold, "public static bool Prewarm()");
         Check(find.Contains("SceneFinds.All<BridgeController>(") && hold.IndexOf("SceneFinds.", StringComparison.Ordinal) == hold.IndexOf("SceneFinds.All<BridgeController>(", StringComparison.Ordinal),
             "yield sources: the bridges are searched for only behind the loading screen, never in play");
+        string belowText = Body(hold, "private static int Below(GameManager gm)"), walked = Body(hold, "private static int Walked(Vector3 at)");
+        Check(belowText.Contains("return Walked(at);") && walked.Contains("solid.Raycast(ray, out RaycastHit _") && walked.Contains("Reach[i].Contains(at)") && find.Contains("Surfaces.Add(solid)")
+              && !walked.Contains("GetComponent") && !walked.Contains("SceneFinds"),
+            "yield sources: the pavement and ramp of a bridge (colliders the game's road test leaves out) count as on it, from lists made behind the loading screen, with no search in play");
         string take = Body(hold, "private static void Take(int bridge)");
         Check(take.Contains("SetCameraBlockMode(false)") && take.Contains("piece.enabled = false") && Body(hold, "public static void Release()").Contains("piece.enabled = true")
               && Body(hold, "public static void Hold(bool want)").Contains("if (bridge == _held)") && Body(hold, "public static void Hold(bool want)").Contains("int bridge = want ? _under : -1;") && take.Contains("i < Start[bridge + 1]"),
