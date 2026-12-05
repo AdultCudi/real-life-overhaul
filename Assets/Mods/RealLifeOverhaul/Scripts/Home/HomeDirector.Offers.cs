@@ -15,16 +15,43 @@ namespace RealLifeOverhaul
         private int _doctorKey = int.MinValue;
         private int _doctorState;            // 0 not up, 1 up, 2 refused by the game's own panel
         private bool _offersTold;
+        private bool _workOfferTold;
+        private bool _workMarked;
+        private readonly System.Collections.Generic.List<ItemController> _none = new System.Collections.Generic.List<ItemController>(0);   // (the list a place without that kind of furniture gives)
         private int _noteCode = -1;
         private string _note;
 
-        // At home: a click on the cookers and coffee machines and a button in the fridge's panel; in a hospital, the game's panel at the doctor's desk.
+        // At home: a click on the cookers and coffee machines and a button in the fridge's panel; at work, a click on the coffee machines of an
+        // office and its water coolers; in a hospital, the game's panel at the doctor's desk.
         private void Offer(PlayerController player, bool free, bool atHome)
         {
+            bool atWork = !atHome && Settings.HomeWorkBreaks && WorkBreaks.AtWork();
+            HomeOffers.Place(atWork);
+            if (atWork)
+            {
+                HomePlace.Scan();
+                bool marked = HomeOffers.Mark(_none, HomePlace.OfficeCoffeeMachines, HomePlace.WaterCoolers);
+                _workMarked = true;
+                if (!_workOfferTold && Meta.Dev.Verbose)
+                {
+                    _workOfferTold = true;
+                    Logger?.Info("Home check (work break): at work with " + HomePlace.OfficeCoffeeMachines.Count + " coffee machine(s) and " + HomePlace.WaterCoolers.Count
+                                 + " water cooler(s): click actions " + (marked ? "on" : "NOT on") + ": " + (marked ? "PASS" : "FAIL") + ".");
+                }
+            }
+            else
+            {
+                _workOfferTold = false;
+                if (_workMarked)
+                {
+                    _workMarked = false;
+                    HomeOffers.Mark(_none, _none, _none);   // left the workplace, or the option was switched off: the machines are given back as found (the home's are marked again just below)
+                }
+            }
             if (Settings.HomeRoutines && atHome)
             {
                 HomePlace.Scan();
-                bool clicks = HomeOffers.Mark(HomePlace.Cookers, HomePlace.CoffeeMachines);
+                bool clicks = HomeOffers.Mark(HomePlace.Cookers, HomePlace.CoffeeMachines, _none);
                 bool button = HomeFridgeButton.Install();
                 if (!_offersTold && Meta.Dev.Verbose)
                 {

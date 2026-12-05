@@ -6,15 +6,20 @@ using UnityEngine;
 
 namespace RealLifeOverhaul
 {
-    /// <summary>A cup from a coffee machine in the player's home: a little energy (inside the game's own daily limit for food and drink), a little calm, three a day.</summary>
+    /// <summary>
+    /// A cup from a coffee machine in the player's home, or in a business of their own or the building of their job (<see cref="WorkBreakRules"/>): a
+    /// little energy (inside the game's own daily limit for food and drink), a little calm, three a day, and at work a wait before the next.
+    /// </summary>
     public sealed class CoffeeActivity : HomeActivity
     {
         private readonly ItemController _machine;
+        private readonly bool _atWork;
 
-        public CoffeeActivity(HomeDirector host, ItemController machine) : base(host)
+        public CoffeeActivity(HomeDirector host, ItemController machine, bool atWork = false) : base(host)
         {
             _machine = machine;
-            Total = 10;
+            _atWork = atWork;
+            Total = WorkBreakRules.CoffeeMinutes;
         }
 
         public override Doing Kind => Doing.HomeRoutine;
@@ -39,6 +44,10 @@ namespace RealLifeOverhaul
                 return;
             }
             HomeState.CoffeesToday++;
+            if (_atWork)
+            {
+                WorkBreaks.Took(BreakKind.Coffee);
+            }
             Gesture(player, AnimationType.ConsumeDrink);
             if (HomeState.CoffeesToday > HomeBalance.CoffeesADay)
             {
@@ -48,7 +57,7 @@ namespace RealLifeOverhaul
             }
             GameInstance save = SaveGameManager.Current;
             float room = EnergyHelper.MaxDailyEnergyGeneratedFromConsumables - save.EnergyGeneratedFromConsumables;
-            float energy = Mathf.Min(HomeBalance.CoffeeEnergy, room);
+            float energy = WorkBreakRules.Given(BreakKind.Coffee, room);
             if (energy > 0f)
             {
                 save.EnergyGeneratedFromConsumables += energy;
