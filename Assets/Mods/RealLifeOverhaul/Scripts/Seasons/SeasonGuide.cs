@@ -13,7 +13,7 @@ namespace RealLifeOverhaul.Seasons
                 .Group("reallife_season_header")
                 .About("reallife_guide_seasons_about").Help("reallife_guide_seasons")
                 .Owns(Settings.SeasonsId, Settings.SnowLookId, Settings.SeasonTreesId, Settings.SeasonSkyId, Settings.SeasonRainId, Settings.SeasonLeavesId,
-                    Settings.SeasonBarId, Settings.SeasonBarSizeId, Settings.SeasonCoatsId, Settings.SeasonBesideAlcwareId)
+                    Settings.SeasonBarId, Settings.SeasonBarSizeId, Settings.SeasonCoatsId, Settings.SeasonBesideAlcwareId, Settings.ChristmasStreetId)
                 .Test("reallife_season_test_goods", "reallife_season_test_snow", "reallife_season_test_spring", "reallife_season_test_summer",
                     "reallife_season_test_autumn", "reallife_season_test_winter")
                 .Fact("season_snow_chance", () => (SeasonRules.SnowChance / 10).ToString(CultureInfo.InvariantCulture) + "%")
@@ -89,6 +89,8 @@ namespace RealLifeOverhaul.Seasons
                     Settings.SeasonBarSize, v => Settings.SeasonBarSize = v)   // applied at the bar's next second (SeasonBar.Show), no restart
                 .AddToggle(Settings.SeasonCoatsId, "reallife_season_coats", Settings.SeasonCoats, v => Settings.SeasonCoats = v)
                 .AddToggle(Settings.SeasonBesideAlcwareId, "reallife_season_beside_alcware", Settings.SeasonBesideAlcware, v => Settings.SeasonBesideAlcware = v)
+                .AddToggle(Settings.ChristmasStreetId, "reallife_christmas_street", Settings.ChristmasStreet,
+                    v => { Settings.ChristmasStreet = v; StreetDecorations.Apply(); })   // out or back at once, no restart
                 .AddButton("reallife_season_test_goods", () => SeasonDirector.Instance?.TestGoods())
                 .AddButton("reallife_season_test_snow", () => SeasonDirector.Instance?.TestSnow())
                 .AddButton("reallife_season_test_spring", () => SeasonDirector.Instance?.TestShow(CalendarRules.Spring))
