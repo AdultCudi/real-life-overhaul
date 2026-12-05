@@ -1,8 +1,5 @@
-1.0.40
-
-New
-- A business of your own, or the building of your job, now lets you click its coffee machine and water cooler for a little energy, with a wait between each (option: Coffee and water at work).
+1.0.41
 
 Fixed
-- The job card in the RLO interface now says whether a post is worked at the workplace, hybrid or from home, and shows a shift's start and end in full.
-- The Managers page of the RLO interface now shows each district's regional manager in the tree, or an empty regional post to appoint into, as the old interface does.
+- The headhunter plan's target skill slider no longer jumps to 100 per cent and stays there, and other BizMan sliders on a page that scrolls follow the pointer too.
+- The price setting of a software product sold by licence no longer shows a seat's monthly price, which made its monthly takings look wrong. It now shows what one licence sells for, and the month figure is the upkeep your customers pay. A rota plan can now set the shortest and the longest shift and no gaps, so shifts follow one another from the first open hour and the rota says how many hours the staff cannot cover.

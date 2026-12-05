@@ -22420,7 +22420,7 @@
   "reallife_hire_test_orphan_fail": "Teste falhou: uma leitura dos negócios da cidade tropeçou num registro sem prédio. O log diz qual.",
   "reallife_hire_test_orphan_off": "Carregue um save primeiro. Este teste não roda numa sessão do Going Public.",
   "reallife_changes_next_title": "Próxima versão",
-  "reallife_changes_next": "Corrigido: o controle deslizante de habilidade-alvo do plano de headhunter não sobe mais para 100 por cento e fica lá, e os outros controles deslizantes do BizMan em uma página com rolagem também seguem o ponteiro. Corrigido: o preço de um produto de software vendido por licença não mostra mais a mensalidade de um assento, o que fazia os ganhos mensais parecerem errados. Agora mostra quanto uma licença custa, e o valor mensal é a manutenção que seus clientes pagam. Um plano de escala agora pode definir o turno mais curto, o mais longo e sem lacunas, para que os turnos sigam um ao outro a partir da primeira hora aberta e a escala diga quantas horas a equipe não consegue cobrir.",
+  "reallife_changes_next": "Nada ainda.",
   "reallife_changes_053_1_title": "0.53.1",
   "reallife_changes_053_1": "Corrigido: quando todos os prédios que poderiam abrigar o escritório de serviços públicos são seus, as contas de luz e água são pedidas e religadas no app Contas, por telefone, pelos mesmos preços, e os avisos dizem isso; quando um prédio fica livre o escritório volta a abrir e o app diz onde. Corrigido: depois de retirar uma candidatura e se candidatar de novo à mesma vaga, o app Carreira abria a retirada e não dava para chegar à entrevista. Cada candidatura agora tem sua própria linha, e a entrevista, a oferta e a retirada vão para a ativa. Corrigido: um save com um registro de negócio cujo prédio a cidade não tem (outro mod pode deixar um para trás) não desliga mais o setor de tecnologia a cada carregamento. O mod agora deixa esse registro de fora sempre que lê os negócios da cidade, cita o endereço dele uma vez no log e não muda nada nele.",
   "reallife_co_mass_raise": "Dar aumento",
@@ -41222,5 +41222,7 @@
   "reallife_rota_shift_least_n": "mais curto {hours} h",
   "reallife_rota_shift_most_n": "mais longo {hours} h",
   "reallife_rota_shift_no_gaps_n": "sem lacunas",
-  "reallife_rota_note_partly_rule": "Escala preenchida para {business} pelas regras de turno do plano: {covered} de {wanted} horas desejadas cobertas, {left} descobertas. Mais funcionários cobririam essas horas."
+  "reallife_rota_note_partly_rule": "Escala preenchida para {business} pelas regras de turno do plano: {covered} de {wanted} horas desejadas cobertas, {left} descobertas. Mais funcionários cobririam essas horas.",
+  "reallife_changes_100_41_title": "1.0.41",
+  "reallife_changes_100_41": "Corrigido: o controle deslizante de habilidade-alvo do plano de headhunter não sobe mais para 100 por cento e fica lá, e os outros controles deslizantes do BizMan em uma página com rolagem também seguem o ponteiro. Corrigido: o preço de um produto de software vendido por licença não mostra mais a mensalidade de um assento, o que fazia os ganhos mensais parecerem errados. Agora mostra quanto uma licença custa, e o valor mensal é a manutenção que seus clientes pagam. Um plano de escala agora pode definir o turno mais curto, o mais longo e sem lacunas, para que os turnos sigam um ao outro a partir da primeira hora aberta e a escala diga quantas horas a equipe não consegue cobrir."
 }
