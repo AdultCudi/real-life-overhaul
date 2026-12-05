@@ -238,23 +238,64 @@ namespace RealLifeOverhaul.Ui
             return y + face + UiTokens.S4;
         }
 
-        // The big figures, two to a row: their small capital label over the value, on a darker field.
+        // The big figures, two to a row: their small capital label over the value, on a darker field. A value too long for half the width (a shift's
+        // "10:00 AM to 6:00 PM" in a longer language) takes a row to itself, and one too long even for that is set in the body size, never cut short.
         private static float Figures(UiScene s, UiAt at, WorkRow r, float x, float y, float w)
         {
-            int n = r.Figures.Count, rows = (n + 1) / 2;
+            int n = r.Figures.Count;
             float lh = UiDraw.Snap(UiTextRules.LineHeight(UiStyle.SectionHeader)), vh = UiDraw.Snap(UiTextRules.LineHeight(UiStyle.Number));
             float cell = UiDraw.Snap(lh + vh + UiTokens.S1 + UiTokens.S2);
+            float half = UiDraw.SnapDown((w - UiTokens.S4 * 2f) / 2f), full = w - UiTokens.S4 * 2f;
+            int rows = FigureRows(r, half);
             float total = rows * cell + UiTokens.S3 * 2f + (rows - 1) * UiTokens.S1;
             UiDraw.Box(s, at, x, y, w, total, UiRole.Field, UiRole.None, UiTokens.RadiusLarge, UiFlags.Decor);
-            float half = UiDraw.SnapDown((w - UiTokens.S4 * 2f) / 2f);
+            int row = 0, col = 0;
             for (int i = 0; i < n; i++)
             {
-                float cx = x + UiTokens.S4 + (i % 2) * half, cy = y + UiTokens.S3 + (i / 2) * (cell + UiTokens.S1);
-                UiDraw.TextMiddle(s, at, cx, cy, lh, half - UiTokens.S2, UiStyle.SectionHeader, UiRole.Text2, r.Figures[i].Key,
+                bool wide = FigureWide(r.Figures[i], half);
+                if (wide && col == 1)
+                {
+                    row++;
+                    col = 0;
+                }
+                float cx = x + UiTokens.S4 + col * half, cy = y + UiTokens.S3 + row * (cell + UiTokens.S1), room = (wide ? full : half) - UiTokens.S2;
+                UiStyle style = wide && UiTextRules.Width(r.Figures[i].Value, UiStyle.Number) > room ? UiStyle.Body : UiStyle.Number;
+                UiDraw.TextMiddle(s, at, cx, cy, lh, room, UiStyle.SectionHeader, UiRole.Text2, r.Figures[i].Key,
                     UiFlags.Label | UiFlags.Truncate);   // centred in its line: a script with a taller line sits where the Latin one does
-                UiDraw.TextMiddle(s, at, cx, cy + lh + UiTokens.S1, vh, half - UiTokens.S2, UiStyle.Number, UiRole.Text, r.Figures[i].Value, UiFlags.Truncate);
+                UiDraw.TextMiddle(s, at, cx, cy + lh + UiTokens.S1, vh, room, style, UiRole.Text, r.Figures[i].Value, UiFlags.Truncate);
+                if (wide || ++col == 2)
+                {
+                    row++;
+                    col = 0;
+                }
             }
             return y + total;
+        }
+
+        private static bool FigureWide(KeyValuePair<string, string> f, float half)
+        {
+            float room = half - UiTokens.S2;
+            return UiTextRules.Width(f.Value, UiStyle.Number) > room || UiTextRules.Width(f.Key, UiStyle.SectionHeader) > room;
+        }
+
+        // The rows the figures take: the same walk as the drawing's, so the box is as tall as what stands in it.
+        internal static int FigureRows(WorkRow r, float half)
+        {
+            int row = 0, col = 0;
+            for (int i = 0; i < r.Figures.Count; i++)
+            {
+                if (FigureWide(r.Figures[i], half))
+                {
+                    row += col == 1 ? 2 : 1;
+                    col = 0;
+                }
+                else if (++col == 2)
+                {
+                    row++;
+                    col = 0;
+                }
+            }
+            return row + (col > 0 ? 1 : 0);
         }
 
         // ------------------------------------------------------------------------------------------------- sections

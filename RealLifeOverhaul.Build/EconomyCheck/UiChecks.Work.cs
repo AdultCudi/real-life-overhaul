@@ -201,10 +201,33 @@ internal static partial class Program
         WorkSearchAndOrder();
         WorkWalkChecks();
         WorkFloorChecks();
+        WorkOpeningCardChecks();
         WorkTermSums();
         WorkVehicleNames();
         WorkOneLife();
         UiAppsParity();   // (what the kit's apps and the old apps carry over from each other: UiAppsChecks.cs)
+    }
+
+    // A job opening's card: the figures keep a shift's start and end whole (a long value takes a row of its own), and the shift says how the post is worked.
+    private static void WorkOpeningCardChecks()
+    {
+        var row = new WorkRow();
+        row.Figures.Add(new KeyValuePair<string, string>("PAY", "$148.42 an hour"));
+        row.Figures.Add(new KeyValuePair<string, string>("HOURS", "10:00 AM to 6:00 PM"));
+        float half = 150f;
+        Check(WorkPanel.FigureRows(row, half) == 2, "job card: a shift too long for half the width takes a row of its own, so its end is never cut");
+        var two = new WorkRow();
+        two.Figures.Add(new KeyValuePair<string, string>("PAY", "$9 an hour"));
+        two.Figures.Add(new KeyValuePair<string, string>("HOURS", "9 to 5"));
+        two.Figures.Add(new KeyValuePair<string, string>("A", "1"));
+        Check(WorkPanel.FigureRows(two, half) == 2, "job card: short figures still stand two to a row");
+        string live = ModSource(@"Ui\Work\CareerLive.cs");
+        string shift = MemberText(live, "private void ReadOpenings(");
+        Check(shift.Contains("\"reallife_career_col_mode\"") && shift.Contains("WorkWayWords(words, o.Work)") && live.Contains("\"reallife_work_mode_onsite\"")
+              && live.Contains("\"reallife_work_mode_hybrid\"") && live.Contains("\"reallife_work_mode_remote\""),
+            "job card: the shift names where the post is worked (at the workplace, hybrid or from home), as the old page's row does");
+        string keys = ModSource(@"Ui\UiScreens.Work.cs");
+        Check(keys.Contains("\"reallife_career_col_mode\"") && keys.Contains("\"reallife_work_mode_onsite\""), "job card: the work screen's key list holds the way's texts");
     }
 
     // Rows that open a page, links at a row's right, aside rows and an empty page's button: each acts.
