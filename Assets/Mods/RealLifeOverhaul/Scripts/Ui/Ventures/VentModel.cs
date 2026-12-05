@@ -61,6 +61,8 @@ namespace RealLifeOverhaul.Ui
         public string EmptyTitle, EmptyBody;      // an items block with no rows
         public UiIcon Icon = UiIcon.None;
         public short List = -1, Clip = -1;        // written by the face: the table's list and scroll region, for the wheel and the pad
+        public float Offset;                      // an items block that outgrows its room scrolls: px scrolled, given to the face and read back from it
+        public int Reveal = -1;                   // the row of an items block the pad moved to, to bring into view
 
         public static VentBlock Section(string text) => new VentBlock { Kind = VentBlockKind.Section, Text = text };
         public static VentBlock Row(string label, string value, UiRole ink = UiRole.Text) => new VentBlock { Kind = VentBlockKind.Row, Text = label, Value = value, Tone = ink };

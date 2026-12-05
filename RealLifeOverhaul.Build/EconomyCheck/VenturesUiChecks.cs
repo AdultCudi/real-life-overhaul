@@ -18,6 +18,7 @@ internal static partial class Program
         VenturesExtraRun();
         VenturesPages();
         VenturesPress();
+        VenturesRaiseSteps();
         VenturesEntryPoints();
         BrandsExtraChecks();
         BrandsEntryPoints();
@@ -433,6 +434,84 @@ internal static partial class Program
             backOk &= !sc.Back();   // at the root Back is not taken, so the host closes the window
         }
         Check(backOk, "ventures press: in every state Back steps out of a sub page and then lets the window close");
+    }
+
+    // The source of a Raise money page with a long list of kinds, as a save with every business the game offers.
+    private sealed class VentLongTypes : IVentSource
+    {
+        public readonly VenFacts Facts = new VenFacts { RaiseNow = true, Budgets = new long[] { 10000, 20000, 50000 } };
+        public int Generation => 0;
+
+        public VentLongTypes(int kinds)
+        {
+            Facts.RaiseTypes = new VenRaiseFact[kinds];
+            for (int i = 0; i < kinds; i++)
+            {
+                Facts.RaiseTypes[i] = new VenRaiseFact { Key = "kind" + i, Name = "Kind " + i, Sector = "Food", Liked = i % 3 };
+            }
+        }
+
+        public void Opened(VentView view)
+        {
+            view.Page = VenPages.PageType;
+        }
+
+        public bool Back(VentView view) => VenPages.StepBack(view);
+
+        public void Fill(VentModel m, VentView v)
+        {
+            VenPages.Fill(m, v, Facts, new UiSamples.VenStub(), UiSamples.VentWordsOf((key, english) => english));
+        }
+    }
+
+    // Raising money on the kit: every kind of business the game offers can be reached and picked, and Back steps out of each step to the tab's list.
+    private static void VenturesRaiseSteps()
+    {
+        var view = new VentView { Tab = VenPages.TabInvestors, Page = VenPages.PageWho, S2 = "kind3" };
+        bool stepsOk = VenPages.StepBack(view) && view.Page == VenPages.PageType && view.S2 == "kind3";
+        stepsOk &= VenPages.StepBack(view) && view.Page == VenPages.PageBusiness && view.S2 == null;
+        stepsOk &= VenPages.StepBack(view) && view.Page == VenPages.PageList && view.S1 == null;
+        stepsOk &= !VenPages.StepBack(view);
+        view = new VentView { Tab = VenPages.TabInvestors, Page = VenPages.PageWho, S1 = "10 Elm Street" };
+        stepsOk &= VenPages.StepBack(view) && view.Page == VenPages.PageBusiness;
+        Check(stepsOk, "ventures raise: Back goes from who to kind or business, from kind to business, from business to the list, and from the list it is not taken");
+        Check(!VenPages.StepBack(new VentView { Tab = VenPages.TabProperty, Page = VenPages.PageBusiness }), "ventures raise: Back on the Property tab is not the raise steps' to take");
+
+        var source = new VentLongTypes(60);
+        var screen = new VentScreen(source, "ventures");
+        var scene = new UiScene();
+        UiFrame frame = UiFrame.FullMenu(16f / 9f, "Ventures");
+        screen.Lay(scene, frame, true, UiDefaultKeys.Keyboard);
+        VentBlock rows = screen.Model.Left.FirstOrDefault(b => b.Kind == VentBlockKind.Items);
+        Check(rows != null && rows.Items.Length == 60 && rows.Clip >= 0 && scene.Clips[rows.Clip].ContentHeight > scene.Clips[rows.Clip].H + 1f,
+            "ventures raise: sixty kinds of business that outgrow the page are laid in a scroll region, not left off it");
+        Check(Enumerable.Range(0, scene.ItemCount).Any(i => scene.Items[i].Text == "Kind 0"), "ventures raise: the first kinds are drawn");
+        screen.Wheel(rows.Clip, -500f);
+        screen.Lay(scene, frame, true, UiDefaultKeys.Keyboard);
+        rows = screen.Model.Left.First(b => b.Kind == VentBlockKind.Items);
+        Check(Enumerable.Range(0, scene.ItemCount).Any(i => scene.Items[i].Text == "Kind 59") && screen.View.ItemsOffset > 0f && !screen.Press(9999, 0),
+            "ventures raise: the wheel brings the last kind into view");
+        int node = -1;
+        for (int i = 0; i < scene.NodeCount; i++)
+        {
+            node = scene.Nodes[i].Command == VentFace.ItemCommand && scene.Nodes[i].Index == 59 && scene.Nodes[i].List >= 0 ? i : node;
+        }
+        bool picked = node >= 0 && screen.Press(VentFace.ItemCommand, scene.Nodes[node].Arg) && screen.View.S2 == "kind59";
+        screen.Lay(scene, frame, true, UiDefaultKeys.Keyboard);
+        Check(picked && screen.Model.Right.Any(b => b.Kind == VentBlockKind.Actions && b.Actions.Any(a => !a.Disabled && a.Key == UiAction.Alt)),
+            "ventures raise: the last kind can be picked, and then Choose an investor is open");
+        screen.Reveal(rows.List, 0);
+        screen.Lay(scene, frame, true, UiDefaultKeys.Keyboard);
+        Check(screen.View.ItemsOffset == 0f, "ventures raise: the pad's move to the first kind brings it back into view");
+        Check(screen.Back() && screen.View.Page == VenPages.PageBusiness && screen.Back() && screen.View.Page == VenPages.PageList && !screen.Back(),
+            "ventures raise: Esc steps back through the raise pages and then lets the window close");
+
+        var few = new VentScreen(new VentLongTypes(4), "ventures");
+        var scene2 = new UiScene();
+        few.Lay(scene2, frame, true, UiDefaultKeys.Keyboard);
+        Check(few.Model.Left.First(b => b.Kind == VentBlockKind.Items).Clip < 0, "ventures raise: a few kinds that fit the page need no scroll region");
+        string face = ModSource("Ui/Ventures/VentFace.cs");
+        Check(face.Contains("MinItems") && face.Contains("ItemsScrolling"), "ventures raise: rows that outgrow their room scroll in the face, they are never dropped");
     }
 
     private static IEnumerable<(string, string)> VentAllStates()
