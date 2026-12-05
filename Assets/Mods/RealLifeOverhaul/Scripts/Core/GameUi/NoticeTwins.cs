@@ -77,6 +77,18 @@ namespace RealLifeOverhaul.GameUi
             return true;
         }
 
+        /// <summary>A notice the game never writes (its sender kept it out of the list) and that has no duplicate id: true while the day's few for its key are not used up.</summary>
+        public bool Allow(string id, int day)
+        {
+            Day d = Of(id, day);
+            if (d.Kept >= MostPerDay)
+            {
+                return false;
+            }
+            d.Kept++;
+            return true;
+        }
+
         private Day Of(string id, int day)
         {
             if (!_ids.TryGetValue(id, out Day d))
