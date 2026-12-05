@@ -405,10 +405,22 @@ internal static partial class Program
             }
             if (tab == "managers" && facts.Managers.Tree.Length > 0)
             {
-                int managers = facts.Managers.TreeIds.Count(x => x.StartsWith("mgr:", StringComparison.Ordinal) || x.StartsWith("reg:", StringComparison.Ordinal));
+                int managers = facts.Managers.TreeIds.Where((x, k) => x.StartsWith("mgr:", StringComparison.Ordinal) || (x.StartsWith("reg:", StringComparison.Ordinal) && facts.Managers.Tree[k].Kind != UiOrgKind.Post)).Count();
                 if ((facts.Counts[CompanyView.Managers] ?? "0") != managers.ToString())
                 {
                     Fail(state, "the managers badge " + facts.Counts[CompanyView.Managers] + " is not the managers of the tree, " + managers);
+                }
+                foreach (string district in w.Places.Where(x => x.ManagerId != null).Select(x => x.District).Distinct())
+                {
+                    int at = Array.IndexOf(facts.Managers.TreeIds, "reg:" + district);
+                    if (at < 0)
+                    {
+                        Fail(state, "the tree has no regional post for " + district + ", a district with a manager of a place");
+                    }
+                    else if (facts.Managers.Tree[at].Kind != UiOrgKind.Post && facts.Managers.Tree[at].Kind != UiOrgKind.Person)
+                    {
+                        Fail(state, "the regional row of " + district + " is neither a manager nor an open post");
+                    }
                 }
                 for (int i = 0; i < facts.Managers.TreeIds.Length; i++)
                 {
