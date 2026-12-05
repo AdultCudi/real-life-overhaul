@@ -292,7 +292,8 @@ namespace RealLifeOverhaul.Meta
                 S("photos").For("photos").Main("phone_camera").Opts("phone_camera_grid").Also("camera gallery photo photos picture pictures selfie grid filter frame wallpaper")),
 
             G("city",
-                S("citylife").For("citylife").Main("city_life").Opts("city_density", "city_workers", "city_everyday", "city_interactions")
+                S("citylife").For("citylife").Main("city_life").Opts("city_density", "city_workers", "city_everyday", "city_interactions").Opts("christmas_street")
+                    .Also("christmas_street", "christmas xmas trees tree decorations lights street december holiday remove hide nuke")
                     .Also("pedestrians passers-by pavement crowd"),
                 S("newbuildings").For("newbuildings").Main("new_buildings").Also("building buildings new construction copy design district ground plot land street address"),
                 S("uptown").For("uptown").Main("uptown").Also("uptown district north manhattan new streets block lots avenue map expansion"),
@@ -303,8 +304,7 @@ namespace RealLifeOverhaul.Meta
                     .Opts("street_events").Opt("street_event_frequency", "street_events").Opt("street_protest_notes", "street_events")
                     .Also("rain storm market parade protest").Also("street_protest_notes", "demonstration demonstrations notification notifications"),
                 S("seasons").For("seasons").Main("seasons").Opts("snow_look", "season_trees", "season_sky", "season_rain", "season_leaves", "season_bar")
-                    .Opt("season_bar_size", "season_bar").Opts("season_coats", "season_beside_alcware", "christmas_street")
-                    .Also("christmas_street", "christmas xmas trees tree decorations lights street december holiday remove hide nuke")
+                    .Opt("season_bar_size", "season_bar").Opts("season_coats", "season_beside_alcware")
                     .Also("season seasons winter spring summer autumn snow snowfall cold demand coffee tea ice cream gifts flowers sales")
                     .Also("season_bar_size", "icon picture size bigger larger top bar date calendar"),
                 S("accidents").For("traffic", "ragdoll", "people").Opts("traffic_accidents").Opt("accident_frequency", "traffic_accidents")
