@@ -325,17 +325,24 @@ namespace RealLifeOverhaul.Ui
             }
             else
             {
-                float ry = cy;
+                // The rows stand in a scroll region over the body's room, which is what takes the wheel and the thumb's drag (the screen's Wheel moves First);
+                // its rows are laid from the region's top, only those in view, so it keeps its own offset at 0.
+                short clip = s.AddClip(ix, cy, iw, bodyH, 0f);
+                s.Clips[clip].Fills = true;
+                s.Clips[clip].ContentHeight = bodyH;
+                var inClip = new UiAt { Parent = -1, Clip = clip, Layer = at.Layer, Order = -1, Region = at.Region };
+                float ry = 0f;
                 for (int i = 0; i < shown; i++)
                 {
                     float rh = RowHeightOf(ref m.Rows[m.First + i], textW);
-                    Row(s, at.Arriving(i), ref m.Rows[m.First + i], ix, ry, iw, rh);
+                    Row(s, inClip.Arriving(i), ref m.Rows[m.First + i], 0f, ry, iw, rh);
                     ry += rh;
                 }
                 if (maxFirst > 0)
                 {
-                    // More above or below: the thumb in the panel's right margin says where the rows in view stand.
-                    UiDraw.ScrollThumb(s, at, x + ListWidth - UiTokens.S2, cy, bodyH, m.First * RowHeight, m.RowCount * RowHeight);
+                    // More above or below: the thumb in the panel's right margin says where the rows in view stand, by the rows' mean height.
+                    float mean = shown > 0 ? used / shown : RowHeight;
+                    UiDraw.ScrollThumb(s, at, x + ListWidth - UiTokens.S2, cy, bodyH, m.First * mean, m.RowCount * mean);
                 }
                 cy += bodyH;
             }

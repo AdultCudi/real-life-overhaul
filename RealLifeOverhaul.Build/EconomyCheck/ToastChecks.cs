@@ -110,6 +110,36 @@ internal static partial class Program
             + RealLifeOverhaul.GameUi.NoticeTwins.MostPerDay + " a day (" + flooded + "), a new day starts again, and clearing forgets all");
         Check(look.Contains("KeepDropped(type, key, data, duplicate, track, made);") && look.Contains("made.gameObject.activeSelf") && look.Contains("save.notifications.Enqueue(new Notification { type = type, key = key, notificationData = words") && look.Contains("Twins.Keep(duplicate, save.Day, hash)") && look.Contains("Twins.Clear();"),
             "notice list source: a notice the game dropped for its duplicate id is written into the save's list as the maker writes one");
+        // A notice its sender kept out of the list (trackOnSaveGame false: a licence bought, a business answered) is written too, at most forty a day for a key.
+        var untracked = new RealLifeOverhaul.GameUi.NoticeTwins();
+        int allowed = 0, other = 0;
+        for (int b = 0; b < 500; b++)
+        {
+            allowed += untracked.Allow("reallife_co_note_licence_bought", 7) ? 1 : 0;
+        }
+        other = untracked.Allow("reallife_co_note_licence_applied", 7) ? 1 : 0;
+        bool tomorrow = untracked.Allow("reallife_co_note_licence_bought", 8);
+        Check(allowed == RealLifeOverhaul.GameUi.NoticeTwins.MostPerDay && other == 1 && tomorrow,
+            "notice list: a notice its sender kept out of the list is written, at most " + RealLifeOverhaul.GameUi.NoticeTwins.MostPerDay + " a day for its key (" + allowed + "), another key and the next day start again");
+        Check(look.Contains("if (track && (duplicate == null || made == null))") && look.Contains("else if (!Twins.Allow(key, save.Day))") && look.Contains("KeepDropped(type, key, data, duplicate, track, null);")
+              && !look.Contains("if (!track || duplicate == null)"),
+            "notice list source: a notice whose sender asked for no place in the list is written into it as the maker would, with or without a duplicate id");
+        var wheel = new UiScene();
+        var wheelModel = m;
+        wheelModel.First = 0;
+        UiNotices.LayList(wheel, wheelModel, UiFrame.FullMenu(16f / 9f, "Notices"), true, UiDefaultKeys.Keyboard);
+        bool region = false;
+        for (int i = 0; i < wheel.ClipCount; i++)
+        {
+            region |= wheel.Clips[i].H > 100f && wheel.Clips[i].ContentHeight >= wheel.Clips[i].H;
+        }
+        bool rowsInside = false;
+        for (int i = 0; i < wheel.ItemCount; i++)
+        {
+            rowsInside |= wheel.Items[i].Clip >= 0 && wheel.Items[i].Text == wheelModel.Rows[wheelModel.First].Header;
+        }
+        Check(region && rowsInside && wheel.ThumbCount == 1 && notices.Contains("Move(-_wheel.Rows(notches, 1, Time.unscaledTime, 6))"),
+            "notice list: the rows stand in a scroll region over the list's room, which takes the wheel and the thumb's drag, and the screen moves the first row by it (" + wheel.ClipCount + " regions, " + wheel.ThumbCount + " thumb)");
     }
 
     private static List<UiNoticeSlot> NoticeLine(int count, float left)
