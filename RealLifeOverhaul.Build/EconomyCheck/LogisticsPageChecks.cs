@@ -31,6 +31,54 @@ internal static partial class Program
               && WhatsNewHas(en, "every stop of a route in BizMan has its Remove button again in the RLO interface")
               && WhatsNewHas(en, "the mouse wheel moved the list of goods at a supplier the wrong way in the RLO interface"),
             "trips page: What's new says the three fixes in English");
+        LogisticsPageSecond();
+    }
+
+    // A player: "the interface crashed as I looked at my logistics manager" (the factories tab, an old save), "the Departures button is overlapped by Add new destination",
+    // and "product names do not appear" in a route's goods table. The kit's route page held the game's list entries of its last build and asked one for a component
+    // after the game had laid the list again; the Departures button was placed once, before the page had laid its buttons out; and a stop the game holds collapsed
+    // has no live rows to read the names from.
+    private static void LogisticsPageSecond()
+    {
+        string page = ModSource(@"Economy\Logistics\TripsPage.cs"), managers = ModSource(@"Ui\BizMan\Ops\BizManScreen.Managers.cs");
+        // The place: in the clear gap between the two buttons' edges, never across the second one.
+        Check(RealLifeOverhaul.Economy.TripRules.DeparturesFit(1020f, 1340f, 1f, 16f, 180f, 300f, out float w1, out float c1) && Math.Abs(w1 - 288f) < 0.01f && Math.Abs(c1 - 1180f) < 0.01f,
+            "departures button: between a Show button ending at 1020 and an Add button starting at 1340 it is 288 wide and centred at 1180");
+        Check(!RealLifeOverhaul.Economy.TripRules.DeparturesFit(1020f, 1172f, 1f, 16f, 180f, 300f, out _, out _),
+            "departures button: a wider Add button leaves no room (the gap is 152), so it stands under Show warehouse instead of across Add new destination");
+        Check(RealLifeOverhaul.Economy.TripRules.DeparturesFit(1000f, 2000f, 2f, 16f, 180f, 300f, out float w2, out float c2) && Math.Abs(w2 - 300f) < 0.01f && Math.Abs(c2 - 1500f) < 0.01f,
+            "departures button: on a page scaled twice its width is as wide as Show warehouse and its gap is read in the page's own units");
+        bool clear = true;
+        for (float addLeft = 1030f; addLeft < 1800f; addLeft += 7f)
+        {
+            if (RealLifeOverhaul.Economy.TripRules.DeparturesFit(1020f, addLeft, 1f, 16f, 180f, 300f, out float w, out float c))
+            {
+                clear &= c - w / 2f >= 1020f + 16f - 0.01f && c + w / 2f <= addLeft - 16f + 0.01f;
+            }
+        }
+        Check(clear, "departures button: wherever it fits it lies inside the gap with its margin on both sides");
+        string place = MemberText(page, "private static void Place(");
+        string make = MemberText(page, "private static void Make()");
+        Check(page.Contains("bool show = wanted && Chosen() != null && Placed();") && make != null && !make.Contains("Place(") && page.Contains("activeInHierarchy") && place.Contains("TripRules.DeparturesFit("),
+            "departures button: it is placed when the page is on screen and its buttons are laid out, and again when they move, not once when the page is built");
+        Check(!place.Contains("add.position.x") && !place.Contains("(show.position + add.position) / 2f"), "departures button: its place is not worked out from the two buttons' centres");
+        // The kit's held entries.
+        string chosen = MemberText(managers, "private LogisticsManagerPlan ChosenRoute()"), price = MemberText(managers, "private PricingManagerPlan ChosenPricePlan()");
+        Check(managers.Contains("private ReorderableListItem PlanAt(int index) =>") && managers.Contains("_plans[index] != null") && chosen != null && chosen.Contains("PlanAt(chosen)") && price != null && price.Contains("PlanAt(chosen)"),
+            "route page: the entry of the chosen route is looked at for being destroyed before it is asked for its plan");
+        Check(!managers.Contains("_plans[chosen]") && !managers.Contains("_plans[to]") && !managers.Contains("= _plans[index];"),
+            "route page: no plan's entry of the last build is used without PlanAt, so a list the game laid again cannot throw in the screen's check for a change");
+        // The goods of a stop the game holds collapsed.
+        string stops = MemberText(managers, "private void Stops(");
+        Check(stops != null && stops.Contains("stop.isUiCollapsed") && stops.Contains("plan.ChangeProductsVisibility(_stop, true)") && stops.IndexOf("ChangeProductsVisibility", StringComparison.Ordinal) < stops.IndexOf("GoodsOf(_stops[_stop], _goods)", StringComparison.Ordinal)
+              && stops.Contains("ProductWords(name, item)"),
+            "route page: the stop whose goods are shown is opened as the game's arrow opens it before its rows are read, and a row's product is named from its key where the label reads empty");
+        Check(managers.Contains("UiText.T(item) : string.Empty"), "route page: a product's name falls back to the item's own name");
+        Dictionary<string, string> en = LocaleFile("en");
+        Check(WhatsNewHas(en, "no longer steps aside to the game's own screen on BizMan's Logistics Managers page")
+              && WhatsNewHas(en, "the Departures button no longer lies across Add new destination")
+              && WhatsNewHas(en, "the goods table of a route's stop in the RLO interface names every product"),
+            "logistics page: What's new says the three fixes in English");
     }
 
     private static bool OldPageBuildsDepartures(string page, string director, string contract) =>

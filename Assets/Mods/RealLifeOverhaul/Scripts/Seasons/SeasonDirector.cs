@@ -64,6 +64,7 @@ namespace RealLifeOverhaul.Seasons
             ScenePrewarm.Add("seasons: the game's soft round particle being found for the snowflakes", SeasonGame.FindFlakePaint);
             ScenePrewarm.Add("seasons: the trees' leaf materials found (every tree of the city)", SeasonGame.WalkAllTrees);
             _markGround = MarkGround;
+            StreetDecorations.Begin();   // the option that keeps the game's Christmas street decorations out (nothing of the seasons' own options)
             ScenePrewarm.Add(MarkWhat, _markGround);
         }
 
@@ -99,6 +100,7 @@ namespace RealLifeOverhaul.Seasons
         {
             try
             {
+                StreetDecorations.End();
                 StopAll();
                 _look.Dispose();
                 _seasonLook.Dispose();

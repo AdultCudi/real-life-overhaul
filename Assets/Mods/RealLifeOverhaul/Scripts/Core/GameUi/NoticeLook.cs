@@ -254,13 +254,14 @@ namespace RealLifeOverhaul.GameUi
                 {
                     Join();
                 }
-                if (made == null)
-                {
-                    return;   // the game's maker had not run yet (it is now ahead of this)
-                }
                 if (NoticeMute.KeptBack(key, data))
                 {
-                    return;   // kept from popping up (NoticeMute): no toast was made, and the newest one up is an older one's
+                    return;   // kept from popping up (NoticeMute): no toast was made, and the newest one up is an older one's; the gate wrote it into the list
+                }
+                if (made == null)
+                {
+                    KeepDropped(type, key, data, duplicate, track, null);   // the game's maker had not run yet (it is now ahead of this): what it will not write is written here
+                    return;
                 }
                 KeepDropped(type, key, data, duplicate, track, made);
                 _lastToast = made;
@@ -304,39 +305,49 @@ namespace RealLifeOverhaul.GameUi
             }
         }
 
-        // The game's maker drops a notice whose duplicate id is on screen already (NotificationsUI.PlayNotification returns before it writes the notice into the
-        // save's list), so a burst of one kind (a night's bills, one per business) was in the list once. The entry it made and dropped is the last of its container
-        // and still switched off, where a toast it kept is switched on; such a notice is written into the list as the maker would have written it, the words copied
-        // because a sender may use its dictionary again. Only what its sender asked for the list (track), only for one with a duplicate id,
-        // and only words that differ from every notice shown or kept under that id today, at most forty a day (NoticeTwins): the id also holds back a repeated refusal or reminder.
+        // Two ways a notice never reaches the game's list. The maker drops a notice whose duplicate id is on screen already (NotificationsUI.PlayNotification
+        // returns before it writes the notice into the save's list), so a burst of one kind (a night's bills, one per business) was in the list once; and the
+        // maker writes a notice only when its sender asked (trackOnSaveGame), which the mod's own senders (a licence bought, a business answered) and some of the
+        // game's often did not. Such a notice is written into the list as the maker would have written it, the words copied because a sender may use its
+        // dictionary again. A dropped notice (its entry is the last of the container and still switched off, where a toast it kept is switched on) is written only
+        // when its words differ from every notice shown or kept under that id today, at most forty a day (NoticeTwins): the id also holds back a repeated refusal
+        // or reminder. A notice its sender kept out of the list is written whatever it asked, under its duplicate id by the same rule, or without one at most
+        // forty a day for its key, so a refusal said at every click adds no flood. With no city saved there is no list: nothing is written.
         private void KeepDropped(NotificationType type, string key, Dictionary<string, string> data, string duplicate, bool track, Transform made)
         {
-            if (!track || duplicate == null)
+            if (track && (duplicate == null || made == null))
             {
-                return;
+                return;   // the game writes it, or nothing is known of the entry
             }
             GameInstance save = SaveGameManager.Current;
             if (save == null || save.notifications == null)
             {
                 return;
             }
-            long hash = NoticeTwins.Hash(key, data);
-            if (made.gameObject.activeSelf)
+            if (duplicate != null)
             {
-                Twins.Shown(duplicate, save.Day, hash);   // the game kept this one: a twin with the same words is only a repeat
-                return;
+                long hash = NoticeTwins.Hash(key, data);
+                if (track && made.gameObject.activeSelf)
+                {
+                    Twins.Shown(duplicate, save.Day, hash);   // the game kept this one: a twin with the same words is only a repeat
+                    return;
+                }
+                if (!Twins.Keep(duplicate, save.Day, hash))
+                {
+                    return;   // the same words again under this id today, or the day's few are used up: a repeat, which the id is there to hold back
+                }
             }
-            if (!Twins.Keep(duplicate, save.Day, hash))
+            else if (!Twins.Allow(key, save.Day))
             {
-                return;   // the same words again under this id today, or the day's few are used up: a repeat, which the id is there to hold back
+                return;
             }
             Dictionary<string, string> words = data == null ? null : new Dictionary<string, string>(data, data.Comparer);
             save.notifications.Enqueue(new Notification { type = type, key = key, notificationData = words, date = TimeHelper.Now() });
             if (Meta.Dev.Verbose && !_droppedSaid)
             {
                 _droppedSaid = true;
-                Logger?.Info("Notice check (list): " + key + " came while a toast with its duplicate id was up; the game dropped it, and it is written into the notification list ("
-                             + save.notifications.Count + " there): PASS.");
+                Logger?.Info("Notice check (list): " + key + (track ? " came while a toast with its duplicate id was up; the game dropped it" : " was kept out of the list by its sender")
+                             + ", and it is written into the notification list (" + save.notifications.Count + " there): PASS.");
             }
         }
 

@@ -473,6 +473,29 @@ namespace RealLifeOverhaul.Ui
             m.Right = right.ToArray();
         }
 
+        /// <summary>
+        /// Back on the Investors tab: each step of raising money goes to the one before it (who to the business or its kind, the kind to the business, the business to
+        /// the tab's list); false on the list itself, where Back leaves the window.
+        /// </summary>
+        public static bool StepBack(VentView view)
+        {
+            if (view.Tab != TabInvestors || view.Page <= PageList)
+            {
+                return false;
+            }
+            int from = view.Page;
+            view.Page = from == PageWho ? (view.S1 == null ? PageType : PageBusiness) : from == PageType ? PageBusiness : PageList;
+            if (view.Page == PageBusiness || view.Page == PageList)
+            {
+                view.S2 = null;
+            }
+            if (view.Page == PageList)
+            {
+                view.S1 = null;
+            }
+            return true;
+        }
+
         private static UiActionModel Back(VentWords w) =>
             new UiActionModel { Label = w.T("reallife_ven_back", "Back"), Kind = UiButtonKind.Secondary, Icon = UiIcon.Back, Key = UiAction.Back,
                 Command = UiAppWindow.ActionCommand, Arg = VentFace.BackArg };

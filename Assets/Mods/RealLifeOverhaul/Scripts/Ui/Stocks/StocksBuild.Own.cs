@@ -166,7 +166,8 @@ namespace RealLifeOverhaul.Ui
             {
                 case OwnEngage:
                 {
-                    bool ready = d.Requirements(out Requirement[] r) && ListingBook.ReadyForAdvisers(r);
+                    bool all = d.Requirements(out Requirement[] r);
+                    bool ready = ListingBook.ReadyForAdvisers(r);   // all but the audit, as Engage asks: the audit can only be ordered once the advisers are engaged
                     int met = 0;
                     for (int i = 0; i < r.Length; i++)
                     {
@@ -176,7 +177,7 @@ namespace RealLifeOverhaul.Ui
                     // Which requirements, as the old page's table lists them: what the books hold against what it takes.
                     var facts = new List<StocksFieldModel>(r.Length + 3)
                     {
-                        Fact(w("reallife_stk_sh_requirements", "Requirements met"), met + " / " + r.Length, ready ? 1 : -1)
+                        Fact(w("reallife_stk_sh_requirements", "Requirements met"), met + " / " + r.Length, all ? 1 : -1)
                     };
                     for (int i = 0; i < r.Length; i++)
                     {

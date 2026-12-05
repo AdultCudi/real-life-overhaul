@@ -303,7 +303,8 @@ namespace RealLifeOverhaul.Meta
                     .Opts("street_events").Opt("street_event_frequency", "street_events").Opt("street_protest_notes", "street_events")
                     .Also("rain storm market parade protest").Also("street_protest_notes", "demonstration demonstrations notification notifications"),
                 S("seasons").For("seasons").Main("seasons").Opts("snow_look", "season_trees", "season_sky", "season_rain", "season_leaves", "season_bar")
-                    .Opt("season_bar_size", "season_bar").Opts("season_coats", "season_beside_alcware")
+                    .Opt("season_bar_size", "season_bar").Opts("season_coats", "season_beside_alcware", "christmas_street")
+                    .Also("christmas_street", "christmas xmas trees tree decorations lights street december holiday remove hide nuke")
                     .Also("season seasons winter spring summer autumn snow snowfall cold demand coffee tea ice cream gifts flowers sales")
                     .Also("season_bar_size", "icon picture size bigger larger top bar date calendar"),
                 S("accidents").For("traffic", "ragdoll", "people").Opts("traffic_accidents").Opt("accident_frequency", "traffic_accidents")

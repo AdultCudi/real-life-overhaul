@@ -20,6 +20,7 @@ internal static partial class Program
         SeasonLookRest();
         SeasonLookCost();
         SeasonLookSources();
+        StreetDecorationChecks();
         SeasonBarIndependence();   // the season under the date and Alcware Seasons (LoadPathChecks.cs)
         SeasonBarSize();           // its size option (SeasonBarSizeChecks.cs)
     }
@@ -232,6 +233,32 @@ internal static partial class Program
             "season looks: the season under the date is a copy of the game's own date label, outside the date's layout");
         Check(guide.Contains("reallife_season_test_spring") && guide.Contains("reallife_season_test_winter") && guide.Contains("Settings.SeasonBesideAlcwareId"),
             "season looks: each season's look has a test button, and every option belongs to the seasons");
+    }
+
+    // The option that keeps the game's Christmas street decorations out of the city (Scripts/Seasons/StreetDecorations).
+    private static void StreetDecorationChecks()
+    {
+        string folder = System.IO.Path.GetFullPath(System.IO.Path.Combine(LocalesFolder(), "..", "Scripts"));
+        string settings = SeasonRead(folder, "Core", "Settings.cs");
+        Check(settings.Contains("public static bool ChristmasStreet = true;") && settings.Contains("ChristmasStreet = Bool(modId, ChristmasStreetId, ChristmasStreet);"),
+            "street decorations: the option is on by default, the game's own look, and is read at load");
+        const string name = StreetDecorationRules.SceneName;
+        Check(name == "ChristmasStreetDecorations", "street decorations: the scene is the game's own name");
+        Check(StreetDecorationRules.Decide(true, true, true, true) == DecorationStep.Nothing && StreetDecorationRules.Decide(true, true, true, false) == DecorationStep.Load
+              && StreetDecorationRules.Decide(false, true, true, true) == DecorationStep.Unload && StreetDecorationRules.Decide(false, true, true, false) == DecorationStep.Nothing,
+            "street decorations: off takes the scene out once, on puts it back, and neither does anything twice");
+        Check(StreetDecorationRules.Decide(true, false, true, false) == DecorationStep.Nothing && StreetDecorationRules.Decide(false, false, true, true) == DecorationStep.Unload,
+            "street decorations: the scene never comes back where the game's own decorations option is off");
+        Check(StreetDecorationRules.Decide(false, true, false, true) == DecorationStep.Nothing && StreetDecorationRules.Decide(true, true, false, false) == DecorationStep.Nothing,
+            "street decorations: outside the game's Christmas season nothing is touched");
+        string game = SeasonRead(folder, "Seasons", "StreetDecorations.cs");
+        string guide = SeasonRead(folder, "Seasons", "SeasonGuide.cs");
+        string director = SeasonRead(folder, "Seasons", "SeasonDirector.cs");
+        Check(game.Contains("SceneManager.UnloadSceneAsync(scene)") && game.Contains("SceneManager.LoadSceneAsync(StreetDecorationRules.SceneName, LoadSceneMode.Additive)")
+              && game.Contains("SceneryTrees.Forget(Roots[i])") && !game.Contains("Update()") && !game.Contains("FindObjects") && !game.Contains("GameObject.Find"),
+            "street decorations: the scene is unloaded and loaded as the game itself does, its trees and culling entries forgotten first, and nothing is searched or run each frame");
+        Check(guide.Contains("Settings.ChristmasStreetId") && guide.Contains("StreetDecorations.Apply()") && director.Contains("StreetDecorations.Begin()") && director.Contains("StreetDecorations.End()"),
+            "street decorations: the option is in the seasons' page, owned by the seasons, applied at once, and started and ended with the city part");
     }
 
     private static string SeasonRead(string folder, string a, string b)

@@ -113,6 +113,10 @@ namespace RealLifeOverhaul.Economy
                     _rotaJobs.RemoveAt(0);
                 }
                 RotaBegin();
+                if (job.Kind != JobTell)
+                {
+                    RealLifeOverhaul.Ui.CompanyLive.Touch();   // the kit's face reads the finished week again, once
+                }
                 if (_view != null && job.Kind != JobTell)
                 {
                     try

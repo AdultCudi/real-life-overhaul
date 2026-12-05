@@ -72,18 +72,12 @@ namespace RealLifeOverhaul.Ui
 
         public bool Back(VentView view)
         {
-            if (view.Tab == VenPages.TabInvestors && view.Page > VenPages.PageList)
+            if (!VenPages.StepBack(view))
             {
-                // Each step of raising money goes back to the one before it: who to the business or its kind, then the kind to the business.
-                view.Page = view.Page == VenPages.PageWho && view.S1 == null ? VenPages.PageType : VenPages.PageBusiness;
-                if (view.Page == VenPages.PageBusiness)
-                {
-                    view.S2 = null;
-                }
-                _local++;
-                return true;
+                return false;
             }
-            return false;
+            _local++;
+            return true;
         }
 
         public void Fill(VentModel m, VentView v)

@@ -254,6 +254,10 @@ internal static partial class Program
         var facts = new ListingFacts { FirstDay = day - 2 * LYear - 1 };
         bool all = ListingBook.Requirements(f, facts, day, LYear, 1.0, reqs);
         Check(!all && ListingBook.ReadyForAdvisers(reqs) && !reqs[ListingBook.NeedAudit].Met, "a big enough company of two years with no audit is ready for advisers but not for the market");
+        string sheet = ModSource(@"Ui\Stocks\StocksBuild.Own.cs");
+        string engageCase = sheet.Substring(Math.Max(0, sheet.IndexOf("case OwnEngage:", StringComparison.Ordinal)), 700);
+        Check(engageCase.Contains("bool ready = ListingBook.ReadyForAdvisers(r);") && !engageCase.Contains("d.Requirements(out Requirement[] r) && "),
+            "the kit's Engage advisers sheet is ready on all but the audit, as the director's Engage and the old page ask, not on every requirement");
         f.AuditDay = day - 3;
         Check(ListingBook.Requirements(f, facts, day, LYear, 1.0, reqs), "with a clean audit every requirement is met");
         f.Findings = ListingBook.CashOffBooks;
