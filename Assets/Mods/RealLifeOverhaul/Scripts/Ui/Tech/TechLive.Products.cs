@@ -345,8 +345,8 @@ namespace RealLifeOverhaul.Ui
                 int id = p.Id;
                 if (p.K != ProductKind.Game)
                 {
-                    string TierWords(int i) => TechText.Fill("reallife_tech_product_tier", "tier", TechText.Tier(i), "price",
-                        Cents(Level(FirmsCatalogue.Price[p.Segment] * (long)FirmsCatalogue.PriceTiers[i] / 1000)));
+                    string TierWords(int i) => TechText.Fill(p.K == ProductKind.Licence ? "reallife_tech_product_tier_licence" : "reallife_tech_product_tier", "tier", TechText.Tier(i), "price",
+                        Cents(Level(FirmsRules.TierPrice(p, i))));
                     card.Step(TechText.T("reallife_ui_tech_price"), TierWords(p.Tier), null, p.Tier > 0, p.Tier < 2, Do(() => _d.SetProduct(id, p.Tier - 1, -1, -1)),
                         Do(() => _d.SetProduct(id, p.Tier + 1, -1, -1)));
                 }

@@ -616,8 +616,8 @@ namespace RealLifeOverhaul.Tech
             {
                 if (p.K != ProductKind.Game)
                 {
-                    box.Selector(3, p.Tier, i => TechText.Fill("reallife_tech_product_tier", "tier", TechText.Tier(i),
-                        "price", TechText.Cents(Level(FirmsCatalogue.Price[p.Segment] * (long)FirmsCatalogue.PriceTiers[i] / 1000))),
+                    box.Selector(3, p.Tier, i => TechText.Fill(p.K == ProductKind.Licence ? "reallife_tech_product_tier_licence" : "reallife_tech_product_tier", "tier", TechText.Tier(i),
+                        "price", TechText.Cents(Level(FirmsRules.TierPrice(p, i)))),
                         i => Do(() => _director.SetProduct(id, i, -1, -1)));
                 }
                 box.Selector(FirmsCatalogue.MarketingDay.Length, p.Marketing, TechText.MarketingLevel, i => Do(() => _director.SetProduct(id, -1, i, -1)));
