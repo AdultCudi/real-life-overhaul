@@ -387,6 +387,16 @@ namespace RealLifeOverhaul.Tech
             return (long)FirmsCatalogue.Price[TalentCatalogue.Clamp(p.Segment, 0, 2)] * FirmsCatalogue.PriceTiers[TalentCatalogue.Clamp(p.Tier, 0, 2)] / 1000;
         }
 
+        /// <summary>
+        /// The price the tier selector shows for a product at a tier, cents: a licence's price for one sale to a company (its upkeep a month is a share of the standard price,
+        /// <see cref="MonthlyRevenue"/>), any other product's price a month for one customer.
+        /// </summary>
+        public static long TierPrice(Product p, int tier)
+        {
+            long basis = p.K == ProductKind.Licence ? FirmsCatalogue.LicenceDeal : FirmsCatalogue.Price[TalentCatalogue.Clamp(p.Segment, 0, 2)];
+            return basis * FirmsCatalogue.PriceTiers[TalentCatalogue.Clamp(tier, 0, 2)] / 1000;
+        }
+
         /// <summary>A product's recurring revenue a month, cents: subscriptions, an app's advertising, a licence's upkeep.</summary>
         public static long MonthlyRevenue(Product p)
         {

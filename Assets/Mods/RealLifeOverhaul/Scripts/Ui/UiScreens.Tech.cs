@@ -82,7 +82,7 @@ namespace RealLifeOverhaul.Ui
                 "reallife_tech_confirm_move_title", "reallife_tech_confirm_move_body", "reallife_tech_state_relaunch",
                 "reallife_tech_new_none", "reallife_tech_new_title", "reallife_tech_off_body", "reallife_tech_product_build",
                 "reallife_tech_product_deals", "reallife_tech_product_deals_none", "reallife_tech_product_features_full", "reallife_tech_product_game_line",
-                "reallife_tech_product_quality", "reallife_tech_product_sales", "reallife_tech_product_share", "reallife_tech_product_tier",
+                "reallife_tech_product_quality", "reallife_tech_product_sales", "reallife_tech_product_share", "reallife_tech_product_tier", "reallife_tech_product_tier_licence",
                 "reallife_tech_product_train", "reallife_tech_product_training", "reallife_tech_products_about", "reallife_tech_products_no_maker",
                 "reallife_tech_product_train_none", "reallife_tech_product_train_own", "reallife_tech_product_train_split", "reallife_tech_product_train_room",
                 "reallife_tech_product_train_rent_room", "reallife_tech_product_train_top", "reallife_tech_product_train_rent_top", "reallife_tech_product_train_peak",
