@@ -218,7 +218,9 @@ namespace RealLifeOverhaul.Ui
         {
             for (int i = nodes.Count - 1; i >= 0; i--)
             {
-                if (ids[i].StartsWith("mgr:", StringComparison.Ordinal) || ids[i].StartsWith("crew:", StringComparison.Ordinal) || ids[i].StartsWith("more:", StringComparison.Ordinal))
+                string id = ids[i];
+                if (id.StartsWith("mgr:", StringComparison.Ordinal) || id.StartsWith("reg:", StringComparison.Ordinal) || id.StartsWith("crew:", StringComparison.Ordinal)
+                    || id.StartsWith("more:", StringComparison.Ordinal))
                 {
                     nodes.RemoveAt(i);
                     ids.RemoveAt(i);
@@ -226,10 +228,73 @@ namespace RealLifeOverhaul.Ui
             }
         }
 
+        // One regional post for each district that has a manager of a place to look over, as the old directory's regional group lists the districts: the regional manager in it
+        // with the district and its places, or the empty post to appoint into. A district with no manager of a place yet has nobody for a regional manager to look over, so its
+        // open posts are the place posts below. A regional manager is always shown, in a district the company no longer has places in too, so that nobody paid is hidden.
+        // Both keep the id "reg:" + district.
+        private void AddRegions(List<UiOrgNode> nodes, List<string> ids, CompanyDirector d, Words w, int level)
+        {
+            IReadOnlyList<string> areas = d.ManagerDistricts;
+            for (int i = 0; i < areas.Count; i++)
+            {
+                ManagerFile r = d.RegionOf(areas[i]);
+                if (r != null || HasPlaceManager(d, areas[i]))
+                {
+                    AddRegion(nodes, ids, d, w, level, areas[i], r);
+                }
+            }
+            ManagerState ms = d.ManagerData;
+            for (int i = 0; ms != null && i < ms.Managers.Count; i++)
+            {
+                ManagerFile r = ms.Managers[i];
+                if (r.Region && !d.HasDistrict(r.Place))
+                {
+                    AddRegion(nodes, ids, d, w, level, r.Place, r);
+                }
+            }
+        }
+
+        private static bool HasPlaceManager(CompanyDirector d, string area)
+        {
+            for (int i = 0; i < d.Managed.Count; i++)
+            {
+                if (d.Managed[i].Own != null && d.Managed[i].Area == area)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private void AddRegion(List<UiOrgNode> nodes, List<string> ids, CompanyDirector d, Words w, int level, string area, ManagerFile r)
+        {
+            string district = CompanyDirector.AreaName(area);
+            if (r == null)
+            {
+                nodes.Add(new UiOrgNode { Kind = UiOrgKind.Post, Level = level, Name = w.F("reallife_co_tree_region_post", "Regional manager, {district}", "district", district),
+                    Sub = w.T("reallife_mgr_empty_post", "No manager"), Right = w.T("reallife_co_tree_hire", "Appoint") });
+                ids.Add("reg:" + area);
+                return;
+            }
+            int places = 0;
+            for (int i = 0; i < d.Managed.Count; i++)
+            {
+                places += d.Managed[i].Area == area ? 1 : 0;
+            }
+            Face(r.Name, r.Id);
+            nodes.Add(new UiOrgNode
+            {
+                Kind = UiOrgKind.Person, Level = level, Name = r.Name, Sub = w.F("reallife_co_tree_region", "Regional, {district}", "district", district), Hue = UiColour.HueOf(r.Name),
+                Ring = CompanyDirector.Sick(r) ? UiRole.Warn : UiRole.Ok, Right = w.F("reallife_co_tree_places", "{count} places", "count", places.ToString())
+            });
+            ids.Add("reg:" + area);
+        }
+
         // A manager for each place that has one, with up to a few of their crew under them.
         private void AddManagers(List<UiOrgNode> nodes, List<string> ids, CompanyDirector d, Words w, int level)
         {
             CompanyState s = d.State;
+            AddRegions(nodes, ids, d, w, level);
             for (int i = 0; i < d.Managed.Count; i++)
             {
                 ManagedPlace mp = d.Managed[i];
@@ -270,23 +335,6 @@ namespace RealLifeOverhaul.Ui
                     ids.Add("more:" + mp.Place.Place);
                 }
             }
-            // Regional managers: one a district.
-            ManagerState ms = d.ManagerData;
-            for (int i = 0; ms != null && i < ms.Managers.Count; i++)
-            {
-                ManagerFile r = ms.Managers[i];
-                if (!r.Region)
-                {
-                    continue;
-                }
-                Face(r.Name, r.Id);
-                nodes.Add(new UiOrgNode
-                {
-                    Kind = UiOrgKind.Person, Level = level, Name = r.Name, Sub = w.F("reallife_co_tree_region", "Regional, {district}", "district", CompanyDirector.AreaName(r.Place)),
-                    Hue = UiColour.HueOf(r.Name), Ring = CompanyDirector.Sick(r) ? UiRole.Warn : UiRole.Ok
-                });
-                ids.Add("reg:" + r.Place);
-            }
         }
 
         // ------------------------------------------------------------------------------------------------- a profile
@@ -307,8 +355,9 @@ namespace RealLifeOverhaul.Ui
             }
             if (id.StartsWith("reg:", StringComparison.Ordinal))
             {
-                ManagerFile r = d.RegionOf(id.Substring(4));
-                return r != null ? RegionProfile(d, r, w) : null;
+                string area = id.Substring(4);
+                ManagerFile r = d.RegionOf(area);
+                return r != null ? RegionProfile(d, r, w) : d.HasDistrict(area) ? RegionPostProfile(d, area, w) : null;
             }
             if (id.StartsWith("crew:", StringComparison.Ordinal))
             {
@@ -1041,6 +1090,83 @@ namespace RealLifeOverhaul.Ui
             {
                 Btn(w.T("reallife_co_replace_or_stand", "Replace or stand down"), UiButtonKind.Secondary, CompanyAct.Of(CompanyDo.Go, "reg:" + area, CompanyView.Managers, CompanyView.SubAppoint),
                     UiAction.Count, UiIcon.People)
+            };
+            if (d.HierarchyOn)
+            {
+                buttons.Add(Btn(w.T("reallife_hier_open_dashboard", "Open the dashboard"), UiButtonKind.Secondary, CompanyAct.Of(CompanyDo.Go, "reg:" + area, CompanyView.Managers,
+                    CompanyView.SubRegion), UiAction.Count, UiIcon.ChartPie));
+            }
+            p.Buttons = buttons.ToArray();
+            return p;
+        }
+
+        // A district's regional post nobody holds: who at a headquarters could take it, what it costs and what it does, with the same Appoint as an open place post. The district's places are
+        // listed as on a regional manager's own page, and the dashboard is a press away where the hierarchy runs.
+        private CompanyProfile RegionPostProfile(CompanyDirector d, string area, Words w)
+        {
+            ManagerGame.Offices(d.ManagerPlaces, d.Index, _hands);
+            var items = new List<CompanyItem>(_hands.Count);
+            int best = 0, cheapest = int.MaxValue, least = int.MaxValue;
+            var order = new List<int>(_hands.Count);
+            for (int i = 0; i < _hands.Count; i++)
+            {
+                order.Add(i);
+                best = Math.Max(best, _hands[i].Skill);
+                least = Math.Min(least, _hands[i].Skill);
+                cheapest = Math.Min(cheapest, _hands[i].Wage);
+            }
+            order.Sort((a, b) => _hands[b].Skill.CompareTo(_hands[a].Skill));
+            for (int k = 0; k < order.Count && items.Count < 2 * CrewShown; k++)
+            {
+                ManagerHand h = _hands[order[k]];
+                Face(h.Name, h.Id);
+                string holds = d.RegionHeldBy(h.Id);
+                items.Add(new CompanyItem
+                {
+                    Title = h.Name, Sub = h.PlaceName, Face = true, Hue = UiColour.HueOf(h.Name), Ring = UiRole.None, Grade = h.Skill, Figure = CompanyText.Wage(h.Wage),
+                    Note = holds != null ? CompanyText.T("reallife_mgr_row_region", "district", CompanyDirector.AreaName(holds)) : w.F("reallife_co_skill_n", "skill {n}", "n", h.Skill.ToString()),
+                    Press = true, Act = CompanyAct.Of(CompanyDo.Go, "reg:" + area, CompanyView.Managers, CompanyView.SubAppoint, 0, "mc:" + h.Id)
+                });
+            }
+            int places = 0;
+            for (int i = 0; i < d.Managed.Count; i++)
+            {
+                places += d.Managed[i].Area == area ? 1 : 0;
+            }
+            string district = CompanyDirector.AreaName(area);
+            var p = new CompanyProfile
+            {
+                Id = "reg:" + area, Name = w.F("reallife_co_tree_region_post", "Regional manager, {district}", "district", district), Role = w.F("reallife_co_tree_region", "Regional, {district}",
+                    "district", district),
+                Glyph = UiIcon.MapTrifold, GlyphTint = UiRole.Muted, Status = CompanyText.T("reallife_mgr_empty_post"), StatusTone = UiRole.Muted,
+                FactLabels = new[] { w.T("reallife_co_f_places", "Places"), w.T("reallife_co_f_best_skill", "Best skill"), w.T("reallife_co_f_wage_ask", "Wages from") },
+                FactValues = new[] { places.ToString(), _hands.Count > 0 ? best.ToString() : "-", _hands.Count > 0 ? CompanyText.Wage(cheapest) : "-" }
+            };
+            var more = new List<CompanyBlock>(10) { Sec(w.T("reallife_co_candidates", "Who could do it"), items.Count.ToString()) };
+            if (items.Count > 0)
+            {
+                more.Add(new CompanyBlock { Kind = CompanyBlockKind.Items, Items = items.ToArray() });
+            }
+            else
+            {
+                more.Add(Note(CompanyText.T("reallife_mgr_row_no_office")));
+            }
+            more.Add(Sec(w.T("reallife_mgr_sec_post", "The post")));
+            more.Add(Note(CompanyText.T("reallife_mgr_region_empty")));
+            more.Add(Note(CompanyText.T("reallife_mgr_region_what")));
+            more.Add(Row(w.T("reallife_mgr_row_district", "District"), district));
+            more.Add(Row(w.T("reallife_co_f_places", "Places"), places.ToString()));
+            if (_hands.Count > 0)
+            {
+                more.Add(Sec(w.T("reallife_co_post_cost", "What a manager here costs")));
+                more.Add(Row(w.T("reallife_mgr_allowance", "Allowance"), w.F("reallife_co_allowance_range", "from {least} to {most} a day", "least",
+                    CompanyText.Money(ManagerRules.Allowance(ManagerCatalogue.RoleRegion, least, d.Index)), "most",
+                    CompanyText.Money(ManagerRules.Allowance(ManagerCatalogue.RoleRegion, best, d.Index)))));
+            }
+            p.More = more.ToArray();
+            var buttons = new List<CompanyButton>(2)
+            {
+                Btn(w.T("reallife_mgr_appoint", "Appoint"), UiButtonKind.Primary, CompanyAct.Of(CompanyDo.Go, "reg:" + area, CompanyView.Managers, CompanyView.SubAppoint), UiAction.Alt, UiIcon.People)
             };
             if (d.HierarchyOn)
             {

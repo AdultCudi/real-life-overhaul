@@ -66,9 +66,10 @@ namespace RealLifeOverhaul.Ui
             int managers = 0, posts = 0, needs = 0;
             for (int i = 0; i < m.TreeIds.Length; i++)
             {
-                managers += m.TreeIds[i].StartsWith("mgr:", StringComparison.Ordinal) || m.TreeIds[i].StartsWith("reg:", StringComparison.Ordinal) ? 1 : 0;
-                posts += m.TreeIds[i].StartsWith("post:", StringComparison.Ordinal) ? 1 : 0;
-                needs += i < m.TreeNeeds.Length && m.TreeNeeds[i] && !m.TreeIds[i].StartsWith("post:", StringComparison.Ordinal) ? 1 : 0;
+                bool open = IsOpenPost(m, i);
+                managers += !open && (m.TreeIds[i].StartsWith("mgr:", StringComparison.Ordinal) || m.TreeIds[i].StartsWith("reg:", StringComparison.Ordinal)) ? 1 : 0;
+                posts += open ? 1 : 0;
+                needs += i < m.TreeNeeds.Length && m.TreeNeeds[i] && !open ? 1 : 0;
             }
             float y = end;
             UiDraw.InfoRow(s, at, x + UiTokens.S3, y, treeW - UiTokens.S3 * 2f, w.T("reallife_co_tab_managers", "Managers"), managers.ToString(), false, -1, 0, UiRole.Text);
@@ -132,6 +133,10 @@ namespace RealLifeOverhaul.Ui
             UiDraw.Node(s, at, x, y, w, UiTokens.Chip, Filter, arg, face);
         }
 
+        // A row that is a post nobody holds: a place's, or a district's regional post (its id is the regional manager's, its row a post).
+        private static bool IsOpenPost(CompanyManagersFacts m, int i) =>
+            m.TreeIds[i].StartsWith("post:", StringComparison.Ordinal) || (m.TreeIds[i].StartsWith("reg:", StringComparison.Ordinal) && m.Tree[i].Kind == UiOrgKind.Post);
+
         // A row of a place of the company (a manager's, a region's, an open post's), as against the owner, the executives, the crew and the captions.
         private static bool IsPlaceRow(string id) =>
             id.StartsWith("mgr:", StringComparison.Ordinal) || id.StartsWith("reg:", StringComparison.Ordinal) || id.StartsWith("post:", StringComparison.Ordinal);
@@ -156,7 +161,7 @@ namespace RealLifeOverhaul.Ui
                     keep[i] = manager;
                     continue;
                 }
-                bool post = id.StartsWith("post:", StringComparison.Ordinal), place = IsPlaceRow(id);
+                bool post = IsOpenPost(m, i), place = IsPlaceRow(id);
                 bool k;
                 if (id == "own")
                 {

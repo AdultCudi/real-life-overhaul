@@ -713,7 +713,7 @@ internal static partial class UiSamples
             sb.GapSince = 209;
             CPlace bc = w.AddPlace("Bloom & Co", 214, "41 West 23rd Street", "Chelsea", "Shop", 6, "tessa");
             CPlace pg = w.AddPlace("Pioneer Game Studio", 9, "88 Broadway", "Midtown", "Office", 7);
-            CPlace hw = w.AddPlace("Hudson Warehouse", 4, "310 Lenox Avenue", "Harlem", "Warehouse", 6, "omar", true);
+            CPlace hw = w.AddPlace("Hudson Warehouse", 4, "310 Lenox Avenue", "Midtown", "Warehouse", 6, "omar", true);
             Money(sb, 4860, 1500, 600, 155, 238, 4200);
             Money(bc, 1980, 700, 160, 0, 266, 2600);
             Money(pg, 2240, 400, 650, 0, 301, 5200);
