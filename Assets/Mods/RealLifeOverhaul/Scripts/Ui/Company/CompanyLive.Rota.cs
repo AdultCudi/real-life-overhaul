@@ -117,10 +117,29 @@ namespace RealLifeOverhaul.Ui
             string hoursWords = at.OpenHours > 0 ? CompanyText.T("reallife_co_rota_open", "hours", at.OpenHours.ToString()) : CompanyText.T("reallife_rota_closed");
             var p = new CompanyRotaPlace { Id = place, Name = at.Name, Sub = RotaGame.TypeName(at.Reg) + ", " + hoursWords };
             RotaSheet sheet = d.RotaSheetFor(at);
+            int day = d.RotaPlanDay();
+            // The plan in view: the one picked, else the one in use; a place with no saved plan shows the standard week, made when the player first changes it.
+            RotaPlanSet set = d.RotaPlansOf(place, false);
+            RotaPlanFile plan = set != null && planId > 0 ? set.Find(planId) : d.RotaPlanFor(place, day);
+            if (plan == null && set != null && set.Plans.Count > 0)
+            {
+                plan = set.Plans[0];
+            }
+            int id = plan != null ? plan.Id : 0;
             if (sheet == null)
             {
-                p.Refused = CompanyText.T(d.RotaNoSheetText(at));
-                p.RefusedCard = RefusedCard(at, p.Refused, null, w);
+                if (v.Sub[CompanyView.Rota] == CompanyView.SubEdit && plan != null)
+                {
+                    // Every change of a plan has the week worked out again, a moment in which there is no sheet; the plan's own page needs the plan and not the week, so it stays open.
+                    PlanForm(place, plan, set, id, p, w);
+                    r.Edit = EditCard(d, place, plan, set, p, w);
+                    r.Floor = FloorOf(plan, w);
+                }
+                else
+                {
+                    p.Refused = CompanyText.T(d.RotaNoSheetText(at));
+                    p.RefusedCard = RefusedCard(at, p.Refused, null, w);
+                }
                 return p;
             }
             string refusal = CompanyDirector.RotaRefusal(sheet);
@@ -133,49 +152,8 @@ namespace RealLifeOverhaul.Ui
             RotaShop shop = sheet.Shop;
             RotaLadderResult l = sheet.Ladder;
             RotaRung now = l.Rungs[0];
-            int day = d.RotaPlanDay();
-            // The plan in view: the one picked, else the one in use; a place with no saved plan shows the standard week, made when the player first changes it.
-            RotaPlanSet set = d.RotaPlansOf(place, false);
-            RotaPlanFile plan = set != null && planId > 0 ? set.Find(planId) : d.RotaPlanFor(place, day);
-            if (plan == null && set != null && set.Plans.Count > 0)
-            {
-                plan = set.Plans[0];
-            }
-            int id = plan != null ? plan.Id : 0;
             p.Weekly = CompanyText.T("reallife_rota_weekly", "week", RotaPlanRules.WeekOf(day).ToString(), "hours", at.OpenHours.ToString());
-            // The plan's settings.
-            string[] names = new string[set != null ? set.Plans.Count : 1];
-            for (int i = 0; set != null && i < set.Plans.Count; i++)
-            {
-                names[i] = set.Plans[i].Name;
-                p.PlanChosen = set.Plans[i].Id == id ? i : p.PlanChosen;
-            }
-            if (set == null)
-            {
-                names[0] = CompanyText.T("reallife_rota_plan_standard");
-            }
-            p.PlanNames = names;
-            p.RepeatOptions = new string[3];
-            p.RepeatActs = new CompanyAct[3];
-            for (int i = 0; i < 3; i++)
-            {
-                p.RepeatOptions[i] = CompanyText.T(RepeatKeys[i]);
-                p.RepeatActs[i] = CompanyAct.Of(CompanyDo.PlanChange, place, id, RotaPlanFieldParity, i);
-            }
-            p.Repeat = plan != null ? CompanyCatalogue.Clamp(plan.Parity, 0, 2) : 0;
-            int hours = plan != null ? plan.Hours : RotaPlanRules.HoursStart;
-            p.HoursValue = hours <= 0 ? CompanyText.T("reallife_rota_hours_own") : CompanyText.T("reallife_rota_hours_n", "hours", hours.ToString());
-            p.HoursLess = hours > 0;
-            p.HoursMore = hours < RotaPlanRules.HoursTop;
-            int less = hours <= RotaPlanRules.HoursLeast ? 0 : hours - 4, more = hours <= 0 ? 40 : Math.Min(RotaPlanRules.HoursTop, hours + 4);
-            p.HoursLessAct = CompanyAct.Of(CompanyDo.PlanChange, place, id, RotaPlanFieldHours, less);
-            p.HoursMoreAct = CompanyAct.Of(CompanyDo.PlanChange, place, id, RotaPlanFieldHours, more);
-            p.HoursTypeAct = CompanyAct.Of(CompanyDo.PlanChange, place, id, RotaPlanFieldHours);
-            p.Overtime = plan != null && plan.Overtime;
-            p.OvertimeAct = CompanyAct.Of(CompanyDo.PlanChange, place, id, RotaPlanFieldOvertime, p.Overtime ? 0 : 1);
-            p.Edit = Btn(w.T("reallife_rota_edit", "Edit"), UiButtonKind.Secondary, CompanyAct.Of(CompanyDo.Go, null, CompanyView.Rota, CompanyView.SubEdit), UiAction.Count, UiIcon.Sliders);
-            p.Copy = Btn(w.T("reallife_rota_copy", "Copy plan"), UiButtonKind.Secondary, CompanyAct.Of(CompanyDo.PlanCopy, place, id), UiAction.Count, UiIcon.ClipboardText, false,
-                set != null && set.Plans.Count >= RotaPlanRules.PlansMost, CompanyText.T("reallife_rota_plans_most", "count", RotaPlanRules.PlansMost.ToString()));
+            PlanForm(place, plan, set, id, p, w);
             p.Fill = Btn(CompanyText.T("reallife_rota_fill"), UiButtonKind.Primary, CompanyAct.Of(CompanyDo.RotaFill, place, -1), UiAction.Alt, UiIcon.Check, false, refusal != null, refusal != null
                 ? CompanyApp.RotaRefusedWords(refusal) : null);
             if (d.RotaHasUndo(place))
@@ -227,6 +205,43 @@ namespace RealLifeOverhaul.Ui
                 p.Weekly = CompanyText.T("reallife_rota_row_no_staff");
             }
             return p;
+        }
+
+        // The plan's settings as the page and the plan's own page show them: what is chosen, the steps of each figure, and the buttons that do not need the week worked out.
+        private static void PlanForm(string place, RotaPlanFile plan, RotaPlanSet set, int id, CompanyRotaPlace p, Words w)
+        {
+            string[] names = new string[set != null ? set.Plans.Count : 1];
+            for (int i = 0; set != null && i < set.Plans.Count; i++)
+            {
+                names[i] = set.Plans[i].Name;
+                p.PlanChosen = set.Plans[i].Id == id ? i : p.PlanChosen;
+            }
+            if (set == null)
+            {
+                names[0] = CompanyText.T("reallife_rota_plan_standard");
+            }
+            p.PlanNames = names;
+            p.RepeatOptions = new string[3];
+            p.RepeatActs = new CompanyAct[3];
+            for (int i = 0; i < 3; i++)
+            {
+                p.RepeatOptions[i] = CompanyText.T(RepeatKeys[i]);
+                p.RepeatActs[i] = CompanyAct.Of(CompanyDo.PlanChange, place, id, RotaPlanFieldParity, i);
+            }
+            p.Repeat = plan != null ? CompanyCatalogue.Clamp(plan.Parity, 0, 2) : 0;
+            int hours = plan != null ? plan.Hours : RotaPlanRules.HoursStart;
+            p.HoursValue = hours <= 0 ? CompanyText.T("reallife_rota_hours_own") : CompanyText.T("reallife_rota_hours_n", "hours", hours.ToString());
+            p.HoursLess = hours > 0;
+            p.HoursMore = hours < RotaPlanRules.HoursTop;
+            int less = hours <= RotaPlanRules.HoursLeast ? 0 : hours - 4, more = hours <= 0 ? 40 : Math.Min(RotaPlanRules.HoursTop, hours + 4);
+            p.HoursLessAct = CompanyAct.Of(CompanyDo.PlanChange, place, id, RotaPlanFieldHours, less);
+            p.HoursMoreAct = CompanyAct.Of(CompanyDo.PlanChange, place, id, RotaPlanFieldHours, more);
+            p.HoursTypeAct = CompanyAct.Of(CompanyDo.PlanChange, place, id, RotaPlanFieldHours);
+            p.Overtime = plan != null && plan.Overtime;
+            p.OvertimeAct = CompanyAct.Of(CompanyDo.PlanChange, place, id, RotaPlanFieldOvertime, p.Overtime ? 0 : 1);
+            p.Edit = Btn(w.T("reallife_rota_edit", "Edit"), UiButtonKind.Secondary, CompanyAct.Of(CompanyDo.Go, null, CompanyView.Rota, CompanyView.SubEdit), UiAction.Count, UiIcon.Sliders);
+            p.Copy = Btn(w.T("reallife_rota_copy", "Copy plan"), UiButtonKind.Secondary, CompanyAct.Of(CompanyDo.PlanCopy, place, id), UiAction.Count, UiIcon.ClipboardText, false,
+                set != null && set.Plans.Count >= RotaPlanRules.PlansMost, CompanyText.T("reallife_rota_plans_most", "count", RotaPlanRules.PlansMost.ToString()));
         }
 
         // What a place with no rota has instead of one: why, what it does have (a warehouse's own page, where its drivers get their vehicles) and its crew, with the way on to Staff.

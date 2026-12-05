@@ -63,6 +63,12 @@ internal static partial class Program
             "rota state: however the planner's coroutine ends, a fault included, the next job starts it again");
         Check(InOrder(CompanyMethod(jobs, "private bool RotaSlice()"), "if (done)", "try", "_view.Changed();", "catch (Exception e)"),
             "rota state: a fault while the page is written again is caught where the job ends, not by the coroutine");
+        // A change of a plan has the week worked out again: the kit's face is told when that ends, and the plan's own page stands meanwhile instead of the "working" refusal.
+        Check(InOrder(CompanyMethod(jobs, "private bool RotaSlice()"), "if (done)", "RotaBegin();", "CompanyLive.Touch();", "_view.Changed();"),
+            "rota state: a job that ends tells the kit's face to read the finished week (the plan's page stayed on \"Working out the week\")");
+        string liveRota = ModSource(@"Ui\Company\CompanyLive.Rota.cs").Replace("\r\n", "\n");
+        Check(InOrder(CompanyMethod(liveRota, "private CompanyRotaPlace RotaPlaceFacts("), "if (sheet == null)", "CompanyView.SubEdit", "PlanForm(", "r.Edit = EditCard(", "else", "p.RefusedCard = RefusedCard(at, p.Refused, null, w)"),
+            "rota state: with no week worked out just now, the plan's own page is still built (a press on any of its buttons no longer closes it)");
 
         // A confirmed plan is written only as it was confirmed; a fill that writes nothing says so.
         string fill = CompanySource("CompanyDirector.RotaFill.cs");
