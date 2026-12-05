@@ -22420,7 +22420,7 @@
   "reallife_hire_test_orphan_fail": "Test failed: a walk of the city's businesses tripped on a record with no building. The log says which.",
   "reallife_hire_test_orphan_off": "Load a save first. This test does not run in a Going Public session.",
   "reallife_changes_next_title": "Next version",
-  "reallife_changes_next": "Fixed: the headhunter plan's target skill slider no longer jumps to 100 per cent and stays there, and other BizMan sliders on a page that scrolls follow the pointer too. Fixed: the price setting of a software product sold by licence no longer shows a seat's monthly price, which made its monthly takings look wrong. It now shows what one licence sells for, and the month figure is the upkeep your customers pay. A rota plan can now set the shortest and the longest shift and no gaps, so shifts follow one another from the first open hour and the rota says how many hours the staff cannot cover.",
+  "reallife_changes_next": "Nothing yet.",
   "reallife_changes_053_1_title": "0.53.1",
   "reallife_changes_053_1": "Fixed: when every building that could hold the utilities office is yours, power and water accounts are applied for and reconnected in the Utilities app, by phone, at the same prices, and the notices say so; once a building is free the office opens again and the app says where. Fixed: after withdrawing an application and applying to the same post again, the Career app opened the withdrawn one and the interview could not be reached. Each application now has its own row, and the interview, offer and withdrawal go to the live one. Fixed: a save holding a business record whose building the city does not have (another mod can leave one behind) no longer switches the tech sector off at every load. The mod now leaves such a record out wherever it reads the city's businesses, names its address once in the log and changes nothing of it.",
   "reallife_co_mass_raise": "Give a raise",
@@ -41222,5 +41222,7 @@
   "reallife_rota_shift_least_n": "shortest {hours} h",
   "reallife_rota_shift_most_n": "longest {hours} h",
   "reallife_rota_shift_no_gaps_n": "no gaps",
-  "reallife_rota_note_partly_rule": "Rota filled for {business} by the plan's shift rules: {covered} of {wanted} wanted hours covered, {left} uncovered. More staff would cover them."
+  "reallife_rota_note_partly_rule": "Rota filled for {business} by the plan's shift rules: {covered} of {wanted} wanted hours covered, {left} uncovered. More staff would cover them.",
+  "reallife_changes_100_41_title": "1.0.41",
+  "reallife_changes_100_41": "Fixed: the headhunter plan's target skill slider no longer jumps to 100 per cent and stays there, and other BizMan sliders on a page that scrolls follow the pointer too. Fixed: the price setting of a software product sold by licence no longer shows a seat's monthly price, which made its monthly takings look wrong. It now shows what one licence sells for, and the month figure is the upkeep your customers pay. A rota plan can now set the shortest and the longest shift and no gaps, so shifts follow one another from the first open hour and the rota says how many hours the staff cannot cover."
 }
