@@ -120,6 +120,7 @@ namespace RealLifeOverhaul.Economy
                 box.Note(CompanyText.T("reallife_rota_box_rota", "covered", sheet.Now.CoveredHours.ToString(), "wanted", sheet.Now.WantedHours.ToString(),
                     "unmet", sheet.Now.UnmetCount.ToString()));
             }
+            RotaShiftLine(box, sheet);
             RotaChoice(box, sheet);
             var buttons = box.ButtonRow();
             if (refusal == null)
@@ -131,6 +132,38 @@ namespace RealLifeOverhaul.Economy
             {
                 InfoBox.Button(box.ButtonRow(), InfoBox.Negative, "reallife_rota_back", () => _director.RotaBack(place));
             }
+        }
+
+        // The shift lengths of the plan in use, where it sets any, and the hours they leave without cover. The plan's own page is the kit's; the rota is worked out by it here too.
+        private static void RotaShiftLine(InfoBox box, RotaSheet sheet)
+        {
+            RotaPlanFile plan = sheet.Plan;
+            if (plan == null || !plan.Shift.Active || CompanyDirector.RotaRefusal(sheet) != null)
+            {
+                return;
+            }
+            box.Line(CompanyText.T("reallife_rota_shift_rule_line", "plan", plan.Name, "rule", ShiftWords(plan.Shift)));
+            int left = RotaShiftRules.Uncovered(sheet.Ladder.Fill.WantedHours, sheet.Ladder.Fill.CoveredHours);
+            box.Line(left > 0 ? CompanyText.T("reallife_rota_shift_short", "hours", left.ToString()) : CompanyText.T("reallife_rota_shift_covered"), left > 0 ? CellTone.Yellow : CellTone.Green);
+        }
+
+        /// <summary>A plan's shift rule in words: "shortest 8 h, longest 8 h, no gaps"; only what is set.</summary>
+        internal static string ShiftWords(RotaShiftRule rule)
+        {
+            string text = string.Empty;
+            if (rule.Least > 0)
+            {
+                text = CompanyText.T("reallife_rota_shift_least_n", "hours", rule.Least.ToString());
+            }
+            if (rule.Most > 0)
+            {
+                text += (text.Length > 0 ? ", " : string.Empty) + CompanyText.T("reallife_rota_shift_most_n", "hours", rule.Most.ToString());
+            }
+            if (rule.NoGaps)
+            {
+                text += (text.Length > 0 ? ", " : string.Empty) + CompanyText.T("reallife_rota_shift_no_gaps_n");
+            }
+            return text;
         }
 
         // Which plan is advised and why the ladder ends where it does.

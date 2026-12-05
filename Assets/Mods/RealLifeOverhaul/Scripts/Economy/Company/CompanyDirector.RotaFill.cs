@@ -187,10 +187,12 @@ namespace RealLifeOverhaul.Economy
             }
             else if (!job.Test)
             {
-                Notify(plan.Full ? NotificationType.Success : NotificationType.Info, plan.Full ? "reallife_rota_note_filled" : "reallife_rota_note_partly",
+                bool ruled = !plan.Full && sheet.Problem.Shift.Active;   // shift lengths asked for: the hours left over are said, as they follow from the rule
+                Notify(plan.Full ? NotificationType.Success : NotificationType.Info, plan.Full ? "reallife_rota_note_filled" : ruled ? "reallife_rota_note_partly_rule" : "reallife_rota_note_partly",
                     new Dictionary<string, string>
                     {
-                        { "business", name }, { "covered", plan.CoveredHours.ToString() }, { "wanted", plan.WantedHours.ToString() }, { "shifts", shifts.ToString() }
+                        { "business", name }, { "covered", plan.CoveredHours.ToString() }, { "wanted", plan.WantedHours.ToString() }, { "shifts", shifts.ToString() },
+                        { "left", RotaShiftRules.Uncovered(plan.WantedHours, plan.CoveredHours).ToString() }
                     }, 9f);
                 Changed();
             }

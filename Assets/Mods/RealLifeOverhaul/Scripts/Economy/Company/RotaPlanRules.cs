@@ -25,6 +25,7 @@ namespace RealLifeOverhaul.Economy
         public int Parity;                      // RotaPlanRules.Every, Odd or Even: the weeks it applies to
         public int Hours = RotaPlanRules.HoursStart;   // most hours a week for each person
         public bool Overtime;                   // people may be placed up to RotaPlanRules.OvertimeExtra hours past it
+        public RotaShiftRule Shift;             // the shortest and longest shift and no gaps; none of them set: the planner's own way (RotaShiftRules)
         public readonly List<RotaBlock> Blocks = new List<RotaBlock>(RotaPlanRules.BlocksMost);
 
         /// <summary>Raised on every change, so that what was worked out for the plan before is not reused. Never saved.</summary>
@@ -246,7 +247,7 @@ namespace RealLifeOverhaul.Economy
             {
                 return null;
             }
-            var copy = new RotaPlanFile { Id = set.NextId++, Name = Name(name), Hours = from.Hours, Overtime = from.Overtime };
+            var copy = new RotaPlanFile { Id = set.NextId++, Name = Name(name), Hours = from.Hours, Overtime = from.Overtime, Shift = from.Shift };
             for (int i = 0; i < from.Blocks.Count; i++)
             {
                 copy.Blocks.Add(from.Blocks[i]);
@@ -272,6 +273,7 @@ namespace RealLifeOverhaul.Economy
         {
             p.Hours = p.Hours <= 0 ? 0 : CompanyCatalogue.Clamp(p.Hours, HoursLeast, HoursTop);
             p.Parity = CompanyCatalogue.Clamp(p.Parity, Every, Even);
+            p.Shift = RotaShiftRules.Tidy(p.Shift);
             p.From = Math.Max(0, p.From);
             p.To = Math.Max(0, p.To);
             if (p.To > 0 && p.From > p.To)
@@ -310,7 +312,11 @@ namespace RealLifeOverhaul.Economy
         }
     }
 
-    /// <summary>The plans in the save, game-free: "v=1^p:place|active|nextId|plans", plans divided by ';' and a plan's fields by ',' with its name last.</summary>
+    /// <summary>
+    /// The plans in the save, game-free: "v=1^p:place|active|nextId|plans", plans divided by ';' and a plan's fields by ',' with its name last. The shift rules
+    /// of the plans that have one follow in parts of their own, "^s:place|id,least,most,gaps;...", which an older version of the mod skips as it does any part it
+    /// does not know, so the plans read the same there.
+    /// </summary>
     public static class RotaPlanStore
     {
         public const string Key = "reallife:co_rota_plans";
@@ -345,6 +351,22 @@ namespace RealLifeOverhaul.Economy
                     t.Append(',').Append(CompanyStore.Clean(p.Name).Replace(',', ' '));
                 }
             }
+            for (int i = 0; i < places.Count && i < PlacesMost; i++)
+            {
+                RotaPlanSet s = sets[places[i]];
+                bool any = false;
+                for (int k = 0; k < s.Plans.Count && k < RotaPlanRules.PlansMost; k++)
+                {
+                    RotaPlanFile p = s.Plans[k];
+                    if (!p.Shift.Active)
+                    {
+                        continue;
+                    }
+                    t.Append(any ? ";" : "^s:" + CompanyStore.Clean(places[i]) + "|");
+                    t.Append(p.Id.ToString(Inv)).Append(',').Append(p.Shift.Least.ToString(Inv)).Append(',').Append(p.Shift.Most.ToString(Inv)).Append(',').Append(p.Shift.NoGaps ? '1' : '0');
+                    any = true;
+                }
+            }
             return t.ToString();
         }
 
@@ -363,6 +385,10 @@ namespace RealLifeOverhaul.Economy
             }
             for (int i = 1; i < parts.Length; i++)
             {
+                if (parts[i].Length >= 3 && parts[i][0] == 's' && parts[i][1] == ':')
+                {
+                    continue;   // the shift rules, read once the plans are
+                }
                 if (parts[i].Length < 3 || parts[i][0] != 'p' || parts[i][1] != ':')
                 {
                     continue;
@@ -398,6 +424,28 @@ namespace RealLifeOverhaul.Economy
                     set.NextId = Math.Max(set.NextId, p.Id + 1);
                 }
                 into[set.Place] = set;
+            }
+            for (int i = 1; i < parts.Length; i++)
+            {
+                if (parts[i].Length < 3 || parts[i][0] != 's' || parts[i][1] != ':')
+                {
+                    continue;
+                }
+                string[] c = parts[i].Substring(2).Split('|');
+                RotaPlanSet set;
+                if (c.Length < 2 || !into.TryGetValue(c[0], out set))
+                {
+                    continue;
+                }
+                foreach (string record in c[1].Length == 0 ? new string[0] : c[1].Split(';'))
+                {
+                    string[] f = record.Split(',');
+                    RotaPlanFile p = f.Length >= 4 ? set.Find(I(f, 0)) : null;
+                    if (p != null)
+                    {
+                        p.Shift = RotaShiftRules.Tidy(new RotaShiftRule { Least = I(f, 1), Most = I(f, 2), NoGaps = I(f, 3) != 0 });
+                    }
+                }
             }
             return true;
         }

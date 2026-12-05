@@ -97,6 +97,13 @@ namespace RealLifeOverhaul.Economy
                 case PhaseSolve:
                     if (_solver.Step(1))
                     {
+                        if (_work.Shift.Active)
+                        {
+                            // A plan with shift lengths laid its shifts out whole; the fit would slide, join and cut them, so the week stands as it was solved.
+                            _solver.Rate(_work, _plan);
+                            _phase = PhaseCut;
+                            break;
+                        }
                         _fit.Begin(_shop, _work, _open, _plan);
                         _phase = PhaseFit;
                     }
@@ -414,6 +421,7 @@ namespace RealLifeOverhaul.Economy
             RotaProblem from = _base, to = _work;
             int stations = from.Stations, real = from.Workers, all = real + hires + (extra >= 0 ? 1 : 0);
             to.Size(stations, all);
+            to.Shift = from.Shift;
             Array.Copy(from.Kind, to.Kind, stations);
             Array.Copy(from.Whole, to.Whole, stations);
             Array.Copy(from.Can, to.Can, real * stations);

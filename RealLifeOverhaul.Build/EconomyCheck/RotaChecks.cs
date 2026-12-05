@@ -30,6 +30,7 @@ internal static partial class Program
         RotaTiming();
         RotaLedgerChecks();
         RotaPlanChecks();
+        RotaShiftChecks();
         RotaRangeChecks();
         RotaStockChecks();
         RotaDegenerateChecks();
