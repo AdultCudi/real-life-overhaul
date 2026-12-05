@@ -38,6 +38,8 @@ internal static partial class Program
         Check(screen.Contains("command == BizManPages.OpsSlider") && screen.Contains("command == BizManPages.Slider") && screen.Contains("SlideTo(_slideCommand, _slideArg, x)")
               && ops.Contains("UiDraw.SliderShare(width,") && pages.Contains("r.SliderW = w;"),
             "BizMan: the sliders of its pages (HR training, the headhunter's target, the new rent) follow the pointer's click and drag, by the face the layout recorded");
+        Check(pages.Contains("o.Rows[i].SliderX += x - UiTokens.S3;") && pages.IndexOf("o.Rows[i].SliderX += x - UiTokens.S3;", StringComparison.Ordinal) > pages.IndexOf("private static void FinishClip", StringComparison.Ordinal),
+            "BizMan: a slider on a page that scrolls (the headhunter's target beside 13 deal breakers) has its face moved from the scroll region's corner to the screen's, so a click lands where the knob goes and not at the far end");
     }
 
     private static void Map5RivalSortChecks()

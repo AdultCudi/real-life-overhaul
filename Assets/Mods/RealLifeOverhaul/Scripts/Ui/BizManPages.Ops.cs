@@ -646,6 +646,14 @@ namespace RealLifeOverhaul.Ui
             offset = Math.Max(0f, Math.Min(offset, content - view));
             o.FormReveal = o.FormRevealList = -1;
             o.FormOffset = offset;
+            // The rows were laid in the clip's own corner; a slider's face is read against the pointer's place on the screen, so it moves to the screen's.
+            for (int i = 0; i < o.Rows.Length; i++)
+            {
+                if (o.Rows[i].Kind == BizOpsRowKind.Slider)
+                {
+                    o.Rows[i].SliderX += x - UiTokens.S3;
+                }
+            }
             o.FormClip = clip;
             o.FormList = left;
             o.FormListRight = right;
