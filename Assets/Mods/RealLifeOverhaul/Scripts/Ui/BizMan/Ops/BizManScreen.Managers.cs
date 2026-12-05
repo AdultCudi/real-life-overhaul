@@ -195,15 +195,25 @@ namespace RealLifeOverhaul.Ui
                 ChoiceLine(popup.employeeDropdown, UiText.T("reallife_ui_bizops_manager"));
                 return true;
             }
-            Transform drop = _plans[chosen].transform.Find("ManagerDropdown");
+            ReorderableListItem held = PlanAt(chosen);
+            if (held == null)
+            {
+                return false;
+            }
+            Transform drop = held.transform.Find("ManagerDropdown");
             UI.Elements.Dropdown d = drop != null ? drop.GetComponent<UI.Elements.Dropdown>() : null;
             if (d == null)
             {
-                d = _plans[chosen].GetComponentInChildren<UI.Elements.Dropdown>(false);   // the pricing and logistics entries hold it inside their chosen face
+                d = held.GetComponentInChildren<UI.Elements.Dropdown>(false);   // the pricing and logistics entries hold it inside their chosen face
             }
             ChoiceLine(d, UiText.T("reallife_ui_bizops_manager"));
             return false;
         }
+
+        // The game's entry of the last build for a plan, or null where there is none or the game has since destroyed it: the game lays its list
+        // again when its tab, its page or its plans change, and a screen that is asked what changed looks at the entries it held before that
+        // is read again, so a held entry is looked at before it is used.
+        private ReorderableListItem PlanAt(int index) => index >= 0 && index < _plans.Count && _plans[index] != null ? _plans[index] : null;
 
         private int ChosenPlan()
         {
@@ -327,7 +337,8 @@ namespace RealLifeOverhaul.Ui
         private PricingManagerPlan ChosenPricePlan()
         {
             int chosen = ChosenPlan();
-            var entry = chosen >= 0 && chosen < _plans.Count ? _plans[chosen].GetComponent<PricingManagersPlanListEntry>() : null;
+            ReorderableListItem held = PlanAt(chosen);
+            var entry = held != null ? held.GetComponent<PricingManagersPlanListEntry>() : null;
             return entry != null ? entry.Plan : null;
         }
 
@@ -731,7 +742,8 @@ namespace RealLifeOverhaul.Ui
         private LogisticsManagerPlan ChosenRoute()
         {
             int chosen = ChosenPlan();
-            var entry = chosen >= 0 && chosen < _plans.Count ? _plans[chosen].GetComponent<LogisticsManagersPlanListEntry>() : null;
+            ReorderableListItem held = PlanAt(chosen);
+            var entry = held != null ? held.GetComponent<LogisticsManagersPlanListEntry>() : null;
             return entry != null ? entry.Plan : null;
         }
 
@@ -937,13 +949,20 @@ namespace RealLifeOverhaul.Ui
                 o.FormLead = (o.FormLead != null ? o.FormLead + " " : string.Empty) + UiText.T("reallife_ui_bizops_stops_none");
                 return;
             }
-            _goods.Clear();
-            GoodsOf(_stops[_stop], _goods);
             o.TableLead = UiText.Fill("reallife_ui_bizops_stop_goods", "place", o.Stops[_stop].Name);
             LogisticsManagerPlanDestination stop = places != null ? places[_stop] : null;
             BuildingRegistration shop = stop != null && stop.deliveryTargetAddress != null && !stop.deliveryTargetAddress.IsUndefined()
                 ? BuildingHelper.GetBuildingRegistration(stop.deliveryTargetAddress) : null;
             bool exporter = stop != null && stop.IsTargetExporter;   // an exporter takes its whole target each run (ProcessStockTarget)
+            // The game hides the goods of a stop it holds collapsed, and a stop made by code (not by its Add new destination) is held collapsed
+            // (LogisticsManagerPlanDestination.isUiCollapsed starts true): its rows then read empty and refuse a press. The stop whose goods the page
+            // shows is opened as the game's own arrow opens it, so the rows are live and say what the game's own would.
+            if (stop != null && stop.isUiCollapsed)
+            {
+                plan.ChangeProductsVisibility(_stop, true);
+            }
+            _goods.Clear();
+            GoodsOf(_stops[_stop], _goods);
             Address from = route != null && route.targetAddress != null && !route.targetAddress.IsUndefined() ? route.targetAddress : null;
             var t = new UiDataTableModel
             {
@@ -975,7 +994,7 @@ namespace RealLifeOverhaul.Ui
                 {
                     Cells = new[]
                     {
-                        Loc(name) ?? string.Empty, inShop >= 0 ? UiText.Whole(inShop) : "-", amount != null && amount.tmpInputField != null ? amount.tmpInputField.text : "0",
+                        ProductWords(name, item), inShop >= 0 ? UiText.Whole(inShop) : "-", amount != null && amount.tmpInputField != null ? amount.tmpInputField.text : "0",
                         WordsAt(g, "WarehouseStock") ?? "-", target >= 0 ? UiText.Whole(takes) : "-", WordsAt(g, "RunsOutIn") ?? "-"
                     },
                     Values = new[] { 0, 0, UiDataTable.CanLess | UiDataTable.CanMore, 0, 0, 0 },
@@ -986,6 +1005,13 @@ namespace RealLifeOverhaul.Ui
             _good = _goods.Count == 0 ? -1 : Mathf.Clamp(_good, -1, _goods.Count - 1);
             t.Selected = _good;   // the good whose target is being set: its stepper on its row
             o.Table = t;
+        }
+
+        // A good's name on its row: the game's own label, or where that reads empty the item's own name (the row's key is the item's).
+        private static string ProductWords(TextLocalizationComponent name, string item)
+        {
+            string words = Loc(name);
+            return !string.IsNullOrEmpty(words) ? words : !string.IsNullOrEmpty(item) ? UiText.T(item) : string.Empty;
         }
 
         // A stop's card's goods: the first few of the stop's own targets (LogisticsManagerPlanDestination.stockTargets, what
@@ -1498,7 +1524,8 @@ namespace RealLifeOverhaul.Ui
         // A plan chosen: the game's own entry pressed, as a click on it selects it and loads its page.
         private bool SelectPlan(BizManBusiness b, int index)
         {
-            if (index < 0 || index >= _plans.Count)
+            ReorderableListItem e = PlanAt(index);
+            if (e == null)
             {
                 return false;
             }
@@ -1507,7 +1534,6 @@ namespace RealLifeOverhaul.Ui
             _sent = null;
             _sentOn = null;
             _m.Ops.FormOffset = 0f;   // another plan's form starts at its top
-            ReorderableListItem e = _plans[index];
             if (e.GetComponent<PricingManagersPlanListEntry>() is PricingManagersPlanListEntry price && b.pricingManagersPlanList != null)
             {
                 b.pricingManagersPlanList.SelectPlan(price);   // what its own button calls
@@ -1578,12 +1604,12 @@ namespace RealLifeOverhaul.Ui
         private bool Reorder(int index, int step)
         {
             int to = index + step;
-            if (_planOrder == null || index < 0 || to < 0 || index >= _plans.Count || to >= _plans.Count)
+            ReorderableListItem item = PlanAt(index), neighbour = PlanAt(to);
+            if (_planOrder == null || item == null || neighbour == null)
             {
                 return false;
             }
-            ReorderableListItem item = _plans[index];
-            float y = _plans[to].transform.position.y;
+            float y = neighbour.transform.position.y;
             _planOrder.BeginDrag(item, null);
             Vector3 at = item.transform.position;
             item.transform.position = new Vector3(at.x, y, at.z);
