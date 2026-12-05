@@ -22,8 +22,12 @@ namespace RealLifeOverhaul.Ui
         public const int BackArg = -77;          // an action's argument that means the way back
         public const float Gap = UiTokens.S6;
 
-        private const float ColumnShare = 0.58f, NarrowBelow = 900f, ItemRow = 56f, MinChart = 160f;
+        /// <summary>The height of one short row, and so how far a wheel notch moves rows that scroll.</summary>
+        public const float ItemRow = 56f;
+
+        private const float ColumnShare = 0.58f, NarrowBelow = 900f, MinChart = 160f;
         private const int MinRows = 3, EmptyRows = 5;   // an empty table keeps room for what would fill it
+        private const int MinItems = 3;   // rows of a list kept in view at the least
 
         /// <summary>Every command the screen answers, for the checks.</summary>
         public static readonly int[] Commands = AllCommands();
@@ -178,7 +182,7 @@ namespace RealLifeOverhaul.Ui
                 }
                 case VentBlockKind.Items:
                     return b.Items.Length == 0 ? (string.IsNullOrEmpty(b.EmptyTitle) ? 0f : Math.Min(UiDraw.EmptyHeight(w, b.EmptyTitle, b.EmptyBody),
-                        UiTokens.S16 * 2f) + UiTokens.S3) : b.Items.Length * ItemRow + UiTokens.S2;
+                        UiTokens.S16 * 2f) + UiTokens.S3) : Math.Min(b.Items.Length, MinItems) * ItemRow + UiTokens.S2;
                 case VentBlockKind.Switch: return UiTokens.Control;
                 case VentBlockKind.Stepper:
                 case VentBlockKind.Choice:
@@ -329,20 +333,58 @@ namespace RealLifeOverhaul.Ui
                 UiDraw.Empty(s, at, x, y, w, eh, b.EmptyTitle, b.EmptyBody);
                 return y + eh + UiTokens.S3;
             }
-            float cy = y;
-            for (int i = 0; i < b.Items.Length && cy + ItemRow <= bottom + 0.5f; i++)
+            if (b.Items.Length * ItemRow + UiTokens.S2 > bottom - y + 0.5f)
             {
-                ref VentItem it = ref b.Items[i];
-                int face = UiDraw.Box(s, at, x - UiTokens.S2, cy, w + UiTokens.S4, ItemRow - UiTokens.S1, UiRole.None, UiRole.None, UiTokens.RadiusLarge);
-                UiAt inside = at.In(face);
-                RowFace(s, inside, ref it, x, cy, w);
-                if (it.Run >= 0)
-                {
-                    UiDraw.Node(s, at, x - UiTokens.S2, cy, w + UiTokens.S4, ItemRow - UiTokens.S1, ItemCommand, it.Run, face);
-                }
+                return ItemsScrolling(s, at, b, x, y, w, bottom);
+            }
+            float cy = y;
+            for (int i = 0; i < b.Items.Length; i++)
+            {
+                ItemRowAt(s, at, ref b.Items[i], x, cy, w, -1, 0);
                 cy += ItemRow;
             }
             return cy + UiTokens.S2;
+        }
+
+        // One short row: its box, its face and its target.
+        private static void ItemRowAt(UiScene s, UiAt at, ref VentItem it, float x, float cy, float w, short list, int index)
+        {
+            int face = UiDraw.Box(s, at, x - UiTokens.S2, cy, w + UiTokens.S4, ItemRow - UiTokens.S1, UiRole.None, UiRole.None, UiTokens.RadiusLarge);
+            RowFace(s, at.In(face), ref it, x, cy, w);
+            if (it.Run >= 0)
+            {
+                UiDraw.Node(s, at, x - UiTokens.S2, cy, w + UiTokens.S4, ItemRow - UiTokens.S1, ItemCommand, it.Run, face, false, list, index);
+            }
+        }
+
+        // Rows that outgrow the room are laid in a scroll region of their own, with a thumb, the wheel and the pad's reveal, so none is left out of a long list (every kind of
+        // business the player can open).
+        private static float ItemsScrolling(UiScene s, UiAt at, VentBlock b, float x, float y, float w, float bottom)
+        {
+            float view = UiDraw.SnapDown(Math.Max(ItemRow, bottom - y - UiTokens.S2));
+            float content = b.Items.Length * ItemRow;
+            view = Math.Min(view, content);
+            float offset = Math.Max(0f, Math.Min(b.Offset, content - view));
+            if (b.Reveal >= 0 && b.Reveal < b.Items.Length)
+            {
+                float top = b.Reveal * ItemRow;
+                offset = Math.Min(offset, top);
+                offset = Math.Max(offset, top + ItemRow - view);
+                offset = Math.Max(0f, Math.Min(offset, content - view));
+            }
+            b.Offset = offset;
+            short clip = s.AddClip(x - UiTokens.S3, y, w + UiTokens.S6, view, offset);
+            s.Clips[clip].ContentHeight = content;
+            short list = s.AddList(b.Items.Length, 0, b.Items.Length, clip, -1);
+            var inClip = new UiAt { Parent = -1, Clip = clip, Layer = at.Layer, Order = -1, Region = at.Region };
+            for (int i = 0; i < b.Items.Length; i++)
+            {
+                ItemRowAt(s, inClip, ref b.Items[i], UiTokens.S3, i * ItemRow, w, list, i);
+            }
+            b.Clip = clip;
+            b.List = list;
+            UiDraw.ScrollThumb(s, at, x + w + UiTokens.S2, y, view, offset, content);
+            return y + view + UiTokens.S2;
         }
 
         private static void RowFace(UiScene s, UiAt inside, ref VentItem it, float x, float y, float w)

@@ -14,6 +14,8 @@ namespace RealLifeOverhaul.Ui
         public string S1, S2;      // words a page keeps (the business the money is for, its kind)
         public float Offset;
         public int Reveal = -1;
+        public float ItemsOffset;  // how far the page's rows scroll where they outgrow their room
+        public int ItemsReveal = -1;
         public string Query = string.Empty;
     }
 
@@ -46,6 +48,8 @@ namespace RealLifeOverhaul.Ui
         private VentModel _m = new VentModel();
         private int _seen = -1, _typeArg = -1;
         private bool _dirty = true, _opened;
+        private int _itemsTab = -1, _itemsPage = -1;
+        private string _itemsPick;
 
         public VentScreen(IVentSource source, string id)
         {
@@ -83,12 +87,66 @@ namespace RealLifeOverhaul.Ui
                 first.Table.Reveal = _view.Reveal;
             }
             _view.Reveal = -1;
+            ItemsGive();
             VentFace.Lay(s, _m, frame, dark, keys);
+            ItemsTake();
             if (first != null)
             {
                 _view.Offset = first.Table.Offset;
             }
             _dirty = false;
+        }
+
+        // A page's rows that outgrow their room scroll: the view keeps how far, for the page it is on, and the face is given it and hands it back clamped.
+        private void ItemsGive()
+        {
+            if (_view.Tab != _itemsTab || _view.Page != _itemsPage || !ReferenceEquals(_view.Pick, _itemsPick))
+            {
+                _itemsTab = _view.Tab;
+                _itemsPage = _view.Page;
+                _itemsPick = _view.Pick;
+                _view.ItemsOffset = 0f;
+                _view.ItemsReveal = -1;
+            }
+            for (int pass = 0; pass < 2; pass++)
+            {
+                VentBlock[] side = pass == 0 ? _m.Left : _m.Right;
+                for (int i = 0; i < side.Length; i++)
+                {
+                    if (side[i].Kind == VentBlockKind.Items)
+                    {
+                        side[i].Offset = _view.ItemsOffset;
+                        side[i].Reveal = _view.ItemsReveal;
+                    }
+                }
+            }
+            _view.ItemsReveal = -1;
+        }
+
+        private void ItemsTake()
+        {
+            VentBlock b = ScrollingRows(_m);
+            if (b != null)
+            {
+                _view.ItemsOffset = b.Offset;
+            }
+        }
+
+        // The first block of rows the face laid in a scroll region of its own, or null.
+        private static VentBlock ScrollingRows(VentModel m)
+        {
+            for (int pass = 0; pass < 2; pass++)
+            {
+                VentBlock[] side = pass == 0 ? m.Left : m.Right;
+                for (int i = 0; i < side.Length; i++)
+                {
+                    if (side[i].Kind == VentBlockKind.Items && side[i].Clip >= 0)
+                    {
+                        return side[i];
+                    }
+                }
+            }
+            return null;
         }
 
         // The first table of a page is the one the wheel scrolls.
@@ -276,6 +334,13 @@ namespace RealLifeOverhaul.Ui
 
         public void Reveal(int list, int index)
         {
+            VentBlock rows = ScrollingRows(_m);
+            if (rows != null && rows.List == list)
+            {
+                _view.ItemsReveal = index;
+                _dirty = true;
+                return;
+            }
             VentBlock t = Scrolling(_m);
             if (t != null && t.List == list)
             {
@@ -286,6 +351,13 @@ namespace RealLifeOverhaul.Ui
 
         public void Wheel(int clip, float notches)
         {
+            VentBlock rows = ScrollingRows(_m);
+            if (rows != null && rows.Clip == clip)
+            {
+                _view.ItemsOffset = Math.Max(0f, _view.ItemsOffset - notches * VentFace.ItemRow);
+                _dirty = true;
+                return;
+            }
             VentBlock t = Scrolling(_m);
             if (t != null && t.Clip == clip)
             {
