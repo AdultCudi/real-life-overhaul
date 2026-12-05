@@ -1,13 +1,13 @@
-1.0.38
+1.0.39
 
 New
-- A rival's staff list opened from BizMan can be sorted by any column.
+- A new option, Christmas decorations in the street, can keep the game's Christmas trees and lights out of the streets.
 
 Fixed
-- When the game fails while making a car for you, the half-made car no longer stays behind to throw errors in the game's update, and a car bought from the mod's dealer gives the price back.
-- Rename on the card of a workstation or computer lets you type the new name.
-- The training slider on the headquarters staffing page and two other BizMan sliders follow the mouse.
-- A map filter category's switch turns all its entries on when only some are on.
-- Billboards and signs of businesses the mod names show a logo instead of a question mark.
-- A road over the water stays in view while you walk or cycle across it.
-- The board and desk of a driving school no longer go missing when the spot by its door is taken.
+- The Engage advisers button on the RLO interface's Stocks screen was disabled even when everything but the audit was met, so the audit could never be ordered.
+- The RLO interface no longer steps aside to the game's own screen on BizMan's Logistics Managers page when the game lays its list of routes again, as it does when you open the Factories tab.
+- On the game's own Logistics Managers page the Departures button no longer lies across Add new destination, so Departures can be clicked on a screen of any size.
+- The goods table of a route's stop in the RLO interface names every product, also for a stop the game holds collapsed, where the names, the warehouse stock and the runs out figures were empty and the amounts could not be stepped.
+- In the RLO interface, raising money for a new business now lists every kind of business and scrolls, and Escape steps back from the first step.
+- In the RLO interface, pressing any button on a plan's page in the Rota (the repeat choice, the steppers, overtime, new plan, copy plan, add a block) no longer drops the page and leaves it blank.
+- The Notifications list in the RLO interface scrolls with the mouse wheel and by dragging its bar again, and every notice you see is kept in the list, including the ones for buying or renewing a licence and for answers from your businesses.
