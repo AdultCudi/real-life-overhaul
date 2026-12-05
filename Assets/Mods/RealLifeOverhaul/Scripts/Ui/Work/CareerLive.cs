@@ -392,6 +392,7 @@ namespace RealLifeOverhaul.Ui
                 r.Sections.Add(needs);
                 var shift = new WorkSection { Part = WorkPart.Pairs, Title = words.T("reallife_work_the_shift", "The shift") };
                 shift.Pairs.Add(new KeyValuePair<string, string>(words.T("reallife_work_shift_days", "Days"), CareersText.DaySpan(p.Days)));
+                shift.Pairs.Add(new KeyValuePair<string, string>(words.T("reallife_career_col_mode", "Worked"), WorkWayWords(words, o.Work)));
                 r.Sections.Add(shift);
                 // where the post leads: the next rungs of its profession and what they pay (the ranks' own rates at today's prices)
                 var nextTitles = new List<string>(2);
@@ -426,6 +427,13 @@ namespace RealLifeOverhaul.Ui
                     Style = UiButtonKind.Secondary, Icon = UiIcon.Locate, Opens = true });
                 tab.Rows.Add(r);
             }
+        }
+
+        // Where the post is worked, as the old page's "Worked" row says it (the keys written whole, so the key list holds them).
+        private static string WorkWayWords(UtilitiesWords words, int mode)
+        {
+            return mode == (int)WorkMode.Remote ? words.T("reallife_work_mode_remote", "From home")
+                : mode == (int)WorkMode.Hybrid ? words.T("reallife_work_mode_hybrid", "Hybrid") : words.T("reallife_work_mode_onsite", "At the workplace");
         }
 
         // What a post asks as check lines: the qualification, the skill points, the employer's own wish and, for a step up at the player's own employer, the
