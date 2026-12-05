@@ -9,14 +9,16 @@ using Player.HUD.ItemInfoOverlays;
 namespace RealLifeOverhaul
 {
     /// <summary>
-    /// "Click to cook" and "Click to make a coffee" on the home's cookers and coffee machines, the way the game offers any
-    /// object's action: a behaviour at the front of CtaManager's list, and ClickToAction on the furniture's overlay type.
-    /// The fridge keeps the game's own click (<see cref="HomeFridgeButton"/>).
+    /// "Click to cook" and "Click to make a coffee" on the home's cookers and coffee machines, and "Click to have a glass of water" and
+    /// the same coffee on the machines of a business of the player's own or the building of their job (<see cref="WorkBreakRules"/>),
+    /// the way the game offers any object's action: a behaviour at the front of CtaManager's list, and ClickToAction on the furniture's
+    /// overlay type. The fridge keeps the game's own click (<see cref="HomeFridgeButton"/>).
     /// </summary>
     public static class HomeOffers
     {
         public const string CookKey = "reallife_home_cta_cook";
         public const string CoffeeKey = "reallife_home_cta_coffee";
+        public const string WaterKey = "reallife_work_cta_water";
 
         public static IModLogger Logger;
 
@@ -49,13 +51,13 @@ namespace RealLifeOverhaul
                 try
                 {
                     var item = entityController as ItemController;
-                    bool coffee;
-                    if (item == null || !Kinds.TryGetValue(item, out coffee))
+                    HomeWish wish;
+                    if (item == null || !Kinds.TryGetValue(item, out wish))
                     {
                         return ("", null);
                     }
                     _pointed = item;
-                    return (coffee ? CoffeeKey : CookKey, Click);
+                    return (wish == HomeWish.Coffee ? CoffeeKey : wish == HomeWish.Water ? WaterKey : CookKey, Click);
                 }
                 catch (Exception fault)
                 {
@@ -66,32 +68,40 @@ namespace RealLifeOverhaul
 
         private static readonly Action Click = Clicked;
         private static readonly Dictionary<ItemController, SimpleOverlayType> Marked = new Dictionary<ItemController, SimpleOverlayType>(8);
-        private static readonly Dictionary<ItemController, bool> Kinds = new Dictionary<ItemController, bool>(8);   // true: a coffee machine
+        private static readonly Dictionary<ItemController, HomeWish> Kinds = new Dictionary<ItemController, HomeWish>(8);   // what a click on it asks for: Cook, Coffee or Water
         private static readonly List<ItemController> Gone = new List<ItemController>(4);
         private static HomeCta _behaviour;
         private static List<ICtaBehavior> _list;
         private static ItemController _pointed;   // what the game last asked about: the one a click is on
         private static bool _failed;
+        private static bool _atWork;   // the player is in a workplace (WorkBreaks.AtWork), read once a second by the director
 
         private static bool Installed => _behaviour != null;
 
-        /// <summary>Makes sure the game offers a click on these cookers and coffee machines. False if its list could not be reached.</summary>
-        public static bool Mark(List<ItemController> cookers, List<ItemController> coffeeMachines)
+        /// <summary>Whether the player is in a workplace, where the offers on the office's machines are shown (the director says so once a second).</summary>
+        public static void Place(bool atWork)
+        {
+            _atWork = atWork;
+        }
+
+        /// <summary>Makes sure the game offers a click on these cookers, coffee machines and water coolers. False if its list could not be reached.</summary>
+        public static bool Mark(List<ItemController> cookers, List<ItemController> coffeeMachines, List<ItemController> waterCoolers)
         {
             if (!Installed && !Install())
             {
                 return false;
             }
-            Add(cookers, false);
-            Add(coffeeMachines, true);
-            if (Marked.Count > cookers.Count + coffeeMachines.Count)
+            Add(cookers, HomeWish.Cook);
+            Add(coffeeMachines, HomeWish.Coffee);
+            Add(waterCoolers, HomeWish.Water);
+            if (Marked.Count > cookers.Count + coffeeMachines.Count + waterCoolers.Count)
             {
-                Forget(cookers, coffeeMachines);
+                Forget(cookers, coffeeMachines, waterCoolers);
             }
             return true;
         }
 
-        private static void Add(List<ItemController> items, bool coffee)
+        private static void Add(List<ItemController> items, HomeWish wish)
         {
             for (int i = 0; i < items.Count; i++)
             {
@@ -99,24 +109,25 @@ namespace RealLifeOverhaul
                 if (item != null && !Marked.ContainsKey(item))
                 {
                     Marked[item] = item.simpleOverlayType;
-                    Kinds[item] = coffee;
+                    Kinds[item] = wish;
                     item.simpleOverlayType |= SimpleOverlayType.ClickToAction;
                     if (Meta.Dev.Verbose)
                     {
-                        Logger?.Info("Home check (offer): '" + (coffee ? "Click to make a coffee" : "Click to cook") + "' is on " + item.itemName + " at "
+                        string what = wish == HomeWish.Coffee ? "Click to make a coffee" : wish == HomeWish.Water ? "Click to have a glass of water" : "Click to cook";
+                        Logger?.Info("Home check (offer): '" + what + "' is on " + item.itemName + " at "
                                      + item.transform.position.ToString("F1", CultureInfo.InvariantCulture) + ".");
                     }
                 }
             }
         }
 
-        // Furniture of a home that has been left is gone with it; a piece that was sold is no longer of this home.
-        private static void Forget(List<ItemController> cookers, List<ItemController> coffeeMachines)
+        // Furniture of a building that has been left is gone with it; a piece that was sold is no longer of this one.
+        private static void Forget(List<ItemController> cookers, List<ItemController> coffeeMachines, List<ItemController> waterCoolers)
         {
             Gone.Clear();
             foreach (KeyValuePair<ItemController, SimpleOverlayType> pair in Marked)
             {
-                if (pair.Key == null || (!cookers.Contains(pair.Key) && !coffeeMachines.Contains(pair.Key)))
+                if (pair.Key == null || (!cookers.Contains(pair.Key) && !coffeeMachines.Contains(pair.Key) && !waterCoolers.Contains(pair.Key)))
                 {
                     Gone.Add(pair.Key);
                 }
@@ -147,7 +158,8 @@ namespace RealLifeOverhaul
                 if (_list == null)
                 {
                     _failed = true;
-                    Logger?.Warn("Home: the game's list of click actions was not found, so cookers and coffee machines cannot be clicked. Cooking is still a button in the fridge's own panel.");
+                    Logger?.Warn("Home: the game's list of click actions was not found, so cookers, coffee machines and water coolers cannot be clicked. "
+                                 + "Cooking is still a button in the fridge's own panel.");
                     return false;
                 }
                 _behaviour = new HomeCta();
@@ -193,14 +205,23 @@ namespace RealLifeOverhaul
             _list = null;
             _pointed = null;
             _failed = false;
+            _atWork = false;
         }
 
         // Asked by the game for whatever the pointer is on: one type test and one look-up unless it is one of ours.
         private static bool Offers(EntityController entity)
         {
             var item = entity as ItemController;
-            return item != null && Marked.ContainsKey(item) && Settings.HomeLife && Settings.HomeRoutines
-                   && HomeDirector.Instance != null && !PlayerHelper.IsUsingVehicle && HomeTidy.AtHome();
+            HomeWish wish;
+            if (item == null || !Kinds.TryGetValue(item, out wish) || !Settings.HomeLife || HomeDirector.Instance == null || PlayerHelper.IsUsingVehicle)
+            {
+                return false;
+            }
+            if (wish != HomeWish.Water && Settings.HomeRoutines && HomeTidy.AtHome())
+            {
+                return true;   // a cooker or a coffee machine at home
+            }
+            return wish != HomeWish.Cook && WorkBreakRules.Offered(Settings.HomeWorkBreaks, Settings.HomeLife, _atWork);   // a coffee machine or a water cooler at work
         }
 
         private static void Clicked()
@@ -208,12 +229,12 @@ namespace RealLifeOverhaul
             ItemController item = _pointed;
             try
             {
-                bool coffee;
-                if (item == null || !Kinds.TryGetValue(item, out coffee))
+                HomeWish wish;
+                if (item == null || !Kinds.TryGetValue(item, out wish))
                 {
                     return;
                 }
-                HomeDirector.Instance?.OfferClicked(coffee ? HomeWish.Coffee : HomeWish.Cook, item);
+                HomeDirector.Instance?.OfferClicked(wish, item);
             }
             catch (Exception e)
             {

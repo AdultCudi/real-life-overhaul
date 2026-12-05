@@ -323,6 +323,7 @@
         public const string HomeFitnessId = "home_fitness";
         public const string HomeBodyId = "home_body";
         public const string HomeJogId = "home_jog";
+        public const string HomeWorkBreaksId = "home_work_breaks";   // a coffee or a glass of water at the machines of a business of the player's own or the building of their job
         public const string HomeMorningId = "home_morning";
         public const string HomeMorningNewsId = "home_morning_news";
         public const string HomeStripId = "home_strip";
@@ -808,6 +809,7 @@
         public static bool HomeFitness = true;           // fitness from exercise, diet from what is eaten
         public static bool HomeBody = true;              // the body slowly changes with exercise and food (on waking)
         public static bool HomeJog = true;               // going for a run out of doors
+        public static bool HomeWorkBreaks = true;        // a coffee or a glass of water at the machines of a business of your own or where you work, with a wait between
         public static bool HomeMorning = true;           // the morning summary
         public static bool HomeMorningNews = true;       // ...with the city's news held while the player slept in it, one notification or few
         public static bool HomeStrip = true;             // the small needs strip on screen
@@ -1317,6 +1319,7 @@
             HomeFitness = Bool(modId, HomeFitnessId, HomeFitness);
             HomeBody = Bool(modId, HomeBodyId, HomeBody);
             HomeJog = Bool(modId, HomeJogId, HomeJog);
+            HomeWorkBreaks = Bool(modId, HomeWorkBreaksId, HomeWorkBreaks);
             HomeMorning = Bool(modId, HomeMorningId, HomeMorning);
             HomeMorningNews = Bool(modId, HomeMorningNewsId, HomeMorningNews);
             HomeStrip = Bool(modId, HomeStripId, HomeStrip);

@@ -28,7 +28,8 @@ namespace RealLifeOverhaul
         SitUps,
         Run,
         StopRun,
-        Doctor
+        Doctor,
+        Water          // a glass at a water cooler of a workplace
     }
 
     /// <summary>
@@ -65,7 +66,7 @@ namespace RealLifeOverhaul
         private int _laterFrame;
         private HomeWish _wish;
         private float _wishUntil;
-        private ItemController _clicked;     // the coffee machine a click was on: the cup is made at that one
+        private ItemController _clicked;     // the coffee machine or water cooler a click was on: the cup or glass is had at that one
         private readonly GameUi.WorldPanel _doctor = new GameUi.WorldPanel { Name = "doctor's desk" };
         private Action _onDoctor;
         private int _keyFrame = -1;
@@ -97,6 +98,7 @@ namespace RealLifeOverhaul
             HomeState.Reset();
             HomeTidy.Reset();
             HomePlace.Reset();
+            WorkBreaks.Reset();
             JogRun.ForgetCity();
             ScenePrewarm.Add("home: the city's parks being listed for the run", JogRun.Prewarm);
             _props = new JobProps(transform);
@@ -131,6 +133,7 @@ namespace RealLifeOverhaul
             HomeState.Reset();
             HomeTidy.Reset();
             HomePlace.Reset();
+            WorkBreaks.Reset();
             JogRun.ForgetCity();
             if (Instance == this)
             {
@@ -145,7 +148,7 @@ namespace RealLifeOverhaul
             _laterFrame = Time.frameCount + frames;
         }
 
-        /// <summary>The game ran a click of ours: on a cooker, a coffee machine, or "Cook a meal" in a fridge's panel.</summary>
+        /// <summary>The game ran a click of ours: on a cooker, a coffee machine, a water cooler, or "Cook a meal" in a fridge's panel.</summary>
         public void OfferClicked(HomeWish wish, ItemController item)
         {
             if (_broken)
@@ -158,14 +161,15 @@ namespace RealLifeOverhaul
                 if (Meta.Dev.Verbose)
                 {
                     Logger?.Info("Home check (choice): the player clicks "
-                                 + (wish == HomeWish.Coffee ? "a coffee machine" : item is FridgeController ? "'Cook a meal' in a fridge's panel" : "a cooker")
+                                 + (wish == HomeWish.Coffee ? "a coffee machine" : wish == HomeWish.Water ? "a water cooler"
+                                     : item is FridgeController ? "'Cook a meal' in a fridge's panel" : "a cooker")
                                  + (item != null ? " (" + item.itemName + ")" : string.Empty) + ": " + (busy ? "nothing is started, another screen is open" : "it is started") + ".");
                 }
                 if (busy)
                 {
                     return;
                 }
-                _clicked = wish == HomeWish.Coffee ? item : null;
+                _clicked = wish == HomeWish.Coffee || wish == HomeWish.Water ? item : null;
                 Act(wish, false);
                 _clicked = null;
             }

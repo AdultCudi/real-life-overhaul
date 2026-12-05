@@ -1770,6 +1770,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--work-break")
+        {
+            WorkBreakChecks();   // (the coffee machine and the water cooler of a business or a job's building: where, what they give, the wait, the option, the texts: WorkBreakChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--tech-staff")
         {
             TechStaff();   // (the professionals' files without a bound, the hour's seating, the day's and the hour's cost at a save's size, the studio's people, the texts: TechStaffChecks.cs)
@@ -2266,6 +2272,7 @@ internal static partial class Program
         OptionKeysFix(); // the options kept under the mod's own id for every copy: the older copies' values brought over once, the running copy's first, the sources, the texts (OptionKeysChecks.cs)
         HomeFixes();    // home life: the roommate's talk test with no character, the door to social life nobody read, rain and sleep in a hotel room (HomeFixChecks.cs)
         NeedsPanel();   // the bars of hygiene, stress and home stand whenever the game's top bar does, wherever the player is and however they are; the home bar waits for a home (NeedsPanelChecks.cs)
+        WorkBreakChecks();   // a coffee or a glass of water at the machines of a business of the player's own or the building of their job (WorkBreakChecks.cs)
         LifeFixes();    // life events: news of the player's home, building, neighbours and landlord only to a player with a home (LifeFixChecks.cs)
         LineNeedRule(); // random lines only when what they take for granted is the player's: a fridge, a flat, a landlord, a car; every random line's English read for it (LineNeedChecks.cs)
         PremiseChecks(); // no notice of a rival's attack or ask for a tour without a business, no line twice running from one person, standing sites on pavement only, every sent line's premise (PremiseChecks.cs)

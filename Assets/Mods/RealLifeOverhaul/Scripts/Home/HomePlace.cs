@@ -6,11 +6,13 @@ using UnityEngine.AI;
 
 namespace RealLifeOverhaul
 {
-    /// <summary>The cookers, coffee machines and fridges of the building the player is in, the food in the fridges, and clear floor.</summary>
+    /// <summary>The cookers, coffee machines, water coolers and fridges of the building the player is in, the food in the fridges, and clear floor.</summary>
     public static class HomePlace
     {
         public static readonly List<ItemController> Cookers = new List<ItemController>(4);
         public static readonly List<ItemController> CoffeeMachines = new List<ItemController>(4);
+        public static readonly List<ItemController> OfficeCoffeeMachines = new List<ItemController>(4);   // an office's: a coffee shop's industrial ones are the shop's own
+        public static readonly List<ItemController> WaterCoolers = new List<ItemController>(4);
         public static readonly List<FridgeController> Fridges = new List<FridgeController>(4);
 
         private static Buildings.Building _scanned;
@@ -21,6 +23,8 @@ namespace RealLifeOverhaul
         {
             Cookers.Clear();
             CoffeeMachines.Clear();
+            OfficeCoffeeMachines.Clear();
+            WaterCoolers.Clear();
             Fridges.Clear();
             _scanned = null;
             _nextScan = 0f;
@@ -46,6 +50,8 @@ namespace RealLifeOverhaul
             _nextScan = Time.unscaledTime + 15f;
             Cookers.Clear();
             CoffeeMachines.Clear();
+            OfficeCoffeeMachines.Clear();
+            WaterCoolers.Clear();
             Fridges.Clear();
             List<ItemController> items = manager.allItemControllers;
             for (int i = 0; items != null && i < items.Count; i++)
@@ -64,6 +70,14 @@ namespace RealLifeOverhaul
                 if (name.IndexOf("coffeemachine", StringComparison.Ordinal) >= 0)
                 {
                     CoffeeMachines.Add(item);
+                    if (name.IndexOf("industrial", StringComparison.Ordinal) < 0)
+                    {
+                        OfficeCoffeeMachines.Add(item);
+                    }
+                }
+                else if (name.IndexOf("watercooler", StringComparison.Ordinal) >= 0 || name.IndexOf("waterfountain", StringComparison.Ordinal) >= 0)
+                {
+                    WaterCoolers.Add(item);
                 }
                 else if (name.IndexOf("stove", StringComparison.Ordinal) >= 0 || name.IndexOf("pizzaoven", StringComparison.Ordinal) >= 0
                          || name.IndexOf("grill", StringComparison.Ordinal) >= 0)

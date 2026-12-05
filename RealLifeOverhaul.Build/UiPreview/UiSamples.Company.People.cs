@@ -103,6 +103,27 @@ internal static partial class UiSamples
                 Add("more:" + pl.Key, ONode(UiOrgKind.More, level + 1, w.F("reallife_co_and_more", "and {count} more", "count", (crew.Count - 3).ToString())));
             }
         }
+        // One regional post for every district with a manager of a place, as the live tree has them: the regional manager in post where there is one, else the empty post to appoint into.
+        void AddRegions(int level)
+        {
+            foreach (string district in Cw.Places.Select(x => x.District).Distinct())
+            {
+                CPerson r = district == Cw.Region ? Cw.Managers().FirstOrDefault(p => p.Post == 2) : null;
+                if (r == null && !Cw.Places.Any(x => x.District == district && x.ManagerId != null))
+                {
+                    continue;   // a district with no manager of a place yet has nobody to look over
+                }
+                int count = Cw.Places.Count(x => x.District == district);
+                if (r != null)
+                {
+                    Add("reg:" + district, ONode(UiOrgKind.Person, level, r.Name, w.F("reallife_co_tree_region", "Regional, {district}", "district", district), w.F("reallife_co_tree_places", "{count} places", "count", count.ToString()), false, r.Hue), district);
+                }
+                else
+                {
+                    Add("reg:" + district, ONode(UiOrgKind.Post, level, w.F("reallife_co_tree_region_post", "Regional manager, {district}", "district", district), w.T("reallife_mgr_empty_post", "No manager"), w.T("reallife_co_tree_hire", "Appoint")), district);
+                }
+            }
+        }
         Add("cap:owner", ONode(UiOrgKind.Caption, 0, w.T("reallife_co_tree_owner", "Owner")));
         Add("own", ONode(UiOrgKind.Person, 0, Cw.Owner, w.F("reallife_co_tree_owner_sub", "Owner, all {count} businesses", "count", Cw.Places.Count.ToString()), null, false, 0.05f));
         if (f.Deep)
@@ -110,6 +131,7 @@ internal static partial class UiSamples
             CSeat coo = Cw.Seat(1), chro = Cw.Seat(2), cfo = Cw.Seat(3);   // the operating chief and the finance chief in post, the people chief's seat empty
             Add("cap:exec", ONode(UiOrgKind.Caption, 0, w.T("reallife_co_tree_executive", "Executive")));
             Add("exe:1", ONode(UiOrgKind.Person, 1, coo.Name, SeatName(w, coo), w.F("reallife_co_tree_managers", "{count} managers", "count", Cw.Managers().Count.ToString()), true, coo.Hue100 / 100f));
+            AddRegions(2);
             foreach (CPlace pl in Cw.Places)
             {
                 if (pl.ManagerId != null)
@@ -117,15 +139,12 @@ internal static partial class UiSamples
                     AddPlaceManager(pl, 2, pl.Name == "Speedy Bites");
                 }
             }
-            foreach (CPerson r in Cw.Managers().Where(p => p.Post == 2))
-            {
-                Add("reg:" + Cw.Region, ONode(UiOrgKind.Person, 2, r.Name, w.F("reallife_co_tree_region", "Regional, {district}", "district", Cw.Region), null, false, r.Hue), Cw.Region);
-            }
             Add("seat:2", ONode(UiOrgKind.Post, 1, SeatName(w, chro), w.T("reallife_mgr_empty_post", "Empty post"), w.T("reallife_co_tree_hire", "Appoint")));
             Add("exe:3", ONode(UiOrgKind.Person, 1, cfo.Name, SeatName(w, cfo), null, false, cfo.Hue100 / 100f));
         }
         else
         {
+            AddRegions(1);
             foreach (CPlace pl in Cw.Places)
             {
                 if (pl.ManagerId != null)

@@ -29,13 +29,15 @@ Scripts/Home/
   HomeFitness    the one place the rest of the mod reads fitness and diet (Level, Band, DietBand, Fill), with the options applied
   Cooking        what can be made from a list of what the fridges hold: a plan per dish, what is one unit short (game-free)
   HomeCookList   the cooking list, in the game's list window: the size, the leftovers, the dishes that can be made now, what is one ingredient short
-  HomeOffers     "Click to cook" on cookers and "Click to make a coffee" on coffee machines: one entry in the game's list of click actions
+  HomeOffers     "Click to cook" on cookers, "Click to make a coffee" on coffee machines and "Click to have a glass of water" on water coolers of a workplace: one entry in the game's list of click actions
   HomeFridgeButton  "Cook a meal" as a button in the game's own panel of a fridge
   HomeDirector   the one component: reads what the player is doing once a second, moves the needs; .Offers (the furniture's clicks, the doctor's panel, the bars), .Routines (starting a routine), .Tests (the test buttons)
   HomeHealth     the rules: needs by activity, mood modifiers, fitness, sleep quality, the body, falling ill and getting over it
   HomeTidy       the flat's tidiness = the game's own floor dirt
-  HomePlace      cookers, coffee machines, fridges and the food in them, a clear piece of floor
-  HomeActivity   the mod's routines as activities on the game's own panel; the routines: CookActivity (a dish from the cooking list), CoffeeActivity, TidyActivity, ExerciseActivity (floor exercises), WaitingRoomActivity (the doctor's waiting room)
+  HomePlace      cookers, coffee machines, water coolers, fridges and the food in them, a clear piece of floor
+  WorkBreakRules where the machines of a workplace are offered, what a cup and a glass give and how long to wait between two (game-free)
+  WorkBreaks     the game's side: whether the player is in a business they rent or the building of their job, and when the last cup and glass were had
+  HomeActivity   the mod's routines as activities on the game's own panel; the routines: CookActivity (a dish from the cooking list), CoffeeActivity, WaterActivity (a glass at a workplace's water cooler), TidyActivity, ExerciseActivity (floor exercises), WaitingRoomActivity (the doctor's waiting room)
   JogRun         going for a run: a loop of six checkpoints
   WakeRules      when the morning line is due after a sleep, its hours (lying down to the game's own end of the sleep) and its greeting (game-free)
   HomeReport     the "How am I doing" page and the morning's summary, with the city's news held while the player slept (Core/MorningNews)
@@ -98,6 +100,7 @@ The director looks at the game's own panel once a second (`ReadDoing`) and takes
 - **Routines on the game's panel** (`HomeActivity`: the player walks there, a short watched sequence, then the game's own time skip indoors for anything longer than 14 minutes; the stop button, running out of energy and a click elsewhere on the way all end it cleanly): *a dish* chosen on the cooking list, from the food in the home's fridges (see [Cooking](#cooking)).
 
   *coffee* at a coffee machine, by a click on it ("Click to make a coffee"; 10 min, 8 energy inside the game's daily limit for food and drink, three a day).
+  *coffee and water at work* (option `home_work_breaks`, on): in a business the player rents (not a home) or inside the building of the job they hold, the same click on a coffee machine makes the same cup (the day's three cups are one count, at home and at work) and "Click to have a glass of water" on a water cooler or drinking fountain gives a glass (3 min, 2 energy, inside the same daily limit). The wait between two is 60 game minutes for a cup and 30 for a glass, kept in memory only: a reload cannot spam it because the game's daily limit for energy from food and drink, which is in the save, is the stop. The industrial coffee machines of a coffee shop are the shop's own and are left alone. Another player's business in a Going Public session is not a workplace. The option needs Home life. The player's staff have no breaks of the mod's: the game's own job demand for a coffee machine already is how a coffee machine in a business counts to the people who work there. Test: "Have a glass of water, at a water cooler in your business or job" (the coffee test works at a workplace too).
   *tidy up* (10 to 90 min, 1.1 points a minute).
   *stretching, push-ups, sit-ups* anywhere with 0.9 m of clear floor all round (1.0 m for push-ups; 10 to 60 min).
 
@@ -251,7 +254,7 @@ Test buttons: "Test: open the cooking list" and "Test: cook the first dish the f
 Pressed on the options page, both wait up to 20 seconds for the menus to be closed.
 `Player.log` gets "Home: cooking list opened: 1 fridge(s), 1 cooker(s); food by kind: Meat 2 Vegetable 3; size 1; 3 dish(es) possible, 1 one short, 0 wanting a cooker, leftovers 0." and a line when a dish is done.
 
-With "Developer diagnostics" on: `Home check (offer)` when the click actions and the fridge's button are in and for each piece of furniture marked, `(cooking list)` when the list opens (what it holds, the time it took) and closes (with why), `(choice)` for a click on a cooker, a coffee machine or the fridge's button, for the size and for the dish, `(needs bars)` when the bars are built, shown and hidden and when the home bar comes or goes, `(doctor panel)` when the game's panel comes up or goes, `(run)` per checkpoint.
+With "Developer diagnostics" on: `Home check (offer)` when the click actions and the fridge's button are in and for each piece of furniture marked, `(cooking list)` when the list opens (what it holds, the time it took) and closes (with why), `(work break)` once on coming to a workplace with its coffee machines and water coolers marked, `(choice)` for a click on a cooker, a coffee machine, a water cooler or the fridge's button, for the size and for the dish, `(needs bars)` when the bars are built, shown and hidden and when the home bar comes or goes, `(doctor panel)` when the game's panel comes up or goes, `(run)` per checkpoint.
 
 Not verified in the game (it could not be run): how the list reads at 1,100 wide with entries of three lines.
 How the tab of three bars looks under the top bar and beside the accessories tab, and which of the game's pictures the bars got.
