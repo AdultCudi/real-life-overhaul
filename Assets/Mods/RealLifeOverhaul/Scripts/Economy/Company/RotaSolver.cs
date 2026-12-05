@@ -35,6 +35,11 @@ namespace RealLifeOverhaul.Economy
         private ulong[] _onMask = new ulong[0], _canMask = new ulong[0];
         private bool _optional;                     // some demand that is a limit is not of high priority
 
+        // The plan's shift lengths (RotaShiftRule); with none set the longest is the game's cap and nothing else changes.
+        private bool _ruled, _noGaps;
+        private int _shiftLeast, _shiftMost = RotaCatalogue.ShiftCap;
+        private readonly int[] _tiles = new int[RotaShiftRules.PiecesMost];      // the shifts a run of open hours is cut into
+
         private int[] _canStart = new int[0], _canList = new int[0];
         private int[] _lanes = new int[0], _laneValue = new int[0];
         private int[] _order = new int[0];          // the workers with a goal, the heaviest demand first
@@ -42,7 +47,8 @@ namespace RealLifeOverhaul.Economy
         private readonly RotaPlan _other = new RotaPlan();     // the second start's rota
 
         // Where the making of a rota stands, so that it can stop after any step and go on from there.
-        private const int PhaseWhole = 0, PhaseGoals = 1, PhaseShifts = 2, PhaseInOrder = 3, PhaseCover = 4, PhaseHand = 5, PhaseRelax = 6, PhaseCoverRelaxed = 7, PhaseRate = 8, PhaseDone = 9;
+        private const int PhaseWhole = 0, PhaseGoals = 1, PhaseShifts = 2, PhaseInOrder = 3, PhaseCover = 4, PhaseHand = 5, PhaseRelax = 6, PhaseCoverRelaxed = 7, PhaseRate = 8, PhaseDone = 9,
+            PhaseTable = 10, PhaseTableRelax = 11;
         private int _phase = PhaseDone, _i, _pass, _goals;
         private bool _second, _any, _ever, _placed;
         private RotaPlan _first;
@@ -86,6 +92,14 @@ namespace RealLifeOverhaul.Economy
             {
                 case PhaseWhole:
                     Whole();
+                    if (_ruled)
+                    {
+                        // Shift lengths asked for: each day at each station in the order of the week, one start and no second.
+                        _i = 0;
+                        _placed = false;
+                        _phase = PhaseTable;
+                        break;
+                    }
                     _goals = _second ? 0 : GoalsOrder();
                     _i = 0;
                     _phase = _second ? PhaseInOrder : PhaseGoals;
@@ -174,9 +188,43 @@ namespace RealLifeOverhaul.Economy
                         ToCover(PhaseCoverRelaxed);
                     }
                     break;
+                case PhaseTable:
+                    if (_i < lanes)
+                    {
+                        _placed |= TableLane(0, _i / _s, _i % _s);
+                        _i++;
+                    }
+                    else if (_optional && AnyNeed())
+                    {
+                        _plan.Level = 0;
+                        _placed = false;
+                        _i = 0;
+                        _phase = PhaseTableRelax;
+                    }
+                    else
+                    {
+                        _phase = PhaseRate;
+                    }
+                    break;
+                case PhaseTableRelax:
+                    if (_i < lanes)
+                    {
+                        _placed |= TableLane(1, _i / _s, _i % _s);
+                        _i++;
+                    }
+                    else
+                    {
+                        _plan.Level = _placed ? 1 : 0;
+                        _phase = PhaseRate;
+                    }
+                    break;
                 case PhaseRate:
                     Rate();
-                    if (!_second && _first.Full && _first.UnmetCount == 0)
+                    if (_ruled)
+                    {
+                        _phase = PhaseDone;
+                    }
+                    else if (!_second && _first.Full && _first.UnmetCount == 0)
                     {
                         _phase = PhaseDone;   // a second start could only do better on wages, which the first already weighs
                     }
@@ -387,6 +435,10 @@ namespace RealLifeOverhaul.Economy
         {
             ulong every = _s >= 64 ? ulong.MaxValue : (1UL << _s) - 1UL;
             _optional = false;
+            _ruled = _p.Shift.Active;
+            _noGaps = _p.Shift.NoGaps;
+            _shiftLeast = _p.Shift.Least;
+            _shiftMost = _p.Shift.Longest;
             for (int w = 0; w < _w; w++)
             {
                 ulong can = 0;
@@ -596,7 +648,7 @@ namespace RealLifeOverhaul.Economy
             return _p.Can[w * _s + s] != 0 && _at[(d * Hours + h) * _s + s] < 0
                    && ((_stationOk[at] >> s) & 1UL) != 0 && ((_dayOk[at] >> d) & 1) != 0 && ((_hourOk[at] >> h) & 1u) != 0 && ((_busy[wd] >> h) & 1u) == 0
                    && _dayH[wd] < RotaCatalogue.DayCap && _weekH[w] < _maxHours[at] && (_dayH[wd] > 0 || _daysOn[w] < _maxDays[at])
-                   && RunBack(w, d, s, h) + RunOn(w, d, s, h + 1) < RotaCatalogue.ShiftCap;
+                   && RunBack(w, d, s, h) + RunOn(w, d, s, h + 1) < _shiftMost;
         }
 
         private bool CanTake(int level, int w, int d, int s, int x, int y)
@@ -606,7 +658,7 @@ namespace RealLifeOverhaul.Economy
             return _p.Can[w * _s + s] != 0 && ((_stationOk[at] >> s) & 1UL) != 0 && ((_dayOk[at] >> d) & 1) != 0
                    && (_hourOk[at] & window) == window && (_busy[wd] & window) == 0
                    && _dayH[wd] + len <= RotaCatalogue.DayCap && _weekH[w] + len <= _maxHours[at] && (_dayH[wd] > 0 || _daysOn[w] < _maxDays[at])
-                   && RunBack(w, d, s, x) + RunOn(w, d, s, y) + len <= RotaCatalogue.ShiftCap;
+                   && RunBack(w, d, s, x) + RunOn(w, d, s, y) + len <= _shiftMost;
         }
 
         private bool Met(int w, ref RotaDemand q)

@@ -1701,6 +1701,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--licence-price")
+        {
+            LicencePrice41();   // (the price label of a licensed product against its upkeep a month: FirmsChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--tech23")
         {
             Tech23();   // (the tech fixes of 23 Nov alone: licence page reasons, studio support, campaign, assignment, executives: Tech23Checks.cs)

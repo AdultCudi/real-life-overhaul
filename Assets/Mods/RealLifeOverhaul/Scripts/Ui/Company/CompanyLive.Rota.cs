@@ -154,6 +154,7 @@ namespace RealLifeOverhaul.Ui
             RotaRung now = l.Rungs[0];
             p.Weekly = CompanyText.T("reallife_rota_weekly", "week", RotaPlanRules.WeekOf(day).ToString(), "hours", at.OpenHours.ToString());
             PlanForm(place, plan, set, id, p, w);
+            p.ShiftNote = ShiftNote(plan, d.RotaPlanFor(place, day), sheet);
             p.Fill = Btn(CompanyText.T("reallife_rota_fill"), UiButtonKind.Primary, CompanyAct.Of(CompanyDo.RotaFill, place, -1), UiAction.Alt, UiIcon.Check, false, refusal != null, refusal != null
                 ? CompanyApp.RotaRefusedWords(refusal) : null);
             if (d.RotaHasUndo(place))
@@ -291,7 +292,8 @@ namespace RealLifeOverhaul.Ui
         private const int RotaPlanFieldName = CompanyDirector.PlanName, RotaPlanFieldFrom = CompanyDirector.PlanFrom,
             RotaPlanFieldTo = CompanyDirector.PlanTo, RotaPlanFieldParity = CompanyDirector.PlanParity, RotaPlanFieldHours = CompanyDirector.PlanHours,
             RotaPlanFieldOvertime = CompanyDirector.PlanOvertime, RotaPlanFieldBlock = CompanyDirector.PlanBlock, RotaPlanFieldBlockCrew = CompanyDirector.PlanBlockCrew,
-            RotaPlanFieldBlockDelete = CompanyDirector.PlanBlockDelete;
+            RotaPlanFieldBlockDelete = CompanyDirector.PlanBlockDelete, RotaPlanFieldShiftLeast = CompanyDirector.PlanShiftLeast, RotaPlanFieldShiftMost = CompanyDirector.PlanShiftMost,
+            RotaPlanFieldNoGaps = CompanyDirector.PlanNoGaps;
 
         // One person's week under a plan: their shift on each day as runs of hours, a day that breaks a demand marked, the hours and the day totals added to. A worker beyond the people
         // there are now is somebody the plan would take on.
@@ -902,6 +904,32 @@ namespace RealLifeOverhaul.Ui
                 Value = shown.Overtime ? w.T("reallife_co_on", "On") : w.T("reallife_co_off", "Off"),
                 Act = shown.OvertimeAct
             });
+            blocks.Add(new CompanyBlock
+            {
+                Kind = CompanyBlockKind.Stepper, Text = w.T("reallife_rota_shift_least", "Shortest shift"), Sub = CompanyText.T("reallife_rota_shift_hint"),
+                Value = ShiftHours(plan.Shift.Least, w), CanLess = plan.Shift.Least > 0, CanMore = plan.Shift.Least < RotaShiftRules.Top,
+                Act = CompanyAct.Of(CompanyDo.PlanChange, place, id, RotaPlanFieldShiftLeast, plan.Shift.Least <= ShiftFirst ? 0 : plan.Shift.Least - 1),
+                Act2 = CompanyAct.Of(CompanyDo.PlanChange, place, id, RotaPlanFieldShiftLeast, plan.Shift.Least <= 0 ? ShiftFirst : plan.Shift.Least + 1),
+                Act3 = CompanyAct.Of(CompanyDo.PlanChange, place, id, RotaPlanFieldShiftLeast)
+            });
+            blocks.Add(new CompanyBlock
+            {
+                Kind = CompanyBlockKind.Stepper, Text = w.T("reallife_rota_shift_most", "Longest shift"), Value = ShiftHours(plan.Shift.Most, w), CanLess = plan.Shift.Most > 0,
+                CanMore = plan.Shift.Most < RotaShiftRules.Top,
+                Act = CompanyAct.Of(CompanyDo.PlanChange, place, id, RotaPlanFieldShiftMost, plan.Shift.Most <= ShiftFirst ? 0 : plan.Shift.Most - 1),
+                Act2 = CompanyAct.Of(CompanyDo.PlanChange, place, id, RotaPlanFieldShiftMost, plan.Shift.Most <= 0 ? ShiftFirst : plan.Shift.Most + 1),
+                Act3 = CompanyAct.Of(CompanyDo.PlanChange, place, id, RotaPlanFieldShiftMost)
+            });
+            blocks.Add(new CompanyBlock
+            {
+                Kind = CompanyBlockKind.Switch, Text = w.T("reallife_rota_no_gaps", "No gaps"), Sub = CompanyText.T("reallife_rota_no_gaps_hint"), On = plan.Shift.NoGaps,
+                Value = plan.Shift.NoGaps ? w.T("reallife_co_on", "On") : w.T("reallife_co_off", "Off"),
+                Act = CompanyAct.Of(CompanyDo.PlanChange, place, id, RotaPlanFieldNoGaps, plan.Shift.NoGaps ? 0 : 1)
+            });
+            if (shown.ShiftNote != null)
+            {
+                blocks.Add(Note(shown.ShiftNote));
+            }
             var plansButtons = new List<CompanyButton>(3);
             if (!plan.Dated && !inUse)
             {
@@ -970,6 +998,24 @@ namespace RealLifeOverhaul.Ui
             }
             card.Blocks = blocks.ToArray();
             return card;
+        }
+
+        private const int ShiftFirst = 4;   // the hours a shift figure starts at when it is first raised from none
+
+        private static string ShiftHours(int hours, Words w)
+        {
+            return hours <= 0 ? w.T("reallife_rota_shift_any", "Any") : CompanyText.T("reallife_rota_hours_n", "hours", hours.ToString());
+        }
+
+        // What the plan's shift lengths leave of the week, said under them: only for the plan in use, whose rota the sheet is.
+        private static string ShiftNote(RotaPlanFile plan, RotaPlanFile inUse, RotaSheet sheet)
+        {
+            if (plan == null || plan != inUse || !plan.Shift.Active || sheet == null || sheet.Ladder == null)
+            {
+                return null;
+            }
+            int left = RotaShiftRules.Uncovered(sheet.Ladder.Fill.WantedHours, sheet.Ladder.Fill.CoveredHours);
+            return left > 0 ? CompanyText.T("reallife_rota_shift_short", "hours", left.ToString()) : CompanyText.T("reallife_rota_shift_covered");
         }
 
         // The floor of crew by hour of the plan's blocks, from the first block's start to the last one's end; null where the plan has none.

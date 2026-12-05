@@ -93,12 +93,14 @@ namespace RealLifeOverhaul.Economy
         public bool[] Whole = new bool[0];      // [station] one person for every wanted hour of the week or nobody (a headquarters desk: the game's rule)
         public byte[] Can = new byte[0];        // [worker * Stations + station] how well they do it, 1 to 100; 0: no skill it takes
         public RotaWorker[] Worker = new RotaWorker[0];
+        public RotaShiftRule Shift;             // how long a shift may be, and no gaps; the default is the planner's own way
 
         /// <summary>Makes room for so many stations and workers; what was there is cleared.</summary>
         public void Size(int stations, int workers)
         {
             Stations = stations;
             Workers = workers;
+            Shift = default(RotaShiftRule);
             Value = Room(Value, RotaCatalogue.Cells * stations);
             Kind = Room(Kind, stations);
             Whole = Room(Whole, stations);

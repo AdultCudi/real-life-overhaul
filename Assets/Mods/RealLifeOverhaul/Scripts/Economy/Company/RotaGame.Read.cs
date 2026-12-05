@@ -237,6 +237,7 @@ namespace RealLifeOverhaul.Economy
             {
                 problem.Worker[w].Demands = RotaPlanRules.Capped(problem.Worker[w].Demands, plan);
             }
+            problem.Shift = plan.Shift;
             RotaPlanRules.FloorCells(plan, sheet.Shop.Floor);
             for (int i = 0; i < sheet.Shop.Floor.Length && !sheet.Shop.HasFloor; i++)
             {

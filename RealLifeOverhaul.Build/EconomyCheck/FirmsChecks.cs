@@ -19,6 +19,26 @@ internal static partial class Program
         FirmsValue();
         FirmsSave();
         TechWork();
+        LicencePrice41();
+    }
+
+    // A licensed product's page said "Price: standard, $2,500 a month" beside "3 customers, $2,000 a month": the label was a seat's price, the month figure the upkeep.
+    private static void LicencePrice41()
+    {
+        // the tier selector's price of a licence is what one sale brings, never a seat's monthly price: three customers' upkeep is not three times that price
+        var f = new FirmsFile { Seed = 9 };
+        Product lic = FirmsRules.NewProduct(f, "g", ProductKind.Licence, Segment.Consumer, 0, null);
+        lic.Stage = 1;
+        lic.Users = 3;
+        lic.Tier = 1;
+        Check(FirmsRules.TierPrice(lic, 1) == FirmsCatalogue.LicenceDeal, "firms: a licence's standard price is its sale price");
+        Check(FirmsRules.TierPrice(lic, 0) < FirmsRules.TierPrice(lic, 1) && FirmsRules.TierPrice(lic, 1) < FirmsRules.TierPrice(lic, 2), "firms: a licence's tiers rise in price");
+        Check(FirmsRules.MonthlyRevenue(lic) == 3L * FirmsCatalogue.LicenceDeal * FirmsCatalogue.LicenceMaintenance / 1000 / 12, "firms: a licence's upkeep a month is its customers' share of the sale price");
+        Check(FirmsRules.TierPrice(lic, 1) != FirmsCatalogue.Price[(int)Segment.Enterprise], "firms: a licence's price label is not a seat's monthly price");
+        Product seat = Saas(f, Segment.Business, 10, 3);
+        Check(FirmsRules.TierPrice(seat, 1) == FirmsRules.MonthPrice(seat) && FirmsRules.MonthlyRevenue(seat) == 3 * FirmsRules.TierPrice(seat, seat.Tier), "firms: a subscription's price label is what each customer pays a month");
+        string pages = ModSource("Tech/Firms/TechApp.Pages.cs") + ModSource("Ui/Tech/TechLive.Products.cs");
+        Check(pages.Split(new[] { "reallife_tech_product_tier_licence" }, StringSplitOptions.None).Length == 3, "firms: both interfaces word a licence's price as its own");
     }
 
     private static Crew Team(int engineering, int seniorShare = 500, int faults = 150)

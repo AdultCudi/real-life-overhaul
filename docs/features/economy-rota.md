@@ -25,6 +25,8 @@ Economy/Company/        the first eight are game-free and compiled by EconomyChe
   RotaSolver              the rota itself: limits and goals, the start, placing an hour, a demand met or not
   RotaSolver.Shifts       whole-week stations, shifts for those with a least number of hours or days, shifts by value
   RotaSolver.Improve      the improving pass under a fixed budget of moves, and the rating of a rota
+  RotaSolver.Table        a plan's shift lengths: back to back shifts from the first open hour, each to one person who can take it whole
+  RotaShiftRules          the shortest and longest shift and no gaps of a plan: the rule put right, a run of hours cut into shifts
   RotaShop                one business as the arithmetic sees it: stations, customers by the hour, worth, wages
   RotaOutlook             what the planner advises for a business and what each choice comes to in a week
   RotaAdvisor             an hour's crew, the hours worth opening, what each hour at each station is worth, a week in
@@ -115,6 +117,15 @@ Only on the player's button, after the game's own confirm dialogue where a rota 
   The game's building size data is asset data and is not in the decompiled code, so the largest business the game allows is not known here.
 - **The late opening permit**: while licences are on and the business holds no permit, hours from 22:00 and before 05:00 are barred from the advice, so "Use these hours" can never put it in breach.
   The page says what the permit would add (hours and money), and says so when the business opens late without one as it stands.
+
+## Shift lengths of a plan (`RotaShiftRules.cs`, `RotaSolver.Table.cs`)
+
+A plan (the kit's Edit page) can set the shortest shift, the longest shift (0 for none; the game's twelve hour cap stands over both) and **No gaps**. Set both to one length for exact shifts: 8 hours is three shifts a day at a station, 12 hours two. With none of the three set the planner works as before. The rule is saved with the plan in a part of its own, `^s:place|id,least,most,gaps`, after the plans' parts; an older version of the mod skips a part it does not know and reads the plans as they were.
+
+- **Without no gaps** the usual placing runs with the two lengths as limits (`Window`, `Free`, `CanTake` read `_shiftMost`; a shift shorter than the shortest is not placed where hours could be cut to make every shift long enough, and a run of open hours too short for it is covered as it is).
+- **With no gaps** each day at each station is taken in the order of the week; its uncovered hours are cut by `RotaShiftRules.Split` into back to back shifts from the first of them, and each shift goes to one person who can take all of it by every limit (goals first, then somebody not yet at work that day, then the least worked in the week so that the load shares out, then whoever stood there the day before, then the lower wage). Nobody is given part of a shift: where staff are short the hours stay uncovered and the page, the old interface's box and the notice after a fill say how many. A second pass lets demands of low and medium priority give way, as the game's own second step does. The ladder's fit does not slide or join the shifts afterwards.
+- Five stations open all week need 840 hours: 21 people at 40 hours fill them with 105 shifts of 8 hours and no gap. Twelve hour shifts hold three a person at 40 hours, so 63 of 70 are covered and 84 hours are told as uncovered.
+- Rivals do not plan a rota through this planner; there is nothing for them to use it on.
 
 ## The ladder of plans (`RotaLadder.cs`, `RotaLadder.Steps.cs`, `RotaLadder.Week.cs`)
 
