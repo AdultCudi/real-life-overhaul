@@ -73,6 +73,7 @@ namespace RealLifeOverhaul
                 CareersBridges.FirmDesk = FirmDesk;
                 _paperBefore = News.Extra;
                 News.Extra = Paper;
+                WorkBreaks.InJobBuilding = () => CareersDirector.Instance != null && CareersDirector.Instance.InsideJobBuilding();
                 FitOut.FitDesks.Wanted = CareersDirector.DeskWanted;
                 FitOut.FitDesks.Made = CareersDirector.DeskMade;
                 FitOut.FitDesks.Gone = CareersDirector.DeskGone;
@@ -86,6 +87,7 @@ namespace RealLifeOverhaul
                 SpecialBuildings.Unreserve(CampusRules.BookId);
                 CareersBridges.Reset();
                 Uptown.DistrictWork.Reset();
+                WorkBreaks.InJobBuilding = null;
                 FitOut.FitDesks.Wanted = null;
                 FitOut.FitDesks.Made = null;
                 FitOut.FitDesks.Gone = null;

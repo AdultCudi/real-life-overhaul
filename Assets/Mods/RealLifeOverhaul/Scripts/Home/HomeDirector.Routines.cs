@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Extensions;
 using Helpers;
 using Parking.UndergroundParking;
@@ -114,24 +115,60 @@ namespace RealLifeOverhaul
                 }
                 case HomeWish.Coffee:
                 {
-                    if (!Settings.HomeRoutines)
+                    if (!Settings.HomeRoutines && !Settings.HomeWorkBreaks)
                     {
                         TestRefusals.Tell(Logger, "Home " + what, TestRefusal.FeatureOff);
                         return;
                     }
-                    if (!HomeTidy.AtHome())
+                    bool inHome = HomeTidy.AtHome();
+                    bool atHome = inHome && Settings.HomeRoutines;
+                    bool atWork = !inHome && Settings.HomeWorkBreaks && WorkBreaks.AtWork();
+                    if (!atHome && !atWork)
                     {
-                        Refuse("reallife_home_refused_not_home", what);
+                        Refuse(Settings.HomeWorkBreaks ? "reallife_work_refused_not_here" : "reallife_home_refused_not_home", what);
+                        return;
+                    }
+                    if (atWork && WorkBreaks.Left(BreakKind.Coffee) > 0)
+                    {
+                        Refuse("reallife_work_refused_wait", what, WorkBreaks.Left(BreakKind.Coffee) + " game minutes left");
                         return;
                     }
                     HomePlace.Scan(true);
-                    ItemController item = _clicked != null && HomePlace.CoffeeMachines.Contains(_clicked) ? _clicked : HomePlace.Nearest(HomePlace.CoffeeMachines, at, 200f);
+                    List<ItemController> machines = atWork ? HomePlace.OfficeCoffeeMachines : HomePlace.CoffeeMachines;
+                    ItemController item = _clicked != null && machines.Contains(_clicked) ? _clicked : HomePlace.Nearest(machines, at, 200f);
                     if (item == null)
                     {
-                        Refuse("reallife_home_refused_no_coffee_machine", what);
+                        Refuse(atWork ? "reallife_work_refused_no_coffee_machine" : "reallife_home_refused_no_coffee_machine", what);
                         return;
                     }
-                    Show(new CoffeeActivity(this, item));
+                    Show(new CoffeeActivity(this, item, atWork));
+                    return;
+                }
+                case HomeWish.Water:
+                {
+                    if (!Settings.HomeWorkBreaks)
+                    {
+                        TestRefusals.Tell(Logger, "Home " + what, TestRefusal.FeatureOff);
+                        return;
+                    }
+                    if (HomeTidy.AtHome() || !WorkBreaks.AtWork())
+                    {
+                        Refuse("reallife_work_refused_not_here", what);
+                        return;
+                    }
+                    if (WorkBreaks.Left(BreakKind.Water) > 0)
+                    {
+                        Refuse("reallife_work_refused_wait", what, WorkBreaks.Left(BreakKind.Water) + " game minutes left");
+                        return;
+                    }
+                    HomePlace.Scan(true);
+                    ItemController cooler = _clicked != null && HomePlace.WaterCoolers.Contains(_clicked) ? _clicked : HomePlace.Nearest(HomePlace.WaterCoolers, at, 200f);
+                    if (cooler == null)
+                    {
+                        Refuse("reallife_work_refused_no_water_cooler", what);
+                        return;
+                    }
+                    Show(new WaterActivity(this, cooler));
                     return;
                 }
                 case HomeWish.Tidy:

@@ -30,6 +30,16 @@ namespace RealLifeOverhaul.Careers
         /// <summary>The working life; null while the part is off.</summary>
         public WorkFile Work => _workOn && _study != null ? _study.Work : null;
 
+        /// <summary>
+        /// True while the player is inside the building of the job they hold (Home's breaks at the coffee machine and the water cooler ask, through
+        /// Wiring/CareersLinks). A string compare; asked once a second at most.
+        /// </summary>
+        public bool InsideJobBuilding()
+        {
+            Job j = Work != null ? Work.Job : null;
+            return j != null && j.Post != null && CareersGame.InsideAt(j.Post.Street, j.Post.Number);
+        }
+
         private void StartWork()
         {
             _workOn = true;

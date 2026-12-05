@@ -521,11 +521,14 @@ namespace RealLifeOverhaul
                     v => Settings.HomeBody = v)
                 .AddToggle(Settings.HomeJogId, "reallife_home_jog", Settings.HomeJog,
                     v => Settings.HomeJog = v)
+                .AddToggle(Settings.HomeWorkBreaksId, "reallife_home_work_breaks", Settings.HomeWorkBreaks,
+                    v => Settings.HomeWorkBreaks = v)
                 .AddButton("reallife_test_home_page", () => HomeDirector.Instance?.TestPage())
                 .AddButton("reallife_test_home_morning", () => HomeDirector.Instance?.TestMorning())
                 .AddButton("reallife_home_test_cook_panel", () => HomeDirector.Instance?.TestRoutine(HomeWish.Cook))
                 .AddButton("reallife_test_home_cook", () => HomeDirector.Instance?.TestRoutine(HomeWish.CookFirst))
                 .AddButton("reallife_test_home_coffee", () => HomeDirector.Instance?.TestRoutine(HomeWish.Coffee))
+                .AddButton("reallife_test_work_water", () => HomeDirector.Instance?.TestRoutine(HomeWish.Water))
                 .AddButton("reallife_test_home_tidy", () => HomeDirector.Instance?.TestRoutine(HomeWish.Tidy))
                 .AddButton("reallife_test_home_stretch", () => HomeDirector.Instance?.TestRoutine(HomeWish.Stretch))
                 .AddButton("reallife_test_home_pushups", () => HomeDirector.Instance?.TestRoutine(HomeWish.PushUps))

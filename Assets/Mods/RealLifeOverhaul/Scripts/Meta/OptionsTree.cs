@@ -219,8 +219,8 @@ namespace RealLifeOverhaul.Meta
                 S("needs").For("home").Main("home_life").Opts("home_needs", "home_strip", "home_easy", "home_sleep", "home_morning")
                     .Opt("home_morning_news", "home_morning").Opts("home_illness")
                     .Also("health sick sleep stress hygiene tired").Also("home_morning_news", "notification notifications summary news weather wake"),
-                S("routines").Guide("home").Need("home_life").Opts("home_routines", "home_fitness", "home_body", "home_jog").Opt("home_diet", "home_fitness")
-                    .Also("cooking cook food kitchen exercise gym run diet"),
+                S("routines").Guide("home").Need("home_life").Opts("home_routines", "home_fitness", "home_body", "home_jog", "home_work_breaks").Opt("home_diet", "home_fitness")
+                    .Also("cooking cook food kitchen exercise gym run diet").Also("home_work_breaks", "coffee water cooler machine office break energy business job work"),
                 S("meals").For("meals").Opts("meals_seated").Opt("meals_cooked", "home_life", "home_routines").Opts("meals_dance", "meals_takeout")
                     .Also("eat eating meal table seat chair sit plate tray dinner cook dance dancing music radio speaker loudspeaker mood takeout takeaway bag pack leftovers bench"),
                 S("looks").For("character").Opts("character_new_looks", "character_high_detail", "character_hair", "lamp_haze", "character_skin", "character_lighting")
