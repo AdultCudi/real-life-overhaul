@@ -371,6 +371,7 @@
         public const string SeasonBarSizeId = "season_bar_size";   // ...how large it is drawn
         public const string SeasonCoatsId = "season_coats";
         public const string SeasonBesideAlcwareId = "season_beside_alcware";
+        public const string ChristmasStreetId = "christmas_street";   // the game's own Christmas street decorations stay in the city (off: they are kept out, and come back when it is switched on)
         public const string StreetEventsId = "street_events";
         public const string StreetEventFrequencyId = "street_event_frequency";
         public const string StreetProtestNotesId = "street_protest_notes";
@@ -854,6 +855,7 @@
         public static bool SeasonBar = true;             // ...the season and its day under the date on the top bar
         public static int SeasonBarSize = 0;             // ...its size: 0 Normal (as it always was), 1 Large, 2 Largest (SeasonRules.BarScale)
         public static bool SeasonCoats = false;          // ...people in the street dressed warmer in autumn and winter, from the game's own clothes (off by default)
+        public static bool ChristmasStreet = true;       // the game's Christmas street decorations (its ChristmasStreetDecorations scene) stay; off keeps them out, no restart
         public static bool SeasonBesideAlcware = false;  // ...these seasons kept on with Alcware - Seasons switched on too (off: they stand down for it)
         public static bool StreetEvents = true;          // markets, parades, protests, fun runs, film shoots, fireworks
         public static int StreetEventFrequency = 4;      // 1 = one day in twelve has one, 10 = four in five (the Saturday market and the fireworks nights are fixed)
@@ -1363,6 +1365,7 @@
             SeasonBarSize = System.Math.Max(0, System.Math.Min(2, Int(modId, SeasonBarSizeId, SeasonBarSize)));
             SeasonCoats = Bool(modId, SeasonCoatsId, SeasonCoats);
             SeasonBesideAlcware = Bool(modId, SeasonBesideAlcwareId, SeasonBesideAlcware);
+            ChristmasStreet = Bool(modId, ChristmasStreetId, ChristmasStreet);
             StreetEvents = Bool(modId, StreetEventsId, StreetEvents);
             StreetEventFrequency = Int(modId, StreetEventFrequencyId, StreetEventFrequency);
             StreetProtestNotes = Bool(modId, StreetProtestNotesId, StreetProtestNotes);
