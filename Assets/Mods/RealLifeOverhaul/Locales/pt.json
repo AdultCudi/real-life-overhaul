@@ -22420,7 +22420,7 @@
   "reallife_hire_test_orphan_fail": "Teste falhou: uma leitura dos negócios da cidade tropeçou num registro sem prédio. O log diz qual.",
   "reallife_hire_test_orphan_off": "Carregue um save primeiro. Este teste não roda numa sessão do Going Public.",
   "reallife_changes_next_title": "Próxima versão",
-  "reallife_changes_next": "Um negócio próprio, ou o prédio do seu emprego, agora deixa você clicar na máquina de café e no bebedouro para ganhar um pouco de energia, com uma espera entre cada um (opção: Café e água no trabalho). Corrigido: o cartão de emprego na interface do RLO agora mostra se uma vaga é feita no local de trabalho, em híbrido ou em casa, e mostra o início e o fim de um turno por completo. Corrigido: a página de Gerentes da interface do RLO agora mostra o gerente regional de cada distrito na árvore, ou uma vaga regional vazia para preencher, como a interface antiga faz.",
+  "reallife_changes_next": "Nada ainda.",
   "reallife_changes_053_1_title": "0.53.1",
   "reallife_changes_053_1": "Corrigido: quando todos os prédios que poderiam abrigar o escritório de serviços públicos são seus, as contas de luz e água são pedidas e religadas no app Contas, por telefone, pelos mesmos preços, e os avisos dizem isso; quando um prédio fica livre o escritório volta a abrir e o app diz onde. Corrigido: depois de retirar uma candidatura e se candidatar de novo à mesma vaga, o app Carreira abria a retirada e não dava para chegar à entrevista. Cada candidatura agora tem sua própria linha, e a entrevista, a oferta e a retirada vão para a ativa. Corrigido: um save com um registro de negócio cujo prédio a cidade não tem (outro mod pode deixar um para trás) não desliga mais o setor de tecnologia a cada carregamento. O mod agora deixa esse registro de fora sempre que lê os negócios da cidade, cita o endereço dele uma vez no log e não muda nada nele.",
   "reallife_co_mass_raise": "Dar aumento",
@@ -41206,5 +41206,7 @@
   "reallife_work_refused_no_water_cooler": "Não há bebedouro aqui.",
   "reallife_test_work_water": "Tomar um copo de água em um bebedouro do seu negócio ou emprego",
   "reallife_co_tree_region_post": "Gerente regional, {district}",
-  "reallife_co_tree_places": "{count} vagas"
+  "reallife_co_tree_places": "{count} vagas",
+  "reallife_changes_100_40_title": "1.0.40",
+  "reallife_changes_100_40": "Um negócio próprio, ou o prédio do seu emprego, agora deixa você clicar na máquina de café e no bebedouro para ganhar um pouco de energia, com uma espera entre cada um (opção: Café e água no trabalho). Corrigido: o cartão de emprego na interface do RLO agora mostra se uma vaga é feita no local de trabalho, em híbrido ou em casa, e mostra o início e o fim de um turno por completo. Corrigido: a página de Gerentes da interface do RLO agora mostra o gerente regional de cada distrito na árvore, ou uma vaga regional vazia para preencher, como a interface antiga faz."
 }
