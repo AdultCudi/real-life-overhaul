@@ -18,7 +18,9 @@ namespace RealLifeOverhaul.Economy
     /// chosen from a list of its own, and Send now. It stands only while the routes run as delivery trips (Living population and Delivery trips) and the
     /// route is the player's own to run so; the kit's route page (Ui/BizMan/Ops/BizManScreen.Trips.cs) has the same settings and both read and write
     /// the director's own (LogisticsDirector.Times, SetTimes, SendNowOnce). The button is made once BizMan's page is there and looked at once a second
-    /// from the director; nothing runs a frame. A page the game does not build as expected is left as it is, with one line in Player.log.
+    /// from the director; nothing runs a frame. It is put in place, and put again where the page's buttons moved, only while the page is on screen
+    /// (the game's page lays its buttons out when it opens, so a place worked out earlier can lie across Add new destination). A page the game does
+    /// not build as expected is left as it is, with one line in Player.log.
     /// </summary>
     internal static class TripsPage
     {
@@ -37,6 +39,9 @@ namespace RealLifeOverhaul.Economy
 
         private static LogisticsManagerPlanUI _ui;
         private static GameObject _button;
+        private static RectTransform _show, _add;   // the game's Show warehouse and Add new destination, which the button stands between
+        private static readonly Vector3[] Corners = new Vector3[4];
+        private static Vector4 _placed;             // the two buttons' edges (show left, show right, add left, add right) the button was last placed against
         private static bool _failed;
         private static string _route;     // the route whose list is open
         private static int _page;
@@ -47,6 +52,8 @@ namespace RealLifeOverhaul.Economy
             _failed = false;
             _ui = null;
             _button = null;
+            _show = null;
+            _add = null;
             _route = null;
         }
 
@@ -56,6 +63,8 @@ namespace RealLifeOverhaul.Economy
             Window.Destroy(e => LogisticsDirector.Logger?.Error(e));
             _ui = null;
             _button = null;
+            _show = null;
+            _add = null;
             _route = null;
         }
 
@@ -80,7 +89,7 @@ namespace RealLifeOverhaul.Economy
                         return;
                     }
                 }
-                bool show = wanted && Chosen() != null;
+                bool show = wanted && Chosen() != null && Placed();
                 if (_button.activeSelf != show)
                 {
                     _button.SetActive(show);
@@ -132,7 +141,9 @@ namespace RealLifeOverhaul.Economy
             copy.SetActive(false);
             _ui = ui;
             _button = copy;
-            Place((RectTransform)copy.transform, (RectTransform)show.transform, add.transform as RectTransform);
+            _show = (RectTransform)show.transform;
+            _add = add.transform as RectTransform;
+            _placed = new Vector4(float.NaN, 0f, 0f, 0f);
             LogisticsDirector.Logger?.Info("Delivery trips: a Departures button is on the game's Logistics Managers page.");
         }
 
@@ -153,8 +164,34 @@ namespace RealLifeOverhaul.Economy
             return at != null ? at : copy;
         }
 
+        // True while the button stands clear of the game's two buttons, put there as the page lays them now: false while the page is not on screen, where
+        // its buttons have not been laid out and a place worked out would be a stale one. The place is worked out again only when an edge of either button
+        // moved, which a page opening, a tab and a window of another size all do.
+        private static bool Placed()
+        {
+            if (_show == null || _add == null || !_show.gameObject.activeInHierarchy || !_add.gameObject.activeInHierarchy)
+            {
+                return false;
+            }
+            _show.GetWorldCorners(Corners);
+            float showLeft = Corners[0].x, showRight = Corners[2].x;
+            _add.GetWorldCorners(Corners);
+            var edges = new Vector4(showLeft, showRight, Corners[0].x, Corners[2].x);
+            if (!Moved(edges, _placed))
+            {
+                return true;
+            }
+            _placed = edges;
+            Place((RectTransform)_button.transform, _show, _add);
+            return true;
+        }
+
+        private static bool Moved(Vector4 a, Vector4 b) =>
+            float.IsNaN(b.x) || Mathf.Abs(a.x - b.x) > 0.01f || Mathf.Abs(a.y - b.y) > 0.01f || Mathf.Abs(a.z - b.z) > 0.01f || Mathf.Abs(a.w - b.w) > 0.01f;
+
         // Where the game lays its buttons out itself, the copy is one more of them. Where it stands them at the card's two ends (Show warehouse at the left,
-        // Add new destination at the right), the copy stands in the gap between them, as wide as that gap leaves, and when the gap is too narrow under Show warehouse.
+        // Add new destination at the right), the copy stands in the middle of the clear gap between their edges, as wide as that gap leaves, and when the gap
+        // is too narrow under Show warehouse.
         private static void Place(RectTransform copy, RectTransform show, RectTransform add)
         {
             if (copy.parent.GetComponent<LayoutGroup>() != null || add == null || add.parent != show.parent)
@@ -162,14 +199,15 @@ namespace RealLifeOverhaul.Economy
                 return;
             }
             float scale = Mathf.Max(0.0001f, show.lossyScale.x);
-            float between = Mathf.Abs(add.position.x - show.position.x) / scale;   // centre to centre, in the page's own units
-            float room = between - show.rect.width - Gap * 2f;
-            if (room >= Least && copy.anchorMin == copy.anchorMax)
+            if (TripRules.DeparturesFit(_placed.y, _placed.z, scale, Gap, Least, show.rect.width, out float width, out float centre) && copy.anchorMin == copy.anchorMax)
             {
-                copy.position = (show.position + add.position) / 2f;
-                copy.sizeDelta = new Vector2(Mathf.Min(show.rect.width, room), copy.sizeDelta.y);
+                copy.sizeDelta = new Vector2(width, show.sizeDelta.y);
+                copy.position = new Vector3(centre, show.position.y, show.position.z);
+                copy.GetWorldCorners(Corners);
+                copy.position += new Vector3(centre - (Corners[0].x + Corners[2].x) / 2f, 0f, 0f);   // its pivot may not be its middle
                 return;
             }
+            copy.sizeDelta = show.sizeDelta;
             copy.position = show.position + new Vector3(0f, -(show.rect.height + Gap) * scale, 0f);
         }
 
@@ -180,6 +218,8 @@ namespace RealLifeOverhaul.Economy
                 UnityEngine.Object.Destroy(_button);
             }
             _button = null;
+            _show = null;
+            _add = null;
         }
 
         // ------------------------------------------------------------------------------------------------- the list

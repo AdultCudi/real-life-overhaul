@@ -303,6 +303,20 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
+        /// <summary>
+        /// The Departures button's place between Show warehouse and Add new destination on the game's own page, from the two buttons' inner edges (the
+        /// first's right, the second's left, in world units) and the page's scale: the clear gap less a margin each side, in the page's own units. It
+        /// fits where that is at least <paramref name="least"/>; it is then as wide as the first button or the gap leaves, and centred in the gap
+        /// between the edges, not between the buttons' centres (which lets a wider second button reach under it).
+        /// </summary>
+        public static bool DeparturesFit(float firstRight, float secondLeft, float scale, float margin, float least, float firstWidth, out float width, out float centre)
+        {
+            float room = (secondLeft - firstRight) / (scale > 0.0001f ? scale : 0.0001f) - margin * 2f;
+            width = room < firstWidth ? room : firstWidth;
+            centre = (firstRight + secondLeft) / 2f;
+            return room >= least;
+        }
+
         private static int Clamp(int v, int lo, int hi) => v < lo ? lo : v > hi ? hi : v;
 
         private static int Floor(int a, int b) => a >= 0 ? a / b : -((-a + b - 1) / b);
