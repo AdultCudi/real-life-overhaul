@@ -41193,7 +41193,7 @@
   "reallife_changes_100_39_title": "1.0.39",
   "reallife_changes_100_39": "A new option, Christmas decorations in the street, can keep the game's Christmas trees and lights out of the streets. Fixed: the Engage advisers button on the RLO interface's Stocks screen was disabled even when everything but the audit was met, so the audit could never be ordered. Fixed: the RLO interface no longer steps aside to the game's own screen on BizMan's Logistics Managers page when the game lays its list of routes again, as it does when you open the Factories tab. Fixed: on the game's own Logistics Managers page the Departures button no longer lies across Add new destination, so Departures can be clicked on a screen of any size. Fixed: the goods table of a route's stop in the RLO interface names every product, also for a stop the game holds collapsed, where the names, the warehouse stock and the runs out figures were empty and the amounts could not be stepped. Fixed: in the RLO interface, raising money for a new business now lists every kind of business and scrolls, and Escape steps back from the first step. Fixed: in the RLO interface, pressing any button on a plan's page in the Rota (the repeat choice, the steppers, overtime, new plan, copy plan, add a block) no longer drops the page and leaves it blank. Fixed: the Notifications list in the RLO interface scrolls with the mouse wheel and by dragging its bar again, and every notice you see is kept in the list, including the ones for buying or renewing a licence and for answers from your businesses.",
   "reallife_home_work_breaks": "Coffee and water at work",
-  "reallife_opt_tip_home_work_breaks": "In a business you rent or the building of your job, click the coffee machine or the water cooler for a little energy. There is a wait between each one.",
+  "reallife_opt_tip_home_work_breaks": "In a business of yours or the building of your job, click the coffee machine or the water cooler for a little energy. There is a wait between each one.",
   "reallife_work_cta_water": "Click to have a glass of water",
   "reallife_work_water_title": "A glass of water",
   "reallife_work_water_start": "Drink one",
@@ -41204,7 +41204,7 @@
   "reallife_work_refused_wait": "You have only just had one. Give it a little while.",
   "reallife_work_refused_no_coffee_machine": "There is no coffee machine here for you to use.",
   "reallife_work_refused_no_water_cooler": "There is no water cooler here.",
-  "reallife_test_work_water": "Have a glass of water, at a water cooler in your business or job",
+  "reallife_test_work_water": "Have a glass of water at a water cooler at work",
   "reallife_co_tree_region_post": "Regional manager, {district}",
   "reallife_co_tree_places": "{count} places"
 }
