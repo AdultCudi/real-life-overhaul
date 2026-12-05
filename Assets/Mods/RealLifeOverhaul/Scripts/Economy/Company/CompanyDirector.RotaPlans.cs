@@ -170,7 +170,8 @@ namespace RealLifeOverhaul.Economy
             return true;
         }
 
-        public const int PlanName = 0, PlanFrom = 1, PlanTo = 2, PlanParity = 3, PlanHours = 4, PlanOvertime = 5, PlanBlock = 6, PlanBlockCrew = 7, PlanBlockDelete = 8;
+        public const int PlanName = 0, PlanFrom = 1, PlanTo = 2, PlanParity = 3, PlanHours = 4, PlanOvertime = 5, PlanBlock = 6, PlanBlockCrew = 7, PlanBlockDelete = 8,
+            PlanShiftLeast = 9, PlanShiftMost = 10, PlanNoGaps = 11;
 
         /// <summary>One figure of a plan changed (name by <see cref="RotaPlanRename"/>); the plan is put right and read again. For a block, <paramref name="at"/> is its place.</summary>
         public void RotaPlanChange(string place, int id, int field, int value, int at = 0)
@@ -188,6 +189,12 @@ namespace RealLifeOverhaul.Economy
                 case PlanParity: p.Parity = value; break;
                 case PlanHours: p.Hours = value; break;
                 case PlanOvertime: p.Overtime = value != 0; break;
+                case PlanShiftLeast:   // the shortest shift; one longer than the longest lifts the longest with it
+                    p.Shift.Least = value;
+                    p.Shift.Most = p.Shift.Most > 0 && value > p.Shift.Most ? value : p.Shift.Most;
+                    break;
+                case PlanShiftMost: p.Shift.Most = value; break;   // Tidy brings the shortest down to it
+                case PlanNoGaps: p.Shift.NoGaps = value != 0; break;
                 case PlanBlockCrew:
                     if (at >= 0 && at < p.Blocks.Count)
                     {
