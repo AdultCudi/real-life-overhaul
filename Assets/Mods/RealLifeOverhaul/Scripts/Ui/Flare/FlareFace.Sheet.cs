@@ -11,6 +11,7 @@ namespace RealLifeOverhaul.Ui
     {
         public const float SheetWidth = 720f, SheetField = 104f, OptionHeight = 56f, FigureHeight = 64f;
         public const int GroupStride = 16;   // SheetChipCommand's argument: group * GroupStride + chip
+        public const int FoldChips = 10;     // a group with more chips than this stands as one choice that opens its list
         private const int SheetLines = 4;    // the compose box's lines of words
 
         private static void Sheet(UiScene s, FlareFaceModel m, float wx, float wy, float ww, float wh, IUiKeys keys)
@@ -189,7 +190,8 @@ namespace RealLifeOverhaul.Ui
                 labelW = Math.Max(labelW, UiDraw.Snap(UiTextRules.Width(k.Groups[g], UiStyle.SectionHeader) + UiTokens.S4));   // the labels take what they need, the chips the rest
             }
             labelW = Math.Max(UiDraw.SnapDown(w * 0.18f), Math.Min(labelW, UiDraw.SnapDown(w * 0.3f)));
-            float chipsX = x + labelW;
+            float chipsX = x + labelW, foldX = 0f, foldY = 0f, foldW = 0f;
+            int foldG = -1;
             for (int g = 0; g < groups; g++)
             {
                 string[] chips = k.Chips[g];
@@ -199,9 +201,27 @@ namespace RealLifeOverhaul.Ui
                 }
                 if (draw)
                 {
-                    UiDraw.TextMiddle(s, at, x, cy, UiTokens.ControlSmall, labelW - UiTokens.S2, UiStyle.SectionHeader, UiRole.Text2, k.Groups[g], UiFlags.Label | UiFlags.Truncate);
+                    float labelH = chips.Length > FoldChips ? UiTokens.Control : UiTokens.ControlSmall;
+                    UiDraw.TextMiddle(s, at, x, cy, labelH, labelW - UiTokens.S2, UiStyle.SectionHeader, UiRole.Text2, k.Groups[g], UiFlags.Label | UiFlags.Truncate);
                 }
                 int chosen = g < k.Chosen.Length ? k.Chosen[g] : -1;
+                if (chips.Length > FoldChips)
+                {
+                    // Many chips (the player's businesses): one choice that opens a list that scrolls, so none is cut off and the sheet stays the height of its window.
+                    if (draw)
+                    {
+                        UiDraw.Choice(s, at, chipsX, cy, x + w - chipsX, chips[Math.Max(0, Math.Min(chosen, chips.Length - 1))], SheetFoldCommand, g, false);
+                        if (k.OpenGroup == g)
+                        {
+                            foldX = chipsX;
+                            foldY = cy;
+                            foldW = x + w - chipsX;
+                            foldG = g;
+                        }
+                    }
+                    cy += UiTokens.Control + UiTokens.S3;
+                    continue;
+                }
                 ChipGrid(chips, x + w - chipsX, out float pw, out int columns, out bool lone);
                 int count = Math.Min(chips.Length, GroupStride);
                 float natural = chipsX;
@@ -317,6 +337,17 @@ namespace RealLifeOverhaul.Ui
                 }
             }
             cy += UiTokens.Control;
+            if (draw && foldG >= 0)
+            {
+                // The open list, over the sheet on the layer above it: under its field, or over it when the window ends first.
+                string[] chips = k.Chips[foldG];
+                float lh = UiDraw.ChoiceListHeight(chips.Length), ly = foldY + UiTokens.Control + UiTokens.S1;
+                if (ly + lh > s.Height - UiTokens.S2)
+                {
+                    ly = Math.Max(UiTokens.S2, foldY - UiTokens.S1 - lh);
+                }
+                UiDraw.ChoiceList(s, at, foldX, ly, foldW, chips, chips.Length, foldG < k.Chosen.Length ? k.Chosen[foldG] : -1, 0f, SheetFoldOptionCommand, 2);
+            }
             return cy - y;
         }
     }

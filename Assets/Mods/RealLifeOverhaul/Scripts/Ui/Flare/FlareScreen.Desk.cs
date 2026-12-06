@@ -40,6 +40,7 @@ namespace RealLifeOverhaul.Ui
                 b.Picker[i] = shops[i].Name ?? "?";
             }
             b.Chosen = _shop;
+            b.PickOpen = _pickOpen;
             _m.HeadLine = BusinessLine(shop);
             b.Promote = _flare.CityOn ? FlareText.T("reallife_flare_kit_promote_ad") : null;
             b.AnswerAll = AnswerAllWords();
