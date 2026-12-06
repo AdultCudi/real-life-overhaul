@@ -119,6 +119,7 @@ namespace RealLifeOverhaul.Meta
             100390, 2026, 12, 5,
             100400, 2026, 12, 5,
             100410, 2026, 12, 5,
+            100420, 2026, 12, 6,
         };
 
         /// <summary>The year, month and day a version went out, or false when that row has no day.</summary>
