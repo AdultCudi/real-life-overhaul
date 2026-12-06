@@ -578,6 +578,54 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
+        /// <summary>
+        /// The days running, up to yesterday, that a business's statements show a loss, and whether a day with a profit ended the run
+        /// (false: the statements ran out first, so the run may be longer). Read from the game's statements, which the mod's lines
+        /// have been put into; used once after a load to put right a run of losses counted when a business's takings were missing.
+        /// </summary>
+        public static int LossesBack(CompanyShop shop, int today, out bool ended)
+        {
+            ended = false;
+            GameInstance save = Save;
+            List<FinancialSummary> summaries = save != null ? save.financialSummaries : null;
+            if (summaries == null || shop == null || ReferenceEquals(shop.Address, null))
+            {
+                return 0;
+            }
+            int run = 0, want = today - 1, looked = 0;
+            for (int i = summaries.Count - 1; i >= 0 && looked < CompanyCatalogue.BooksDays; i--)
+            {
+                FinancialSummary summary = summaries[i];
+                if (summary == null || summary.businessIncomeStatements == null || summary.dayNumber > want)
+                {
+                    continue;
+                }
+                if (summary.dayNumber < want)
+                {
+                    return run;   // a day with no statement: the business was not yet there, or the game kept no more
+                }
+                looked++;
+                FinancialSummary.BusinessIncomeStatement found = null;
+                for (int b = 0; b < summary.businessIncomeStatements.Count && found == null; b++)
+                {
+                    FinancialSummary.BusinessIncomeStatement statement = summary.businessIncomeStatements[b];
+                    found = statement != null && shop.Address == statement.Address ? statement : null;
+                }
+                if (found == null)
+                {
+                    return run;
+                }
+                if (found.TotalProfit >= 0f)
+                {
+                    ended = true;
+                    return run;
+                }
+                run++;
+                want--;
+            }
+            return run;
+        }
+
         // The businesses of a read by address, the first at each, so a statement or an employee is a look-up.
         private static readonly Dictionary<Address, CompanyShop> ByAddress = new Dictionary<Address, CompanyShop>(64);
 

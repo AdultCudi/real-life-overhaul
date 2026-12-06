@@ -128,7 +128,7 @@ internal static partial class Program
         // The day's pass: yesterday's statement brought up to date before it is read, the parts' own costs booked, then the
         // statement brought up to date again and read for the profit shown and the run of losses.
         string day = CompanySource("CompanyDirector.Day.cs");
-        string pass = CompanyMethod(day, "private void OnDay()");
+        string pass = CompanyMethod(day, "private void RunDay()");
         Check(InOrder(pass, "Read(day, false, true,", "PartDay(part, day)", "Books(day, next)"), "company books: the day's pass reads the books, runs the parts, then reads the books again");
         Check(InOrder(CompanyMethod(day, "private void Read(int day, bool ranBefore, bool refresh,"), "if (refresh)", "Refresh(day - 1)", "CompanyGame.ReadBooks(_shops, day)"),
             "company books: the first reading brings yesterday's statement up to date before reading it");
