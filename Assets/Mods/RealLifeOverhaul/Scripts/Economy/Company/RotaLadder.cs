@@ -474,6 +474,7 @@ namespace RealLifeOverhaul.Economy
             to.UnmetWeight = from.UnmetWeight;
             to.Wage = from.Wage;
             to.Shifts = from.Shifts;
+            to.Shortest = from.Shortest;
             to.Unmet.AddRange(from.Unmet);
             to.Gaps.AddRange(from.Gaps);
         }

@@ -94,6 +94,7 @@ namespace RealLifeOverhaul.Economy
         public byte[] Can = new byte[0];        // [worker * Stations + station] how well they do it, 1 to 100; 0: no skill it takes
         public RotaWorker[] Worker = new RotaWorker[0];
         public RotaShiftRule Shift;             // how long a shift may be, and no gaps; the default is the planner's own way
+        public uint[] Open = new uint[0];       // [day * Stations + station] the hours it may be worked, a bit each: open, nobody left alone there (RotaShiftRules.Lanes); none set: its wanted hours
 
         /// <summary>Makes room for so many stations and workers; what was there is cleared.</summary>
         public void Size(int stations, int workers)
@@ -104,6 +105,7 @@ namespace RealLifeOverhaul.Economy
             Value = Room(Value, RotaCatalogue.Cells * stations);
             Kind = Room(Kind, stations);
             Whole = Room(Whole, stations);
+            Open = Room(Open, RotaCatalogue.Days * stations);
             Can = Room(Can, workers * stations);
             if (Worker.Length < workers)
             {
@@ -171,6 +173,7 @@ namespace RealLifeOverhaul.Economy
         public int UnmetCount, UnmetWeight;
         public long Wage;                   // hundredths for the week
         public int Shifts;
+        public int Shortest;                // hours of the shortest shift in the week; 0: none
         public readonly List<RotaUnmet> Unmet = new List<RotaUnmet>(RotaCatalogue.ReasonsMost);
         public readonly List<RotaGap> Gaps = new List<RotaGap>(RotaCatalogue.ReasonsMost);
 
@@ -189,7 +192,7 @@ namespace RealLifeOverhaul.Economy
                 At[i] = -1;
             }
             Level = 0;
-            WantedValue = CoveredValue = WantedHours = CoveredHours = UnmetCount = UnmetWeight = Shifts = 0;
+            WantedValue = CoveredValue = WantedHours = CoveredHours = UnmetCount = UnmetWeight = Shifts = Shortest = 0;
             Wage = 0;
             Unmet.Clear();
             Gaps.Clear();

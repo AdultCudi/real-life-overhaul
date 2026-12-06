@@ -1015,7 +1015,9 @@ namespace RealLifeOverhaul.Ui
                 return null;
             }
             int left = RotaShiftRules.Uncovered(sheet.Ladder.Fill.WantedHours, sheet.Ladder.Fill.CoveredHours);
-            return left > 0 ? CompanyText.T("reallife_rota_shift_short", "hours", left.ToString()) : CompanyText.T("reallife_rota_shift_covered");
+            string note = left > 0 ? CompanyText.T("reallife_rota_shift_short", "hours", left.ToString()) : CompanyText.T("reallife_rota_shift_covered");
+            string gaps = CompanyApp.ShiftGapWords(sheet), remainder = CompanyApp.ShiftRemainderWords(plan.Shift, sheet.Ladder.Fill);
+            return note + (gaps != null ? " " + gaps : string.Empty) + (remainder != null ? " " + remainder : string.Empty);
         }
 
         // The floor of crew by hour of the plan's blocks, from the first block's start to the last one's end; null where the plan has none.

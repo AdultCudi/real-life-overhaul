@@ -145,6 +145,44 @@ namespace RealLifeOverhaul.Economy
             box.Line(CompanyText.T("reallife_rota_shift_rule_line", "plan", plan.Name, "rule", ShiftWords(plan.Shift)));
             int left = RotaShiftRules.Uncovered(sheet.Ladder.Fill.WantedHours, sheet.Ladder.Fill.CoveredHours);
             box.Line(left > 0 ? CompanyText.T("reallife_rota_shift_short", "hours", left.ToString()) : CompanyText.T("reallife_rota_shift_covered"), left > 0 ? CellTone.Yellow : CellTone.Green);
+            string gaps = ShiftGapWords(sheet), remainder = ShiftRemainderWords(plan.Shift, sheet.Ladder.Fill);
+            if (gaps != null)
+            {
+                box.Line(gaps, CellTone.Yellow);
+            }
+            if (remainder != null)
+            {
+                box.Line(remainder);
+            }
+        }
+
+        private const int ShiftGapsNamed = 3;   // uncovered runs of hours named by the shift rule's note; the total is said beside them
+
+        /// <summary>The first runs of hours the rota for the hours kept now leaves uncovered, by day, hours and station; null where it leaves none.</summary>
+        internal static string ShiftGapWords(RotaSheet sheet)
+        {
+            RotaPlan fill = sheet != null && sheet.Ladder != null ? sheet.Ladder.Fill : null;
+            if (fill == null || fill.Gaps.Count == 0 || fill.CoveredHours >= fill.WantedHours)
+            {
+                return null;
+            }
+            string list = string.Empty;
+            for (int i = 0; i < fill.Gaps.Count && i < ShiftGapsNamed; i++)
+            {
+                RotaGap gap = fill.Gaps[i];
+                string station = gap.Station >= 0 && gap.Station < sheet.Stations.Count ? RotaGame.Name(sheet.Stations[gap.Station]) : string.Empty;
+                list += (list.Length > 0 ? ", " : string.Empty) + CompanyText.T("reallife_rota_shift_gap_at", "day", RotaDayName(gap.Day),
+                    "hours", CompanyText.T("reallife_rota_from_to", "from", RotaHour(gap.From), "to", RotaHour(gap.To)), "station", station);
+            }
+            return CompanyText.T("reallife_rota_shift_gaps", "list", list);
+        }
+
+        /// <summary>Where a day's open hours do not divide into the rule's shifts, the shorter last shift it leaves, said with its length; null where there is none.</summary>
+        internal static string ShiftRemainderWords(RotaShiftRule rule, RotaPlan fill)
+        {
+            return fill != null && rule.Least > 0 && fill.Shortest > 0 && fill.Shortest < rule.Least
+                ? CompanyText.T("reallife_rota_shift_remainder", "hours", fill.Shortest.ToString())
+                : null;
         }
 
         /// <summary>A plan's shift rule in words: "shortest 8 h, longest 8 h, no gaps"; only what is set.</summary>
