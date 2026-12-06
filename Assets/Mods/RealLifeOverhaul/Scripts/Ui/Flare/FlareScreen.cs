@@ -35,6 +35,8 @@ namespace RealLifeOverhaul.Ui
         private string _tag;                     // Explore: the tag open, or null
         private string _with;                    // Messages: the conversation open, or null
         private int _post = -1;                  // the thread's post
+        private bool _pickOpen;                   // Business: the list of businesses open, when they are too many for a row of pills
+        private int _foldOpen = -1, _foldSheet;  // the sheet's group whose list is open, and the sheet it was opened on
         private int _shop;                       // Business: the business chosen
         private int _district;                   // Hire: the district chosen, 0 every district
         private int _sheet;                      // the sheet open over the page
@@ -283,6 +285,13 @@ namespace RealLifeOverhaul.Ui
                 case FlareFace.FollowCommand: return RefAt(arg).Key != null && ToggleFollow(RefAt(arg).Key);
                 case FlareFace.ButtonCommand: return RowButton(arg);
                 case FlareFace.PickCommand: return Pick(arg);
+                case FlareFace.PickOpenCommand:
+                    _pickOpen = !_pickOpen;
+                    return true;
+                case FlareFace.SheetFoldCommand:
+                    _foldOpen = _foldOpen == arg ? -1 : arg;
+                    return true;
+                case FlareFace.SheetFoldOptionCommand: return FoldOption(arg);
                 case FlareFace.BackCommand: return Back();
                 case FlareFace.ProfileFollowCommand: return _profile != "me" && ToggleFollow(_profile);
                 case FlareFace.DetailCommand: return _with != null && ProfileOfThread(_with);
@@ -307,6 +316,13 @@ namespace RealLifeOverhaul.Ui
 
         public bool Back()
         {
+            if (_foldOpen >= 0 || _pickOpen)
+            {
+                _foldOpen = -1;
+                _pickOpen = false;
+                _dirty = true;
+                return true;   // an open list of businesses closes first
+            }
             if (_sheet != FlareFace.NoSheet)
             {
                 return CloseSheet();
@@ -426,6 +442,7 @@ namespace RealLifeOverhaul.Ui
         private void Show(int page)
         {
             _page = page;
+            _pickOpen = false;
             _m.NewPage = true;   // focus starts again on the new page (FlareFace.Lay); a press on the nav says so with FromNav and keeps it on its entry
             _m.FromNav = false;
             _kit.EndArmed = -1;
@@ -584,6 +601,7 @@ namespace RealLifeOverhaul.Ui
             if (_page == FlareFace.Business)
             {
                 _shop = arg;
+                _pickOpen = false;
             }
             else if (_page == FlareFace.Hire)
             {

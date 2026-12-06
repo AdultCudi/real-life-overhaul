@@ -140,6 +140,7 @@ namespace RealLifeOverhaul.Ui
     {
         public string[] Picker = new string[0];
         public int Chosen;
+        public bool PickOpen;                            // the businesses' list open, where their names do not all fit in a row of pills
         public string RatingTitle, Rating, RatingLine;   // "Rating", "4.3", "128 reviews"
         public int Halves;                               // the stars by halves, 0 to 10
         public int[] Bars = new int[5];                  // reviews of 5 stars down to 1
@@ -211,6 +212,7 @@ namespace RealLifeOverhaul.Ui
         public string[] Options = new string[0];         // a reply's options...
         public string[] OptionLines = new string[0];     // ...and what each does
         public int Option = -1;                          // the option chosen
+        public int OpenGroup = -1;                       // the group whose list is open: a group of many chips (the businesses) stands as one choice that opens its list
         public string Confirm, Cancel;
         public bool ConfirmOff;
     }
@@ -301,7 +303,8 @@ namespace RealLifeOverhaul.Ui
             PickerPhotoCommand = 332, PickerAlbumCommand = 333;
 
         // The audit's block (340 to 359; 300 to 333 are the face's own, 400 up are other parts'): none is a number another part of the window uses.
-        public const int MarkAllCommand = 340, SortCommand = 341, NicheCommand = 342, PromoteCommand = 343, EditCommand = 344, ProfileActCommand = 345, AnswerAllCommand = 346;
+        public const int MarkAllCommand = 340, SortCommand = 341, NicheCommand = 342, PromoteCommand = 343, EditCommand = 344, ProfileActCommand = 345, AnswerAllCommand = 346,
+            PickOpenCommand = 347, SheetFoldCommand = 348, SheetFoldOptionCommand = 349;
 
         /// <summary>What a profile's further buttons do (ProfileActCommand's argument).</summary>
         public const int ActMessage = 0, ActMute = 1, ActHide = 2;
@@ -313,7 +316,7 @@ namespace RealLifeOverhaul.Ui
             LikeCommand, CommentCommand, RepostCommand, ShareCommand, TagCommand, FollowCommand, ButtonCommand, SearchCommand, StudioLinkCommand,
             TrendCommand, WhoCommand, WhoFollowCommand, PickCommand, OptionCommand, SheetChipCommand, SheetConfirmCommand, SheetCancelCommand,
             SendCommand, BackCommand, ProfileFollowCommand, QuickCommand, DetailCommand, PickerPhotoCommand, PickerAlbumCommand, MarkAllCommand, SortCommand, NicheCommand,
-            PromoteCommand, EditCommand, ProfileActCommand, AnswerAllCommand
+            PromoteCommand, EditCommand, ProfileActCommand, AnswerAllCommand, PickOpenCommand, SheetFoldCommand, SheetFoldOptionCommand
         };
 
         public const int MostTargets = 48;          // a layer's targets at most (UiCheckRules.MostTargets): rows past them wait for the scroll

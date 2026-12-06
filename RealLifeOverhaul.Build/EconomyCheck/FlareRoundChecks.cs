@@ -16,6 +16,7 @@ internal static partial class Program
         FlareRoundFaces();
         FlareRoundWords();
         FlareOrderChecks();
+        FlareBusinessPickChecks();
         FlareTwiceChecks();
         FlareWorldChecks();
     }

@@ -14,7 +14,7 @@ namespace RealLifeOverhaul.Ui
     /// </summary>
     public sealed partial class FlareScreen
     {
-        private const int PhotosMost = 5, ShopsMost = 6;
+        private const int PhotosMost = 5;
         private const int GroupPhoto = 0, GroupPlace = 1, GroupPromote = 2, GroupDays = 3, GroupPoll = 4, GroupBusiness = 5, GroupDeal = 6;
         private static readonly int[] PromoteDays = { 1, 3, 7 };
         private static readonly FlareDeal[] HireDeals = { FlareDeal.Post, FlareDeal.Series, FlareDeal.Ambassador, FlareDeal.Launch, FlareDeal.Giveaway };
@@ -136,6 +136,7 @@ namespace RealLifeOverhaul.Ui
                 return false;
             }
             _sheet = FlareFace.NoSheet;
+            _foldOpen = -1;
             _field = -1;
             _replyTo = default(RowRef);
             _dirty = true;
@@ -161,6 +162,11 @@ namespace RealLifeOverhaul.Ui
             k.BarShares = new float[0];
             k.Cancel = FlareText.T("reallife_flare_kit_cancel");
             _groups.Clear();
+            if (_foldSheet != _sheet)
+            {
+                _foldSheet = _sheet;
+                _foldOpen = -1;   // another sheet starts with its lists shut
+            }
             switch (_sheet)
             {
                 case FlareFace.ComposeSheet: ComposeSheet(k); break;
@@ -171,6 +177,16 @@ namespace RealLifeOverhaul.Ui
                 case FlareFace.EditSheet: EditSheet(k); break;
                 case FlareFace.BatchSheet: BatchSheet(k); break;
             }
+            k.OpenGroup = _foldOpen >= 0 && _foldOpen < k.Chips.Length && k.Chips[_foldOpen] != null && k.Chips[_foldOpen].Length > FlareFace.FoldChips ? _foldOpen : -1;
+        }
+
+        // A business chosen in the open list of a group: as its chip would have been, then the list shuts.
+        private bool FoldOption(int chip)
+        {
+            int group = _foldOpen;
+            _foldOpen = -1;
+            _dirty = true;
+            return group >= 0 && SheetChip(group, chip);
         }
 
         private void Group(List<string> groups, List<string[]> chips, List<int> chosen, int kind, string label, string[] words, int on)
@@ -198,7 +214,7 @@ namespace RealLifeOverhaul.Ui
             k.Title = FlareText.Fill("reallife_flare_kit_hire_sheet", "handle", inf.Handle);
             k.Line = FlareText.Fill("reallife_flare_kit_hire_sheet_line", "niche", FlareText.Niche(inf.Niche), "followers", FlareFeedRules.Count(inf.Followers),
                 "engagement", (inf.Engagement / 100f).ToString("0.0", CultureInfo.InvariantCulture));
-            string[] names = new string[Math.Min(shops.Count, ShopsMost)];
+            string[] names = new string[shops.Count];
             for (int i = 0; i < names.Length; i++)
             {
                 names[i] = shops[i].Name ?? "?";

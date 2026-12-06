@@ -34,7 +34,21 @@ namespace RealLifeOverhaul.Ui
                 Pill(s, at, edge - answerW, cy, answerW, b.AnswerAll, PillKind.Cyan, AnswerAllCommand, b.Chosen, UiIcon.Check);
                 edge -= answerW + UiTokens.S2;
             }
-            cy += Picks(s, at, x + UiTokens.S4, cy, edge - (x + UiTokens.S4), b.Picker, b.Chosen) + UiTokens.S4;
+            // The businesses as pills while they all fit the row; past that one choice that opens their list, which scrolls, so none is left out.
+            float pickX = x + UiTokens.S4, pickW = edge - pickX;
+            bool fold = !PicksFit(b.Picker, pickW);
+            float pickY = cy;
+            if (fold)
+            {
+                float fw = Math.Min(pickW, UiTokens.S16 * 5f);
+                UiDraw.Choice(s, at, pickX, cy, fw, b.Picker[Math.Max(0, Math.Min(b.Chosen, b.Picker.Length - 1))], PickOpenCommand, 0, false);
+                pickW = fw;
+                cy += UiTokens.Control + UiTokens.S4;
+            }
+            else
+            {
+                cy += Picks(s, at, pickX, cy, pickW, b.Picker, b.Chosen) + UiTokens.S4;
+            }
             float cx = x + UiTokens.S4, inner = w - UiTokens.S8, gap = UiTokens.S4;
             float cw = UiDraw.SnapDown((inner - gap * 2f) / 3f);
             RatingCard(s, at, b, cx, cy, cw);
@@ -81,6 +95,22 @@ namespace RealLifeOverhaul.Ui
             cy += L(UiStyle.SectionHeader) + UiTokens.S2;
             UiDraw.Box(s, at, x, cy - UiTokens.Hairline, w, UiTokens.Hairline, UiRole.Line, UiRole.None, 0f, UiFlags.Decor);
             List(s, at, m.List, x, cy, w, bottom - cy, keys);
+            if (fold && b.PickOpen)
+            {
+                UiDraw.Scrim(s, x, y, w, h, 1);
+                UiDraw.ChoiceList(s, at, pickX, pickY + UiTokens.Control + UiTokens.S1, pickW, b.Picker, b.Picker.Length, b.Chosen, 0f, PickCommand);
+            }
+        }
+
+        /// <summary>Whether a row of pills holds all of its choices in the room given (Picks leaves off those that do not fit).</summary>
+        public static bool PicksFit(string[] picks, float w)
+        {
+            float used = 0f;
+            for (int i = 0; i < picks.Length; i++)
+            {
+                used += PillWidth(picks[i]) + (i > 0 ? UiTokens.S2 : 0f);
+            }
+            return used <= w;
         }
 
         /// <summary>A row of choices as pills, the chosen one in the accent; those that do not fit wait off it. Returns its height.</summary>
