@@ -1,5 +1,7 @@
-1.0.41
+1.0.42
 
 Fixed
-- The headhunter plan's target skill slider no longer jumps to 100 per cent and stays there, and other BizMan sliders on a page that scrolls follow the pointer too.
-- The price setting of a software product sold by licence no longer shows a seat's monthly price, which made its monthly takings look wrong. It now shows what one licence sells for, and the month figure is the upkeep your customers pay. A rota plan can now set the shortest and the longest shift and no gaps, so shifts follow one another from the first open hour and the rota says how many hours the staff cannot cover.
+- A rota plan with no gaps now staffs every station through all of its open hours, in whole shifts from the first open hour of each day, and the plan page names the hours the staff cannot cover.
+- The Company app no longer shows a business that took money as taking nothing and losing money. A tech firm's, a dealership's and other takings that a feature books at the start of the day are now read after they are booked, and a run of losses counted wrongly before is put right when you load.
+- The Planner showed {name} and {place} in the title of a dinner, the wedding day and other family errands, and now shows the partner's name with the place beside it.
+- Flare now lists all of your businesses when you tag a place, hire for a business or pick one on its Business page, in a list that scrolls, where it cut the list short.
