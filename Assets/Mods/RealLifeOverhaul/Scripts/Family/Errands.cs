@@ -420,6 +420,44 @@ namespace RealLifeOverhaul.Family
             return text.ToString();
         }
 
+        /// <summary>An errand's title for the Planner: its words filled in (the partner, the child) and no place, which the entry shows apart. Null for a kind with no title.</summary>
+        public static string PlannerTitle(Errand e)
+        {
+            Spec spec = e == null ? null : Find(e.Kind);
+            if (spec == null || spec.Title == null)
+            {
+                return null;
+            }
+            return Trim(FamilyText.T(spec.Title, new Args { Name = Partner.Name, Child = Who(e), Place = string.Empty, Text = string.Empty }));
+        }
+
+        /// <summary>Where an errand is held, as a name: home, outdoors, or the booked building. Empty when no place is booked. Looks through the city, so only for text.</summary>
+        public static string PlannerPlace(Errand e)
+        {
+            Spec spec = e == null ? null : Find(e.Kind);
+            if (spec == null)
+            {
+                return string.Empty;
+            }
+            if (spec.AtHome)
+            {
+                return FamilyText.T("reallife_family_place_home");
+            }
+            string street = e.Street;
+            int number = e.Number;
+            if (e.Kind == Wedding)
+            {
+                WeddingPlan plan = FamilyState.S.Wedding;
+                if (plan.Venue == 1)
+                {
+                    return FamilyText.T("reallife_family_venue_outdoors");
+                }
+                street = plan.Street;
+                number = plan.Number;
+            }
+            return !string.IsNullOrEmpty(street) && FamilyPlaces.At(street, number, out Venue venue) && venue.Name != null ? venue.Name : string.Empty;
+        }
+
         private static string ShoppingLine(string kind)
         {
             switch (kind)

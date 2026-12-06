@@ -19,6 +19,7 @@ internal static partial class Program
         FamilyBugPrices();
         FamilyBugNetwork();
         FamilyBugTexts();
+        FamilyPlannerTags();
     }
 
     // Always made, so that everything asked for out of doors can be asked by phone, whatever else is on.
@@ -110,6 +111,33 @@ internal static partial class Program
 
     // The new texts are in en, pt and zh-cn, short enough; the Guide page is untranslated (read in English) in the other six;
     // every language's next row has a fix line for each of these.
+    // The Planner showed an errand's title as the key's text, with {name} and {place} still in it. The title is filled by the family
+    // (the partner, the child) and its place goes on the entry's own line; no errand title may need a name the Planner does not fill.
+    private static void FamilyPlannerTags()
+    {
+        string life = ModSource(@"Planner\Sources\LifeSources.cs"), errands = ModSource(@"Family\Errands.cs");
+        Check(!life.Contains("key.GetLocalization()") && life.Contains("Errands.PlannerTitle(errand)") && life.Contains("Errands.PlannerPlace(errand)")
+              && MemberText(errands, "public static string PlannerTitle(Errand e)").Contains("Child = Who(e)") && MemberText(errands, "public static string PlannerTitle(Errand e)").Contains("Name = Partner.Name"),
+            "family planner tags: an errand's Planner title is filled with the partner or child, never the key's raw text");
+        Dictionary<string, string> en = LoadWords(IoPath.Combine(LocalesFolder(), "en.json"));
+        var bad = new List<string>();
+        foreach (KeyValuePair<string, string> pair in en)
+        {
+            if (!pair.Key.StartsWith("reallife_family_errand_", StringComparison.Ordinal))
+            {
+                continue;
+            }
+            foreach (Match m in Regex.Matches(pair.Value, @"\{([a-z]+)\}"))
+            {
+                if (m.Groups[1].Value != "name" && m.Groups[1].Value != "child" && m.Groups[1].Value != "place")
+                {
+                    bad.Add(pair.Key + ":" + m.Value);
+                }
+            }
+        }
+        Check(bad.Count == 0, "family planner tags: every errand title asks only for {name}, {child} and {place}, which the Planner fills (" + string.Join(", ", bad) + ")");
+    }
+
     private static void FamilyBugTexts()
     {
         string folder = LocalesFolder();
