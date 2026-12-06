@@ -53,6 +53,8 @@ namespace RealLifeOverhaul.Economy
         private bool _broken;          // off for the session
         private bool _holding;         // the footfall figures are the game's own for a save until the next game hour
         private bool _gaveUp;          // the game's phone is not as expected: no app, the rest runs
+        private bool _mendLoss = true;   // after a load the runs of losses are looked over once against the statements
+        private bool _dayDue;          // the game's new day came and the company's pass for it waits for the next second
         private int _level;
         private int _parts;            // the parts on at the last look, a bit each
         private int _index = CompanyCatalogue.IndexStart;
@@ -225,6 +227,10 @@ namespace RealLifeOverhaul.Economy
             try
             {
                 Slow();
+                if (_dayDue)
+                {
+                    DayDue();
+                }
             }
             catch (Exception e)
             {
@@ -346,6 +352,7 @@ namespace RealLifeOverhaul.Economy
                 Write(Save);
             }
             _running = false;
+            _dayDue = false;
             _holding = false;
             int put = 0;
             CustomerDraw.Hold("the company stood down");
