@@ -35,8 +35,13 @@ namespace RealLifeOverhaul.Planner
                 e.Number = errand.Number;
                 if (into.WantText)
                 {
-                    string key = "reallife" + "_family_errand_" + errand.Kind;   // the family's title for the kind
-                    e.Title = LocalizorManager.IsLocalizedKey(key) ? key.GetLocalization() : PlannerText.T("reallife_planner_family_title");
+                    string title = Errands.PlannerTitle(errand);   // the family's title for the kind, with its names filled in
+                    e.Title = string.IsNullOrEmpty(title) ? PlannerText.T("reallife_planner_family_title") : title;
+                    string place = Errands.PlannerPlace(errand);
+                    if (!string.IsNullOrEmpty(place))
+                    {
+                        e.Where = place;
+                    }
                     e.What = PlannerText.T("reallife_planner_family_what");
                 }
             }

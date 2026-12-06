@@ -322,6 +322,7 @@ namespace RealLifeOverhaul.Economy
                     }
                 }
             }
+            RotaShiftRules.Lanes(_work, _open, shop.Taken, shop.Cleaned);   // after the cleaning above, which wants only the hours it chose
         }
 
         // Whoever is still outside their range is left out and the week made again: the least skilled of them, or somebody less

@@ -275,7 +275,7 @@ namespace RealLifeOverhaul.Economy
                     h++;
                 }
                 int b = h, before = RunBack(w, d, s, a), after = RunOn(w, d, s, b);
-                int most = Math.Min(room, _shiftMost - before - after);
+                int most = Math.Min(room, RotaCatalogue.ShiftCap - before - after);
                 if (most <= 0)
                 {
                     continue;
@@ -292,10 +292,6 @@ namespace RealLifeOverhaul.Economy
                     {
                         from = b - len;
                     }
-                }
-                if (_shiftLeast > 0 && before + len + after < _shiftLeast && Fits(need, a, b))
-                {
-                    continue;   // a shift shorter than the least asked for, where hours could be cut to make every shift long enough
                 }
                 int value = _pre[from + len] - _pre[from], rare = _rare[from + len] - _rare[from];
                 if (value > bestValue || (value == bestValue && (rare > bestRare || (rare == bestRare && len > y - x))))

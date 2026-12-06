@@ -166,7 +166,7 @@ namespace RealLifeOverhaul.Ui
             if (shops.Count > 0)
             {
                 bool announce = _kind == KindAnnounce;
-                string[] places = new string[Math.Min(shops.Count, ShopsMost) + (announce ? 0 : 1)];
+                string[] places = new string[shops.Count + (announce ? 0 : 1)];
                 if (!announce)
                 {
                     places[0] = FlareText.T("reallife_flare_kit_no_place");

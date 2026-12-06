@@ -36,9 +36,9 @@ namespace RealLifeOverhaul.Economy
         private bool _optional;                     // some demand that is a limit is not of high priority
 
         // The plan's shift lengths (RotaShiftRule); with none set the longest is the game's cap and nothing else changes.
-        private bool _ruled, _noGaps;
-        private int _shiftLeast, _shiftMost = RotaCatalogue.ShiftCap;
-        private readonly int[] _tiles = new int[RotaShiftRules.PiecesMost];      // the shifts a run of open hours is cut into
+        private bool _ruled;
+        private int _shiftMost = RotaCatalogue.ShiftCap;
+        private readonly int[] _tiles = new int[RotaShiftRules.PiecesMost];      // the shifts a run of hours is cut into
 
         private int[] _canStart = new int[0], _canList = new int[0];
         private int[] _lanes = new int[0], _laneValue = new int[0];
@@ -94,8 +94,13 @@ namespace RealLifeOverhaul.Economy
                     Whole();
                     if (_ruled)
                     {
-                        // Shift lengths asked for: each day at each station in the order of the week, one start and no second.
-                        _i = 0;
+                        // Shift lengths asked for: the week cut into whole shifts once, then given out day by day in the order of the week.
+                        if (!_second)
+                        {
+                            Pools();
+                        }
+                        Pieces();
+                        _i = _pass = 0;
                         _placed = false;
                         _phase = PhaseTable;
                         break;
@@ -189,44 +194,35 @@ namespace RealLifeOverhaul.Economy
                     }
                     break;
                 case PhaseTable:
+                case PhaseTableRelax:
+                    // Each pass gives the shifts of the week in order, then (on the second start) the ones left to the end; the relaxed pass lets
+                    // demands below high priority give way, as the game's own second step does.
                     if (_i < lanes)
                     {
-                        _placed |= TableLane(0, _i / _s, _i % _s);
-                        _i++;
+                        _placed |= TableLane(_phase == PhaseTable ? 0 : 1, _i++, _pass == 1);
                     }
-                    else if (_optional && AnyNeed())
+                    else if (_pass == 0 && _second)
                     {
-                        _plan.Level = 0;
-                        _placed = false;
+                        _pass = 1;
                         _i = 0;
+                    }
+                    else if (_phase == PhaseTable && _optional && AnyNeed())
+                    {
+                        _placed = false;
+                        _i = _pass = 0;
                         _phase = PhaseTableRelax;
                     }
                     else
                     {
-                        _phase = PhaseRate;
-                    }
-                    break;
-                case PhaseTableRelax:
-                    if (_i < lanes)
-                    {
-                        _placed |= TableLane(1, _i / _s, _i % _s);
-                        _i++;
-                    }
-                    else
-                    {
-                        _plan.Level = _placed ? 1 : 0;
+                        _plan.Level = _phase == PhaseTableRelax && _placed ? 1 : 0;
                         _phase = PhaseRate;
                     }
                     break;
                 case PhaseRate:
                     Rate();
-                    if (_ruled)
+                    if (!_second && (_ruled ? !TableShort() : _first.Full && _first.UnmetCount == 0))
                     {
-                        _phase = PhaseDone;
-                    }
-                    else if (!_second && _first.Full && _first.UnmetCount == 0)
-                    {
-                        _phase = PhaseDone;   // a second start could only do better on wages, which the first already weighs
+                        _phase = PhaseDone;   // a second start could only do better on wages, which the first already weighs; a table with every shift given needs none
                     }
                     else if (!_second)
                     {
@@ -236,7 +232,7 @@ namespace RealLifeOverhaul.Economy
                     }
                     else
                     {
-                        if (Better(_other, _first))
+                        if (_ruled ? TableBetter(_other, _first) : Better(_other, _first))
                         {
                             Copy(_other, _first);
                         }
@@ -310,6 +306,7 @@ namespace RealLifeOverhaul.Economy
             to.UnmetWeight = from.UnmetWeight;
             to.Wage = from.Wage;
             to.Shifts = from.Shifts;
+            to.Shortest = from.Shortest;
             to.Unmet.Clear();
             to.Unmet.AddRange(from.Unmet);
             to.Gaps.Clear();
@@ -436,8 +433,6 @@ namespace RealLifeOverhaul.Economy
             ulong every = _s >= 64 ? ulong.MaxValue : (1UL << _s) - 1UL;
             _optional = false;
             _ruled = _p.Shift.Active;
-            _noGaps = _p.Shift.NoGaps;
-            _shiftLeast = _p.Shift.Least;
             _shiftMost = _p.Shift.Longest;
             for (int w = 0; w < _w; w++)
             {

@@ -16,7 +16,8 @@ internal static partial class Program
         ShiftLimits();
         ShiftSaves();
         ShiftWiring();
-        Console.WriteLine("  rota shift lengths: the cut, the table, the limits, the save and the wiring: " + (_run - before) + " checks, " + (_failed - failedBefore) + " failed");
+        RotaShiftGameChecks();
+        Console.WriteLine("  rota shift lengths: the cut, the table, the limits, the save, the wiring and the game's own shapes: " + (_run - before) + " checks, " + (_failed - failedBefore) + " failed");
     }
 
     // The shifts of a rota as runs of one person at one station in a day: day, station, the hour it starts, its length, the person.

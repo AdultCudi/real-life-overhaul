@@ -43,11 +43,42 @@ namespace RealLifeOverhaul.Economy
                     file.LossRun = _shops[i].HasBooks && _shops[i].Profit < 0 ? file.LossRun + 1 : 0;
                 }
             }
+            if (_mendLoss)
+            {
+                _mendLoss = false;
+                MendLosses(day);
+            }
             if (Verbose)
             {
                 Logger?.Info("Company check (books, day " + day + "): yesterday's statements read again after the company's own costs for that day were put in them: "
                              + books + " business(es) with a statement, " + losses + " of them at a loss" + (countLoss ? ", counted towards a run of losses" : string.Empty)
                              + ": PASS");
+            }
+        }
+
+        // A save made while the bug stood (a business's takings missing from the day the company read) holds a run of losses that
+        // the game's statements, which have the takings in them, do not show: the run is put to what they show, once after a load,
+        // where a day with a profit ends it. Where the statements run out first the run is left as it was.
+        private void MendLosses(int day)
+        {
+            int mended = 0;
+            for (int i = 0; i < _shops.Count; i++)
+            {
+                ShopFile file = _shops[i].File;
+                if (file.LossRun <= 0 || !_shops[i].HasBooks)
+                {
+                    continue;
+                }
+                int run = CompanyGame.LossesBack(_shops[i], day, out bool ended);
+                if (ended && run < file.LossRun)
+                {
+                    file.LossRun = run;
+                    mended++;
+                }
+            }
+            if (Verbose && mended > 0)
+            {
+                Logger?.Info("Company check (books): the run of losses of " + mended + " business(es) put to what the game's statements show: PASS");
             }
         }
 
@@ -154,8 +185,34 @@ namespace RealLifeOverhaul.Economy
         private static readonly int HotBooksDay = HotSpots.Slot("Economy: Company day, the books read again");
         private static readonly int HotHierarchyDay = HotSpots.Slot("Economy: Company day, the hierarchy");
         private static readonly int HotWriteDay = HotSpots.Slot("Economy: Company day, footfall and rows");
-        // The game's day event comes after its daily run; the credit side and the city's economy have done their day.
+        // The game's day event comes after its daily run; the credit side and the city's economy have done their day. The day's
+        // pass itself waits for the next second (EachSecond): the game's new-day event runs every feature's own day in one go, in
+        // the order they were put on it, and a business's takings are booked by those, the tech firms' and the others'. Read here,
+        // the statement could still lack them, and a business that took money showed no takings and a loss.
         private void OnDay()
+        {
+            if (_running && !_broken && Save != null && Save.Day > _state.LastDay)
+            {
+                _dayDue = true;
+            }
+        }
+
+        // The day's pass, once every feature's own day has booked its lines (called from the timer, with the morning's footfall writes held as in the economy's day).
+        private void DayDue()
+        {
+            _dayDue = false;
+            CustomerDraw.Hold("the company's day");
+            try
+            {
+                RunDay();
+            }
+            finally
+            {
+                CustomerDraw.Release();
+            }
+        }
+
+        private void RunDay()
         {
             using var hotSpot = HotSpots.Time(HotOnDay);
             if (!_running || _broken || Save == null)

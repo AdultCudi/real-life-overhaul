@@ -198,18 +198,25 @@ namespace RealLifeOverhaul.Economy
         private void Rate()
         {
             RotaPlan plan = _plan;
-            plan.WantedValue = plan.CoveredValue = plan.WantedHours = plan.CoveredHours = plan.UnmetCount = plan.UnmetWeight = plan.Shifts = 0;
+            plan.WantedValue = plan.CoveredValue = plan.WantedHours = plan.CoveredHours = plan.UnmetCount = plan.UnmetWeight = plan.Shifts = plan.Shortest = 0;
             plan.Wage = 0;
             for (int d = 0; d < Days; d++)
             {
                 for (int s = 0; s < _s; s++)
                 {
-                    int last = -1, gapFrom = -1;
+                    int last = -1, gapFrom = -1, run = 0;
                     for (int h = 0; h <= Hours; h++)
                     {
                         int cell = d * Hours + h;
                         int w = h < Hours ? _at[cell * _s + s] : -1;
                         int value = h < Hours ? _p.Value[cell * _s + s] : 0;
+                        if (w != last)
+                        {
+                            // A shift ends where the person at the station changes, as the game's shifts are written (RotaLedger.Shifts).
+                            plan.Shortest = last >= 0 && (plan.Shortest == 0 || run < plan.Shortest) ? run : plan.Shortest;
+                            run = 0;
+                        }
+                        run += w >= 0 ? 1 : 0;
                         if (value > 0)
                         {
                             plan.WantedValue += value;

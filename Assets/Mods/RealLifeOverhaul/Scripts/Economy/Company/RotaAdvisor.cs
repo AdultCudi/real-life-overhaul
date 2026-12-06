@@ -350,6 +350,7 @@ namespace RealLifeOverhaul.Economy
             {
                 RotaPlanRules.Lift(shop.Floor, open, stations, into.Value, shop.Taken, shop.GroupKind, shop.Group, RotaCatalogue.ValueFloor);   // the plan's crew, under the need
             }
+            RotaShiftRules.Lanes(into, open, shop.Taken, shop.Cleaned);   // the hours each station may be worked; with no gaps, all of them wanted
         }
 
         // In whole money, never under the floor, so the smallest crew is always wanted.
