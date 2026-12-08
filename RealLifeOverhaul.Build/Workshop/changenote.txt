@@ -1,7 +1,9 @@
-1.0.42
+1.0.43
 
 Fixed
-- A rota plan with no gaps now staffs every station through all of its open hours, in whole shifts from the first open hour of each day, and the plan page names the hours the staff cannot cover.
-- The Company app no longer shows a business that took money as taking nothing and losing money. A tech firm's, a dealership's and other takings that a feature books at the start of the day are now read after they are booked, and a run of losses counted wrongly before is put right when you load.
-- The Planner showed {name} and {place} in the title of a dinner, the wedding day and other family errands, and now shows the partner's name with the place beside it.
-- Flare now lists all of your businesses when you tag a place, hire for a business or pick one on its Business page, in a list that scrolls, where it cut the list short.
+- The scaffolding round a building under works no longer puts an invisible wall at its door, so you can walk to the door and are not thrown off the pavement when you get off a bike there. Flare has new moments for life events: getting engaged, your wedding, a new job, a car you bought and a diploma or certificate you finished, and a degree is a moment even if you miss the ceremony.
+- A business's opening moment on Flare now comes in the first hour it is open for custom, not the day you take the business on.
+- The university's card on the map and in the building box read "ClosedOpen until 22:00" and now reads the hours alone.
+- Calls, partings, texts and the old friend's lines no longer say it has been too long when you spoke or met only a day or two ago, whether it was a call, a text or a meeting.
+- Somebody a friend brings you to meet who gets turned down is not brought again for a month, and the people friends bring now follow the mix of men and women among the people you know. A rota plan can fill only the kinds of station you choose and keep everyone to their main skill.
+- The rota put shop assistants on cleaning stations by their second skill while cleaners were free.
