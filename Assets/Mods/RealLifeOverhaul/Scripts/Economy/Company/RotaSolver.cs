@@ -4,7 +4,8 @@ namespace RealLifeOverhaul.Economy
 {
     /// <summary>
     /// Fills a week's rota, game-free; the same problem always gives the same plan (the improving pass counts its moves).
-    /// Never broken: skill, one place at a time, the shift and day caps, the headquarters rule. Wanted, in order: value
+    /// Never broken: skill, one place at a time, the shift and day caps, the headquarters rule. Somebody stands at a station
+    /// by a second skill only for hours nobody could cover by their main one (the side stage). Wanted, in order: value
     /// covered, demands met (upper ends are limits, lower ends goals), low wages, few long shifts. <see cref="Start"/>
     /// and <see cref="Step"/> spread <see cref="Solve"/> over frames. Nothing is allocated once grown.
     /// </summary>
@@ -40,7 +41,10 @@ namespace RealLifeOverhaul.Economy
         private int _shiftMost = RotaCatalogue.ShiftCap;
         private readonly int[] _tiles = new int[RotaShiftRules.PiecesMost];      // the shifts a run of hours is cut into
 
+        // Who may stand at each station, as lists: by their main skill only until the side stage, which lets a second skill cover what is left (RotaPickRules).
         private int[] _canStart = new int[0], _canList = new int[0];
+        private bool _sides;                        // somebody can stand somewhere by a second skill only
+        private bool _sideOn;                       // the side stage has begun: a second skill counts as much as a main one
         private int[] _lanes = new int[0], _laneValue = new int[0];
         private int[] _order = new int[0];          // the workers with a goal, the heaviest demand first
         private readonly int[] _could = new int[Hours];
@@ -48,7 +52,7 @@ namespace RealLifeOverhaul.Economy
 
         // Where the making of a rota stands, so that it can stop after any step and go on from there.
         private const int PhaseWhole = 0, PhaseGoals = 1, PhaseShifts = 2, PhaseInOrder = 3, PhaseCover = 4, PhaseHand = 5, PhaseRelax = 6, PhaseCoverRelaxed = 7, PhaseRate = 8, PhaseDone = 9,
-            PhaseTable = 10, PhaseTableRelax = 11;
+            PhaseTable = 10, PhaseTableRelax = 11, PhaseSide = 12;
         private int _phase = PhaseDone, _i, _pass, _goals;
         private bool _second, _any, _ever, _placed;
         private RotaPlan _first;
@@ -163,7 +167,7 @@ namespace RealLifeOverhaul.Economy
                     else
                     {
                         _plan.Level = _placed || _ever || _any ? 1 : 0;
-                        _phase = PhaseRate;
+                        ToRate();
                     }
                     break;
                 case PhaseHand:
@@ -180,7 +184,7 @@ namespace RealLifeOverhaul.Economy
                     }
                     else
                     {
-                        _phase = PhaseRate;
+                        ToRate();
                     }
                     break;
                 case PhaseRelax:
@@ -215,6 +219,28 @@ namespace RealLifeOverhaul.Economy
                     else
                     {
                         _plan.Level = _phase == PhaseTableRelax && _placed ? 1 : 0;
+                        ToRate();
+                    }
+                    break;
+                case PhaseSide:
+                    // What nobody could cover by their main skill, given to those who can by a second one: first by every demand, then, as the game's
+                    // second step, with only those of high priority as limits.
+                    if (_i < lanes)
+                    {
+                        bool placed = _ruled ? TableLane(_pass, _i, false) | TableLane(_pass, _i, true) : ShiftsLane(_pass, _pass == 1, _i);
+                        _i++;
+                        if (placed && _pass == 1)
+                        {
+                            _plan.Level = 1;
+                        }
+                    }
+                    else if (_pass == 0 && _optional && AnyNeed())
+                    {
+                        _pass = 1;
+                        _i = 0;
+                    }
+                    else
+                    {
                         _phase = PhaseRate;
                     }
                     break;
@@ -240,6 +266,19 @@ namespace RealLifeOverhaul.Economy
                     }
                     break;
             }
+        }
+
+        // A start is done but for its rating; where hours are left and somebody could cover them by a second skill, the side stage comes first.
+        private void ToRate()
+        {
+            if (_sides && !_sideOn && AnyNeed())
+            {
+                SidesOn();
+                _i = _pass = 0;
+                _phase = PhaseSide;
+                return;
+            }
+            _phase = PhaseRate;
         }
 
         private void ToCover(int phase)
@@ -325,6 +364,8 @@ namespace RealLifeOverhaul.Economy
             _plan = plan;
             _at = given;
             Limits();
+            SidesOn();   // a rota made elsewhere is rated as it stands: whoever can stand at a station by any skill counts there
+            Hold();
             for (int cell = 0; cell < Cells; cell++)
             {
                 for (int s = 0; s < _s; s++)
@@ -365,6 +406,7 @@ namespace RealLifeOverhaul.Economy
             _at = plan.At;
             Room();
             Limits();
+            Hold();
             for (int d = 0; d < Days; d++)
             {
                 for (int s = 0; s < _s; s++)
@@ -540,19 +582,78 @@ namespace RealLifeOverhaul.Economy
                     }
                 }
             }
+            _sideOn = false;
+            _sides = false;
+            for (int i = 0; i < _w * _s && !_sides; i++)
+            {
+                _sides = _p.Can[i] != 0 && _p.Side[i] != 0;
+            }
+            CanLists();
+        }
+
+        // Who may stand at each station now: by a main skill, or by any once the side stage has begun.
+        private void CanLists()
+        {
             int n = 0;
             for (int s = 0; s < _s; s++)
             {
                 _canStart[s] = n;
                 for (int w = 0; w < _w; w++)
                 {
-                    if (_p.Can[w * _s + s] != 0)
+                    if (Able(w, s))
                     {
                         _canList[n++] = w;
                     }
                 }
             }
             _canStart[_s] = n;
+        }
+
+        // The side stage begins: whoever can stand at a station by a second skill may now be placed there too.
+        private void SidesOn()
+        {
+            if (_sideOn)
+            {
+                return;
+            }
+            _sideOn = true;
+            if (_sides)
+            {
+                CanLists();
+            }
+        }
+
+        // Whether somebody may be placed at a station at this stage: a skill it takes, and before the side stage their main one (the game's own auto
+        // fill places people by their main skill only, SchedulePartitioner and EmployeeInstance.GetPrimarySkill).
+        private bool Able(int w, int s)
+        {
+            int i = w * _s + s;
+            return _p.Can[i] != 0 && (_sideOn || _p.Side[i] == 0);
+        }
+
+        // The hours each person works at a kept station (RotaProblem.Held): busy then, and counted in their day, their days and their week.
+        private void Hold()
+        {
+            for (int w = 0; w < _w; w++)
+            {
+                for (int d = 0; d < Days; d++)
+                {
+                    int wd = w * Days + d;
+                    uint held = _p.Held[wd] & AllHours;
+                    if (held == 0)
+                    {
+                        continue;
+                    }
+                    int n = Bits(held);
+                    _busy[wd] |= held;
+                    if (_dayH[wd] == 0)
+                    {
+                        _daysOn[w]++;
+                    }
+                    _dayH[wd] += n;
+                    _weekH[w] += n;
+                }
+            }
         }
 
         // The most valuable day at a station first, ties in the order of the week. An insertion sort: a few hundred lanes at most.
@@ -640,7 +741,7 @@ namespace RealLifeOverhaul.Economy
         private bool Free(int level, int w, int d, int h, int s)
         {
             int at = level * _w + w, wd = w * Days + d;
-            return _p.Can[w * _s + s] != 0 && _at[(d * Hours + h) * _s + s] < 0
+            return Able(w, s) && _at[(d * Hours + h) * _s + s] < 0
                    && ((_stationOk[at] >> s) & 1UL) != 0 && ((_dayOk[at] >> d) & 1) != 0 && ((_hourOk[at] >> h) & 1u) != 0 && ((_busy[wd] >> h) & 1u) == 0
                    && _dayH[wd] < RotaCatalogue.DayCap && _weekH[w] < _maxHours[at] && (_dayH[wd] > 0 || _daysOn[w] < _maxDays[at])
                    && RunBack(w, d, s, h) + RunOn(w, d, s, h + 1) < _shiftMost;
@@ -650,7 +751,7 @@ namespace RealLifeOverhaul.Economy
         {
             int at = level * _w + w, wd = w * Days + d, len = y - x;
             uint window = ((1u << len) - 1u) << x;
-            return _p.Can[w * _s + s] != 0 && ((_stationOk[at] >> s) & 1UL) != 0 && ((_dayOk[at] >> d) & 1) != 0
+            return Able(w, s) && ((_stationOk[at] >> s) & 1UL) != 0 && ((_dayOk[at] >> d) & 1) != 0
                    && (_hourOk[at] & window) == window && (_busy[wd] & window) == 0
                    && _dayH[wd] + len <= RotaCatalogue.DayCap && _weekH[w] + len <= _maxHours[at] && (_dayH[wd] > 0 || _daysOn[w] < _maxDays[at])
                    && RunBack(w, d, s, x) + RunOn(w, d, s, y) + len <= _shiftMost;

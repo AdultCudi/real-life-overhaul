@@ -17,6 +17,7 @@ internal static partial class Program
         ShiftSaves();
         ShiftWiring();
         RotaShiftGameChecks();
+        RotaPickChecks();
         Console.WriteLine("  rota shift lengths: the cut, the table, the limits, the save, the wiring and the game's own shapes: " + (_run - before) + " checks, " + (_failed - failedBefore) + " failed");
     }
 

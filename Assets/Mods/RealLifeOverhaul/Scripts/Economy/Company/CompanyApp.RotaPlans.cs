@@ -121,6 +121,7 @@ namespace RealLifeOverhaul.Economy
                     "unmet", sheet.Now.UnmetCount.ToString()));
             }
             RotaShiftLine(box, sheet);
+            RotaPickLine(box, sheet);
             RotaChoice(box, sheet);
             var buttons = box.ButtonRow();
             if (refusal == null)
@@ -154,6 +155,43 @@ namespace RealLifeOverhaul.Economy
             {
                 box.Line(remainder);
             }
+        }
+
+        // Whether the plan in use keeps people to their main skill, and the kinds of station it fills where it does not fill them all; set on the plan's own page.
+        private static void RotaPickLine(InfoBox box, RotaSheet sheet)
+        {
+            RotaPlanFile plan = sheet.Plan;
+            if (plan == null || CompanyDirector.RotaRefusal(sheet) != null)
+            {
+                return;
+            }
+            if (plan.MainSkill)
+            {
+                box.Line(CompanyText.T("reallife_rota_main_skill_line", "plan", plan.Name));
+            }
+            string kinds = KindWords(plan, sheet);
+            if (kinds != null)
+            {
+                box.Line(CompanyText.T("reallife_rota_kinds_line", "plan", plan.Name, "list", kinds));
+            }
+        }
+
+        /// <summary>The kinds of station a plan fills, by name, where it fills only some of those the business has; null where it fills them all.</summary>
+        internal static string KindWords(RotaPlanFile plan, RotaSheet sheet)
+        {
+            if (plan == null || sheet == null || !RotaPickRules.Picks(plan, sheet.GroupKeys))
+            {
+                return null;
+            }
+            string list = string.Empty;
+            for (int g = 0; g < sheet.GroupKeys.Count && g < sheet.GroupNames.Count; g++)
+            {
+                if (RotaPickRules.Fills(plan, sheet.GroupKeys[g], sheet.GroupKeys))
+                {
+                    list += (list.Length > 0 ? ", " : string.Empty) + sheet.GroupNames[g];
+                }
+            }
+            return list;
         }
 
         private const int ShiftGapsNamed = 3;   // uncovered runs of hours named by the shift rule's note; the total is said beside them

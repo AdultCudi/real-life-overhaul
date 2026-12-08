@@ -293,7 +293,7 @@ namespace RealLifeOverhaul.Ui
             RotaPlanFieldTo = CompanyDirector.PlanTo, RotaPlanFieldParity = CompanyDirector.PlanParity, RotaPlanFieldHours = CompanyDirector.PlanHours,
             RotaPlanFieldOvertime = CompanyDirector.PlanOvertime, RotaPlanFieldBlock = CompanyDirector.PlanBlock, RotaPlanFieldBlockCrew = CompanyDirector.PlanBlockCrew,
             RotaPlanFieldBlockDelete = CompanyDirector.PlanBlockDelete, RotaPlanFieldShiftLeast = CompanyDirector.PlanShiftLeast, RotaPlanFieldShiftMost = CompanyDirector.PlanShiftMost,
-            RotaPlanFieldNoGaps = CompanyDirector.PlanNoGaps;
+            RotaPlanFieldNoGaps = CompanyDirector.PlanNoGaps, RotaPlanFieldMainSkill = CompanyDirector.PlanMainSkill, RotaPlanFieldKind = CompanyDirector.PlanKind;
 
         // One person's week under a plan: their shift on each day as runs of hours, a day that breaks a demand marked, the hours and the day totals added to. A worker beyond the people
         // there are now is somebody the plan would take on.
@@ -930,6 +930,12 @@ namespace RealLifeOverhaul.Ui
             {
                 blocks.Add(Note(shown.ShiftNote));
             }
+            blocks.Add(new CompanyBlock
+            {
+                Kind = CompanyBlockKind.Switch, Text = w.T("reallife_rota_main_skill", "Main skill only"), Sub = CompanyText.T("reallife_rota_main_skill_hint"), On = plan.MainSkill,
+                Value = plan.MainSkill ? w.T("reallife_co_on", "On") : w.T("reallife_co_off", "Off"),
+                Act = CompanyAct.Of(CompanyDo.PlanChange, place, id, RotaPlanFieldMainSkill, plan.MainSkill ? 0 : 1)
+            });
             var plansButtons = new List<CompanyButton>(3);
             if (!plan.Dated && !inUse)
             {
@@ -996,8 +1002,35 @@ namespace RealLifeOverhaul.Ui
                 }
                 blocks.AddRange(CompanyBlocks.FloorAsks(w.W, from, to, crew, staff));
             }
+            KindBlocks(d.RotaKindsOf(place), plan, place, id, blocks, w);
             card.Blocks = blocks.ToArray();
             return card;
+        }
+
+        // The kinds of station the plan fills, a switch each, as the business had them when its rota was last read; the last one filled cannot be switched off.
+        private static void KindBlocks(RotaKinds kinds, RotaPlanFile plan, string place, int id, List<CompanyBlock> blocks, Words w)
+        {
+            blocks.Add(Sec(w.T("reallife_rota_kinds", "Stations to fill")));
+            blocks.Add(Note(CompanyText.T(kinds != null && kinds.Keys.Count > 0 ? "reallife_rota_kinds_hint" : "reallife_rota_kinds_unread")));
+            if (kinds == null)
+            {
+                return;
+            }
+            int filled = 0;
+            for (int i = 0; i < kinds.Keys.Count; i++)
+            {
+                filled += RotaPickRules.Fills(plan, kinds.Keys[i], kinds.Keys) ? 1 : 0;
+            }
+            for (int i = 0; i < kinds.Keys.Count && i < kinds.Names.Count; i++)
+            {
+                bool on = RotaPickRules.Fills(plan, kinds.Keys[i], kinds.Keys);
+                blocks.Add(new CompanyBlock
+                {
+                    Kind = CompanyBlockKind.Switch, Text = kinds.Names[i], On = on, Value = on ? w.T("reallife_co_on", "On") : w.T("reallife_co_off", "Off"),
+                    Disabled = on && filled <= 1, Why = on && filled <= 1 ? CompanyText.T("reallife_rota_kinds_last") : null,
+                    Act = CompanyAct.Of(CompanyDo.PlanChange, place, id, RotaPlanFieldKind, on ? 0 : 1, i.ToString())
+                });
+            }
         }
 
         private const int ShiftFirst = 4;   // the hours a shift figure starts at when it is first raised from none
