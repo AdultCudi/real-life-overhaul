@@ -152,20 +152,21 @@ namespace RealLifeOverhaul
         }
 
         /// <summary>
-        /// Somebody to meet anywhere: the first of the cast not met yet, or somebody new while there is room; null once
-        /// everybody a save can know is met. May add a person to the cast; whoever meets them says where.
+        /// Somebody a friend brings to be met: one of the cast not met yet of the sex that is due by the mix of people met (not the same person
+        /// again after the player turned them down), or somebody new while there is room; null once nobody is left. May add a person to the cast;
+        /// whoever meets them says where.
         /// </summary>
         public static SocialPerson NextStranger()
         {
-            for (int i = 0; i < SocialState.Count; i++)
+            // Not the first of the cast any more, and never somebody the player turned down lately (SocialFriendsRules.Bring).
+            int at = SocialFriendsRules.Bring(SocialState.People, SocialState.Count, SocialLife.Day, out bool woman, out int other);
+            if (at >= 0)
             {
-                SocialPerson p = SocialState.Get(i);
-                if (p != null && !p.Met)
-                {
-                    return p;
-                }
+                return SocialState.Get(at);
             }
-            return Newcomer(SocialOrigin.Street, -1);
+            // Nobody of the sex that is due among those not met: somebody new of it while there is room, else the other sex's, else whatever room can be made.
+            SocialPerson fresh = SocialState.Count < SocialRules.MaxCast ? Newcomer(SocialOrigin.Street, woman ? 1 : 0) : null;
+            return fresh ?? (other >= 0 ? SocialState.Get(other) : Newcomer(SocialOrigin.Street, woman ? 1 : 0));
         }
 
         /// <summary>

@@ -139,8 +139,9 @@ namespace RealLifeOverhaul
             }
             else
             {
+                GreetSpan apart = SocialDateRules.SpanOfApart(SocialDateRules.ApartDays(day, person.LastContactDay, person.LastOutingDay, person.MetDay));
                 string[] pool = person.MovedIn ? SocialCatalogue.TextHome : person.Together ? SocialCatalogue.TextLove
-                    : person.Mood <= -1 ? SocialCatalogue.TextBadDay : SocialCatalogue.TextNews;
+                    : person.Mood <= -1 ? SocialCatalogue.TextBadDay : SocialCatalogue.TextNewsBy[(int)apart];
                 SocialLife.SendText(person, SocialLines.Pick(pool), SocialLife.Data(person));
             }
         }

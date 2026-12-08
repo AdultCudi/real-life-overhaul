@@ -49,6 +49,9 @@ namespace RealLifeOverhaul.Giving
         private readonly HelpKind[] _kinds = new HelpKind[(int)HelpKind.Count];
         private readonly List<int> _options = new List<int>(10);
 
+        // A goodbye that claims no time apart: this talk does not read how long it is since they last spoke.
+        private static string Goodbye() => SocialLines.Pick(SocialCatalogue.ChatByeBy[(int)GreetSpan.Same]);
+
         public GivingTalk(IGivingTalkHost host)
         {
             _host = host;
@@ -149,7 +152,7 @@ namespace RealLifeOverhaul.Giving
             entry.Pays(DialogButton.Confirm, "reallife_ui_dialog_cost_now", "amount", SocialLife.Money(amount));
             entry.OnConfirm = () => Settled(loan ? giver.Lend(_p, amount) : giver.GiveToPerson(_p, amount, false), amount, loan ? "reallife_giving_thanks_loan" : null);
             entry.SecondOptionTextOverride = n > 1 ? "reallife_giving_btn_other_amount" : "reallife_giving_btn_not_now";
-            entry.OnSecondOption = n > 1 ? (Func<DialogEntry>)(() => GiveFlow(loan, at + 1)) : () => _host.Close(SocialLines.Pick(SocialCatalogue.ChatBye), SocialLife.Data(_p));
+            entry.OnSecondOption = n > 1 ? (Func<DialogEntry>)(() => GiveFlow(loan, at + 1)) : () => _host.Close(Goodbye(), SocialLife.Data(_p));
             return entry;
         }
 
@@ -206,7 +209,7 @@ namespace RealLifeOverhaul.Giving
             entry.Pays(DialogButton.Confirm, "reallife_ui_dialog_cost_now", "amount", SocialLife.Money(amount));
             entry.OnConfirm = () => BusinessTerms(at, amount);
             entry.SecondOptionTextOverride = options > 1 ? "reallife_giving_btn_other_amount" : "reallife_giving_btn_not_now";
-            entry.OnSecondOption = options > 1 ? (Func<DialogEntry>)(() => BusinessFlow((at + 1) % options)) : () => _host.Close(SocialLines.Pick(SocialCatalogue.ChatBye), SocialLife.Data(_p));
+            entry.OnSecondOption = options > 1 ? (Func<DialogEntry>)(() => BusinessFlow((at + 1) % options)) : () => _host.Close(Goodbye(), SocialLife.Data(_p));
             return entry;
         }
 
@@ -242,7 +245,7 @@ namespace RealLifeOverhaul.Giving
             entry.Pays(DialogButton.Confirm, "reallife_ui_dialog_cost_now", "amount", SocialLife.Money(amount));
             entry.OnConfirm = () => Settled(giver.GiveHelp(_p, HelpKind.Course, 0, false), amount, "reallife_giving_thanks_course");
             entry.SecondOptionTextOverride = "reallife_giving_btn_not_now";
-            entry.OnSecondOption = () => _host.Close(SocialLines.Pick(SocialCatalogue.ChatBye), SocialLife.Data(_p));
+            entry.OnSecondOption = () => _host.Close(Goodbye(), SocialLife.Data(_p));
             return entry;
         }
 
@@ -281,7 +284,7 @@ namespace RealLifeOverhaul.Giving
             entry.Pays(DialogButton.Confirm, "reallife_ui_dialog_cost_now", "amount", SocialLife.Money(amount));
             entry.OnConfirm = () => Settled(giver.GiveHelp(_p, HelpKind.Home, 0, false), amount, "reallife_giving_thanks_home");
             entry.SecondOptionTextOverride = "reallife_giving_btn_not_now";
-            entry.OnSecondOption = () => _host.Close(SocialLines.Pick(SocialCatalogue.ChatBye), SocialLife.Data(_p));
+            entry.OnSecondOption = () => _host.Close(Goodbye(), SocialLife.Data(_p));
             return entry;
         }
 

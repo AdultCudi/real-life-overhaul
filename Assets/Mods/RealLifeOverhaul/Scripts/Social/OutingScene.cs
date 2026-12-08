@@ -38,6 +38,7 @@ namespace RealLifeOverhaul
         private bool _onFootSaid;
         private int _paid;
         private float _lateBy;                  // game minutes
+        private int _apart;                    // whole game days since they last had any contact, read when they meet and before it is noted (SocialDateRules.ApartDays)
         private float _playerAt = -1f;          // the game minute the player first stood at the place or by whoever waits there; negative: not yet
         private float _partnerAt = -1f;         // the game minute whoever waits was put out or began to walk in; negative: not yet
         private bool _heldWarned;
