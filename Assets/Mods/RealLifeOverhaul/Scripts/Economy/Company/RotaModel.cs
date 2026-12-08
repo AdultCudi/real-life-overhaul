@@ -95,6 +95,9 @@ namespace RealLifeOverhaul.Economy
         public RotaWorker[] Worker = new RotaWorker[0];
         public RotaShiftRule Shift;             // how long a shift may be, and no gaps; the default is the planner's own way
         public uint[] Open = new uint[0];       // [day * Stations + station] the hours it may be worked, a bit each: open, nobody left alone there (RotaShiftRules.Lanes); none set: its wanted hours
+        public byte[] Side = new byte[0];       // [worker * Stations + station] 1: they can stand there only by a skill that is not their main one (RotaPickRules)
+        public bool[] Keep = new bool[0];       // [station] a kind of station the plan does not fill: its shifts stay as they are and nobody is placed there
+        public uint[] Held = new uint[0];       // [worker * 7 + day] the hours they work at a kept station, a bit each: busy, and counted in their day and week
 
         /// <summary>Makes room for so many stations and workers; what was there is cleared.</summary>
         public void Size(int stations, int workers)
@@ -107,6 +110,9 @@ namespace RealLifeOverhaul.Economy
             Whole = Room(Whole, stations);
             Open = Room(Open, RotaCatalogue.Days * stations);
             Can = Room(Can, workers * stations);
+            Side = Room(Side, workers * stations);
+            Keep = Room(Keep, stations);
+            Held = Room(Held, workers * RotaCatalogue.Days);
             if (Worker.Length < workers)
             {
                 var grown = new RotaWorker[workers];
@@ -123,6 +129,13 @@ namespace RealLifeOverhaul.Economy
                 Worker[w].Mood = 100;
                 Worker[w].Demands = RotaWorker.Empty;
             }
+        }
+
+        /// <summary>Whether somebody can stand at a station by their main skill: a skill it takes, and not only a second one.</summary>
+        public bool Main(int worker, int station)
+        {
+            int i = worker * Stations + station;
+            return Can[i] != 0 && Side[i] == 0;
         }
 
         /// <summary>An array of at least <paramref name="count"/>, all cleared: the one given if it is large enough.</summary>

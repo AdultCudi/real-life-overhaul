@@ -185,8 +185,8 @@ namespace RealLifeOverhaul.Economy
         /// <summary>
         /// The week's rota: the week as it is (rated) against the planner's new one for the same hours. A week with every
         /// wanted hour manned and everybody who can work on it is left alone; otherwise the new one is written only if it
-        /// is whole: nobody on the rota now taken off, no hour manned now left empty, and something mended (more hours
-        /// covered or more staff on it). Those the planner leaves as they are count for neither. The hours arrays get each
+        /// is whole: nobody on the rota now taken off (the hours kept at a kind of station the plan does not fill count as theirs), no hour manned now
+        /// left empty, and something mended (more hours covered or more staff on it). Those the planner leaves as they are count for neither. The hours arrays get each
         /// worker's hours, <paramref name="dropped"/> how many it would take off. Cost: one pass over both weeks' cells.
         /// </summary>
         public static RotaCall Rota(RotaPlan now, RotaPlan fill, RotaProblem problem, bool[] fixedWorker, int[] hoursNow, int[] hoursAfter, out int dropped)
@@ -195,6 +195,7 @@ namespace RealLifeOverhaul.Economy
             int workers = problem.Workers, stations = problem.Stations;
             Count(now, stations, workers, hoursNow);
             Count(fill, stations, workers, hoursAfter);
+            Held(problem, workers, hoursAfter);
             int placedNow = 0, placedAfter = 0;
             bool unplaced = false;
             for (int w = 0; w < workers; w++)
@@ -349,6 +350,23 @@ namespace RealLifeOverhaul.Economy
                 if (w >= 0 && w < workers)
                 {
                     hours[w]++;
+                }
+            }
+        }
+
+        // The hours each person keeps at the kinds of station the plan does not fill (RotaProblem.Held): the new rota leaves those shifts as they are,
+        // so somebody who works only there is not taken off it.
+        private static void Held(RotaProblem problem, int workers, int[] hours)
+        {
+            if (problem.Held == null)
+            {
+                return;
+            }
+            for (int w = 0; w < workers; w++)
+            {
+                for (int d = 0; d < 7 && w * 7 + d < problem.Held.Length; d++)
+                {
+                    hours[w] += RotaSolver.Bits(problem.Held[w * 7 + d]);
                 }
             }
         }
