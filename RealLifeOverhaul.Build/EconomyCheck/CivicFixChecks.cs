@@ -13,6 +13,24 @@ internal static partial class Program
         CivicStreetPick();
         CivicBridgesGuarded();
         CivicDonationCap();
+        CivicScaffoldPassable();
+    }
+
+    // The game's scaffold copied into a site is never solid: the player's walker is led by the walking mesh, which has no hole at
+    // a post, and stops dead at a collider on its way (the invisible wall at a building's door).
+    private static void CivicScaffoldPassable()
+    {
+        string kit = CivicSource("SiteKit.cs");
+        string asleep = MemberText(kit, "private static GameObject Asleep(");
+        string passable = MemberText(kit, "public static void Passable(");
+        Check(passable.Contains("isTrigger = true") && !kit.Contains("isTrigger = false"),
+            "civic scaffold: every collider of a scaffold piece is made a trigger, and none is made solid again");
+        Check(asleep.Contains("Passable(copy);") && MemberText(kit, "private static GameObject Module(").Contains("Passable(made);")
+              && MemberText(kit, "private static GameObject Fabric(").Contains("Passable(made);"),
+            "civic scaffold: a piece copied from the game's scene and one made from its meshes are both passable on foot");
+        string wrap = CivicSource("SiteWrap.cs") + CivicSource("SiteDresser.Wraps.cs") + CivicSource("SiteDresser.Plot.cs") + CivicSource("SiteDresser.Rebuild.cs");
+        Check(!wrap.Contains("AddComponent<BoxCollider>") && !wrap.Contains("AddComponent<MeshCollider>") && !wrap.Contains("NavMeshObstacle"),
+            "civic scaffold: a site's wrap and plot add no solid thing of their own on the pavement");
     }
 
     // A file of Scripts/Civic as text, comments and all.
