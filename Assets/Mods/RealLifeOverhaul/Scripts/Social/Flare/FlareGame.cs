@@ -122,6 +122,9 @@ namespace RealLifeOverhaul.Flare
         /// <summary>The degree the player graduated with today at the university's ceremony, in words, or null. Default: never.</summary>
         public static Func<string> Graduated;
 
+        /// <summary>The diploma or certificate the player finished today, in words, or null. Default: never.</summary>
+        public static Func<string> Diploma;
+
         public static void Reset()
         {
             People = null;
@@ -158,6 +161,7 @@ namespace RealLifeOverhaul.Flare
             Issue = null;
             Campaign = null;
             Graduated = null;
+            Diploma = null;
             ResetLive();
         }
 
@@ -232,6 +236,47 @@ namespace RealLifeOverhaul.Flare
                 }
             }
             return null;
+        }
+
+        /// <summary>Whether a business is open for custom this hour, by the game's own rule (shut for a day, off its hours or closed for a spell it is not).</summary>
+        public static bool OpenNow(BuildingRegistration reg)
+        {
+            return reg != null && BusinessHelper.IsBusinessOpen(reg);
+        }
+
+        /// <summary>The game's minute now, as a transaction's own time reads (<see cref="BigAmbitions.DayNightCycle.Timestamp.GetTotalMinutes"/>); 0 with no save.</summary>
+        public static float MinuteNow()
+        {
+            GameInstance save = SaveGameManager.Current;
+            return save == null ? 0f : (save.Day * 24 + save.Hour) * 60f + save.Minute;
+        }
+
+        /// <summary>
+        /// The car the player bought since a minute (the game's own vehicle purchase, at the showroom, by delivery or at the dealer's, all
+        /// booked as one kind of transaction), in words; null if none. The newest of them if several.
+        /// </summary>
+        public static string CarBought(float since, float until)
+        {
+            GameInstance save = SaveGameManager.Current;
+            string name = null;
+            if (save == null || save.Transactions == null)
+            {
+                return null;
+            }
+            foreach (Transaction t in save.Transactions)
+            {
+                if (t == null || t.timestamp == null || t.transactionType != "ba:transaction_vehiclebought")
+                {
+                    continue;
+                }
+                float at = t.timestamp.GetTotalMinutes();
+                string car;
+                if (at > since && at <= until && t.transactionData != null && t.transactionData.TryGetValue("vehicleName", out car) && !string.IsNullOrEmpty(car))
+                {
+                    name = car;
+                }
+            }
+            return name != null ? name.GetLocalization() : null;
         }
 
         /// <summary>What a business took yesterday, from the game's statement of that day; nothing if it has none.</summary>

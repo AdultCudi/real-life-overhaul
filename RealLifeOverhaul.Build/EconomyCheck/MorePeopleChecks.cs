@@ -458,7 +458,7 @@ internal static partial class Program
         Check(pend.Contains("SocialState.Unmet(origin)") && pend.Contains("person = Newcomer(origin, -1);") && pend.Contains("SocialRules.MeetGapDays")
               && !pend.Contains("ByOrigin"),
             "more people: leaving the gym, a shift, home or your shop brings whoever of that place is still to meet, or somebody new, once a day at most");
-        Check(next.Contains("return Newcomer(SocialOrigin.Street, -1);") && MemberText(meetings, "internal static SocialPerson Newcomer(").Contains("SocialPhone.Picture(p);"),
+        Check(next.Contains("Newcomer(SocialOrigin.Street, woman ? 1 : 0)") && MemberText(meetings, "internal static SocialPerson Newcomer(").Contains("SocialPhone.Picture(p);"),
             "more people: meetings online, at an evening, through a friend or a roommate bring somebody new once the first eight are met, with their face on the contact");
         Check(ModSource(@"Wiring\StreetLinks.cs").Contains("return SocialDirector.Newcomer(SocialOrigin.Street, sex) ?? either;")
               && ModSource(@"Wiring\FlareInviteLinks.cs").Contains("return SocialDirector.Newcomer(SocialOrigin.Online, sex) ?? either;"),

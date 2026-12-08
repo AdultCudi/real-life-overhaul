@@ -10,6 +10,8 @@ namespace RealLifeOverhaul.Careers
         private CampusBuilding _campus;
         private int _graduatedToday = -1;
         private string _graduatedName;
+        private int _diplomaDay = -1;       // the day a diploma or certificate was last finished, for Flare's moment
+        private string _diplomaName;
 
         /// <summary>True while the university's part is on: degrees, certificates and the student loan.</summary>
         public static bool UniversityOpen => Settings.CareersStudy && Settings.CareersDegrees;
@@ -64,6 +66,11 @@ namespace RealLifeOverhaul.Careers
         private void PassedMore(Enrolment e, int day)
         {
             CourseDef c = e.Def;
+            if (c != null && c.Kind != CourseKind.Short && !c.Higher)
+            {
+                _diplomaDay = Save.Day;   // a diploma at the school or a certificate: finished now, as a moment for Flare (a degree has its ceremony)
+                _diplomaName = CareersText.Course(c.Id);
+            }
             if (c == null || !c.Higher || !UniversityOpen)
             {
                 return;
@@ -86,6 +93,8 @@ namespace RealLifeOverhaul.Careers
             if (e != null && !e.Graduated)
             {
                 e.Graduated = true;
+                _graduatedToday = day;   // a ceremony missed is a degree all the same: Flare has it as a moment today
+                _graduatedName = Degree(e);
                 Story("reallife_study_news_graduated", "name", PlayerName(), "degree", Degree(e));
             }
             _study.GraduationCourse = -1;
@@ -168,6 +177,12 @@ namespace RealLifeOverhaul.Careers
         public string GraduatedToday()
         {
             return Save != null && _graduatedToday == Save.Day ? _graduatedName : null;
+        }
+
+        /// <summary>For Flare: the diploma or certificate the player finished today, or null.</summary>
+        public string DiplomaToday()
+        {
+            return Save != null && _diplomaDay == Save.Day ? _diplomaName : null;
         }
 
         /// <summary>The player's best qualification in words ("LLB Law, First"), or empty: a degree first, then a certificate, then a diploma.</summary>

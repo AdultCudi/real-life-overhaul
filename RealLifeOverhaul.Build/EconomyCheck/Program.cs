@@ -152,6 +152,18 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--flare-moments")
+        {
+            Flare();   // Flare's rules and the life moments: engaged, married, a new job, a car, a diploma, and a business's first open hour (FlareChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--campus-card")
+        {
+            CampusPageChecks();   // the university's card: the hours alone on its state line, and the run-by line (CampusPageChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--vehicle-panel")
         {
             ItemPanelKeysChecks(UiWords("en"));   // the driving card and where it stands, a hand truck's tiles, Take in manage cargo and a refused press's reason (UiChecks.World.cs)
@@ -1223,6 +1235,12 @@ internal static partial class Program
         if (args.Length == 1 && args[0] == "--uptown-look")
         {
             UptownLookChecks();   // (the looks of Uptown's buildings alone, while working on them: UptownLookChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--civic-fix")
+        {
+            CivicFixes();   // (the faults fixed in Scripts/Civic alone, while working on them: CivicFixChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }

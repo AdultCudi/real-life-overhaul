@@ -39,7 +39,7 @@ namespace RealLifeOverhaul.Flare
         public static readonly int[] SourceQuality =
         {
             0, 600, 750, 700, 1000, 1000, 850, 500, 650, 750, 900, 400, 800, 0, 0, 0, 0, 0, 0, 0, 0, 0, 700, 0, 0, 650, 800, 950,
-            850, 650, 600, 700, 0, 0, 0, 0, 0, 0
+            850, 650, 600, 700, 0, 0, 0, 0, 0, 0, 800, 950, 750, 700, 800   // ...Answer, then Engaged, Married, NewJob, NewCar, Diploma
         };
         public const int WithFriend = 250;         // a friend tagged in it
         public const int InsideShop = 100;         // a picture taken in one of the player's businesses
@@ -84,7 +84,12 @@ namespace RealLifeOverhaul.Flare
             { 1000, 1000, 1000, 1000 },
             { 1000, 1000, 1000, 1000 },
             { 1000, 1000, 1000, 1000 },
-            { 1000, 1000, 1000, 1000 }
+            { 1000, 1000, 1000, 1000 },
+            { 1150, 1150,  950,  900 },   // Engaged: glad news; cheerful and proud both suit it, cheek less
+            { 1150, 1150,  950,  900 },   // Married
+            { 1050, 1150,  950,  900 },   // NewJob: a thing to be proud of
+            { 1150, 1050,  950, 1000 },   // NewCar: cheerful, and cheek is fine
+            { 1100, 1150,  950,  900 }    // Diploma
         };
         public const int BadFit = 650;             // a fit under this goes badly
         public const int GoodFit = 1150;           // ...one at or over this is well liked: a point of reputation

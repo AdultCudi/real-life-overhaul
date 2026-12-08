@@ -136,7 +136,7 @@ namespace RealLifeOverhaul.Economy
                     break;
                 }
                 int lane = _lanes[i], s = lane % _s, d = lane / _s, x, y;
-                if (_p.Can[w * _s + s] == 0 || _need[lane] == 0 || _p.Whole[s])
+                if (!Able(w, s) || _need[lane] == 0 || _p.Whole[s])
                 {
                     continue;
                 }

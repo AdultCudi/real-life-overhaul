@@ -42,11 +42,35 @@ namespace RealLifeOverhaul.Economy
         /// <summary>Whether a fill takes a shift of the present week out.</summary>
         public static bool Removes(RotaShift shift, bool[] fixedWorker)
         {
-            return shift.Worker >= 0 && !fixedWorker[shift.Worker];
+            return Removes(shift, fixedWorker, null);
+        }
+
+        /// <summary>
+        /// Whether a fill takes a shift of the present week out: one of somebody the planner may place, at a station of a kind the plan fills
+        /// (<paramref name="keep"/>, by station read; null: every kind).
+        /// </summary>
+        public static bool Removes(RotaShift shift, bool[] fixedWorker, bool[] keep)
+        {
+            return shift.Worker >= 0 && !fixedWorker[shift.Worker] && !Kept(shift, keep);
+        }
+
+        private static bool Kept(RotaShift shift, bool[] keep)
+        {
+            return keep != null && shift.Station >= 0 && shift.Station < keep.Length && keep[shift.Station];
         }
 
         /// <summary>The present week on the grid: hours a fill may move in <paramref name="at"/>, the rest at stations read <paramref name="taken"/>.</summary>
         public static void Lay(List<RotaShift> present, bool[] fixedWorker, int stations, short[] at, bool[] taken)
+        {
+            Lay(present, fixedWorker, stations, at, taken, null, null);
+        }
+
+        /// <summary>
+        /// The same with the kinds a plan keeps (<paramref name="keep"/>, by station; null: none): a shift at a kept station stays as it is, so its hours are
+        /// taken, and those of somebody the planner may still place elsewhere go into <paramref name="held"/> ([worker * 7 + day], a bit an hour), so that they
+        /// are busy then and the hours count in their day and week.
+        /// </summary>
+        public static void Lay(List<RotaShift> present, bool[] fixedWorker, int stations, short[] at, bool[] taken, bool[] keep, uint[] held)
         {
             for (int i = 0; i < present.Count; i++)
             {
@@ -55,7 +79,8 @@ namespace RealLifeOverhaul.Economy
                 {
                     continue;
                 }
-                bool moves = Removes(shift, fixedWorker);
+                bool moves = Removes(shift, fixedWorker, keep);
+                bool holds = !moves && held != null && shift.Worker >= 0 && !fixedWorker[shift.Worker];
                 for (int h = shift.From < 0 ? 0 : shift.From; h < shift.To && h < RotaCatalogue.Hours; h++)
                 {
                     int cell = (shift.Day * RotaCatalogue.Hours + h) * stations + shift.Station;
@@ -66,6 +91,10 @@ namespace RealLifeOverhaul.Economy
                     else
                     {
                         taken[cell] = true;
+                    }
+                    if (holds)
+                    {
+                        held[shift.Worker * RotaCatalogue.Days + shift.Day] |= 1u << h;
                     }
                 }
             }
@@ -150,9 +179,16 @@ namespace RealLifeOverhaul.Economy
         /// <summary>A fill on a week of plain shifts, as RotaGame does it to the game's own lists: what it takes out goes, the plan's shifts come.</summary>
         public static void Write(List<RotaShift> week, RotaPlan plan, bool[] dayOpen, bool[] stationThere, bool[] workerThere, bool[] fixedWorker, List<RotaShift> scratch)
         {
+            Write(week, plan, dayOpen, stationThere, workerThere, fixedWorker, null, scratch);
+        }
+
+        /// <summary>The same where a plan keeps some kinds of station (<paramref name="keep"/>, by station; null: none): their shifts stay.</summary>
+        public static void Write(List<RotaShift> week, RotaPlan plan, bool[] dayOpen, bool[] stationThere, bool[] workerThere, bool[] fixedWorker, bool[] keep,
+            List<RotaShift> scratch)
+        {
             for (int i = week.Count - 1; i >= 0; i--)
             {
-                if (Removes(week[i], fixedWorker))
+                if (Removes(week[i], fixedWorker, keep))
                 {
                     week.RemoveAt(i);
                 }

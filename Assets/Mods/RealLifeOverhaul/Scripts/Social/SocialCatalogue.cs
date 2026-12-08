@@ -754,11 +754,40 @@ namespace RealLifeOverhaul
             }
             return pools;
         }
+
+        // The other lines that speak of time apart, kept to the days that fit them like the greetings above: a call's opener "it had been a while" only after
+        // five days, "don't be a stranger" and "let's not leave it so long" likewise, a text "I hadn't said hello in a while" likewise. Every pool keeps lines
+        // for a gap of no days, so a person met a few hours ago is never told it has been long.
+        public static readonly int[] CallFriendDays = { SocialDateRules.GreetWeekDays, 0, 0, SocialDateRules.GreetWeekDays };
+        public static readonly int[] CallCloseDays = { 0, SocialDateRules.GreetWeekDays, 0 };
+        public static readonly int[] CallLoveDays = { 0, SocialDateRules.GreetDays, 0, 0 };
+        public static readonly int[] CallMomDays = { 0, SocialDateRules.GreetWeekDays, 0 };
+        public static readonly int[] ChatByeDays = { 0, SocialDateRules.GreetWeekDays, 0, 0 };
+
+        /// <summary>A friend's call opener, one pool for each <see cref="GreetSpan"/>.</summary>
+        public static readonly string[][] CallFriendBy = BySpan(CallFriend, CallFriendDays);
+
+        /// <summary>A close friend's call opener, one pool for each <see cref="GreetSpan"/>.</summary>
+        public static readonly string[][] CallCloseBy = BySpan(CallClose, CallCloseDays);
+
+        /// <summary>The partner's call opener, one pool for each <see cref="GreetSpan"/>.</summary>
+        public static readonly string[][] CallLoveBy = BySpan(CallLove, CallLoveDays);
+
+        /// <summary>Mom's call opener, one pool for each <see cref="GreetSpan"/>.</summary>
+        public static readonly string[][] CallMomBy = BySpan(CallMom, CallMomDays);
+
+        /// <summary>What they say to end a call or a talk, one pool for each <see cref="GreetSpan"/>.</summary>
+        public static readonly string[][] ChatByeBy = BySpan(ChatBye, ChatByeDays);
+
         public static readonly string[] GreetLate = { "reallife_social_greet_late_1", "reallife_social_greet_late_2", "reallife_social_greet_late_3" };
         public static readonly string[] GreetLateEasy = { "reallife_social_greet_late_easy_1", "reallife_social_greet_late_easy_2" };
         public static readonly string[] TheyAreLate = { "reallife_social_they_late_1", "reallife_social_they_late_2", "reallife_social_they_late_3" };
         public static readonly string[] Parting = { "reallife_social_part_1", "reallife_social_part_2", "reallife_social_part_3", "reallife_social_part_4" };
         public static readonly string[] PartingLove = { "reallife_social_part_love_1", "reallife_social_part_love_2" };
+        public static readonly int[] PartingDays = { SocialDateRules.GreetWeekDays, 0, 0, 0 };
+
+        /// <summary>What they say as they part after an outing or a drop by, one pool for each <see cref="GreetSpan"/>.</summary>
+        public static readonly string[][] PartingBy = BySpan(Parting, PartingDays);
         public static readonly string[] WentBadly = { "reallife_social_after_bad_1", "reallife_social_after_bad_2", "reallife_social_after_bad_3" };
         public static readonly string[] WalkTalk =
         {
@@ -804,6 +833,11 @@ namespace RealLifeOverhaul
         public static readonly string[] TextCrash = { "reallife_social_text_crash_1", "reallife_social_text_crash_2" };
         public static readonly string[] TextBreakIn = { "reallife_social_text_breakin_1", "reallife_social_text_breakin_2" };
         public static readonly string[] TextMissedCall = { "reallife_social_text_missed_1", "reallife_social_text_missed_2" };
+        public static readonly int[] TextNewsDays = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, SocialDateRules.GreetWeekDays, 0 };
+
+        /// <summary>A friend's news text, one pool for each <see cref="GreetSpan"/>: the one that says nothing had been said in a while only after five days.</summary>
+        public static readonly string[][] TextNewsBy = BySpan(TextNews, TextNewsDays);
+
         public static readonly string[] TextDrift = { "reallife_social_text_drift_1", "reallife_social_text_drift_2", "reallife_social_text_drift_3" };
         public static readonly string[] TextLoanBack = { "reallife_social_text_loan_back_1", "reallife_social_text_loan_back_2" };
         public static readonly string[] TextLoanExcuse = { "reallife_social_text_loan_excuse_1", "reallife_social_text_loan_excuse_2" };

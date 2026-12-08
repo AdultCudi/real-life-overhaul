@@ -31,7 +31,8 @@ namespace RealLifeOverhaul.Economy
         private int[] _order = new int[0];         // everybody, the better at the job first (the earlier of two as good)
         private ulong[] _free = new ulong[0], _not = new ulong[0], _kinds = new ulong[0];
         private short[] _before = new short[0];    // the rota before a last try, to put back if it comes to nothing
-        private short[] _where = new short[0];     // [worker * Cells + cell] the station they are at, plus one; 0: nowhere
+        private short[] _where = new short[0];     // [worker * Cells + cell] the station they are at, plus one; 0: nowhere; Elsewhere: at a kept station
+        private const short Elsewhere = -1;
 
         /// <summary>People the last <see cref="Rescue"/> or run of <see cref="RescueStep"/> gave a week.</summary>
         public int Given => _given;
@@ -139,6 +140,24 @@ namespace RealLifeOverhaul.Economy
             Array.Clear(_hours, 0, _hours.Length);
             Array.Clear(_day, 0, _day.Length);
             Array.Clear(_where, 0, _where.Length);
+            for (int w = 0; w < _w; w++)
+            {
+                for (int d = 0; d < Days; d++)
+                {
+                    // The hours they keep at a station the plan does not fill: busy, counted, and never taken away (Drop takes stations only).
+                    uint held = _p.Held[w * Days + d];
+                    for (int h = 0; held != 0 && h < Hours; h++)
+                    {
+                        if (((held >> h) & 1u) == 0)
+                        {
+                            continue;
+                        }
+                        _hours[w]++;
+                        _day[w * Days + d]++;
+                        _where[w * Cells + d * Hours + h] = Elsewhere;
+                    }
+                }
+            }
             for (int cell = 0; cell < Cells; cell++)
             {
                 for (int s = 0; s < _s; s++)
@@ -191,7 +210,8 @@ namespace RealLifeOverhaul.Economy
             {
                 return false;   // the cleaning service cleans here
             }
-            if (!_open[cell] || _p.Can[w * _s + s] == 0 || _p.Whole[s] || _shop.Taken[cell * _s + s] || _where[w * Cells + cell] != 0 || _hours[w] >= _most[w])
+            // By their main skill only: a second skill covers only what the solver found nobody else for, never hours to bring somebody up to their least.
+            if (!_open[cell] || !_p.Main(w, s) || _p.Whole[s] || _shop.Taken[cell * _s + s] || _where[w * Cells + cell] != 0 || _hours[w] >= _most[w])
             {
                 return false;
             }

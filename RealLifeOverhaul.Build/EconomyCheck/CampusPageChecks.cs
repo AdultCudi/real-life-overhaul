@@ -45,8 +45,12 @@ internal static partial class Program
             "campus page: the hall and the junior block are looks with no registration or controller of their own, so BizMan has no page for them");
         // The card's run-by line: written by the card's own code every second, over what the game writes on the hour (SpecialNames.Tick clears the card's target each second).
         string names = ModSource(@"Core\SpecialNames.cs");
-        Check(names.Contains("_carded = null;   // the card written again: the game rewrites it on the hour") && names.Contains("_card.rivalBusinessOwner.SetData(LanguageChangeEventDataHolder.Create(\"reallife_campus_card_state\", new { state = Said.RunLine }, \"common_unknown\"));"),
+        Check(names.Contains("_carded = null;   // the card written again: the game rewrites it on the hour") && names.Contains("_card.rivalBusinessOwner.SetData(\"reallife_campus_card_state\".Localize(new { state = Said.RunLine }));"),
             "campus card: the hover card's run-by line is written again each second over the game's own hourly rewrite (the door panel the owner saw has no owner line: its box has three)");
+        // The card's state line is the hours line whole: a word put before it ran "Closed" into "Open until 22:00" ("ClosedOpen until 22:00").
+        string panels = ModSource(@"Careers\CampusInterior.Panels.cs");
+        Check(panels.Contains("card.openStateLabel.SetData(\"reallife_campus_card_state\".Localize(new { state = HoursLine(open) }));") && !panels.Contains("}, \"common_closed\")") && !names.Contains("}, \"common_unknown\")"),
+            "campus card: the state line is written as the hours line alone, with no word put before it (it read ClosedOpen until 22:00)");
     }
 
     // The same test's other two faults: nobody on the campus (the pedestrians' mesh stopped at the block's edge) and a black slab on the lawn (the game's bike-share dock).

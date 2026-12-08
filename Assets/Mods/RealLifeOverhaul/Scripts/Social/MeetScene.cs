@@ -299,13 +299,14 @@ namespace RealLifeOverhaul
             Line = null;
             if (_kind == Kind.DropBy)
             {
+                GreetSpan apart = SocialDateRules.SpanOfApart(SocialDateRules.ApartDays(SocialLife.Day, _who.LastContactDay, _who.LastOutingDay, _who.MetDay));   // before Contacted
                 SocialLife.Contacted(_who);
                 SocialLife.Remember(_who, MemoryCode.DroppedBy);
                 _who.Shared++;
                 SocialLife.Change(_who, 2f, talk != null && talk.Chatted ? 1f : 2f, 1f);
                 SocialState.LastDropByDay = SocialLife.Day;
                 D.Cast.Emoji(_a, CharacterEmojiName.CommonGreenHappy, 3f);
-                Say(_who, SocialLines.Pick(_who.Together ? SocialCatalogue.PartingLove : SocialCatalogue.Parting));
+                Say(_who, SocialLines.Pick(_who.Together ? SocialCatalogue.PartingLove : SocialCatalogue.PartingBy[(int)apart]));
             }
             else if (talk != null && talk.Swapped)
             {
@@ -321,6 +322,7 @@ namespace RealLifeOverhaul
             }
             else if (talk != null && talk.Brushed)
             {
+                TurnedAway();
                 QuizCard(talk, false);
                 SocialState.LastMeetDay = SocialLife.Day;   // nobody else tries for a while either
                 D.Cast.Emoji(_a, CharacterEmojiName.CommonYellowNeutral, 3f);
@@ -333,6 +335,7 @@ namespace RealLifeOverhaul
             }
             else
             {
+                TurnedAway();
                 QuizCard(talk, false);
                 SocialState.LastMeetDay = SocialLife.Day;
                 SocialLife.Toast(NotificationType.Info, "reallife_social_meet_no_numbers", null, 6f);
@@ -377,8 +380,21 @@ namespace RealLifeOverhaul
             D.ShowCard(SocialLife.T("reallife_friends_card_title", SocialLife.Data(_friend)), text.ToString().TrimEnd('\n'));
         }
 
+        // Somebody a friend brought to be met and the player did not want to know: nobody brings them again for a while (SocialFriendsRules.StillTurnedAway).
+        private void TurnedAway()
+        {
+            if (_kind == Kind.Introduction)
+            {
+                _who.TurnedAwayDay = SocialLife.Day;
+            }
+        }
+
         private void GiveUp(float now)
         {
+            if (_step == Step.Offer)
+            {
+                TurnedAway();   // the offer to talk was there and left
+            }
             Prompt = null;
             Line = null;
             Unmark();

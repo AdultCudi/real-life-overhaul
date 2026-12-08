@@ -40,6 +40,7 @@ namespace RealLifeOverhaul
     {
         public const int Questions = 3;                  // questions in a quiz, with three answers each
         public const int IntroGapDays = 10;              // game days before the same person brings friends to meet again
+        public const int TurnedAwayDays = 30;            // game days before somebody the player turned down is brought to be met again by anybody
         public const int HintCapAcquaintance = 3;        // kinds an acquaintance lets slip, at most...
         public const int HintCapFriend = 6;              // ...a friend, and anybody closer lets all nine
         public const float OutingChance = 0.30f;         // the chance a chat on an outing holds a hint
@@ -225,6 +226,60 @@ namespace RealLifeOverhaul
         public static int IntroWait(int introDay, int day)
         {
             return introDay <= 0 ? 0 : Math.Min(IntroGapDays, Math.Max(0, IntroGapDays - (day - introDay)));
+        }
+
+        /// <summary>
+        /// Whether somebody the player turned down when a friend brought them to be met is still left alone: for <see cref="TurnedAwayDays"/> game days
+        /// after, whoever the friend. A day after today (a save set back) counts as today.
+        /// </summary>
+        public static bool StillTurnedAway(int turnedAwayDay, int day)
+        {
+            return turnedAwayDay > 0 && Math.Max(0, day - turnedAwayDay) < TurnedAwayDays;
+        }
+
+        /// <summary>
+        /// The sex a friend brings next, so that the people the player is brought to meet follow the city's mix and not the cast's order: the one fewer of
+        /// the people met so far are (true: a woman), and on a tie by the day, so the same save on the same day gives the same on every machine.
+        /// </summary>
+        public static bool BringsWoman(int menMet, int womenMet, int day)
+        {
+            return womenMet != menMet ? womenMet < menMet : (day & 1) == 0;
+        }
+
+        /// <summary>
+        /// Who a friend brings to be met, from the first <paramref name="count"/> people of the cast: the first not met yet, of the sex that is due
+        /// (<see cref="BringsWoman"/>, counted over those met who are not family), and not turned down within <see cref="TurnedAwayDays"/>. Returns their
+        /// index, or -1 when nobody of that sex is left to bring; <paramref name="other"/> is then the first of the other sex who would do, or -1.
+        /// One pass over the cast, on a press or a text, never per frame.
+        /// </summary>
+        public static int Bring(SocialPerson[] people, int count, int day, out bool woman, out int other)
+        {
+            int men = 0, women = 0;
+            for (int i = 0; i < count && i < people.Length; i++)
+            {
+                SocialPerson p = people[i];
+                if (p != null && p.Met && !p.IsFamily)
+                {
+                    men += p.Female ? 0 : 1;
+                    women += p.Female ? 1 : 0;
+                }
+            }
+            woman = BringsWoman(men, women, day);
+            other = -1;
+            for (int i = 0; i < count && i < people.Length; i++)
+            {
+                SocialPerson p = people[i];
+                if (p == null || p.Met || StillTurnedAway(p.TurnedAwayDay, day))
+                {
+                    continue;
+                }
+                if (p.Female == woman)
+                {
+                    return i;
+                }
+                other = other < 0 ? i : other;
+            }
+            return -1;
         }
     }
 }

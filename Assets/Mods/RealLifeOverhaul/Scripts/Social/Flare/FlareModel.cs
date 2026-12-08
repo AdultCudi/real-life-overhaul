@@ -42,7 +42,12 @@ namespace RealLifeOverhaul.Flare
         Official = 34,     // an official account's own post (Who: FlareOfficial; Arg: FlareOfficialPost)
         BusinessPost = 35, // a business of the city's own post (Place, Name; Arg: its kind of offer)
         Invite = 36,       // an invitation to a street event or an event at a business (Arg: the event's kind; Name, Place, Topic)
-        Answer = 37        // an account's answer in character to a report, a review or a mention (Arg: FlareAnswer; ReplyTo)
+        Answer = 37,       // an account's answer in character to a report, a review or a mention (Arg: FlareAnswer; ReplyTo)
+        Engaged = 38,      // the player got engaged (Name: the partner)
+        Married = 39,      // the player's wedding day (Name: the partner)
+        NewJob = 40,       // the player took up a new job (Name: the employer)
+        NewCar = 41,       // the player bought a car (Name: the car)
+        Diploma = 42       // the player finished a diploma or a certificate (Name: the course)
     }
 
     /// <summary>The issues a post can raise, as Flare knows them (Wiring/FlareLinks turns them into the council's own).</summary>
@@ -218,6 +223,7 @@ namespace RealLifeOverhaul.Flare
         public int FirstDay;
         public int Best;             // the best takings of a day yet
         public int Days;             // days with figures seen
+        public bool Opened;          // the business has been open for custom since Flare saw it (one there from the start counts as opened): its opening is drafted once
     }
 
     /// <summary>Everything Flare keeps for a save (FlareStore writes it). Game-free.</summary>

@@ -424,7 +424,10 @@ namespace RealLifeOverhaul.Economy
             to.Shift = from.Shift;
             Array.Copy(from.Kind, to.Kind, stations);
             Array.Copy(from.Whole, to.Whole, stations);
+            Array.Copy(from.Keep, to.Keep, stations);
             Array.Copy(from.Can, to.Can, real * stations);
+            Array.Copy(from.Side, to.Side, real * stations);    // a hire is taken on for the group's own skill: never a second one
+            Array.Copy(from.Held, to.Held, real * RotaCatalogue.Days);
             for (int w = 0; w < real; w++)
             {
                 to.Worker[w].Wage = from.Worker[w].Wage;
@@ -462,7 +465,7 @@ namespace RealLifeOverhaul.Economy
                 to.Worker[v].Demands = HireDemands;   // a full week and no more
                 for (int s = 0; s < stations; s++)
                 {
-                    to.Can[v * stations + s] = (byte)(_shop.Group[s] == group && !from.Whole[s] ? HireSkill : 0);
+                    to.Can[v * stations + s] = (byte)(_shop.Group[s] == group && !from.Whole[s] && !from.Keep[s] ? HireSkill : 0);
                 }
             }
             if (_need.Length < stations)
@@ -505,17 +508,11 @@ namespace RealLifeOverhaul.Economy
             return false;
         }
 
-        // The group of the first station somebody can stand at; -1 for somebody the planner leaves alone.
+        // The group of the first station somebody can stand at by their main skill (else by any); -1 for somebody the planner leaves alone.
         private int Home(RotaProblem problem, int worker)
         {
-            for (int s = 0; s < problem.Stations; s++)
-            {
-                if (problem.Can[worker * problem.Stations + s] != 0)
-                {
-                    return _shop.Group[s];
-                }
-            }
-            return -1;
+            int s = RotaPickRules.Home(problem, worker);
+            return s >= 0 ? _shop.Group[s] : -1;
         }
 
         // The first service group nobody stands at in an hour of a rung; -1 if each has somebody.

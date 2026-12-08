@@ -69,7 +69,7 @@ namespace RealLifeOverhaul
                         TextsDirector.Words.NotAsked(TextUse.People, false, intent);   // counted: the written line, and why
                         return false;
                     }
-                    TextRequest r = Request(intent, branch, "s:" + person.Index, key, data, send);
+                    TextRequest r = Request(intent, branch, "s:" + person.Index, key, data, KeepToTheDays(person, intent, key, data, send));
                     if (intent.StartsWith("mom.", StringComparison.Ordinal))
                     {
                         MomWho(person, r.Who);
@@ -88,6 +88,31 @@ namespace RealLifeOverhaul
                     Fault("RLO Texts, the phone (friends)", e);
                     return false;
                 }
+            }
+
+            // The model is never told how long it is since they last spoke: words of a long time apart, for somebody the player had contact with
+            // lately, give way to the written text (a drift text and a debt are about that very time, so they keep theirs).
+            private static Action<string, Dictionary<string, string>> KeepToTheDays(SocialPerson person, string intent, string key, Dictionary<string, string> data,
+                Action<string, Dictionary<string, string>> send)
+            {
+                if (intent == "friend.drift" || intent == "friend.debt" || intent == "partner.missing")
+                {
+                    return send;
+                }
+                int apart = SocialDateRules.ApartDays(SocialLife.Day, person.LastContactDay, person.LastOutingDay, person.MetDay);
+                if (apart >= SocialDateRules.GreetWeekDays)
+                {
+                    return send;
+                }
+                return (sent, fields) =>
+                {
+                    if (sent == SocialLinks.WordsKey && fields != null && fields.TryGetValue("text", out string words) && SocialDateRules.SpeaksOfTimeApart(words))
+                    {
+                        send(key, data);
+                        return;
+                    }
+                    send(sent, fields);
+                };
             }
 
             // The partner, Mom and the in-laws of family life, the roommate, the boss and the lender.

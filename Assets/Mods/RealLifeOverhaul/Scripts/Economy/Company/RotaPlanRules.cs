@@ -26,6 +26,8 @@ namespace RealLifeOverhaul.Economy
         public int Hours = RotaPlanRules.HoursStart;   // most hours a week for each person
         public bool Overtime;                   // people may be placed up to RotaPlanRules.OvertimeExtra hours past it
         public RotaShiftRule Shift;             // the shortest and longest shift and no gaps; none of them set: the planner's own way (RotaShiftRules)
+        public bool MainSkill;                  // each person only at stations of their main skill; off: a second skill covers what nobody else can (RotaPickRules)
+        public readonly List<string> Fills = new List<string>(RotaPickRules.KindsMost);   // the kinds of station it fills (RotaPickRules); none: every kind
         public readonly List<RotaBlock> Blocks = new List<RotaBlock>(RotaPlanRules.BlocksMost);
 
         /// <summary>Raised on every change, so that what was worked out for the plan before is not reused. Never saved.</summary>
@@ -247,11 +249,12 @@ namespace RealLifeOverhaul.Economy
             {
                 return null;
             }
-            var copy = new RotaPlanFile { Id = set.NextId++, Name = Name(name), Hours = from.Hours, Overtime = from.Overtime, Shift = from.Shift };
+            var copy = new RotaPlanFile { Id = set.NextId++, Name = Name(name), Hours = from.Hours, Overtime = from.Overtime, Shift = from.Shift, MainSkill = from.MainSkill };
             for (int i = 0; i < from.Blocks.Count; i++)
             {
                 copy.Blocks.Add(from.Blocks[i]);
             }
+            copy.Fills.AddRange(from.Fills);
             set.Plans.Add(copy);
             return copy;
         }
@@ -274,6 +277,7 @@ namespace RealLifeOverhaul.Economy
             p.Hours = p.Hours <= 0 ? 0 : CompanyCatalogue.Clamp(p.Hours, HoursLeast, HoursTop);
             p.Parity = CompanyCatalogue.Clamp(p.Parity, Every, Even);
             p.Shift = RotaShiftRules.Tidy(p.Shift);
+            RotaPickRules.Tidy(p.Fills);
             p.From = Math.Max(0, p.From);
             p.To = Math.Max(0, p.To);
             if (p.To > 0 && p.From > p.To)
@@ -315,7 +319,8 @@ namespace RealLifeOverhaul.Economy
     /// <summary>
     /// The plans in the save, game-free: "v=1^p:place|active|nextId|plans", plans divided by ';' and a plan's fields by ',' with its name last. The shift rules
     /// of the plans that have one follow in parts of their own, "^s:place|id,least,most,gaps;...", which an older version of the mod skips as it does any part it
-    /// does not know, so the plans read the same there.
+    /// does not know, so the plans read the same there. Whether a plan keeps people to their main skill and the kinds of station it fills follow the same way,
+    /// "^k:place|id,main,kind/kind;..." (RotaPickRules), for the plans that set either.
     /// </summary>
     public static class RotaPlanStore
     {
@@ -367,6 +372,26 @@ namespace RealLifeOverhaul.Economy
                     any = true;
                 }
             }
+            for (int i = 0; i < places.Count && i < PlacesMost; i++)
+            {
+                RotaPlanSet s = sets[places[i]];
+                bool any = false;
+                for (int k = 0; k < s.Plans.Count && k < RotaPlanRules.PlansMost; k++)
+                {
+                    RotaPlanFile p = s.Plans[k];
+                    if (!p.MainSkill && p.Fills.Count == 0)
+                    {
+                        continue;
+                    }
+                    t.Append(any ? ";" : "^k:" + CompanyStore.Clean(places[i]) + "|");
+                    t.Append(p.Id.ToString(Inv)).Append(',').Append(p.MainSkill ? '1' : '0').Append(',');
+                    for (int f = 0; f < p.Fills.Count && f < RotaPickRules.KindsMost; f++)
+                    {
+                        t.Append(f > 0 ? "/" : string.Empty).Append(p.Fills[f]);
+                    }
+                    any = true;
+                }
+            }
             return t.ToString();
         }
 
@@ -385,9 +410,9 @@ namespace RealLifeOverhaul.Economy
             }
             for (int i = 1; i < parts.Length; i++)
             {
-                if (parts[i].Length >= 3 && parts[i][0] == 's' && parts[i][1] == ':')
+                if (parts[i].Length >= 3 && (parts[i][0] == 's' || parts[i][0] == 'k') && parts[i][1] == ':')
                 {
-                    continue;   // the shift rules, read once the plans are
+                    continue;   // the shift rules and the kinds and skills, read once the plans are
                 }
                 if (parts[i].Length < 3 || parts[i][0] != 'p' || parts[i][1] != ':')
                 {
@@ -445,6 +470,35 @@ namespace RealLifeOverhaul.Economy
                     {
                         p.Shift = RotaShiftRules.Tidy(new RotaShiftRule { Least = I(f, 1), Most = I(f, 2), NoGaps = I(f, 3) != 0 });
                     }
+                }
+            }
+            for (int i = 1; i < parts.Length; i++)
+            {
+                if (parts[i].Length < 3 || parts[i][0] != 'k' || parts[i][1] != ':')
+                {
+                    continue;
+                }
+                string[] c = parts[i].Substring(2).Split('|');
+                RotaPlanSet set;
+                if (c.Length < 2 || !into.TryGetValue(c[0], out set))
+                {
+                    continue;
+                }
+                foreach (string record in c[1].Length == 0 ? new string[0] : c[1].Split(';'))
+                {
+                    string[] f = record.Split(',');
+                    RotaPlanFile p = f.Length >= 3 ? set.Find(I(f, 0)) : null;
+                    if (p == null)
+                    {
+                        continue;
+                    }
+                    p.MainSkill = I(f, 1) != 0;
+                    p.Fills.Clear();
+                    if (f[2].Length > 0)
+                    {
+                        p.Fills.AddRange(f[2].Split('/'));
+                    }
+                    RotaPickRules.Tidy(p.Fills);
                 }
             }
             return true;

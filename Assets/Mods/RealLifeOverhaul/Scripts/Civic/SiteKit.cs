@@ -11,7 +11,9 @@ namespace RealLifeOverhaul
     /// scripts that tie them to that building taken off; and its concrete, metal and fence wire by name for the frames, slabs
     /// and fences of new plots. A copy shares the game's meshes and materials: no video memory of its own. Where a scene's
     /// pieces are static-batched (their mesh is the batch's) the pieces are made from the game's meshes found by name instead.
-    /// Cost: nothing per frame; one walk over the city's buildings and one search of memory, behind the loading screen.
+    /// No piece is solid: a walker is steered along the walking mesh, which has no hole at a post, and the player's body stops
+    /// dead at a collider the mesh leads it through (it runs on the spot), so every collider is a trigger, still found by the
+    /// camera's ray. Cost: nothing per frame; one walk over the city's buildings and one search of memory, behind the loading screen.
     /// </summary>
     internal static class SiteKit
     {
@@ -37,6 +39,7 @@ namespace RealLifeOverhaul
         private static readonly GameObject[] Templates = new GameObject[5];
         private static readonly List<Renderer> Renderers = new List<Renderer>(8);
         private static readonly List<Component> Components = new List<Component>(16);
+        private static readonly List<Collider> Colliders = new List<Collider>(8);
         private static Transform _asleep;
         private static bool _fromScene;
 
@@ -202,7 +205,39 @@ namespace RealLifeOverhaul
                 }
             }
             Components.Clear();
+            Passable(copy);
             return copy;
+        }
+
+        /// <summary>
+        /// Every collider of a piece made a trigger: the game's scaffold stands on backdrop buildings nobody walks past, so its
+        /// posts were never on the walking mesh. Here the mesh runs under them, the player's walker is led into a post, and
+        /// stops at it (an invisible wall at a door), or is put off the mesh by one at the place a vehicle lets it down. A
+        /// trigger stops nobody and is still hit by the camera's ray, which fades the building by what it finds.
+        /// </summary>
+        public static void Passable(GameObject piece)
+        {
+            Colliders.Clear();
+            piece.GetComponentsInChildren(true, Colliders);
+            for (int i = 0; i < Colliders.Count; i++)
+            {
+                Colliders[i].isTrigger = true;
+            }
+            Colliders.Clear();
+        }
+
+        /// <summary>True if no collider of the piece would stop somebody on foot.</summary>
+        public static bool IsPassable(GameObject piece)
+        {
+            Colliders.Clear();
+            piece.GetComponentsInChildren(true, Colliders);
+            bool passable = true;
+            for (int i = 0; i < Colliders.Count && passable; i++)
+            {
+                passable = Colliders[i].isTrigger;
+            }
+            Colliders.Clear();
+            return passable;
         }
 
         private static Material Named(Material[] materials, string[] names)
@@ -277,6 +312,7 @@ namespace RealLifeOverhaul
                 post.center = new Vector3(i % 2 == 0 ? -x : x, PostHeight * 0.5f, i < 2 ? -PostRow : PostRow);
                 post.size = new Vector3(0.14f, PostHeight, 0.12f);
             }
+            Passable(made);
             return made;
         }
 
@@ -287,6 +323,7 @@ namespace RealLifeOverhaul
             BoxCollider face = made.AddComponent<BoxCollider>();
             face.center = new Vector3(0f, FabricHeight * 0.5f, 0f);
             face.size = new Vector3(length - 0.17f, FabricHeight, 0.33f);
+            Passable(made);
             Mesh[] levels = { lod0, lod1, lod2 };
             var lods = new LOD[levels.Length];
             for (int i = 0; i < levels.Length; i++)

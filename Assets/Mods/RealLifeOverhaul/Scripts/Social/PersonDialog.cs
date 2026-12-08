@@ -33,6 +33,7 @@ namespace RealLifeOverhaul
         private float _moodRoll = -1f;   // the call's one draw of whether a rough day says no to plans (SocialRules.MoodSaysNo); -1 until plans come up
         private bool _warned;           // the player has been warned that they are with somebody and asked anyway
         private int _testTopic;          // a test's topic for this call's first chat; -1 for the topic by what happened
+        private GreetSpan _apart;        // how long since they last had any contact, read as the call opens: before a word of it is noted, whatever the call is about
 
         public string TalkWho => _p != null && _p.Met ? _p.Name : null;
 
@@ -44,6 +45,7 @@ namespace RealLifeOverhaul
             _testTopic = TestTopicFor == index ? TestTopic : -1;
             TestTopic = TestTopicFor = -1;
             _p = SocialState.Get(index);
+            _apart = _p != null ? SocialDateRules.SpanOfApart(SocialDateRules.ApartDays(SocialLife.Day, _p.LastContactDay, _p.LastOutingDay, _p.MetDay)) : GreetSpan.Same;
             // Answered from the ring's panel or notice (Incoming), or by calling them from the phone while it rings.
             bool incoming = SocialPhone.Incoming == index || SocialDirector.TakeRing(index);
             SocialPhone.Incoming = -1;
@@ -123,10 +125,10 @@ namespace RealLifeOverhaul
             }
             string[] pool = _p.Drifted ? SocialCatalogue.CallDrifted
                 : _p.LastCallDay == SocialLife.Day ? SocialCatalogue.CallAgain
-                : _p.IsFamily ? SocialCatalogue.CallMom
-                : _p.Together ? SocialCatalogue.CallLove
-                : _p.Stage == SocialStage.CloseFriend ? SocialCatalogue.CallClose
-                : _p.Stage == SocialStage.Friend ? SocialCatalogue.CallFriend
+                : _p.IsFamily ? SocialCatalogue.CallMomBy[(int)_apart]
+                : _p.Together ? SocialCatalogue.CallLoveBy[(int)_apart]
+                : _p.Stage == SocialStage.CloseFriend ? SocialCatalogue.CallCloseBy[(int)_apart]
+                : _p.Stage == SocialStage.Friend ? SocialCatalogue.CallFriendBy[(int)_apart]
                 : SocialCatalogue.CallAcquaintance;
             DialogEntry entry = Line(SocialLines.Pick(pool));
             entry.ConfirmTextOverride = "reallife_social_btn_chat".Localize();
@@ -194,7 +196,7 @@ namespace RealLifeOverhaul
             else
             {
                 entry.ConfirmTextOverride = "reallife_social_btn_bye".Localize();
-                entry.OnConfirm = () => Close(SocialLines.Pick(_p.IsFamily ? SocialCatalogue.ChatByeMom : SocialCatalogue.ChatBye));
+                entry.OnConfirm = () => Close(SocialLines.Pick(_p.IsFamily ? SocialCatalogue.ChatByeMom : SocialCatalogue.ChatByeBy[(int)_apart]));
             }
             entry.SecondOptionTextOverride = "reallife_social_btn_else";
             entry.OnSecondOption = () => Menu(0);
@@ -466,7 +468,7 @@ namespace RealLifeOverhaul
             data["outing"] = SocialLife.T(SocialCatalogue.Outing(plan.Kind).Name);
             DialogEntry entry = Line("reallife_social_plan_reminder", data);
             entry.ConfirmTextOverride = "reallife_social_btn_see_you".Localize();
-            entry.OnConfirm = () => Close(SocialLines.Pick(SocialCatalogue.ChatBye));
+            entry.OnConfirm = () => Close(SocialLines.Pick(SocialCatalogue.ChatByeBy[(int)_apart]));
             entry.SecondOptionTextOverride = "reallife_social_btn_cancel_plan";
             entry.OnSecondOption = () =>
             {
@@ -658,7 +660,7 @@ namespace RealLifeOverhaul
                 return Close(reply[SocialPassionRules.Variant(_p, SocialLife.Day, reply.Length, 37)]);
             };
             entry.SecondOptionTextOverride = "reallife_social_btn_bye";
-            entry.OnSecondOption = () => Close(SocialLines.Pick(_p.IsFamily ? SocialCatalogue.ChatByeMom : SocialCatalogue.ChatBye));
+            entry.OnSecondOption = () => Close(SocialLines.Pick(_p.IsFamily ? SocialCatalogue.ChatByeMom : SocialCatalogue.ChatByeBy[(int)_apart]));
             return entry;
         }
 

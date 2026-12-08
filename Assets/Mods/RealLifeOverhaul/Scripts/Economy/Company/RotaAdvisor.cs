@@ -483,11 +483,7 @@ namespace RealLifeOverhaul.Economy
                 int reach = 0, able = 0;
                 for (int w = 0; w < problem.Workers; w++)
                 {
-                    int home = -1;
-                    for (int s = 0; s < stations && home < 0; s++)
-                    {
-                        home = problem.Can[w * stations + s] != 0 ? shop.Group[s] : -1;
-                    }
+                    int at = RotaPickRules.Home(problem, w), home = at >= 0 ? shop.Group[at] : -1;   // by their main skill: a shop assistant is no cleaner
                     if (home != g)
                     {
                         continue;

@@ -156,18 +156,27 @@ namespace RealLifeOverhaul.Economy
         /// <summary>
         /// Writes into a problem the hours each station may be worked on each day (<see cref="RotaProblem.Open"/>): the hours open, less those somebody the planner
         /// leaves alone stands at it; none for a whole-week desk, nor for cleaning where a cleaning service cleans. With no gaps every one of those hours is wanted,
-        /// at the least worth of a station that serves nobody itself, so that the week is rated against all of them and the hours nobody covers are named.
+        /// at the least worth of a station that serves nobody itself, so that the week is rated against all of them and the hours nobody covers are named. A
+        /// station of a kind the plan does not fill (<see cref="RotaProblem.Keep"/>) is wanted at no hour and may be worked at none: its shifts stay as they are.
+        /// Called last wherever the worth of the hours is made (RotaAdvisor.Grid, RotaLadder.Lay), so nothing raises a kept station's worth after it.
         /// </summary>
         public static void Lanes(RotaProblem into, bool[] open, bool[] taken, bool cleaned)
         {
             int stations = into.Stations;
             bool lift = into.Shift.NoGaps;
+            for (int s = 0; s < stations; s++)
+            {
+                for (int cell = 0; into.Keep[s] && cell < RotaCatalogue.Cells; cell++)
+                {
+                    into.Value[cell * stations + s] = 0;
+                }
+            }
             for (int d = 0; d < Days; d++)
             {
                 for (int s = 0; s < stations; s++)
                 {
                     uint mask = 0;
-                    bool off = into.Whole[s] || (cleaned && into.Kind[s] == RotaKind.Cleaning);
+                    bool off = into.Whole[s] || into.Keep[s] || (cleaned && into.Kind[s] == RotaKind.Cleaning);
                     for (int h = 0; h < Hours && !off; h++)
                     {
                         int cell = d * Hours + h, i = cell * stations + s;

@@ -130,7 +130,7 @@ namespace RealLifeOverhaul.Economy
             for (int s = 0; s < stations; s++)
             {
                 ItemInstance there;
-                _stationThere[s] = reg.itemInstances.TryGetValue(sheet.Stations[s].id, out there) && ReferenceEquals(there, sheet.Stations[s]);
+                _stationThere[s] = reg.itemInstances.TryGetValue(sheet.Stations[s].id, out there) && ReferenceEquals(there, sheet.Stations[s]) && !sheet.Problem.Keep[s];
             }
             for (int w = 0; w < workers; w++)
             {
@@ -156,7 +156,7 @@ namespace RealLifeOverhaul.Economy
                 for (int k = day.workShifts.Count - 1; k >= 0; k--)
                 {
                     WorkShift shift = day.workShifts[k];
-                    if (shift != null && RotaLedger.Removes(Coded(shift, reg, d), sheet.Fixed))
+                    if (shift != null && RotaLedger.Removes(Coded(shift, reg, d), sheet.Fixed, sheet.Problem.Keep))   // a kind the plan does not fill keeps its shifts
                     {
                         Had.Add(shift.employeeId);
                         day.workShifts.RemoveAt(k);
@@ -337,7 +337,7 @@ namespace RealLifeOverhaul.Economy
                 for (int k = 0; week[i] != null && week[i].workShifts != null && k < week[i].workShifts.Count; k++)
                 {
                     WorkShift shift = week[i].workShifts[k];
-                    if (shift != null && RotaLedger.Removes(Coded(shift, sheet.Reg, i), sheet.Fixed))
+                    if (shift != null && RotaLedger.Removes(Coded(shift, sheet.Reg, i), sheet.Fixed, sheet.Problem.Keep))
                     {
                         return true;
                     }

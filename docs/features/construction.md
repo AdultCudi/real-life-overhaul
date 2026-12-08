@@ -56,6 +56,7 @@ At the handover the frame comes down out of view and the finished building stand
 - **Fade:** the pieces' renderers join the building's `renderersToFade` and `renderersToHide` and its private set the city map swaps for its box (`_lodRenderers`), and leave them before a piece is destroyed; the pieces hang under a holder whose `ViewBlockingEntityExtension` names the building (set before the holder wakes), so the camera's ray meeting the scaffold fades the building with it, as the game's own scaffold does. Two lines of `Core/GameContract.cs` (part `site_wrap_fade`).
 - **Pace:** nothing is set out or taken down while the wrap's box is in the camera's view (the test buttons excepted), never while the city map shows, six pieces a frame (twelve to take down, sixty behind the game's black screen).
 - **Pieces:** copies of a building's own scaffold made once a city; where every building's is static-batched they are made from the game's meshes and materials found by name instead.
+- **Passable on foot:** every collider of a piece is a trigger (`SiteKit.Passable`). The player's walker is led by the walking mesh, which has no hole at a post, and stops dead at a collider on its way, so a solid post put a wall at a building's door. A trigger stops nobody and the camera's ray still finds it, so the fade is as before. A wrap is set out afresh from this at every load, so a site already standing in a save is mended by loading it.
 
 ## Props and clips
 

@@ -14,6 +14,8 @@ internal static partial class Program
         DateLateness();
         DatePace();
         DateSights();
+        PeopleTime();
+        FriendsBrought();
     }
 
     // What each greeting line claims, by the days it needs since the two last met. A line of the mod's with no entry here claims nothing.
@@ -103,9 +105,9 @@ internal static partial class Program
 
         string meeting = ModSource(@"Social\OutingScene.Meeting.cs");
         string line = MemberText(meeting, "private string GreetingLine()");
-        Check(line.Contains("SocialDateRules.GreetSpanOf(SocialLife.Day, _who.LastOutingDay, _who.MetDay)") && line.Contains("SocialCatalogue.GreetLove[(int)span]")
+        Check(line.Contains("SocialDateRules.SpanOfApart(_apart)") && line.Contains("SocialCatalogue.GreetLove[(int)span]")
               && line.Contains("SocialCatalogue.GreetClose[(int)span]"),
-            "dates, greeting: the line is picked from the pool of the days since the last outing");
+            "dates, greeting: the line is picked from the pool of the days since the last contact of any kind");
     }
 
     private static string DateLocales()

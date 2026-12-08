@@ -147,6 +147,7 @@ namespace RealLifeOverhaul
         public int Heard;            // the bits of InterestKind the player has heard them let slip: what People shows, and what the quiz counts as known
         public int InterestHintDay;  // the game day they last let one of their things slip (SocialHintGame), apart from the passion's hint day; 0 never
         public int IntroDay;         // the game day they last brought friends to be met (the quiz, when it is on); 0 never
+        public int TurnedAwayDay;    // the game day the player turned them down (no numbers, brushed off, left waiting) when a friend brought them to be met; 0 never
         public int Quizzes;          // quizzes about them the player has sat
         public int QuizBest;         // the most answers right in one of them, 0 to 3; read only while Quizzes is above 0
         public readonly List<SocialMemory> Memories = new List<SocialMemory>(MaxMemories);

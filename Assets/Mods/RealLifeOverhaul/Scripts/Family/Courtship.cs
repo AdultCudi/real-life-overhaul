@@ -155,6 +155,7 @@ namespace RealLifeOverhaul.Family
             FamilyState.Harmony(10f);
             FamilyState.Remember("reallife_family_memory_engaged", Partner.Name);
             Partner.Tell(FamilyEvent.Engaged, 8f, 8f);
+            FamilyBridges.Wed?.Invoke(false, Partner.Name);
             FamilyModifiers.Remove(FamilyModifiers.Together);
             FamilyModifiers.Add(FamilyModifiers.Engaged);
             Relatives.MomSays("reallife_family_mom_engaged");

@@ -176,6 +176,7 @@ namespace RealLifeOverhaul.Economy
                     {
                         RotaGame.Plan = null;
                     }
+                    RotaKindsSeen(place.Place, sheet);
                     RotaGame.ReadDeep(sheet, RotaMarket(place));
                     sheet.Stamp = RotaGame.Stamp(place, days);
                     sheet.Permit = (days & 2) != 0;
