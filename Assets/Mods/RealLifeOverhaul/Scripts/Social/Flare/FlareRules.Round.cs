@@ -179,6 +179,25 @@ namespace RealLifeOverhaul.Flare
             return true;
         }
 
+        /// <summary>
+        /// An opening was drafted another way (the ribbon cut at a building the player had built, which names its place as an address):
+        /// the shop at that address is opened, so its first open hour is not a second moment. Returns how many shops it marked.
+        /// </summary>
+        public static int OpeningDrafted(FlareFile f, string address, Func<string, string> addressOf)
+        {
+            int marked = 0;
+            for (int i = 0; !string.IsNullOrEmpty(address) && i < f.Shops.Count; i++)
+            {
+                FlareShopSeen s = f.Shops[i];
+                if (!s.Opened && s.Place != null && string.Equals(addressOf(s.Place), address, StringComparison.OrdinalIgnoreCase))
+                {
+                    s.Opened = true;
+                    marked++;
+                }
+            }
+            return marked;
+        }
+
         /// <summary>A business's day: a record a fifth over its best after three days of figures. A business first seen here is opened only if it was there from Flare's first day.</summary>
         public static FlareSource ShopDay(FlareFile f, string place, int takings, int day)
         {

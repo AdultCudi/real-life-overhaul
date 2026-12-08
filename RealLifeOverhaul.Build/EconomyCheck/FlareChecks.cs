@@ -276,6 +276,10 @@ internal static partial class Program
         Check(FlareRules.SourceQuality[(int)FlareSource.Married] > 0 && FlareRules.SourceQuality[(int)FlareSource.Engaged] > 0 && FlareRules.SourceQuality[(int)FlareSource.NewJob] > 0
               && FlareRules.SourceQuality[(int)FlareSource.NewCar] > 0 && FlareRules.SourceQuality[(int)FlareSource.Diploma] > 0, "Flare: a life moment is worth followers like any other the player posts");
         FlareRules.ShopDay(g, "D~4", 0, 20);
+        FlareRules.ShopDay(g, "E~5", 0, 20);
+        Check(FlareRules.OpeningDrafted(g, "4 Elm Street", p => p == "E~5" ? "4 Elm Street" : null) == 1 && g.Shop("E~5").Opened && !g.Shop("D~4").Opened && !FlareRules.ShopOpening(g, "E~5", true, 21)
+              && FlareRules.OpeningDrafted(g, "4 Elm Street", p => "4 Elm Street") == 0,
+            "Flare: an opening drafted at the ribbon marks the business, so its first open hour is not a second moment");
         FlareFile kept = FlareStore.Read(FlareStore.WriteAccount(g), FlareStore.WritePosts(g));
         FlareFile older = FlareStore.Read(FlareStore.WriteAccount(g) + "\nS|Old~9|3|100|4", FlareStore.WritePosts(g));
         Check(kept != null && kept.Shop("A~1").Opened && kept.Shop("B~2").Opened && kept.Shop("C~3").Opened && !kept.Shop("D~4").Opened && older != null && older.Shop("Old~9") != null && older.Shop("Old~9").Opened,

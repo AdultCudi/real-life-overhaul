@@ -655,6 +655,10 @@ namespace RealLifeOverhaul.Flare
             }
             try
             {
+                if (source == FlareSource.Opened)
+                {
+                    FlareRules.OpeningDrafted(_file, place, FlareGame.AddressOf);   // one moment per business: its first open hour will not draft it again
+                }
                 FlareDraft d = FlareRules.Draft(_file, source, Save.Day, Save.Hour, person, place, name, arg);
                 Made(d);
                 SelfieBack(d);
