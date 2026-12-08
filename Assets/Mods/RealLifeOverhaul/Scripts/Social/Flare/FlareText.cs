@@ -32,7 +32,10 @@ namespace RealLifeOverhaul.Flare
             "reallife_flare_draft_arrested", "reallife_flare_draft_photo", "reallife_flare_draft_scandal", "reallife_flare_draft_photo",
             "reallife_flare_draft_photo", "reallife_flare_draft_photo", "reallife_flare_draft_photo", "reallife_flare_draft_photo", "reallife_flare_draft_photo",
             "reallife_flare_draft_photo", "reallife_flare_draft_photo", "reallife_flare_draft_photo", "reallife_flare_draft_shares", "reallife_flare_draft_photo",
-            "reallife_flare_draft_photo", "reallife_flare_draft_issue_safety", "reallife_flare_draft_campaign", "reallife_flare_draft_graduated", "reallife_flare_draft_interior"
+            "reallife_flare_draft_photo", "reallife_flare_draft_issue_safety", "reallife_flare_draft_campaign", "reallife_flare_draft_graduated", "reallife_flare_draft_interior",
+            "reallife_flare_draft_photo", "reallife_flare_draft_photo", "reallife_flare_draft_photo", "reallife_flare_draft_photo", "reallife_flare_draft_photo",
+            "reallife_flare_draft_photo", "reallife_flare_draft_photo", "reallife_flare_draft_photo", "reallife_flare_draft_photo",   // Report ... Answer: not drafts
+            "reallife_flare_draft_engaged", "reallife_flare_draft_married", "reallife_flare_draft_new_job", "reallife_flare_draft_new_car", "reallife_flare_draft_diploma"
         };
         private static readonly string[][] PostKeys =
         {
@@ -56,7 +59,13 @@ namespace RealLifeOverhaul.Flare
             new[] { "reallife_flare_post_issue_safety_1", "reallife_flare_post_issue_safety_2" },
             new[] { "reallife_flare_post_campaign_1", "reallife_flare_post_campaign_2" },
             new[] { "reallife_flare_post_graduated_1", "reallife_flare_post_graduated_2" },
-            new[] { "reallife_flare_post_interior_1", "reallife_flare_post_interior_2" }
+            new[] { "reallife_flare_post_interior_1", "reallife_flare_post_interior_2" },
+            null, null, null, null, null, null, null, null, null,   // Report ... Answer: worded elsewhere
+            new[] { "reallife_flare_post_engaged_1", "reallife_flare_post_engaged_2" },
+            new[] { "reallife_flare_post_married_1", "reallife_flare_post_married_2" },
+            new[] { "reallife_flare_post_new_job_1", "reallife_flare_post_new_job_2" },
+            new[] { "reallife_flare_post_new_car_1", "reallife_flare_post_new_car_2" },
+            new[] { "reallife_flare_post_diploma_1", "reallife_flare_post_diploma_2" }
         };
         private static readonly string[] RoadsKeys = { "reallife_flare_post_issue_roads_1", "reallife_flare_post_issue_roads_2" };
         private static readonly string[] PaidPostKeys = { "reallife_flare_post_deal_1", "reallife_flare_post_deal_2" };   // a paid post about a business of the city's

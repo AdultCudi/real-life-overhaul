@@ -44,7 +44,7 @@ namespace RealLifeOverhaul.Flare
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
         // The kinds this version knows: anything past them is from a later one.
-        private const int Sources = (int)FlareSource.Answer + 1;
+        private const int Sources = (int)FlareSource.Diploma + 1;
         private const int Tones = (int)FlareTone.Cheeky + 1;
         private const int Authors = (int)FlareAuthor.Tycoon + 1;
         private const int Niches = (int)FlareNiche.Business + 1;
@@ -248,7 +248,7 @@ namespace RealLifeOverhaul.Flare
             {
                 FlareShopSeen s = f.Shops[i];
                 b.Append("\nS|").Append(Clean(s.Place));
-                Join(b, s.FirstDay, s.Best, s.Days);
+                Join(b, s.FirstDay, s.Best, s.Days, s.Opened ? 1 : 0);
             }
             for (int i = 0; i < f.Buzz.Count; i++)
             {
@@ -404,7 +404,11 @@ namespace RealLifeOverhaul.Flare
                     }
                     else if (c[0] == "S" && c.Length >= 5 && c[1].Length > 0 && f.Shops.Count < 64)
                     {
-                        f.Shops.Add(new FlareShopSeen { Place = c[1], FirstDay = I(c, 2), Best = Math.Max(0, I(c, 3)), Days = Math.Max(0, I(c, 4)) });
+                        // a record from before the cell has no flag: its business was drafted when first seen, so it counts as opened
+                        f.Shops.Add(new FlareShopSeen
+                        {
+                            Place = c[1], FirstDay = I(c, 2), Best = Math.Max(0, I(c, 3)), Days = Math.Max(0, I(c, 4)), Opened = c.Length <= 5 || I(c, 5) != 0
+                        });
                     }
                     else if (c[0] == "V" && c.Length >= 4 && f.ViralShares.Count < 16)
                     {

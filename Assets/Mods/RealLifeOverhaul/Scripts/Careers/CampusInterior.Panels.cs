@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Helpers;
+using Localizor;
 using Localizor.LanguageChangeEvent;
 using RealLifeOverhaul.GameUi;
 using TMPro;
@@ -58,7 +59,8 @@ namespace RealLifeOverhaul.Careers
                     {
                         // written again when the card turned to it, the hours changed, or the game wrote its own line over it (BuildingResume.UpdateDetails)
                         card.openStateLabel.Prefix = string.Empty;
-                        card.openStateLabel.SetData(LanguageChangeEventDataHolder.Create("reallife_campus_card_state", new { state = HoursLine(open) }, "common_closed"));
+                        // the hours line already says open or closed, so it is written whole with no word put before it (a third argument is a word written before the text)
+                        card.openStateLabel.SetData("reallife_campus_card_state".Localize(new { state = HoursLine(open) }));
                         card.openStateLabel.TextContainer.color = open ? WorldPanel.Green() : WorldPanel.Red();
                         _cardHours = hours;
                         _cardText = card.openStateLabel.TextContainer.text;

@@ -131,6 +131,8 @@ namespace RealLifeOverhaul.Family
         public static Func<string> WillLine;
         /// <summary>The talk with the partner who found out about somebody else (Social/Love): opens when the player speaks to them at home; null for none.</summary>
         public static Func<DialogEntry> LoveTalk;
+        /// <summary>The player got engaged (false) or married (true) to the partner, by name; told once as it happens, for Flare's moments.</summary>
+        public static Action<bool, string> Wed;
 
         public static void Reset()
         {
@@ -142,6 +144,7 @@ namespace RealLifeOverhaul.Family
             School = null;
             WillLine = null;
             LoveTalk = null;
+            Wed = null;
         }
     }
 
