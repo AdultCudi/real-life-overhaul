@@ -10,7 +10,7 @@ namespace RealLifeOverhaul
     /// brought friends or been quizzed about, which things the player has heard, when, and how the quizzes went; and whether the first hint's notice
     /// was shown. Their things themselves are never saved (<see cref="SocialInterests"/>). A save made before it has no record and loads as it
     /// always did; a record from a later version this one cannot read is written back as it was read. Game-free.
-    /// Line one: <c>version|told</c>. Then one line a person: <c>slot|name|interest seed|heard|hint day|intro day|quizzes|best</c>; a person who is
+    /// Line one: <c>version|told</c>. Then one line a person: <c>slot|name|interest seed|heard|hint day|intro day|quizzes|best|turned away day</c>; a person who is
     /// not in that slot by that name any more (they were let go) is left out, so nobody takes over somebody's hints. New fields go at the end.
     /// </summary>
     public static class SocialFriendsStore
@@ -35,7 +35,7 @@ namespace RealLifeOverhaul
         /// <summary>Whether a person has anything to keep.</summary>
         private static bool Keeps(SocialPerson p)
         {
-            return p != null && (p.Heard != 0 || p.InterestHintDay != 0 || p.IntroDay != 0 || p.Quizzes != 0);
+            return p != null && (p.Heard != 0 || p.InterestHintDay != 0 || p.IntroDay != 0 || p.Quizzes != 0 || p.TurnedAwayDay != 0);
         }
 
         public static void Save(Dictionary<string, string> data, SocialPerson[] people, int count)
@@ -56,7 +56,7 @@ namespace RealLifeOverhaul
                 }
                 any = true;
                 text.Append(Record).Append(p.Index).Append(Field).Append(Clean(p.Name)).Append(Field).Append(SocialInterests.SeedOf(p)).Append(Field).Append(p.Heard)
-                    .Append(Field).Append(p.InterestHintDay).Append(Field).Append(p.IntroDay).Append(Field).Append(p.Quizzes).Append(Field).Append(p.QuizBest);
+                    .Append(Field).Append(p.InterestHintDay).Append(Field).Append(p.IntroDay).Append(Field).Append(p.Quizzes).Append(Field).Append(p.QuizBest).Append(Field).Append(p.TurnedAwayDay);
             }
             if (!any && Told == 0)
             {
@@ -102,6 +102,7 @@ namespace RealLifeOverhaul
                     p.IntroDay = Math.Max(0, Int(f[5]));
                     p.Quizzes = Math.Max(0, Int(f[6]));
                     p.QuizBest = Math.Max(0, Math.Min(SocialFriendsRules.Questions, Int(f[7])));
+                    p.TurnedAwayDay = f.Length > 8 ? Math.Max(0, Int(f[8])) : 0;   // a record from before it has eight fields
                 }
             }
             catch (Exception)

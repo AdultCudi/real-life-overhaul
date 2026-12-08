@@ -24,10 +24,51 @@ namespace RealLifeOverhaul
         /// <summary>The span a greeting is chosen for, from the game day of the last outing and of first meeting (0 when none is known: nothing is then claimed).</summary>
         public static GreetSpan GreetSpanOf(int today, int lastOutingDay, int metDay)
         {
-            int last = Math.Max(lastOutingDay, metDay);
-            int apart = last > 0 ? today - last : 0;
+            return SpanOfApart(ApartDays(today, 0, lastOutingDay, metDay));
+        }
+
+        /// <summary>
+        /// Whole game days since the player last had any contact with somebody: the latest of the last word of any kind (a call, a text answered,
+        /// an outing, a drop by, help given: SocialLife.Contacted keeps it), the last outing and the day they met. 0 when none of them is known, or
+        /// the last was today: then nothing about time apart is claimed. It has to be read BEFORE this contact is noted, or it is always 0.
+        /// </summary>
+        public static int ApartDays(int today, int lastContactDay, int lastOutingDay, int metDay)
+        {
+            int last = Math.Max(lastContactDay, Math.Max(lastOutingDay, metDay));
+            return last > 0 ? Math.Max(0, today - last) : 0;
+        }
+
+        /// <summary>The span for a count of days apart.</summary>
+        public static GreetSpan SpanOfApart(int apart)
+        {
             return apart >= GreetLongDays ? GreetSpan.Long : apart >= GreetWeekDays ? GreetSpan.Week : apart >= GreetDays ? GreetSpan.Days : GreetSpan.Same;
         }
+
+        /// <summary>
+        /// Whether a line written by the model speaks of a long time since the two last met ("it's been too long", "don't be a stranger", "haven't
+        /// heard from you in ages"). Such a line is kept for a gap of a week or more (<see cref="GreetWeekDays"/>): the model is never told the days.
+        /// </summary>
+        public static bool SpeaksOfTimeApart(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                return false;
+            }
+            for (int i = 0; i < TimeApart.Length; i++)
+            {
+                if (text.IndexOf(TimeApart[i], StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static readonly string[] TimeApart =
+        {
+            "too long", "so long", "been a while", "been ages", "in ages", "for ages", "in forever", "for forever", "long time", "been so long", "a while since",
+            "stranger", "haven't seen you", "haven't heard from you", "haven't talked", "haven't spoken", "lost touch"
+        };
 
         /// <summary>The fewest days apart a span stands for.</summary>
         public static int SpanDays(GreetSpan span)

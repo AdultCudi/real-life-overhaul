@@ -554,6 +554,7 @@ namespace RealLifeOverhaul
             }
             _greeted = true;
             _lateBy = SocialDateRules.LateBy(SocialLife.Now, _time, _playerAt);
+            _apart = SocialDateRules.ApartDays(SocialLife.Day, _who.LastContactDay, _who.LastOutingDay, _who.MetDay);   // before Contacted: after it is always 0
             ClearPlan();
             SocialLife.Contacted(_who);
             NoteHowTheyCame();
@@ -584,7 +585,7 @@ namespace RealLifeOverhaul
                 return SocialLines.Pick(SocialCatalogue.TheyAreLate);
             }
             // What the greeting says of time apart has to fit the days since they last met (SocialCatalogue.GreetClose).
-            GreetSpan span = SocialDateRules.GreetSpanOf(SocialLife.Day, _who.LastOutingDay, _who.MetDay);
+            GreetSpan span = SocialDateRules.SpanOfApart(_apart);
             return SocialLines.Pick(_who.Together ? SocialCatalogue.GreetLove[(int)span]
                 : _who.Stage >= SocialStage.CloseFriend || _who.IsFamily ? SocialCatalogue.GreetClose[(int)span]
                 : _who.Stage == SocialStage.Friend ? SocialCatalogue.GreetFriend
@@ -595,6 +596,10 @@ namespace RealLifeOverhaul
         {
             bool pays = _def.Cost > 0;
             string guessed = SocialLinks.TakeGreeting != null ? SocialLinks.TakeGreeting(_who) : null;   // RLO Texts' greeting; null: the written one
+            if (guessed != null && _apart < SocialDateRules.GreetWeekDays && SocialDateRules.SpeaksOfTimeApart(guessed))
+            {
+                guessed = null;   // the model is not told the days: its words of a long time apart for people who met lately give way to the written greeting
+            }
             var talk = new SceneTalk
             {
                 Person = _who, Mode = SceneTalk.Outing, Opener = guessed != null ? SocialLinks.WordsKey : GreetingLine(),
