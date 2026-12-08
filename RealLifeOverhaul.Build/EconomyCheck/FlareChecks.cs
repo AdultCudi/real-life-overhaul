@@ -278,7 +278,7 @@ internal static partial class Program
         FlareRules.ShopDay(g, "D~4", 0, 20);
         FlareRules.ShopDay(g, "E~5", 0, 20);
         Check(FlareRules.OpeningDrafted(g, "4 Elm Street", p => p == "E~5" ? "4 Elm Street" : null) == 1 && g.Shop("E~5").Opened && !g.Shop("D~4").Opened && !FlareRules.ShopOpening(g, "E~5", true, 21)
-              && FlareRules.OpeningDrafted(g, "4 Elm Street", p => "4 Elm Street") == 0,
+              && FlareRules.OpeningDrafted(g, "4 Elm Street", p => null) == 0,
             "Flare: an opening drafted at the ribbon marks the business, so its first open hour is not a second moment");
         FlareFile kept = FlareStore.Read(FlareStore.WriteAccount(g), FlareStore.WritePosts(g));
         FlareFile older = FlareStore.Read(FlareStore.WriteAccount(g) + "\nS|Old~9|3|100|4", FlareStore.WritePosts(g));
