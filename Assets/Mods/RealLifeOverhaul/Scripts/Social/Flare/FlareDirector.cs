@@ -176,6 +176,7 @@ namespace RealLifeOverhaul.Flare
                     FlareRules.ShopDay(file, FlareGame.Place(shops[i]), 0, day);
                 }
             }
+            _carSince = FlareGame.MinuteNow();   // what was bought before Flare ran is no news
             Cast(file, day);
             LiveStart(file);
             ForgetAsked();
@@ -419,24 +420,59 @@ namespace RealLifeOverhaul.Flare
             }
         }
 
-        // A promotion, a degree, a vote or an endorsement since the last hour becomes a draft.
+        // What a milestone of a day was drafted for, so that a draft posted or lapsed within the day is not made again at the next hour.
+        private string _gradMade, _diplomaMade;
+        private float _carSince;   // the game's minute the car purchases are read from: the last hour's step
+
+        // A promotion or a new job, a degree or a diploma, a car bought, a business open for the first time, a vote or an endorsement
+        // since the last hour becomes a draft.
         private void Milestones(int day, int hour)
         {
             if (FlareBridges.Career != null)
             {
                 string employer;
+                int before = _file.CareerKey;
                 int key = FlareBridges.Career(out employer);
                 if (FlareRules.Promoted(_file, key))
                 {
                     Made(FlareRules.Draft(_file, FlareSource.Promotion, day, hour, -1, null, employer, key % 100));
                 }
+                else if (FlareRules.NewJob(before, key) && !string.IsNullOrEmpty(employer))
+                {
+                    Made(FlareRules.Draft(_file, FlareSource.NewJob, day, hour, -1, null, employer, 0));
+                }
             }
             if (FlareBridges.Graduated != null)
             {
                 string degree = FlareBridges.Graduated();
-                if (!string.IsNullOrEmpty(degree))
+                if (!string.IsNullOrEmpty(degree) && _gradMade != day + degree)
                 {
+                    _gradMade = day + degree;
                     Made(FlareRules.Draft(_file, FlareSource.Graduated, day, hour, -1, null, degree, 0));
+                }
+            }
+            if (FlareBridges.Diploma != null)
+            {
+                string diploma = FlareBridges.Diploma();
+                if (!string.IsNullOrEmpty(diploma) && _diplomaMade != day + diploma)
+                {
+                    _diplomaMade = day + diploma;
+                    Made(FlareRules.Draft(_file, FlareSource.Diploma, day, hour, -1, null, diploma, 0));
+                }
+            }
+            float now = FlareGame.MinuteNow();
+            string car = FlareGame.CarBought(_carSince, now);
+            _carSince = now;
+            if (!string.IsNullOrEmpty(car))
+            {
+                Made(FlareRules.Draft(_file, FlareSource.NewCar, day, hour, -1, null, car, 0));
+            }
+            List<BuildingRegistration> shops = FlareGame.Businesses();
+            for (int i = 0; i < shops.Count; i++)
+            {
+                if (FlareRules.ShopOpening(_file, FlareGame.Place(shops[i]), FlareGame.OpenNow(shops[i]), day))
+                {
+                    Made(FlareRules.Draft(_file, FlareSource.Opened, day, hour, -1, FlareGame.Place(shops[i]), FlareGame.Name(shops[i]), 0));   // its first hour open, not the day it was taken on
                 }
             }
             if (FlareBridges.Civic != null)

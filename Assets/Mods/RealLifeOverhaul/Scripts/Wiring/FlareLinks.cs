@@ -45,6 +45,8 @@ namespace RealLifeOverhaul
                 FlareBridges.Civic = Civic;
                 FlareBridges.Career = Career;
                 FlareBridges.Graduated = () => Careers.CareersDirector.Instance != null ? Careers.CareersDirector.Instance.GraduatedToday() : null;
+                FlareBridges.Diploma = () => Careers.CareersDirector.Instance != null ? Careers.CareersDirector.Instance.DiplomaToday() : null;
+                RealLifeOverhaul.Family.FamilyBridges.Wed = Wed;
                 PhotoMode.Saved += PictureSaved;
                 SocialLinks.OutingDone = OutingDone;
                 SocialLinks.OnFlare = OnFlare;
@@ -103,6 +105,7 @@ namespace RealLifeOverhaul
             {
                 FlareBrand.FollowersOf = null;
                 FlareBridges.Reset();
+                RealLifeOverhaul.Family.FamilyBridges.Wed = null;
                 PhotoMode.Saved -= PictureSaved;
                 SocialLinks.OutingDone = null;
                 SocialLinks.OnFlare = null;
@@ -797,6 +800,19 @@ namespace RealLifeOverhaul
                 catch (Exception e)
                 {
                     Fault("FlareLinks.OutingDone", e);
+                }
+            }
+
+            // The player got engaged or married: a moment to post, with the partner's name.
+            private static void Wed(bool married, string partner)
+            {
+                try
+                {
+                    FlareDirector.Instance?.Happened(married ? FlareSource.Married : FlareSource.Engaged, -1, null, partner, 0);
+                }
+                catch (Exception e)
+                {
+                    Fault("FlareLinks.Wed", e);
                 }
             }
 

@@ -63,7 +63,7 @@ internal static partial class Program
         FlareFile f = FlareRules.Open(7, 10, 3, 55);
         Check(f.Followers == 3 + FlareRules.StartExtra && f.Reputation == 55 && f.StartDay == 10 && f.History[0] == f.Followers && f.Tier == FlareTier.Newcomer,
             "Flare: a new account has the people met and a few dozen more (" + f.Followers + ")");
-        Check(FlareRules.SourceQuality.Length == (int)FlareSource.Answer + 1, "Flare: a quality for every source");
+        Check(FlareRules.SourceQuality.Length == (int)FlareSource.Diploma + 1, "Flare: a quality for every source");
         Check((int)FlareSource.Arrested == 10 && (int)FlareSource.Life == 11 && (int)FlareTone.Cheeky == 3 && (int)FlareAuthor.Friend == 1, "Flare: the kinds keep their numbers (they are in saves)");
     }
 
@@ -262,7 +262,29 @@ internal static partial class Program
         Check(!FlareRules.Promoted(f, 300) && FlareRules.Promoted(f, 301) && !FlareRules.Promoted(f, 301) && !FlareRules.Promoted(f, 502) && !FlareRules.Promoted(f, -1),
             "Flare: a rank up with the same employer is a promotion; a new job is not");
         FlareFile g = FlareRules.Open(5, 10, 0, 50);
-        Check(FlareRules.ShopDay(g, "A~1", 0, 10) == FlareSource.None && FlareRules.ShopDay(g, "B~2", 0, 11) == FlareSource.Opened, "Flare: a business there from the start is no news; one opened later is");
+        Check(FlareRules.ShopDay(g, "A~1", 0, 10) == FlareSource.None && FlareRules.ShopDay(g, "B~2", 0, 11) == FlareSource.None && g.Shop("A~1").Opened && !g.Shop("B~2").Opened,
+            "Flare: taking a business on is no news by itself: one there from the start is opened, one taken on later is not yet");
+        Check(!FlareRules.ShopOpening(g, "B~2", false, 11) && FlareRules.ShopOpening(g, "B~2", true, 11) && !FlareRules.ShopOpening(g, "B~2", true, 12) && !FlareRules.ShopOpening(g, "A~1", true, 12),
+            "Flare: a business's opening is drafted once, in the first hour it is open, and never for one there from the start");
+        Check(FlareRules.ShopOpening(g, "C~3", false, 13) == false && FlareRules.ShopDay(g, "C~3", 0, 14) == FlareSource.None && !g.Shop("C~3").Opened && FlareRules.ShopOpening(g, "C~3", true, 15),
+            "Flare: a business seen shut for days is still opened later, in the hour it first opens");
+        Check(FlareRules.NewJob(-1, 300) && FlareRules.NewJob(300, 500) && !FlareRules.NewJob(300, 301) && !FlareRules.NewJob(-2, 300) && !FlareRules.NewJob(300, -1) && !FlareRules.NewJob(-1, -1),
+            "Flare: a new job is a different employer, or one after none; a rank up, a job lost and a job not read yet are not");
+        Check((int)FlareSource.Engaged == 38 && (int)FlareSource.Married == 39 && (int)FlareSource.NewJob == 40 && (int)FlareSource.NewCar == 41 && (int)FlareSource.Diploma == 42
+              && FlareRules.ToneFit(FlareSource.Married, FlareTone.Cheerful) > FlareRules.BadFit && FlareRules.BestTone(FlareSource.NewCar) == FlareTone.Cheerful,
+            "Flare: the life moments keep their numbers (they are in saves) and no tone of them goes badly");
+        Check(FlareRules.SourceQuality[(int)FlareSource.Married] > 0 && FlareRules.SourceQuality[(int)FlareSource.Engaged] > 0 && FlareRules.SourceQuality[(int)FlareSource.NewJob] > 0
+              && FlareRules.SourceQuality[(int)FlareSource.NewCar] > 0 && FlareRules.SourceQuality[(int)FlareSource.Diploma] > 0, "Flare: a life moment is worth followers like any other the player posts");
+        FlareRules.ShopDay(g, "D~4", 0, 20);
+        FlareFile kept = FlareStore.Read(FlareStore.WriteAccount(g), FlareStore.WritePosts(g));
+        FlareFile older = FlareStore.Read(FlareStore.WriteAccount(g) + "\nS|Old~9|3|100|4", FlareStore.WritePosts(g));
+        Check(kept != null && kept.Shop("A~1").Opened && kept.Shop("B~2").Opened && kept.Shop("C~3").Opened && !kept.Shop("D~4").Opened && older != null && older.Shop("Old~9") != null && older.Shop("Old~9").Opened,
+            "Flare: whether a business has opened is kept in the save, and a business in a save from before it counts as opened");
+        string director = ModSource(@"Social\Flare\FlareDirector.cs");
+        Check(director.Contains("FlareRules.ShopOpening(_file, FlareGame.Place(shops[i]), FlareGame.OpenNow(shops[i]), day)") && director.Contains("FlareSource.NewJob") && director.Contains("FlareSource.NewCar")
+              && director.Contains("FlareSource.Diploma") && ModSource(@"Family\Courtship.cs").Contains("FamilyBridges.Wed?.Invoke(false") && ModSource(@"Family\WeddingDay.cs").Contains("FamilyBridges.Wed?.Invoke(true")
+              && ModSource(@"Wiring\FlareLinks.cs").Contains("FlareSource.Married : FlareSource.Engaged"),
+            "Flare: the hour's milestones draft a new job, a car, a diploma and a business's first open hour, and a wedding and an engagement are told by Family");
         FlareSource news = FlareSource.None;
         for (int d = 12; d < 16; d++)
         {

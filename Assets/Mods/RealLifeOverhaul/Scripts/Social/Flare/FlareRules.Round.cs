@@ -153,19 +153,46 @@ namespace RealLifeOverhaul.Flare
             return before >= 0 && key >= 0 && key / 100 == before / 100 && key % 100 > before % 100;
         }
 
-        /// <summary>A business's day: opened (first seen after Flare's first day), or a record a fifth over its best after three days.</summary>
+        /// <summary>A job now against the last seen (employer * 100 + rank, -1 out of work, -2 not known yet): true if the player took up a different job, or one after none.</summary>
+        public static bool NewJob(int before, int key)
+        {
+            return key >= 0 && before >= -1 && (before < 0 || key / 100 != before / 100);
+        }
+
+        /// <summary>
+        /// A business's hours seen: the first time it is open for custom is the opening, drafted once. A business there when Flare began
+        /// is already opened. Returns true on that first time; the shop is recorded if it was not yet.
+        /// </summary>
+        public static bool ShopOpening(FlareFile f, string place, bool openNow, int day)
+        {
+            FlareShopSeen s = f.Shop(place);
+            if (s == null)
+            {
+                s = new FlareShopSeen { Place = place, FirstDay = day };
+                f.Shops.Add(s);
+            }
+            if (s.Opened || !openNow)
+            {
+                return false;
+            }
+            s.Opened = true;
+            return true;
+        }
+
+        /// <summary>A business's day: a record a fifth over its best after three days of figures. A business first seen here is opened only if it was there from Flare's first day.</summary>
         public static FlareSource ShopDay(FlareFile f, string place, int takings, int day)
         {
             FlareShopSeen s = f.Shop(place);
             if (s == null)
             {
-                f.Shops.Add(new FlareShopSeen { Place = place, FirstDay = day, Best = Math.Max(0, takings), Days = takings > 0 ? 1 : 0 });
-                return day > f.StartDay ? FlareSource.Opened : FlareSource.None;
+                f.Shops.Add(new FlareShopSeen { Place = place, FirstDay = day, Best = Math.Max(0, takings), Days = takings > 0 ? 1 : 0, Opened = day <= f.StartDay || takings > 0 });
+                return FlareSource.None;
             }
             if (takings <= 0)
             {
                 return FlareSource.None;
             }
+            s.Opened = true;   // it took money: it has been open
             s.Days++;
             bool record = s.Days > 3 && takings > s.Best + s.Best / 5;
             s.Best = Math.Max(s.Best, takings);

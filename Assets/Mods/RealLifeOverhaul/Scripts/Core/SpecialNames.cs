@@ -357,7 +357,7 @@ namespace RealLifeOverhaul
                 _card.rivalBusinessOwner.gameObject.SetActive(run);
                 if (run)
                 {
-                    _card.rivalBusinessOwner.SetData(LanguageChangeEventDataHolder.Create("reallife_campus_card_state", new { state = Said.RunLine }, "common_unknown"));
+                    _card.rivalBusinessOwner.SetData("reallife_campus_card_state".Localize(new { state = Said.RunLine }));
                 }
             }
             _card.rivalBuildingOwner?.gameObject.SetActive(false);

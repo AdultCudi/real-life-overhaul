@@ -148,6 +148,7 @@ namespace RealLifeOverhaul.Family
             FamilyState.Harmony(15f);
             FamilyState.Remember("reallife_family_memory_married", Partner.Name);
             Partner.Tell(FamilyEvent.Married, 10f, 10f);
+            FamilyBridges.Wed?.Invoke(true, Partner.Name);
             FamilyModifiers.Remove(FamilyModifiers.Engaged);
             FamilyModifiers.Remove(FamilyModifiers.Together);
             FamilyModifiers.Add(FamilyModifiers.Married);
