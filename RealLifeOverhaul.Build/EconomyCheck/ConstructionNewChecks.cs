@@ -486,6 +486,10 @@ internal static partial class Program
             "construction wiring: a city builder picks its finish by its means and clears that finish's gain when it has built");
         Check(auction.Contains("Open(TabLand, pick)") && auction.Contains("AuctionPickBase + a.Id") && ModSource(@"Construction\Live\ConstructionLive.cs").Contains("\"auc:\" + (_wantPick - ConstructionDirector.AuctionPickBase)"),
             "construction wiring: an auction's notices open the Land tab on its row");
+        string landTab = ModSource(@"Construction\Live\ConstructionLive.Land.cs");
+        int auctionRows = landTab.IndexOf("WriteAuctionRows(box, ref selected, out bool auctionPage);", StringComparison.Ordinal), marketRows = landTab.IndexOf("WriteMarketRows(box, ref selected, out bool marketPage);", StringComparison.Ordinal);
+        Check(auctionRows > 0 && marketRows > auctionRows && landTab.IndexOf("return;", auctionRows, StringComparison.Ordinal) > marketRows,
+            "construction wiring: the Land tab writes the auction rows and the rivals' rows before it picks a page, so a preview of one never drops the other's rows");
         Check(ModSource(@"Construction\AuctionRules.cs").Contains("PeoplePool.For(") && !ModSource(@"Construction\AuctionRules.cs").Contains("FirstNames") && !auction.Contains("FirstNames"), "construction wiring: the auctioneer is a person of the shared people pool and no new name list is made");
         Check(ModSource(@"Construction\ConstructionDirector.Actions.cs").Contains("|| AuctionOn(lot)"), "construction wiring: a space up for auction is not sold outright and the developers leave it alone");
         Check(ModSource(@"Construction\ConstructionDirector.Market.cs").Contains("RivalMarginPermille[BuildCatalogue.Clamp(won.Bidder") && ModSource(@"Construction\ConstructionDirector.LandMarket.cs").Contains("].Gained += o.Price - g.Price;"),

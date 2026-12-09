@@ -434,7 +434,8 @@ internal static partial class Program
         Check(MethodText(look, "public static string Stand(MadeBuilding made, string look)").Contains("CornerRules.StoodLine(") && !Regex.IsMatch(look, @"Logger\?\.Info\([^;]*Update"),
             "corner sources: each corner building's triangles and draw calls in one line as it stands");
         Check(MethodText(look, "private static void MoveDoor(CornerHandle h)").Contains("made.DoorX = at.x;") && MethodText(look, "private static void MoveDoor(CornerHandle h)").Contains("c.poiOffsetOnStreet")
-              && MethodText(look, "private static void CarrySigns(CornerHandle h, Transform door, Vector3 face, Quaternion facing)").Contains("FarDistricts.LeaveAlone(SignParts[k], false)"),
+              && MethodText(look, "private static void CarrySigns(CornerHandle h, Transform door, Vector3 face, Quaternion facing)").Contains("FarDistricts.LeaveAlone(SignParts[k], false)")
+              && MethodText(look, "private static void CarrySigns(CornerHandle h, Transform door, Vector3 face, Quaternion facing)").Contains("CornerRules.SignCentre(h.Model, side, out float signX, out float signZ);"),
             "corner sources: the doors moved to the entrance with the record's door and the street marker, the business's own door sign carried and drawn");
         Check(signs.Contains("EventHold.Keep(ref GlobalEvents.onBuildingRegistrationChange, _onChange, ref _changeSeen);") && signs.Contains("_onChange ??= Guard.Wrap<Address>(OnChange);")
               && signs.Contains("GameFont.Asset"), "corner sources: the signs in the game's font, written again on the game's registration change event, one handler made once");
