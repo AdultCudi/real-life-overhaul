@@ -596,6 +596,35 @@ internal static partial class Program
         return true;
     }
 
+    // the value of a named pair of a line, or null
+    private static string StudioPairOf(ViewLine line, string name)
+    {
+        for (int i = 0; line.Pairs != null && i + 1 < line.Pairs.Length; i += 2)
+        {
+            if (line.Pairs[i] == name)
+            {
+                return line.Pairs[i + 1];
+            }
+        }
+        return null;
+    }
+
+    // the days of a game page's build section progress line
+    private static string StudioBuildDays(StudioScreen v)
+    {
+        foreach (ViewSection s in v.Sections)
+        {
+            foreach (ViewLine l in s.Lines)
+            {
+                if (l.Key != null && l.Key.StartsWith("reallife_studio_build_progress", StringComparison.Ordinal))
+                {
+                    return StudioPairOf(l, "days")?.Replace(",", string.Empty);   // the page's own whole numbers carry thousands separators
+                }
+            }
+        }
+        return null;
+    }
+
     private static void StudioScreens()
     {
         Dictionary<string, string> en = LocaleFile("en");
@@ -646,6 +675,17 @@ internal static partial class Program
         game.Launched = -1;
         StudioScreen nobody = StudioViews.Game(f, game, "Copper Crown", new StudioPlace { Place = StudioPlace, Name = "Kestrel Works" }, 1000, 100, 500, 365, 0, 0, words);
         Check(nobody.Next.Key == "reallife_studio_next_nobody" && nobody.Next.Tone == ViewTone.Bad, "studio screens: nobody building a game is said plainly, in red");
+        game.Found = 0;
+        game.Hidden = 0;
+        game.Work = 400000;
+        game.Done = 0;
+        StudioScreen whole = StudioViews.Game(f, game, "Copper Crown", place, 1000, 100, 500, 365, 0, 0, words);
+        StudioScreen half = StudioViews.Game(f, game, "Copper Crown", place, 500, 100, 500, 365, 0, 0, words);
+        StudioScreen none = StudioViews.Game(f, game, "Copper Crown", place, 0, 100, 500, 365, 0, 0, words);
+        string wholeDays = StudioPairOf(whole.Next, "days"), halfDays = StudioPairOf(half.Next, "days");
+        Check(whole.Next.Key == "reallife_studio_next_building" && half.Next.Key == "reallife_studio_next_building" && wholeDays == StudioBuildDays(whole) && halfDays == StudioBuildDays(half)
+              && int.Parse(halfDays) > int.Parse(wholeDays) && none.Next.Key == "reallife_studio_next_nobody",
+            "studio screens: the next-step line gives the same days left as the build section, at the game's share of the studio's time (" + wholeDays + " at 1000, " + halfDays + " at 500)");
         StudioScreen studio = StudioViews.Studio(f, place, 900, words);
         StudioScreen empty = StudioViews.Studio(StudioFileFor(1), place, 0, words);
         bool emptyWords = false;

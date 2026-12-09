@@ -573,6 +573,20 @@ internal static partial class Program
         long oldPaid = FirmsRules.Work(oldC, oldFirm, 100, 25, oldNotes);
         Check(oldPaid == 700000 && oldC.Stage == (int)WorkStage.Done && oldC.Owed == 0 && oldFirm.Reputation == 525 && oldNotes.Count == 1 && oldNotes[0].Kind == FirmsRules.NoteDone,
             "tech deals: a contract of the old kind is paid on the day it is done, as before");
+        // a managed service that ends well says all it billed, not nothing
+        var service = new Contract { Id = 2, Kind = (int)WorkKind.Managed, Value = 200000, Start = 10, End = 40, Stage = (int)WorkStage.Active, Satisfaction = 800, LastBilled = 10 };
+        var serviceNotes = new List<WorkNote>();
+        for (int d = 11; d <= 40 && service.Stage == (int)WorkStage.Active; d++)
+        {
+            FirmsRules.Work(service, new Firm { Reputation = 500 }, FirmsCatalogue.ManagedPoints, d, serviceNotes);
+        }
+        long endedAmount = -1;
+        foreach (WorkNote n in serviceNotes)
+        {
+            endedAmount = n.Kind == FirmsRules.NoteDone ? n.Amount : endedAmount;
+        }
+        Check(service.Stage == (int)WorkStage.Done && service.Paid > 0 && endedAmount == service.Paid,
+            "tech deals: a managed service that ends normally says all it billed in its done note (" + endedAmount + " of " + service.Paid + ")");
     }
 
     // ---------------------------------------------------------------- scope creep

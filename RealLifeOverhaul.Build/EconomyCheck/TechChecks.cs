@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using RealLifeOverhaul;
 using RealLifeOverhaul.Tech;
 
 // Checks for the professions and the tech sector (Scripts/Tech): the roles and levels, a newcomer's file, output,
@@ -352,10 +353,28 @@ internal static partial class Program
         var into = new List<TechStory>();
         news.For(5, into);
         Check(into.Count == 3, "tech: a day's paper gets its stories");
-        TechNews back = TechNews.Read(news.Write());
+        var saved = new Dictionary<string, string> { { TechNews.Key, news.Write() } };
+        TechNews back = TechNews.Load(saved, TechNews.Key);
         var again = new List<TechStory>();
         back.For(5, again);
-        Check(again.Count == 3 && again[0].A == "A", "tech: the stories survive a save");
+        Check(again.Count == 3 && again[0].A == "A" && !SaveLines.IsKept(saved, TechNews.Key), "tech: the stories survive a save");
+        // a line that cannot be read is kept as it was, not dropped and deleted at the next save
+        string damaged = "nonsense";
+        var broken = new Dictionary<string, string> { { TechNews.Key, damaged } };
+        TechNews none = TechNews.Load(broken, TechNews.Key);
+        none.Stories.Clear();
+        broken.Remove(TechNews.Key);
+        int put = SaveLines.PutBack(broken);
+        Check(none.Stories.Count == 0 && put == 1 && broken[TechNews.Key] == damaged, "tech: a damaged line of stories is kept as it was read and put back at the save");
+        SaveLines.Forget();
+        var ahead = new Dictionary<string, string> { { TechNews.Key, news.Write().Replace("v=1", "v=9") } };
+        var told = new List<string>();
+        Action<string, string> was = SaveLines.Later;
+        SaveLines.Later = (k, why) => told.Add(k);
+        TechNews later = TechNews.Load(ahead, TechNews.Key);
+        SaveLines.Later = was;
+        Check(later.Stories.Count == news.Stories.Count && told.Count == 1 && !SaveLines.IsKept(ahead, TechNews.Key), "tech: a newer line of stories is read as far as it can be and said once");
+        SaveLines.Forget();
         for (int i = 0; i < 60; i++)
         {
             news.Add(10 + i, "k", "n", i.ToString());

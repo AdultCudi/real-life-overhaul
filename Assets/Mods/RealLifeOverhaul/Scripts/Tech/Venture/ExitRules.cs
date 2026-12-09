@@ -194,6 +194,26 @@ namespace RealLifeOverhaul.Tech
         /// <summary>True if the offer is the one a sale is agreed on, which is then neither accepted again, countered nor settled over.</summary>
         public static bool IsAgreed(FirmExit e, int offerId) => e != null && e.Agreed != null && e.Agreed.Offer == offerId;
 
+        /// <summary>
+        /// The offer the terms picker, the counter and the desk work on: the first buy offer, for an acqui-hire (a team bought for its people) is always cash and cannot be countered,
+        /// so one standing in front of a buy offer must not take its place. The first offer when none is a buy; null with no offers.
+        /// </summary>
+        public static ExitOffer Lead(FirmExit e)
+        {
+            if (e == null || e.Offers.Count == 0)
+            {
+                return null;
+            }
+            for (int i = 0; i < e.Offers.Count; i++)
+            {
+                if (!e.Offers[i].Hire)
+                {
+                    return e.Offers[i];
+                }
+            }
+            return e.Offers[0];
+        }
+
         /// <summary>A firm's agreed sale called off: the offer stands as it did, to its last day. False if none was agreed.</summary>
         public static bool CallOff(FirmExit e)
         {
