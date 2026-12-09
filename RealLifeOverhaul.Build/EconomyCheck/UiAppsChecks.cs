@@ -183,6 +183,8 @@ internal static partial class Program
         string shop = ModSource("Ui/Ventures/ShopPages.cs");
         int catalogue = shop.IndexOf("private static void Catalogue(", StringComparison.Ordinal);
         string table = shop.Substring(catalogue, shop.IndexOf("RowKeys = keys.ToArray(), RowRuns", catalogue, StringComparison.Ordinal) - catalogue);
+        string screenKeys = ModSource("Ui/UiScreens.Ventures.cs");
+        Check(screenKeys.Contains("\"reallife_ui_shop_col_going\"") && screenKeys.Contains("\"reallife_ui_shop_col_sold\""), "web shop: the screen names the two new column titles, so they are loaded with it");
         Check(table.Contains("reallife_ui_shop_col_going") && table.Contains("reallife_ui_shop_col_sold") && table.Contains("UiDataTable.CanLess | UiDataTable.CanMore, 0, 0, 0, 0 }")
               && table.Contains("Subs = new string[7]") && System.Text.RegularExpressions.Regex.Matches(table, "new UiDataColumn").Count == 7,
             "web shop: the catalogue table has a column for each of its seven cells, so the rival, going price and On or Off state sit where they are said");
