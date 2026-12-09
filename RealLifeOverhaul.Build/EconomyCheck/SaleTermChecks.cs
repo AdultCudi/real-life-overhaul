@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using RealLifeOverhaul.Markets;
+using RealLifeOverhaul.Sessions;
 using RealLifeOverhaul.Tech;
 
 // The terms a firm's sale is accepted on (flag --sale-terms; Scripts/Tech/Venture/SaleTermRules.cs, SaleTermStore.cs, SaleTermText.cs, TechDirector.SaleTerms.cs, the exits pages of both
@@ -467,8 +468,48 @@ internal static partial class Program
     private static void SaleTermDeskChecks()
     {
         string links = ModSource(@"Wiring\Wiring.ExitLinks.cs"), exits = ModSource(@"Tech\TechDirector.Exits.cs");
-        Check(links.Contains("C(\"offer_accept\", 20), C(\"offer_counter\", 40), C(\"offer_decline\", 0), C(\"offer_shares\", 20), C(\"offer_slice\", 20), C(\"offer_earn\", 20), C(\"offer_boss\", 30)"),
-            "sale terms desk: the offer's session keeps accept, counter and decline as the first three choices and adds the four terms after them");
+        string offer = MemberText(links, "internal static SessionDef Offer()");
+        Check(offer.Contains("Step(\"offer_step\", C(\"offer_accept\", 20), C(\"offer_counter\", 40), C(\"offer_decline\", 0))")
+              && offer.Contains("Step(\"offer_pay_step\", C(\"offer_cash\", 0), C(\"offer_shares\", 0), C(\"offer_slice\", 0))")
+              && offer.Contains("Step(\"offer_deal_step\", C(\"offer_plain\", 0), C(\"offer_earn\", 0), C(\"offer_boss\", 10))") && offer.Contains("ExitRules.DeskChoice(choices)"),
+            "sale terms desk: the offer's session keeps accept, counter and decline as its first step and puts the four terms in two more steps of three, so the registry takes it (a step of seven was refused)");
+        // the session built from those steps: every step whole, every answer one of the seven ExitSession takes, each of them reachable
+        var reach = new HashSet<int>();
+        bool inRange = true;
+        for (int say = 0; say < 3; say++)
+        {
+            for (int pay = 0; pay < 3; pay++)
+            {
+                for (int deal = 0; deal < 3; deal++)
+                {
+                    int answer = ExitRules.DeskChoice(new[] { say, pay, deal });
+                    inRange &= answer >= ExitRules.DeskAccept && answer <= ExitRules.DeskBoss;
+                    reach.Add(answer);
+                }
+            }
+        }
+        Check(inRange && reach.Count == 7 && ExitRules.DeskChoice(new[] { 0, 1, 0 }) == ExitRules.DeskShares && ExitRules.DeskChoice(new[] { 0, 2, 0 }) == ExitRules.DeskSlice
+              && ExitRules.DeskChoice(new[] { 0, 1, 1 }) == ExitRules.DeskEarn && ExitRules.DeskChoice(new[] { 0, 2, 2 }) == ExitRules.DeskBoss && ExitRules.DeskChoice(new[] { 1, 2, 2 }) == ExitRules.DeskCounter
+              && ExitRules.DeskChoice(new[] { 2, 1, 1 }) == ExitRules.DeskDecline, "sale terms desk: the three steps' choices come to one of the seven answers the session takes, each reachable; a counter or a decline ignores the terms, a deal beats the way of paying");
+        Check(ExitRules.DeskChoice(null) == ExitRules.DeskAccept && ExitRules.DeskChoice(new int[0]) == ExitRules.DeskAccept && ExitRules.DeskChoice(new[] { 1 }) == ExitRules.DeskCounter && ExitRules.DeskChoice(new[] { 2 }) == ExitRules.DeskDecline
+              && ExitRules.DeskChoice(new[] { 0, 9, -3 }) == ExitRules.DeskAccept, "sale terms desk: a short or odd list of choices (a sitting of the old one step shape, a manager's first picks) is read, never refused");
+        var registered = new SessionDef
+        {
+            Id = "test_whole", Types = new[] { "t" }, Apply = (ask, c) => new SessionOutcome(), Steps = new[]
+            {
+                new SessionStep { TitleKey = "a", Choices = new[] { new SessionChoice(), new SessionChoice(), new SessionChoice() } },
+                new SessionStep { TitleKey = "b", Choices = new[] { new SessionChoice(), new SessionChoice(), new SessionChoice() } }
+            }
+        };
+        var seven = new SessionDef { Id = "test_seven", Types = registered.Types, Apply = registered.Apply, Steps = new[] { new SessionStep { TitleKey = "a", Choices = new SessionChoice[7] } } };
+        var told = new List<string>();
+        SessionRegistry.Refused = id => told.Add(id);
+        bool addedWhole = SessionRegistry.Add(registered), addedSeven = SessionRegistry.Add(seven);
+        SessionRegistry.Refused = null;
+        SessionRegistry.Remove("test_whole");
+        SessionRegistry.Remove("test_seven");
+        Check(addedWhole && !addedSeven && told.Count == 1 && told[0] == "test_seven" && SessionRegistry.Find("test_seven") == null,
+            "sale terms desk: a session with seven choices in a step is refused by the registry and the refusal is told by its id (it was silent), steps of three are taken");
         Check(exits.Contains("choice == 0 || choice >= 3") && exits.Contains("SessionTerms(choice)") && exits.Contains("ExitAccept(place, o.Id, terms)")
               && exits.Contains("terms.Kind == TermKind.Boss ? null : ExitBridges.WhyNotHand(place)"), "sale terms desk: the session's accept takes the terms through the same ExitAccept the page uses; a contract may be made from inside");
         Check(exits.Contains("case 3: return new TermChoice { Kind = TermKind.Shares, Step = 1 }") && exits.Contains("case 6: return new TermChoice { Kind = TermKind.Boss, Step = 0, Target = 1 }")

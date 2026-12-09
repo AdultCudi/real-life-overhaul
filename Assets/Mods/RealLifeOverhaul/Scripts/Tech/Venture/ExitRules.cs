@@ -35,6 +35,43 @@ namespace RealLifeOverhaul.Tech
         public const int KindBuy = 0, KindHire = 1;
         public const int CounterRaised = 0, CounterHeld = 1, CounterWalked = 2;
 
+        // The numbers of the offer desk session's answers as TechDirector.ExitSession takes them (0 accept, 1 counter, 2 decline, then the terms of TechDirector.SessionTerms).
+        public const int DeskAccept = 0, DeskCounter = 1, DeskDecline = 2, DeskShares = 3, DeskSlice = 4, DeskEarn = 5, DeskBoss = 6;
+
+        /// <summary>
+        /// The answer of the offer desk session from the choices of its three steps, each of three at most (the game's panel has three keys): what is said to the buyer
+        /// (accept, ask for more, turn it down), then how an accepted price is paid (cash, half in shares, a fifth kept), then whether the deal is another kind instead (as
+        /// paid, an earn-out, staying as the boss). The last step wins over the second; neither counts unless the offer is accepted. A choice missing or out of range is the first,
+        /// so a short list (a sitting of one step) and a manager's first picks both read as an accepted cash sale.
+        /// </summary>
+        public static int DeskChoice(int[] choices)
+        {
+            int say = Pick(choices, 0), pay = Pick(choices, 1), deal = Pick(choices, 2);
+            if (say == 1)
+            {
+                return DeskCounter;
+            }
+            if (say == 2)
+            {
+                return DeskDecline;
+            }
+            if (deal == 1)
+            {
+                return DeskEarn;
+            }
+            if (deal == 2)
+            {
+                return DeskBoss;
+            }
+            return pay == 1 ? DeskShares : pay == 2 ? DeskSlice : DeskAccept;
+        }
+
+        private static int Pick(int[] choices, int step)
+        {
+            int pick = choices != null && step < choices.Length ? choices[step] : 0;
+            return pick >= 0 && pick < 3 ? pick : 0;
+        }
+
         // ---------------------------------------------------------------- offers
 
         /// <summary>The chance, per mille a day, of an offer for a firm: more as it grows, scaled by the market's mood.</summary>

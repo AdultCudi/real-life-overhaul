@@ -32,6 +32,9 @@ namespace RealLifeOverhaul
             }
             Connected = true;
             Reported.Clear();
+            // before any kind is added: a kind the registry refuses is said, not lost
+            Sessions.SessionRegistry.Refused = id => Logger?.Warn("Wiring: the desk session \"" + id
+                + "\" is not whole (no id, no type, no callback, or a step of none or more than three choices) and is held at no desk.");
             Step("law and justice", Arrests.Connect);
             Step("licences", LicenceLinks.Connect);
             Step("police reports for the insurers", ReportLinks.Connect);
@@ -214,6 +217,7 @@ namespace RealLifeOverhaul
             Step("licences", LicenceLinks.Disconnect);
             Step("the recorded car sounds", CarSoundLinks.Disconnect);
             Step("law and justice", Arrests.Disconnect);
+            Sessions.SessionRegistry.Refused = null;
         }
 
         // One pairing failing to connect must not cost the others theirs.
