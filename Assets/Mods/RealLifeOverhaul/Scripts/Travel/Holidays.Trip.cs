@@ -544,8 +544,8 @@ namespace RealLifeOverhaul
             }
         }
 
-        // Souvenirs go to the social feature's friends, or else one each to the Friend and Mom contacts.
-        private static void GiveSouvenirs()
+        // Souvenirs go to the social feature's friends, or else one each to the Friend and Mom contacts. A card trip's return and a cottage stay's checkout both give them (a beach walk finds them too).
+        internal static void GiveSouvenirs()
         {
             if (TravelState.Souvenirs <= 0)
             {

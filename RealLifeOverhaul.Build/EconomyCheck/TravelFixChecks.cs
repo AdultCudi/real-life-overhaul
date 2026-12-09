@@ -22,6 +22,36 @@ internal static partial class Program
                                 "naar je hotelkamer gaan terwijl het spel is gepauzeerd", "oyun duraklatılmışken artık otel odanıza çıkabilirsiniz"),
             "travel fix: What's new has the paused room's line, with its fix mark, in some row of every language");
         TravelBoards();
+        TravelDeparture();
+    }
+
+    // Faults found in Scripts/Travel's trips and rooms: a ticket's departure asked nothing again, the Hamptons weekend sold as a room with Hotels off, the grind
+    // counted from a static of another save, the hotel's owner charged for extra nights, the beach walk's souvenirs never given away at checkout.
+    private static void TravelDeparture()
+    {
+        string holidays = ModSource(@"Travel\Holidays.cs");
+        string depart = MemberText(holidays, "public bool Depart(out string why, bool sure = false)");
+        int refuse = depart.IndexOf("TravelBridges.Justice.MayLeaveTown(trip.Days", StringComparison.Ordinal);
+        Check(depart.Contains("if (!Settings.Holidays)") && refuse > 0 && depart.Contains("if (!sure && !TravelBridges.Justice.MayLeaveTown(")
+              && refuse < depart.IndexOf("DepartForHamptons(", StringComparison.Ordinal) && refuse < depart.IndexOf("_director.CanSeclude(", StringComparison.Ordinal),
+            "travel fix: setting off asks again whether the player may leave town (unless the test says sure) and whether trips are on, before any room or seclusion");
+        Check(holidays.Contains("public bool CottagesUsable => Settings.Hotels && _director.Hotels.ById(TravelCatalogue.HamptonsSlot) != null;")
+              && depart.Contains("CottagesUsable ? _director.Hotels.ById(TravelCatalogue.HamptonsSlot) : null")
+              && MemberText(holidays, "public int Price(Trip trip, bool first, TravelCompanion? who, bool insured, bool coach)").Contains("trip.Kind == TripKind.Real && CottagesUsable")
+              && MemberText(holidays, "public bool Buy(Trip trip,").Contains("trip.Kind == TripKind.Real && CottagesUsable && TravelBridges.Transport.CoachToHamptons"),
+            "travel fix: with Hotels off the Hamptons weekend is the card trip, and no coach seat is sold for a room that cannot be used");
+        Check(holidays.Contains("OwnsBusiness() || (JobState.Loaded && JobState.ShiftsWorked() > 0)") && !holidays.Contains("JobDirector.LastJobId"),
+            "travel fix: a day of work for the grind is a business or a shift worked in this save, never a static another save left");
+        string room = ModSource(@"Travel\HotelStay.Room.cs");
+        Check(MemberText(room, "private static int ExtensionRate(HotelSlot hotel, RoomType room)").Contains("if (HotelReception.Owned(hotel.Id))")
+              && ModSource(@"Travel\HotelStay.cs").Contains("now = later = perNight = voucher = 0;   // the hotel's owner stays for nothing"),
+            "travel fix: the hotel's owner is not charged for an extra night in their own hotel, as the booked nights are free");
+        string stay = ModSource(@"Travel\HotelStay.cs");
+        Check(MemberText(stay, "public string CheckOutNow(bool atDesk)").Contains("Holidays.GiveSouvenirs();")
+              && ModSource(@"Travel\Holidays.Trip.cs").Contains("internal static void GiveSouvenirs()"),
+            "travel fix: souvenirs found on the cottage beach walks are given away at checkout, not only when a card trip ends");
+        Check(ModSource(@"Travel\TravelPhone.cs").Contains("!TravelState.Package && Settings.Holidays;"),
+            "travel fix: the Trips page offers Go now only while trips are on");
     }
 
     // A player was sent to the Hamptons cottages and the map put them at a theatre: the board stood by the first of three anchors, which were a theatre,

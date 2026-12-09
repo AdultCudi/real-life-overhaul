@@ -168,7 +168,7 @@ namespace RealLifeOverhaul
         public int Price(Trip trip, bool first, TravelCompanion? who, bool insured, bool coach)
         {
             int seat = 0;
-            if (coach && trip.Kind == TripKind.Real)
+            if (coach && trip.Kind == TripKind.Real && CottagesUsable)   // the coach goes to the cottages: with no room to use, the card trip has no seat to sell
             {
                 TravelBridges.Transport.CoachToHamptons(out seat);
             }
@@ -230,7 +230,7 @@ namespace RealLifeOverhaul
                 failKey = reason ?? "reallife_travel_agent_may_not_leave";
                 return false;
             }
-            bool coach = trip.Kind == TripKind.Real && TravelBridges.Transport.CoachToHamptons(out _);
+            bool coach = trip.Kind == TripKind.Real && CottagesUsable && TravelBridges.Transport.CoachToHamptons(out _);
             int price = Price(trip, first, companion, insured, coach);
             if (!TravelEffects.Pay(price, "reallife_transaction_holiday"))
             {
@@ -314,6 +314,10 @@ namespace RealLifeOverhaul
             }
         }
 
+        /// <summary>Whether the Hamptons weekend is a room at the cottages: the Hotels option is on and the cottages stand. With it off the room cannot be reached, so the weekend is the card trip.</summary>
+        public bool CottagesUsable => Settings.Hotels && _director.Hotels.ById(TravelCatalogue.HamptonsSlot) != null;
+
+        /// <summary>Sets off on the held ticket. Unless <paramref name="sure"/>, the justice rule asked at purchase is asked again: a warrant, bail or court date can come within the ticket's days.</summary>
         public bool Depart(out string why, bool sure = false)
         {
             why = null;
@@ -328,7 +332,17 @@ namespace RealLifeOverhaul
                 why = TravelText.T("reallife_gp_travel_depart");   // days away cannot pass for one player of a Going Public session
                 return false;
             }
-            HotelSite cottages = _director.Hotels.ById(TravelCatalogue.HamptonsSlot);
+            if (!Settings.Holidays)
+            {
+                why = TravelText.T("reallife_travel_agent_off");   // a held ticket is kept: it is handed back or expires with its refund
+                return false;
+            }
+            if (!sure && !TravelBridges.Justice.MayLeaveTown(trip.Days, out string reasonKey))
+            {
+                why = TravelText.T(reasonKey ?? "reallife_travel_agent_may_not_leave");
+                return false;
+            }
+            HotelSite cottages = CottagesUsable ? _director.Hotels.ById(TravelCatalogue.HamptonsSlot) : null;
             if (trip.Kind == TripKind.Real && cottages != null)
             {
                 return DepartForHamptons(trip, cottages, out why);
@@ -433,8 +447,8 @@ namespace RealLifeOverhaul
             if (TravelState.StreakDay != day)
             {
                 TravelState.StreakDay = day;
-                // Only a day with work counts towards the grind: a business to run, or a job taken this session.
-                if (!TravelState.Away && (OwnsBusiness() || JobDirector.LastJobId != null))
+                // Only a day with work counts towards the grind: a business to run, or a shift worked in this save (saved, so another save or a restart does not change it).
+                if (!TravelState.Away && (OwnsBusiness() || (JobState.Loaded && JobState.ShiftsWorked() > 0)))
                 {
                     TravelState.Streak++;
                 }

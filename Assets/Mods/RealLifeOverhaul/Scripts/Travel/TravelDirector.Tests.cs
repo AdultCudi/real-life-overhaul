@@ -91,7 +91,7 @@ namespace RealLifeOverhaul
                 Refuse(test, "reallife_travel_test_away", "a trip is already under way");
                 return;
             }
-            if (trip.Kind == TripKind.Real && TravelState.HasRoom && Hotels.ById(TravelCatalogue.HamptonsSlot) != null)
+            if (trip.Kind == TripKind.Real && TravelState.HasRoom && Holidays.CottagesUsable)
             {
                 Refuse(test, "reallife_travel_test_has_room", "the Hamptons weekend needs the room slot, and a room is booked at " + TravelState.HotelId);
                 return;
