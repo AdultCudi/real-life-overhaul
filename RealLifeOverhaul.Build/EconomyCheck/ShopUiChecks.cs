@@ -169,6 +169,7 @@ internal static partial class Program
         ShopExtra kept = mended.Of(Live, false);
         Check(mended.Shops.Count == 1 && kept != null && kept.Night && kept.FeeCents == 0 && !OnlineExtraStore.Write(mended).Contains("Main%20St 12"),
             "web shop save: the records a line from before holds for one shop (one for each save and load) are one again, the last one that was changed kept");
+        Check(OnlineExtraStore.Read("v=1~ 7|250|0|2|0|0|1|0|0|0|" + string.Join(",", new int[30]) + "|||").Of("~7", false) != null, "web shop save: a line from before for a place with no street is mended too");
         string firstOnly = "v=1~Main%20St 12|250|0|2|0|0|1|0|0|0|" + string.Join(",", new int[30]) + "|3,0,1,900,0,0,0||~Main%20St 12|0|0|2|0|0|1|0|0|0|" + string.Join(",", new int[30]) + "|||";
         OnlineExtra firstKept = OnlineExtraStore.Read(firstOnly);
         Check(firstKept.Shops.Count == 1 && firstKept.Of(Live, false).FeeCents == 250 && firstKept.Of(Live, false).Done.Count == 1, "web shop save: of the records of one shop the one the owner changed is kept over one made only to be looked at");

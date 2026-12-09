@@ -255,7 +255,7 @@ namespace RealLifeOverhaul.Economy
                 return written.Replace(PlaceStandIn, PlaceDivider);
             }
             int space = written.LastIndexOf(' ');
-            return space > 0 && space < written.Length - 1 ? written.Substring(0, space) + PlaceDivider + written.Substring(space + 1) : written;
+            return space >= 0 && space < written.Length - 1 ? written.Substring(0, space) + PlaceDivider + written.Substring(space + 1) : written;
         }
 
         // A shop of a place already read: the lines of before held one for each save and load (the place never matched the live one), so the one the owner changed
