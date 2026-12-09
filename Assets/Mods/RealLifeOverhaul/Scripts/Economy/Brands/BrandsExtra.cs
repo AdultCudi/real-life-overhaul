@@ -78,10 +78,11 @@ namespace RealLifeOverhaul.Economy.Brands
         public string District = string.Empty, Type = string.Empty;
     }
 
-    /// <summary>A rival's outlet as brands see it: which move opened it, whose it is, where and of what kind.</summary>
+    /// <summary>A rival's outlet as brands see it: which move opened it, on which day, whose it is, where and of what kind.</summary>
     public struct RivalOutletFact
     {
         public int Move, Tycoon;
+        public int Opened;   // the game day its move landed; 0 when the move is no longer kept (such an outlet counts as old)
         public string District, Type;
     }
 
@@ -369,7 +370,8 @@ namespace RealLifeOverhaul.Economy.Brands
 
         /// <summary>
         /// A rival opened a business of the brand's kind where an exclusive franchise stands: the franchisee files a claim for a rebate, once for each outlet. The district stands for
-        /// the area, because a rival's outlet is placed by its district. Returns the claim, or null.
+        /// the area, because a rival's outlet is placed by its district. Only an outlet opened after the franchise was signed counts: one that was there already took nothing
+        /// from an agreement made later. Returns the claim, or null.
         /// </summary>
         public static Rebate Inside(BrandsExtra x, BrandsState state, Franchise f, IList<RivalOutletFact> outlets, int day)
         {
@@ -381,7 +383,7 @@ namespace RealLifeOverhaul.Economy.Brands
             for (int i = 0; i < outlets.Count; i++)
             {
                 RivalOutletFact o = outlets[i];
-                if (string.Equals(o.District, f.District, StringComparison.Ordinal) && string.Equals(o.Type, b.Type, StringComparison.Ordinal) && !x.Has(f.Id, o.Move))
+                if (string.Equals(o.District, f.District, StringComparison.Ordinal) && string.Equals(o.Type, b.Type, StringComparison.Ordinal) && o.Opened > f.Signed && !x.Has(f.Id, o.Move))
                 {
                     if (x.Rebates.Count >= BrandsExtra.RebatesMost)
                     {

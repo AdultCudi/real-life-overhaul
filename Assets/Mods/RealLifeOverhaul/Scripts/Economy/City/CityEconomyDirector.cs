@@ -261,10 +261,11 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        // The two numbers the credit side reads are nothing again. True if either was something.
-        private static bool Zero()
+        // The two numbers the credit side reads are nothing again. True if either was something. The next rate given is a first reading, not a rise: the rate did not move, it was put back.
+        private bool Zero()
         {
             bool was = LendingTerms.BasePoints != 0f || AccountRules.BaseBp != 0;
+            _rateKept = false;
             LendingTerms.BasePoints = 0f;
             AccountRules.BaseBp = 0;
             AccountRules.BaseMultiplier = 1f;

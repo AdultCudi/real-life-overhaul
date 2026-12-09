@@ -182,8 +182,8 @@ namespace RealLifeOverhaul.Economy.Brands
             }
         }
 
-        /// <summary>The buildings in a district to let by the game's own list, empty and of the type's kind, busiest street first.</summary>
-        public static void Sites(string district, string type, List<BrandSite> into)
+        /// <summary>The buildings in a district to let by the game's own list, empty and of the type's kind, busiest street first. One a franchise already holds in the books is left out.</summary>
+        public static void Sites(string district, string type, BrandsState state, List<BrandSite> into)
         {
             into.Clear();
             try
@@ -203,11 +203,12 @@ namespace RealLifeOverhaul.Economy.Brands
                         continue;
                     }
                     BuildingRegistration reg = BuildingHelper.GetBuildingRegistration(building.Address);
-                    if (!Free(reg) || !reg.HasValidAddress)
+                    string place = reg != null ? Place(reg) : string.Empty;
+                    if (!Free(reg) || !reg.HasValidAddress || Taken(state, place))
                     {
                         continue;
                     }
-                    into.Add(new BrandSite { Reg = reg, Building = building, Place = Place(reg), Label = building.Address.ToFormattedString(), Traffic = building.trafficIndex });
+                    into.Add(new BrandSite { Reg = reg, Building = building, Place = place, Label = building.Address.ToFormattedString(), Traffic = building.trafficIndex });
                 }
                 into.Sort((a, b) => b.Traffic != a.Traffic ? b.Traffic.CompareTo(a.Traffic) : string.CompareOrdinal(a.Place, b.Place));
                 if (into.Count > SitesMost)

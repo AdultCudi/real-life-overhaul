@@ -57,7 +57,7 @@ internal static partial class Program
         f.Trouble = false;
 
         // A rival opens inside the exclusive area: one claim per outlet, filed as the franchisee dispute.
-        var outlets = new List<RivalOutletFact> { new RivalOutletFact { Move = 4, Tycoon = 1, District = "Midtown", Type = "coffee" }, new RivalOutletFact { Move = 5, Tycoon = 1, District = "Uptown", Type = "coffee" } };
+        var outlets = new List<RivalOutletFact> { new RivalOutletFact { Move = 4, Opened = 100, Tycoon = 1, District = "Midtown", Type = "coffee" }, new RivalOutletFact { Move = 5, Opened = 100, Tycoon = 1, District = "Uptown", Type = "coffee" } };
         var z = new BrandsExtra();
         Rebate claim = BrandExtraRules.Inside(z, s, f, outlets, 200);
         Check(claim != null && claim.Move == 4 && claim.District == "Midtown", "brands: a rival outlet of the brand kind in the franchise area raises a rebate claim");
@@ -68,6 +68,13 @@ internal static partial class Program
         f.Exclusive = false;
         Check(BrandExtraRules.Inside(new BrandsExtra(), s, f, outlets, 202) == null, "brands: a franchise that is not exclusive has no claim");
         f.Exclusive = true;
+        f.Signed = 150;
+        Check(BrandExtraRules.Inside(new BrandsExtra(), s, f, outlets, 203) == null, "brands: an outlet that was there before the franchise was signed makes no claim");
+        outlets.Add(new RivalOutletFact { Move = 6, Opened = 180, Tycoon = 1, District = "Midtown", Type = "coffee" });
+        Rebate later = BrandExtraRules.Inside(new BrandsExtra(), s, f, outlets, 204);
+        Check(later != null && later.Move == 6, "brands: one that opened after it was signed does");
+        outlets.RemoveAt(2);
+        f.Signed = 0;
         Check(BrandExtraRules.OwnInside(s, f) == 1 && BrandExtraRules.ExclusiveRadius == 600, "brands: the brand own shops inside the 600 m radius are counted by their doors");
 
         // Creators on Flare as a campaign kind.

@@ -22,6 +22,7 @@ internal static partial class Program
         CardFixLatePayment();
         CardFixCarried();
         CardFixCarriedPlan();
+        CardFixOverdraftPlan();
         CardFixSources();
         CardFixWords();
     }
@@ -233,9 +234,11 @@ internal static partial class Program
         int overdue = card.Ladder.Overdue;
         Check(AccountRules.AgreePlan(card) && card.Ladder.PlanLeft == overdue && card.MinimumLeft == 0 && card.DueDay == 0, "card fix: the plan stands in for the carried minimum");
         var purse = new Purse { Money = card.Ladder.PlanPerDay };
+        int dueTomorrow = AccountRules.DueTomorrow(card, 46);
         DayOutcome kept = Day(card, 47, purse);
         int left = card.Ladder.PlanLeft;
         Check(kept.Paid > 0 && left == overdue - kept.Paid, "card fix: a plan day kept");
+        Check(dueTomorrow > 0 && dueTomorrow == kept.Paid, "card fix: what leaves tomorrow shows the plan's day on a card (" + dueTomorrow + " of " + kept.Paid + " taken)");
         DayOutcome broken = Day(card, 48, empty);
         Check(broken.Missed > 0 && card.Ladder.PlanLeft == 0 && card.Ladder.Overdue == left, "card fix: a broken plan leaves all of its money overdue (" + card.Ladder.Overdue + " of " + left + ")");
         int day2 = card.NextDay;
@@ -247,6 +250,21 @@ internal static partial class Program
             "card fix: and the next statement carries it into its minimum");
     }
 
+    // The collections call's plan on an overdraft: what leaves tomorrow is the plan's day, not the whole amount over the limit.
+    private static void CardFixOverdraftPlan()
+    {
+        AccountRules.DaysPerYear = Year;
+        CreditAccount overdraft = AccountRules.Open(ProductKind.Overdraft, 500, 2200, 1);
+        overdraft.Owed = 800;
+        overdraft.Ladder.Overdue = 300;
+        Check(AccountRules.DueTomorrow(overdraft, 5) == 300 && AccountRules.AgreePlan(overdraft) && overdraft.Ladder.PlanPerDay < 300, "card fix: before a plan the overdraft's amount over the limit is due");
+        int due = AccountRules.DueTomorrow(overdraft, 5);
+        var purse = new Purse { Money = due };
+        DayOutcome kept = Day(overdraft, 6, purse);
+        Check(due == overdraft.Ladder.PlanPerDay && kept.Paid == due && overdraft.Ladder.PlanLeft == 300 - due && kept.Missed == 0,
+            "card fix: on a plan an overdraft shows the plan's day as leaving tomorrow, and that is what is taken (" + due + ", " + kept.Paid + " taken)");
+    }
+
     // The game side, read from its source: the pay control on a frozen debt, and every route ending the arrangement.
     private static void CardFixSources()
     {
@@ -255,6 +273,10 @@ internal static partial class Program
         string offers = Read(@"Banking\Desk\CreditDesk.Offers.cs"), relief = Read(@"Banking\Desk\CreditDesk.Relief.cs"), banks = Read(@"Banking\Desk\CreditDesk.Banks.cs");
         string director = Read(@"Banking\EconomyDirector.cs") + Read(@"Banking\EconomyDirector.Day.cs");   // the timer and the hour's reading of the loans
         string loans = Read(@"Banking\BankApps\BankApp.Loans.cs"), bank = Read(@"Banking\BankApps\BankApp.cs"), finance = Read(@"Finance\FinanceApp.Accounts.cs");
+        string desk = Read(@"Banking\Desk\CreditDesk.cs");
+        int lift = desk.IndexOf("private void LiftPenalties()", StringComparison.Ordinal), calm = desk.IndexOf("private static void Calm(", StringComparison.Ordinal);
+        Check(lift > 0 && calm > lift && desk.Substring(lift, calm - lift).Contains("a.Owed == 0 && a.Ladder.RepoPending") && !desk.Substring(lift, calm - lift).Contains("_repoWaiting = false;"),
+            "card fix: with consequences off the hourly calm-down leaves a bankruptcy's written-off vehicle waiting to be taken (CreditDesk.LiftPenalties)");
         Check(offers.Contains("if (a.Frozen)") && offers.Contains("PaidByHand(used,"), "card fix: a payment by hand into a frozen account counts under the arrangement (CreditDesk.Pay)");
         Check(director.Contains("_desk.PaidByHand(arranged,") && director.Contains("LoanPaidEvent") && director.Contains("EventHold.Keep(ref GameEvent.onGameEventTriggered"),
             "card fix: a frozen loan paid in EconoView or a bank's app is read at once and counts too (EconomyDirector)");

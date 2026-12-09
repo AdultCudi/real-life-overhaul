@@ -157,12 +157,22 @@ namespace RealLifeOverhaul.Economy
                         return WholeMoney.Add(principal + plan, Interest(a.Owed, a.RateNow, DaysPerYear, 1, ref carry));
                     }
                 case ProductKind.CreditCard:
-                    return a.DueDay > 0 && a.DueDay <= today + 1 ? a.MinimumLeft : 0;
+                    return WholeMoney.Add(a.DueDay > 0 && a.DueDay <= today + 1 ? a.MinimumLeft : 0, PlanDay(a));
                 case ProductKind.Overdraft:
-                    return Math.Max(0, a.Owed - a.Agreed);
+                    return a.Ladder.PlanLeft > 0 ? PlanDay(a) : Math.Max(0, a.Owed - a.Agreed);
                 default:
                     return a.Owed;
             }
+        }
+
+        /// <summary>The payment plan's money for one day on a card or an overdraft (an instalment account takes it with the instalment). RunDay and DueTomorrow both use it, so what is shown as due is what is taken.</summary>
+        private static int PlanDay(CreditAccount a)
+        {
+            if (a.Ladder.PlanLeft <= 0 || !ProductCatalogue.Revolving(a.Kind))
+            {
+                return 0;
+            }
+            return Math.Max(0, Math.Min(Math.Min(a.Ladder.PlanPerDay, a.Ladder.PlanLeft), a.Owed));
         }
 
         /// <summary>Opens an account of a kind with its terms. The caller gives it its id and puts it in the file.</summary>
@@ -338,7 +348,7 @@ namespace RealLifeOverhaul.Economy
             if (onPlan && ProductCatalogue.Revolving(a.Kind) && !a.Closed)
             {
                 // a plan on a limit is a payment of its own each day (an instalment account takes it with the instalment)
-                int plan = Math.Min(Math.Min(a.Ladder.PlanPerDay, a.Ladder.PlanLeft), a.Owed);
+                int plan = PlanDay(a);
                 o.WasDue = true;
                 if (plan > 0 && wallet.Take(plan, Money.Payment, name))
                 {

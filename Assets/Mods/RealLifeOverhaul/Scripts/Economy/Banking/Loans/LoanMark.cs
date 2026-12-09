@@ -31,6 +31,7 @@ namespace RealLifeOverhaul.Economy
         public const int Penalty = 1;   // its daily interest carries the penalty points
         public const int Frozen = 2;    // in a debt arrangement: no interest and no payment
         public const int Fixed = 4;     // refinanced to a fixed daily interest: a later multiplier does not reprice it
+        public const int All = Penalty | Frozen | Fixed;   // every bit there is: the mask a saved mark is read with, so a new bit is never dropped on load
     }
 
     /// <summary>What one of the game's loans was taken for, where the mod made it. Saved as a number: add at the end, never renumber.</summary>

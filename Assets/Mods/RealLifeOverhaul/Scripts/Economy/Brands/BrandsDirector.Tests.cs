@@ -186,7 +186,7 @@ namespace RealLifeOverhaul.Economy.Brands
                 for (int step = 1; step <= _districts.Count; step++)
                 {
                     string district = _districts[(home + step) % _districts.Count];
-                    BrandsGame.Sites(district, b.Type, _sites);
+                    BrandsGame.Sites(district, b.Type, _state, _sites);
                     _sitesFor = 0;
                     var existing = new Franchise();
                     bool canConvert = BrandsGame.Convert(existing, _state, district, b.Type);
