@@ -407,7 +407,7 @@ namespace RealLifeOverhaul.Flare
             while (_cursor < n && pools)
             {
                 int b = _cursor++;
-                if (!FlareCityRules.Sells(s.Businesses, b))
+                if (!FlareCityRules.Visited(s.Businesses, b))
                 {
                     continue;
                 }

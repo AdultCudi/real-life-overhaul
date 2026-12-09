@@ -178,8 +178,22 @@ namespace RealLifeOverhaul.Population
                     Room = Mathf.Max(1, reg.customerCapacity > 0 ? reg.customerCapacity : Room(b)),
                     Hours = HoursOpen(reg), Price = content != null ? 1000 + (50 - Mathf.Clamp(content.pricing, 0, 100)) * 6 : 1000, Quality = content != null ? content.facility : 50,
                     Content = content != null ? content.overall : 50, Staff = owner == Owner.Player ? (staffAt != null && staffAt.TryGetValue(key, out int n) ? n : 0) : -1,
-                    Promotion = CustomerRules.PromotionMultiplier(baseMultiplier, promotion), Name = reg.BusinessName
+                    Promotion = CustomerRules.PromotionMultiplier(baseMultiplier, promotion), Name = reg.BusinessName,
+                    Shut = owner == Owner.Player && ShutToCustomers(reg)
                 });
+            }
+        }
+
+        // A business the game sends no customers to: closed (a business just started is closed until the player opens it, StartBusinessUI) or with a requirement unmet (CustomerDraw's own test).
+        private static bool ShutToCustomers(BuildingRegistration reg)
+        {
+            try
+            {
+                return reg.temporarilyClosed || !BusinessHelper.AreAllRequirementsMet(reg);
+            }
+            catch (Exception)
+            {
+                return reg.temporarilyClosed;
             }
         }
 
