@@ -431,6 +431,10 @@ namespace RealLifeOverhaul.Ui
                 UiDraw.IconButton(s, at, right - arrow, cy, arrow, UiIcon.Next, UiRole.Text, VFilterPage, 1);
                 return;
             }
+            if (pager != null)
+            {
+                pager.FilterSeen = -1;   // all fit: the chosen chip is brought into view the next time they do not
+            }
             float ax = x;
             float ay = y;
             for (int i = 0; i < labels.Length; i++)
