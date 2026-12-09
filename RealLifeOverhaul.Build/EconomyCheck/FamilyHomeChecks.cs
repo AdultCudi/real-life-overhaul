@@ -56,7 +56,8 @@ internal static partial class Program
         string directorHome = ModSource(@"Home\HomeDirector.cs"), routines = ModSource(@"Home\HomeDirector.Routines.cs"), baseActivity = ModSource(@"Home\HomeActivity.cs");
         Check(activity.Contains("public override void Abandoned()") && activity.Contains("CookingTogether.Finish(false, _request);") && baseActivity.Contains("public virtual void Abandoned() { }")
               && MemberText(baseActivity, "private void Cancel()").Contains("Abandoned();") && directorHome.Contains("_activity.Abandoned();") && directorHome.Contains("_activity?.Abandoned();")
-              && MemberText(directorHome, "private void TakeBack()").Contains("CookingTogether.Finish(false);") && routines.Contains("activity.Abandoned();"),
+              && MemberText(directorHome, "private void TakeBack()").Contains("CookingTogether.Finish(false);") && routines.Contains("activity.Abandoned();")
+              && MemberText(baseActivity, "public void Finish()").Contains("Abandoned();   // ended before it began") && MemberText(routines, "private void TryCook(float now)").Contains("CookingTogether.Finish(false);"),
             "family home: a meal together whose walk was cancelled or turned down, or that the city outlived, tells Family nothing was cooked, so the next meal alone is not the shared one");
         string together = ModSource(@"Home\CookingTogether.cs");
         Check(together.Contains("_request++;") && together.Contains("public static int Request => _done != null ? _request : 0;") && together.Contains("if (request != 0 && request != _request)"),

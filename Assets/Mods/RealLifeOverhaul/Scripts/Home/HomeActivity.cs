@@ -157,6 +157,10 @@ namespace RealLifeOverhaul
                         HomeDirector.Logger?.Error(e);
                     }
                 }
+                else
+                {
+                    Abandoned();   // ended before it began (the panel closed on it, or the game finished it on the way): nothing it holds is left held
+                }
                 Done = 0;
             }
             catch (System.Exception fault)

@@ -373,6 +373,7 @@ namespace RealLifeOverhaul
             if (player == null || !Settings.HomeLife || !Settings.HomeRoutines)
             {
                 _plan = null;
+                CookingTogether.Finish(false);   // (a meal together that will not be started)
                 return;
             }
             if (!Free(player) || _run.Active || _later != null)
