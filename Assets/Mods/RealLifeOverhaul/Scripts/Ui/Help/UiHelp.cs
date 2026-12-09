@@ -22,6 +22,7 @@ namespace RealLifeOverhaul.Ui
 
         // Written by Lay, for the screen: the sidebar's scroll region, so the wheel over it scrolls it.
         public int NavClip = -1;
+        public int NavList = -1;   // and its list, so the keys' reveal scrolls the sidebar for it and the reader for any other
     }
 
     /// <summary>
@@ -47,6 +48,7 @@ namespace RealLifeOverhaul.Ui
             s.Begin("help", frame.Width, frame.Height, dark);
             float offset = m.NavOffset;
             m.NavClip = s.ClipCount;   // the sidebar's clip is the first the footed window adds
+            m.NavList = s.ListCount;   // and its list the first it adds
             UiAt at = UiAppWindow.ShellFooted(s, frame, m.Title, UiIcon.Info, m.Nav, m.Selected, ref offset, null, 0, keys, out float x, out float y, out float w, out float bottom);
             m.NavOffset = offset;
             float b = UiTokens.Control;

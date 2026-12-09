@@ -54,6 +54,16 @@ internal static partial class Program
             "all apps scroll: the layout and the model's build both pull a first row back that lies past the end");
         Check(!MemberText(screen, "public void Reveal(int list, int index)").Contains("_m.First = index;"),
             "all apps scroll: focus reaching a row below the panel brings it in at the bottom, never to the top");
+        // A touchpad or a smooth wheel sends a tenth to a quarter of a notch an event, which the screen turned to two rows' tenths and rounded to none.
+        var smooth = new UiWheelCarry();
+        int smoothRows = 0;
+        for (int i = 0; i < 10; i++)
+        {
+            smoothRows += smooth.Rows(0.1f * 2f, 1, 0.05f * i, 6);   // UiHit.Turn: a notch is two rows
+        }
+        Check(smoothRows == 2 && MemberText(screen, "public void Wheel(int clip, float notches)").Contains("_wheel.Rows(notches, 1, Time.unscaledTime, 6)")
+              && !MemberText(screen, "public void Wheel(int clip, float notches)").Contains("Math.Round"),
+            "all apps scroll: the parts of a smooth wheel's notch add up to rows (" + smoothRows + " from ten events of a tenth), none is rounded away");
     }
 
     // ---------------------------------------------------------------- 2. a district in words

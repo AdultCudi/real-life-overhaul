@@ -21,6 +21,7 @@ namespace RealLifeOverhaul.Ui
         private StaffStyle _style;
         private float _navOffset;
         private int _navClip = -1;   // the sidebar's scroll region in the last layout, so the wheel scrolls the pane under the pointer
+        private int _navList = -1;   // the sidebar's list in the last layout, so the keys' reveal scrolls the sidebar for it and the reader for any other
         private int _at;
         private int _built = -2;
         private string _query = string.Empty;
@@ -107,6 +108,7 @@ namespace RealLifeOverhaul.Ui
             frame.Icon = UiIcon.People;
             float offset = _navOffset;
             _navClip = s.ClipCount;   // the sidebar's clip is the first the footed window adds
+            _navList = s.ListCount;   // and its list the first it adds
             UiAt at = UiAppWindow.ShellFooted(s, frame, T("reallife_staff_app"), UiIcon.People, _nav, ShownAt(), ref offset, null, 0, keys,
                 out float x, out float y, out float w, out float bottom);
             _navOffset = offset;
@@ -188,12 +190,19 @@ namespace RealLifeOverhaul.Ui
 
         public void Reveal(int list, int index)
         {
-            if (_nav.Length == 0)
+            if (list != _navList)
+            {
+                _page.Reveal = index;
+            }
+            else if (_nav.Length == 0)
             {
                 return;
             }
-            UiAppWindow.MeasureGroups(_nav);
-            _navOffset = UiAppWindow.GroupBlock(_nav, Math.Max(0, Math.Min(index, _nav.Length - 1)));
+            else
+            {
+                UiAppWindow.MeasureGroups(_nav);
+                _navOffset = UiAppWindow.GroupBlock(_nav, Math.Max(0, Math.Min(index, _nav.Length - 1)));
+            }
             _dirty = true;
         }
 

@@ -14,6 +14,7 @@ namespace RealLifeOverhaul.Meta
     {
         public GameObject Root;
         public ScrollRect KeyScroll;       // what the arrow and page keys scroll
+        public Action OnBack;              // what Esc does after it closes the panel: a lone OK's own work, as a press of it
     }
 
     /// <summary>
@@ -65,6 +66,12 @@ namespace RealLifeOverhaul.Meta
         public static bool Exists => _instance != null;
 
         public static bool AnyOpen => _instance != null && _instance._open.Count > 0;
+
+        /// <summary>The interface's card for the message is up (Ui/Shell/ShellModBox); set once by the interface.</summary>
+        public static Func<bool> KitUp;
+
+        /// <summary>A message is on screen, on the interface's card or on the panel here: for a caller that waits on it and must not wait on one that is gone.</summary>
+        public static bool MessageUp => (KitUp != null && KitUp()) || (_instance != null && _instance._message != null && _instance._open.Contains(_instance._message));
 
         private void Awake()
         {
@@ -133,6 +140,17 @@ namespace RealLifeOverhaul.Meta
             _canvas.enabled = true;
             enabled = true;
             Hold(true);
+        }
+
+        // Esc: the panel closes and does its back work, once; a panel a button or CloseAll closed first does nothing more.
+        private void Dismiss(MetaPanel panel)
+        {
+            if (!_open.Contains(panel))
+            {
+                return;
+            }
+            Close(panel);
+            panel.OnBack?.Invoke();
         }
 
         public void Close(MetaPanel panel)
@@ -207,7 +225,7 @@ namespace RealLifeOverhaul.Meta
                 {
                     // On the next frame: until then the panel is still selected, so in the city the game takes this Esc as used
                     // (CancelButtonHandler) and does not act on it. In the main menu the options page closes on it too.
-                    NextFrame(() => Close(top));
+                    NextFrame(() => Dismiss(top));
                     return;
                 }
                 int lines = Keys.PanelScroll();
@@ -627,6 +645,7 @@ namespace RealLifeOverhaul.Meta
                 {
                     buttons = new[] { new KeyValuePair<string, Action>("reallife_meta_ok", null) };
                 }
+                OnBack = buttons[buttons.Length - 1].Value;   // the last button is Cancel (Confirm) or the only OK: Esc is a press of it, as on the card
                 foreach (KeyValuePair<string, Action> button in buttons)
                 {
                     Action action = button.Value;

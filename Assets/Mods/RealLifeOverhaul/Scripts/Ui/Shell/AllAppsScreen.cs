@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace RealLifeOverhaul.Ui
 {
@@ -20,6 +21,7 @@ namespace RealLifeOverhaul.Ui
         private readonly List<UiShellApp> _rows = new List<UiShellApp>(24);
         private readonly List<int> _at = new List<int>(24);       // each row's index among UiShellApps.Items
         private readonly int[] _badges = new int[Slots];
+        private readonly UiWheelCarry _wheel = new UiWheelCarry();   // a smooth wheel's parts of a notch gather into whole rows
         private int _slot = -1, _version = int.MinValue, _revision = -1, _shown = -1;
         private int _focusRow = -1;     // the row whose own controls the keys are on, for F and P
         private string _open, _dragId, _dragWas;
@@ -207,7 +209,7 @@ namespace RealLifeOverhaul.Ui
 
         public void Wheel(int clip, float notches)
         {
-            int next = Math.Max(0, Math.Min(Math.Max(0, _m.RowCount - Math.Max(1, _m.Fit)), _m.First - (int)Math.Round(notches)));
+            int next = Math.Max(0, Math.Min(Math.Max(0, _m.RowCount - Math.Max(1, _m.Fit)), _m.First - _wheel.Rows(notches, 1, Time.unscaledTime, 6)));   // the parts of a smooth wheel add up
             if (next != _m.First)
             {
                 _m.First = next;

@@ -431,6 +431,10 @@ internal static partial class Program
         string next = ModSource(@"Ui\Phone\PhoneNextGame.cs");
         Check(ev != null && pay != null && bare != null && ev.FromPlanner && bare.FromPlanner && !pay.FromPlanner && next.Contains("(planned && e.FromPlanner)") && !next.Contains("e.Source == \"planner\""),
             "phone screen: Up next takes a Planner date written into the Calendar (planner:event) once, and keeps the Calendar's own days (pay days, bills, birthdays)");
+        string fromCalendar = MemberText(next, "private static void FromCalendar(int now, int today, bool planned)");
+        Check(fromCalendar.Contains("int last = CalendarRules.MonthOf(today + Days - 1, year);") && fromCalendar.Contains("for (int month = CalendarRules.MonthOf(today, year); month <= last; month++)")
+              && StatementsInOrder(fromCalendar, "calendar.Look(month);", "CopyFromCalendar(calendar.List.Items, now, today, planned);"),
+            "phone screen: Up next reads the Calendar for every month the week touches, copying each month's days before the next look rewrites the list");
         string boards = ModSource(@"Ui\Work\CareerLive.Boards.cs");
         Check(boards.Contains("_boardNotes[i].Text = board.Address == null ? string.Empty : text;") && boards.Contains("_boardActs[i].Why = board.Address == null ? text : null;"),
             "career: a city with no help-wanted board for an employer says so once, under the dimmed button, not also in the page's own line");

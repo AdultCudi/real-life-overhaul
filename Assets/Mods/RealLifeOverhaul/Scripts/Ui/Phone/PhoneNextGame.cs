@@ -10,9 +10,9 @@ namespace RealLifeOverhaul.Ui
     /// What comes next, for the kit phone's "Up next": the Planner's entries for today and the coming week (the next
     /// shift and class among them) and the Calendar's dated days the Planner does not hold (pay days, bills, birthdays),
     /// each a when and what it is, soonest first. Read through the two directors, never from their apps' lists the player
-    /// is looking at: the Planner fills a list of its own here, and the Calendar is asked for this month only while its
-    /// app is closed (the phone shows only then). Read when the phone shows, on a new day and after the full menu closes;
-    /// never a frame. Cost: one look of each director's sources a read.
+    /// is looking at: the Planner fills a list of its own here, and the Calendar is asked for the months the week touches (two in a
+    /// month's last days) only while its app is closed (the phone shows only then). Read when the phone shows, on a new day and
+    /// after the full menu closes; never a frame. Cost: one look of the Planner's sources and one or two of the Calendar's a read.
     /// </summary>
     internal static class PhoneNextGame
     {
@@ -73,7 +73,8 @@ namespace RealLifeOverhaul.Ui
             return true;
         }
 
-        // The Calendar's own sources for this month, less the Planner's (already read, when it was) and anything past. The Planner's entries come under
+        // The Calendar's own sources for the week's months (two, in a month's last days), less the Planner's (already read, when it was) and anything past.
+        // Each month is copied before the next look, which rewrites the list. The Planner's entries come under
         // "planner:<source>", never plain "planner": a test for the plain id let every street event in twice. Taken by source, not by title and hour, so two
         // different events at one hour both stay.
         private static void FromCalendar(int now, int today, bool planned)
@@ -84,8 +85,16 @@ namespace RealLifeOverhaul.Ui
                 return;
             }
             int year = GameCalendar.DaysPerYear;
-            calendar.Look(CalendarRules.MonthOf(today, year));
-            List<CalendarEntry> items = calendar.List.Items;
+            int last = CalendarRules.MonthOf(today + Days - 1, year);
+            for (int month = CalendarRules.MonthOf(today, year); month <= last; month++)
+            {
+                calendar.Look(month);
+                CopyFromCalendar(calendar.List.Items, now, today, planned);
+            }
+        }
+
+        private static void CopyFromCalendar(List<CalendarEntry> items, int now, int today, bool planned)
+        {
             for (int i = 0; i < items.Count; i++)
             {
                 CalendarEntry e = items[i];

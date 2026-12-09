@@ -21,6 +21,7 @@ namespace RealLifeOverhaul.Ui
         private UiNavEntry[] _nav = new UiNavEntry[0];
         private float _navOffset;
         private int _navClip = -1;   // the sidebar's scroll region in the last layout, so the wheel scrolls the pane under the pointer
+        private int _navList = -1;   // the sidebar's list in the last layout, so the keys' reveal scrolls the sidebar for it and the reader for any other
         private int _pageAt;
         private int _built = -1;
         private string _query = string.Empty;
@@ -82,6 +83,7 @@ namespace RealLifeOverhaul.Ui
             frame.Icon = UiIcon.Info;
             float offset = _navOffset;
             _navClip = s.ClipCount;   // the sidebar's clip is the first the footed window adds
+            _navList = s.ListCount;   // and its list the first it adds
             UiAt at = UiAppWindow.ShellFooted(s, frame, T("reallife_guide_app"), UiIcon.Info, _nav, ShownIndex(), ref offset, null, 0, keys,
                 out float x, out float y, out float w, out float bottom);
             _navOffset = offset;
@@ -170,11 +172,11 @@ namespace RealLifeOverhaul.Ui
 
         public void Reveal(int list, int index)
         {
-            if (index < 0 || index >= _shown.Count)
+            if (list != _navList)
             {
                 _page.Reveal = index;
             }
-            else
+            else if (index >= 0 && index < _nav.Length)
             {
                 UiAppWindow.MeasureGroups(_nav);
                 _navOffset = UiAppWindow.GroupBlock(_nav, index);
@@ -224,6 +226,7 @@ namespace RealLifeOverhaul.Ui
                     }
                 }
                 _want = null;
+                _query = string.Empty;   // the page asked for is shown, not the hits of an old search
                 _ready = false;
             }
             if (_ready)

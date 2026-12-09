@@ -167,6 +167,32 @@ internal static partial class Program
                   && body.Contains("_page.Offset -= notches"),
                 "wheel: " + name + " scrolls the sidebar when the pointer is over it and the page otherwise, no click or selection first");
         }
+        // The keys' reveal names the list that asked: the sidebar's own scrolls the sidebar, any other (the page's headings and links, whose numbers are
+        // small too) sets the page's reveal. Told apart by an entry's number, a page's anchor below the topic count scrolled the sidebar instead.
+        foreach (string name in new[] { "GuideScreen.cs", "StaffScreen.cs" })
+        {
+            string text = File.ReadAllText(System.IO.Path.Combine(folder, name));
+            string reveal = MemberText(text, "public void Reveal(int list, int index)");
+            int listAt = text.IndexOf("_navList = s.ListCount;", System.StringComparison.Ordinal);
+            int footed = text.IndexOf("UiAppWindow.ShellFooted(", System.StringComparison.Ordinal);
+            Check(listAt > 0 && footed > listAt && reveal.Contains("if (list != _navList)") && reveal.Contains("_page.Reveal = index;") && !reveal.Contains("_shown.Count"),
+                "reveal: " + name + " scrolls the sidebar only for the sidebar's own list and sets the page's reveal for any other");
+        }
+        string helpFolder = System.IO.Path.GetFullPath(System.IO.Path.Combine(folder, @"..\Help"));
+        string help = File.ReadAllText(System.IO.Path.Combine(helpFolder, "HelpScreen.cs")), helpLay = File.ReadAllText(System.IO.Path.Combine(helpFolder, "UiHelp.cs"));
+        Check(helpLay.Contains("m.NavList = s.ListCount;") && helpLay.IndexOf("m.NavList = s.ListCount;", System.StringComparison.Ordinal) < helpLay.IndexOf("UiAppWindow.ShellFooted(", System.StringComparison.Ordinal)
+              && MemberText(help, "public void Reveal(int list, int index)").Contains("if (list != _m.NavList)") && MemberText(help, "public void Reveal(int list, int index)").Contains("_m.Page.Reveal = index;"),
+            "reveal: the Help screen scrolls the sidebar only for the sidebar's own list and sets the page's reveal for any other");
+        // A page asked for (the About row, the welcome notice) is shown whatever was last searched for.
+        string guideText = File.ReadAllText(System.IO.Path.Combine(folder, "GuideScreen.cs"));
+        string ensure = MemberText(guideText, "private void Ensure()");
+        Check(StatementsInOrder(ensure, "if (!string.IsNullOrEmpty(_want))", "_want = null;", "_query = string.Empty;", "_ready = false;"),
+            "guide: opening on a wanted page clears the old search, as Staff and roles and the settings do, so the page is not filtered away");
+        string rows = File.ReadAllText(System.IO.Path.Combine(folder, "SettingsScreen.Rows.cs"));
+        string differ = MemberText(rows, "private void FillDiffer()");
+        Check(differ.Contains("_model.EmptyTitle = T(\"reallife_set_box_same\").Replace(\"{preset}\", _presetName);") && differ.Contains("_model.EmptyBody = null;")
+              && !differ.Contains("_model.EmptyBody = T("),
+            "settings: the empty 'differs from preset' list says it once, in the title with the preset named, never again as a body with {preset} unfilled");
     }
 
     // An app of the mod's on the kit has its panel built on the first opening, asleep. The kit's face must bind over it right

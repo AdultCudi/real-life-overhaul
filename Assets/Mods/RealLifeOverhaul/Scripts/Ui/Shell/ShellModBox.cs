@@ -24,6 +24,7 @@ namespace RealLifeOverhaul.Ui
         public static void Start()
         {
             Meta.MetaUi.Kit = Show;
+            Meta.MetaUi.KitUp = () => _root != null && _root.activeSelf;
         }
 
         // A message on the card; false when the panel should draw it.
@@ -179,8 +180,7 @@ namespace RealLifeOverhaul.Ui
                 {
                     return false;
                 }
-                int back = _buttons.Length - 1;   // the panel's last button is its Cancel (MetaUi.Confirm) or its only OK
-                Action work = _buttons.Length > 1 ? _buttons[back].Value : null;
+                Action work = _buttons[_buttons.Length - 1].Value;   // the panel's last button is its Cancel (MetaUi.Confirm) or its only OK: Esc is a press of it
                 Closing?.Invoke();
                 work?.Invoke();
                 return true;

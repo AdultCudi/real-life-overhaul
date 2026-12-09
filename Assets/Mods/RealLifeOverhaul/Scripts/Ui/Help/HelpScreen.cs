@@ -137,11 +137,11 @@ namespace RealLifeOverhaul.Ui
 
         public void Reveal(int list, int index)
         {
-            if (index < 0 || index >= _m.Nav.Length)
+            if (list != _m.NavList)
             {
                 _m.Page.Reveal = index;
             }
-            else
+            else if (index >= 0 && index < _m.Nav.Length)
             {
                 UiAppWindow.MeasureGroups(_m.Nav);
                 _m.NavOffset = UiAppWindow.GroupBlock(_m.Nav, index);
