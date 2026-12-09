@@ -386,6 +386,10 @@ internal static partial class Program
         string director = code["HouseholdDirector.cs"];
         Check(director.Contains("_state.LastStamp = HouseholdGame.Stamp;") && director.Contains("SaveHook.Keep(_onSave)"),
             "household sources: a load makes nothing up; the state is written on the game's save");
+        string hour = MemberText(director, "private void Hour(int day, int hour)");
+        Check(Regex.IsMatch(hour, @"if \(!_state\.Any\)\s*\{\s*if \(hour >= HouseholdRules\.NoteHour\)\s*\{\s*SendNote\(day\);[^\r\n]*\s*\}\s*return;")
+              && Regex.IsMatch(hour, @"if \(hour >= HouseholdRules\.NoteHour\)\s*\{\s*SendNote\(day\);") && !hour.Contains("hour == HouseholdRules.NoteHour"),
+            "household sources: the day's note goes out from its hour to midnight, with no staff left too, so a visit's line kept for it or one added at 22:00 is never dropped");
         Check(Regex.IsMatch(director, @"if \(!HouseholdGame\.Pay\(total, TransactionKey\(role\.Kind\)\)\)") && director.Contains("if (!HouseholdGame.Pay(total, TransactionKey(StaffKind.Mechanic)))"),
             "household sources: a visit and the mechanic's round are paid before any work is done");
         string garage = ModSource(@"Transport\CarOwnership.Garage.cs");

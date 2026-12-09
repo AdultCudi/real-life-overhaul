@@ -23,6 +23,20 @@ namespace RealLifeOverhaul
             CookingTogether.Finish(false);   // (a meal together that did not get started)
         }
 
+        /// <summary>
+        /// Says why a wish was not started. From the options page's test button it is the test's sentence; from the Wellbeing page, a click on a cooker or the doctor it is a
+        /// sentence for the player, who pressed no test.
+        /// </summary>
+        private void Decline(bool test, string what, TestRefusal why, string detail = null)
+        {
+            if (test)
+            {
+                TestRefusals.Tell(Logger, "Home " + what, why, 0, detail);
+                return;
+            }
+            Refuse(why == TestRefusal.Indoors ? "reallife_home_refused_indoors" : why == TestRefusal.NotLoaded ? "reallife_home_refused_not_ready" : "reallife_home_refused_option_off", what, detail);
+        }
+
         private void Act(HomeWish wish, bool test)
         {
             string what = wish.ToString();
@@ -30,12 +44,12 @@ namespace RealLifeOverhaul
             PlayerController player = gm != null ? gm.playerController : null;
             if (!HomeState.Loaded || player == null || SaveGameManager.Current == null)
             {
-                TestRefusals.Tell(Logger, "Home " + what, TestRefusal.NotLoaded);
+                Decline(test, what, TestRefusal.NotLoaded);
                 return;
             }
             if (!Settings.HomeLife || _broken)
             {
-                TestRefusals.Tell(Logger, "Home " + what, TestRefusal.FeatureOff, 0, _broken ? "switched off after an error" : null);
+                Decline(test, what, TestRefusal.FeatureOff, _broken ? "switched off after an error" : null);
                 return;
             }
             if (wish == HomeWish.StopRun)
@@ -75,7 +89,7 @@ namespace RealLifeOverhaul
                 {
                     if (!Settings.HomeRoutines)
                     {
-                        TestRefusals.Tell(Logger, "Home " + what, TestRefusal.FeatureOff);
+                        Decline(test, what, TestRefusal.FeatureOff);
                         return;
                     }
                     if (!HomeTidy.AtHome())
@@ -117,7 +131,7 @@ namespace RealLifeOverhaul
                 {
                     if (!Settings.HomeRoutines && !Settings.HomeWorkBreaks)
                     {
-                        TestRefusals.Tell(Logger, "Home " + what, TestRefusal.FeatureOff);
+                        Decline(test, what, TestRefusal.FeatureOff);
                         return;
                     }
                     bool inHome = HomeTidy.AtHome();
@@ -148,7 +162,7 @@ namespace RealLifeOverhaul
                 {
                     if (!Settings.HomeWorkBreaks)
                     {
-                        TestRefusals.Tell(Logger, "Home " + what, TestRefusal.FeatureOff);
+                        Decline(test, what, TestRefusal.FeatureOff);
                         return;
                     }
                     if (HomeTidy.AtHome() || !WorkBreaks.AtWork())
@@ -174,7 +188,7 @@ namespace RealLifeOverhaul
                 case HomeWish.Tidy:
                     if (!Settings.HomeRoutines)
                     {
-                        TestRefusals.Tell(Logger, "Home " + what, TestRefusal.FeatureOff);
+                        Decline(test, what, TestRefusal.FeatureOff);
                     }
                     else if (!HomeTidy.AtHome())
                     {
@@ -194,7 +208,7 @@ namespace RealLifeOverhaul
                 case HomeWish.SitUps:
                     if (!Settings.HomeRoutines)
                     {
-                        TestRefusals.Tell(Logger, "Home " + what, TestRefusal.FeatureOff);
+                        Decline(test, what, TestRefusal.FeatureOff);
                     }
                     else if (BuildingManager.IsInsideBuilding && !GoingPublic.Mine(InstanceBehavior<BuildingManager>.Instance.buildingRegistration))
                     {
@@ -220,11 +234,11 @@ namespace RealLifeOverhaul
                 case HomeWish.Run:
                     if (!Settings.HomeJog)
                     {
-                        TestRefusals.Tell(Logger, "Home " + what, TestRefusal.FeatureOff);
+                        Decline(test, what, TestRefusal.FeatureOff);
                     }
                     else if (BuildingManager.IsInsideBuilding || UndergroundParkingManager.IsInsideParking)
                     {
-                        TestRefusals.Tell(Logger, "Home " + what, TestRefusal.Indoors);
+                        Decline(test, what, TestRefusal.Indoors);
                     }
                     else if (HomeHealth.TooIllToTrain)
                     {
@@ -246,7 +260,7 @@ namespace RealLifeOverhaul
                 case HomeWish.Doctor:
                     if (!Settings.HomeIllness)
                     {
-                        TestRefusals.Tell(Logger, "Home " + what, TestRefusal.FeatureOff);
+                        Decline(test, what, TestRefusal.FeatureOff);
                     }
                     else if (test)
                     {
@@ -293,6 +307,7 @@ namespace RealLifeOverhaul
                 : startForThePlayer ? " on the game's panel; it starts by itself." : " offered."));
             if (_activity == null)
             {
+                activity.Abandoned();
                 if (panelBusy)
                 {
                     Refuse("reallife_home_refused_busy_activity", activity.GetType().Name, "the game's activity panel was open");

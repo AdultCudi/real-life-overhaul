@@ -203,10 +203,10 @@ namespace RealLifeOverhaul
             return Filled(JobKeys.Fill(key.GetLocalization()), data);
         }
 
-        /// <summary>A prompt's words without the leading "{key}: ", which the game's panel writes on its button.</summary>
+        /// <summary>A prompt's words without the leading "{key}" and its colon in the language's own form, which the game's panel writes on its button.</summary>
         public static string Say(string key, Dictionary<string, string> data)
         {
-            return Capital(Filled(key.GetLocalization().Replace("{key}: ", string.Empty), data));
+            return Capital(Filled(PromptWords.WithoutKey(key.GetLocalization()), data));
         }
 
         private static string Filled(string text, Dictionary<string, string> data)
