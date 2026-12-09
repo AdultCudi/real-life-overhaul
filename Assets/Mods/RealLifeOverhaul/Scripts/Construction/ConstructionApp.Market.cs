@@ -18,6 +18,7 @@ namespace RealLifeOverhaul.Construction
         private readonly List<LandOffer> _offersIn = new List<LandOffer>(4);
         private int _offerStep = -1;        // the price step of the offer selector, -1 until a rival's site is opened
         private int _offerFor;              // the rival's site the step was last set for
+        private int _offerSeen;             // the last offer on that site (LandMarketRules.OfferMark) when it was
 
         /// <summary>One row for each site a rival holds before its works and each rival's offer for the player's land; the page of the one picked is written.</summary>
         private void WriteMarketRows(InfoBox box, ref string selected, out bool written)
@@ -115,17 +116,12 @@ namespace RealLifeOverhaul.Construction
                 box.Line(ConstructionText.T("reallife_land_offer_refused", "amount", ConstructionText.Money(last.Price)), CellTone.Red);
             }
             int growId = g.Id;
-            if (_offerStep < 0 || _offerFor != growId)
+            int seen = last != null ? LandMarketRules.OfferMark(last.Id, last.State) : 0;
+            if (_offerStep < 0 || _offerFor != growId || _offerSeen != seen)
             {
                 _offerFor = growId;
-                _offerStep = LandMarketRules.StartStep(ask.Low, ask.High);
-                if (refused)
-                {
-                    while (_offerStep < LandMarketRules.PricePoints - 1 && LandMarketRules.PriceAt(ask.Low, ask.High, _offerStep) <= last.Price)
-                    {
-                        _offerStep++;   // a raise starts above the offer that was refused
-                    }
-                }
+                _offerSeen = seen;
+                _offerStep = LandMarketRules.SeatStep(ask.Low, ask.High, refused ? last.Price : 0L);   // a raise starts above the offer that was refused
             }
             long low = ask.Low, high = ask.High;
             int step = Mathf.Clamp(_offerStep, 0, LandMarketRules.PricePoints - 1);
