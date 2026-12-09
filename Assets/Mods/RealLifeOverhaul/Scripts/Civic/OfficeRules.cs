@@ -363,6 +363,44 @@ namespace RealLifeOverhaul
             }
         }
 
+        /// <summary>
+        /// The council's seats among the candidates, by their shares of the vote: in proportion, the winner's party never fewer than two, the total
+        /// always the council's size. A seat over is taken from the party with most of them (the winner's never), and one short goes to the winner's.
+        /// </summary>
+        public static void CouncilSeats(float[] final, int count, int winner, int size, int[] into)
+        {
+            int total = 0;
+            for (int c = 0; c < into.Length; c++)
+            {
+                into[c] = c < count ? (int)Math.Round(Math.Max(0f, final[c]) * size) : 0;
+                total += into[c];
+            }
+            if (winner < 0 || winner >= count)
+            {
+                return;
+            }
+            total += Math.Max(0, Math.Min(2, size) - into[winner]);
+            into[winner] = Math.Max(into[winner], Math.Min(2, size));
+            while (total > size)
+            {
+                int from = -1;
+                for (int c = 0; c < count; c++)
+                {
+                    if (c != winner && into[c] > 0 && (from < 0 || into[c] > into[from] || (into[c] == into[from] && final[c] < final[from])))
+                    {
+                        from = c;
+                    }
+                }
+                if (from < 0)
+                {
+                    break;
+                }
+                into[from]--;
+                total--;
+            }
+            into[winner] += Math.Max(0, size - total);
+        }
+
         /// <summary>Of a district's voters, those who vote: 34 to 56 % by a roll of 0 to 1, more where the campaign has been at their doors (6 points at most).</summary>
         public static float Turnout(float roll, int doors)
         {

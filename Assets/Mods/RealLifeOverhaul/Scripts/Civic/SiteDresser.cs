@@ -222,7 +222,9 @@ namespace RealLifeOverhaul
                 }
                 if (!Dress(site, false, day))
                 {
-                    _retry[site.Id] = now + 45f;
+                    // A fault in the build has already set a longer wait (Rebuild): the shorter one never replaces it.
+                    float wait = now + 45f;
+                    _retry[site.Id] = _retry.TryGetValue(site.Id, out float held) && held > wait ? held : wait;
                 }
                 break;   // one a tick, and never in view
             }

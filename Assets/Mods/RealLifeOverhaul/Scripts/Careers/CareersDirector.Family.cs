@@ -37,7 +37,7 @@ namespace RealLifeOverhaul.Careers
                 var c = new ChildStudy { Name = k.Name, Course = StudyCatalogue.ComputerScience + pick, Stage = (int)ChildStep.Offered, Start = day };
                 _study.Children.Add(c);
                 Tell(NotificationType.Info, "reallife_family_study_offer", Data("child", k.Name, "course", CareersText.Course(c.Course),
-                    "cost", CareersText.Money(Prices.At(StudyRules.ChildCost(StudyCatalogue.Find(c.Course), k.Fund)))), TabFamily, null);
+                    "cost", CareersText.Money(StudyRules.ChildCost(StudyCatalogue.Find(c.Course), k.Fund, Prices.Level))), TabFamily, null);
             }
             for (int i = 0; i < _study.Children.Count; i++)
             {
@@ -106,7 +106,7 @@ namespace RealLifeOverhaul.Careers
             }
             Kids();
             ChildView k = KidOf(name);
-            int cost = Prices.At(StudyRules.ChildCost(StudyCatalogue.Find(c.Course), k.Fund));
+            int cost = StudyRules.ChildCost(StudyCatalogue.Find(c.Course), k.Fund, Prices.Level);
             if (!CareersGame.Charge(cost, ChildKey, name))
             {
                 return MoneyWhy("reallife_study_money_degree", cost);

@@ -78,7 +78,7 @@ namespace RealLifeOverhaul
                     openKey = "reallife_civic_button_sites";
                     break;
                 case 4:
-                    return OfficePhone.Topic(() => Topic(0));
+                    return OfficePhone.Topic(() => Topic(index + 1));
                 case 5:
                     return SiteBuilders.Planning(() => Topic(0)) ?? Topic(0);
                 default:
@@ -356,11 +356,11 @@ namespace RealLifeOverhaul
             text.Length = 0;
             if (page == 0)
             {
-                text.Append(CivicText.T("reallife_civic_results_city", "turnout", state.Turnout.ToString("N0"), "electorate", gov.Electorate().ToString("N0")));
+                text.Append(CivicText.T("reallife_civic_results_city", "turnout", state.Turnout.ToString("N0"), "electorate", gov.CountedElectorate().ToString("N0")));
             }
             else
             {
-                text.Append(CivicText.T("reallife_civic_results_district", "district", CivicCity.Name(districts[page - 1]), "electorate", districts[page - 1].Electorate.ToString("N0")));
+                text.Append(CivicText.T("reallife_civic_results_district", "district", CivicCity.Name(districts[page - 1]), "electorate", gov.DistrictElectorate(page - 1).ToString("N0")));
             }
             for (int c = 0; c < state.CandidateCount; c++)
             {
@@ -574,7 +574,7 @@ namespace RealLifeOverhaul
             if (state.PetitionISigned)
             {
                 return CityHallPhone.Page(text + "\n" + CivicText.T("reallife_civic_petition_signed_already"), "reallife_civic_button_back", () => Topic(3),
-                    "reallife_civic_button_next_topic", () => Topic(0));
+                    "reallife_civic_button_next_topic", () => Topic(4));
             }
             return CityHallPhone.Page(text, "reallife_civic_button_sign", () =>
                 {

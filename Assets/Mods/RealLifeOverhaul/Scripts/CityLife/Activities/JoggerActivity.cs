@@ -14,6 +14,8 @@ namespace RealLifeOverhaul
         private int _next;
         private float _giveUp;
 
+        public override bool Roams => true;
+
         public override bool Find(CitySite site)
         {
             if (!CitySpots.Stand(site.Anchor, 0.5f, out _start))
