@@ -365,6 +365,8 @@ internal static partial class Program
         string director = ModSource(@"ParkSpaces\SpaceDirector.cs");
         Check(director.Contains("SpaceDay.Pass(_state, _parks, day, session, SpaceGame.HasVehicle, _books)") && director.Contains("int moves = session ? 0 : Rivals(day);") && director.Contains("SpaceDay.Owned(_state, _parks, day, GoingPublic.InSession, _books)"),
             "parking spaces a shared city: the director gives the pass the session and the tycoons rest");
+        Check(System.Text.RegularExpressions.Regex.IsMatch(director, @"private void OnHour\(\)[\s\S]*?if \(SpaceGame\.Day != _state\.LastDay\)\s*\{\s*Pass\(SpaceGame\.Day\);\s*\}[\s\S]*?SpaceDay\.Hour\(_state, _parks, SpaceGame\.Now"),
+            "parking spaces rent: the game's hour of a new day runs the day's pass first, so the first hour of a renewed term is judged against the renewed term");
     }
 
     // ---- a car park that shrinks

@@ -2107,6 +2107,9 @@ internal static partial class Program
               && ModSource(@"Meta\FeatureCities.cs").Contains("new Line(\"parties\", CityScope.AnyCity")
                   && ModSource(@"Core\FeatureOwners.cs").Contains("{ \"RealLifeOverhaul.Parties\", \"parties\" }"),
             "parties wiring: the feature has its entry, its option, its save line, its Guide page and three tests in Options");
+        Check(tests.Contains("int now = _world.Now, start = NextHour(now)") && tests.Contains("_world.FindVenue(kind, start, PartyCatalogue.InviteMinutes)") && !tests.Contains("PartyRules.Stamp(day, hour)")
+              && tests.Contains("int start = EventStart(now);") && tests.Contains("now % 60 <= PartyCatalogue.EventLateMinutes"),
+            "parties tests: the test invitation starts at the next hour, so it can be answered, and a planned event is moved to an hour it can still begin in");
         string[] free = { "PartyCatalogue.cs", "PartyFile.cs", "IPartyWorld.cs", "PartyRules.cs", "PartyDesk.cs", "StaffDesk.cs", "PartyStore.cs", "PartyHosted.cs", "PartyKeys.cs" };
         bool gameFree = free.All(file => !ModSource(@"Parties\" + file).Contains("UnityEngine") && !ModSource(@"Parties\" + file).Contains("System.Random") && !ModSource(@"Parties\"
             + file).Contains("GetHashCode"));

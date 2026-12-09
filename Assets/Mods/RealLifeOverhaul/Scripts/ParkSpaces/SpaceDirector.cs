@@ -233,8 +233,8 @@ namespace RealLifeOverhaul.ParkSpaces
 
         // The game's own hour, just before it charges the cars in its car parks: the player's cars standing in one are counted, each for its vehicle, as far as
         // their spaces go (SpaceDay.Hour). The city is read again if a car park is not known (one that stood late at a load). The game raises the hour after it has
-// turned the day, and the day's pass runs from the clock's look up to a second later: a rented space whose term ended with the day would not cover the first
-// hours of its next term, which the game charges and the pass then pays the rent for. So the pass of a day not run yet runs first, here, once (Look finds it done).
+        // turned the day, and the day's pass runs from the clock's look up to a second later: a rented space whose term ended with the day would not cover the first
+        // hours of its next term, which the game charges and the pass then pays the rent for. So the pass of a day not run yet runs first, here, once (Look finds it done).
         private void OnHour()
         {
             if (!Running || !SpaceGame.Ready)
