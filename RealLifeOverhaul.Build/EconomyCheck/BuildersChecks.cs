@@ -615,6 +615,12 @@ internal static partial class Program
               && wiring.Contains("ConstructionBridges.DesignOf = DesignOf;") && MethodText(wiring, "private static bool DesignOf(").Contains("TradesBridges.DesignOf(project, out DesignScore score)")
               && MethodText(wiring, "private static bool DesignOf(").Contains("costPermille = score.CostPermille;") && MethodText(wiring, "private static bool DesignOf(").Contains("units = score.Units;"),
             "builders sources: the building trades' qualification, brief and design are wired (docs/features/trades.md, With the construction company)");
+        string draw = MethodText(ModSource(@"Construction\ConstructionDirector.Projects.cs"), "public string DrawPlans(ProjectFile p)");
+        Check(wiring.Contains("ConstructionBridges.CommissionRoom = TradesBridges.CommissionRoom;") && wiring.Contains("ConstructionBridges.WithdrawBrief = TradesBridges.WithdrawBrief;")
+              && InOrder(draw, "CommissionRoom(CommissionId(p))", "ConstructionGame.Take(fee,", "if (!Commission(CommissionId(p)")
+              && MethodText(ModSource(@"Construction\ConstructionDirector.Projects.cs"), "public string Abandon(ProjectFile p)").Contains("WithdrawBrief(CommissionId(p));")
+              && MethodText(ModSource(@"Construction\ConstructionDirector.Projects.cs"), "private void Wear(ProjectFile p, DesignChoice d)").Contains("WithdrawBrief(CommissionId(p));"),
+            "builders sources: the practice is asked for room before the plans' fee is taken, and a project given up or changed takes its brief off it");
         Check(wire.Contains("Step(\"the construction game\", ConstructionLinks.Connect);") && wire.Contains("Step(\"the construction game\", ConstructionLinks.Disconnect);")
               && wire.IndexOf("Step(\"the construction game\", ConstructionLinks.Disconnect);", StringComparison.Ordinal) < wire.IndexOf("Step(\"the building trades\", TradesLinks.Disconnect);", StringComparison.Ordinal),
             "builders sources: the construction game is wired in last and out first (it wraps the paper and the credit accounts)");

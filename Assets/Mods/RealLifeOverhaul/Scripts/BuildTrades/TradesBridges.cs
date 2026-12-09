@@ -137,13 +137,29 @@ namespace RealLifeOverhaul.BuildTrades
             return role != null && Holds(role.Needs);
         }
 
-        /// <summary>A construction company's project wants the player's design: its brief goes to the architects' office (replaced if asked again).</summary>
-        public static void Commission(string projectId, int storeys, int units, int budget)
+        /// <summary>
+        /// A construction company's project wants the player's design: its brief goes to the architects' office (replaced if asked again).
+        /// False when the office did not take it (the save not read yet, or its book full), so the company asks nothing of the player for it.
+        /// </summary>
+        public static bool Commission(string projectId, int storeys, int units, int budget)
+        {
+            if (!DesignBook.Loaded || !DesignBook.Commission(projectId, storeys, units, budget))
+            {
+                return false;
+            }
+            TradesDirector.Instance?.CommissionAdded(projectId);
+            return true;
+        }
+
+        /// <summary>True when the architects' office would take a brief for this project now (<see cref="Commission"/> asked before a fee is).</summary>
+        public static bool CommissionRoom(string projectId) => DesignBook.Loaded && DesignBook.Room(projectId);
+
+        /// <summary>A project's brief is taken off the architects' office: the project was given up or its design changed.</summary>
+        public static void WithdrawBrief(string projectId)
         {
             if (DesignBook.Loaded)
             {
-                DesignBook.Commission(projectId, storeys, units, budget);
-                TradesDirector.Instance?.CommissionAdded(projectId);
+                DesignBook.Withdraw(projectId);
             }
         }
 
