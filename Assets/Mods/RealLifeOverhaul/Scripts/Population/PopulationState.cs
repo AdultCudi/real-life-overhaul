@@ -451,6 +451,7 @@ namespace RealLifeOverhaul.Population
         public long[] MonthTakings = new long[0];
         public long[] LastTakings = new long[0];
         public bool[] Seen = new bool[0];          // seen in the game's registrations at the last look
+        public bool[] Shut = new bool[0];          // the player's own, not open to customers at the last look (not yet opened, or closed): never saved, read again every day
 
         public const int Lines = 4;                // home, work, commuters, visitors
 
@@ -484,6 +485,7 @@ namespace RealLifeOverhaul.Population
             AnchorPromotion[b] = 0;
             MonthTakings[b] = LastTakings[b] = 0;
             Seen[b] = true;
+            Shut[b] = false;
             return b;
         }
 
@@ -517,6 +519,7 @@ namespace RealLifeOverhaul.Population
             Array.Resize(ref MonthTakings, capacity);
             Array.Resize(ref LastTakings, capacity);
             Array.Resize(ref Seen, capacity);
+            Array.Resize(ref Shut, capacity);
         }
     }
 

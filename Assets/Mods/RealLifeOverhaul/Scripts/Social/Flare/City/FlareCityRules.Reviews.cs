@@ -156,7 +156,7 @@ namespace RealLifeOverhaul.Flare
         public static int Reviews(FlareCityState c, PopulationState s, PoolRules.DemandDay dd, int b, int day, int bears, int room, HearScratch scratch, int[] accountBiz)
         {
             BusinessTable bt = s.Businesses;
-            if (b >= c.BusinessCount || b >= bt.Count || !Sells(bt, b) || room <= 0)
+            if (b >= c.BusinessCount || b >= bt.Count || !Visited(bt, b) || room <= 0)
             {
                 return 0;
             }
@@ -260,7 +260,7 @@ namespace RealLifeOverhaul.Flare
         /// </summary>
         public static int VisitFollows(FlareCityState c, PopulationState s, PoolRules.DemandDay dd, int b, int day, int account)
         {
-            if (account < 0 || b >= s.Businesses.Count)
+            if (account < 0 || b >= s.Businesses.Count || !Visited(s.Businesses, b))
             {
                 return 0;
             }

@@ -381,6 +381,15 @@ namespace RealLifeOverhaul.Flare
             return bt.Seen[b] && k >= PopulationCatalogue.ShopCategoryFirst && k <= PopulationCatalogue.ShopCategoryLast;
         }
 
+        /// <summary>
+        /// Whether a business can have had customers to write of or follow from: one that sells and is not shut. The player's own business that has not
+        /// been opened yet, or is closed, has no visits that happened, so it gets no review and no follow from the day's pools.
+        /// </summary>
+        public static bool Visited(BusinessTable bt, int b)
+        {
+            return Sells(bt, b) && !bt.Shut[b];
+        }
+
         // ---------------------------------------------------------------- a resident's first follows
 
         /// <summary>
