@@ -345,6 +345,30 @@ internal static partial class Program
         Check(notYet && h2.HelperDone == 202 && h2.Stage == GigStage.Done && h2.HelperFee == HustleCatalogue.Named(HustleCatalogue.Share(220, 550))
               && done.Amount == 220 - h2.HelperFee + (h2.Rating >= 5 ? HustleRules.Tip(220) : 0) && h2.Rating >= 3 && h2.Rating <= 5,
             "hustles: a helper starts when the client wants, is done after the visit's hours, takes 55 % and is rated 3 to 5 for the player");
+        var h3 = new Gig { Id = s.Next(), Kind = GigKind.Junk, Client = "T", Street = "S", Number = 3, Pay = 220, From = 300, Until = 304, Stage = GigStage.Booked, Test = true };
+        s.Gigs.Add(h3);
+        HustleRules.SendHelper(s, h3, 290);
+        events.Clear();
+        int earnedBefore = s.Earned;
+        HustleRules.Hour(s, h3.HelperDone, worths, events);
+        HustleEvent testDone = events.Find(e => e.Kind == HustleEventKind.HelperDone);
+        Check(h3.Stage == GigStage.Done && testDone.Id == h3.Id && testDone.Test && s.Earned == earnedBefore,
+            "hustles: a test visit left to a helper is told as a test, so the director moves no money for it");
+        Check(!done.Test, "hustles: a real helper's event is not a test");
+        var w = new Gig { Id = s.Next(), Kind = GigKind.Handyman, Client = "W", Street = "S", Number = 4, Pay = 130, From = 400, Until = 404, Stage = GigStage.Booked };
+        var w2 = new Gig { Id = s.Next(), Kind = GigKind.Moving, Client = "X", Street = "S", Number = 5, Pay = 400, From = 400, Until = 404, Stage = GigStage.Loaded };
+        s.Gigs.Add(w);
+        s.Gigs.Add(w2);
+        events.Clear();
+        int ratedBefore = s.Ratings.Count;
+        HustleRules.Hour(s, 404, worths, events, 1000, w.Id);
+        Check(w.Stage == GigStage.Booked && w2.Stage == GigStage.Loaded && s.Ratings.Count == ratedBefore && !events.Exists(e => e.Kind == HustleEventKind.Missed),
+            "hustles: a visit the player is working on the work panel is not missed at the end of the client's wait, and a second stop's window is not yet over");
+        HustleRules.Hour(s, 404 + HustleCatalogue.GigWindow, worths, events, 1000, w2.Id);
+        Check(w.Stage == GigStage.Missed && w2.Stage == GigStage.Loaded && events.FindAll(e => e.Kind == HustleEventKind.Missed).Count == 1,
+            "hustles: only the visit being worked is spared; any other one past its wait is missed");
+        HustleRules.Hour(s, 404 + HustleCatalogue.GigWindow, worths, events);
+        Check(w2.Stage == GigStage.Missed, "hustles: a visit whose work was stopped or dropped is missed on the next hour as before");
     }
 
     // ---------------------------------------------------------------- visits
