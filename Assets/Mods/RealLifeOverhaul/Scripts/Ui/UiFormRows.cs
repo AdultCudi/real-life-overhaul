@@ -106,7 +106,7 @@ namespace RealLifeOverhaul.Ui
         /// <summary>A row's height at the band's width.</summary>
         public static float RowHeight(ref UiFormRow r, float w)
         {
-            float iw = w - UiTokens.S3 * 2f;
+            float iw = w - UiTokens.S3 * 3f;   // the room a scrolled form leaves (its thumb's lane), so a note or an entry is tall enough drawn narrower
             switch (r.Kind)
             {
                 case UiFormKind.Figure:

@@ -65,6 +65,8 @@ namespace RealLifeOverhaul.Ui
         {
             if (m.Call != null)
             {
+                m.GroupsClip = m.ListClip = m.TalkClip = m.AsideClip = -1;   // the call card has none of them: the wheel and the keys must not match the last window's
+                m.GroupsList = -1;
                 UiCallCard.Lay(s, m.Call, frame, dark, keys);
                 return;
             }

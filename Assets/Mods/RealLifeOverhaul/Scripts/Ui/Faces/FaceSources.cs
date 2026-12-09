@@ -152,13 +152,19 @@ namespace RealLifeOverhaul.Ui
                 return;
             }
             _save = save;
+            Forget();
+            ContactPictures.Retell();   // the mod's own people are told once, when made: this save's are told again
+        }
+
+        /// <summary>A new city, or another save: the sources made for the last one go, with <see cref="UiFaces"/> and the contacts told by name. Nobody is told again here: a city that ends has nobody to tell.</summary>
+        internal static void Forget()
+        {
             Rivals.Clear();
             Characters.Clear();
             _player = null;
             FaceTurns.Clear();
             UiFaces.Clear();
             ContactFaces.Forget();
-            ContactPictures.Retell();
         }
 
         // ------------------------------------------------------------------------------------------------- the sources

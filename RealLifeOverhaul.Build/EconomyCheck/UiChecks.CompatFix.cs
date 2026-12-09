@@ -35,8 +35,8 @@ internal static partial class Program
             "dealer stock: the search answers for a car on its way as for a car on a lot, so the count and the empty page are right");
 
         string sources = ModSource(@"Ui\Faces\FaceSources.cs"), faces = ModSource(@"Ui\UiFaces.cs"), told = ModSource(@"Ui\Faces\ContactFaces.cs"), pictures = ModSource(@"Phone\Contacts\ContactPictures.cs");
-        string save = MethodText(sources, "internal static void NewSave()");
-        Check(save.Contains("UiFaces.Clear();") && save.Contains("ContactFaces.Forget();") && save.Contains("ContactPictures.Retell();") && told.Contains("FaceSources.NewSave();") && !told.Contains("SaveGameManager.Current")
+        string save = MethodText(sources, "internal static void NewSave()"), forgetAll = MethodText(sources, "internal static void Forget()");
+        Check(save.Contains("Forget();") && forgetAll.Contains("UiFaces.Clear();") && forgetAll.Contains("ContactFaces.Forget();") && save.Contains("ContactPictures.Retell();") && !forgetAll.Contains("ContactPictures.Retell();") && told.Contains("FaceSources.NewSave();") && !told.Contains("SaveGameManager.Current")
               && MethodText(faces, "public static Sprite Of(").Contains("FaceSources.NewSave();") && MethodText(pictures, "internal static void Retell()").Contains("Tell(p);"),
             "faces: another save forgets every face told in the last (the sources, the facts, the round faces and the contacts told by name) and the mod's own people are told again");
         UiFaceBook.Clear();

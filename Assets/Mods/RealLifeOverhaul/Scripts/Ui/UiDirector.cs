@@ -511,12 +511,23 @@ namespace RealLifeOverhaul.Ui
             }
             UiPieces.Rearm();
             DriverButton.Remove();
+            Quietly(ForgetFaces);
             _letGo = false;
+        }
+
+        // Nobody told stays into the next city: a name the next save has no picture for is painted, never the last save's character. The three
+        // caches go together, so none holds a name another already forgot.
+        private static void ForgetFaces()
+        {
+            UiFaces.Clear();
+            ContactFaces.Forget();
+            FaceSources.Forget();
         }
 
         private void OnDestroy()
         {
             LetGoAll("the mod unloading");
+            Quietly(DropGallery);
             Quietly(ForgetCity);
             if (Instance == this)
             {
