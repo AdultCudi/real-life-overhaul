@@ -44,6 +44,7 @@ namespace RealLifeOverhaul.Population
         private volatile PopulationState _read;    // what the worker read
         private volatile bool _readDone;
         private string _readWhy;
+        private string _readLine;                  // the line the worker reads: kept in the save if it cannot be decoded
         private int _attentionCursor = -1;         // the day's look at what people hear of each business, before the sim's turn (-2: the businesses read first; -1: none)
         private int _jobDay = -1;                  // the day the job under way lives
         private bool _generating;
@@ -170,6 +171,7 @@ namespace RealLifeOverhaul.Population
                 Dictionary<string, string> data = PopulationGame.Data();
                 string line = !_fresh && data != null && data.TryGetValue(PopulationStore.Key, out string text) ? text : null;
                 _fresh = false;
+                _readLine = line;
                 _starting = true;
                 _readDone = false;
                 _read = null;
@@ -203,6 +205,11 @@ namespace RealLifeOverhaul.Population
             _starting = false;
             PopulationState read = _read;
             _read = null;
+            if (read == null && !string.IsNullOrEmpty(_readLine))
+            {
+                SaveLines.Keep(PopulationGame.Data(), PopulationStore.Key, _readLine, "it could not be read");   // the city made in its place is not written over it
+            }
+            _readLine = null;
             PopulationGame.ReadSeeds(_seeds, Staff());
             int seed = CitySeed();
             if (GenerateRules.Outdated(read))
@@ -216,6 +223,7 @@ namespace RealLifeOverhaul.Population
                 int away = CityTable.Rebind(read, new List<CityBuilding>(_buildings), new List<PopDistrict>(_districts));
                 LabourRules.Setup(read, _seeds);
                 _sim.State = read;
+                _sim.BindTakings();
                 _sim.Measure = MeasureRules.Measure(read.Buildings, read.Districts, null);
                 CityTable.Middles(read);
                 Begin(read, false);
@@ -424,7 +432,7 @@ namespace RealLifeOverhaul.Population
                 if (GrowthRules.Differs(s, _scan))
                 {
                     int homes = GrowthRules.Homes(s);
-                    int away = _sim.Rebuild(new List<CityBuilding>(_scan));
+                    int away = _sim.Rebuild(new List<CityBuilding>(_scan), new List<BusinessSeed>(_seeds));
                     Logger?.Info("Living population: the city's buildings changed since the last look; " + s.Buildings.Count + " buildings, " + (GrowthRules.Homes(s) - homes) + " flats more"
                                  + (away > 0 ? ", " + away + " household(s) to look for another flat" : string.Empty) + ".");
                 }
@@ -582,9 +590,9 @@ namespace RealLifeOverhaul.Population
                 {
                     return false;
                 }
-                if (_state != null)
+                if (_state != null || _sim.Busy)
                 {
-                    DaySpread.Shared.Drop(this);
+                    GiveUpJob();   // a city still being made would else come up over the host's
                     _state = null;   // this player's own population is the host's from now (its line stays in the save as it was)
                 }
                 CityPopulation.Live = _guest;
@@ -622,8 +630,12 @@ namespace RealLifeOverhaul.Population
                     _zip = new DistrictSaveZip(DistrictSaveZip.WorkersHere);
                 }
                 float started = Time.realtimeSinceStartup;
-                string line = PopulationStore.Line(_state, _zip) ?? PopulationStore.Encode(_state);
-                data[PopulationStore.Key] = line;
+                string line = null;
+                if (!SaveLines.IsKept(data, PopulationStore.Key))   // a line this mod could not read stays as it was; the city made in its place lives this session only
+                {
+                    line = PopulationStore.Line(_state, _zip) ?? PopulationStore.Encode(_state);
+                    data[PopulationStore.Key] = line;
+                }
                 string holds = HoldRules.Write(_state);
                 if (holds != null)
                 {
@@ -634,7 +646,7 @@ namespace RealLifeOverhaul.Population
                     data.Remove(HoldRules.Key);
                 }
                 SaveDemand(data);
-                if (Verbose)
+                if (Verbose && line != null)
                 {
                     Logger?.Info("Population check (the save): " + line.Length / 1024 + " KB in " + ((Time.realtimeSinceStartup - started) * 1000f).ToString("0.0", CultureInfo.InvariantCulture)
                                  + " ms on " + _zip.Workers + " worker(s): PASS");
@@ -655,11 +667,10 @@ namespace RealLifeOverhaul.Population
                 DaySpread.Shared.Flush(this);   // the day under way played to its end: the line holds whole days
                 OnSave();   // the line kept as it stands, so switching the option back on goes on from here
             }
-            DaySpread.Shared.Drop(this);
+            GiveUpJob();
             _state = null;
             _guest = null;
             _starting = false;
-            _attentionCursor = -1;
             _checkedCalculators = false;
             CityPopulation.Live = null;
             CityPopulation.Pools = null;
@@ -675,6 +686,15 @@ namespace RealLifeOverhaul.Population
             {
                 Logger?.Info("Living population: stood down (" + why + "); the game's own customers and the city economy's own figures stand.");
             }
+        }
+
+        // The job under way is given up with its step: the sim is idle again, so a start or a day can begin when the population runs again.
+        private void GiveUpJob()
+        {
+            DaySpread.Shared.Drop(this);
+            _sim.Abort();
+            _generating = false;
+            _attentionCursor = -1;
         }
 
         private void Fault(string where, Exception e)

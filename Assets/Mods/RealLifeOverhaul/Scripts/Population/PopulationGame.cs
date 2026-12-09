@@ -179,7 +179,7 @@ namespace RealLifeOverhaul.Population
                     Hours = HoursOpen(reg), Price = content != null ? 1000 + (50 - Mathf.Clamp(content.pricing, 0, 100)) * 6 : 1000, Quality = content != null ? content.facility : 50,
                     Content = content != null ? content.overall : 50, Staff = owner == Owner.Player ? (staffAt != null && staffAt.TryGetValue(key, out int n) ? n : 0) : -1,
                     Promotion = CustomerRules.PromotionMultiplier(baseMultiplier, promotion), Name = reg.BusinessName,
-                    Shut = owner == Owner.Player && ShutToCustomers(reg)
+                    Shut = owner == Owner.Player ? ShutToCustomers(reg) : owner == Owner.Guest && reg.temporarilyClosed   // a guest's: the closed state that is synced, nothing else of its registration is read
                 });
             }
         }

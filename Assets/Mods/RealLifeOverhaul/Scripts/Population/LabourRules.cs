@@ -17,7 +17,7 @@ namespace RealLifeOverhaul.Population
         public int Content;        // its customers' satisfaction, 0 to 100
         public int Staff;          // the player's: the game's staff there now; -1 for the city's and the rivals' (worked out from the floor)
         public int Promotion;      // thousandths: the game's promotion multiplier now (its base plus 0.75 times the promotion over 100)
-        public bool Shut;          // the player's own and shut to customers: closed in the game's own BizMan (a new business starts so until it is opened), or its requirements unmet
+        public bool Shut;          // the player's own, or a session guest's, and shut to customers: closed in the game's own BizMan (a new business starts so until it is opened), or its requirements unmet
         public string Name;        // the business's name as the game shows it; empty or null where it has none (no story is told of a business without one)
     }
 

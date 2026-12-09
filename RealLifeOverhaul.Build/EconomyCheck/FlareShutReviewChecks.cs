@@ -47,12 +47,23 @@ internal static partial class Program
             Check(!control.S.Businesses.Shut[b0], "flare shut business: the same seed read open the next day makes it visited again");
         }
 
-        // the game side: only the player's own business is read as shut, by the game's closed state and the customer draw's own requirement test
+        // a session guest's business closed is shut too: the same test, whoever owns it
+        BusinessTable table = shut.S.Businesses;
+        byte owned = table.Owner[b1];
+        table.Owner[b1] = (byte)RealLifeOverhaul.Population.Owner.Guest;
+        bool guestShut = table.Shut[b1] && !FlareCityRules.Visited(table, b1);
+        table.Shut[b1] = false;
+        bool guestOpen = FlareCityRules.Visited(table, b1);
+        table.Owner[b1] = owned;
+        table.Shut[b1] = true;
+        Check(owned != (byte)RealLifeOverhaul.Population.Owner.Guest && guestShut && guestOpen, "flare shut business: a guest's business that is shut is not visited either, and is visited again once it is open");
+
+        // the game side: the player's own business is read as shut by the game's closed state and the customer draw's own requirement test, a guest's by its synced closed state
         string game = ModSource(@"Population\PopulationGame.cs");
         string read = MemberText(game, "public static void ReadSeeds(");
         string shutTest = MemberText(game, "private static bool ShutToCustomers(");
-        Check(read.Contains("Shut = owner == Owner.Player && ShutToCustomers(reg)") && shutTest.Contains("reg.temporarilyClosed") && shutTest.Contains("AreAllRequirementsMet(reg)"),
-            "flare shut business: the seed's shut flag is the player's own business closed or with a requirement unmet, read from the game's registration");
+        Check(read.Contains("Shut = owner == Owner.Player ? ShutToCustomers(reg) : owner == Owner.Guest && reg.temporarilyClosed") && shutTest.Contains("reg.temporarilyClosed") && shutTest.Contains("AreAllRequirementsMet(reg)"),
+            "flare shut business: the seed's shut flag is the player's own business closed or with a requirement unmet, a session guest's business closed, read from the game's registration");
         string pass = ModSource(@"Social\Flare\City\FlareCityPass.cs"), rules = ModSource(@"Social\Flare\City\FlareCityRules.Reviews.cs");
         Check(MemberText(pass, "private void Visits(").Contains("FlareCityRules.Visited(s.Businesses, b)") && MemberText(rules, "public static int Reviews(").Contains("!Visited(bt, b)")
               && MemberText(rules, "public static int VisitFollows(").Contains("!Visited(s.Businesses, b)"),

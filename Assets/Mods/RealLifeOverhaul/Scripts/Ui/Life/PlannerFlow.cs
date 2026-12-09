@@ -1297,12 +1297,7 @@ namespace RealLifeOverhaul.Ui
             {
                 return false;
             }
-            PlannerStore.Falls(note, e.Day, out bool done);
-            PlannerStore.SetDone(note, e.Day, !done);
-            if (done)
-            {
-                PlannerStore.Arm(note, _host.NowMinutes);   // not done after all: its reminder again
-            }
+            PlannerStore.ToggleDone(note, e.Day, _host.NowMinutes);
             _force = true;
             return true;
         }
