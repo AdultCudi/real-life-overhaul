@@ -133,6 +133,11 @@ namespace RealLifeOverhaul
                 }
                 return null;
             }
+            // Theirs from here, so a failed place or a fault below puts them away through Release; the lease first, as one
+            // the casualty system bumped on an earlier outing would read as theirs being held by it still.
+            person.Claim();
+            person.InUse = true;
+            person.Actor.InUse = true;
             try
             {
                 // There first, then awake: woken where the shelf left them (made under the city, off the navigation mesh),
@@ -145,8 +150,6 @@ namespace RealLifeOverhaul
                 {
                     Dress(person, look);
                 }
-                person.InUse = true;
-                person.Actor.InUse = true;
                 if (!person.Place(spot, face))
                 {
                     Release(person);

@@ -78,6 +78,15 @@ namespace RealLifeOverhaul
         /// <summary>True once a one-off clip has run out: back with the game's animation, or holding its last pose.</summary>
         public bool ClipOver => _player == null || _player.Current == null || !_player.Active;
 
+        /// <summary>Makes the casualty system's count of times it took them the one they are taken at: it only counts from here on.</summary>
+        internal void Claim()
+        {
+            if (Valid)
+            {
+                _lease = Actor.Lease;
+            }
+        }
+
         /// <summary>Puts them standing on the pavement at a spot, facing a point; false if the spot is off the navigation mesh.</summary>
         internal bool Place(Vector3 spot, Vector3 face)
         {
