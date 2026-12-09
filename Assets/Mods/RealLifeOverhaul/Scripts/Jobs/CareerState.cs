@@ -368,7 +368,11 @@ namespace RealLifeOverhaul
             {
                 try
                 {
-                    Parse(text);
+                    if (!Parse(text))
+                    {
+                        Clear();
+                        SaveLines.Unreadable(data, Key, "it is of another version or cut short");   // the line is kept as it is (Core/SaveLines)
+                    }
                 }
                 catch (System.Exception)
                 {
@@ -424,19 +428,20 @@ namespace RealLifeOverhaul
             }
         }
 
-        private static void Parse(string text)
+        /// <summary>Reads the line; false when it is of another version or cut short, so that it is kept as it was read.</summary>
+        private static bool Parse(string text)
         {
             string[] parts = text.Split('|');
             if (parts.Length < 7 || parts[0] != Version)
             {
-                return;
+                return false;
             }
             int[] spell = Numbers(parts[2], 13);
             int[] review = Numbers(parts[3], 8);
             int[] totals = Numbers(parts[4], 5);
             if (spell == null || review == null || totals == null)
             {
-                return;
+                return false;
             }
             TotalShifts = totals[0];
             TotalEarned = totals[1];
@@ -475,7 +480,7 @@ namespace RealLifeOverhaul
             int employer = CareerCatalogue.IndexOf(parts[1]);
             if (employer < 0 || spell[1] == 0)
             {
-                return;   // not employed, or by somebody this build does not have: the history above stands
+                return true;   // not employed, or by somebody this build does not have: the history above stands
             }
             EmployerIndex = employer;
             Rank = Clamp(spell[0], 0, CareerCatalogue.All[employer].Ranks.Length - 1);
@@ -499,6 +504,7 @@ namespace RealLifeOverhaul
             Stops = review[5];
             Tips = review[6];
             Shifts = review[7];
+            return true;
         }
 
         private static int Clamp(int value, int low, int high)

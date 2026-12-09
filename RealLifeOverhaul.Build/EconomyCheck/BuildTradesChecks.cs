@@ -519,6 +519,30 @@ internal static partial class Program
         DesignBook.Commission("build:3", 6, 20, 500000);
         Check(DesignBook.Waiting == 1 && DesignBook.Next.Storeys == 6, "trades book: a project's brief asked for again replaces the first");
         Check(!DesignBook.For("build:3", out _), "trades book: a project has no design until the player finishes one");
+        // A full book refuses a new project's brief: an older project's brief is never put out for it, so no project is left waiting for a design with no brief behind it.
+        bool all = true;
+        for (int i = 1; i < DesignBook.CommissionsMost; i++)
+        {
+            all &= DesignBook.Commission("build:" + (10 + i), 4, 12, 300000);
+        }
+        Check(all && DesignBook.Waiting == DesignBook.CommissionsMost && DesignBook.Room("build:3") && !DesignBook.Room("build:99") && DesignBook.Room("build:11"),
+            "trades book: with a place for each of " + DesignBook.CommissionsMost + " projects the book has room for those it holds, and for no other");
+        Check(!DesignBook.Commission("build:99", 5, 18, 400000) && DesignBook.Waiting == DesignBook.CommissionsMost && DesignBook.Next.Id == "build:3" && DesignBook.Next.Storeys == 6,
+            "trades book: a full book refuses a new project's brief and puts out none of the others (the oldest stays the next)");
+        Check(DesignBook.Commission("build:3", 7, 22, 600000) && DesignBook.Waiting == DesignBook.CommissionsMost && DesignBook.Next.Storeys == 7,
+            "trades book: a full book still replaces the brief of a project it holds");
+        DesignBook.Withdraw("build:11");
+        DesignBook.Withdraw("build:11");
+        DesignBook.Withdraw("nothing");
+        Check(DesignBook.Waiting == DesignBook.CommissionsMost - 1 && DesignBook.Room("build:99") && DesignBook.Commission("build:99", 5, 18, 400000),
+            "trades book: a brief withdrawn (a project given up) leaves its place to the next, once; withdrawing what is not there changes nothing");
+        for (int i = 10 + 2; i < 10 + DesignBook.CommissionsMost; i++)
+        {
+            DesignBook.Withdraw("build:" + i);
+        }
+        DesignBook.Withdraw("build:99");
+        Check(DesignBook.Waiting == 1 && DesignBook.Next.Id == "build:3" && !DesignBook.Commission("", 1, 1, 1) && !DesignBook.Room(null),
+            "trades book: a project with no id is neither taken nor given room");
         var score = new DesignScore { Fit = 90, Light = 80, Cost = 100, Flow = 70, Facade = 60, Structure = -1, Storeys = 6, Units = 20, CostPermille = 990 };
         score.Total = DesignRules.Total(score);
         DesignBook.Finished("build:3", 12, score);

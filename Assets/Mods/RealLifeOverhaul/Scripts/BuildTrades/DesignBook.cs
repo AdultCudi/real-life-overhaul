@@ -89,13 +89,17 @@ namespace RealLifeOverhaul.BuildTrades
             return false;
         }
 
-        /// <summary>A construction company puts a brief at the office for one of its projects; asked again for the same project, the brief is replaced.</summary>
-        public static void Commission(string projectId, int storeys, int units, int budget)
+        /// <summary>
+        /// A construction company puts a brief at the office for one of its projects; asked again for the same project, the brief is
+        /// replaced. False, and nothing changed, when the book already holds <see cref="CommissionsMost"/> briefs of other projects: an
+        /// older project's brief is never put out for a newer one, which would leave its plans waiting for a design nobody could make.
+        /// </summary>
+        public static bool Commission(string projectId, int storeys, int units, int budget)
         {
             string id = Clean(projectId);
             if (id.Length == 0)
             {
-                return;
+                return false;
             }
             for (int i = 0; i < Briefs.Count; i++)
             {
@@ -104,14 +108,50 @@ namespace RealLifeOverhaul.BuildTrades
                     Briefs[i].Storeys = storeys;
                     Briefs[i].Units = units;
                     Briefs[i].Budget = budget;
-                    return;
+                    return true;
                 }
             }
             if (Briefs.Count >= CommissionsMost)
             {
-                Briefs.RemoveAt(0);
+                return false;
             }
             Briefs.Add(new Commission { Id = id, Storeys = storeys, Units = units, Budget = budget });
+            return true;
+        }
+
+        /// <summary>True when <see cref="Commission"/> would take a brief for this project: it has one already, or the book has room.</summary>
+        public static bool Room(string projectId)
+        {
+            string id = Clean(projectId);
+            if (id.Length == 0)
+            {
+                return false;
+            }
+            if (Briefs.Count < CommissionsMost)
+            {
+                return true;
+            }
+            for (int i = 0; i < Briefs.Count; i++)
+            {
+                if (Briefs[i].Id == id)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>A project's brief taken off the book without a design: the project was given up or changed. Nothing if it has none.</summary>
+        public static void Withdraw(string projectId)
+        {
+            string id = Clean(projectId);
+            for (int i = Briefs.Count - 1; i >= 0; i--)
+            {
+                if (Briefs[i].Id == id)
+                {
+                    Briefs.RemoveAt(i);
+                }
+            }
         }
 
         /// <summary>The oldest brief waiting, or null.</summary>

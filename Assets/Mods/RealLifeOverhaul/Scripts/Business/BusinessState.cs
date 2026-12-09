@@ -407,7 +407,11 @@ namespace RealLifeOverhaul
             {
                 try
                 {
-                    Parse(text);
+                    if (!Parse(text))
+                    {
+                        Clear();   // a line of another version, or a cut one, costs the open issues here, never the line itself
+                        SaveLines.Unreadable(data, Key, "it is of another version or cut short");
+                    }
                 }
                 catch (Exception)
                 {
@@ -486,17 +490,18 @@ namespace RealLifeOverhaul
             }
         }
 
-        private static void Parse(string text)
+        /// <summary>Reads the line; false when it is of another version or cut short, so that it is kept as it was read.</summary>
+        private static bool Parse(string text)
         {
             string[] parts = text.Split('|');
             if (parts.Length < 8 || parts[0] != Version)
             {
-                return;
+                return false;
             }
             string[] head = parts[1].Split(',');
             if (head.Length < 8)
             {
-                return;
+                return false;
             }
             FirstDay = Int(head[0]);
             LastRollDay = Int(head[1]);
@@ -564,6 +569,7 @@ namespace RealLifeOverhaul
                     }
                 }
             }
+            return true;
         }
 
         private static int Int(string text)

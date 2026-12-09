@@ -440,6 +440,10 @@ namespace RealLifeOverhaul.Construction
                 p.Area = Math.Max(1, d.TotalSqm);
             }
             p.PlansDone = false;
+            if (p.PlansDay == int.MaxValue)
+            {
+                WithdrawBrief(CommissionId(p));   // the brief at the practice was for the old design
+            }
             p.PlansDay = 0;
         }
 
@@ -584,6 +588,10 @@ namespace RealLifeOverhaul.Construction
             if (p.Architect == ArchitectKind.Staff && !ConstructionGame.Employee(p.ArchitectId, out _))
             {
                 return "reallife_bld_answer_no_architect";
+            }
+            if (p.Architect == ArchitectKind.Player && !CommissionRoom(CommissionId(p)))
+            {
+                return "reallife_bld_answer_practice_full";   // before a fee: a brief the practice cannot take would be paid for and never designed
             }
             PlansQuote quote = QuoteOf(p);
             bool redraw = p.Applications > 0;
@@ -1063,6 +1071,10 @@ namespace RealLifeOverhaul.Construction
                 DemolitionGivenUp(p);   // a building coming down stands again as it was
             }
             FreeProject(p);
+            if (p.Architect == ArchitectKind.Player)
+            {
+                WithdrawBrief(CommissionId(p));   // its brief at the practice would only take a place from the next project's
+            }
             p.Stage = ProjectStage.Abandoned;
             LotFile lot = _state.Lot(p.Lot);
             if (lot != null)

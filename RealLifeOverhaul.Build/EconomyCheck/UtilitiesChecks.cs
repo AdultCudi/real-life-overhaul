@@ -138,6 +138,25 @@ internal static partial class Program
               && !BusinessState.Holds(ClosureSource.Utilities) && BusinessState.Closures[1].Day == 42 && BusinessState.Closures[1].Hour == 3,
             "utilities: a closure saved before its maker was kept reads as business pressure's");
 
+        // A line of another version, or one cut short, is not read as an empty state: it is kept as it was read and put back at the save.
+        string[] later = saved[key].Split('|');
+        later[0] = "2";
+        saved[key] = string.Join("|", later);
+        string laterText = saved[key];
+        BusinessState.Load(saved, 41);
+        BusinessState.Save(saved);
+        SaveLines.PutBack(saved);
+        Check(BusinessState.Closures.Count == 0 && SaveLines.IsKept(saved, key) && saved[key] == laterText,
+            "utilities: a business line of another version is kept as it was read, not replaced by an empty one at the next save");
+        SaveLines.Forget();
+        saved[key] = "1|0,0";
+        laterText = saved[key];
+        BusinessState.Load(saved, 41);
+        BusinessState.Save(saved);
+        SaveLines.PutBack(saved);
+        Check(SaveLines.IsKept(saved, key) && saved[key] == laterText, "utilities: a business line cut short is kept as it was read too");
+        SaveLines.Forget();
+
         // Asked for again, a closure lasts longer, never shorter; another maker's closure is its own, and the business
         // opens once none is left on it.
         BusinessState.Reset();

@@ -63,6 +63,7 @@ namespace RealLifeOverhaul.BizPace
             var first = new BizPaceBook();
             var judged = new BizPaceBook();
             string stopped = null;
+            bool openFailed = false;   // why it stopped: BizMan would not open, else its Settings tab held changes
             bool armed = false;
             double after = 0.0, afterHandlerMs = 0.0;
             string afterHandler = null;
@@ -85,6 +86,7 @@ namespace RealLifeOverhaul.BizPace
                         if (!Do(() => BizPaceGame.OpenOn(place, i % 2 == 0)))
                         {
                             stopped = "BizMan would not open";
+                            openFailed = true;
                             break;
                         }
                         for (int f = 0; f < Settle; f++)
@@ -131,7 +133,7 @@ namespace RealLifeOverhaul.BizPace
                 }
                 Do(BizPaceGame.CloseMenu);
             }
-            Report(places.Count, first, judged, after, afterHandler, afterHandlerMs, stopped);
+            Report(places.Count, first, judged, after, afterHandler, afterHandlerMs, stopped, openFailed);
         }
 
         private static bool Do(Action action)
@@ -149,7 +151,7 @@ namespace RealLifeOverhaul.BizPace
         }
 
         // One line for the walk, and the notice.
-        private static void Report(int businesses, BizPaceBook first, BizPaceBook judged, double after, string afterHandler, double afterHandlerMs, string stopped)
+        private static void Report(int businesses, BizPaceBook first, BizPaceBook judged, double after, string afterHandler, double afterHandlerMs, string stopped, bool openFailed)
         {
             var line = new StringBuilder(480);
             line.Append("BizMan check (the walk through ").Append(businesses).Append(" business(es)): first walk, the code compiling").Append(Said(first)).Append("; judged walk").Append(Said(judged))
@@ -171,7 +173,7 @@ namespace RealLifeOverhaul.BizPace
             BizPaceWatch.Logger?.Info(line.ToString());
             if (stopped != null)
             {
-                TestRefusals.TellKey(BizPaceWatch.Logger, "BizMan speed", "reallife_perf_test_bizman_unsaved", stopped);
+                TestRefusals.TellKey(BizPaceWatch.Logger, "BizMan speed", openFailed ? "reallife_perf_test_bizman_no_open" : "reallife_perf_test_bizman_unsaved", stopped);
                 return;
             }
             var data = new Dictionary<string, string>(5)

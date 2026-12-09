@@ -211,7 +211,11 @@ namespace RealLifeOverhaul
             {
                 try
                 {
-                    Parse(text);
+                    if (!Parse(text))
+                    {
+                        Clear();
+                        SaveLines.Unreadable(data, Key, "it is of another version or cut short");   // the line is kept as it is (Core/SaveLines)
+                    }
                 }
                 catch (System.Exception)
                 {
@@ -256,17 +260,18 @@ namespace RealLifeOverhaul
         }
 
         // Anything that does not read as expected is left at nothing: a damaged line costs the history, never the load.
-        private static void Parse(string text)
+        // False for a line of another version or cut short: the caller keeps it as it was read.
+        private static bool Parse(string text)
         {
             string[] parts = text.Split('|');
             if (parts.Length < 2 || parts[0] != Version)
             {
-                return;
+                return false;
             }
             int[] head = Numbers(parts[1]);
             if (head == null)
             {
-                return;
+                return false;
             }
             Day = head[0];
             EarnedToday = head[1];
@@ -294,6 +299,7 @@ namespace RealLifeOverhaul
                 record.SackedUntil = values[3];
                 record.Today = values[4];
             }
+            return true;
         }
 
         private static int[] Numbers(string text)

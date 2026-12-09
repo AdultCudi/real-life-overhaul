@@ -132,6 +132,8 @@ namespace RealLifeOverhaul
         {
             _instance = this;
             CameraYield.Reset();   // a new city: nothing has been seen of another mod's camera in it yet
+            CursorFreed = false;   // a new city starts with the pointer captured: the key pressed in the last one must not leave mouse look dead here
+            LookBehind = false;
             ScenePrewarm.Add("camera: the city's bridges being found", BridgeHold.Prewarm);
         }
 
@@ -287,6 +289,8 @@ namespace RealLifeOverhaul
         private void OnDestroy()
         {
             GiveBack();   // the bridge too: the city unloading
+            CursorFreed = false;   // the statics outlive the city: the next one starts clean
+            LookBehind = false;
             DestroyTarget(_outdoor);
             DestroyTarget(_indoor);
             if (_instance == this)
