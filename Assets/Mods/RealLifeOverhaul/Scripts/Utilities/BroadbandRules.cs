@@ -184,7 +184,7 @@ namespace RealLifeOverhaul.Utilities
             return Clip((EndScaleRules.Mix((long)CostAtStart(n, district), scale, share) * Level(level) + PriceRules.Start / 2) / PriceRules.Start);
         }
 
-        /// <summary>The same for a catalogued district with no network at hand (the checks' and the Guide's).</summary>
+        /// <summary>The same for a catalogued district with no network at hand (the checks' and the Guide's): a district past the catalogue's costs nothing here, so the books never use it.</summary>
         public static int BuildCost(int district, int level, int share = 0)
         {
             return district < 0 || district >= Network.Districts ? 0 : BuildCost(Catalogue, district, level, share);
@@ -466,16 +466,22 @@ namespace RealLifeOverhaul.Utilities
             {
                 if (n.Open(d, day))
                 {
-                    long before = (long)BuildCost(d, level) * BroadbandCatalogue.UpkeepPerMille / 1000;
-                    upkeep += n.Scaled[d] ? EndScaleRules.Mix(before, (long)BuildCost(d, level, EndScaleRules.Full) * BroadbandCatalogue.UpkeepPerMilleScale / 1000, s) : before;
+                    long before = (long)BuildCost(n, d, level) * BroadbandCatalogue.UpkeepPerMille / 1000;
+                    upkeep += n.Scaled[d] ? EndScaleRules.Mix(before, (long)BuildCost(n, d, level, EndScaleRules.Full) * BroadbandCatalogue.UpkeepPerMilleScale / 1000, s) : before;
                 }
             }
             upkeep = upkeep * Clamp(n.Maintenance, BroadbandCatalogue.MaintenanceLeast, BroadbandCatalogue.MaintenanceMost) / 1000;
             // by the connection before the scale, its crews' wages at it
             staff = Money(connections * BroadbandCatalogue.StaffCents * lvl / PriceRules.Start / m * (EndScaleRules.Full - s) / EndScaleRules.Full
-                          + (s > 0 ? CrewCents(n) * BroadbandCatalogue.WageMonthDays / m * lvl / PriceRules.Start : 0));
+                          + (s > 0 ? WageDay(n, level, m) : 0));
             network = Money(connections * BroadbandCatalogue.NetworkCents * lvl / PriceRules.Start / m + upkeep * 100 / m);
             marketing = Clip(((long)MarketingMoney(n.Marketing, level) + m / 2) / m);
+        }
+
+        /// <summary>The crews' wages a day, cents, over the month the books use (<paramref name="billingDays"/>): what DayCosts books at scale and the page shows.</summary>
+        public static long WageDay(Network n, int level, int billingDays)
+        {
+            return CrewCents(n) * BroadbandCatalogue.WageMonthDays / Math.Max(1, billingDays) * Level(level) / PriceRules.Start;
         }
 
         /// <summary>The installations of a month's new connections, money.</summary>

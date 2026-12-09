@@ -307,6 +307,24 @@ namespace RealLifeOverhaul.Utilities
             return a.State == SupplyState.Closed && a.Owed <= 0 && a.Accrued <= 0 ? AccountFate.TakeOut : AccountFate.Keep;
         }
 
+        /// <summary>
+        /// A place given up and taken again before its last bill was paid: the closed account is replaced by a new one, and what it
+        /// still owed (the bill, its due day, a late fee charged, use not yet billed) goes on the new account, so it is asked for as
+        /// any bill is. A settled account carries nothing.
+        /// </summary>
+        public static void CarryDebt(Account from, Account to)
+        {
+            if (from == null || to == null || from.Owed <= 0 && from.Accrued <= 0)
+            {
+                return;
+            }
+            to.Owed = from.Owed;
+            to.DueDay = from.DueDay;
+            to.LateCharged = from.LateCharged;
+            to.Accrued = from.Accrued;
+            to.Units = from.Units;
+        }
+
         /// <summary>A never-supplied place's account written off: nothing owed or used, closed, so taken out; the deposit to give back.</summary>
         public static int WriteOff(Account a)
         {
