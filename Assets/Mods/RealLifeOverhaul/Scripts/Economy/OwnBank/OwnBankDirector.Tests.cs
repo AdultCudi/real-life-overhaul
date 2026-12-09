@@ -93,6 +93,7 @@ namespace RealLifeOverhaul.Economy
                 OwnBankRules.Found(_bank, Save.Day, new System.Random().Next(1, int.MaxValue), FoundCapital(Prices.Level, 0, share), Named(null, hq), BankTiers.Community);
                 _bank.FoundedLeast = OwnBankRules.TierLeastAt(BankTiers.Community, share, 0);
                 _bank.Test = true;
+                JoinCard();
                 TestDone("a community bank founded with its least capital, paid by nobody", TabBank);
             });
         }
@@ -262,6 +263,7 @@ namespace RealLifeOverhaul.Economy
                 }
                 _beforeTests = null;
                 Save.modData?.Remove(TestKey);
+                JoinCard();
                 TestDone("the bank put back as it was before the tests", TabBank);
             });
         }

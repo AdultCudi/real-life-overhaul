@@ -7,7 +7,8 @@ using RealLifeOverhaul.Economy;
 //   4. the founding and sale questions confirmed sums worked out again when Yes was pressed, after a day may have passed;
 //   5. founding paid the licence and the capital as two transactions, and kept the licence if the game refused the capital;
 //   6. the regulator's watch notice was told again after every load, as the day it was told was not saved;
-//   7. a month run by the test tools left that notice held back, and the store moved a rewound bank's days to nothing.
+//   7. a month run by the test tools left that notice held back, and the store moved a rewound bank's days to nothing;
+//   8. the credit file's own card was joined to the bank only at the start, so a bank founded in the session refused every draw on it.
 internal static partial class Program
 {
     private static void OwnBankFixes()
@@ -42,6 +43,11 @@ internal static partial class Program
         Check(down.IndexOf("_bank.Still = true", System.StringComparison.Ordinal) >= 0 && down.IndexOf("_bank.Still = true", System.StringComparison.Ordinal) < down.IndexOf("Write(Save)", System.StringComparison.Ordinal)
               && MemberText(director, "private void StartUp(").Contains("OwnBankRules.Resume(bank, save.Day, CatchUpDays)"),
             "own bank fix: the director marks the line it writes on standing down, and reads it back through the rule");
+        string second = MemberText(director, "private void EachSecond(");
+        string join = MemberText(director, "private void JoinCard(");
+        Check(join.Contains("OwnCardSink.Bank = _bank.Running ? _bank : null;") && second.Contains("JoinCard();") && MemberText(director, "public bool Found(").Contains("JoinCard();")
+              && MemberText(director, "private void StartUp(").Contains("JoinCard();") && Occurs(director, "OwnCardSink.Bank = ") == 4,
+            "own bank fix: the credit file's own card is joined to the bank while it runs, also one founded or put back in the session, not only at the start");
     }
 
     private static void OwnBankFixAgainCapital()
