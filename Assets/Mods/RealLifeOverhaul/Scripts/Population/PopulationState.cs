@@ -451,7 +451,7 @@ namespace RealLifeOverhaul.Population
         public long[] MonthTakings = new long[0];
         public long[] LastTakings = new long[0];
         public bool[] Seen = new bool[0];          // seen in the game's registrations at the last look
-        public bool[] Shut = new bool[0];          // the player's own, not open to customers at the last look (not yet opened, or closed): never saved, read again every day
+        public bool[] Shut = new bool[0];          // the player's own or a session guest's, not open to customers at the last look (not yet opened, or closed): never saved, read again every day
 
         public const int Lines = 4;                // home, work, commuters, visitors
 
