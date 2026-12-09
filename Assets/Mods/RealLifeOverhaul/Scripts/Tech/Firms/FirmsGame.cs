@@ -226,7 +226,8 @@ namespace RealLifeOverhaul.Tech
                     f.Net = TechBridges.NetOf(reg, out f.NetWhen);
                     f.Dark = !TechBridges.SuppliedAt(reg, 0);
                 }
-                DayOfWeekOrdered yesterday = TimeHelper.GetDayOfWeek(day - 1);
+                // The game's weekday lookup throws below day 1, and day 1 has no yesterday: a value no schedule day has, so the count of the week that follows still runs.
+                DayOfWeekOrdered yesterday = day > 1 ? TimeHelper.GetDayOfWeek(day - 1) : (DayOfWeekOrdered)0;
                 List<ScheduleDay> week = reg.scheduleDays;
                 for (int d = 0; week != null && d < week.Count; d++)
                 {
