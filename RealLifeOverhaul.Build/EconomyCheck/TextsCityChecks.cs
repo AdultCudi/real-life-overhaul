@@ -107,6 +107,8 @@ internal static partial class Program
         Check(TextsCityRules.ReviewAbout(5, 80, 40, 60, 90) == "interior" && TextsCityRules.ReviewAbout(2, 80, 40, 60, 90) == "prices" && TextsCityRules.ReviewAbout(4, 70, 70, 10, 10) == "service"
               && TextsCityRules.ReviewAbout(1, 10, 10, 90, 90) == "service" && TextWords.Rating(75) == "very good" && TextWords.Rating(55) == "good" && TextWords.Rating(35) == "fair" && TextWords.Rating(34) == "poor",
             "texts v6, reviews: a good review is mostly about the business's best figure, any other about its worst, a tie the first; each figure in words");
+        Check(TextWords.StaffJob("ba:skill_purchasingagent") == "purchasing agent" && TextWords.StaffJob("ba:skill_negotiation") == TextWords.StaffJob(null) && TextWords.StaffJob("ba:skill_lawyer") == "lawyer",
+            "texts v6, staff: a purchasing agent is called one by the game's own skill name (the player's negotiation skill is nobody's main skill), an unknown skill a member of staff");
     }
 
     private static TextPerson Person(int index, int stage, int closeness = 50, bool together = false, bool family = false, int district = 0, int origin = 0, int seed = 0)

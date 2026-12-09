@@ -389,9 +389,11 @@ namespace RealLifeOverhaul
                 car = name, amount = TransitText.Money(fee), tow = TransitText.Money(CarRules.TowFee)
             });
             entry.ConfirmTextOverride = "reallife_roadside_send".Localize();
-            entry.OnConfirm = () => CarOwnership.Instance != null && CarOwnership.Instance.Roadside.Call(job, car, record, Time.time)
-                ? PhoneContacts.Closing("reallife_roadside_sent")
-                : PhoneContacts.Closing("reallife_roadside_failed");
+            entry.OnConfirm = () => CarRoadside.CannotPay(job, record)
+                ? PhoneContacts.Closing("reallife_garage_no_money")
+                : CarOwnership.Instance != null && CarOwnership.Instance.Roadside.Call(job, car, record, Time.time)
+                    ? PhoneContacts.Closing("reallife_roadside_sent")
+                    : PhoneContacts.Closing("reallife_roadside_failed");
             entry.SecondOptionTextOverride = "reallife_roadside_tow";
             entry.OnSecondOption = () => Tow(car);
             return entry;

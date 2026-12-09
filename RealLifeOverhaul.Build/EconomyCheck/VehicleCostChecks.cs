@@ -149,6 +149,8 @@ internal static partial class Program
         Check(garage.Contains("mended += Mend(record);") && garage.Contains("public static float PremiumOf(float price, int claims, float tuning)") && ModSource(@"Transport\CarPhone.cs").Contains("CarRules.PremiumOf(") && ModSource(@"Transport\CarOwnership.cs").Contains("CarPhone.PremiumOf(")
               && ModSource(@"Transport\CarOwnership.cs").Contains("VehicleCostRules.Km(speed, DriveTick)") && ModSource(@"Traffic\CrashConsequences.cs").Contains("VehicleCostRules.Liability("),
             "vehicle costs: the premium, the kilometres, the crash damages and the saved car records go through the cost rules");
+        Check(garage.Contains("RemindedDay = f.Length > 12 ? I(f[12]) : 0") && garage.Contains(".Append('~').Append(r.RemindedDay);") && garage.Contains("if (f.Length < 12 || string.IsNullOrEmpty(f[0]))"),
+            "vehicle costs: the day the player was last reminded of a registration is the saved row's thirteenth field, and a row of twelve still loads");
 
         // ---- the texts
         string[] codes = { "en", "pt", "zh-cn" };

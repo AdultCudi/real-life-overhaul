@@ -147,7 +147,7 @@ namespace RealLifeOverhaul.TestRun
                     {
                         if (!RunGame.ToNextHour())
                         {
-                            Missing(c, "the game's time machine is busy");
+                            Missing(c, "the game's time machine is busy, or its clock is shared");
                         }
                     };
                     c.Undo = () => NewBuildingsDirector.Instance?.TestShowAgain();
@@ -286,6 +286,19 @@ namespace RealLifeOverhaul.TestRun
             }
             RunDirector.Duties.Remove(Sites);
             RunDirector.Logger?.Info(RunPlan.SitesBackLine + ": " + taken + " site(s) the run's construction tests set out taken out of the programme (the street lets go of them out of view).");
+        }
+
+        /// <summary>The options the run asked for (the test road, the test building) put back, for a run that is not carried on in the save it was loaded into.</summary>
+        public static void PutBackOptions()
+        {
+            if (RunDirector.Duties.ContainsKey(Road))
+            {
+                RoadPutBack();
+            }
+            if (RunDirector.Duties.ContainsKey(Building))
+            {
+                BuildingPutBack();
+            }
         }
 
         private static void RoadPutBack()

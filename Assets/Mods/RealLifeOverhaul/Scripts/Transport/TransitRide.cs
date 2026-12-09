@@ -5,7 +5,6 @@ using System.Globalization;
 using BigAmbitions.DayNightCycle;
 using Helpers;
 using UI;
-using UI.Notification;
 using UnityEngine;
 
 namespace RealLifeOverhaul
@@ -106,12 +105,7 @@ namespace RealLifeOverhaul
                 return true;
             }
             var info = new TransactionInfo(transaction);
-            if (RealLifeOverhaul.Economy.BizBooks.Book(-fare, info, null, null, force: false, showNotification: true))
-            {
-                return true;
-            }
-            Notifications.ShowInsufficientMoney();
-            return false;
+            return RealLifeOverhaul.Economy.BizBooks.Book(-fare, info, null, null, force: false, showNotification: true);   // the game's own toast says it when short
         }
 
         public static bool BuyPass()
@@ -122,8 +116,7 @@ namespace RealLifeOverhaul
             }
             if (!RealLifeOverhaul.Economy.BizBooks.Book(-DayPass, new TransactionInfo("reallife_transaction_transit_pass"), null, null, force: false, showNotification: true))
             {
-                Notifications.ShowInsufficientMoney();
-                return false;
+                return false;   // the game's own toast has said it
             }
             PassDay = TimeHelper.CurrentDay;
             return true;

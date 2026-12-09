@@ -48,6 +48,7 @@ namespace RealLifeOverhaul
             public AiCarRescueCheck Rescue;
             public RigidbodyInterpolation Interpolation;
             public float Since;
+            public float ClearSince;        // when it was put among the wrecks that get no truck: each waits its own ClearMost
             public float HalfLength, HalfWidth;
             public Vector3 Centre;          // the middle of its body, as it was handed over
             public Vector3 Forward;
@@ -428,14 +429,10 @@ namespace RealLifeOverhaul
 
         // A wreck that gets no truck goes as it always went: off the road, out of sight if somebody is looking.
         private readonly List<Job> _clearing = new List<Job>(QueueMost);
-        private float _clearSince;
 
         private void Clear(Job job)
         {
-            if (_clearing.Count == 0)
-            {
-                _clearSince = Time.time;
-            }
+            job.ClearSince = Time.time;
             _clearing.Add(job);
             enabled = true;
         }
@@ -450,7 +447,7 @@ namespace RealLifeOverhaul
                 {
                     Vector3 at = job.Car.transform.position;
                     gone = TowRules.OutOfSight(TransitSight.Seen(at, job.Forward, job.HalfLength), Mathf.Sqrt(CitySpots.Flat(at - PlayerHelper.GetPosition())), TransitSight.NearKeep)
-                           || now - _clearSince > ClearMost;
+                           || now - job.ClearSince > ClearMost;
                 }
                 if (gone)
                 {
