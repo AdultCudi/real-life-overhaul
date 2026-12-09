@@ -41263,6 +41263,6 @@
   "reallife_ven_note_promise_firms_broken": "Você não chegou aos {count} negócios que prometeu a {name}.",
   "reallife_ven_note_promise_morale_kept": "O moral da equipe se manteve em {count} ou mais, como você prometeu a {name}.",
   "reallife_ven_note_promise_morale_broken": "O moral da equipe caiu abaixo dos {count} que você prometeu a {name}.",
-  "reallife_ven_note_promise_report_kept": "{name} recebeu sua declaração trimestral, como você prometeu.",
-  "reallife_ven_note_promise_report_broken": "Nenhuma declaração trimestral chegou a {name}, como você prometeu."
+  "reallife_ven_note_promise_report_kept": "{name} recebeu seu relatório trimestral, como você prometeu.",
+  "reallife_ven_note_promise_report_broken": "{name} não recebeu o relatório trimestral que você prometeu."
 }

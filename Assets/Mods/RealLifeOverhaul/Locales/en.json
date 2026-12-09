@@ -41264,5 +41264,5 @@
   "reallife_ven_note_promise_morale_kept": "Team morale stayed at {count} or more, as you promised {name}.",
   "reallife_ven_note_promise_morale_broken": "Team morale fell below the {count} you promised {name}.",
   "reallife_ven_note_promise_report_kept": "{name} has your quarterly report, as you promised.",
-  "reallife_ven_note_promise_report_broken": "No quarterly report reached {name}, as you promised."
+  "reallife_ven_note_promise_report_broken": "{name} did not get the quarterly report you promised."
 }

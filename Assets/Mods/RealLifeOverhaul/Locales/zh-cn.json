@@ -41263,6 +41263,6 @@
   "reallife_ven_note_promise_firms_broken": "你没有达到你对{name}承诺的{count}家企业。",
   "reallife_ven_note_promise_morale_kept": "员工士气保持在{count}或以上，正如你对{name}承诺的那样。",
   "reallife_ven_note_promise_morale_broken": "员工士气跌破了你对{name}承诺的{count}。",
-  "reallife_ven_note_promise_report_kept": "{name}已收到你的季度申报，正如你承诺的那样。",
-  "reallife_ven_note_promise_report_broken": "按照你的承诺，没有任何季度申报送到{name}那里。"
+  "reallife_ven_note_promise_report_kept": "{name}已收到你承诺的季度报告。",
+  "reallife_ven_note_promise_report_broken": "{name}没有收到你承诺的季度报告。"
 }
