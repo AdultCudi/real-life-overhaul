@@ -188,16 +188,16 @@ namespace RealLifeOverhaul.Giving
 
         private readonly List<string> _districts = new List<string>(GivingState.Districts);
 
-        /// <summary>A gift every month to a charity, the step's index in the list; replaces the one it had. False when the list is full.</summary>
-        public bool SetStanding(Charity charity, int step, int tag = -1)
+        /// <summary>A gift every month to a charity, the step's index in the list; replaces the one it had. Limit when the list is full, Off and NoDistrict say why nothing was set, so the notice names the real reason.</summary>
+        public GiveResult SetStanding(Charity charity, int step, int tag = -1)
         {
             if (!Running)
             {
-                return false;
+                return GiveResult.Off;
             }
             if (charity == Charity.Upkeep && DistrictOf(tag) == null)
             {
-                return false;
+                return GiveResult.NoDistrict;
             }
             int amount = GivingCatalogue.Steps[GivingCatalogue.Clamp(step, 0, GivingCatalogue.Steps.Length - 1)];
             StandingGift g = _state.StandingOf((int)charity);
@@ -205,7 +205,7 @@ namespace RealLifeOverhaul.Giving
             {
                 if (_state.Standing.Count >= GivingCatalogue.StandingMost)
                 {
-                    return false;
+                    return GiveResult.Limit;
                 }
                 g = new StandingGift { Charity = (int)charity, Since = GivingGame.Day, Month = GivingRules.MonthOf(GivingGame.Day, GivingGame.MonthDays) };   // its first turn is the next month's
                 _state.Standing.Add(g);
@@ -214,7 +214,7 @@ namespace RealLifeOverhaul.Giving
             g.Tag = charity == Charity.Upkeep ? tag : -1;
             g.Skipped = false;
             _revision++;
-            return true;
+            return GiveResult.Done;
         }
 
         /// <summary>Ends a standing gift. True when there was one.</summary>

@@ -118,7 +118,7 @@ namespace RealLifeOverhaul.Health
             Logger?.Info("Health check (test, admitted for " + kind + "): " + (ok ? "PASS" : "FAIL"));
         }
 
-        /// <summary>Options, Tests: the day's pass over the city's people now, a slice a second.</summary>
+        /// <summary>Options, Tests: the city's people drawn for today again and the ill counted. Nobody is charged and no sum moves: the day's pass moves household money once, and a second run would charge the same households again.</summary>
         public void TestPeople()
         {
             if (!TestReady())
@@ -131,13 +131,9 @@ namespace RealLifeOverhaul.Health
                 TestSays("reallife_hc_test_no_people", null);
                 return;
             }
-            if (_state.Pop.Cursor < 0)
-            {
-                _state.Pop.Cursor = 0;   // today's draws again: the same people come out, as every draw is the day's own
-                _state.Pop.Day = HealthGame.Day;
-            }
-            TestSays("reallife_hc_test_people", HealthGame.Data("people", people.People.Live.ToString()));
-            Logger?.Info("Health check (test, the people's day): begun over " + people.People.Live + " people, a slice a second: PASS");
+            int ill = HealthPeople.CountIll(people, _state.Seed, HealthGame.Day);   // today's draws again: the same people come out, as every draw is the day's own
+            TestSays("reallife_hc_test_people_counted", HealthGame.Data("ill", ill.ToString(), "people", people.People.Live.ToString()));
+            Logger?.Info("Health check (test, the people's day): " + ill + " ill of " + people.People.Live + " people by today's draws, nobody charged: PASS");
         }
 
         /// <summary>Options, Tests: one of the player's staff is off sick tomorrow, through the game's own sick day.</summary>

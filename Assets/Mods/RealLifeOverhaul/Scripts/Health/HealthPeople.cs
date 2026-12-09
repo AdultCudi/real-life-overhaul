@@ -290,23 +290,13 @@ namespace RealLifeOverhaul.Health
             {
                 return true;
             }
-            int day = o.Day, year = Math.Max(1, s.YearDays);
-            for (int back = 0; back < 3; back++)
-            {
-                AirWave[back] = HealthRules.Wave(seed, day - back, year);
-                AirSeason[back] = CalendarRules.Season(day - back, year);
-            }
+            int day = o.Day;
+            Weather(s, seed, day);
             PersonTable pt = s.People;
-            HouseholdTable hh = s.Households;
             int end = Math.Min(pt.Count, o.Cursor + Math.Max(1, count));
             for (int p = o.Cursor; p < end; p++)
             {
-                if (pt.Id[p] == 0 || (pt.Flags[p] & PersonFlags.Frozen) != 0)
-                {
-                    continue;
-                }
-                int h = pt.Household[p];
-                if (h < 0 || !hh.Alive(h) || (hh.Flags[h] & (HouseholdFlags.Players | HouseholdFlags.Away)) != 0)
+                if (!Drawn(s, p))
                 {
                     continue;
                 }
@@ -318,6 +308,47 @@ namespace RealLifeOverhaul.Health
             }
             o.Cursor = end >= pt.Count ? -1 : end;
             return o.Cursor < 0;
+        }
+
+        /// <summary>The air of the day and the two before it, which a draw reads: the wave and the season.</summary>
+        private static void Weather(PopulationState s, int seed, int day)
+        {
+            int year = Math.Max(1, s.YearDays);
+            for (int back = 0; back < 3; back++)
+            {
+                AirWave[back] = HealthRules.Wave(seed, day - back, year);
+                AirSeason[back] = CalendarRules.Season(day - back, year);
+            }
+        }
+
+        /// <summary>True when the day's pass draws for this person: not an empty or frozen row, and not in the player's own household or one that is away.</summary>
+        private static bool Drawn(PopulationState s, int p)
+        {
+            PersonTable pt = s.People;
+            if (pt.Id[p] == 0 || (pt.Flags[p] & PersonFlags.Frozen) != 0)
+            {
+                return false;
+            }
+            int h = pt.Household[p];
+            return h >= 0 && s.Households.Alive(h) && (s.Households.Flags[h] & (HouseholdFlags.Players | HouseholdFlags.Away)) == 0;
+        }
+
+        /// <summary>
+        /// How many of the people the pass draws for fall ill on a day by its draws, counted and nothing else: no household is charged and no sum moves, so it can be asked
+        /// over a day whose pass has run (the test button). It walks the whole table at once, so it is for a button press, never a frame.
+        /// </summary>
+        public static int CountIll(PopulationState s, int seed, int day)
+        {
+            Weather(s, seed, day);
+            int ill = 0;
+            for (int p = 0; p < s.People.Count; p++)
+            {
+                if (Drawn(s, p) && Onset(s, seed, p, day) != Condition.None)
+                {
+                    ill++;
+                }
+            }
+            return ill;
         }
 
         /// <summary>
