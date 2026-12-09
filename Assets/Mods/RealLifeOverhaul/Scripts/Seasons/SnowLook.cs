@@ -202,7 +202,7 @@ namespace RealLifeOverhaul.Seasons
             Vector3 gap = eye - player;
             float distance = gap.magnitude;
             int key = Mathf.RoundToInt(Mathf.Min(distance, 99f)) * 10000 + Mathf.RoundToInt(Mathf.Clamp(gap.y, 0f, 99f)) * 100 + Mathf.RoundToInt(_falling * 20f);
-            if (key != _fieldKey)
+            if (key != _fieldKey && _falling > 0f)   // none falling: no refit, a field of nothing would cut off the flakes still coming down
             {
                 _fieldKey = key;
                 Fit(SeasonLookRules.Field(distance, gap.y, _falling), distance);

@@ -8,9 +8,10 @@ namespace RealLifeOverhaul.Seasons
 {
     /// <summary>
     /// People in the street dressed for the cold, from the game's own clothes alone: in autumn a warm top, in winter a warm
-    /// top and long trousers, chosen among the variants the person's own model has, in their own outfit's style (its
-    /// tags). Only the clothes' elements change (the game's AppearanceSetter.UpdateElements); body, face, hair and skin are
-    /// never touched, and every outfit changed is put back as it was. The game merges a person's meshes again for each
+    /// top and long trousers (a person dressed in autumn gets the trousers when winter comes), chosen among the variants the
+    /// person's own model has, in their own outfit's style (its tags). Only the clothes' elements change (the game's
+    /// AppearanceSetter.UpdateElements); body, face, hair and skin are never touched, and every outfit changed is put back as it was.
+    /// The game merges a person's meshes again for each
     /// change, its own work and some 1.5 MB of arrays each: up to 0.52.1 one person was dressed at every look in play (20
     /// a minute until the pool was dressed; 241 to 528 KB a second under the seasons' tick in the owner's session of
     /// 25 Oct 2026). Now a look only notes that someone waits, and the dressing (or the putting back once the cold is over)
@@ -45,10 +46,12 @@ namespace RealLifeOverhaul.Seasons
         private static int _doorLeft;           // merges still allowed to this asking: one a black frame (RLO-PERF-024)
         private static Func<bool> _atDoor;      // made once
 
-        // What a person wore before the cold; both null when they were warm already and nothing was changed.
+        // What a person wore before the cold; both null when they were warm already and nothing was changed. LegsDone: the trousers
+        // were looked at too (only in winter are they), so a person dressed in autumn is dressed again once winter comes.
         private struct Worn
         {
             public AppearanceElementData Top, Legs;
+            public bool LegsDone;
         }
 
         public static int CoatsOn => Dressed.Count;
@@ -80,12 +83,19 @@ namespace RealLifeOverhaul.Seasons
             for (int i = 0; walking != null && i < walking.Count; i++)
             {
                 AppearanceSetter look = walking[i] != null && walking[i].tpc != null ? walking[i].tpc.appearanceSetter : null;
-                if (look != null && !Dressed.ContainsKey(look))
+                if (look != null && Pending(look))
                 {
                     return true;
                 }
             }
             return false;
+        }
+
+        // Not dressed yet, or dressed in autumn with winter come: the trousers are still to be looked at.
+        private static bool Pending(AppearanceSetter look)
+        {
+            bool dressed = Dressed.TryGetValue(look, out Worn worn);
+            return WarmthRules.Pending(dressed, worn.LegsDone, _winter);
         }
 
         private static List<Pedestrian> Walking()
@@ -138,7 +148,7 @@ namespace RealLifeOverhaul.Seasons
             for (int i = 0; walking != null && i < walking.Count && dressed < most; i++)
             {
                 AppearanceSetter look = walking[i] != null && walking[i].tpc != null ? walking[i].tpc.appearanceSetter : null;
-                if (look != null && !Dressed.ContainsKey(look))
+                if (look != null && Pending(look))
                 {
                     Dress(look, _winter);
                     dressed++;
@@ -171,14 +181,17 @@ namespace RealLifeOverhaul.Seasons
             List<AppearanceElementData> own = look.data != null ? look.data.elements : null;
             if (own == null)
             {
-                Dressed[look] = default(Worn);
+                Dressed[look] = new Worn { LegsDone = legs };
                 return;
             }
             Change.Clear();
+            // Dressed in autumn already: the top stays as kept (the one worn now is the warm one, not the person's own), only the legs are new.
+            bool again = Dressed.TryGetValue(look, out Worn before);
             var worn = new Worn
             {
-                Top = Warm(look, own, AppearanceElementType.Torso, WarmthRules.WarmTops, null, WarmTop),
-                Legs = legs ? Warm(look, own, AppearanceElementType.Legs, LongLegs, ShortLegs, WarmLegs) : null
+                Top = again ? before.Top : Warm(look, own, AppearanceElementType.Torso, WarmthRules.WarmTops, null, WarmTop),
+                Legs = legs ? Warm(look, own, AppearanceElementType.Legs, LongLegs, ShortLegs, WarmLegs) : null,
+                LegsDone = legs
             };
             Dressed[look] = worn;   // both null: already warm, nothing to put back
             if (Change.Count > 0)

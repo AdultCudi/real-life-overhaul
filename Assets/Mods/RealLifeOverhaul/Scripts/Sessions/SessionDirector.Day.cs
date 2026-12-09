@@ -7,7 +7,9 @@ namespace RealLifeOverhaul.Sessions
     /// <summary>
     /// The sessions' hours: on each turn of the game's hour, every kind due at each of the player's firms is held by the
     /// firm's manager if it is handed to one who is at work (from the kind's own hour), else it waits, and once a day from
-    /// the reminder's hour one gentle notice says what waits. Records of kinds no longer held are let go.
+    /// the reminder's hour one gentle notice says what waits. Records are never let go for a kind not being held now: a kind is
+    /// held only while its feature runs (the city's, the venture's), so at a load or a switch-off it is not there, and its
+    /// record (the day held, the manager handed it to, the effect still running) would be lost with it. The store's cap bounds them.
     /// </summary>
     public sealed partial class SessionDirector
     {
@@ -22,13 +24,6 @@ namespace RealLifeOverhaul.Sessions
                 return;
             }
             SessionGame.Firms(_firms, _firmPool);
-            // Kinds no feature holds any more are let go. A business's records stay while it is not read as the player's: a
-            // load still building the city's list must not cost the player what they held, and a sold firm's few cost nothing.
-            int pruned = _file.Prune(null, s => SessionRegistry.Find(s) != null);
-            if (pruned > 0)
-            {
-                Logger?.Info("Sessions: " + pruned + " record(s) of kinds of session no longer held let go.");
-            }
             if (_file.LetSittingGo(day, null, null))
             {
                 Logger?.Info("Sessions: the sitting kept by the last save is past its days and let go.");
@@ -45,9 +40,9 @@ namespace RealLifeOverhaul.Sessions
                     SessionDef def = _kinds[k];
                     SessionRecord rec = _file.Find(firm.Place, def.Id);
                     int last = rec != null ? rec.Held : SessionRules.Never;
-                    if (!SessionRules.Due(last, day, def.EveryDays))
+                    if (!SessionRules.Due(last, day, def.EveryDays) || SatAt(firm, def))
                     {
-                        continue;
+                        continue;   // not due, or the player is sitting at it: their sitting is the one holding, not the manager under their hands
                     }
                     SessionAsk ask = Ask(firm, day, hour, false, null, 100);
                     if (Blocked(def, ask) != null)
@@ -109,6 +104,12 @@ namespace RealLifeOverhaul.Sessions
                 Logger?.Error(e);
                 return "reallife_session_refused_fault";
             }
+        }
+
+        // The player is sitting at this kind in this firm now (its record is written only when the time is sat whole, so it still reads as due).
+        private bool SatAt(SessionFirm firm, SessionDef def)
+        {
+            return _panel != null && _panel.Sitting == def && string.Equals(_here.Place, firm.Place, StringComparison.Ordinal);
         }
 
         // A manager holds a session: their choices by skill, the feature's callback, the record, the notice.
