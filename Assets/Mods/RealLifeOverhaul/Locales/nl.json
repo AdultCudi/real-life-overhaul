@@ -22420,7 +22420,7 @@
   "reallife_hire_test_orphan_fail": "Test mislukt: een ronde langs de bedrijven van de stad struikelde over een record zonder gebouw. Het logboek zegt welke.",
   "reallife_hire_test_orphan_off": "Laad eerst een savegame. Deze test draait niet in een sessie van Going Public.",
   "reallife_changes_next_title": "Volgende versie",
-  "reallife_changes_next": "Nog niets.",
+  "reallife_changes_next": "Opgelost: een keuzelijst in de nieuwe interface (de lijst met bedrijfstypen van de Market Insider) sluit nu wanneer je ergens buiten die lijst klikt, zodat de sluitknop van het venster weer werkt, en het kiezen van elk bedrijfstype sluit de lijst ook. Opgelost: een handelscontract op het tabblad Eigen werk toont nu het adres van de klant en een knop Toon op kaart, in beide interfaces, en zegt dat wanneer het gebouw van de klant weg is. Opgelost: een bedrijf van jou dat nog niet open is, of gesloten is, krijgt niet langer Flare-recensies of volgers van klanten die er niet hadden kunnen komen. Opgelost: de dienst van een baan begint niet meer op het exacte uur dat de werkplek opent, zodat je binnen kunt worden gelaten en aan je bureau kunt zitten wanneer hij begint.",
   "reallife_changes_053_1_title": "0.53.1",
   "reallife_changes_053_1": "Opgelost: als alle gebouwen die het nutsbedrijf kunnen huisvesten van jou zijn, vraag je stroom- en wateraansluitingen aan en laat je ze weer aansluiten in de Nutsvoorzieningen-app, telefonisch, voor dezelfde prijzen, en de meldingen zeggen dat; zodra een gebouw vrij is, gaat het kantoor weer open en zegt de app waar. Opgelost: na het intrekken van een sollicitatie en opnieuw solliciteren op dezelfde functie opende de Carrière-app de ingetrokken sollicitatie en was het gesprek niet te bereiken. Elke sollicitatie heeft nu een eigen regel, en het gesprek, het aanbod en het intrekken gaan naar de lopende. Opgelost: een opslag met een bedrijfsrecord waarvan de stad het gebouw niet heeft (een andere mod kan er een achterlaten) zet de techsector niet meer bij elke keer laden uit. De mod slaat zo'n record nu over overal waar hij de bedrijven van de stad leest, noemt het adres één keer in het logboek en verandert er niets aan.",
   "reallife_co_mass_raise": "Een loonsverhoging geven",
@@ -41168,5 +41168,7 @@
   "reallife_rota_kinds_hint": "Het rooster vult alleen de soorten die aan staan. Diensten op de andere stations blijven zoals ze zijn.",
   "reallife_rota_kinds_unread": "De soorten stations verschijnen hier zodra het rooster van dit bedrijf is uitgewerkt.",
   "reallife_rota_kinds_last": "Ten minste één soort station is gevuld.",
-  "reallife_rota_kinds_line": "{plan} vult alleen: {list}. Diensten op de andere stations blijven zoals ze zijn."
+  "reallife_rota_kinds_line": "{plan} vult alleen: {list}. Diensten op de andere stations blijven zoals ze zijn.",
+  "reallife_own_client_at": "Gebouw van de klant: {address}",
+  "reallife_own_client_gone": "Het gebouw van de klant is weg, dus dit werk kan niet worden gedaan. Je kunt het laten vallen."
 }

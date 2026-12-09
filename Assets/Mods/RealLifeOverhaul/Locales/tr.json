@@ -22420,7 +22420,7 @@
   "reallife_hire_test_orphan_fail": "Test başarısız: şehrin işletmeleri turu, binası olmayan bir kayıtta takıldı. Günlük hangisi olduğunu söyler.",
   "reallife_hire_test_orphan_off": "Önce bir kayıt yükleyin. Bu test bir Going Public oturumunda çalışmaz.",
   "reallife_changes_next_title": "Sonraki sürüm",
-  "reallife_changes_next": "Henüz yok.",
+  "reallife_changes_next": "Düzeltildi: yeni arayüzdeki açılır liste (Market Insider'ın işletme türü listesi) artık dışında herhangi bir yere tıklandığında kapanıyor, böylece pencerenin kapatma düğmesi yeniden çalışıyor ve her işletme türü seçildiğinde de kapanıyor. Düzeltildi: Kendi işlerim sekmesindeki bir ticaret sözleşmesi artık müşterinin adresini ve Haritada göster düğmesini iki arayüzde de gösteriyor ve müşterinin binası ortadan kalktığında bunu belirtiyor. Düzeltildi: henüz açılmamış veya kapalı olan işletmen, oraya gidemeyecek müşterilerden artık Flare yorumları veya takipçi almıyor. Düzeltildi: bir işin vardiyası artık işyeri açıldığı saatte başlamıyor, bu sayede içeri alınabilir ve iş başladığında masana oturabilirsin.",
   "reallife_changes_053_1_title": "0.53.1",
   "reallife_changes_053_1": "Düzeltildi: kamu hizmetleri ofisini barındırabilecek tüm binalar sizinse, elektrik ve su hesapları Kamu Hizmetleri uygulamasından telefonla, aynı fiyatlarla açılır ve yeniden bağlanır, bildirimler de bunu söyler; bir bina boşaldığında ofis yeniden açılır ve uygulama yerini söyler. Düzeltildi: bir başvuruyu geri çekip aynı ilana yeniden başvurunca Kariyer uygulaması geri çekileni açıyor ve mülakata ulaşılamıyordu. Artık her başvurunun kendi satırı var; mülakat, teklif ve geri çekme etkin olana gidiyor. Düzeltildi: Binası şehirde olmayan bir işletme kaydı içeren bir kayıt dosyası (başka bir mod böyle bir kayıt bırakabilir) artık her yüklemede teknoloji sektörünü kapatmıyor. Mod artık şehrin işletmelerini okuduğu her yerde bu kaydı atlıyor, adresini günlükte bir kez belirtiyor ve kayıtta hiçbir şeyi değiştirmiyor.",
   "reallife_co_mass_raise": "Zam ver",
@@ -41168,5 +41168,7 @@
   "reallife_rota_kinds_hint": "Çizelge planları yalnızca açık olan türleri doldurur. Diğer istasyonlardaki vardiyalar olduğu gibi kalır.",
   "reallife_rota_kinds_unread": "İstasyon türleri, bu işletmenin çizelgesi hesaplandığında burada görünür.",
   "reallife_rota_kinds_last": "En az bir istasyon türü dolduruldu.",
-  "reallife_rota_kinds_line": "{plan} yalnızca şunları doldurur: {list}. Diğer istasyonlardaki vardiyalar olduğu gibi kalır."
+  "reallife_rota_kinds_line": "{plan} yalnızca şunları doldurur: {list}. Diğer istasyonlardaki vardiyalar olduğu gibi kalır.",
+  "reallife_own_client_at": "Müşterinin binası: {address}",
+  "reallife_own_client_gone": "Müşterinin binası ortadan kalktı, bu yüzden bu iş yapılamaz. Bırakabilirsin."
 }
