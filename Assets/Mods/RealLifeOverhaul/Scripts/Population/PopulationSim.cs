@@ -88,14 +88,20 @@ namespace RealLifeOverhaul.Population
         /// <summary>
         /// The city's table bound to its buildings as they stand now (one finished, demolished, extended or converted since the load), as a load binds
         /// a saved population (CityTable.Rebind: a household whose flat is gone looks for another at the month's moves); the employers set again and
-        /// the homes finished counted. Between jobs only. The households marked away, or -1 while a job runs.
+        /// the homes finished counted. Between jobs only. The businesses as they stand are given in <paramref name="seeds"/> (a sim bound to a loaded
+        /// city has had none yet, and the employers of its shops and offices would be set to no jobs); null keeps the last. The households marked away,
+        /// or -1 while a job runs.
         /// </summary>
-        public int Rebuild(List<CityBuilding> buildings)
+        public int Rebuild(List<CityBuilding> buildings, IList<BusinessSeed> seeds = null)
         {
             PopulationState s = State;
             if (Busy || s == null || buildings == null)
             {
                 return -1;
+            }
+            if (seeds != null)
+            {
+                _seeds = seeds;
             }
             int before = GrowthRules.Homes(s);
             int away = CityTable.Rebind(s, buildings, new List<PopDistrict>(s.Districts));
@@ -104,6 +110,33 @@ namespace RealLifeOverhaul.Population
             CityTable.Middles(s);
             GrowthRules.Finished(s, GrowthRules.Homes(s) - before);
             return away;
+        }
+
+        /// <summary>
+        /// A job given up: its step is gone (the population stood down, or a Going Public host's part took the city over), so the sim must not wait for
+        /// it. What the job had half done is discarded by the caller (its state is dropped or made again).
+        /// </summary>
+        public void Abort()
+        {
+            _phase = Phase.Idle;
+            _generating = false;
+            _cursor = 0;
+        }
+
+        /// <summary>
+        /// The city's takings of the last closed month, for a population read from a save: the businesses hold them (the month's roll copied each one's
+        /// takings), so the first roll after a load compares with the month before as one played without a load does.
+        /// </summary>
+        public void BindTakings()
+        {
+            PopulationState s = State;
+            long takings = 0;
+            for (int b = 0; s != null && b < s.Businesses.Count; b++)
+            {
+                takings += s.Businesses.LastTakings[b];
+            }
+            TakingsLast = takings;
+            TakingsBefore = 0;
         }
 
         /// <summary>Runs the job to its end at once.</summary>
@@ -468,7 +501,8 @@ namespace RealLifeOverhaul.Population
             var renters = new int[s.Figures.Length];
             for (int h = 0; h < s.Households.Count; h++)
             {
-                if (s.Households.Alive(h) && s.Households.Landlord[h] != Landlords.Own && s.Households.District[h] < renters.Length)
+                // the households of the sum in FigureHousehold: one away from its flat pays no rent into the mean
+                if (s.Households.Alive(h) && s.Households.Landlord[h] != Landlords.Own && (s.Households.Flags[h] & HouseholdFlags.Away) == 0 && s.Households.District[h] < renters.Length)
                 {
                     renters[s.Households.District[h]]++;
                 }
