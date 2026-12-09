@@ -34,7 +34,8 @@ namespace RealLifeOverhaul.Ui
         private long _seen;
         private string _offerOf;           // whose offer is held: the game makes it afresh from their record, once a choice
         private RivalChosenView _offer;
-        private readonly Dictionary<string, Ask> _asks = new Dictionary<string, Ask>(16);   // each listed person's age and ask, made once a window
+        private readonly Dictionary<string, Ask> _asks = new Dictionary<string, Ask>(16);   // each listed person's face, age and hourly wage, made once a window
+        private List<RivalEmployeeModel> _listed;   // the game's list the rows were last read from: it makes a new one each time the window opens
 
         public RivalStaffScreen(RivalEmployeesUi ui)
         {
@@ -153,7 +154,18 @@ namespace RealLifeOverhaul.Ui
 
         private void Build()
         {
-            List<RivalEmployeeModel> data = Data() ?? new List<RivalEmployeeModel>();
+            List<RivalEmployeeModel> listed = Data();
+            if (listed != null && !ReferenceEquals(listed, _listed))
+            {
+                // A window opened afresh (the game loaded a new list): the last one's row, offer and scroll are not this one's.
+                _listed = listed;
+                _asks.Clear();
+                _chosen = 0;
+                _offerOf = null;
+                _offer = null;
+                _m.Table.Offset = 0f;
+            }
+            List<RivalEmployeeModel> data = listed ?? new List<RivalEmployeeModel>();
             _chosen = data.Count == 0 ? 0 : Math.Max(0, Math.Min(_chosen, data.Count - 1));
             var title = GameContract.RivalStaffTitle.Field?.GetValue(_ui) as TextLocalizationComponent;
             string titled = title != null ? UiWidgets.Text(title.TextContainer) : null;
@@ -174,7 +186,7 @@ namespace RealLifeOverhaul.Ui
             StaffViews.Rival(_m, UiText.Words, string.IsNullOrEmpty(titled) ? UiText.T("smartphone_rivals") : titled, rows, _chosen, offer, _column, _down);
         }
 
-        // A row's age and the wage they would ask at the city's prices, from the person the game would offer, made once each.
+        // A row's age and face from the person the game would offer, made once each; the wage they would ask is read at the city's prices each time, as every other screen does.
         private void Offered(AiBusinessEmployeeData data, ref RivalRow row)
         {
             if (data == null)
@@ -190,23 +202,24 @@ namespace RealLifeOverhaul.Ui
                 {
                     Face = face,
                     Age = e != null && e.characterData != null ? TimeHelper.GetYearsByDays(e.characterData.ageInDays) : 0,
-                    Wage = e != null ? PaidWage.NowMoney(e.hourlyWage, e.id).ToCurrencyFormat() : null,
-                    WageFigure = e != null ? PaidWage.NowMoney(e.hourlyWage, e.id) : 0f
+                    Person = e
                 };
                 _asks[data.id] = ask;
             }
             row.Face = ask.Face;
             row.Age = ask.Age;
-            row.Wage = ask.Wage;
-            row.WageFigure = ask.WageFigure;
+            if (ask.Person != null)
+            {
+                row.WageFigure = PaidWage.NowMoney(ask.Person.hourlyWage, ask.Person.id);
+                row.Wage = row.WageFigure.ToCurrencyFormat();
+            }
         }
 
         private struct Ask
         {
             public string Face;
             public int Age;
-            public string Wage;
-            public float WageFigure;
+            public EmployeeInstance Person;   // the person the game would offer, whose wage is read at the city's prices each time; null when the game made none
         }
 
         // The chosen one as the game would offer them: the game makes the person it negotiates with from its own record

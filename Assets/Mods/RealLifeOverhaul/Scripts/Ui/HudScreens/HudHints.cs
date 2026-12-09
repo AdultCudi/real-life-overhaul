@@ -153,6 +153,7 @@ namespace RealLifeOverhaul.Ui
         {
             Hidden.Clear();
             _shown = false;
+            _kept = false;
             _count = _picks = 0;
             _back = null;
             _looked = false;

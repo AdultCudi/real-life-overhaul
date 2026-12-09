@@ -139,8 +139,12 @@ namespace RealLifeOverhaul.Ui
             UiFaces.Source(name, new HeldFace(sprite));
         }
 
-        // Another save: nobody of the last is kept, so a rival or an employee of the same name there is drawn from this save's own data.
-        private static void NewSave()
+        /// <summary>
+        /// Another save: nobody of the last is kept, so a rival or an employee of the same name there is drawn from this save's own data. The one place
+        /// that sees the save change, so everything told is forgotten together: <see cref="UiFaces"/> (the sources, the facts and the round faces),
+        /// the contacts told by name, and then the mod's own people told again, who are told once when they are made and would otherwise be lost.
+        /// </summary>
+        internal static void NewSave()
         {
             GameInstance save = SaveGameManager.Current;
             if (ReferenceEquals(save, _save))
@@ -152,6 +156,9 @@ namespace RealLifeOverhaul.Ui
             Characters.Clear();
             _player = null;
             FaceTurns.Clear();
+            UiFaces.Clear();
+            ContactFaces.Forget();
+            ContactPictures.Retell();
         }
 
         // ------------------------------------------------------------------------------------------------- the sources

@@ -92,6 +92,7 @@ namespace RealLifeOverhaul.Ui
         public static Sprite Of(string name, float hue, out bool plain)
         {
             plain = false;
+            FaceSources.NewSave();   // a person told in the last save is not this one's, whichever screen asks first
             UiFaceBook.TryGet(name, out UiFaceFacts facts);
             if (facts.HasGame)
             {

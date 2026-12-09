@@ -152,11 +152,25 @@ namespace RealLifeOverhaul
                 p.Queued = true;
                 ContactPainter.Want(p);
             }
-            if (look.Kind == PictureKind.Person)
+            Tell(p);
+        }
+
+        // The interface shows a person by this picture, drawn from the look they are built with in the world, never a painted face.
+        private static void Tell(Picture p)
+        {
+            if (p.Look.Kind == PictureKind.Person)
             {
-                // The interface shows this person by this picture, drawn from the look they are built with in the world, never a painted face.
-                Ui.UiFaces.Traits(id, look.Female, look.Age);
-                Ui.UiFaces.Source(id, p.Face ??= new Ui.PictureFace(p));
+                Ui.UiFaces.Traits(p.Id, p.Look.Female, p.Look.Age);
+                Ui.UiFaces.Source(p.Id, p.Face ??= new Ui.PictureFace(p));
+            }
+        }
+
+        /// <summary>The interface forgot everybody (another save): the mod's people are told to it again, as they are only told when they are made.</summary>
+        internal static void Retell()
+        {
+            foreach (Picture p in Pictures.Values)
+            {
+                Tell(p);
             }
         }
 
