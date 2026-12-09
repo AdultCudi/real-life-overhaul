@@ -403,9 +403,11 @@ namespace RealLifeOverhaul.Tech
         /// how many know of it, the market's going features and price, and the three rivals with the most customers. The share is the only limit there is, and the
         /// section says so. The heading and a licence's deals (given the firm's selling points, <paramref name="selling"/>; none when not given) are said only of a market
         /// that has been counted (buyers in it) and of a product on sale; they are worked in <paramref name="frame"/>, the market the sale weighs the product in (its niche's
-        /// view for a founded firm's, null for the whole market), with the appeal, awareness and selling the sale uses there.
+        /// view for a founded firm's, null for the whole market), with the appeal, awareness and selling the sale uses there. <paramref name="former"/> is the companies
+        /// a withdrawn licence of the firm's sold to (<see cref="SectorRules.Former"/>): a licence whose share they fill is told so, not that it grows or closes deals, as the sale
+        /// (<see cref="SectorRules.LicenceOpen"/>) closes none.
         /// </summary>
-        public static ViewSection Market(SectorFile f, Product p, int appeal, int awareness, IStudioFormat fmt, int selling = -1, SectorMarketDay frame = null)
+        public static ViewSection Market(SectorFile f, Product p, int appeal, int awareness, IStudioFormat fmt, int selling = -1, SectorMarketDay frame = null, long former = 0)
         {
             int m = SectorRules.MarketOf(p);
             var sec = new ViewSection { TitleKey = P + "sec_market" };
@@ -422,12 +424,13 @@ namespace RealLifeOverhaul.Tech
             // A market with no buyers counted in it has no pull to speak of: a save just loaded has its markets counted by the next day (they are worked out each day and not saved), and
             // what a pull earns against nothing counted is nothing, which says nothing of the product.
             bool counted = sold.Buyers > 0;
+            bool held = p.K == ProductKind.Licence && former > 0 && target > have && SectorRules.LicenceOpen(target, p.Users, former) == 0;   // its share is filled by the firm's own former customers
             Line(sec, P + "product_buyers", ViewTone.Plain, "market", fmt.Text(MarketKey(m)), "buyers", fmt.Whole(md.Buyers), "who", fmt.Text(BuyersKey(md.Who)));
             if (p.Live && counted)
             {
                 // where its customers are heading: a product not on sale yet has none to head anywhere, and its page says why it has none
-                Line(sec, target > have ? P + "product_heading_up" : target < have ? P + "product_heading_down" : P + "product_heading_flat",
-                    target > have ? ViewTone.Good : target < have ? ViewTone.Warn : ViewTone.Plain, "share", fmt.Mille(share), "heading", fmt.Mille(heading), "target", fmt.Whole(target));
+                Line(sec, held ? P + "product_heading_held" : target > have ? P + "product_heading_up" : target < have ? P + "product_heading_down" : P + "product_heading_flat",
+                    held ? ViewTone.Plain : target > have ? ViewTone.Good : target < have ? ViewTone.Warn : ViewTone.Plain, "share", fmt.Mille(share), "heading", fmt.Mille(heading), "target", fmt.Whole(target));
             }
             if (p.Live && counted)
             {
@@ -438,11 +441,11 @@ namespace RealLifeOverhaul.Tech
                 "features", fmt.Whole(p.Features), "going", fmt.Whole(md.Average), "price", fmt.Mille(FirmsCatalogue.PriceTiers[SectorRules.Clamp(p.Tier, 0, 2)]), "going_price", fmt.Mille(md.Going));
             if (p.K == ProductKind.Licence && p.Live && counted && selling >= 0)
             {
-                Deals(sec, sold, p, appeal, awareness, target, selling, fmt);
+                Deals(sec, sold, p, appeal, awareness, target, selling, held ? former : 0, fmt);
             }
             if (p.Live && counted)
             {
-                MoreFeatures(sec, sold, p, appeal, awareness, attraction, target, have, fmt);
+                MoreFeatures(sec, sold, p, appeal, awareness, attraction, target, have, held, fmt);
             }
             Rivals(sec, f, m, fmt);
             Line(sec, P + "product_no_cap", ViewTone.Plain);
@@ -451,8 +454,14 @@ namespace RealLifeOverhaul.Tech
 
         // A licence sells a deal at a time, at the pace its appeal, the economy and its sellers give while it holds fewer companies than its pull earns it; once it holds them
         // the section says what it has and what earns it more (a pull that earns less than one company says so, rather than leaving a product with no customers and no reason).
-        private static void Deals(ViewSection sec, SectorMarketDay sold, Product p, int appeal, int awareness, long target, int selling, IStudioFormat fmt)
+        private static void Deals(ViewSection sec, SectorMarketDay sold, Product p, int appeal, int awareness, long target, int selling, long held, IStudioFormat fmt)
         {
+            if (held > 0)
+            {
+                // the pull earns more companies than it holds, but the firm's former customers fill the rest: no deal closes until they fade (the levers are not what is missing)
+                Line(sec, P + "product_deals_held", ViewTone.Warn, "target", fmt.Whole(target), "have", fmt.Whole(p.Users), "who", fmt.Text(BuyersKey(sold.Who)), "former", fmt.Whole(held));
+                return;
+            }
             if (target <= p.Users)
             {
                 // the levers still to pull: a product with its marketing at the top and its price at the lowest is not told to market and price more
@@ -527,7 +536,7 @@ namespace RealLifeOverhaul.Tech
 
         // What one more feature does for a product, and what features can never do: they count in its appeal up to twice the market's usual number and no more, so once its
         // market is taken more of them only win a larger share of it.
-        private static void MoreFeatures(ViewSection sec, SectorMarketDay sold, Product p, int appeal, int awareness, long attraction, long target, long have, IStudioFormat fmt)
+        private static void MoreFeatures(ViewSection sec, SectorMarketDay sold, Product p, int appeal, int awareness, long attraction, long target, long have, bool held, IStudioFormat fmt)
         {
             int going = Math.Max(1, sold.Average);
             int now = SectorRules.FeatureAppeal(p.Features, going), next = SectorRules.FeatureAppeal(p.Features + 1, going);
@@ -535,7 +544,7 @@ namespace RealLifeOverhaul.Tech
             long nextPull = SectorRules.Attraction((int)Math.Min(int.MaxValue / 4, nextAppeal), awareness);
             long all = Math.Max(0L, sold.All - attraction) + nextPull;   // the rest of the pool stays as it is
             long nextTarget = sold.Buyers * ScaleRules.Share(nextPull, all) / 1000;
-            Line(sec, target <= have ? P + "product_features_taken" : P + "product_features_room", ViewTone.Plain, "now", fmt.Mille(now), "top", fmt.Mille(2 * SectorCatalogue.FeatureCurve),
+            Line(sec, target <= have || held ? P + "product_features_taken" : P + "product_features_room", ViewTone.Plain, "now", fmt.Mille(now), "top", fmt.Mille(2 * SectorCatalogue.FeatureCurve),
                 "target", fmt.Whole(target), "next", fmt.Whole(nextTarget));
         }
 

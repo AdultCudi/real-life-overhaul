@@ -656,7 +656,7 @@ internal static partial class Program
             "tech points sources: the tech words write the lines ProductViews chooses and choose none themselves, so the choice is the one the checks run");
         Check(views.Contains("public static ViewLine NextFeature(Product p, bool markets)") && views.Contains("public static ViewLine TrainingWait(Product p)") && views.Contains("public static ViewLine OffSale(Product p)")
               && views.Contains("FirmsRules.Wait(p)"), "tech points sources: the lines are chosen once, from the rule's figures");
-        Check(desk.Contains("SectorViews.Market(_sector, p, appeal, aware, fmt, selling, frame)") && desk.Contains("int selling = firm != null ? firm.Crew.Selling : -1;")
+        Check(desk.Contains("SectorViews.Market(_sector, p, appeal, aware, fmt, selling, frame, former)") && desk.Contains("int selling = firm != null ? firm.Crew.Selling : -1;")
               && desk.Contains("NicheFrame(firm, p, md, Save.Day, SectorRules.Attraction(appeal, aware), _nicheShown, ref appeal, ref aware, ref crew, out _)"),
             "tech points sources: the tech markets' section is given the firm's selling points and, for a founded firm's live product, the niche view the sale weighs it in");
         Check(founding.Contains("NicheFrame(firm, p, md, day, pulled, _nicheMd, ref appeal, ref aware, ref crew, out _servedNow)") && founding.Contains("NicheRules.Market(into, f, p, firm.File, md, today,")
