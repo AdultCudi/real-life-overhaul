@@ -26,6 +26,7 @@ namespace RealLifeOverhaul.Ui
     {
         private const int Goal = 0, Summary = 1, Hospital = 2, Casino = 3, Bridge = 4, Job = 5, Kinds = 6;
         private const float Seen = 0.02f;   // a panel's alpha from which it counts as showing
+        private const int RowsKept = 32;    // summary children told before the old ones are forgotten: the panel holds a handful
 
         private static readonly UiConceal Hidden = new UiConceal();
         private static readonly UiHudNoticeModel[] Cards = new UiHudNoticeModel[Kinds];
@@ -56,7 +57,6 @@ namespace RealLifeOverhaul.Ui
         private static string _best;
         // The summary's children told once each by name, a row of figures or not: a name read is a new string at every read.
         private static readonly Dictionary<int, bool> RowsTold = new Dictionary<int, bool>();
-        private const int RowsKept = 32;   // children told before the old ones are forgotten: the panel holds a handful
 
         static HudNotes()
         {
