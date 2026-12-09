@@ -23,6 +23,7 @@ namespace RealLifeOverhaul.Construction
         private Action _showRound;
         private Func<string> _viewingWhat;
         private int _viewingKey;
+        private bool _viewingShown;   // the panel was drawn as the buyers shown round
         private GuideMark _showMark;
 
         // Once a second: on the show flat's floor during a viewing, the panel where the buyers are met while the player stands there.
@@ -55,10 +56,11 @@ namespace RealLifeOverhaul.Construction
                 _viewingWhat = () => "a viewing at the show flat at " + ConstructionGame.Hour + ":00";
             }
             int key = HourKey(ConstructionGame.Day, hour);
-            if (_viewingKey != key || !_viewing.Up)
+            bool shown = p.ShowShown == key;
+            if (_viewingKey != key || _viewingShown != shown || !_viewing.Up)
             {
                 _viewingKey = key;
-                bool shown = p.ShowShown == key;
+                _viewingShown = shown;
                 WorldPanel panel = _viewing.Panel;
                 panel.Lines(ConstructionText.T("reallife_bld_viewing_title", "name", ProjectName(p)),
                     ConstructionText.T(shown ? "reallife_bld_viewing_shown" : "reallife_bld_viewing_line"), null, WorldPanel.White());
