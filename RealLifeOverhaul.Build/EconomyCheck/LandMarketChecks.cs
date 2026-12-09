@@ -99,6 +99,13 @@ internal static partial class Program
             "land market: the prices to pick from run a tenth under the range to a tenth over it, ascending");
         int start = LandMarketRules.StartStep(low0, high0);
         Check(start > 0 && start < LandMarketRules.PricePoints && LandMarketRules.PriceAt(low0, high0, start) >= (low0 + high0) / 2, "land market: the selector starts at the middle of the range");
+        long refusedAt = LandMarketRules.PriceAt(low0, high0, start + 1);
+        int seat = LandMarketRules.SeatStep(low0, high0, refusedAt);
+        Check(LandMarketRules.SeatStep(low0, high0, 0L) == start && seat > start + 1 && LandMarketRules.PriceAt(low0, high0, seat) > refusedAt
+            && LandMarketRules.SeatStep(low0, high0, 99999999L) == LandMarketRules.PricePoints - 1,
+            "land market: after a refusal the selector is seated above the price refused, and at the middle with none");
+        Check(LandMarketRules.OfferMark(7, LandOfferState.Waiting) != LandMarketRules.OfferMark(7, LandOfferState.Refused) && LandMarketRules.OfferMark(7, LandOfferState.Refused) != LandMarketRules.OfferMark(8, LandOfferState.Refused)
+            && LandMarketRules.OfferMark(1, LandOfferState.Waiting) != 0, "land market: the mark of the last offer changes with its answer and with a new offer, and is not that of none");
     }
 
     // ------------------------------------------------------------------ how it answers

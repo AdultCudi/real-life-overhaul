@@ -51,6 +51,21 @@ namespace RealLifeOverhaul.Construction
             _growCost = _siteWhy == null && _pickMine ? _d.GrowEstimate(_site.FirstColumn, _site.Count, _site.MinRows, _tier, out _growDesign) : 0L;
         }
 
+        // The panel open over a pick that changed: on for the player's own squares that still have designs, worked again for them, else closed.
+        private void GrowKeep()
+        {
+            if (!_growPanel)
+            {
+                return;
+            }
+            if (_state.Tool != BuildTool.Place || !_pickMine || _designs.Count == 0)
+            {
+                _growPanel = false;
+                return;
+            }
+            GrowAssess();
+        }
+
         // Let it grow's rows; false for a row of another part.
         private bool ActGrow(int id)
         {
@@ -74,7 +89,12 @@ namespace RealLifeOverhaul.Construction
                 Write(false);
                 return true;
             }
-            if (id != RowGrowGo || _growCost <= 0L || _siteWhy != null || !_pickMine)
+            if (id != RowGrowGo)
+            {
+                return false;
+            }
+            GrowAssess();   // the box quotes what Let it grow works on now
+            if (_growCost <= 0L || _siteWhy != null || !_pickMine)
             {
                 return false;
             }

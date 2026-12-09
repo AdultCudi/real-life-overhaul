@@ -319,6 +319,10 @@ internal static partial class Program
             "builders: each speciality is its own kind of work");
         Check(FirmRules.Premium(CoverLevel.None, 10000000, 1000) == 0 && FirmRules.Premium(CoverLevel.Full, 10000000, 1000) > FirmRules.Premium(CoverLevel.Standard, 10000000, 1000)
               && FirmRules.Premium(CoverLevel.Standard, 0, 1000) == BuildCatalogue.CoverLeast, "builders: cover's cost a day by its level and the works under way");
+        Check(FirmRules.Premium(CoverLevel.Standard, 1900000, 1000) == 95 && FirmRules.Premium(CoverLevel.Full, 1900000, 1000) == 171 && FirmRules.Premium(CoverLevel.Full, 900000, 1000) == 81
+              && FirmRules.Premium(CoverLevel.Standard, 900000, 1000) == 45 && FirmRules.Premium(CoverLevel.Full, 900000, 1000) > FirmRules.Premium(CoverLevel.Standard, 900000, 1000)
+              && FirmRules.Premium(CoverLevel.Full, 1000000, 1000) == 90 && FirmRules.Premium(CoverLevel.Standard, 100000, 1000) == BuildCatalogue.CoverLeast,
+            "builders: cover's cost grows with the works under way between whole millions too, with the floor kept for small works");
         long excess = BuildCatalogue.CoverExcess;
         Check(FirmRules.Pays(CoverLevel.None, 100000, false, false, 1000) == 0 && FirmRules.Pays(CoverLevel.Standard, 100000, false, false, 1000) == 100000 * BuildCatalogue.CoverTheftPermille[1] / 1000 - excess
               && FirmRules.Pays(CoverLevel.Standard, 100000, false, true, 1000) == 0 && FirmRules.Pays(CoverLevel.Full, 100000, false, true, 1000) == 100000 - excess,

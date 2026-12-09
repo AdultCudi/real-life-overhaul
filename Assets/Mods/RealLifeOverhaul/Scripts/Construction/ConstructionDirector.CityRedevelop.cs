@@ -459,6 +459,10 @@ namespace RealLifeOverhaul.Construction
                 return;
             }
             GrowGone(r.Lot);   // a grown building knocked down: its record let go
+            if (r.Move == CityMove.Assemble && r.Lots != null && r.Lots.Length > 0)
+            {
+                GrowGone(r.Lots[0]);   // and the neighbour's, knocked down with it
+            }
             Paper("reallife_bld_paper_city_demolished", CityName(r), 0);
             r.Stage = CityStage.Building;
             r.Until = day + RedevelopRules.NewBuildDays(r.Area);

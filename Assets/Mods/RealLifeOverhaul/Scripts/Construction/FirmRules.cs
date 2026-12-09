@@ -122,7 +122,7 @@ namespace RealLifeOverhaul.Construction
             {
                 return 0L;
             }
-            long day = Math.Max(0L, underWay) / 1000000L * BuildCatalogue.CoverDayPerMillion[l];
+            long day = Math.Max(0L, underWay) * BuildCatalogue.CoverDayPerMillion[l] / 1000000L;   // multiplied first: works between whole millions count too
             return Math.Max((long)BuildCatalogue.CoverLeast * Math.Max(1, prices) / 1000L, day);
         }
 
