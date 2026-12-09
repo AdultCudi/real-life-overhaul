@@ -139,10 +139,18 @@ namespace RealLifeOverhaul.Economy
             {
                 _holding = false;
                 int day = Save.Day;
+                if (_dayDue && Save.Hour != 0)
+                {
+                    DayDue();   // the game's new day has finished (this is the hour after midnight): the day's pass runs before this hour does its own work, not a second later
+                }
                 if (day > _state.LastDay)
                 {
-                    AvailabilityGame.Logger = Logger;
-                    CompanyGame.NoteHours(_state, day - 1);   // before the game's run pays and clears them: the day that has ended
+                    if (_notedDay != day)
+                    {
+                        _notedDay = day;   // once for the day that ended: the hours before the pass are not the end of a day, and noted again they would be paid nothing and counted late
+                        AvailabilityGame.Logger = Logger;
+                        CompanyGame.NoteHours(_state, day - 1);   // before the game's run pays and clears them: the day that has ended
+                    }
                     return;                          // the day event writes every figure in a moment
                 }
                 for (int i = 0; i < _shops.Count; i++)
@@ -186,7 +194,7 @@ namespace RealLifeOverhaul.Economy
         private static readonly int HotHierarchyDay = HotSpots.Slot("Economy: Company day, the hierarchy");
         private static readonly int HotWriteDay = HotSpots.Slot("Economy: Company day, footfall and rows");
         // The game's day event comes after its daily run; the credit side and the city's economy have done their day. The day's
-        // pass itself waits for the next second (EachSecond): the game's new-day event runs every feature's own day in one go, in
+        // pass itself waits for the next hour event or the next second (OnHour, EachSecond), whichever comes first: the game's new-day event runs every feature's own day in one go, in
         // the order they were put on it, and a business's takings are booked by those, the tech firms' and the others'. Read here,
         // the statement could still lack them, and a business that took money showed no takings and a loss.
         private void OnDay()
@@ -197,7 +205,7 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        // The day's pass, once every feature's own day has booked its lines (called from the timer, with the morning's footfall writes held as in the economy's day).
+        // The day's pass, once every feature's own day has booked its lines (called from the first hour event after midnight or the timer, with the morning's footfall writes held as in the economy's day).
         private void DayDue()
         {
             _dayDue = false;

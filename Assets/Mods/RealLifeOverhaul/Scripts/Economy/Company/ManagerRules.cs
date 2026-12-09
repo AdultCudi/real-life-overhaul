@@ -194,6 +194,7 @@ namespace RealLifeOverhaul.Economy
             dropped = 0;
             int workers = problem.Workers, stations = problem.Stations;
             Count(now, stations, workers, hoursNow);
+            Held(problem, workers, hoursNow);   // the week as it is keeps those hours as the new one does: the same people are on both sides
             Count(fill, stations, workers, hoursAfter);
             Held(problem, workers, hoursAfter);
             int placedNow = 0, placedAfter = 0;

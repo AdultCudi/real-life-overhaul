@@ -61,14 +61,16 @@ namespace RealLifeOverhaul.Economy
                 {
                     pick = hands[i].Skill > pick.Skill ? hands[i] : pick;
                 }
-                ManagerAppoint(best.Place.Place, pick.Id);
-                ManagerFile m = OwnOf(best.Place.Place);
+                string place = best.Place.Place, name = best.Place.Name;   // copied first: the appointment reads the places again and the pooled objects change hands
+                ManagedKind kind = best.Kind;
+                ManagerAppoint(place, pick.Id);
+                ManagerFile m = OwnOf(place);
                 if (m != null)
                 {
-                    m.Tasks = ManagerRules.Kinds(best.Kind);
+                    m.Tasks = ManagerRules.Kinds(kind);
                 }
-                Logger?.Warn("Company test: " + pick.Name + " (skill " + pick.Skill + ") made manager of " + best.Place.Name + " with every kind it has.");
-                Open(TabManagers, "mp:" + best.Place.Place);
+                Logger?.Warn("Company test: " + pick.Name + " (skill " + pick.Skill + ") made manager of " + name + " with every kind it has.");
+                Open(TabManagers, "mp:" + place);
             });
         }
 

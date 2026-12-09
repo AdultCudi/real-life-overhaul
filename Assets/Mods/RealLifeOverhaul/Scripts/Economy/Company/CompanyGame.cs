@@ -884,7 +884,8 @@ namespace RealLifeOverhaul.Economy
         }
 
         /// <summary>
-        /// The hours each employee with an agreed raise worked on the ending day, before the game's run clears them, and, for everybody, whether the day
+        /// The hours each employee with an agreed raise worked on the ending day, before the game's run clears them, and, for everybody, whether they were off sick
+        /// on it (the day's pass pays the sick of the day that ended, not of the one the game has just picked) and whether the day
         /// was worked short of the day planned (<see cref="StaffRules.LateDay"/>): one pass a day over the staff, a look-up each.
         /// </summary>
         public static void NoteHours(CompanyState state, int endedDay)
@@ -896,11 +897,13 @@ namespace RealLifeOverhaul.Economy
             {
                 StaffFile f = staff[i];
                 f.Hours = 0;
+                f.SickEnded = false;
                 EmployeeInstance e = Employee(f.Id);
                 if (e == null)
                 {
                     continue;
                 }
+                f.SickEnded = e.isAbsent;   // the game's daily run, after this, replaces the absences with the new day's
                 if (Settings.StaffAvailability && f.Window != AvailabilityKind.None)
                 {
                     AvailabilityGame.Judge(e, weekday, out _);   // shifts outside their set hours cost mood: the planner's weight for a medium demand
