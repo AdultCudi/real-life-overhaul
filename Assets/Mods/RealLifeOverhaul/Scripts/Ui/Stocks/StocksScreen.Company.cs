@@ -532,7 +532,7 @@ namespace RealLifeOverhaul.Ui
                 Stock quoted = book != null ? book.Stock(_stock) : null;
                 if (quoted != null)
                 {
-                    return (StocksBuild.TicketPrice(book, quoted, !_buy, _kind, _price) / 100.0).ToString("0.00", Inv);
+                    return (StocksBuild.TicketPrice(book, quoted, !StocksBuild.TicketBuy(book, _stock, _kind, _buy), _kind, _price) / 100.0).ToString("0.00", Inv);
                 }
             }
             return _qty.ToString();

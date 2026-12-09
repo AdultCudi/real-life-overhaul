@@ -106,6 +106,12 @@ internal static partial class Program
             same = rows[i].Company == again[i].Company && rows[i].Monthly == again[i].Monthly;
         }
         Check(same, "tech league: two reads of one state give one order");
+        // The player's takings are real cents; the rivals' are the start's. At a price level of 1500 takings of 1400 over a rival's 1000 are 933 at the start, so below it.
+        long rival = again[0].Monthly;
+        long real = rival * 3 / 2 - 100;   // under the rival's takings once its own are put at today's prices, but over them unconverted
+        int atLevel = SectorRules.League(f, SectorRules.AtStart(real, 1500), rows);
+        Check(SectorRules.AtStart(1500, 1500) == 1000 && SectorRules.AtStart(5, 1000000) == 1 && SectorRules.AtStart(0, 1500) == 0 && rows[0].Company != SectorRules.LeagueYou && atLevel > 1,
+            "tech league: the player's takings are put at the start's prices before they stand against the rivals' (rank " + atLevel + ")");
     }
 
     private static GameDev TechMade(int id, int quality, int score, int launched)

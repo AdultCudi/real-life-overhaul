@@ -42,10 +42,7 @@ namespace RealLifeOverhaul.Ui
                 return m;
             }
             bool closing = kind >= 2;
-            if (closing)
-            {
-                buy = s.Held(k.Id) < 0;
-            }
+            buy = TicketBuy(s, k.Id, kind, buy);
             OrderType type = TypeOf(kind);
             int price = TicketPrice(s, k, !buy, kind, typed);
             OrderSide side = buy ? OrderSide.Buy : OrderSide.Sell;

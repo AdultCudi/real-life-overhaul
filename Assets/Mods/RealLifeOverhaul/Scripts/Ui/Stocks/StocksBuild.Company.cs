@@ -136,7 +136,7 @@ namespace RealLifeOverhaul.Ui
             c.Way = move > 0 ? 1 : move < 0 ? -1 : 0;
             c.ChangeMoney = (move > 0 ? "+" : move < 0 ? "-" : string.Empty) + MarketText.Price(Math.Abs(move));
             c.ChangePercent = MarketText.Change(bp);
-            int pe = StocksMath.PeTimes100(s.Last, s.Results.Count > 0 ? s.Results[s.Results.Count - 1].Eps : 0);
+            double pe = MarketApp.Pe(s);   // as the table and the Figures tab: the last four quarters, so the three agree
             c.FactLabels = new[]
             {
                 words("reallife_stk_open", "Open"), words("reallife_stk_high", "High"), words("reallife_stk_low", "Low"), words("reallife_mkt_col_volume", "Volume"),
@@ -145,7 +145,7 @@ namespace RealLifeOverhaul.Ui
             c.FactValues = new[]
             {
                 MarketText.Price(s.Open), MarketText.Price(s.High), MarketText.Price(s.Low), UiChartDesk.Compact(s.DayVolume), MarketText.Large(MarketIndex.Value(s)),
-                pe > 0 ? (pe / 100f).ToString("0.0") : words("reallife_stk_none", "None"), MarketText.Percent(StocksMath.YieldBp(s.Last, s.DpsCents))
+                !double.IsNaN(pe) ? pe.ToString("0.0") : words("reallife_stk_none", "None"), MarketText.Percent(StocksMath.YieldBp(s.Last, s.DpsCents))
             };
         }
 

@@ -151,6 +151,7 @@ namespace RealLifeOverhaul.Ui
             var rows = new UiDataRow[state.Stocks.Count];
             var order = new int[state.Stocks.Count];
             int listed = StocksMath.Order(state.Stocks, (MarketSort)(sort >= 0 && sort <= 3 ? sort : 0), sector, size, order);
+            int inScope = 0;   // the rows the page lists before the search: the watched ones on the Watch page, as the search count says "of"
             for (int k = 0; k < listed; k++)
             {
                 Stock s = state.Stocks[order[k]];
@@ -158,6 +159,7 @@ namespace RealLifeOverhaul.Ui
                 {
                     continue;
                 }
+                inScope++;
                 if (!StocksMath.Matches(s, find))
                 {
                     continue;
@@ -213,7 +215,7 @@ namespace RealLifeOverhaul.Ui
             bool searching = !string.IsNullOrWhiteSpace(find);
             if (searching)
             {
-                table.Count = MarketText.Fill("reallife_stk_search_count", "shown", n.ToString(), "all", listed.ToString());
+                table.Count = MarketText.Fill("reallife_stk_search_count", "shown", n.ToString(), "all", inScope.ToString());
             }
             if (n == 0 && searching)
             {
@@ -307,6 +309,9 @@ namespace RealLifeOverhaul.Ui
         /// <summary>The order type a ticket kind places: market, limit, a stop loss is a stop, a take profit a limit.</summary>
         public static OrderType TypeOf(int kind) => kind == 0 ? OrderType.Market : kind == 2 ? OrderType.Stop : OrderType.Limit;
 
+        /// <summary>The side a ticket really trades: a stop loss or a take profit closes what is held, so it buys back a short and sells a long; the others take the side asked.</summary>
+        public static bool TicketBuy(MarketState state, int stockId, int kind, bool wantBuy) => kind >= 2 ? state.Held(stockId) < 0 : wantBuy;
+
         /// <summary>
         /// A limit's or a stop's price to begin with, as the old ticket takes it: a limit at the offer or bid, a stop loss a twentieth
         /// beyond, a take profit a tenth; the price typed once one was. Cents.
@@ -343,10 +348,7 @@ namespace RealLifeOverhaul.Ui
             }
             long held = state.Held(s.Id);
             bool closing = kind >= 2;
-            if (closing)
-            {
-                buy = held < 0;
-            }
+            buy = TicketBuy(state, s.Id, kind, buy);
             type = TypeOf(kind);
             int price = Math.Max(1, s.Last);
             int limit = TicketPrice(state, s, !buy, kind, typedPrice);
@@ -596,25 +598,19 @@ namespace RealLifeOverhaul.Ui
                     days[i] = s.Daily[origin + i].Day;
                     closes[i] = s.Daily[origin + i].C;
                 }
-                var tradeDay = new int[TradesMarked];
-                var tradeShares = new long[TradesMarked];
-                int trades = 0;
+                var steps = new long[len];
                 long start = held.Shares;
-                for (int t = 0; t < state.Trades.Count && trades < tradeDay.Length; t++)
+                for (int t = 0; t < state.Trades.Count; t++)
                 {
                     Trade trade = state.Trades[t];
-                    if (trade.StockId != held.StockId || (trade.Kind != TradeKind.Bought && trade.Kind != TradeKind.Sold) || trade.Day < days[0] || trade.Day > days[len - 1])
+                    if (trade.StockId != held.StockId || (trade.Kind != TradeKind.Bought && trade.Kind != TradeKind.Sold) || trade.Bot != 0)
                     {
-                        continue;
+                        continue;   // a hired bot trades from its own holdings, never the position this chart marks
                     }
-                    long signed = trade.Kind == TradeKind.Sold ? -trade.Qty : trade.Qty;
-                    tradeDay[trades] = trade.Day;
-                    tradeShares[trades] = signed;
-                    trades++;
-                    start -= signed;
+                    start -= StocksMath.Fold(days, len, trade.Day, trade.Kind == TradeKind.Sold ? -trade.Qty : trade.Qty, steps);
                 }
                 var into = new long[len];
-                StocksMath.Mark(days, closes, len, tradeDay, tradeShares, trades, start, into);
+                StocksMath.Mark(days, closes, len, days, steps, len, start, into);
                 int pad = n - len;
                 for (int i = 0; i < len; i++)
                 {
@@ -639,8 +635,6 @@ namespace RealLifeOverhaul.Ui
                 Series = new[] { new UiSeries { Label = words("reallife_stk_worth", "Worth"), Values = values, Tint = UiRole.Accent } }
             };
         }
-
-        private const int TradesMarked = 64;   // the trades of one holding the chart marks to its days
 
         private static float[] Sectors(long[] by, long worth, out string[] labels, out string[] amounts)
         {
