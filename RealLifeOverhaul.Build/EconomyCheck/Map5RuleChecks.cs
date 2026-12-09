@@ -194,7 +194,7 @@ internal static partial class Program
 
     private static void Map5MonthChecks()
     {
-        var names = new List<string> { "midtown", "uptown", "bad;name" };
+        var names = new List<string> { "ba:neighborhood_midtown", "ba:neighborhood_uptown", "odd;na=me|x,y:z%" };
         long[] rent = { 21200, 18800, 5 };
         var months = new DistrictMonths();
         List<long[]> Figs(long scale)
@@ -223,26 +223,53 @@ internal static partial class Program
         }
         Check(months.Take(31, 360, names, Figs(100), Has()) && months.Count == 1 && !months.Take(45, 360, names, Figs(110), Has()) && months.Count == 1,
             "district months: a month is kept once, at its first read, and a second read in it keeps nothing");
-        Check(!months.Change(31, 360, "midtown", 1, 21200, true, out long s0, out int t0), "district months: on the day a month was kept there is no change yet");
-        Check(months.Change(45, 360, "midtown", 1, 22260, true, out long s1, out int t1) && s1 == 21200 && t1 == 50, "district months: a rent of 212.00 become 222.60 is 5.0 per cent up this month (50 tenths)");
-        Check(months.Change(45, 360, "midtown", 1, 19080, true, out long s2, out int t2) && t2 == -100, "district months: a fall reads negative (-10.0 per cent)");
-        Check(!months.Change(45, 360, "uptown", 4, 9, true, out long _, out int _) && !months.Change(45, 360, "uptown", 1, 0, false, out long _, out int _) && !months.Change(45, 360, "nowhere", 1, 5, true, out long _, out int _)
-              && !months.Change(45, 360, "midtown", 12, 5, true, out long _, out int _) && !months.Change(45, 360, "midtown", -1, 5, true, out long _, out int _),
+        Check(!months.Change(31, 360, "ba:neighborhood_midtown", 1, 21200, true, out long s0, out int t0), "district months: on the day a month was kept there is no change yet");
+        Check(months.Change(45, 360, "ba:neighborhood_midtown", 1, 22260, true, out long s1, out int t1) && s1 == 21200 && t1 == 50, "district months: a rent of 212.00 become 222.60 is 5.0 per cent up this month (50 tenths)");
+        Check(months.Change(45, 360, "ba:neighborhood_midtown", 1, 19080, true, out long s2, out int t2) && t2 == -100, "district months: a fall reads negative (-10.0 per cent)");
+        Check(!months.Change(45, 360, "ba:neighborhood_uptown", 4, 9, true, out long _, out int _) && !months.Change(45, 360, "ba:neighborhood_uptown", 1, 0, false, out long _, out int _) && !months.Change(45, 360, "nowhere", 1, 5, true, out long _, out int _)
+              && !months.Change(45, 360, "ba:neighborhood_midtown", 12, 5, true, out long _, out int _) && !months.Change(45, 360, "ba:neighborhood_midtown", -1, 5, true, out long _, out int _),
             "district months: no change where the district had no figure then or has none now, is unknown, or the layer is not one of the ten");
-        Check(!months.Change(75, 360, "midtown", 1, 22260, true, out long _, out int _), "district months: a month with nothing kept for it says no change yet, however much the figure moved");
-        Check(months.Take(75, 360, names, Figs(150), Has()) && months.Count == 2 && months.Change(80, 360, "midtown", 1, 33000, true, out long s3, out int t3) && s3 == 31800 && t3 == 38,
+        Check(!months.Change(75, 360, "ba:neighborhood_midtown", 1, 22260, true, out long _, out int _), "district months: a month with nothing kept for it says no change yet, however much the figure moved");
+        Check(months.Take(75, 360, names, Figs(150), Has()) && months.Count == 2 && months.Change(80, 360, "ba:neighborhood_midtown", 1, 33000, true, out long s3, out int t3) && s3 == 31800 && t3 == 38,
             "district months: the next month starts from its own first read (318.00 to 330.00 is 3.8 per cent)");
-        var sumNames = new List<string> { "midtown", "uptown" };
+        var sumNames = new List<string> { "ba:neighborhood_midtown", "ba:neighborhood_uptown" };
         var once = new DistrictMonths();
         once.Take(1, 360, sumNames, new List<long[]> { MapMonthRow(1, 1000), MapMonthRow(1, 3000) }, new List<bool[]> { MapMonthHas(), MapMonthHas() });
         Check(once.CityChange(10, 360, sumNames, 1, new long[] { 1100, 3000 }, new[] { true, true }, out int cityTenths) && cityTenths == 25 && !once.CityChange(10, 360, sumNames, 1, new long[] { 0, 0 }, new[] { false, false }, out int _),
             "district months: the city's change is the districts' figures summed (4000 to 4100 is 2.5 per cent), and none where no district has a figure");
         string line = months.Write();
         DistrictMonths back = DistrictMonths.Read(line);
-        Check(back.Count == 2 && back.Write() == line && back.Change(45, 360, "midtown", 1, 22260, true, out long _, out int bt) && bt == 50, "district months: the line written and read back keeps every month, the same line and the same change");
+        Check(back.Count == 2 && back.Write() == line && back.Change(45, 360, "ba:neighborhood_midtown", 1, 22260, true, out long _, out int bt) && bt == 50, "district months: the line written and read back keeps every month, the same line and the same change");
         Check(DistrictMonths.Read(null).Count == 0 && DistrictMonths.Read("").Count == 0 && new DistrictMonths().Write() == null, "district months: an old save with no line loads with none kept, and none kept writes no line");
         Check(!DistrictMonths.Readable("9;1=2:a=1,1,1,1,1,1,1,1,1,1") && DistrictMonths.Read("9;1=2:a=1,1,1,1,1,1,1,1,1,1").Count == 0 && DistrictMonths.Read("1;x=y:a=1").Count == 0 && DistrictMonths.Read("1;3=40:a=1,2").Count == 1,
             "district months: a line of another version gives none (left as read), a month or a district that cannot be read is left out");
+        // The game's district ids hold the ':' the line is cut at: they are written escaped and read back whole, with the awkward characters too.
+        Check(line.Contains("ba%3Aneighborhood_midtown=") && !line.Contains("ba:neighborhood") && back.Change(45, 360, "odd;na=me|x,y:z%", 1, 5, true, out long od, out int _) && od == 5
+              && back.Change(45, 360, "ba:neighborhood_uptown", 1, 18800, true, out long u1, out int _) && u1 == 18800,
+            "district months: the game's own district ids (ba:neighborhood_midtown) are kept in the line escaped and read back whole, and a month is kept for them");
+        var odd = new DistrictMonths();
+        odd.Take(31, 360, new List<string> { "odd;na=me|x,y:z%" }, new List<long[]> { MapMonthRow(1, 700) }, new List<bool[]> { MapMonthHas() });
+        DistrictMonths oddBack = DistrictMonths.Read(odd.Write());
+        Check(oddBack.Count == 1 && oddBack.Change(45, 360, "odd;na=me|x,y:z%", 1, 770, true, out long o1, out int o2) && o1 == 700 && o2 == 100 && oddBack.Write() == odd.Write(),
+            "district months: an id with every character the line is cut at, and a percent sign, round trips");
+        var none = new DistrictMonths();
+        Check(!none.Take(31, 360, new List<string> { "", null }, new List<long[]> { MapMonthRow(1, 1), MapMonthRow(1, 1) }, new List<bool[]> { MapMonthHas(), MapMonthHas() }) && none.Count == 0 && none.Write() == null
+              && none.Take(31, 360, sumNames, new List<long[]> { MapMonthRow(1, 1), MapMonthRow(1, 1) }, new List<bool[]> { MapMonthHas(), MapMonthHas() }) && none.Count == 1,
+            "district months: a read that kept no district keeps no month, so the next read tries again");
+        // A save made while every district id was refused holds the month with no district in it: that is no kept month, and the first read of the month keeps one.
+        DistrictMonths emptied = DistrictMonths.Read("1;" + DistrictMonths.MonthOf(31, 360).ToString() + "=31");
+        Check(emptied.Count == 1 && emptied.Take(31, 360, sumNames, new List<long[]> { MapMonthRow(1, 1000), MapMonthRow(1, 3000) }, new List<bool[]> { MapMonthHas(), MapMonthHas() }) && emptied.Count == 1
+              && emptied.Change(45, 360, "ba:neighborhood_midtown", 1, 1100, true, out long e0, out int e1) && e0 == 1000 && e1 == 100,
+            "district months: a month a save holds with no district in it is kept again at the first read, in its own place");
+        // A figure that began the month at 0 (crime, a district with no rival): a count layer shows how many it rose by, with no percentage; the callers leave a percentage layer's out.
+        var zero = new DistrictMonths();
+        var countHas = new bool[DistrictMonths.Layers];
+        countHas[4] = true;
+        zero.Take(31, 360, sumNames, new List<long[]> { MapMonthRow(4, 0), MapMonthRow(4, 3) }, new List<bool[]> { countHas, countHas });
+        Check(zero.Change(45, 360, "ba:neighborhood_midtown", 4, 5, true, out long z0, out int z1) && z0 == 0 && z1 == 0 && zero.Change(45, 360, "ba:neighborhood_uptown", 4, 6, true, out long z2, out int z3) && z2 == 3 && z3 == 1000,
+            "district months: a figure that began the month at 0 still has a change (the caller shows how many it rose by on a count layer), with no percentage of its own");
+        Check(zero.CityChange(45, 360, sumNames, 4, new long[] { 5, 6 }, new[] { true, true }, out int zt) && zt == 1000 && !zero.CityChange(45, 360, new List<string> { "ba:neighborhood_midtown" }, 4, new long[] { 5 }, new[] { true }, out int _),
+            "district months: the city's percentage leaves a district that began at 0 out, and says none where only such districts remain");
         var long12 = new DistrictMonths();
         for (int m = 0; m < DistrictMonths.Keep + 5; m++)
         {

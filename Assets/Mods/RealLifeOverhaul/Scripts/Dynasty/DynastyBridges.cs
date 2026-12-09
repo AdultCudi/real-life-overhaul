@@ -16,6 +16,10 @@ namespace RealLifeOverhaul.Dynasty
         /// and what it leaves out, line by line. Null: the cash alone.</summary>
         public static Func<Holdings> Holdings;
 
+        /// <summary>Whether family life is loaded and on, so that the answers of <see cref="Wedding"/> and <see cref="GrownChildren"/> are real: an empty answer from a family not loaded yet
+        /// (the day's first pass can come before it has) or switched off is no fact, and the dynasty keeps what it has. Null: not known.</summary>
+        public static Func<bool> FamilyKnown;
+
         /// <summary>The day the present marriage began as family life kept it: -1 not married, 0 married with no day kept (a save from before it was). Null: -1.</summary>
         public static Func<int> Wedding;
 
@@ -63,6 +67,7 @@ namespace RealLifeOverhaul.Dynasty
         {
             Reserved = null;
             Holdings = null;
+            FamilyKnown = null;
             Wedding = null;
             People = null;
             GrownChildren = null;

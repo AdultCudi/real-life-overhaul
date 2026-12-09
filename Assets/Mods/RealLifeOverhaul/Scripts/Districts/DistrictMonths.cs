@@ -9,7 +9,8 @@ namespace RealLifeOverhaul.Districts
     /// The district view's monthly snapshots: each layer's figure for each district, kept once as a month begins (the first read of that month), so the view can say how a
     /// figure has moved this month. Ten layers by the districts by <see cref="Keep"/> months, as whole numbers, the districts' figures of the one source the view reads
     /// (rivals' and the city's rents are in the same figures). The line in the save, <c>reallife:district_months</c>:
-    /// <c>1;month=day:district=v0,v1,...,v9:district=...|month=...</c>, a figure the district had none for as a dot. A line this version cannot read is left as it was
+    /// <c>1;month=day:district=v0,v1,...,v9:district=...|month=...</c>, a figure the district had none for as a dot. A district's id is the game's own
+    /// ("ba:neighborhood_midtown"), so the characters the line is cut at are written as a percent and two hex digits (<see cref="Escape"/>). A line this version cannot read is left as it was
     /// read (Core/SaveLines). Game-free; its cost is a few lists of numbers, read once a day.
     /// </summary>
     public sealed class DistrictMonths
@@ -20,7 +21,7 @@ namespace RealLifeOverhaul.Districts
         public const int DistrictsMost = 16;        // districts kept in a month: a city has seven to ten
         private const string Version = "1";
         private const long None = long.MinValue;
-        private static readonly char[] Separators = { ';', '=', '|', ':' };
+        private static readonly char[] Escaped = { '%', ':', ';', '=', '|', ',' };   // what the line is cut at, and the escape's own mark
 
         private sealed class Month
         {
@@ -37,20 +38,22 @@ namespace RealLifeOverhaul.Districts
         public static int MonthOf(int day, int year) => CalendarRules.MonthOf(Math.Max(1, day), year);
 
         /// <summary>
-        /// Keeps what the districts' figures are now as the start of the month <paramref name="day"/> is in, when that month has none yet; nothing when it has. The figures are
-        /// per district, one entry a layer, <paramref name="has"/> saying which are real. True when a month was kept.
+        /// Keeps what the districts' figures are now as the start of the month <paramref name="day"/> is in, when that month has none yet (a month an older build saved with no district in it has none); nothing when it has. The figures are
+        /// per district, one entry a layer, <paramref name="has"/> saying which are real. True when a month was kept; a read that finds no district to keep one for keeps no
+        /// month, so the next read tries again.
         /// </summary>
         public bool Take(int day, int year, IList<string> districts, IList<long[]> figures, IList<bool[]> has)
         {
             int month = MonthOf(day, year);
-            if (Find(month) != null || districts == null || districts.Count == 0)
+            Month held = Find(month);
+            if ((held != null && held.Figures.Count > 0) || districts == null || districts.Count == 0)
             {
-                return false;
+                return false;   // (a month with no district in it, as an older build saved it, is not a kept month: it is taken again)
             }
             var kept = new Month { Index = month, Day = day };
             for (int i = 0; i < districts.Count && kept.Figures.Count < DistrictsMost; i++)
             {
-                if (string.IsNullOrEmpty(districts[i]) || districts[i].IndexOfAny(Separators) >= 0)
+                if (string.IsNullOrEmpty(districts[i]))
                 {
                     continue;
                 }
@@ -61,6 +64,11 @@ namespace RealLifeOverhaul.Districts
                 }
                 kept.Figures[districts[i]] = row;
             }
+            if (kept.Figures.Count == 0)
+            {
+                return false;
+            }
+            _months.Remove(held);
             _months.Add(kept);
             _months.Sort((a, b) => a.Index.CompareTo(b.Index));
             while (_months.Count > Keep)
@@ -68,6 +76,51 @@ namespace RealLifeOverhaul.Districts
                 _months.RemoveAt(0);
             }
             return true;
+        }
+
+        /// <summary>A district's id as the line holds it: each character the line is cut at, and the percent sign, as a percent and two hex digits.</summary>
+        private static string Escape(string id)
+        {
+            if (id.IndexOfAny(Escaped) < 0)
+            {
+                return id;
+            }
+            var w = new StringBuilder(id.Length + 8);
+            for (int i = 0; i < id.Length; i++)
+            {
+                if (id[i] == '%' || Array.IndexOf(Escaped, id[i]) >= 0)
+                {
+                    w.Append('%').Append(((int)id[i]).ToString("X2", CultureInfo.InvariantCulture));
+                }
+                else
+                {
+                    w.Append(id[i]);
+                }
+            }
+            return w.ToString();
+        }
+
+        /// <summary>A district's id from the line: a percent and two hex digits is that character, a percent with anything else after it stays as it is.</summary>
+        private static string Unescape(string text)
+        {
+            if (text.IndexOf('%') < 0)
+            {
+                return text;
+            }
+            var w = new StringBuilder(text.Length);
+            for (int i = 0; i < text.Length; i++)
+            {
+                if (text[i] == '%' && i + 2 < text.Length && int.TryParse(text.Substring(i + 1, 2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out int code))
+                {
+                    w.Append((char)code);
+                    i += 2;
+                }
+                else
+                {
+                    w.Append(text[i]);
+                }
+            }
+            return w.ToString();
         }
 
         private Month Find(int month)
@@ -83,8 +136,9 @@ namespace RealLifeOverhaul.Districts
         }
 
         /// <summary>
-        /// How a district's figure has moved this month: <paramref name="start"/> what it was when the month began and the change in tenths of a per cent of that. False
-        /// ("no change yet") when this month has no start for it, when the start was kept today (no day has passed), or when it had no figure or none now.
+        /// How a district's figure has moved this month: <paramref name="start"/> what it was when the month began and the change in tenths of a per cent of that (none when the
+        /// start was 0: a count layer needs no percentage, and a percentage layer's caller leaves such a district out). False ("no change yet") when this month has no start
+        /// for it, when the start was kept today (no day has passed), or when it had no figure or none now.
         /// </summary>
         public bool Change(int day, int year, string district, int layer, long now, bool hasNow, out long start, out int tenths)
         {
@@ -96,11 +150,7 @@ namespace RealLifeOverhaul.Districts
                 return false;
             }
             start = row[layer];
-            if (start == 0)
-            {
-                return false;
-            }
-            tenths = Tenths(now - start, start);
+            tenths = start == 0 ? 0 : Tenths(now - start, start);
             return true;
         }
 
@@ -112,7 +162,7 @@ namespace RealLifeOverhaul.Districts
             int n = 0;
             for (int i = 0; i < districts.Count; i++)
             {
-                if (Change(day, year, districts[i], layer, now[i], hasNow[i], out long start, out int _))
+                if (Change(day, year, districts[i], layer, now[i], hasNow[i], out long start, out int _) && start != 0)
                 {
                     sumStart += start;
                     sumNow += now[i];
@@ -149,7 +199,7 @@ namespace RealLifeOverhaul.Districts
                 w.Append(m == 0 ? ';' : '|').Append(_months[m].Index.ToString(CultureInfo.InvariantCulture)).Append('=').Append(_months[m].Day.ToString(CultureInfo.InvariantCulture));
                 foreach (KeyValuePair<string, long[]> d in _months[m].Figures)
                 {
-                    w.Append(':').Append(d.Key).Append('=');
+                    w.Append(':').Append(Escape(d.Key)).Append('=');
                     for (int l = 0; l < Layers; l++)
                     {
                         w.Append(l > 0 ? "," : string.Empty).Append(d.Value[l] == None ? "." : d.Value[l].ToString(CultureInfo.InvariantCulture));
@@ -193,7 +243,8 @@ namespace RealLifeOverhaul.Districts
                 {
                     string[] pair = parts[d].Split('=');
                     string[] values = pair.Length == 2 ? pair[1].Split(',') : null;
-                    if (values == null || values.Length != Layers || pair[0].Length == 0)
+                    string id = pair[0].Length == 0 ? string.Empty : Unescape(pair[0]);
+                    if (values == null || values.Length != Layers || id.Length == 0)
                     {
                         continue;
                     }
@@ -212,7 +263,7 @@ namespace RealLifeOverhaul.Districts
                     }
                     if (ok)
                     {
-                        month.Figures[pair[0]] = row;
+                        month.Figures[id] = row;
                     }
                 }
                 if (months.Find(index) == null)
