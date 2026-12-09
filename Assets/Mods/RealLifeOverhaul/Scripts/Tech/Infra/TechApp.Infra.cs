@@ -107,7 +107,7 @@ namespace RealLifeOverhaul.Tech
             if (box.HasSelector)
             {
                 box.Selector(InfraCatalogue.Tiers, _fitTier,
-                    i => TechText.Fill("reallife_infra_fit_tier", "tier", TechText.InfraTier(i), "outages", TechText.Mille(InfraCatalogue.OutageChance[i] * 10)), i => Set(() => _fitTier = i));
+                    i => TechText.Fill("reallife_infra_fit_tier", "tier", TechText.InfraTier(i), "outages", TechText.Chance(InfraCatalogue.OutageChance[i])), i => Set(() => _fitTier = i));
             }
             box.Line(TechText.Fill("reallife_infra_fit_cost", "sqm", sqm.ToString(), "racks", (sqm / InfraCatalogue.SqmPerRack).ToString(),
                 "cost", TechText.Cents(_director.Level(InfraRules.FitCost(sqm, _fitTier, TechDirector.BuyScale)))));
