@@ -16,13 +16,13 @@ namespace RealLifeOverhaul.Events
                     AddStall("fruit_stand", 0f, CityLook.Vendor, false);
                     AddStall("coffee_cart", 7.5f, CityLook.Vendor, false);   // never the newspaper kiosk: nobody shows inside it
                     AddMarshal(false);
-                    return _stallCount > 0;
+                    return Has(Job.Vendor) > 0;   // a stall with nobody behind it is no market
                 case EventKind.FarmersMarket:
                     AddStall("fruit_stand", -7.5f, CityLook.Gardener, false);
                     AddStall("coffee_cart", 0f, CityLook.Vendor, false);
                     AddStall("fruit_stand", 7.5f, CityLook.Gardener, false);
                     AddMarshal(false);
-                    return _stallCount > 0;
+                    return Has(Job.Vendor) > 0;   // a stall with nobody behind it is no market
                 case EventKind.Parade:
                     AddMarshal(false);
                     AddMarshal(true);
@@ -106,7 +106,7 @@ namespace RealLifeOverhaul.Events
             return Has(Job.Actor) == 2 && Has(Job.Operator) == 1;
         }
 
-        // A stall against one side of the road, its counter to the middle; its vendor walks in.
+        // A stall against one side of the road, its counter to the middle; its vendor walks in. Without a vendor the stall is taken down again.
         private void AddStall(string prop, float along, CityLook look, bool parasol)
         {
             if (_stallCount >= MaxStalls)
@@ -145,6 +145,7 @@ namespace RealLifeOverhaul.Events
                 {
                     return;
                 }
+                int stood = _dressing.Count;
                 _dressing.Add(stall);
                 if (parasol)
                 {
@@ -158,9 +159,19 @@ namespace RealLifeOverhaul.Events
                         }
                     }
                 }
-                int slot = _stallCount++;
+                int slot = _stallCount;
                 _stalls[slot] = new Stall { Customer = customer, Counter = place, Behind = behind };
-                Walk(Job.Vendor, look, behind, customer, slot, true);
+                if (!Walk(Job.Vendor, look, behind, customer, slot, true))
+                {
+                    _stalls[slot] = default;
+                    for (int i = _dressing.Count - 1; i >= stood; i--)
+                    {
+                        _director.Props.Return(_dressing[i]);
+                        _dressing.RemoveAt(i);
+                    }
+                    return;   // the walk-in failed here (no ring out of view, no path): the next stall is tried in its place
+                }
+                _stallCount++;
                 return;
             }
         }

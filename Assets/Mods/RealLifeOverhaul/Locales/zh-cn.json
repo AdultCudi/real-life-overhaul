@@ -41259,6 +41259,7 @@
   "reallife_own_client_gone": "客户的建筑已经不存在，因此无法完成这项工作。你可以放弃它。",
   "reallife_changes_100_44_title": "1.0.44",
   "reallife_changes_100_44": "已修复：新界面中的下拉列表（Market Insider 的商业类型列表）现在在你点击其外任何位置时会关闭，因此窗口的关闭按钮重新可用，选择所有商业类型后也会关闭。已修复：“自营工作”选项卡中的贸易合同现在会在两个界面上显示客户的地址和“在地图上显示”按钮，并在客户的建筑不存在时说明这一点。已修复：你尚未开业或已关闭的商店，不再获得那些本不可能光顾它的顾客给出的 Flare 评价或关注者。已修复：工作的轮班不再恰好在其工作场所开门的那一小时开始，这样你可以被放进去，并在工作开始时坐到你的办公桌前。",
+  "reallife_family_car_returned": "你和伴侣分开了。你送给对方的{text}重新归你所有了。它正在{place}的维修店等你去取。",
   "reallife_ven_note_promise_firms_kept": "你现在经营{count}家或更多企业，正如你对{name}承诺的那样。",
   "reallife_ven_note_promise_firms_broken": "你没有达到你对{name}承诺的{count}家企业。",
   "reallife_ven_note_promise_morale_kept": "员工士气保持在{count}或以上，正如你对{name}承诺的那样。",

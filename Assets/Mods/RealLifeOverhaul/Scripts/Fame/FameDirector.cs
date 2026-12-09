@@ -149,6 +149,11 @@ namespace RealLifeOverhaul.Fame
                 file = FameRules.Open(seed, day);
             }
             _file = file;
+            if (!fresh)
+            {
+                FameGame.Read(_inputs);
+                FameRules.Refresh(file, _inputs);   // the districts' figures are not saved: worked out again, not left at 0 until midnight
+            }
             _running = true;
             _inside = null;
             Logger?.Info("Standing: " + (fresh

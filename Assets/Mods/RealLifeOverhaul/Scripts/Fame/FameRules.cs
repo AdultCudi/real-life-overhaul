@@ -354,6 +354,24 @@ namespace RealLifeOverhaul.Fame
 
         private static void SettleDistricts(FameFile f, FameInputs inputs)
         {
+            CountDistricts(f, inputs);
+            for (int i = 0; i < f.Districts.Count; i++)
+            {
+                FameDistrict d = f.Districts[i];
+                d.Opinion = Clamp(d.Opinion + Drift(d.Opinion, Present(d) ? DistrictTarget(d.Jobs, d.Raised) : Start), 0, 100);
+            }
+        }
+
+        /// <summary>
+        /// The districts' figures that are never saved (jobs, shops, rents, brand, known) worked out again from what is read now, with no drift of
+        /// opinion and no day played. Run once when a saved file is taken up: until the next midnight they would read 0, and the street, the shops
+        /// and the Standing page would think the player known nowhere.
+        /// </summary>
+        public static void Refresh(FameFile f, FameInputs inputs) => CountDistricts(f, inputs);
+
+        // The counting step of the daily round, and of Refresh: the same code, so a loaded file and a played day cannot disagree.
+        private static void CountDistricts(FameFile f, FameInputs inputs)
+        {
             for (int i = 0; i < f.Districts.Count; i++)
             {
                 FameDistrict d = f.Districts[i];
@@ -389,7 +407,6 @@ namespace RealLifeOverhaul.Fame
             {
                 FameDistrict d = f.Districts[i];
                 d.Known = DistrictKnown(f.Recognition, d.Shops, d.Brand);
-                d.Opinion = Clamp(d.Opinion + Drift(d.Opinion, Present(d) ? DistrictTarget(d.Jobs, d.Raised) : Start), 0, 100);
             }
         }
 

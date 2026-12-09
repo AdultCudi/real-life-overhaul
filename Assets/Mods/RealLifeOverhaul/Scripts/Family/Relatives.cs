@@ -303,6 +303,22 @@ namespace RealLifeOverhaul.Family
             return FamilyTalk.Close(key);
         }
 
+        /// <summary>
+        /// The in-laws are gone (a break-up, a divorce, a death): a loan still out is paid back at once, no phone message since the contact goes
+        /// with them, and nothing they asked is left over for the next partner's family. The daily round repays only while the two are together.
+        /// </summary>
+        public static void EndInLaws(FamilySave s)
+        {
+            if (s.InLawLoanDay > 0)
+            {
+                FamilyTalk.Move(LoanAmount, "reallife_transaction_family_loan");
+                FamilyState.MoneyIn(LoanAmount);
+            }
+            s.InLawLoanDay = 0;
+            s.InLawAsk = 0;
+            s.InLawAskDay = 0;
+        }
+
         public static DialogEntry InLawFavour()
         {
             FamilySave s = FamilyState.S;
