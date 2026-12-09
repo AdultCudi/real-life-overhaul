@@ -393,6 +393,13 @@ internal static partial class Program
         Check(MemberText(modBox, "private static bool Show(string title, string body, KeyValuePair<string, Action>[] buttons, bool danger)").Contains("if (!UiDirector.On || !UiScreenSwitches.On(\"mod_box\") || !UiFonts.Ready)")
               && StatementsInOrder(modBox, "_host.Show();", "if (_host.Up)", "return true;", "Close();", "return false;"),
             "guard sources: the mod's messages go to the mod's own panel when the interface cannot draw their card");
+        // Esc on a message is a press of its last button (the Cancel of a question, the only OK of a note), on the card and on the panel, so an OK's work
+        // (the obituary's "closed") is never dropped, and a wait on the message ends when it is gone by any other way.
+        Check(MemberText(modBox, "public bool Back()").Contains("Action work = _buttons[_buttons.Length - 1].Value;") && !MemberText(modBox, "public bool Back()").Contains("_buttons.Length > 1 ?")
+              && meta.Contains("OnBack = buttons[buttons.Length - 1].Value;") && StatementsInOrder(MemberText(meta, "private void Dismiss(MetaPanel panel)"), "if (!_open.Contains(panel))", "Close(panel);", "panel.OnBack?.Invoke();")
+              && meta.Contains("NextFrame(() => Dismiss(top));") && modBox.Contains("Meta.MetaUi.KitUp = () => _root != null && _root.activeSelf;")
+              && ModSource(@"Permadeath\PermadeathDirector.Ending.cs").Contains("while (!_closed && (shown || Meta.MetaUi.MessageUp))"),
+            "guard sources: Esc on a message runs its last button's work on the card and the panel, and the obituary's wait ends when its message is gone");
         Check(meta.Contains("ScreenHolds.Add(FrameGuard.Where, ") && StatementsInOrder(MemberText(meta, "private static void LetGo()"), "ui.CloseAll();", "finally", "ui._canvas.enabled = false;", "ui.Hold(false);"),
             "guard sources: the mod's own panels are a hold of their class: closed, their canvas off and the player's walk given back if their guard stops");
 

@@ -413,7 +413,7 @@ namespace RealLifeOverhaul.Ui
                 shown++;
             }
             _model.EmptyTitle = T("reallife_set_box_same").Replace("{preset}", _presetName);
-            _model.EmptyBody = T("reallife_set_box_same");
+            _model.EmptyBody = null;   // the title says it; the same sentence again would show its {preset} unfilled
         }
 
         private void AddHeading(string name, UiIcon icon)

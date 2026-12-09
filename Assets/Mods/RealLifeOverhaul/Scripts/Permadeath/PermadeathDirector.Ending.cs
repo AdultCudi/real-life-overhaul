@@ -243,7 +243,7 @@ namespace RealLifeOverhaul.Permadeath
             {
                 yield return Safe(PermadeathGame.UnFade(0.8f));
             }
-            while (!_closed)
+            while (!_closed && (shown || Meta.MetaUi.MessageUp))   // the message gone by any other way (a fault, the city going) ends the wait too
             {
                 yield return null;
             }

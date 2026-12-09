@@ -192,16 +192,17 @@ namespace RealLifeOverhaul.Ui
         {
             if (list != _navList)
             {
-                _page.Reveal = index;   // the reader's own list: the anchor to bring into view
-                _dirty = true;
-                return;
+                _page.Reveal = index;
             }
-            if (_nav.Length == 0)
+            else if (_nav.Length == 0)
             {
                 return;
             }
-            UiAppWindow.MeasureGroups(_nav);
-            _navOffset = UiAppWindow.GroupBlock(_nav, Math.Max(0, Math.Min(index, _nav.Length - 1)));
+            else
+            {
+                UiAppWindow.MeasureGroups(_nav);
+                _navOffset = UiAppWindow.GroupBlock(_nav, Math.Max(0, Math.Min(index, _nav.Length - 1)));
+            }
             _dirty = true;
         }
 

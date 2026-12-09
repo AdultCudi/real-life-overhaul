@@ -176,7 +176,7 @@ namespace RealLifeOverhaul.Ui
             {
                 _page.Reveal = index;   // the reader's own list: the anchor to bring into view
             }
-            else if (index >= 0 && index < _shown.Count)
+            else if (index >= 0 && index < _nav.Length)
             {
                 UiAppWindow.MeasureGroups(_nav);
                 _navOffset = UiAppWindow.GroupBlock(_nav, index);
@@ -226,6 +226,7 @@ namespace RealLifeOverhaul.Ui
                     }
                 }
                 _want = null;
+                _query = string.Empty;   // the page asked for is shown, not the hits of an old search
                 _ready = false;
             }
             if (_ready)
