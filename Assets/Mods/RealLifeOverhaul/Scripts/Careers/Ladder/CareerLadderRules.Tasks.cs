@@ -177,7 +177,7 @@ namespace RealLifeOverhaul.Careers
                 default:
                     {
                         // the manager above decides it as the company would: a raise within the band, money up to half over the week's budget
-                        bool yes = w == StaffWant.Raise ? day - p.RaisedDay >= RaiseGapDays : c.Stores[t.Store].Spent + Cost(w) <= c.Policy.Budget * 3 / 2;
+                        bool yes = w == StaffWant.Raise ? day - p.RaisedDay >= RaiseGapDays : WithinBudget(c, t.Store, w);
                         Decide(c, t.Store, p, yes, day);
                         return null;
                     }
@@ -199,7 +199,7 @@ namespace RealLifeOverhaul.Careers
                 {
                     return "reallife_ladder_why_yours";
                 }
-                Settle(f, t.Store, (Concern)t.About, seed, day, nameOf);   // the executive settles it as the company would
+                Settle(f, t.Store, (Concern)t.About, t.Person, seed, day, nameOf);   // the executive settles it as the company would
                 return null;
             }
             switch ((Concern)t.About)
