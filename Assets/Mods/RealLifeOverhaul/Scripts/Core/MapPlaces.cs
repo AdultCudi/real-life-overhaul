@@ -242,7 +242,8 @@ namespace RealLifeOverhaul
 
         /// <summary>
         /// Adds a kind of place: a filter row and a marker per place. Call once per city load; the same id gives the same
-        /// category. A holder that keeps the result across cities asks <see cref="Category.Disposed"/> first. <paramref name="custom"/>: the sprite for <see cref="MapIcon.Custom"/>, best white on nothing.
+        /// category. A holder that keeps the result across cities asks <see cref="Category.Disposed"/> first.
+        /// <paramref name="custom"/>: the sprite for <see cref="MapIcon.Custom"/>, best white on nothing.
         /// </summary>
         public static Category Register(string id, string titleKey, Color colour, MapIcon icon, bool onByDefault, Sprite custom = null, bool inStreet = false)
         {

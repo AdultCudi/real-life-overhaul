@@ -223,8 +223,9 @@ internal static partial class Program
 
     private static void Fits()
     {
-        string view = File.ReadAllText(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, @"..\..\..\..\..\Assets\Mods\RealLifeOverhaul\Scripts\FitOut\FitView.cs")));
-        string pieces = File.ReadAllText(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, @"..\..\..\..\..\Assets\Mods\RealLifeOverhaul\Scripts\FitOut\FitView.Pieces.cs")));
+        string scripts = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, @"..\..\..\..\..\Assets\Mods\RealLifeOverhaul\Scripts"));
+        string view = Source(scripts, @"FitOut\FitView.cs");
+        string pieces = Source(scripts, @"FitOut\FitView.Pieces.cs");
         Check(view.Contains("site.Seed = r.Seed & 0x7fffffff;") && view.Contains("ParentOnTop(made)") && pieces.Contains("made[i].SetParent(made[p.Anchor], true);"),
             "fit source: the plan's seed is never negative, and what stands on a desk goes under it whatever order the pieces went up in");
         // ---------------------------------------------------------------- the rules on the game's names
