@@ -128,6 +128,8 @@ internal static partial class Program
         long month = (s.Mrr0 * s.Index / 1000) * SaleTermCatalogue.SliceMargin / 1000 * s.Mille / 1000;
         Check(ev.Count == 1 && ev[0].Kind == TermEventKind.SliceDividend && ev[0].Cents == month && s.Paid == month && month > 0,
             "sale terms: a slice's month pays its share of the profit the firm's takings make (" + month + ")");
+        Check(sp.Figure == 6000000 && sp.Figure == s.Mrr0 && sp.Figure * SaleTermCatalogue.SliceMargin / 1000 * sp.Mille / 1000 == s.Mrr0 * SaleTermCatalogue.SliceMargin / 1000 * s.Mille / 1000,
+            "sale terms: a slice's plan carries the takings it is worked on, so the month the page says is the month it pays (" + sp.Figure + ")");
         s.Index = 2000;
         Check(SaleTermRules.SliceBuyout(s) == TermPrice * s.Mille / 1000 * 2000 / 1000 * (1000 - SaleTermCatalogue.MinorityDiscount) / 1000 && SaleTermRules.SliceBuyout(s) < TermPrice * s.Mille / 1000 * 2,
             "sale terms: the buyout moves with the firm and is less than the stake's full worth by the minority discount");

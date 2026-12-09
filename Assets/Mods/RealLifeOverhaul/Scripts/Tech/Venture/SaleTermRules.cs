@@ -277,6 +277,7 @@ namespace RealLifeOverhaul.Tech
                     p.Mille = (int)(p.Deferred * 1000 / p.Price);
                     p.Cap = p.Deferred * SaleTermCatalogue.SliceCapPercent / 100;
                     p.Most = p.Cap;
+                    p.Figure = Math.Max(0L, mrr);   // the takings the stake's month is a share of, as the deal keeps them (Mrr0): the page and the confirm box say it
                     break;
                 }
                 case TermKind.Earn:
