@@ -383,18 +383,6 @@ namespace RealLifeOverhaul.Ui
             }
         }
 
-        // Back on an operations page: a list open, then a slider held, closes first.
-        private bool OpsBack()
-        {
-            if (_m.Ops.ListOpen >= 0 || _opsHeld >= 0)
-            {
-                _m.Ops.ListOpen = -1;
-                _opsHeld = -1;
-                return true;
-            }
-            return false;
-        }
-
         // The operations' fields emptied, so a page never shows what another left.
         private void ClearOps()
         {
@@ -435,6 +423,15 @@ namespace RealLifeOverhaul.Ui
             if (_tableFor != _shown)
             {
                 _tableQuery = null;   // another tab's goods start unsearched
+                o.ListOpen = -1;      // the game moved its own tab: the list and slider of the old page are not the new page's rows of the same index
+                o.OptionOffset = 0f;
+                _opsHeld = -1;
+            }
+            if (!BizOpsRules.ScrollsForm(BizManRules.PartOf(_shown, Ops)))
+            {
+                o.FormClip = o.FormList = o.FormListRight = -1;   // the scrolling form's ids are the last layout of one of its four pages, never another part's
+                o.FormReveal = o.FormRevealList = -1;
+                o.FormOffset = 0f;
             }
             _tableFor = _shown;
             if (_shown != BizManRules.Schedule)
@@ -516,7 +513,7 @@ namespace RealLifeOverhaul.Ui
                 }
                 return false;
             }
-            if (list >= 0 && (list == o.FormList || list == o.FormListRight))
+            if (list >= 0 && BizOpsRules.ScrollsForm(_m.Part) && (list == o.FormList || list == o.FormListRight))
             {
                 o.FormReveal = index;   // a row of the form's rows and stops that scroll above the table
                 o.FormRevealList = list;
@@ -556,7 +553,7 @@ namespace RealLifeOverhaul.Ui
                 }
                 return false;
             }
-            if (clip >= 0 && clip == o.FormClip)
+            if (clip >= 0 && BizOpsRules.ScrollsForm(_m.Part) && clip == o.FormClip)
             {
                 o.FormOffset = Math.Max(0f, o.FormOffset + by);
                 return true;

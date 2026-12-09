@@ -597,9 +597,15 @@ namespace RealLifeOverhaul.Ui
 
         // ------------------------------------------------------------------------------------------------- back
 
+        // Every list and held slider closed, the operations pages' too (a choice list open, a slider held): a new section or place must not start with
+        // the last page's widget index still open, for the row that gets that index would open its own list by itself. Back asks whether any was.
         private bool CloseLists()
         {
-            bool any = _filterOpen >= 0 || _listOpen || _todoOpen || _kindOpen || _fontOpen || _roleOpen || _setOpen || _sliderHeld || _pagesOpen || _logoEdit;
+            bool any = _filterOpen >= 0 || _listOpen || _todoOpen || _kindOpen || _fontOpen || _roleOpen || _setOpen || _sliderHeld || _pagesOpen || _logoEdit
+                       || _m.Ops.ListOpen >= 0 || _opsHeld >= 0;
+            _m.Ops.ListOpen = -1;
+            _m.Ops.OptionOffset = 0f;
+            _opsHeld = -1;
             _filterOpen = -1;
             _listOpen = _todoOpen = _kindOpen = _fontOpen = _roleOpen = _setOpen = _sliderHeld = _pagesOpen = _logoEdit = false;   // Back from the logo editor lands on the settings
             return any;

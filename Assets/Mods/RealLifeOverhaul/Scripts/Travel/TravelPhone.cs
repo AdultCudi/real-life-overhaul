@@ -88,7 +88,7 @@ namespace RealLifeOverhaul
             }
             text.Append(' ');
             Trip trip = TravelState.HasTicket ? TravelCatalogue.TripById(TravelState.TicketId) : null;
-            bool usable = trip != null && !TravelState.Away && !TravelState.Package;
+            bool usable = trip != null && !TravelState.Away && !TravelState.Package && Settings.Holidays;   // Depart refuses with trips off: a held ticket is only handed back
             if (trip != null)
             {
                 int left = Mathf.Max(TravelCatalogue.TicketDays - (TimeHelper.CurrentDay - TravelState.TicketDay), 0);
