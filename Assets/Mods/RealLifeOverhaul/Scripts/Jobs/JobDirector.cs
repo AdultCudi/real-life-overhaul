@@ -40,7 +40,7 @@ namespace RealLifeOverhaul
         // For the rest of the mod: safe to read at any time.
         /// <summary>The id of the job in progress, or null.</summary>
         public static string ActiveJobId => Instance != null && Instance._job != null ? Instance._job.Def.Id : null;
-        /// <summary>The id of the last job the player worked this session, or null.</summary>
+        /// <summary>The id of the last job the player worked in the save now loaded, this session, or null: another save's job is not this one's.</summary>
         public static string LastJobId { get; private set; }
         public static int EarnedToday => JobState.Loaded ? JobState.EarnedToday : 0;
 
@@ -74,6 +74,7 @@ namespace RealLifeOverhaul
         {
             Instance = this;
             JobState.Reset();
+            LastJobId = null;
             _cast = new JobCast(this, Logger);
             ScenePrewarm.Add("jobs: the two people of job scenes being made", PrewarmCast);
             _context.Director = this;
@@ -128,6 +129,7 @@ namespace RealLifeOverhaul
             _cast.Dispose();
             _props.Dispose();
             JobState.Reset();
+            LastJobId = null;
             if (Instance == this)
             {
                 Instance = null;
