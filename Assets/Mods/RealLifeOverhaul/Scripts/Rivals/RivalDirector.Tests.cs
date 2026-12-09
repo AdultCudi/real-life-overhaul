@@ -92,6 +92,7 @@ namespace RealLifeOverhaul.Rivals
             {
                 case RivalMoveKind.Property:
                 case RivalMoveKind.Outlet:
+                case RivalMoveKind.PriceRise:
                     return _world.Shops.Count > 0 ? null : "reallife_rival_test_no_business";
                 case RivalMoveKind.Poach:
                     return _world.Shops.Count == 0 ? "reallife_rival_test_no_business" : _world.Staff ? null : "reallife_rival_test_no_staff";

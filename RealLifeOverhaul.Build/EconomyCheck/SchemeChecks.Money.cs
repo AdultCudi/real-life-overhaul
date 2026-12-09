@@ -446,6 +446,12 @@ internal static partial class Program
         OfferResult bench = SchemeRules.Offer(j, Favour.Judge, SchemeOffice.Judge, SchemeRules.Judge(judge), 25000, false, 10);
         Check(bench.Temper == Temper.Reports && !bench.Taken && j.Acts.Count == 0 && SchemeHeat(j, SchemeKind.Graft) == SchemeCatalogue.HeatReported && j.Cold.Count == 1,
             "schemes people: a judge who reports an offer leaves no act on the trail: it goes to the court as a charge of its own, once");
+        SchemeState lawyer = SchemeStateOf(seed, 10, w);
+        OfferResult contactTold = SchemeRules.Offer(lawyer, Favour.Judge, SchemeOffice.Contact, SchemeRules.Contact(teller), 25000, false, 10);
+        Check(contactTold.Temper == Temper.Reports && lawyer.Acts.Count == 1 && lawyer.Acts[0].Ref == (int)Favour.Judge
+              && !SchemeRules.ReportsToCourt(Favour.Judge, SchemeOffice.Contact) && SchemeRules.ReportsToCourt(Favour.Judge, SchemeOffice.Judge)
+              && !SchemeRules.ReportsToCourt(Favour.Access, SchemeOffice.Judge) && !SchemeRules.ReportsToCourt(Favour.Investigator, SchemeOffice.Investigator),
+            "schemes people: a lawyer contact who reports an offer for a judge is a graft act on the trail and nothing goes to the court: no judge was asked");
         SchemeState chilled = SchemeStateOf(seed, 10, w);
         SchemeRules.Chill(chilled, SchemeRules.Contact(taker));
         SchemeRules.Chill(chilled, SchemeRules.Contact(taker));
@@ -574,6 +580,7 @@ internal static partial class Program
             w.RivalActive[i] = true;
             w.RivalWorth[i] = 40000000L + 25000000L * i;
         }
+        w.RivalsRead = true;
         w.Council.AddRange(SchemeSeats);
         return w;
     }

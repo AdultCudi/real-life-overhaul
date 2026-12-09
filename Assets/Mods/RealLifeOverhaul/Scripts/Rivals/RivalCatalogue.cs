@@ -221,14 +221,16 @@ namespace RealLifeOverhaul.Rivals
         public static readonly string[] MoveNames =
         {
             "reallife_rival_move_property", "reallife_rival_move_outlet", "reallife_rival_move_poach", "reallife_rival_move_stake",
-            "reallife_rival_move_bid", "reallife_rival_move_lobby", "reallife_rival_move_suit", "reallife_rival_move_press"
+            "reallife_rival_move_bid", "reallife_rival_move_lobby", "reallife_rival_move_suit", "reallife_rival_move_press",
+            "reallife_rival_move_prices", "reallife_rival_move_borrowed", "reallife_rival_move_shares"
         };
 
         /// <summary>What each kind of move does, for its page.</summary>
         public static readonly string[] MoveAbout =
         {
             "reallife_rival_move_about_property", "reallife_rival_move_about_outlet", "reallife_rival_move_about_poach", "reallife_rival_move_about_stake",
-            "reallife_rival_move_about_bid", "reallife_rival_move_about_lobby", "reallife_rival_move_about_suit", "reallife_rival_move_about_press"
+            "reallife_rival_move_about_bid", "reallife_rival_move_about_lobby", "reallife_rival_move_about_suit", "reallife_rival_move_about_press",
+            "reallife_rival_move_about_prices", "reallife_rival_move_about_borrowed", "reallife_rival_move_about_shares"
         };
 
         public static readonly string[] CounterNames =
