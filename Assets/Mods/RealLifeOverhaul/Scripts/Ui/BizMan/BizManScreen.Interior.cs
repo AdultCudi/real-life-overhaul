@@ -131,6 +131,22 @@ namespace RealLifeOverhaul.Ui
             public void Line(string words, CellTone tone) =>
                 Add(BizManLineKind.Line, words, tone == CellTone.Red ? UiRole.DangerText : tone == CellTone.Yellow ? UiRole.WarnText : tone == CellTone.Green ? UiRole.OkText : UiRole.None);
 
+            // A score as a bar of its own, its label and figure as the tab gave them; where the sentence says more than the bar (the figure after wear and dirt, beside the design's own),
+            // it stands under the bar as a note.
+            public void Score(string label, int score, string words, bool detail)
+            {
+                if (string.IsNullOrEmpty(label))
+                {
+                    Line(words);
+                    return;
+                }
+                Lines.Add(new BizManLine { Kind = BizManLineKind.Score, Words = label, Score = Math.Max(0, Math.Min(100, score)) });
+                if (detail)
+                {
+                    Note(words);
+                }
+            }
+
             public void Note(string words) => Add(BizManLineKind.Note, words, UiRole.None);
 
             public void Button(int kind, string key, Action click)

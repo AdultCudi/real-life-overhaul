@@ -97,6 +97,18 @@ namespace RealLifeOverhaul.Economy
             return (int)(((long)Math.Max(0, rate) * Math.Max(0, hours) + 5000) / 10000);
         }
 
+        /// <summary>
+        /// Hours kept in hundredths as the words of a card give them: whole when they come out even ("8"), else one decimal, rounded ("7.5"), always with a point so
+        /// that the player's own decimal comma never reaches the figure. The pay beside it is worked out from the exact hundredths (<see cref="Pay"/>).
+        /// </summary>
+        public static string HoursText(int hundredths)
+        {
+            int tenths = (Math.Max(0, hundredths) + 5) / 10;
+            return tenths % 10 == 0
+                ? (tenths / 10).ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : (tenths / 10).ToString(System.Globalization.CultureInfo.InvariantCulture) + "." + (tenths % 10).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         public static StaffNote Day(StaffFile f, int level, int day)
         {
             return Day(f, level, day, 0);

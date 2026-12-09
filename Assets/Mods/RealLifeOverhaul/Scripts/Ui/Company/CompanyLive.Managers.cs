@@ -162,8 +162,9 @@ namespace RealLifeOverhaul.Ui
             TreeFilters(m, d, h);
         }
 
-        // What the tree's two filters read, one entry for each row: the district of a place, a region or an open post by its name, and whether something at the place waits for the owner.
-        // The districts are those of every place the company has (the most it reads is CompanyCatalogue.PlacesMost), in order of first appearance.
+        // What the tree's two filters read, one entry for each row: the area of a place, a region or an open post by its name, and whether something at the place waits for the owner.
+        // An area is the region a place is in (a district's own name unless the player made a region of it), the same name a region's own row gives, so that a region's row and
+        // its places match one chip. The areas are those of every place the company has (the most it reads is CompanyCatalogue.PlacesMost), in order of first appearance.
         private static void TreeFilters(CompanyManagersFacts m, CompanyDirector d, HierarchyState h)
         {
             int n = m.TreeIds.Length;
@@ -177,7 +178,7 @@ namespace RealLifeOverhaul.Ui
                 if (id.StartsWith("mgr:", StringComparison.Ordinal) || id.StartsWith("post:", StringComparison.Ordinal))
                 {
                     ManagedPlace mp = d.ManagedAt(id.Substring(id.IndexOf(':') + 1));
-                    where = mp != null ? CompanyText.District(mp.District) : null;
+                    where = mp != null ? CompanyDirector.AreaName(d.AreaOf(mp)) : null;
                     m.TreeNeeds[i] = h != null && id[0] == 'm' && OpenAsksOf(h, id.Substring(4)) > 0;
                 }
                 else if (id.StartsWith("reg:", StringComparison.Ordinal))

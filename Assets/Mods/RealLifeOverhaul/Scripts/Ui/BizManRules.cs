@@ -302,10 +302,14 @@ namespace RealLifeOverhaul.Ui
 
         /// <summary>The game's help slug of a kind of business ("ba:businesstype_giftshop" is "businesstypes-giftshop"), or null for a name that is not a kind's.</summary>
         public static string HelpSlug(string typeName) =>
-            typeName != null && typeName.StartsWith(TypePrefix, StringComparison.Ordinal) && typeName.Length > TypePrefix.Length ? "businesstypes-" + typeName.Substring(TypePrefix.Length) : null;
+            typeName != null && typeName.StartsWith(TypePrefix, StringComparison.Ordinal) && typeName.Length > TypePrefix.Length ? "businesstypes-" + typeName.Substring(TypePrefix.Length).ToLowerInvariant() : null;
 
         /// <summary>The key of the game's help text of a page ("help_" + slug's page + "_content"), for a kind of business.</summary>
-        public static string HelpKey(string typeName) => typeName != null && HelpSlug(typeName) != null ? "help_" + typeName + "_content" : null;
+        public static string HelpKey(string typeName)
+        {
+            string slug = HelpSlug(typeName);
+            return slug == null ? null : "help_" + slug + "_content";
+        }
 
         /// <summary>
         /// What Enter in a box of BizMan's page does, as the game wires each box (KeyboardInputHelper.Configure): the new business's name starts it, the

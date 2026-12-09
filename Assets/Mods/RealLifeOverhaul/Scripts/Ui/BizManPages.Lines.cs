@@ -5,16 +5,15 @@ namespace RealLifeOverhaul.Ui
     /// <summary>
     /// A page written as lines (the mod's own Interior tab): the left column's lines beside the right's, the right's pages
     /// as tabs over it and its buttons at its foot. A short "label: figure" line stands as a row with its figure at the
-    /// right, a score out of 100 as a graded bar, a heading in capitals as every section's title; a sentence stays a
+    /// right, a score line (its label and figure given as data, never read back out of a sentence, so it holds in every language)
+    /// as a graded bar, a heading in capitals as every section's title; a sentence stays a
     /// sentence. Each column scrolls on its own when its lines run past the window, and each heading is a stop for the pad,
     /// so the pad reads a long page heading by heading. Game-free.
     /// </summary>
     public static partial class BizManPages
     {
-        private const int MostLines = 6;
+        private const int MostLines = 6;    // lines: a line's most rows before it is cut: the game's own box holds a long line whole, the column scrolls
         private const int ShortPart = 28;   // characters: a line's label and figure each at most this long stand as a row
-        private static readonly System.Text.RegularExpressions.Regex OutOf100 =
-            new System.Text.RegularExpressions.Regex("^([0-9]{1,3}) of 100$");   // a line's most rows before it is cut: the game's own box holds a long line whole, the column scrolls
 
         private static void InteriorPage(UiScene s, UiAt at, BizManModel m, float x, float y, float w, float bottom, IUiKeys keys)
         {
@@ -103,15 +102,14 @@ namespace RealLifeOverhaul.Ui
                     case BizManLineKind.Note:
                         UiDraw.Text(s, inClip, 0f, top, tw, UiStyle.Small, UiRole.Text2, line.Words, UiFlags.Label | UiFlags.Wrap, MostLines);
                         break;
+                    case BizManLineKind.Score:
+                        UiDraw.GradeBar(s, inClip, 0f, top, tw, line.Words, line.Score, labelW);
+                        break;
                     default:
                     {
-                        int shape = Shape(line.Words, out string label, out string value, out int score);
+                        int shape = Shape(line.Words, out string label, out string value);
                         shape = rows ? shape : 0;
-                        if (shape == 2)
-                        {
-                            UiDraw.GradeBar(s, inClip, 0f, top, tw, label, score, labelW);
-                        }
-                        else if (shape == 1)
+                        if (shape == 1)
                         {
                             UiDraw.InfoRow(s, inClip, 0f, top, tw, label, value, false, -1, 0, line.Tone == UiRole.None ? UiRole.Text : line.Tone);
                         }
@@ -136,25 +134,24 @@ namespace RealLifeOverhaul.Ui
             int n = 0;
             for (int i = 0; i < lines.Length; i++)
             {
-                n += lines[i].Kind == BizManLineKind.Line && Shape(lines[i].Words, out _, out _, out _) == 2 ? 1 : 0;
+                n += lines[i].Kind == BizManLineKind.Score ? 1 : 0;
             }
             var labels = new string[n];
             n = 0;
             for (int i = 0; i < lines.Length; i++)
             {
-                if (lines[i].Kind == BizManLineKind.Line && Shape(lines[i].Words, out string label, out _, out _) == 2)
+                if (lines[i].Kind == BizManLineKind.Score)
                 {
-                    labels[n++] = label;
+                    labels[n++] = lines[i].Words;
                 }
             }
             return n > 0 ? UiDraw.LabelColumn(w, labels) : 0f;
         }
 
-        // A line's shape: 1 a short label and its figure (a row), 2 a score out of 100 (a graded bar), 0 a sentence.
-        private static int Shape(string words, out string label, out string value, out int score)
+        // A line's shape: 1 a short label and its figure (a row), 0 a sentence. A score is its own kind of line (BizManLineKind.Score), not a shape of words.
+        private static int Shape(string words, out string label, out string value)
         {
             label = value = null;
-            score = 0;
             int cut = string.IsNullOrEmpty(words) ? -1 : words.IndexOf(": ", StringComparison.Ordinal);
             if (cut <= 0 || cut > ShortPart || words.Length - cut - 2 > ShortPart || words.IndexOf(": ", cut + 2, StringComparison.Ordinal) >= 0)
             {
@@ -162,18 +159,13 @@ namespace RealLifeOverhaul.Ui
             }
             label = words.Substring(0, cut);
             value = words.Substring(cut + 2);
-            System.Text.RegularExpressions.Match m = OutOf100.Match(value);
-            if (m.Success && int.TryParse(m.Groups[1].Value, out score) && score <= 100)
-            {
-                return 2;
-            }
             return 1;
         }
 
         // The room over a line: a heading starts a block, so it stands apart from the lines before it.
         private static float Gap(BizManLineKind kind, bool first) => first ? 0f : kind == BizManLineKind.Heading || kind == BizManLineKind.Title ? UiTokens.S5 : UiTokens.S1;
 
-        // A column of scores reads its short lines as rows and bars; a page of effects keeps every line a sentence, all alike.
+        // A column of scores reads its short lines as rows, and draws its score lines as bars; a page of effects keeps every line a sentence, all alike.
         private static float LineHeight(ref BizManLine line, float w, bool first, bool rows)
         {
             float gap = Gap(line.Kind, first);
@@ -184,8 +176,10 @@ namespace RealLifeOverhaul.Ui
                     return gap + UiDraw.Snap(UiTextRules.LineHeight(UiStyle.SectionHeader)) + UiTokens.S3;
                 case BizManLineKind.Note:
                     return gap + UiDraw.Snap(UiTextRules.WrappedHeight(line.Words ?? string.Empty, UiStyle.Small, w, MostLines));
+                case BizManLineKind.Score:
+                    return gap + UiTokens.PairRow;
                 default:
-                    return gap + (rows && Shape(line.Words, out _, out _, out _) > 0 ? UiTokens.PairRow
+                    return gap + (rows && Shape(line.Words, out _, out _) > 0 ? UiTokens.PairRow
                         : UiDraw.Snap(UiTextRules.WrappedHeight(line.Words ?? string.Empty, UiStyle.Body, w, MostLines)));
             }
         }

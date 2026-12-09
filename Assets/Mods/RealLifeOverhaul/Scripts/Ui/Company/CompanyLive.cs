@@ -29,10 +29,14 @@ namespace RealLifeOverhaul.Ui
             _generation++;
         }
 
-        /// <summary>The app was opened (the director's AppOpened): its sub pages start from the tab as left.</summary>
+        /// <summary>
+        /// The app was opened (the director's AppOpened): its sub pages start from the tab as left, and the result line is read again, since a save loaded since the last
+        /// opening may stand on the same day number as the one before it (cost: fourteen lookups a time the app opens).
+        /// </summary>
         public static void Opened()
         {
             _opened = true;
+            Instance._sparkDay = -1;
             _generation++;
         }
 

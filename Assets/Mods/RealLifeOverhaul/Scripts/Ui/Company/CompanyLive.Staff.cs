@@ -276,7 +276,7 @@ namespace RealLifeOverhaul.Ui
             for (int i = 0; i < s.Staff.Count; i++)
             {
                 StaffFile p = s.Staff[i];
-                if (underpaid ? StaffRules.Underpaid(p, 1) : StaffRules.StandsLow(p))
+                if (underpaid ? StaffRules.Underpaid(p, d.Level) : StaffRules.StandsLow(p))
                 {
                     who.Add(p);
                 }
@@ -439,7 +439,7 @@ namespace RealLifeOverhaul.Ui
             blocks.Add(Row(CompanyText.T("reallife_tab_co_col_skill"), skill));
             if (p.DayHours > 0)
             {
-                blocks.Add(Row(w.T("reallife_co_emp_hours_day", "Hours a day"), w.F("reallife_rota_hours_n", "{hours} h", "hours", (p.DayHours / 100).ToString())));
+                blocks.Add(Row(w.T("reallife_co_emp_hours_day", "Hours a day"), w.F("reallife_rota_hours_n", "{hours} h", "hours", StaffRules.HoursText(p.DayHours))));
                 blocks.Add(Row(CompanyText.T("reallife_tab_co_col_day_pay"), CompanyText.Money(StaffRules.Pay(p.Paid, p.DayHours))));
             }
             ManagerState ms = d.ManagerData;
@@ -558,7 +558,7 @@ namespace RealLifeOverhaul.Ui
                 items.Add(new CompanyItem
                 {
                     Title = p.Name, Sub = CompanyGame.SkillName(p.Id), Face = true, Hue = UiColour.HueOf(p.Name), Ring = low || StaffRules.StandsLow(p) ? UiRole.Danger : UiRole.Ok, Press = true,
-                    Figure = low ? p.Standing.ToString() : w.F("reallife_rota_hours_n", "{hours} h", "hours", p.DayHours.ToString()), Note = low ? null : w.PerHour(p.Paid), Grade = low ? p.Standing
+                    Figure = low ? p.Standing.ToString() : w.F("reallife_rota_hours_n", "{hours} h", "hours", StaffRules.HoursText(p.DayHours)), Note = low ? null : w.PerHour(p.Paid), Grade = low ? p.Standing
                         : -1,
                     Act = CompanyAct.Of(CompanyDo.Go, "emp:" + p.Id, CompanyView.Staff)
                 });

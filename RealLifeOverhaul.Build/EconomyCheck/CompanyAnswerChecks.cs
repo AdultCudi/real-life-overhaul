@@ -34,6 +34,19 @@ internal static partial class Program
         Check(ordered && StaffRules.BonusFor(-4, 1000) == tight && StaffRules.BonusFor(99, 1000) == wide, "bonus: it never falls as the band widens, and a band outside the steps is clamped");
         Check(StaffRules.YearOf(200, 800, 247) == 3952 && StaffRules.YearOf(0, 800, 247) == 0 && StaffRules.YearOf(-5, 800, 247) == 0 && StaffRules.YearOf(100, 800, 0) > 0,
             "bonus: a $2 raise over eight hours for 247 days is about $3,950 a year, and none is nothing");
+        // The hours a day on the cards are the hundredths put into hours: whole when even, else one decimal with a point, whatever number format the player picked.
+        Check(StaffRules.HoursText(800) == "8" && StaffRules.HoursText(750) == "7.5" && StaffRules.HoursText(666) == "6.7" && StaffRules.HoursText(998) == "10" && StaffRules.HoursText(0) == "0"
+              && StaffRules.HoursText(-50) == "0", "staff cards: hours a day are whole when even, else one decimal, never the hundredths");
+        System.Globalization.CultureInfo kept = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
+            Check(StaffRules.HoursText(750) == "7.5", "staff cards: hours a day keep the point when the player's number format has a comma");
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = kept;
+        }
     }
 
     // The answer itself: no raise, the request closed, the person content for a little, and the same wait as any answer.

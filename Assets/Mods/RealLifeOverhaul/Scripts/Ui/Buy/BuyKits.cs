@@ -102,7 +102,20 @@ namespace RealLifeOverhaul.Ui
             }
         }
 
-        internal static bool WardrobeShowing => Wardrobes[0].Showing || Wardrobes[1].Showing || Wardrobes[2].Showing;
+        internal static bool WardrobeShowing
+        {
+            get
+            {
+                for (int i = 0; i < Wardrobes.Length; i++)
+                {
+                    if (Wardrobes[i].Showing)
+                    {
+                        return true;
+                    }
+                }
+                return false;
+            }
+        }
 
         private static void Switch(UiGameHost host)
         {

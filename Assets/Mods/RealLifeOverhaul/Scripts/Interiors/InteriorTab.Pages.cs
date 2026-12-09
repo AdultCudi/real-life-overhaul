@@ -286,7 +286,8 @@ namespace RealLifeOverhaul.Interiors
                 b.Line(InteriorText.T("reallife_interior_line_fitting", "day", InteriorText.N(s.StandardFrom)));
             }
             b.Headline("reallife_interior_head_place");
-            b.Line(InteriorText.T("reallife_interior_line_overall", "overall", InteriorText.N(s.Overall)));
+            // The scores go in as data (label, figure) beside their sentence, so that the RLO interface draws a bar in every language without reading the figure back out of the words.
+            b.Score("reallife_ui_bizman_overall".GetLocalization(), s.Overall, InteriorText.T("reallife_interior_line_overall", "overall", InteriorText.N(s.Overall)), false);
             if (OtherMods.MeaningfulInteriors.Loaded)
             {
                 b.Line(InteriorText.T("reallife_interior_line_minimum_other", "minimum", InteriorText.N(s.GameMinimum), "mod", OtherMods.MeaningfulInteriors.Name));
@@ -295,10 +296,12 @@ namespace RealLifeOverhaul.Interiors
             {
                 b.Line(InteriorText.T("reallife_interior_line_standard", "standard", InteriorText.N(s.Standard), "district", Districts.DistrictGame.Name(s.District)));
             }
-            b.Line(InteriorText.T(s.InteriorNow != s.Interior ? "reallife_interior_line_interior_worn" : "reallife_interior_line_interior",
-                "score", InteriorText.N(s.Interior), "now", InteriorText.N(s.InteriorNow)));
-            b.Line(InteriorText.T(s.Decor != s.DecorRaw ? "reallife_interior_line_decor_worn" : "reallife_interior_line_decor",
-                "score", InteriorText.N(s.DecorRaw), "now", InteriorText.N(s.Decor)));
+            b.Score("reallife_interior_demand_interior".GetLocalization(), s.InteriorNow,
+                InteriorText.T(s.InteriorNow != s.Interior ? "reallife_interior_line_interior_worn" : "reallife_interior_line_interior",
+                    "score", InteriorText.N(s.Interior), "now", InteriorText.N(s.InteriorNow)), s.InteriorNow != s.Interior);
+            b.Score("reallife_interior_score_decor".GetLocalization(), s.Decor,
+                InteriorText.T(s.Decor != s.DecorRaw ? "reallife_interior_line_decor_worn" : "reallife_interior_line_decor",
+                    "score", InteriorText.N(s.DecorRaw), "now", InteriorText.N(s.Decor)), s.Decor != s.DecorRaw);
             b.Headline("reallife_interior_head_decor");
             for (int i = 0; i < InteriorRules.Categories; i++)
             {
@@ -308,7 +311,7 @@ namespace RealLifeOverhaul.Interiors
             b.Line(InteriorText.T("reallife_interior_line_area", "sqm", InteriorText.N(s.Sqm)));
             b.Headline("reallife_interior_head_condition");
             b.Line(InteriorText.T(InteriorDirector.Parts.WearScale > 0 ? "reallife_interior_line_wear" : "reallife_interior_line_wear_off", "wear", InteriorText.N(s.Wear / 10)));
-            b.Line(InteriorText.T("reallife_interior_line_clean", "clean", InteriorText.N(s.Clean)));
+            b.Score("reallife_ibox_clean".GetLocalization(), s.Clean, InteriorText.T("reallife_interior_line_clean", "clean", InteriorText.N(s.Clean)), false);
             b.Guide(GuideTitle);
         }
 
