@@ -75,6 +75,9 @@ namespace RealLifeOverhaul
 
         public int MinutesEach => _each;
 
+        /// <summary>True while a close is settling: the job is ending, and what its units' end tells it is not the street's to act on.</summary>
+        public bool Closing => _closing;
+
         /// <summary>Shows the offer on the game's panel. False if there is nothing left to do or the panel is busy.</summary>
         public bool Offer()
         {

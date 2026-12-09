@@ -41,6 +41,8 @@ internal static partial class Program
         Check(Math.Abs(sum / count) < 0.01f, "justice nudge: the nudge averages none over a run of seeds, so no case is tilted weaker (mean " + (sum / count).ToString("0.000") + ")");
         Check(JusticeLaw.Nudge(JusticeLaw.TaxEvasion, 777) == JusticeLaw.Nudge(JusticeLaw.TaxEvasion, 777) && JusticeLaw.Nudge(JusticeLaw.TaxEvasion, 777) == ((JusticeLaw.Hash(JusticeLaw.TaxEvasion) + 777) % 11 - 5) / 100f,
             "justice nudge: a seed that did not wrap gives the nudge it always gave, so a saved case is unchanged");
+        Check(TextsSource("Justice/JusticeDirector.Cases.cs").Contains("JusticeLaw.Nudge(id, c.Seed)") && !TextsSource("Justice/JusticeDirector.Cases.cs").Contains("JusticeLaw.Hash(id) + c.Seed"),
+            "justice nudge: the case code takes the nudge from the long sum, never from an int one");
     }
 
     private static void JusticeAppealWindow()

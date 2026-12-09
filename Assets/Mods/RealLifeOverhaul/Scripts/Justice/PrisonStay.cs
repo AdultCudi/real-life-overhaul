@@ -268,11 +268,11 @@ namespace RealLifeOverhaul
         private void ReturnCar(int daysAway)
         {
             string id = JusticeState.PrisonCar;
-            JusticeState.PrisonCar = string.Empty;
             if (string.IsNullOrEmpty(id) || BuildingManager.IsInsideBuilding || SaveGameManager.Current == null)
             {
-                return;
+                return;   // kept while the player is indoors: the director asks again (SeeToLeftCar) once they are out
             }
+            JusticeState.PrisonCar = string.Empty;
             try
             {
                 VehicleInstance car = null;
