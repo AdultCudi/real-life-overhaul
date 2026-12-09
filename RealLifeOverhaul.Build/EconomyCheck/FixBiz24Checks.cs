@@ -57,9 +57,13 @@ internal static partial class Program
             "biz24: buying from a rival and the test shops both take a business over through it");
         string rivals = ScriptText(@"Economy\Services\ServicesDirector.Rivals.cs");
         string mend = MemberText(game, "public static bool Mend(");
-        Check(MemberText(rivals, "private void RivalSalesDay(").Contains("ServicesGame.Mend(reg, v)") && mend.Contains("BizManSchedule.AutoFillSchedule(page)")
+        Check(MemberText(rivals, "private void RivalSalesDay(").Contains("v.Buying && ServicesGame.Mend(reg, v)") && mend.Contains("BizManSchedule.AutoFillSchedule(page)")
               && mend.Contains("reg.RentedByPlayer") && mend.Contains("IsNullOrEmpty(reg.businessOwnerRivalId)"),
-            "biz24: a takeover that stopped half way in a save is finished on the next day's pass, only for a building the player rents with no rival owner");
+            "biz24: a takeover that stopped half way in a save is finished on the next day's pass, only for a building the player rents with no rival owner and only for a sale whose own purchase began");
+        string bought = MemberText(rivals, "private void Bought(");
+        Check(bought.IndexOf("v.Buying = true;", StringComparison.Ordinal) > 0 && bought.IndexOf("v.Buying = true;", StringComparison.Ordinal) < bought.IndexOf("ServicesGame.Buy(reg, v.Price)", StringComparison.Ordinal)
+              && bought.Contains("v.Buying = false;"),
+            "biz24: the sale is marked before the mod's own purchase takes the game's takeover in hand, and unmarked if no money was taken, so a business taken over in BizMan is not mended");
         Check(rivals.Contains("SaleGuard(\"buying a rival's business\"") && rivals.Contains("SaleGuard(\"completing a purchase\""),
             "biz24: a fault in a purchase still stops only the sale part, with one log line");
     }

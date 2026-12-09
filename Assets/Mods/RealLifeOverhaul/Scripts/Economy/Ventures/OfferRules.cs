@@ -198,7 +198,10 @@ namespace RealLifeOverhaul.Economy.Ventures
             return deal;
         }
 
-        /// <summary>An offer for a business not yet open taken up: the money waits for one of that kind ('had': how many the player runs now).</summary>
+        /// <summary>
+        /// An offer for a business not yet open taken up: the money waits for one of that kind ('had': how many the player runs now). The promise keeps the offer's number (it is
+        /// off the file now, so nothing else holds it): the term and promises are rolled from it, and they must be the ones the offer showed.
+        /// </summary>
         public static Pledge Promise(VenturesFile file, Offer offer, int day, int had = 0)
         {
             if (!offer.ForNew || file.Pledges.Count >= VenturesCatalogue.PledgesMost || !DealRoom(file))
@@ -208,7 +211,7 @@ namespace RealLifeOverhaul.Economy.Ventures
             file.Offers.Remove(offer);
             var pledge = new Pledge
             {
-                Id = file.NextId++, InvestorId = offer.InvestorId, TypeName = offer.TypeName, Budget = offer.Budget, Amount = offer.Amount, ShareBp = offer.ShareBp,
+                Id = offer.Id, InvestorId = offer.InvestorId, TypeName = offer.TypeName, Budget = offer.Budget, Amount = offer.Amount, ShareBp = offer.ShareBp,
                 TargetPct = offer.TargetPct, TargetDays = offer.TargetDays, MadeDay = day, OpenBy = day + VenturesCatalogue.PledgeDays, Had = had, Test = offer.Test
             };
             file.Pledges.Add(pledge);

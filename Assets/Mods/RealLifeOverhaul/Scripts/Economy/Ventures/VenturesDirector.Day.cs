@@ -133,10 +133,10 @@ namespace RealLifeOverhaul.Economy.Ventures
                         "share", VenturesText.Share(deal.ShareNow(day)), "day", (deal.BoardUntil > 0 ? deal.BoardUntil : deal.CostDay).ToString());
                     break;
                 case DealNews.PromiseKept:
-                    Tell(NotificationType.Success, "reallife_ven_note_promise_kept", click, "name", name, "business", business);
+                    Tell(NotificationType.Success, DealRules.PromiseNote(e.Promise, true), click, "name", name, "business", business, "count", e.Amount.ToString());
                     break;
                 case DealNews.PromiseBroken:
-                    Tell(NotificationType.Warning, "reallife_ven_note_promise_broken", click, "name", name, "business", business, "amount", amount);
+                    Tell(NotificationType.Warning, DealRules.PromiseNote(e.Promise, false), click, "name", name, "business", business, "amount", amount, "count", e.Amount.ToString());
                     break;
                 case DealNews.WentCold:
                     Tell(e.Amount > 0 ? NotificationType.Warning : NotificationType.Info, e.Amount > 0 ? "reallife_ven_note_cold_unpaid" : "reallife_ven_note_cold", click,
@@ -280,7 +280,7 @@ namespace RealLifeOverhaul.Economy.Ventures
                     continue;   // no room for another deal: the promise waits, and lapses if none is made
                 }
                 _wallet.Give(deal.Amount, VenturesMoney.Invested, investor.Name);
-                NewDeal(deal, investor, -pledge.Id, day);
+                NewDeal(deal, investor, pledge.Id, day);   // the offer's own number (OfferRules.Promise): the term and promises the offer showed are the ones the deal gets
                 Tell(NotificationType.Success, "reallife_ven_note_pledge_paid", OpenOn("deal:" + deal.Id), "name", investor.Name, "business", deal.Business, "amount", FinanceText.Money(deal.Amount),
                     "share", VenturesText.Share(deal.ShareBp));
                 Detail("the promise " + pledge.Id + " from " + investor.Name + " is paid on day " + day + ": " + deal.Amount + " for " + deal.ShareBp + " bp of " + deal.Business);

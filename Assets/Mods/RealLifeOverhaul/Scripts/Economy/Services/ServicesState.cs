@@ -139,6 +139,7 @@ namespace RealLifeOverhaul.Economy
         public int Weekly;                       // its takings a week when put up
         public int Day;                          // the day it was put up
         public int Deadline;                     // the last day the player may buy it
+        public bool Buying;                      // the mod's own purchase began (set before the game's takeover, cleared if no money was taken): only such a sale may be mended
     }
 
     /// <summary>Money a buyer still owes for a business, in weekly parts.</summary>

@@ -1261,7 +1261,7 @@ internal static partial class Program
         string day = MemberText(director, "private void RunDay(");
         Check(day.Contains("TellRisk(day, city)") && day.Contains("TellDesk()") && day.Contains("TellCards()"),
             "the day tells the warning signs, a coming shock, a desk cut and the card applicants waiting");
-        Check(director.Contains("OwnCardSink.Bank = bank.Running ? bank : null") && director.Contains("ReconcileOwnCard()") && director.Contains("LetOwnCardGo()"),
+        Check(director.Contains("OwnCardSink.Bank = _bank.Running ? _bank : null") && director.Contains("ReconcileOwnCard()") && director.Contains("LetOwnCardGo()"),
             "the director connects the owner's card to the bank's record, reconciles it and lets it go when the bank ends");
         string game = MemberText(EconomySource(@"OwnBank\OwnBankGame.cs"), "public static BankCity City()");
         Check(game.Contains("Risk = Settings.EconomyBank ? Mathf.Clamp(Settings.EconomyBankRisk") && game.Contains("Activity = OwnBankBridges.Activity")

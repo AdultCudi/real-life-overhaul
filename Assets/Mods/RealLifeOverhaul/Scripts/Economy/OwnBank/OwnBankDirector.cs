@@ -146,6 +146,7 @@ namespace RealLifeOverhaul.Economy
                 {
                     _bank.Risk = RiskNow;   // the option was changed: every rule that sees only the bank reads the new level at once
                 }
+                JoinCard();
                 if (_app == null && !_gaveUp)
                 {
                     Install();
@@ -180,12 +181,21 @@ namespace RealLifeOverhaul.Economy
             OwnBankRules.Resume(bank, save.Day, CatchUpDays);
             _bank = bank;
             _bank.Risk = RiskNow;
-            OwnCardSink.Bank = bank.Running ? bank : null;   // the credit file's own card tells the bank's record what it does
+            JoinCard();
             ReconcileOwnCard();
             _running = true;
             _paper.Clear();
             Logger?.Info("Own bank: " + (fresh ? "none in this save yet" : "read from the save (line v" + version + ")") + " on day " + save.Day + ": " + Describe()
                          + (mended ? "; its reserves were mended to balance its books" : string.Empty) + ".");
+        }
+
+        /// <summary>
+        /// The credit file's own card told of the bank while it runs, and of none otherwise, so a bank founded, sold, closed or
+        /// founded again in the session is followed at once (a static field write: it costs nothing a second).
+        /// </summary>
+        private void JoinCard()
+        {
+            OwnCardSink.Bank = _bank.Running ? _bank : null;   // the credit file's own card tells the bank's record what it does
         }
 
         private void StandDown(string why, bool keep)
@@ -505,6 +515,7 @@ namespace RealLifeOverhaul.Economy
             int today = Save.Day;
             OwnBankRules.Found(_bank, today, new System.Random().Next(1, int.MaxValue), capital, named, BankTiers.Community);
             _bank.FoundedLeast = OwnBankRules.TierLeastAt(BankTiers.Community, share, _bank.Closures);
+            JoinCard();   // the first draw on the owner's card, before the next second, finds the bank
             Tell(NotificationType.Success, "reallife_ob_toast_founded", TabBank, "bank", _bank.Name, "capital", OwnBankText.Money(capital));
             Print("reallife_ob_news_founded", "bank", _bank.Name, "place", OwnBankGame.Name(hq));
             Logger?.Info("Own bank: " + _bank.Name + " founded as a community bank on day " + today + " at " + OwnBankGame.Name(hq) + ", the licence " + licence / 100 + " and the capital "

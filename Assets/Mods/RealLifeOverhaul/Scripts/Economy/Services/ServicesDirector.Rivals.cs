@@ -25,7 +25,7 @@ namespace RealLifeOverhaul.Economy
                 BuildingRegistration reg = ServicesGame.Find(v.Place);
                 if (!ServicesGame.StillTheirs(reg, v))
                 {
-                    if (ServicesGame.Mend(reg, v))
+                    if (v.Buying && ServicesGame.Mend(reg, v))
                     {
                         Logger?.Info("Rivals selling: '" + v.Business + "' was bought from " + v.SellerName + " but its takeover stopped half way (an older version of the mod); "
                                      + "the schedule, the map and the rival timeline are done now.");
@@ -186,8 +186,10 @@ namespace RealLifeOverhaul.Economy
             {
                 return;
             }
+            v.Buying = true;   // kept in the save until the sale is gone: a takeover that stops half way is told from one the player made in BizMan
             if (!ServicesGame.Buy(reg, v.Price))
             {
+                v.Buying = false;
                 Notifications.ShowInsufficientMoney();
                 return;
             }
