@@ -59,7 +59,9 @@ var near = new List<CityPerson>();           // bad: every frame
 
 Why: a lookup costs on every call, and a search of the scene took 84 to 146 ms a time in the session records.
 
-Checked by: StandardCheck.
+A helper a frame method calls that makes a query keeps a pace of its own, however often it is asked: up to 1.0.44 the hit-and-run pursuit asked its sight of the player every frame, a line test against the buildings each time (`PursuitSight.Lost`, now ten a second at most).
+
+Checked by: StandardCheck (in the frame method's own body; the helpers with a pace of their own in `PacedQueryChecks.cs`).
 
 ```csharp
 _body = car.GetComponent<Rigidbody>();       // good: once, when the car is taken
@@ -164,7 +166,7 @@ UnityEngine.Object.Destroy(profile);   // bad: the setting Add made stays
 
 ### RLO-PERF-014: What a frame method calls each tick does not allocate either
 
-**MUST NOT** allocate in a method a frame method calls on every tick, in the features whose tick methods StandardCheck lists (the seasons: the director's step, the snow's look and its following of the camera, the leaves, the line under the date, the trees, the sky's test, the coats, the rain's hush; Flare's face painter and its moment; the living city's shelf; the session record and the timing of the mod's scripts; the performance director). Work that allocates on purpose and rarely (a log line when the season turns, the sky copied when its look changes, the walkers' paces narrowed) lives in a method of its own, left off the list.
+**MUST NOT** allocate in a method a frame method calls on every tick, in the features whose tick methods StandardCheck lists (the seasons: the director's step, the snow's look and its following of the camera, the leaves, the line under the date, the trees, the sky's test, the coats, the rain's hush; Flare's face painter and its moment; the living city's shelf and the street pool's; the session record and the timing of the mod's scripts; the performance director). Work that allocates on purpose and rarely (a log line when the season turns, the sky copied when its look changes, the walkers' paces narrowed) lives in a method of its own, left off the list.
 
 Why: [RLO-PERF-003](#rlo-perf-003-no-allocation-in-a-frame-method) reads only the frame method's own body. The seasons' once-a-second step passed it while a player's session record showed the heap growing 888 KB a second under it.
 
@@ -174,9 +176,9 @@ Checked by: StandardCheck (each listed method's body, with RLO-PERF-003's patter
 
 **MUST NOT** build a character's look (the game's `UpdateElements`, `UpdateVisuals`, `SetAppearance`, `SetRandomAppearance`, `RandomizeElements`, or the mod's `Dress`, `Redress`, `PutBack`) in a method StandardCheck lists for RLO-PERF-014. A look that is only for variety waits for a screen that hides it: the loading screen, or the black screen at full strength at a door (`Core/ScenePrewarm`, `Looks.Hidden`); one a scene needs is built at the pace of `People/Looks`.
 
-Why: the game merges a person's meshes for every look, some 1.5 MB of arrays and a few milliseconds each. The coats dressed one walker at every look in play and the living city changed worn looks in play (the owner's session record of 25 Oct 2026: 241 to 528 KB a second under the seasons' step, about 260 KB a second under the shelf).
+Why: the game merges a person's meshes for every look, some 1.5 MB of arrays and a few milliseconds each. The coats dressed one walker at every look in play and the living city changed worn looks in play (the owner's session record of 25 Oct 2026: 241 to 528 KB a second under the seasons' step, about 260 KB a second under the shelf). Up to 1.0.44 the street pool changed worn looks in play too, and the jobs' people who are somebody in particular (a subway rider, a boss and a colleague, a lead's team) were dressed in the frame they appeared, two in one frame at times; they are now asked after first (`JobCast.ReadyAs`) or dressed on the shelf ahead (`JobCast.WearAhead`).
 
-Checked by: StandardCheck (each listed method's body).
+Checked by: StandardCheck (each listed method's body); EconomyCheck (`StaffLookChecks.cs`: the street pool's worn looks behind the black screen; `SubwayChecks.cs`: a rider's look ahead of their train).
 
 ### RLO-PERF-016: Props live in their bundles, within their limits
 
