@@ -467,11 +467,23 @@ namespace RealLifeOverhaul.Tech
 
         /// <summary>
         /// People who could co-found a firm, read once a day: the city's population through its records when it runs, else professionals of the hiring pool. Never both.
+        /// The day's list is kept, but each call drops whoever was taken since (a person founded with, a candidate hired or won by a rival): at most four to look at.
         /// </summary>
         internal List<CofounderOffer> Cofounders()
         {
-            if (Save == null || _cofoundDay == Save.Day)
+            if (Save == null)
             {
+                return _cofoundOffers;
+            }
+            if (_cofoundDay == Save.Day)
+            {
+                for (int i = _cofoundOffers.Count - 1; i >= 0; i--)
+                {
+                    if (!CofounderFree(_cofoundOffers[i]))
+                    {
+                        _cofoundOffers.RemoveAt(i);
+                    }
+                }
                 return _cofoundOffers;
             }
             _cofoundDay = Save.Day;
@@ -508,6 +520,21 @@ namespace RealLifeOverhaul.Tech
                 });
             }
             return _cofoundOffers;
+        }
+
+        // Whether an offer's person can still be taken on: not founded with already (the population), not hired or won by a rival (the pool, which only marks them when hiring runs).
+        private bool CofounderFree(CofounderOffer o)
+        {
+            if (o.Origin == CofounderOrigin.Population)
+            {
+                return _founding == null || !_founding.Taken.Contains(o.Person);
+            }
+            if (!_hiringOn)
+            {
+                return true;
+            }
+            Seeker s = _hiring.SeekerOf(o.Person);
+            return s != null && !s.Taken;
         }
 
         // The roles a founder can be: the ones that build, sell, design or run a product.
@@ -559,6 +586,11 @@ namespace RealLifeOverhaul.Tech
             var offers = Cofounders();
             CofounderOffer offer = d.Cofounder >= 0 && d.Cofounder < offers.Count ? offers[d.Cofounder] : default(CofounderOffer);
             bool partner = d.Cofounder >= 0 && d.Cofounder < offers.Count;
+            if (partner && !CofounderFree(offer))
+            {
+                Notifications.ShowError("reallife_found_why_state");   // taken since the page was drawn
+                return false;
+            }
             if (partner && (_talent == null || _talent.PayrollCount() >= TalentStore.PayrollMost))
             {
                 Notifications.ShowError("reallife_found_why_team");
