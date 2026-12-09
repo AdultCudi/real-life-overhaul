@@ -199,7 +199,7 @@ namespace RealLifeOverhaul.Economy
 
         /// <summary>
         /// What an account takes next and on which day: an instalment tomorrow, a card's minimum on its due day, an overdraft
-        /// what is over its limit. Nothing while a debt arrangement holds it.
+        /// what is over its limit, a payment plan's day on a card or an overdraft. Nothing while a debt arrangement holds it.
         /// </summary>
         internal static void NextPayment(CreditAccount a, int today, out int amount, out int day)
         {
@@ -208,7 +208,7 @@ namespace RealLifeOverhaul.Economy
             {
                 return;
             }
-            if (a.Kind == ProductKind.CreditCard)
+            if (a.Kind == ProductKind.CreditCard && a.Ladder.PlanLeft <= 0)   // on a plan the card has no minimum: its day is the plan's
             {
                 if (a.DueDay > 0 && a.MinimumLeft > 0)
                 {

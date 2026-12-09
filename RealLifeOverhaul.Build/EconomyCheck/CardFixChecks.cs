@@ -277,6 +277,7 @@ internal static partial class Program
         int lift = desk.IndexOf("private void LiftPenalties()", StringComparison.Ordinal), calm = desk.IndexOf("private static void Calm(", StringComparison.Ordinal);
         Check(lift > 0 && calm > lift && desk.Substring(lift, calm - lift).Contains("a.Owed == 0 && a.Ladder.RepoPending") && !desk.Substring(lift, calm - lift).Contains("_repoWaiting = false;"),
             "card fix: with consequences off the hourly calm-down leaves a bankruptcy's written-off vehicle waiting to be taken (CreditDesk.LiftPenalties)");
+        Check(finance.Contains("a.Kind == ProductKind.CreditCard && a.Ladder.PlanLeft <= 0"), "card fix: a card on a plan shows the plan's day as its next payment in the account tables (FinanceApp.NextPayment)");
         Check(offers.Contains("if (a.Frozen)") && offers.Contains("PaidByHand(used,"), "card fix: a payment by hand into a frozen account counts under the arrangement (CreditDesk.Pay)");
         Check(director.Contains("_desk.PaidByHand(arranged,") && director.Contains("LoanPaidEvent") && director.Contains("EventHold.Keep(ref GameEvent.onGameEventTriggered"),
             "card fix: a frozen loan paid in EconoView or a bank's app is read at once and counts too (EconomyDirector)");

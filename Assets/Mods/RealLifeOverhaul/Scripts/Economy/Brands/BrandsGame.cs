@@ -203,8 +203,12 @@ namespace RealLifeOverhaul.Economy.Brands
                         continue;
                     }
                     BuildingRegistration reg = BuildingHelper.GetBuildingRegistration(building.Address);
-                    string place = reg != null ? Place(reg) : string.Empty;
-                    if (!Free(reg) || !reg.HasValidAddress || Taken(state, place))
+                    if (!Free(reg) || !reg.HasValidAddress)
+                    {
+                        continue;
+                    }
+                    string place = Place(reg);
+                    if (Taken(state, place))
                     {
                         continue;
                     }
