@@ -278,8 +278,11 @@ namespace RealLifeOverhaul.Ledger
             _home?.Dispose();
             _page?.Remove();
             OnlineStop();
-            ShareReset();
-            _sinceFor = _sinceDay = -1;
+            if (!keep)
+            {
+                ShareReset();   // another save or the menu: a stop of the same save (the option off, Clean up) goes on with what the session held
+                _sinceFor = _sinceDay = -1;
+            }
             _kiosks = null;
             _home = null;
             _page = null;

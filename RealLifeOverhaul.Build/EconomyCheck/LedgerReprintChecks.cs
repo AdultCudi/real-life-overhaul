@@ -43,7 +43,8 @@ internal static partial class Program
         }
         Check(all, "ledger reprint: the session's state (the host's edition, the guest's own, the guests' pieces, the days, the wait) is forgotten together");
         string stand = MemberText(director, "private void StandDown(bool keep)");
-        Check(stand.Contains("ShareReset();") && stand.Contains("_sinceFor = _sinceDay = -1;"),
-            "ledger reprint: the paper standing down forgets the session's state and the window of its last print, for either way it stops");
+        int guard = stand.IndexOf("if (!keep)", StringComparison.Ordinal);
+        Check(guard > 0 && stand.IndexOf("ShareReset();", StringComparison.Ordinal) > guard && stand.IndexOf("_sinceFor = _sinceDay = -1;", StringComparison.Ordinal) > guard,
+            "ledger reprint: the paper leaving its save forgets the session's state and the window of its last print; a stop of the same save keeps them (a guest's own edition is still to come back)");
     }
 }
