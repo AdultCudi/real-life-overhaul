@@ -730,6 +730,30 @@ internal static partial class Program
         Check(wanted > 4000 / RivalryCatalogue.BakeEvery / 2 && wanted < 4000 / RivalryCatalogue.BakeEvery * 2 && away == 0 && !RivalryRules.BakeWanted(w.W, -1, 300),
             "rivals bake: about one a " + RivalryCatalogue.BakeEvery + " days (" + wanted + " in 4,000 days) in a niche where the player sells, none where they do not");
         Check(!RivalryRules.BakeWanted(s.W, NicheCatalogue.Cafes, s.Day + 1), "rivals bake: not while one is open in the niche");
+        // a full list (the most bake offs kept, all closed) does not stop them for good: the oldest closed one goes when a new one opens, and an open one is never the one dropped
+        RivalSim full = BakeSim(96, out BakeOff first);
+        first.State = BakeState.Won;
+        while (full.R.Bakes.Count < RivalryCatalogue.BakesMost)
+        {
+            full.R.Bakes.Add(new BakeOff { Id = full.R.NextBake++, Niche = NicheCatalogue.Cafes, Opened = 1, Closes = 11, State = BakeState.Lost });
+        }
+        int fullWanted = 0;
+        for (int day = full.Day + 1000; day < full.Day + 5000; day++)
+        {
+            fullWanted += RivalryRules.BakeWanted(full.W, NicheCatalogue.Cafes, day) ? 1 : 0;
+        }
+        BakeOff next = RivalryRules.Open(full.W, NicheCatalogue.Cafes, "The Next Grind", full.Day + 1000);
+        Check(fullWanted > 4000 / RivalryCatalogue.BakeEvery / 2 && full.R.Bakes.Count == RivalryCatalogue.BakesMost && full.R.BakeOf(first.Id) == null && full.R.BakeOf(next.Id) == next,
+            "rivals bake: with " + RivalryCatalogue.BakesMost + " closed bake offs kept they are still held (" + fullWanted + " in 4,000 days), and the oldest closed one makes room");
+        RivalSim keep = BakeSim(97, out BakeOff openFirst);
+        while (keep.R.Bakes.Count < RivalryCatalogue.BakesMost)
+        {
+            keep.R.Bakes.Add(new BakeOff { Id = keep.R.NextBake++, Niche = NicheCatalogue.Gyms, Opened = 1, Closes = 11, State = BakeState.Missed });
+        }
+        int secondId = keep.R.Bakes[1].Id;
+        RivalryRules.Open(keep.W, NicheCatalogue.Gyms, "The Next Gym", keep.Day + 1);
+        Check(keep.R.Bakes.Count == RivalryCatalogue.BakesMost && keep.R.BakeOf(openFirst.Id) == openFirst && keep.R.BakeOf(secondId) == null,
+            "rivals bake: a bake off still open is never the one dropped to make room");
         // taking part
         Check(RivalryRules.Entrant(s.W, b, "Mine~1").HasValue && RivalryRules.Entrant(s.W, b, "Other~2") == null, "rivals bake: a firm of the player's that sells in the niche can enter, no other");
         Check(RivalryRules.Enter(s.W, b, "Mine~1", 0) && b.Entries.Count == 1 && RivalryRules.Entrant(s.W, b, "Mine~1") == null && !RivalryRules.Enter(s.W, b, "Mine~1", 1) && !RivalryRules.Enter(s.W, b, "Other~2", 1),

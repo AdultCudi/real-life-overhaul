@@ -293,18 +293,23 @@ internal static partial class Program
         post.WPoached = 1;
         post.WBurnt = 3;
         post.WGripes = 4;
+        post.WWhyOver = 5;
+        post.WWhyNobody = 6;
+        post.WWhyOff = 7;
         post.Vacancies.Add(new Vacancy { Role = 1, Level = 2, Day = 5 });
         post.Ads.Add(7);
         post.SetTarget(1, 2);
         t.Managers.Add(post);
         TalentFile back = TalentStore.Read(TalentStore.Write(t), out _);
         ManagerPost b = back.ManagerAt(T36From);
-        Check(b != null && b.WQuit == 2 && b.WPoached == 1 && b.WBurnt == 3 && b.WGripes == 4 && b.Duties == post.Duties && b.Ads.Count == 1 && b.Ads[0] == 7 && b.Vacancies.Count == 1 && b.TargetOf(1) == 2,
-            "tech36 manager: the week's leavers and open complaints are in the save, after everything an older version reads");
+        Check(b != null && b.WQuit == 2 && b.WPoached == 1 && b.WBurnt == 3 && b.WGripes == 4 && b.WWhyOver == 5 && b.WWhyNobody == 6 && b.WWhyOff == 7 && b.Duties == post.Duties && b.Ads.Count == 1 && b.Ads[0] == 7 && b.Vacancies.Count == 1 && b.TargetOf(1) == 2,
+            "tech36 manager: the week's leavers, the reasons a rival's offer went unmatched and open complaints are in the save, after everything an older version reads");
         string written = TalentStore.Write(t);
-        string older = written.Replace("|2|1|3|4", string.Empty);
+        string older = written.Replace("|2|1|3|4|5|6|7", string.Empty);
         ManagerPost o = TalentStore.Read(older, out _).ManagerAt(T36From);
-        Check(o != null && o.WQuit == 0 && o.WGripes == 0 && o.Ads.Count == 1 && o.TargetOf(1) == 2, "tech36 manager: a save from before has none of them and loads as it did");
+        Check(o != null && o.WQuit == 0 && o.WGripes == 0 && o.WWhyOver == 0 && o.Ads.Count == 1 && o.TargetOf(1) == 2, "tech36 manager: a save from before has none of them and loads as it did");
+        ManagerPost mid = TalentStore.Read(written.Replace("|2|1|3|4|5|6|7", "|2|1|3|4"), out _).ManagerAt(T36From);
+        Check(mid != null && mid.WGripes == 4 && mid.WWhyOver == 0 && mid.WWhyNobody == 0 && mid.WWhyOff == 0 && mid.Ads.Count == 1, "tech36 manager: a save from before the reasons keeps the complaints and loads the reasons as none");
         // a place left unfilled when its ad runs out is still a vacancy: the rule keeps it for as long as a vacancy is fresh
         var v = new Vacancy { Role = 1, Level = 1, Day = 10 };
         Check(FirmManagerRules.Fresh(v, 10 + FirmManagerCatalogue.VacancyDays) && !FirmManagerRules.Fresh(v, 11 + FirmManagerCatalogue.VacancyDays), "tech36 manager: a vacancy stays for " + FirmManagerCatalogue.VacancyDays + " days");
