@@ -858,9 +858,7 @@ namespace RealLifeOverhaul.Markets
         private void Reshare(Stock s, long change)
         {
             long othersBefore = Math.Max(1L, s.Own.Others(s));
-            Reweigh(s, false);
-            s.Shares = Math.Max(1L, s.Shares + change);
-            Reweigh(s, true);
+            ReweighShares(s, Math.Max(1L, s.Shares + change));
             s.Adv = Math.Max(1000.0, s.Adv * Math.Max(1L, s.Own.Others(s)) / othersBefore);
         }
 

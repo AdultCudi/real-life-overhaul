@@ -39,6 +39,7 @@ namespace RealLifeOverhaul.Markets
         private TMP_Text _title, _sub, _left, _right, _results;
         private MarketChart _chart;
         private int _showing = int.MinValue;   // a company's id or MarketApp.IndexPage
+        private int _chartOf = int.MinValue;   // whose candles the chart last had, the same way: another one starts at its newest
         private int _viewMode;
         private ChartFrame _frame = ChartFrame.Days;
         private ChartOverlay _overlay = ChartOverlay.Sma20And50;
@@ -314,6 +315,12 @@ namespace RealLifeOverhaul.Markets
 
         private void DrawChart(MarketState s, Stock k)
         {
+            int of = k != null ? k.Id : MarketApp.IndexPage;
+            if (of != _chartOf)
+            {
+                _chartOf = of;
+                _chart.Rewind();
+            }
             _candles.Clear();
             int year = Math.Max(8, s.YearDays);
             bool session = MarketCatalogue.TradingDay(s.Day) && s.Phase >= MarketCatalogue.PhaseOpen && s.Phase < MarketCatalogue.PhaseClose;

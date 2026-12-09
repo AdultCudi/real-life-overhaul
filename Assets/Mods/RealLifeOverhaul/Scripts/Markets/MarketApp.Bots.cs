@@ -373,7 +373,7 @@ namespace RealLifeOverhaul.Markets
         private void AddCandidate(MarketState s, int id)
         {
             Stock k = id > 0 ? s.Stock(id) : null;
-            if (k != null && k.Listed && (k.Own == null || MarketBots.Mine(s, k)) && !_botCandidates.Contains(id))
+            if (k != null && k.Listed && (k.Own == null || (MarketBots.Mine(s, k) && !k.Own.Firm)) && !_botCandidates.Contains(id))
             {
                 _botCandidates.Add(id);
             }
