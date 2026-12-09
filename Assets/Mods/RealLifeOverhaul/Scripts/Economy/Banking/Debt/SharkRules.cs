@@ -62,6 +62,22 @@ namespace RealLifeOverhaul.Economy
             return Math.Min(Cap(borrowed), borrowed + ADay(borrowed) * ProductCatalogue.SharkDueDays);
         }
 
+        /// <summary>
+        /// What the debt comes to on its due day, from what is owed now: the interest of every day still to be added, up to the cap
+        /// (<see cref="Grow"/> adds one <see cref="ADay"/> for each day since <see cref="SharkDebt.GrownDay"/>). Right after the one extension too,
+        /// when the fee is on top and the plain <see cref="OwedOnDueDay"/> of the sum borrowed is below what is owed. Nothing comes on once interest
+        /// has been added up to the due day: then it is what is owed.
+        /// </summary>
+        public static int OwedBy(SharkDebt debt)
+        {
+            if (!debt.Active)
+            {
+                return debt.Owed;
+            }
+            long coming = (long)ADay(debt.Borrowed) * Math.Max(0, debt.DueDay - debt.GrownDay);
+            return (int)Math.Max(debt.Owed, Math.Min(Cap(debt.Borrowed), debt.Owed + coming));
+        }
+
         public static ProductAnswer CanLend(SharkDebt debt, int amount, float dailyIncome)
         {
             if (debt.Active)
