@@ -204,13 +204,13 @@ namespace RealLifeOverhaul.Tech
         /// <summary>
         /// The firm's business was moved by the moving company: its stock on the market names the new place (the market does it where it runs; a day finds the rest, StockFollowMoves).
         /// </summary>
-        private void StockFollowMove(string from, string to, int day)
+        private void StockFollowMove(string from, string to, int day, bool replaced)
         {
             if (!_ventureOn || _stock == null || StockBridges.Move == null || !StockBridges.OpenNow())
             {
                 return;
             }
-            int done = StockBridges.Move(from, to, day);
+            int done = StockBridges.Move(from, to, day, replaced);
             if (done != StockBridges.StockMove.None)
             {
                 Logger?.Info("Tech: the stock of the firm moved from " + from + " to " + to + " " + (done == StockBridges.StockMove.Listed ? "is listed again" : "stays on the market") + ".");
@@ -280,7 +280,7 @@ namespace RealLifeOverhaul.Tech
                 {
                     return false;
                 }
-                int done = StockBridges.Move(r.From, place, r.Day);
+                int done = StockBridges.Move(r.From, place, r.Day, r.Replaced);
                 if (done != StockBridges.StockMove.None)
                 {
                     Logger?.Info("Tech: the stock of the firm that moved from " + r.From + " to " + place + " on day " + r.Day + " " + (done == StockBridges.StockMove.Listed

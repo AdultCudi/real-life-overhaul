@@ -165,7 +165,7 @@ namespace RealLifeOverhaul.Markets
             }
             _hoverMesh.End();
             int shownAt = over ? _hover : last;
-            string legend = OverlayLegend(Math.Max(first, _hover >= 0 ? _hover : last));
+            string legend = OverlayLegend(shownAt);
             UiClone.Words(_legend, CandleWords(shownAt) + (legend.Length > 0 ? "    " + legend : string.Empty));
             if (_lower != ChartLower.None)
             {

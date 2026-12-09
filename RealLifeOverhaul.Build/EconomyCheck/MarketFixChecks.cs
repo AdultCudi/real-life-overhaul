@@ -18,6 +18,7 @@ internal static partial class Program
         MarketTapeSwapped();
         MarketTapeLines();
         MarketChartGuarded();
+        MarketSweepChecks();
     }
 
     // The tape's kept lines (perf/app-spikes, the own-spikes scan of 28 Oct 2026): a save hands the writer the lines as they

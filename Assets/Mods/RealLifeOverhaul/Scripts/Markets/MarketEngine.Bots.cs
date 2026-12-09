@@ -137,7 +137,7 @@ namespace RealLifeOverhaul.Markets
                 return false;
             }
             Stock s = State.Stock(stockId);
-            if (on && (s == null || !s.Listed || (s.Own != null && !Mine(s))))
+            if (on && (s == null || !s.Listed || (s.Own != null && (!Mine(s) || s.Own.Firm))))   // a firm that listed is never traded by a bot (MarketBots.InScope): a pick of it would only use a slot
             {
                 why = BotWhy.NotListed;
                 return false;
@@ -403,31 +403,41 @@ namespace RealLifeOverhaul.Markets
                 }
                 BotLimit(b, phase);
             }
-            if (k == 0)
+            if (k == 1)
             {
-                RuleBots.Step(State, day, phase, PlaceRule, _botWork);
+                RuleBots.Step(State, day, phase, PlaceRule, _botWork);   // a pass at the open of the session: its first step (k is never 0)
             }
         }
 
-        // A player's rule, through the same place as a hand order. The mark names the fill on the tape.
-        private bool PlaceRule(RuleBot rule, int stockId, bool buy, long qty, int limitCents, OrderType type)
+        // A player's rule, through the same place as a hand order. The mark names the fill on the tape. Only what really filled is booked: a
+        // refused order and a limit that is not met book nothing, and the second is cancelled so no order rests that the rule would never track.
+        private long PlaceRule(RuleBot rule, int stockId, bool buy, long qty, int limitCents, OrderType type, out long value)
         {
+            value = 0L;
             TradeLog.RuleMark = rule.Id;
             try
             {
                 Order order = Place(stockId, buy ? OrderSide.Buy : OrderSide.Sell, type, OrderLife.Day, qty, limitCents, 0, true, false, false, out OrderWhy _);
                 if (order == null)
                 {
-                    return false;
+                    return 0L;
                 }
-                Stock s = State.Stock(stockId);
-                long cost = s != null ? qty * s.Last / 100L : 0L;
-                rule.Cash += buy ? -cost : cost;
+                if (order.IsOpen)
+                {
+                    MarketTrading.Cancel(State, order.Id);
+                }
+                if (order.Filled <= 0)
+                {
+                    return 0L;
+                }
+                long fee = MarketTrading.Commission(order.FilledValue, _world.CommissionLeast);
+                value = buy ? order.FilledValue + fee : order.FilledValue - Math.Min(fee, order.FilledValue);
+                rule.Cash += buy ? -value : value;
                 if (rule.Cash < 0)
                 {
                     rule.Cash = 0;
                 }
-                return true;
+                return order.Filled;
             }
             finally
             {

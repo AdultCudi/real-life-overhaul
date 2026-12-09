@@ -167,7 +167,7 @@ internal static partial class Program
         Check(a == b && a != 0, "stocks rules: a rival's rule and the player's read the same intent from the same candles (" + a + ", " + b + ")");
         var rival = new List<long>();
         var player = new List<long>();
-        RuleBots.Step(state, 40, MarketCatalogue.PhaseOpen, (r, id, buy, qty, limit, type) => { player.Add(buy ? qty : -qty); return true; }, new MarketBots.Work());
+        RuleBots.Step(state, 40, MarketCatalogue.PhaseOpen, (RuleBot r, int id, bool buy, long qty, int limit, OrderType type, out long value) => { player.Add(buy ? qty : -qty); value = qty * 30; return qty; }, new MarketBots.Work());
         TradePrint print = state.Names.Newest(0);
         Check(player.Count == 1 && state.Names.Count == 1 && print.Who == TradeWho.Rival && print.Size == Math.Abs(player[0]) && state.Rules[0].LastDay == 40, "stocks rules: a rival's order is the same size and goes on the tape, not through the player's cash");
         mine.Cash = 1;   // $1: under a share
@@ -198,7 +198,7 @@ internal static partial class Program
         s2.Positions.Add(new Position { StockId = 6, Shares = 40, Cost = 160000 });
         s2.Rules.Add(new RuleBot { Id = 1, Kind = RuleKind.StopGuard, Owner = 0, StockId = 6, Level = 4000, StopBp = 500, Budget = 1000, Cash = 1000, PerTrade = 1, MaxOpen = 1, Status = RuleStatus.Running });
         long sold = 0;
-        RuleBots.Step(s2, 9, MarketCatalogue.PhaseOpen, (r, id, buy, qty, limit, type) => { sold = buy ? 0 : qty; return true; }, new MarketBots.Work());
+        RuleBots.Step(s2, 9, MarketCatalogue.PhaseOpen, (RuleBot r, int id, bool buy, long qty, int limit, OrderType type, out long value) => { sold = buy ? 0 : qty; value = qty * 30; return qty; }, new MarketBots.Work());
         Check(sold == 40, "stocks rules: a stop guard sells the whole holding that has fallen through its stop (" + sold + ")");
     }
 }

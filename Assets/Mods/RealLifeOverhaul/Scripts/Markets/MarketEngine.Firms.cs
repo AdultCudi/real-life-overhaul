@@ -196,8 +196,10 @@ namespace RealLifeOverhaul.Markets
         /// the tech sector no longer lists. A stock still listed under <paramref name="from"/> names <paramref name="to"/> from then on, with everything else it has. One that left the
         /// market with nothing paid on or after <paramref name="sinceDay"/> (the sweep, after a move a version before this did not follow) is listed again as it stood: its shares, the
         /// founder's and the public's, the lock-up, the vesting and the last price. What was paid out to those who held it, and its chart, are not given back. Nothing else moves.
+        /// With <paramref name="replaced"/> the move closed the firm that stood at the new place: if that firm's stock is listed too it ends there, a failed firm's, nothing paid, and
+        /// the moved firm's stock takes the place. Asked again, the old place has no stock any more and nothing is ended twice.
         /// </summary>
-        public FirmMove MoveFirm(string from, string to, int sinceDay)
+        public FirmMove MoveFirm(string from, string to, int sinceDay, bool replaced = false)
         {
             Finish();
             string a = MarketStore.Clean(from), b = MarketStore.Clean(to);
@@ -205,7 +207,7 @@ namespace RealLifeOverhaul.Markets
             {
                 return FirmMove.None;
             }
-            Stock live = null, gone = null;
+            Stock live = null, gone = null, atNew = null;
             int mine = 0;
             for (int i = 0; i < State.Stocks.Count; i++)
             {
@@ -219,9 +221,9 @@ namespace RealLifeOverhaul.Markets
                     mine++;
                     if (s.Own.Place == b)
                     {
-                        return FirmMove.None;   // a stock is listed at the new place already: it is that firm's
+                        atNew = s;   // a stock is listed at the new place already: it is that firm's, unless the move replaced that firm
                     }
-                    if (s.Own.Place == a)
+                    else if (s.Own.Place == a)
                     {
                         live = s;
                     }
@@ -230,6 +232,14 @@ namespace RealLifeOverhaul.Markets
                 {
                     gone = s;
                 }
+            }
+            if (atNew != null)
+            {
+                if (!replaced || live == null)
+                {
+                    return FirmMove.None;
+                }
+                Leave(atNew, State.Day, GoneReason.Failed, 0, MarketNewsKind.Failure);   // the firm it was is closed: its stock goes, and the moved firm's takes its place
             }
             if (live != null)
             {
@@ -310,7 +320,12 @@ namespace RealLifeOverhaul.Markets
                 double after = MarketIndex.Total(State.Stocks, null, null, ref _capped);
                 State.IndexDivisor = before > 0.0 && after > 0.0 ? State.IndexDivisor * after / before : 0.0;
             }
-            SectorWeigh((int)s.Sector, value, true);
+            int sec = (int)s.Sector;
+            double whole = _sectorValue[sec];   // the sector's value with it, from Index above: its divisor grows so the level stays where it was without it
+            if (State.SectorDivisor[sec] > 0.0 && whole > value)
+            {
+                State.SectorDivisor[sec] *= whole / (whole - value);
+            }
         }
 
         /// <summary>
@@ -351,9 +366,7 @@ namespace RealLifeOverhaul.Markets
                 return false;
             }
             long least = s.Own.Founder + s.Own.Float;
-            Reweigh(s, false);
-            s.Shares = Math.Max(Math.Max(1L, least), s.Shares + shares);
-            Reweigh(s, true);
+            ReweighShares(s, Math.Max(Math.Max(1L, least), s.Shares + shares));
             return true;
         }
 
@@ -371,11 +384,9 @@ namespace RealLifeOverhaul.Markets
             }
             OwnListing o = s.Own;
             long take = o.Unvested(day);
-            Reweigh(s, false);
             o.Founder -= take;
-            s.Shares = Math.Max(Math.Max(1L, o.Founder + o.Float), s.Shares - take);
+            ReweighShares(s, Math.Max(Math.Max(1L, o.Founder + o.Float), s.Shares - take));
             o.VestBase = 0;
-            Reweigh(s, true);
             return take;
         }
     }

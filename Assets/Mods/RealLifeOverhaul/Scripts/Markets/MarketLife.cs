@@ -355,6 +355,7 @@ namespace RealLifeOverhaul.Markets
             {
                 p.Shares *= ratio;   // what they cost is the same money
             }
+            SplitRules.Locks(state, s.Id, ratio, 1);   // the shares under a lock-up are counted again with the holding
             for (int i = 0; i < state.Orders.Count; i++)
             {
                 Order o = state.Orders[i];

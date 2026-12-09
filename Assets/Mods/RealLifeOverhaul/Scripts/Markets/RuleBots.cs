@@ -91,8 +91,10 @@ namespace RealLifeOverhaul.Markets
     {
         public const int Most = 12;          // every rule of the save: the rivals' four and the player's
         public const int PlayerMost = 8;     // the player's own
+        public const int LimitSlipBp = 100;  // basis points past the quote a limit rule's order may be dealt at: its own size moves the price, and a limit at the quote itself is never met
 
-        public delegate bool PlaceRule(RuleBot rule, int stockId, bool buy, long qty, int limitCents, OrderType type);
+        /// <summary>Places a player's rule order. The shares that really filled, 0 when none did (refused, or a limit not met); <paramref name="value"/> is what they cost or brought in, commission in it.</summary>
+        public delegate long PlaceRule(RuleBot rule, int stockId, bool buy, long qty, int limitCents, OrderType type, out long value);
 
         /// <summary>Shares to buy, under nothing to sell, or 0 to stand still.</summary>
         public static long Intent(RuleBot rule, Stock stock, MarketBots.Work work)
@@ -252,17 +254,32 @@ namespace RealLifeOverhaul.Markets
                 {
                     qty = Math.Max(1L, state.Held(stock.Id));   // a stop sells the whole holding
                 }
-                int limit = rule.Type == OrderType.Limit ? stock.Last : 0;
+                int limit = 0;
+                if (rule.Type == OrderType.Limit)
+                {
+                    Quote quote = MarketTrading.QuoteOf(state, stock, state.Phase);
+                    limit = buy ? (int)Math.Min(int.MaxValue, (quote.Ask * (10000L + LimitSlipBp) + 9999L) / 10000L) : (int)Math.Max(1L, quote.Bid * (10000L - LimitSlipBp) / 10000L);
+                }
+                int price = stock.Last;
                 Position held = rule.Owner == 0 && !buy ? state.Position(stock.Id) : null;
                 // What a stop sells from, as it stood before the order filled.
                 long heldShares = held != null && held.Shares > 0 ? held.Shares : 0L;
                 long heldCost = held != null && held.Shares > 0 ? held.Cost : 0L;
                 if (rule.Owner == 0)
                 {
-                    if (place == null || !place(rule, stock.Id, buy, qty, limit, rule.Type))
+                    if (place == null)
                     {
                         continue;
                     }
+                    long value = 0L;
+                    long filled = place(rule, stock.Id, buy, qty, limit, rule.Type, out value);
+                    if (filled <= 0)
+                    {
+                        rule.LastDay = day;   // it tried today: a refused or unmet order is not tried again at every step
+                        continue;
+                    }
+                    qty = Math.Min(qty, filled);   // what it holds and has spent follow what really filled
+                    price = value > 0 ? (int)Math.Min(int.MaxValue, (value * 100L + qty / 2) / qty) : stock.Last;
                 }
                 else
                 {
@@ -298,7 +315,7 @@ namespace RealLifeOverhaul.Markets
                 {
                     rule.ToldStock = stock.Id;
                 }
-                Fill(rule, buy, qty, stock.Last, day, heldShares, heldCost);
+                Fill(rule, buy, qty, price, day, heldShares, heldCost);
             }
         }
 

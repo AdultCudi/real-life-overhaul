@@ -209,6 +209,26 @@ namespace RealLifeOverhaul.Markets
             }
         }
 
+        /// <summary>
+        /// The shares of a company that are under a lock-up follow its split like the holding does: new over old, a part of a share rounded up so a
+        /// consolidation never frees what was locked. The lock is a count of shares, and the holding it is held against has been changed.
+        /// </summary>
+        public static void Locks(MarketState state, int stockId, int fresh, int old)
+        {
+            if (fresh == old || fresh < 1 || old < 1)
+            {
+                return;
+            }
+            for (int i = 0; i < state.Locks.Count; i++)
+            {
+                ShareLock l = state.Locks[i];
+                if (l.StockId == stockId)
+                {
+                    l.Shares = (l.Shares * fresh + old - 1) / old;
+                }
+            }
+        }
+
         /// <summary>The rivals' blocks of a company follow its split.</summary>
         public static void Rivals(ExtrasState x, int stockId, int fresh, int old)
         {
@@ -343,6 +363,7 @@ namespace RealLifeOverhaul.Markets
                 r.DpsCents = Times(r.DpsCents, n);
                 s.Results[i] = r;
             }
+            Locks(state, s.Id, 1, n);
             Position p = state.Position(s.Id);
             if (p != null && p.Shares != 0)
             {

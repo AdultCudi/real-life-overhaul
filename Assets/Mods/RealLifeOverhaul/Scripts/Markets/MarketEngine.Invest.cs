@@ -93,7 +93,7 @@ namespace RealLifeOverhaul.Markets
                 {
                     return OrderWhy.NoShares;
                 }
-                return State.Locks.Count > 0 && have - qty < MarketTrading.Locked(State, s.Id, State.Day) ? OrderWhy.Locked : OrderWhy.None;
+                return MarketTrading.BreaksLock(State, s.Id, State.Day, have - qty) ? OrderWhy.Locked : OrderWhy.None;
             }
             if (have + MarketTrading.Reserved(State, s.Id, OrderSide.Buy) >= MarketTrading.MostHeld(s))
             {

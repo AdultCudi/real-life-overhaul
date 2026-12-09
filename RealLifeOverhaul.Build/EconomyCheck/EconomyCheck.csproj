@@ -571,6 +571,7 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Markets\MarketTrading.cs" Link="Mod\MarketTrading.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Markets\MarketHistory.cs" Link="Mod\MarketHistory.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Markets\MarketIndicators.cs" Link="Mod\MarketIndicators.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Markets\MarketChartView.cs" Link="Mod\MarketChartView.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Markets\TradeLog.cs" Link="Mod\TradeLog.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Markets\ChartBook.cs" Link="Mod\ChartBook.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Markets\RuleBots.cs" Link="Mod\RuleBots.cs" />

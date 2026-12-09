@@ -350,7 +350,7 @@ internal static partial class Program
     {
         string moves = ModSource(@"Tech\TechDirector.Moves.cs");
         string follow = MemberText(moves, "private int FollowMoves()");
-        Check(follow.Contains("MoveRules.Follow(from, to, firms, _talent, hiring, venture, Save.Day, MoveExtrasOf(parts))") && follow.IndexOf("StockFollowMove(from, to, move.Day);", StringComparison.Ordinal) > follow.IndexOf("MoveRules.Record(", StringComparison.Ordinal),
+        Check(follow.Contains("MoveRules.Follow(from, to, firms, _talent, hiring, venture, Save.Day, MoveExtrasOf(parts))") && follow.IndexOf("StockFollowMove(from, to, move.Day, n.Closed > 0);", StringComparison.Ordinal) > follow.IndexOf("MoveRules.Record(", StringComparison.Ordinal),
             "tech36 sources: every move followed carries the exits, the stock, the studio and the rest along, and tells the market");
         Check(ModSource(@"Tech\TechDirector.Venture.cs").Contains("CatchUpMoves(MoveRules.PartExits);") && ModSource(@"Tech\TechDirector.Studio.cs").Contains("CatchUpMoves(MoveRules.PartStudio);")
               && ModSource(@"Tech\TechDirector.Sector.cs").Contains("CatchUpMoves(MoveRules.PartSector);") && ModSource(@"Tech\TechDirector.People.cs").Contains("CatchUpMoves(MoveRules.PartManagers);")
