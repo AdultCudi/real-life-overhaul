@@ -44,7 +44,7 @@ namespace RealLifeOverhaul.Flare
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
         // The kinds this version knows: anything past them is from a later one.
-        private const int Sources = (int)FlareSource.Diploma + 1;
+        private const int Sources = (int)FlareRules.LastSource + 1;
         private const int Tones = (int)FlareTone.Cheeky + 1;
         private const int Authors = (int)FlareAuthor.Tycoon + 1;
         private const int Niches = (int)FlareNiche.Business + 1;

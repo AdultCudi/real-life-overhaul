@@ -516,9 +516,20 @@ internal static partial class Program
         }
         int rating = c.Rating(b);
         string key = c.BizKey[b];
+        int classes = PopulationCatalogue.Classes;
+        for (int h = 0; h < classes; h++)
+        {
+            c.HabitBefore[b * classes + h] = 1000 + h;   // the day's habit snapshot, as the attention source took it
+        }
         c.RebindBusinesses(keys, keys.Length, c.Districts);
         int moved = Array.IndexOf(c.BizKey, key);
         Check(moved >= 0 && moved != b && c.Rating(moved) == rating, "flare city save: a business's figures follow its address when the slots change");
+        bool habit = true;
+        for (int h = 0; h < classes; h++)
+        {
+            habit &= c.HabitBefore[moved * classes + h] == 1000 + h;
+        }
+        Check(habit, "flare city save: a business's habit snapshot follows its address when the slots change, so the day's lift is still worked out from it");
     }
 
     // ---------------------------------------------------------------- the costs

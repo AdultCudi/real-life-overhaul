@@ -20,7 +20,10 @@ namespace RealLifeOverhaul.Flare
                 FlarePost p = StudioPost(place, FlareCityRules.StudioNewsArg + Math.Max(0, Math.Min(news, 9)), game, figure);
                 if (p != null)
                 {
-                    CityHear(StudioCityPost(p, place), null);   // heard now, or once the day's indexes are made
+                    if (CityOn)
+                    {
+                        CityHear(StudioCityPost(p, place), null);   // heard now, or once the day's indexes are made; with no residents' side only the player's followers see it
+                    }
                     Logger?.Info("Flare: the studio " + p.Name + " posts its news about " + game + " (" + news + ").");
                 }
             }
@@ -69,9 +72,9 @@ namespace RealLifeOverhaul.Flare
                 {
                     StudioHeard(s, p, place, true);
                 }
-                int beyond = Math.Max(0, _file.Followers - _city.CityFollowers);
-                long pledged = s != null
-                    ? FlareCityRules.Pledges(_city, s, FlareCityState.PlayerAccount, _city.Account(StudioAccount(place)), beyond, goal, p.Seed, _cityPass.Scratch)
+                long pledged = s != null   // the residents' side runs: StudioResidents says so, and _city is there
+                    ? FlareCityRules.Pledges(_city, s, FlareCityState.PlayerAccount, _city.Account(StudioAccount(place)), Math.Max(0, _file.Followers - _city.CityFollowers), goal, p.Seed,
+                        _cityPass.Scratch)
                     : FlareCityRules.PledgesFollowers(_file.Followers, goal);
                 Logger?.Info("Flare: " + p.Name + "'s crowdfunding campaign: " + pledged / 100 + " pledged of " + goal / 100
                              + (s != null ? ", by the residents who play games and the player's followers beyond the city." : "."));
