@@ -123,11 +123,38 @@ namespace RealLifeOverhaul
                 return SocialDirector.Newcomer(SocialOrigin.Street, sex) ?? either;
             }
 
+            // The contact a figure already became, if any: somebody the player knows from the street with the look the figure has (the look is the figure's, kept for the session and
+            // the same on a later day), or, where no look could be read, with their name and job. The same figure met again takes no second seat.
+            private static SocialPerson Contact(StreetMeet m)
+            {
+                if (!SocialState.Loaded)
+                {
+                    return null;
+                }
+                bool looked = !string.IsNullOrEmpty(m.Look);
+                string name = m.First + " " + m.Last;
+                for (int i = 0; i < SocialState.Count; i++)
+                {
+                    SocialPerson p = SocialState.Get(i);
+                    if (p != null && p.Met && p.Origin == SocialOrigin.Street && (looked ? p.Look == m.Look : p.Name == name && p.Job == m.Job && p.Female == m.Female))
+                    {
+                        return p;
+                    }
+                }
+                return null;
+            }
+
             // Somebody new met in the street, with their face and clothes.
             private static int Meet(StreetMeet m)
             {
                 try
                 {
+                    SocialPerson had = Contact(m);
+                    if (had != null)
+                    {
+                        m.Known = true;
+                        return had.Index;
+                    }
                     SocialPerson p = Stranger(m.Female ? 1 : 0);
                     if (p == null)
                     {

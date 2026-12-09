@@ -383,6 +383,29 @@ internal static partial class Program
             "street talk: at most " + StreetRules.MemoryMost + " people are remembered; the one talked to longest ago goes first");
         memory.Get(200, 3);
         Check(memory.Find(200, 4) == null && memory.Count == 0, "street talk: the next day everybody has forgotten");
+        // who became a contact is not the day's talk: it lasts the session, past the day and past the day's memory letting somebody go
+        memory.Know(7, 3);
+        memory.Know(8, -1);
+        Check(memory.Known(7) == 3 && memory.Known(8) == -1 && memory.Known(9) == -1, "street talk: a figure who became a contact is known by their place");
+        memory.Get(7, 5);
+        for (int i = 0; i < StreetRules.MemoryMost + 5; i++)
+        {
+            memory.Get(300 + i, 5);
+        }
+        Check(memory.Find(7, 5) == null && memory.Known(7) == 3 && memory.Find(7, 6) == null && memory.Known(7) == 3, "street talk: a contact is still known the next day and after the day's memory dropped them");
+        memory.Lose(7);
+        memory.Know(11, 4);
+        memory.ClearKnown();
+        Check(memory.Known(7) == -1 && memory.Known(11) == -1, "street talk: a contact let go, or another save, is no longer known");
+        for (int i = 0; i < StreetRules.KnownMost + 20; i++)
+        {
+            memory.Know(1000 + i, i % 50);
+        }
+        Check(memory.Known(1000 + StreetRules.KnownMost + 19) == (StreetRules.KnownMost + 19) % 50, "street talk: the list of known figures cannot grow past its most");
+        string outcomes = TextsSource(@"Street\StreetDirector.Outcomes.cs"), contacts = TextsSource(@"Wiring\StreetLinks.cs");
+        Check(outcomes.Contains("if (meet.Known)") && outcomes.Contains("return StreetLine.NumberAlready;") && outcomes.Contains("private void Recall(StreetMemo memo)") && TextsSource(@"Street\StreetDirector.Talk.cs").Contains("Recall(memo);")
+              && contacts.Contains("SocialPerson had = Contact(m);") && contacts.Contains("p.Origin == SocialOrigin.Street"),
+            "street talk: a figure who already is a contact answers 'already' and takes no second seat");
         var chat = new StreetChat { Memo = new StreetMemo { Rapport = 9 }, Rapport = 5 };
         StreetRules.Close(chat);
         Check(chat.Memo.Talks == 1 && chat.Memo.Rapport == StreetRules.RapportMost, "street talk: a talk adds to the day's memory, within bounds");
@@ -621,6 +644,9 @@ internal static partial class Program
             "street talk: only the player's own businesses get word of mouth; a number and a plan go through the social life's own entries");
         Check(talk.Contains("FlareInviteRules.Decide(a, out FlareInviteWhy why)") && talk.Contains("StreetSay.Read(words, _facts.Shops)"),
             "street talk: an invitation is decided by Flare's own rules; the player's words are read with fixed rules");
+        string wording = TextsSource(@"Wiring\StreetTexts.cs");
+        Check(talk.Contains("chat.Over = true;") && wording.Contains("if (c.Over)") && wording.IndexOf("if (c.Over)", StringComparison.Ordinal) < wording.IndexOf("Spoken(c, words, out why)", StringComparison.Ordinal) && wording.Contains("StartedOf(c)") && wording.Contains("if (!c.Over)"),
+            "street talk: words that come late for a talk that has ended are dropped, never shown as the next talk's line, never counted as said");
         Check(talk.Contains("_openBy = now + (float)Math.Max(StreetRules.Hold, chat.Waits)") && talk.Contains("now >= _openBy ||"), "street talk: the panel opens at the latest when the hold is over, words or not");
         Check(game.Contains("ShowDialog(dialogType, NavigationBlocker.SpecialEmployeeDialog") && game.Contains("TextBox.Ask(\"reallife_street_say_placeholder\"") && TextsSource(@"Core\GameUi\TextBox.cs").Contains("textInputUi.Show(")
               && director.Contains("new DoorPanel("),

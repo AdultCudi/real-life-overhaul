@@ -14,6 +14,7 @@ namespace RealLifeOverhaul.Street
         public bool Compatible;    // open to a romance, as the talk showed (StreetStranger.Compatible): what the phone then allows is the same
         public bool Warm;          // the talk went well (the social life's warm first meeting)
         public string Look;        // the figure's look (People/PersonLook's text); null if it could not be read
+        public bool Known;         // set by the bridge: the figure already is a contact (their kept look, or their name where no look was read), whose place it returned: nobody new was taken
     }
 
     /// <summary>What street talk asks of the rest of the mod, set by Wiring/StreetLinks; asked on a press or a click, never per frame.</summary>
