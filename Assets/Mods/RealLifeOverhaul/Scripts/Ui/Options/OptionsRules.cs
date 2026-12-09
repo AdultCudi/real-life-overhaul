@@ -301,5 +301,34 @@ namespace RealLifeOverhaul.Ui
             }
             return n;
         }
+
+        /// <summary>
+        /// The page history's step to a page: the page on view goes in first when the history does not end there (the page the player opened on is the first step Back
+        /// reaches), the steps ahead are dropped, and the page is added unless it is the one on view. <paramref name="at"/> is the step on view, -1 for an empty history.
+        /// </summary>
+        public static void Remember(List<int> past, ref int at, int current, int page)
+        {
+            if (at < 0 || at >= past.Count || past[at] != current)
+            {
+                Drop(past, at < 0 ? -1 : Math.Min(at, past.Count - 1));
+                past.Add(current);
+                at = past.Count - 1;
+            }
+            if (past[at] != page)
+            {
+                Drop(past, at);
+                past.Add(page);
+                at = past.Count - 1;
+            }
+        }
+
+        // The steps after one, forgotten.
+        private static void Drop(List<int> past, int after)
+        {
+            if (after < past.Count - 1)
+            {
+                past.RemoveRange(after + 1, past.Count - after - 1);
+            }
+        }
     }
 }

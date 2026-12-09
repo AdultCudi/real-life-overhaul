@@ -17,6 +17,22 @@ namespace RealLifeOverhaul.Economy
         /// <summary>The days of a span a chart can show on this day: a save has no day before its first, so no more than have passed.</summary>
         public static int DaysShown(int span, int day) => Math.Max(1, Math.Min(span, day));
 
+        /// <summary>The days a chart draws of a window of <paramref name="days"/>: from the first day with a reading (-1 when none has) to its end.</summary>
+        public static int KeptDays(int days, int first) => first < 0 ? 0 : Math.Max(0, days - first);
+
+        /// <summary>
+        /// How much a line moved over the month before its last day, or over the days it has when it has fewer (the first day then), in the line's own units; none
+        /// when it has fewer than two days. Only the first <paramref name="days"/> of the array are read, never what lies past them.
+        /// </summary>
+        public static float MonthMove(float[] line, int days)
+        {
+            if (line == null || days < 2 || days > line.Length)
+            {
+                return 0f;
+            }
+            return line[days - 1] - line[Math.Max(0, days - 1 - DaysMonth)];
+        }
+
         /// <summary>A line from its first day that counts on: the days before it hold nothing and are left out. The line itself when all count.</summary>
         public static float[] From(float[] line, int first)
         {

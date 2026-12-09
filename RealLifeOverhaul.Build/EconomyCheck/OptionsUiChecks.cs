@@ -90,6 +90,24 @@ internal static partial class Program
             "options: the head says the build and the mods, or the mods alone while the build is not known");
         Check(OptionsRules.Changed(new[] { 1f, 2f, 3f }, new[] { 1f, 5f, 9f }, new[] { false, false, true }, 3) == 1, "options: the custom difficulty counts what differs from what is applied, the locked values left out");
         Check(OptionsRules.Step(0f, 1f, false) == 0.05f && OptionsRules.Step(1f, 5f, true) == 1f, "options: the steps of a slider");
+        // The history of pages: the page opened on is the first step Back reaches (it was never put in the list, so Back stayed grey one step early).
+        var past = new List<int>();
+        int at = -1;
+        OptionsRules.Remember(past, ref at, 0, 1);
+        Check(past.Count == 2 && past[0] == 0 && past[1] == 1 && at == 1, "options: Graphics then Audio keeps both, so Back reaches the page the player opened on (" + string.Join(",", past) + ", at " + at + ")");
+        OptionsRules.Remember(past, ref at, 1, 2);
+        at--;   // Back to Audio
+        OptionsRules.Remember(past, ref at, 1, 1);
+        Check(past.Count == 3 && at == 1, "options: a press on the page already on view adds no step");
+        OptionsRules.Remember(past, ref at, 1, 3);
+        Check(past.Count == 3 && past[2] == 3 && at == 2 && past[0] == 0 && past[1] == 1, "options: a new page after a step Back drops the steps ahead and keeps the ones behind");
+        var moved = new List<int> { 0, 1 };
+        int movedAt = 1;
+        OptionsRules.Remember(moved, ref movedAt, 4, 2);   // the page on view moved without a step of its own (the screen reopened elsewhere)
+        Check(moved.Count == 4 && moved[2] == 4 && moved[3] == 2 && movedAt == 3, "options: a page on view that the history does not end on is put in first");
+        string optionsSource = ModSource(@"Ui\Options\OptionsScreen.Input.cs"), settingsSource = ModSource(@"Ui\Settings\SettingsScreen.Rows.cs");
+        Check(optionsSource.Contains("OptionsRules.Remember(_past, ref _at, _chosen, group)") && settingsSource.Contains("OptionsRules.Remember(_past, ref _at, _group, group)"),
+            "options: both screens, the city's Options and Mod settings, take their history steps from the one rule");
     }
 
     // The rows of Controls as the page builds them from the game's own bindings (the sample's), and what each carries.

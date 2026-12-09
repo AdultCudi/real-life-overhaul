@@ -103,7 +103,7 @@ namespace RealLifeOverhaul.Ui
                 {
                     continue;
                 }
-                bool coming = c.nextDeliveryDay > today || (c.nextDeliveryDay == today && TimeHelper.CurrentHour < 7);   // the game brings them from seven
+                bool coming = c.nextDeliveryDay > today || (c.nextDeliveryDay == today && TimeHelper.CurrentHour < DeliveryHelper.DeliveryHour);   // the game brings them at its delivery hour, eight
                 for (int k = 0; coming && k < c.items.Count; k++)
                 {
                     if (c.items[k].itemName == item && (day < 0 || c.nextDeliveryDay < day))

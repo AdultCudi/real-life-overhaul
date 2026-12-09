@@ -103,6 +103,12 @@ internal static partial class Program
         Check(OverlayRules.StockTone(24) == UiRole.Danger && OverlayRules.StockTone(25) == UiRole.Warn && OverlayRules.StockTone(50) == UiRole.Ok, "overlays: a stock's tone is the game's, red under a quarter, yellow under a half");
         Check(OverlayRules.Margin(4.5f, 1.38f) == 69 && OverlayRules.Margin(4.5f, 0f) == -1 && OverlayRules.Margin(0f, 1f) == -1 && OverlayRules.Margin(2f, 3f) == -50,
             "overlays: a margin is price against cost, and nothing where a cost is not known");
+        Check(OverlayRules.MarginKnown(2f, 3f) && OverlayRules.MarginKnown(100f, 101f) && OverlayRules.Margin(100f, 101f) == -1 && !OverlayRules.MarginKnown(4.5f, 0f) && !OverlayRules.MarginKnown(0f, 1f),
+            "overlays: a price under cost has a known margin, even of -1, so the shelf card shows its row in red; only a missing price or cost hides it");
+        string hover = ModSource(@"Ui\Overlays\OverlayCardsLive.Hover.cs"), facts = ModSource(@"Ui\Overlays\OverlayFactsLive.cs");
+        Check(hover.Contains("if (OverlayRules.MarginKnown(price, cost))") && !hover.Contains("if (margin >= 0)") && facts.Contains("TimeHelper.CurrentHour < DeliveryHelper.DeliveryHour)")
+              && !facts.Contains("CurrentHour < 7"),
+            "overlays: the stock card's margin row is asked by what is known, not by the margin's sign, and a delivery due today counts as coming until the game's delivery hour, eight");
         var starts = new[] { 7, 11 };
         var ends = new[] { 11, 15 };
         Check(OverlayRules.OnShift(starts, ends, 2, 9, out int from, out int until) && from == 7 && until == 15, "overlays: two shifts in a row are one stretch at work: from the first, until the end of the last");

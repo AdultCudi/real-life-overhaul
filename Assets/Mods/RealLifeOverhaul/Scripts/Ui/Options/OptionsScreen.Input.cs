@@ -302,12 +302,7 @@ namespace RealLifeOverhaul.Ui
             }
             if (!_wasDiff)
             {
-                if (_at < _past.Count - 1)
-                {
-                    _past.RemoveRange(_at + 1, _past.Count - _at - 1);
-                }
-                _past.Add(group);
-                _at = _past.Count - 1;
+                OptionsRules.Remember(_past, ref _at, _chosen, group);
                 SelectGame(group);
             }
             _chosen = group;

@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using RealLifeOverhaul.DaySeries;
 using RealLifeOverhaul.Economy;
 using RealLifeOverhaul.Ledger;
+using RealLifeOverhaul.Outlook;
 using RealLifeOverhaul.Population;
 using RealLifeOverhaul.Ui;
 using FirmOwner = RealLifeOverhaul.Population.Owner;
@@ -18,6 +19,7 @@ internal static partial class Program
     {
         NewsReadingChecks();
         NewsFixChecks();
+        NewsChartDaysChecks();
         NewsJoblessChecks();
         NewsOpeningChecks();
         NewsParityChecks();
@@ -258,6 +260,62 @@ internal static partial class Program
             "news fix: the live press goes through the question; the loan's terms are written in one place, behind it");
         string rival = File.ReadAllText(NewsRoot("Markets/MarketEngine.Session.cs"));
         Check(rival.Contains("NewsRules.Offer(") && rival.Contains("NewsRules.WillFix("), "news fix: a rival's debt is fixed by the same rule");
+    }
+
+    // ---------------------------------------------------------------- the Overview's days
+
+    private static void NewsChartDaysChecks()
+    {
+        // A chart draws the days from the first with a reading; a tile, a band and a mark read the same days, never the array past them.
+        var window = new int[120];
+        for (int i = 0; i < window.Length; i++)
+        {
+            window[i] = i < 119 ? OutlookCatalogue.NoValue : 300;   // the book's first reading is on day 200: the window of 120 days holds one
+        }
+        int first = NewsCardRules.FirstKept(window, 120, OutlookCatalogue.NoValue);
+        Check(first == 119 && NewsRules.KeptDays(120, first) == 1 && NewsRules.KeptDays(120, 0) == 120 && NewsRules.KeptDays(30, -1) == 0 && NewsRules.KeptDays(9, 9) == 0,
+            "news chart: a save joined on day 200 draws one day of the 120, not 119 made-up zeros (" + NewsRules.KeptDays(120, first) + ")");
+        var rate = new float[120];   // as the chart fills them: 100 days of a rate of 3.00, and the rest of the array never written
+        for (int i = 0; i < 100; i++)
+        {
+            rate[i] = 3f;
+        }
+        Check(NewsRules.MonthMove(rate, 100) == 0f && NewsRules.MonthMove(rate, 120) == -3f, "news chart: the rate's move is over the days drawn: a steady rate is no move, and the arrays' unwritten end is what made it a fall of 3.00");
+        var rising = new float[120];
+        for (int i = 0; i < 100; i++)
+        {
+            rising[i] = 3f + (i >= 80 ? 0.5f : 0f);
+        }
+        Check(Math.Abs(NewsRules.MonthMove(rising, 100) - 0.5f) < 0.0001f && NewsRules.MonthMove(rising, 1) == 0f && NewsRules.MonthMove(rising, 0) == 0f && NewsRules.MonthMove(null, 5) == 0f
+              && NewsRules.MonthMove(rising, 121) == 0f && Math.Abs(NewsRules.MonthMove(rising, 100) - (rising[99] - rising[69])) < 0.0001f,
+            "news chart: the move is the last day against a month before it, none for under two days");
+        string live = File.ReadAllText(NewsRoot("Ui/News/NewsLive.cs"));
+        Check(Regex.Matches(live, @"int span = _shown;").Count == 4 && Regex.Matches(live, @"int span = NewsRules\.Span\(_range\);").Count == 2 && live.Contains("span = KeptDays(book, shape, end, span);"),
+            "news chart: the tiles, bands, marks and rise days read the days the chart drew, not the whole span");
+        // The loan fix asks every loan: a large loan already fixed saves nothing, and a smaller variable one is offered.
+        int bigFixed = NewsRules.FixedDaily(8000000, ProductTerms.FixedRateBp(700, 300, 0, 1f), AccountRules.DaysPerYear);
+        int smallFixed = NewsRules.FixedDaily(1200000, ProductTerms.FixedRateBp(700, 300, 0, 1f), AccountRules.DaysPerYear);
+        int[] remaining = { 8000000, 1200000 };
+        int[] daily = { bigFixed, smallFixed * 2 };
+        LoanFixCase best = default(LoanFixCase);
+        bool any = false;
+        for (int i = 0; i < remaining.Length; i++)
+        {
+            if (NewsLoanFix.Offer(i, "Loan" + i, 1, remaining[i], remaining[i], daily[i], 700, 300, AccountRules.DaysPerYear, false, out LoanFixCase one) && (!any || NewsLoanFix.Better(one, best)))
+            {
+                best = one;
+                any = true;
+            }
+        }
+        Check(any && best.Index == 1 && best.Remaining == 1200000,
+            "news fix: a large fixed loan does not hide the smaller variable one: the offer goes to the loan with the saving (loan " + best.Index + ")");
+        var big = new LoanFixCase { Saving = 900, Remaining = 5000 };
+        var small = new LoanFixCase { Saving = 400, Remaining = 9000 };
+        var tie = new LoanFixCase { Saving = 900, Remaining = 7000 };
+        Check(NewsLoanFix.Better(big, small) && !NewsLoanFix.Better(small, big) && NewsLoanFix.Better(tie, big) && !NewsLoanFix.Better(big, tie),
+            "news fix: the loan that saves most a month is the one offered, of two alike the larger");
+        string fix = File.ReadAllText(NewsRoot("Ui/News/NewsLive.Fix.cs"));
+        Check(fix.Contains("NewsLoanFix.Better(one, found)") && !fix.Contains("int best = 0, at = -1;"), "news fix: the live desk asks every loan and keeps the best saving");
     }
 
     // ---------------------------------------------------------------- unemployment
