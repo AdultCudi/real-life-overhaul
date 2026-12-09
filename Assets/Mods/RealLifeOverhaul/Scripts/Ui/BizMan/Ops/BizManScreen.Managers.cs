@@ -53,6 +53,7 @@ namespace RealLifeOverhaul.Ui
         private int _good = -1;                     // the good chosen: a purchasing agent's detail, a managed price or a stop's target being stepped
         private string _goodOf;                     // the kind of manager it was chosen on
         private readonly List<int> _priceRows = new List<int>(32);      // the goods' table as filtered: each row's place in the game's own list
+        private UiDataTableModel _tableWas;         // the table the page showed before this layout: only its scroll offset is kept, so a plan with no table shows none
         private readonly List<BuildingRegistration> _planShops = new List<BuildingRegistration>(8);
         private readonly List<LogisticsManagerPlanDestination> _sending = new List<LogisticsManagerPlanDestination>(8);
         private int _priceFilter;                   // all the plan's goods, those set by hand, or those over the rivals' lowest
@@ -92,6 +93,10 @@ namespace RealLifeOverhaul.Ui
             _planAdd = null;
             _noManager = null;
             BizOpsModel o = _m.Ops;
+            _tableWas = o.Table;   // a builder that returns before it lays a table (no manager, no stops, Recruiting) leaves none: the last plan's rows are not this one's
+            o.Table = null;
+            _goods.Clear();
+            _priceRows.Clear();
             o.FormEmpty = UiText.T("reallife_ui_bizops_plan_choose");
             o.FormEmptyBody = UiText.T("reallife_ui_bizops_plan_choose_body");
             switch (_shown)
@@ -104,6 +109,7 @@ namespace RealLifeOverhaul.Ui
             }
             PlanActions(o);
             RowsEnd();
+            _tableWas = null;
         }
 
         private static GameMember[] CoreOf(string tab)
@@ -331,7 +337,7 @@ namespace RealLifeOverhaul.Ui
                     Key = UiAction.Alt, Arg = DoSuggest, Disabled = !suggest.interactable });
             }
             o.Actions = actions.ToArray();
-            o.Table = _priceView == 0 ? PriceTable(goods, o.Table, o) : null;   // under its head alone: its first column says Product
+            o.Table = _priceView == 0 ? PriceTable(goods, _tableWas, o) : null;   // under its head alone: its first column says Product
         }
 
         private PricingManagerPlan ChosenPricePlan()
@@ -975,7 +981,7 @@ namespace RealLifeOverhaul.Ui
                     new UiDataColumn { Title = UiText.T("reallife_ui_bizops_col_takes"), Kind = UiCellKind.Figure, Width = 88f },
                     new UiDataColumn { Title = UiText.T("bizman_logisticsmanagers_runs_out_in"), Kind = UiCellKind.Text, Width = 128f },
                 },
-                EmptyIcon = UiIcon.Package, EmptyTitle = UiText.T("bizman_logisticsmanagers_no_products"), Offset = o.Table != null ? o.Table.Offset : 0f
+                EmptyIcon = UiIcon.Package, EmptyTitle = UiText.T("bizman_logisticsmanagers_no_products"), Offset = _tableWas != null ? _tableWas.Offset : 0f
             };
             t.Rows = new UiDataRow[_goods.Count];
             for (int i = 0; i < _goods.Count; i++)
@@ -1188,7 +1194,7 @@ namespace RealLifeOverhaul.Ui
                     new UiDataColumn { Title = UiText.T("reallife_ui_bizops_col_sold"), Kind = UiCellKind.Figure, Width = 88f },
                     new UiDataColumn { Title = UiText.T("bizman_purchasingagents_designated_warehouse"), Kind = UiCellKind.Text, Width = 200f },
                 },
-                EmptyIcon = UiIcon.ShoppingCart, EmptyTitle = UiText.T("reallife_ui_bizops_imports_goods_none"), Offset = o.Table != null ? o.Table.Offset : 0f
+                EmptyIcon = UiIcon.ShoppingCart, EmptyTitle = UiText.T("reallife_ui_bizops_imports_goods_none"), Offset = _tableWas != null ? _tableWas.Offset : 0f
             };
             int n = goods != null && goods.data != null ? goods.data.Count : 0;
             _good = n == 0 ? -1 : Mathf.Clamp(_good, -1, n - 1);
@@ -1276,13 +1282,13 @@ namespace RealLifeOverhaul.Ui
                 AddCalling(actions, box, "Fill", DoHrFill, UiButtonKind.Secondary, UiIcon.People, "bizman_hrmanager_fill");
                 AddCalling(actions, box, "CloseAssignEmployeesList", DoHrClose, UiButtonKind.Primary, UiIcon.Check, "reallife_ui_bizops_done");
                 o.TableTitle = Loc(Get<TextLocalizationComponent>(GameContract.HrAssignTitle, plan));
-                o.Table = HrTable(Get<EmployeesScrollerController>(GameContract.HrAssignList, plan), o.Table, true);
+                o.Table = HrTable(Get<EmployeesScrollerController>(GameContract.HrAssignList, plan), _tableWas, true);
             }
             else
             {
                 AddCalling(actions, plan, "OpenAssignEmployeesList", DoHrAssign, UiButtonKind.Primary, UiIcon.People, "bizman_hrmanager_assign_employees");
                 o.TableTitle = UiText.T("reallife_ui_bizops_hr_staff");
-                o.Table = HrTable(Get<EmployeesScrollerController>(GameContract.HrStaff, plan), o.Table, false);
+                o.Table = HrTable(Get<EmployeesScrollerController>(GameContract.HrStaff, plan), _tableWas, false);
             }
             o.Actions = actions.ToArray();
         }
@@ -1453,7 +1459,7 @@ namespace RealLifeOverhaul.Ui
                     new UiDataColumn { Title = UiText.T("common_business"), Kind = UiCellKind.Text, Width = 224f },
                     new UiDataColumn { Title = UiText.T("bizman_headhunters_replacement_reason"), Kind = UiCellKind.Text, Width = 240f },
                 },
-                EmptyIcon = UiIcon.People, EmptyTitle = UiText.T("reallife_ui_bizops_hunt_staff_none"), Offset = o.Table != null ? o.Table.Offset : 0f
+                EmptyIcon = UiIcon.People, EmptyTitle = UiText.T("reallife_ui_bizops_hunt_staff_none"), Offset = _tableWas != null ? _tableWas.Offset : 0f
             };
             int n = staff != null && staff.data != null ? staff.data.Count : 0;
             t.Rows = new UiDataRow[n];

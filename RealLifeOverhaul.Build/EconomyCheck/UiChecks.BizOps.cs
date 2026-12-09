@@ -87,6 +87,22 @@ internal static partial class Program
         Check(BizOpsRules.OfferHour(open, taken, false) == 14 && BizOpsRules.OfferHour(open, taken, true) == 0 && !BizOpsRules.CanStart(open, taken, false, 3)
               && BizOpsRules.CanStart(open, taken, true, 3) && !BizOpsRules.CanStart(open, taken, false, 8),
             "bizops: a lane offers its next shift after the last one, a till only in the opening hours, a cleaning station at any free hour");
+        // Only the four pages that lay the scrolling form own its ids: the wheel and the pad's reveal on Pricing, the interior and the rest never test them.
+        Check(BizOpsRules.ScrollsForm(BizManPart.Managers) && BizOpsRules.ScrollsForm(BizManPart.Factory) && BizOpsRules.ScrollsForm(BizManPart.Drivers) && BizOpsRules.ScrollsForm(BizManPart.Stock)
+              && !BizOpsRules.ScrollsForm(BizManPart.Pricing) && !BizOpsRules.ScrollsForm(BizManPart.Interior) && !BizOpsRules.ScrollsForm(BizManPart.Schedule)
+              && !BizOpsRules.ScrollsForm(BizManPart.Classic) && !BizOpsRules.ScrollsForm(BizManPart.Building),
+            "bizops: the scrolling form's ids steer the wheel only on the four pages that lay it, never on Pricing or another part");
+        // A change of section or place closes the operations' choice list and held slider too, so the page of the next tab never opens a list of its own by itself;
+        // the table of the last plan is dropped before the next is laid, so a plan with no manager or no stops shows none; the wheel tests the form's ids on its own parts.
+        string pressSrc = ModSource(@"Ui\BizMan\BizManScreen.Press.cs"), opsSrc = ModSource(@"Ui\BizMan\Ops\BizManScreen.Ops.cs"), managersSrc = ModSource(@"Ui\BizMan\Ops\BizManScreen.Managers.cs");
+        string closingSrc = MemberText(pressSrc, "private bool CloseLists()");
+        Check(closingSrc.Contains("_m.Ops.ListOpen >= 0 || _opsHeld >= 0") && closingSrc.Contains("_m.Ops.ListOpen = -1;") && closingSrc.Contains("_opsHeld = -1;") && !opsSrc.Contains("OpsBack()"),
+            "bizops: Section, a new place and Back close the operations' choice list and held slider with the kit's own lists");
+        Check(MemberText(managersSrc, "private void Managers(BizManBusiness b)").Contains("_tableWas = o.Table;") && !managersSrc.Contains("o.Table != null ? o.Table.Offset")
+              && !managersSrc.Contains("PriceTable(goods, o.Table, o)") && MemberText(managersSrc, "private void Managers(BizManBusiness b)").Contains("_goods.Clear();"),
+            "bizops: the managers' page lays no table of the plan before, only keeps its scroll offset, and the stale goods rows are dropped");
+        Check(opsSrc.Contains("BizOpsRules.ScrollsForm(_m.Part) && clip == o.FormClip") && opsSrc.Contains("BizOpsRules.ScrollsForm(_m.Part) && (list == o.FormList"),
+            "bizops: the wheel and the pad's reveal test the form's scroll ids only on a part that lays the form");
         // The operations and the editor each have their own switch on the page of the business apps.
         bool ops = false, uniforms = false;
         foreach (UiScreenDef def in UiScreenSwitches.All)

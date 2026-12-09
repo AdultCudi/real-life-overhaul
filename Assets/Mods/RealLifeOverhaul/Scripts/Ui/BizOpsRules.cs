@@ -25,6 +25,12 @@ namespace RealLifeOverhaul.Ui
         /// </summary>
         public static float TableStep(float by, float rowHeight) => by / UiTokens.S16 * rowHeight;
 
+        /// <summary>
+        /// Whether a part's page lays the scrolling form (the model's FormClip, FormList and FormListRight): the managers, the factory, the warehouse's drivers and its stock.
+        /// Only those pages set the ids each layout, so the wheel and the pad's reveal on any other part must not test them: a stale id would take the notch from the part's own scroller.
+        /// </summary>
+        public static bool ScrollsForm(BizManPart part) => part == BizManPart.Managers || part == BizManPart.Factory || part == BizManPart.Drivers || part == BizManPart.Stock;
+
         /// <summary>Tenths of a piece a day from a count over the game's week of seven days, rounded half up; 0 for none.</summary>
         public static int TenthsADay(int week) => week <= 0 ? 0 : (int)((week * 20L + 7) / 14);
 
