@@ -127,12 +127,46 @@ namespace RealLifeOverhaul.Economy
             return r;
         }
 
-        /// <summary>The trip of a warehouse's vehicle slot waiting or on the road (every route from it shares its vehicles); null when free.</summary>
+        /// <summary>
+        /// The trip of a warehouse's vehicle slot on the road, else the one waiting (every route from it shares its vehicles); null when free. A slot can hold one
+        /// trip out and one waiting behind it, and the vehicle is where the one out is, so that one is found first whatever the order of the list.
+        /// </summary>
         public Trip Busy(string from, int slot)
         {
+            Trip waiting = null;
             for (int i = 0; i < Trips.Count; i++)
             {
                 if (Trips[i].From == from && Trips[i].Slot == slot)
+                {
+                    if (Trips[i].Out)
+                    {
+                        return Trips[i];
+                    }
+                    waiting = waiting ?? Trips[i];
+                }
+            }
+            return waiting;
+        }
+
+        /// <summary>The trip of a warehouse's vehicle slot that waits to leave; null when none does. A departure leaves it as it is instead of queueing a second one.</summary>
+        public Trip Waiting(string from, int slot)
+        {
+            for (int i = 0; i < Trips.Count; i++)
+            {
+                if (Trips[i].From == from && Trips[i].Slot == slot && !Trips[i].Out)
+                {
+                    return Trips[i];
+                }
+            }
+            return null;
+        }
+
+        /// <summary>The trip of a warehouse's vehicle slot that is on the road; null when the vehicle is home. A trip waiting behind it leaves when it is back.</summary>
+        public Trip OutTrip(string from, int slot)
+        {
+            for (int i = 0; i < Trips.Count; i++)
+            {
+                if (Trips[i].From == from && Trips[i].Slot == slot && Trips[i].Out)
                 {
                     return Trips[i];
                 }
