@@ -176,10 +176,10 @@ namespace RealLifeOverhaul.Careers
         /// <summary>True if a store can meet a demand now: within its week's budget.</summary>
         public static bool Allowed(CityCompany c, int s, StaffWant w) => Cost(w) <= BudgetLeft(c, s);
 
-        // A demand met (within the band and the budget) or turned down.
         // What the company allows for money a member of staff asks: up to half over the store's week budget.
         private static bool WithinBudget(CityCompany c, int s, StaffWant w) => c.Stores[s].Spent + Cost(w) <= c.Policy.Budget * 3 / 2;
 
+        // A demand met (within the band and the budget) or turned down.
         private static void Decide(CityCompany c, int s, Colleague p, bool yes, int day)
         {
             StaffWant w = (StaffWant)p.Want;

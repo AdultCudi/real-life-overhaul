@@ -152,9 +152,11 @@ namespace RealLifeOverhaul.Careers
             int left = 0;
             string rival = c.Rival ?? string.Empty;
             Ids.Clear();
+            bool unsure = false;   // the game could not say for a store: the ids are not all there, so no member of staff is let go by them today
             for (int s = 0; s < c.Stores.Count; s++)
             {
                 BuildingRegistration reg = RegistrationOf(c.Stores[s], out bool failed);
+                unsure |= failed;
                 if (!failed && reg != null && (s == 0 || Still(reg, c.Stores[s], rival)))
                 {
                     Listed(reg, Ids);
@@ -173,7 +175,7 @@ namespace RealLifeOverhaul.Careers
                     CareerLadderRules.DropStore(f, s);
                     continue;
                 }
-                if (reg == null || !Listed(reg, null))
+                if (unsure || reg == null || !Listed(reg, null))
                 {
                     continue;   // (the game lists nobody there: nothing to tell from it)
                 }
