@@ -241,6 +241,16 @@ internal static partial class Program
               && desk.Contains("_file.LetSittingGo(ask.Day, _here.Place, def.Id);") && desk.Contains("_file?.LetSittingGo(SessionGame.Day, _here.Place, def.Id);") && day.Contains("_file.LetSittingGo(day, firm.Place, def.Id);")
               && day.Contains("_file.LetSittingGo(day, null, null)"),
             "sessions: a save made while sat at a session writes its choices and minutes, the first page offers to carry on from them, and held, stopped or past its days it is let go");
+        // A kind is registered only while its feature runs (the city's, the venture's), so at a load or a switch-off it is not there: its record is never let go for that.
+        string hourTurn = MemberText(day, "private void HourTurn(");
+        Check(hourTurn.Length > 0 && !hourTurn.Contains(".Prune(") && !hourTurn.Contains("SessionRegistry.Find(s)"),
+            "sessions: the hour's turn lets no record go for a kind that is not registered at that moment (a load, a feature switched off)");
+        // One holder: a manager does not hold a kind the player is sitting at, and a sitting that ends after the kind was held applies nothing.
+        string held = MemberText(desk, "internal void Held(SessionDef def, int[] choices)");
+        Check(hourTurn.Contains("|| SatAt(firm, def)") && day.Contains("_panel.Sitting == def") && panel.Contains("public SessionDef Sitting => Sat ? Def : null;")
+              && held.IndexOf("if (!Due(def))", StringComparison.Ordinal) > 0 && held.IndexOf("if (!Due(def))", StringComparison.Ordinal) < held.IndexOf("Apply(def, ask, choices)", StringComparison.Ordinal)
+              && held.Contains("reallife_session_refused_not_due"),
+            "sessions: a kind is held once, by the manager or by the player's sitting, whichever comes first");
     }
 
     // ---------------------------------------------------------------- the weekly team meeting

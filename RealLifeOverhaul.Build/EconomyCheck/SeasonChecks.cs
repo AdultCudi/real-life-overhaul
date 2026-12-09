@@ -21,6 +21,7 @@ internal static partial class Program
         SeasonCost();
         SeasonSources();
         SnowLookSources();
+        SeasonFixes();
         SeasonLooks();
         SnowFields();
         SnowCovers();
@@ -302,6 +303,27 @@ internal static partial class Program
             missing.Add("(no Guide page)");
         }
         Check(missing.Count == 0 && facts.Count >= 10, "seasons: every figure the Guide page names comes from the code (" + facts.Count + " facts" + (missing.Count > 0 ? "; not: " + string.Join(", ", missing) : string.Empty) + ")");
+    }
+
+    // ---------------------------------------------------------------- after the sweep of December 2026
+
+    // The street's people dressed in autumn get their trousers when winter comes; the season's first rain ending leaves nothing set that stops the next; the last flakes come down.
+    private static void SeasonFixes()
+    {
+        Check(WarmthRules.Pending(false, false, false) && WarmthRules.Pending(false, true, true) && !WarmthRules.Pending(true, true, true) && !WarmthRules.Pending(true, false, false)
+              && WarmthRules.Pending(true, false, true),
+            "seasons: a person is still to be dressed when not dressed yet, or dressed in autumn (trousers not looked at) once winter has come, and not otherwise");
+        string coats = ModSource(@"Seasons\SeasonGame.Coats.cs");
+        Check(!coats.Contains("!Dressed.ContainsKey(look)") && Occurs(coats, "Pending(look)") == 2 && coats.Contains("Top = again ? before.Top : Warm(") && coats.Contains("LegsDone = legs"),
+            "seasons: the people dressed in autumn are asked for again in winter, keeping the top they had before the cold for the putting back");
+        string sky = ModSource(@"Seasons\SeasonGame.Sky.cs");
+        string start = MemberText(sky, "public static bool StartRain("), end = MemberText(sky, "public static void EndRain()");
+        Check(start.Contains("if (OursNow() || RainHelper.isRaining)") && !start.Contains("if (_rainOurs") && end.Contains("if (!OursNow())") && sky.Contains("get { return OursNow(); }")
+              && Occurs(sky, "_rainOurs = false;") == 2 && Occurs(sky, "_rainOurs = true;") == 1,
+            "seasons: the season's rain flag is read only through the one reader that clears it once the game's rain has ended, so the next shower starts");
+        string snow = ModSource(@"Seasons\SnowLook.cs");
+        Check(MemberText(snow, "public void Follow(Vector3 player)").Contains("if (key != _fieldKey && _falling > 0f)"),
+            "seasons: with nothing falling the flakes are not fitted again to a field of none, so those in the air come down instead of being cut off");
     }
 
     // ---------------------------------------------------------------- the snow's look: never on a car, a person or a face

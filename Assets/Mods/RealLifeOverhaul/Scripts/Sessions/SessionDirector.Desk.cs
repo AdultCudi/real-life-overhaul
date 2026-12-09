@@ -463,6 +463,13 @@ namespace RealLifeOverhaul.Sessions
             {
                 return;
             }
+            if (!Due(def))
+            {
+                // A manager held it at its hour while the player sat: held once, whoever finishes first.
+                Note("not applied at the end of " + def.Id + " at " + _here.Name + ": it was held while the sitting ran; nothing changed");
+                SessionGame.Tell(NotificationType.Warning, "reallife_session_refused_not_due", SessionGame.Data(null), 10f);
+                return;
+            }
             SessionAsk ask = Ask(_here, SessionGame.Day, SessionGame.Hour, false, null, 100);
             SessionOutcome o = Apply(def, ask, choices);
             if (!o.Done || string.IsNullOrEmpty(o.Key))

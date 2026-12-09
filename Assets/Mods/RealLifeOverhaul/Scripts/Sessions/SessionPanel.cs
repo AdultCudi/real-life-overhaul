@@ -57,6 +57,9 @@ namespace RealLifeOverhaul.Sessions
         /// <summary>True while sat at the desk with the time running: what a save made now has to carry (<see cref="Snapshot"/>).</summary>
         public bool Sat => _state == PlayerActivityState.Started || _state == PlayerActivityState.Running;
 
+        /// <summary>The kind being sat at while the time runs, else null.</summary>
+        public SessionDef Sitting => Sat ? Def : null;
+
         /// <summary>The sitting as it stands: the choices made and the minutes sat, for the save (<see cref="SessionFile.Sitting"/>).</summary>
         public SessionSitting Snapshot(string place, int day)
         {
