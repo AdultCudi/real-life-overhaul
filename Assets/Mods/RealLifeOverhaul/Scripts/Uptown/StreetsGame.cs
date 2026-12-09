@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
 
 namespace RealLifeOverhaul.Uptown
@@ -45,14 +46,14 @@ namespace RealLifeOverhaul.Uptown
         private static int[,] _laid = new int[StreetsRules.FirstAvenue + 1, StreetsRules.Kinds];
         private static int _mask;
 
-        /// <summary>The pieces laid at this load, of the plan's; those left as something stood there, off a big place's mouth, off a stop.</summary>
+        /// <summary>The pieces standing now, of the plan's (those taken away at garage doors are not counted: <see cref="GateAway"/>); those left as something stood there, off a big place's mouth, off a stop.</summary>
         public static int Laid { get; private set; }
         public static int Planned => Plan.Count;
         public static int Occupied { get; private set; }
         public static int Mouths { get; private set; }
         public static int OffStops { get; private set; }
 
-        /// <summary>The pieces taken away since they were laid, from the mouths of garage doors found once the buildings stood.</summary>
+        /// <summary>The pieces taken away since they were laid, from the mouths of garage doors found once the buildings stood; <see cref="Count"/> and <see cref="Laid"/> leave them out.</summary>
         public static int GateAway { get; private set; }
 
         private const float PieceReach = 0.6f;   // m a piece of furniture reaches round its middle: a bench is 1.9 m long, a bin or a tree pit half a metre
@@ -135,6 +136,7 @@ namespace RealLifeOverhaul.Uptown
                 Transform piece = holder.GetChild(i);
                 if (piece.gameObject.activeSelf && MouthRules.Holds(mouths, piece.position.x, piece.position.z, PieceReach))
                 {
+                    TakeOut(piece.name);
                     piece.gameObject.SetActive(false);
                     SceneryTrees.Destroy(piece.gameObject);
                     away++;
@@ -143,6 +145,21 @@ namespace RealLifeOverhaul.Uptown
             Laid -= away;
             GateAway += away;
             return away;
+        }
+
+        // The piece's place in the plan is the number its name ends with (Furnish): its street's count goes down with it.
+        private static void TakeOut(string name)
+        {
+            int at = name.LastIndexOf(' ');
+            if (at >= 0 && int.TryParse(name.Substring(at + 1), NumberStyles.None, CultureInfo.InvariantCulture, out int index)
+                && index >= 0 && index < Plan.Count)
+            {
+                StreetPlace place = Plan[index];
+                if (_laid[place.Street, (int)place.Kind] > 0)
+                {
+                    _laid[place.Street, (int)place.Kind]--;
+                }
+            }
         }
 
         /// <summary>What was laid is forgotten (its pieces go with the art's holder): a new load begins.</summary>
