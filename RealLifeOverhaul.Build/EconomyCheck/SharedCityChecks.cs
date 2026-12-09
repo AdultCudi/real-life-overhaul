@@ -321,6 +321,19 @@ internal static partial class Program
         own.State.Watch.Add(own.State.Stocks[7].Id);
         Check(bought != null && own.State.Held(first.Id) == 400, "shared city, market: (the guest holds shares of its own before it joins)");
 
+        // What the guest keeps on its desk: a lock-up, an alert and a drawing on the chart, a rule and a named trade.
+        own.State.Locks.Add(new ShareLock { StockId = first.Id, Shares = 100, UntilDay = 200 });
+        own.State.Charts.Layers = (int)ChartLayer.Sma50;
+        own.State.Charts.AddAlert(new PriceAlert { StockId = first.Id, Kind = AlertKind.Above, Cents = first.Last * 2, Drawing = -1 });
+        own.State.Charts.AddDrawing(new ChartDrawing { StockId = first.Id, Kind = ChartMark.Level, FromCents = first.Last, ToCents = first.Last });
+        RuleBot deskRule = RuleBots.NewRule(own.State, RuleKind.Dip, first.Id, 30, 800, OrderType.Market, 5000, 10, 500, true, false, false, 1);
+        if (deskRule != null)
+        {
+            deskRule.Status = RuleStatus.Paused;   // it must not trade into the days the check follows
+        }
+        own.State.Names.Note(new TradePrint { StockId = first.Id, Side = TradeSide.Buy, Size = 5, PriceCents = first.Last, Day = 3, Phase = 0, Who = TradeWho.Rival, WhoId = 1 });
+        int namedBefore = own.State.Names.Count;
+
         string snapshot = SharedThrough(SharedKind.Snapshot, 'M', MarketShare.Write(host.State, host.Tape));
         Check(snapshot != null && snapshot.Length < SharedCityWire.MostUnpacked, "shared city, market: the host's market goes whole through a message (" + (snapshot != null ? snapshot.Length / 1024 : 0) + " KB of text)");
         var checks = new List<long>();
@@ -328,6 +341,9 @@ internal static partial class Program
         Check(adopted != null && adopted.Id == host.State.Id && adopted.Now == host.State.Now, "shared city, market: the guest takes the host's market, at the host's moment");
         Check(adopted != null && adopted.Held(first.Id) == 400 && adopted.Watching(own.State.Stocks[7].Id) && adopted.Trades.Count == own.State.Trades.Count && adopted.Account.Commission == own.State.Account.Commission,
             "shared city, market: with the guest's own holdings, watch list, trades and account in it");
+        Check(deskRule != null && adopted != null && adopted.Locks.Count == 1 && adopted.Locks[0].StockId == first.Id && adopted.Charts.Alerts.Count == 1 && adopted.Charts.Drawings.Count == 1
+            && adopted.Charts.Layers == (int)ChartLayer.Sma50 && adopted.Rules.Count == own.State.Rules.Count && adopted.Rules.Contains(deskRule) && adopted.Names.Count == namedBefore && namedBefore > 0,
+            "shared city, market: and the guest's lock-ups, chart with its alerts and drawings, rule bots and named tape, which are not in the host's line");
         Check(adopted != null && !host.State.Positions.Exists(p => adopted.Positions.Contains(p)) && MarketStore.Write(host.State, true).IndexOf("~p:~", StringComparison.Ordinal) > 0,
             "shared city, market: and nothing of the host's own (the host's line for its guests has no holdings in it)");
         var sent = new List<string>();

@@ -210,6 +210,7 @@ namespace RealLifeOverhaul.Markets
             UiClone.Words(_title, MarketText.T("reallife_mkt_index") + "   " + (s.IndexLast / 100.0).ToString("N2", CultureInfo.CurrentCulture) + "   " + Coloured(today));
             UiClone.Words(_sub, MarketText.Fill("reallife_mkt_page_index_sub", "count", Listed(s).ToString()));
             _viewMode = ViewChart;
+            SetView(false);
             Controls(s, null);
             DrawChart(s, null);
         }
@@ -226,16 +227,21 @@ namespace RealLifeOverhaul.Markets
             Controls(s, k);
             if (_viewMode == ViewFigures)
             {
-                _chart.gameObject.SetActive(false);
-                _figures.gameObject.SetActive(true);
+                SetView(true);
                 Figures(s, k);
             }
             else
             {
-                _figures.gameObject.SetActive(false);
-                _chart.gameObject.SetActive(true);
+                SetView(false);
                 DrawChart(s, k);
             }
+        }
+
+        /// <summary>Which of the two areas shows, the figures or the chart; every page sets it, so none shows what the last page left.</summary>
+        private void SetView(bool figures)
+        {
+            _chart.gameObject.SetActive(!figures);
+            _figures.gameObject.SetActive(figures);
         }
 
         private static int Listed(MarketState s)

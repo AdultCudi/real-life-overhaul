@@ -124,6 +124,11 @@ namespace RealLifeOverhaul.Markets
                         OpenOnly = I(c, 12) != 0, Reinvest = I(c, 13) != 0, Tell = I(c, 14) != 0, MaxOpen = Math.Max(1, I(c, 15)),
                         Status = (RuleStatus)Clamp(I(c, 16), 0, 2), Cash = L(c, 17), OpenTrades = Math.Max(0, I(c, 20))
                     });
+                    RuleBot read = state.Rules[state.Rules.Count - 1];
+                    if (read.Owner == 1 && read.Kind == RuleKind.Dip && read.Level > RuleBots.RsiMost)
+                    {
+                        read.Level = RuleBots.DipLevel;   // a rival seeded with its price for an RSI level once: it bought at every look
+                    }
                     if (c.Length >= 26)
                     {
                         // The gain figures and what the rule holds, at the end of its line: an older line has none, and starts them at nothing.

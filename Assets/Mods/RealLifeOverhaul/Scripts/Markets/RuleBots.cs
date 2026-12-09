@@ -92,6 +92,8 @@ namespace RealLifeOverhaul.Markets
         public const int Most = 12;          // every rule of the save: the rivals' four and the player's
         public const int PlayerMost = 8;     // the player's own
         public const int LimitSlipBp = 100;  // basis points past the quote a limit rule's order may be dealt at: its own size moves the price, and a limit at the quote itself is never met
+        public const int DipLevel = 30;      // RSI under which a dip rule buys: the sheet's first level, and the one a rival's dip rule is seeded with
+        public const int RsiMost = 100;      // an RSI is never over this, so a dip level over it would buy at every look
 
         /// <summary>Places a player's rule order. The shares that really filled, 0 when none did (refused, or a limit not met); <paramref name="value"/> is what they cost or brought in, commission in it.</summary>
         public delegate long PlaceRule(RuleBot rule, int stockId, bool buy, long qty, int limitCents, OrderType type, out long value);
@@ -102,10 +104,20 @@ namespace RealLifeOverhaul.Markets
             long intent = IntentRaw(rule, stock, work);
             if (intent > 0 && stock != null && stock.Last > 0)
             {
-                long affordable = Math.Max(0L, rule.Cash) * 100L / stock.Last;   // its budget is a cap on what it buys, not a hope
+                long affordable = Spendable(rule) * 100L / stock.Last;   // its budget is a cap on what it buys, not a hope
                 intent = Math.Min(intent, affordable);
             }
             return intent;
+        }
+
+        /// <summary>
+        /// What a rule may spend on a purchase, in money. With the switch to reinvest on, all its cash, the gains it has made included; with it off,
+        /// no more than its budget less what the shares it holds cost, so a gain is kept and not put back.
+        /// </summary>
+        public static long Spendable(RuleBot rule)
+        {
+            long cash = Math.Max(0L, rule.Cash);
+            return rule.Reinvest ? cash : Math.Min(cash, Math.Max(0L, rule.Budget - Math.Max(0L, rule.Cost)));
         }
 
         private static long IntentRaw(RuleBot rule, Stock stock, MarketBots.Work work)
@@ -125,7 +137,7 @@ namespace RealLifeOverhaul.Markets
                 return 0;
             }
             bool held = rule.OpenTrades > 0;
-            long qty = rule.PerTrade > 0 ? rule.PerTrade : rule.Cash > 0 ? rule.Cash * 100L / stock.Last : 0;
+            long qty = rule.PerTrade > 0 ? rule.PerTrade : Spendable(rule) * 100L / stock.Last;
             if (qty < 1)
             {
                 qty = 1;
@@ -192,8 +204,8 @@ namespace RealLifeOverhaul.Markets
                     {
                         return 0;
                     }
-                    int prev = (int)work.Closes[n - 2];
-                    int gap = prev > 0 ? (prev - stock.Open) * 10000 / prev : 0;
+                    long prev = (long)work.Closes[n - 1];   // the rule is stepped at the open, before today's candle is written: the last one is yesterday's
+                    long gap = prev > 0 ? (prev - stock.Open) * 10000L / prev : 0L;
                     if (!held && gap >= rule.Level && rule.OpenTrades < rule.MaxOpen)
                     {
                         return qty;
@@ -202,18 +214,35 @@ namespace RealLifeOverhaul.Markets
             }
         }
 
+        /// <summary>
+        /// The gain on what a rule holds, in basis points: the price against what each share cost it on average. From the shares and the cost
+        /// the rule keeps, which stay true after a gain, a loss or a purchase smaller than a trade; the budget less the cash says it only
+        /// for a rule that has made no sale.
+        /// </summary>
         public static int Gain(RuleBot rule, Stock stock)
         {
-            if (rule.PerTrade <= 0 || stock.Last <= 0 || rule.Cash >= rule.Budget)
+            if (stock.Last <= 0)
             {
                 return 0;
             }
-            long cost = (rule.Budget - rule.Cash) * 100L / Math.Max(1, rule.PerTrade);
+            long cost;
+            if (rule.Shares > 0)
+            {
+                cost = rule.Cost * 100L / rule.Shares;
+            }
+            else
+            {
+                if (rule.PerTrade <= 0 || rule.Cash >= rule.Budget)
+                {
+                    return 0;
+                }
+                cost = (rule.Budget - rule.Cash) * 100L / rule.PerTrade;   // a rule saved before it kept its shares: what it holds is what it spent of its budget
+            }
             if (cost <= 0)
             {
                 return 0;
             }
-            return (int)((stock.Last - cost) * 10000L / cost);
+            return (int)Math.Max(int.MinValue, Math.Min(int.MaxValue, (stock.Last - cost) * 10000L / cost));
         }
 
         /// <summary>
@@ -300,10 +329,10 @@ namespace RealLifeOverhaul.Markets
                         WhoId = rule.Who
                     });
                     rule.Cash += buy ? -value : value;
-                    if (rule.Reinvest && !buy)
-                    {
-                        rule.Budget = rule.Cash;
-                    }
+                }
+                if (rule.Reinvest && !buy)
+                {
+                    rule.Budget = rule.Cash;   // the player's rule and a rival's alike: the budget follows the cash, gains in it
                 }
                 rule.LastDay = day;
                 rule.OpenTrades += buy ? 1 : -1;
@@ -494,6 +523,17 @@ namespace RealLifeOverhaul.Markets
             return true;
         }
 
+        /// <summary>A rival rule's level in the unit its kind reads: an RSI for a dip, a gap in basis points for a gap, else the price in cents.</summary>
+        private static int SeedLevel(RuleKind kind, Stock stock)
+        {
+            switch (kind)
+            {
+                case RuleKind.Dip: return DipLevel;
+                case RuleKind.Gap: return 200;   // 2%, as the sheet starts a gap rule
+                default: return stock.Last;
+            }
+        }
+
         /// <summary>One rule for each rival template, on a listed company, seeded from the catalogue. Once, when the list is empty.</summary>
         public static void SeedRivals(MarketState state)
         {
@@ -526,7 +566,7 @@ namespace RealLifeOverhaul.Markets
                     Owner = 1,
                     Who = i,
                     StockId = stock.Id,
-                    Level = stock.Last,
+                    Level = SeedLevel((RuleKind)(i % 8), stock),
                     Budget = budget,
                     Cash = budget,
                     PerTrade = 10,

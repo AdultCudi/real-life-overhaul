@@ -19,6 +19,7 @@ internal static partial class Program
         StocksDerivMoney();
         StocksBotMoney();
         StocksRuleChecks();
+        StocksRuleGainChecks();
     }
 
     // Every action of the old app is a line with the sheet that does it; the sheets and the pages' buttons are what the kit has.
@@ -147,6 +148,58 @@ internal static partial class Program
         Check(m.Hire(MarketBots.All[0].Id, capital, 20, 5, 35, out BotWhy twice) == null && twice == BotWhy.Hired, "stocks bots: a firm already hired is not hired twice");
         Check(m.SetBot(MarketBots.All[0].Id, 25, 10, 50, out _) && b.Size == 25 && b.Stop == 10 && b.Loss == 50, "stocks bots: the settings of a hired firm change at once");
         Check(m.Dismiss(MarketBots.All[0].Id, out _) && MarketBots.Hired(m.State, MarketBots.All[0].Id) == null, "stocks bots: a firm dismissed is gone from the book");
+    }
+
+    // A rule's gap, gain, reinvest switch and seeded level: each read from what the rule keeps and from the day it is stepped on.
+    private static void StocksRuleGainChecks()
+    {
+        MarketBots.Work work = new MarketBots.Work();
+        // The gap rule is stepped at the open, when the last candle is yesterday's: the gap is the open against that close.
+        var flat = new Stock { Id = 5, Status = StockStatus.Listed, Last = 3800, Open = 3800 };
+        flat.Daily.Add(new Candle(1, 4000, 4000, 4000, 4000, 100));
+        flat.Daily.Add(new Candle(2, 4000, 4000, 3800, 3800, 100));
+        var jumped = new Stock { Id = 6, Status = StockStatus.Listed, Last = 3800, Open = 3800 };
+        jumped.Daily.Add(new Candle(1, 3800, 3800, 3800, 3800, 100));
+        jumped.Daily.Add(new Candle(2, 3800, 4000, 3800, 4000, 100));
+        RuleBot gap = new RuleBot { Id = 1, Kind = RuleKind.Gap, StockId = 5, Level = 200, GainBp = 800, Budget = 100000, Cash = 100000, PerTrade = 10, MaxOpen = 1, Status = RuleStatus.Running };
+        Check(RuleBots.Intent(gap, flat, work) == 0 && RuleBots.Intent(gap, jumped, work) == 10,
+            "stocks rules: a gap is the open against yesterday's close, not the close before it: a fall of yesterday that opens flat is no gap, and a real fall at the open is one");
+
+        // A first round trip made a gain: the rule holds 10 shares that cost $110, and its cash is not the budget less that cost.
+        var held = new Stock { Id = 7, Status = StockStatus.Listed, Last = 1100, Open = 1100 };
+        held.Daily.Add(new Candle(1, 1000, 1100, 1000, 1100, 100));
+        held.Daily.Add(new Candle(2, 1100, 1100, 1100, 1100, 100));
+        RuleBot trip = new RuleBot { Id = 2, Kind = RuleKind.Rebalance, StockId = 7, GainBp = 800, Budget = 1000, Cash = 900, PerTrade = 10, MaxOpen = 1, OpenTrades = 1, Shares = 10, Cost = 110, Status = RuleStatus.Running };
+        Check(RuleBots.Gain(trip, held) == 0 && RuleBots.Intent(trip, held, work) == 0, "stocks rules: the gain is on what the held shares cost, so a rule that bought at today's price after a profit does not sell at once");
+        held.Last = 1200;
+        Check(RuleBots.Gain(trip, held) == 909 && RuleBots.Intent(trip, held, work) == -10, "stocks rules: the gain is the price over the average cost of the shares held (" + RuleBots.Gain(trip, held) + ")");
+        RuleBot old = new RuleBot { Id = 3, Kind = RuleKind.Rebalance, StockId = 7, GainBp = 800, Budget = 1000, Cash = 900, PerTrade = 10, MaxOpen = 1, OpenTrades = 1, Status = RuleStatus.Running };
+        held.Last = 1100;
+        Check(RuleBots.Gain(old, held) == 1000, "stocks rules: a rule saved before it kept its shares still has a gain, from its budget and its cash");
+
+        // The switch to reinvest: the gains above the budget are spent only with it on.
+        var cheap = new Stock { Id = 8, Status = StockStatus.Listed, Last = 100, Open = 100 };
+        cheap.Daily.Add(new Candle(1, 100, 100, 100, 100, 100));
+        cheap.Daily.Add(new Candle(2, 100, 100, 100, 100, 100));
+        RuleBot keep = new RuleBot { Id = 4, Kind = RuleKind.Rebalance, StockId = 8, Budget = 1000, Cash = 1500, PerTrade = 5000, MaxOpen = 1, Status = RuleStatus.Running };
+        long kept = RuleBots.Intent(keep, cheap, work);
+        keep.Reinvest = true;
+        long spent = RuleBots.Intent(keep, cheap, work);
+        Check(kept == 1000 && spent == 1500, "stocks rules: a rule without the switch to reinvest buys up to its budget and keeps its gains, one with it spends them too (" + kept + ", " + spent + ")");
+        keep.Reinvest = false;
+        keep.Cost = 400;
+        Check(RuleBots.Intent(keep, cheap, work) == 600, "stocks rules: what a rule holds is taken from its budget before it buys again");
+
+        // A rival's dip rule reads an RSI level, not a price; a save made with the price in it is mended on loading.
+        var city = new MarketState();
+        city.Stocks.Add(new Stock { Id = 5, Status = StockStatus.Listed, Last = 4000, Open = 4000 });
+        RuleBots.SeedRivals(city);
+        RuleBot dip = city.Rules.Find(r => r.Kind == RuleKind.Dip);
+        Check(dip != null && dip.Owner == 1 && dip.Level > 0 && dip.Level <= RuleBots.RsiMost, "stocks rules: a rival's dip rule is seeded with an RSI as its level, not its price");
+        dip.Level = 4000;
+        MarketState mended = MarketStore.Read(MarketStore.Write(city), out _);
+        RuleBot back = mended.Rules.Find(r => r.Kind == RuleKind.Dip);
+        Check(back != null && back.Level == RuleBots.DipLevel && mended.Rules.Count == city.Rules.Count, "stocks rules: a rival's dip rule saved with a price for its level is read with an RSI");
     }
 
     // The rules the player writes and a rival runs: the same intent, the same order, a budget that caps, a stop that guards.
