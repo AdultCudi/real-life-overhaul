@@ -395,6 +395,18 @@ internal static partial class Program
         Check(!replaced.Listed && replaced.Reason == GoneReason.Failed && replaced.GoneCents == 0 && f.Engine.FirmByPlace(SxPlace) == null && f.Engine.SweepFirms(new[] { "Elm~4" }) == 0 && mover.Listed,
             "markets sweep, the move: the replaced firm's stock ends, a failed firm's, and the sweep of the firms the tech sector lists leaves the moved one on the market");
         Check(f.Engine.MoveFirm(SxPlace, "Elm~4", day, true) == FirmMove.None && mover.Listed && mover.Own.Place == MarketStore.Clean("Elm~4"), "markets sweep, the move: asked again it ends nothing more and changes nothing");
+        // A save from before the move was followed: the sweep took the moved firm's stock off the market, and the replaced firm's still stands at the new place.
+        SxFirm g = SxMake(4513);
+        Stock mover2 = g.Stock;
+        Stock replaced2 = SweepSecondFirm(g, "Elm~4", "Replaced Co");
+        SxRun(g, 3);
+        int day2 = g.Engine.State.Day;
+        g.Engine.SweepFirms(new[] { "Elm~4" });
+        Check(replaced2 != null && !mover2.Listed && replaced2.Listed && g.Engine.MoveFirm(SxPlace, "Elm~4", day2 - 5) == FirmMove.None && replaced2.Listed,
+            "markets sweep, the move: a move that replaced nobody leaves a listed stock at the new place alone, even with the moved firm's stock off the market");
+        Check(g.Engine.MoveFirm(SxPlace, "Elm~4", day2 - 5, true) == FirmMove.Revived && mover2.Listed && mover2.Own.Place == MarketStore.Clean("Elm~4") && !replaced2.Listed && replaced2.Reason == GoneReason.Failed
+              && g.Engine.FirmByPlace("Elm~4") == mover2 && g.Engine.MoveFirm(SxPlace, "Elm~4", day2 - 5, true) == FirmMove.None,
+            "markets sweep, the move: a moved firm's stock that was taken off the market is listed again at the new place and the replaced firm's ends, once");
         string wiring = ModSource(@"Wiring\Wiring.ExitStockLinks.cs") + ModSource(@"Tech\TechDirector.Moves.cs") + ModSource(@"Tech\TechDirector.ExitStock.cs");
         Check(wiring.Contains("m.MoveFirm(from, to, day, replaced)") && wiring.Contains("StockFollowMove(from, to, move.Day, n.Closed > 0)") && wiring.Contains("StockBridges.Move(r.From, place, r.Day, r.Replaced)"),
             "markets sweep, the move: the tech sector tells the market whether a move replaced the firm at the new building");

@@ -197,7 +197,7 @@ namespace RealLifeOverhaul.Markets
         /// market with nothing paid on or after <paramref name="sinceDay"/> (the sweep, after a move a version before this did not follow) is listed again as it stood: its shares, the
         /// founder's and the public's, the lock-up, the vesting and the last price. What was paid out to those who held it, and its chart, are not given back. Nothing else moves.
         /// With <paramref name="replaced"/> the move closed the firm that stood at the new place: if that firm's stock is listed too it ends there, a failed firm's, nothing paid, and
-        /// the moved firm's stock takes the place. Asked again, the old place has no stock any more and nothing is ended twice.
+        /// the moved firm's stock takes the place (listed again in it, if the sweep had taken it off the market before). Asked again, the old place has no stock any more and nothing is ended twice.
         /// </summary>
         public FirmMove MoveFirm(string from, string to, int sinceDay, bool replaced = false)
         {
@@ -235,11 +235,12 @@ namespace RealLifeOverhaul.Markets
             }
             if (atNew != null)
             {
-                if (!replaced || live == null)
+                if (!replaced || (live == null && gone == null))
                 {
                     return FirmMove.None;
                 }
                 Leave(atNew, State.Day, GoneReason.Failed, 0, MarketNewsKind.Failure);   // the firm it was is closed: its stock goes, and the moved firm's takes its place
+                mine--;   // it no longer counts against the most a player may have listed
             }
             if (live != null)
             {
