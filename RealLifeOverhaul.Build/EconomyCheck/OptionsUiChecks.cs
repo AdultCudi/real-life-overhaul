@@ -328,7 +328,7 @@ internal static partial class Program
         Check(Occurs(diff, "Def(GameContract.Diff") == 22, "options: all twenty two options of the custom difficulty are on its pages (" + Occurs(diff, "Def(GameContract.Diff") + ")");
 
         // Commands: this job's block, nobody else's.
-        Check(screen.Contains("public const int NameCommand = 9501;"), "options: its own command is in the block 9500 to 9519");
+        Check(screen.Contains("public const int NameCommand = UiOptions.NameCommand;") && ModSource(@"Ui\Options\UiOptions.cs").Contains("public const int NameCommand = 9501;"), "options: its own command is in the block 9500 to 9519");
         var taken = new List<string>();
         foreach (string file in Directory.GetFiles(System.IO.Path.GetDirectoryName(ModSourcePath(@"Ui\UiDraw.cs")), "*.cs", SearchOption.AllDirectories))
         {
