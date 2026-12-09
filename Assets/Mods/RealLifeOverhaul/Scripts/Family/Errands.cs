@@ -82,9 +82,11 @@ namespace RealLifeOverhaul.Family
             new Spec { Kind = Flowers, Places = FamilyPlaces.Florist, Prompt = "reallife_family_prompt_flowers", Do = WeddingPlanner.OrderFlowers }
         };
 
+        // The errands one pass found run out, kept apart so that a handler which drops others is not run in the middle of the scan.
+        private static readonly List<Errand> Expired = new List<Errand>(4);
+
         // The one errand being shown, and where it is: looked up when it becomes the one, not every second.
         private static Errand _shown;
-        private static readonly List<Errand> Expired = new List<Errand>(4);   // the errands one pass found run out, kept apart so a handler that drops others is not run mid-scan
         private static Venue _venue;
         private static bool _venueFound;
         private static string _lastHour;
