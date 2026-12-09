@@ -165,6 +165,7 @@ namespace RealLifeOverhaul.Meta
                 {
                     Leisure.PhotoMode.Instance?.Leave();
                     Leisure.Activities.Stop();   // whatever is being played ends, the body and the props go back
+                    Leisure.LeisureSound.Silence();   // the ambient loops stop at once: a feature switched off by faults no longer ticks them
                 });
 
             Features.Add("events", "reallife_meta_title_events")

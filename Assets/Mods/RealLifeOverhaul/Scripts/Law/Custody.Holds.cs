@@ -100,7 +100,7 @@ namespace RealLifeOverhaul.Law
             {
                 CustodyState state = LawState.Custody;
                 // In a station already (a bail hearing is often at its desk): that one; otherwise the nearest.
-                Precinct precinct = LawDirector.Inside ?? custody._precincts.Nearest(PlayerHelper.GetPosition());
+                Precinct precinct = LawDirector.Inside ?? custody._precincts.Nearest(PlayerHelper.GetCityPosition());
                 state.Clear();
                 state.Court = true;
                 state.Reason = reasonKey;

@@ -1321,6 +1321,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--law-fixes")
+        {
+            LawFixes();   // (an arrest's precinct, the leisure panel's choices, a refused selfie and the ambient loops alone, while working on them: LawFixChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--community-service")
         {
             CommunityServiceChecks();   // (community service not cut short or broken into, while working on it: CommunityServiceChecks.cs)
@@ -2123,6 +2129,7 @@ internal static partial class Program
         Shared();
         Fame();
         CrimeFixes();   // a hold-up empties the till, rewards at today's prices, a release in a session names no hours, no Crime.Pay dropped (CrimeFixChecks.cs)
+        LawFixes();   // the precinct of an arrest nearest the city position, an ended activity's choices gone, a refused selfie dropped, the ambient loops stopped (LawFixChecks.cs)
         TrafficOffences();   // each traffic offence on its own option, started from the old switch, and nobody a vehicle carries is fined as a walker (TrafficOffenceChecks.cs)
         ModCars();   // the cars made for the mod: their figures, their files, the save's line and the quiet failure (ModCarChecks.cs)
         CityEventFixes();   // the spare hose by the engine, a guest's traffic left alone by the weather, arrivals past one who never came (CityEventFixChecks.cs)

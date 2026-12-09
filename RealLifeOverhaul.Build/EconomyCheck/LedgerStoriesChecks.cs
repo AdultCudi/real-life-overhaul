@@ -31,6 +31,7 @@ internal static partial class Program
         LedgerStoriesTexts();
         Console.WriteLine("  the City Ledger's milestone and rival stories: " + (_run - before) + " checks, " + (_failed - failedBefore) + " failed, " + watch.ElapsedMilliseconds + " ms");
         LedgerLeadsChecks();   // a sector's lead changing hands, and a rival tycoon's holding told as a player's company is (LedgerLeadsChecks.cs)
+        LedgerReprintChecks();   // a reprint's window of market news, and what a session held forgotten when the paper stands down (LedgerReprintChecks.cs)
     }
 
     private static void LedgerStoriesKinds()

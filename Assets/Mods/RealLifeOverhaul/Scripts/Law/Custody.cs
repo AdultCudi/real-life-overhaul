@@ -100,7 +100,7 @@ namespace RealLifeOverhaul.Law
         {
             CustodyState state = LawState.Custody;
             int priors = Record.TimesHeld(LawBook.RepeatDays);
-            Precinct precinct = _precincts.Nearest(PlayerHelper.GetPosition());
+            Precinct precinct = _precincts.Nearest(PlayerHelper.GetCityPosition());
             state.Clear();
             state.Charges = charges;
             state.Hours = LawBook.Sentence(charges, priors, Crime.Random01);

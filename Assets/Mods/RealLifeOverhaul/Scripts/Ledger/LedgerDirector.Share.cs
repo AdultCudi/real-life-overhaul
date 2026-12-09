@@ -31,6 +31,17 @@ namespace RealLifeOverhaul.Ledger
             });
         }
 
+        // The paper stands down: what a Going Public session held must not reach the next save loaded in the same run.
+        private void ShareReset()
+        {
+            _hostEdition = false;
+            _ownToday = null;
+            _guestPieces.Clear();
+            _taken.Clear();
+            _guestPiecesDay = _sentPiecesDay = -1;
+            _reprintAt = -1f;
+        }
+
         // A guest: the host's edition becomes this player's paper; the one it replaces is kept to be read again.
         private bool GuestApply(string text, bool whole)
         {
