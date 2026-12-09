@@ -419,6 +419,8 @@ internal static partial class Program
               && director.Contains("Id = FaultShare.Part") && director.Contains("Write = () => _loaded && !_failed && Settings.CityFaults ? FaultShare.Write(_file) : null")
               && director.Contains("SharedCity.Changed(FaultShare.Part)") && Regex.IsMatch(director, @"public void Crime\(Vector3 where\)\s*\{\s*if \([^)]*Following"),
             "faults, Going Public: only the city's runner rolls (a guest that follows never does), the host sends the faults whole when they change and to a joining guest");
+        Check(Regex.IsMatch(director, @"Changed\(true\);\s*\}\s*else\s*\{\s*Footfall\(\);") && Regex.IsMatch(director, @"if \(!_regs\.Contains\(reg\)\)\s*\{\s*_stale\.Add\(reg\);") && director.Contains("_footfall.Remove(_stale[i]);"),
+            "faults: litter's cost to the player's businesses is looked at again each hour, whether a fault changed or not, and a business no longer the player's loses its figure");
     }
 
     private static string FaultSource(string scripts, string file)
