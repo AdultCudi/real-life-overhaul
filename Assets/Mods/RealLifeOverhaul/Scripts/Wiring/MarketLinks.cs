@@ -48,7 +48,7 @@ namespace RealLifeOverhaul
                 _electionsSeen = -1;
                 _storming = false;
                 _oldAsked = 0;
-                _day = 0;
+                ClearNews();
             }
 
             internal static void Disconnect()
@@ -57,6 +57,15 @@ namespace RealLifeOverhaul
                 ExitStockLinks.Disconnect();
                 News.Reported -= Reported;
                 FireLosses.Billed -= Fire;
+                ClearNews();
+            }
+
+            // The counters are statics that outlive a city: another save's reports must not come into this one's first market day (nor the tape's).
+            private static void ClearNews()
+            {
+                _day = 0;
+                _crimes = _breakIns = _fires = _accidents = 0;
+                _crimesY = _breakInsY = _firesY = _accidentsY = 0;
             }
 
             /// <summary>The bank rate in basis points, as the market and the City Ledger read it.</summary>
