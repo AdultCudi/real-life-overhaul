@@ -298,13 +298,14 @@ namespace RealLifeOverhaul.Economy
                 EstateGame.ReadAgency(_state.Agency);
                 ApplyProperty(today);
             }
+            // The saved books come first: the flats, then what is kept of tenants, rents and the agency's blocks (which the rivals' buildings pass must not touch).
+            FlatStore.Load(_state.Flats, save.modData);
+            EstateExtraStore.Read(_state, save.modData);
             _holdingsDealt = RivalHoldingsStore.Read(save.modData);
             if (On(EstatePart.Property))
             {
                 HoldingsDay(today);   // a new game is dealt at once, before the player has looked at the Rivals app
             }
-            EstateExtraStore.Read(_state, save.modData);
-            FlatStore.Load(_state.Flats, save.modData);
             if (On(EstatePart.Flats) && On(EstatePart.Property))
             {
                 FoldFlats(today);   // a building bought whole while the part was off or the game was not running takes in the flats held in it

@@ -26,6 +26,7 @@ internal static partial class Program
         FlatMoreChecks();
         FlatRefusalChecks();
         FlatStoreChecks();
+        FlatTenantsChecks();
         FlatSourceChecks();
         FlatRollChecks();
     }
@@ -398,6 +399,50 @@ internal static partial class Program
         Check(many.Flats.Count == FlatCatalogue.HeldMost, "flats: no more than " + FlatCatalogue.HeldMost + " flats are read");
         var state = new EstateState();
         Check(state.Flats != null && state.Flats.Flats.Count == 0 && FlatStore.Key != EstateStore.Key && FlatStore.Key != EstateExtraStore.TenantsKey, "flats: the line is its own, beside the Estate's and never inside it");
+    }
+
+    // A let flat's named tenant, rent record, improvement request and bookings are in the tenants line like a building's, and come back when the flats are read first.
+    private static void FlatTenantsChecks()
+    {
+        var s = new EstateState { Seed = 5 };
+        var f = new OwnedFlat { Place = "Street~14", Slot = 3, Kind = 1, Units = 8, Paid = 25520, BoughtDay = 41, Value = 26000, BilledMonth = 8 };
+        f.Hold.Place = f.Key;
+        f.Hold.Managed = true;
+        EstateUnit u = f.Hold.Units[0];
+        u.Tenant = 2; u.Record = 70; u.Rent = 31; u.Until = 120;
+        u.PersonId = 412; u.PersonSince = 33; u.PeriodFrom = 30; u.PeriodLate = 2; u.PeriodPaid = 33;
+        u.Improve = 3; u.ImproveDay = 44; u.ImproveCost = 2800; u.Refused = 2;
+        for (int p = 0; p < 3; p++)
+        {
+            RentRecordRules.Push(u, new RentPayment { Due = 60 * p, Paid = 60 * p + 2, Amount = 3600, State = (byte)(p % 3) });
+        }
+        ServiceRules.Book(f.Hold, 1, 10, 40, "Broad.way|12, x", 120);
+        f.Hold.ServiceUntil[2] = 150;
+        s.Flats.Flats.Add(f);
+        var data = new Dictionary<string, string>();
+        FlatStore.Save(s.Flats, data);
+        EstateExtraStore.Write(s, data);
+        var back = new EstateState { Seed = 5 };
+        FlatStore.Load(back.Flats, data);
+        EstateExtraStore.Read(back, data);
+        EstateUnit v = back.Flats.Flats.Count == 1 ? back.Flats.Flats[0].Hold.Units[0] : null;
+        Check(v != null && v.PersonId == 412 && v.PersonSince == 33 && v.PeriodFrom == 30 && v.PeriodLate == 2 && v.PeriodPaid == 33 && v.Improve == 3 && v.ImproveDay == 44 && v.ImproveCost == 2800
+              && v.Refused == 2 && v.PaymentCount == 3 && v.Payments[0].Due == u.Payments[0].Due && v.Payments[0].State == u.Payments[0].State && v.Payments[2].Due == u.Payments[2].Due,
+            "flats: a let flat's named tenant, rent record and improvement request come back through the save");
+        EstateHolding h = v != null ? back.Flats.Flats[0].Hold : null;
+        Check(h != null && h.Services.Count == 1 && h.Services[0].Contractor == "Broad.way|12, x" && h.ServiceUntil[2] == 150, "flats: a flat's booked services come back through the save");
+        Check(EstateDay.Taken(back, 412) && !EstateDay.Taken(back, 413), "flats: a person of the pool who is a flat's tenant is taken, and not drawn again for a building");
+        string director = ModSource(@"Economy\Estate\EstateDirector.cs");
+        int flatsAt = director.IndexOf("FlatStore.Load(_state.Flats, save.modData);", StringComparison.Ordinal), tenantsAt = director.IndexOf("EstateExtraStore.Read(_state, save.modData);", StringComparison.Ordinal),
+            holdingsAt = director.IndexOf("HoldingsDay(today);", StringComparison.Ordinal);
+        Check(flatsAt > 0 && flatsAt < tenantsAt && tenantsAt < holdingsAt, "estate: the saved flats are read, then the tenants and the agency's blocks, before the rivals' buildings are touched");
+        Check(ModSource(@"Economy\Estate\EstateDirector.Visit.cs").Contains("i < _state.LetCount") && ModSource(@"Economy\Estate\EstateVisitGame.cs").Contains("FindBuilding(_director.DoorPlace(place))")
+              && ModSource(@"Economy\Estate\EstateDirector.Tests.cs").Contains("FlatStore.Save(_state.Flats, live)") && ModSource(@"Economy\Estate\EstateDirector.Tests.cs").Contains("EstateExtraStore.Read(_state, live)"),
+            "flats: a repair the player does himself is found for a flat and its door is the building's, and putting the test changes back keeps the flats, tenants and the agency's blocks");
+        Check(FlatRules.NoticePick("flt:flat:Street~14:3") == "flt:flat:Street~14:3" && FlatRules.NoticePick("own:flat:Street~14:3") == "flt:flat:Street~14:3"
+              && FlatRules.NoticePick("unt:flat:Street~14:3:0") == "flt:flat:Street~14:3" && FlatRules.NoticePick("app:flat:Street~14:3:7") == "flt:flat:Street~14:3"
+              && FlatRules.NoticePick("unt:Street~14:0") == null && FlatRules.NoticePick(null) == null,
+            "flats: a notice about a flat opens the flat's own page, its slot kept, and a building's pick is left alone");
     }
 
     // The mod's own districts, from their own figures (Scripts/Uptown/DistrictSplit): a residential building there is a size of the game's laid on a lot in storeys (the floor is the

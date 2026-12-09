@@ -49,12 +49,12 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        /// <summary>Whether a person of the pool is the tenant of a unit of any building already.</summary>
+        /// <summary>Whether a person of the pool is the tenant of a unit of any building or flat already.</summary>
         public static bool Taken(EstateState s, int id)
         {
-            for (int i = 0; i < s.Holdings.Count; i++)
+            for (int i = 0; i < s.LetCount; i++)
             {
-                List<EstateUnit> units = s.Holdings[i].Units;
+                List<EstateUnit> units = s.LetAt(i).Units;
                 for (int n = 0; n < units.Count; n++)
                 {
                     if (units[n].PersonId == id)

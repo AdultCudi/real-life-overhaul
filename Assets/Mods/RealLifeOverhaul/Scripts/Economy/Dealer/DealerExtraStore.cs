@@ -197,6 +197,7 @@ namespace RealLifeOverhaul.Economy.Dealership
             }
         }
 
+        /// <summary>The three lines read into a state (a missing line leaves what the state holds). A line that cannot be read is kept as it was at every save.</summary>
         public static void Read(DealerState s, Dictionary<string, string> data)
         {
             string text;
@@ -204,17 +205,17 @@ namespace RealLifeOverhaul.Economy.Dealership
             {
                 return;
             }
-            if (data.TryGetValue(RivalsKey, out text))
+            if (data.TryGetValue(RivalsKey, out text) && !ReadRivals(s, text))
             {
-                ReadRivals(s, text);
+                SaveLines.Unreadable(data, RivalsKey, "it could not be read");
             }
-            if (data.TryGetValue(ViewsKey, out text))
+            if (data.TryGetValue(ViewsKey, out text) && !ReadViews(s, text))
             {
-                ReadViews(s, text);
+                SaveLines.Unreadable(data, ViewsKey, "it could not be read");
             }
-            if (data.TryGetValue(BidsKey, out text))
+            if (data.TryGetValue(BidsKey, out text) && !ReadBids(s, text))
             {
-                ReadBids(s, text);
+                SaveLines.Unreadable(data, BidsKey, "it could not be read");
             }
         }
 
