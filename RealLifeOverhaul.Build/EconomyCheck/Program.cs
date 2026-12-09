@@ -1484,6 +1484,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--save-lines")
+        {
+            SaveLinesKept();   // (the lines a store cannot read, kept as read, with the job, career, justice and business stores alone: SaveLinesChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--hustles")
         {
             Hustles();   // (the Marketplace and freelance visits alone, while working on them: HustleChecks.cs)

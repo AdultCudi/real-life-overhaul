@@ -405,13 +405,18 @@ namespace RealLifeOverhaul
             Loaded = true;
             if (data != null && data.TryGetValue(Key, out string text) && !string.IsNullOrEmpty(text))
             {
+                bool read;
                 try
                 {
-                    Parse(text);
+                    read = Parse(text);
                 }
                 catch (Exception)
                 {
-                    Clear();   // a damaged line costs the open issues, never the load
+                    read = false;
+                }
+                if (!read)
+                {
+                    Clear();   // a damaged line, or one of another version, costs the open issues, never the load
                     SaveLines.Unreadable(data, Key, "it could not be read");
                 }
             }
@@ -486,17 +491,18 @@ namespace RealLifeOverhaul
             }
         }
 
-        private static void Parse(string text)
+        // False for a line this build cannot read (another version or a head cut short): the caller keeps it as it was.
+        private static bool Parse(string text)
         {
             string[] parts = text.Split('|');
             if (parts.Length < 8 || parts[0] != Version)
             {
-                return;
+                return false;
             }
             string[] head = parts[1].Split(',');
             if (head.Length < 8)
             {
-                return;
+                return false;
             }
             FirstDay = Int(head[0]);
             LastRollDay = Int(head[1]);
@@ -564,6 +570,7 @@ namespace RealLifeOverhaul
                     }
                 }
             }
+            return true;
         }
 
         private static int Int(string text)
