@@ -56,10 +56,16 @@ namespace RealLifeOverhaul
             return insured ? CarRules.RoadsideCallOut * 0.5f : CarRules.RoadsideCallOut;
         }
 
-        /// <summary>Takes the call. False if one is already on or the car is moving.</summary>
+        /// <summary>True when the player has less than the call-out costs: asked before a call is taken, since the fee is booked when the help arrives and is never refused then.</summary>
+        public static bool CannotPay(RoadsideJob job, CarRecord record)
+        {
+            return SaveGameManager.Current != null && SaveGameManager.Current.Money < Fee(job, record);
+        }
+
+        /// <summary>Takes the call. False if one is already on, the car is moving or the player cannot pay the call-out.</summary>
         public bool Call(RoadsideJob job, CarController car, CarRecord record, float now)
         {
-            if (Job != RoadsideJob.None || car == null || job == RoadsideJob.None)
+            if (Job != RoadsideJob.None || car == null || job == RoadsideJob.None || CannotPay(job, record))
             {
                 return false;
             }

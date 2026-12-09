@@ -188,6 +188,30 @@ namespace RealLifeOverhaul.TestRun
             return true;
         }
 
+        /// <summary>
+        /// What one heard line says of the check under way, Waiting when it says nothing of it. A refusal is read first: the
+        /// line the run writes for a check it could not press begins with the check's own words (RunList.Missing), so read
+        /// as the check's line it would pass a check with no verdict or fail one that must say PASS. Then the check's own
+        /// line, a stand-down said instead, a FAIL of its family. <paramref name="retry"/> is true for a refusal that passes by itself.
+        /// </summary>
+        public static RunResult Read(string text, RunCheck check, out bool retry)
+        {
+            retry = false;
+            if (Refusal(text, out string reason))
+            {
+                return OfRefusal(reason, out retry);
+            }
+            if (Begins(text, check.Line))
+            {
+                return Judge(text, check.Pass);
+            }
+            if (check.Fails != null && Begins(text, check.Fails))
+            {
+                return RunResult.Fail;
+            }
+            return Begins(text, check.Family) && text.IndexOf(FailWord, StringComparison.Ordinal) >= 0 ? RunResult.Fail : RunResult.Waiting;
+        }
+
         /// <summary>A refusal's outcome: nothing in the save to bring forward, one that passes by itself, or a refusal.</summary>
         public static RunResult OfRefusal(string reason, out bool retry)
         {

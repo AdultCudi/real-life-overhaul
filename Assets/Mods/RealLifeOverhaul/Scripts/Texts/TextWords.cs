@@ -234,7 +234,7 @@ namespace RealLifeOverhaul.Texts
         /// <summary>The game's skills (their names in the game) and the job a card calls one of the player's staff by.</summary>
         public static readonly string[] StaffJobs =
         {
-            "ba:skill_customerservice", "shop assistant", "ba:skill_cleaning", "cleaner", "ba:skill_lawyer", "lawyer", "ba:skill_negotiation", "purchasing agent",
+            "ba:skill_customerservice", "shop assistant", "ba:skill_cleaning", "cleaner", "ba:skill_lawyer", "lawyer", "ba:skill_purchasingagent", "purchasing agent",
             "ba:skill_logisticsmanager", "logistics manager", "ba:skill_deliverydriver", "delivery driver", "ba:skill_programmer", "programmer",
             "ba:skill_hrmanager", "HR manager", "ba:skill_graphicdesigner", "graphic designer", "ba:skill_securityguard", "security guard", "ba:skill_headhunter", "headhunter"
         };

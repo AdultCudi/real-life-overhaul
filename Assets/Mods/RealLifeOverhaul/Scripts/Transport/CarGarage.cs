@@ -221,7 +221,8 @@ namespace RealLifeOverhaul
                     {
                         Id = f[0], Km = F(f[1]), ServicedKm = F(f[2]), Tyres = Mathf.Clamp01(F(f[3])), Brakes = Mathf.Clamp01(F(f[4])),
                         InsuredUntil = I(f[5]), Claims = I(f[6]), LastClaimDay = I(f[7]), RegisteredDay = I(f[8]), Breakdowns = I(f[9]),
-                        Broken = f[10] == "1", GraceKm = F(f[11])
+                        Broken = f[10] == "1", GraceKm = F(f[11]),
+                        RemindedDay = f.Length > 12 ? I(f[12]) : 0   // appended after the first versions: a row without it reads as never reminded
                     };
                     mended += Mend(record);
                     Records[record.Id] = record;
@@ -284,7 +285,8 @@ namespace RealLifeOverhaul
                 }
                 text.Append(r.Id).Append('~').Append(S(r.Km)).Append('~').Append(S(r.ServicedKm)).Append('~').Append(S(r.Tyres)).Append('~').Append(S(r.Brakes)).Append('~')
                     .Append(r.InsuredUntil).Append('~').Append(r.Claims).Append('~').Append(r.LastClaimDay).Append('~').Append(r.RegisteredDay).Append('~')
-                    .Append(r.Breakdowns).Append('~').Append(r.Broken ? '1' : '0').Append('~').Append(S(r.GraceKm));
+                    .Append(r.Breakdowns).Append('~').Append(r.Broken ? '1' : '0').Append('~').Append(S(r.GraceKm))
+                    .Append('~').Append(r.RemindedDay);
             }
             data[Key] = text.ToString();
             if (ReportedDay > 0)

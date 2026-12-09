@@ -95,24 +95,15 @@ namespace RealLifeOverhaul.TestRun
                     Logger?.Info("Test run: asked to stop; what it changed is put back where it can be.");
                     return;
                 }
-                if (!Meta.Dev.Verbose || !Settings.ShowTestTools)
+                string refused = Refused();
+                if (refused != null)
                 {
-                    RunGame.Warn(RunText.NeedsTools, null, 10f);
-                    return;
-                }
-                if (RunGame.Session)
-                {
-                    RunGame.Warn(RunText.Session, null, 10f);
+                    RunGame.Warn(refused, null, 10f);
                     return;
                 }
                 if (!RunGame.Loaded)
                 {
                     TestRefusals.Tell(Logger, "City expansion run", TestRefusal.NotLoaded);
-                    return;
-                }
-                if (RunGame.OtherCity)
-                {
-                    RunGame.Warn(RunText.OtherCity, null, 10f);
                     return;
                 }
                 _running = true;
@@ -129,6 +120,24 @@ namespace RealLifeOverhaul.TestRun
                 Logger?.Error(e);
                 Finish();
             }
+        }
+
+        /// <summary>
+        /// The text key of the refusal a run meets (the test tools off, a Going Public session, another city), or null when it
+        /// may go on. Asked when a run is pressed and again once its load is over: a run kept over a restart or a load by
+        /// hand can find itself in a save that is none of these. COST: three flag reads, once a press or a load.
+        /// </summary>
+        private static string Refused()
+        {
+            if (!Meta.Dev.Verbose || !Settings.ShowTestTools)
+            {
+                return RunText.NeedsTools;
+            }
+            if (RunGame.Session)
+            {
+                return RunText.Session;
+            }
+            return RunGame.OtherCity ? RunText.OtherCity : null;
         }
 
         // ---------------------------------------------------------------- the run
@@ -196,6 +205,15 @@ namespace RealLifeOverhaul.TestRun
             }
             if (!_stopping)
             {
+                string refused = Refused();
+                if (refused != null)
+                {
+                    Logger?.Warn("Test run: not carried on, the save that was loaded refuses it (" + refused + "); what it asked of the options is put back.");
+                    RunGame.Warn(refused, null, 12f);
+                    RunList.PutBackOptions();
+                    Finish();
+                    yield break;
+                }
                 Logger?.Info("Test run: carries on after the load.");
                 RunGame.Tell(RunText.CarriedOn, null, 10f);
                 yield return GameRuns();
@@ -406,32 +424,15 @@ namespace RealLifeOverhaul.TestRun
                 Heard.Clear();
             }
             bool retry = false;
-            string family = c.Family;
             for (int i = 0; i < Batch.Count; i++)
             {
                 string text = Batch[i];
-                RunResult r;
-                if (RunRules.Begins(text, c.Line))
-                {
-                    r = RunRules.Judge(text, c.Pass);
-                }
-                else if (c.Fails != null && RunRules.Begins(text, c.Fails))
-                {
-                    r = RunResult.Fail;
-                }
-                else if (RunRules.Refusal(text, out string reason))
-                {
-                    r = RunRules.OfRefusal(reason, out bool again);
-                    retry |= again;
-                }
-                else if (RunRules.Begins(text, family) && text.IndexOf(RunRules.FailWord, StringComparison.Ordinal) >= 0)
-                {
-                    r = RunResult.Fail;
-                }
-                else
+                RunResult r = RunRules.Read(text, c, out bool again);
+                if (r == RunResult.Waiting)
                 {
                     continue;
                 }
+                retry |= again;
                 if (line == null || RunRules.Worse(result, r) != result)
                 {
                     line = RunRules.Bare(text);
