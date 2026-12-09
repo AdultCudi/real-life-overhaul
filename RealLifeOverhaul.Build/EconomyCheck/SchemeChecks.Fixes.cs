@@ -351,6 +351,27 @@ internal static partial class Program
         SchemeEvent gone = paid.Find(e => e.Kind == SchemeEventKind.FundPaid);
         Check(gone.Kind == SchemeEventKind.FundPaid && gone.Net == 0 && SchemeRules.WalletOf(gone) == 0 && SchemeRules.RivalMove(gone) == 0,
             "schemes fund: a fund whose rival has gone pays nothing, so the wallet never gets what no worth gave up");
+
+        // Rivals that cannot be read (the option off, the director down or not started yet) are not rivals who are gone: the stake waits, and pays in full once they can be read.
+        SchemeState waiting = SchemeStateOf(honestSeed, 500, city);
+        SchemeWorld fresh = SchemeCityWorld();
+        SchemeRules.FundNow(waiting, 500, fresh, new List<SchemeEvent>());
+        SchemeRules.FundPlace(waiting, 500);
+        SchemeWorld unread = SchemeCityWorld();
+        unread.RivalsRead = false;
+        Array.Clear(unread.RivalActive, 0, unread.RivalActive.Length);
+        Array.Clear(unread.RivalWorth, 0, unread.RivalWorth.Length);
+        var early = new List<SchemeEvent>();
+        for (int d = 501; d <= 545; d++)
+        {
+            SchemeRules.Day(waiting, d, unread, early);
+        }
+        bool kept = waiting.Fund.State == FundState.Placed && !early.Exists(e => e.Kind == SchemeEventKind.FundPaid);
+        var later = new List<SchemeEvent>();
+        SchemeRules.Day(waiting, 546, fresh, later);
+        SchemeEvent late = later.Find(e => e.Kind == SchemeEventKind.FundPaid);
+        Check(kept && waiting.Fund.State == FundState.Paid && late.Kind == SchemeEventKind.FundPaid && late.Net == SchemeRules.FundBack(waiting.Fund.Amount),
+            "schemes fund: an honest fund stays placed past its day while the rivals cannot be read, and pays its full return on the first day they can");
     }
 
     // ------------------------------------------------------------------------------------------------- 10: an invented claim is never a real break-in's

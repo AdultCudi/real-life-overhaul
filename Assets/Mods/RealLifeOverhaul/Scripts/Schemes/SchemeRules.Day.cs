@@ -55,13 +55,14 @@ namespace RealLifeOverhaul.Schemes
         public long Worth;         // the player's net worth, for the size of a fund's offer
         public readonly List<SchemeTill> Tills = new List<SchemeTill>(16);
         public readonly List<int> Unpaid = new List<int>(8);          // invented claims the insurer has not paid yet, by id
+        public bool RivalsRead;    // the rivals' file was read today: off, resting or not yet started, RivalActive and RivalWorth are empty, not rivals who are gone
         public readonly bool[] RivalActive = new bool[SchemeState.Rivals];
         public readonly long[] RivalWorth = new long[SchemeState.Rivals];
         public readonly List<string> Council = new List<string>(6);   // the councillors' names: whom a rival's money is offered to
 
         public void Clear()
         {
-            On = Session = false;
+            On = Session = RivalsRead = false;
             Level = 1000;
             TaxPercent = 0;
             Worth = 0;

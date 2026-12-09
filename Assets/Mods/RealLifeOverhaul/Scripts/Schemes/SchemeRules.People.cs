@@ -110,6 +110,12 @@ namespace RealLifeOverhaul.Schemes
             return result;
         }
 
+        /// <summary>
+        /// Whether a reported offer goes to the court as a charge of its own: only a judge's report does. A contact who refused a favour for a judge
+        /// reported it to the police as graft (<see cref="Offer"/> files that act) and no judge was ever asked.
+        /// </summary>
+        public static bool ReportsToCourt(Favour favour, Office office) => favour == Favour.Judge && office == Office.Judge;
+
         /// <summary>Somebody said no: they remember, and are not asked again.</summary>
         public static void Chill(SchemeState s, string who)
         {

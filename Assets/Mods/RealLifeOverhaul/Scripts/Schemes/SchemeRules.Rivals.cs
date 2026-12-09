@@ -217,7 +217,7 @@ namespace RealLifeOverhaul.Schemes
                 f.State = FundState.Declined;
                 events.Add(new SchemeEvent { Kind = SchemeEventKind.FundLapsed, Tycoon = f.Tycoon });
             }
-            else if (f.State == FundState.Placed && day >= f.Due)
+            else if (f.State == FundState.Placed && day >= f.Due && (f.Sham || w.RivalsRead))   // (an honest fund waits for the day the rivals can be read: no worth is no worth to pay out of)
             {
                 if (f.Sham)
                 {
