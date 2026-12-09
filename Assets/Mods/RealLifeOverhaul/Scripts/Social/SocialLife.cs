@@ -337,16 +337,18 @@ namespace RealLifeOverhaul
             }
         }
 
+        /// <summary>
+        /// A figure as the relationships option lets it stand: frozen, nothing is lost and what is earned is still earned. Code that
+        /// changes figures through SocialRules.Change, to skip Restage, passes them through here, or the freeze does not reach it.
+        /// </summary>
+        public static float Kept(float amount)
+        {
+            return !Settings.SocialRelationships && amount < 0f ? 0f : amount;
+        }
+
         public static void Change(SocialPerson person, float familiarity, float affection, float trust)
         {
-            if (!Settings.SocialRelationships && (familiarity < 0f || affection < 0f || trust < 0f))
-            {
-                // Relationships frozen: nothing is lost, and what is earned is still earned.
-                familiarity = Mathf.Max(0f, familiarity);
-                affection = Mathf.Max(0f, affection);
-                trust = Mathf.Max(0f, trust);
-            }
-            SocialRules.Change(person, familiarity, affection, trust);
+            SocialRules.Change(person, Kept(familiarity), Kept(affection), Kept(trust));
             Restage(person);
         }
 

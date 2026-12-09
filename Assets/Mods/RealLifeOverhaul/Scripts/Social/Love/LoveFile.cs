@@ -169,11 +169,54 @@ namespace RealLifeOverhaul
             return null;
         }
 
-        public LoveBaby BabyOf(int person)
+        // A person can have more than one child of a night (a later night after a birth), so each lookup below says which one it means.
+
+        /// <summary>True while a child of theirs is still to be born: one pregnancy at a time, so two choices never wait on the same call.</summary>
+        public bool Expecting(int person)
         {
             for (int i = 0; i < Babies.Count; i++)
             {
-                if (Babies[i].Person == person)
+                if (Babies[i].Person == person && !Babies[i].Born)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>The oldest child of theirs whose news has come and for whom the player has not yet chosen how to be a parent; null for none.</summary>
+        public LoveBaby AwaitingChoice(int person)
+        {
+            for (int i = 0; i < Babies.Count; i++)
+            {
+                LoveBaby b = Babies[i];
+                if (b.Person == person && b.Told && !b.Born && b.Choice == LoveChoice.None)
+                {
+                    return b;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>The most recent child of theirs the player has chosen for; null for none.</summary>
+        public LoveBaby LatestChosen(int person)
+        {
+            for (int i = Babies.Count - 1; i >= 0; i--)
+            {
+                if (Babies[i].Person == person && Babies[i].Choice != LoveChoice.None)
+                {
+                    return Babies[i];
+                }
+            }
+            return null;
+        }
+
+        /// <summary>The most recent child of theirs who is born and not kept out of the player's life, the one a talk may be about; null for none.</summary>
+        public LoveBaby LatestInLife(int person)
+        {
+            for (int i = Babies.Count - 1; i >= 0; i--)
+            {
+                if (Babies[i].Person == person && Babies[i].Born && Babies[i].Choice != LoveChoice.StayOut)
                 {
                     return Babies[i];
                 }

@@ -256,6 +256,19 @@ internal static partial class Program
             "love: the other parent of a child of a night pays half of what the child costs, and a child away costs support, not care");
         Check(night.Contains("OtherParent = otherName") && night.Contains("s.Children.Count >= FamilyBalance.MaxChildren") && night.Contains("Settings.FamilyChildren"),
             "love: a child of a night joins Family's children with the other parent named, only inside Family's own limit and option");
+        // Two children with one person: each lookup says which, and a second pregnancy waits for the first birth.
+        var two = new LoveFile();
+        two.Babies.Add(new LoveBaby { Person = 5, Day = 10, Told = true, Choice = LoveChoice.Involved, Born = true });
+        two.Babies.Add(new LoveBaby { Person = 5, Day = 40, Told = true, Choice = LoveChoice.None, Born = false });
+        two.Babies.Add(new LoveBaby { Person = 6, Day = 41, Told = true, Choice = LoveChoice.None, Born = false });
+        Check(two.AwaitingChoice(5) == two.Babies[1] && two.AwaitingChoice(6) == two.Babies[2] && two.AwaitingChoice(7) == null,
+            "love: the call offers the choice for the child still waiting for an answer, not the first child they had");
+        two.Babies[1].Choice = LoveChoice.StayOut;
+        Check(two.AwaitingChoice(5) == null && two.LatestChosen(5) == two.Babies[1] && two.LatestInLife(5) == two.Babies[0] && two.LatestChosen(6) == null,
+            "love: the page and the talk go by the latest child chosen for, and a child kept out of their life is not talked about");
+        Check(two.Expecting(5) && two.Expecting(6) && !two.Expecting(7), "love: a person with a child not yet born is expecting, so no second pregnancy is rolled");
+        two.Babies[1].Born = true;
+        Check(!two.Expecting(5) && two.Expecting(6), "love: after the birth a later night may bring another child");
     }
 
     private static void LoveSaveChecks()
@@ -326,6 +339,15 @@ internal static partial class Program
         Check(babies.Contains("if (!LoveHooks.SurpriseOn || !LoveState.Loaded)") && hooks.Contains("HookupsOn && Settings.LoveSurprise && Settings.Family && Settings.FamilyChildren"),
             "love: with Surprise pregnancies off, or Family's children off, no child comes of a night");
         Check(life.Contains("if (!LoveHooks.SeeingOn || !LoveState.Loaded || who == null || !LoveRules.Public(kind))"), "love: with the second relationship off no outing is rolled against being found out");
+        Check(babies.Contains("if (f.Expecting(p.Index))") && MemberText(ModSource(@"Social\Love\LoveTalk.cs"), "public static Func<DialogEntry> Calling(").Contains("f.AwaitingChoice(p.Index)"),
+            "love: no second pregnancy while one is under way, and the call offers the choice for the child that waits");
+        string sign = MemberText(life, "private static void Sign(");
+        Check(sign.Contains("textData[\"place\"] = data[\"place\"];") && sign.Contains("textData[\"outing\"] = data[\"outing\"];") && sign.Contains("SignClose, day, minute), data, 11f)") && sign.Contains("Pick(pool, day, minute + 1), textData,"),
+            "love: a friend's text has the place and the outing, and the two-plans toast keeps the one the player was with");
+        string resolve = MemberText(life, "public static LoveReport Resolve(");
+        Check(resolve.Contains("r.Affection = SocialLife.Kept(r.Affection);") && resolve.Contains("SocialLife.Kept(-12f)") && resolve.Contains("la = SocialLife.Kept(la);") && MemberText(life, "public static void Lapse(").Contains("SocialLife.Kept(-20f), SocialLife.Kept(-25f)")
+              && ModSource(@"Wiring\FamilyLinks.cs").Contains("SocialRules.Change(p, 0f, SocialLife.Kept(affection), SocialLife.Kept(trust));"),
+            "love: with relationships frozen, being found out, a lapse and a divorce lose nothing, and the card shows what was lost");
         Check(state.Contains("if (LoveState.IsSecond(i))") && state.Contains("return second;"), "love: the partner Family sees is the first, and the second only when nobody else is together with the player");
         Check(ModSource(@"Social\SocialCardText.cs").Contains("LoveHooks.CanDate, out float need") && outing.Contains("SocialCardText.NextOf("), "love: the card's step for dating follows the same rule");
         // Option plumbing.

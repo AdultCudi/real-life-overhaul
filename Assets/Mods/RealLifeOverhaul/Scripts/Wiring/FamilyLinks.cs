@@ -172,7 +172,7 @@ namespace RealLifeOverhaul
                         if (what == FamilyEvent.Divorced)
                         {
                             // The family ended it: Social is told it is over without its own announcements.
-                            SocialRules.Change(p, 0f, affection, trust);
+                            SocialRules.Change(p, 0f, SocialLife.Kept(affection), SocialLife.Kept(trust));
                             p.Stage = SocialStage.Acquaintance;
                             p.StageDay = TimeHelper.CurrentDay;
                             p.MovedIn = false;
