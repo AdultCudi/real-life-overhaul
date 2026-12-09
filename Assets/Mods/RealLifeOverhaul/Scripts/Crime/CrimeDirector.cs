@@ -78,7 +78,7 @@ namespace RealLifeOverhaul
         private float _nextCheck;
         private float _nextTick;
         private float _nextWatch;
-        private int _lastHour = -1;
+        private Action _onHour, _hourSeen;
         private int _faults;
         private int _lastPlayerCrimeDay = -100;
 
@@ -143,11 +143,13 @@ namespace RealLifeOverhaul
             _suspect = new ResponseUnit(gameObject);
             _scenes = CrimeScenes.Build();
             _offscreen = new OffscreenCrimes();
+            _onHour = Guard.Wrap(FrameGuard, OnHour);
             gameObject.AddComponent<CuffPose>();
         }
 
         private void OnDestroy()
         {
+            GlobalEvents.onNewHour -= _onHour;
             EndScene();
             ReleaseCars();
             if (Instance == this)
@@ -498,22 +500,27 @@ namespace RealLifeOverhaul
             }
         }
 
-        // Once a second: the hour's roll, and thefts the game books in the shop the player is standing in.
-        private void Watch(float now)
+        private static readonly int HotOnHour = HotSpots.Slot("Crime: CrimeDirector.OnHour");
+
+        // Every hour the game strikes, a time skip's too: a night's sleep runs on the game's own clock with the scaled time stopped, so a look once a
+        // second would see only the hour the player wakes in, and the overnight rolls (hours 1 to 5) would never be made. Each hour comes with its own day.
+        private void OnHour()
         {
-            if (!ModState.Loaded || SaveGameManager.Current == null)
+            using var hotSpot = HotSpots.Time(HotOnHour);
+            if (!ModState.Loaded || SaveGameManager.Current == null || !Settings.StreetCrime)
             {
                 return;
             }
-            int hour = TimeHelper.CurrentHour;
-            if (hour != _lastHour)
+            _offscreen.OnNewHour(TimeHelper.CurrentHour);
+        }
+
+        // Once a second: thefts the game books in the shop the player is standing in. The hour's roll is kept up here, for the game empties its events on a load.
+        private void Watch(float now)
+        {
+            EventHold.Keep(ref GlobalEvents.onNewHour, _onHour, ref _hourSeen);
+            if (!ModState.Loaded || SaveGameManager.Current == null)
             {
-                bool first = _lastHour < 0;
-                _lastHour = hour;
-                if (!first && Settings.StreetCrime)
-                {
-                    _offscreen.OnNewHour(hour);
-                }
+                return;
             }
 
             BuildingRegistration shop = Settings.StreetCrime ? ShopFloor.OwnRegistration : null;

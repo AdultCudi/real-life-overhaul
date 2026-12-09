@@ -41,6 +41,7 @@ namespace RealLifeOverhaul
             _instance = this;
             _onMap = _onMap ?? Guard.Wrap<bool>(FrameGuard, OnMapToggled);
             _seen = null;
+            _testing = false;   // a test whose component went with the last city never ends: its finally cannot run
         }
 
         private void OnDestroy()
@@ -48,6 +49,7 @@ namespace RealLifeOverhaul
             if (_instance == this)
             {
                 _instance = null;
+                _testing = false;
                 GlobalEvents.onCityMapToggle = (Action<bool>)Delegate.Remove(GlobalEvents.onCityMapToggle, _onMap);
                 _seen = null;
             }

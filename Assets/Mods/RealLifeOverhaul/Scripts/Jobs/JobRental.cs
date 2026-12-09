@@ -357,6 +357,9 @@ namespace RealLifeOverhaul
                         }
                         return;
                     }
+                    // Tickets the van already carries were refunded before the save: only those written from now on are the lender's to refund.
+                    VehicleInstance carrying = _car.vehicleInstance;
+                    _tickets = carrying != null && carrying.parkingTickets != null ? carrying.parkingTickets.Count : 0;
                 }
                 LentVehicle.KeepFree(_car.vehicleInstance, ref _tickets);   // a hired van is never the player's to be ticketed for
                 if (_hooked && !_returning && !_heavy)
@@ -457,6 +460,7 @@ namespace RealLifeOverhaul
             _returning = false;
             _heavy = false;
             _truck = null;
+            _tickets = 0;
             if (data == null || !data.TryGetValue(Key, out string text) || string.IsNullOrEmpty(text))
             {
                 return;

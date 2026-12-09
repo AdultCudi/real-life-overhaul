@@ -1280,6 +1280,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--crime-fix")
+        {
+            CrimeFixes();   // (crime's till, rewards, release words, charges and the hourly roll alone: CrimeFixChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--corners")
         {
             CornerChecks();   // (the corner buildings alone, while working on them: CornerChecks.cs)
