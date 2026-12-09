@@ -784,7 +784,7 @@ namespace RealLifeOverhaul.Suppliers
             {
                 promised += s.Contracts[i].Running ? Value(s.Contracts[i]) : 0L;
             }
-            return w.Cash - promised >= q.Value && w.Spend(place, (q.Value + 99) / 100);
+            return w.Cash - promised >= q.Value && w.Spend(place, q.Value);
         }
 
         // A term has ended: where the place has a buyer and the rule says so, the same supplier again or the cheapest that offers, through the gate.
