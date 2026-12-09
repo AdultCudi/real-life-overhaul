@@ -258,8 +258,8 @@ namespace RealLifeOverhaul.Ui
         }
 
         // The walking keys' and the menu key's names and words, asked of the game again only when the bindings, the keyboard's
-        // layout (another layout names the same key otherwise) or the language changed since they were asked.
-        [MethodImpl(MethodImplOptions.NoInlining)]
+        // layout (another layout names the same key otherwise) or the language changed since they were asked. Not marked never
+        // inlined, as Read and Back are: on a game without one of its members it fails through them into the look's guard.
         private static void KeyNames()
         {
             EventHold.Keep(ref GlobalEvents.onBindingsChanged, OnRebound, ref _reboundSeen);
