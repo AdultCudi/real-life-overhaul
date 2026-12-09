@@ -13,6 +13,7 @@ namespace RealLifeOverhaul.DaySeries
         public const int LinesMost = 480;     // money, flare reach, and a retail price for each good the city sells
         public const int NoValue = int.MinValue;
         public const int LoansMost = 48;
+        public const int ListMost = LinesMost * 24;   // characters of one space-separated id list in the save line: a sanity cap, far above 480 plan ids of 22 characters
         public const int WorthScale = 1000;   // one stored unit of worth is a thousand dollars
 
         public const string Cash = "cash";           // whole dollars of cash at the end of the day
@@ -87,6 +88,31 @@ namespace RealLifeOverhaul.DaySeries
                     c = ' ';
                 }
                 chars[n++] = c;
+            }
+            return new string(chars, 0, n).Trim();
+        }
+
+        /// <summary>A space-separated list of ids safe in the save line: the separators are dropped like Clean does, but the length
+        /// is not held to one name's 80 characters, which cut the list in the middle of an id. Only <see cref="ListMost"/> stops it, at a whole id.</summary>
+        public static string CleanList(string list)
+        {
+            if (string.IsNullOrEmpty(list))
+            {
+                return string.Empty;
+            }
+            var chars = new char[System.Math.Min(list.Length, ListMost)];
+            for (int i = 0; i < chars.Length; i++)
+            {
+                char c = list[i];
+                chars[i] = c == '|' || c == ';' || c == '~' || c == ',' || c == '=' || c == ':' ? ' ' : c;
+            }
+            int n = chars.Length;
+            if (n < list.Length && list[n] != ' ')
+            {
+                while (n > 0 && chars[n - 1] != ' ')
+                {
+                    n--;
+                }
             }
             return new string(chars, 0, n).Trim();
         }

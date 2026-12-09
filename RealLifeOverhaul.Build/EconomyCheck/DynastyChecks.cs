@@ -1367,6 +1367,10 @@ internal static partial class Program
               && wiring.Contains("f.DrivingSuspended = Licences.Driving.Suspended") && wiring.Contains("f.WantedCharges = Law.LawState.WantedCharges") && wiring.Contains("f.HearNow = JusticeState.HearNow != 0")
               && wiring.Contains("f.Staged = EconomyBridges.Held != null && EconomyBridges.Held()") && wiring.Contains("DynastyBridges.Permadeath = () => Settings.Permadeath;") && wiring.Contains("DynastyBridges.Armed = () => PermadeathState.Armed;"),
             "dynasty sources: every open matter of the law, the scene and Permadeath's switch are asked where they are kept");
+        int seeGrown = dir.IndexOf("private void SeeGrown(int day)", StringComparison.Ordinal), noteWed = dir.IndexOf("private void NoteWedding(int day)", StringComparison.Ordinal);
+        Check(wiring.Contains("DynastyBridges.FamilyKnown = () => FamilyApi.Active;") && seeGrown > 0 && noteWed > 0 && dir.IndexOf("if (!FamilyKnown())", noteWed, StringComparison.Ordinal) < dir.IndexOf("DynastyBridges.Wedding()", noteWed, StringComparison.Ordinal)
+              && dir.IndexOf("!FamilyKnown()", seeGrown, StringComparison.Ordinal) < dir.IndexOf("DynastyBridges.GrownChildren(_names)", seeGrown, StringComparison.Ordinal),
+            "dynasty sources: the wedding day and the grown children's days are read only while family life is loaded and on, so a pass before it loads wipes nothing");
         Check(!wiring.Contains("JusticeState.Seal") && !wiring.Contains("Record.Clear") && !wiring.Contains("JusticeState.Clear()") && !wiring.Contains("Debts.Clear") && !wiring.Contains("Cases.Clear")
               && !wiring.Contains("ProbationUntil =") && !wiring.Contains("SuspendedUntil =") && !wiring.Contains("JusticeState.CommunityHours ="), "dynasty sources: the record is not touched: nothing sealed, cleared or closed at a handover");
         Check(wiring.Contains("company.Tax.Reserve") && wiring.Contains("company.Tax.Owed") && wiring.Contains("OwnBankRules.CapitalNow(bank)") && wiring.Contains("giving.Loans[i].State == LoanState.Open")
