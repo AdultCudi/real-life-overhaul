@@ -373,7 +373,7 @@ namespace RealLifeOverhaul.Photos
         private IEnumerator DeleteThenOpen(List<string> names, bool selfie, bool fromFlare)
         {
             int generation = _generation;
-            yield return StartCoroutine(Guard.Routine(Delete(names, generation)));
+            yield return StartCoroutine(Guard.Routine(Delete(names)));
             if (generation == _generation && !PhotoStoreRules.Full(_photos.Count))
             {
                 yield return StartCoroutine(Guard.Routine(OpenWhenPutAway(selfie, fromFlare)));
@@ -414,9 +414,13 @@ namespace RealLifeOverhaul.Photos
             return _latest;
         }
 
-        /// <summary>Photos deleted with their small copies on a worker; the list, the latest and the wallpaper follow.</summary>
-        public IEnumerator Delete(List<string> names, int generation)
+        /// <summary>
+        /// Photos deleted with their small copies on a worker; the list, the latest and the wallpaper follow. The save followed when it began is the one it
+        /// answers for, taken here and never by the caller: a caller's guess (a 0) is never the generation, and the list would stay as it was.
+        /// </summary>
+        public IEnumerator Delete(List<string> names)
         {
+            int generation = _generation;
             string folder = _folder;
             var gone = new List<string>(names.Count);
             Task work = Task.Run(() =>
@@ -474,7 +478,8 @@ namespace RealLifeOverhaul.Photos
         /// <summary>
         /// Saves an edit of a photo as a new photo beside it (the original stays): its pixels are worked and encoded on a worker, its
         /// sidecar is the original's with what the edit changed, and the list takes it in. <paramref name="done"/> gets the new
-        /// photo's name, or null if it could not be made (the gallery full, the disk, the pixels).
+        /// photo's name, or null if it could not be made (the gallery full, the disk, the pixels). It owns <paramref name="edit"/>'s pixels and releases them on
+        /// every way out: the worker drops them when it is done, whether it made a photo or not (no free name, a folder that cannot be written).
         /// </summary>
         internal IEnumerator SaveEdit(PhotoEntry original, PhotosGame.Edit edit, Action<string> done)
         {
@@ -492,8 +497,15 @@ namespace RealLifeOverhaul.Photos
             PhotoSidecar side = original.HasSide ? original.Side : default;
             Task<PhotosGame.Developed> work = Task.Run(() =>
             {
-                path = PhotoStore.NewPath(folder, saveId, taken, selfie, original.Day, original.Hour);
-                return path != null ? PhotosGame.Finish(edit, path) : null;
+                try
+                {
+                    path = PhotoStore.NewPath(folder, saveId, taken, selfie, original.Day, original.Hour);
+                    return path != null ? PhotosGame.Finish(edit, path) : null;
+                }
+                finally
+                {
+                    PhotosGame.Drop(edit);   // a no-op once Finish has dropped it: the name or the folder failed before it was reached
+                }
             });
             while (!work.IsCompleted)
             {

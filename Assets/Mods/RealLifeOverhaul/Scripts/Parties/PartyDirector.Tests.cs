@@ -27,7 +27,15 @@ namespace RealLifeOverhaul.Parties
             Notifications.Show(type, key, data, 10f, null, null, true, false);
         }
 
-        /// <summary>A friend who can host asks the player to a party that starts this hour, at a place the city has open then.</summary>
+        // The top of the next game hour, as a game minute: the day rolls over at 24 with it. An invitation still to be answered must start after now, or it
+        // is too late to answer and lapses on the next minute.
+        private static int NextHour(int now) => (now / 60 + 1) * 60;
+
+        // The start a planned company event is moved to: this hour while it is no more than EventLateMinutes in, else the next one. An event begins only from its
+        // start and only within that many minutes after it, so the top of an hour already half gone would call it off.
+        private static int EventStart(int now) => now % 60 <= PartyCatalogue.EventLateMinutes ? now / 60 * 60 : NextHour(now);
+
+        /// <summary>A friend who can host asks the player to a party that starts at the next hour, at a place the city has open then.</summary>
         public void TestInvite()
         {
             try
@@ -44,13 +52,13 @@ namespace RealLifeOverhaul.Parties
                     SocialPerson p = _world.Person(i);
                     host = p != null && p.Met && !p.Drifted && !p.IsFamily && p.Stage >= SocialStage.Friend ? p : null;
                 }
-                int now = _world.Now, day = now / 1440, hour = now % 1440 / 60;
+                int now = _world.Now, start = NextHour(now), day = now / 1440, on = start / 1440, hour = start % 1440 / 60;
                 PartyPlace kind = PartyPlace.Restaurant;
-                PlaceFacts place = host != null ? _world.FindVenue(kind, PartyRules.Stamp(day, hour), PartyCatalogue.InviteMinutes) : default(PlaceFacts);
+                PlaceFacts place = host != null ? _world.FindVenue(kind, start, PartyCatalogue.InviteMinutes) : default(PlaceFacts);
                 if (host != null && (!place.Found || !place.Open))
                 {
                     kind = PartyPlace.Bar;
-                    place = _world.FindVenue(kind, PartyRules.Stamp(day, hour), PartyCatalogue.InviteMinutes);
+                    place = _world.FindVenue(kind, start, PartyCatalogue.InviteMinutes);
                 }
                 if (host == null || !place.Found || !place.Open)
                 {
@@ -59,7 +67,7 @@ namespace RealLifeOverhaul.Parties
                 }
                 var invite = new Invite
                 {
-                    Id = _file.NextId++, Person = host.Index, State = InviteState.Asked, Asked = day, Day = day, Hour = hour, Street = place.Street ?? string.Empty,
+                    Id = _file.NextId++, Person = host.Index, State = InviteState.Asked, Asked = day, Day = on, Hour = hour, Street = place.Street ?? string.Empty,
                     Number = place.Number, Name = place.Name ?? string.Empty, Place = kind
                 };
                 _file.Invites.Add(invite);
@@ -73,7 +81,7 @@ namespace RealLifeOverhaul.Parties
             }
         }
 
-        /// <summary>Whatever is planned next (a party of the player's, an invitation they said yes to, a company event) is moved to start this hour.</summary>
+        /// <summary>Whatever is planned next (a party of the player's, an invitation they said yes to, a company event) is moved to start this hour, or the next for an event that would be too late.</summary>
         public void TestNow()
         {
             try
@@ -107,8 +115,9 @@ namespace RealLifeOverhaul.Parties
                 {
                     if (_file.Events[i].State == StaffEventState.Planned)
                     {
-                        _file.Events[i].Day = day;
-                        _file.Events[i].Hour = hour;
+                        int start = EventStart(now);
+                        _file.Events[i].Day = start / 1440;
+                        _file.Events[i].Hour = start % 1440 / 60;
                         moved++;
                     }
                 }

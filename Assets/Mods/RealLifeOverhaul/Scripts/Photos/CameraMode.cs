@@ -651,7 +651,7 @@ namespace RealLifeOverhaul.Photos
                 kit = Ui.ViewfinderHost.Wanted;
             }
             _view.KitChrome = kit;
-            _view.ForShot(false, _guide != CameraGuide.Off);
+            _view.ForShot(_view.Held, _guide != CameraGuide.Off);   // the chrome is written again, but a view put away for a shot stays away until the shot puts it back
             if (!kit)
             {
                 Ui.ViewfinderHost.Hide();
@@ -922,6 +922,10 @@ namespace RealLifeOverhaul.Photos
 
         private void Filter(int filter)
         {
+            if (_shooting)
+            {
+                return;   // the grade and the frame of a photo being taken are not changed under it
+            }
             _filter = CameraRules.ClampFilter(filter);
             Grade();
             _dirty = true;
@@ -930,6 +934,10 @@ namespace RealLifeOverhaul.Photos
 
         private void Frame(int frame)
         {
+            if (_shooting)
+            {
+                return;
+            }
             _frame = CameraRules.ClampFrame(frame);
             _dirty = true;
             PhotosGame.Unselect();
@@ -943,7 +951,7 @@ namespace RealLifeOverhaul.Photos
 
         private void ZoomStep(int direction)
         {
-            if (!Active || _inSelfie)
+            if (!Active || _shooting || _inSelfie)
             {
                 return;
             }
@@ -956,7 +964,7 @@ namespace RealLifeOverhaul.Photos
         private void Lens(int index)
         {
             float[] lenses = CameraRules.Lenses(_kind);
-            if (Active && !_inSelfie && index >= 0 && index < lenses.Length)
+            if (Active && !_shooting && !_inSelfie && index >= 0 && index < lenses.Length)
             {
                 _zoom = lenses[index];
                 _lookDue = true;
@@ -967,7 +975,7 @@ namespace RealLifeOverhaul.Photos
 
         private void ExposureStep(int direction)
         {
-            if (!Active)
+            if (!Active || _shooting)
             {
                 return;
             }

@@ -218,6 +218,21 @@ internal static partial class Program
         SpaceDay.Pass(s2, parks, again.PaidTo + 1, false, id => true, rich);
         Check(s2.Held.Count == 1 && rich.TookOf(SpaceLine.Rent) == park.RentMonth && again.PaidTo == 10 + 2 * SpaceCatalogue.RentDays - 1 && s2.PaidTotal == park.RentMonth,
             "parking spaces rent: with the cash the next term is taken once, from the day after the last");
+        // The game raises the hour of a new day after it has turned the day, and the director runs the day's pass first (SpaceDirector.OnHour): with the term renewed the first hour of
+        // the next term is covered and paid back at the next pass; with the rent not there the space has ended, and the hour is not.
+        var s5 = new SpaceState { Seed = 5 };
+        SpaceHolding next = SpaceRules.Take(s5, park, 1, SpaceHolding.PlayerIs, 10, 0, park.RentMonth);
+        int due = next.PaidTo + 1;
+        SpaceDay.Pass(s5, parks, due, false, id => true, new BizLedger { Cash = park.RentMonth });
+        int renewed = SpaceDay.Hour(s5, parks, due * 24, due, one, scratch);
+        var book5 = new BizLedger();
+        SpaceDay.Pass(s5, parks, due + 1, false, id => true, book5);
+        var s6 = new SpaceState { Seed = 5 };
+        SpaceRules.Take(s6, park, 1, SpaceHolding.PlayerIs, 10, 0, park.RentMonth);
+        SpaceDay.Pass(s6, parks, due, false, id => true, new BizLedger { Cash = 0 });
+        int lapsed = SpaceDay.Hour(s6, parks, due * 24, due, one, scratch);
+        Check(renewed == 1 && book5.GotOf(SpaceLine.Refund) == SpaceCatalogue.HourFee && lapsed == 0,
+            "parking spaces rent: the first hour of a renewed term is covered and paid back once the day's pass has run before it, and not when the rent was not there");
         // A rented space given up, and a rented space in a building that has become the player's: ended at the term, nothing paid back.
         var s3 = new SpaceState { Seed = 5 };
         SpaceHolding ending = SpaceRules.Take(s3, park, 1, SpaceHolding.PlayerIs, 10, 0, park.RentMonth);
