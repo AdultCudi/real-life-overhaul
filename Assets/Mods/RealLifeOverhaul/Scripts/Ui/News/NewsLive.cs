@@ -128,7 +128,7 @@ namespace RealLifeOverhaul.Ui
         {
             if (command == UiAppWindow.ActionCommand)
             {
-                if (arg >= 0 && arg <= 2 && _app == NewsApp.Economy)
+                if (arg >= 0 && arg <= 2 && _app == NewsApp.Economy && (arg != 2 || NewsRules.YearChip(Year)))
                 {
                     _range = arg;
                     _local++;
@@ -220,7 +220,7 @@ namespace RealLifeOverhaul.Ui
             model.Chart = Chart(book, model.Shape);
             if (model.Shape == NewsShape.Overview && model.Figures.Length == 3)
             {
-                int span = NewsRules.Span(_range);
+                int span = NewsRules.Span(_range, Year);
                 model.Figures[0].Trend = Tail(Inflation, span);
                 model.Figures[1].Trend = Tail(Rate, span);
                 int back = Math.Max(0, span - 1 - NewsRules.DaysMonth);
@@ -323,7 +323,7 @@ namespace RealLifeOverhaul.Ui
             {
                 return fig;
             }
-            int span = NewsRules.Span(_range);
+            int span = NewsRules.Span(_range, Year);
             series.Window(DaySeriesCatalogue.Unemployment, series.LastDay, span, Raw);
             fig.Trend = NewsRules.Spark(Raw, span, DaySeriesCatalogue.NoValue, 12);
             if (NewsRules.SeriesChange(Raw, span, DaySeriesCatalogue.NoValue, out _, out int change, out int days) && change != 0)
@@ -354,7 +354,7 @@ namespace RealLifeOverhaul.Ui
             {
                 return fig;
             }
-            int span = NewsRules.Span(_range);
+            int span = NewsRules.Span(_range, Year);
             book.Window(key, book.LastDay, span, Raw);
             fig.Trend = NewsRules.Spark(Raw, span, OutlookCatalogue.NoValue, 12);
             if (NewsRules.SeriesChange(Raw, span, OutlookCatalogue.NoValue, out _, out int change, out int days) && change != 0)
@@ -385,7 +385,7 @@ namespace RealLifeOverhaul.Ui
         private UiChartModel Chart(OutlookBook book, NewsShape shape)
         {
             int end = book != null ? book.LastDay : 0;
-            int span = NewsRules.DaysShown(NewsRules.Span(_range), end);
+            int span = NewsRules.DaysShown(NewsRules.Span(_range, Year), end);
             Copy(book, OutlookCatalogue.Inflation, end, span, Inflation);
             Copy(book, OutlookCatalogue.Rate, end, span, Rate);
             Copy(book, OutlookCatalogue.Income, end, span, Wages);
@@ -579,7 +579,7 @@ namespace RealLifeOverhaul.Ui
             {
                 return new NewsBand[0];
             }
-            int span = NewsRules.Span(_range);
+            int span = NewsRules.Span(_range, Year);
             int found = book.Window(OutlookCatalogue.Cycle, book.LastDay, span, Raw);
             if (found <= 0)
             {
@@ -638,7 +638,7 @@ namespace RealLifeOverhaul.Ui
             {
                 return new int[0];
             }
-            int span = NewsRules.Span(_range);
+            int span = NewsRules.Span(_range, Year);
             book.Window(OutlookCatalogue.Rate, book.LastDay, span, Raw);
             var marks = new List<int>(4);
             int last = Raw[0];
@@ -662,7 +662,7 @@ namespace RealLifeOverhaul.Ui
             {
                 return OutlookText.T("reallife_news_no_rise");
             }
-            int span = NewsRules.Span(_range);
+            int span = NewsRules.Span(_range, Year);
             book.Window(OutlookCatalogue.Rate, book.LastDay, span, Raw);
             string days = string.Empty;
             int last = Raw[0];
@@ -681,14 +681,20 @@ namespace RealLifeOverhaul.Ui
             return days.Length == 0 ? OutlookText.T("reallife_news_no_rise") : OutlookText.T("reallife_news_rise", "days", days);
         }
 
+        // The game's year in days: the year chip is there only when it is a view of its own (NewsRules.YearChip).
+        private static int Year => GameCalendar.DaysPerYear;
+
         private UiActionModel[] Ranges()
         {
-            return new[]
+            bool year = NewsRules.YearChip(Year);
+            int shown = _range == 2 && !year ? 1 : _range;   // (another save's year is as long as the book: its chip is gone and the book is what is drawn)
+            var month = new UiActionModel { Label = OutlookText.T("reallife_news_range_30"), Kind = shown == 0 ? UiButtonKind.Chip : UiButtonKind.Secondary, Command = UiAppWindow.ActionCommand, Arg = 0 };
+            var book = new UiActionModel { Label = OutlookText.T("reallife_news_range_120"), Kind = shown == 1 ? UiButtonKind.Chip : UiButtonKind.Secondary, Command = UiAppWindow.ActionCommand, Arg = 1 };
+            if (!year)
             {
-                new UiActionModel { Label = OutlookText.T("reallife_news_range_30"), Kind = _range == 0 ? UiButtonKind.Chip : UiButtonKind.Secondary, Command = UiAppWindow.ActionCommand, Arg = 0 },
-                new UiActionModel { Label = OutlookText.T("reallife_news_range_120"), Kind = _range == 1 ? UiButtonKind.Chip : UiButtonKind.Secondary, Command = UiAppWindow.ActionCommand, Arg = 1 },
-                new UiActionModel { Label = OutlookText.T("reallife_news_range_year"), Kind = _range == 2 ? UiButtonKind.Chip : UiButtonKind.Secondary, Command = UiAppWindow.ActionCommand, Arg = 2 }
-            };
+                return new[] { month, book };
+            }
+            return new[] { month, new UiActionModel { Label = OutlookText.T("reallife_news_range_year"), Kind = shown == 2 ? UiButtonKind.Chip : UiButtonKind.Secondary, Command = UiAppWindow.ActionCommand, Arg = 2 }, book };
         }
 
         private NewsAdvice[] Advice(OutlookBook book)

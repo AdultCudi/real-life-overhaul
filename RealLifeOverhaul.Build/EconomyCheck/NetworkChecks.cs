@@ -228,6 +228,10 @@ internal static partial class Program
         Check(game.Contains("GetOrAddBusinessContact(true)"), "networking sources: an introduction is the game's own contact of the importer or wholesaler, as its manager gives it");
         string director = NetworkSource("NetworkDirector.cs");
         Check(director.Contains("c.Given |= NetContact.Bit(favour)") && Regex.Matches(director, @"Given \|=").Count == 1, "networking sources: a favour is kept as done in one place, after it was done");
+        Check(!MemberText(director, "public static void Forget(int person)").Contains("On ?") && MemberText(director, "public static void Forget(int person)").Contains("File()"),
+            "networking sources: a person let go is forgotten whatever the option, or the next in the slot inherits their position when it is back on");
+        Check(Regex.IsMatch(MemberText(director, "public static void Sweep(int count)"), @"if \(!On\)\s*\{\s*_swept = false;") && Regex.IsMatch(MemberText(director, "public static NetContact Met("), @"if \(!On\)\s*\{\s*_swept = false;"),
+            "networking sources: somebody met while the option is off is rolled by the sweep after it is back on, in the same session");
         string links = ModSource(@"Wiring\Wiring.NetworkLinks.cs");
         Check(links.Contains("SocialLinks.Met = Met") && links.Contains("SocialLinks.Met = null") && links.Contains("NetworkBridges.Reset()"), "networking sources: the links are put on and taken off");
         string meet = ModSource(@"Social\MeetScene.cs");

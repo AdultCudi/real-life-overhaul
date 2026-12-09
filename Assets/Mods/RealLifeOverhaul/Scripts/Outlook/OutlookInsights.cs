@@ -38,7 +38,7 @@ namespace RealLifeOverhaul.Outlook
             DemandHigh = 18, DemandLow = 19, Building = 20, Deficit = 21, CostsUp = 22;
         public const int Count = 23;
 
-        /// <summary>Each rule's name, which its texts are named by: reallife_econapp_ins_{name}_head, _mean and, for five, _mean2.</summary>
+        /// <summary>Each rule's name, which its texts are named by: reallife_econapp_ins_{name}_head, _mean and, for six, _mean2 (and the deficit's _head_surplus).</summary>
         public static readonly string[] Names =
         {
             "rate_up", "rate_down", "rate_ahead_up", "rate_ahead_down", "prices_high", "prices_low", "jobs_tight", "jobs_slack",
@@ -82,13 +82,16 @@ namespace RealLifeOverhaul.Outlook
             null, null, "reallife_econapp_ins_shortage_mean2",
             "reallife_econapp_ins_glut_mean2", null, null,
             null, null, null,
-            null, null
+            "reallife_econapp_ins_deficit_mean2", null
         };
 
-        /// <summary>The rules that have a second meaning, for a player it does not touch in the same way.</summary>
+        /// <summary>
+        /// The rules that have a second meaning, for a player it does not touch in the same way; for the deficit, a reserve below zero
+        /// that the week's books are already mending.
+        /// </summary>
         public static bool HasTwo(int rule)
         {
-            return rule == RateUp || rule == JobsTight || rule == JobsSlack || rule == Shortage || rule == Glut;
+            return rule == RateUp || rule == JobsTight || rule == JobsSlack || rule == Shortage || rule == Glut || rule == Deficit;
         }
 
         // How much each rule matters on its own; what touches the player and how large the move is come on top.
@@ -231,7 +234,8 @@ namespace RealLifeOverhaul.Outlook
             if (r.CouncilOn && r.Revenue > 0 && (r.Spending > r.Revenue || r.Reserve < 0))
             {
                 long reserve = Math.Max(int.MinValue + 1L, Math.Min(int.MaxValue, r.Reserve));
-                Add(into, Deficit, OutlookInsightKind.Warning, 0, Magnitude(r.Spending - r.Revenue, Math.Max(1, r.Revenue / 20), 6), 0,
+                int mending = r.Spending > r.Revenue ? 0 : 1;   // the week takes in what it spends and the reserve is still below zero: the sentence must not call it a shortfall
+                Add(into, Deficit, OutlookInsightKind.Warning, 0, Magnitude(r.Spending - r.Revenue, Math.Max(1, r.Revenue / 20), 6), mending,
                     r.Revenue - r.Spending, (int)reserve);
             }
 
