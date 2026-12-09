@@ -94,7 +94,7 @@ namespace RealLifeOverhaul.Careers
                     case ChildStep.Offered:
                         box.Row("reallife_campus_col_course", CareersText.Course(c.Course));
                         box.Row("reallife_campus_col_fee", CareersText.Money(Prices.At(course.Fee)));
-                        box.Row("reallife_ibox_you_pay", CareersText.Money(Prices.At(StudyRules.ChildCost(course, k.Fund))), CellTone.Yellow);
+                        box.Row("reallife_ibox_you_pay", CareersText.Money(StudyRules.ChildCost(course, k.Fund, Prices.Level)), CellTone.Yellow);
                         Transform buttons = box.ButtonRow();
                         InfoBox.Button(buttons, InfoBox.Positive, "reallife_campus_button_child_pay", () => Do(() => _director.PayChild(name)));
                         InfoBox.Button(buttons, InfoBox.Negative, "reallife_campus_button_child_decline", () => Do(() => _director.DeclineChild(name)));
