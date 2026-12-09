@@ -627,6 +627,7 @@ namespace RealLifeOverhaul.Ui
             HudHost hud = HudHost.Instance;
             if (hud != null && HudStatusGame.Shows && !CityMap.IsOpen)
             {
+                hud.Screen.Dirty = true;   // _info was just read again in place: the HUD lays its left column out again with it
                 return;   // the HUD lays it out in its left column (Dock)
             }
             float dw = UiInfoPanel.OuterWidth(_info), dh = UiInfoPanel.Height(_info);
