@@ -74,7 +74,8 @@ namespace RealLifeOverhaul.Tech
                 }
                 return;
             }
-            TermChoice pick = ExitRules.IsAgreed(e, e.Offers[0].Id) ? default(TermChoice) : TermPick(box, e.Offers[0]);   // an agreed sale has its terms already
+            ExitOffer lead = ExitRules.Lead(e);   // the terms and the counter are for the first buy offer, not an acqui-hire standing before it
+            TermChoice pick = ExitRules.IsAgreed(e, lead.Id) ? default(TermChoice) : TermPick(box, lead);   // an agreed sale has its terms already
             int day = SaveGameManager.Current.Day;
             for (int i = 0; i < e.Offers.Count; i++)
             {
@@ -105,11 +106,11 @@ namespace RealLifeOverhaul.Tech
                     : TechText.Fill(o.Hire ? "reallife_exit_confirm_hire_body" : "reallife_exit_confirm_accept_body", "firm", firm.File.Name, "buyer", o.Name,
                         "amount", TechText.Cents(_director.Level(o.Price)));
                 Transform row = box.ButtonRow();
-                InfoBox.Button(row, i == 0 ? InfoBox.Positive : InfoBox.Additional, "reallife_exit_button_accept", () => GameConfirm.Show(title, body,
+                InfoBox.Button(row, o == lead ? InfoBox.Positive : InfoBox.Additional, "reallife_exit_button_accept", () => GameConfirm.Show(title, body,
                     () => UiClone.Safe(() => Do(() => _director.ExitAccept(place, id, choice))), null, null, null, true, true));
                 InfoBox.Button(row, InfoBox.Additional, "reallife_exit_button_decline", () => Do(() => _director.ExitDecline(place, id)));
             }
-            ExitOffer first = e.Offers[0];
+            ExitOffer first = lead;
             if (!first.Countered && !first.Hire && !ExitRules.IsAgreed(e, first.Id))
             {
                 string[] steps = RealLifeOverhaul.Ui.TechLive.CounterKeys;

@@ -60,7 +60,8 @@ namespace RealLifeOverhaul.Ui
                     }
                     return card.Build();
                 }
-                TermChoice pick = ExitRules.IsAgreed(e, e.Offers[0].Id) ? default(TermChoice) : TermPick(card, e.Offers[0]);   // an agreed sale has its terms already
+                ExitOffer lead = ExitRules.Lead(e);   // the terms and the counter are for the first buy offer, not an acqui-hire standing before it
+                TermChoice pick = ExitRules.IsAgreed(e, lead.Id) ? default(TermChoice) : TermPick(card, lead);   // an agreed sale has its terms already
                 for (int i = 0; i < e.Offers.Count; i++)
                 {
                     ExitOffer o = e.Offers[i];
@@ -88,11 +89,11 @@ namespace RealLifeOverhaul.Ui
                     string title = TechText.Fill("reallife_exit_confirm_accept_title", "firm", firm.File.Name);
                     string body = choice.Kind != TermKind.Cash && plan.Ok ? SaleTermText.ConfirmBody(_d, firm.File.Name, o, plan, r, _day)
                         : TechText.Fill(o.Hire ? "reallife_exit_confirm_hire_body" : "reallife_exit_confirm_accept_body", "firm", firm.File.Name, "buyer", o.Name, "amount", Cents(_d.Level(o.Price)));
-                    card.Button(TechText.T("reallife_exit_button_accept"), i == 0 ? UiButtonKind.Primary : UiButtonKind.Secondary, UiAction.Count, Ask(title, body,
+                    card.Button(TechText.T("reallife_exit_button_accept"), o == lead ? UiButtonKind.Primary : UiButtonKind.Secondary, UiAction.Count, Ask(title, body,
                         () => _d.ExitAccept(place, id, choice)));
                     card.Button(TechText.T("reallife_exit_button_decline"), UiButtonKind.Secondary, UiAction.Count, Do(() => _d.ExitDecline(place, id)));
                 }
-                ExitOffer first = e.Offers[0];
+                ExitOffer first = lead;
                 if (!first.Countered && !first.Hire && !ExitRules.IsAgreed(e, first.Id))
                 {
                     _counterStep = Math.Max(0, Math.Min(CounterKeys.Length - 1, _counterStep));

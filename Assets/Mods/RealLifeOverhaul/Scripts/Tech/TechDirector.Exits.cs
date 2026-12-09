@@ -513,9 +513,9 @@ namespace RealLifeOverhaul.Tech
             FirmExit e = _exits != null ? _exits.Exit(place, false) : null;
             ExitOffer o = e != null ? e.OfferOf(offerId) : null;
             FirmPlace firm = FirmOf(place);
-            if (o == null || firm == null || Save == null || o.Countered || ExitRules.IsAgreed(e, offerId))
+            if (o == null || firm == null || Save == null || o.Countered || o.Hire || ExitRules.IsAgreed(e, offerId))
             {
-                return -1;
+                return -1;   // an acqui-hire is not haggled over: the page offers no counter on it either
             }
             int result = ExitRules.Counter(_exits, o, step, TechBridges.SkillNow(TalentCatalogue.Selling), TechBridges.SkillNow(TalentCatalogue.Analysis),
                 TechBridges.SkillNow(TalentCatalogue.Relationships), Save.Day);
@@ -822,7 +822,7 @@ namespace RealLifeOverhaul.Tech
                     TechText.Cents(Level(e.High)) };
                 return true;
             }
-            ExitOffer o = e.Offers.Count > 0 ? e.Offers[0] : null;
+            ExitOffer o = ExitRules.Lead(e);   // a buy offer comes before an acqui-hire standing in front of it
             if (o == null)
             {
                 return false;
