@@ -196,6 +196,8 @@ namespace RealLifeOverhaul.Family
             s.FreeDay = TimeHelper.CurrentDay;
             s.Ring = 0;
             s.Wedding = new WeddingPlan();
+            WeddingDay.ResetStaging();
+            Relatives.EndInLaws(s);
             s.InLaws = false;
             s.PName = null;
             s.PJobKey = null;

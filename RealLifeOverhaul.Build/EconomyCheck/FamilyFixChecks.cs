@@ -25,6 +25,7 @@ internal static partial class Program
         FamilyRetrainedJob();
         FamilyThreeTexts();
         FamilyBugs();
+        FamilyLifeFixes();
     }
 
     // People's night owl slept to ten while the family sent the partner to work at eight, and a call at nine went to

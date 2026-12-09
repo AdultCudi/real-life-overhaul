@@ -23,7 +23,7 @@ namespace RealLifeOverhaul.Family
     /// in the city, so it has none (Off). A car bought for them is saved on the street outside, never at an interior's
     /// coordinates. Taken back, it is made again at the nearest free repair bay, as the game's tow would leave it. With the
     /// partner's expectations switched off it is the player's again at once, as without the feature: in the city where a
-    /// load left it, else made again at a repair bay as when taken back, with a notice (Release). Cost: nothing per frame;
+    /// load left it, else made again at a repair bay as when taken back, with a notice (Release). The same when the two part (Reset). Cost: nothing per frame;
     /// a look at the player's cars once a game hour, after a load and when a conversation offers the car.
     /// </summary>
     internal static class PartnerCar
@@ -354,11 +354,57 @@ namespace RealLifeOverhaul.Family
 
         private static string Model(string type) => Economy.EstateGame.CarName(type);
 
-        /// <summary>Somebody new, or nobody: no car of theirs (a car handed over stays in the save, the player's again).</summary>
+        /// <summary>
+        /// Somebody new, or nobody: no car of theirs. A car handed over is the player's again at once, as when the switch goes off (Release): kept
+        /// out of the city and unbilled it would be lost to them after a break-up or a divorce until the save is loaded again.
+        /// </summary>
         public static void Reset(FamilySave s)
         {
+            if (!string.IsNullOrEmpty(s.PCarId))
+            {
+                try
+                {
+                    GiveBack(s.PCarId);
+                }
+                catch (Exception e)
+                {
+                    FamilyDirector.Logger?.Error(e);
+                }
+            }
             s.PCarId = null;
             s.PCarBackDay = 0;
+        }
+
+        // The car is the player's again: made again at the nearest free repair bay and the player told where, else parked as it stands. A load
+        // has made it in the city already, and in a Going Public session a car made again would not be the same car to the other players
+        // (EstateGame.MayHire): there it waits in the save, parked and billed, until it is made on the next load.
+        private static void GiveBack(string id)
+        {
+            VehicleInstance v = Economy.EstateGame.Vehicle(id);
+            if (v == null)
+            {
+                return;
+            }
+            string shop = null;
+            if (Economy.EstateGame.Controller(id) == null && !GoingPublic.InSession && !_releaseFailed)
+            {
+                try
+                {
+                    Address at = Park(v);
+                    shop = at != null && !at.IsUndefined() ? at.ToFormattedString() : null;
+                }
+                catch (Exception e)
+                {
+                    _releaseFailed = true;
+                    FamilyDirector.Logger?.Error(e);
+                }
+            }
+            Back(v);
+            FamilyDirector.Logger?.Info("Family: the car given to the partner is the player's again" + (shop != null ? ", left at " + shop + "." : ", where it stands."));
+            if (shop != null)
+            {
+                FamilyText.Toast(NotificationType.Info, "reallife_family_car_returned", new Args { Text = Model(v), Place = shop }, 12f);
+            }
         }
     }
 }

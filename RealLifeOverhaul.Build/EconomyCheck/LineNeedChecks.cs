@@ -74,6 +74,7 @@ internal static partial class Program
         new[] { @"Family\PartnerGlad.cs", "if (LineNeeds.Fits(lines[s.PGladNext]))" },
         new[] { @"Family\HardTimesWatch.cs", "g.Bedless = !LineNeeds.Fits(HardTimes.TowelKey);" },
         new[] { @"Family\HardTimesRules.cs", "if (!g.LivesIn || g.Bedless)" },
+        new[] { @"Family\HardTimesRules.cs", "return g.LivesIn && !g.Bedless && daysSinceLast" },
         new[] { @"Social\SocialCatalogue.cs", "int index = LineNeeds.Pick(pool, Last.TryGetValue(pool, out int last) ? last : -1, Random01);" },
         new[] { @"Social\SocialDirector.Contact.cs", "if (kind == 0 && !LineNeeds.AnyFits(SocialCatalogue.TextLiftAsk))" },
         new[] { @"Crime\CrimeDeck.cs", "int index = LineNeeds.Pick(texts, last != null ? Array.IndexOf(texts, last) : -1, random01);" },

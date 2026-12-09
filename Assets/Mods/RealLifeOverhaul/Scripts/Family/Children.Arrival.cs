@@ -139,6 +139,7 @@ namespace RealLifeOverhaul.Family
             FamilySave s = FamilyState.S;
             if (s.Children.Count >= FamilyBalance.MaxChildren)
             {
+                FamilyDirector.Logger?.Warn("Family: a " + (adopted ? "child to adopt" : "baby") + " came with every place taken (" + s.Children.Count + " records); the process is ended with no child.");
                 ClearProcess();
                 return;
             }

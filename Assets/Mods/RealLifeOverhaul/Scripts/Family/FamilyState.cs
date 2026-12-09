@@ -273,11 +273,13 @@ namespace RealLifeOverhaul.Family
         {
             S = new FamilySave();
             Loaded = false;
+            WeddingDay.ResetStaging();
         }
 
         public static void Load()
         {
             S = new FamilySave();
+            WeddingDay.ResetStaging();
             try
             {
                 var save = SaveGameManager.Current;

@@ -503,6 +503,13 @@ internal static partial class Program
         }
         Check(towels && apart && waking && together.Count <= 360 / HardTimesRules.EverydayGapDays,
             "hard times: a year with nothing wrong brings only the towel, " + together.Count + " times, three weeks apart at the least, in the day");
+        List<string> bedless = HardRun(360, HardSeed, (day, hour, m) =>
+        {
+            HardSigns g = HardHome(day, hour);
+            g.Bedless = true;
+            return g;
+        });
+        Check(bedless.Count == 0, "hard times: a year with nothing wrong in a home with no bed brings no wet towel on the bed (" + bedless.Count + ")");
         List<string> livingApart = HardRun(360, HardSeed, (day, hour, m) => HardHome(day, hour, false));
         Check(livingApart.Count == 0, "hard times: a year with nothing wrong for two who live apart brings no moment at all (" + livingApart.Count + ")");
         List<string> unknown = HardRun(360, HardSeed, (day, hour, m) =>
