@@ -20,6 +20,7 @@ namespace RealLifeOverhaul
         private BookedGig _gig;
         private int _gigDay;
         private bool _gigGuided;
+        private Vector3 _gigGuidedAt;   // where the venue's pin was put: the guider is taken down only while it still points there
         private float _gigRetry;
 
         public bool GigPending => _gig != null;
@@ -78,8 +79,12 @@ namespace RealLifeOverhaul
         private static int VenueFee() => CareerCatalogue.VenueFee(Settings.JobPay, BusinessGame.RevenueBusinesses());
 
         // The player has come to the venue on foot: the set begins, where they stand.
-        private void Gig(Vector3 player, bool free)
+        private void Gig(Vector3 player, bool free, bool jobOn)
         {
+            if (!jobOn && JobGuider.Empty())
+            {
+                Guide();   // a street job's pin that came off, or the game's own, leaves the venue's to go back up
+            }
             if (!free || Time.unscaledTime < _gigRetry || FlatSqr(_gig.Venue - player) > GigReach * GigReach)
             {
                 return;
@@ -104,6 +109,7 @@ namespace RealLifeOverhaul
                 {
                     GuidersManager.SetGuiderTarget(_gig.Venue, _gig.VenueName, JobPhone.Icon, GuideColour, DirectionGuiderType.JobDestination);
                     _gigGuided = true;
+                    _gigGuidedAt = _gig.Venue;
                 }
             }
             catch (Exception e)
@@ -121,7 +127,7 @@ namespace RealLifeOverhaul
             _gigGuided = false;
             try
             {
-                if (SaveGameManager.Current == null || SaveGameManager.Current.currentPlayerMission == null)
+                if ((SaveGameManager.Current == null || SaveGameManager.Current.currentPlayerMission == null) && JobGuider.Shows(_gigGuidedAt))
                 {
                     GuidersManager.ResetGuider(DirectionGuiderType.JobDestination);
                 }
