@@ -50,7 +50,7 @@ internal static partial class Program
                 {
                     g.Platforms |= 1 << (int)Platform.Console;
                 }
-                StudioRules.Release(g, f, d, 500, seed, 1000 + StudioCatalogue.TypicalRivalAppeal, plat, 0);
+                StudioRules.Release(g, f, d, 500, seed, StudioCatalogue.TypicalRivalAppeal, plat, 0);
                 live.Add(g);
             }
             for (int i = live.Count - 1; i >= 0; i--)
@@ -169,7 +169,7 @@ internal static partial class Program
         ea.Done = ea.Work * 700 / 1000;
         Check(StudioRules.CanOpenEarly(ea), "studio: an early access game can open with most of it built");
         StudioFile f = StudioFileFor(2);
-        StudioRules.OpenEarly(ea, f, StudioDay, 3000, plat, 0);
+        StudioRules.OpenEarly(ea, f, StudioDay, StudioCatalogue.TypicalRivalAppeal, plat, 0);
         long earlyUnits = 0;
         for (int d = StudioDay; d < StudioDay + 60; d++)
         {
@@ -178,19 +178,44 @@ internal static partial class Program
         bool waited = ea.Score < 0 && ea.Early && ea.OnSale && earlyUnits > 0;
         ea.Done = ea.Work;
         ea.Phase = (int)GamePhase.Ready;
-        StudioRules.Release(ea, f, StudioDay + 60, 500, 2, 3000, plat, 0);
+        StudioRules.Release(ea, f, StudioDay + 60, 500, 2, StudioCatalogue.TypicalRivalAppeal + StudioRules.AppealOf(StudioRules.ScoreNow(ea), 60), plat, 0);   // the day's count has the early self
         Check(waited && ea.Score >= 0 && !ea.Early && ea.WindowStart == StudioDay + 60 && ea.WindowUnits > 0 && ea.Launched == StudioDay,
             "studio: early access sells " + earlyUnits + " copies before the critics' score, and the full release brings a window of its own");
+        // a launch into a genre with rivals sizes its window on the genre WITH the game in it, as every later day does: the count is taken before the game is on sale, so the rule adds it
+        GameDev into = MadeGame(11, Genre.Simulation, Platform.Pc, ScaleCatalogue.BudgetTypical[1], 70, 0, StudioDay);
+        StudioRules.Release(into, f, StudioDay, 500, 7, StudioCatalogue.TypicalRivalAppeal, plat, 0);
+        long withIt = StudioRules.LifeUnits(into, f, StudioDay, StudioCatalogue.TypicalRivalAppeal + StudioRules.AppealOf(into.Score, 0), plat, out long aud);
+        long withoutIt = StudioRules.LifeUnits(into, f, StudioDay, StudioCatalogue.TypicalRivalAppeal, plat, out _);
+        long windowOf = Math.Max(0L, withIt * (1000 - StudioRules.PirateShare(into, StudioDay, plat, aud)) / 1000) * 1000 / ScaleRules.ByQuality(ScaleCatalogue.Tail, into.Score);
+        Check(into.WindowUnits == windowOf && into.WindowUnits > 0 && withoutIt > withIt,
+            "studio: a game launched among rivals sizes its first window on the genre with itself in it (" + into.WindowUnits + " copies, not the " + withoutIt + " of a genre it is not part of)");
+        GameDev opens = MadeGame(12, Genre.Simulation, Platform.Pc, ScaleCatalogue.BudgetTypical[0], 60, 0, StudioDay);
+        opens.Model = (int)GameModel.EarlyAccess;
+        opens.Phase = (int)GamePhase.Production;
+        opens.Done = opens.Work * 700 / 1000;
+        StudioRules.OpenEarly(opens, f, StudioDay, StudioCatalogue.TypicalRivalAppeal, plat, 0);
+        long earlyWith = StudioRules.LifeUnits(opens, f, StudioDay, StudioCatalogue.TypicalRivalAppeal + StudioRules.AppealOf(StudioRules.ScoreNow(opens), 0), plat, out long earlyAud);
+        long earlyWindow = Math.Max(0L, earlyWith * (1000 - StudioRules.PirateShare(opens, StudioDay, plat, earlyAud)) / 1000) * 1000 / ScaleRules.ByQuality(ScaleCatalogue.Tail, StudioRules.ScoreNow(opens)) * StudioCatalogue.EarlyRelaunch / 1000;
+        Check(opens.WindowUnits == earlyWindow && opens.WindowUnits > 0, "studio: an early access game opening among rivals sizes its window on the genre with itself in it too");
+        // the money of a day follows its copies across the platforms: the parts cut from a day's few copies add up to them (a copy a day on two platforms books nothing if each is cut to none)
+        Check(StudioRules.ShareOf(1, 0, 60, 100) + StudioRules.ShareOf(1, 60, 100, 100) == 1 && StudioRules.ShareOf(7, 0, 60, 100) + StudioRules.ShareOf(7, 60, 100, 100) == 7
+              && StudioRules.ShareOf(2, 0, 40, 100) + StudioRules.ShareOf(2, 40, 100, 100) == 2 && StudioRules.ShareOf(5, 0, 100, 100) == 5 && StudioRules.ShareOf(0, 0, 50, 100) == 0
+              && StudioRules.ShareOf(9000000000L, 0, 3000000000L, 8000000000L) + StudioRules.ShareOf(9000000000L, 3000000000L, 8000000000L, 8000000000L) == 9000000000L,
+            "studio: a day's copies split across platforms add up to the day's copies, down to one copy and up to the world's size");
+        string sellSrc = TextsSource(@"Tech\Studio\StudioRules.Sales.cs");
+        Check(sellSrc.Contains("ShareOf(units, before, upTo, audience) * UsualPrice") && sellSrc.Contains("ShareOf(g.Subscribers, before, upTo, audience) * PriceOn") && sellSrc.Contains("ShareOf(units, before, upTo, audience) * PriceOn")
+              && !sellSrc.Contains("units * byPlatform[p] / audience") && !sellSrc.Contains("g.Subscribers * byPlatform[p] / audience"),
+            "studio: a day's money is each platform's cumulative share of the day's copies (and players, and subscribers) times its price, never a copy count cut on each platform alone");
         // a publisher's royalties go to its advance first
         GameDev pub = MadeGame(8, Genre.Rpg, Platform.Pc, ScaleCatalogue.BudgetTypical[1], 60, 0, StudioDay);
         pub.Published = true;
         pub.Advance = pub.Budget * StudioCatalogue.AdvanceShare / 1000;
-        StudioRules.Release(pub, f, StudioDay, 500, 3, 3000, plat, 0);
+        StudioRules.Release(pub, f, StudioDay, 500, 3, StudioCatalogue.TypicalRivalAppeal, plat, 0);
         GameSales first = StudioRules.SellDay(pub, f, StudioDay, 3000, plat, 1000, 1000);
         Check(first.Net > 0 && first.Payout == 0 && pub.Royalties == first.Net * StudioCatalogue.Royalty / 1000, "studio: a published game's royalties earn back its advance before the studio sees any");
         // a licensed engine's royalty only past its free first million
         GameDev small = MadeGame(9, Genre.Puzzle, Platform.Pc, ScaleCatalogue.BudgetTypical[0], 60, 0, StudioDay);
-        StudioRules.Release(small, f, StudioDay, 500, 4, 3000, plat, 0);
+        StudioRules.Release(small, f, StudioDay, 500, 4, StudioCatalogue.TypicalRivalAppeal, plat, 0);
         Check(StudioRules.SellDay(small, f, StudioDay, 3000, plat, 1000, 1000).Royalty == 0, "studio: a licensed engine takes nothing of a game's first million");
         small.RoyaltyGross = ScaleCatalogue.EngineRoyaltyFree;
         GameSales past = StudioRules.SellDay(small, f, StudioDay + 1, 3000, plat, 1000, 1000);
@@ -199,7 +224,7 @@ internal static partial class Program
               && StudioRules.Season(55, 60) == StudioCatalogue.SeasonHoliday,
             "studio: the year's end brings buyers and summer takes some, by the calendar's own year");
         GameDev sale = MadeGame(10, Genre.Rpg, Platform.Pc, ScaleCatalogue.BudgetTypical[1], 70, 0, StudioDay);
-        StudioRules.Release(sale, f, StudioDay, 500, 5, 3000, plat, 0);
+        StudioRules.Release(sale, f, StudioDay, 500, 5, StudioCatalogue.TypicalRivalAppeal, plat, 0);
         sale.WindowStart = -1;
         GameSales plain = StudioRules.SellDay(sale, f, StudioDay + 100, 3000, plat, 1000, 1000);
         sale.SaleUntil = StudioDay + 200;
@@ -215,7 +240,7 @@ internal static partial class Program
         StudioFile f = StudioFileFor(6);
         GameDev g = MadeGame(1, Genre.Rpg, Platform.Pc, ScaleCatalogue.BudgetTypical[1], 72, 0, StudioDay);
         g.Hidden = 400;
-        StudioRules.Release(g, f, StudioDay, 500, 6, 3000, plat, 0);
+        StudioRules.Release(g, f, StudioDay, 500, 6, StudioCatalogue.TypicalRivalAppeal, plat, 0);
         int reported = StudioRules.ReportDay(g);
         Check(reported == 20 && g.Reported == 20 && g.Hidden == 380 && g.Asks != 0, "studio: after launch players report a twentieth of the hidden bugs a day, and the fans ask for things");
         g.Hidden = 1;
@@ -941,7 +966,7 @@ internal static partial class Program
             }
             else
             {
-                StudioRules.Release(g, f, 900, 500, 31, 3000, plat, 0);
+                StudioRules.Release(g, f, 900, 500, 31, StudioCatalogue.TypicalRivalAppeal, plat, 0);
             }
             games.Add(g);
             f.Games.Add(g);

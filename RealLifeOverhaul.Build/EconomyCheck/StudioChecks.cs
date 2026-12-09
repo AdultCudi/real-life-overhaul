@@ -83,7 +83,7 @@ internal static partial class Program
     private static long GameLife(GameDev g, StudioFile f, int day, int days, out long units)
     {
         var plat = new long[StudioCatalogue.GamePlatforms];
-        StudioRules.Release(g, f, day, 500, f.Seed, 1000 + StudioCatalogue.TypicalRivalAppeal, plat, 0);
+        StudioRules.Release(g, f, day, 500, f.Seed, StudioCatalogue.TypicalRivalAppeal, plat, 0);
         long net = 0;
         for (int d = day; d < day + days; d++)
         {
@@ -441,7 +441,7 @@ internal static partial class Program
         GameDev m = MadeGame(1, Genre.Shooter, Platform.Pc, ScaleCatalogue.BudgetMost[2], 98, 600, StudioDay);
         m.Platforms |= 1 << (int)Platform.Console;
         var plat = new long[StudioCatalogue.GamePlatforms];
-        StudioRules.Release(m, f, StudioDay, 800, f.Seed, 1000 + StudioCatalogue.TypicalRivalAppeal, plat, 0);
+        StudioRules.Release(m, f, StudioDay, 800, f.Seed, StudioCatalogue.TypicalRivalAppeal, plat, 0);
         long year1 = 0, year3 = 0;
         for (int d = StudioDay; d < StudioDay + StudioYear * 4; d++)
         {
@@ -452,7 +452,7 @@ internal static partial class Program
         long reachable = plat[0] + plat[1];   // read now: the flop below fills the same array
         // a flop drops within weeks
         GameDev flop = MadeGame(2, Genre.Puzzle, Platform.Pc, ScaleCatalogue.BudgetTypical[0], 25, 0, StudioDay);
-        StudioRules.Release(flop, f, StudioDay, 500, f.Seed, 1000 + StudioCatalogue.TypicalRivalAppeal, plat, 0);
+        StudioRules.Release(flop, f, StudioDay, 500, f.Seed, StudioCatalogue.TypicalRivalAppeal, plat, 0);
         long first = 0, later = 0;
         for (int d = StudioDay; d < StudioDay + 120; d++)
         {

@@ -208,13 +208,15 @@ namespace RealLifeOverhaul.Tech
 
         /// <summary>
         /// An early access game opens: on sale from today at the early price, selling on the quality it plays at, its reach
-        /// set; the critics wait for its full release.
+        /// set; the critics wait for its full release. <paramref name="genreAppeal"/> is the genre's appeal as the day's count has it, without this game (it was not on sale
+        /// when it was taken): its own is added here, as <see cref="LifeUnits"/> takes it out.
         /// </summary>
         public static void OpenEarly(GameDev g, StudioFile f, int day, long genreAppeal, long[] byPlatform, long fans)
         {
             g.Early = true;
             g.Launched = day;
             g.Quality = Quality(g);
+            genreAppeal += AppealOf(ScoreNow(g), 0);
             long life = LifeUnits(g, f, day, genreAppeal, byPlatform, out long audience);
             g.Reach = LaunchReach(g, audience, fans);
             life = LifeUnits(g, f, day, genreAppeal, byPlatform, out audience);
@@ -225,11 +227,14 @@ namespace RealLifeOverhaul.Tech
         /// <summary>
         /// The full launch (a finished game on its day, or an early access game's full release): the critics' score, the
         /// reach (an early access game keeps its own), the fans' first requests, and a launch window of the life's launch share
-        /// still to come (an early access game's buyers so far take their part of it).
+        /// still to come (an early access game's buyers so far take their part of it). <paramref name="genreAppeal"/> is the genre's appeal as the day's count has it: without this
+        /// game when it launches new, with its early access self (its quality's appeal) when it comes out of early access; the game as it is now is put in its place here, as
+        /// <see cref="LifeUnits"/> takes it out.
         /// </summary>
         public static void Release(GameDev g, StudioFile f, int day, int reputation, int seed, long genreAppeal, long[] byPlatform, long fans)
         {
             bool early = g.Early;
+            int was = early ? AppealOf(ScoreNow(g), day - g.Launched) : 0;
             g.Quality = Quality(g);
             g.Score = Review(g, g.Quality, reputation, day, seed, f != null ? f.YearDays : CalendarRules.YearDefault);
             WriteReviews(g, seed, day);
@@ -251,11 +256,26 @@ namespace RealLifeOverhaul.Tech
             {
                 g.Asks |= 1 << TechRandom.Range(seed, g.Id, 75, n, 0, (int)FanAsk.Count - 1);
             }
+            genreAppeal = genreAppeal - was + AppealOf(ScoreNow(g), day - g.Launched);
             long life = LifeUnits(g, f, day, genreAppeal, byPlatform, out long reached);
             int pirate = PirateShare(g, day, byPlatform, reached);
             long left = Math.Max(0L, life * (1000 - pirate) / 1000 - g.Sold);
             g.WindowStart = -1;
             OpenWindow(g, day, left, early ? StudioCatalogue.EarlyRelaunch : 1000);
+        }
+
+        /// <summary>
+        /// The part of a whole (a day's copies, a subscription's subscribers) that falls on the platforms between two running audiences: the whole's share at the later one less its
+        /// share at the earlier, each cut to whole units, so the parts of all platforms add up to the whole and a day of a few copies is not cut to none on every platform. In decimal:
+        /// a whole of subscribers times the world's audience would overflow a long.
+        /// </summary>
+        public static long ShareOf(long whole, long before, long upTo, long audience)
+        {
+            if (whole <= 0 || audience <= 0)
+            {
+                return 0;
+            }
+            return (long)((decimal)whole * upTo / audience) - (long)((decimal)whole * before / audience);
         }
 
         /// <summary>A launch window opens on copies still to come: the launch share of them (by the score's tail) sells over its days, front loaded.</summary>
@@ -343,23 +363,26 @@ namespace RealLifeOverhaul.Tech
                 long gained = g.Sold * take / 1000 - (g.Sold - units) * take / 1000;
                 g.Subscribers = Math.Max(0L, g.Subscribers + gained - g.Subscribers * churn / 30000);
             }
+            long upTo = 0;   // the audience of the platforms done so far: each one's copies are the difference of two cut shares, so the parts add up to the day's copies
             for (int p = 0; p < StudioCatalogue.GamePlatforms; p++)
             {
                 if (byPlatform[p] <= 0 || audience <= 0)
                 {
                     continue;
                 }
+                long before = upTo;
+                upTo += byPlatform[p];
                 long gross;
                 switch (g.M)
                 {
                     case GameModel.FreeToPlay:
-                        gross = units * byPlatform[p] / audience * UsualPrice(g.Scope, p) * StudioCatalogue.F2PSpend / 1000;
+                        gross = ShareOf(units, before, upTo, audience) * UsualPrice(g.Scope, p) * StudioCatalogue.F2PSpend / 1000;
                         break;
                     case GameModel.Subscription:
-                        gross = g.Subscribers * byPlatform[p] / audience * PriceOn(g, p) / 30;
+                        gross = ShareOf(g.Subscribers, before, upTo, audience) * PriceOn(g, p) / 30;
                         break;
                     default:
-                        gross = units * byPlatform[p] / audience * PriceOn(g, p) * (sale ? StudioCatalogue.SalePrice : 1000) / 1000 * (g.Early ? StudioCatalogue.EarlyPrice : 1000) / 1000;
+                        gross = ShareOf(units, before, upTo, audience) * PriceOn(g, p) * (sale ? StudioCatalogue.SalePrice : 1000) / 1000 * (g.Early ? StudioCatalogue.EarlyPrice : 1000) / 1000;
                         break;
                 }
                 r.Gross += gross;
