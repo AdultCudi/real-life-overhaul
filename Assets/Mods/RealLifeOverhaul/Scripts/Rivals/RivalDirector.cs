@@ -364,6 +364,10 @@ namespace RealLifeOverhaul.Rivals
                 {
                     WriteFootfall(m);
                 }
+                else if (m.Kind == RivalMoveKind.PriceRise && m.State == RivalMoveState.Running)
+                {
+                    WriteFootfall(null);   // (the dip falls on every business of the player's, not on one district's)
+                }
                 else if (m.Kind == RivalMoveKind.Property && m.State == RivalMoveState.Running)
                 {
                     RivalBridges.Revalue?.Invoke();   // (the buildings' prices with the premium from today, not the property business's next day)
@@ -377,6 +381,10 @@ namespace RealLifeOverhaul.Rivals
                 if (m.Kind == RivalMoveKind.Outlet)
                 {
                     WriteFootfall(m);
+                }
+                else if (m.Kind == RivalMoveKind.PriceRise)
+                {
+                    WriteFootfall(null);
                 }
                 else if (m.Kind == RivalMoveKind.Property)
                 {
@@ -431,6 +439,10 @@ namespace RealLifeOverhaul.Rivals
                     m.Second = (smear ? 1 : 0) | (paper ? 2 : 0);   // (which of its texts is true: a piece in the paper, or word round the city)
                     return true;
                 }
+                case RivalMoveKind.PriceRise:
+                    return _world.Shops.Count > 0;   // (the dip is read from the file by FootfallOf, city-wide: it comes while the player has a business to lose customers at)
+                case RivalMoveKind.Borrowed:
+                    return true;   // (a bank loan of the rival's own, already in the loan feed from the day it was announced)
                 case RivalMoveKind.Shares:
                     return t.Listed && RivalBridges.Shares != null && RivalBridges.Shares(m.Tycoon, m.Amount);   // (a real block, through the market's own rules)
                 default:
@@ -514,19 +526,21 @@ namespace RealLifeOverhaul.Rivals
         }
 
         /// <summary>
-        /// The change in customers at one of the player's businesses from rival outlets near it, per cent (0 or less); asked
-        /// by business pressure when it writes footfall. Nothing while the rivals are off or at rest.
+        /// The change in customers at one of the player's businesses from rival outlets near it and a rival price war, per cent (0 or
+        /// less), and the lift of the player's own price cut (<see cref="DaySeriesRules.CutFootfall"/>); asked by business pressure
+        /// when it writes footfall. Only the cut's lift while the rivals are off or at rest.
         /// </summary>
         public static int FootfallOf(BuildingRegistration reg)
         {
             RivalDirector d = Instance;
             RivalFile f = d != null && d.Running && !d._resting ? d._file : null;
+            int cut = DaySeriesRules.CutFootfall(DaySeriesDirector.Book, RivalGame.Day);   // (the player's own price cut: its lift is the player's, whatever the rivals do)
             string district = f != null ? GameRegistrations.District(reg) : null;
             if (district == null)
             {
-                return 0;
+                return cut;
             }
-            return RivalRules.OutletDip(f, district, reg.businessTypeName) + RivalRules.PriceWar(f) + DaySeriesRules.CutFootfall(DaySeriesDirector.Book, RivalGame.Day);
+            return RivalRules.OutletDip(f, district, reg.businessTypeName) + RivalRules.PriceWar(f) + cut;
         }
 
         /// <summary>The premium on buildings for sale in a district, per mille.</summary>
