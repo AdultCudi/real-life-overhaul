@@ -28,6 +28,7 @@ namespace RealLifeOverhaul
                 StreetBridges.CanMeet = () => Stranger(-1) != null;
                 StreetBridges.Meet = Meet;
                 StreetBridges.AgeOf = AgeOf;
+                StreetBridges.NameOf = NameOf;
                 StreetBridges.InviteLook = a => FlareBridges.InviteLook?.Invoke(a);
                 StreetBridges.InviteBook = Book;
                 StreetBridges.MouthChanged = MouthChanged;
@@ -207,6 +208,21 @@ namespace RealLifeOverhaul
                 {
                     Fault("StreetLinks.AgeOf", e);
                     return -1;
+                }
+            }
+
+            // The name of the contact at a place of the social life, or null if nobody the player knows is there: what tells a contact from whoever takes the place after.
+            private static string NameOf(int cast)
+            {
+                try
+                {
+                    SocialPerson p = SocialState.Loaded ? SocialState.Get(cast) : null;
+                    return p != null && p.Met ? p.Name : null;
+                }
+                catch (Exception e)
+                {
+                    Fault("StreetLinks.NameOf", e);
+                    return null;
                 }
             }
 

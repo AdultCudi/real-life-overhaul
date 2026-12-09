@@ -38,6 +38,9 @@ namespace RealLifeOverhaul.Street
         /// <summary>Somebody the player knows, by their place in the social life: their age as the People page shows it today, or -1. Default: none.</summary>
         public static Func<int, int> AgeOf;
 
+        /// <summary>Somebody the player knows, by their place in the social life: their name as People shows it, or null if nobody they know is there. Default: none.</summary>
+        public static Func<int, string> NameOf;
+
         /// <summary>Fills what the social life knows for an invitation (FlareBridges.InviteLook). Default: nothing can be booked.</summary>
         public static Action<FlareInviteAsk> InviteLook;
 
@@ -55,6 +58,7 @@ namespace RealLifeOverhaul.Street
             CanMeet = null;
             Meet = null;
             AgeOf = null;
+            NameOf = null;
             InviteLook = null;
             InviteBook = null;
             MouthChanged = null;

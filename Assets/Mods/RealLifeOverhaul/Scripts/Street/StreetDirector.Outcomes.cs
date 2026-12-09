@@ -21,16 +21,23 @@ namespace RealLifeOverhaul.Street
             };
         }
 
-        // The place in the social life of a figure the player swapped numbers with earlier in the session, while that contact is still in the phone; -1 otherwise.
+        // The place in the social life of a figure the player swapped numbers with earlier in the session, while that contact is still in the phone; -1 otherwise. The place is
+        // let go when the contact is (a contact lost touch with leaves their place to somebody new), so it counts only while it still holds the same name.
         private int KnownCast(int key)
         {
             int cast = _memory.Known(key);
-            if (cast >= 0 && (StreetBridges.AgeOf == null || StreetBridges.AgeOf(cast) < 0))
+            if (cast >= 0 && (StreetBridges.NameOf == null || StreetBridges.NameOf(cast) != _memory.KnownAs(key)))
             {
                 _memory.Lose(key);
                 return -1;
             }
             return cast;
+        }
+
+        // A figure became a contact at this place: kept for the session (StreetMemory.Know).
+        private void Remember(int key, int cast)
+        {
+            _memory.Know(key, cast, StreetBridges.NameOf != null ? StreetBridges.NameOf(cast) : null);
         }
 
         // A figure who is a contact from an earlier day (or whom the day's memory let go) is one again today: numbers are not offered a second time, and they are called by name.
@@ -70,7 +77,7 @@ namespace RealLifeOverhaul.Street
             m.Swapped = true;
             m.Named = true;
             m.Cast = cast;
-            _memory.Know(_chat.Who.Key, cast);
+            Remember(_chat.Who.Key, cast);
             if (meet.Known)
             {
                 Logger?.Info("Street talk: " + _chat.Who.Name + " is somebody the player already knows: no second contact was made.");
@@ -139,7 +146,7 @@ namespace RealLifeOverhaul.Street
                     m.Swapped = true;
                     m.Named = true;
                     m.Cast = cast;
-                    _memory.Know(_chat.Who.Key, cast);
+                    Remember(_chat.Who.Key, cast);
                     _chat.Gain(1);
                     data["place"] = a.Place;
                     data["time"] = a.When;
