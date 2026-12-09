@@ -159,6 +159,7 @@ namespace RealLifeOverhaul.Ui
                 CentreLimits lim = InfraLimits.Of(d, plan);
                 int fitStandard = InfraLimits.Fit(d, false, plan, out int binding);
                 int step = InfraRules.RacksStep(buy);
+                int count = Math.Min(step, fitStandard);   // the racks one press buys: a step, or what still fits when that is less, as BuyRacks refuses more than fits
                 if (_v.Page == 1)
                 {
                     CentreMore(d, lim, plan, share, buy, step);
@@ -170,13 +171,13 @@ namespace RealLifeOverhaul.Ui
                 _m.Back = fromTab ? TechText.T("reallife_ui_tech_back_infra") : TechText.T("reallife_ui_tech_back_firms");
                 int used = d.Racks + d.GpuRacks, room = d.RacksRoom;
                 int percent = room > 0 ? Math.Min(100, used * 100 / room) : 0;
-                _m.Next = fitStandard > 0 ? TechText.Fill("reallife_ui_tech_dc_next", "name", d.Name, "percent", percent.ToString(Inv), "count", Math.Min(step, fitStandard).ToString(Inv))
+                _m.Next = fitStandard > 0 ? TechText.Fill("reallife_ui_tech_dc_next", "name", d.Name, "percent", percent.ToString(Inv), "count", count.ToString(Inv))
                     : TechText.T("reallife_ui_tech_dc_next_full", "name", d.Name, "limit", TechText.T(LimitKey(binding)));
                 var actions = new List<UiActionModel>(3);
                 actions.Add(Button(TechText.T("reallife_ui_tech_dc_details"), UiButtonKind.Secondary, UiAction.Count, Go(v => v.Page = 1)));
                 actions.Add(Button(TechText.T("reallife_ui_tech_see_contracts"), UiButtonKind.Secondary, UiAction.Option, Go(v => { v.Open("tab:" + TabContracts); })));
-                actions.Add(Button(TechText.T(buy > 0 ? "reallife_endscale_button_racks" : "reallife_infra_button_racks", "count", Math.Min(step, Math.Max(1, fitStandard)).ToString(Inv)),
-                    UiButtonKind.Primary, UiAction.Alt, Do(() => _d.BuyRacks(place, step, false)), fitStandard < Math.Min(step, 1)));
+                actions.Add(Button(TechText.T("reallife_endscale_button_racks", "count", Math.Max(1, count).ToString(Inv)),
+                    UiButtonKind.Primary, UiAction.Alt, Do(() => _d.BuyRacks(place, count, false)), count < 1));
                 _m.Actions = actions.ToArray();
                 int uptime = InfraRules.Uptime(d, _day, d.Fitted);
                 app.Hero = new UiHeroModel

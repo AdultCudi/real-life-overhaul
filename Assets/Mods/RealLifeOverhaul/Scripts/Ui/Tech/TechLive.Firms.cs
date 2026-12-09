@@ -332,7 +332,7 @@ namespace RealLifeOverhaul.Ui
                 {
                     return;
                 }
-                int rank = SectorRules.League(sector, mine, Table);
+                int rank = SectorRules.League(sector, SectorRules.AtStart(mine, Prices.Level), Table);   // at the start's prices, as the rivals' takings are; the figures printed are at today's
                 var card = new TechCard(_runs, TechText.T("reallife_ui_tech_league_title"));
                 if (rank > 0)
                 {

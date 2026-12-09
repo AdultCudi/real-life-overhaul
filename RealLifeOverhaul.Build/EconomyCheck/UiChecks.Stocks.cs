@@ -90,6 +90,21 @@ internal static partial class Program
         Check(signal.Sma == 1, "stocks: a rising price reads as over its 50 day average");
         Check(StocksMath.PeTimes100(3700, 5000) > 0 && StocksMath.YieldBp(3700, 20) == 20 * 4 * 10000 / 3700, "stocks: P/E and yield come from the earnings and the dividend");
         Check(MarketTrading.Commission(3700, 5) == 5, "stocks: the fee is the commission, and never under its floor");
+        // The worth chart: the player's own trades, today's among them, are taken off the shares held now and walked back in on their days.
+        var worthDays = new[] { 10, 11, 12, 13 };
+        var worthCloses = new[] { 1000, 1000, 1000, 1000 };
+        var worthSteps = new long[4];
+        long worthStart = 100;   // held now: 100 after buying 40 on day 11 and 10 more today (day 14, after the last candle)
+        worthStart -= StocksMath.Fold(worthDays, 4, 11, 40, worthSteps);
+        worthStart -= StocksMath.Fold(worthDays, 4, 14, 10, worthSteps);
+        worthStart -= StocksMath.Fold(worthDays, 4, 5, 7, worthSteps);   // before the first candle: the start already holds it
+        var worthInto = new long[4];
+        StocksMath.Mark(worthDays, worthCloses, 4, worthDays, worthSteps, 4, worthStart, worthInto);
+        Check(worthStart == 60 && worthInto[0] == 600 && worthInto[1] == 1000 && worthInto[3] == 1000, "stocks: the worth chart holds today's purchase from today, not through the whole period (" + worthInto[0] + ", " + worthInto[3] + ")");
+        var foldSteps = new long[4];
+        StocksMath.Fold(worthDays, 4, 12, -5, foldSteps);   // a trade on no candle's day lands on the next candle
+        StocksMath.Fold(worthDays, 4, 13, 2, foldSteps);
+        Check(foldSteps[2] == -5 && foldSteps[3] == 2 && foldSteps[0] == 0, "stocks: a trade lands on the first candle on or after its day");
 
         var state = new MarketState();
         state.Rules.Add(new RuleBot { Id = 1, Kind = RuleKind.Grid, Status = RuleStatus.Running, StockId = 1, Level = 5000, Cash = 100000, Budget = 100000, PerTrade = 10, MaxOpen = 1, Owner = 1, Who = 0 });
