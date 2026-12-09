@@ -150,12 +150,12 @@ namespace RealLifeOverhaul.Economy
                 {
                     continue;
                 }
-                Trip busy = _trips.Busy(fromKey, s);
-                if (busy != null && !busy.Out)
+                if (_trips.Waiting(fromKey, s) != null)
                 {
-                    continue;   // a trip waits already for this vehicle: this departure leaves it as it is
+                    continue;   // a trip waits already for this vehicle, behind the one out or not: this departure leaves it as it is
                 }
-                _trips.Trips.Add(new Trip { Plan = plan.id, From = fromKey, Slot = s, Depart = busy != null ? Math.Max(at, busy.Back) : at });
+                Trip road = _trips.OutTrip(fromKey, s);
+                _trips.Trips.Add(new Trip { Plan = plan.id, From = fromKey, Slot = s, Depart = road != null ? Math.Max(at, road.Back) : at });
                 made++;
                 _changes++;
             }
@@ -266,6 +266,20 @@ namespace RealLifeOverhaul.Economy
             if (from == null)
             {
                 _trips.Trips.Remove(t);   // the route or its warehouse is gone or not the player's own to run: no trip
+                return;
+            }
+            Trip road = _trips.OutTrip(t.From, t.Slot);
+            if (road != null)
+            {
+                // The vehicle is out on another trip (a duplicate a save of an earlier version holds): it goes when it is back, and not at all if that is no later.
+                if (road.Back > t.Depart)
+                {
+                    t.Depart = road.Back;
+                }
+                else
+                {
+                    _trips.Trips.Remove(t);
+                }
                 return;
             }
             int mine = 0, first = t.Slot < count ? Share(plan, count, t.Slot, out mine) : 0;

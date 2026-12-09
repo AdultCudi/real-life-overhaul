@@ -27,11 +27,12 @@ namespace RealLifeOverhaul.Economy
                 {
                     return ask;
                 }
-                // Following the rivals only ever lowers a price, and never under seven tenths of it.
-                int rival = OnlineExtraRules.LowestRival(_state.Seed, shop.Lines[line].Item, ask);
-                return Math.Max(ask * 7 / 10, Math.Min(ask, rival));
+                // The rule the checks pin: a price of its own stands, following the rivals only ever lowers a price and never under seven tenths of it.
+                WebLine l = shop.Lines[line];
+                return OnlineExtraRules.Price(x, _state.Seed, l.Item, l.Price, ask, (int)((long)ask * OnlineExtraRules.MatchFloorPct / 100));
             };
             OnlineRules.HoldHook = (shop, hour) => OnlineExtraRules.HoldHours(_extra.Of(shop.Place, true), hour);
+            OnlineRules.ReturnedHook = (shop, order) => OnlineExtraRules.Returned(_extra.Of(shop.Place, false));
             OnlineRules.ArrivedHook = (shop, order, late) =>
             {
                 ShopExtra x = _extra.Of(shop.Place, true);
@@ -157,15 +158,17 @@ namespace RealLifeOverhaul.Economy
         public void SetPacking(string place, int packing)
         {
             ShopExtra x = ExtraOf(place);
-            WebShop shop = _state != null ? _state.Shop(place) : null;
+            WebPlace site = Ready ? PlaceAt(place) : null;
             if (x != null)
             {
                 x.Packing = Math.Max(0, Math.Min(2, packing));
-                if (shop != null && x.Packing != ShopExtra.PackingDay)
-                {
-                    shop.Promise = 0;   // a packing time under a day is a same day promise
-                }
                 Revision++;
+                if (site != null && x.Packing != ShopExtra.PackingDay && site.Shop.Promise != 0)
+                {
+                    site.Shop.Promise = 0;   // a packing time under a day is a same day promise: the day's orders are worked out again for it, as SetPromise does
+                    Replan(site);
+                    Changed();
+                }
             }
         }
 

@@ -175,8 +175,12 @@ namespace RealLifeOverhaul.Economy
             WebShop shop = place.Shop;
             for (int back = 6; back >= 0; back--)
             {
+                if (day - back <= 0)
+                {
+                    continue;   // before the save began: a negative day has no place in the week
+                }
                 DayBook book = back == 0 ? shop.Today : shop.Week[(day - back) % 7];
-                if (day - back <= 0 || book.Day != day - back)
+                if (book.Day != day - back)
                 {
                     continue;   // a day the site was not open or not running
                 }

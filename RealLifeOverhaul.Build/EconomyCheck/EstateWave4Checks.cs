@@ -396,6 +396,9 @@ internal static partial class Program
         RentLandlord l = m.Landlord("rival0");
         Check(m.Landlords.Count == EstateCatalogue.LandlordsMost && l.Units == 6 && l.Flats == 5 && l.Mean(30) == 80 * 30,
             "the other landlords are counted from the buildings the game says rivals own, at most " + EstateCatalogue.LandlordsMost + " of them");
+        var oddRent = new RentMapData();
+        oddRent.AddLandlord("odd", (int)EstateUse.Homes, 335, 7);
+        Check(oddRent.Landlord("odd").Mean(30) == 335 * 30 / 7, "the mean rent of a landlord's flat a month keeps the rent of a day below the dollar (" + oddRent.Landlord("odd").Mean(30) + ")");
         m.ForSale[(int)EstateUse.Shops] = 4;
         m.ForSale[(int)EstateUse.Homes] = 6;
         Check(m.ForSaleAll() == 10, "the buildings for sale are counted by kind");

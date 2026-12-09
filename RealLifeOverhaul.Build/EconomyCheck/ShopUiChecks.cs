@@ -11,7 +11,7 @@ internal static partial class Program
 {
     private static void ShopExtraChecks()
     {
-        var s = new ShopExtra { Place = "88 Broadway", FeeCents = 450, FreeOverCents = 5000 };
+        var s = new ShopExtra { Place = "Broadway~88", FeeCents = 450, FreeOverCents = 5000 };
         Check(OnlineExtraRules.FeeFor(s, 2000) == 450 && OnlineExtraRules.FeeFor(s, 5000) == 0 && OnlineExtraRules.FeeFor(new ShopExtra(), 100) == 0 && OnlineExtraRules.FeeFor(new ShopExtra { FeeCents = 300 }, 99999) == 300,
             "web shop: the customer pays the delivery fee under the free-over amount and nothing at or over it");
         s.DistrictMask = 0b101;
@@ -34,8 +34,21 @@ internal static partial class Program
         int low = OnlineExtraRules.LowestRival(9, "Sourdough loaf", 620);
         Check(a == b && a >= 620 * 85 / 100 && a <= 620 * 115 / 100 + 1 && low <= a && low >= 620 * 85 / 100, "web shop: a rival shop prices a product within 15 per cent of the going price, the same every time (" + low + ")");
         var match = new ShopExtra { Match = true };
-        Check(OnlineExtraRules.Price(match, 9, "Sourdough loaf", 700, 650, 300) == 700 && OnlineExtraRules.Price(match, 9, "Sourdough loaf", 0, 650, 300) == Math.Max(300, OnlineExtraRules.LowestRival(9, "Sourdough loaf", 650))
+        Check(OnlineExtraRules.Price(match, 9, "Sourdough loaf", 700, 650, 300) == 700 && OnlineExtraRules.Price(match, 9, "Sourdough loaf", 0, 650, 300) == Math.Min(650, Math.Max(300, OnlineExtraRules.LowestRival(9, "Sourdough loaf", 650)))
               && OnlineExtraRules.Price(new ShopExtra(), 9, "Sourdough loaf", 0, 650, 300) == 650, "web shop: a price of its own stands, matching follows the lowest rival only where there is none, and never under cost");
+
+        // The rule the orders are priced by (the director's hook calls it): matching only ever lowers a price, never under the floor, and leaves a price of its own alone.
+        bool lowers = true, floored = true, ownStands = true;
+        for (int g = 0; g < 40; g++)
+        {
+            string good = "Product " + g;
+            int shopPrice = 300 + g * 37, floor = shopPrice * OnlineExtraRules.MatchFloorPct / 100;
+            int matched = OnlineExtraRules.Price(match, 9, good, 0, shopPrice, floor);
+            lowers &= matched <= shopPrice;
+            floored &= matched >= floor;
+            ownStands &= OnlineExtraRules.Price(match, 9, good, shopPrice + 11, shopPrice, floor) == shopPrice + 11;
+        }
+        Check(lowers && floored && ownStands, "web shop: matching the rivals never raises a price or takes it under the floor, and a price of its own is left as it is");
 
         // Delivered orders: kept in a bounded ring, some reviewed, the fee asked of the customer.
         var d = new ShopExtra { FeeCents = 450, FreeOverCents = 5000 };
@@ -96,6 +109,19 @@ internal static partial class Program
         var cells = new int[ShopExtra.SalesDays];
         OnlineExtraRules.Ring(ring, 100, cells);
         Check(cells[29] == 10000 && cells[0] == 71 * 100 && cells.All(c => c > 0), "web shop: sales are kept for thirty days, oldest first");
+        var gaps = new ShopExtra();
+        for (int day = 1; day <= 60; day++)
+        {
+            if (day != 50)
+            {
+                OnlineExtraRules.Sold(gaps, day, day * 100);   // no delivery on day 50: its slot held day 20's takings
+            }
+        }
+        OnlineExtraRules.Ring(gaps, 60, cells);
+        Check(cells[19] == 0 && cells[18] == 49 * 100 && cells[20] == 51 * 100 && cells[29] == 6000, "web shop: a day with no delivery shows no takings in the thirty days, not those of a month before");
+        OnlineExtraRules.Sold(gaps, 100, 700);
+        OnlineExtraRules.Ring(gaps, 100, cells);
+        Check(cells[29] == 700 && cells.Take(29).All(c => c == 0), "web shop: a gap of thirty days or more empties the whole ring");
         var early = new ShopExtra();
         OnlineExtraRules.Sold(early, 3, 500);
         OnlineExtraRules.Ring(early, 3, cells);
@@ -103,7 +129,7 @@ internal static partial class Program
 
         // Save.
         var x = new OnlineExtra();
-        ShopExtra one = x.Of("88 Broadway", true);
+        ShopExtra one = x.Of("Broadway~88", true);
         one.FeeCents = 450;
         one.FreeOverCents = 5000;
         one.Packing = 1;
@@ -118,10 +144,35 @@ internal static partial class Program
         }
         string line = OnlineExtraStore.Write(x);
         OnlineExtra back = OnlineExtraStore.Read(line);
-        Check(back != null && OnlineExtraStore.Write(back) == line && back.Of("88 Broadway", false).Done.Count == 40 && back.Of("88 Broadway", false).Sales[40 % 30] == 1040,
+        Check(back != null && OnlineExtraStore.Write(back) == line && back.Of("Broadway~88", false).Done.Count == 40 && back.Of("Broadway~88", false).Sales[40 % 30] == 1040,
             "web shop save: the extras write and read back to the same line");
-        Check(OnlineExtraStore.Load(new Dictionary<string, string>()).Shops.Count == 0 && OnlineExtraStore.Load(new Dictionary<string, string> { { OnlineExtraStore.Key, "junk" } }).Shops.Count == 0,
-            "web shop save: a save from before the extras loads empty, and a broken line gives an empty set");
+        var junk = new Dictionary<string, string> { { OnlineExtraStore.Key, "junk" } };
+        Check(OnlineExtraStore.Load(new Dictionary<string, string>()).Shops.Count == 0 && OnlineExtraStore.Load(junk).Shops.Count == 0 && RealLifeOverhaul.SaveLines.IsKept(junk, OnlineExtraStore.Key) && RealLifeOverhaul.SaveLines.PutBack(junk) == 0 && junk[OnlineExtraStore.Key] == "junk",
+            "web shop save: a save from before the extras loads empty, and a broken line gives an empty set and is kept as it was");
+        RealLifeOverhaul.SaveLines.Forget();
+
+        // A real place has a '~' in it (street~number): it is read back as it was written and found by the live key, and the lines of before, which wrote it with a space, are mended.
+        const string Live = "Main%20St~12";
+        var shops = new OnlineExtra();
+        ShopExtra real = shops.Of(Live, true);
+        real.FeeCents = 250;
+        real.Done.Add(new FinishedOrder { Day = 3, Total = 900 });
+        shops.Of("Side%20Rd~7", true).Night = true;
+        string realLine = OnlineExtraStore.Write(shops);
+        OnlineExtra realBack = OnlineExtraStore.Read(realLine);
+        Check(realBack.Shops.Count == 2 && realBack.Of(Live, false) != null && realBack.Of(Live, false).FeeCents == 250 && realBack.Of(Live, false).Done.Count == 1 && realBack.Of("Side%20Rd~7", false).Night
+              && OnlineExtraStore.Write(realBack) == realLine && realBack.Of(Live, true) == realBack.Of(Live, false) && realBack.Shops.Count == 2,
+            "web shop save: a place with its '~' is found by the live key after a save and a load, and no second record is made for it");
+        string oldLine = "v=1~Main%20St 12|250|0|2|0|0|1|0|0|0|" + string.Join(",", new int[30]) + "|3,0,1,900,0,0,0||~Main%20St 12|0|0|2|0|0|1|0|0|0|" + string.Join(",", new int[30]) + "|||"
+                         + "~Main%20St 12|0|0|2|1|0|1|0|0|0|" + string.Join(",", new int[30]) + "|||~Main%20St 12|0|0|2|0|0|1|0|0|0|" + string.Join(",", new int[30]) + "|||";
+        OnlineExtra mended = OnlineExtraStore.Read(oldLine);
+        ShopExtra kept = mended.Of(Live, false);
+        Check(mended.Shops.Count == 1 && kept != null && kept.Night && kept.FeeCents == 0 && !OnlineExtraStore.Write(mended).Contains("Main%20St 12"),
+            "web shop save: the records a line from before holds for one shop (one for each save and load) are one again, the last one that was changed kept");
+        Check(OnlineExtraStore.Read("v=1~ 7|250|0|2|0|0|1|0|0|0|" + string.Join(",", new int[30]) + "|||").Of("~7", false) != null, "web shop save: a line from before for a place with no street is mended too");
+        string firstOnly = "v=1~Main%20St 12|250|0|2|0|0|1|0|0|0|" + string.Join(",", new int[30]) + "|3,0,1,900,0,0,0||~Main%20St 12|0|0|2|0|0|1|0|0|0|" + string.Join(",", new int[30]) + "|||";
+        OnlineExtra firstKept = OnlineExtraStore.Read(firstOnly);
+        Check(firstKept.Shops.Count == 1 && firstKept.Of(Live, false).FeeCents == 250 && firstKept.Of(Live, false).Done.Count == 1, "web shop save: of the records of one shop the one the owner changed is kept over one made only to be looked at");
 
         // A hundred and twenty days through the hooks the director sets: the same save gives the same, and a save on day 30 reads back.
         OnlineExtra run = new OnlineExtra(), again = new OnlineExtra();
