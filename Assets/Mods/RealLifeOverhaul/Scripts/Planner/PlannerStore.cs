@@ -196,6 +196,17 @@ namespace RealLifeOverhaul.Planner
             }
         }
 
+        /// <summary>
+        /// Ticks one time of a note done, or takes the tick back, and sets the series' reminder again: the one reminder of a repeating note
+        /// belongs to its next time not done, so ticking that time (or taking the tick back) moves it. Every button goes through here.
+        /// </summary>
+        public static void ToggleDone(PlannerNote note, int day, int nowMinutes)
+        {
+            Falls(note, day, out bool done);
+            SetDone(note, day, !done);
+            Arm(note, nowMinutes);
+        }
+
         /// <summary>Sets a repeating note's one reminder for its next time after now; a note that is once is left alone.</summary>
         public static void Arm(PlannerNote note, int nowMinutes)
         {

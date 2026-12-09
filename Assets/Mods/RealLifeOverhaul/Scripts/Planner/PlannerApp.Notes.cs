@@ -58,12 +58,7 @@ namespace RealLifeOverhaul.Planner
             {
                 return;
             }
-            PlannerStore.Falls(note, day, out bool done);
-            PlannerStore.SetDone(note, day, !done);
-            if (done)
-            {
-                PlannerStore.Arm(note, PlannerDirector.Now());   // not done after all: its reminder again
-            }
+            PlannerStore.ToggleDone(note, day, PlannerDirector.Now());
             Refresh();
         }
 
