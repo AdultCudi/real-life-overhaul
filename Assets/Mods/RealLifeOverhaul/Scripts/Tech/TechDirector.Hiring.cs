@@ -525,6 +525,41 @@ namespace RealLifeOverhaul.Tech
         /// <summary>The text told when a job is posted or a search briefed for a role the place cannot seat (a data engineer at a data centre).</summary>
         internal const string SeatRefusal = "reallife_hire_no_seat";
 
+        /// <summary>The text told when an ad is posted at the most ads open at once; the page's button shows it, and <see cref="PostAd"/> goes by the same count.</summary>
+        internal const string AdsMostRefusal = "reallife_hire_ads_most";
+
+        /// <summary>The text told when a search firm is briefed at the most senior searches open at once; the page's button shows it, and <see cref="StartSearch"/> goes by the same count.</summary>
+        internal const string SearchesMostRefusal = "reallife_hire_searches_most";
+
+        /// <summary>Ads on the board that still run: what the most open at once (<see cref="HiringCatalogue.AdsMost"/>) counts.</summary>
+        internal int AdsOpen()
+        {
+            int open = 0;
+            for (int i = 0; _hiringOn && Save != null && i < _hiring.Ads.Count; i++)
+            {
+                open += !_hiring.Ads[i].Search && _hiring.Ads[i].To > Save.Day ? 1 : 0;
+            }
+            return open;
+        }
+
+        /// <summary>Senior searches waiting to deliver or with candidates still in play: what the most open at once (<see cref="HiringCatalogue.SearchesMost"/>) counts.</summary>
+        internal int SearchesOpen()
+        {
+            int open = 0;
+            for (int i = 0; _hiringOn && i < _hiring.Ads.Count; i++)
+            {
+                JobAd ad = _hiring.Ads[i];
+                open += ad.Search && !ad.CrewSearch && (ad.Came == 0 || AnyLive(ad.Id)) ? 1 : 0;
+            }
+            return open;
+        }
+
+        /// <summary>Why no ad can be posted now, a text's key, or null: the board holds as many as it takes. Said by the page's button (its Why); <see cref="PostAd"/> goes by the same count.</summary>
+        internal string AdRefusal() => AdsOpen() >= HiringCatalogue.AdsMost ? AdsMostRefusal : null;
+
+        /// <summary>Why no search firm can be briefed now, a text's key, or null: as many senior searches are open as are taken. Said by the page's button (its Why); <see cref="StartSearch"/> goes by the same count.</summary>
+        internal string SearchRefusal() => SearchesOpen() >= HiringCatalogue.SearchesMost ? SearchesMostRefusal : null;
+
         /// <summary>True if the business at a place key can seat the role: a data centre has no desks, so only its rack crew; any other business any role.</summary>
         internal bool CanSeat(string place, int role) => HiringRules.Seats(TalentGame.Shifts(TalentGame.Find(place)), TalentCatalogue.Role(role));
 
@@ -535,14 +570,9 @@ namespace RealLifeOverhaul.Tech
             {
                 return false;
             }
-            int open = 0;
-            for (int i = 0; i < _hiring.Ads.Count; i++)
-            {
-                open += !_hiring.Ads[i].Search && _hiring.Ads[i].To > Save.Day ? 1 : 0;
-            }
             BuildingRegistration at = TalentGame.Find(place);
             RoleDef r = TalentCatalogue.Role(role);
-            if (open >= HiringCatalogue.AdsMost || at == null)
+            if (AdRefusal() != null || at == null)   // silent: the page's button says why (its Why) and the firm manager tries again later
             {
                 return false;
             }
@@ -748,16 +778,10 @@ namespace RealLifeOverhaul.Tech
             {
                 return false;
             }
-            int open = 0;
-            for (int i = 0; i < _hiring.Ads.Count; i++)
-            {
-                JobAd ad = _hiring.Ads[i];
-                open += ad.Search && !ad.CrewSearch && (ad.Came == 0 || AnyLive(ad.Id)) ? 1 : 0;
-            }
             BuildingRegistration at = TalentGame.Find(place);
             RoleDef r = TalentCatalogue.Role(role);
             level = TalentCatalogue.Clamp(Math.Max(level, HiringCatalogue.SearchLeastLevel), r.LeastLevel, r.MostLevel);
-            if (open >= HiringCatalogue.SearchesMost || at == null || level < HiringCatalogue.SearchLeastLevel)
+            if (SearchRefusal() != null || at == null || level < HiringCatalogue.SearchLeastLevel)   // silent: the page's button says why (its Why)
             {
                 return false;
             }

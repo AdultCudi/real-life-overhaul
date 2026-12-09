@@ -98,14 +98,23 @@ namespace RealLifeOverhaul.Ui
             }
             if (crew != null && tab == 3)
             {
-                TalentGame.Businesses(_places);
-                for (int i = 0; i < _places.Count; i++)
+                CrewCentre(crew, view);
+            }
+        }
+
+        // The crew band's centre stepper (amount 4, a place in the data centres' list) set to the centre asked for, and the count left to what that centre lacks; the search
+        // firm's own stepper (amount 2) is not the centre's to move.
+        private static void CrewCentre(string place, WorkView view)
+        {
+            TechDirector d = TechDirector.Instance;
+            InfraFile infra = d != null ? d.Infra : null;
+            for (int i = 0; infra != null && i < infra.Centres.Count; i++)
+            {
+                if (infra.Centres[i].Place == place)
                 {
-                    if (TalentGame.Place(_places[i]) == crew)
-                    {
-                        view.Set(2, i);
-                        return;
-                    }
+                    view.Set(4, i);
+                    view.Forget(3);
+                    return;
                 }
             }
         }
@@ -205,7 +214,9 @@ namespace RealLifeOverhaul.Ui
             t.EmptyTitle = w.T("reallife_work_no_ads_title", "No role is open");
             t.EmptyBody = w.T("reallife_work_no_ads", "Post an ad and applicants arrive over a few days.");
             t.EmptyIcon = UiIcon.ClipboardText;
-            t.Acts.Add(new WorkAct { Kind = NewAd, Label = w.T("reallife_work_new_ad", "New ad"), Style = UiButtonKind.Primary, Icon = UiIcon.Plus, Opens = true });
+            string adRefusal = d.AdRefusal();
+            t.Acts.Add(new WorkAct { Kind = NewAd, Label = w.T("reallife_work_new_ad", "New ad"), Style = UiButtonKind.Primary, Icon = UiIcon.Plus, Opens = true,
+                Why = adRefusal != null ? TechText.T(adRefusal) : null });
             var hired = new List<Applicant>(8);
             for (int i = 0; i < h.Applicants.Count; i++)
             {
@@ -427,7 +438,8 @@ namespace RealLifeOverhaul.Ui
             form.Right.Add(sum);
             NewAdFoot(d, h, day, r, form);
             bool seats = HiringRules.Seats(TalentGame.Shifts(_places[place]), r);
-            string why = !seats ? TechText.T(TechDirector.SeatRefusal) : null;
+            string refusal = d.AdRefusal();   // the board's cap first: it is what a press would meet whatever the seats say
+            string why = refusal != null ? TechText.T(refusal) : !seats ? TechText.T(TechDirector.SeatRefusal) : null;
             t.Acts.Add(new WorkAct { Kind = WorkKinds.Back, Label = w.T("reallife_work_cancel", "Cancel"), Style = UiButtonKind.Secondary, Icon = UiIcon.Back, Opens = true });
             t.Acts.Add(new WorkAct { Kind = PostAd, Label = w.T("reallife_hire_button_post", "Post the ad"), Style = UiButtonKind.Primary, Icon = UiIcon.Check, Why = why });
             return t;

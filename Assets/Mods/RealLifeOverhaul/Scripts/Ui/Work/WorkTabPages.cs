@@ -136,6 +136,12 @@ namespace RealLifeOverhaul.Ui
             return bands;
         }
 
+        /// <summary>
+        /// The chip the view has chosen, 0 for All: a number the page no longer has (the last person of a business left the team) is All too, so the rows, the chips'
+        /// ticks and the page's own scope (what a raise for everyone reaches) all say the same.
+        /// </summary>
+        public static int ChosenChip(WorkTab t, WorkView v) => v.Filter >= 0 && v.Filter <= t.Chips.Length ? v.Filter : 0;
+
         // The rows the chips, the search and the chosen role of an aside leave.
         private static List<WorkRow> Shown(WorkTab t, WorkView v, out int asideRole)
         {
@@ -143,7 +149,7 @@ namespace RealLifeOverhaul.Ui
             int group = t.Aside != null && t.Aside.Rows.Count > 0 ? t.Aside.Rows[asideRole].Id : int.MinValue;
             var shown = new List<WorkRow>(t.Rows.Count);
             string query = v.Query ?? string.Empty;
-            int filter = Math.Min(v.Filter, t.Chips.Length);   // a chip the page no longer has (a business sold) leaves everything shown, as All does
+            int filter = ChosenChip(t, v);   // a chip the page no longer has (a business sold) leaves everything shown, as All does
             for (int i = 0; i < t.Rows.Count; i++)
             {
                 WorkRow r = t.Rows[i];
@@ -179,7 +185,7 @@ namespace RealLifeOverhaul.Ui
         // "All 24", "Open now 17": the counts are the rows each chip holds, so a chip never promises more than it shows.
         private static UiActionModel[] Chips(WorkBuilder b, WorkTab t, WorkView v, UtilitiesWords w, out int chosen)
         {
-            chosen = Math.Max(0, Math.Min(t.Chips.Length, v.Filter));
+            chosen = ChosenChip(t, v);
             if (t.Chips.Length == 0)
             {
                 return new UiActionModel[0];
@@ -202,7 +208,7 @@ namespace RealLifeOverhaul.Ui
             for (int c = 0; c <= t.Chips.Length; c++)
             {
                 string name = (c == 0 ? t.AllWord ?? w.T("reallife_work_filter_all_word", "All") : t.Chips[c - 1]) + " " + counts[c].ToString(Inv);
-                b.Chip(name, v.Filter == c, WorkBuilder.Do(WorkKinds.Filter, c, null, true));
+                b.Chip(name, chosen == c, WorkBuilder.Do(WorkKinds.Filter, c, null, true));
                 models[c] = b.ModelAt(b.Count - 1);
             }
             return models;

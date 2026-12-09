@@ -115,7 +115,7 @@ internal static partial class Program
         string careerLive = ModSource(@"Ui\Work\CareerLive.cs"), campusLive = ModSource(@"Ui\Work\CampusLive.cs"), rolesLive = ModSource(@"Ui\Work\RolesLive.cs");
         Check(Has(careerLive, "public static void WantOld(int oldTab, string pick)", "private void ApplyPick(WorkView view)", "view.Row = i;")
               && Has(campusLive, "public static void WantOld(int tab, string pick)", "private bool ApplyPick(WorkView view, int tab, WorkTab built)")
-              && Has(rolesLive, "public static void WantOld(int oldTab, string pick, string crewPlace)", "view.Sub = 1;", "view.Set(2, i);"),
+              && Has(rolesLive, "public static void WantOld(int oldTab, string pick, string crewPlace)", "view.Sub = 1;", "view.Set(4, i);"),
             "seam routes: Career, Campus and Open Roles open on the row a pick names");
         string pool = ModSource(@"Careers\PeoplePoolGame.cs");
         Check(Has(MemberText(pool, "internal static bool Open(int id)"), "if (Ui.ShellPages.OpenPeople())", "Ui.PopulationScreen.Wanted = null;"),

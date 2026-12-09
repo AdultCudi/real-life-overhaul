@@ -30,7 +30,7 @@ namespace RealLifeOverhaul.Ui
         private int _wanted = -1, _pickId = -1, _pickTab = -1;
         private CareerFacts _facts = new CareerFacts();
         private int _readGeneration = -1;
-        private readonly Dictionary<long, int> _metres = new Dictionary<long, int>(64);   // by post and by the home the distance is from
+        private readonly Dictionary<long, int> _metres = new Dictionary<long, int>(64);   // by the post's address and by the home the distance is from (never by post number, which a loaded save issues again)
 
         private CareerLive() { }
 
@@ -208,7 +208,7 @@ namespace RealLifeOverhaul.Ui
                     State = r < j.Post.Rank ? 0 : r == j.Post.Rank ? 1 : 2 });
             }
             NextRungNeeds(d, w.Job, cj, p, day);
-            int weekMinutes = j.WeekOf == day / 7 ? j.WeekMinutes : 0;
+            int weekMinutes = j.WeekOf == ProRules.WeekOf(day) ? j.WeekMinutes : 0;
             int contract = 0;
             for (int bit = 0; bit < 7; bit++)
             {
@@ -327,21 +327,28 @@ namespace RealLifeOverhaul.Ui
 
         // ------------------------------------------------------------------------------------------------- Jobs
 
+        /// <summary>
+        /// The post's distance from home, kept by the post's own street and number with the home's key: the distance depends on nothing else, and a post's number
+        /// restarts with each save, so it cannot name the post. A failed lookup (-1) is not kept, as the city may not have the door yet.
+        /// </summary>
         private int MetresOf(Opening o)
         {
             if (string.IsNullOrEmpty(o.Street))
             {
                 return -1;
             }
-            long key = ((long)o.Id << 32) | (uint)WorkGame.HomeKey();
+            long key = ((long)unchecked(o.Street.GetHashCode() * 397 + o.Number) << 32) | (uint)WorkGame.HomeKey();
             if (!_metres.TryGetValue(key, out int metres))
             {
                 metres = WorkGame.MetresFromHome(o.Street, o.Number);
-                if (_metres.Count > 256)
+                if (metres >= 0)
                 {
-                    _metres.Clear();
+                    if (_metres.Count > 256)
+                    {
+                        _metres.Clear();
+                    }
+                    _metres[key] = metres;
                 }
-                _metres[key] = metres;
             }
             return metres;
         }
@@ -556,10 +563,10 @@ namespace RealLifeOverhaul.Ui
                     Tones = new[] { UiRole.None, UiRole.None, UiRole.None, tone } };
                 var steps = new WorkSection { Part = WorkPart.Checks, Title = words.T("reallife_work_where_it_stands", "Where it stands") };
                 steps.Checks.Add(new WorkNeed { Words = words.F("reallife_work_sent_on", "Sent on {day}", "day", CareersText.Day(a.Day)), Met = true });
-                bool interviewed = a.Stage >= (int)ApplyStep.Interview && a.Stage != (int)ApplyStep.Sent;
+                bool interviewed = ProRules.Interviewed(a);
                 steps.Checks.Add(new WorkNeed { Words = words.T("reallife_work_step_interview", "Interview"), Met = interviewed, Pending = true,
                     Have = a.At == ApplyStep.Interview ? CareersText.Day(a.InterviewDay) : null });
-                bool offered = a.Stage >= (int)ApplyStep.Offered;
+                bool offered = ProRules.WasOffered(a);
                 steps.Checks.Add(new WorkNeed { Words = words.T("reallife_work_step_offer", "Offer"), Met = offered, Pending = true,
                     Have = a.At == ApplyStep.Offered ? CareersText.Rate(Prices.At(a.Offer)) : null });
                 steps.Checks.Add(new WorkNeed { Words = words.T("reallife_work_step_start_desk", "Start at your desk"), Met = a.At == ApplyStep.Accepted, Pending = true });
