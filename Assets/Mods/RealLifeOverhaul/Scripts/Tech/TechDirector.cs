@@ -107,7 +107,7 @@ namespace RealLifeOverhaul.Tech
             }
             if (!ReferenceEquals(_newsOf, Save))
             {
-                _news = TechNews.Read(Save.modData != null && Save.modData.TryGetValue(TechNews.Key, out string line) ? line : null);
+                _news = TechNews.Load(Save.modData, TechNews.Key);
                 _newsOf = Save;
             }
             StartCards.Keep();   // BizMan's start screen; a null test once it stands
