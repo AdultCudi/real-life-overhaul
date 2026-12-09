@@ -365,11 +365,18 @@ namespace RealLifeOverhaul.Economy
                 }
                 Calm(m.Ladder);
             }
+            bool waiting = false;
             for (int i = 0; i < _file.Accounts.Count; i++)
             {
-                Calm(_file.Accounts[i].Ladder);
+                CreditAccount a = _file.Accounts[i];
+                if (!a.Closed && a.Owed == 0 && a.Ladder.RepoPending)
+                {
+                    waiting = true;   // a bankruptcy's written-off vehicle still goes back: that is the player's own choice, not a lender's step
+                    continue;
+                }
+                Calm(a.Ladder);
             }
-            _repoWaiting = false;
+            _repoWaiting = waiting;
         }
 
         private static void Calm(LadderState s)

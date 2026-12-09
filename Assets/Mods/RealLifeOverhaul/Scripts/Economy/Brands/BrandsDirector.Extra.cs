@@ -44,7 +44,8 @@ namespace RealLifeOverhaul.Economy.Brands
             for (int i = 0; file != null && i < file.Outlets.Count; i++)
             {
                 RivalOutlet o = file.Outlets[i];
-                into.Add(new RivalOutletFact { Move = o.Move, Tycoon = o.Tycoon, District = o.District, Type = o.Type });
+                RivalMove move = file.Move(o.Move);
+                into.Add(new RivalOutletFact { Move = o.Move, Opened = move != null ? move.Land : 0, Tycoon = o.Tycoon, District = o.District, Type = o.Type });
             }
         }
 

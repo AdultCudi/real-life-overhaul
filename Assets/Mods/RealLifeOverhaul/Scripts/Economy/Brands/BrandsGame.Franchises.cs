@@ -64,6 +64,12 @@ namespace RealLifeOverhaul.Economy.Brands
             return reg != null && !reg.RentedByPlayer && !reg.BuildingOwnedByPlayer && reg.AvailableForRent && (string.IsNullOrEmpty(reg.businessTypeName) || reg.businessTypeName == EmptyType);
         }
 
+        /// <summary>True while a site can still be signed: to let by the game's list and not held by a franchise (a shop in the books only leaves the building to let).</summary>
+        public static bool Available(BrandsState state, BrandSite site)
+        {
+            return Free(site.Reg) && !Taken(state, site.Place);
+        }
+
         /// <summary>Fills in the file for a business of the game's of the type, trading in the district and not franchised; changes nothing. False if none.</summary>
         public static bool Convert(Franchise f, BrandsState state, string district, string type)
         {

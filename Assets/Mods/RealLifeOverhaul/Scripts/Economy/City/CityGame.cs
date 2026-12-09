@@ -402,6 +402,7 @@ namespace RealLifeOverhaul.Economy
         /// <summary>Puts the own wholesale price back on every item ever seen, of any city. Safe at any time. Returns how many.</summary>
         public static int RestoreWholesale()
         {
+            Array.Clear(Factors, 0, Factors.Length);   // no price moves now: the news series reads the game's own (a factor of 0 is 1000)
             int restored = 0;
             List<Item> dead = null;
             foreach (KeyValuePair<Item, float> pair in Own)
@@ -454,6 +455,7 @@ namespace RealLifeOverhaul.Economy
         /// <summary>The city has gone: the lists are forgotten; each good's own price is kept for the next city.</summary>
         public static void Forget()
         {
+            Array.Clear(Factors, 0, Factors.Length);
             Goods.Clear();
             Priced.Clear();
             PricedKind.Clear();
