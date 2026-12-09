@@ -397,6 +397,9 @@ namespace RealLifeOverhaul.Careers
         /// <summary>True if a whole shift earns one: its rating at the end, and at least one incident answered.</summary>
         public static bool ShiftCommended(int rating, int answered) => answered > 0 && rating >= CommendRating;
 
+        /// <summary>The same, once a day: the day's rating and count carry over to a shift begun again the same day, so a second stop is not another commendation.</summary>
+        public static bool ShiftCommended(int rating, int answered, int commendedDay, int day) => commendedDay != day && ShiftCommended(rating, answered);
+
         /// <summary>The words that tell a chance: thousandths to the whole percent.</summary>
         public static int Percent(int mille) => (mille + 5) / 10;
 
