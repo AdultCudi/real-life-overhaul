@@ -114,6 +114,16 @@ internal static partial class Program
               && n.Open(7, 20) && n.Open(9, 20), "net districts: Uptown and a later district are dug for the same months as any, and open on the same morning");
         BroadbandRules.DayCosts(n, level, 25, 5, out _, out int network, out _);
         Check(network > 0, "net districts: an open district's upkeep and connections are costs of the day");
+        // only a later district is dug: with no customer yet its upkeep is the whole of the network's cost, and the catalogue's own figure for a place past the nine is nothing
+        var later = new Network();
+        later.Register(NetLater, 20000, 1000);
+        BroadbandRules.Found(later, 1);
+        BroadbandRules.StartBuild(later, 9, 10, 5, BroadbandRules.BuildCost(later, 9, level));
+        BroadbandRules.Finish(later, 20);
+        BroadbandRules.DayCosts(later, level, 25, 5, out _, out int laterNetwork, out _);
+        BroadbandRules.DayCosts(later, level, 25, 5, out _, out int laterScaled, out _, full);
+        Check(later.Open(9, 25) && BroadbandRules.Connections(later) == 0 && BroadbandRules.BuildCost(9, level) == 0 && laterNetwork > 0 && laterScaled >= laterNetwork,
+            "net districts: a later district's open network costs its upkeep a day, though the catalogue's figure for it is nothing (" + laterNetwork + ", " + laterScaled + ")");
     }
 
     private static void NetDistrictLater()

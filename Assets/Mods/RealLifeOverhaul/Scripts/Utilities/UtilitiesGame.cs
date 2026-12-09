@@ -29,6 +29,9 @@ namespace RealLifeOverhaul.Utilities
 
         public static GameInstance Save => SaveGameManager.Current;
         public static int Today => Save != null ? Save.Day : 0;
+
+        /// <summary>The days a month's price is spread over in the books (CalendarRules.BroadbandBillingDays): what the company's and the connections' money a day divides by, and so the pages that show it.</summary>
+        public static int BillingDays => CalendarRules.BroadbandBillingDays(Settings.LivingPopulation, GameCalendar.DaysPerYear);
         public static long Cash => Save != null ? EndScaleRules.Whole(Save.Money) : 0;   // a long by hand: a float past $2,147,483,647 cast to an int is int.MinValue on Mono
 
         /// <summary>A place's address, written as business pressure, Company and Brands write it.</summary>

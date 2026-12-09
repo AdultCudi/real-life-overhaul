@@ -72,6 +72,13 @@ internal static partial class Program
             "let go: a last bill still owed is kept until paid, a settled one taken out, and nothing for nothing");
         Check(UtilitiesRules.Fate(LetGoAccount(ShopKey, SupplyState.Closed, 0, 0, 0), true, false) == AccountFate.TakeOut,
             "let go: a closed and settled account is taken out even if the place is the player's again (it starts afresh)");
+        // ...but one still owing its last bill is not: the place taken again before the due day starts a new account that owes it (Sync)
+        UtilityAccount owing = LetGoAccount(ShopKey, SupplyState.Closed, 60, 0, 0), fresh = UtilitiesRules.Rented(ShopKey, Service.Power, PlaceKind.Storage, 176);
+        UtilitiesRules.CarryDebt(owing, fresh);
+        UtilityAccount settled = LetGoAccount(ShopKey, SupplyState.Closed, 0, 0, 0), clean = UtilitiesRules.Rented(ShopKey, Service.Power, PlaceKind.Storage, 176);
+        UtilitiesRules.CarryDebt(settled, clean);
+        Check(fresh.Owed == 60 && fresh.DueDay == 180 && fresh.LateCharged && fresh.State == SupplyState.Active && clean.Owed == 0 && clean.DueDay == 0 && !clean.LateCharged,
+            "let go: a place taken again before its last bill is paid keeps the debt, with its due day, on the new account; a settled one carries nothing");
 
         // What a last bill leaves: closing then asking again gives a place that is never billed or closed again.
         UtilityAccount last = LetGoAccount(ShopKey, SupplyState.Active, 0, 300, 0);

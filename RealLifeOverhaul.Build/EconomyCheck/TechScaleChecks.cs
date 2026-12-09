@@ -409,6 +409,18 @@ internal static partial class Program
         Check(day.Contains("int billing = CalendarRules.BroadbandBillingDays(Settings.LivingPopulation, GameCalendar.DaysPerYear);") && day.Contains("_company.Day(d, level, billing);")
               && day.Contains("InternetRules.AddDay(a, billing,") && day.Contains("if (d + 1 - _state.MonthStart >= monthDays)") && !day.Contains("_company.Day(d, level, monthDays)"),
             "month rule sources: the broadband company's day and the internet plans bill by the rule under Living population; the month still turns on the save's month");
+        // the page's wages a day are the books': the same helper over the same month, six times as much over the save's month of a 60-day year
+        for (int k = 0; k < BbCat.CrewKinds; k++)
+        {
+            n.Crew[k] = 10 + k;
+        }
+        BbRules.DayCosts(n, 1000, 999, CalendarRules.BroadbandBillingDays(true, 60), out int staffBooked, out _, out _, EndScaleRules.Full);
+        long wageBooks = BbRules.WageDay(n, 1000, CalendarRules.BroadbandBillingDays(true, 60)), wageSave = BbRules.WageDay(n, 1000, CalendarRules.BroadbandBillingDays(false, 60));
+        Check(wageBooks > 0 && staffBooked == (int)((wageBooks + 50) / 100) && wageSave >= wageBooks * 59 / 10 && wageSave <= wageBooks * 61 / 10,
+            "month rule: the crews' wages a day on the page are the books' (" + staffBooked + " booked, " + wageBooks / 100 + " shown), not six times that from the save's month (" + wageSave / 100 + ")");
+        Check(ModSource(@"Utilities\UtilitiesApp.Network.cs").Contains("BroadbandRules.WageDay(n, level, UtilitiesGame.BillingDays)") && ModSource(@"Ui\Money\UtilitiesLive.cs").Contains("billing = UtilitiesGame.BillingDays")
+              && ModSource(@"Utilities\UtilitiesGame.cs").Contains("CalendarRules.BroadbandBillingDays(Settings.LivingPopulation, GameCalendar.DaysPerYear)"),
+            "month rule sources: the page and the app's daily figures take the books' month from one place");
     }
 
     // A network in every district, open and trusted, a fifth of each district's market.

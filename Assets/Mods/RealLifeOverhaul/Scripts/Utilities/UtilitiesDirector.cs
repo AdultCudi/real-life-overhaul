@@ -155,7 +155,7 @@ namespace RealLifeOverhaul.Utilities
                 Account net = d._state.Find(key, Service.Internet);
                 if (net != null && net.State == SupplyState.Active)
                 {
-                    sum += InternetRules.DayCents(net, GameCalendar.MonthDays) / 100f;
+                    sum += InternetRules.DayCents(net, UtilitiesGame.BillingDays) / 100f;   // the books' month, as Day adds the connection's days
                 }
                 return sum;
             }
@@ -176,6 +176,7 @@ namespace RealLifeOverhaul.Utilities
         private void OnDestroy()
         {
             Stop("the mod is unloading");
+            SaveHook.Drop(_onSave);   // after Stop: the next city's director keeps its own, and this one's is not left in the relay
             if (Instance == this)
             {
                 Instance = null;
@@ -211,6 +212,7 @@ namespace RealLifeOverhaul.Utilities
             {
                 if (_loaded)
                 {
+                    OnSaveGame();   // written before the state is dropped: switched on again before a save, the line read back is this one, not the last save's
                     Stop("switched off");
                 }
                 return;
@@ -321,6 +323,8 @@ namespace RealLifeOverhaul.Utilities
             _graceSeen = -1;
             BroadbandRules.Apply(null, 0);   // no company of this save's is a provider of the next one
             _places.Clear();
+            _toldClosed.Clear();   // told again in the next save: its places are other ones, the same addresses
+            _company.Reset();
             Logger?.Info("Utilities: stopped (" + why + ").");
         }
 
@@ -370,11 +374,13 @@ namespace RealLifeOverhaul.Utilities
                     Account a = _index.Find(_state, place.Place, service);
                     if (a == null || a.State == SupplyState.Closed)
                     {
-                        if (a != null)
+                        Account closed = a;
+                        if (closed != null)
                         {
-                            _state.Accounts.Remove(a);   // a place given up and taken again starts afresh; what was owed was settled when it closed
+                            _state.Accounts.Remove(closed);   // a place given up and taken again starts afresh; a last bill still owed goes on with it (Fate keeps one that is)
                         }
                         a = place.Owned ? UtilitiesRules.Temporary(place.Place, service, place.Kind, today) : UtilitiesRules.Rented(place.Place, service, place.Kind, today);
+                        UtilitiesRules.CarryDebt(closed, a);
                         _state.Accounts.Add(a);
                         _index.Put(_state, a);
                         if (place.Owned && s == 0)

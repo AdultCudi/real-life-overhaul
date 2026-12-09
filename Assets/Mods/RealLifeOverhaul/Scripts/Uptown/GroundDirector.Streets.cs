@@ -21,14 +21,13 @@ namespace RealLifeOverhaul.Uptown
         private const float StationNear = 60f;    // m from a subway entrance the stop beside it should stand
         private const float StationFind = 30f;    // m from its place in Build 3682 a station is looked for
 
-        private int _furnished;
         private double _furnishMs;
 
         // With the art, before the ground grows: what of it stands on the pavements is walked round.
         private void Furnish()
         {
             long mark = Stopwatch.GetTimestamp();
-            _furnished = StreetsGame.Furnish(GroundGame.ArtRoot);
+            StreetsGame.Furnish(GroundGame.ArtRoot);
             _furnishMs = Ms(mark);
             LayParks();   // the parks with it (GroundDirector.Parks)
         }
@@ -46,7 +45,7 @@ namespace RealLifeOverhaul.Uptown
 
         private string FurnitureWords()
         {
-            return _furnished + " pieces of street furniture of " + StreetsGame.Planned + " planned (" + StreetsGame.Occupied + " places where something of the game's stood, "
+            return StreetsGame.Laid + " pieces of street furniture of " + StreetsGame.Planned + " planned (" + StreetsGame.GateAway + " taken away at garage doors, " + StreetsGame.Occupied + " places where something of the game's stood, "
                    + StreetsGame.Mouths + " in a big place's mouth, " + StreetsGame.OffStops + " kept off the bus stops"
                    + (StreetsGame.Missing != null ? "; not found: " + StreetsGame.Missing : string.Empty)
                    + ") in " + _furnishMs.ToString("F0", Inv) + " ms";
@@ -234,7 +233,7 @@ namespace RealLifeOverhaul.Uptown
                 streets.Append(s > 0 ? "; " : string.Empty).Append(s < StreetsRules.FirstAvenue ? LayoutStreets.All[s].Abbreviation : "1st Avenue").Append(' ')
                        .Append(b).Append('/').Append(n).Append('/').Append(t);
             }
-            bool pass = StreetsGame.Missing == null && StreetsGame.Laid > 0 && StreetsGame.Laid + StreetsGame.Occupied + StreetsGame.Mouths == StreetsGame.Planned;
+            bool pass = StreetsGame.Missing == null && StreetsGame.Laid + StreetsGame.GateAway > 0 && StreetsGame.Laid + StreetsGame.GateAway + StreetsGame.Occupied + StreetsGame.Mouths == StreetsGame.Planned;
             if (Meta.Dev.Verbose)
             {
                 Logger?.Info("Uptown check (street furniture): " + FurnitureWords() + " (the game's pieces " + (StreetsGame.FoundWords ?? "none") + "); benches " + benches
