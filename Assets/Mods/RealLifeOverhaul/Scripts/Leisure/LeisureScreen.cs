@@ -292,7 +292,9 @@ namespace RealLifeOverhaul.Leisure
             _door.Hide("no activity is on");
             _mark.Hide();
             _press = null;
+            _pressArgs = null;
             _choices = null;
+            Array.Clear(_choiceArgs, 0, _choiceArgs.Length);   // with their key: a next panel without choices must not draw these
         }
 
         /// <summary>A result as one of the game's notifications, the title over the lines.</summary>

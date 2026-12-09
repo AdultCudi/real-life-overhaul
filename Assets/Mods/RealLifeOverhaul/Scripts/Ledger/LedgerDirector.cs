@@ -38,6 +38,7 @@ namespace RealLifeOverhaul.Ledger
         private bool _broken;
         private BuildingRegistration _homeReg;
         private float _homeLook;
+        private int _sinceFor = -1, _sinceDay = -1;   // the day of the last print, and the first day of market news it took: a reprint keeps that window
 
         /// <summary>True while a kiosk's counter holds the game's interact key, and in the frame it was pressed.</summary>
         public static bool TakesInteractKey => Instance != null && Instance._kiosks != null && Instance._kiosks.TakesInteractKey;
@@ -277,6 +278,8 @@ namespace RealLifeOverhaul.Ledger
             _home?.Dispose();
             _page?.Remove();
             OnlineStop();
+            ShareReset();
+            _sinceFor = _sinceDay = -1;
             _kiosks = null;
             _home = null;
             _page = null;
@@ -373,7 +376,9 @@ namespace RealLifeOverhaul.Ledger
             {
                 return;
             }
-            int since = _state.Edition != null && _state.Edition.Day < day ? Math.Max(_state.Edition.Day, day - LedgerCatalogue.MarketNewsDays) : day - LedgerCatalogue.MarketNewsDays;
+            int since = LedgerRules.Since(_state.Edition, day, _sinceFor, _sinceDay);
+            _sinceFor = day;
+            _sinceDay = since;
             var e = new LedgerEdition { Day = day };
             if (paperDay == day && LedgerBridges.Paper != null)
             {

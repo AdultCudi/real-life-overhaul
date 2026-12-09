@@ -137,12 +137,44 @@ namespace RealLifeOverhaul.Leisure
             _cueSource.PlayOneShot(_cues[index], 0.5f);
         }
 
+        /// <summary>The ambient loops stopped and the radio's listener given back; the timer brings them back if the sound is still on. Safe from anywhere.</summary>
+        public static void Silence()
+        {
+            LeisureSound sound = _instance;
+            if (sound == null)
+            {
+                return;
+            }
+            try
+            {
+                sound.StopLayers();
+            }
+            catch (Exception e)
+            {
+                Logger?.Error(e);
+            }
+        }
+
+        private void StopLayers()
+        {
+            for (int i = 0; i < Layers; i++)
+            {
+                if (_layer[i] != null)
+                {
+                    _layer[i].Stop();
+                }
+                _volume[i] = 0f;
+            }
+            Unhook();
+        }
+
         private static readonly int HotUpdate = HotSpots.Slot("Leisure: LeisureSound.Update");
         private void Update()
         {
             using var hotSpot = HotSpots.Time(HotUpdate);
             if (FrameGuard.Off)
             {
+                Silence();   // the loops are given back before this stops: disabled, nothing would stop them or follow the place again
                 enabled = false;
                 return;
             }
@@ -419,14 +451,7 @@ namespace RealLifeOverhaul.Leisure
             _failed = true;
             Logger?.Error(e);
             Logger?.Warn("Sound: the ambient layers are switched off for this session after the error above.");
-            for (int i = 0; i < Layers; i++)
-            {
-                if (_layer[i] != null)
-                {
-                    _layer[i].Stop();
-                }
-            }
-            Unhook();
+            StopLayers();
         }
 
         private static AudioClip Loop(int layer)

@@ -298,6 +298,21 @@ namespace RealLifeOverhaul.Ledger
             return hour >= LedgerCatalogue.KioskOpenHour && hour < LedgerCatalogue.KioskCloseHour;
         }
 
+        /// <summary>
+        /// The first day of market news an edition of 'day' takes: the day of the edition it follows, at most MarketNewsDays back.
+        /// An edition of the day written again takes the window its first print had ('printedFor' and 'printedSince'), as its own
+        /// day would reach back to the oldest news and repeat what the earlier papers carried.
+        /// </summary>
+        public static int Since(LedgerEdition held, int day, int printedFor, int printedSince)
+        {
+            int oldest = day - LedgerCatalogue.MarketNewsDays;
+            if (held != null && held.Day == day && printedFor == day)
+            {
+                return printedSince;
+            }
+            return held != null && held.Day < day ? Math.Max(held.Day, oldest) : oldest;
+        }
+
         /// <summary>A section's pieces, the heaviest first (stable), but one: the lead, printed on its own.</summary>
         public static void Of(LedgerEdition e, LedgerSection section, LedgerPiece except, List<LedgerPiece> into)
         {
