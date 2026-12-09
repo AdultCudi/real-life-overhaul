@@ -1574,6 +1574,8 @@ internal static partial class Program
               && links.Contains("SeenTycoons.Map(Rivals(), RivalGame.Day, into)") && links.Contains("f == null || SeenTycoons.Here(f, index)")
               && links.Contains("SeenRules.RivalsState(rivals != null, Settings.Rivals, rivals != null && rivals.Broken, rivals != null && rivals.Running, rivals != null && rivals.Resting)"),
             "rivals seen page: the wiring gives the rivals' own state, the tycoons, Flare's account and the paper, and takes each back");
+        Check(Regex.IsMatch(ModSource(@"RivalsSeen\SeenMap.cs"), @"if \(_map == null \|\| _map\.Disposed\)[^\n]*\s*\{\s*_map = MapPlaces\.Register\(Id,") && ModSource(@"Core\MapPlaces.cs").Contains("Categories[i].Disposed = true;"),
+            "rivals seen source: the map's row of the rivals' offices is registered again in a city loaded after another (the map drops its rows with the city)");
         string options = ModSource(@"RivalsSeen\SeenGuide.cs");
         Check(options.Contains("AddToggle(Settings.LivingRivalsSeenId, \"reallife_seen_enabled\", Settings.LivingRivalsSeen, v => { Settings.LivingRivalsSeen = v; })")
               && options.Contains("AddButton(\"reallife_seen_test_btn_where\", () => SeenDirector.Instance?.TestWhere())")

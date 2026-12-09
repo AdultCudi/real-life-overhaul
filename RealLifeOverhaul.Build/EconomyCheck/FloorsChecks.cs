@@ -467,6 +467,10 @@ internal static partial class Program
               && !sites.Contains("IEnumerator Lift(") && !sites.Contains("UiFader"),
             "floors sources: the towers' lift is the core's; TechSites lays a company's floor on its hooks");
 
+        // The map's row of the buildings taken for places is made again in a city loaded after another: the map drops its rows with the city.
+        Check(Regex.IsMatch(director, @"if \(_map == null \|\| _map\.Disposed\)[^\n]*\s*\{\s*_map = MapPlaces\.Register\(""floors"""),
+            "floors sources: the row of the taken buildings on the city map is registered again when the last city's row is gone");
+
         // The swaps are the core's Game file's alone: no other source of the university's, the towers' or the core's writes them.
         string others = campus + towers + sites + hq + director;
         Check(Regex.IsMatch(game, @"asset\.BuildingSize = size;") && Regex.IsMatch(game, @"asset\.BuildingVersion = version;")
