@@ -68,13 +68,13 @@ namespace RealLifeOverhaul.Careers
         /// The skills of a stint of own work, at a desk of a firm (<see cref="FirmWorked"/>) or on a contract (ContractEnded): the hours teach the rank's two as a job's day does
         /// and the profession's own two are kept up beside them (OwnRules.Practise), so an owner who has risen to a managing rank does not let the firm's own trade fade.
         /// </summary>
-        private void OwnWorked(Profession p, int rank, int hours, int day)
+        private void OwnWorked(Profession p, int rank, int minutes, int day)
         {
-            OwnRules.Practise(_study, p, rank, hours, day, LadderLearn());
+            OwnRules.Practise(_study, p, rank, minutes, day, LadderLearn());
             if (Verbose)
             {
                 OwnRules.WorkSkills(p, rank, out int a, out int b, out int keepA, out int keepB);
-                Logger?.Info("Careers check (own work): " + hours + " hour(s) as " + p.Key + " at rank " + rank + " taught " + a + " and " + b + " and kept up " + keepA + " and " + keepB
+                Logger?.Info("Careers check (own work): " + minutes + " minute(s) as " + p.Key + " at rank " + rank + " taught " + a + " and " + b + " and kept up " + keepA + " and " + keepB
                              + " (-1: none); the profession's own " + p.SkillA + " and " + p.SkillB + " were used on day " + day + ": "
                              + (_study.Used[p.SkillA] == day && _study.Used[p.SkillB] == day ? "PASS" : "FAIL"));
             }
@@ -89,11 +89,11 @@ namespace RealLifeOverhaul.Careers
                 return;
             }
             int day = Save.Day;
-            OwnWorked(p, rank, Math.Max(1, minutes / 60), day);
+            OwnWorked(p, rank, minutes, day);
             WorkFile w = _study.Work;
             if (w.Job != null && Settings.CareersLife)
             {
-                Burn(w.Job, w.Job.WeekMinutes, minutes);   // on top of the job's own week: the firm's hours make it a long one too
+                Burn(w.Job, ProRules.WorkedInWeek(w.Job, day, minutes), minutes);   // on top of the job's own week, which they add to: the firm's hours make it a long one too
             }
             if (OwnOn && w.RestraintUntil >= day && w.RestraintProf == prof)
             {

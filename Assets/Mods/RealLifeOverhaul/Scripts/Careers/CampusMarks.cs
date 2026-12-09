@@ -10,7 +10,8 @@ namespace RealLifeOverhaul.Careers
 {
     /// <summary>
     /// The game's own icon over each university classroom door for its room's course (CampusRules.MarkOf), from the game's pool,
-    /// the doors told not to mark the game's courses. The cost: once a second on a floor, five lookups.
+    /// the doors told not to mark the game's courses (and, where asked, told so again when the marks are cleared: the doors of the game's own school). The cost: once
+    /// a second on a floor, five lookups.
     /// </summary>
     internal sealed class CampusMarks
     {
@@ -23,14 +24,19 @@ namespace RealLifeOverhaul.Careers
         private readonly ItemController[] _doors;
         private readonly ItemWarningIcon[] _icons;
         private readonly WarningIconType[] _types;
+        private readonly bool[] _flags;      // each door's own alwaysShowWarningIcon as it was found, to give back
+        private readonly bool _giveBack;
 
         /// <param name="slots">How many doors it marks at once: a floor's rooms, or the school's study desks.</param>
-        public CampusMarks(IModLogger logger, int slots = CampusRules.RoomsPerFloor)
+        /// <param name="giveBack">True for doors that outlast the marks (the game's own school): Clear puts each door's own flag back and lets the game draw its icon again.</param>
+        public CampusMarks(IModLogger logger, int slots = CampusRules.RoomsPerFloor, bool giveBack = false)
         {
             _logger = logger;
+            _giveBack = giveBack;
             _doors = new ItemController[slots];
             _icons = new ItemWarningIcon[slots];
             _types = new WarningIconType[slots];
+            _flags = new bool[slots];
         }
 
         /// <summary>The game's icon for a mark of a room.</summary>
@@ -62,6 +68,7 @@ namespace RealLifeOverhaul.Careers
                 _doors[room] = door;
                 _icons[room] = null;
                 _types[room] = WarningIconType.None;
+                _flags[room] = door.alwaysShowWarningIcon;
                 door.alwaysShowWarningIcon = false;   // the game's mark of its own course is not put back (its manager reads this first)
                 manager.HideWarningIcon(door);
             }
@@ -102,7 +109,7 @@ namespace RealLifeOverhaul.Careers
             }
         }
 
-        /// <summary>Every room's mark taken away (the doors are kept by the game until it leaves the building).</summary>
+        /// <summary>Every room's mark taken away (the doors are kept by the game until it leaves the building); with <c>giveBack</c>, each door's own flag too, so its own icon returns at once.</summary>
         public void Clear()
         {
             ItemWarningIconManager manager = InstanceBehavior<ItemWarningIconManager>.Instance;
@@ -111,6 +118,14 @@ namespace RealLifeOverhaul.Careers
                 if (_icons[r] != null && manager != null && _doors[r] != null)
                 {
                     manager.HideWarningIcon(_doors[r]);
+                }
+                if (_giveBack && _doors[r] != null)
+                {
+                    _doors[r].alwaysShowWarningIcon = _flags[r];
+                    if (manager != null)
+                    {
+                        manager.UpdateWarningIcon(_doors[r]);
+                    }
                 }
                 _doors[r] = null;
                 _icons[r] = null;

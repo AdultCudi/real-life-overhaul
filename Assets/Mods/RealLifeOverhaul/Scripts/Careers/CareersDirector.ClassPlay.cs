@@ -312,20 +312,19 @@ namespace RealLifeOverhaul.Careers
             return minutes;
         }
 
-        // An exam where the player stands: its retake's fee, then the panel.
+        // An exam where the player stands: the money for its retake is asked for here, and taken as the sitting begins (Sitting.Fee),
+        // so an offer that is refused or called off costs nothing, as at a desk.
         private string SitInPlace(Enrolment e)
         {
             CourseDef c = e.Def;
-            if (e.Stage == (int)EnrolStage.Retake)
+            int fee = e.Stage == (int)EnrolStage.Retake ? Prices.At(StudyRules.RetakeFee(c)) : 0;
+            if (fee > 0 && CareersGame.Cash < fee)
             {
-                int fee = Prices.At(StudyRules.RetakeFee(c));
-                if (!CareersGame.Charge(fee, CareersGame.FeeKey, CareersText.Course(c.Id)))
-                {
-                    return MoneyWhy("reallife_study_money_retake", fee);
-                }
-                e.Fee += fee;
+                return MoneyWhy("reallife_study_money_retake", fee);
             }
-            return Offer(ExamSitting(e));
+            Sitting sitting = ExamSitting(e);
+            sitting.Fee = fee;
+            return Offer(sitting);
         }
 
         /// <summary>What the computer at home offers now (Careers/ComputerButtons): the class button and the homework button.</summary>

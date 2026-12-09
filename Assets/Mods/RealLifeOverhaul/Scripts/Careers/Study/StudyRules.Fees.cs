@@ -179,16 +179,16 @@ namespace RealLifeOverhaul.Careers
             return owed <= 0 ? 0 : owed * StudyCatalogue.LoanRateBp / 10000 / Math.Max(60, daysPerYear);
         }
 
-        /// <summary>What the loan takes from a day's pay: <see cref="StudyCatalogue.LoanShareBp"/> of an hour's pay over the threshold, for the hours paid; never more than owed.</summary>
-        public static long LoanRepayment(long owed, int centsAnHour, int hours, int priceLevel)
+        /// <summary>What the loan takes from a day's pay: <see cref="StudyCatalogue.LoanShareBp"/> of an hour's pay over the threshold, for the minutes paid; never more than owed.</summary>
+        public static long LoanRepayment(long owed, int centsAnHour, int minutes, int priceLevel)
         {
             int threshold = PriceRules.At(StudyCatalogue.LoanThreshold, priceLevel);
-            if (owed <= 0 || centsAnHour <= threshold || hours <= 0)
+            if (owed <= 0 || centsAnHour <= threshold || minutes <= 0)
             {
                 return 0;
             }
-            long over = (long)(centsAnHour - threshold) * hours;
-            return Math.Min(owed, over * StudyCatalogue.LoanShareBp / 10000);
+            long over = (long)(centsAnHour - threshold) * minutes;   // cents an hour times minutes: the sixtieth part is taken last
+            return Math.Min(owed, over * StudyCatalogue.LoanShareBp / 10000 / 60);
         }
 
         /// <summary>True if the loan can pay so much more (whole money at the start's prices).</summary>

@@ -393,7 +393,7 @@ internal static partial class Program
         Check(standing.Contains("!_workOn || !OwnOn") && standing.Contains("OwnRules.FirmProfession(_study, type, Save.Day, Year, out int rank)") && standing.Contains("\"reallife_tech_own_why_none\""),
             "own desk sources: Careers picks the profession from what the player has learnt, or says what is missing");
         string worked = MethodText(careers, "internal void FirmWorked(int prof, int rank, int minutes)");
-        Check(worked.Contains("OwnWorked(p, rank, Math.Max(1, minutes / 60), day);") && worked.Contains("Burn(w.Job, w.Job.WeekMinutes, minutes);") && worked.Contains("TestRestraint(false);")
+        Check(worked.Contains("OwnWorked(p, rank, minutes, day);") && worked.Contains("Burn(w.Job, ProRules.WorkedInWeek(w.Job, day, minutes), minutes);") && worked.Contains("TestRestraint(false);")
               && !worked.Contains("Pay(") && !worked.Contains("SkillsOf("),
             "own desk sources: the hours teach and keep the trade up through the one rule of own work (OwnWorked, as a contract's do), make a job's week long and test a restraint clause, unpaid");
         Check(desk.Contains("public void TestOwnDesk()") && mod.Contains("\"reallife_tech_test_own_desk\", () => Tech.TechDirector.Instance?.TestOwnDesk()")

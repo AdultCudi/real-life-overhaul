@@ -439,13 +439,24 @@ namespace RealLifeOverhaul.Careers
                 j.TodayMinutes = 0;
             }
             j.TodayMinutes += Math.Max(0, minutes);
+            WorkedInWeek(j, day, minutes);
+        }
+
+        /// <summary>
+        /// Minutes worked counted in the week alone, not the day (hours at the player's own firm are a long week's too, never the job's attendance): the week rolled to
+        /// the day's first, so a week just begun does not carry the last one's total. Returns the week's minutes before these.
+        /// </summary>
+        public static int WorkedInWeek(Job j, int day, int minutes)
+        {
             int week = (day - 1) / 7;
             if (week != j.WeekOf)
             {
                 j.WeekOf = week;
                 j.WeekMinutes = 0;
             }
+            int before = j.WeekMinutes;
             j.WeekMinutes += Math.Max(0, minutes);
+            return before;
         }
 
         /// <summary>What so many minutes pay, cents at the start's prices.</summary>

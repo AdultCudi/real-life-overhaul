@@ -36,6 +36,7 @@ namespace RealLifeOverhaul.Careers
         private readonly CareersDirector _director;
         private readonly IModLogger _logger;
         private readonly Dictionary<long, object> _args = new Dictionary<long, object>(16);   // a floor button's arguments by class, floor and course
+        private string _argsLocale;                   // the game's language the course names in _args were written in: a change of it empties them
         private BuildingResume _card;                 // the game's building card, kept until the city goes
         private long _cardHours = long.MinValue;      // what the card's hours were written from (HoursStamp)...
         private string _cardText;                     // ...and the label's text just after: written again only if either has changed
