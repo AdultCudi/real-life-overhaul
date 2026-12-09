@@ -221,6 +221,9 @@ internal static partial class Program
               && held.Contains("reallife_ob_pay_held_breach") && held.Contains("reallife_ob_pay_held_run") && held.Contains("reallife_ob_pay_held_reserves") && held.Contains("reallife_ob_pay_held_capital")
               && held.Contains("b.PayWanted - b.PayGiven"),
             "own bank's fixed pay: the pay's page shows the last day's pay and, on its own line, how much was held back and why");
+        Check(held.Contains("case BankTiers.PayHeldWatch:") && held.Contains("reallife_ob_pay_held_watch") && held.Contains("OwnBankRules.ReserveShareOf(b)") && !held.Contains("OwnBankCatalogue.ReserveShare")
+              && EconomySource(@"OwnBank\OwnBankReader.cs").Contains("Ratio(OwnBankRules.ReserveShareOf(b))") && !EconomySource(@"OwnBank\OwnBankReader.cs").Contains("Ratio(OwnBankCatalogue.ReserveShare)"),
+            "own bank's fixed pay: a pay held by the regulator's watch says so, and the reserve named is the share the bank keeps at its risk level, on the page and in the kit's reader");
         string day = EconomySource(@"OwnBank\OwnBankRules.Day.cs");
         Check(day.Contains("OwnerPay(b, into.Profit, c.Level, out long wanted, out int held)") && day.Contains("long cash = FreeCash(b) - hold;")
               && day.Contains("OwnBankFund.Day(b, c, day, quotes, into, hold);") && EconomySource(@"OwnBank\Branch\OwnBankRules.Branch.cs").Contains("long cash = FreeCash(b);"),
