@@ -16,6 +16,7 @@ internal static partial class Program
         ShiftOpenOwnersCase();
         ShiftOpenEveryJob();
         ShiftOpenEdges();
+        ShiftOpenLead();
         ShiftOpenSave();
         ShiftOpenStreet();
         ShiftOpenSources();
@@ -59,14 +60,14 @@ internal static partial class Program
         Check(OpenHoursRules.AnyShut(own, wholesale) && OpenHoursRules.StartsShut(own, wholesale, 0),
             "shift open: at a place open 08:00 to 20:00 the old 06:00 start is shut, the case that got the player sacked");
         int fit = OpenHoursRules.Fit(p.Days, p.Hour, p.Hours, wholesale);
-        Check(fit == OpenHoursRules.Pack(Weekdays, 8, 8) && !OpenHoursRules.AnyShut(fit, wholesale),
-            "shift open: the warehouse job there is fitted to 08:00 to 16:00 on its five weekdays, the full eight hours, inside the opening hours");
+        Check(fit == OpenHoursRules.Pack(Weekdays, 9, 8) && !OpenHoursRules.AnyShut(fit, wholesale),
+            "shift open: the warehouse job there is fitted to 09:00 to 17:00 on its five weekdays, the full eight hours, an hour after the door opens, inside the opening hours");
         var post = new Opening { Prof = ProCatalogue.Warehouse, Shift = fit };
         Profession def = post.Def;
-        Check(def.Hour == 8 && def.Hours == 8 && def.Days == Weekdays && def.Id == p.Id && def.Key == p.Key,
+        Check(def.Hour == 9 && def.Hours == 8 && def.Days == Weekdays && def.Id == p.Id && def.Key == p.Key,
             "shift open: the post's profession reads the fitted week, so the start window, the day's end, the reminder and the desk read it");
-        Check(ProRules.CanStart(def, 1, 8 * 60, out int minutes, out bool late) && minutes == 480 && !late && !ProRules.CanStart(def, 1, 6 * 60, out _, out _),
-            "shift open: the working day is started at the door's opening, on time, and not at the shut 06:00");
+        Check(ProRules.CanStart(def, 1, 9 * 60, out int minutes, out bool late) && minutes == 480 && !late && !ProRules.CanStart(def, 1, 6 * 60, out _, out _),
+            "shift open: the working day is started at its hour, on time, and not at the shut 06:00");
         Check(ReferenceEquals(post.Def, def), "shift open: the fitted profession is made once and kept, never per read");
     }
 
@@ -118,9 +119,9 @@ internal static partial class Program
                 {
                     wrong.Add(p.Key + " #" + i + " a week out of shape");
                 }
-                if (!OpenHoursRules.AnyShut(own, week) && fit != own)
+                if (!OpenHoursRules.AnyShut(own, week) && fit != own && OpenHoursRules.DaysLed(p.Days, p.Hour, p.Hours, week) == p.Days)
                 {
-                    wrong.Add(p.Key + " #" + i + " moved though its own week was open");
+                    wrong.Add(p.Key + " #" + i + " moved though its own week was open and led");
                 }
                 if (OpenHoursRules.Fit(p.Days, p.Hour, p.Hours, week) != fit)
                 {
@@ -148,11 +149,11 @@ internal static partial class Program
         Check(club == OpenHoursRules.Pack(bar.Days, 20, 4), "shift open: at a nightclub open 20:00 to 04:00 the shift is its evening, 20:00 to midnight, never across the day's end");
         Profession wh = ProCatalogue.Find(ProCatalogue.Warehouse);
         int midweek = OpenHoursRules.Fit(wh.Days, wh.Hour, wh.Hours, Open(4 | 8 | 16 | 32 | 64, 6, 18));
-        Check(midweek == OpenHoursRules.Pack(4 | 8 | 16, 6, 8), "shift open: a place shut on Monday and Tuesday keeps the job's own hour on its open weekdays, never more days than its own");
+        Check(midweek == OpenHoursRules.Pack(4 | 8 | 16, 7, 8), "shift open: a place shut on Monday and Tuesday opens at 06:00 on its open weekdays and the job starts at 07:00 there, never more days than its own");
         int weekend = OpenHoursRules.Fit(wh.Days, wh.Hour, wh.Hours, Open(32 | 64, 10, 18));
-        Check(weekend == OpenHoursRules.Pack(32 | 64, 10, 8), "shift open: a place open only at the weekend has the weekday job's days there, as it has no other");
+        Check(weekend == OpenHoursRules.Pack(32 | 64, 11, 7), "shift open: a place open only at the weekend has the weekday job's days there, as it has no other");
         int shortDay = OpenHoursRules.Fit(wh.Days, wh.Hour, wh.Hours, Open(Weekdays, 10, 15));
-        Check(shortDay == OpenHoursRules.Pack(Weekdays, 10, 5), "shift open: a place open five hours a day has a five-hour day, its whole opening");
+        Check(shortDay == OpenHoursRules.Pack(Weekdays, 11, 4), "shift open: a place open five hours a day has its last four hours as the day, an hour after it opens");
         Check(OpenHoursRules.Fit(wh.Days, wh.Hour, wh.Hours, Open(Everyday, 10, 13)) == 0, "shift open: a place open under four hours in a row has no working day: no vacancy is made there");
         Check(OpenHoursRules.Fit(wh.Days, wh.Hour, wh.Hours, Join(Open(Weekdays, 8, 12), Open(Weekdays, 13, 17))) == OpenHoursRules.Pack(Weekdays, 8, 4),
             "shift open: a place closed for an hour at noon has the day before it, never one across the closed hour");
@@ -173,6 +174,26 @@ internal static partial class Program
         }
         double ms = timer.Elapsed.TotalMilliseconds;
         Check(ms < 20 && sum >= 0, "shift open: a morning's fit of 64 posts takes " + ms.ToString("F3") + " ms (under 20 ms, once a game day)");
+    }
+
+    // The player's report: a post at a place that opens at 10:00 with a shift from 10:00 could not be at its desk when the shift began.
+    private static void ShiftOpenLead()
+    {
+        int[] nano = Open(Everyday, 10, 18);
+        int staff = OpenHoursRules.Fit(Weekdays, 10, 8, nano);
+        Check(staff == OpenHoursRules.Pack(Weekdays, 11, 7), "shift open: a 10:00 to 18:00 shift at a place open 10:00 to 18:00 starts at 11:00, an hour after the door opens");
+        int junior = OpenHoursRules.Fit(Weekdays, 9, 8, nano);
+        Check(junior == OpenHoursRules.Pack(Weekdays, 11, 7), "shift open: a 09:00 to 17:00 post there is worked from 11:00 to 18:00, never from a shut door");
+        Check(OpenHoursRules.Fit(Weekdays, 10, 8, Open(Everyday, 8, 20)) == OpenHoursRules.Pack(Weekdays, 10, 8),
+            "shift open: a shift that already starts an hour or more after the place opens is left as it is");
+        Check(OpenHoursRules.Fit(Weekdays, 0, 8, Open(Everyday, 0, 24)) == OpenHoursRules.Pack(Weekdays, 0, 8),
+            "shift open: a place open all day and night has its staff in before midnight, so a shift from 00:00 is left as it is");
+        Check(OpenHoursRules.Fit(Weekdays, 0, 8, Open(Weekdays, 0, 24)) == OpenHoursRules.Pack(Weekdays, 1, 8),
+            "shift open: a Monday midnight shift at a place shut on Sunday is not led (nothing the hour before) and starts at 01:00, the full eight hours");
+        Check(OpenHoursRules.Fit(Weekdays, 10, 8, Open(Everyday, 10, 14)) == OpenHoursRules.Pack(Weekdays, 10, 4),
+            "shift open: where an hour's lead would leave under four hours the post keeps the opening itself, never losing the working day");
+        Check(OpenHoursRules.DaysLed(Weekdays, 11, 7, nano) == Weekdays && OpenHoursRules.DaysLed(Weekdays, 10, 8, nano) == 0 && OpenHoursRules.DaysLed(1, 0, 4, Open(Everyday, 0, 24)) == 1,
+            "shift open: a start is led when the hour before it is open, the previous day's last hour for a start at midnight");
     }
 
     // ---------------------------------------------------------------- the save
