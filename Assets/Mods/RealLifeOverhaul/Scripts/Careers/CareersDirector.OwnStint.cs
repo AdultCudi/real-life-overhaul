@@ -80,7 +80,7 @@ namespace RealLifeOverhaul.Careers
             switch (OwnPlaceRules.PlaceFor(trade, office != null, home != null))
             {
                 case ContractPlace.Client:
-                    return ShowPlace(c.Client, c.Street, c.Number);
+                    return ClientMarkOf(c) == ClientMark.Show ? ShowPlace(c.Client, c.Street, c.Number) : "reallife_own_client_gone";
                 case ContractPlace.Office:
                     return ShowPlace(TalentGame.NameOf(office), office.StreetName, office.StreetNumber);
                 case ContractPlace.Home:
@@ -88,6 +88,48 @@ namespace RealLifeOverhaul.Careers
                 default:
                     return "reallife_own_why_no_office";
             }
+        }
+
+        private readonly Dictionary<int, bool> _clientStands = new Dictionary<int, bool>(8);   // contract id to whether its client's building stands, kept for ClientLookSeconds
+        private float _clientStandsAt = -100f;
+        private const float ClientLookSeconds = 2f;   // seconds a look at the city's buildings is kept: the card is built often, the buildings change on the game's day
+
+        /// <summary>
+        /// What a taken contract's card says of the client's building (<see cref="OwnPlaceRules.ClientMarkOf"/>): its address and Show on map while the building stands, that it is gone
+        /// when it does not. The city's buildings are read once for each contract in two seconds, never per card built.
+        /// </summary>
+        internal ClientMark ClientMarkOf(Contract c)
+        {
+            if (c == null)
+            {
+                return ClientMark.None;
+            }
+            bool trade = OwnRules.IsTrade(c.Def);
+            bool has = !string.IsNullOrEmpty(c.Street);
+            return OwnPlaceRules.ClientMarkOf(trade, has, trade && has && ClientStands(c));
+        }
+
+        /// <summary>The client's building's address as the game writes it, for a card.</summary>
+        internal static string ClientAddress(Contract c)
+        {
+            return WorkGame.Address(c.Street, c.Number);
+        }
+
+        // True while the city has the client's building, or cannot be told (nothing is claimed gone on a guess).
+        private bool ClientStands(Contract c)
+        {
+            float now = Time.realtimeSinceStartup;
+            if (now - _clientStandsAt >= ClientLookSeconds || now < _clientStandsAt)
+            {
+                _clientStands.Clear();
+                _clientStandsAt = now;
+            }
+            if (!_clientStands.TryGetValue(c.Id, out bool stands))
+            {
+                stands = !WorkGame.PremisesAt(c.Street, c.Number, out Premises at) || at.Stands;
+                _clientStands[c.Id] = stands;
+            }
+            return stands;
         }
 
         // Once a second while the working life runs: the business of the player's they stand in, a free desk of it to click for a contract of theirs, and a stint watched.

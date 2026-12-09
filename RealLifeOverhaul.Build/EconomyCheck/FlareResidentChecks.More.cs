@@ -20,6 +20,7 @@ internal static partial class Program
         FlareResidentShare();
         FlareResidentTexts();
         FlareResidentSources();
+        FlareShutReviews();
     }
 
     // ---------------------------------------------------------------- the screens

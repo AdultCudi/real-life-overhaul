@@ -34,6 +34,14 @@ namespace RealLifeOverhaul.Careers
         Home = 3      // their home, where a freelancer with no office works it at the computer
     }
 
+    /// <summary>What a taken contract's card says of the client's building, where the work is done there (<see cref="OwnPlaceRules.ClientMarkOf"/>).</summary>
+    public enum ClientMark
+    {
+        None = 0,   // the work is not done at a client's building: the card says where to work it by other words
+        Show = 1,   // the building stands: its address and a Show on map button
+        Gone = 2    // the building is gone (demolished, or the contract holds no address): the card says so, with no button
+    }
+
     /// <summary>
     /// Where a freelance contract's work is started, as rules with no game types (checked offline). A contract is worked where the player sits down to it, never
     /// from an app button while something at the place can be clicked: at the computer at home, or at a free desk of an office business of theirs. The Career app
@@ -95,6 +103,15 @@ namespace RealLifeOverhaul.Careers
         public static ContractPlace PlaceFor(bool trade, bool office, bool home)
         {
             return trade ? ContractPlace.Client : office ? ContractPlace.Office : home ? ContractPlace.Home : ContractPlace.None;
+        }
+
+        /// <summary>
+        /// What a taken contract's card says of the client's building. trade: the work is done there; hasAddress: the contract holds the building's street; stands: the city still
+        /// has the building (a business that closed leaves it standing: the work is done by its door all the same).
+        /// </summary>
+        public static ClientMark ClientMarkOf(bool trade, bool hasAddress, bool stands)
+        {
+            return !trade ? ClientMark.None : hasAddress && stands ? ClientMark.Show : ClientMark.Gone;
         }
 
         /// <summary>

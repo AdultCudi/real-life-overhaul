@@ -7,8 +7,9 @@ namespace RealLifeOverhaul.Careers
     /// while the place was shut could not be worked and was counted as missed. The warehouse's 06:00 start at a wholesaler that
     /// opens at 08:00 got players sacked that way. So every post's week is kept inside its place's hours: no shift starts
     /// before the place opens or runs past its close, as the game's own staff are rostered (ScheduleDay.workShifts lie inside
-    /// its slots). No post is staffed before opening. A week is seven masks, Monday first, bit h set while the place is open
-    /// over hour h; a place with no hours the game keeps (the mod's own buildings, a building with no business) is not fitted.
+    /// its slots). No post is staffed before opening, and a shift starts an hour after the place opens where the hours allow it,
+    /// so the player can be let in and be at their desk by its start (a shift at the very minute of opening began late by the walk).
+    /// A week is seven masks, Monday first, bit h set while the place is open over hour h; a place with no hours the game keeps (the mod's own buildings, a building with no business) is not fitted.
     /// Asked once a game day for each post (at most 64): a few thousand bit tests, nothing allocated.
     /// </summary>
     public static class OpenHoursRules
@@ -91,7 +92,8 @@ namespace RealLifeOverhaul.Careers
         /// <summary>
         /// The week of a post at a place with these opening hours: the profession's own if the place is not known, else the
         /// most working hours in a week that lie wholly inside the opening hours, on the profession's own days first, with its
-        /// own length and hour where they fit (the nearest start to its hour, a later one first). Days of the week other than
+        /// own length and hour where they fit (the nearest start to its hour, a later one first), starting an hour after the place
+        /// opens where it opens at the start (<see cref="DaysLed"/>). Days of the week other than
         /// its own only if none of them is open long enough, never more of them than it has. 0 if no day is open for
         /// <see cref="LeastHours"/> in a row: there is no working day to be had there.
         /// </summary>
@@ -103,11 +105,51 @@ namespace RealLifeOverhaul.Careers
                 return Pack(days, hour, hours);
             }
             int want = Count(days);
-            int best = Best(days, hour, hours, open, want, days);
-            return best != 0 ? best : Best(AllDays, hour, hours, open, want, days);
+            int best = Led(days, hour, hours, open, want, days);
+            return best != 0 ? best : Led(AllDays, hour, hours, open, want, days);
         }
 
-        private static int Best(int candidates, int hour, int hours, int[] open, int want, int own)
+        // The best week the place's hours allow, started later where it opens at the start: a start inside the stretch that week
+        // covers, never earlier or in another stretch of the day. Where no such week has a working day in it, the week the hours allow.
+        private static int Led(int candidates, int hour, int hours, int[] open, int want, int own)
+        {
+            int plain = Best(candidates, hour, hours, open, want, own, false);
+            if (plain == 0)
+            {
+                return 0;
+            }
+            int led = Best(candidates, hour, hours, open, want, own, true);
+            if (led != 0 && Count(DaysOf(led)) >= Count(DaysOf(plain)) && HourOf(led) >= HourOf(plain) && HourOf(led) < HourOf(plain) + HoursOf(plain))
+            {
+                return led;
+            }
+            return plain;
+        }
+
+        /// <summary>
+        /// The days of <paramref name="days"/> whose opening hours cover the span and were already open the hour before it (the
+        /// previous day's last hour for a start at midnight): the staff can be let in and be at their desk when the shift starts.
+        /// </summary>
+        public static int DaysLed(int days, int hour, int hours, int[] open)
+        {
+            int got = 0;
+            for (int d = 0; d < 7; d++)
+            {
+                if ((days >> d & 1) == 0 || !Covers(open[d], hour, hours))
+                {
+                    continue;
+                }
+                bool led = hour > 0 ? (open[d] >> (hour - 1) & 1) != 0 : (open[(d + 6) % 7] >> 23 & 1) != 0;
+                if (led)
+                {
+                    got |= 1 << d;
+                }
+            }
+            return got;
+        }
+
+        // lead: only starts the place was already open an hour before (no one can reach a desk behind a shut door); the caller falls back to none where that leaves no working day.
+        private static int Best(int candidates, int hour, int hours, int[] open, int want, int own, bool lead)
         {
             int best = 0, bestScore = 0;
             int least = hours < LeastHours ? hours : LeastHours;
@@ -122,7 +164,7 @@ namespace RealLifeOverhaul.Careers
                         {
                             continue;
                         }
-                        int got = DaysCovered(candidates, start, len, open);
+                        int got = lead ? DaysLed(candidates, start, len, open) : DaysCovered(candidates, start, len, open);
                         if (got == 0)
                         {
                             continue;

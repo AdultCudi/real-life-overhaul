@@ -338,6 +338,19 @@ internal static partial class Program
         Check(Math.Abs(UiPanRules.ThumbWant(0f, v - thumb, content, v) - (content - v)) < 0.01f && UiPanRules.ThumbWant(50f, -500f, content, v) == 0f,
             "choice list: dragging the thumb its whole travel reaches the end, and it stops at the top");
 
+        // A press away from the open list closes it (the host asks the screen's Back): the scene tells a list is open and whether a place is on its card.
+        float cx = s.Clips[clip].X + 20f, cy = s.Clips[clip].Y + 20f;
+        Check(s.ChoiceOpen(cx, cy, out bool onList) && onList && s.ChoiceOpen(5f, 395f, out bool offList) && !offList && s.ChoiceOpen(s.Clips[clip].X - 0.5f, cy, out bool edge) && edge,
+            "choice list: the scene knows a list is open and tells a place on its card from one away from it");
+        var bare = new UiScene();
+        bare.Begin("bare", 600f, 400f, true);
+        UiDraw.Box(bare, UiAt.Screen, 20f, 20f, 300f, 360f, UiRole.Panel, UiRole.None, 0f);
+        Check(!bare.ChoiceOpen(30f, 30f, out _), "choice list: a scene with no list open has nothing to close");
+        string hostSrc = ModSource(@"Ui\UiHost.cs"), pointerSrc = ModSource(@"Ui\UiView.Pointer.cs");
+        Check(hostSrc.Contains("private void ListClosedByClick()") && hostSrc.Contains("_view.PointerMissed = Guard.Wrap(ListClosedByClick);") && hostSrc.Contains("else if (node >= 0 && _scene.ChoiceOpen(0f, 0f, out _))")
+              && pointerSrc.Contains("_scene.ChoiceOpen(away.x, away.y, out bool onList) && !onList"),
+            "choice list sources: a press on a target under the list or on bare ground closes the open list, so no list can be left open with the window's close button dead");
+
         // Dragging the list itself goes through the same region and the host's notch, whatever the screen under it does.
         s.Choices.Set(100f);
         s = ChoiceScene(options, 0, out list);

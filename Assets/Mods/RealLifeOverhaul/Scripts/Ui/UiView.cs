@@ -32,6 +32,7 @@ namespace RealLifeOverhaul.Ui
 
         /// <summary>Told when the pointer enters a target (its node), leaves it and presses it. Set by the host.</summary>
         public System.Action<int> PointerEntered, PointerExited, PointerPressed;
+        public System.Action PointerMissed;   // a press that began and ended on no target and not on an open drop-down list: the host closes the list
 
         /// <summary>Told when the wheel turns over a scroll region (its clip, the notches).</summary>
         public System.Action<int, float> Wheeled;

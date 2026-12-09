@@ -451,6 +451,12 @@ internal static partial class Program
               && OwnPlaceRules.PlaceFor(false, true, false) == ContractPlace.Office && OwnPlaceRules.PlaceFor(false, true, true) == ContractPlace.Office
               && OwnPlaceRules.PlaceFor(false, false, true) == ContractPlace.Home && OwnPlaceRules.PlaceFor(false, false, false) == ContractPlace.None,
             "own work places: Show on map leads a trade's contract to the client, desk work to the first office business of the player's it fits, and a freelancer with no office to their home");
+
+        // The card of a trade's contract: the client's address and Show on map while the building stands, that it is gone when it does not (or the contract holds no street), nothing for desk work.
+        Check(OwnPlaceRules.ClientMarkOf(true, true, true) == ClientMark.Show && OwnPlaceRules.ClientMarkOf(true, true, false) == ClientMark.Gone
+              && OwnPlaceRules.ClientMarkOf(true, false, true) == ClientMark.Gone && OwnPlaceRules.ClientMarkOf(true, false, false) == ClientMark.Gone
+              && OwnPlaceRules.ClientMarkOf(false, true, true) == ClientMark.None && OwnPlaceRules.ClientMarkOf(false, false, false) == ClientMark.None,
+            "own work places: a trade's card shows the client's address and Show on map while the building stands and says it is gone otherwise; desk work has no client's building");
     }
 
     // The sources: one rule for every path, the click on the second place, the tech firm's click first sharing the desk, the home computer, the panel's slider, the app only as a fallback, the cost.
@@ -591,6 +597,19 @@ internal static partial class Program
               && mapPlace.Contains("return \"reallife_own_why_no_office\";"),
             "own work sources: Show on map leads to the client, an office of the player's it fits, else their home, and says there is no office only when they have none of the three");
 
+        // The card of a trade's contract carries the client's address and Show on map on both interfaces, and a gone building says so instead of a button.
+        string clientMark = MethodText(stint, "internal ClientMark ClientMarkOf(Contract c)");
+        Check(clientMark.Contains("OwnPlaceRules.ClientMarkOf(trade, has, trade && has && ClientStands(c))") && MethodText(stint, "private bool ClientStands(Contract c)").Contains("WorkGame.PremisesAt(c.Street, c.Number, out Premises at)")
+              && MethodText(stint, "private bool ClientStands(Contract c)").Contains("Time.realtimeSinceStartup")
+              && mapPlace.Contains("ClientMarkOf(c) == ClientMark.Show ? ShowPlace(c.Client, c.Street, c.Number) : \"reallife_own_client_gone\""),
+            "own work sources: the client's building is looked up in the city's buildings at most once in two seconds for each contract, and Show on map refuses a building that is gone");
+        Check(app.Contains("ClientMark client = _director.ClientMarkOf(c);") && app.Contains("client == ClientMark.Show") && app.Contains("\"reallife_own_client_at\"") && app.Contains("\"reallife_own_client_gone\"")
+              && ComesBefore(app, "client == ClientMark.Show", "InfoBox.Button(buttons, InfoBox.Positive, \"reallife_own_button_work\""),
+            "own work sources: the Career app's card of a trade's contract shows the client's address and a Show on map button, or says the building is gone");
+        Check(kit.Contains("ClientMark client = d.ClientMarkOf(c);") && kit.Contains("client == ClientMark.Show") && kit.Contains("CareerAct.ShowContract") && kit.Contains("\"reallife_own_client_at\"")
+              && kit.Contains("\"reallife_own_client_gone\"") && kit.Contains("case CareerAct.ShowContract: return Said(d.ShowContractPlace(arg), d);"),
+            "own work sources: the RLO interface's card of a trade's contract shows the client's address and Show on map, or says the building is gone");
+
         // Cost: one look a second, nothing per frame, nothing searched.
         Check(!Regex.IsMatch(stint + contract + home + slider, @"\b(Update|LateUpdate|FixedUpdate|OnGUI)\s*\(") && !stint.Contains("FindObject") && !stint.Contains("GetComponent") && !stint.Contains("Physics.")
               && !home.Contains("FindObject") && stint.Contains("Time.realtimeSinceStartup >= _ownDeskLookAt"),
@@ -626,7 +645,7 @@ internal static partial class Program
     private static void OwnWorkTexts()
     {
         Dictionary<string, string> en = LocaleFile("en");
-        string[] keys = { "reallife_own_opt_desk", "reallife_opt_tip_careers_own_desk", "reallife_own_opt_hours", "reallife_opt_tip_careers_own_hours", "reallife_own_where_desk", "reallife_own_why_no_office", "reallife_own_place_home" };
+        string[] keys = { "reallife_own_opt_desk", "reallife_opt_tip_careers_own_desk", "reallife_own_opt_hours", "reallife_opt_tip_careers_own_hours", "reallife_own_where_desk", "reallife_own_why_no_office", "reallife_own_place_home", "reallife_own_client_at", "reallife_own_client_gone" };
         bool all = true;
         foreach (string key in keys)
         {
@@ -637,10 +656,12 @@ internal static partial class Program
               && en["reallife_own_where_desk"].Contains("Start"),
             "own work texts: the reason for a contract with no office to work it in and the line that says where to work it are within 240 characters, and say desk, home and Start");
         string source = ModSource(@"Careers\CareersDirector.OwnStint.cs") + ModSource(@"Careers\CareersDirector.Own.cs") + ModSource(@"Careers\CareerApp.Own.cs") + ModSource(@"Ui\Work\CareerLive.Manage.cs");
-        foreach (string key in new[] { "reallife_own_where_desk", "reallife_own_why_no_office", "reallife_own_place_home" })
+        foreach (string key in new[] { "reallife_own_where_desk", "reallife_own_why_no_office", "reallife_own_place_home", "reallife_own_client_at", "reallife_own_client_gone" })
         {
             Check(source.Contains("\"" + key + "\""), "own work texts: " + key + " is read by the code");
         }
+        Check(Fits(en, "reallife_own_client_gone") && en["reallife_own_client_at"].Contains("{address}") && WhatsNewHas(en, "Fixed: a trade contract on the Own work tab now shows the client's address and a Show on map button"),
+            "own work texts: the client's address line carries the address, the gone line fits a notice, and What's new tells of the fix");
         Check(WhatsNewHas(en, "choose how long a stint of Own work on a freelance contract lasts") && WhatsNewHas(en, "Own work on a freelance contract can now be started at a desk")
               && WhatsNewHas(en, "Fixed: Own work kept up only Leadership and Delivery after a management degree"),
             "own work texts: What's new tells of the slider, the desk and the fix, the fix behind its fix mark, in some row (the next row, or the version row it is numbered into)");
