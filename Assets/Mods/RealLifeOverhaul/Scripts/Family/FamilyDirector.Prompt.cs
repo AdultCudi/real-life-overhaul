@@ -54,7 +54,7 @@ namespace RealLifeOverhaul.Family
                 _promptKey = key;
                 _promptFill = fill;
                 _promptCost = cost;
-                string line = FamilyText.Fill(key.GetLocalization().Replace("{key}: ", string.Empty),
+                string line = FamilyText.Fill(PromptWords.WithoutKey(key.GetLocalization()),
                     new Args { Name = fill, Child = fill, Place = fill, Amount = cost > 0 ? FamilyText.Money(cost) : null });
                 _promptText = line.Length > 0 ? char.ToUpperInvariant(line[0]) + line.Substring(1) : line;
                 _promptButton = key.Replace("_prompt_", "_button_");

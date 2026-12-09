@@ -13,6 +13,7 @@ namespace RealLifeOverhaul
         private readonly string _name;
         private float _nextStir;
         private bool _clip;
+        private readonly int _request;     // the cook-together asking this meal answers (CookingTogether.Request), or 0 for a meal alone
         private readonly bool _together;   // cooked with the partner (CookingTogether): a portion is theirs
 
         public CookActivity(HomeDirector host, ItemController at, CookPlan plan) : base(host)
@@ -21,7 +22,17 @@ namespace RealLifeOverhaul
             _plan = plan;
             _name = JobText.T(plan.NameKey);
             Total = plan.Minutes;
-            _together = CookingTogether.Waiting;
+            _request = CookingTogether.Request;
+            _together = _request != 0;
+        }
+
+        /// <summary>The walk was cancelled, the game turned the routine down or the city went: nothing was cooked, so Family hears so and the next meal is a meal alone.</summary>
+        public override void Abandoned()
+        {
+            if (_together)
+            {
+                CookingTogether.Finish(false, _request);
+            }
         }
 
         public override Doing Kind => Doing.HomeRoutine;
@@ -98,10 +109,7 @@ namespace RealLifeOverhaul
             if (!completed)
             {
                 Toast(NotificationType.Warning, "reallife_home_cook_stopped", "meal", _name);
-                if (_together)
-                {
-                    CookingTogether.Finish(false);
-                }
+                Abandoned();
                 return;
             }
             GameInstance save = SaveGameManager.Current;
@@ -157,7 +165,7 @@ namespace RealLifeOverhaul
             }
             if (_together)
             {
-                CookingTogether.Finish(true);   // burnt or not, it was cooked and eaten together
+                CookingTogether.Finish(true, _request);   // burnt or not, it was cooked and eaten together
             }
             if (!eats)
             {

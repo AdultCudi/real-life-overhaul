@@ -15,6 +15,7 @@ internal static partial class Program
         RoommateCandidates();
         RoommateFriends();
         RoommateHours();
+        RoommatePrompts();
         RoommateRent();
         RoommateRelationship();
         RoommateDays();
@@ -192,6 +193,21 @@ internal static partial class Program
         Check(RoommateRules.Where(6, RoomTrait.None, 5, 4, 3, 1) == RoomWhere.Work, "roommate, where: work comes before sleep");
         Check(RoommateRules.Where(5, RoomTrait.Private, 5, 2, 1, 21) == RoomWhere.InRoom && RoommateRules.Where(5, RoomTrait.Private, 5, 2, 1, 19) == RoomWhere.In,
             "roommate, where: somebody who keeps to themselves is in their room from nine");
+        // A private night owl (bed at two, up at ten) is in their room from nine until bed, past midnight too, and is seen again only from ten.
+        RoomTrait privateOwl = RoomTrait.Private | RoomTrait.NightOwl;
+        bool owlRoom = true;
+        foreach (int owlJob in new[] { -1, 12 })
+        {
+            RoommateRules.Sleep(owlJob, privateOwl, out int owlBed, out int owlRise);
+            for (int hour = 0; hour < 24; hour++)
+            {
+                RoomWhere at = RoommateRules.Where(owlJob, privateOwl, 5, 2, 1, hour);
+                bool late = hour >= 21 || hour < owlBed;
+                owlRoom &= owlBed == 2 && owlRise == 10 && (RoommateRules.AtWork(owlJob, 2, 1, hour) ? at == RoomWhere.Work : hour >= owlBed && hour < owlRise ? at == RoomWhere.Asleep
+                    : late ? at == RoomWhere.InRoom : at == RoomWhere.In);
+            }
+        }
+        Check(owlRoom, "roommate, where: a private night owl is in their room from nine until they sleep, midnight to two as well, and in the flat only from ten");
         int outSociable = 0, outPlain = 0, outPrivate = 0;
         for (int day = 1; day <= 60; day++)
         {
@@ -203,6 +219,33 @@ internal static partial class Program
         Check(RoommateRules.Hidden(RoomWhere.Asleep) && RoommateRules.Hidden(RoomWhere.InRoom) && !RoommateRules.Hidden(RoomWhere.In) && !RoommateRules.Hidden(RoomWhere.Work) && !RoommateRules.Hidden(RoomWhere.Out),
             "roommate, where: asleep and in their room are the two that are in the flat and not seen");
         Check(RoommateRules.Where(5, RoomTrait.None, 5, 2, 1, 19) == RoommateRules.Where(5, RoomTrait.None, 5, 2, 1, 19), "roommate, where: the same hour of the same day is always the same");
+    }
+
+    // The words of a prompt on the game's panel lose their leading key and its colon, in the colon each language writes (a French space before it, a Chinese full-width one).
+    private static void RoommatePrompts()
+    {
+        Check(PromptWords.WithoutKey("{key}: talk to Alex") == "talk to Alex" && PromptWords.WithoutKey("{key} : parler avec Alex") == "parler avec Alex"
+              && PromptWords.WithoutKey("{key}\uFF1A\u548CAlex\u804A\u804A") == "\u548CAlex\u804A\u804A" && PromptWords.WithoutKey("{key}   :   x") == "x",
+            "roommate, prompt: the leading key and its colon come off in English, French and Chinese");
+        Check(PromptWords.WithoutKey("Press {key} to cheer") == "Press {key} to cheer" && PromptWords.WithoutKey("No key here") == "No key here" && PromptWords.WithoutKey(null) == null
+              && PromptWords.WithoutKey(string.Empty) == string.Empty && PromptWords.WithoutKey("{key1}, {key2}: choose, {key}: more") == "{key1}, {key2}: choose, more",
+            "roommate, prompt: a key that is a word of the sentence is left, and only the key with a colon after it is taken");
+        Dictionary<string, string> english = LoadWords(System.IO.Path.Combine(DesignLocales, "en.json"));
+        int led = 0, left = 0;
+        foreach (string file in System.IO.Directory.GetFiles(DesignLocales, "*.json"))
+        {
+            Dictionary<string, string> words = LoadWords(file);
+            foreach (KeyValuePair<string, string> pair in english ?? new Dictionary<string, string>())
+            {
+                if (!pair.Key.Contains("_prompt_") || !pair.Value.StartsWith("{key}:", StringComparison.Ordinal) || words == null || !words.TryGetValue(pair.Key, out string value) || !value.StartsWith("{key}", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+                led++;
+                left += PromptWords.WithoutKey(value).Contains("{key}") ? 1 : 0;
+            }
+        }
+        Check(led > 500 && left == 0, "roommate, prompt: every prompt that leads with the key has none left once its words are taken, in every language (" + led + " lines, " + left + " left)");
     }
 
     // ---------------------------------------------------------------- rent

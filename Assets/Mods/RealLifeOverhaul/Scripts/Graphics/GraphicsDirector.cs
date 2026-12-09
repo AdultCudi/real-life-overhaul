@@ -230,12 +230,13 @@ namespace RealLifeOverhaul.Gfx
             {
                 return;
             }
-            if (look)
-            {
-                _game.LookForOthers();
-            }
             _moment = now;
             GraphicsRules.Evaluate(in now, _values, _set);
+            if (look)
+            {
+                _game.Prepare(_set);   // the settings the look will write exist before the others' volumes are looked through for them
+                _game.LookForOthers();
+            }
             _game.Apply(_values, _set);
             bool first = !_shown;
             _shown = true;

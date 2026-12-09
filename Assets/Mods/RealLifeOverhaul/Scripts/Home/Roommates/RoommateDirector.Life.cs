@@ -386,6 +386,7 @@ namespace RealLifeOverhaul.Roommates
             Logger?.Info("Roommates: " + m.Person.Name + " has gone (" + why + ") after " + (day - s.MovedIn) + " day(s): " + last + " for the last days, " + settled + " of "
                          + (s.Owed + s.Loan) + " owed, level " + Level + ".");
             s.ClearMate();
+            RoommatePhone.Picture();   // the contact shows the room to let again, not the face of who has gone
             BuildAlerts();
         }
 

@@ -72,9 +72,16 @@ namespace RealLifeOverhaul.Ui
             {
                 return;
             }
-            bool set = d.SetStanding((Charity)Math.Max(0, Math.Min((int)Charity.Count - 1, charity)), step, district);
-            GivingGame.Tell(set ? NotificationType.Info : NotificationType.Warning, set ? "reallife_giving_monthly_set" : "reallife_giving_monthly_full",
-                GivingGame.Data("amount", GivingGame.Money(GivingRules.StepNow(step, GivingGame.Level)), "charity", GivingText.Charity(charity)));
+            GiveResult r = d.SetStanding((Charity)Math.Max(0, Math.Min((int)Charity.Count - 1, charity)), step, district);
+            if (r == GiveResult.Done || r == GiveResult.Limit)
+            {
+                GivingGame.Tell(r == GiveResult.Done ? NotificationType.Info : NotificationType.Warning, r == GiveResult.Done ? "reallife_giving_monthly_set" : "reallife_giving_monthly_full",
+                    GivingGame.Data("amount", GivingGame.Money(GivingRules.StepNow(step, GivingGame.Level)), "charity", GivingText.Charity(charity)));
+            }
+            else
+            {
+                GivingDirector.Say(r);
+            }
             _local++;
         }
 

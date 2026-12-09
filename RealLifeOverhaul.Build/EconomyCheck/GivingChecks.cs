@@ -717,6 +717,18 @@ internal static partial class Program
                 }
             }
         }
+        // A text filled with a name its English never asks for leaves the {name} it does ask for in the line: the rival's line once passed "year" for {amount}.
+        foreach (string line in ModSource(@"Giving\GivingText.cs").Split('\n'))
+        {
+            Match call = Regex.Match(line, "Fill\\(\"(reallife_[a-z0-9_]+)\"(.*)");
+            if (!call.Success || english == null || !english.TryGetValue(call.Groups[1].Value, out string template))
+            {
+                continue;
+            }
+            var asked = new SortedSet<string>(Regex.Matches(template, @"\{([a-z_0-9]+)\}").Cast<Match>().Select(m => m.Groups[1].Value));
+            var passed = new SortedSet<string>(Regex.Matches(call.Groups[2].Value.StartsWith(",") ? call.Groups[2].Value : string.Empty, "\"([a-z]+)\",\\s").Cast<Match>().Select(m => m.Groups[1].Value));
+            Check(asked.SetEquals(passed), "giving texts: " + call.Groups[1].Value + " is filled with the names its text asks for");
+        }
         string guide = ModSource(@"Giving\GivingGuide.cs");
         foreach (string fact in facts.Concat(newFacts))
         {

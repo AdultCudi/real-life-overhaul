@@ -612,6 +612,18 @@ namespace RealLifeOverhaul.Gfx
         // ---------------------------------------------------------------- writing a look
 
         /// <summary>
+        /// Makes the costly choices' settings when the look will set them, so LookForOthers finds the game's corner shading and
+        /// checks them against other mods' volumes on the very first look after a load. Apply makes them too, as a no-op safety.
+        /// </summary>
+        public void Prepare(bool[] set)
+        {
+            if (set[(int)GraphicsKnob.ContactShadows] || set[(int)GraphicsKnob.MicroShadows])
+            {
+                BuildExtras();
+            }
+        }
+
+        /// <summary>
         /// Writes a look: each knob's value where it has moved, and whether it is set at all. The volume is switched on by
         /// it. Nothing is allocated; a look a game minute on from the last moves twenty sliders at most.
         /// </summary>

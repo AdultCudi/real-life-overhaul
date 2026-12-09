@@ -22,7 +22,7 @@ namespace RealLifeOverhaul.Giving
         public static string RivalLine(int tycoon, RivalGiving r)
         {
             string name = GivingBridges.RivalName != null ? GivingBridges.RivalName(tycoon) : string.Empty;
-            return Fill("reallife_giving_rival_line", "rival", name, "year", GivingGame.Money(r.Year), "last", GivingGame.Money(r.Last), "charity", Charity(r.LastCharity));
+            return Fill("reallife_giving_rival_line", "rival", name, "amount", GivingGame.Money(r.Year), "last", GivingGame.Money(r.Last), "charity", Charity(r.LastCharity));
         }
 
         /// <summary>A text with its names filled in: pairs of a name and what goes in its place.</summary>

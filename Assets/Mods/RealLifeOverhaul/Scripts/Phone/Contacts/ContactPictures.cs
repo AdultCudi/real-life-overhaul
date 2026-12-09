@@ -69,6 +69,16 @@ namespace RealLifeOverhaul
             }
         }
 
+        /// <summary>A contact whose person has gone back to the catalogue's look: a face a feature described is let go (<see cref="Add"/> keeps it for the save), and the catalogue's look is set.</summary>
+        public static void Clear(string id)
+        {
+            if (Pictures.TryGetValue(id, out Picture p))
+            {
+                p.Described = null;
+            }
+            Add(id);
+        }
+
         /// <summary>What the interface asks for a person's picture (their contact's id), or null for a logo or a contact with none.</summary>
         internal static Ui.UiFaceSource FaceOf(string id)
         {
