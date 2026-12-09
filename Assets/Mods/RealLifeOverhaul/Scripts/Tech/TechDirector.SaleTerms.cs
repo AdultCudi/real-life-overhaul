@@ -317,7 +317,7 @@ namespace RealLifeOverhaul.Tech
                     TermRemit(d, firm, day);
                     break;
             }
-            ExitGains.Note(_gains, day, name, SaleTermRules.Taxing(d, e).Gain);   // a buyout and a prize over what was held back are capital gains, noted once
+            ExitGains.Note(_gains, day, name, Level(SaleTermRules.Taxing(d, e).Gain));   // a buyout and a prize over what was held back are capital gains, noted once, in today's cents like the payment
             if (Verbose && e.Kind != TermEventKind.Remit)
             {
                 Logger?.Info("Tech check (sale terms, day " + day + "): deal " + d.Id + " " + e.Kind + " " + TechText.Cents(cents) + ", paid so far " + TechText.Cents(Level(d.Paid)) + " of at most "
