@@ -415,7 +415,11 @@ namespace RealLifeOverhaul.Insurance
                 return 0;
             }
             int plan = c.Plan > 0 ? c.Plan : RivalPlan(worth, floor);
-            long premium = Math.Max(1L, quote(plan));
+            long premium = quote(plan);
+            if (premium <= 0)
+            {
+                return 0;   // no quote (Health off or not yet running) is no plan to buy and no month missed: a real premium is never under 1
+            }
             if (worth - Math.Max(0L, floor) < premium)
             {
                 RivalMissed(c, day, monthDays);
