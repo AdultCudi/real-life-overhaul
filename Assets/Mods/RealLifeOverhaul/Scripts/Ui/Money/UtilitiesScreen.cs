@@ -46,6 +46,10 @@ namespace RealLifeOverhaul.Ui
                 _seen = _source.Generation;
                 _source.Read(_facts);
                 Follow();
+                if (_view.Picking && !Owing())
+                {
+                    EndPicking();   // the last bill was paid while picking: rows open the account again
+                }
             }
             _m = UtilitiesBuild.Make(_facts, _view, _words);
             if (_m.Accounts != null)
@@ -151,6 +155,25 @@ namespace RealLifeOverhaul.Ui
             }
         }
 
+        private bool Owing()
+        {
+            for (int i = 0; i < _facts.Accounts.Length; i++)
+            {
+                if (_facts.Accounts[i].Owed > 0)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Picking ends and the ticks go with it, so they are not there when the next picking starts, on a later visit or in another save.
+        private void EndPicking()
+        {
+            _view.Picking = false;
+            _source?.Do(UtilitiesAct.Pick, 0, 3, 0, 0);
+        }
+
         private UtilityAccountFact Chosen() => _view.Account >= 0 && _view.Account < _facts.Accounts.Length ? _facts.Accounts[_view.Account] : null;
 
         private UtilityPlaceFact Place() => _view.Place >= 0 && _view.Place < _facts.Places.Length ? _facts.Places[_view.Place] : null;
@@ -173,13 +196,13 @@ namespace RealLifeOverhaul.Ui
             }
             if (part == UiDataTable.Pick)
             {
+                _source.Do(UtilitiesAct.Pick, 0, 3, 0, 0);   // it starts with nothing ticked
                 _view.Picking = true;
                 return true;
             }
             if (part == UiDataTable.Done)
             {
-                _view.Picking = false;
-                _source.Do(UtilitiesAct.Pick, 0, 3, 0, 0);
+                EndPicking();
                 return true;
             }
             return arg == 0 ? _source.Do(UtilitiesAct.Pick, 0, 2, 0, 0) : _source.Do(UtilitiesAct.PayPicked, 0, 0, 0, 0);
@@ -191,7 +214,10 @@ namespace RealLifeOverhaul.Ui
             {
                 return false;
             }
-            _view.Picking = false;
+            if (_view.Picking)
+            {
+                EndPicking();
+            }
             _view.Tab = tab;
             _view.Sheet = UtilitiesAsk.None;
             return true;
@@ -422,8 +448,7 @@ namespace RealLifeOverhaul.Ui
         {
             if (_view.Sheet == UtilitiesAsk.None && _view.Picking && _view.Tab == 0 && _source != null)
             {
-                _view.Picking = false;   // Back ends picking before it leaves the page
-                _source.Do(UtilitiesAct.Pick, 0, 3, 0, 0);
+                EndPicking();   // Back ends picking before it leaves the page
                 _dirty = true;
                 return true;
             }
@@ -443,7 +468,10 @@ namespace RealLifeOverhaul.Ui
                 return;
             }
             _view.Tab = (_view.Tab + step + 3) % 3;
-            _view.Picking = false;
+            if (_view.Picking)
+            {
+                EndPicking();
+            }
             _dirty = true;
         }
 

@@ -27,6 +27,7 @@ namespace RealLifeOverhaul.Ui
         public string[] Filters = new string[0];
         public int Filter;
         public int FilterFirst;            // the first filter chip shown: the strip pages when they do not all fit
+        public int FilterSeen = -1;        // the filter the strip was last laid out for: the chosen chip is brought into view when this changes, never when the arrows page
         public string[] Frames = new string[0];
         public int Frame;
         public string FilterTitle, FrameTitle;
@@ -388,7 +389,7 @@ namespace RealLifeOverhaul.Ui
             {
                 widths[i] = UiDraw.Snap(Math.Min(160f, UiTextRules.Width(labels[i], UiStyle.Button) + UiTokens.S8));
             }
-            // How many chips from a first fit; a pager keeps the chosen one in view and shows arrows when some are left out.
+            // How many chips from a first fit; a pager brings the chosen one into view when the choice changes and shows arrows when some are left out. The arrows page the strip freely in between.
             float room = right - x;
             int first = pager != null ? Math.Max(0, Math.Min(pager.FilterFirst, labels.Length - 1)) : 0;
             int fit = Fit(widths, first, room);
@@ -397,16 +398,27 @@ namespace RealLifeOverhaul.Ui
             {
                 float arrow = UiTokens.Chip;
                 room = right - x - 2f * (arrow + UiTokens.S2);
-                if (chosen >= 0 && chosen < first)
+                fit = Fit(widths, first, room);
+                if (chosen != pager.FilterSeen)
                 {
-                    first = chosen;
+                    pager.FilterSeen = chosen;
+                    if (chosen >= 0 && chosen < first)
+                    {
+                        first = chosen;
+                    }
+                    fit = Fit(widths, first, room);
+                    while (chosen >= first + fit && first < labels.Length - 1)
+                    {
+                        first++;
+                        fit = Fit(widths, first, room);
+                    }
+                }
+                // The last page ends at the last chip: an arrow cannot page past the end into an empty strip.
+                while (first > 0 && first - 1 + Fit(widths, first - 1, room) >= labels.Length)
+                {
+                    first--;
                 }
                 fit = Fit(widths, first, room);
-                while (chosen >= first + fit && first < labels.Length - 1)
-                {
-                    first++;
-                    fit = Fit(widths, first, room);
-                }
                 pager.FilterFirst = first;
                 float cy = y;
                 UiDraw.IconButton(s, at, x, cy, arrow, UiIcon.Back, UiRole.Text, VFilterPage, -1);

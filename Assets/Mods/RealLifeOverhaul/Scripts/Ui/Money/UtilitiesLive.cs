@@ -476,8 +476,7 @@ namespace RealLifeOverhaul.Ui
                 case UtilitiesAct.Pick:
                     return PickBill(a, b);
                 case UtilitiesAct.PayAll:
-                    director.AskPayAll(Moved);   // asks first, in the game's question box; the page is read again when something was paid
-                    return false;
+                    return director.AskPayAll(Moved);   // asks first, in the game's question box (true once it is open); the page is read again when something was paid
                 case UtilitiesAct.PayPicked:
                     _bills.Clear();
                     for (int i = 0; i < _accounts.Count; i++)
@@ -487,8 +486,7 @@ namespace RealLifeOverhaul.Ui
                             _bills.Add(_accounts[i]);
                         }
                     }
-                    director.AskPay(_bills, Moved);
-                    return false;
+                    return director.AskPay(_bills, Moved);
                 case UtilitiesAct.Apply:
                     if (a < 0 || a >= _accounts.Count)
                     {

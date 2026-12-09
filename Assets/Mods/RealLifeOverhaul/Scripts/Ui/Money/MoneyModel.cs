@@ -188,7 +188,7 @@ namespace RealLifeOverhaul.Ui
     public sealed class MoneyView
     {
         public const int FBank = 0, FProduct = 1, FAmount = 2, FDeposit = 3, FTerm = 4, FShop = 5, FPay = 6, FPeriod = 7, FDraw = 8, FPut = 9, FTake = 10,
-            FSale = 11, FBorrow = 12, FOwnLimit = 13, FCount = 14;
+            FSale = 11, FBorrow = 12, FOwnLimit = 13, FRepay = 14, FCount = 15;
 
         public const int DefaultPeriod = 1;   // the statement opens on the week (CashFlow.Week)
 

@@ -42,6 +42,16 @@ internal static partial class Program
             into.GraceUntilDay = _facts.GraceUntilDay;
         }
 
+        /// <summary>Every bill paid at once, as the last of them is paid while picking.</summary>
+        public void Settle()
+        {
+            for (int i = 0; i < _facts.Accounts.Length; i++)
+            {
+                _facts.Accounts[i].Owed = 0;
+            }
+            Moved++;
+        }
+
         public bool Do(UtilitiesAct act, int a, int b, int c, int d)
         {
             Acts.Add(act + ":" + a + "," + b + "," + c + "," + d);
@@ -219,6 +229,22 @@ internal static partial class Program
             PressUtilities(screen, UtilitiesFace.CardSwitch, 0, out _);
             Check(stub.Acts.Count == 2 && stub.Acts[0].StartsWith("Pay:0", StringComparison.Ordinal) && stub.Acts[1].StartsWith("Debit:0,1", StringComparison.Ordinal),
                 "utilities: Pay now pays the chosen account and the auto debit switch flips it (" + string.Join(" ", stub.Acts) + ")");
+        }
+        {
+            // Picking bills starts and ends with no ticks left, and ends when the last owed bill is paid, so the rows open an account again.
+            UtilitiesScreen screen = NewUtilities("accounts", out UtilitiesStub stub);
+            bool began = PressUtilities(screen, UtilitiesFace.AccountsBase + UiDataTable.Pick, 0, out UiScene picking);
+            bool showing = NodeOf(picking, UtilitiesFace.AccountsBase + UiDataTable.Done, 0) >= 0;
+            int cleared = stub.Acts.FindAll(act => act == "Pick:0,3,0,0").Count;
+            stub.Settle();
+            UiScene settled = LayUtilities(screen);
+            bool ended = NodeOf(settled, UtilitiesFace.AccountsBase + UiDataTable.Done, 0) < 0 && screen.Press(UtilitiesFace.AccountsBase + UiDataTable.Row, 0);   // picking would refuse the row of a bill that is not owed
+            Check(began && showing && cleared == 1 && ended && stub.Acts.FindAll(act => act == "Pick:0,3,0,0").Count == 2,
+                "utilities: picking bills starts with none ticked, and ends when no bill is owed, so a row opens its account again (" + string.Join(" ", stub.Acts) + ")");
+            UtilitiesScreen other = NewUtilities("accounts", out UtilitiesStub otherStub);
+            PressUtilities(other, UtilitiesFace.AccountsBase + UiDataTable.Pick, 0, out _);
+            other.Tab(1);
+            Check(otherStub.Acts.FindAll(act => act == "Pick:0,3,0,0").Count == 2, "utilities: leaving the page while picking bills puts the ticks away, as Done does (" + string.Join(" ", otherStub.Acts) + ")");
         }
         {
             UtilitiesScreen screen = NewUtilities("accounts_phone", out UtilitiesStub stub);

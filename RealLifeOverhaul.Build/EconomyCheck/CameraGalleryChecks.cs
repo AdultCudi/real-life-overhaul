@@ -32,6 +32,7 @@ internal static partial class Program
             CgOpenCost();
             CgSources();
             CgEscapes();
+            CgFilterStrip();
         }
         finally
         {
@@ -571,6 +572,49 @@ internal static partial class Program
         Check(!Read(@"Social\Flare\FlareDirector.Kit.cs").Contains("PhotoThumbCache") && sheetCode.Contains("return OpenPicker();") && flare.Contains("PickerPhotoCommand") && flare.Contains("PickerAlbumCommand"),
             "flare picker: the change is the picker's sheet, its field and its two commands, and the compose sheet's Gallery chip; the director and the city's posts are untouched");
     }
+
+    // ---------------------------------------------------------------- the filter strip
+
+    // The filter strip's arrows page it freely: the chosen chip is brought into view when the choice changes, not on every layout.
+    private static void CgFilterStrip()
+    {
+        var screen = new ViewfinderScreen();
+        var scene = new UiScene();
+        screen.Model.Filters = new string[11];
+        for (int i = 0; i < screen.Model.Filters.Length; i++)
+        {
+            screen.Model.Filters[i] = "Black and white " + i;
+        }
+        screen.Model.Frames = new[] { "No frame", "Polaroid", "Film", "Border" };
+        int last = screen.Model.Filters.Length - 1;
+        LayFinder(screen, scene);
+        bool paged = scene.FindNode(LifePages.VFilterPage, 1) >= 0, moved = false, held = false, end = false, back = false;
+        if (paged)
+        {
+            // The default filter is chosen and the right arrow is pressed: the strip moves on and stays there.
+            screen.Press(LifePages.VFilterPage, 1);
+            LayFinder(screen, scene);
+            moved = scene.FindNode(LifePages.VFilter, 0) < 0 && scene.FindNode(LifePages.VFilter, 1) >= 0;
+            screen.Press(LifePages.VFilterPage, 1);
+            LayFinder(screen, scene);
+            held = scene.FindNode(LifePages.VFilter, 1) < 0 && scene.FindNode(LifePages.VFilter, 2) >= 0;
+            // Far enough on, the last chip is shown and the arrow stops there, with no empty strip.
+            for (int i = 0; i < 20; i++)
+            {
+                screen.Press(LifePages.VFilterPage, 1);
+                LayFinder(screen, scene);
+            }
+            end = scene.FindNode(LifePages.VFilter, last) >= 0 && screen.Model.FilterFirst < last;
+            // A new choice brings the chosen chip into view.
+            screen.Model.Filter = 1;
+            LayFinder(screen, scene);
+            back = scene.FindNode(LifePages.VFilter, 1) >= 0;
+        }
+        Check(paged && moved && held && end && back, "camera filter strip: the arrows page the strip on while the default filter is chosen and stop at the last chip, and a new choice scrolls into view ("
+            + paged + ", " + moved + ", " + held + ", " + end + ", " + back + ")");
+    }
+
+    private static void LayFinder(ViewfinderScreen screen, UiScene scene) => screen.Lay(scene, UiFrame.FullMenu(16f / 9f, ""), true, UiDefaultKeys.Keyboard);
 
     // ---------------------------------------------------------------- Esc and Close
 

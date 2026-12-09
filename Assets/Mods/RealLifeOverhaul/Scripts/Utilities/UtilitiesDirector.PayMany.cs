@@ -30,31 +30,32 @@ namespace RealLifeOverhaul.Utilities
         }
 
         /// <summary>
-        /// Pay what is owed on every account now. Asks first. <paramref name="done"/> is told when something was paid (the kit's page reads again).
+        /// Pay what is owed on every account now. Asks first. <paramref name="done"/> is told when something was paid (the kit's page reads again). True when the question box opened;
+        /// false when nothing was owed or the cash was short, which a notice then says.
         /// </summary>
-        public void AskPayAll(Action done)
+        public bool AskPayAll(Action done)
         {
             Owing(_owing);
-            Ask(_owing, done);
+            return Ask(_owing, done);
         }
 
-        /// <summary>Pay the bills of these accounts now (those with nothing owed are left out). Asks first.</summary>
-        public void AskPay(List<Account> bills, Action done)
+        /// <summary>Pay the bills of these accounts now (those with nothing owed are left out). Asks first. True when the question box opened.</summary>
+        public bool AskPay(List<Account> bills, Action done)
         {
-            Ask(bills, done);
+            return Ask(bills, done);
         }
 
-        private void Ask(List<Account> bills, Action done)
+        private bool Ask(List<Account> bills, Action done)
         {
             if (_state == null || bills == null)
             {
-                return;
+                return false;
             }
             BillQuote q = BillPayRules.Quote(bills, UtilitiesGame.Cash);
             if (q.Count == 0)
             {
                 UtilitiesText.Toast(NotificationType.Info, UtilitiesText.T("reallife_util_pay_none"), 6f);
-                return;
+                return false;
             }
             var list = new List<Account>(bills);   // the caller's list is its own to change while the box is up
             string count = q.Count.ToString(), total = UtilitiesText.Money(q.Total), cash = UtilitiesText.Money(q.Cash);
@@ -62,19 +63,20 @@ namespace RealLifeOverhaul.Utilities
             {
                 GameConfirm.Show("reallife_util_pay_title".Localize(), "reallife_util_pay_body".Localize(new { count, total, cash }),
                     () => UiClone.Safe(() => PayBills(list, false, done)), null, null, null, true, false);
-                return;
+                return true;
             }
             string shortBy = UtilitiesText.Money(q.Short);
             if (q.FitCount == 0)
             {
                 UtilitiesText.Toast(NotificationType.Warning, UtilitiesText.T("reallife_util_pay_short", "count", count, "total", total, "cash", cash, "lack", shortBy), 10f);
-                return;
+                return false;
             }
             GameConfirm.Show("reallife_util_pay_part_title".Localize(), "reallife_util_pay_part_body".Localize(new
                 {
                     count, total, cash, lack = shortBy, fit = q.FitCount.ToString(), fit_total = UtilitiesText.Money(q.FitTotal)
                 }),
                 () => UiClone.Safe(() => PayBills(list, true, done)), null, null, null, true, false);
+            return true;
         }
 
         /// <summary>

@@ -123,6 +123,12 @@ namespace RealLifeOverhaul.Ui
             return least;
         }
 
+        /// <summary>
+        /// The amount a payment is, shown and paid alike: what the player chose (0 when they have not), else the one suggested, kept to one dollar up to the most. The page
+        /// never reads the figure it showed last time back, so a press or a typed sum moves it, and another account starts from its own suggestion.
+        /// </summary>
+        public static int PayAmount(int chosen, int suggested, int most) => Math.Max(1, Math.Min(most, chosen > 0 ? chosen : suggested));
+
         public const int ChartFew = 12, ChartLong = 32;   // a chart of more than 12 and under 32 points is sampled; 32 or more reads by its axis alone (UiChart.MostTargets)
 
         /// <summary>
