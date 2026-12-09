@@ -17,6 +17,7 @@ internal static partial class Program
         OptionsPageChecks();
         OptionsTextChecks();
         OptionsCodeChecks();
+        OptionsValueChecks();
         UiOnly = "options";   // the two screens' layouts alone (UiChecks.Options.cs)
         UiScreenChecks();
     }
@@ -325,5 +326,34 @@ internal static partial class Program
         // A look at the game's controls a few times a second, nothing a frame but while a key is awaited.
         Check(screen.Contains("private const float Every = 0.25f;") && MemberText(screen, "public bool Dirty").Contains("if (_listen >= 0)") && MemberText(screen, "public bool Dirty").Contains("Time.unscaledTime >= _next"),
             "options: the game's controls are looked at four times a second, and each frame only while a key is awaited");
+    }
+
+    // What the Settings app, the presets and Export read as the player's value, and the rows that stand free of their section's main switch.
+    private static void OptionsValueChecks()
+    {
+        foreach (string id in new[] { "police_presence", "patrol_frequency", "crime_frequency", "accident_frequency" })
+        {
+            Check(RealLifeOverhaul.Meta.OptionValueRules.CivicScaled(id), "options: " + id + " is scaled by civic policy, so it is read from what is saved, never from the field civic life rewrites");
+        }
+        Check(!RealLifeOverhaul.Meta.OptionValueRules.CivicScaled("civic_elections") && !RealLifeOverhaul.Meta.OptionValueRules.CivicScaled("police_caps") && !RealLifeOverhaul.Meta.OptionValueRules.CivicScaled(null),
+            "options: any other option, and none, is read from its field as before");
+        string effects = ModSource(@"Civic\CivicEffects.cs"), settings = ModSource(@"Core\Settings.cs"), table = ModSource(@"Meta\SettingsTable.cs");
+        Check(effects.Contains("ref Settings.PolicePresence, ") && effects.Contains("ref Settings.PatrolFrequency, ") && effects.Contains("ref Settings.CrimeFrequency, ") && effects.Contains("ref Settings.AccidentFrequency, ")
+              && settings.Contains("PolicePresenceId = \"police_presence\"") && settings.Contains("PatrolFrequencyId = \"patrol_frequency\"")
+              && settings.Contains("CrimeFrequencyId = \"crime_frequency\"") && settings.Contains("AccidentFrequencyId = \"accident_frequency\""),
+            "options: the four scaled ids are the four options civic life scales in CivicEffects.Apply");
+        Check(MemberText(table, "public static int Current(OptionInfo info)").Contains("info.Field != null && !OptionValueRules.CivicScaled(info.Id)"),
+            "options: the table's current value of a scaled option is the saved one, for Export, the presets' backup, Detect and the Settings app");
+
+        RealLifeOverhaul.Meta.TreeRow christmas = RealLifeOverhaul.Meta.OptionsTree.Row("christmas_street");
+        Check(christmas != null && christmas.Free && christmas.Needs.Length == 0 && RealLifeOverhaul.Meta.OptionsTree.SectionOf("christmas_street") != null && RealLifeOverhaul.Meta.OptionsTree.SectionOf("christmas_street").Id == "citylife",
+            "options: the Christmas street switch stands in City life but works whatever City life says (the decorations are the season's, not the city's people), so it is never greyed");
+
+        string view = ModSource(@"Meta\SettingsView.cs"), rows = ModSource(@"Meta\SettingsView.Rows.cs");
+        string changed = MemberText(view, "public void Changed()");
+        Check(changed.Contains("_textsMade = false;") && changed.Contains("Typed(_query);") && changed.Contains("_mode == ModeDiffer") && changed.Contains("OnPresetsPage()") && changed.Contains("Refresh();") && changed.Contains("RefillAll();"),
+            "settings app: after a preset, import or reset the search texts are made again, and a search, the differences and the presets page are written whole");
+        Check(MemberText(rows, "private void Moved(Slot changed)").Contains("_textsMade = false;") && MemberText(rows, "private void Moved(Slot changed)").Contains("Typed(_query);"),
+            "settings app: switching the test tools on or off makes the search texts again, so a search finds them without closing the app");
     }
 }

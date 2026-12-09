@@ -170,13 +170,39 @@ namespace RealLifeOverhaul.Meta
             }
         }
 
-        /// <summary>The options were read again (a preset, an import, a reset): every row shown is written again if the page is showing.</summary>
+        /// <summary>
+        /// The options were read again (a preset, an import, a reset): every row shown is written again if the page is showing. A page
+        /// whose words and buttons hang on the values (the differences, the presets' note) and a search are written whole, since what
+        /// they list may be gone or new; the search texts are made again, for the test tools or rows shown may have changed.
+        /// </summary>
         public void Changed()
         {
             if (Showing && _ready && !_writing)
             {
-                RefillAll();
+                _textsMade = false;
+                if (_mode == ModeFound)
+                {
+                    Typed(_query);
+                }
+                else if (_mode == ModeDiffer || OnPresetsPage())
+                {
+                    Refresh();
+                }
+                else
+                {
+                    RefillAll();
+                }
             }
+        }
+
+        private bool OnPresetsPage()
+        {
+            if (_page < 0)
+            {
+                return false;
+            }
+            SettingsPage page = _pages[_page];
+            return !page.IsTests && page.Heading.Section != null && page.Heading.Section.Id == PresetsSection;
         }
 
         // A section or an option asked for from elsewhere: its page, scrolled to the option.

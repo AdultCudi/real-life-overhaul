@@ -378,7 +378,11 @@ namespace RealLifeOverhaul.Nav
                 return false;
             }
             VehicleController vehicle = PlayerHelper.IsUsingVehicle ? game.selectedVehicle : null;
-            if (vehicle != _vehicle)
+            if (vehicle == null)
+            {
+                vehicle = null;   // a car destroyed meanwhile (taken back, removed) is no car: Unity's null is not the language's, and what is remembered is compared by reference below
+            }
+            if (!ReferenceEquals(vehicle, _vehicle))
             {
                 _vehicle = vehicle;
                 _driving = vehicle != null && vehicle.vehicleType != null && vehicle.vehicleType.IsMotorVehicle;
