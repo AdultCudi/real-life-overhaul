@@ -243,7 +243,7 @@ namespace RealLifeOverhaul.Ui
                 }
                 int face = _scene.Nodes[_focus].Face;
                 float radius = face >= 0 ? (_scene.Items[face].Flags & UiFlags.Circle) != 0 ? _scene.Items[face].H / 2f : _scene.Items[face].Radius : UiTokens.RadiusLarge;
-                Sprite ring = UiSprites.Ring(radius);
+                Sprite ring = UiSprites.Ring(Mathf.Abs(radius));   // a face with a negative radius rounds only its top: the ring is round all the way
                 if (_rings[i].sprite != ring)
                 {
                     _rings[i].sprite = ring;

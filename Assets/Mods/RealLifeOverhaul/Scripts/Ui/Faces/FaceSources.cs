@@ -148,6 +148,12 @@ namespace RealLifeOverhaul.Ui
                 return;
             }
             _save = save;
+            Forget();
+        }
+
+        /// <summary>A new city: the sources made for the last one go (with <see cref="UiFaces.Clear"/> and <see cref="ContactFaces.Forget"/>, which the director runs together).</summary>
+        internal static void Forget()
+        {
             Rivals.Clear();
             Characters.Clear();
             _player = null;

@@ -160,11 +160,21 @@ namespace RealLifeOverhaul.Ui
             return uis != null && uis.fullMenu != null && uis.fullMenu.contactsApp != null;
         }
 
+        // The gallery goes with its director: the next city's director builds its own, so none stays hidden bound to the old city.
+        private void DropGallery()
+        {
+            if (_gallery != null)
+            {
+                Destroy(_gallery);
+            }
+            _gallery = null;
+            _galleryHost = null;
+        }
+
         // A canvas of its own over every other, scaled as the game's (3840 x 2160, expanded), the gallery's host on it.
         private void BuildGallery()
         {
-            _gallery = new GameObject("RealLife Interface Gallery", typeof(RectTransform));
-            DontDestroyOnLoad(_gallery);
+            _gallery = new GameObject("RealLife Interface Gallery", typeof(RectTransform));   // a scene root: it goes with the city, as the other test pages do
             var canvas = _gallery.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 32000;

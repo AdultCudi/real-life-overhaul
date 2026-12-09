@@ -14,13 +14,16 @@ namespace RealLifeOverhaul.Ui
         private static readonly Dictionary<string, string> Told = new Dictionary<string, string>(64, System.StringComparer.Ordinal);   // a shown name: the contact id it was told for
         private static object _save;
 
+        /// <summary>A new city: nobody is told any more (with <see cref="UiFaces.Clear"/> and <see cref="FaceSources.Forget"/>, which the director runs together).</summary>
+        internal static void Forget() => Told.Clear();
+
         /// <summary>The contact <paramref name="id"/>'s picture is the face of whoever a screen shows as <paramref name="name"/>.</summary>
         public static void Tell(string name, string id)
         {
             object save = SaveGameManager.Current;
             if (!ReferenceEquals(save, _save))
             {
-                _save = save;   // another city: UiFaces forgot everybody, so they are told again
+                _save = save;   // another city without a director in between: told again
                 Told.Clear();
             }
             if (!ContactFaceRules.Fresh(Told, name, id))

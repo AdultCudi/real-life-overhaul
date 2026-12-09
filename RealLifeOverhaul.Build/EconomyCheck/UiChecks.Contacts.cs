@@ -85,6 +85,18 @@ internal static partial class Program
         Check(s.FindNode(UiCallCard.ChoiceCommand, 0) >= 0 && s.FindNode(UiCallCard.ButtonCommand, 0) >= 0 && s.FindNode(UiAppWindow.NavCommand, 0) < 0
               && s.Nodes[s.FindNode(UiCallCard.ChoiceCommand, 0)].Key == UiAction.Pick1,
             "contacts: a call stands as its card alone, its replies on the number keys and Hang up its way out, the window not reachable under it");
+        // The same model laid as the window and then as a call: the window's scroll ids must not stand, or the wheel over the call's line matches the hidden groups.
+        UiContactsModel both = UiSamples.ContactsSample(UiWords("en"), "all");
+        UiContacts.Lay(s, both, frame, true, UiDefaultKeys.Keyboard);
+        bool window = both.GroupsClip >= 0 && both.GroupsList >= 0;
+        both.Call = call2.Call;
+        UiContacts.Lay(s, both, frame, true, UiDefaultKeys.Keyboard);
+        Check(window && both.GroupsClip < 0 && both.ListClip < 0 && both.TalkClip < 0 && both.AsideClip < 0 && both.GroupsList < 0,
+            "contacts: a call laid after the window leaves none of the window's scroll ids, so the wheel and the keys reach the call's own line");
+        string screen = ModSource("Ui/Contacts/ContactsScreen.cs");
+        string wheel = MemberText(screen, "public void Wheel(int clip, float notches)");
+        Check(wheel.IndexOf("_m.Call != null", StringComparison.Ordinal) >= 0 && wheel.IndexOf("_m.Call != null", StringComparison.Ordinal) < wheel.IndexOf("clip == _m.GroupsClip", StringComparison.Ordinal),
+            "contacts: the wheel over a call goes to the call's own line before the window's regions are compared");
         WaitingChecks();
         ContactPictureChecks();
         WageCentsChecks();

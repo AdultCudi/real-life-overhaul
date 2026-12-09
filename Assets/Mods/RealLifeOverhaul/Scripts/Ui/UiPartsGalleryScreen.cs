@@ -37,7 +37,7 @@ namespace RealLifeOverhaul.Ui
         public float CatalogueOffset;
         public int CatalogueReveal = -1;
         public bool NewSave;
-        public readonly bool[] Folded = new bool[7];
+        public readonly bool[] Folded = new bool[7];   // by the day's place as shown, the latest first (the press hands that place)
         public int Period;
         public float StatementOffset;
         public int StatementReveal = -1;
@@ -46,7 +46,7 @@ namespace RealLifeOverhaul.Ui
 
         public UiPartsState()
         {
-            Folded[3] = true;   // one day folded, as the income statement folds a heading
+            Folded[1] = true;   // one day folded (Monday, the second shown), as the income statement folds a heading
         }
     }
 
@@ -914,7 +914,7 @@ namespace RealLifeOverhaul.Ui
                 groups[d] = new UiStatementGroup
                 {
                     Label = t(dayKeys[d], dayWords[d]) + ", " + DayWords(t, 4 - d), Total = (total >= 0f ? "+" : "−") + money(Math.Abs(total)), TotalGood = total >= 0f,
-                    Folded = st.Folded[d], Lines = lines.ToArray()
+                    Folded = st.Folded[groups.Length - 1 - d], Lines = lines.ToArray()
                 };
             }
             Array.Reverse(groups);   // the latest day first, as a bank's statement reads

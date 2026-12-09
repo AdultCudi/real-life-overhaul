@@ -378,6 +378,10 @@ namespace RealLifeOverhaul.Ui
                 _dirty = true;
                 return;
             }
+            if (_m.Call != null)
+            {
+                return;   // the call card holds no list outside its form
+            }
             if (list == _m.GroupsList)
             {
                 _m.GroupsOffset = Math.Max(0f, (index - 2) * (UiTokens.Control + UiTokens.S3));
@@ -396,6 +400,16 @@ namespace RealLifeOverhaul.Ui
             {
                 _dirty = true;
                 return;
+            }
+            if (_m.Call != null)
+            {
+                if (clip >= 0 && clip == _m.Call.LineClip)
+                {
+                    _lineOffset = Math.Max(0f, _m.Call.LineOffset + by);   // the card's own offset is held to the line's length when it is laid
+                    _m.Call.LineOffset = _lineOffset;
+                }
+                _dirty = true;
+                return;   // a call stands alone: only its own scroll region takes the wheel
             }
             if (clip == _m.GroupsClip)
             {
@@ -416,11 +430,6 @@ namespace RealLifeOverhaul.Ui
             else if (clip == _m.AsideClip)
             {
                 _m.AsideOffset = Math.Max(0f, _m.AsideOffset + by);
-            }
-            else if (_m.Call != null && clip >= 0 && clip == _m.Call.LineClip)
-            {
-                _lineOffset = Math.Max(0f, _m.Call.LineOffset + by);   // the card's own offset is held to the line's length when it is laid
-                _m.Call.LineOffset = _lineOffset;
             }
             _dirty = true;
         }

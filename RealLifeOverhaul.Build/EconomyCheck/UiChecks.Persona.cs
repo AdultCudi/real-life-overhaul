@@ -140,6 +140,10 @@ internal static partial class Program
         Check(painters == 0 && staff.Contains("FaceSources.Employee(") && rivalStaff.Contains("FaceSources.Employee(") && contacts.Contains("Face(c);") && contacts.Contains("FaceSources.Player(")
               && pictures.Contains("Ui.UiFaces.Source(id,"),
             "faces: no screen paints a face of its own; employees, a rival's staff, contacts and the mod's people (the cast, a partner, a roommate) are told to the one rule");
+        string director = ModSource("Ui/UiDirector.cs");
+        string forget = MemberText(director, "private static void ForgetFaces()");
+        Check(forget.Contains("UiFaces.Clear();") && forget.Contains("ContactFaces.Forget();") && forget.Contains("FaceSources.Forget();") && Between(director, "private static void ForgetCity()", "private static void ForgetFaces()").Contains("ForgetFaces"),
+            "faces: a new city forgets everybody told, the picture sources and both caches together, so a name the next save has no picture for is painted");
         TycoonFaceChecks();
     }
 

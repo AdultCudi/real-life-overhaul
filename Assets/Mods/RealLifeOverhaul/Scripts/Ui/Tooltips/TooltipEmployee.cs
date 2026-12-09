@@ -185,7 +185,7 @@ namespace RealLifeOverhaul.Ui
             }
             ScheduleDay today = BuildingHelper.GetTodaySchedule(reg);
             int hour = SaveGameManager.Current != null ? SaveGameManager.Current.Hour : 0, next = int.MaxValue;
-            for (int i = 0; today != null && today.workShifts != null && i < today.workShifts.Count; i++)
+            for (int i = 0; today != null && today.isOpen && today.workShifts != null && i < today.workShifts.Count; i++)   // a closed day keeps its shifts, none of them worked
             {
                 WorkShift s = today.workShifts[i];
                 if (s != null && s.employeeId == e.id && s.startingHour > hour && s.startingHour < next)
@@ -205,7 +205,7 @@ namespace RealLifeOverhaul.Ui
             }
             List<CustomerEntry> entries = CustomerDraw.Entries(reg);
             ScheduleDay today = BuildingHelper.GetTodaySchedule(reg);
-            if (entries == null || today == null || today.workShifts == null)
+            if (entries == null || today == null || !today.isOpen || today.workShifts == null)
             {
                 return -1;
             }
