@@ -715,7 +715,7 @@ namespace RealLifeOverhaul.Ui
                         () => Said(d.WalkOut(), d), null, null, null, true, true);
                     return true;
                 case CareerAct.Retire:
-                    GameConfirm.Show("reallife_life_confirm_retire_title".Localize(), "reallife_life_confirm_retire_body".Localize(),
+                    GameConfirm.Show("reallife_life_confirm_retire_title".Localize(), "reallife_life_confirm_retire_body".Localize(CareersText.RetireFigures()),
                         () => Said(d.Retire(), d), null, null, null, true, true);
                     return true;
                 case CareerAct.ShowContract: return Said(d.ShowContractPlace(arg), d);

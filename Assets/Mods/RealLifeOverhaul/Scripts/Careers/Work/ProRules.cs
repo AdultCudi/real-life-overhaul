@@ -430,6 +430,18 @@ namespace RealLifeOverhaul.Careers
             a.Lapse = a.InterviewDay;
         }
 
+        /// <summary>The week a day is in, Monday to Sunday (day 1 is a Monday): what a job's <see cref="Job.WeekOf"/> holds, and what the pages read it against.</summary>
+        public static int WeekOf(int day) => (day - 1) / 7;
+
+        /// <summary>
+        /// True if the application got as far as an interview. A live one says it by its stage; an ended one (declined, turned down, lapsed, withdrawn, closed) has a stage
+        /// past every step, so it says it by the interview day it was given, which stays 0 where it never came to one.
+        /// </summary>
+        public static bool Interviewed(Application a) => a.Live ? a.Stage >= (int)ApplyStep.Interview : a.InterviewDay > 0;
+
+        /// <summary>True if the application got as far as an offer, read as <see cref="Interviewed"/> is (an ended one keeps the pay it was offered).</summary>
+        public static bool WasOffered(Application a) => a.Live ? a.Stage >= (int)ApplyStep.Offered : a.Offer > 0;
+
         /// <summary>Minutes worked: counted for the day and the week (a new week each seventh day).</summary>
         public static void Worked(Job j, int day, int minutes)
         {
@@ -439,7 +451,7 @@ namespace RealLifeOverhaul.Careers
                 j.TodayMinutes = 0;
             }
             j.TodayMinutes += Math.Max(0, minutes);
-            int week = (day - 1) / 7;
+            int week = WeekOf(day);
             if (week != j.WeekOf)
             {
                 j.WeekOf = week;

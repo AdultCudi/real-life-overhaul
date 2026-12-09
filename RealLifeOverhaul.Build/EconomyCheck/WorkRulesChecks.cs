@@ -26,6 +26,7 @@ internal static partial class Program
         WkTeamworkAndChart();
         WkSaves();
         WkRuns();
+        WorkUiFixes();
     }
 
     private static Job WkJob(int due, int worked, int late, int favour)

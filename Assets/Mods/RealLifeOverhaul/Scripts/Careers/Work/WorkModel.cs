@@ -142,7 +142,7 @@ namespace RealLifeOverhaul.Careers
         public int TodayDay = -1, TodayMinutes;   // minutes worked on the working day TodayDay
         public int ClockIn = -1;      // the minute of that day the first stint began
         public int Due, Worked, Late, Absent;     // working days since the last review: due, worked, late, missed
-        public int WeekOf = -1, WeekMinutes;      // the week (day / 7) and the minutes worked in it
+        public int WeekOf = -1, WeekMinutes;      // the week ((day - 1) / 7) and the minutes worked in it
         public int Overtime;          // minutes over the working day since the last review
         public int Burnout;           // thousandths
         public int Rating, ReviewDay, LowRuns, Warnings;

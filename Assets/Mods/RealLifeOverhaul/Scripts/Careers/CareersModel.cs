@@ -79,7 +79,7 @@ namespace RealLifeOverhaul.Careers
         public long LoanCents;       // what is owed on the student loan
         public long LoanTaken;       // ...ever borrowed
         public long LoanRepaid;
-        public int WeekOf = -1, WeekMinutes;   // the week (day / 7) and the minutes of classes and homework in it
+        public int WeekOf = -1, WeekMinutes;   // the week ((day - 1) / 7) and the minutes of classes and homework in it
         public int GraduationDay, GraduationCourse = -1;   // a graduation ceremony to come
         public int Taught;           // minutes of tutoring given, ever
         public int FadeFrom;         // the last midnight the option "Skills fade without practice" was off: a skill counts as used that day at the earliest, so fading starts again from it

@@ -126,6 +126,7 @@ namespace RealLifeOverhaul.Ui
             var shownCraft = new List<int>(12);
             var shownAsk = new List<int>(12);
             var shownAskText = new List<string>(12);
+            var starts = new List<int>(12);   // each row's own starting offer in cents, in the order of the table's rows
             for (int i = 0; i < h.Applicants.Count; i++)
             {
                 Applicant a = h.Applicants[i];
@@ -180,10 +181,7 @@ namespace RealLifeOverhaul.Ui
                 }
                 int start = competing ? Math.Max(a.RivalBid, s.Ask) : s.Ask;
                 int dollars = Math.Max(1, Math.Min(200, view.Get(0, start / 100)));
-                if (t.Amounts.Count == 0)
-                {
-                    t.Amounts.Add(new WorkAmount { Id = 0, Value = dollars, Min = 1, Max = 200, Figure = "$" + dollars.ToString(Inv) + " " + w.T("reallife_work_an_hour", "an hour") });
-                }
+                starts.Add(start);
                 r.Sections.Add(new WorkSection { Part = WorkPart.Amount, Title = w.T("reallife_work_your_offer", "Your offer"), Stepper = 0 });
                 r.Acts.Add(Act(Offer, a.Id, w.F("reallife_work_hire_at", "Offer {pay} an hour", "pay", "$" + dollars.ToString(Inv)), UiButtonKind.Primary, UiIcon.Check, false,
                     OfferWhy(a, w, dollars)));
@@ -192,6 +190,14 @@ namespace RealLifeOverhaul.Ui
                         a.Stage == (int)ApplyStage.Shortlisted ? w.T("reallife_work_already_shortlisted", "Already on your shortlist.") : null));
                 r.Acts.Add(Act(Walk, a.Id, w.T("reallife_work_walk_away", "Let them go"), UiButtonKind.Destructive, UiIcon.Close));
                 t.Rows.Add(r);
+            }
+            // The one stepper every row's offer section shows is the chosen row's, so it starts from that applicant's ask and not from the first one's.
+            WorkRow chosen = WorkTabPages.ChosenRow(t, view);
+            int chosenAt = chosen != null ? t.Rows.IndexOf(chosen) : -1;
+            if (chosenAt >= 0 && chosenAt < starts.Count)
+            {
+                int offer = Math.Max(1, Math.Min(200, view.Get(0, starts[chosenAt] / 100)));
+                t.Amounts.Add(new WorkAmount { Id = 0, Value = offer, Min = 1, Max = 200, Figure = "$" + offer.ToString(Inv) + " " + w.T("reallife_work_an_hour", "an hour") });
             }
             WorkBands.Candidates(t.Below, w, shownNames.ToArray(), shownFrom.ToArray(), shownCraft.ToArray(), shownAsk.ToArray(), shownAskText.ToArray());
             return t;
@@ -561,8 +567,9 @@ namespace RealLifeOverhaul.Ui
             brief.Rows.Add(new WorkFormRow { Field = WorkField.Label, Label = w.T("reallife_work_col_fee", "Fee"),
                 Value = TechText.Cents(fee) + ", " + w.F("reallife_work_up_front", "{n} up front", "n", TechText.Cents(retainer)) });
             bool seats = HiringRules.Seats(TalentGame.Shifts(_places[place]), r);
+            string searchRefusal = d.SearchRefusal();   // the cap on open searches first: it is what a press would meet whatever the seats say
             brief.Foot = Act(Brief, 0, w.T("reallife_hire_button_brief", "Brief the firm"), UiButtonKind.Primary, UiIcon.Search, false,
-                !seats ? TechText.T(TechDirector.SeatRefusal) : r.MostLevel < HiringCatalogue.SearchLeastLevel ? w.T("reallife_work_search_level", "A search finds senior people only.") : null);
+                searchRefusal != null ? TechText.T(searchRefusal) : !seats ? TechText.T(TechDirector.SeatRefusal) : r.MostLevel < HiringCatalogue.SearchLeastLevel ? w.T("reallife_work_search_level", "A search finds senior people only.") : null);
             form.Left.Add(brief);
             // the data centre's crew: which centre, which role and level of technician, and how many (what the centre lacks until it is stepped), as the old page asks
             var crewBand = new WorkFormBand { Title = w.T("reallife_work_crew_title", "Data centre crew") };
