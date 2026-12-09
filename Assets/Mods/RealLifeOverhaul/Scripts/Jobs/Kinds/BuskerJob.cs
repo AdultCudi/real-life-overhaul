@@ -534,7 +534,7 @@ namespace RealLifeOverhaul
         public override void End(JobEnd why)
         {
             _panel.Hide();
-            _clock?.Close();   // the game's activity panel goes; nothing more is settled through it
+            _clock?.Close(why != JobEnd.Fault);   // the game's activity panel goes; the units the clock had done are paid first, once (a fault pays nothing)
             Music(false);
             ReleaseListener();
             _playing = false;

@@ -200,8 +200,9 @@ namespace RealLifeOverhaul
                     Card(now);   // the clock is working, or its offer is up with the game paused
                     return;
                 }
-                _skip.Close();   // over, or dropped by the game's panel: it settles nothing more
+                ShiftSkip dropped = _skip;
                 _skip = null;
+                dropped.Close(true);   // over, or dropped by the game's panel: what it had done is paid, once
                 _arrivalSince = -1f;   // the clock's run was no failed attempt to send anybody
                 _panelState = int.MinValue;
                 _cardState = int.MinValue;
@@ -325,12 +326,13 @@ namespace RealLifeOverhaul
 
         public override void End(JobEnd why)
         {
-            _ending = true;
             if (_skip != null)
             {
-                _skip.Close();   // the game's activity panel goes; nothing more is settled through it
+                ShiftSkip skip = _skip;
                 _skip = null;
+                skip.Close(why != JobEnd.Fault);   // the game's activity panel goes; the customers the clock had served are paid first, once (a fault pays nothing)
             }
+            _ending = true;
             _panelUp = 1;
             HidePanel();
             if (_hailUntil >= 0f && Ctx.Player != null)

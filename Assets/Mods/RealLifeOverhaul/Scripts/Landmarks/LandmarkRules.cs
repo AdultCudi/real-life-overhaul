@@ -403,6 +403,49 @@ namespace RealLifeOverhaul.Landmarks
             return session ? AnnounceDay[k] : Math.Max(AnnounceDay[k], anchor + AnnounceAfter[k]);
         }
 
+        /// <summary>
+        /// The day a landmark's announcement is kept as. In a Going Public session, its fixed day whenever this machine's pass first ran (a guest that joins
+        /// late must keep the host's dates, which every later date follows); alone, the day of the pass.
+        /// </summary>
+        public static int AnnouncedAs(LandmarkKind kind, int anchor, bool session, int day)
+        {
+            return session ? AnnounceOn(kind, anchor, true) : day;
+        }
+
+        /// <summary>
+        /// The day the city's own works begin: <see cref="CityLead"/> days after the announcement. Alone, never before the day of the pass; in a session
+        /// from the announcement alone, so a machine that first passes late dates its works as the host did.
+        /// </summary>
+        public static int CityStart(int announced, int day, bool session)
+        {
+            return session ? announced + CityLead : Math.Max(day, announced + CityLead);
+        }
+
+        /// <summary>
+        /// The day a landmark's handing over is kept as. In a session, the due day whenever this machine's pass handed it over (so its opening, the
+        /// stadium's match days and the ledger's stories fall on the same days everywhere); alone, the day of the pass.
+        /// </summary>
+        public static int HandedAs(int due, bool session, int day)
+        {
+            return session ? due : day;
+        }
+
+        /// <summary>
+        /// The day the phase of a day began, on the timetable of works from <paramref name="start"/> to <paramref name="due"/>: the day it is told to the
+        /// City Ledger in a session, however late a machine first passes it. A machine that passes every day finds it is the day itself.
+        /// </summary>
+        public static int PhaseBegan(int start, int due, int day)
+        {
+            double span = Math.Max(1, due - start);
+            int phase = Phase((day - start) / span);
+            int d = Math.Max(start, 0);
+            while (d < day && Phase((d - start) / span) != phase)
+            {
+                d++;
+            }
+            return d;
+        }
+
         /// <summary>0 for a Monday to 6 for a Sunday (the game's day 1 is a Monday).</summary>
         public static int Weekday(int day)
         {

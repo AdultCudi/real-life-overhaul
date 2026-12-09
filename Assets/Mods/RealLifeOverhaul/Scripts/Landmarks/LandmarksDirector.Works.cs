@@ -237,8 +237,8 @@ namespace RealLifeOverhaul.Landmarks
         {
             f.Stage = LandmarkStage.Announced;
             f.Block = site.Block;
-            f.Announced = day;
-            Logger?.Info("Landmarks: " + LandmarkRules.Name(f.Kind) + " announced on day " + day + ", on block " + site.Block + " (" + site.Lots.Count + " lots, "
+            f.Announced = LandmarkRules.AnnouncedAs(f.Kind, _state.Anchor, GoingPublic.InSession, day);   // a session's fixed day, on every machine
+            Logger?.Info("Landmarks: " + LandmarkRules.Name(f.Kind) + " announced on day " + f.Announced + (f.Announced != day ? " (found on day " + day + ")" : string.Empty) + ", on block " + site.Block + " (" + site.Lots.Count + " lots, "
                          + Mathf.RoundToInt(site.Ground.Width) + " by " + Mathf.RoundToInt(site.Ground.Depth) + " m).");
             _builtStamp++;
             PutOut(f, site, day);
@@ -289,7 +289,7 @@ namespace RealLifeOverhaul.Landmarks
         {
             f.Builder = LandmarkBuilder.City;
             f.Tender = 0;
-            f.Started = Math.Max(day, f.Announced + LandmarkRules.CityLead);
+            f.Started = LandmarkRules.CityStart(f.Announced, day, GoingPublic.InSession);
             f.Due = LandmarkRules.CityDue(f.Kind, f.Started);
             f.Stage = LandmarkStage.Building;
             f.Phase = -1;
@@ -349,7 +349,7 @@ namespace RealLifeOverhaul.Landmarks
                     LandmarkBridges.FinishSite(f.SiteId);   // the frame comes down out of view
                 }
                 f.SiteId = 0;
-                Finish(f, site, day);
+                Finish(f, site, LandmarkRules.HandedAs(f.Due, GoingPublic.InSession, day));
             }
         }
 
@@ -361,7 +361,7 @@ namespace RealLifeOverhaul.Landmarks
             if (phase != f.Phase && phase > 0)
             {
                 f.Phase = phase;
-                f.PhaseDay = day;
+                f.PhaseDay = GoingPublic.InSession ? LandmarkRules.PhaseBegan(f.Started, f.Due, day) : day;   // a session tells each phase on the day it began, whenever this machine passes it
             }
         }
 

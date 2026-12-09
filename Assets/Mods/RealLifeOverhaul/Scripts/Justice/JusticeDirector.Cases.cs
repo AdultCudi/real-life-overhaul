@@ -63,7 +63,7 @@ namespace RealLifeOverhaul
                     }
                     float evidence = report.Evidence != null && i < report.Evidence.Length
                         ? JusticeLaw.Clamp(report.Evidence[i], 0.05f, 0.97f)
-                        : JusticeLaw.Strength(report.Witnesses, report.Cameras, report.InTheAct, report.Fled, ((JusticeLaw.Hash(id) + c.Seed) % 11 - 5) / 100f);
+                        : JusticeLaw.Strength(report.Witnesses, report.Cameras, report.InTheAct, report.Fled, JusticeLaw.Nudge(id, c.Seed));
                     c.Charges.Add(new JusticeCharge { Id = id, Evidence = evidence });
                     added++;
                 }

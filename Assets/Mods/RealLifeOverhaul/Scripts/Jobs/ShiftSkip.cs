@@ -147,9 +147,20 @@ namespace RealLifeOverhaul
         }
 
         /// <summary>The job is stopping for a reason of its own: the panel closes and nothing more is said to the job. Safe at any time.</summary>
-        public void Close()
+        public void Close() => Close(false);
+
+        /// <summary>
+        /// The job is stopping for a reason of its own: the panel closes. With <paramref name="settle"/> the shift is first told what the
+        /// clock had done (<see cref="ISkippableShift.SkipEnded"/>), so a run that is cut pays its units once; without it (a fault) nothing more
+        /// is said to the job. A run of the game's time machine is cancelled while the shift is still held: the game's panel then reports the
+        /// minutes really passed (it hears them only at the end) and finishes the activity itself. Safe at any time.
+        /// </summary>
+        public void Close(bool settle)
         {
-            _shift = null;
+            if (!settle || _state == PlayerActivityState.Finished)
+            {
+                _shift = null;
+            }
             if (_state == PlayerActivityState.Finished)
             {
                 return;
@@ -167,6 +178,7 @@ namespace RealLifeOverhaul
                 JobDirector.Logger?.Error(e);
             }
             Finish();
+            _shift = null;
         }
 
         public bool RequiresEnergy() => false;

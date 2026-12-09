@@ -255,6 +255,10 @@ namespace RealLifeOverhaul
                 _lastHour = hour;
                 OnHour(TimeHelper.CurrentDay, hour);
             }
+            if (!string.IsNullOrEmpty(JusticeState.PrisonCar) && Safe())
+            {
+                _prison.SeeToLeftCar();   // a release that was cut off or saved over before the car was seen to
+            }
             Attend();
             Prompts(gm.playerController);
         }
@@ -319,7 +323,7 @@ namespace RealLifeOverhaul
                     _routine = false;
                     if (JusticeState.InPrison)
                     {
-                        JusticeState.ClearPrison();
+                        JusticeState.ReleasePrison();   // the car left behind is brought back by SeeToLeftCar once the player is free
                         JusticeText.Toast(NotificationType.Info, "reallife_justice_prison_released_early", 10f);
                     }
                     JusticeState.JailHoursPending = 0;

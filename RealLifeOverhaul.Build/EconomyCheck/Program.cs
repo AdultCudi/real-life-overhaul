@@ -812,6 +812,7 @@ internal static partial class Program
         if (args.Length == 1 && args[0] == "--client-hours")
         {
             ClientHours();
+            ClockSettles();   // (a shift cut short pays the clock's units once, while working on it: ClockSettleChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -1311,6 +1312,12 @@ internal static partial class Program
         if (args.Length == 1 && args[0] == "--ledgerstories")
         {
             LedgerStoriesChecks();   // (the City Ledger's milestone and rival stories alone, while working on them: LedgerStoriesChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--justice-fixes")
+        {
+            JusticeFixes();   // (justice's evidence nudge, appeal window, joined sums and the car left in prison alone, while working on them: JusticeFixChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -2129,6 +2136,7 @@ internal static partial class Program
         TextsStreetFixes();   // a raise thanked though first seen on another text's look, never "X and X", web requests let go, the packs said found by a barrier, a Done that asks again safe in the hub's look (TextsFixChecks.cs)
         LogNumbers();   // no number in a log line written in the machine's culture: decimals and groupings invariant (LogNumberChecks.cs)
         JusticeSaveRoundTrip();   // Justice's save line: names with %XXXX escapes come back as written, one at the very end too (JusticeSaveChecks.cs)
+        JusticeFixes();   // Justice: the evidence nudge never wraps, an appeal after a term of prison, joined sums keep the larger, the car left in prison kept in the save (JusticeFixChecks.cs)
         CameraBills();   // a getaway's camera bill taken by its court case: nothing beside a summons, nothing after a dismissal, damages with a conviction (CameraBillChecks.cs)
         DialogTalk();   // the bank's loan terms and a point off, a lost trial's doubled fine, a tax settlement's quiet audits, and their saves (DialogTalkChecks.cs)
         TravelPrices();   // travel's extras, dinners, splurges, events and loyalty night at today's prices, and what the room shows is what it charges (TravelPriceChecks.cs)
@@ -2290,6 +2298,7 @@ internal static partial class Program
         MealFixes();    // a completed meal fills once by the game's food and records bought food through the bridge
         FixW2Audit();   // the logic audit of wave 2: the part-day slider of every shift that can stop part way, the funeral's backup, the offer's interview line, the clothes New filter, a car's fuel use and seats, the cargo move, a table's day, the rival's crew, the manager's double booking, Fill the gaps, the time skip's pace, the texts and cost lines, and 84 days (FixW2Checks.cs)
         ClientHours();  // cleaning and stocking: a client open for the walk and the work, one closing calls the job off, the clock paid up to closing (ClientHoursChecks.cs)
+        ClockSettles(); // a shift cut short while the clock runs: the units it had done paid once, a fault paying nothing, the time machine's minutes heard before the run is let go (ClockSettleChecks.cs)
         TechFixes();    // the tech sector: a board that cannot hire, a pitch whose meeting never opened, the utilities asked safely, an interview cut short (TechFixChecks.cs)
         TechMoves();    // a tech firm moved by the moving company: its data follows whole, a save left behind is put back, nothing followed with a doubt (TechMoveChecks.cs)
         Tech36();       // a listed tech firm that moved keeps its listing and lock-up and all that is kept under its building; the designers' lift; the manager's rival offers and leavers; contracts (Tech36Checks.cs)

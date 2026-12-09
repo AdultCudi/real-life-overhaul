@@ -24,7 +24,7 @@ namespace RealLifeOverhaul
             {
                 return 0;
             }
-            opened.Amount = System.Math.Max(0, amount);
+            opened.Amount = JusticeLaw.JoinedSum(opened.Amount, amount);   // a charge joined to a case that already tells a sum keeps the larger
             return opened.Number;
         }
 
@@ -72,7 +72,7 @@ namespace RealLifeOverhaul
             {
                 return 0;
             }
-            opened.Amount = amount;
+            opened.Amount = JusticeLaw.JoinedSum(opened.Amount, amount);
             JusticeDirector.Logger?.Info("Justice: case " + opened.Number + " opened on a summons for investor fraud (" + amount + " taken from a firm's investors), to be heard on day "
                                          + opened.CourtDay + ".");
             return opened.Number;
