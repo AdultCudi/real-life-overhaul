@@ -56,6 +56,7 @@ namespace RealLifeOverhaul
         private readonly bool[] _checked = new bool[JobCast.Size];
         private readonly string[] _names = new string[JobCast.Size];
         private readonly string[] _labels = new string[JobCast.Size];
+        private readonly bool[] _due = new bool[JobCast.Size];   // still to be put out: their look waits its turn (People/Looks), never two merges in a frame
 
         private Step _step;
         private Vector3 _anchor;
@@ -81,6 +82,7 @@ namespace RealLifeOverhaul
         private string _panelCalls;
         private string _panelTime;
         private readonly string[] _askWords = new string[JobCast.Size];
+        private readonly string[] _roundWords = new string[JobCast.Size];
         private readonly string[] _incidentWords = new string[Incidents];
         private readonly string[] _incidentKeys = new string[JobKeys.Choices];
         private Action _onCheck;
@@ -118,16 +120,18 @@ namespace RealLifeOverhaul
             {
                 _names[i] = JobText.T(_employer.Colleagues[i % _employer.Colleagues.Length]);
                 _askWords[i] = JobText.T("reallife_job_lead_obj_ask", "name", _names[i]);
+                _roundWords[i] = JobText.T("reallife_job_lead_obj_round", "name", _names[i]);
                 _labels[i] = _names[i];
                 PutStaff(i);
             }
-            _callsTotal = Incidents + (_staff[0] != null ? 1 : 0) + (_staff[1] != null ? 1 : 0);
+            _callsTotal = CallsTotal();
             _endsAt = now + Seconds;
             _step = Step.Rounds;
             _figures = new ShiftFigures(Ctx, Def, "reallife_job_lead_card_done");
             NextStaff(now);
             Figures(now);
-            Ctx.Logger?.Info("Jobs: lead shift for " + _employer.Id + ", " + (_staff[0] != null ? 1 : 0) + "+" + (_staff[1] != null ? 1 : 0) + " of the team out.");
+            Ctx.Logger?.Info("Jobs: lead shift for " + _employer.Id + ", " + (_staff[0] != null ? 1 : 0) + "+" + (_staff[1] != null ? 1 : 0) + " of the team out"
+                             + (_due[0] || _due[1] ? ", the rest as their looks are made." : "."));
             if (Meta.Dev.Verbose)
             {
                 Ctx.Logger?.Info("Jobs: lead: " + _callsTotal + " calls to make; shown in the game's own interface: job panel "
@@ -137,20 +141,30 @@ namespace RealLifeOverhaul
             return true;
         }
 
-        // On clear pavement, out of sight, a short walk from the office and not on top of the other one.
+        // On clear pavement, out of sight, a short walk from the office and not on top of the other one. Their look is on the
+        // shelf or built when People/Looks allows one; until then they stay due and a later tick puts them out (the two were
+        // two mesh merges in the shift's first frame).
         private void PutStaff(int index)
         {
+            int seed = _employer.Seed + 11 * (index + 1);
+            bool female = (index + _employer.Seed) % 2 == 0;
+            _due[index] = !Ctx.Cast.ReadyAs(seed, female, false);
+            if (_due[index])
+            {
+                return;
+            }
             for (int attempt = 0; attempt < 4 && _staff[index] == null; attempt++)
             {
                 if (!CitySpots.PlayerRing(_anchor, 14f, 34f, true, out Vector3 near) || !CitySpots.Stand(near, 0.45f, out Vector3 spot))
                 {
                     continue;
                 }
-                if (index > 0 && _staff[0] != null && JobSpots.Flat(spot, _staff[0].Position) < 7f)
+                StreetActor other = _staff[1 - index];   // the team are two (JobCast.Size), and either may be out first now
+                if (other != null && other.IsValid && JobSpots.Flat(spot, other.Position) < 7f)
                 {
                     continue;
                 }
-                StreetActor person = Ctx.Cast.Put(spot, false, _employer.Seed + 11 * (index + 1), (index + _employer.Seed) % 2 == 0, false);
+                StreetActor person = Ctx.Cast.Put(spot, false, seed, female, false);
                 if (person == null)
                 {
                     return;   // nobody to be had: the shift goes on without them
@@ -165,8 +179,33 @@ namespace RealLifeOverhaul
             }
         }
 
+        // One for each of the team out or still to come, and the incidents.
+        private int CallsTotal()
+        {
+            int total = Incidents;
+            for (int i = 0; i < _staff.Length; i++)
+            {
+                if (_staff[i] != null || _due[i])
+                {
+                    total++;
+                }
+            }
+            return total;
+        }
+
         private void NextStaff(float now)
         {
+            if (_due[0] || _due[1])
+            {
+                for (int i = 0; i < _staff.Length; i++)
+                {
+                    if (_due[i])
+                    {
+                        PutStaff(i);   // whoever waited for their look; the second waits again if the first's was built in this frame
+                    }
+                }
+                _callsTotal = CallsTotal();   // one who could be stood nowhere after all is no call to make
+            }
             _target = -1;
             for (int i = 0; i < _staff.Length && _target < 0; i++)
             {
@@ -179,12 +218,19 @@ namespace RealLifeOverhaul
             if (_target < 0)
             {
                 Unmark();
+                int due = _due[0] ? 0 : _due[1] ? 1 : -1;
+                if (due >= 0)
+                {
+                    _step = Step.Rounds;   // asked again each tick (Work) until their look may be made: seconds at most
+                    Show(_roundWords[due]);
+                    return;
+                }
                 Brief(now);
                 return;
             }
             _step = Step.Rounds;
             Mark(_staff[_target].Position, _labels[_target]);
-            Show(JobText.T("reallife_job_lead_obj_round", "name", _names[_target]));
+            Show(_roundWords[_target]);
         }
 
         public override void Tick(float now)

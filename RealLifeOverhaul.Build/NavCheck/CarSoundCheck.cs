@@ -343,6 +343,11 @@ internal static partial class Program
         Check(want.Contains("!Settings.Garage") && want.Contains("!Settings.GarageSounds") && want.Contains("LoadScene.isLoading") && want.Contains("return null"),
             "car sounds: no car is wanted with the Garage or the option off, or during a load");
         Check(want.Contains("GoingPublic.MineVehicle(driven)"), "car sounds: only the player's own car is wanted (Going Public: never another player's)");
+        Check(want.Contains("if (!ReferenceEquals(driven, _askedOf) || now >= _askAgain)") && want.Contains("_askAgain = now + MineEvery;")
+              && Regex.Matches(want, @"GoingPublic\.MineVehicle\(").Count == 1 && want.Contains("_askedMine = GoingPublic.MineVehicle(driven);")
+              && want.Contains("|| driven == null)") && director.Contains("_askedOf = null;"),
+            "car sounds: whose the car driven is, a search of the save's vehicle lists in a session, is asked once a car and a real second, never a frame; a car the game destroyed is "
+            + "wanted by nobody, and the next city asks afresh");
         Check(want.Contains("gm.selectedVehicle") && Regex.Matches(director + links, @"selectedVehicle|Turntable\(").Count >= 3 && !Regex.IsMatch(director + car + game + links, @"AllPlayerVehicles|FindObjects|GetComponentsInChildren<CarController>"),
             "car sounds: the only cars are the one driven and the turntable's, never a search");
 

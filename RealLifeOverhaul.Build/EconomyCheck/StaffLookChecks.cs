@@ -219,6 +219,19 @@ internal static partial class Program
             + "one, a spare, one taken back from the street) dresses for the seed asked");
         Check(MemberText(pool, "public void Release(StreetActor actor)").Contains("actor.Stale = StaffLookRules.Ages(actor.Seed) && Looks.Worn(actor.Uses, actor.DressedAt);"),
             "staff looks: somebody's own look is not worn out on the shelf: it waits for them");
+        // A worn look of the free roll is only for variety: up to 1.0.44 the shelf made it in play, a mesh merge a few seconds
+        // after a scene handed somebody worn back. Now it is made where nothing shows, the next door's black screen first.
+        string tendOne = MemberText(pool, "private void TendOne()"), tending = MemberText(pool, "private IEnumerator Tending()");
+        string door = ModSource(@"People\ActorPool.Door.cs"), atDoor = MemberText(door, "private bool AtDoor()");
+        int hiddenAt = tendOne.IndexOf("if (!Looks.Hidden)", StringComparison.Ordinal), wornAt = tendOne.IndexOf("Redress(actor);", StringComparison.Ordinal);
+        Check(hiddenAt > 0 && wornAt > hiddenAt && tendOne.IndexOf("CapsOutOfDate(actor)", StringComparison.Ordinal) > wornAt
+              && tending.Contains("if (!_uniformsDue && !Looks.Hidden && !AnyCapsDue())") && tending.Contains("AskDoor();")
+              && tending.IndexOf("yield return null;", StringComparison.Ordinal) < tending.IndexOf("AskDoor();", StringComparison.Ordinal)
+              && door.Contains("ScenePrewarm.Again(\"people: the street pool's worn looks changed (behind the black screen)\", _atDoor ??= AtDoor)")
+              && atDoor.Contains("Redress(actor);") && atDoor.Contains("if (!actor.Stale || actor.InUse)") && atDoor.Contains("ScenePrewarm.NextFrame();")
+              && atDoor.Contains("if (this == null)"),
+            "staff looks: a worn civilian's new look is made only where it is not seen (a pause, a load, the black screen) or behind the next door, a look a frame and nobody "
+            + "a scene has out; the uniformed still owed and officers in the wrong cap keep the pace of People/Looks");
         string ready = MemberText(pool, "public bool ReadyAs(int seed, bool female)");
         Check(ready.Contains("!StaffLookRules.Redress(seed, female, actor.Seed, actor.Female)") && ready.Contains("return Looks.Free;"),
             "staff looks: a person can be put out without a frame that shows when they wait on the shelf as they are, or when a look may be built");
