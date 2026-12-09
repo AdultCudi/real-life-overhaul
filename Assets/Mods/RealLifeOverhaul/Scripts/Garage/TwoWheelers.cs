@@ -557,8 +557,10 @@ namespace RealLifeOverhaul
                 int day = TimeHelper.CurrentDay;
                 if (day != _day)
                 {
-                    _day = day;
-                    CollectHires(save, day);
+                    if (!CollectHires(save, day))
+                    {
+                        _day = day;   // (not while a due hire is being ridden: it is looked at again each second until the rider gets off)
+                    }
                 }
                 if (_riding != null && _riding.Ridden)
                 {

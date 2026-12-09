@@ -617,6 +617,10 @@ namespace RealLifeOverhaul
                 return false;
             }
             var bill = new TransactionInfo("ba:transaction_vehiclebought", new Dictionary<string, string>(1) { { "vehicleName", d.TypeName } });
+            if (d.TaxDeductible)
+            {
+                bill.SetTaxDeductibleName(TaxHelper.TaxDeductibleVehicleKey);   // as the game's own vehicle stands do for a working vehicle
+            }
             if (!RealLifeOverhaul.Economy.BizBooks.Book(-d.Price, bill, null, null, force: false, showNotification: true))
             {
                 return false;   // the game has said the account is short

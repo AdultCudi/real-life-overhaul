@@ -531,7 +531,7 @@ namespace RealLifeOverhaul.FitOut
                     {
                         break;
                     }
-                    placed += w.Put(b, PalletKinds[(k * 2 + row + w.Site.Seed) % PalletKinds.Length], FitRole.Floor, FitUse.None, u + pallet.W * 0.5f, v, 0f, 1f, -1, zone, centred: true) >= 0 ? 1 : 0;
+                    placed += w.Put(b, PalletKinds[((k * 2 + row + w.Site.Seed) & 0x7fffffff) % PalletKinds.Length], FitRole.Floor, FitUse.None, u + pallet.W * 0.5f, v, 0f, 1f, -1, zone, centred: true) >= 0 ? 1 : 0;
                 }
                 u += pallet.W + 1.0f;
             }

@@ -349,7 +349,7 @@ namespace RealLifeOverhaul.Floors
         {
             try
             {
-                if (_map == null)
+                if (_map == null || _map.Disposed)   // (the last city's row went with it)
                 {
                     _map = MapPlaces.Register("floors", "reallife_floors_host", MapColour, MapIcon.Briefcase, onByDefault: true, inStreet: true);
                     _map.Available = () => Claimed.Count > 0;

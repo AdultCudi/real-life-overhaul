@@ -145,6 +145,27 @@ namespace RealLifeOverhaul
             }
         }
 
+        /// <summary>
+        /// What a car with no looks on it shows: the parts and what was spent, the paint, lamps, glow, pieces and wheels as
+        /// the car was made. The car's own record of what it shows is kept so, so that its looks go on again once looks are on.
+        /// </summary>
+        public void TakeUnlooked(GarageBuild other)
+        {
+            Paint = -1;
+            Finish = PaintFinish.Gloss;
+            Lamps = LampTint.Stock;
+            Glow = -1;
+            Spoiler = false;
+            Rack = false;
+            Bar = false;
+            Wheels = string.Empty;
+            Spent = other.Spent;
+            for (int i = 0; i < Parts.Length; i++)
+            {
+                Parts[i] = other.Parts[i];
+            }
+        }
+
         public GarageModifiers Modifiers()
         {
             GarageModifiers m = GarageModifiers.None;
@@ -434,7 +455,7 @@ namespace RealLifeOverhaul
 
         public static int PaintPrice(CarKind kind, bool custom)
         {
-            return Round((custom ? 900f : 600f) * BodyFactor(kind));
+            return Round(Prices.At((custom ? 900f : 600f) * BodyFactor(kind)));   // at today's prices
         }
 
         public static int FinishPrice(PaintFinish finish, CarKind kind)
@@ -448,7 +469,7 @@ namespace RealLifeOverhaul
                 case PaintFinish.Pearl: price = 1200f; break;
                 default: price = 150f; break;   // back to plain gloss: a respray's clear coat
             }
-            return Round(price * BodyFactor(kind));
+            return Round(Prices.At(price * BodyFactor(kind)));   // at today's prices
         }
 
         public static int LampPrice => Prices.At(150);
