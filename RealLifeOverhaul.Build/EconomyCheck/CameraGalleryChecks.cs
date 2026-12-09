@@ -24,6 +24,7 @@ internal static partial class Program
         {
             CgSidecar();
             CgTime();
+            CgFacts();
             CgCameraRules();
             CgPixels();
             CgSeen();
@@ -31,6 +32,7 @@ internal static partial class Program
             CgDelete(System.IO.Path.Combine(scratch, "delete"));
             CgOpenCost();
             CgSources();
+            CgScreenState();
             CgEscapes();
         }
         finally
@@ -125,6 +127,25 @@ internal static partial class Program
         var without = new PhotoEntry { Day = 41, Hour = 19, Minute = -1 };
         Check(GalleryAlbumFill.Taken(withMinute, x) == "Day 41, 19:05 (2026-11-04 12:10)" && GalleryAlbumFill.Taken(without, x) == "Day 41, 19h (2026-11-04 12:10)",
             "photo time: the Gallery's fact shows the minute of a new photo and the hour alone of an old one");
+    }
+
+    // The side panel's facts: an edited photo of a business with every optional fact has thirteen rows, and the last, whether Flare has it, is not cut.
+    private static void CgFacts()
+    {
+        var x = new GalleryTexts { T = key => key, Real = p => "2026-11-04 12:10", Size = p => "2 MB" };
+        var photo = new PhotoEntry { Name = "a.jpg", Day = 41, Hour = 19, Minute = 5 };
+        photo.Take(new PhotoSidecar
+        {
+            Place = "12 Fifth Avenue", District = "Midtown", Business = "Bloom and Co", Weather = "rain", HasPeople = true, People = 3, Aspect = 1, Kind = 1,
+            Original = "b.jpg", Edits = "crop", HasMinute = true, Minute = 5
+        });
+        var m = new UiPhotoModel();
+        GalleryAlbumFill.Facts(m, photo, false, false, null, null, x);
+        Check(m.Facts.Length == 13 && m.Facts[12].Label == "reallife_gallery_fact_flare" && GalleryAlbumFill.FactsMost >= m.Facts.Length,
+            "gallery: an edited photo of a business with every optional fact keeps all thirteen rows, the Flare row last (" + m.Facts.Length + ")");
+        var plain = new PhotoEntry { Name = "c.jpg", Day = 41, Hour = 19, Minute = 5 };
+        GalleryAlbumFill.Facts(m, plain, false, false, null, null, x);
+        Check(m.Facts.Length > 0 && m.Facts[m.Facts.Length - 1].Label == "reallife_gallery_fact_flare", "gallery: a plain photo ends on the Flare row too");
     }
 
     // ---------------------------------------------------------------- the camera's tools
@@ -518,6 +539,21 @@ internal static partial class Program
     }
 
     // ---------------------------------------------------------------- the sources
+
+    // The Gallery's state follows its pictures out: closing the app resets the screen (an "already asked" photo is loaded again, the album opens first),
+    // and a share that did not go through leaves no photo wanted for Flare's next sheet.
+    private static void CgScreenState()
+    {
+        string gallery = Read(@"Ui\Life\GalleryScreen.cs");
+        string release = Between(gallery, "public static void Release()", "private static Action");
+        string reset = Between(gallery, "private void Reset()", "public void Lay(");
+        Check(release.Contains("_reset?.Invoke();") && gallery.Contains("_reset = Reset;") && reset.Contains("_asked = -1;") && reset.Contains("_viewing = _select = false;") && reset.Contains("_index = -1;") && reset.Contains("_picked.Clear();"),
+            "gallery state: closing the app resets what the screen was asking for and viewing, so it reopens on the album");
+        Check(Regex.IsMatch(gallery, @"_viewing = _select = false;\s*_asked = -1;[^\n]*\n\s*_rebuild = true;"), "gallery state: a photo just taken is loaded whole whatever was asked before");
+        Check(Regex.Matches(gallery, @"FlareScreen\.ForgetPhoto\(\);").Count == 2 && Read(@"Ui\Flare\FlareScreen.Photos.cs").Contains("public static void ForgetPhoto()")
+              && Between(Read(@"Ui\Flare\FlareScreen.Pictures.cs"), "public static void Release()", "private void ReleasePictures()").Contains("_wanted = null;"),
+            "gallery state: a Post to Flare that fails (one photo or the first of several) and a Flare stand-down both drop the photo wanted for the next sheet");
+    }
 
     private static void CgSources()
     {
