@@ -39,14 +39,17 @@ namespace RealLifeOverhaul.Ui
 
         // The game's names for the walking keys and its menu key, with their words, kept while the bindings (the game says when
         // they change: GlobalEvents.onBindingsChanged, emptied by the game on each load, so held at each look), the keyboard's
-        // layout and the language stand.
+        // layout (the Input System says when it changes: its onDeviceChange, the engine's own, joined when the names are first
+        // asked) and the language stand.
         private static readonly string[] WalkingKeys = new string[Walking.Length];
         private static readonly string[] WalkingSaid = new string[Walking.Length];
         private static string _menuKey, _menuSaid;
         private static bool _named;
-        private static string _namedLayout, _namedLanguage;
+        private static string _namedLanguage;
         private static readonly Action OnRebound = Guard.Wrap(Rebound);
         private static Action _reboundSeen;
+        private static readonly Action<InputDevice, InputDeviceChange> OnDeviceChange = Guard.Wrap<InputDevice, InputDeviceChange>(DeviceChanged);
+        private static bool _hearing;   // the device changes heard: the engine's event stands for the whole run, so it is joined once
 
         private static ControlsHintsUI _hints;
         private static int _count;    // the chips, the way back among them
@@ -263,9 +266,13 @@ namespace RealLifeOverhaul.Ui
         private static void KeyNames()
         {
             EventHold.Keep(ref GlobalEvents.onBindingsChanged, OnRebound, ref _reboundSeen);
-            Keyboard keyboard = Keyboard.current;
-            string layout = keyboard != null ? keyboard.keyboardLayout : null, language = LocalizorManager.LoadedLocale;
-            if (_named && string.Equals(layout, _namedLayout) && string.Equals(language, _namedLanguage))
+            if (!_hearing)
+            {
+                _hearing = true;
+                InputSystem.onDeviceChange += OnDeviceChange;
+            }
+            string language = LocalizorManager.LoadedLocale;
+            if (_named && string.Equals(language, _namedLanguage))
             {
                 return;
             }
@@ -276,7 +283,6 @@ namespace RealLifeOverhaul.Ui
             }
             _menuKey = PlayerAction.Menu.GetDisplayName();
             _menuSaid = UiText.T("input_key_menu");
-            _namedLayout = layout;
             _namedLanguage = language;
             _named = true;
         }
@@ -285,6 +291,16 @@ namespace RealLifeOverhaul.Ui
         private static void Rebound()
         {
             _named = false;
+        }
+
+        // The keyboard's layout changed, which the Input System tells as a change of the keyboard's configuration (the same
+        // change that renames its keys): the names are asked again at the next look. The keyboard itself is never read here.
+        private static void DeviceChanged(InputDevice device, InputDeviceChange change)
+        {
+            if (change == InputDeviceChange.ConfigurationChanged && device is Keyboard)
+            {
+                _named = false;
+            }
         }
 
         // A hint line as last read: each shown part's words, kept with the string they were made from, and whether it is a key's
