@@ -601,7 +601,7 @@ internal static partial class Program
         Check(trade.Contains("public override void Frame(float now)") && MemberText(trade, "public override void Frame(float now)").Contains("_bar.Mark(MarkerNow(now))"),
             "trades sources: the marker is written in the frame, one number on a visible step");
         Check(trade.Contains("Ctx.Uniform.Wear(Ctx.Player, _trade.Painter ? CityLook.Painter : CityLook.RoadWorker)"), "trades sources: the trades wear the game's own clothes in the city's hi-vis or painter's colours");
-        Check(MemberText(trade, "public override void End(JobEnd why)").Contains("Ctx.Stand.Clear()") && MemberText(trade, "public override void End(JobEnd why)").Contains("_clock?.Close()"),
+        Check(MemberText(trade, "public override void End(JobEnd why)").Contains("Ctx.Stand.Clear()") && MemberText(trade, "public override void End(JobEnd why)").Contains("_clock?.Close(why != JobEnd.Fault)"),
             "trades sources: every way out of a trade's shift lets the player go and closes the game's panel");
         foreach (string name in new[] { "DesignJob.cs", "TenderJob.cs" })
         {

@@ -43,6 +43,7 @@ namespace RealLifeOverhaul
         private int _open;   // game minutes the place of work stays open from the run's start
         private float _startedAt;
         private bool _closed;
+        private bool _closing;   // a close is settling: a second one asked of it meanwhile changes nothing
 
         /// <param name="name">What the log calls the job ("flyers").</param>
         /// <param name="asTips">The clock's pay goes on the slip as tips (a busker lives on the hat), not as base pay.</param>
@@ -96,8 +97,9 @@ namespace RealLifeOverhaul
             {
                 return true;
             }
-            _skip.Close();   // over, or dropped by the game's panel: it settles nothing more
+            ShiftSkip dropped = _skip;
             _skip = null;
+            dropped.Close(true);   // over, or dropped by the game's panel: what it had done is paid, once
             return false;
         }
 
@@ -115,27 +117,34 @@ namespace RealLifeOverhaul
             return true;
         }
 
-        /// <summary>The job is stopping: the game's panel goes and nothing more is settled through it.</summary>
-        public void Close()
+        /// <summary>
+        /// The job is stopping: the game's panel goes. With <paramref name="settle"/> (every end but a fault) the units the clock had done are paid
+        /// first, once, through <see cref="ISkippableShift.SkipEnded"/>, and the job's own end then settles the hand work; a fault pays nothing more.
+        /// A close that comes while this one is settling (a client found shut by the minutes it reports) changes nothing.
+        /// </summary>
+        public void Close(bool settle)
         {
-            _closed = true;
-            _running = false;
-            if (_skip != null)
+            if (_closing)
             {
-                _skip.Close();
-                _skip = null;
+                return;
+            }
+            _closing = true;
+            ShiftSkip skip = _skip;
+            _skip = null;
+            try
+            {
+                skip?.Close(settle);   // before _closed is set: SkipEnded does nothing once it is
+            }
+            finally
+            {
+                _closed = true;
+                _running = false;
+                _closing = false;
             }
         }
 
         /// <summary>Calls the work off, paying the clock's completed units once before cancelling the activity and its time skip.</summary>
-        public void Stop()
-        {
-            if (!_closed && Working)
-            {
-                ((ISkippableShift)this).SkipEnded(_done * _each, false);
-            }
-            Close();
-        }
+        public void Stop() => Close(true);
 
         string ISkippableShift.SkipTitle => _ctx.Shift != null
             ? JobText.T("reallife_career_shift_title", "title", JobText.T(_ctx.Shift.Rank.TitleKey), "employer", JobText.T(_ctx.Shift.Employer.NameKey))

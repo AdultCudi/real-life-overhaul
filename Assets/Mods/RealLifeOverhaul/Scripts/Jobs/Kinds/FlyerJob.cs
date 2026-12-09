@@ -365,7 +365,7 @@ namespace RealLifeOverhaul
             _near = null;
             _nearWalker = null;
             _panel.Hide();
-            _clock?.Close();   // the game's activity panel goes; nothing more is settled through it
+            _clock?.Close(why != JobEnd.Fault);   // the game's activity panel goes; the units the clock had done are paid first, once (a fault pays nothing)
             if (why == JobEnd.Fault || !Owed(out PaySlip slip))
             {
                 return;

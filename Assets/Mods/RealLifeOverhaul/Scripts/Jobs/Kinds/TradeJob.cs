@@ -300,8 +300,8 @@ namespace RealLifeOverhaul
             _bar?.Show(false);
             _panel.Hide();
             Unmark();
+            _clock?.Close(why != JobEnd.Fault);   // the units the clock had done are paid first, once (a fault pays nothing)
             Ctx.Stand.Clear();
-            _clock?.Close();
             EndMode(why);
             if (_learnt > 0 && !Ctx.Test && why != JobEnd.Fault)
             {

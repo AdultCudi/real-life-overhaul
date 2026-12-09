@@ -75,7 +75,7 @@ internal static partial class Program
             string end = MemberText(source, "public override void End(");
             int read = end.IndexOf("ReadClean();", StringComparison.Ordinal);   // by position, never by line ending: a Windows checkout has CRLF
             bool settles = kind == "Cleaner" ? read >= 0 && end.IndexOf("Pay();", read, StringComparison.Ordinal) > read : end.Contains("Settle(false);");
-            Check(settles && end.Contains("_clock?.Close();"),
+            Check(settles && end.Contains("_clock?.Close(why != JobEnd.Fault);"),
                 "client hours: " + kind + " keeps its usual earned hand pay and cleanup on interruption");
         }
         string job = File.ReadAllText(FilePath.Combine(jobs, "Job.cs"));
@@ -111,10 +111,15 @@ internal static partial class Program
             "client hours: a run reported after the client closed counts only the units done before it shut (the time machine reports once, at the end)");
         Check(RealLifeOverhaul.ClockRules.Units(50, false, 7, 0, int.MaxValue) == 7 && RealLifeOverhaul.ClockRules.Units(3, false, 7, 0, 2) == 2,
             "client hours: a unit of no length is counted as a minute, never divided by");
-        string stop = MemberText(clock, "public void Stop(");
-        Check(stop.Contains("if (!_closed && Working)") && stop.Contains("SkipEnded(_done * _each, false);")
-              && stop.IndexOf("Close();", StringComparison.Ordinal) > stop.IndexOf("SkipEnded(", StringComparison.Ordinal),
-            "client hours: stopping pays only completed clock units once, then cancels the activity and time machine");
+        string stop = MemberText(clock, "public void Close(bool settle)");
+        string skipSource = File.ReadAllText(FilePath.Combine(jobs, "ShiftSkip.cs"));
+        string skipClose = MemberText(skipSource, "public void Close(bool settle)");
+        Check(clock.Contains("public void Stop() => Close(true);") && stop.IndexOf("skip?.Close(settle);", StringComparison.Ordinal) > 0
+              && stop.IndexOf("skip?.Close(settle);", StringComparison.Ordinal) < stop.IndexOf("_closed = true;", StringComparison.Ordinal)
+              && skipClose.IndexOf("CancelTimeMachine()", StringComparison.Ordinal) > 0
+              && skipClose.IndexOf("Finish();", StringComparison.Ordinal) > skipClose.IndexOf("CancelTimeMachine()", StringComparison.Ordinal)
+              && MemberText(skipSource, "public void Finish()").Contains("shift?.SkipEnded(_done < _total ? _done : _total, _done >= _total);"),
+            "client hours: stopping pays only completed clock units once (the skip's Finish tells the shift, the count of the minutes passed), then cancels the activity and time machine");
         string ending = MemberText(File.ReadAllText(FilePath.Combine(jobs, "JobDirector.Ending.cs")), "private void EndJob(");
         Check(ending.Contains("bool failed = why == JobEnd.Failed || (why == JobEnd.Quit && job.QuitIsFailure);"),
             "client hours: Interrupted never counts as a strike");
