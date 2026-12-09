@@ -165,7 +165,7 @@ namespace RealLifeOverhaul.Tech
                 {
                     w.Stage = w.Satisfaction < 300 ? (int)WorkStage.Failed : (int)WorkStage.Done;
                     firm.Reputation = TalentCatalogue.Clamp(firm.Reputation + (w.Satisfaction < 300 ? -60 : 30), 0, 1000);
-                    notes?.Add(new WorkNote { Contract = w.Id, Kind = w.Satisfaction < 300 ? NoteFailed : NoteDone });
+                    notes?.Add(new WorkNote { Contract = w.Id, Kind = w.Satisfaction < 300 ? NoteFailed : NoteDone, Amount = w.Paid });   // a managed service's end says all it billed
                 }
                 return billed;
             }
