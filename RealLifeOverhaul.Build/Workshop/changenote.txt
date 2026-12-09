@@ -1,9 +1,7 @@
-1.0.43
+1.0.44
 
 Fixed
-- The scaffolding round a building under works no longer puts an invisible wall at its door, so you can walk to the door and are not thrown off the pavement when you get off a bike there. Flare has new moments for life events: getting engaged, your wedding, a new job, a car you bought and a diploma or certificate you finished, and a degree is a moment even if you miss the ceremony.
-- A business's opening moment on Flare now comes in the first hour it is open for custom, not the day you take the business on.
-- The university's card on the map and in the building box read "ClosedOpen until 22:00" and now reads the hours alone.
-- Calls, partings, texts and the old friend's lines no longer say it has been too long when you spoke or met only a day or two ago, whether it was a call, a text or a meeting.
-- Somebody a friend brings you to meet who gets turned down is not brought again for a month, and the people friends bring now follow the mix of men and women among the people you know. A rota plan can fill only the kinds of station you choose and keep everyone to their main skill.
-- The rota put shop assistants on cleaning stations by their second skill while cleaners were free.
+- A drop-down list in the new interface (the Market Insider's business type list) now closes when you click anywhere away from it, so the window's close button works again, and choosing every business type closes it.
+- A trade contract on the Own work tab now shows the client's address and a Show on map button, on both interfaces, and says so when the client's building is gone.
+- A business of yours that has not opened yet, or is closed, no longer gets Flare reviews or followers from customers who could not have visited it.
+- A job's shift no longer starts the very hour its workplace opens, so you can be let in and sit at your desk when it begins.
