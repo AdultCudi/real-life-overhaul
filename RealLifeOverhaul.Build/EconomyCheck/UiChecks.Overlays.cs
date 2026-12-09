@@ -283,8 +283,10 @@ internal static partial class Program
             "overlay behind: every button (the game's, the mod's Work for, another mod's) and every nested canvas under the box gets a group of its own, held with the box's");
         string frame = OverlayBetween(cards, "public void Frame(UiFrame frame, bool hoverOn, bool clickOn, bool personOn)", "/// <summary>The game's boxes back as they were");
         int concealAt = frame.IndexOf("Conceal();", StringComparison.Ordinal), keepAt = frame.IndexOf("KeepHidden(read);", StringComparison.Ordinal), shownAt = frame.IndexOf("_view.Root.gameObject.SetActive(true);", StringComparison.Ordinal);
-        Check(concealAt > 0 && keepAt > concealAt && shownAt > keepAt && frame.Contains("bool read = now >= _due || _relay || renaming;"),
-            "overlay behind: the box is held piece by piece before the card is shown, in the frame that shows it, and at every read");
+        Check(concealAt > 0 && keepAt > concealAt && shownAt > keepAt && frame.Contains("bool read = now >= _due || _relay || renaming != _renaming;")
+              && frame.Contains("Retitle();") && !frame.Contains("|| renaming;"),
+            "overlay behind: the box is held piece by piece before the card is shown, in the frame that shows it, and at every read; a name being typed is"
+            + " mirrored between reads, so the card is not read and the box not swept every frame while it is typed");
         Check(conceal.Contains("public int Reassert()") && conceal.Contains("UiHostRules.StillHidden(group.alpha, group.interactable, group.blocksRaycasts, keep)")
               && conceal.Contains("group.alpha = 0f;") && conceal.Contains("if (!_hiding)"),
             "overlay behind: a held group is written hidden again only while hiding, and only where it differs");

@@ -54,6 +54,9 @@ namespace RealLifeOverhaul.Ui
         // The day summary's best earner, worked out once a statement.
         private static object _bestOf;
         private static string _best;
+        // The summary's children told once each by name, a row of figures or not: a name read is a new string at every read.
+        private static readonly Dictionary<int, bool> RowsTold = new Dictionary<int, bool>();
+        private const int RowsKept = 32;   // children told before the old ones are forgotten: the panel holds a handful
 
         static HudNotes()
         {
@@ -155,6 +158,7 @@ namespace RealLifeOverhaul.Ui
             _summaryRows = null;
             _econo = _continue = _bridge = null;
             _daily = null;
+            RowsTold.Clear();
         }
 
         /// <summary>The notices read again into the HUD's model (a test's sample first); the signature of what shows.</summary>
@@ -262,7 +266,7 @@ namespace RealLifeOverhaul.Ui
                 {
                     Transform row = _summaryRows.GetChild(i);
                     CanvasGroup fade = row.GetComponent<CanvasGroup>();
-                    if (!row.gameObject.activeSelf || row.name != "Row" || fade == null)
+                    if (!row.gameObject.activeSelf || !IsRow(row) || fade == null)
                     {
                         continue;
                     }
@@ -297,6 +301,22 @@ namespace RealLifeOverhaul.Ui
             }
             c.Footer = BestEarner();
             return unchecked(sig * 31 + rows + (c.Link != null ? 1 : 0) + Hash(c.Footer) * 3);
+        }
+
+        // Whether a child of the summary's panel is one of its rows of figures, as the game names them: told once a child.
+        private static bool IsRow(Transform child)
+        {
+            int id = child.GetInstanceID();
+            if (!RowsTold.TryGetValue(id, out bool row))
+            {
+                if (RowsTold.Count >= RowsKept)
+                {
+                    RowsTold.Clear();
+                }
+                row = child.name == "Row";
+                RowsTold[id] = row;
+            }
+            return row;
         }
 
         // The day's best earner on the summary's foot: the business with the highest profit in the game's latest statement;
