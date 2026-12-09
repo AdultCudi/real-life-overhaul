@@ -54,6 +54,7 @@ internal static partial class Program
         // The keys the code makes up: a shortage or glut announced for tomorrow, and a steady economy that grows or slows.
         keys.Add(OutlookInsights.HeadKeys[OutlookInsights.Shortage] + "_soon");
         keys.Add(OutlookInsights.HeadKeys[OutlookInsights.Glut] + "_soon");
+        keys.Add(OutlookInsights.HeadKeys[OutlookInsights.Deficit] + "_surplus");   // (and a council in surplus whose reserve is still below zero)
         keys.Add(OutlookRules.VerdictLineKeys[(int)OutlookVerdict.Growing] + "_steady");
         keys.Add(OutlookRules.VerdictLineKeys[(int)OutlookVerdict.Slowing] + "_steady");
         // The keys the options and the Guide make from an option's id and a feature's id.

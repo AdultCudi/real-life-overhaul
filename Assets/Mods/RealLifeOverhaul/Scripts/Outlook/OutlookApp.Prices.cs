@@ -17,6 +17,7 @@ namespace RealLifeOverhaul.Outlook
         private static string AxisPercent2(double v) => v.ToString("0.##", Inv) + "%";
 
         // A card for one figure: its name, its value, the two changes and its line over the days. Returns nothing; the card stands at the box.
+        // The offset is what the stored series lacks of the figure the card says (the bank rate is kept over the banks' own), added to every figure the chart prints.
         private void ChartCard(float x, float y, float w, float h, string title, int tile, double unit, Func<double, string> axis, string value,
             bool stepped = false, bool zero = false, double offset = 0.0)
         {
@@ -38,7 +39,8 @@ namespace RealLifeOverhaul.Outlook
             }
             TileWindow(tile, _window);
             float cy = py + 46f + 12f;
-            int drawn = OutlookDraw.Chart(page, x + Pad - 10f, cy, w - Pad * 2f + 20f, Mathf.Max(220f, y + h - Pad + 8f - cy), _window, _window.Length, unit, p.Accent, axis, _r.Day, stepped, zero);
+            Func<double, string> shown = offset == 0.0 ? axis : v => axis(v + offset);
+            int drawn = OutlookDraw.Chart(page, x + Pad - 10f, cy, w - Pad * 2f + 20f, Mathf.Max(220f, y + h - Pad + 8f - cy), _window, _window.Length, unit, p.Accent, shown, _r.Day, stepped, zero);
             _chartsDrawn++;
             _pointsDrawn += drawn;
         }
@@ -68,7 +70,7 @@ namespace RealLifeOverhaul.Outlook
                         ChartCard(cx, cyy, cell, height, OutlookText.T(titles[i]), tiles[i], 100.0, AxisPercent, null);
                         break;
                     default:
-                        ChartCard(cx, cyy, cell, height, OutlookText.T(titles[i]), tiles[i], 4.0, AxisPercent2, null, true);
+                        ChartCard(cx, cyy, cell, height, OutlookText.T(titles[i]), tiles[i], 4.0, AxisPercent2, null, true, offset: Economy.OwnBankCatalogue.CityRateStart / 100.0);
                         break;
                 }
             }
