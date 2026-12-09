@@ -192,6 +192,7 @@ internal static partial class Program
               && LandmarkRules.AnnounceOn(LandmarkKind.Tower, 900, true) == LandmarkRules.AnnounceOn(LandmarkKind.Tower, 3, true)
               && LandmarkRules.AnnounceOn(LandmarkKind.Tower, 400, false) > 400 && LandmarkRules.AnnounceOn(LandmarkKind.Stadium, 400, false) > LandmarkRules.AnnounceOn(LandmarkKind.Mall, 400, false),
             "landmarks: announced one after another, on fixed days in a Going Public session, and in turn after the programme first ran in an older save");
+        LandmarkSessionDates();
         bool weeks = true;
         for (int day = 1; day < 60; day++)
         {
@@ -219,6 +220,42 @@ internal static partial class Program
         }
         Check(short_ && done > 480 * 0.99, "landmarks: the timetable's pace keeps the site just short of its end until its due day hands it over (" + done.ToString("0.0") + " of 480 hours)");
         Check(LandmarkRules.Pace(0, 0, 3f, 5, 1, 10) == 3f, "landmarks: a site with no hours of its own works at the city's pace");
+    }
+
+    // The dates a landmark keeps in a session are the fixed ones whenever a machine first passes: a host that ran from the start and a guest that first passes on
+    // day 60 keep the same announcement, start, due day, phase days, handing over and opening (and so the same match days); alone, the day of the pass is kept.
+    private static void LandmarkSessionDates()
+    {
+        bool same = true, solo = true, phasesSame = true;
+        string why = string.Empty;
+        foreach (LandmarkKind kind in new[] { LandmarkKind.Tower, LandmarkKind.Mall, LandmarkKind.Stadium })
+        {
+            int fixedDay = LandmarkRules.AnnounceOn(kind, 1, true);
+            int hostAnnounced = LandmarkRules.AnnouncedAs(kind, 1, true, fixedDay), guestAnnounced = LandmarkRules.AnnouncedAs(kind, 60, true, 60);
+            int hostStart = LandmarkRules.CityStart(hostAnnounced, fixedDay, true), guestStart = LandmarkRules.CityStart(guestAnnounced, 60, true);
+            int hostDue = LandmarkRules.CityDue(kind, hostStart), guestDue = LandmarkRules.CityDue(kind, guestStart);
+            int hostHanded = LandmarkRules.HandedAs(hostDue, true, hostDue), guestHanded = LandmarkRules.HandedAs(guestDue, true, hostDue + 30);
+            bool kindSame = hostAnnounced == guestAnnounced && hostStart == guestStart && hostDue == guestDue && hostHanded == guestHanded && hostStart == fixedDay + LandmarkRules.CityLead;
+            same &= kindSame;
+            why += kindSame ? string.Empty : " " + kind;
+            // Each phase is told on the day it began: the host that passes every day sees the phase change on that day, a guest that passes any day of the phase finds the same.
+            int phase = -1, began = 0;
+            for (int day = hostStart; day < hostDue; day++)
+            {
+                int now = LandmarkRules.Phase((day - hostStart) / (double)Math.Max(1, hostDue - hostStart));
+                if (now != phase)
+                {
+                    phase = now;
+                    began = day;
+                }
+                phasesSame &= LandmarkRules.PhaseBegan(hostStart, hostDue, day) == began;
+            }
+            solo &= LandmarkRules.AnnouncedAs(kind, 400, false, 450) == 450 && LandmarkRules.CityStart(450, 470, false) == 470 && LandmarkRules.CityStart(450, 451, false) == 450 + LandmarkRules.CityLead
+                    && LandmarkRules.HandedAs(hostDue, false, hostDue + 4) == hostDue + 4;
+        }
+        Check(same, "landmarks: in a session a machine that first passes on day 60 keeps the announcement, start, due day and handing over of one that ran from the start" + why);
+        Check(phasesSame, "landmarks: in a session each phase of the works is told on the day it began, from whichever day of it a machine first passes");
+        Check(solo, "landmarks: alone the dates are those of the day each step is taken, as they were");
     }
 
     private static void LandmarkLiftChecks(List<SiteLot> lots)
