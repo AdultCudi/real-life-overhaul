@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using RealLifeOverhaul.FitOut;
 using RealLifeOverhaul.Tech;
 
@@ -206,8 +207,26 @@ internal static partial class Program
         Check(plan.Pockets == 0, at + "no part of the floor is closed off (" + plan.Pockets + ")");
     }
 
+    // A data centre's floor round its hall, as the first of the data centre checks lays it, for one seed.
+    private static FitPlan FitDataCentre(int seed)
+    {
+        RoomGrid g = FitFloor(30f, 24f);
+        FitSite site = FitSiteAt(FitKind.DataCentre, 0.35f, 12f, 1f, 0f, seed);
+        site.Windows = false;
+        site.Fixed.Add(new FitRect(9f, 3f, 27f, 21f, true));
+        site.KeepFree.Add(new FitRect(8f, 2f, 28f, 22f, false));
+        site.Exits.Add(new FitSpot(29.6f, 12f, 4f));
+        var plan = new FitPlan();
+        FitPlanner.Plan(g, site, null, plan);
+        return plan;
+    }
+
     private static void Fits()
     {
+        string view = File.ReadAllText(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, @"..\..\..\..\..\Assets\Mods\RealLifeOverhaul\Scripts\FitOut\FitView.cs")));
+        string pieces = File.ReadAllText(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, @"..\..\..\..\..\Assets\Mods\RealLifeOverhaul\Scripts\FitOut\FitView.Pieces.cs")));
+        Check(view.Contains("site.Seed = r.Seed & 0x7fffffff;") && view.Contains("ParentOnTop(made)") && pieces.Contains("made[i].SetParent(made[p.Anchor], true);"),
+            "fit source: the plan's seed is never negative, and what stands on a desk goes under it whatever order the pieces went up in");
         // ---------------------------------------------------------------- the rules on the game's names
         Check(!FitRoles.Fitted("cashregister") && !FitRoles.Fitted("jobboardforsale") && !FitRoles.Fitted("handtruckspawner") && FitRoles.Fitted("officedesk1"),
             "fit: a business's trade (tills, job boards, spawners) is never fitted, an office's furniture is");
@@ -357,6 +376,31 @@ internal static partial class Program
             Check(FitZones(plan, FitPlanner.ZoneType.Stores) >= 1 && FitZones(plan, FitPlanner.ZoneType.Staging) >= 1 && FitCount(plan, "rlo:bench") >= 1, at + "stores, staging and a workbench (" + FitZones(plan, FitPlanner.ZoneType.Stores) + " and " + FitZones(plan, FitPlanner.ZoneType.Staging) + ")");
             Check(plan.BareAfter <= plan.FloorArea * 0.2f, at + "little floor left bare beside the way in (" + plan.BareAfter.ToString("F0") + " of " + plan.FloorArea.ToString("F0") + ")");
             Check(FitCount(plan, "officedesk1") <= 2 && FitCount(plan, "wallmountedtv") == 0, at + "a small staff desk at most, no meeting room");
+        }
+
+        // ---------------------------------------------------------------- the same data centre whatever its number: a name's hash is signed, and a negative one once made the plan throw
+        {
+            string at = "fit: a data centre of a negative seed: ";
+            bool made = true, staged = true, same = true;
+            foreach (int seed in new[] { -1, -2, -3, -7, -8, -1000003, int.MinValue })
+            {
+                FitPlan negative = null, masked = null;
+                try
+                {
+                    negative = FitDataCentre(seed);
+                    masked = FitDataCentre(seed & 0x7fffffff);
+                }
+                catch (IndexOutOfRangeException)
+                {
+                    made = false;
+                    continue;
+                }
+                staged &= FitZones(negative, FitPlanner.ZoneType.Staging) >= 1;
+                same &= negative.Kept == masked.Kept;
+            }
+            Check(made, at + "the plan is made");
+            Check(staged, at + "with its staging, pallets and all");
+            Check(same, at + "the same floor as the number without its sign");
         }
 
         // ---------------------------------------------------------------- the same data centre with the player's own shelving along a wall
