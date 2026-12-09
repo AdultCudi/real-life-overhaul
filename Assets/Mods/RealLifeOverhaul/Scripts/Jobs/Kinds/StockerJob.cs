@@ -22,7 +22,7 @@ namespace RealLifeOverhaul
         private const string ButtonStock = "reallife_job_stocker_button_stock";
         private const string ButtonSkip = "reallife_job_button_skip";
 
-        private const int MaxBoxes = 8;            // the most a delivery can be: the table's six and the offer's spread of two
+        private const int MaxBoxes = JobCatalogue.StockerBoxesMost;   // the most a delivery can be: the table's six and the offer's spread of two
         private const float ClientMin = 15f;       // metres from the player
         private const float ClientMax = 260f;         // metres
         private const float DoorReach = 3.2f;         // metres
@@ -33,11 +33,14 @@ namespace RealLifeOverhaul
         private const float SecondsPerMetre = 0.5f;   // seconds a metre more for a shop further off
         private const string BoxProp = "shelf_box";
 
-        // Where each box of the pile sits, in the pile's own space: three on the ground, two on those, one on top.
+        private const float PileHalf = 0.9f;         // metres: half the widest pile, the four on the ground and their boxes' size, which has to stand on the pavement
+
+        // Where each box of the pile sits, in the pile's own space: four on the ground, three on those, one on top. One for each box a delivery can
+        // be (JobCatalogue.StockerBoxesMost), the top one last: a smaller delivery stands the first places, and boxes come off from the last.
         private static readonly Vector3[] PilePlaces =
         {
-            new Vector3(-0.44f, 0f, 0f), new Vector3(0f, 0f, 0f), new Vector3(0.44f, 0f, 0f),
-            new Vector3(-0.22f, 0.30f, 0f), new Vector3(0.22f, 0.30f, 0f), new Vector3(0f, 0.60f, 0f)
+            new Vector3(-0.66f, 0f, 0f), new Vector3(-0.22f, 0f, 0f), new Vector3(0.22f, 0f, 0f), new Vector3(0.66f, 0f, 0f),
+            new Vector3(-0.44f, 0.30f, 0f), new Vector3(0f, 0.30f, 0f), new Vector3(0.44f, 0.30f, 0f), new Vector3(0f, 0.60f, 0f)
         };
 
         private readonly JobDef _def = JobCatalogue.Find(JobCatalogue.Stocker);
@@ -110,7 +113,7 @@ namespace RealLifeOverhaul
                 Refusal = "reallife_job_on_foot";
                 return false;
             }
-            _boxes = ShiftSize();
+            _boxes = Mathf.Min(ShiftSize(), PilePlaces.Length);   // (an offer never runs past the pile: JobCatalogue.StockerBoxesMost, pinned by CatalogueCheck)
             if (_boxes <= 0)
             {
                 Refusal = "reallife_job_no_daily";
@@ -177,7 +180,7 @@ namespace RealLifeOverhaul
             for (int side = -1; side <= 1; side += 2)
             {
                 if (CitySpots.Stand(front + along * (side * 2.3f), 0.75f, out at)
-                    && CitySpots.OnPavement(at + along * 0.6f, out _) && CitySpots.OnPavement(at - along * 0.6f, out _))
+                    && CitySpots.OnPavement(at + along * PileHalf, out _) && CitySpots.OnPavement(at - along * PileHalf, out _))
                 {
                     turn = Quaternion.LookRotation(Vector3.Cross(along, Vector3.up));
                     return true;
