@@ -12,6 +12,7 @@ namespace RealLifeOverhaul.Tech
         public string Place;
         public int Sector, Niche, Articles, Source;
         public int Cofounder;       // an index into <see cref="TechDirector.Cofounders"/>; -1 none
+        public int PersonNo, PersonFrom;   // who that index named when the page was drawn (the offer's person and CofounderOrigin), for the list may have lost someone since
         public int Split;           // thousandths of the founders' shares the co-founder gets
         public int Step;            // friends and family: which cheque
         public int Angel;           // an angel group's id
@@ -586,9 +587,9 @@ namespace RealLifeOverhaul.Tech
             var offers = Cofounders();
             CofounderOffer offer = d.Cofounder >= 0 && d.Cofounder < offers.Count ? offers[d.Cofounder] : default(CofounderOffer);
             bool partner = d.Cofounder >= 0 && d.Cofounder < offers.Count;
-            if (partner && !CofounderFree(offer))
+            if (partner && (offer.Person != d.PersonNo || offer.Origin != d.PersonFrom || !CofounderFree(offer)))
             {
-                Notifications.ShowError("reallife_found_why_state");   // taken since the page was drawn
+                Notifications.ShowError("reallife_found_why_state");   // taken since the page was drawn, or the list moved under the index
                 return false;
             }
             if (partner && (_talent == null || _talent.PayrollCount() >= TalentStore.PayrollMost))
