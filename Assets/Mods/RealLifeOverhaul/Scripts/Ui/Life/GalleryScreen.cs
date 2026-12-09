@@ -47,7 +47,7 @@ namespace RealLifeOverhaul.Ui
 
         public bool Dirty => _force || (_app != null && _app.LatestForKitAsked) || (Director != null && (Director.Version != _dirVersion || Director.Thumbs.Version != _thumbVersion));
 
-        /// <summary>The Gallery app closed: the whole photo, the preview and every small copy are let go.</summary>
+        /// <summary>The Gallery app closed: the whole photo, the preview and every small copy are let go, and the screen's own state with them, so it reopens on the album.</summary>
         public static void Release()
         {
             GalleryPictures.DropWhole();
@@ -55,14 +55,26 @@ namespace RealLifeOverhaul.Ui
             PhotosDirector director = PhotosDirector.Instance;
             director?.Thumbs.Clear();
             _dropEdit?.Invoke();
+            _reset?.Invoke();
         }
 
-        private static Action _dropEdit;
+        private static Action _dropEdit, _reset;
+
+        // The pictures the state refers to are gone, so the state goes too: a photo "already asked for" would never be loaded again and the viewer would keep the small copy.
+        private void Reset()
+        {
+            _asked = -1;
+            _viewing = _select = false;
+            _index = -1;
+            _picked.Clear();
+            _force = true;
+        }
 
         public void Lay(UiScene s, UiFrame frame, bool dark, IUiKeys keys)
         {
             GalleryPictures.Install();
             _dropEdit = DropEdit;
+            _reset = Reset;
             PhotosDirector d = Director;
             if (d != null && _needPosted)
             {
@@ -75,6 +87,7 @@ namespace RealLifeOverhaul.Ui
                 // a photo just taken opens whole, over the whole album, as the old page does
                 _query.Clear();
                 _viewing = _select = false;
+                _asked = -1;   // the fresh photo is loaded whole, whatever was asked before
                 _rebuild = true;
                 Build();
                 int newest = GalleryRules.IndexOf(_shown, d.Photos[0].Name);
@@ -549,6 +562,7 @@ namespace RealLifeOverhaul.Ui
                     FlareScreen.WantPhoto(path);
                     if (PhotosBridges.ShareToFlare == null || !PhotosBridges.ShareToFlare(path, PhotoThumbs.FileOf(path)))
                     {
+                        FlareScreen.ForgetPhoto();
                         PhotosGame.Tell(NotificationType.Warning, "reallife_gallery_note_flare_off");
                     }
                     else
@@ -617,7 +631,12 @@ namespace RealLifeOverhaul.Ui
                 {
                     FlareScreen.WantPhoto(path);
                 }
-                any |= PhotosBridges.ShareToFlare != null && PhotosBridges.ShareToFlare(path, PhotoThumbs.FileOf(path));
+                bool shared = PhotosBridges.ShareToFlare != null && PhotosBridges.ShareToFlare(path, PhotoThumbs.FileOf(path));
+                if (i == 0 && !shared)
+                {
+                    FlareScreen.ForgetPhoto();   // the sheet is not to open later with a photo that was never posted
+                }
+                any |= shared;
             }
             if (!any)
             {

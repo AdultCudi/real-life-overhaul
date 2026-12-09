@@ -254,6 +254,8 @@ internal static partial class Program
                 Check(p >= 0 && p < m.Nav.Length, "help (" + state + "): a page's target " + p + " is one of the " + m.Nav.Length + " in the list");
             }
             Check(BlueprintArgs(s, UiHelp.SearchCommand).Count == 1, "help (" + state + "): the search is drawn once");
+            Check(m.NavList >= 0 && m.NavList < s.ListCount && s.Lists[m.NavList].Clip == m.NavClip && s.Lists[m.NavList].Count == m.Nav.Length,
+                "help (" + state + "): the sidebar's list is the one laid out first, so a reveal asked of another list is the reader's");
         }
         UiHelpModel none = UiSamples.Help(en, "none");
         Check(!none.HasPage && none.Nav.Length == 0, "help: a search nothing matches says so and lists no page");
@@ -265,6 +267,10 @@ internal static partial class Program
         string screen = BlueprintsRead(@"Ui\Help\HelpScreen.cs"), kits = BlueprintsRead(@"Ui\Help\HelpKits.cs"), staffGame = BlueprintsRead(@"Meta\StaffHelpGame.cs"), hud = BlueprintsRead(@"Ui\HudScreens\HudTopGame.cs");
         Check(screen.Contains("GameContract.HelpGenerated") && screen.Contains("cat.links") && screen.Contains("link.gameObject.activeSelf") && screen.Contains("link.rawTranslatedKey"),
             "help: the sidebar is the game's own list, as its search leaves it, with the pages the mod puts in it");
+        Check(System.Text.RegularExpressions.Regex.IsMatch(screen, @"if \(list != _m\.NavList\)\s*\{\s*_m\.Page\.Reveal = index;")
+              && System.Text.RegularExpressions.Regex.IsMatch(BlueprintsRead(@"Ui\Settings\GuideScreen.cs"), @"if \(list != _navList\)\s*\{\s*_page\.Reveal = index;")
+              && System.Text.RegularExpressions.Regex.IsMatch(BlueprintsRead(@"Ui\Settings\StaffScreen.cs"), @"if \(list != _navList\)\s*\{\s*_page\.Reveal = index;"),
+            "help: the help, guide and staff windows send a reveal to the sidebar by its list, and to the reader for any other list, not by the size of the index");
         Check(staffGame.Contains("categories.Add(group);") && staffGame.Contains("load.Invoke(help, null);") && staffGame.Contains("StaffIndex.Sorted("),
             "help: the Staff and roles lists are still written into the game's own list, and found by its own search");
         Check(screen.Contains("_help.OpenLink(slug);") && screen.Contains("_help.HistoryBack();") && screen.Contains("_help.HistoryForward();") && screen.Contains("UiWidgets.Type(_help.searchField,"),

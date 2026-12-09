@@ -119,7 +119,7 @@ namespace RealLifeOverhaul.Ui
         private bool _settings;
 
         // the note being written
-        private int _draftId, _draftDay, _draftStart, _draftNumber;
+        private int _draftId, _draftDay, _draftOpenDay, _draftStart, _draftNumber;
         private string _draftTitle, _draftPlace, _draftStreet;
         private ReminderLead _draftLead;
         private PlannerRepeat _draftRepeat;
@@ -1011,7 +1011,7 @@ namespace RealLifeOverhaul.Ui
                 new UiPlanField
                 {
                     Kind = UiPlanFieldKind.Selector, Label = _t("reallife_ui_life_f_day", "Day"), Value = _host.DayWord(_draftDay, today),
-                    CanLess = _draftDay > today, CanMore = _draftDay < today + DaysAhead,
+                    CanLess = _draftDay > DayFirst(today, _draftOpenDay), CanMore = _draftDay < DayLast(today, _draftOpenDay),
                 },
                 new UiPlanField
                 {
@@ -1373,7 +1373,8 @@ namespace RealLifeOverhaul.Ui
             _draftTitle = note != null ? note.Title : string.Empty;
             _draftRepeat = note != null ? note.Repeat : PlannerRepeat.Once;
             int first = note == null ? day : note.Repeat == PlannerRepeat.Once ? note.Day : Math.Max(PlannerRules.NextOccurrence(note.Repeat, note.Day, today), day);
-            _draftDay = Math.Max(today, Math.Min(today + DaysAhead, first));
+            _draftDay = note != null ? first : Math.Max(today, Math.Min(today + DaysAhead, first));   // a note kept keeps its own day, far ahead or gone by
+            _draftOpenDay = _draftDay;
             _draftStart = note != null ? note.Start : (day == today ? Math.Min(23, _host.Minute / 60 + 1) : 9) * 60;
             _draftPlace = note != null ? note.Place : null;
             _draftStreet = note != null ? note.Street : null;
@@ -1392,6 +1393,12 @@ namespace RealLifeOverhaul.Ui
         }
 
         private int _fromFormPage;
+
+        /// <summary>The first and the last day the form's Day selector reaches: today to <see cref="DaysAhead"/> after it, widened to the day the form opened on, so a note kept at a day outside that window (the Calendar sets notes up to a year ahead, the list shows the ones gone by) is not moved by its own edit.</summary>
+        public static int DayFirst(int today, int openDay) => Math.Min(today, openDay);
+
+        /// <summary>See <see cref="DayFirst"/>.</summary>
+        public static int DayLast(int today, int openDay) => Math.Max(today + DaysAhead, openDay);
 
         private void OpenSettings()
         {
@@ -1465,7 +1472,7 @@ namespace RealLifeOverhaul.Ui
                 case 2:
                 {
                     int to = _draftDay + step;
-                    if (to < today || to > today + DaysAhead)
+                    if (to < DayFirst(today, _draftOpenDay) || to > DayLast(today, _draftOpenDay))
                     {
                         return false;
                     }
@@ -1567,7 +1574,7 @@ namespace RealLifeOverhaul.Ui
             {
                 if (note.Repeat == PlannerRepeat.Once)
                 {
-                    set = PlannerStore.SetReminder(PlannerStore.NoteEntry(note, note.Day), note.Day, note.Start, _draftLead, now);
+                    set = note.Day < _host.Today || PlannerStore.SetReminder(PlannerStore.NoteEntry(note, note.Day), note.Day, note.Start, _draftLead, now);   // a day gone by is nothing to remind of
                 }
                 else
                 {

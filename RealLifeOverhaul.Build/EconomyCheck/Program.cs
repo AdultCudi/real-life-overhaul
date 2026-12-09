@@ -126,6 +126,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--photos")
+        {
+            Photos();   // the Camera and the Gallery alone (PhotoChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--premises")
         {
             PremiseChecks();   // nothing told or asked without what it speaks of, no line twice running, sites on pavement only (PremiseChecks.cs)

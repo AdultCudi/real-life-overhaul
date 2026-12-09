@@ -312,6 +312,7 @@ internal static partial class Program
         PlannerEntryHours();
         PlannerJump();
         PlannerNotesPressed();
+        PlannerNoteDayKept();
         PlannerDayBox();
         PlannerEveryTarget();
         CalendarOpensToday();
@@ -669,6 +670,36 @@ internal static partial class Program
         Check(f.Press(UiPlanForm.LessCommand, 10) && PlannerStore.DefaultLead != was, "life audit: the default reminder steps");
         Check(f.Back() && f.Page == UiPlanPageKind.List, "life audit: Back closes the settings");
         Check(!f.Back(), "life audit: Back at the list is left to the game (closes the app)");
+    }
+
+    // A note edited keeps its own day: the Calendar sets notes up to a year ahead and the Notes tab lists the ones gone by, outside the
+    // form's window of today to DaysAhead, and a fix to the title alone must not pull the note into it.
+    private static void PlannerNoteDayKept()
+    {
+        Check(PlannerFlow.DayFirst(40, 40) == 40 && PlannerFlow.DayLast(40, 40) == 40 + PlannerFlow.DaysAhead
+              && PlannerFlow.DayFirst(40, 30) == 30 && PlannerFlow.DayLast(40, 30) == 40 + PlannerFlow.DaysAhead
+              && PlannerFlow.DayFirst(40, 160) == 40 && PlannerFlow.DayLast(40, 160) == 160,
+            "life audit: the form's Day selector reaches today to " + PlannerFlow.DaysAhead + " ahead, widened to the day the form opened on");
+        int[] offsets = { 120, -3 };   // a note a third of a year ahead, a note three days gone by
+        for (int k = 0; k < offsets.Length; k++)
+        {
+            PlannerFlow f = PlanRig(out PlanHost host, 3);
+            int day = host.Today + offsets[k];
+            PlannerNote note = PlannerStore.AddNote("Ask the bank", day, 9 * 60);
+            PlanScene(f);
+            Check(f.Press(LifePages.Row, 0) && f.Page == UiPlanPageKind.Entry, "life audit: a note at day " + day + " opens its page");
+            PlanScene(f);
+            Check(f.Press(UiPlanEntry.ActionCommand, FindAction(f, "Edit note")) && f.Page == UiPlanPageKind.Form && f.DraftDay == day,
+                "life audit: editing a note at day " + day + " opens the form on that day (" + f.DraftDay + ")");
+            PlanScene(f);
+            f.Press(UiPlanForm.FieldCommand, 0);
+            host.AskedTitle("Ask the bank again");
+            PlanScene(f);
+            Check(f.Press(UiPlanForm.ActionCommand, 0), "life audit: Save acts on the note at day " + day);
+            PlannerNote saved = PlannerStore.Note(note.Id);
+            Check(saved != null && saved.Title == "Ask the bank again" && saved.Day == day,
+                "life audit: a title fixed on the note at day " + day + " leaves it on that day (" + (saved == null ? "gone" : saved.Day.ToString()) + ")");
+        }
     }
 
     // ---------------------------------------------------------------- the day box and the week

@@ -36,11 +36,11 @@ namespace RealLifeOverhaul.Ui
             }
             unchecked
             {
-                int sum = (int)Math.Round(save.Money);
+                int sum = save.Money.GetHashCode();   // the float's own bits: a cast to int overflows for a figure past the int range and the stamp would stop moving
                 sum = sum * 31 + (save.Loans != null ? save.Loans.Count : 0);
                 for (int i = 0; save.Loans != null && i < save.Loans.Count; i++)
                 {
-                    sum = sum * 31 + (int)save.Loans[i].remainingAmount;
+                    sum = sum * 31 + save.Loans[i].remainingAmount.GetHashCode();
                 }
                 return sum;
             }

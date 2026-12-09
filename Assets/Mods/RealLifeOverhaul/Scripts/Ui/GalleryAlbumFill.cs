@@ -121,7 +121,7 @@ namespace RealLifeOverhaul.Ui
             return photo.Day > 0 && real != "-" ? game + " (" + real + ")" : game;
         }
 
-        public const int FactsMost = 12, TagsMost = 8;
+        public const int FactsMost = 13, TagsMost = 8;   // the five facts every photo has and the eight a photo may add, the Flare row last: none is cut
 
         /// <summary>One photo's facts and tags for the viewer's side panel; <paramref name="story"/> is what Flare says it did, or null.</summary>
         public static void Facts(UiPhotoModel m, PhotoEntry photo, bool favourite, bool wallpaper, string story, string posted, GalleryTexts x)

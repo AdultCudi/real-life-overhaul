@@ -37,6 +37,11 @@ internal static partial class Program
         Check(!pause.Contains("Hour.ToString(\"00\"") && pause.Contains("HudClockRules.Format(") && pause.Contains("_whenTwelve != TimeHelper.use12h"),
             "hud clock: the pause menu's line follows the option and is written again when the option changes");
         Check(!notices.Contains("Hour.ToString(\"00\")") && notices.Contains("HudClockRules.Format(n.date.Hour"), "hud clock: the notice list's ages follow the option");
+        string signature = MemberText(ModSource(@"Ui\Hud\HudStatusGame.cs"), "public static int Signature(");
+        Check(signature.Contains("save.Money.GetHashCode()") && !signature.Contains("(int)Math.Round(save.Money"),
+            "hud signature: the money term is the float's own hash, not a cast to int that stops moving past 21 million");
+        Check(ModSource(@"Ui\Money\MoneyStamp.cs").Contains("save.Money.GetHashCode()") && ModSource(@"Ui\Money\MoneyStamp.cs").Contains("remainingAmount.GetHashCode()") && !ModSource(@"Ui\Money\MoneyStamp.cs").Contains("(int)"),
+            "money stamp: the cash and the loans' balances are hashed, not cast to int");
         string status = ModSource(@"Ui\Hud\HudStatusGame.cs");
         string money = MemberText(status, "private static void MoneyDay(UiStatusModel m, UIs uis)");
         Check(money.Contains("uis.topBar.moneyChange") && !money.Contains("midnightBankBalances"),

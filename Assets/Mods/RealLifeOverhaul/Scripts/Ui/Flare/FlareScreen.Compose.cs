@@ -16,7 +16,7 @@ namespace RealLifeOverhaul.Ui
         private const int KindLife = 0, KindMoment = 1, KindReport = 2, KindReview = 3, KindAnnounce = 4;
         private const int GroupKind = 7, GroupMoment = 8, GroupTag = 9, GroupReport = 10, GroupReviewShop = 11, GroupStars = 12, GroupAnnounceKind = 13, GroupWhen = 14,
             GroupTone = 15, GroupMention = 16, GroupAnnouncePlace = 17, GroupAdTarget = 18, GroupAdSize = 19, GroupAdDays = 20, GroupBanner = 21;
-        private const int MomentsMost = 4, ReviewShopsMost = 5, MentionMost = 5;
+        private const int MomentsMost = 4, ReviewShopsMost = 5, MentionMost = 6; // the none chip and the five officials
 
         private readonly List<int> _kindChips = new List<int>(5);
         private readonly List<int> _momentChips = new List<int>(MomentsMost);
@@ -314,7 +314,7 @@ namespace RealLifeOverhaul.Ui
             _mentionKeys.Clear();
             var labels = new List<string>(MentionMost) { FlareText.T("reallife_flare_kit_no_mention") };
             _mentionKeys.Add(null);
-            for (int i = 0; i <= (int)FlareOfficial.Bank && _mentionKeys.Count < MentionMost; i++)
+            for (int i = 0; i <= (int)FlareOfficial.Bank; i++)
             {
                 _mentionKeys.Add("o:" + i.ToString(CultureInfo.InvariantCulture));
                 labels.Add(FlareText.OfficialHandle(i));

@@ -371,7 +371,7 @@ namespace RealLifeOverhaul.Ui
         }
 
         /// <summary>
-        /// What the pills show, as one number: the game's minute, the money to the cent, the needs' whole numbers, the pause,
+        /// What the pills show, as one number: the game's minute, the money (every change of its figure), the needs' whole numbers, the pause,
         /// the speed, the time lock, the weather, the figure under the money and the notices kept. The HUD lays its bar out
         /// again only when it changes. Nothing is allocated.
         /// </summary>
@@ -387,7 +387,7 @@ namespace RealLifeOverhaul.Ui
             unchecked
             {
                 int h = save.Day * 1440 + save.Hour * 60 + (int)save.Minute;
-                h = h * 31 + (int)Math.Round(save.Money * 100.0);
+                h = h * 31 + save.Money.GetHashCode();   // the float's own bits: a cast to int saturates past 21 million and the term would stop moving
                 h = h * 31 + Whole(save.Energy) * 10201 + Whole(save.Hunger) * 101 + Whole(HappinessHelper.Happiness);
                 h = h * 31 + Whole(HomeState.Hygiene) * 10201 + Whole(HomeState.Stress) * 101 + Whole(HomeState.Tidy);
                 h = h * 31 + Whole(HomeState.Fitness);
