@@ -641,7 +641,8 @@ namespace RealLifeOverhaul
             }
             else if (_pendingService == SchoolService.TheoryHeavy)
             {
-                started = _theory.Begin(HeavyQuestions.Pool, HeavyRules.TheoryQuestions, HeavyRules.TheoryPass, "reallife_lic_theory_heavy_headline", "reallife_lic_theory_heavy_result", OnHeavyTheoryMarked);
+                started = _theory.Begin(HeavyQuestions.Pool, HeavyRules.TheoryQuestions, HeavyRules.TheoryPass, "reallife_lic_theory_heavy_headline", "reallife_lic_theory_heavy_result",
+                    OnHeavyTheoryMarked);
             }
             else
             {

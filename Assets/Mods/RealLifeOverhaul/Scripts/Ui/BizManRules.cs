@@ -302,7 +302,8 @@ namespace RealLifeOverhaul.Ui
 
         /// <summary>The game's help slug of a kind of business ("ba:businesstype_giftshop" is "businesstypes-giftshop"), or null for a name that is not a kind's.</summary>
         public static string HelpSlug(string typeName) =>
-            typeName != null && typeName.StartsWith(TypePrefix, StringComparison.Ordinal) && typeName.Length > TypePrefix.Length ? "businesstypes-" + typeName.Substring(TypePrefix.Length).ToLowerInvariant() : null;
+            typeName != null && typeName.StartsWith(TypePrefix, StringComparison.Ordinal) && typeName.Length > TypePrefix.Length ? "businesstypes-" + typeName.Substring(TypePrefix.Length)
+                .ToLowerInvariant() : null;
 
         /// <summary>The key of the game's help text of a page ("help_" + slug's page + "_content"), for a kind of business.</summary>
         public static string HelpKey(string typeName)

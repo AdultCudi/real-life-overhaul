@@ -109,7 +109,8 @@ namespace RealLifeOverhaul.Careers
             }
         }
 
-        /// <summary>Every room's mark taken away (the doors are kept by the game until it leaves the building); with <c>giveBack</c>, each door's own flag too, so its own icon returns at once.</summary>
+        /// <summary>Every room's mark taken away (the doors are kept by the game until it leaves the building);
+        /// with <c>giveBack</c>, each door's own flag too, so its own icon returns at once.</summary>
         public void Clear()
         {
             ItemWarningIconManager manager = InstanceBehavior<ItemWarningIconManager>.Instance;

@@ -12,7 +12,8 @@ namespace RealLifeOverhaul
         private const string Key = "{key}";
         private const char FullWidthColon = '\uFF1A';   // the Chinese colon, which no space goes before or after
 
-        /// <summary>The text without any "{key}" that is followed by a colon, with the spaces round them. A "{key}" with no colon after it is left (it is a word of the sentence). COST: a string built per call, so for a prompt that changed, never per frame.</summary>
+        /// <summary>The text without any "{key}" that is followed by a colon, with the spaces round them. A "{key}" with no colon after it
+        /// is left (it is a word of the sentence). COST: a string built per call, so for a prompt that changed, never per frame.</summary>
         public static string WithoutKey(string text)
         {
             int at = string.IsNullOrEmpty(text) ? -1 : text.IndexOf(Key, StringComparison.Ordinal);

@@ -118,7 +118,8 @@ namespace RealLifeOverhaul.Health
             Logger?.Info("Health check (test, admitted for " + kind + "): " + (ok ? "PASS" : "FAIL"));
         }
 
-        /// <summary>Options, Tests: the city's people drawn for today again and the ill counted. Nobody is charged and no sum moves: the day's pass moves household money once, and a second run would charge the same households again.</summary>
+        /// <summary>Options, Tests: the city's people drawn for today again and the ill counted. Nobody is charged and no sum
+        /// moves: the day's pass moves household money once, and a second run would charge the same households again.</summary>
         public void TestPeople()
         {
             if (!TestReady())

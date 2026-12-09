@@ -95,7 +95,8 @@ namespace RealLifeOverhaul.Markets
         public const int DipLevel = 30;      // RSI under which a dip rule buys: the sheet's first level, and the one a rival's dip rule is seeded with
         public const int RsiMost = 100;      // an RSI is never over this, so a dip level over it would buy at every look
 
-        /// <summary>Places a player's rule order. The shares that really filled, 0 when none did (refused, or a limit not met); <paramref name="value"/> is what they cost or brought in, commission in it.</summary>
+        /// <summary>Places a player's rule order. The shares that really filled, 0 when none did (refused, or a
+        /// limit not met); <paramref name="value"/> is what they cost or brought in, commission in it.</summary>
         public delegate long PlaceRule(RuleBot rule, int stockId, bool buy, long qty, int limitCents, OrderType type, out long value);
 
         /// <summary>Shares to buy, under nothing to sell, or 0 to stand still.</summary>

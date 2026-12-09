@@ -399,13 +399,12 @@ namespace RealLifeOverhaul.Tech
         }
 
         /// <summary>
-        /// A product's market as a section of its page: who buys and how many, the share it holds and the share its pull earns it (where its customers are heading),
-        /// how many know of it, the market's going features and price, and the three rivals with the most customers. The share is the only limit there is, and the
-        /// section says so. The heading and a licence's deals (given the firm's selling points, <paramref name="selling"/>; none when not given) are said only of a market
-        /// that has been counted (buyers in it) and of a product on sale; they are worked in <paramref name="frame"/>, the market the sale weighs the product in (its niche's
-        /// view for a founded firm's, null for the whole market), with the appeal, awareness and selling the sale uses there. <paramref name="former"/> is the companies
-        /// a withdrawn licence of the firm's sold to (<see cref="SectorRules.Former"/>): a licence whose share they fill is told so, not that it grows or closes deals, as the sale
-        /// (<see cref="SectorRules.LicenceOpen"/>) closes none.
+        /// A product's market as a section of its page: who buys and how many, the share it holds and the share its pull earns it (where its customers are heading), how many know of
+        /// it, the market's going features and price, and the three rivals with the most customers. The share is the only limit there is, and the section says so. The heading and a
+        /// licence's deals (given the firm's selling points, <paramref name="selling"/>; none when not given) are said only of a market that has been counted (buyers in it) and of a
+        /// product on sale; they are worked in <paramref name="frame"/>, the market the sale weighs the product in (its niche's view for a founded firm's, null for the whole market),
+        /// with the appeal, awareness and selling the sale uses there. <paramref name="former"/> is the companies a withdrawn licence of the firm's sold to (<see
+        /// cref="SectorRules.Former"/>): a licence whose share they fill is told so, not that it grows or closes deals, as the sale (<see cref="SectorRules.LicenceOpen"/>) closes none.
         /// </summary>
         public static ViewSection Market(SectorFile f, Product p, int appeal, int awareness, IStudioFormat fmt, int selling = -1, SectorMarketDay frame = null, long former = 0)
         {
@@ -430,7 +429,8 @@ namespace RealLifeOverhaul.Tech
             {
                 // where its customers are heading: a product not on sale yet has none to head anywhere, and its page says why it has none
                 Line(sec, held ? P + "product_heading_held" : target > have ? P + "product_heading_up" : target < have ? P + "product_heading_down" : P + "product_heading_flat",
-                    held ? ViewTone.Plain : target > have ? ViewTone.Good : target < have ? ViewTone.Warn : ViewTone.Plain, "share", fmt.Mille(share), "heading", fmt.Mille(heading), "target", fmt.Whole(target));
+                    held ? ViewTone.Plain : target > have ? ViewTone.Good : target < have ? ViewTone.Warn : ViewTone.Plain, "share", fmt.Mille(share), "heading", fmt.Mille(heading),
+                        "target", fmt.Whole(target));
             }
             if (p.Live && counted)
             {

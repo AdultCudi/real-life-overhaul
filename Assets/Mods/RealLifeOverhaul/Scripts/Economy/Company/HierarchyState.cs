@@ -150,7 +150,9 @@ namespace RealLifeOverhaul.Economy
         }
 
         public const int EscalationsKept = 120, EntriesKept = 160, WatchesMost = 96, AreaPicksMost = 64;
-        public const int EscalationsMost = 1024;   // escalations at the most, open ones too: a company's open questions (a place's kinds, a person's request, a lease, a proposal) stay far under it, and the save writes and reads this many
+        // escalations at the most, open ones too: a company's open questions (a place's kinds, a person's
+        // request, a lease, a proposal) stay far under it, and the save writes and reads this many
+        public const int EscalationsMost = 1024;
 
         public readonly PolicySet Company = new PolicySet();
         public readonly List<PolicySet> Regions = new List<PolicySet>(4);

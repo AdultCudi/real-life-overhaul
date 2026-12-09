@@ -62,7 +62,8 @@ namespace RealLifeOverhaul.Tech
                     {
                         w.Add(g.Ads[a]);
                     }
-                    w.Add(g.WQuit).Add(g.WPoached).Add(g.WBurnt).Add(g.WGripes).Add(g.WWhyOver).Add(g.WWhyNobody).Add(g.WWhyOff);   // appended: a version before reads the line to the ads and no further, one before the reasons to the complaints
+                    // appended: a version before reads the line to the ads and no further, one before the reasons to the complaints
+                    w.Add(g.WQuit).Add(g.WPoached).Add(g.WBurnt).Add(g.WGripes).Add(g.WWhyOver).Add(g.WWhyNobody).Add(g.WWhyOff);
                 }
             }
             return w.ToString();

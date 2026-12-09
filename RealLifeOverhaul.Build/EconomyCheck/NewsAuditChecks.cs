@@ -290,7 +290,7 @@ internal static partial class Program
               && NewsRules.MonthMove(rising, 121) == 0f && Math.Abs(NewsRules.MonthMove(rising, 100) - (rising[99] - rising[69])) < 0.0001f,
             "news chart: the move is the last day against a month before it, none for under two days");
         string live = File.ReadAllText(NewsRoot("Ui/News/NewsLive.cs"));
-        Check(Regex.Matches(live, @"int span = _shown;").Count == 4 && Regex.Matches(live, @"int span = NewsRules\.Span\(_range\);").Count == 2 && live.Contains("span = KeptDays(book, shape, end, span);"),
+        Check(Regex.Matches(live, @"int span = _shown;").Count == 4 && Regex.Matches(live, @"int span = NewsRules\.Span\(_range, Year\);").Count == 2 && live.Contains("span = KeptDays(book, shape, end, span);"),
             "news chart: the tiles, bands, marks and rise days read the days the chart drew, not the whole span");
         // The loan fix asks every loan: a large loan already fixed saves nothing, and a smaller variable one is offered.
         int bigFixed = NewsRules.FixedDaily(8000000, ProductTerms.FixedRateBp(700, 300, 0, 1f), AccountRules.DaysPerYear);

@@ -205,7 +205,8 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        // The day's pass, once every feature's own day has booked its lines (called from the first hour event after midnight or the timer, with the morning's footfall writes held as in the economy's day).
+        // The day's pass, once every feature's own day has booked its lines (called from the first hour event
+        // after midnight or the timer, with the morning's footfall writes held as in the economy's day).
         private void DayDue()
         {
             _dayDue = false;

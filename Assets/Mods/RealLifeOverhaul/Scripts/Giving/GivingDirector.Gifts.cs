@@ -188,7 +188,8 @@ namespace RealLifeOverhaul.Giving
 
         private readonly List<string> _districts = new List<string>(GivingState.Districts);
 
-        /// <summary>A gift every month to a charity, the step's index in the list; replaces the one it had. Limit when the list is full, Off and NoDistrict say why nothing was set, so the notice names the real reason.</summary>
+        /// <summary>A gift every month to a charity, the step's index in the list; replaces the one it had. Limit when
+        /// the list is full, Off and NoDistrict say why nothing was set, so the notice names the real reason.</summary>
         public GiveResult SetStanding(Charity charity, int step, int tag = -1)
         {
             if (!Running)

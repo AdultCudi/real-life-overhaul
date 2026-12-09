@@ -14,7 +14,8 @@ namespace RealLifeOverhaul.Interiors
         void HeadlineWords(string words);
         void Line(string words);
         void Line(string words, CellTone tone);
-        void Score(string label, int score, string words, bool detail);   // a score out of 100 as data: the RLO interface draws a bar for label and score; the game's box holds the words; detail: the words say more than the bar
+        // a score out of 100 as data: the RLO interface draws a bar for label and score; the game's box holds the words; detail: the words say more than the bar
+        void Score(string label, int score, string words, bool detail);
         void Note(string words);
         void Button(int kind, string key, Action click);   // kind: InfoBox.Positive, Negative or Additional
         void Guide(string titleKey);                       // the Guide's page that explains the tab

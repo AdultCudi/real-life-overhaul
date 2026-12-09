@@ -81,7 +81,8 @@ namespace RealLifeOverhaul.Parties
             }
         }
 
-        /// <summary>Whatever is planned next (a party of the player's, an invitation they said yes to, a company event) is moved to start this hour, or the next for an event that would be too late.</summary>
+        /// <summary>Whatever is planned next (a party of the player's, an invitation they said yes to, a company
+        /// event) is moved to start this hour, or the next for an event that would be too late.</summary>
         public void TestNow()
         {
             try

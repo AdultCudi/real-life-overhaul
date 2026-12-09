@@ -569,7 +569,8 @@ namespace RealLifeOverhaul.Ui
             bool seats = HiringRules.Seats(TalentGame.Shifts(_places[place]), r);
             string searchRefusal = d.SearchRefusal();   // the cap on open searches first: it is what a press would meet whatever the seats say
             brief.Foot = Act(Brief, 0, w.T("reallife_hire_button_brief", "Brief the firm"), UiButtonKind.Primary, UiIcon.Search, false,
-                searchRefusal != null ? TechText.T(searchRefusal) : !seats ? TechText.T(TechDirector.SeatRefusal) : r.MostLevel < HiringCatalogue.SearchLeastLevel ? w.T("reallife_work_search_level", "A search finds senior people only.") : null);
+                searchRefusal != null ? TechText.T(searchRefusal) : !seats ? TechText.T(TechDirector.SeatRefusal) : r.MostLevel < HiringCatalogue.SearchLeastLevel
+                    ? w.T("reallife_work_search_level", "A search finds senior people only.") : null);
             form.Left.Add(brief);
             // the data centre's crew: which centre, which role and level of technician, and how many (what the centre lacks until it is stepped), as the old page asks
             var crewBand = new WorkFormBand { Title = w.T("reallife_work_crew_title", "Data centre crew") };

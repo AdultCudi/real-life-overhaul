@@ -558,7 +558,8 @@ namespace RealLifeOverhaul.Ui
                 items.Add(new CompanyItem
                 {
                     Title = p.Name, Sub = CompanyGame.SkillName(p.Id), Face = true, Hue = UiColour.HueOf(p.Name), Ring = low || StaffRules.StandsLow(p) ? UiRole.Danger : UiRole.Ok, Press = true,
-                    Figure = low ? p.Standing.ToString() : w.F("reallife_rota_hours_n", "{hours} h", "hours", StaffRules.HoursText(p.DayHours)), Note = low ? null : w.PerHour(p.Paid), Grade = low ? p.Standing
+                    Figure = low ? p.Standing.ToString() : w.F("reallife_rota_hours_n", "{hours} h", "hours", StaffRules.HoursText(p.DayHours)), Note = low ? null : w.PerHour(p.Paid),
+                        Grade = low ? p.Standing
                         : -1,
                     Act = CompanyAct.Of(CompanyDo.Go, "emp:" + p.Id, CompanyView.Staff)
                 });

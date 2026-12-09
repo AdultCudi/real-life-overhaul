@@ -111,7 +111,8 @@ namespace RealLifeOverhaul.Markets
             return true;
         }
 
-        // Once a second: the book priced at the open of its day (it waits while the option is off or the market is not this machine's own, so the retainer is not spent on a pause), a bank that is gone taken off the market, the stake its payouts are shared by, and the capital that counts.
+        // Once a second: the book priced at the open of its day (it waits while the option is off or the market is not this machine's own, so the
+        // retainer is not spent on a pause), a bank that is gone taken off the market, the stake its payouts are shared by, and the capital that counts.
         private void BankSecond()
         {
             MarketState s = _engine.State;

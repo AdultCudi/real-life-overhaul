@@ -1389,7 +1389,8 @@ namespace RealLifeOverhaul.Ui
 
         private int _fromFormPage;
 
-        /// <summary>The first and the last day the form's Day selector reaches: today to <see cref="DaysAhead"/> after it, widened to the day the form opened on, so a note kept at a day outside that window (the Calendar sets notes up to a year ahead, the list shows the ones gone by) is not moved by its own edit.</summary>
+        /// <summary>The first and the last day the form's Day selector reaches: today to <see cref="DaysAhead"/> after it, widened to the day the form opened on, so a
+        /// note kept at a day outside that window (the Calendar sets notes up to a year ahead, the list shows the ones gone by) is not moved by its own edit.</summary>
         public static int DayFirst(int today, int openDay) => Math.Min(today, openDay);
 
         /// <summary>See <see cref="DayFirst"/>.</summary>

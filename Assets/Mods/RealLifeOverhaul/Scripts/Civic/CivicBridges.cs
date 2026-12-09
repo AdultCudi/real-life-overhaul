@@ -194,7 +194,8 @@ namespace RealLifeOverhaul
             }
         }
 
-        /// <summary>Crimes and accidents other features have told civic life about since it last looked: only counted while civic life runs on a loaded save, and zeroed where a city starts and ends, so none carries into another save.</summary>
+        /// <summary>Crimes and accidents other features have told civic life about since it last looked: only counted while civic
+        /// life runs on a loaded save, and zeroed where a city starts and ends, so none carries into another save.</summary>
         internal static int Crimes, Accidents;
 
         public static void NoteCrime()

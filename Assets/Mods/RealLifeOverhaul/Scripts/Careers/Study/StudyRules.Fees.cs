@@ -197,7 +197,8 @@ namespace RealLifeOverhaul.Careers
             return f.LoanCents + whole * 100L <= PriceRules.At(StudyCatalogue.LoanMost, priceLevel) * 100L;
         }
 
-        /// <summary>What a child's degree costs the player now: the fee at today's prices less what the college fund holds. The fund is plain money booked as it is, so only the fee follows the price level.</summary>
+        /// <summary>What a child's degree costs the player now: the fee at today's prices less what the college
+        /// fund holds. The fund is plain money booked as it is, so only the fee follows the price level.</summary>
         public static int ChildCost(CourseDef c, int fundWhole, int priceLevel)
         {
             return c == null ? 0 : Math.Max(0, PriceRules.At(c.Fee, priceLevel) - Math.Max(0, fundWhole));

@@ -156,7 +156,8 @@ namespace RealLifeOverhaul.Economy
             for (int i = 0; i < x.Shops.Count; i++)
             {
                 ShopExtra s = x.Shops[i];
-                t.Append('~').Append(Clean(s.Place.Replace(PlaceDivider, PlaceStandIn))).Append('|').Append(s.FeeCents).Append('|').Append(s.FreeOverCents).Append('|').Append(s.Packing).Append('|').Append(s.Night ? 1 : 0).Append('|')
+                t.Append('~').Append(Clean(s.Place.Replace(PlaceDivider, PlaceStandIn))).Append('|').Append(s.FeeCents).Append('|').Append(s.FreeOverCents).Append('|').Append(s.Packing)
+                    .Append('|').Append(s.Night ? 1 : 0).Append('|')
                     .Append(s.Match ? 1 : 0).Append('|').Append(s.ShowStock ? 1 : 0).Append('|').Append(s.DistrictMask).Append('|').Append(s.Reviews).Append('|').Append(s.LastDay).Append('|');
                 for (int d = 0; d < ShopExtra.SalesDays; d++)
                 {

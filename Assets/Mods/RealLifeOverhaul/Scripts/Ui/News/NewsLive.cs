@@ -703,13 +703,16 @@ namespace RealLifeOverhaul.Ui
         {
             bool year = NewsRules.YearChip(Year);
             int shown = _range == 2 && !year ? 1 : _range;   // (another save's year is as long as the book: its chip is gone and the book is what is drawn)
-            var month = new UiActionModel { Label = OutlookText.T("reallife_news_range_30"), Kind = shown == 0 ? UiButtonKind.Chip : UiButtonKind.Secondary, Command = UiAppWindow.ActionCommand, Arg = 0 };
-            var book = new UiActionModel { Label = OutlookText.T("reallife_news_range_120"), Kind = shown == 1 ? UiButtonKind.Chip : UiButtonKind.Secondary, Command = UiAppWindow.ActionCommand, Arg = 1 };
+            var month = new UiActionModel { Label = OutlookText.T("reallife_news_range_30"), Kind = shown == 0 ? UiButtonKind.Chip : UiButtonKind.Secondary,
+                Command = UiAppWindow.ActionCommand, Arg = 0 };
+            var book = new UiActionModel { Label = OutlookText.T("reallife_news_range_120"), Kind = shown == 1 ? UiButtonKind.Chip : UiButtonKind.Secondary,
+                Command = UiAppWindow.ActionCommand, Arg = 1 };
             if (!year)
             {
                 return new[] { month, book };
             }
-            return new[] { month, new UiActionModel { Label = OutlookText.T("reallife_news_range_year"), Kind = shown == 2 ? UiButtonKind.Chip : UiButtonKind.Secondary, Command = UiAppWindow.ActionCommand, Arg = 2 }, book };
+            return new[] { month, new UiActionModel { Label = OutlookText.T("reallife_news_range_year"), Kind = shown == 2 ? UiButtonKind.Chip : UiButtonKind.Secondary,
+                Command = UiAppWindow.ActionCommand, Arg = 2 }, book };
         }
 
         private NewsAdvice[] Advice(OutlookBook book)

@@ -310,9 +310,9 @@ namespace RealLifeOverhaul.Tech
         // ------------------------------------------------------------------------------- the work
 
         /// <summary>
-        /// A day's work on a project of a client of the new kinds: one more change asked for when the work is part done, the points put in, and on its last point the price paid
-        /// less a penalty for each day late, at once or after the client's days of grace. A public job more than ScrutinyLateDays late brings an audit (a note the director turns into the hold on public
-        /// work), as the contract page and the guide say. Returns what is paid today, cents.
+        /// A day's work on a project of a client of the new kinds: one more change asked for when the work is part done, the points put in, and on its last
+        /// point the price paid less a penalty for each day late, at once or after the client's days of grace. A public job more than ScrutinyLateDays late
+        /// brings an audit (a note the director turns into the hold on public work), as the contract page and the guide say. Returns what is paid today, cents.
         /// </summary>
         public static long Project(Contract w, Firm firm, int points, int day, List<WorkNote> notes)
         {

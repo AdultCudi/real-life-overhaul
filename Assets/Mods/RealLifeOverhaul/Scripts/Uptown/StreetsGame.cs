@@ -46,7 +46,8 @@ namespace RealLifeOverhaul.Uptown
         private static int[,] _laid = new int[StreetsRules.FirstAvenue + 1, StreetsRules.Kinds];
         private static int _mask;
 
-        /// <summary>The pieces standing now, of the plan's (those taken away at garage doors are not counted: <see cref="GateAway"/>); those left as something stood there, off a big place's mouth, off a stop.</summary>
+        /// <summary>The pieces standing now, of the plan's (those taken away at garage doors are not counted: <see
+        /// cref="GateAway"/>); those left as something stood there, off a big place's mouth, off a stop.</summary>
         public static int Laid { get; private set; }
         public static int Planned => Plan.Count;
         public static int Occupied { get; private set; }

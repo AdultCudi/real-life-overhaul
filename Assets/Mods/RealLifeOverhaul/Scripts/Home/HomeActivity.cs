@@ -53,7 +53,8 @@ namespace RealLifeOverhaul
         /// <summary>On arrival, before anything is seen: false (having said why) calls the routine off.</summary>
         protected virtual bool Prepare(PlayerController player) => true;
 
-        /// <summary>The routine will not run: its walk was cancelled, the game turned it down or the city is going. A routine that holds something outside itself lets it go here; may be called more than once.</summary>
+        /// <summary>The routine will not run: its walk was cancelled, the game turned it down or the city is going.
+        /// A routine that holds something outside itself lets it go here; may be called more than once.</summary>
         public virtual void Abandoned() { }
 
         protected abstract void Begin(PlayerController player);

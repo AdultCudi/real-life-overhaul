@@ -238,7 +238,8 @@ namespace RealLifeOverhaul.Landmarks
             f.Stage = LandmarkStage.Announced;
             f.Block = site.Block;
             f.Announced = LandmarkRules.AnnouncedAs(f.Kind, _state.Anchor, GoingPublic.InSession, day);   // a session's fixed day, on every machine
-            Logger?.Info("Landmarks: " + LandmarkRules.Name(f.Kind) + " announced on day " + f.Announced + (f.Announced != day ? " (found on day " + day + ")" : string.Empty) + ", on block " + site.Block + " (" + site.Lots.Count + " lots, "
+            Logger?.Info("Landmarks: " + LandmarkRules.Name(f.Kind) + " announced on day " + f.Announced + (f.Announced != day ? " (found on day " + day + ")" : string.Empty) + ", on block "
+                + site.Block + " (" + site.Lots.Count + " lots, "
                          + Mathf.RoundToInt(site.Ground.Width) + " by " + Mathf.RoundToInt(site.Ground.Depth) + " m).");
             _builtStamp++;
             PutOut(f, site, day);

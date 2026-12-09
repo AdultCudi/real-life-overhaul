@@ -69,7 +69,8 @@ namespace RealLifeOverhaul
             }
         }
 
-        /// <summary>A contact whose person has gone back to the catalogue's look: a face a feature described is let go (<see cref="Add"/> keeps it for the save), and the catalogue's look is set.</summary>
+        /// <summary>A contact whose person has gone back to the catalogue's look: a face a feature described
+        /// is let go (<see cref="Add"/> keeps it for the save), and the catalogue's look is set.</summary>
         public static void Clear(string id)
         {
             if (Pictures.TryGetValue(id, out Picture p))

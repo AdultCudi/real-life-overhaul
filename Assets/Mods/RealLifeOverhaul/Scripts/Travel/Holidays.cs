@@ -314,10 +314,12 @@ namespace RealLifeOverhaul
             }
         }
 
-        /// <summary>Whether the Hamptons weekend is a room at the cottages: the Hotels option is on and the cottages stand. With it off the room cannot be reached, so the weekend is the card trip.</summary>
+        /// <summary>Whether the Hamptons weekend is a room at the cottages: the Hotels option is on and the
+        /// cottages stand. With it off the room cannot be reached, so the weekend is the card trip.</summary>
         public bool CottagesUsable => Settings.Hotels && _director.Hotels.ById(TravelCatalogue.HamptonsSlot) != null;
 
-        /// <summary>Sets off on the held ticket. Unless <paramref name="sure"/>, the justice rule asked at purchase is asked again: a warrant, bail or court date can come within the ticket's days.</summary>
+        /// <summary>Sets off on the held ticket. Unless <paramref name="sure"/>, the justice rule asked at
+        /// purchase is asked again: a warrant, bail or court date can come within the ticket's days.</summary>
         public bool Depart(out string why, bool sure = false)
         {
             why = null;

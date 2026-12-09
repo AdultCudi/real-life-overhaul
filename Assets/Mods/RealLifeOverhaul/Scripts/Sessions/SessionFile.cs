@@ -128,7 +128,8 @@ namespace RealLifeOverhaul.Sessions
             return true;
         }
 
-        /// <summary>Records of businesses no longer the player's, or of kinds the predicate does not keep, let go; how many. The director lets no kind go: a kind is registered only while its feature runs.</summary>
+        /// <summary>Records of businesses no longer the player's, or of kinds the predicate does not keep, let go;
+        /// how many. The director lets no kind go: a kind is registered only while its feature runs.</summary>
         public int Prune(Func<string, bool> keepPlace, Func<string, bool> keepSession)
         {
             int n = 0;

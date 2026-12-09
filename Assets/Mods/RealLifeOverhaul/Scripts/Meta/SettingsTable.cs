@@ -180,7 +180,8 @@ namespace RealLifeOverhaul.Meta
             return info;
         }
 
-        /// <summary>What the option is now: its Settings field when it has one, otherwise what is saved. An option civic life scales is always what is saved: the field holds the scaled figure.</summary>
+        /// <summary>What the option is now: its Settings field when it has one, otherwise what is saved. An
+        /// option civic life scales is always what is saved: the field holds the scaled figure.</summary>
         public static int Current(OptionInfo info)
         {
             if (info.Field != null && !OptionValueRules.CivicScaled(info.Id))

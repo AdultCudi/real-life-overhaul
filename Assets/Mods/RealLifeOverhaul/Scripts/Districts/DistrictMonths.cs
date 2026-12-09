@@ -38,9 +38,9 @@ namespace RealLifeOverhaul.Districts
         public static int MonthOf(int day, int year) => CalendarRules.MonthOf(Math.Max(1, day), year);
 
         /// <summary>
-        /// Keeps what the districts' figures are now as the start of the month <paramref name="day"/> is in, when that month has none yet (a month an older build saved with no district in it has none); nothing when it has. The figures are
-        /// per district, one entry a layer, <paramref name="has"/> saying which are real. True when a month was kept; a read that finds no district to keep one for keeps no
-        /// month, so the next read tries again.
+        /// Keeps what the districts' figures are now as the start of the month <paramref name="day"/> is in, when that month has none yet (a month an older
+        /// build saved with no district in it has none); nothing when it has. The figures are per district, one entry a layer, <paramref name="has"/>
+        /// saying which are real. True when a month was kept; a read that finds no district to keep one for keeps no month, so the next read tries again.
         /// </summary>
         public bool Take(int day, int year, IList<string> districts, IList<long[]> figures, IList<bool[]> has)
         {

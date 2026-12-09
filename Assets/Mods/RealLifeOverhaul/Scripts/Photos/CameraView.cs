@@ -60,7 +60,8 @@ namespace RealLifeOverhaul.Photos
         /// <summary>The kit draws the bars and the chips, so this view keeps the picture, the grid and the frame only.</summary>
         public bool KitChrome;
 
-        /// <summary>True from the moment the view is put away for the frame a shot reads until it is put back: whoever writes the chrome meanwhile leaves the grid, the dim bands, the level line and the frame preview off.</summary>
+        /// <summary>True from the moment the view is put away for the frame a shot reads until it is put back: whoever
+        /// writes the chrome meanwhile leaves the grid, the dim bands, the level line and the frame preview off.</summary>
         public bool Held { get; private set; }
 
         public CameraView(Transform parent, Action close, Action shoot, Action flip, Action grid, Action pose, Action gallery, Action<int> filter, Action<int> frame)

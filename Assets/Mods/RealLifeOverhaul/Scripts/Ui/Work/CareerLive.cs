@@ -30,7 +30,8 @@ namespace RealLifeOverhaul.Ui
         private int _wanted = -1, _pickId = -1, _pickTab = -1;
         private CareerFacts _facts = new CareerFacts();
         private int _readGeneration = -1;
-        private readonly Dictionary<long, int> _metres = new Dictionary<long, int>(64);   // by the post's address and by the home the distance is from (never by post number, which a loaded save issues again)
+        // by the post's address and by the home the distance is from (never by post number, which a loaded save issues again)
+        private readonly Dictionary<long, int> _metres = new Dictionary<long, int>(64);
 
         private CareerLive() { }
 

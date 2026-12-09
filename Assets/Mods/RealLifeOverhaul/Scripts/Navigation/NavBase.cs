@@ -18,7 +18,8 @@ namespace RealLifeOverhaul.Nav
     public sealed class NavBase
     {
         private const double SliceMilliseconds = 0.8;   // of one frame, while a city is measured
-        private const float LetGoAfter = 1f;            // seconds: an old picture is destroyed this long after the new one is made, for the minimap's panel takes the new one on its next slow tick (a quarter second)
+        // seconds: an old picture is destroyed this long after the new one is made, for the minimap's panel takes the new one on its next slow tick (a quarter second)
+        private const float LetGoAfter = 1f;
         private const int LookEvery = 8;                // the clock is looked at after this many buildings or squares
         private const float RoadReach = 8f;             // metres: a square this near a lane point is road, and is not asked
         private const float StreetReach = 150f;         // metres within which the nearest road gives the street's height

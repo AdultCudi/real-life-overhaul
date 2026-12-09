@@ -554,10 +554,12 @@ namespace RealLifeOverhaul.Tech
             return open;
         }
 
-        /// <summary>Why no ad can be posted now, a text's key, or null: the board holds as many as it takes. Said by the page's button (its Why); <see cref="PostAd"/> goes by the same count.</summary>
+        /// <summary>Why no ad can be posted now, a text's key, or null: the board holds as many as it takes.
+        /// Said by the page's button (its Why); <see cref="PostAd"/> goes by the same count.</summary>
         internal string AdRefusal() => AdsOpen() >= HiringCatalogue.AdsMost ? AdsMostRefusal : null;
 
-        /// <summary>Why no search firm can be briefed now, a text's key, or null: as many senior searches are open as are taken. Said by the page's button (its Why); <see cref="StartSearch"/> goes by the same count.</summary>
+        /// <summary>Why no search firm can be briefed now, a text's key, or null: as many senior searches are open as
+        /// are taken. Said by the page's button (its Why); <see cref="StartSearch"/> goes by the same count.</summary>
         internal string SearchRefusal() => SearchesOpen() >= HiringCatalogue.SearchesMost ? SearchesMostRefusal : null;
 
         /// <summary>True if the business at a place key can seat the role: a data centre has no desks, so only its rack crew; any other business any role.</summary>

@@ -165,7 +165,8 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        /// <summary>The payment plan's money for one day on a card or an overdraft (an instalment account takes it with the instalment). RunDay and DueTomorrow both use it, so what is shown as due is what is taken.</summary>
+        /// <summary>The payment plan's money for one day on a card or an overdraft (an instalment account takes it with
+        /// the instalment). RunDay and DueTomorrow both use it, so what is shown as due is what is taken.</summary>
         private static int PlanDay(CreditAccount a)
         {
             if (a.Ladder.PlanLeft <= 0 || !ProductCatalogue.Revolving(a.Kind))

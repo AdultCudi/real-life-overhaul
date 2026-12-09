@@ -738,7 +738,8 @@ namespace RealLifeOverhaul.Tech
                     TellTech(NotificationType.Info, "reallife_tech_note_tender_lost", Data("client", w.Client), TabContracts, row);
                     break;
                 case FirmsRules.NoteDone:
-                    TellTech(NotificationType.Success, "reallife_tech_note_done", Data("client", w.Client, "amount", TechText.Cents(note.Amount * Prices.Level / 1000)), TabContracts, row);   // the notes hold the start's prices, the firm was booked at today's
+                    // the notes hold the start's prices, the firm was booked at today's
+                    TellTech(NotificationType.Success, "reallife_tech_note_done", Data("client", w.Client, "amount", TechText.Cents(note.Amount * Prices.Level / 1000)), TabContracts, row);
                     break;
                 case FirmsRules.NoteFailed:
                     TellTech(NotificationType.Warning, "reallife_tech_note_failed", Data("client", w.Client), TabContracts, row);
