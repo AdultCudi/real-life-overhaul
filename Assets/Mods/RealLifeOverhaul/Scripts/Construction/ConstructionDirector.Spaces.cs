@@ -243,7 +243,9 @@ namespace RealLifeOverhaul.Construction
             SiteSpaces(firstId, spaces, _strip);
             LotView site = Joined(_strip);
             int day = ConstructionGame.Day;
-            _state.Lots.Add(new LotFile { Id = firstId, Bought = day, Paid = price, Zones = LandRules.ZonesOf(site.Class), TaxedTo = day, EmptySince = day, Spaces = spaces });
+            var bought = new LotFile { Id = firstId, Bought = day, Paid = price, Zones = LandRules.ZonesOf(site.Class), TaxedTo = day, EmptySince = day, Spaces = spaces };
+            _state.Lots.Add(bought);
+            TakeCouncilZoning(bought);   // the council's zoning of the squares comes with them, as in build mode
             Logger?.Info("Construction: " + spaces + " space(s) from " + firstId + " bought as one site (" + site.Width + " m) for " + price + ".");
             Changed();
             return "reallife_bld_answer_lot_bought";
