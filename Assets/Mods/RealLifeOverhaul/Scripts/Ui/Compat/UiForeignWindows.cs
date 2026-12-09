@@ -11,17 +11,22 @@ namespace RealLifeOverhaul.Ui
     /// <summary>
     /// Another mod's own canvas or window, opened while a screen of the kit is up. The kit's canvases stand just over the screen
     /// they cover, so a window of a mod's at the same order or below would be hidden by them, and the kit's keys (Escape above
-    /// all) would be taken before the window's. While a kit screen shows, this looks four times a second at the canvases that
-    /// hold graphics (Unity's own registry of them, read through its private dictionary once, copied into a buffer kept: no
-    /// scene search, nothing allocated). A canvas that was not up when the first kit screen opened, is not the kit's or the
-    /// game's own, takes the mouse and is active now is a foreign window: it is lifted over the kit's canvases (put back as it
-    /// was when it closes), the cursor is freed, and every kit screen holds its keys while it stands and takes the mouse, so
-    /// Escape and the rest are its own first. The canvas the kit draws its own screens on is never one (UiForeignRules.Foreign).
+    /// all) would be taken before the window's. While a kit screen shows (the notice cards stand all session, so that is the
+    /// whole session), this looks four times a second at the canvases that hold graphics (Unity's own registry of them, read
+    /// through its private dictionary once, copied into a buffer kept: no scene search). A canvas is known by its instance id:
+    /// one up when the first kit screen opened, a window already lifted, and one judged before (its name, its place and the
+    /// pieces the mouse stops at are read the first time it is met) is passed over by a lookup, so a look at canvases met
+    /// before reads no name and allocates nothing. A canvas that was not up when the first kit screen opened, is not the
+    /// kit's or the game's own, takes the mouse and is active now is a foreign window: it is lifted over the kit's canvases
+    /// (put back as it was when it closes), the cursor is freed, and every kit screen holds its keys while it stands and takes
+    /// the mouse, so Escape and the rest are its own first. The canvas the kit draws its own screens on is never one
+    /// (UiForeignRules.Foreign).
     /// Nothing at all while no kit screen shows. Game side.
     /// </summary>
     public static class UiForeignWindows
     {
         private const float Every = 0.25f;   // seconds between looks: a window takes longer than that to be read and answered
+        private const int JudgedRoom = 256;  // canvases judged beyond those up before the old judgements are dropped: the game makes a new canvas for some popups each time
 
         private static readonly List<Canvas> Open = new List<Canvas>(4);          // the foreign windows up
         private static readonly List<bool> WasOverride = new List<bool>(4);       // ...and how each was sorted before it was lifted
@@ -31,6 +36,7 @@ namespace RealLifeOverhaul.Ui
         private static bool _wasVisible;
         private static readonly HashSet<int> Before = new HashSet<int>();         // the canvases up when the first kit screen opened
         private static readonly Dictionary<int, bool> Judged = new Dictionary<int, bool>();   // canvases judged once: another mod's or not
+        private static readonly Dictionary<int, MouseParts> Parts = new Dictionary<int, MouseParts>();   // another mod's canvases' pieces the mouse stops at, found once
         private static IDictionary _registry;
         private static object[] _buffer = new object[64];
         private static bool _bound, _unavailable;
@@ -70,7 +76,9 @@ namespace RealLifeOverhaul.Ui
             {
                 return;
             }
-            Judged.Remove(c.GetInstanceID());
+            int id = c.GetInstanceID();
+            Judged.Remove(id);
+            Parts.Remove(id);
             int i = Open.IndexOf(c);
             if (i >= 0)
             {
@@ -144,6 +152,7 @@ namespace RealLifeOverhaul.Ui
             WasOrder.Clear();
             LiftedTo.Clear();
             Judged.Clear();
+            Parts.Clear();
             Before.Clear();
             Up = false;
             _cursorFreed = false;
@@ -183,13 +192,23 @@ namespace RealLifeOverhaul.Ui
                 return;
             }
             int n = Copy();
+            if (Judged.Count > n + JudgedRoom)
+            {
+                Judged.Clear();   // canvases long gone: the ones still up are judged again as they are met
+                Parts.Clear();
+            }
             for (int i = 0; i < n; i++)
             {
-                if (!Eligible(_buffer[i] as Canvas, out Canvas c) || Before.Contains(c.GetInstanceID()) || Open.Contains(c) || !Foreign(c))
+                if (!Eligible(_buffer[i] as Canvas, out Canvas c))
                 {
                     continue;
                 }
-                if (UiForeignRules.IsWindow(false, false, false, true, TakesMouse(c)))
+                int id = c.GetInstanceID();
+                if (Before.Contains(id) || Open.Contains(c) || !Foreign(c, id))
+                {
+                    continue;
+                }
+                if (UiForeignRules.IsWindow(false, false, false, true, TakesMouse(c, id)))
                 {
                     Rise(c);
                 }
@@ -233,12 +252,39 @@ namespace RealLifeOverhaul.Ui
         }
 
         // The mouse stops at it as at a window: its raycaster on, its own group (if any) seen and blocking.
-        private static bool TakesMouse(Canvas c)
+        private static bool TakesMouse(Canvas c) => TakesMouse(c.GetComponent<GraphicRaycaster>(), c.GetComponent<CanvasGroup>());
+
+        // As above, for a canvas a look meets again and again, by its pieces found the first time: one not there (or destroyed
+        // since) is looked for again at each look, so a group another mod puts on later is seen as before.
+        private static bool TakesMouse(Canvas c, int id)
         {
-            GraphicRaycaster ray = c.GetComponent<GraphicRaycaster>();
-            CanvasGroup group = c.GetComponent<CanvasGroup>();
+            if (!Parts.TryGetValue(id, out MouseParts p))
+            {
+                p = new MouseParts();
+                Parts[id] = p;
+            }
+            if (p.Ray == null)
+            {
+                p.Ray = c.GetComponent<GraphicRaycaster>();
+            }
+            if (p.Group == null)
+            {
+                p.Group = c.GetComponent<CanvasGroup>();
+            }
+            return TakesMouse(p.Ray, p.Group);
+        }
+
+        private static bool TakesMouse(GraphicRaycaster ray, CanvasGroup group)
+        {
             bool grouped = group != null && group.enabled;
             return UiForeignRules.TakesMouse(ray != null && ray.enabled, grouped, grouped ? group.alpha : 1f, !grouped || group.blocksRaycasts);
+        }
+
+        // A canvas's pieces the mouse stops at, kept by its instance id.
+        private sealed class MouseParts
+        {
+            public GraphicRaycaster Ray;
+            public CanvasGroup Group;
         }
 
         // A canvas another mod opened over the kit: over the kit's canvases from now, the mouse free, said once.
@@ -268,35 +314,34 @@ namespace RealLifeOverhaul.Ui
             Up = true;
         }
 
-        // A canvas that sorts by itself (a root or an override), active, with graphics, not the kit's and not under the game's own interface.
+        // A canvas that sorts by itself (a root or an override), active, with graphics, and drawn over the screen. Whose it is
+        // (the kit's, the mod's, the game's or another mod's) is judged once, by Foreign: a name read here was a new string
+        // for every canvas at every look.
         private static bool Eligible(Canvas candidate, out Canvas c)
         {
             c = candidate;
-            if (c == null || !c.isActiveAndEnabled || !(c.isRootCanvas || c.overrideSorting) || c.renderMode == RenderMode.WorldSpace)
-            {
-                return false;
-            }
-            Transform t = c.transform;
-            if (t.name.StartsWith(UiHostRules.ModPrefix, StringComparison.Ordinal))
-            {
-                return false;   // the kit's own, or the mod's
-            }
-            return true;
+            return c != null && c.isActiveAndEnabled && (c.isRootCanvas || c.overrideSorting) && c.renderMode != RenderMode.WorldSpace;
         }
 
-        // Another mod's (UiForeignRules.Foreign), asked once a canvas: the search for a mod's script under one inside the game's
-        // interface is made only for a canvas the kit does not draw on.
-        private static bool Foreign(Canvas c)
+        // Another mod's (UiForeignRules.Foreign), asked once a canvas: its name (the kit's own and the mod's are named so), and
+        // the search for a mod's script under one inside the game's interface made only for a canvas the kit does not draw on.
+        private static bool Foreign(Canvas c, int id)
         {
-            int id = c.GetInstanceID();
             if (Judged.TryGetValue(id, out bool foreign))
             {
                 return foreign;
             }
-            UIs uis = InstanceBehavior<UIs>.Instance;
-            bool inGame = uis != null && c.transform.IsChildOf(uis.transform);
-            bool ground = KitGround(c.transform);
-            foreign = UiForeignRules.Foreign(ground, inGame, !ground && inGame && UiForeignGame.OwnerOf(c.transform) != null);
+            if (c.transform.name.StartsWith(UiHostRules.ModPrefix, StringComparison.Ordinal))
+            {
+                foreign = false;   // the kit's own, or the mod's
+            }
+            else
+            {
+                UIs uis = InstanceBehavior<UIs>.Instance;
+                bool inGame = uis != null && c.transform.IsChildOf(uis.transform);
+                bool ground = KitGround(c.transform);
+                foreign = UiForeignRules.Foreign(ground, inGame, !ground && inGame && UiForeignGame.OwnerOf(c.transform) != null);
+            }
             Judged[id] = foreign;
             return foreign;
         }
