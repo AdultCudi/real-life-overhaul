@@ -259,7 +259,7 @@ namespace RealLifeOverhaul
                     for (int i = 0; home != null && i < home.Staff.Count; i++)
                     {
                         StaffMember m = home.Staff[i];
-                        into.Add(new LinkAsk { Kind = LinkKind.Staff, Key = "staff:" + (int)m.Kind + ":" + m.HiredDay, Age = m.Age, Female = m.Female });
+                        into.Add(new LinkAsk { Kind = LinkKind.Staff, Key = Population.PopulationLinks.StaffKey((int)m.Kind, m.Seed, m.HiredDay), Age = m.Age, Female = m.Female });
                     }
                     TechDirector tech = TechDirector.Instance;
                     TalentFile talent = tech != null ? tech.Talent : null;

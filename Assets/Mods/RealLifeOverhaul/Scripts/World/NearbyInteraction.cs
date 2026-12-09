@@ -88,9 +88,11 @@ namespace RealLifeOverhaul
 
             Vector3 playerPos = gm.playerController.transform.position;
             VehicleController vehicle = FindNearestVehicle(playerPos, out float vehicleSqr);
+            // a door is held to the vehicle's distance only when one was found: with none, vehicleSqr is the vehicle's range
+            float closerThanSqr = vehicle != null ? vehicleSqr : float.MaxValue;
             CityBuildingController building = BuildingManager.IsInsideBuilding
                 ? null
-                : FindNearestBuilding(playerPos, out float buildingSqr, vehicleSqr);
+                : FindNearestBuilding(playerPos, out float buildingSqr, closerThanSqr);
 
             // On a job the key opens no door (going in ends the shift); the car is still got into.
             if (building != null && JobDirector.OnShift)
@@ -150,6 +152,7 @@ namespace RealLifeOverhaul
         }
 
         // Buildings are found through their colliders, so only the handful around the player are looked at.
+        // A door must be nearer than closerThanSqr (the vehicle's, if there is one) and within DoorRange.
         private static CityBuildingController FindNearestBuilding(Vector3 playerPos, out float bestSqr, float closerThanSqr)
         {
             if (_buildingMask == 0)

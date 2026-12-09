@@ -429,7 +429,9 @@ internal static partial class Program
         Check(Regex.Matches(director, @"Keys\.Down\(KeyAction\.Walk\)").Count == 1, "walking sources: the director reads its one key once");
         Check(game.Contains("gm.playerController.Character"), "walking sources: the body is the local player's (the game's own player controller)");
         Check(game.Contains("body.SetWalkingSpeed(body.walkingSpeed)"), "walking sources: the game's own speed is given back by the game's own call");
-        Check(game.Contains("trackOnSaveGame: false"), "walking sources: its notices stay out of the save");
+        string replace = Code(File.ReadAllText(Path.Combine(scripts, @"Core\GameUi\NoticeReplace.cs")));
+        Check(game.Contains("NoticeReplace.Show(") && replace.Contains("trackOnSaveGame: false") && replace.Contains("TakeDown(id);") && replace.Contains("Object.Destroy(old.gameObject);"),
+            "walking sources: its notices stay out of the save, and a new one takes the place of the one on screen (the game's duplicate id would drop it)");
 
         // The per-frame path allocates nothing: OnUpdate, Keep and Look build no object and join no text.
         foreach (string method in new[] { "OnUpdate", "Keep", "Look" })

@@ -484,6 +484,16 @@ internal static partial class Program
         SharkRules.Grow(debt, 20);
         Check(debt.Owed == 2600 && SharkRules.OwedOnDueDay(2000) == 2600, "2,600 on the due day");
         Check(SharkRules.ExtendFee(debt) == 390 && SharkRules.Extend(debt, 20) && debt.Owed == 2990 && debt.DueDay == 30 && !SharkRules.Extend(debt, 21), "one extension for 15% of what is owed");
+        Check(SharkRules.OwedBy(debt) == 3590 && SharkRules.Grow(debt, 25) == 300 && SharkRules.OwedBy(debt) == 3590 && SharkRules.Grow(debt, 30) == 300 && SharkRules.OwedBy(debt) == 3590 && debt.Owed == 3590, "after the extension the due day's sum has the interest still to come in it, as the lender grows it to the new day");
+        var plain = new SharkDebt();
+        SharkRules.Lend(plain, 2000, 10);
+        Check(SharkRules.OwedBy(plain) == 2600 && SharkRules.Grow(plain, 14) == 240 && SharkRules.OwedBy(plain) == 2600 && SharkRules.Grow(plain, 20) == 360 && SharkRules.OwedBy(plain) == 2600,
+            "a plain debt shows its due day's 2,600 from the day it is lent, grown or not");
+        var near = new SharkDebt();
+        SharkRules.Lend(near, 2000, 10);
+        near.Owed = 5990;
+        near.GrownDay = 12;
+        Check(SharkRules.OwedBy(near) == SharkRules.Cap(2000) && SharkRules.OwedBy(new SharkDebt()) == 0, "never shown above three times the sum, and nothing when nothing is owed");
         bool capped = true;
         for (int day = 21; day <= 300; day++)
         {

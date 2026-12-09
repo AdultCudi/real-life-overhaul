@@ -687,7 +687,8 @@ internal static partial class Program
             "new ground sources: between looks the director costs one comparison a frame");
         Check(update.Success && !Regex.IsMatch(update.Groups["b"].Value, @"\bnew\b|""\s*\+|\+\s*""|\$"""), "new ground sources: its look allocates nothing");
         Check(Regex.IsMatch(director2, @"private void Awake\(\)\s*\{\s*Instance = this;\s*enabled = false;"), "new ground sources: the director is disabled while nothing of its own runs");
-        Check(director2.Contains("trackOnSaveGame: false"), "new ground sources: its notices stay out of the save");
+        Check(director2.Contains("NoticeReplace.Show(") && File.ReadAllText(Path.Combine(scripts, @"Core\GameUi\NoticeReplace.cs")).Contains("trackOnSaveGame: false"),
+            "new ground sources: its notices stay out of the save, a new one in the place of the last");
         string walk = code["WalkGame.cs"], walkBuild = code["WalkGame.Build.cs"];
         Check(Regex.Matches(walkBuild, @"settings\.preserveTilesOutsideBounds = true;").Count == 2 && Regex.Matches(walkBuild, @"NavMeshBuilder\.UpdateNavMeshData(?:Async)?\(").Count == 2
               && !Regex.IsMatch(walk, @"NavMeshBuilder\.|preserveTilesOutsideBounds"),

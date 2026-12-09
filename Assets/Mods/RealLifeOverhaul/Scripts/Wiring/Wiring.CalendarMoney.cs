@@ -116,7 +116,7 @@ namespace RealLifeOverhaul
                         if (e != null)
                         {
                             e.Sign = -1;
-                            e.Amount = EconomyLinks.SharkOwed(shark, today);
+                            e.Amount = EconomyLinks.SharkOwed(shark);
                             e.Title = CalendarText.T("reallife_calendar_lender_title");
                             e.App = EconomyDirector.AppId;
                         }

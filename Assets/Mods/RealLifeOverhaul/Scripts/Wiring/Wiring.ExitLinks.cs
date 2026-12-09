@@ -313,12 +313,14 @@ namespace RealLifeOverhaul
 
             private static SessionChoice C(string name, int minutes) => new SessionChoice { NameKey = D + name, TradeKey = D + name + "_trade", Minutes = minutes };
 
-            private static SessionDef Make(string id, string stem, SessionChoice[] choices, int baseMinutes)
+            private static SessionStep Step(string title, params SessionChoice[] choices) => new SessionStep { TitleKey = D + title, Choices = choices };
+
+            private static SessionDef Make(string id, string stem, SessionStep[] steps, int baseMinutes)
             {
                 var def = new SessionDef
                 {
                     Id = id, TitleKey = D + stem + "_title", AboutKey = D + stem + "_about", Types = Types, EveryDays = 1, Hour = 11, BaseMinutes = baseMinutes, Delegable = false, OwnDesk = true,
-                    DesksLeast = 1, Steps = new[] { new SessionStep { TitleKey = D + stem + "_step", Choices = choices } }
+                    DesksLeast = 1, Steps = steps
                 };
                 def.Pick = (ask, step) => 0;
                 return def;
@@ -326,20 +328,24 @@ namespace RealLifeOverhaul
 
             internal static SessionDef Offer()
             {
+                // Three steps of three at most, as the game's panel has three keys (SessionRules.StepChoicesMost; a step of more is refused by the registry): what is said to
+                // the buyer, how an accepted price is paid, and whether the deal is another kind. The terms are those of the Exits page at their middle sizes (TechDirector.SessionTerms).
                 SessionDef def = Make(OfferId, "offer", new[]
                 {
-                    C("offer_accept", 20), C("offer_counter", 40), C("offer_decline", 0), C("offer_shares", 20), C("offer_slice", 20), C("offer_earn", 20), C("offer_boss", 30)
-                }, 30);   // the first three are as they were; the rest accept on the terms of the Exits page at their middle sizes (TechDirector.SessionTerms)
+                    Step("offer_step", C("offer_accept", 20), C("offer_counter", 40), C("offer_decline", 0)),
+                    Step("offer_pay_step", C("offer_cash", 0), C("offer_shares", 0), C("offer_slice", 0)),
+                    Step("offer_deal_step", C("offer_plain", 0), C("offer_earn", 0), C("offer_boss", 10))
+                }, 30);
                 def.Blocked = ask => Blocked(ask, 0);
-                def.Apply = (ask, choices) => Apply(ask, choices, 0);
+                def.Apply = (ask, choices) => Apply(ask, ExitRules.DeskChoice(choices), 0);
                 return def;
             }
 
             internal static SessionDef Road()
             {
-                SessionDef def = Make(RoadId, "road", new[] { C("road_wide", 60), C("road_deep", 90), C("road_quick", 30) }, 30);
+                SessionDef def = Make(RoadId, "road", new[] { Step("road_step", C("road_wide", 60), C("road_deep", 90), C("road_quick", 30)) }, 30);
                 def.Blocked = ask => Blocked(ask, 1);
-                def.Apply = (ask, choices) => Apply(ask, choices, 1);
+                def.Apply = (ask, choices) => Apply(ask, choices != null && choices.Length > 0 ? choices[0] : 0, 1);
                 return def;
             }
 
@@ -357,14 +363,13 @@ namespace RealLifeOverhaul
                 }
             }
 
-            private static SessionOutcome Apply(SessionAsk ask, int[] choices, int which)
+            private static SessionOutcome Apply(SessionAsk ask, int choice, int which)
             {
                 TechDirector tech = TechDirector.Instance;
                 if (tech == null)
                 {
                     return new SessionOutcome { Done = false, Key = D + "why_none" };
                 }
-                int choice = choices != null && choices.Length > 0 ? choices[0] : 0;
                 bool done = tech.ExitSession(ask.Place, ask.Name, which, choice, out string key, out string[] pairs);
                 return new SessionOutcome { Done = done, Key = key, Pairs = pairs };
             }
