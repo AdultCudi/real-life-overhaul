@@ -16,7 +16,8 @@ namespace RealLifeOverhaul
     /// The mod's people: twelve street characters shared by every scene, made once and handed out again in the same outfit,
     /// as building a look is the costly part (Looks). Four may be out only to be seen; they give way the instant a scene
     /// needs somebody. Cost: a handful of comparisons a frame while somebody is out, hiding whoever cannot be seen. An
-    /// officer is dressed again, unseen and at the pace of <see cref="Looks"/>, only when the caps option has moved.
+    /// officer is dressed again, unseen and at the pace of <see cref="Looks"/>, only when the caps option has moved; a
+    /// civilian whose look is worn gets a new one behind the black screen of a door (ActorPool.Door), as it is only for variety.
     /// </summary>
     public partial class ActorPool : MonoBehaviour
     {
@@ -46,7 +47,7 @@ namespace RealLifeOverhaul
         private readonly List<StreetActor> _actors = new List<StreetActor>(MaxActors);
         private bool _hidingFailed;   // hiding people threw once; it stays off for the rest of the session
         private bool _placeWarned;
-        private Coroutine _refresh;   // looking after the shelf (making the uniformed, new looks for civilians); null when there is nothing to do
+        private Coroutine _refresh;   // looking after the shelf (making the uniformed, officers' caps, worn looks to the door); null when there is nothing to do
         private bool _uniformsDue;    // the officers and paramedics of the ready pool are still to be made
         private float _uniformsSince;
         private Action _onSettings;   // the options read again (a preset, an import, a reset): the caps option may have moved
@@ -389,12 +390,34 @@ namespace RealLifeOverhaul
             }
         }
 
-        // Runs only while the shelf has something to see to: one look at a time, when Looks says one may be built.
+        // An idle officer in the cap the option no longer says: a look a scene needs, so made in play at the pace of Looks.
+        private bool AnyCapsDue()
+        {
+            for (int i = 0; i < _actors.Count; i++)
+            {
+                if (!_actors[i].InUse && CapsOutOfDate(_actors[i]))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Runs only while the shelf has something to see to: one look at a time, when Looks says one may be built. The
+        // uniformed still to be made and an officer in the wrong cap are looks a scene needs; a worn civilian's new look is
+        // only for variety, so it waits for a screen that hides the merge (AskDoor): up to 1.0.44 it was made in play, a
+        // few seconds after a scene handed somebody worn back. The first look is a frame on, so the routine never ends
+        // inside the call that starts it.
         private IEnumerator Tending()
         {
             while (_uniformsDue || AnyStale())
             {
                 yield return null;
+                if (!_uniformsDue && !Looks.Hidden && !AnyCapsDue())
+                {
+                    AskDoor();
+                    break;   // nothing a frame until then
+                }
                 if (!Looks.Free)
                 {
                     continue;
@@ -434,6 +457,10 @@ namespace RealLifeOverhaul
                 StreetActor actor = _actors[i];
                 if (actor.Stale && !actor.InUse && actor.IsValid && actor.Look == ActorLook.Civilian)
                 {
+                    if (!Looks.Hidden)
+                    {
+                        continue;   // only for variety: left for a screen that hides the merge (AtDoor)
+                    }
                     Redress(actor);
                     return;
                 }

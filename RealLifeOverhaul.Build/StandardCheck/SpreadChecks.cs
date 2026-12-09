@@ -21,6 +21,8 @@ internal static partial class Program
             "a coat a frame behind the black screen: each is a mesh merge of 1 to 2 ms"),
         ("CityLife/CityPeople.Shelf.cs", "AtDoor", new[] { "ScenePrewarm.NextFrame()", "--_doorLeft" }, new[] { "made < WornAtDoor" },
             "a worn look a frame behind the black screen: each is a mesh merge"),
+        ("People/ActorPool.Door.cs", "AtDoor", new[] { "ScenePrewarm.NextFrame()", "--_doorLeft" }, new[] { "made < WornAtDoor" },
+            "the street pool's worn looks a frame behind the black screen: each is a mesh merge"),
         ("Core/RealLifeOverhaulMod.cs", null, new[] { "ScenePrewarm.AddLate(\"roads: the lane points put in a grid" }, new[] { "ScenePrewarm.Add(\"roads: the lane points put in a grid" },
             "the lane grid (3.8 ms) is made behind the loading screen, in the game's late call, not at the first black screen"),
         ("Driving/CarTuning.cs", "OnUpdate", new[] { "WorkSlice.Of(SliceMs", "Carry(ref slice" }, new[] { "WorkSlice.Whole", "_handling.Apply(" },

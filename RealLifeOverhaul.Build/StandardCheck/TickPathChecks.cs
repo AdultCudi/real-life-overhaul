@@ -33,6 +33,9 @@ internal static partial class Program
         ("Social/Flare/FlareFaceMoment.cs", new[] { "Of" }),
         // The living city's shelf: the frames it waits through and what it asks each one.
         ("CityLife/CityPeople.Shelf.cs", new[] { "Tending", "AnyWorn", "AskDoor" }),
+        // The street pool's shelf, the same (its worn civilians were dressed again in play up to 1.0.44).
+        ("People/ActorPool.cs", new[] { "Tending", "AnyStale", "AnyCapsDue" }),
+        ("People/ActorPool.Door.cs", new[] { "AskDoor" }),
         // The session record and the mod's share of each frame: every frame while the record runs.
         ("Diagnostics/SessionWatch.cs", new[] { "Update", "OnUpdate" }),
         ("Diagnostics/SessionWatch.Timing.cs", new[] { "Split", "Figures", "CaptureTiming" }),
