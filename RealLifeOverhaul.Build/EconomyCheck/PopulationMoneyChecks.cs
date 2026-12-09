@@ -144,6 +144,40 @@ internal static partial class Program
         Check(unprovidedLater == 0 && homeAloneLater == 0 && unresolvedLater == 0 && followedLater > later.People.Live,
             "population money: after two years of births, deaths, partings, children leaving home and arrivals, still nobody at home with no money coming in, and every screen's row there ("
             + unprovidedLater + ", " + homeAloneLater + " alone; " + unresolvedLater + " of " + followedLater + (firstLater != null ? ": " + firstLater : string.Empty) + ")");
+        PopulationPairingMoney();
+    }
+
+    // Two singles who move in together bring their money with them, and take it from the household they leave: the city's savings are the same after.
+    private static void PopulationPairingMoney()
+    {
+        PopulationMade(31, out PopulationState s, out _);
+        var ld = new LifeRules.LifeDay();
+        ld.Begin(s);
+        PersonTable pt = s.People;
+        for (int p = 0; p < pt.Count; p++)
+        {
+            int h = pt.Alive(p) ? pt.Household[p] : -1;
+            int age = h >= 0 ? s.Age(p, s.Day) : 0;
+            if (h >= 0 && pt.Partner[p] < 0 && age >= LifeRules.CoupleFrom && age <= LifeRules.CoupleTo && pt.Status[p] != (byte)Status.Student
+                && (s.Households.Flags[h] & HouseholdFlags.Players) == 0)
+            {
+                ld.Seeking.Add(p);
+            }
+        }
+        long before = SavingsOf(s);
+        LifeRules.EndOfDay(s, ld, s.Day + 1);
+        long after = SavingsOf(s);
+        Check(ld.Paired > 0 && before > 0 && after == before, "population money: " + ld.Paired + " couples moved in together and the city's savings stayed the same (" + before + " before, " + after + " after)");
+    }
+
+    private static long SavingsOf(PopulationState s)
+    {
+        long sum = 0;
+        for (int h = 0; h < s.Households.Count; h++)
+        {
+            sum += s.Households.Alive(h) ? s.Households.Savings[h] : 0;
+        }
+        return sum;
     }
 
     // Households with an adult of working age at home and nobody in work, looking for work or on a pension; and people at home living alone.

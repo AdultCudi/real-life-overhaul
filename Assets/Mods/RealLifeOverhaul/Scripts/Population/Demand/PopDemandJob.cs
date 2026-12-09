@@ -7,7 +7,8 @@ namespace RealLifeOverhaul.Population
     /// and the day's pools are in place): one pass over the households (savings and debt by credit band, spending on leisure, goods and online, cars, the
     /// housing market, satisfaction, taxes), one over the people (adults, the young, work, who wants a course, the professions' seekers, the private wage
     /// bill), one over the employers (commuters' pay, the professions' vacancies) and one over the businesses (takings, sales tax); then each source's figure,
-    /// each district's leans, the anchor and the factors. The same job run whole (<see cref="RunAll"/>) for the offline checks and a test. Game-free.
+    /// each district's leans, the anchor and the factors. The tallies are the job's own until Finish publishes them with the day, so the live state is always a
+    /// whole day (a vote count or a guest's snapshot taken mid-job reads the last day). The same job run whole (<see cref="RunAll"/>) for the offline checks and a test. Game-free.
     /// COST: nothing per frame while idle; at work the slice given (the population's millisecond), about a fifth of the population's own day in all.
     /// </summary>
     public sealed class PopDemandJob
@@ -17,6 +18,7 @@ namespace RealLifeOverhaul.Population
         private PopulationState _s;
         private PoolRules.DemandDay _dd;
         private PopDemandState _m;
+        private readonly PopDemandState _t = new PopDemandState();   // the day's district tallies while the job runs; the live state gets them whole in Finish
         private int[] _pulls;
         private Phase _phase = Phase.Idle;
         private int _cursor, _day, _monthDays;
@@ -31,7 +33,7 @@ namespace RealLifeOverhaul.Population
         public bool Busy => _phase != Phase.Idle;
         public Phase Now => _phase;
 
-        /// <summary>A day's measure begins: the demand's districts sized for the city, its identity checked (another population is anchored again), the tallies at nothing.</summary>
+        /// <summary>A day's measure begins: the job's own districts sized for the city, the tallies at nothing; the live state is not touched until Finish.</summary>
         public void Begin(PopulationState s, PoolRules.DemandDay dd, int[] pulls, PopDemandState m)
         {
             _s = s;
@@ -40,12 +42,6 @@ namespace RealLifeOverhaul.Population
             _pulls = pulls;
             _day = s.Day;
             _monthDays = GenerateRules.MonthDays(s.YearDays);
-            if (m.Seed != s.Seed || m.Generated != s.Generated)
-            {
-                m.Forget();
-                m.Seed = s.Seed;
-                m.Generated = s.Generated;
-            }
             if (_ids.Length != s.Districts.Count)
             {
                 _ids = new string[s.Districts.Count];
@@ -54,8 +50,8 @@ namespace RealLifeOverhaul.Population
             {
                 _ids[d] = s.Districts[d].Id;
             }
-            m.Size(_ids);
-            m.ClearDay();
+            _t.Size(_ids);
+            _t.ClearDay();
             _savings = _wealth = _leisure = _bargains = _carWant = _sellers = _budget = _rent = _taxes = _wages = _turnover = _proSeekers = _content = 0;
             Array.Clear(_borrow, 0, _borrow.Length);
             Array.Clear(_online, 0, _online.Length);
@@ -197,9 +193,9 @@ namespace RealLifeOverhaul.Population
             if (recent || looking)
             {
                 _housing++;
-                if (!away && d < _m.Districts)
+                if (!away && d < _t.Districts)
                 {
-                    _m.Housing[d]++;
+                    _t.Housing[d]++;
                 }
                 if (building >= 0 && disposable > 0)
                 {
@@ -215,18 +211,18 @@ namespace RealLifeOverhaul.Population
             _content += PopDemandRules.Content(hh.Rent[h], disposable, savings, debt, outOfWork, flatSqm, hh.Size[h]);
             _contentCount++;
             _taxes += inc.IncomeTax + (long)hh.Rent[h] * PopulationCatalogue.PropertyTaxShare / 1000;
-            if (away || d >= _m.Districts)
+            if (away || d >= _t.Districts)
             {
                 return;   // no flat to count it in (its building is not standing at this load)
             }
-            _m.Households[d]++;
-            _m.Income[d] += inc.Gross;
-            _m.Disposable[d] += disposable;
-            _m.Saved[d] += pools ? disposable - hh.Rent[h] - spent : 0;
-            _m.Debt[d] += disposable > 0 ? Math.Min(Math.Max(0, debt), (long)PopDemandCatalogue.PoorDebtDays * disposable / 100) : 0;   // past the poor band's line a lender counts no more
+            _t.Households[d]++;
+            _t.Income[d] += inc.Gross;
+            _t.Disposable[d] += disposable;
+            _t.Saved[d] += pools ? disposable - hh.Rent[h] - spent : 0;
+            _t.Debt[d] += disposable > 0 ? Math.Min(Math.Max(0, debt), (long)PopDemandCatalogue.PoorDebtDays * disposable / 100) : 0;   // past the poor band's line a lender counts no more
             if (band >= 0)
             {
-                _m.Borrowing[d * PopDemandCatalogue.Bands + band] += Math.Max(0, disposable);
+                _t.Borrowing[d * PopDemandCatalogue.Bands + band] += Math.Max(0, disposable);
             }
         }
 
@@ -247,13 +243,13 @@ namespace RealLifeOverhaul.Population
             int d = s.Households.District[h];
             int age = s.Age(p, _day);
             var status = (Status)pt.Status[p];
-            if (d < _m.Districts)
+            if (d < _t.Districts)
             {
-                _m.People[d]++;
-                _m.Adults[d] += age >= PopulationCatalogue.AdultLeast ? 1 : 0;
-                _m.Youth[d] += age >= PopDemandCatalogue.YouthFrom && age <= PopDemandCatalogue.YouthTo ? 1 : 0;
-                _m.Workers[d] += status == Status.Worker ? 1 : 0;
-                _m.Unemployed[d] += status == Status.Unemployed ? 1 : 0;
+                _t.People[d]++;
+                _t.Adults[d] += age >= PopulationCatalogue.AdultLeast ? 1 : 0;
+                _t.Youth[d] += age >= PopDemandCatalogue.YouthFrom && age <= PopDemandCatalogue.YouthTo ? 1 : 0;
+                _t.Workers[d] += status == Status.Worker ? 1 : 0;
+                _t.Unemployed[d] += status == Status.Unemployed ? 1 : 0;
             }
             int e = pt.Job[p];
             if (status == Status.Worker && e >= 0 && e < s.Employers.Count && s.Employers.Kind[e] != (byte)EmployerKind.Public)
@@ -300,9 +296,9 @@ namespace RealLifeOverhaul.Population
                 }
                 _turnover += bt.Takings[b];
                 _taxes += bt.Takings[b] * PopulationCatalogue.SalesTax / 1000;
-                if (bt.District[b] < _m.Districts)
+                if (bt.District[b] < _t.Districts)
                 {
-                    _m.Businesses[bt.District[b]]++;
+                    _t.Businesses[bt.District[b]]++;
                 }
             }
         }
@@ -323,6 +319,14 @@ namespace RealLifeOverhaul.Population
             {
                 pull += _pulls[i] > -1000 ? _pulls[i] + HousingRules.PullScale : 0;
             }
+            if (m.Seed != s.Seed || m.Generated != s.Generated)
+            {
+                m.Forget();   // another population: anchored again
+                m.Seed = s.Seed;
+                m.Generated = s.Generated;
+            }
+            m.Size(_ids);
+            m.TakeDay(_t);
             long[] now = m.Now;
             now[(int)PopSource.Savings] = _savings;
             now[(int)PopSource.BorrowPoor] = _borrow[PopDemandRules.Poor];

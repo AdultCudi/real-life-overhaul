@@ -133,6 +133,32 @@ namespace RealLifeOverhaul.Population
             Array.Clear(Borrowing, 0, Borrowing.Length);
         }
 
+        /// <summary>
+        /// Every district's day figures taken from <paramref name="day"/>, a state sized for the same districts: the day's tallies of a job
+        /// published at once, so a reader never sees a day half counted.
+        /// </summary>
+        public void TakeDay(PopDemandState day)
+        {
+            Take(Households, day.Households);
+            Take(Businesses, day.Businesses);
+            Take(Adults, day.Adults);
+            Take(People, day.People);
+            Take(Workers, day.Workers);
+            Take(Unemployed, day.Unemployed);
+            Take(Youth, day.Youth);
+            Take(Housing, day.Housing);
+            Take(Income, day.Income);
+            Take(Disposable, day.Disposable);
+            Take(Saved, day.Saved);
+            Take(Debt, day.Debt);
+            Take(Borrowing, day.Borrowing);
+        }
+
+        private static void Take<T>(T[] to, T[] from)
+        {
+            Array.Copy(from, to, Math.Min(to.Length, from.Length));
+        }
+
         /// <summary>The anchor forgotten: the next settled day is the first again (a city generated again, or a save from another population).</summary>
         public void Forget()
         {
