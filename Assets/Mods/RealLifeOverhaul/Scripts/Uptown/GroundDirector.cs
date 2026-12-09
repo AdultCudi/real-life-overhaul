@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using BAModAPI;
+using RealLifeOverhaul.GameUi;
 using RealLifeOverhaul.NewBuildings;
 using RealLifeOverhaul.NewGround;
 using UI.Notification;
@@ -32,7 +33,7 @@ namespace RealLifeOverhaul.Uptown
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
         private const float Look = 0.25f;                     // s of real time between two looks while a test runs
-        private const string NoticeId = "RealLifeOverhaul uptown ground";   // one notice at a time: a new one replaces it
+        private const string NoticeId = "RealLifeOverhaul uptown ground";   // one notice at a time: a new one takes the old one down (NoticeReplace)
         private const float NoticeSeconds = 10f;              // s
 
         public static IModLogger Logger;
@@ -316,7 +317,7 @@ namespace RealLifeOverhaul.Uptown
 
         private static void Notice(string key, Dictionary<string, string> data)
         {
-            Notifications.Show(NotificationType.Info, key, data, NoticeSeconds, NoticeId, null, notificationSound: false, trackOnSaveGame: false);
+            NoticeReplace.Show(NotificationType.Info, key, data, NoticeSeconds, NoticeId);
         }
 
         private static string Metres(float value)
