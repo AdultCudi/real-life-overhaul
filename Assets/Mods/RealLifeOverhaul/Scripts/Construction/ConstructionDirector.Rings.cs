@@ -87,6 +87,17 @@ namespace RealLifeOverhaul.Construction
             return "reallife_bld_answer_ring_reported";
         }
 
+        // The player's word to a ring kept only while the cover stands: a bid withdrawn, below the cover asked or not opened leaves the ring (no cut, and no case if it is found).
+        private void RingCovered(TenderFile t, bool bid)
+        {
+            RingFile g = _state.Ring(t.Id);
+            if (g != null && g.Answer == RingFile.Joined && (!bid || t.BidPermille < RingRules.PlayerCoverPermille))
+            {
+                g.Answer = RingFile.Refused;
+                Logger?.Info("Construction: the player's cover for the ring on tender " + t.Id + " does not stand; the ring is left.");
+            }
+        }
+
         // The award's rival bids as the ring has them: a member's own price put up (the leader) or a cover, or struck out when
         // the ring was reported. The bids kept, counted.
         private int RingBids(TenderFile t, int days, Speciality need, int count)
