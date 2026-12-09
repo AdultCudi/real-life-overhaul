@@ -174,13 +174,23 @@ namespace RealLifeOverhaul.Careers
                             CareersText.T("reallife_own_contract_left", "time", CareersText.Minutes(OwnRules.Left(c))), late ? CellTone.Red : CellTone.Plain);
                         bool fromApp = _director.ContractFromApp(c);   // the work starts at a desk of an office business of the player's, or here only where no desk could be had
                         string why = _director.CanWorkContract(c);
+                        ClientMark client = _director.ClientMarkOf(c);   // a trade is worked at the client's building: its address and Show on map, or that it is gone
                         if (!fromApp)
                         {
                             box.Line(CareersText.T("reallife_own_where_desk"), CellTone.Green);
                         }
+                        else if (client == ClientMark.Gone)
+                        {
+                            box.Line(CareersText.T("reallife_own_client_gone"), CellTone.Red);
+                        }
                         else if (why != null)
                         {
                             box.Line(CareersText.T(why), CellTone.Yellow);
+                        }
+                        if (client == ClientMark.Show)
+                        {
+                            box.Line(CareersText.T("reallife_own_client_at", "address", CareersDirector.ClientAddress(c)), CellTone.Plain);
+                            MapButton(box.ButtonRow(), () => _director.ShowContractPlace(id));
                         }
                         Transform buttons = box.ButtonRow();
                         if (fromApp)
