@@ -768,6 +768,10 @@ internal static partial class Program
             "agency book: a fee is paid in one place only, from an event of the rules (the month's call is one: " + BookOccurs(book, "AgencyBookRules.MonthEnd(") + ")");
         Check(ModSource(@"Economy\Estate\EstateDirector.BookTests.cs").Contains("AgencyBookRules.MonthEnd(agency, System.Math.Max(_state.Months, agency.Book.Month) + 1, Save.Day, _blockEvents)") && BookOccurs(book, "_blockEvents.Clear();") >= 2,
             "agency book: the test's month is a month beyond the last, so no fee is paid twice for it");
+        // Decide and MonthEnd do not tidy (only Resign and CloseAll do, which tell nothing): the director does, once the pass's last notice has read its block.
+        int tidyAt = book.IndexOf("AgencyBookRules.Tidy(book);", StringComparison.Ordinal), lastTell = book.LastIndexOf("\"reallife_estate_note_block_fees\"", StringComparison.Ordinal);
+        Check(BookOccurs(book, "AgencyBookRules.Tidy(") == 1 && lastTell > 0 && tidyAt > lastTell && BookOccurs(rules, "Tidy(book)") == 1 && BookOccurs(rules, "Tidy(agency.Book)") == 1,
+            "agency book: the lost blocks are tidied after the pass's notices have read the blocks they are about, not inside the rules' pass");
         Check(game.Contains("ManagementFeeKey = \"reallife_transaction_estate_agency_fee\"") && game.Contains("LettingFeeKey = \"reallife_transaction_estate_agency_letting\"")
               && BizLines.Of("reallife_transaction_estate_agency_fee") == BizLine.Takings && BizLines.Of("reallife_transaction_estate_agency_letting") == BizLine.Takings,
             "agency book: both fee keys are takings of the business among BizLines' lists, so the Company app's books and BizMan count them once");
