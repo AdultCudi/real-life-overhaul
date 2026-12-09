@@ -99,7 +99,7 @@ namespace RealLifeOverhaul.Events
         private bool _stateLoaded;
         private int _lastHour = -1;
         private int _announcedDay, _toldDay, _doneDay;
-        private int _stageFailures;
+        private int _stageFailures, _failDay;   // costly failed tries, and the game day they were counted on
         private Contact _bulletin;
         // A wreck another feature set alight (CrashFire): flames only, no engine.
         private VehicleComponent _crashCar;
@@ -533,7 +533,7 @@ namespace RealLifeOverhaul.Events
                         Notifications.Show(NotificationType.Info, EventCalendar.Today(plan.Kind), new Dictionary<string, string>(2) { { "from", Clock(plan.From) }, { "to", Clock(plan.To) } }, 9f);
                     }
                 }
-                else if (_street.Costly && ++_stageFailures >= 3)
+                else if (_street.Costly && CountFailure() >= 3)
                 {
                     // A try that got as far as closing the road is costly and moves traffic: after three it is not held today.
                     _doneDay = TimeHelper.CurrentDay;
@@ -630,11 +630,24 @@ namespace RealLifeOverhaul.Events
             }
         }
 
+        // The costly failed tries of today: a count left from an earlier day, or from another save, must not shorten today's three.
+        private int CountFailure()
+        {
+            int day = TimeHelper.CurrentDay;
+            if (_failDay != day)
+            {
+                _failDay = day;
+                _stageFailures = 0;
+            }
+            return ++_stageFailures;
+        }
+
         private void LoadState()
         {
             _stateLoaded = true;
             _bulletin = null;
             _announcedDay = _toldDay = _doneDay = 0;
+            _stageFailures = _failDay = 0;
             _weather.LastForecastDay = 0;
             FireDamage.ClosedKey = null;
             FireDamage.ReopenAt = 0f;
