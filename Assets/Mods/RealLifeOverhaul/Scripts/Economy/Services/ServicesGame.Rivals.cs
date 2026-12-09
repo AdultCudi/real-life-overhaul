@@ -503,8 +503,9 @@ namespace RealLifeOverhaul.Economy
 
         /// <summary>
         /// Mends a takeover that stopped half way (before this was mended the game's method threw, see <see cref="Overtake"/>): the building is the player's and the sale is still
-        /// listed as the rival's. The steps the game never reached are done: the schedule filled, the map's marker and filters, the rival timeline. True if the building was in that
-        /// state. Read on the day event, once for each such sale, which is then dropped.
+        /// listed as the rival's. Only for a sale whose own purchase began (<see cref="RivalSale.Buying"/>): the end state alone is also that of a business taken over in BizMan.
+        /// The steps the game never reached are done: the schedule filled, the map's marker and filters, the rival timeline. True if the building was in that state. Read on the day
+        /// event, once for each such sale, which is then dropped.
         /// </summary>
         public static bool Mend(BuildingRegistration reg, RivalSale sale)
         {
