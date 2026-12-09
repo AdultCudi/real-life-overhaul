@@ -54,7 +54,7 @@ namespace RealLifeOverhaul
             {
                 _noRoomAt = -1;
             }
-            if (nearest >= 0 && _boss == null && nearest != _noRoomAt && LooksReady(nearest) && onFoot && best < BossAppears * BossAppears)
+            if (nearest >= 0 && _boss == null && onFoot && nearest != _noRoomAt && LooksReady(nearest) && best < BossAppears * BossAppears)
             {
                 PutBoss(nearest, boards, best);
             }
@@ -88,9 +88,10 @@ namespace RealLifeOverhaul
             }
         }
 
-        // The boss and, on the player's rota day, the colleague, in their looks on the shelf ahead of need from the depot's 100 m,
-        // a look at a time at the pace of People/Looks: put out as they came, the two were two mesh merges in one frame
-        // (RLO-PERF-024). True once both wear them; then a pass over the two a look.
+        // The boss and, on the player's rota day, the colleague, in their looks on the shelf ahead of need from the depot's 100 m
+        // on foot, a look at a time at the pace of People/Looks: put out as they came, the two were two mesh merges in one frame
+        // (RLO-PERF-024). Never asked in a car, indoors or on a job: a look for a boss nobody walks up to is a merge for nothing.
+        // True once both wear them; then a pass over the two a look.
         private bool LooksReady(int employer)
         {
             Employer who = CareerCatalogue.All[employer];
