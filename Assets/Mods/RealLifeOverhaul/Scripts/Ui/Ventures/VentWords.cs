@@ -42,10 +42,22 @@ namespace RealLifeOverhaul.Ui
             return this;
         }
 
+        private Func<long, string> _whole;
+
+        /// <summary>Sets how a whole sum is written, from the long itself: past 16.7M a float rounds it a few dollars off, and the parts would not add to the total.</summary>
+        public VentWords WithWhole(Func<long, string> whole)
+        {
+            _whole = whole;
+            return this;
+        }
+
         public string Money(float money) => _money(money);
 
-        /// <summary>A sum as a table's column wants it: the game's own short money words (6.25M).</summary>
-        public string Short(long money) => _money((float)money);
+        /// <summary>A whole sum written exactly; the money words where none is set.</summary>
+        public string Money(long money) => _whole != null ? _whole(money) : _money((float)money);
+
+        /// <summary>A sum as a table's column wants it: the game's own money words, from the long where it is set.</summary>
+        public string Short(long money) => Money(money);
 
         /// <summary>A share in basis points as per cent: 25%, 23.9%.</summary>
         public static string Share(int shareBp) => (shareBp / 100f).ToString(shareBp % 100 == 0 ? "0" : "0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";

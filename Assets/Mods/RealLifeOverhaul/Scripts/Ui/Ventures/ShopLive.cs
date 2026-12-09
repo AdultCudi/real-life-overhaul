@@ -177,7 +177,7 @@ namespace RealLifeOverhaul.Ui
                 {
                     Key = shop.Place, Name = shop.Name, Business = p.Business, Quality = OnlineText.Quality(shop.Quality), Orders = shop.Today.Orders,
                         Queue = shop.Orders.Count, Overdue = shop.Overdue(now),
-                    Halves = Math.Max(0, Math.Min(10, shop.Stars / 100)), Reviews = x.Reviews, Takings = shop.Today.Takings, Profit = shop.Today.Profit, Week = week.Takings,
+                    Halves = OnlineExtraRules.ShopHalves(shop.Stars), Reviews = x.Reviews, Takings = shop.Today.Takings, Profit = shop.Today.Profit, Week = week.Takings,
                         Offline = shop.Offline,
                     Express = OnlineExtraRules.Express(x, state.Districts.Count), FeeCents = x.FeeCents, FreeOverCents = x.FreeOverCents, Packing = x.Packing, Night = x.Night,
                         Match = x.Match,

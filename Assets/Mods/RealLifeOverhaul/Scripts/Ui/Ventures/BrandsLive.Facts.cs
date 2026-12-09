@@ -129,6 +129,7 @@ namespace RealLifeOverhaul.Ui
             }
             var districts = new List<BraDistrictFact>(b.Districts.Count);
             var pushDistricts = new List<string>(4);
+            var localCosts = new List<long>(4);
             for (int i = 0; i < b.Districts.Count; i++)
             {
                 int shops = BrandRules.Shops(state, b, b.Districts[i].Name);
@@ -136,6 +137,7 @@ namespace RealLifeOverhaul.Ui
                 if (shops > 0)
                 {
                     pushDistricts.Add(BrandsText.District(b.Districts[i].Name));
+                    localCosts.Add(BrandRules.PushCost(BrandCatalogue.PushLocal, Math.Max(1, shops), index));
                 }
             }
             int good;
@@ -165,28 +167,16 @@ namespace RealLifeOverhaul.Ui
                     "best", BrandsText.Points(best), "average", BrandsText.Rec(BrandRules.SpreadRec(state, b))),
                 BidFranchise = bidder != null ? bidder.Id : 0, BidAmount = b.Bid, WeekNames = names, Mine = mine, Rival = rv, Districts = districts.ToArray(),
                 PushKinds = new[] { BrandsText.Push(BrandCatalogue.PushLocal), BrandsText.Push(BrandCatalogue.PushCity), BrandsText.Push(BrandCatalogue.PushCreators) },
-                PushDistricts = pushDistricts.ToArray(),
+                PushDistricts = pushDistricts.ToArray(), LocalCosts = localCosts.ToArray(),
                 PushCosts = new long[]
                 {
-                    pushDistricts.Count > 0 ? BrandRules.PushCost(BrandCatalogue.PushLocal, Math.Max(1, BrandRules.Shops(state, b, FirstDistrict(state, b))), index) : 0,
+                    localCosts.Count > 0 ? localCosts[0] : 0,
                     BrandRules.PushCost(BrandCatalogue.PushCity, 0, index), BrandRules.PushCost(BrandCatalogue.PushCreators, 0, index,
                         BrandsDirector.CreatorsQuote(BrandCatalogue.PushCreators))
                 },
                 PushDays = new[] { BrandRules.PushDays(BrandCatalogue.PushLocal), BrandRules.PushDays(BrandCatalogue.PushCity), BrandRules.PushDays(BrandCatalogue.PushCreators) },
                 BestShop = worst
             };
-        }
-
-        private static string FirstDistrict(BrandsState state, Brand b)
-        {
-            for (int i = 0; i < b.Districts.Count; i++)
-            {
-                if (BrandRules.Shops(state, b, b.Districts[i].Name) > 0)
-                {
-                    return b.Districts[i].Name;
-                }
-            }
-            return null;
         }
 
         // A rival brand is named after one of the game's named rivals, in the order the rivals are listed in: the same names the investors' rivals have.
@@ -305,7 +295,7 @@ namespace RealLifeOverhaul.Ui
                 Overs = target > 0 ? (int)((sales - target) * 100 / target) : 0, OnTime = ring != null ? ring.OnTime : 0, Months = ring != null ? ring.Count : 0, OwnInside = inside,
                 ExclusiveLine = f.Exclusive ? _words.F("reallife_ui_bra_exclusive_line", "{metres} m round the shop", "metres",
                     BraPages.Radius.ToString(Inv)) : _words.T("reallife_ui_bra_shared_line", "Shared"),
-                StandardsLine = f.Seen < 0 ? BrandsText.T("reallife_brand_fr_never_seen") : _words.F("reallife_ui_bra_standards_line",
+                StandardsLine = f.Seen < 0 ? BrandsText.T("reallife_brand_fr_never_seen", "minimum", BrandsText.Minimum(b != null ? b.Minimum : 0)) : _words.F("reallife_ui_bra_standards_line",
                     "Last inspected at {points} points, against a minimum of {minimum}.", "points", f.Seen.ToString(Inv),
                     "minimum", (b != null ? b.Minimum : 0).ToString(Inv)),
                 CanAgree = f.Ask != Ask.None && !(f.Ask == Ask.Dispute && f.Suit != 0), CanDecline = f.Ask != Ask.None && !(f.Ask == Ask.Dispute && f.Suit != 0),
