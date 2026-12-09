@@ -140,6 +140,15 @@ internal static partial class Program
             "startup money: one deal with a business in 30 days, and a second is refused, not booked");
         Check(StartupMoney.Related(c, fair, fair, "Cafe", 14) == 0 && c.Acc.RelatedDeals == 2 && StartupMoney.RelatedCheck(c, "Gym", fair, 15) == StartupMoney.RelatedNo,
             "startup money: over 90 days the deals total a share of the firm's burn; past it a strict board refuses");
+        bool capsFine = true;
+        for (int stage = 0; stage < VentureCatalogue.BurnByStage.Length; stage++)
+        {
+            Cap staged = FundedCap();
+            staged.Stage = stage;
+            long room = (long)VentureCatalogue.BurnByStage[stage] * MoneyCatalogue.RelatedWindow * MoneyCatalogue.RelatedShare / 1000;
+            capsFine &= room > 0 && StartupMoney.RelatedCheck(staged, "Zed", room, 100) == StartupMoney.RelatedOk && StartupMoney.RelatedCheck(staged, "Zed", room + 1, 100) != StartupMoney.RelatedOk;
+        }
+        Check(capsFine, "startup money: at every stage the deals of 90 days may total the written share of the stage's burn to the cent, and no more");
         Cap lenient = FundedCap(0);
         StartupMoney.Related(lenient, fair, fair, "Shop", 12);
         StartupMoney.Related(lenient, fair, fair, "Cafe", 14);

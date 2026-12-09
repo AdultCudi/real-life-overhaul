@@ -503,7 +503,7 @@ namespace RealLifeOverhaul.Tech
                 }
                 window += day - r.Day < MoneyCatalogue.RelatedWindow ? r.Paid : 0L;
             }
-            long cap = VentureCatalogue.BurnByStage[Math.Max(0, Math.Min(VentureCatalogue.BurnByStage.Length - 1, c.Stage))] * MoneyCatalogue.RelatedWindow * MoneyCatalogue.RelatedShare / 1000;
+            long cap = (long)VentureCatalogue.BurnByStage[Math.Max(0, Math.Min(VentureCatalogue.BurnByStage.Length - 1, c.Stage))] * MoneyCatalogue.RelatedWindow * MoneyCatalogue.RelatedShare / 1000;   // widened first, or the product passes 2 billion from the first round
             if (window + paid <= cap)
             {
                 return RelatedOk;
