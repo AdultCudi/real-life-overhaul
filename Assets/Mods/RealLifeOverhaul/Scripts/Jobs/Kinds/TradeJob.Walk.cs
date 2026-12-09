@@ -42,6 +42,25 @@ namespace RealLifeOverhaul
             return Ground(middle + right * x - front * z);
         }
 
+        // The walk-off is measured from the middle of the work and out to its farthest point and the reach beyond it, not from where the shift began:
+        // the corners of a big plot are further from a start at its kerb than the reach.
+        private void LeaveFromWork(int count)
+        {
+            Vector3 middle = Vector3.zero;
+            for (int i = 0; i < count; i++)
+            {
+                middle += _points[i];
+            }
+            middle /= Mathf.Max(1, count);
+            float farthest = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                farthest = Mathf.Max(farthest, JobSpots.Flat(middle, _points[i]));
+            }
+            _leaveAt = middle;
+            _leaveRadius = TradeRules.LeaveRadius(farthest, LeaveReach);
+        }
+
         // A place on the pavement near a point if there is one with room, else the point itself.
         private static Vector3 Ground(Vector3 at)
         {
@@ -57,6 +76,7 @@ namespace RealLifeOverhaul
                 TradeRules.Corner(c, width, depth, out float x, out float z);
                 _points[c] = Local(x, z);
             }
+            LeaveFromWork(TradeRules.Corners);
             _units = TradeRules.Corners;
             _onSetUp = () => SetUp(Time.time);
             _onPress = () => Press(Time.time);
@@ -152,6 +172,7 @@ namespace RealLifeOverhaul
                 TradeRules.Post(p, out float x, out float z);
                 _points[p] = Local(x, z);
             }
+            LeaveFromWork(TradeRules.Posts);
             _watchSeed = (uint)TradeDice.Mix(TimeHelper.CurrentDay, _onSite ? _site.Id : 0, Mathf.RoundToInt(TimeHelper.NowInMinutes()), 0x2B992DDFu);
             _onCatch = () => Catch(Time.time);
             _onSkip = OfferSkip;

@@ -230,6 +230,22 @@ internal static partial class Program
         TradeRules.Corner(2, 20f, 10f, out float x2, out float z2);
         TradeRules.Corner(5, 20f, 10f, out float x5, out float z5);
         Check(x0 == -10f && z0 == -5f && x2 == 10f && z2 == 5f && x5 == 10f && z5 == -5f, "trades survey: the four corners of the land, front first, and round again");
+        // A surveyor may start anywhere within 30 m of a plot's middle (the works site's reach) and must be able to walk to every corner and not be told they walked off.
+        bool reaches = TradeRules.LeaveRadius(0f, 32f) == 32f && TradeRules.LeaveRadius(-3f, 32f) == 32f;
+        bool oldFailed = false;
+        for (int size = 21; size <= 60; size++)
+        {
+            float farthest = 0f;
+            for (int c = 0; c < TradeRules.Corners; c++)
+            {
+                TradeRules.Corner(c, size, size, out float cx, out float cz);
+                farthest = Math.Max(farthest, (float)Math.Sqrt(cx * cx + cz * cz));
+            }
+            float radius = TradeRules.LeaveRadius(farthest, 32f);
+            reaches &= radius >= 30f && radius >= farthest + 32f;   // a start at the edge of the site's reach is inside, and so is every corner from the middle
+            oldFailed |= 30f + farthest > 32f;                      // from a start 30 m out on the far side, the corner was beyond a flat 32 m
+        }
+        Check(reaches && oldFailed, "trades survey: the walk-off is measured from the middle of the work, out to the farthest corner and 32 m beyond, so a big plot can be surveyed from any start");
         int noises = 0;
         bool same = true;
         for (int r = 0; r < 4000; r++)

@@ -88,6 +88,7 @@ namespace RealLifeOverhaul
         private Vector3 _doorInwards;       // ...facing this way: square to the car
         private bool _onFootShown;
         private float _pickupBy;         // when the waiting passenger gives up, whatever happens at the door
+        private float _pickupFrom;       // when the wait for the pick-up began: a failed boarding sends the passenger back to wait, and does not start it afresh
 
         private float _harsh = HarshG;      // for the car of this ride
         private float _bump = HarshG + TaxiComfortRules.Normal.BumpOver;
@@ -201,6 +202,7 @@ namespace RealLifeOverhaul
             DeskFare();
             Go(Step.ToPickup, now, 110f + JobSpots.Flat(from, _pickup.Front) / 4.5f);
             _pickupBy = _stepEnd;
+            _pickupFrom = _stepFrom;
             Show(JobText.T("reallife_job_taxi_obj_pickup", "place", _pickup.Name));
             Mark(_pickup.Front, _pickupLabel);
             Ctx.Logger?.Info("Jobs: taxi fare from " + _pickup.Name + " to " + _drop.Name + ", " + _metres.ToString("F0") + " m.");
@@ -343,7 +345,7 @@ namespace RealLifeOverhaul
             _boardCarAt = carAt;
             Unmark();
             Show(JobText.T("reallife_job_taxi_obj_boarding"));
-            _pickupUsed = Mathf.Clamp01((now - _stepFrom) / Mathf.Max(1f, _stepEnd - _stepFrom));
+            _pickupUsed = Mathf.Clamp01((now - _pickupFrom) / Mathf.Max(1f, _pickupBy - _pickupFrom));
             Go(Step.Boarding, now, BoardAllow);
         }
 
