@@ -179,9 +179,15 @@ namespace RealLifeOverhaul.Careers
             return r;
         }
 
-        // A floor button's arguments, made once for each (the class's key or the floor's, the floor, the course).
+        // A floor button's arguments, made once for each (the class's key or the floor's, the floor, the course) and once for each
+        // language: the course's name in them is already in the game's language of the time, so a change of it makes them anew.
         private object Args(bool here, int floor, int course)
         {
+            if (!string.Equals(_argsLocale, LocalizorManager.LoadedLocale, StringComparison.Ordinal))
+            {
+                _args.Clear();
+                _argsLocale = LocalizorManager.LoadedLocale;
+            }
             long id = ((here ? 1L : 0L) << 62) | ((long)(uint)floor << 31) | (uint)(course + 1);
             if (!_args.TryGetValue(id, out object args))
             {

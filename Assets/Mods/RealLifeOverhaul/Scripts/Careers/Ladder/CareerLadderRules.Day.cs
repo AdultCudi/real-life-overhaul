@@ -176,6 +176,9 @@ namespace RealLifeOverhaul.Careers
         /// <summary>True if a store can meet a demand now: within its week's budget.</summary>
         public static bool Allowed(CityCompany c, int s, StaffWant w) => Cost(w) <= BudgetLeft(c, s);
 
+        // What the company allows for money a member of staff asks: up to half over the store's week budget.
+        private static bool WithinBudget(CityCompany c, int s, StaffWant w) => c.Stores[s].Spent + Cost(w) <= c.Policy.Budget * 3 / 2;
+
         // A demand met (within the band and the budget) or turned down.
         private static void Decide(CityCompany c, int s, Colleague p, bool yes, int day)
         {
@@ -271,13 +274,14 @@ namespace RealLifeOverhaul.Careers
                 bool top = waited >= days * 2 && !(f.Rung == (int)Rung.Executive && f.Seat == (int)SeatFor((Concern)about));
                 if (regional || top)
                 {
-                    Settle(f, s, (Concern)about, seed, day, nameOf);
+                    Settle(f, s, (Concern)about, -1, seed, day, nameOf);
                 }
             }
         }
 
-        // The company's own manager settles what was sent up: a gap with a transfer from the fullest store near it, else a hire; low morale with an outing.
-        private static void Settle(LadderFile f, int s, Concern about, int seed, int day, Func<int, string> nameOf)
+        // The company's own manager settles what was sent up: a gap with a transfer from the fullest store near it, else a hire; low morale with an outing;
+        // money over the budget (about the person's want) as the company would, with no staff moved or taken on.
+        private static void Settle(LadderFile f, int s, Concern about, int person, int seed, int day, Func<int, string> nameOf)
         {
             CityCompany c = f.Company;
             Outlet st = c.Stores[s];
@@ -285,6 +289,15 @@ namespace RealLifeOverhaul.Careers
             {
                 Outing(c, s);
                 st.LowDays = 0;
+                return;
+            }
+            if (about == Concern.Budget)
+            {
+                Colleague asking = c.PersonOf(person);
+                if (asking != null && asking.Want != (int)StaffWant.None)
+                {
+                    Decide(c, s, asking, WithinBudget(c, s, (StaffWant)asking.Want), day);
+                }
                 return;
             }
             Colleague spare = Spare(f, s, false);
@@ -399,7 +412,7 @@ namespace RealLifeOverhaul.Careers
                     case TaskKind.Escalation:
                         if (t.Store >= 0 && t.Store < c.Stores.Count)
                         {
-                            Settle(f, t.Store, (Concern)t.About, seed, day, nameOf);   // the executive above settles it
+                            Settle(f, t.Store, (Concern)t.About, t.Person, seed, day, nameOf);   // the executive above settles it
                         }
                         break;
                     case TaskKind.Appoint:

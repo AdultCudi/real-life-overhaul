@@ -166,12 +166,13 @@ namespace RealLifeOverhaul.Careers
         }
 
         /// <summary>
-        /// The thousandths of a point that hours of work teach a skill: <see cref="StudyCatalogue.WorkLearn"/> an hour at 0 points, less the more of it is held,
-        /// by the management ladder's factor (thousandths; 1000 with none). A job's day (CareersDirector.LearnAtWork) and a stint of own work (OwnRules.Practise) use this one sum.
+        /// The thousandths of a point that minutes of work teach a skill: <see cref="StudyCatalogue.WorkLearn"/> an hour at 0 points, less the more of it is held,
+        /// by the management ladder's factor (thousandths; 1000 with none). A job's day (CareersDirector.LearnAtWork) and a stint of own work (OwnRules.Practise) use this one sum,
+        /// by the minutes really worked: a patrol saved mid-hour and one that goes on teach together what the whole hour does (a whole hour gives the same as ever).
         /// </summary>
-        public static int WorkGain(StudyFile f, int skill, int hours, int ladder)
+        public static int WorkGain(StudyFile f, int skill, int minutes, int ladder)
         {
-            return StudyCatalogue.WorkLearn * hours * (100 - Points(f, skill)) / 100 * ladder / 1000;
+            return StudyCatalogue.WorkLearn * Math.Max(0, minutes) * (100 - Points(f, skill)) / 100 / 60 * ladder / 1000;
         }
 
         /// <summary>

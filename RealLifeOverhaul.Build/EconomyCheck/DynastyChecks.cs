@@ -1115,6 +1115,24 @@ internal static partial class Program
         DynastyStudy.HandOver(g, "Ann", 1000, 10);
         Check(g.Results.Count == 0, "dynasty learning: a degree not finished is no degree");
         Check(DynastyStudy.HandOver(null, "x", 500, 1) == 0, "dynasty learning: with no study file there is nothing to hand over");
+        // The own work rested on the founder's qualifications: the practice, contracts, clause, colleagues and founder's record stay with the founder; the money and history stay.
+        var work = new WorkFile { Pension = 4000, Earned = 9000, DaysWorked = 40, RestraintUntil = 300, RestraintProf = 2, RestraintColleagues = 1, RestraintEmployer = "Law Firm", RestraintWeek = 700,
+            RestraintTested = true, ClaimNumber = 5, ColleaguesUntil = 120, ColleaguesCount = 2, ColleaguesProf = 2, ColleaguesLevel = 1, FounderDay = 200, FounderProf = 2, FounderTop = 3,
+            FounderFrom = "Law Firm", PracticeAfter = 2 };
+        work.Practice.Prof = 2;
+        work.Practice.Opened = 210;
+        work.Practice.Reputation = 70;
+        work.Practice.Served = 6;
+        work.Practice.Late = 1;
+        work.Contracts.Add(new Contract { Id = 1, Prof = 2, Stage = (int)ContractStep.Taken, Hours = 8 });
+        work.Contracts.Add(new Contract { Id = 2, Prof = 2, Stage = (int)ContractStep.Offered, Hours = 12 });
+        OwnRules.HandOver(work);
+        Check(!work.Practice.Open && work.Practice.Reputation == OwnRules.PracticeStart && work.Practice.Served == 0 && work.Practice.Late == 0 && work.Contracts.Count == 0,
+            "dynasty work: the heir has none of the founder's practice or contracts, which rested on qualifications that do not pass on");
+        Check(work.RestraintUntil == 0 && work.RestraintProf == -1 && work.RestraintEmployer.Length == 0 && work.RestraintWeek == 0 && !work.RestraintTested && work.ClaimNumber == 0
+              && work.ColleaguesCount == 0 && work.ColleaguesUntil == 0 && work.ColleaguesProf == -1 && work.FounderDay == 0 && work.FounderProf == -1 && work.FounderTop == 0
+              && work.FounderFrom.Length == 0 && work.PracticeAfter == -1, "dynasty work: the founder's restraint clause, waiting colleagues and founder's record do not bind or help the heir");
+        Check(work.Pension == 4000 && work.Earned == 9000 && work.DaysWorked == 40, "dynasty work: the pension pot and the record of pay stay in the family");
     }
 
     // ---- the save

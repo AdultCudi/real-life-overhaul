@@ -147,8 +147,9 @@ namespace RealLifeOverhaul.Careers
                 bool quiet = _duty.Today == 0;
                 _duty.Shifts++;
                 _duty.Close();
-                if (PoliceRules.ShiftCommended(rating, _duty.Today))
+                if (PoliceRules.ShiftCommended(rating, _duty.Today, _duty.CommendedDay, _duty.Day))
                 {
+                    _duty.CommendedDay = _duty.Day;
                     _duty.Commendations++;
                     Tell2(NotificationType.Success, "reallife_police_note_commend_shift", Data("rating", rating.ToString()), TabJob, null);
                 }

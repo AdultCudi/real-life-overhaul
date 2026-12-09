@@ -96,6 +96,20 @@ internal static partial class Program
         Check(LifeRules.BurnoutFor(0, 480) == 0 && LifeRules.BurnoutFor(mark - 60, 60) == 0, "life: no burnout in a normal week");
         Check(LifeRules.BurnoutFor(mark - 60, 120) == LifeRules.BurnoutPerHour, "life: an hour over the long week is a step of burnout");
         Check(LifeRules.BurnoutFor(mark + 600, 60) == LifeRules.BurnoutPerHour, "life: every hour past it adds the same");
+        // Hours at the player's own firm count in the job's week (ProRules.WorkedInWeek): a first stint of a new week meets none of the last week's total, and a stint that
+        // carries the week over the mark is the one that pays for it.
+        var stale = new Job { WeekOf = 3, WeekMinutes = 2700 };
+        int staleBefore = ProRules.WorkedInWeek(stale, 29, 180);   // day 29 is in week 4 (days 29 to 35)
+        Check(staleBefore == 0 && stale.WeekOf == 4 && stale.WeekMinutes == 180 && LifeRules.BurnoutFor(staleBefore, 180) == 0,
+            "life: the first hours of a new week at the firm meet none of the last week's total, so they add no burnout");
+        Check(ProRules.WorkedInWeek(stale, 31, 60) == 180 && stale.WeekMinutes == 240 && stale.TodayMinutes == 0, "life: hours at the firm add to the week and not to the job's day");
+        var carried = new Job { WeekOf = 4, WeekMinutes = mark - 60 };
+        int carriedBefore = ProRules.WorkedInWeek(carried, 30, 120);
+        Check(carriedBefore == mark - 60 && carried.WeekMinutes == mark + 60 && LifeRules.BurnoutFor(carriedBefore, 120) == LifeRules.BurnoutPerHour,
+            "life: firm hours that make a week long add its burnout, and the week they add to is the long one");
+        var shift = new Job { WeekOf = 3, WeekMinutes = 2700 };
+        ProRules.Worked(shift, 29, 90);
+        Check(shift.WeekOf == 4 && shift.WeekMinutes == 90 && shift.TodayDay == 29 && shift.TodayMinutes == 90, "life: a job's own day still counts the day and the week, rolled to the new week");
         Check(LifeRules.BurnoutMood < LifeRules.BurnoutSignedOff && LifeRules.BurnoutAfterSignedOff < LifeRules.BurnoutSignedOff, "life: the doctor signs off past the mood's mark, and the rest takes it down");
     }
 

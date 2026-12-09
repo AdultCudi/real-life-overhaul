@@ -100,8 +100,8 @@ namespace RealLifeOverhaul.Careers
             f.Tasks.Clear();
             CityCompany c = f.Company;
             c.Clear();
-            c.Key = key ?? string.Empty;
-            c.Name = name ?? string.Empty;
+            c.Key = TechWriter.Clean(key);   // the texts as the save keeps them: the key salts every roll, and a reload must not change it
+            c.Name = TechWriter.Clean(name);
             c.Rival = rival ?? string.Empty;
             int salt = TechRandom.Of(c.Key);
             for (int s = 0; s < stores.Count && c.Stores.Count < StoresMost; s++)
@@ -113,7 +113,7 @@ namespace RealLifeOverhaul.Careers
                     region = c.Districts.Count;
                     c.Districts.Add(from.District ?? string.Empty);
                 }
-                var st = new Outlet { Street = from.Street ?? string.Empty, Number = from.Number, Name = from.Name ?? string.Empty, Region = region };
+                var st = new Outlet { Street = from.Street ?? string.Empty, Number = from.Number, Name = TechWriter.Clean(from.Name), Region = region };
                 int at = c.Stores.Count;
                 c.Stores.Add(st);
                 for (int k = 0; k < from.Staff.Count && k < StaffMost; k++)

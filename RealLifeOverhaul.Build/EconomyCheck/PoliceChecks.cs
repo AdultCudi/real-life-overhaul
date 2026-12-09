@@ -255,6 +255,11 @@ internal static partial class Program
               && !PoliceRules.Commended(DutyMove.Backup, DutyResult.Success, PoliceRules.Deadly) && !PoliceRules.Commended(DutyMove.Arrest, DutyResult.Failed, PoliceRules.Deadly)
               && PoliceRules.ShiftCommended(PoliceRules.CommendRating, 1) && !PoliceRules.ShiftCommended(PoliceRules.CommendRating, 0) && !PoliceRules.ShiftCommended(PoliceRules.CommendRating - 1, 5),
             "police rating: a commendation for a risky or deadly settled incident (never backup) and for a shift ended at 90 with something answered");
+        // A shift begun again the same day keeps the day's rating and count: only the first stop of a day is commended.
+        Check(PoliceRules.ShiftCommended(PoliceRules.CommendRating, 2, -1, 10) && !PoliceRules.ShiftCommended(PoliceRules.CommendRating, 2, 10, 10)
+              && PoliceRules.ShiftCommended(PoliceRules.CommendRating, 2, 10, 11) && !PoliceRules.ShiftCommended(PoliceRules.CommendRating, 0, -1, 10)
+              && !PoliceRules.ShiftCommended(PoliceRules.CommendRating - 1, 5, -1, 10),
+            "police rating: a shift is commended once a day, however many patrols end at a high rating");
         Check(PoliceRules.ReviewBonus(null, 0) == 0 && PoliceRules.ReviewBonus(new[] { 60, 60, 60 }, 3) == 0 && PoliceRules.ReviewBonus(new[] { 100, 100, 100 }, 3) > 0
               && PoliceRules.ReviewBonus(new[] { 0, 0, 0 }, 3) < 0 && Math.Abs(PoliceRules.ReviewBonus(new[] { 100, 100 }, 2)) <= PoliceRules.ReviewBonusMost
               && Math.Abs(PoliceRules.ReviewBonus(new[] { 0, 0 }, 2)) <= PoliceRules.ReviewBonusMost, "police rating: the last shifts' mean moves a review's score either way, and never by more than " + PoliceRules.ReviewBonusMost);
@@ -365,7 +370,7 @@ internal static partial class Program
 
     private static void PoliceFile()
     {
-        var f = new DutyFile { Arrests = 4, Tickets = 3, Commendations = 2, Aid = 1, Talked = 5, Backups = 6, BackedOff = 7, Hurt = 1, Shifts = 12, Answered = 22, Day = 9, Rating = 71, Today = 3 };
+        var f = new DutyFile { Arrests = 4, Tickets = 3, Commendations = 2, Aid = 1, Talked = 5, Backups = 6, BackedOff = 7, Hurt = 1, Shifts = 12, Answered = 22, Day = 9, Rating = 71, Today = 3, CommendedDay = 9 };
         f.Rating = 71;
         f.Close();
         f.Rating = 60;
@@ -376,8 +381,9 @@ internal static partial class Program
         f.Close();
         DutyFile back = DutyStore.Read(DutyStore.Write(f), out int version);
         Check(version == DutyStore.Version && back.Arrests == 4 && back.Tickets == 3 && back.Commendations == 2 && back.Aid == 1 && back.Talked == 5 && back.Backups == 6 && back.BackedOff == 7
-              && back.Hurt == 1 && back.Shifts == 12 && back.Answered == 22 && back.Day == 10 && back.RingDay == 10 && back.Rating == 52 && back.Today == 3 && back.Count == 2 && back.Ring[0] == 60 && back.Ring[1] == 52,
-            "police file: every figure of the officer's file comes back from the save");
+              && back.Hurt == 1 && back.Shifts == 12 && back.Answered == 22 && back.Day == 10 && back.RingDay == 10 && back.Rating == 52 && back.Today == 3 && back.Count == 2 && back.Ring[0] == 60 && back.Ring[1] == 52
+              && back.CommendedDay == 9 && DutyStore.Read("v=1~h:3|1|0|0|0|0|0|0|1|4|9|60|1|2", out _).CommendedDay == -1,
+            "police file: every figure of the officer's file comes back from the save, the day of the last commendation too (a file from before reads as none)");
         var data = new Dictionary<string, string>();
         Check(DutyStore.Load(data, out _) == null, "police file: a save from before it has none, and reads as an officer with a clean slate");
         data[DutyStore.Key] = "RLO1\n";

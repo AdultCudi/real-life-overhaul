@@ -90,8 +90,7 @@ namespace RealLifeOverhaul.Careers
             {
                 int a, b;
                 j.Def.SkillsOf(j.Post.Rank, out a, out b);
-                int hours = Math.Max(1, minutes / 60);
-                StudyRules.Learn(_study, a, StudyCatalogue.WorkLearn * hours * (100 - StudyRules.Points(_study, a)) / 100 * LifeRules.MentorLearn / 1000, day);
+                StudyRules.Learn(_study, a, StudyRules.WorkGain(_study, a, minutes, LifeRules.MentorLearn), day);
             }
         }
 

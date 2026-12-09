@@ -115,7 +115,7 @@ namespace RealLifeOverhaul.Careers
         {
             int minute = hour * 60;
             bool changed = false;
-            for (int i = 0; i < _study.Courses.Count; i++)
+            for (int i = _study.Courses.Count - 1; i >= 0; i--)   // backwards: a course barred by AfterClass leaves the list, and no other is stepped over
             {
                 Enrolment e = _study.Courses[i];
                 CourseDef c = e.Def;
