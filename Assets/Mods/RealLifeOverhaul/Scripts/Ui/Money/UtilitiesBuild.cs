@@ -167,6 +167,7 @@ namespace RealLifeOverhaul.Ui
                     pickedSum += list[i].Owed;
                 }
             }
+            bool picking = v.Picking && owing > 0;   // with no bill owed there is nothing to pick: the page is the plain one, whatever the flag says
             m.Accounts = new UiDataTableModel
             {
                 Columns = new[]
@@ -185,11 +186,11 @@ namespace RealLifeOverhaul.Ui
             };
             for (int i = 0; i < rows.Length; i++)
             {
-                rows[i].Picked = v.Picking && list[i].Picked && list[i].Owed > 0;
+                rows[i].Picked = picking && list[i].Picked && list[i].Owed > 0;
             }
             if (owing > 0)
             {
-                m.Accounts.Picking = v.Picking;
+                m.Accounts.Picking = picking;
                 m.Accounts.PickWords = w.T("reallife_ui_util_pick", "Pick bills to pay");
                 m.Accounts.PickedWords = w.F("reallife_ui_util_picked", "{count} picked, {amount}", "count", picked.ToString(CultureInfo.InvariantCulture), "amount", w.Money(pickedSum));
                 m.Accounts.DoneWords = w.T("reallife_ui_util_pick_done", "Done");
@@ -202,7 +203,7 @@ namespace RealLifeOverhaul.Ui
                         Disabled = picked == 0
                     }
                 };
-                if (!v.Picking)
+                if (!picking)
                 {
                     m.PayAll = new UiActionModel
                     {
@@ -210,7 +211,7 @@ namespace RealLifeOverhaul.Ui
                     };
                 }
             }
-            if (rows.Length > 0 && !v.Picking)   // while bills are picked the table has the room, and its Pay ticked bills is the one main button
+            if (rows.Length > 0 && !picking)   // while bills are picked the table has the room, and its Pay ticked bills is the one main button
             {
                 m.AccountCard = AccountCard(f, list[m.Accounts.Selected], w);
             }

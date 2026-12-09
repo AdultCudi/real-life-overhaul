@@ -1,4 +1,5 @@
 using RealLifeOverhaul.Economy;
+using RealLifeOverhaul.Ui;
 
 // The Finance app fixed, each reproduced here:
 //   1. an approval's interest was taken with no word of it before, and cancelling took it with no question
@@ -78,5 +79,16 @@ internal static partial class Program
               && finance.Contains("per_day = FinanceText.Money(ProductTerms.AdvanceCharge(")
               && approval.IndexOf("desk.CancelApproval(false)", System.StringComparison.Ordinal) > approval.IndexOf("GameConfirm.Show(\"reallife_econ_approval_cancel\"", System.StringComparison.Ordinal),
             "finance fix: an approval's interest is named before it is approved, on its page, and in a question before a cancel takes it");
+        // The pay stepper shows what the player chose and moves on every press; the Pay press pays the same sum.
+        int[] steps = { 500, 1000, 2500, 5000, 10000 };
+        int once = FinanceRules.PayAmount(0, 1200, 9000), more = FinanceRules.StepAmount(once, 1, 9000, true, steps), twice = FinanceRules.PayAmount(more, 1200, 9000);
+        Check(once == 1200 && more == 2500 && twice == 2500 && FinanceRules.StepAmount(twice, 1, 9000, true, steps) == 5000 && FinanceRules.PayAmount(77000, 1200, 9000) == 9000
+              && FinanceRules.PayAmount(0, 0, 9000) == 1 && FinanceRules.PayAmount(-5, 1200, 800) == 800,
+            "finance fix: the pay stepper starts at the suggested sum, follows the sum chosen, steps again from it and is kept to what is owed (" + once + ", " + more + ", " + twice + ")");
+        string live = Read(@"Ui\Money\FinanceLive.Accounts.cs");
+        string range = MemberText(live, "private static void PayRange(");
+        Check(range.Contains("FinanceRules.PayAmount(v.Pay, suggested, most)") && !range.Contains("facts.PayAmount >") && live.Contains("FinanceRules.PayAmount(v.Pay, SuggestedPay(acct, RivalGame.Day), acct.Owed)")
+              && live.Contains("a.PayAmount = a.PayLeast = a.PayMost = 0;"),
+            "finance fix: the Accounts pay stepper reads the sum the player chose, never the figure it showed last time, and Pay pays that sum");
     }
 }
