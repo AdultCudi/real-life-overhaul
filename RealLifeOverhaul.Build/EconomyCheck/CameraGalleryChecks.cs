@@ -563,6 +563,14 @@ internal static partial class Program
         string edit = Between(director, "internal IEnumerator SaveEdit(", "/// <summary>A token for a worker's answer");
         Check(edit.Contains("PhotoStore.NewPath(") && edit.Contains("PhotosGame.Finish(edit, path)") && edit.Contains("side.Original = original.Name") && !edit.Contains("File.Delete") && !edit.Contains("WriteWhole(System.IO.Path.Combine(folder, original"),
             "gallery edit: an edit is saved as a new photo with its own small copy and sidecar, saying which photo it came from; the original is not written to");
+        Check(Regex.IsMatch(edit, @"finally\s*\{\s*PhotosGame\.Drop\(edit\);"),
+            "gallery edit: the edit's pixels are let go on every way out of the save, also when no name or no folder was there for the worker to finish");
+        string deleting = Between(director, "public IEnumerator Delete(", "internal IEnumerator SaveEdit(");
+        string everything = Read(@"Ui\Life\GalleryScreen.cs") + Read(@"Photos\GalleryApp.Viewer.cs");
+        Check(deleting.Contains("int generation = _generation;") && !director.Contains("Delete(List<string> names, int") && !Regex.IsMatch(everything, @"\.Delete\([^;]*, (0|_director\.Generation)\)"),
+            "gallery delete: the director takes the save's generation itself when it begins, so no caller can hand it a token that never matches and leave the list as it was");
+        Check(view.Contains("FlareKit.Show(_grid, grid && !Held)") && view.Contains("Held = shot;") && mode.Contains("_view.ForShot(_view.Held, _guide != CameraGuide.Off)"),
+            "camera shot: writing the chrome while a shot waits to be read leaves the guide, the dim bands, the level line and the frame preview away");
         string screen = Read(@"Ui\Life\GalleryScreen.Edit.cs");
         Check(screen.Contains("PhotosGame.Preview(snap, PreviewLong") && screen.Contains("new NativeArray<byte>(_edit.Pixels, Allocator.Persistent)") && screen.Contains("work.ContinueWith(_ => PhotosGame.Drop(edit))"),
             "gallery edit: the preview and the save are a worker's, the save works on a copy of the pixels, and the pixels outlive a preview still running");

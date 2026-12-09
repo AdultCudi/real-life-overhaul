@@ -131,11 +131,22 @@ namespace RealLifeOverhaul
             return false;
         }
 
-        /// <summary>The city is going: what the mod handed in and left alone is forgotten.</summary>
+        /// <summary>
+        /// The city is going: what the mod handed in and left alone is forgotten, and every instance starts reading Handed from its start again. The instances live
+        /// for the whole session, and no tick runs between this and the next city, which would hand in as many buildings as this one did: a cursor left standing
+        /// would skip the first of them for good.
+        /// </summary>
         public static void Release()
         {
             Handed.Clear();
             LeftAlone.Clear();
+            foreach (PerfTweak tweak in PerfTweaks.All)
+            {
+                if (tweak is FarDistricts far)
+                {
+                    far._handedTaken = 0;
+                }
+            }
         }
 
         private bool HoldsNow(Renderer renderer)
@@ -153,7 +164,7 @@ namespace RealLifeOverhaul
         // What the mod handed in since this instance last looked, into the survey (a city gone forgets it all).
         private void TakeHanded()
         {
-            if (_handedTaken > Handed.Count)
+            if (_handedTaken > Handed.Count)   // a safety net: Release and Forget put the cursor back
             {
                 _handedTaken = 0;
             }
@@ -703,6 +714,7 @@ namespace RealLifeOverhaul
             _sceneryScenes.Clear();
             _survey.Clear();
             _surveyCursor = 0;
+            _handedTaken = 0;   // the survey starts from nothing: what the mod handed in is taken again (Handed stands while the city does)
             _switcherObjects.Clear();
             _moves.Clear();
             _heldRenderers = _heldCells = _scenery = _leftAlone = _offMapHeld = 0;

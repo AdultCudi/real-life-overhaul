@@ -60,6 +60,9 @@ namespace RealLifeOverhaul.Photos
         /// <summary>The kit draws the bars and the chips, so this view keeps the picture, the grid and the frame only.</summary>
         public bool KitChrome;
 
+        /// <summary>True from the moment the view is put away for the frame a shot reads until it is put back: whoever writes the chrome meanwhile leaves the grid, the dim bands, the level line and the frame preview off.</summary>
+        public bool Held { get; private set; }
+
         public CameraView(Transform parent, Action close, Action shoot, Action flip, Action grid, Action pose, Action gallery, Action<int> filter, Action<int> frame)
         {
             _root = new GameObject("RealLifeOverhaul Camera View", typeof(RectTransform));
@@ -346,7 +349,7 @@ namespace RealLifeOverhaul.Photos
             FlareKit.Set(_mode, PhotosText.T(selfie ? "reallife_phonecam_mode_selfie" : "reallife_phonecam_mode_rear"));
             FlareKit.Show(_zoom, !selfie);
             FlareKit.Set(_zoom, CameraRules.ZoomWords(zoom));
-            FlareKit.Show(_grid, grid);   // the old chrome's grid is the thirds; the kit's guide is set by Shape
+            FlareKit.Show(_grid, grid && !Held);   // the old chrome's grid is the thirds; the kit's guide is set by Shape; none in the frame a shot reads
             _gridButton.color = grid ? Lit : Pill;
             _gridLabel.color = grid ? Color.black : Color.white;
             FlareKit.Show(_poseButton, selfie && poseKey != null);
@@ -405,6 +408,7 @@ namespace RealLifeOverhaul.Photos
         /// <summary>Everything but the photo's frame put away for the frame the screen is read in, or back.</summary>
         public void ForShot(bool shot, bool grid)
         {
+            Held = shot;
             FlareKit.Show(_controls, !shot && !KitChrome);
             FlareKit.Show(_grid, !shot && grid);
             FlareKit.Show(_extras, !shot);

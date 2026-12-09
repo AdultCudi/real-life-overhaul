@@ -252,6 +252,9 @@ internal static partial class Program
             "campus look sources: every box is carved out of the walking meshes once, and a block's is solid");
         Check(director.Contains("CampusLookRules.FallbackLine(") && director.Contains("FarDistricts.Include(_lookRoot.transform)") && director.Contains("CampusLook.Forget()") && director.Contains("CampusLook.Take(ref _looks[i])"),
             "campus look sources: a model that is not stood says why in one line, the looks join the district's far squares and are all given back");
+        string far = ModSource(@"Performance\Tweaks\FarDistricts.cs");
+        Check(Regex.IsMatch(far, @"public static void Release\(\)[\s\S]*?foreach \(PerfTweak tweak in PerfTweaks\.All\)[\s\S]*?far\._handedTaken = 0;") && Regex.IsMatch(far, @"private void Forget\(\)[\s\S]*?_surveyCursor = 0;\s*_handedTaken = 0;"),
+            "far districts: a city gone puts back the cursor of what the mod handed in in every instance, and a survey forgotten takes it again from the start");
         Check(Regex.IsMatch(campus, @"_copies\.Add\(own \? null : SchoolsGame\.Plot\(_plots\[i\]\)\);") && campus.Contains("LookStands(i + 1)") && campus.Contains("cut = StandLooks(main) || SchoolsGame.Cut(main);")
               && campus.Contains("LeaveLook();"), "campus look sources: the copy engine's designs are only the fallback, and the main school keeps the old cut when its model does not stand");
         Check(director.Contains("Stopwatch") && director.Contains("triangles in \" + draws + \" draw call(s)") && look.Contains("h.Ms = (Stopwatch.GetTimestamp()") && look.Contains("Measure(c, ref replacedTriangles, ref replacedDraws)"),

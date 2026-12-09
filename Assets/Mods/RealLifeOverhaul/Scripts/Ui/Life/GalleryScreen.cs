@@ -577,7 +577,7 @@ namespace RealLifeOverhaul.Ui
                         string name = photo.Name;
                         GameConfirm.Show("reallife_gallery_delete_title", "reallife_gallery_delete_body", () =>
                         {
-                            director.StartCoroutine(Guard.Routine(director.Delete(new List<string> { name }, 0)));
+                            director.StartCoroutine(Guard.Routine(director.Delete(new List<string> { name })));
                             _viewing = false;
                             GalleryPictures.DropWhole();
                             _asked = -1;
@@ -641,7 +641,7 @@ namespace RealLifeOverhaul.Ui
             var names = new List<string>(_picked);
             GameConfirm.Show("reallife_gallery_delete_title", "reallife_gallery_delete_body", () =>
             {
-                director.StartCoroutine(Guard.Routine(director.Delete(names, 0)));
+                director.StartCoroutine(Guard.Routine(director.Delete(names)));
                 _picked.Clear();
                 _select = false;
                 Changed();
