@@ -27,6 +27,7 @@ namespace RealLifeOverhaul.Ui
             public Func<IUiScreen> Make;
             public PhoneApp App;
             public UiGameHost Host;
+            public bool GaveUp;          // the phone refused it for good: logged once, not asked again until it is taken
         }
 
         private static readonly Page[] Pages =
@@ -60,7 +61,7 @@ namespace RealLifeOverhaul.Ui
                     Take(p, "not offered now");
                     continue;
                 }
-                if (p.App == null)
+                if (p.App == null && !p.GaveUp)
                 {
                     Put(p);
                 }
@@ -154,7 +155,8 @@ namespace RealLifeOverhaul.Ui
                 Build = (menu, holder) => Panel(holder),
                 Kit = p.Make,
                 KitScreen = p.ScreenId   // the panel is built on the first opening: PhoneApp.Ready has the kit bind over it (UiShell.Built)
-            }, out bool _);
+            }, out bool again);
+            p.GaveUp = p.App == null && !again;
             if (p.App != null && p.Host == null)
             {
                 // One host a page for the session: it binds over whichever panel the page has in this city.
@@ -164,6 +166,7 @@ namespace RealLifeOverhaul.Ui
 
         private static void Take(Page p, string why)
         {
+            p.GaveUp = false;
             if (p.Host != null)
             {
                 p.Host.Remove(why);

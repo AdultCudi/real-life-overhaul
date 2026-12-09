@@ -937,6 +937,7 @@ internal static partial class Program
             PhoneKitChecks();   // (the kit phone: its pages, nav bar, height, colours, sources: UiChecks.Phone.cs)
             ActivityKitChecks();   // (the activity panel, time skip, funeral and time of day tool on the kit: UiChecks.Activity.cs)
             UiKit2Checks();   // (a table cell's card, a row's blocks, any column sorted, a chart's least span, the search's suggestion, the designer's rows: UiKit2Checks.cs)
+            UiCompatFixChecks();   // (the compat and face fixes of review 45: UiChecks.CompatFix.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -1857,6 +1858,12 @@ internal static partial class Program
         if (args.Length == 1 && args[0] == "--ui-kit2")
         {
             UiKit2Checks();   // (the kit's second pass alone: a table cell's card, a row's blocks, any column sorted, a chart's least span, the search's suggestion, the designer's rows: UiKit2Checks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--ui-compat")
+        {
+            UiCompatFixChecks();   // (the compat and face fixes of review 45 alone: an app the phone refused, a foreign window's lists, the designer's hints, a rival's staff, the dealer's search, a new save's faces: UiChecks.CompatFix.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }

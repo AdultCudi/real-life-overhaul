@@ -121,12 +121,7 @@ namespace RealLifeOverhaul.Ui
         {
             for (int i = 0; i < Open.Count; i++)
             {
-                if (Open[i] != null && Open[i].sortingOrder == LiftedTo[i])
-                {
-                    // only while the window still stands where this put it: an order the mod moved it to since is the mod's own
-                    Open[i].overrideSorting = WasOverride[i];
-                    Open[i].sortingOrder = WasOrder[i];
-                }
+                PutBack(i);
             }
             bool windowUp = false;
             for (int i = 0; i < Open.Count; i++)
@@ -204,17 +199,24 @@ namespace RealLifeOverhaul.Ui
             Settle();
         }
 
-        // A window put back as it was sorted before it was lifted, and no longer counted.
+        // A window put back as it was sorted before it was lifted, and no longer counted: the four lists go together, so a later window is never read against this one's order.
         private static void Drop(int i)
         {
-            if (Open[i] != null)
+            PutBack(i);
+            Open.RemoveAt(i);
+            WasOverride.RemoveAt(i);
+            WasOrder.RemoveAt(i);
+            LiftedTo.RemoveAt(i);
+        }
+
+        // Only while the window still stands where this put it: an order the mod moved it to since is the mod's own.
+        private static void PutBack(int i)
+        {
+            if (Open[i] != null && Open[i].sortingOrder == LiftedTo[i])
             {
                 Open[i].overrideSorting = WasOverride[i];
                 Open[i].sortingOrder = WasOrder[i];
             }
-            Open.RemoveAt(i);
-            WasOverride.RemoveAt(i);
-            WasOrder.RemoveAt(i);
         }
 
         private static void Settle()
