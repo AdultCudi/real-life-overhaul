@@ -96,7 +96,7 @@ namespace RealLifeOverhaul
                 try
                 {
                     CivicDirector civic = CivicDirector.Instance;
-                    if (civic == null || civic.Works == null || !Settings.CivicConstruction)
+                    if (civic == null || civic.Works == null || !Settings.Civic || !Settings.CivicConstruction)
                     {
                         return false;
                     }

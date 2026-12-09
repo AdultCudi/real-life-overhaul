@@ -106,6 +106,7 @@ namespace RealLifeOverhaul
             mine.Recall = host.Recall;
             mine.CandidateCount = host.CandidateCount;
             mine.PlayerSlot = -1;          // nobody on a guest stands: running for office is not offered in a session
+            mine.DistrictsStored = 0;
             mine.DistrictsCounted = 0;     // the host's district shares are not sent: a guest's district pages divide the city's result itself
             for (int i = 0; i < mine.Candidates.Length; i++)
             {

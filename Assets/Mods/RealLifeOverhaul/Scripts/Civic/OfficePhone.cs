@@ -490,7 +490,7 @@ namespace RealLifeOverhaul
                     {
                         OfficeMotion m = s.Agenda[i];
                         PolicyDef p = CivicCatalogue.At(m.Policy);
-                        Text.Append('\n').Append("- ").Append(m.Kind == OfficeMotion.KindBudget ? T("reallife_civic_office_agenda_budget") : p != null ? T(p.Name) : string.Empty);
+                        Text.Append('\n').Append("- ").Append(m.Zoning ? CivicOffice.MotionWords(m) : m.Kind == OfficeMotion.KindBudget ? T("reallife_civic_office_agenda_budget") : p != null ? T(p.Name) : string.Empty);
                     }
                     if (s.Agenda.Count == 0)
                     {
