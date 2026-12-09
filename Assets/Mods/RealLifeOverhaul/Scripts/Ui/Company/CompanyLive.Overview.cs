@@ -172,11 +172,11 @@ namespace RealLifeOverhaul.Ui
         private void ReadWaiting(CompanyOverviewFacts o, CompanyFacts f, CompanyDirector d, CompanyView v, Words w)
         {
             var rows = new List<CompanyWaiting>(8);
+            var held = new List<Escalation>(8);
             if (d.HierarchyOn || d.LeasesOn)
             {
                 Escalation first = null;
                 var rest = new List<Escalation>(8);
-                var held = new List<Escalation>(8);
                 if (d.HierarchyOn)
                 {
                     HierarchyState h = d.HierarchyData;
@@ -231,8 +231,7 @@ namespace RealLifeOverhaul.Ui
                 });
             }
             o.Waiting = rows.ToArray();
-            int total = rows.Count + (o.Lead != null ? 1 : 0);
-            o.WaitingCount = alerts.Count > rows.Count ? (alerts.Count + (o.Lead != null ? 1 : 0)).ToString() : total.ToString();
+            o.WaitingCount = (held.Count + alerts.Count).ToString();   // all that waits, held questions (the Lead among them) and planner rows, not only the rows the page has room for
         }
 
         // The planner's row kinds (CompanyDirector.Alert's first figure): where Open takes the owner and the glyph that says what the row is about. Every kind the director raises has a place of its
@@ -243,8 +242,11 @@ namespace RealLifeOverhaul.Ui
             switch (a.A)
             {
                 case 1:
+                {
                     icon = UiIcon.TrendDown;
-                    return CompanyAct.Of(CompanyDo.Go, PlaceOfNumber(d, a.B), CompanyView.Overview);
+                    string loss = PlaceOfNumber(d, a.B);
+                    return loss != null ? CompanyAct.Of(CompanyDo.Go, loss, CompanyView.Overview, CompanyView.SubBusiness) : default(CompanyAct);
+                }
                 case 2:
                 case 5:
                 case 11:

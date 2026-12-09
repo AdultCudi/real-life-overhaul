@@ -72,15 +72,17 @@ namespace RealLifeOverhaul.Ui
             return list.ToArray();
         }
 
-        // One glyph a kind of answer: agreeing, refusing, a bonus, a wider limit, haggling, holding over. The answers' numbers are CompanyDo's own.
-        private static UiIcon IconOf(CompanyAct act)
+        // One glyph a kind of answer: agreeing, refusing, a bonus, a wider limit, haggling, holding over. The answers' numbers are the director's own
+        // (CompanyLiveDoes, pinned to them at compile time): a settled question carries its answer in B (A is the question), a lease's offer carries it in A.
+        internal static UiIcon IconOf(CompanyAct act)
         {
             switch (act.Do)
             {
                 case CompanyDo.Settle:
-                    return act.B == 0 ? UiIcon.Check : act.B == 1 ? UiIcon.Close : act.B == 3 ? UiIcon.Coin : act.B == 4 ? UiIcon.Gear : UiIcon.Handshake;
+                    return act.B == CompanyLiveDoes.Agree ? UiIcon.Check : act.B == CompanyLiveDoes.Refuse ? UiIcon.Close : act.B == CompanyLiveDoes.Bonus ? UiIcon.Coin
+                        : act.B == CompanyLiveDoes.Limit ? UiIcon.Gear : UiIcon.Handshake;
                 case CompanyDo.LeaseAnswer:
-                    return act.B == 0 ? UiIcon.Check : act.B == 4 ? UiIcon.Handshake : UiIcon.Clock;
+                    return act.A == CompanyLiveDoes.Agree ? UiIcon.Check : act.A == CompanyLiveDoes.Haggle ? UiIcon.Handshake : UiIcon.Clock;
                 case CompanyDo.Dismiss:
                     return UiIcon.Close;
                 default:

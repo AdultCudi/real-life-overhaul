@@ -90,7 +90,7 @@ namespace RealLifeOverhaul.Ui
     internal static class CompanyLiveDoes
     {
         // The director's numbers the actions carry (CompanyDirector.AnswerAgree and the rest); the live screen pins them equal at compile time (CompanyLive.Do.cs).
-        public const int Agree = 0, Haggle = 4;
+        public const int Agree = 0, Refuse = 1, Bonus = 2, Limit = 3, Haggle = 4;
         public const int PlanName = 0;
         public const int LimitWage = 0, LimitStock = 1, LimitPriceLow = 2, LimitPriceHigh = 3, LimitBudget = 4, LimitKeep = 5, LimitMarketing = 11, LimitLease = 12;
 

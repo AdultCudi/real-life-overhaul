@@ -20,7 +20,7 @@ namespace RealLifeOverhaul.Ui
         OpenOptions,        // open the mod's options at the section S ("company", "rota", "managers"): the way to switch a part on
         Quiet,              // another feature's quiet second choice at place S: matter A (a policy, the return, the books, a campaign), figure B
         // questions waiting on the owner
-        Settle,             // escalation A settled with answer B (agree 0, refuse 1, bonus 3, limit 4, haggle 5)
+        Settle,             // escalation A settled with answer B (agree 0, refuse 1, bonus 2, limit 3, haggle 4)
         Dismiss,            // escalation A dismissed
         TryNow,             // Deep Mode: escalation A tried at the level that holds it
         Pass,               // Deep Mode: escalation A passed up

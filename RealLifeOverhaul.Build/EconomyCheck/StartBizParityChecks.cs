@@ -17,7 +17,8 @@ internal static partial class Program
             "start biz parity: the description is the help page's paragraphs before its first list, without markdown");
         Check(BizManStartRules.Describe("One.\n\nTwo.\n\nThree.\n\nFour.", 3).Length == 3 && BizManStartRules.Describe(null, 3).Length == 0 && BizManStartRules.Describe("* a\n* b", 3).Length == 0,
             "start biz parity: at most three paragraphs, none from nothing or from a list");
-        Check(BizManStartRules.HelpSlug("ba:businesstype_giftshop") == "businesstypes-giftshop" && BizManStartRules.HelpKey("ba:businesstype_giftshop") == "help_ba:businesstype_giftshop_content"
+        Check(BizManStartRules.HelpSlug("ba:businesstype_giftshop") == "businesstypes-giftshop" && BizManStartRules.HelpKey("ba:businesstype_giftshop") == "help_businesstypes-giftshop_content"
+              && BizManStartRules.HelpKey("ba:businesstype_GiftShop") == "help_businesstypes-giftshop_content" && BizManStartRules.HelpKey("ba:itemname_apple") == null
               && BizManStartRules.HelpSlug("ba:itemname_apple") == null && BizManStartRules.HelpSlug(null) == null,
             "start biz parity: a kind's help page is the game's businesstypes slug and its help key");
         Check(BizManStartRules.ShowsStaff(true, "ba:buildingtype_retail") && BizManStartRules.ShowsStaff(false, "ba:buildingtype_office") && BizManStartRules.ShowsStaff(false, "ba:buildingtype_warehouse")
