@@ -67,6 +67,27 @@ namespace RealLifeOverhaul.Economy
             return line;
         }
 
+        /// <summary>True when nothing was set or kept for the shop: a record made only to be looked at.</summary>
+        public bool IsDefault
+        {
+            get
+            {
+                if (FeeCents != 0 || FreeOverCents != 0 || Packing != PackingDay || Night || Match || !ShowStock || DistrictMask != 0 || Reviews != 0 || LastDay != 0
+                    || Done.Count != 0 || Lines.Count != 0 || Notes.Count != 0)
+                {
+                    return false;
+                }
+                for (int i = 0; i < Sales.Length; i++)
+                {
+                    if (Sales[i] != 0)
+                    {
+                        return false;
+                    }
+                }
+                return true;
+            }
+        }
+
         public bool Serves(int district) => DistrictMask == 0 || (district >= 0 && district < 31 && (DistrictMask & (1 << district)) != 0);
     }
 
@@ -108,12 +129,14 @@ namespace RealLifeOverhaul.Economy
             {
                 return new OnlineExtra();
             }
+            int version = 0;
             try
             {
-                return Read(text) ?? new OnlineExtra();
+                return SaveLines.Checked(data, Key, Read(text, out version), version, Version) ?? new OnlineExtra();   // a line that cannot be read is kept as it is
             }
             catch (Exception)
             {
+                SaveLines.Unreadable(data, Key, "it could not be read");
                 return new OnlineExtra();
             }
         }
@@ -133,7 +156,7 @@ namespace RealLifeOverhaul.Economy
             for (int i = 0; i < x.Shops.Count; i++)
             {
                 ShopExtra s = x.Shops[i];
-                t.Append('~').Append(Clean(s.Place)).Append('|').Append(s.FeeCents).Append('|').Append(s.FreeOverCents).Append('|').Append(s.Packing).Append('|').Append(s.Night ? 1 : 0).Append('|')
+                t.Append('~').Append(Clean(s.Place.Replace(PlaceDivider, PlaceStandIn))).Append('|').Append(s.FeeCents).Append('|').Append(s.FreeOverCents).Append('|').Append(s.Packing).Append('|').Append(s.Night ? 1 : 0).Append('|')
                     .Append(s.Match ? 1 : 0).Append('|').Append(s.ShowStock ? 1 : 0).Append('|').Append(s.DistrictMask).Append('|').Append(s.Reviews).Append('|').Append(s.LastDay).Append('|');
                 for (int d = 0; d < ShopExtra.SalesDays; d++)
                 {
@@ -163,10 +186,12 @@ namespace RealLifeOverhaul.Economy
             return t.ToString();
         }
 
-        public static OnlineExtra Read(string text)
+        public static OnlineExtra Read(string text) => Read(text, out _);
+
+        public static OnlineExtra Read(string text, out int version)
         {
+            version = 0;
             string[] parts = text.Split('~');
-            int version;
             if (parts.Length == 0 || !parts[0].StartsWith("v=", StringComparison.Ordinal) || !int.TryParse(parts[0].Substring(2), NumberStyles.Integer, Inv, out version) || version < 1)
             {
                 return null;
@@ -181,7 +206,7 @@ namespace RealLifeOverhaul.Economy
                 }
                 var s = new ShopExtra
                 {
-                    Place = c[0], FeeCents = Math.Max(0, I(c, 1)), FreeOverCents = Math.Max(0, I(c, 2)), Packing = Math.Max(0, Math.Min(2, I(c, 3))), Night = I(c, 4) != 0,
+                    Place = PlaceOf(c[0]), FeeCents = Math.Max(0, I(c, 1)), FreeOverCents = Math.Max(0, I(c, 2)), Packing = Math.Max(0, Math.Min(2, I(c, 3))), Night = I(c, 4) != 0,
                         Match = I(c, 5) != 0,
                     ShowStock = I(c, 6) != 0, DistrictMask = Math.Max(0, I(c, 7)), Reviews = Math.Max(0, I(c, 8)), LastDay = I(c, 9)
                 };
@@ -214,9 +239,41 @@ namespace RealLifeOverhaul.Economy
                         s.Notes.Add(new ReviewNote { Item = n[0], Person = I(n, 1), Stars = Math.Max(1, Math.Min(5, I(n, 2))), Day = I(n, 3), District = I(n, 4), Reply = n[5] });
                     }
                 }
-                x.Shops.Add(s);
+                Add(x, s);
             }
             return x;
+        }
+
+        // The shops are divided by '~' and a place is written with its own '~' as '@', which a place never holds (its street is escaped).
+        private const char PlaceDivider = '~', PlaceStandIn = '@';
+
+        // A place as written: its '@' back to '~'. A line from before wrote the '~' as a space (the street has none): the last space is the '~' again.
+        private static string PlaceOf(string written)
+        {
+            if (written.IndexOf(PlaceStandIn) >= 0)
+            {
+                return written.Replace(PlaceStandIn, PlaceDivider);
+            }
+            int space = written.LastIndexOf(' ');
+            return space > 0 && space < written.Length - 1 ? written.Substring(0, space) + PlaceDivider + written.Substring(space + 1) : written;
+        }
+
+        // A shop of a place already read: the lines of before held one for each save and load (the place never matched the live one), so the one the owner changed
+        // is kept, and of two they changed the later, which has their newest settings.
+        private static void Add(OnlineExtra x, ShopExtra s)
+        {
+            for (int i = 0; i < x.Shops.Count; i++)
+            {
+                if (string.Equals(x.Shops[i].Place, s.Place, StringComparison.Ordinal))
+                {
+                    if (!s.IsDefault || x.Shops[i].IsDefault)
+                    {
+                        x.Shops[i] = s;
+                    }
+                    return;
+                }
+            }
+            x.Shops.Add(s);
         }
 
         private static int I(string[] c, int at)
@@ -234,6 +291,7 @@ namespace RealLifeOverhaul.Economy
         public const int NightFrom = 22, NightTo = 6;
         public const int ReviewChancePct = 35;     // of delivered orders, the share whose customer rates it
         public const int RivalsMost = 3;
+        public const int MatchFloorPct = 70;       // of the shop's price: the least that matching the rivals takes a line to, standing in for what it cost
 
         /// <summary>What the customer pays for delivery on an order of this much: nothing at or over the free-over amount.</summary>
         public static int FeeFor(ShopExtra s, int totalCents)
@@ -298,7 +356,10 @@ namespace RealLifeOverhaul.Economy
             return lowest;
         }
 
-        /// <summary>What a line sells at: its own price, or with match prices on and no price of its own, the lowest rival price (never under what the shop paid).</summary>
+        /// <summary>
+        /// What a line sells at: its own price, or with match prices on and no price of its own, the lowest rival price: only ever under the shop's price, and never under the
+        /// floor given (what the line is held not to go under). The one rule the shop's orders are priced by.
+        /// </summary>
         public static int Price(ShopExtra s, int seed, string item, int ownCents, int shopCents, int costCents)
         {
             if (ownCents > 0)
@@ -309,7 +370,7 @@ namespace RealLifeOverhaul.Economy
             {
                 return shopCents;
             }
-            return Math.Max(Math.Max(1, costCents), LowestRival(seed, item, shopCents));
+            return Math.Min(shopCents, Math.Max(Math.Max(1, costCents), LowestRival(seed, item, shopCents)));
         }
 
         /// <summary>An order has reached its door: it is kept in the ring, may be rated, and the customer pays the delivery fee.</summary>
@@ -343,6 +404,15 @@ namespace RealLifeOverhaul.Economy
                 }
             }
             return FeeFor(s, totalCents);
+        }
+
+        /// <summary>The order delivered last, which the customer sends back, is marked so in the Delivered list.</summary>
+        public static void Returned(ShopExtra s)
+        {
+            if (s != null && s.Done.Count > 0)
+            {
+                s.Done[s.Done.Count - 1].Returned = true;
+            }
         }
 
         /// <summary>A product reviews by star, one star first; returns how many.</summary>
@@ -433,12 +503,16 @@ namespace RealLifeOverhaul.Economy
         /// <summary>The hours an order placed at this hour waits for the morning, when the shop takes night orders.</summary>
         public static int HoldHours(ShopExtra s, int hour) => s.Night ? PickFrom(s, hour) - hour : 0;
 
-        /// <summary>The day takings go into the thirty day ring.</summary>
+        /// <summary>The day takings go into the thirty day ring. The days since the last delivery are cleared with it, so one with no delivery never shows the takings of a month before.</summary>
         public static void Sold(ShopExtra s, int day, int takingsCents)
         {
             if (s.LastDay != day)
             {
-                s.Sales[day % ShopExtra.SalesDays] = 0;
+                int from = day > s.LastDay ? Math.Max(Math.Max(0, s.LastDay + 1), day - ShopExtra.SalesDays + 1) : day;
+                for (int d = from; d <= day; d++)
+                {
+                    s.Sales[d % ShopExtra.SalesDays] = 0;
+                }
                 s.LastDay = day;
             }
             s.Sales[day % ShopExtra.SalesDays] += Math.Max(0, takingsCents);
