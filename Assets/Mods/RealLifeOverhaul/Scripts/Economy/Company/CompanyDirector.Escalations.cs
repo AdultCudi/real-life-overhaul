@@ -469,7 +469,8 @@ namespace RealLifeOverhaul.Economy
 
         // --- What a holder does ---
 
-        // The places a holder's scope covers: a regional manager's region, an executive's or the owner's whole company.
+        // The places a holder's scope covers: a store manager's or a regional manager's region, an executive's or the owner's whole company.
+        // Anything below an executive is the region, so a store's own press of 'Fill now' (the rung it is logged at) stays out of the other regions.
         private void ScopeOf(ManagedPlace mp, int level)
         {
             _scope.Clear();
@@ -477,7 +478,7 @@ namespace RealLifeOverhaul.Economy
             for (int i = 0; i < _managed.Count; i++)
             {
                 ManagedPlace other = _managed[i];
-                bool inScope = level != EscalationRules.LevelRegion || string.Equals(AreaOf(other), area, StringComparison.Ordinal);
+                bool inScope = level >= EscalationRules.LevelExecutive || string.Equals(AreaOf(other), area, StringComparison.Ordinal);
                 if (other != mp && other.Place.Reg != null && GoingPublic.Mine(other.Place.Reg) && inScope)
                 {
                     _scope.Add(other.Place);

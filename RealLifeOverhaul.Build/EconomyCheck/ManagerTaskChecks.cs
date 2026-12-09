@@ -206,6 +206,15 @@ internal static partial class Program
         bool[] annFixed = { true, false, false };
         Check(ManagerRules.Rota(gap, dropsAnn, staff, annFixed, hoursNow, hoursAfter, out dropped) == RotaCall.Write && dropped == 0,
             "manager rota: somebody the planner leaves as they are is not counted as taken off");
+        // Somebody whose only shifts are at a kind of station the plan keeps (RotaProblem.Held) is on the rota now and after: nothing is mended by them, so nothing is written.
+        RotaProblem kept = ManagerStaff(80, 80, 70, 70, 60, 60);
+        kept.Held[2 * RotaCatalogue.Days + 1] = 0xFFu << 9;
+        Check(ManagerRules.Rota(whole, other, kept, none, hoursNow, hoursAfter, out dropped) == RotaCall.Whole && hoursNow[2] == 8 && hoursAfter[2] == 8,
+            "manager rota: a worker who only stands at a kept station counts on both sides, so a fully manned week is left alone and not written every Sunday");
+        Check(ManagerRules.Rota(gap, same, kept, none, hoursNow, hoursAfter, out dropped) == RotaCall.NoBetter && dropped == 0,
+            "manager rota: a worker with kept hours only does not make a week that mends nothing worth writing");
+        Check(ManagerRules.Rota(gap, mends, kept, none, hoursNow, hoursAfter, out dropped) == RotaCall.Write && dropped == 0 && hoursNow[2] == hoursAfter[2],
+            "manager rota: a gap the new week mends is still written when somebody has kept hours");
         // The same week always gives the same call.
         RotaCall first = ManagerRules.Rota(gap, mends, staff, none, hoursNow, hoursAfter, out int d1);
         int a0 = hoursAfter[0];

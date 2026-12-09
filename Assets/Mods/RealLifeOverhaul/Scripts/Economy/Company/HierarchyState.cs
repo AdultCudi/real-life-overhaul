@@ -150,6 +150,7 @@ namespace RealLifeOverhaul.Economy
         }
 
         public const int EscalationsKept = 120, EntriesKept = 160, WatchesMost = 96, AreaPicksMost = 64;
+        public const int EscalationsMost = 1024;   // escalations at the most, open ones too: a company's open questions (a place's kinds, a person's request, a lease, a proposal) stay far under it, and the save writes and reads this many
 
         public readonly PolicySet Company = new PolicySet();
         public readonly List<PolicySet> Regions = new List<PolicySet>(4);
@@ -245,7 +246,10 @@ namespace RealLifeOverhaul.Economy
             return null;
         }
 
-        /// <summary>A new escalation at the end of the list; the oldest settled one let go past the number kept (an open one never is).</summary>
+        /// <summary>
+        /// A new escalation at the end of the list; the oldest settled one let go past the number kept (an open one never is: with every one open the list grows,
+        /// and only past <see cref="EscalationsMost"/>, which the open questions of a company do not reach, does the oldest go).
+        /// </summary>
         public Escalation Add(EscalationKind kind, string place, int level, int day)
         {
             if (Escalations.Count >= EscalationsKept)
@@ -255,7 +259,10 @@ namespace RealLifeOverhaul.Economy
                 {
                     drop = Escalations[i].Open ? -1 : i;
                 }
-                Escalations.RemoveAt(drop >= 0 ? drop : 0);
+                if (drop >= 0 || Escalations.Count >= EscalationsMost)
+                {
+                    Escalations.RemoveAt(drop >= 0 ? drop : 0);
+                }
             }
             var e = new Escalation { Id = NextId++, Kind = (int)kind, Place = place ?? string.Empty, Level = level, Day = day, Moved = day };
             Escalations.Add(e);

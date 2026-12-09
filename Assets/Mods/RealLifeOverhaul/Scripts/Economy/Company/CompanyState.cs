@@ -32,7 +32,8 @@ namespace RealLifeOverhaul.Economy
         public int DayHours;            // hundredths of an hour in one of their working days
         public int Skill;               // the game's value of their main skill
         public int Mood;                // the game's satisfaction, 0 to 100
-        public bool Sick;               // off sick: on the day's pass, the day that has ended
+        public bool Sick;               // off sick today, as the game has it at the last read (the app and the managers); the pass pays SickEnded
+        public bool SickEnded;          // was off sick on the day that has ended, noted at its midnight before the game picks the new day's absences (CompanyGame.NoteHours)
         public bool Seen;               // found in the game on the last read
         public bool GameOffer;          // the game's own rival offer to them is open (EmployeeInstance.PoachByRival), as last read
         public bool Held;               // the tech sector has its own rival's offer or a departure in hand for them, as last read

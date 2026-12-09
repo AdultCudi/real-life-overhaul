@@ -14,6 +14,26 @@ namespace RealLifeOverhaul.Economy
         private readonly Dictionary<string, RotaKinds> _rotaKinds = new Dictionary<string, RotaKinds>(StringComparer.Ordinal);
         private bool _rotaPlansUnread;
 
+        // A business moved (BusinessMoves): its plans and its staff-first or lean choice are under the new place, or the next save lets the plans go with the old building.
+        // Not while a line of a version this one cannot read is kept as it is: nothing is written for it.
+        private int RotaMoved(string from, string to)
+        {
+            int moved = 0;
+            if (!_rotaPlansUnread)
+            {
+                moved += RotaPlanStore.Moved(_rotaPlans, from, to);
+            }
+            if (!_rotaModesUnread)
+            {
+                moved += RotaStore.Moved(_rotaModes, from, to);
+            }
+            if (moved > 0 && !string.IsNullOrEmpty(from))
+            {
+                _rotaKinds.Remove(from);   // session only: the kinds of the new place are seen when its rota is read
+            }
+            return moved;
+        }
+
         partial void RotaPlansLoad(GameInstance save)
         {
             string text = null;
