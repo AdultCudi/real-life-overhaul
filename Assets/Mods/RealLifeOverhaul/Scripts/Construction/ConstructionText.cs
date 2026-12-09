@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Extensions;
 using RealLifeOverhaul.Economy;
 
 namespace RealLifeOverhaul.Construction
@@ -23,8 +24,8 @@ namespace RealLifeOverhaul.Construction
 
         public static string Money(long amount) => FinanceText.Money(amount);
 
-        /// <summary>Money in cents as the game writes a price: "$9.50".</summary>
-        public static string Cents(long cents) => FinanceText.Money(cents / 100f);
+        /// <summary>Money in cents as the game writes a price, with its cents (FinanceText.Money would cut them off): "$9.50".</summary>
+        public static string Cents(long cents) => (cents / 100f).ToCurrencyFormat();
 
         public static string Day(int day) => FinanceText.Day(day);
 
@@ -35,6 +36,9 @@ namespace RealLifeOverhaul.Construction
 
         /// <summary>Thousandths as a per cent: "15%", "2.5%".</summary>
         public static string Share(int thousandths) => (thousandths / 10f).ToString("0.#", Inv) + "%";
+
+        /// <summary>Tenths of a unit (an hour of rework, a load of material) as the player's number format writes them: "0.4", "1.5", "2".</summary>
+        public static string Tenths(int tenths) => (tenths / 10.0).ToString("0.#");
 
         /// <summary>A rate in hundredths of a per cent a year: "9.75%".</summary>
         public static string Rate(int bp) => (bp / 100f).ToString("0.##", Inv) + "%";
