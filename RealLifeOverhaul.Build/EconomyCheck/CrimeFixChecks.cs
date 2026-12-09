@@ -8,7 +8,8 @@ using RealLifeOverhaul.Law;
 // player's own shop empties its till, a share of the shop's day booked at the shop as theft, never a share of all the
 // player's money; the reward for a citizen's arrest and a passer-by's tip at today's prices; a release from a cell in a
 // Going Public session (no time passed) names no hours held; and a charge the player cannot refuse is always taken, so
-// a notice never says a fee was paid that was not (no Crime.Pay whose answer is dropped).
+// a notice never says a fee was paid that was not (no Crime.Pay whose answer is dropped); and the overnight rolls are
+// handed every hour the game strikes, a night's sleep too, not the one hour a once-a-second look finds on waking.
 internal static partial class Program
 {
     private static void CrimeFixes()
@@ -17,6 +18,7 @@ internal static partial class Program
         CrimeThanks();
         CrimeReleaseWords();
         CrimeChargesTaken();
+        CrimeHourlyRoll();
     }
 
     private static void CrimeTill()
@@ -148,5 +150,16 @@ internal static partial class Program
         Check(Regex.IsMatch(Between(crime, "public static void Charge(", "/// <summary>"), @"BizBooks\.Book\(-amount, new TransactionInfo\(transactionKey\), null, null, force: true\)"),
             "charges taken: a charge that cannot be refused is taken even into the red, as the game allows");
         Check(AnyChangesRow(LoadWords(System.IO.Path.Combine(LocalesFolder(), "en.json")), "late fee for a hired bicycle"), "charges taken: What's new says so");
+    }
+
+    // A night's sleep runs on the game's own clock with the scaled time stopped: a look once a second sees only the hour the player wakes in.
+    private static void CrimeHourlyRoll()
+    {
+        string director = TextsSource("Crime/CrimeDirector.cs");
+        string hour = Between(director, "private void OnHour()", "// Once a second");
+        string watch = Between(director, "private void Watch(float now)", "BuildingRegistration shop");
+        Check(director.Contains("EventHold.Keep(ref GlobalEvents.onNewHour, _onHour, ref _hourSeen)") && director.Contains("GlobalEvents.onNewHour -= _onHour;")
+              && Regex.IsMatch(hour, @"_offscreen\.OnNewHour\(TimeHelper\.CurrentHour\)") && !watch.Contains("_offscreen.OnNewHour(") && !director.Contains("_lastHour"),
+            "crime hourly roll: the overnight rolls are handed every hour the game strikes (a time skip's too), kept on its event and let go in OnDestroy, not the hour found once a second");
     }
 }

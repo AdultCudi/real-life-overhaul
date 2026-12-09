@@ -521,8 +521,9 @@ namespace RealLifeOverhaul.Corners
                 // Where it stands at the entrance, in the model's frame, so the model's own anchors it covers are left blank (CornerRules.Covered).
                 float side = (lo + hi) * 0.5f * scale;
                 h.SignCarried = true;
-                h.SignX = h.Model.FaceX + -h.Model.OutZ * side;
-                h.SignZ = h.Model.FaceZ + h.Model.OutX * side;
+                CornerRules.SignCentre(h.Model, side, out float signX, out float signZ);
+                h.SignX = signX;
+                h.SignZ = signZ;
                 h.SignY = from.y - UptownLots.GroundY + (low + high) * 0.5f * scale;
                 h.SignWidth = (hi - lo) * scale;
                 h.SignHeight = (high - low) * scale;

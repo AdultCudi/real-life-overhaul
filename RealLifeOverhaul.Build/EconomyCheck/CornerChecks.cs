@@ -311,6 +311,19 @@ internal static partial class Program
               && !CornerRules.Covered(chamfer, chamfer.X, chamfer.Y - 5f, chamfer.Z, chamfer.OutX, chamfer.OutZ, 2f, 1f)
               && !CornerRules.Covered(new CornerSign { Kind = SignKind.Address, OutZ = -1f, Width = 1f, Height = 1f }, 0f, 0f, 0f, 0f, -1f, 2f, 2f),
             "corner signs: the business's own door sign leaves blank only an anchor it stands over on the same face, never the address");
+        // The carried sign's middle is on the door's right: turned into the world by any yaw it lies along the right of the door's facing.
+        bool centreRight = true;
+        for (int yaw = 0; yaw < 360; yaw += 90)
+        {
+            CornerRules.SignCentre(diner, 1f, out float cx, out float cz);
+            CornerRules.Turn(yaw, cx - diner.FaceX, cz - diner.FaceZ, out float wx, out float wz);
+            CornerRules.Turn(yaw, diner.OutX, diner.OutZ, out float ox, out float oz);
+            centreRight &= Math.Abs(wx - oz) < 0.001f && Math.Abs(wz + ox) < 0.001f;   // Unity's right of a way (x, z) is (z, -x)
+        }
+        CornerRules.Find("corner_loft", out CornerModel loft);   // its way out is -Z, so the door's right is -X
+        CornerRules.SignCentre(loft, 1f, out float loftX, out float loftZ);
+        Check(centreRight && Math.Abs(loftX - (loft.FaceX - 1f)) < 0.001f && Math.Abs(loftZ - loft.FaceZ) < 0.001f,
+            "corner signs: the carried door sign's middle lies on the door's right of the face, as the game's sign is carried, in every turn");
         CornerRules.Find("corner_bodega", out CornerModel bodega);
         Check(CornerRules.SignScale(bodega, 1f) == 1f && Math.Abs(CornerRules.SignScale(bodega, bodega.DoorWidth * 2f) - 0.5f) < 0.001f, "corner signs: the door sign is scaled down only where it is wider than the entrance");
     }
