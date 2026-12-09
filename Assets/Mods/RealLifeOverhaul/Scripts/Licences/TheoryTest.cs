@@ -80,6 +80,7 @@ namespace RealLifeOverhaul
 
         private QuestionPool _pool;
         private string _titleKey;
+        private string _resultKey;   // the report page's text: each paper says what its own pass unlocks
         private Action<bool> _done;
         private int _passMark;
         private int _index;
@@ -101,7 +102,7 @@ namespace RealLifeOverhaul
         public bool Lost { get; private set; }
 
         /// <summary>Starts a paper. False, with nothing changed, if it cannot be shown.</summary>
-        public bool Begin(QuestionPool pool, int questions, int passMark, string titleKey, Action<bool> done)
+        public bool Begin(QuestionPool pool, int questions, int passMark, string titleKey, string resultKey, Action<bool> done)
         {
             PlayerController player = PlayerHelper.PlayerController;
             if (Active || pool == null || pool.Keys.Length < questions || player == null || _screens.Failed)
@@ -110,6 +111,7 @@ namespace RealLifeOverhaul
             }
             _pool = pool;
             _titleKey = titleKey;
+            _resultKey = resultKey;
             _done = done;
             _passMark = passMark;
             _index = 0;
@@ -293,7 +295,8 @@ namespace RealLifeOverhaul
         {
             _finished = true;
             bool passed = _score >= _passMark;
-            string body = Licences.T("reallife_lic_theory_result", "score", _score.ToString(), "of", _paper.Count.ToString()).Replace("{pass}", _passMark.ToString());
+            string body = Licences.T(_resultKey, "score", _score.ToString(), "of", _paper.Count.ToString()).Replace("{pass}", _passMark.ToString())
+                .Replace("{days}", HeavyRules.TheoryValidDays.ToString()).Replace("{wait}", HeavyRules.WaitDays.ToString());
             string title = Licences.T(passed ? "reallife_lic_theory_passed" : "reallife_lic_theory_failed");
             Licences.Toast(passed ? NotificationType.Success : NotificationType.Warning,
                 passed ? "reallife_lic_theory_passed" : "reallife_lic_theory_failed", 9f);

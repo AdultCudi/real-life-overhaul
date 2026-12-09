@@ -251,6 +251,7 @@ namespace RealLifeOverhaul
                     return;   // LifeEvents makes the save's modData ready first
                 }
                 LicenceState.Load(SaveGameManager.Current.modData);
+                _enforcement.Attach();   // idempotent; Reset data detached it and the session goes on
                 _car.Load(SaveGameManager.Current.modData);
                 FirstRun();
                 LicencePhone.Setup();
@@ -635,11 +636,11 @@ namespace RealLifeOverhaul
             bool started;
             if (_pendingService == SchoolService.Theory)
             {
-                started = _theory.Begin(DrivingQuestions.Pool, LicenceLaw.TheoryQuestions, LicenceLaw.TheoryPass, "reallife_lic_theory_headline", OnTheoryMarked);
+                started = _theory.Begin(DrivingQuestions.Pool, LicenceLaw.TheoryQuestions, LicenceLaw.TheoryPass, "reallife_lic_theory_headline", "reallife_lic_theory_result", OnTheoryMarked);
             }
             else if (_pendingService == SchoolService.TheoryHeavy)
             {
-                started = _theory.Begin(HeavyQuestions.Pool, HeavyRules.TheoryQuestions, HeavyRules.TheoryPass, "reallife_lic_theory_heavy_headline", OnHeavyTheoryMarked);
+                started = _theory.Begin(HeavyQuestions.Pool, HeavyRules.TheoryQuestions, HeavyRules.TheoryPass, "reallife_lic_theory_heavy_headline", "reallife_lic_theory_heavy_result", OnHeavyTheoryMarked);
             }
             else
             {

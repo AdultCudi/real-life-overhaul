@@ -201,6 +201,7 @@ namespace RealLifeOverhaul.Loyalty
                 if (BusinessGame.Held(f.Place) == null || LoyaltyRules.Spent(f, today))
                 {
                     _state.Files.RemoveAt(i);
+                    Unmap(f);
                 }
             }
             if (_state.Files.Count > 0)
@@ -222,6 +223,26 @@ namespace RealLifeOverhaul.Loyalty
             _revision++;
             LoyaltyTab.Stale();
             Logger?.Info("Loyalty: switched off; the schemes are kept in the save and run again when it is on.");
+        }
+
+        // A file let go of the save is let go of the live map too: otherwise the tab finds it and a Start charges the fee for a scheme
+        // the next Map forgets.
+        private void Unmap(LoyaltyFile f)
+        {
+            _scratch.Clear();
+            foreach (KeyValuePair<BuildingRegistration, LoyaltyFile> pair in _byReg)
+            {
+                if (ReferenceEquals(pair.Value, f))
+                {
+                    _scratch.Add(pair.Key);
+                }
+            }
+            for (int i = 0; i < _scratch.Count; i++)
+            {
+                _byReg.Remove(_scratch[i]);
+                _due.Remove(_scratch[i]);
+            }
+            _scratch.Clear();
         }
 
         // Every business's footfall written again without the schemes' part.
@@ -441,6 +462,10 @@ namespace RealLifeOverhaul.Loyalty
                 return Say(LoyaltyRefusal.Cash);
             }
             int today = LoyaltyGame.Day;
+            if (f != null && !_state.Files.Contains(f))
+            {
+                _state.Files.Add(f);   // a file the map still holds but a save let go of
+            }
             if (f == null)
             {
                 f = _state.File(LoyaltyGame.Place(reg)) ?? new LoyaltyFile { Place = LoyaltyGame.Place(reg) };

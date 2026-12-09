@@ -85,6 +85,8 @@ namespace RealLifeOverhaul
                     return;
                 }
                 _lastHour = TimeHelper.CurrentHour;
+                SetSickDrain(false);               // the game's spenders were cleared by the load, whatever this instance believes
+                SetSickDrain(ModState.IsSick);     // a sickness the save holds tires the player from the first minute, not from the next hour
             }
 
             if (TimeHelper.CurrentHour != _lastHour)

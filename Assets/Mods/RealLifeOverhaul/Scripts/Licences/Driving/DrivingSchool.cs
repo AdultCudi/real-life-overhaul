@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 using BAModAPI;
 using Dialogs;
@@ -446,6 +447,9 @@ namespace RealLifeOverhaul
             _addresses.Clear();
             _buildings.Clear();
             _missed.Clear();
+            _next = 0;       // searched afresh at the next Tick: Reset data stops the feature but the session goes on
+            _again = 0;
+            _searched = false;
             At = -1;
         }
 
@@ -620,6 +624,7 @@ namespace RealLifeOverhaul
                 messageData = DrivingSchool.PitchKey(service).Localize(new
                 {
                     amount = Licences.Money(DrivingSchool.Fee(service)),
+                    days = LicenceLaw.ValidDays.ToString(CultureInfo.InvariantCulture),
                     status
                 }),
                 OnCancel = PhoneContacts.HangUp

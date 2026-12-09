@@ -22,6 +22,7 @@ internal static partial class Program
         HeavyRecord();
         HeavyLoads();
         HeavySources();
+        LicenceFixes();
         SchoolBoards();
         HeavyTexts();
     }
