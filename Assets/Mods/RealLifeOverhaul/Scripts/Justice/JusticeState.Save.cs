@@ -21,7 +21,11 @@ namespace RealLifeOverhaul
             {
                 try
                 {
-                    Parse(text);
+                    if (!Parse(text))
+                    {
+                        Clear();
+                        SaveLines.Unreadable(data, Key, "it is of another version or cut short");   // the line is kept as it was read
+                    }
                 }
                 catch (Exception)
                 {
@@ -114,12 +118,13 @@ namespace RealLifeOverhaul
             return text.ToString();
         }
 
-        public static void Parse(string text)
+        /// <summary>Reads the line; false when it is of another version or cut short, so that it is kept as it was read.</summary>
+        public static bool Parse(string text)
         {
             string[] sections = text.Split('|');
             if (sections.Length < 2 || sections[0] != Version)
             {
-                return;
+                return false;
             }
             for (int s = 1; s < sections.Length; s++)
             {
@@ -232,6 +237,7 @@ namespace RealLifeOverhaul
             {
                 PrisonServed = PrisonTotal;
             }
+            return true;
         }
 
         private static JusticeCase ParseCase(string text)

@@ -30,5 +30,18 @@ internal static partial class Program
         JusticeState.Clear();
         Check(same, "justice: names in the save come back as written, an escape at the very end of one too" + failed);
         Check(escaped, "justice: every '%' the save line holds begins a four-digit escape, so none is read as one it is not");
+
+        // A line of another version, or one cut short, is kept as it was read: the next save does not replace it with an empty record.
+        foreach (string later in new[] { "2|H:5,1,0,0,0,0,0,0,0,0,0,0", "1" })
+        {
+            var data = new System.Collections.Generic.Dictionary<string, string> { { JusticeState.Key, later } };
+            JusticeState.Load(data);
+            JusticeState.Save(data);
+            SaveLines.PutBack(data);
+            Check(SaveLines.IsKept(data, JusticeState.Key) && data[JusticeState.Key] == later && JusticeState.NextNumber <= 1,
+                "justice: a line of another version or cut short ('" + later + "') is kept as it was read, not replaced at the next save");
+            SaveLines.Forget();
+        }
+        JusticeState.Clear();
     }
 }
