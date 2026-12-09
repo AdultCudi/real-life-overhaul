@@ -211,7 +211,7 @@ namespace RealLifeOverhaul.Markets
                 was.Cycle = prev.Cycle;
                 Offer(ref pick, WhyCause.Economy, env.Cycle, Worth(s, sector, env, was), moveBp);
             }
-            if (env.RateBp != prev.RateBp || env.RateNextBp != prev.RateNextBp)
+            if (env.RateBp != prev.RateBp)   // an announced move alone is no change of the rate to tell as one: its size would read as nothing, and a cut as a rise
             {
                 MarketEnv was = env;
                 was.RateBp = prev.RateBp;

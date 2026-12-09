@@ -135,6 +135,7 @@ namespace RealLifeOverhaul.Markets
             host.Bonds.Take(mine.Bonds);
             host.Derivs.Take(mine.Derivs);   // the player's own futures and options, on the host's exchange
             host.Extras.CopyFrom(mine.Extras);   // their units of the fund, cents kept, their bank's way to the market: theirs, never the host's
+            CopyDesk(host, mine);
             if (host.Materials.Count == 0)
             {
                 host.Materials.AddRange(mine.Materials);   // a host without the exchange: the guest's own goes on with the host's days
@@ -176,6 +177,19 @@ namespace RealLifeOverhaul.Markets
             }
             tape = follow;
             return host;
+        }
+
+        /// <summary>
+        /// What the player keeps on their own desk, which is never in the host's city line: the lock-ups of shares, the chart with its
+        /// drawings and alerts, the rule bots (the rivals' too, as seeding does not run again) and the named tape. Kept in one place, with the
+        /// copy of the extras, so a new thing of the player's is not forgotten. Cost: a copy of short lists, once at the join.
+        /// </summary>
+        private static void CopyDesk(MarketState host, MarketState mine)
+        {
+            host.Locks.AddRange(mine.Locks);
+            host.Charts.CopyFrom(mine.Charts);
+            host.Rules.AddRange(mine.Rules);
+            host.Names.CopyFrom(mine.Names);
         }
 
         /// <summary>

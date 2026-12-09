@@ -116,6 +116,28 @@ namespace RealLifeOverhaul.Markets
 
         public int HitCount => _hits;
 
+        /// <summary>
+        /// The set, the drawings and the alerts of another book taken over, for a player who joins a host and keeps their own chart.
+        /// The hits not yet told are not taken: they belong to the market they were found on.
+        /// </summary>
+        public void CopyFrom(ChartBook other)
+        {
+            if (other == null)
+            {
+                return;
+            }
+            Layers = other.Layers;
+            FirstPane = other.FirstPane;
+            SecondPane = other.SecondPane;
+            Kind = other.Kind;
+            Frame = other.Frame;
+            Drawings.Clear();
+            Drawings.AddRange(other.Drawings);
+            Alerts.Clear();
+            Alerts.AddRange(other.Alerts);
+            Touch();
+        }
+
         public void Touch()
         {
             Stamp++;
