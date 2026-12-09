@@ -24,6 +24,10 @@ namespace RealLifeOverhaul
                 return;
             }
             LoveFile f = LoveState.File;
+            if (f.Expecting(p.Index))
+            {
+                return;   // one child at a time with a person: a second would never be asked how the player means to be its parent
+            }
             bool playerFemale = LoveHooks.PlayerFemale();
             int carrier = LoveRules.Carrier(playerFemale);
             int pending = 0;
@@ -248,8 +252,7 @@ namespace RealLifeOverhaul
             {
                 return null;
             }
-            LoveBaby b = LoveState.File.BabyOf(p.Index);
-            return b != null && b.Choice != LoveChoice.None ? b : null;
+            return LoveState.File.LatestChosen(p.Index);
         }
     }
 }

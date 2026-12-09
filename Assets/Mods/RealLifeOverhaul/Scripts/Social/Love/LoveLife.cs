@@ -148,6 +148,7 @@ namespace RealLifeOverhaul
             f.Suspicion[wSide] = Math.Min(100, f.Suspicion[wSide] + LoveRules.SuspicionPerSign);
             f.SignDay[wSide] = day;
             SocialPerson sender = watcher;
+            Dictionary<string, string> textData = data;
             string[] pool = LoveCatalogue.SignSeen;
             if (tagged)
             {
@@ -157,16 +158,18 @@ namespace RealLifeOverhaul
             {
                 sender = friend;
                 pool = LoveCatalogue.SignFriend;
-                data = SocialLife.Data(friend, "other", SocialLife.First(who));
-                data["partner"] = SocialLife.First(watcher);
-                data["place"] = data.ContainsKey("place") ? data["place"] : string.Empty;
+                // The friend's text has its own figures; the toast below stays the watcher's, with the place and the outing the caller gave.
+                textData = SocialLife.Data(friend, "other", SocialLife.First(who));
+                textData["partner"] = SocialLife.First(watcher);
+                textData["place"] = data["place"];
+                textData["outing"] = data["outing"];
             }
             if (close >= 2)
             {
                 // The comedy of it: two plans, one afternoon, a few streets apart.
                 Notifications.Show(NotificationType.Warning, Pick(LoveCatalogue.SignClose, day, minute), data, 11f);
             }
-            SocialLife.SendText(sender, Pick(pool, day, minute + 1), data, true, true);
+            SocialLife.SendText(sender, Pick(pool, day, minute + 1), textData, true, true);
             if (f.Suspicion[wSide] <= LoveRules.SuspicionPerSign)
             {
                 Notifications.Show(NotificationType.Info, "reallife_love_suspect_toast", SocialLife.Data(watcher), 9f);
@@ -227,6 +230,8 @@ namespace RealLifeOverhaul
                 forgiven = roll < chance;
             }
             LoveResult r = LoveRules.Result(answer, forgiven, held, deniedBefore, forgivenBefore);
+            r.Affection = SocialLife.Kept(r.Affection);   // relationships frozen: nothing is lost, and the card says so
+            r.Trust = SocialLife.Kept(r.Trust);
             SocialDirector.Logger?.Info("Love check (found out): " + w.Name + " answered with " + answer + ": chance " + chance + " per mille, roll " + roll + ", stays " + r.Stays
                                         + ", held " + r.Held + ", figures " + r.Affection.ToString("F0", CultureInfo.InvariantCulture) + " and " + r.Trust.ToString("F0",
                                                 CultureInfo.InvariantCulture) + ": PASS");
@@ -260,7 +265,7 @@ namespace RealLifeOverhaul
             string otherCard = null;
             if (answer == LoveAnswer.EndOther && other != null)
             {
-                float oa = -12f, ot = -12f;
+                float oa = SocialLife.Kept(-12f), ot = SocialLife.Kept(-12f);
                 SocialRules.Change(other, 0f, oa, ot);
                 End(other, true);
                 otherCard = SocialLife.T("reallife_love_card_ended", SocialLife.Data(other)) + "   " + Signed(oa) + " / " + Signed(ot);
@@ -275,6 +280,8 @@ namespace RealLifeOverhaul
                 if (learn < LoveRules.LearnsChance(how, other.Has(SocialTrait.Envious)))
                 {
                     LoveRules.LearnsFigures(out float la, out float lt);
+                    la = SocialLife.Kept(la);
+                    lt = SocialLife.Kept(lt);
                     SocialRules.Change(other, 0f, la, lt);
                     Dictionary<string, string> od = SocialLife.Data(other, "other", SocialLife.First(w));
                     SocialLife.SendText(other, Pick(LoveCatalogue.OtherHears, day, other.Index), od, true, true);
@@ -327,7 +334,7 @@ namespace RealLifeOverhaul
             f.ConfrontOf = -1;
             f.ConfrontDay = 0;
             LoveLinks.AskDone?.Invoke();
-            SocialRules.Change(w, 0f, -20f, -25f);
+            SocialRules.Change(w, 0f, SocialLife.Kept(-20f), SocialLife.Kept(-25f));
             SocialLife.SendText(w, Pick(LoveCatalogue.Lapsed, day, w.Index), data, true, true);
             LeaveW(w, false);
             ModState.AddModifier(ModState.MoodDownBig);

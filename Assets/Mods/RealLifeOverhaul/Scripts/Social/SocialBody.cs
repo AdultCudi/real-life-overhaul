@@ -10,7 +10,7 @@ namespace RealLifeOverhaul
     /// </summary>
     public sealed class SocialBody
     {
-        private const NavigationBlocker Blocker = NavigationBlocker.EntertainActivity;
+        private const NavigationBlocker Blocker = (NavigationBlocker)7332;   // a value of our own, so nobody else's is ever lifted (Leisure holds the game's EntertainActivity while the player fishes)
 
         private readonly IModLogger _logger;
         private readonly CityProps _props;
