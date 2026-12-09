@@ -286,14 +286,36 @@ internal static partial class Program
             x.Until = 16;
         }
         AgencyBookRules.Decide(e, 16, new List<BlockEvent>());
+        AgencyBookRules.Tidy(e.Book);
         Check(e.Book.Blocks.Count <= AgencyBookCatalogue.LostKept, "agency book: only the newest lost blocks are kept (" + e.Book.Blocks.Count + ")");
+        // The block just lost is the one kept, wherever it stands in the list: a block won long ago sits first, and the lost rows after it are older.
+        AgencyFile g = BookAgency();
+        ManagedBlock old = BookHeld(g, 12, 10, 700, standard: 900);
+        old.Missed = AgencyBookCatalogue.MissesMost - 1;
+        old.HappyDays = 1;
+        old.HappySum = 0;
+        var lostLater = new List<ManagedBlock>();
+        for (int i = 0; i < AgencyBookCatalogue.LostKept; i++)
+        {
+            ManagedBlock x = BookOffer(g, 4);
+            x.Stage = (int)BlockStage.Lost;
+            x.Until = 20 + i;
+            lostLater.Add(x);
+        }
+        var told = new List<BlockEvent>();
+        AgencyBookRules.MonthEnd(g, 9, 31, told);
+        Check(old.Stage == (int)BlockStage.Lost && old.Until == 31 && told.Any(x => x.Kind == BlockEvent.Dropped && x.Id == old.Id) && g.Book.Find(old.Id) == old && g.Book.Count(BlockStage.Lost) == AgencyBookCatalogue.LostKept + 1,
+            "agency book: a pass that loses a block does not tidy before its events are told, so a notice can still read the block");
+        AgencyBookRules.Tidy(g.Book);
+        Check(g.Book.Find(old.Id) == old && g.Book.Find(lostLater[0].Id) == null && g.Book.Count(BlockStage.Lost) == AgencyBookCatalogue.LostKept,
+            "agency book: of the blocks lost the oldest lost goes, not the first in the list, so a block just dropped stays on the page with its reason");
         // Resigning and closing.
         AgencyFile f = BookAgency();
         ManagedBlock held = BookHeld(f);
-        Check(AgencyBookRules.Resign(f, held.Id) && held.Stage == (int)BlockStage.Lost && held.Why == (int)BlockWhy.Resigned && !AgencyBookRules.Resign(f, held.Id), "agency book: a block handed back is lost once");
+        Check(AgencyBookRules.Resign(f, held.Id, 16) && held.Stage == (int)BlockStage.Lost && held.Why == (int)BlockWhy.Resigned && !AgencyBookRules.Resign(f, held.Id, 16), "agency book: a block handed back is lost once");
         BookHeld(f);
         BookOffer(f, 6).Pitched = true;
-        AgencyBookRules.CloseAll(f);
+        AgencyBookRules.CloseAll(f, 16);
         Check(f.Book.Count(BlockStage.Held) == 0 && f.Book.Count(BlockStage.Offered) == 0, "agency book: shutting the agency ends every block and call");
     }
 
@@ -419,12 +441,12 @@ internal static partial class Program
         ManagedBlock offer = BookOffer(a, 6);
         offer.Collected = 999;   // (a call has no rent to pay a fee on)
         int rep = a.Districts[0].Rep;
-        Check(AgencyBookRules.MonthEnd(a, 1, events), "agency book: a month turning is done");
+        Check(AgencyBookRules.MonthEnd(a, 1, 5, events), "agency book: a month turning is done");
         BlockEvent fee = events.FirstOrDefault(e => e.Kind == BlockEvent.Fee);
         Check(events.Count(e => e.Kind == BlockEvent.Fee) == 1 && fee.Amount == AgencyBookRules.MonthFee(20000, 100, 100) && good.Collected == 0 && good.HappyDays == 0 && good.Months == 1 && good.Missed == 0
               && a.Book.LastMonthFees == fee.Amount && a.Districts[0].Rep == rep + AgencyBookCatalogue.RepKept, "agency book: a block that kept its tenants as the owner asked pays the whole fee and the month starts again");
         events.Clear();
-        Check(!AgencyBookRules.MonthEnd(a, 1, events) && !AgencyBookRules.MonthEnd(a, 0, events) && events.Count == 0, "agency book: the same month is never settled twice");
+        Check(!AgencyBookRules.MonthEnd(a, 1, 5, events) && !AgencyBookRules.MonthEnd(a, 0, 5, events) && events.Count == 0, "agency book: the same month is never settled twice");
         // Under the standard: half the fee is held back, and three months in a row end the block.
         AgencyFile b = BookAgency();
         ManagedBlock poor = BookHeld(b, 12, 10, 300, standard: 580);
@@ -435,7 +457,7 @@ internal static partial class Program
             poor.HappySum = 400 * 5;
             poor.HappyDays = 5;
             events.Clear();
-            AgencyBookRules.MonthEnd(b, month, events);
+            AgencyBookRules.MonthEnd(b, month, month * 5, events);
             paid += events.Where(e => e.Kind == BlockEvent.Fee).Sum(e => e.Amount);
             held += events.Where(e => e.Kind == BlockEvent.Penalty).Sum(e => e.Amount);
         }
@@ -450,7 +472,7 @@ internal static partial class Program
             mixed.Collected = 5000;
             mixed.HappyDays = 5;
             mixed.HappySum = (month % 3 == 0 ? 700 : 400) * 5;   // two bad months, then a good one: never three in a row
-            AgencyBookRules.MonthEnd(c, month, events);
+            AgencyBookRules.MonthEnd(c, month, month * 5, events);
         }
         Check(mixed.Held && mixed.Months == 6, "agency book: a good month starts the count of bad ones again");
         Check(AgencyBookRules.FeesToCome(a.Book) == 0 && AgencyBookRules.RentRoll(good, 5) == good.Let * good.RentDay * 5, "agency book: the page's figures are the blocks' own");
@@ -488,7 +510,8 @@ internal static partial class Program
                     want[b.Id] = whole - (average >= b.Standard ? 0 : (int)(((long)whole * 500 + 500) / 1000));
                 }
             }
-            bool turned = AgencyBookRules.MonthEnd(a, month, events);
+            bool turned = AgencyBookRules.MonthEnd(a, month, day, events);
+            AgencyBookRules.Tidy(a.Book);
             months += turned ? 1 : 0;
             if (turned)
             {
@@ -551,14 +574,14 @@ internal static partial class Program
         b.HappyDays = 4;
         b.HappySum = 2400;
         var events = new List<BlockEvent>();
-        AgencyBookRules.MonthEnd(a, 4, events);
+        AgencyBookRules.MonthEnd(a, 4, 20, events);
         var back = new AgencyBook();
         AgencyBookStore.Read(back, AgencyBookStore.Write(a.Book));
         var a2 = BookAgency();
         a2.Book.Blocks.AddRange(back.Blocks);
         a2.Book.Month = back.Month;
         var again = new List<BlockEvent>();
-        Check(!AgencyBookRules.MonthEnd(a2, 4, again) && again.Count == 0 && back.Month == 4, "agency book: a month settled before a save is not settled again after the load");
+        Check(!AgencyBookRules.MonthEnd(a2, 4, 20, again) && again.Count == 0 && back.Month == 4, "agency book: a month settled before a save is not settled again after the load");
     }
 
     private static void AgencyBookTied()
@@ -642,7 +665,8 @@ internal static partial class Program
             {
                 AgencyBookRules.BlockDay(a, b, 9, day, Climate(), events);
             }
-            AgencyBookRules.MonthEnd(a, (day - 1) / 5, events);
+            AgencyBookRules.MonthEnd(a, (day - 1) / 5, day, events);
+            AgencyBookRules.Tidy(a.Book);
             ManagedBlock o = AgencyBookRules.Draw(a, BookLandlords(), 9, day, Climate(), 1000);
             if (o != null)
             {
@@ -742,7 +766,7 @@ internal static partial class Program
         Check(!rules.Contains("UnityEngine") && !rules.Contains("SaveGameManager") && !ModSource(@"Economy\Estate\AgencyBook.cs").Contains("UnityEngine"), "agency book: the rules and the model are free of the game");
         Check(BookOccurs(book, "EstateGame.ManagementFeeKey") == 1 && BookOccurs(book, "EstateGame.LettingFeeKey") == 1 && BookOccurs(book, "Pay(e.Amount") == 2 && BookOccurs(book, "AgencyBookRules.MonthEnd(") == 1,
             "agency book: a fee is paid in one place only, from an event of the rules (the month's call is one: " + BookOccurs(book, "AgencyBookRules.MonthEnd(") + ")");
-        Check(ModSource(@"Economy\Estate\EstateDirector.BookTests.cs").Contains("AgencyBookRules.MonthEnd(agency, System.Math.Max(_state.Months, agency.Book.Month) + 1, _blockEvents)") && BookOccurs(book, "_blockEvents.Clear();") >= 2,
+        Check(ModSource(@"Economy\Estate\EstateDirector.BookTests.cs").Contains("AgencyBookRules.MonthEnd(agency, System.Math.Max(_state.Months, agency.Book.Month) + 1, Save.Day, _blockEvents)") && BookOccurs(book, "_blockEvents.Clear();") >= 2,
             "agency book: the test's month is a month beyond the last, so no fee is paid twice for it");
         Check(game.Contains("ManagementFeeKey = \"reallife_transaction_estate_agency_fee\"") && game.Contains("LettingFeeKey = \"reallife_transaction_estate_agency_letting\"")
               && BizLines.Of("reallife_transaction_estate_agency_fee") == BizLine.Takings && BizLines.Of("reallife_transaction_estate_agency_letting") == BizLine.Takings,
