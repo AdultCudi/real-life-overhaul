@@ -61,7 +61,7 @@ namespace RealLifeOverhaul.Tech
         public string Said => _said.ToString();
 
         /// <summary>Measures, plans and builds the room. False if the floor could not be measured yet; asked again a second later.</summary>
-        public bool Begin(BuildingManager building, DataCentre centre, int day)
+        public bool Begin(BuildingManager building, DataCentre centre, int day, VisitDoor visit)
         {
             End();
             PlayerController player = Helpers.PlayerHelper.PlayerController;
@@ -69,7 +69,7 @@ namespace RealLifeOverhaul.Tech
             {
                 return false;
             }
-            if (!RoomMeasure.Door(building, player.transform.position, player.transform.forward, out Vector3 door, out Vector3 inward))
+            if (!RoomMeasure.Door(building, player.transform.position, player.transform.forward, visit, out Vector3 door, out Vector3 inward))
             {
                 return false;
             }

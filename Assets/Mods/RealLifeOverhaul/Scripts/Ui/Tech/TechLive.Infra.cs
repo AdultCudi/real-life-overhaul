@@ -412,7 +412,7 @@ namespace RealLifeOverhaul.Ui
                 var card = new TechCard(_runs, TechText.T("reallife_ui_tech_fit_title"));
                 int tier = _fitTier;
                 card.Step(TechText.T("reallife_ui_tech_tier"), TechText.Fill("reallife_infra_fit_tier", "tier", TechText.InfraTier(tier), "outages",
-                    TechText.Mille(InfraCatalogue.OutageChance[tier] * 10)), null,
+                    TechText.Chance(InfraCatalogue.OutageChance[tier])), null,
                     tier > 0, tier < InfraCatalogue.Tiers - 1, Go(v => _fitTier = tier - 1), Go(v => _fitTier = tier + 1));
                 card.Say(TechText.Fill("reallife_infra_fit_cost", "sqm", sqm.ToString(Inv), "racks", (sqm / InfraCatalogue.SqmPerRack).ToString(Inv),
                     "cost", Cents(_d.Level(InfraRules.FitCost(sqm, tier, TechDirector.BuyScale)))));

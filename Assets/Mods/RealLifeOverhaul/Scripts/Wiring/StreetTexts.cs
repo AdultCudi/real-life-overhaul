@@ -119,6 +119,11 @@ namespace RealLifeOverhaul
             // for its log line.
             private static void Came(StreetChat c, TextRequest r, bool waited, string words, Action<string> done)
             {
+                if (c.Over)
+                {
+                    c.Heard = "dropped: the talk it was for had ended";   // a late reply is nobody's line now: not shown to the next talk, not counted as said
+                    return;
+                }
                 string why = null;
                 string said = words != null ? Spoken(c, words, out why) : null;
                 c.Heard = said != null ? TextsDirector.Words.From(r.Source) + ", " + Card(r) + ", " + Ms(r.Took) + (waited ? ", guessed ahead and waited for" : string.Empty)
@@ -260,7 +265,20 @@ namespace RealLifeOverhaul
                 {
                     Use = TextUse.People, Intent = intent, Branch = branch, Key = guess ? GuessKey(c) : "st:" + c.Who.Key + ":" + c.Turns, Speaker = "st:" + c.Who.Key,
                     Priority = TextPriority.Now, Seconds = guess ? Street.StreetRules.GuessSeconds : Street.StreetRules.Hold, Guess = guess, Day = TextsGame.Day, Done = done,
-                    Spoken = !guess, Started = guess ? null : c.Speaking   // said to the player's face: the line may wait for their AI service
+                    Spoken = !guess, Started = guess ? null : StartedOf(c)   // said to the player's face: the line may wait for their AI service
+                };
+            }
+
+            // The director's "they are about to speak" for this talk only: a reply still coming for a talk that has ended does not move the next one.
+            private static Action StartedOf(StreetChat c)
+            {
+                Action speaking = c.Speaking;
+                return speaking == null ? null : () =>
+                {
+                    if (!c.Over)
+                    {
+                        speaking();
+                    }
                 };
             }
 

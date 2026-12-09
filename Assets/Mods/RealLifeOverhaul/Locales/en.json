@@ -41259,6 +41259,8 @@
   "reallife_own_client_gone": "The client's building is gone, so this work cannot be done. You can drop it.",
   "reallife_changes_100_44_title": "1.0.44",
   "reallife_changes_100_44": "Fixed: a drop-down list in the new interface (the Market Insider's business type list) now closes when you click anywhere away from it, so the window's close button works again, and choosing every business type closes it. Fixed: a trade contract on the Own work tab now shows the client's address and a Show on map button, on both interfaces, and says so when the client's building is gone. Fixed: a business of yours that has not opened yet, or is closed, no longer gets Flare reviews or followers from customers who could not have visited it. Fixed: a job's shift no longer starts the very hour its workplace opens, so you can be let in and sit at your desk when it begins.",
+  "reallife_tech_mkt_product_heading_held": "It holds {share} and its pull earns it {heading}, about {target} customers. Companies that hold a licence from this firm's withdrawn products fill the rest of that share for now, so it does not grow yet.",
+  "reallife_tech_mkt_product_deals_held": "Its pull earns it about {target} {who} and it has {have}, but {former} more hold a licence from this firm's withdrawn products, so no more deals close until they fade or its pull grows.",
   "reallife_love_baby_alone_1": "If that is what you want, I will not stand in your way. I am here if you change your mind.",
   "reallife_love_baby_alone_2": "All right. It is your choice, and I respect it. Tell me if you need anything.",
   "reallife_rival_move_prices": "Higher prices",

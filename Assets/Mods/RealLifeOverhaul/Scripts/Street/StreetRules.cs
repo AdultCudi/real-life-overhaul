@@ -26,6 +26,7 @@ namespace RealLifeOverhaul.Street
         public const double GuessSeconds = 12.0;  // real seconds the line guessed while the player looks at someone is kept for the press
 
         public const int MemoryMost = 48;         // people remembered today at most (the oldest go first)
+        public const int KnownMost = 128;         // figures remembered for the session as somebody the player has swapped numbers with (past it the list starts again)
         public const int PatienceLeast = 4;       // turns anybody who stops gives the player
         public const int PatienceMost = 10;       // ...at most, earned turns included
         public const int EarnedMost = 3;          // turns a conversation earns back at most, one for each good exchange

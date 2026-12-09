@@ -150,6 +150,23 @@ internal static partial class Program
         ViewSection open = SectorViews.Market(f, lic, appeal, aware, fmt, 0);
         Check(TechPointsLine(both, "reallife_tech_mkt_product_deals_full_both") != null && TechPointsLine(open, "reallife_tech_mkt_product_deals_full") != null,
             "tech23 page: a licence with its marketing at the top and its price the lowest is not told to market and price more");
+        // a licence whose share the firm's own former customers fill is not told it grows or closes deals: the sale (LicenceOpen) closes none, and the page reads the same count
+        lic.Users = 0;
+        lic.Marketing = 0;
+        lic.Tier = 1;
+        long want = SectorRules.Target(md, SectorRules.Attraction(appeal, aware));
+        ViewSection freed = SectorViews.Market(f, lic, appeal, aware, fmt, 0);
+        ViewSection filled = SectorViews.Market(f, lic, appeal, aware, fmt, 0, null, want + 5);
+        ViewSection part = SectorViews.Market(f, lic, appeal, aware, fmt, 0, null, Math.Max(1, want / 2));
+        Check(want > 1 && SectorRules.LicenceOpen(want, 0, want + 5) == 0 && SectorRules.LicenceOpen(10, 3, 2) == 5 && SectorRules.LicenceOpen(10, 3, -4) == 7 && SectorRules.LicenceOpen(3, 10, 0) == 0,
+            "tech23 page: a licence's open room is its pull less its companies and its firm's former ones, never below none, and never more for a negative count");
+        Check(TechPointsLine(filled, "reallife_tech_mkt_product_heading_held") != null && TechPointsLine(filled, "reallife_tech_mkt_product_heading_up") == null && TechPointsLine(filled, "reallife_tech_mkt_product_deals_held") != null
+              && TechPointsLine(filled, "reallife_tech_product_deals") == null && TechPointsLine(filled, "reallife_tech_product_deals_none") == null && TechPointsLine(filled, "reallife_tech_mkt_product_features_taken") != null
+              && TechPointsLine(freed, "reallife_tech_mkt_product_heading_up") != null && TechPointsLine(freed, "reallife_tech_mkt_product_heading_held") == null && TechPointsLine(freed, "reallife_tech_mkt_product_deals_held") == null
+              && TechPointsLine(part, "reallife_tech_mkt_product_heading_up") != null && TechPointsLine(part, "reallife_tech_mkt_product_deals_held") == null,
+            "tech23 page: a licence whose share its firm's former customers fill says so instead of that it grows and closes deals; with room left, or none held, the page is as it was");
+        Check(TechPointsFills(TechPointsLine(filled, "reallife_tech_mkt_product_heading_held"), LocaleFile("en")) && TechPointsFills(TechPointsLine(filled, "reallife_tech_mkt_product_deals_held"), LocaleFile("en")),
+            "tech23 page: the held lines' names are exactly their texts'");
     }
 
     private static void Tech23Studio()

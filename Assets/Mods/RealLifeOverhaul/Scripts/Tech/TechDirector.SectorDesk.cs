@@ -624,7 +624,8 @@ namespace RealLifeOverhaul.Tech
                     selling = crew.Selling;
                 }
             }
-            ViewSection section = SectorViews.Market(_sector, p, appeal, aware, fmt, selling, frame);
+            long former = p.K == ProductKind.Licence && p.Stage < 2 ? SectorRules.Former(_firmsFile, p, Save.Day, _sector.YearDays) : 0L;
+            ViewSection section = SectorViews.Market(_sector, p, appeal, aware, fmt, selling, frame, former);
             FoundedFirm founded = firm != null && _founding != null ? _founding.Of(p.Place) : null;
             if (founded != null && founded.Counts && founded.Niche >= 0 && p.Live && (p.K == ProductKind.Saas || p.K == ProductKind.Model) && !NicheServes(founded, p))
             {
@@ -639,13 +640,9 @@ namespace RealLifeOverhaul.Tech
             {
                 section.Lines.Insert(0, SectorViews.Points(p.Put, firm.Crew.Engineering, firm.Contracted, fmt));
             }
-            if (p.K == ProductKind.Licence && p.Stage < 2)
+            if (former > 0)
             {
-                long former = SectorRules.Former(_firmsFile, p, Save.Day, _sector.YearDays);
-                if (former > 0)
-                {
-                    section.Lines.Add(SectorViews.Former(former, fmt));
-                }
+                section.Lines.Add(SectorViews.Former(former, fmt));
             }
             return section;
         }

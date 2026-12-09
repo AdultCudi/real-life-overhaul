@@ -62,7 +62,7 @@ namespace RealLifeOverhaul.Tech
                     {
                         w.Add(g.Ads[a]);
                     }
-                    w.Add(g.WQuit).Add(g.WPoached).Add(g.WBurnt).Add(g.WGripes);   // appended: a version before reads the line to the ads and no further
+                    w.Add(g.WQuit).Add(g.WPoached).Add(g.WBurnt).Add(g.WGripes).Add(g.WWhyOver).Add(g.WWhyNobody).Add(g.WWhyOff);   // appended: a version before reads the line to the ads and no further, one before the reasons to the complaints
                 }
             }
             return w.ToString();
@@ -170,6 +170,9 @@ namespace RealLifeOverhaul.Tech
                 g.WPoached = Math.Max(0, x.Int());
                 g.WBurnt = Math.Max(0, x.Int());
                 g.WGripes = Math.Max(0, x.Int());
+                g.WWhyOver = Math.Max(0, x.Int());
+                g.WWhyNobody = Math.Max(0, x.Int());
+                g.WWhyOff = Math.Max(0, x.Int());
                 if (g.Place.Length > 0 && g.Id.Length > 0 && f.ManagerAt(g.Place) == null && f.Managers.Count < ManagersMost)
                 {
                     f.Managers.Add(g);

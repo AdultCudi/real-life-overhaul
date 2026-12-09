@@ -166,7 +166,7 @@ internal static partial class Program
         // The release writes them and the save keeps them with the game.
         GameDev rel = MadeGame(12, Genre.Action, Platform.Pc, 400000, 70, 500, 300);
         var plat = new long[StudioCatalogue.GamePlatforms];
-        StudioRules.Release(rel, StudioFileFor(5), 301, 500, 5, 1000 + StudioCatalogue.TypicalRivalAppeal, plat, 0);
+        StudioRules.Release(rel, StudioFileFor(5), 301, 500, 5, StudioCatalogue.TypicalRivalAppeal, plat, 0);
         Check(rel.Reviews.Count == StudioCatalogue.Outlets.Length && StudioRules.ReviewAverage(rel) >= rel.Score - 1 && StudioRules.ReviewAverage(rel) <= rel.Score + 1, "tech reviews: a release writes the outlets' reviews (average " + StudioRules.ReviewAverage(rel) + " of score " + rel.Score + ")");
         var file = StudioFileFor(5);
         file.Games.Add(rel);
@@ -186,7 +186,7 @@ internal static partial class Program
         var f = StudioFileFor(5);
         f.Games.Add(g);
         var plat = new long[StudioCatalogue.GamePlatforms];
-        StudioRules.Release(g, f, 100, 500, f.Seed, 1000 + StudioCatalogue.TypicalRivalAppeal, plat, 0);
+        StudioRules.Release(g, f, 100, 500, f.Seed, StudioCatalogue.TypicalRivalAppeal, plat, 0);
         long before = g.Sold;
         long total = 0;
         for (int d = 100; d < 160; d++)
