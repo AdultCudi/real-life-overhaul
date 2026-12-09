@@ -198,6 +198,7 @@ namespace RealLifeOverhaul.Flare
             was.Answered = Answered;
             was.Attention = Attention;
             was.Given = Given;
+            was.HabitBefore = HabitBefore;   // the day's habit snapshot follows its business too, so a rebind in the day does not read as no habit
             was.Lift = Lift;
             was.LiftVisits = LiftVisits;
             was.Followers = Followers;
@@ -224,6 +225,11 @@ namespace RealLifeOverhaul.Flare
                 Answered[b] = was.Answered[o];
                 Attention[b] = was.Attention[o];
                 Given[b] = was.Given[o];
+                int classes = Population.PopulationCatalogue.Classes;
+                if (was.HabitBefore.Length >= (o + 1) * classes)
+                {
+                    Array.Copy(was.HabitBefore, o * classes, HabitBefore, b * classes, classes);
+                }
                 Lift[b] = was.Lift[o];
                 LiftVisits[b] = was.LiftVisits[o];
                 Followers[b] = was.Followers[o];

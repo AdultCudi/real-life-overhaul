@@ -63,7 +63,7 @@ namespace RealLifeOverhaul.Flare
             if (c.Kind != FlareSource.Report)
             {
                 FlareSource source = c.Draft >= 0 && file.Draft(c.Draft) != null ? file.Draft(c.Draft).Source : c.Kind;
-                int tone = c.ToneChosen ? (int)c.Tone : (int)FlareRules.BestTone(source);
+                int tone = c.ToneChosen ? (int)c.Tone : (int)FlareRules.DefaultTone(source);
                 y = Label(FlareText.T("reallife_flare_tone_label"), y, width);
                 float x = 0f;
                 for (int t = 0; t < FlareText.ToneKeys.Length; t++)
@@ -433,7 +433,7 @@ namespace RealLifeOverhaul.Flare
                 return null;
             }
             FlareDraft d = c.Draft >= 0 ? file.Draft(c.Draft) : null;
-            int tone = c.ToneChosen ? (int)c.Tone : (int)FlareRules.BestTone(d != null ? d.Source : c.Kind);
+            int tone = c.ToneChosen ? (int)c.Tone : (int)FlareRules.DefaultTone(d != null ? d.Source : c.Kind);
             var p = new FlarePost
             {
                 Author = FlareAuthor.Player, Source = d != null ? d.Source : c.Kind, Tone = (FlareTone)tone, Name = d != null ? d.Name : c.Name, Place = d != null ? d.Place : c.Place,

@@ -31,7 +31,7 @@ namespace RealLifeOverhaul
             {
                 pending += f.Babies[i].Born ? 0 : 1;
             }
-            int room = (LoveLinks.ChildRoom != null ? LoveLinks.ChildRoom() : 0) - pending;
+            int room = LoveRules.BabyRoom(LoveLinks.ChildRoom != null ? LoveLinks.ChildRoom() : 0, pending, f.Babies.Count);
             var cf = new ConceiveFacts
             {
                 Surprise = Settings.LoveSurprise, Children = Settings.Family && Settings.FamilyChildren, SexesDiffer = p.Female != playerFemale,
@@ -117,16 +117,16 @@ namespace RealLifeOverhaul
                 b.PaidDay = b.DueDay > 0 ? Math.Max(day, b.DueDay) : day;
                 data["amount"] = SocialLife.Money(Prices.At(b.Support));
             }
-            if (choice != LoveChoice.StayOut)
+            bool walked = LoveRules.WalkedAway(choice, b.Carrier);   // not the same as staying out: the player who carries and raises the child alone has not walked away
+            if (!walked)
             {
                 p.Remember(MemoryCode.CoParent, day);
             }
             if (!byDefault)
             {
-                string[] pool = choice == LoveChoice.Involved ? LoveCatalogue.BabyInvolved : choice == LoveChoice.Support ? LoveCatalogue.BabySupport : LoveCatalogue.BabyOut;
-                SocialLife.SendText(p, Pick(pool, day, p.Index), data, true, true);
+                SocialLife.SendText(p, Pick(ReplyPool(choice, b.Carrier), day, p.Index), data, true, true);
             }
-            if (choice == LoveChoice.StayOut && b.Carrier == 0)
+            if (walked)
             {
                 LoveRules.StayOutCosts(out float momA, out float momT, out int standing, out int followers);
                 SocialPerson mom = SocialState.ByOrigin(SocialOrigin.Family);
@@ -145,7 +145,7 @@ namespace RealLifeOverhaul
                 LoveLinks.FlareGossip?.Invoke(followers, 0);
                 SocialLife.Toast(NotificationType.Warning, "reallife_love_baby_out_costs", SocialLife.Data(p), 12f);
             }
-            else if (choice != LoveChoice.StayOut)
+            else
             {
                 SocialPerson mom = SocialState.ByOrigin(SocialOrigin.Family);
                 if (mom != null && mom.Met && MomContact.On && Settings.FamilyRelatives)
@@ -156,16 +156,27 @@ namespace RealLifeOverhaul
             SocialDirector.Logger?.Info("Love: the child with " + p.Name + ": the player chose " + choice + (byDefault ? " by not answering" : string.Empty) + ".");
         }
 
+        /// <summary>The other parent's words to how the player chose to be a parent (the player who raises the child alone has their own).</summary>
+        public static string[] ReplyPool(LoveChoice choice, int carrier)
+        {
+            return choice == LoveChoice.Involved ? LoveCatalogue.BabyInvolved : choice == LoveChoice.Support ? LoveCatalogue.BabySupport
+                : LoveRules.RaisesAlone(choice, carrier) ? LoveCatalogue.BabyAlone : LoveCatalogue.BabyOut;
+        }
+
         private static void Birth(LoveBaby b, SocialPerson p, int day)
         {
             b.Born = true;
             Dictionary<string, string> data = SocialLife.Data(p);
-            if (b.Choice == LoveChoice.Involved || b.Choice == LoveChoice.Support)
+            bool alone = LoveRules.RaisesAlone(b.Choice, b.Carrier);
+            if (b.Choice == LoveChoice.Involved || b.Choice == LoveChoice.Support || alone)
             {
                 string name = LoveLinks.AddChild != null ? LoveLinks.AddChild(b.Girl, p.Name, p.Index, b.Choice == LoveChoice.Support, b.Carrier) : null;
                 b.Name = name;
                 data["child"] = name ?? SocialLife.T("reallife_love_child_unnamed");
-                SocialLife.SendText(p, Pick(LoveCatalogue.BabyBorn, day, p.Index), data, true, true);
+                if (!alone)
+                {
+                    SocialLife.SendText(p, Pick(LoveCatalogue.BabyBorn, day, p.Index), data, true, true);   // the other parent's news is for a child they have; the player's own needs no text
+                }
                 ModState.AddModifier(ModState.MoodUpBig);
             }
             else
@@ -174,7 +185,7 @@ namespace RealLifeOverhaul
                 SocialLife.SendText(p, Pick(LoveCatalogue.BabyBornOut, day, p.Index), data, true, true);
             }
             bool bound = SocialState.Partner != null && SocialState.Partner != p;
-            if (bound || b.Choice == LoveChoice.StayOut)
+            if (bound || LoveRules.WalkedAway(b.Choice, b.Carrier))
             {
                 LoveLife.Scandal(true, bound);
             }
@@ -201,9 +212,9 @@ namespace RealLifeOverhaul
                     SocialLife.SendText(p, Pick(LoveCatalogue.SupportThanks, day, p.Index), data, false, true);
                 }
             }
-            else
+            else if (LoveRules.SupportWarns(months, b.Behind))
             {
-                b.Behind++;
+                b.Behind = months;   // told of this many months: the next warning waits for another to fall due, not for the next day
                 SocialLife.Toast(NotificationType.Warning, "reallife_love_support_short", data, 10f);
                 SocialLife.SendText(p, Pick(LoveCatalogue.SupportLate, day, p.Index), data, true, true);
                 SocialLife.Change(p, 0f, -2f, -3f);
@@ -223,7 +234,7 @@ namespace RealLifeOverhaul
             {
                 return;
             }
-            if (LoveRules.Roll(LoveState.Seed, day, partner.Index * 7 + p.Index, LoveRules.SaltSecretOut) < LoveRules.PartnerLearns(b.Choice))
+            if (LoveRules.Roll(LoveState.Seed, day, partner.Index * 7 + p.Index, LoveRules.SaltSecretOut) < LoveRules.PartnerLearns(b.Choice, b.Carrier))
             {
                 b.Partner = true;
                 LoveLife.Catch(partner, p, CatchHow.Child);

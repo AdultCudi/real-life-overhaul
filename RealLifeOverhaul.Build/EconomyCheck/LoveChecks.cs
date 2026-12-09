@@ -247,6 +247,35 @@ internal static partial class Program
               && LoveRules.PartnerLearns(LoveChoice.StayOut) > 0 && LoveRules.PartnerLearns(LoveChoice.None) == 0, "love: a partner hears at once of a child the player is involved in, and by chance of the rest");
         LoveRules.StayOutCosts(out float ma, out float mt, out int standing, out int followers);
         Check(ma < 0 && mt < 0 && standing > 0 && followers > 0, "love: staying out of a child's life costs with Mom, in standing and on Flare");
+        // A player who carries the child and "stays out" raises it alone: a child in the family, no walking away, the partner learns as of any child the player has.
+        Check(LoveRules.RaisesAlone(LoveChoice.StayOut, 1) && !LoveRules.WalkedAway(LoveChoice.StayOut, 1) && LoveRules.WalkedAway(LoveChoice.StayOut, 0) && !LoveRules.RaisesAlone(LoveChoice.StayOut, 0)
+              && !LoveRules.RaisesAlone(LoveChoice.Involved, 1) && !LoveRules.WalkedAway(LoveChoice.Involved, 0) && !LoveRules.WalkedAway(LoveChoice.None, 0) && !LoveRules.RaisesAlone(LoveChoice.None, 1)
+              && LoveRules.PartnerLearns(LoveChoice.StayOut, 1) == 1000 && LoveRules.PartnerLearns(LoveChoice.StayOut, 0) == LoveRules.PartnerLearns(LoveChoice.StayOut)
+              && LoveRules.PartnerLearns(LoveChoice.Support, 0) == LoveRules.PartnerLearns(LoveChoice.Support),
+            "love: the player who carries a child and stays out is raising it alone, not walking away, and the partner hears of it at once");
+        string babies = ModSource(@"Social\Love\LoveBabies.cs");
+        Check(MemberText(babies, "private static void Birth(").Contains("b.Choice == LoveChoice.Support || alone") && MemberText(babies, "private static void Birth(").Contains("LoveRules.WalkedAway(b.Choice, b.Carrier)")
+              && MemberText(babies, "public static void Choose(").Contains("LoveRules.WalkedAway(choice, b.Carrier)") && MemberText(babies, "public static string[] ReplyPool(").Contains("LoveCatalogue.BabyAlone")
+              && ModSource(@"Social\Love\LoveTalk.cs").Contains("LoveBabies.ReplyPool(choice, b.Carrier)"),
+            "love: a child the player raises alone is added to the family at birth, with its own reply, and no scandal of walking away");
+        // The love file keeps three children of nights: no fourth is started, so none is lost at the next load.
+        Check(LoveRules.BabyRoom(3, 0, 0) == 3 && LoveRules.BabyRoom(3, 1, 0) == 2 && LoveRules.BabyRoom(3, 0, LoveFile.BabiesMost) == 0 && LoveRules.BabyRoom(1, 0, LoveFile.BabiesMost) <= 0
+              && LoveRules.BabyRoom(3, 0, LoveFile.BabiesMost - 1) == 1 && LoveRules.BabyRoom(0, 0, 0) == 0 && ModSource(@"Social\Love\LoveBabies.cs").Contains("LoveRules.BabyRoom("),
+            "love: no child of a night starts once the love file holds as many as it can read back (" + LoveFile.BabiesMost + ")");
+        // A month of support missed is told once, at most three times, not every day.
+        bool told = !LoveRules.SupportWarns(1, 1) && LoveRules.SupportWarns(1, 0) && LoveRules.SupportWarns(2, 1) && !LoveRules.SupportWarns(2, 2) && LoveRules.SupportWarns(3, 2) && !LoveRules.SupportWarns(3, 3);
+        int warnings = 0, behind = 0;
+        for (int dayNo = 0; dayNo < 100; dayNo++)
+        {
+            int dueNow = LoveRules.MonthsDue(100, 100 + dayNo);
+            if (dueNow > 0 && LoveRules.SupportWarns(dueNow, behind))
+            {
+                behind = dueNow;
+                warnings++;
+            }
+        }
+        Check(told && warnings == 3 && behind == 3 && MemberText(babies, "private static void Support(").Contains("else if (LoveRules.SupportWarns(months, b.Behind))") && MemberText(babies, "private static void Support(").Contains("b.Behind = months;"),
+            "love: a broke player is told of unpaid support once for each month that falls due (" + warnings + " times in a hundred days), not every day");
         // Family's side: a child of a night is a real child with another parent, and away children are not at home.
         string state = ModSource(@"Family\FamilyState.cs"), children = ModSource(@"Family\Children.cs"), night = ModSource(@"Family\Children.Night.cs");
         Check(state.Contains("public string OtherParent;") && state.Contains("public bool Away;") && MemberText(state, "public static int AtHome()").Contains("!S.Children[i].Grown && !S.Children[i].Away")

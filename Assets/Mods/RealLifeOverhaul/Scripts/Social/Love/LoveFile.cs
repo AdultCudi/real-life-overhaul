@@ -59,7 +59,7 @@ namespace RealLifeOverhaul
         public string Name;          // the child's name; kept here until they are in the family's list
         public int Support;          // a month's support, at the start's prices; 0 none
         public int PaidDay;          // the day support was last paid
-        public int Behind;           // months of support not paid for want of the money
+        public int Behind;           // months of support the player has been told are unpaid, for want of the money (a month more falling due is told again)
         public bool Partner;         // the player's partner (not the other parent) has learned of the child
     }
 

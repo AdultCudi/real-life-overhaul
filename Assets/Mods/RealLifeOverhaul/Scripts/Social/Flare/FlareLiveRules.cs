@@ -50,7 +50,7 @@ namespace RealLifeOverhaul.Flare
         public static readonly int[] CaseTalkPerDay = { 7, 14, 24 };    // ...of them the first so many may be a report to the City Office or a review, as ever (the cases and customers do not grow)
         public static readonly int[] OfficialMost = { 3, 6, 8 };   // by the option
         public static readonly int[] BusinessPerDay = { 6, 16, 28 };   // shops' own posts: each a different business of the sample
-        public const int ShopsSample = 60;             // the city's businesses the day's posts pick from: every n-th named one of the save's list, one pass a day
+        public const int ShopsSample = 60;             // the city's businesses the day's posts pick from: named ones evenly spaced over the whole save's list, one pass a day
         public const int HistoryDays = 2;              // days before a city's first day (or the update's) its people's posts are made for, so Home is never empty
         public const int VisitShare = 500;             // per mille of a resident's post that is not a case: they were at a real business of the city's
         public const int VisitMine = 100;              // ...per mille of those at one of the player's own (the same rules as any other business)
@@ -301,6 +301,16 @@ namespace RealLifeOverhaul.Flare
                 case FlarePersona.Retiree: return 65 + roll % 18;
                 default: return 20 + roll % 45;
             }
+        }
+
+        /// <summary>
+        /// Whether the k-th named business (from 0) of the save's list is in the day's sample of <paramref name="most"/> out of <paramref name="named"/>:
+        /// picks evenly spaced over the whole list, exactly <paramref name="most"/> of them (all of them when there are no more), so the last registrations
+        /// are sampled as the first are. Deterministic from the list's order alone.
+        /// </summary>
+        public static bool ShopPicked(int k, int named, int most)
+        {
+            return named > 0 && (long)(k + 1) * most / named != (long)k * most / named;
         }
 
         // A roll of 0 to 999,999: picks among more than a thousand (Roll alone would favour the lower part of four hundred).

@@ -702,10 +702,49 @@ namespace RealLifeOverhaul
             return lastPaid <= 0 ? 0 : Math.Max(0, Math.Min(3, (day - lastPaid) / SupportMonthDays));
         }
 
+        /// <summary>
+        /// Whether a failed payment is news: only when more months have fallen due than the player was already told of (<see cref="LoveBaby.Behind"/>), so a
+        /// short spell of no money says it once a month due, at most three times, and not every day.
+        /// </summary>
+        public static bool SupportWarns(int monthsDue, int told)
+        {
+            return monthsDue > told;
+        }
+
+        /// <summary>
+        /// How many more children of nights can start: Family's room less those still to be born, and what the love file can keep (<see cref="LoveFile.BabiesMost"/>,
+        /// its records never leave it). Both bounds at the add, so the save never reads back fewer children than the game made.
+        /// </summary>
+        public static int BabyRoom(int familyRoom, int unborn, int records)
+        {
+            return Math.Min(familyRoom - unborn, LoveFile.BabiesMost - records);
+        }
+
+        /// <summary>
+        /// Whether a record that chose to stay out is the player raising the child alone: the player carries it, so there is no other parent to walk away
+        /// and the child is theirs. The button "Raise the child on your own" and the unanswered call both save <see cref="LoveChoice.StayOut"/>; the saved number is the same.
+        /// </summary>
+        public static bool RaisesAlone(LoveChoice choice, int carrier)
+        {
+            return choice == LoveChoice.StayOut && carrier == 1;
+        }
+
+        /// <summary>Whether a record that chose to stay out is the other parent's child the player walked away from (they carry it).</summary>
+        public static bool WalkedAway(LoveChoice choice, int carrier)
+        {
+            return choice == LoveChoice.StayOut && carrier != 1;
+        }
+
         /// <summary>Per mille a day: that the player's partner learns of a child they are not the parent of, by how the player chose to be a parent.</summary>
         public static int PartnerLearns(LoveChoice choice)
         {
             return choice == LoveChoice.Involved ? 1000 : choice == LoveChoice.Support ? 25 : choice == LoveChoice.StayOut ? 12 : 0;
+        }
+
+        /// <summary>As <see cref="PartnerLearns(LoveChoice)"/>, for a child the player carries and raises alone: it shows, so the partner learns of it as of one the player is involved in.</summary>
+        public static int PartnerLearns(LoveChoice choice, int carrier)
+        {
+            return PartnerLearns(RaisesAlone(choice, carrier) ? LoveChoice.Involved : choice);
         }
 
         /// <summary>What staying out of a child's life costs: affection and trust with Mom, points of standing, per mille of Flare followers.</summary>

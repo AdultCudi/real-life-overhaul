@@ -33,6 +33,34 @@ internal static partial class Program
         FlareLiveLedger();
         FlareLiveTexts();
         FlareLiveTiming();
+        FlareLiveSample();
+    }
+
+    // The day's sample of the city's shops: evenly spaced over the whole list, the last registrations as much as the first.
+    private static void FlareLiveSample()
+    {
+        bool whole = true;
+        int lastNamed = 0, tailPicked = 0;
+        foreach (int named in new[] { 1, 59, 60, 61, 100, 119, 120, 359, 1000 })
+        {
+            int picked = 0, lastPick = -1;
+            for (int k = 0; k < named; k++)
+            {
+                if (FlareLiveRules.ShopPicked(k, named, FlareLiveRules.ShopsSample))
+                {
+                    picked++;
+                    lastPick = k;
+                }
+            }
+            whole &= picked == System.Math.Min(named, FlareLiveRules.ShopsSample) && lastPick >= named - System.Math.Max(1, named / FlareLiveRules.ShopsSample);
+            if (named == 359)
+            {
+                lastNamed = lastPick;
+                tailPicked = picked;
+            }
+        }
+        Check(whole && lastNamed >= 359 - 359 / FlareLiveRules.ShopsSample && tailPicked == FlareLiveRules.ShopsSample && !FlareLiveRules.ShopPicked(0, 0, FlareLiveRules.ShopsSample),
+            "Flare live: the day's sample of the city's shops takes " + FlareLiveRules.ShopsSample + " spread to the end of the list (the last pick of 359 named is no. " + lastNamed + "), all of them when there are fewer");
     }
 
     // ---------------------------------------------------------------- a city made up for the checks
@@ -465,6 +493,27 @@ internal static partial class Program
               && !FlareNetShare.ReadAsk(FlareNetShare.AskPost(new FlarePost { Source = FlareSource.Reply, ReplyTo = 3 }, 3, "Gus"), out bad)
               && !FlareNetShare.ReadAsk("P|1|" + new string('x', FlareNetShare.AskChars), out bad) && !FlareNetShare.ReadAsk("Q|1", out bad),
             "Flare live: the host takes no built part out of its bounds, no post of the city's kinds from a guest, no reply without words, no line too long, no kind it does not know");
+        // Every kind of post the version knows travels: the host's lines read at a guest up to the highest kind, a guest's moments reach the host, and a kind past it is left out.
+        bool travels = true, moments = true;
+        for (int kind = 1; kind <= (int)FlareRules.LastSource; kind++)
+        {
+            var one = new FlarePost { Id = 90 + kind, Day = 4, Hour = 9, Author = FlareAuthor.Citizen, Who = 3, Source = (FlareSource)kind, Reach = 10 };
+            var line = new System.Text.StringBuilder();
+            FlareNetShare.WritePost(line, host, one, "Host", "Hana");
+            FlarePost back;
+            int toReply;
+            travels &= FlareNetShare.ReadPost(line.ToString().Split('|'), out back, out toReply) && back.Source == one.Source;
+            bool player = kind >= (int)FlareSource.Photo && kind <= (int)FlareSource.Arrested || kind >= (int)FlareSource.Engaged;
+            moments &= !player || FlareNetShare.GuestSource(kind);
+        }
+        var beyond = new System.Text.StringBuilder();
+        FlareNetShare.WritePost(beyond, host, new FlarePost { Id = 99, Day = 4, Hour = 9, Author = FlareAuthor.Citizen, Who = 3, Source = (FlareSource)((int)FlareRules.LastSource + 1) }, "Host", "Hana");
+        FlarePost beyondBack;
+        int beyondReply;
+        Check(travels && moments && !FlareNetShare.ReadPost(beyond.ToString().Split('|'), out beyondBack, out beyondReply) && !FlareNetShare.GuestSource((int)FlareRules.LastSource + 1)
+              && FlareNetShare.GuestSource((int)FlareSource.Engaged) && FlareNetShare.GuestSource((int)FlareSource.Married) && FlareNetShare.GuestSource((int)FlareSource.NewJob)
+              && FlareNetShare.GuestSource((int)FlareSource.NewCar) && FlareNetShare.GuestSource((int)FlareSource.Diploma),
+            "Flare live: every kind of post up to the highest (" + FlareRules.LastSource + ") is read at a guest, the player's moments of life (engaged, married, new job, new car, diploma) are taken at the host, and a kind past it is left out");
         string longText = FlareNetShare.AskPost(new FlarePost { Source = FlareSource.Life, Text = new string('w', 900) }, -1, "Gus");
         Check(FlareNetShare.ReadAsk(longText, out a) && a.Post.Text.Length == FlareLiveRules.TextMost, "Flare live: typed text is clipped to its length at the host");
         Check(FlareNetShare.ReadAsk(FlareNetShare.AskLike(12, true), out a) && a.Kind == 'L' && a.On && a.NetId == 12 && FlareNetShare.ReadAsk(FlareNetShare.AskDm("Hana", "hi | there"), out a) && a.To == "Hana"

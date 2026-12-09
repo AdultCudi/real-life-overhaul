@@ -121,7 +121,7 @@ namespace RealLifeOverhaul.Flare
             var s = new State { Post = -1 };
             switch (tab)
             {
-                case FlareDirector.TabPost: _composeWanted = -2; s.Screen = FlareScreen.Home; break;
+                case FlareDirector.TabPost: _composeWanted = _composeWanted < 0 ? -2 : _composeWanted; s.Screen = FlareScreen.Home; break;   // a draft already wanted (a selfie) is kept
                 case FlareDirector.TabMe: s.Screen = FlareScreen.Profile; s.Key = "me"; break;
                 case FlareDirector.TabBusiness: s.Screen = FlareScreen.Business; break;
                 case FlareDirector.TabCity: s.Screen = FlareScreen.Explore; s.Tab = 1; break;
@@ -290,7 +290,7 @@ namespace RealLifeOverhaul.Flare
                 {
                     int draft = _composeWanted;
                     _composeWanted = -1;
-                    OpenCompose(draft >= 0 ? draft : -1, -1);
+                    OpenCompose(draft, -1);   // -2 asks for the latest moment
                 }
                 if (Meta.Dev.Verbose)
                 {

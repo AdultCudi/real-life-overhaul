@@ -324,14 +324,14 @@ namespace RealLifeOverhaul.Flare
 
         public static bool GuestSource(int source)
         {
-            if (source <= 0 || source > (int)FlareSource.Answer)
+            if (source <= 0 || source > (int)FlareRules.LastSource)
             {
                 return false;
             }
             var s = (FlareSource)source;
             return s == FlareSource.Report || s == FlareSource.Review || s == FlareSource.Announce || s == FlareSource.Reply || s == FlareSource.Life
                    || (s >= FlareSource.Photo && s <= FlareSource.Arrested) || s == FlareSource.Shares || s == FlareSource.Issue || s == FlareSource.Campaign
-                   || s == FlareSource.Graduated || s == FlareSource.Interior;
+                   || s == FlareSource.Graduated || s == FlareSource.Interior || (s >= FlareSource.Engaged && s <= FlareSource.Diploma);
         }
 
         public static bool BuiltOk(FlarePost p)
@@ -356,7 +356,7 @@ namespace RealLifeOverhaul.Flare
                 return false;
             }
             int author = I(f, 5, -1), source = I(f, 7, -1), tone = I(f, 8, 0);
-            if (author < 0 || author > (int)FlareAuthor.Tycoon || source <= 0 || source > (int)FlareSource.Answer || tone < 0 || tone > (int)FlareTone.Cheeky)
+            if (author < 0 || author > (int)FlareAuthor.Tycoon || source <= 0 || source > (int)FlareRules.LastSource || tone < 0 || tone > (int)FlareTone.Cheeky)
             {
                 return false;
             }

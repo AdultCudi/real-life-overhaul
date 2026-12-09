@@ -807,6 +807,27 @@ namespace RealLifeOverhaul.Flare
         /// <summary>What a rival does today: 0 a post, 1 a promotion, 2 an attack on a reputation. The same rules as the player.</summary>
         public static int RivalMove(int seed, int day) => FlareRules.Roll(seed, day, 77) % 3;
 
+        public const int RivalFollowersLow = 400;     // followers: the fewest a rival's post is weighed with
+        public const int RivalFollowersSpan = 4000;   // followers: the spread above that, so from a newcomer's to a local's (a roll is 0 to 999, too few to spread over this)
+
+        /// <summary>The followers a rival's post is weighed with on a day: 400 to 4399, from two rolls so the whole spread is reached. The same on every machine.</summary>
+        public static int RivalFollowers(int seed, int day)
+        {
+            return RivalFollowersLow + (FlareRules.Roll(seed, day, 81) * 1000 + FlareRules.Roll(seed, day, 131)) % RivalFollowersSpan;
+        }
+
+        public const int RivalBoostsMost = 16;   // rivals' promotions kept (one a day at the most, so about two weeks of them: the oldest go first)
+
+        /// <summary>A rival's promotion kept with the newest <see cref="RivalBoostsMost"/>: the oldest are let go for room, as the player's own are, so a long game never fills the list.</summary>
+        public static void AddRivalBoost(List<FlareBoost> boosts, FlareBoost boost)
+        {
+            while (boosts.Count >= RivalBoostsMost)
+            {
+                boosts.RemoveAt(0);
+            }
+            boosts.Add(boost);
+        }
+
         public const int RivalAttack = 2;      // RivalMove's attack on a reputation
         public const int RivalSour = 2000;     // thousandths of a resident of the attacker's district who think worse of the business run down
         public const byte GuestOwner = (byte)Owner.Guest;   // another player's business in a Going Public session: never anybody's target here

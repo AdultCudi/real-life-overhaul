@@ -367,6 +367,8 @@ internal static partial class Program
             "side jobs: its three tests are on the options page");
         Check(wiring.Contains("SideJobLinks.Connect") && wiring.Contains("SideJobLinks.Disconnect") && links.Contains("SideJobBridges.Reset();") && links.Contains("CareerCatalogue.Cab : CareerCatalogue.Courier")
               && links.Contains("SideJobBridges.PumpCents = LogisticsGame.PumpCents;"), "side jobs: the wiring gives it the firms' boards, the jobs' director and the pump's price, and takes them back");
+        Check(links.Contains("SideJobBridges.PayRate = PayRate;") && links.Contains("JobCatalogue.PayFactor(JobState.Level(def)) * JobDirector.PayScale()") && MemberText(side, "private LabelInfo[] Labels(SideKind kind, in SideCar facts, string name)").Contains("SideJobBridges.PayRate(kind)"),
+            "side jobs: the sign-on panel quotes a fare and a drop by the rate the shift is paid by (level, pay option, owners' cut)");
         Check(ModSource(@"World\NearbyInteraction.cs").Contains("SideJobs.SideJobDirector.TakesInteractKey"), "side jobs: the mod's own door and car key stands aside for the desk's button");
     }
 

@@ -131,6 +131,15 @@ namespace RealLifeOverhaul.Flare
             into.After = FlareReplyRules.Average(sim);
         }
 
+        /// <summary>
+        /// What is left of a press's <see cref="Most"/> after a business's plan: the answers it makes, not the reviews it leaves to the player. The press
+        /// and its preview spend the budget by this one rule, so the sheet shows what the press does.
+        /// </summary>
+        public static int RoomAfter(int room, FlareBatchPlan plan)
+        {
+            return room - plan.Answers;
+        }
+
         /// <summary>A business's stars copied, so an answer worked out is never counted into the real row.</summary>
         public static FlareStarRow CopyOf(FlareStarRow from)
         {

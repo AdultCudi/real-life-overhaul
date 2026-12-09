@@ -228,8 +228,7 @@ namespace RealLifeOverhaul
         private static DialogEntry Chosen(SocialPerson p, LoveBaby b, LoveChoice choice, Dictionary<string, string> data)
         {
             LoveBabies.Choose(b, p, choice, false);
-            string[] pool = choice == LoveChoice.Involved ? LoveCatalogue.BabyInvolved : choice == LoveChoice.Support ? LoveCatalogue.BabySupport : LoveCatalogue.BabyOut;
-            return Last(p, Pick(pool, SocialLife.Day, p.Index), data);
+            return Last(p, Pick(LoveBabies.ReplyPool(choice, b.Carrier), SocialLife.Day, p.Index), data);
         }
 
         private static void AskStayOut(SocialPerson p, LoveBaby b, Dictionary<string, string> data)
