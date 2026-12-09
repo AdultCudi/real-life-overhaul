@@ -76,8 +76,10 @@ namespace RealLifeOverhaul
 
         // The game flags a right-button drag here to stop the release from also firing a right-click action.
         private static readonly FieldInfo RightButtonHeldField = GameContract.RightButtonHeld.Field;
+        private static readonly object HeldTrue = true;   // boxed once: the field is written by reflection, which takes an object
 
         private float _rightHeldFor;
+        private bool _heldWritten;   // the game's flag set for this hold: the game clears it only as the button comes up
 
         private sealed class CamState
         {
@@ -318,9 +320,15 @@ namespace RealLifeOverhaul
             bool held = ChaseCamera.IsLooking && Keys.Held(KeyAction.LookBehind);
             _rightHeldFor = held ? _rightHeldFor + Time.unscaledDeltaTime : 0f;
             LookBehind = _rightHeldFor > LookBehindHoldTime;
-            if (LookBehind && Keys.Key(KeyAction.LookBehind) == KeyCode.Mouse1)
+            if (!LookBehind)
             {
-                RightButtonHeldField?.SetValue(null, true);   // only the right button has a click of the game's to swallow
+                _heldWritten = false;
+            }
+            else if (!_heldWritten && Keys.Key(KeyAction.LookBehind) == KeyCode.Mouse1)
+            {
+                // Once a hold, not a frame (a box and a reflection call each): MouseController.DetermineMouseHold keeps it until the release it swallows.
+                _heldWritten = true;
+                RightButtonHeldField?.SetValue(null, HeldTrue);   // only the right button has a click of the game's to swallow
             }
         }
 
