@@ -21,7 +21,7 @@ namespace RealLifeOverhaul.Economy
     /// <summary>The game's side of "Fix your loan's rate": the loan to fix, the question box, the change itself and the page the press falls back to.</summary>
     public interface ILoanFixDesk
     {
-        /// <summary>The variable game loan the fix helps most today; false if no loan would gain.</summary>
+        /// <summary>The variable game loan the fix helps most today (the largest saving a month of every loan asked, not the largest loan); false if no loan would gain.</summary>
         bool Find(out LoanFixCase found);
 
         /// <summary>The same loan found again by its identity (not its place in the list), the offer worked out afresh; false if it is repaid or gone, or the fix no longer saves.</summary>
@@ -49,6 +49,9 @@ namespace RealLifeOverhaul.Economy
     {
         /// <summary>Taking the fixed rate costs nothing: the loan keeps its balance and its payment, only the day's interest is fixed.</summary>
         public static int FeeOf(int remaining) => 0;
+
+        /// <summary>Whether one loan's case helps more than the best so far: the larger saving a month, and of two alike the larger loan.</summary>
+        public static bool Better(LoanFixCase one, LoanFixCase best) => one.Saving > best.Saving || (one.Saving == best.Saving && one.Remaining > best.Remaining);
 
         /// <summary>
         /// The case for one loan: the fixed rate from the same terms a consolidation uses, what a month saves, and whether the fix is wanted (a rise is set, or it

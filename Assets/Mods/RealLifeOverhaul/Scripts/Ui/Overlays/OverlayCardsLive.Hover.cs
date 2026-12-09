@@ -197,7 +197,7 @@ namespace RealLifeOverhaul.Ui
                     {
                         int margin = OverlayRules.Margin(price, cost);
                         m.AddRow(UiText.T("reallife_ui_overlay_price"), UiText.Money(price));
-                        if (margin >= 0)
+                        if (OverlayRules.MarginKnown(price, cost))
                         {
                             m.AddRow(UiText.T("reallife_ui_overlay_margin"), UiText.Fill("reallife_ui_overlay_margin_of", "margin", margin.ToString(), "cost", UiText.Money(cost)),
                                 OverlayRules.MarginTone(margin));

@@ -35,7 +35,13 @@ namespace RealLifeOverhaul.Ui
         /// <summary>A stock's tone: under a quarter bad, under a half warning, else good, as the game colours its amount.</summary>
         public static UiRole StockTone(int share) => share < LowStock ? UiRole.Danger : share < MiddleStock ? UiRole.Warn : UiRole.Ok;
 
-        /// <summary>The margin of a price over its cost in whole per cent; -1 when either is not known (a cost of nothing is not known).</summary>
+        /// <summary>
+        /// Whether a margin can be told: a price and a cost are both known (a cost of nothing is not known). Asked by this, never by the margin's own value: a price
+        /// under cost has a margin under nothing, and a margin of -1 is as real as any.
+        /// </summary>
+        public static bool MarginKnown(float price, float cost) => price > 0f && cost > 0f;
+
+        /// <summary>The margin of a price over its cost in whole per cent, under nothing for a price under cost; -1 when either is not known (see <see cref="MarginKnown"/>).</summary>
         public static int Margin(float price, float cost)
         {
             if (price <= 0f || cost <= 0f)
