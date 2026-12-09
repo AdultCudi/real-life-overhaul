@@ -153,6 +153,7 @@ namespace RealLifeOverhaul
         public static readonly string[] BabyInvolved = { "reallife_love_baby_involved_1", "reallife_love_baby_involved_2" };
         public static readonly string[] BabySupport = { "reallife_love_baby_support_1", "reallife_love_baby_support_2" };
         public static readonly string[] BabyOut = { "reallife_love_baby_out_1", "reallife_love_baby_out_2" };
+        public static readonly string[] BabyAlone = { "reallife_love_baby_alone_1", "reallife_love_baby_alone_2" };
         public static readonly string[] BabyBorn = { "reallife_love_baby_born_1", "reallife_love_baby_born_2", "reallife_love_baby_born_3" };
         public static readonly string[] BabyBornOut = { "reallife_love_baby_born_out_1", "reallife_love_baby_born_out_2" };
         public static readonly string[] BabyMom = { "reallife_love_mom_baby_1", "reallife_love_mom_baby_2", "reallife_love_mom_baby_3" };
