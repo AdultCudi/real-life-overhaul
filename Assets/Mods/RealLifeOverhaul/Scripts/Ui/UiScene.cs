@@ -350,6 +350,27 @@ namespace RealLifeOverhaul.Ui
             }
         }
 
+        /// <summary>Whether the scene lays an open drop-down list, and whether a place (px) is on its card; the host closes the list on a press anywhere else.</summary>
+        public bool ChoiceOpen(float x, float y, out bool over)
+        {
+            bool open = false;
+            over = false;
+            for (int i = 0; i < ClipCount; i++)
+            {
+                if (!Clips[i].Choice)
+                {
+                    continue;
+                }
+                open = true;
+                float m = UiTokens.S1;
+                if (x >= Clips[i].X - m && x <= Clips[i].X + Clips[i].W + m && y >= Clips[i].Y - m && y <= Clips[i].Y + Clips[i].H + m)
+                {
+                    over = true;
+                }
+            }
+            return open;
+        }
+
         /// <summary>The node that runs a command (with its argument), or -1.</summary>
         public int FindNode(int command, int arg)
         {

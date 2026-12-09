@@ -171,8 +171,17 @@ namespace RealLifeOverhaul.Ui
         /// <summary>The pointer came up: the press the pointer went down on is told, once, if the pointer is still over that target.</summary>
         internal void PointerUp(PointerEventData data)
         {
-            if (_scene == null || !_pressed.Armed)
+            if (_scene == null)
             {
+                return;
+            }
+            if (!_pressed.Armed)
+            {
+                if (PointerMissed != null && data != null && data.button == PointerEventData.InputButton.Left && ToLayout(Here(data), data.pressEventCamera, out Vector2 away)
+                    && _scene.ChoiceOpen(away.x, away.y, out bool onList) && !onList)
+                {
+                    PointerMissed();   // the open list is closed by a click on bare ground, as the game's drop-down closes
+                }
                 return;
             }
             int node = -1;

@@ -179,6 +179,7 @@ namespace RealLifeOverhaul.Ui
                 _view.PointerEntered = Guard.Wrap<int>(PointerEntered);
                 _view.PointerExited = Guard.Wrap<int>(PointerExited);
                 _view.PointerPressed = Guard.Wrap<int>(PressedSafe);
+                _view.PointerMissed = Guard.Wrap(ListClosedByClick);
                 _view.PointerReport = PressTrace;
                 _view.Wheeled = Guard.Wrap<int, float>(WheeledSafe);
                 _view.DragTaken = () => _dragging || _grip.Moving;   // a slider, a board's shift or a window's grip keeps its drag: no region follows it
@@ -1058,6 +1059,24 @@ namespace RealLifeOverhaul.Ui
                     node = UiPress.Find(_scene, command, arg, layer);
                 }
                 PressNode(node, Time.unscaledTime);
+            }
+            else if (node >= 0 && _scene.ChoiceOpen(0f, 0f, out _))
+            {
+                ListClosedByClick();   // an open drop-down list takes the press: a target under it is not pressed, the list closes
+            }
+        }
+
+        // A click away from an open drop-down list closes it, as the game's Dropdown does (and Back does); nothing else is pressed by it.
+        private void ListClosedByClick()
+        {
+            if (_screen == null || _scene == null || !_scene.ChoiceOpen(0f, 0f, out _) || !_screen.Back())
+            {
+                return;
+            }
+            _sound?.Play(UiCue.Back);
+            if (_screen.Dirty && !Gone())
+            {
+                Layout();
             }
         }
 

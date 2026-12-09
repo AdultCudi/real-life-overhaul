@@ -332,6 +332,10 @@ namespace RealLifeOverhaul.Ui
             }
             Refresh();
             _offset = 0f;
+            if (option == 0)
+            {
+                _open = -1;   // every type: nothing more to pick, the list closes (a type leaves it open for the next)
+            }
             _dirty = true;
             return true;
         }
