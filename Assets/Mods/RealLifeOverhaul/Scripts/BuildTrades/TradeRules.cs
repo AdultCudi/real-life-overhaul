@@ -201,6 +201,15 @@ namespace RealLifeOverhaul.BuildTrades
             z = (c < 2 ? -0.5f : 0.5f) * depth;
         }
 
+        /// <summary>
+        /// How far from the middle of the work the player may go before a walking trade (the survey, the watch) counts as walked off: out to the work's
+        /// farthest point and the reach beyond it. Measured from where the shift began, a big plot's far corners were further than the reach alone.
+        /// </summary>
+        public static float LeaveRadius(float farthest, float reach)
+        {
+            return Math.Max(0f, farthest) + reach;
+        }
+
         // ---- the inspection: a checklist, sound or fault ----
 
         public const int Items = 8;                  // items a site's checklist has

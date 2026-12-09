@@ -31,6 +31,7 @@ namespace RealLifeOverhaul.Hustles
         private Vector3 _atFront;
         private int _shownFor = int.MinValue;   // what the panel's words were last written for: the place, the thing and what it shows
         private int _hiredFor = -1;        // the visit the jobs' van was hired for
+        private int _workGig = -1;         // the visit whose work is on the work panel: the clock does not miss it while the work runs
 
         private void MakePanel()
         {
@@ -50,6 +51,7 @@ namespace RealLifeOverhaul.Hustles
                 _skip = null;
                 _work?.Drop();
                 _work = null;
+                _workGig = -1;
             }
             if (WorkOpen || !HustleGame.Free)
             {
@@ -408,7 +410,12 @@ namespace RealLifeOverhaul.Hustles
                 HustleText.T("reallife_hustle_work_gig_pay", "amount", HustleText.Money(g.Pay)),
                 HustleText.T(g.Late ? "reallife_hustle_work_gig_late" : "reallife_hustle_work_gig_skill", "skill", SkillFor(def).ToString(CultureInfo.InvariantCulture))
             };
-            return Offer(new HustleWork(title, def.Minutes, lines, (minutes, whole) => GigEnded(id, minutes, whole)), "a visit for " + g.Client);
+            if (!Offer(new HustleWork(title, def.Minutes, lines, (minutes, whole) => GigEnded(id, minutes, whole)), "a visit for " + g.Client))
+            {
+                return false;
+            }
+            _workGig = id;
+            return true;
         }
 
         private void GigEnded(int id, int minutes, bool whole)
@@ -656,6 +663,7 @@ namespace RealLifeOverhaul.Hustles
             }
             _skip = skip;
             _work = work;
+            _workGig = -1;
             if (Verbose)
             {
                 Logger?.Info("Hustles check (work panel): " + what + " is on the game's own work panel, " + work.SkipMinutes + " game minutes: PASS");
@@ -672,6 +680,7 @@ namespace RealLifeOverhaul.Hustles
             }
             _skip = null;
             _work = null;
+            _workGig = -1;
         }
     }
 }

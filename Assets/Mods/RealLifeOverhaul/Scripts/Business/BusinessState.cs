@@ -405,17 +405,18 @@ namespace RealLifeOverhaul
             Loaded = true;
             if (data != null && data.TryGetValue(Key, out string text) && !string.IsNullOrEmpty(text))
             {
+                bool read;
                 try
                 {
-                    if (!Parse(text))
-                    {
-                        Clear();   // a line of another version, or a cut one, costs the open issues here, never the line itself
-                        SaveLines.Unreadable(data, Key, "it is of another version or cut short");
-                    }
+                    read = Parse(text);
                 }
                 catch (Exception)
                 {
-                    Clear();   // a damaged line costs the open issues, never the load
+                    read = false;
+                }
+                if (!read)
+                {
+                    Clear();   // a damaged line, or one of another version, costs the open issues, never the load
                     SaveLines.Unreadable(data, Key, "it could not be read");
                 }
             }
@@ -490,7 +491,7 @@ namespace RealLifeOverhaul
             }
         }
 
-        /// <summary>Reads the line; false when it is of another version or cut short, so that it is kept as it was read.</summary>
+        // False for a line this build cannot read (another version or a head cut short): the caller keeps it as it was.
         private static bool Parse(string text)
         {
             string[] parts = text.Split('|');

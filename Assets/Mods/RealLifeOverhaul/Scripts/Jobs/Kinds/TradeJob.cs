@@ -35,6 +35,8 @@ namespace RealLifeOverhaul
         private TradeDice _dice;
 
         private Vector3 _post, _face;
+        private Vector3 _leaveAt;      // the walk-off is measured from here: the post, or for the trades that walk the site the middle of the work
+        private float _leaveRadius = LeaveReach;   // metres
         private int _units;            // the shift's units
         private int _done;             // done by hand
         private int _perfect;          // ...of those at the best quality
@@ -134,6 +136,8 @@ namespace RealLifeOverhaul
             towards.y = 0f;
             _face = towards.sqrMagnitude > 0.25f ? towards.normalized : Ctx.Player.transform.forward;
             _post = player;
+            _leaveAt = _post;
+            _leaveRadius = LeaveReach;
             _units = ShiftSize();
             _skill = TradesBridges.PointsOf(_trade.Helps);
             _dice = new TradeDice(TradeDice.Mix(TimeHelper.CurrentDay, Mathf.RoundToInt(TimeHelper.NowInMinutes()), _onSite ? _site.Id : 0, 0x7A4D3E11u));
@@ -170,7 +174,7 @@ namespace RealLifeOverhaul
                 _dressed = true;
                 Ctx.Uniform.Wear(Ctx.Player, _trade.Painter ? CityLook.Painter : CityLook.RoadWorker);   // the director takes it off however the shift ends
             }
-            if (Ctx.Driving || JobSpots.Flat(Ctx.PlayerPosition, _post) > LeaveReach)
+            if (Ctx.Driving || JobSpots.Flat(Ctx.PlayerPosition, _leaveAt) > _leaveRadius)
             {
                 Ctx.Say("reallife_trades_left", 8f);
                 Finish(DoneCount * 3 < _units && DoneCount > 0 ? JobEnd.Failed : JobEnd.Quit);

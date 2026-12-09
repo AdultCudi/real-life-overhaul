@@ -209,17 +209,18 @@ namespace RealLifeOverhaul
             Loaded = true;
             if (data != null && data.TryGetValue(Key, out string text) && !string.IsNullOrEmpty(text))
             {
+                bool read;
                 try
                 {
-                    if (!Parse(text))
-                    {
-                        Clear();
-                        SaveLines.Unreadable(data, Key, "it is of another version or cut short");   // the line is kept as it is (Core/SaveLines)
-                    }
+                    read = Parse(text);
                 }
                 catch (System.Exception)
                 {
-                    Clear();   // a damaged line costs this save's jobs, never the load
+                    read = false;
+                }
+                if (!read)
+                {
+                    Clear();   // a damaged line, or one of another version, costs this save's jobs, never the load
                     SaveLines.Unreadable(data, Key, "it could not be read");   // the line is kept as it is (Core/SaveLines)
                 }
             }
@@ -259,8 +260,8 @@ namespace RealLifeOverhaul
                 .Append(f.ToString(CultureInfo.InvariantCulture));
         }
 
-        // Anything that does not read as expected is left at nothing: a damaged line costs the history, never the load.
-        // False for a line of another version or cut short: the caller keeps it as it was read.
+        // Anything that does not read as expected is left at nothing: a damaged line costs the history, never the load. False for a line
+        // this build cannot read (another version, a bad head, or a job it has with numbers it cannot read): the caller keeps it as it was.
         private static bool Parse(string text)
         {
             string[] parts = text.Split('|');
@@ -279,6 +280,7 @@ namespace RealLifeOverhaul
             EarnedThisWeek = head[3];
             ShiftsThisWeek = head[4];
             LastPoliceStopDay = head[5];
+            bool whole = true;
             for (int i = 2; i < parts.Length; i++)
             {
                 int colon = parts[i].IndexOf(':');
@@ -288,6 +290,10 @@ namespace RealLifeOverhaul
                 }
                 int index = JobCatalogue.RecordOf(parts[i].Substring(0, colon));   // a job this build does not have is dropped
                 int[] values = Numbers(parts[i].Substring(colon + 1));
+                if (index >= 0 && values == null)
+                {
+                    whole = false;
+                }
                 if (index < 0 || values == null)
                 {
                     continue;
@@ -299,7 +305,7 @@ namespace RealLifeOverhaul
                 record.SackedUntil = values[3];
                 record.Today = values[4];
             }
-            return true;
+            return whole;
         }
 
         private static int[] Numbers(string text)

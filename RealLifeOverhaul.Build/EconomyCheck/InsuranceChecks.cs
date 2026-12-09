@@ -479,6 +479,12 @@ internal static partial class Program
         var resting = new RivalCover { Plan = 2, NextDue = 15 };
         Check(InsuranceRules.RivalDay(resting, -1, floor, 99, 60, 5, quote, pay) == 0 && resting.Plan == 2 && resting.Missed == 0,
             "insurance rivals: a tycoon who is not forward, or resting in a Going Public session, pays nothing and loses nothing");
+        long noQuoteWorth = 5000;
+        var noQuote = new RivalCover();
+        var noQuoteHeld = new RivalCover { Plan = 2, NextDue = 15 };
+        Check(InsuranceRules.RivalDay(noQuote, noQuoteWorth, floor, 20, 60, 5, plan => 0L, amount => amount) == 0 && noQuote.Plan == 0 && noQuote.NextDue == 0 && noQuote.PremiumsYear == 0
+              && InsuranceRules.RivalDay(noQuoteHeld, noQuoteWorth, floor, 20, 60, 5, plan => 0L, amount => amount) == 0 && noQuoteHeld.Plan == 2 && noQuoteHeld.NextDue == 15 && noQuoteHeld.Missed == 0,
+            "insurance rivals: with no quote (Health off) a tycoon buys no plan and pays nothing, and one they hold is neither renewed nor missed");
         worth = 1100;
         bool held = InsuranceRules.RivalDay(c, worth, floor, 20, 60, 5, quote, pay) == 0 && c.Plan == 2 && c.Missed == 1 && worth == 1100;
         bool lapsed = InsuranceRules.RivalDay(c, worth, floor, 25, 60, 5, quote, pay) == 0 && c.Plan == 0;

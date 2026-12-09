@@ -19,15 +19,16 @@ namespace RealLifeOverhaul
             Loaded = true;
             if (data != null && data.TryGetValue(Key, out string text) && !string.IsNullOrEmpty(text))
             {
+                bool read;
                 try
                 {
-                    if (!Parse(text))
-                    {
-                        Clear();
-                        SaveLines.Unreadable(data, Key, "it is of another version or cut short");   // the line is kept as it was read
-                    }
+                    read = Parse(text);
                 }
                 catch (Exception)
+                {
+                    read = false;
+                }
+                if (!read)
                 {
                     Clear();
                     SaveLines.Unreadable(data, Key, "it could not be read");   // the line is kept as it was read
@@ -118,7 +119,7 @@ namespace RealLifeOverhaul
             return text.ToString();
         }
 
-        /// <summary>Reads the line; false when it is of another version or cut short, so that it is kept as it was read.</summary>
+        /// <summary>Reads a line into the state; false (nothing read) for a line of another version or without sections, which the caller keeps as it was.</summary>
         public static bool Parse(string text)
         {
             string[] sections = text.Split('|');

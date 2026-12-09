@@ -90,7 +90,7 @@ namespace RealLifeOverhaul.Insurance
         /// <summary>A tycoon's name. Null: "".</summary>
         public static Func<int, string> RivalName;
 
-        /// <summary>A month's premium of a health plan (1 to 3) for a tycoon today, by Health's own rule. Null: no plan can be bought.</summary>
+        /// <summary>A month's premium of a health plan (1 to 3) for a tycoon today, by Health's own rule. Null, or zero or less: no plan can be bought.</summary>
         public static Func<int, long> RivalQuote;
 
         /// <summary>What a health plan (1 to 3) pays of a hospital bill given what it has paid this year, by Health's own rule. Null: nothing.</summary>

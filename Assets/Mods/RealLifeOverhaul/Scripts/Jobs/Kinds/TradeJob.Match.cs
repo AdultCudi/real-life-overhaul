@@ -20,6 +20,7 @@ namespace RealLifeOverhaul
         private int _right;            // the answer asked for now
         private int _ask;              // which of the trade's asks is shown (its words)
         private float _pickFrom, _pickSeconds;
+        private float _moreAt;         // when the More menu opened: the pick's clock stands still while it is open
         private bool _asking, _more;
         private int _picks;            // picks asked this shift: the time a pick has grows shorter
         private int _shownSeconds = int.MinValue;
@@ -31,8 +32,24 @@ namespace RealLifeOverhaul
                 int pick = i;
                 _onPick[i] = () => Pick(pick, Time.time);
             }
-            _onMore = () => { _more = true; _panelState = int.MinValue; };
-            _onBack = () => { _more = false; _panelState = int.MinValue; };
+            _onMore = () =>
+            {
+                if (!_more)
+                {
+                    _moreAt = Time.time;
+                }
+                _more = true;
+                _panelState = int.MinValue;
+            };
+            _onBack = () =>
+            {
+                if (_more && _asking)
+                {
+                    _pickFrom += Time.time - _moreAt;   // the time in the menu is not the pick's: the seconds left are as they were
+                }
+                _more = false;
+                _panelState = int.MinValue;
+            };
             _onSkip = OfferSkip;
             _onAway = StepAway;
             _stroke = 0;
@@ -70,7 +87,7 @@ namespace RealLifeOverhaul
             {
                 Pick(-1, now);   // too late: as a wrong answer
             }
-            int seconds = _asking ? Mathf.Max(0, Mathf.CeilToInt(_pickSeconds - (now - _pickFrom))) : -1;
+            int seconds = _asking ? Mathf.Max(0, Mathf.CeilToInt(_pickSeconds - ((_more ? _moreAt : now) - _pickFrom))) : -1;
             if (seconds != _shownSeconds)
             {
                 _shownSeconds = seconds;
