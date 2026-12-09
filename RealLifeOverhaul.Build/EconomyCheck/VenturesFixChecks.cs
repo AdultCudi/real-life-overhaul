@@ -217,6 +217,9 @@ internal static partial class Program
         Check(click.Contains("_raisePlace = _raiseKeys[row.Index]") && !click.Contains("Books.Businesses(") && MemberText(app, "private TableSpec WriteRaiseBusiness(").Contains("_raiseKeys.Add(Books.Key(r.Address))"),
             "ventures fix: the business clicked on Raise money is the one its row was written for");
         string accept = MemberText(EconomySource(@"Ventures\VenturesDirector.App.cs"), "public bool Accept(");
+        string pledges = MemberText(EconomySource(@"Ventures\VenturesDirector.Day.cs"), "private void CheckPledges(");
+        Check(pledges.Contains("NewDeal(deal, investor, pledge.Id, day);") && !pledges.Contains("-pledge.Id"),
+            "ventures fix: a promised sum's deal rolls its term and promises from the promise's number, which is the number of the offer that showed them");
         Check(accept.Contains("if (deal == null)") && accept.Contains("NoRoom("), "ventures fix: an offer with no room is refused with the reason");
     }
 

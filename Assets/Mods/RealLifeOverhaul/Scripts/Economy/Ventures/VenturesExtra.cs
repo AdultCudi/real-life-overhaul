@@ -109,7 +109,7 @@ namespace RealLifeOverhaul.Economy.Ventures
 
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-        /// <summary>The extras of this save; an empty set if it has none (an older save) or the line cannot be read.</summary>
+        /// <summary>The extras of this save; an empty set if it has none (an older save) or the line cannot be read, which is then kept in the save as it was read.</summary>
         public static VenturesExtra Load(Dictionary<string, string> data)
         {
             string text;
@@ -119,10 +119,12 @@ namespace RealLifeOverhaul.Economy.Ventures
             }
             try
             {
-                return Read(text) ?? new VenturesExtra();
+                VenturesExtra read = Read(text, out int version);
+                return SaveLines.Checked(data, Key, read, version, Version) ?? new VenturesExtra();   // a line that cannot be read is kept as it was
             }
             catch (Exception)
             {
+                SaveLines.Unreadable(data, Key, "it could not be read");
                 return new VenturesExtra();
             }
         }
@@ -167,10 +169,10 @@ namespace RealLifeOverhaul.Economy.Ventures
             return t.ToString();
         }
 
-        public static VenturesExtra Read(string text)
+        public static VenturesExtra Read(string text, out int version)
         {
+            version = 0;
             string[] parts = text.Split('~');
-            int version;
             if (parts.Length == 0 || !parts[0].StartsWith("v=", StringComparison.Ordinal) || !int.TryParse(parts[0].Substring(2), NumberStyles.Integer, Inv, out version) || version < 1)
             {
                 return null;

@@ -261,21 +261,21 @@ namespace RealLifeOverhaul.Economy.Ventures
                     p.Due += quarter;
                     if (sent)
                     {
-                        DealRules.KeepPromise(deal, said);
+                        DealRules.KeepPromise(deal, p.Kind, p.Target, said);
                     }
                     else
                     {
-                        DealRules.BreakPromise(file, deal, day, level, said);
+                        DealRules.BreakPromise(file, deal, p.Kind, p.Target, day, level, said);
                     }
                     continue;
                 }
                 if (p.State == 1)
                 {
-                    DealRules.KeepPromise(deal, said);
+                    DealRules.KeepPromise(deal, p.Kind, p.Target, said);
                 }
                 else if (p.State == 2)
                 {
-                    DealRules.BreakPromise(file, deal, day, level, said);
+                    DealRules.BreakPromise(file, deal, p.Kind, p.Target, day, level, said);
                 }
             }
             for (int i = extra.Terms.Count - 1; i >= 0; i--)
