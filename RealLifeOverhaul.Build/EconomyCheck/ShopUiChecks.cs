@@ -62,6 +62,10 @@ internal static partial class Program
         OnlineExtraRules.RivalReviews(9, 1, "Sourdough loaf", rr2, out rh2);
         Check(rr.Sum() == rc && rc >= 20 && rh >= 7 && rh <= 10 && rr.SequenceEqual(rr2) && rh == rh2, "web shop: a rival reviews are a count and an average of its own by the same rule, the same every time (" + rc + ")");
 
+        // A shop's own rating is thousandths of a star: the page reads it in halves, so 1.0 stars is 2 halves and 5.0 stars is 10 (it once read 10 for every shop).
+        Check(OnlineExtraRules.ShopHalves(1000) == 2 && OnlineExtraRules.ShopHalves(2800) == 6 && OnlineExtraRules.ShopHalves(4000) == 8 && OnlineExtraRules.ShopHalves(5000) == 10
+            && OnlineExtraRules.ShopHalves(0) == 0 && OnlineExtraRules.ShopHalves(9000) == 10, "web shop: a shop's rating in thousandths of a star reads in halves of a star, not always five stars");
+
         // Was-price, only a few left, the promise as a day and an hour, night orders held.
         var priced = new ShopExtra();
         OnlineExtraRules.PriceChanged(priced, "Croissant", 400, 360);

@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
 using System.Linq;
 using RealLifeOverhaul.Ui;
 
@@ -18,6 +20,7 @@ internal static partial class Program
         _uiAppsChecked = true;
         ShopOpenPage();
         ShopOldAppParity();
+        VenturesTextsAndQuotes();
         WorkAppsParity();
         MoneyAppsParity();
     }
@@ -135,6 +138,54 @@ internal static partial class Program
         Check(roles.Contains("case SetRole: d.SetRole(key, act.Arg)") && roles.Contains("CrewChoice(d, view, out DataCentre centre") && roles.Contains("d.StartCrewSearch(centre.Place, role, level, count)")
               && roles.Contains("InfraRules.CrewLacking(centre)"), "open roles: a person can be moved to another role, and a crew is briefed for a data centre of the infrastructure with its role, level and count");
         Check(!roles.Contains("_places[Math.Max(0, Math.Min(_places.Count - 1, v.Get(2, 0)))]), TalentCatalogue.Technician"), "open roles: the crew search no longer asks a business where a data centre is meant");
+    }
+
+    // The words and figures of the Brands, Web shop and Legacy pages: a button never carries a sentence that has names to fill in, the campaign quote follows the district chosen, the
+    // first inspection line says the minimum, whole sums are written from the long, and the catalogue's cells line up with its columns.
+    private static void VenturesTextsAndQuotes()
+    {
+        Dictionary<string, string> en = LoadWords(System.IO.Path.Combine(DesignLocales, "en.json"));
+        var raw = new List<string>();
+        foreach (string file in Directory.GetFiles(System.IO.Path.Combine(ModScripts(), "Ui", "Ventures"), "*Pages.cs"))
+        {
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(file), "Label = w\\.T\\(\"(reallife_[a-z0-9_]+)\""))
+            {
+                string words;
+                if (en.TryGetValue(m.Groups[1].Value, out words) && words.Contains("{"))
+                {
+                    raw.Add(m.Groups[1].Value);
+                }
+            }
+        }
+        Check(raw.Count == 0, "ventures pages: no button is labelled with a text that has names to fill in (" + string.Join(", ", raw) + ")");
+        Check(en.ContainsKey("reallife_ui_bra_chain_prices_put") && ModSource("Ui/UiScreens.Ventures.cs").Contains("\"reallife_ui_bra_chain_prices_put\""), "brands: the chain's put prices in range button has its own text, loaded with the screen");
+
+        var view = new VentView { B = 1 };
+        VentModel campaign = UiSamples.Brands((k, e) => e, "brand_campaign", view, null);
+        VentWords words2 = UiSamples.VentWordsOf((k, e) => e);
+        VentBlock cost = campaign.Right.FirstOrDefault(b => b.Kind == VentBlockKind.Row && b.Text == "Cost");
+        Check(cost != null && cost.Value == words2.Money(5400L), "brands: a local campaign quotes the district chosen, not the first district with shops (" + (cost != null ? cost.Value : "none") + ")");
+        var view0 = new VentView { A = 1, B = 1 };
+        VentBlock cityCost = UiSamples.Brands((k, e) => e, "brand_campaign", view0, null).Right.FirstOrDefault(b => b.Kind == VentBlockKind.Row && b.Text == "Cost");
+        Check(cityCost != null && cityCost.Value == words2.Money(11400L), "brands: a city-wide campaign keeps its own quote whatever district was last picked");
+        string facts = ModSource("Ui/Ventures/BrandsLive.Facts.cs");
+        Check(facts.Contains("localCosts.Add(BrandRules.PushCost(BrandCatalogue.PushLocal, Math.Max(1, shops), index))") && facts.Contains("\"reallife_brand_fr_never_seen\", \"minimum\""),
+            "brands: each district with shops gets its own local quote, and the never inspected line says the brand's minimum");
+
+        var whole = new VentWords((k, e) => e, v => "$" + ((long)v).ToString("N0", CultureInfo.InvariantCulture)).WithWhole(v => "$" + v.ToString("N0", CultureInfo.InvariantCulture));
+        Check(whole.Money(123456789L) == "$123,456,789" && whole.Short(123456789L) == "$123,456,789" && whole.Money(2.5f) == "$2", "ventures words: a whole sum above 16.7M is written from the long, not rounded through a float");
+        foreach (string live in new[] { "Dynasty", "Giving", "Health", "Insurance" })
+        {
+            Check(ModSource("Ui/Ventures/" + live + "Live.cs").Contains(".WithWhole(" + live + "Game.Money)") && ModSource(live + "/" + live + "Game.cs").Contains("amount.ToString(\"C\", CultureHelper.CultureInfo)"),
+                "ventures words: the " + live + " pages write a long sum from the long");
+        }
+
+        string shop = ModSource("Ui/Ventures/ShopPages.cs");
+        int catalogue = shop.IndexOf("private static void Catalogue(", StringComparison.Ordinal);
+        string table = shop.Substring(catalogue, shop.IndexOf("RowKeys = keys.ToArray(), RowRuns", catalogue, StringComparison.Ordinal) - catalogue);
+        Check(table.Contains("reallife_ui_shop_col_going") && table.Contains("reallife_ui_shop_col_sold") && table.Contains("UiDataTable.CanLess | UiDataTable.CanMore, 0, 0, 0, 0 }")
+              && table.Contains("Subs = new string[7]") && System.Text.RegularExpressions.Regex.Matches(table, "new UiDataColumn").Count == 7,
+            "web shop: the catalogue table has a column for each of its seven cells, so the rival, going price and On or Off state sit where they are said");
     }
 
     private static void MoneyAppsParity()

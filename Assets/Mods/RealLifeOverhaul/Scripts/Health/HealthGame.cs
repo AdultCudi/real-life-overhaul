@@ -370,7 +370,8 @@ namespace RealLifeOverhaul.Health
 
         // ---- words
 
-        public static string Money(long amount) => ((float)amount).ToCurrencyFormat();
+        /// <summary>A whole sum as the game writes money, from the long itself: a float keeps 24 bits, so past 16.7M it would round the sum a few dollars off.</summary>
+        public static string Money(long amount) => amount.ToString("C", CultureHelper.CultureInfo);
 
         public static void Tell(NotificationType type, string key, Dictionary<string, string> data, Action click = null)
         {

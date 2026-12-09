@@ -14,7 +14,7 @@ namespace RealLifeOverhaul.Ui
         public const string ScreenId = "health";
 
         private readonly HealthFacts _facts = new HealthFacts();
-        private readonly VentWords _words = new VentWords((key, english) => key.GetLocalization(), x => HealthGame.Money((long)x));
+        private readonly VentWords _words = new VentWords((key, english) => key.GetLocalization(), x => HealthGame.Money((long)x)).WithWhole(HealthGame.Money);
         private int _local;
 
         private HealthLive()

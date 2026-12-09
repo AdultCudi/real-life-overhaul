@@ -14,7 +14,7 @@ namespace RealLifeOverhaul.Ui
         public const string ScreenId = "dynasty";
 
         private readonly DynastyFacts _facts = new DynastyFacts();
-        private readonly VentWords _words = new VentWords((key, english) => key.GetLocalization(), x => DynastyGame.Money((long)x));
+        private readonly VentWords _words = new VentWords((key, english) => key.GetLocalization(), x => DynastyGame.Money((long)x)).WithWhole(DynastyGame.Money);
         private int _local;
 
         private DynastyLive()

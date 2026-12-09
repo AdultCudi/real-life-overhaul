@@ -15,7 +15,7 @@ namespace RealLifeOverhaul.Ui
         public const string ScreenId = "giving";
 
         private readonly GiveFacts _facts = new GiveFacts();
-        private readonly VentWords _words = new VentWords((key, english) => key.GetLocalization(), x => GivingGame.Money((long)x));
+        private readonly VentWords _words = new VentWords((key, english) => key.GetLocalization(), x => GivingGame.Money((long)x)).WithWhole(GivingGame.Money);
         private int _local;
 
         private GivingLive()

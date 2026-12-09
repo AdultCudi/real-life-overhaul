@@ -390,7 +390,7 @@ namespace RealLifeOverhaul.Ui
                     Cells = new[] { l.Name, l.Stock.ToString(), Cents(w, l.AskCents), l.GoingCents > 0 ? Cents(w, l.GoingCents) : "-", l.RivalCents > 0 ? Cents(w,
                         l.RivalCents) : "-", l.SoldWeek.ToString(),
                         l.On ? w.T("reallife_online_state_offered", "On the site") : w.T("reallife_online_state_not_offered", "Off the site") },
-                    Values = new[] { (int)UiIcon.Package, 0, UiDataTable.CanLess | UiDataTable.CanMore, 0, 0 },
+                    Values = new[] { (int)UiIcon.Package, 0, UiDataTable.CanLess | UiDataTable.CanMore, 0, 0, 0, 0 },
                     Tones = new[] { UiRole.None, l.On && l.Stock == 0 ? UiRole.DangerText : UiRole.None, UiRole.None, UiRole.None, UiRole.None, UiRole.None,
                         l.On ? UiRole.Ok : UiRole.Muted },
                     Subs = new string[7]
@@ -404,7 +404,9 @@ namespace RealLifeOverhaul.Ui
                     new UiDataColumn { Title = w.T("reallife_ui_shop_col_product", "Product"), Kind = UiCellKind.Tile, Width = 0f },
                     new UiDataColumn { Title = w.T("reallife_ui_shop_col_stock", "In stock"), Kind = UiCellKind.Figure, Width = 72f },
                     new UiDataColumn { Title = w.T("reallife_ui_shop_col_price", "Your price"), Kind = UiCellKind.Stepper, Width = UiDataTable.StepperWidth },
+                    new UiDataColumn { Title = w.T("reallife_ui_shop_col_going", "Going price"), Kind = UiCellKind.Money, Width = 88f },
                     new UiDataColumn { Title = w.T("reallife_ui_shop_col_rival", "Lowest rival"), Kind = UiCellKind.Money, Width = 88f },
+                    new UiDataColumn { Title = w.T("reallife_ui_shop_col_sold", "Sold in a week"), Kind = UiCellKind.Figure, Width = 72f },
                     new UiDataColumn { Title = w.T("reallife_ui_shop_col_state", "State"), Kind = UiCellKind.Chip, Width = 120f }
                 },
                 Rows = rows.ToArray(), RowCount = rows.Count, Selected = -1, EmptyIcon = UiIcon.Tag,

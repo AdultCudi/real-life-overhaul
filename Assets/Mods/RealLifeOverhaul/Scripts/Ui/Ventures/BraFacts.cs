@@ -28,7 +28,8 @@ namespace RealLifeOverhaul.Ui
         public BraDistrictFact[] Districts = new BraDistrictFact[0];
         public string[] PushKinds = new string[0];                      // the campaign kinds that can be booked: local, city, creators
         public string[] PushDistricts = new string[0];
-        public long[] PushCosts = new long[0];                          // by kind
+        public long[] PushCosts = new long[0];                          // by kind; the local entry is for the first district
+        public long[] LocalCosts = new long[0];                         // a local campaign's cost by PushDistricts: it scales with the district's shops
         public int[] PushDays = new int[0];
         public string BestShop;                                         // the shop furthest under the standards
     }

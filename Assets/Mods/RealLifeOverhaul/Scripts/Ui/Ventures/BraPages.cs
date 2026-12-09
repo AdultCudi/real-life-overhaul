@@ -232,7 +232,7 @@ namespace RealLifeOverhaul.Ui
             }
             var right = new List<VentBlock>(6);
             right.Add(VentBlock.Section(w.T("reallife_ui_bra_quote", "What it costs")));
-            long cost = b.PushCosts.Length > v.A ? b.PushCosts[v.A] : 0;
+            long cost = local && b.LocalCosts.Length > v.B ? b.LocalCosts[v.B] : b.PushCosts.Length > v.A ? b.PushCosts[v.A] : 0;
             int days = b.PushDays.Length > v.A ? b.PushDays[v.A] : 0;
             right.Add(VentBlock.Row(w.T("reallife_ui_bra_cost", "Cost"), w.Money(cost)));
             right.Add(VentBlock.Row(w.T("reallife_ui_bra_days", "Runs for"), w.F("reallife_ui_bra_days_n", "{days} days", "days", days.ToString())));
@@ -367,7 +367,7 @@ namespace RealLifeOverhaul.Ui
                 }
                 acts.Add(new UiActionModel { Label = w.T("reallife_ui_bra_chain_leave", "Leave the chain"), Kind = UiButtonKind.Destructive, Icon = UiIcon.SignOut,
                     Arg = runs.Add(() => { act.LeaveChain(place); return true; }) });
-                acts.Add(new UiActionModel { Label = w.T("reallife_brand_chain_prices", "Put prices in range"), Kind = UiButtonKind.Secondary, Icon = UiIcon.Tag,
+                acts.Add(new UiActionModel { Label = w.T("reallife_ui_bra_chain_prices_put", "Put prices in range"), Kind = UiButtonKind.Secondary, Icon = UiIcon.Tag,
                     Arg = runs.Add(() => { act.ChainPrices(place); return true; }) });
             }
             else

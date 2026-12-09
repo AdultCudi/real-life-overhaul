@@ -106,7 +106,7 @@ internal static partial class UiSamples
             Mine = new long[] { 4800, 4900, 5100, 5000, 5300, 5500, 5400, 5700, 5800, 6000, 6200, 6300 },
             Rival = new long[] { 6600, 6700, 6700, 6800, 6900, 6900, 7000, 7000, 7100, 7000, 7100, 7100 }, Districts = districts,
             PushKinds = new[] { "Local campaign", "City-wide campaign", "Creators on Flare" }, PushDistricts = new[] { "Midtown", "Garment District", "Hell's Kitchen" },
-            PushCosts = new long[] { 7200, 11400, 9800 }, PushDays = new[] { 7, 14, 14 }, BestShop = "540 9th Avenue"
+            PushCosts = new long[] { 7200, 11400, 9800 }, LocalCosts = new long[] { 7200, 5400, 9000 }, PushDays = new[] { 7, 14, 14 }, BestShop = "540 9th Avenue"
         };
         f.Brands = new[] { brand };
         f.ChainNames = new[] { "Bean Counter", "Corner Daily", "Gold Crust" };

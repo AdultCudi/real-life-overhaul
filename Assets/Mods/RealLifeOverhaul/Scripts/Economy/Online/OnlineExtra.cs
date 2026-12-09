@@ -376,6 +376,12 @@ namespace RealLifeOverhaul.Economy
             return n == 0 ? -1 : (sum * 2 + n / 2) / n;
         }
 
+        /// <summary>The stars of a shop in halves (0 to 10) from its rating in thousandths of a star (1000 to 5000), to the nearest half star.</summary>
+        public static int ShopHalves(int stars)
+        {
+            return OnlineCatalogue.Clamp((stars + 250) / 500, 0, 10);
+        }
+
         /// <summary>A rival shop reviews of a product by the same rule: a count and an average of its own, seeded, and the stars spread round the average.</summary>
         public static int RivalReviews(int seed, int rival, string item, int[] into, out int halves)
         {

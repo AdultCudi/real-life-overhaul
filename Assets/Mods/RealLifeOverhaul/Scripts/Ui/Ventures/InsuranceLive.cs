@@ -14,7 +14,7 @@ namespace RealLifeOverhaul.Ui
         public const string ScreenId = "insurance";
 
         private readonly InsuranceFacts _facts = new InsuranceFacts();
-        private readonly VentWords _words = new VentWords((key, english) => key.GetLocalization(), x => InsuranceGame.Money((long)x));
+        private readonly VentWords _words = new VentWords((key, english) => key.GetLocalization(), x => InsuranceGame.Money((long)x)).WithWhole(InsuranceGame.Money);
         private int _local;
 
         private InsuranceLive()
