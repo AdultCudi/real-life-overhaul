@@ -44,6 +44,7 @@ namespace RealLifeOverhaul.Meals
         private string _food;            // what is in front of the player, for the line
         private Transform _shown;        // the dish of the table's own display that is showing
         private bool _benchBefore;       // the street bench's own setting, given back
+        private bool _benchHeld;         // the bench's setting was taken (the player sat): only then is there anything to give back
         private bool _inside;
         private BuildingRegistration _in;
         private PlayerController _player;
@@ -258,6 +259,7 @@ namespace RealLifeOverhaul.Meals
                 return;
             }
             _seat = seat;
+            _benchHeld = false;
             _cooked = cooked;
             _here = here;
             _own = own;
@@ -396,6 +398,7 @@ namespace RealLifeOverhaul.Meals
                 return;
             }
             _benchBefore = MealsGame.Bench(_seat, true, false);
+            _benchHeld = true;
             Serve();
         }
 
@@ -515,6 +518,8 @@ namespace RealLifeOverhaul.Meals
             MealSeat seat = _seat;
             _seat = null;
             _player = null;
+            bool benchHeld = _benchHeld;
+            _benchHeld = false;
             try
             {
                 if (_listening)
@@ -540,7 +545,10 @@ namespace RealLifeOverhaul.Meals
             {
                 if (seat != null && !here)
                 {
-                    MealsGame.Bench(seat, false, _benchBefore);
+                    if (benchHeld)
+                    {
+                        MealsGame.Bench(seat, false, _benchBefore);   // never taken, nothing to give back: a meal that ended before the player sat leaves the bench as the game had it
+                    }
                     MealsGame.Reserve(seat, false);   // a seat of the game's rest stays the game's: the player still rests there
                 }
             }

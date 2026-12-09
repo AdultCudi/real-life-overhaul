@@ -84,6 +84,24 @@ internal static partial class Program
               && Map25Body(camera, "private void LateUpdate()").Contains("Guard.Fail(") && !camera.Contains("Camera.main") && !camera.Contains("GetMainCamera"),
             "city map: the tilt button's camera work does nothing at the game's own tilt, never touches the main camera, gives the game's 47 degree tilt back as the map shuts or the object goes, and stands down on a fault");
 
+        // 3b. the game's tilt is really put back: the camera still counts as held while the one move at once is made, and is let go after it
+        string restore = Map25Body(camera, "private void RestorePitch()");
+        Check(InOrder(restore, "if (!_pitched)", "Tilt(map, Map25View.TiltPitch, false);", "_pitched = false;") && Occurs(restore, "_pitched = false;") == 1,
+            "city map: putting the game's tilt back moves the camera before the mod lets go of it (Tilt does nothing for the game's own tilt at a camera it does not hold)");
+
+        // 3c. the minimap follows the real player and the real destination
+        string player = Map25Body(director, "private bool Player()");
+        Check(player.Contains("if (vehicle == null)") && player.Contains("vehicle = null;") && player.Contains("if (!ReferenceEquals(vehicle, _vehicle))") && !player.Contains("vehicle != _vehicle")
+              && InOrder(player, "vehicle = null;", "if (!ReferenceEquals(vehicle, _vehicle))", "_driving = vehicle != null"),
+            "minimap: a car destroyed after the player left it is no car (Unity's null), so the player is followed on foot and the minimap is not switched off for the session");
+        string route = ModSource(@"Navigation\NavDirector.Route.cs");
+        Check(InOrder(Map25Body(route, "private void Forget()"), "_lineCount = 0;", "_map.SetRoute(null, null, null, 0);", "FeedRoute();"),
+            "minimap: a destination cleared takes its route off the 2.5D minimap's own strips as well");
+        string nav = ModSource(@"Navigation\NavBase.cs");
+        Check(InOrder(nav, "_fromFile = true;", "_moreStamp = MoreStamp();", "NavBaseData withMore = WithMore(kept);", "_moreDrawn = _moreStart.Count;", "Picture = _kept;")
+              && nav.Contains("UnityEngine.Object.Destroy(_kept, LetGoAfter);") && !nav.Contains("UnityEngine.Object.Destroy(_kept);   // another city's"),
+            "minimap: the picture kept from an earlier load records the made buildings' stamp, so it is not drawn again at once, and an old picture outlives the panel's hold of it");
+
         // 4. the map check after the map shut
         string look = Map25Body(scene, "private int CameraLook(StringBuilder line)");
         Check(director.Contains("MapParts.Add(\"route on the map\", MapLook)") && Map25Body(mapEvents, "private int MapLook(StringBuilder line)").Contains("CameraLook(line)") && look.Contains("_mapCamera.Pitched") && !look.Contains("new "),

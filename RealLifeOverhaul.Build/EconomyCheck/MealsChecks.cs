@@ -341,6 +341,12 @@ internal static partial class Program
         Check(InOrder(end, "if (_step == Step.None)", "_step = Step.None;", "MealsGame.Unlisten(", "MealsGame.StopWalk(player);", "MealsGame.ShowDisplay(seat, false, ref _shown);", "_body.Release();",
                 "MealsGame.Bench(seat, false, _benchBefore);", "MealsGame.Reserve(seat, false);"),
             "meals sources: End takes the listeners off, stops the walk, puts the tray away, stands the player up and gives the seat and the bench back");
+        // The bench's own setting is given back only if the meal took it (the player sat): a meal that ended on the way leaves the bench as the game had it.
+        Check(director.Contains("private bool _benchHeld;") && MemberText(director, "private void Begin(MealSeat seat, bool cooked, float fill, string what, bool here = false, bool own = false)").Contains("_benchHeld = false;")
+              && InOrder(MemberText(director, "private void Arrived()"), "_body.Sit(_seat.Place)", "_benchBefore = MealsGame.Bench(_seat, true, false);", "_benchHeld = true;")
+              && InOrder(end, "bool benchHeld = _benchHeld;", "_benchHeld = false;", "if (benchHeld)", "MealsGame.Bench(seat, false, _benchBefore);")
+              && Occurs(director, "MealsGame.Bench(") == 2,
+            "meals sources: the street bench's own setting is given back only when the meal took it, so a meal that ended before the player sat never switches a bench's passers-by off");
         Check(MemberText(director, "private void OnDisable()").Contains("End(") && MemberText(director, "private void OnDestroy()").Contains("End(")
               && MemberText(director, "private void Slow(float now)").Contains("End(false, \"a load\""),
             "meals sources: a load, the component stopping and the city unloading each end the meal");
