@@ -1021,9 +1021,19 @@ namespace RealLifeOverhaul.Construction
 
         // The project's site set out in the city's programme, for the company's crews (contractor 0) or a builder it hired:
         // a plot's frame on its lot, a refit behind a hoarding at its front, a rebuild in the game's scaffolding to the roof.
+        // A site refused leaves the project as it was: the finish stays open to choose until a site is up.
         private int StartSite(ProjectFile p, int contractor, out string why)
         {
-            p.FinishFixed = true;   // the site is set out on the finish chosen, or the standard one
+            int site = SetOutSite(p, contractor, out why);
+            if (site > 0)
+            {
+                p.FinishFixed = true;   // the site is set out on the finish chosen, or the standard one
+            }
+            return site;
+        }
+
+        private int SetOutSite(ProjectFile p, int contractor, out string why)
+        {
             p.Hours = SiteHours(p);
             if (p.Kind == ProjectKind.Parking)
             {
