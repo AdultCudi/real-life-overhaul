@@ -260,11 +260,8 @@ namespace RealLifeOverhaul.Fame
                     open = FameCity.Bribed(_file, "test", 500, Save.Day);
                 }
                 open.Day = Save.Day - FameCity.SurfaceAfterDays;
-                FameBribe b = FameCity.Surface(_file, Save.Day, -1);
-                if (b != null)
-                {
-                    Surfaced(b, Save.Day);
-                }
+                FameCity.SurfaceNow(_file, open, Save.Day);   // the one prepared above, not the first in the list
+                Surfaced(open, Save.Day);
             });
         }
 

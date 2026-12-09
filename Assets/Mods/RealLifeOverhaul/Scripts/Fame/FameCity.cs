@@ -432,15 +432,21 @@ namespace RealLifeOverhaul.Fame
                 {
                     continue;
                 }
-                b.Surfaced = day;
-                f.ScandalUntil = Math.Max(f.ScandalUntil, day + ScandalDays);
-                FameRules.Move(f, FamePart.Integrity, FameCause.Scandal, ScandalIntegrity, day);
-                FameRules.Move(f, FamePart.Customers, FameCause.Scandal, ScandalCustomers, day);
-                FameRules.Move(f, FamePart.Workers, FameCause.Scandal, ScandalWorkers, day);
-                FameRules.Publicity(f, ScandalPress, day, FameCause.Scandal);
+                SurfaceNow(f, b, day);
                 return b;
             }
             return null;
+        }
+
+        /// <summary>One bribe comes out today whatever its chance: the daily look uses it for the one the roll picked, and the test tool for the one it prepared.</summary>
+        public static void SurfaceNow(FameFile f, FameBribe b, int day)
+        {
+            b.Surfaced = day;
+            f.ScandalUntil = Math.Max(f.ScandalUntil, day + ScandalDays);
+            FameRules.Move(f, FamePart.Integrity, FameCause.Scandal, ScandalIntegrity, day);
+            FameRules.Move(f, FamePart.Customers, FameCause.Scandal, ScandalCustomers, day);
+            FameRules.Move(f, FamePart.Workers, FameCause.Scandal, ScandalWorkers, day);
+            FameRules.Publicity(f, ScandalPress, day, FameCause.Scandal);
         }
     }
 }

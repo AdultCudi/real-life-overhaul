@@ -1274,6 +1274,16 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--standing-family")
+        {
+            Fame();             // (Standing, the family's fixes, the hard moments and the lines' needs alone, while working on them: FameChecks.cs, FamilyFixChecks.cs, HardTimesChecks.cs, LineNeedChecks.cs)
+            FamilyFixes();
+            HardTimesTriggers();
+            LineNeedRule();
+            CityEventFixes();   // and the city's events (CityEventFixChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--stand")
         {
             StandNowChecks();   // (a building handed over stands at once, and the opening day alone, while working on them: StandChecks.cs)
