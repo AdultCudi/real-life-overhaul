@@ -226,7 +226,7 @@ internal static partial class Program
             "reallife_test_lic_practical_heavy", "reallife_test_job_heavy_load", "reallife_school_name_theory_heavy", "reallife_school_name_lesson_heavy",
             "reallife_school_name_test_heavy", "reallife_school_pitch_theory_heavy", "reallife_school_pitch_lesson_heavy", "reallife_school_pitch_test_heavy",
             "reallife_school_no_need_commercial", "reallife_school_no_need_heavy_theory", "reallife_school_no_heavy_wait", "reallife_school_no_heavy_retest",
-            "reallife_school_go_truck", "reallife_lic_theory_heavy_headline", "reallife_lic_test_meet_truck", "reallife_lic_test_get_in_truck", "reallife_lic_marker_truck",
+            "reallife_school_go_truck", "reallife_lic_theory_heavy_headline", "reallife_lic_theory_heavy_result", "reallife_lic_test_meet_truck", "reallife_lic_test_get_in_truck", "reallife_lic_marker_truck",
             "reallife_lic_sheet_fail_heavy", "reallife_lic_test_bye_fail_heavy", "reallife_lic_no_truck", "reallife_lic_grandfather_heavy",
             "reallife_jobline_heavy", "reallife_jobline_heavy_pitch", "reallife_jobline_heavy_own", "reallife_jobline_heavy_hire", "reallife_jobline_heavy_take",
             "reallife_jobline_heavy_go", "reallife_job_heavy_no_licence", "reallife_job_heavy_no_money", "reallife_job_heavy_no_room", "reallife_job_heavy_hired",

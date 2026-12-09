@@ -252,6 +252,7 @@ namespace RealLifeOverhaul
                 }
                 LicenceState.Load(SaveGameManager.Current.modData);
                 _enforcement.Attach();   // idempotent; Reset data detached it and the session goes on
+                _shutForGuard = false;   // set by that clean-up: a later fault of the frame guard must give back what is held again
                 _car.Load(SaveGameManager.Current.modData);
                 FirstRun();
                 LicencePhone.Setup();

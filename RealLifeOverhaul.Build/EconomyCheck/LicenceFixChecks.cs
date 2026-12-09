@@ -51,6 +51,14 @@ internal static partial class Program
               && heavy.Contains("{score}") && heavy.Contains("{of}") && heavy.Contains("{pass}") && heavy.Contains("{days}") && heavy.Contains("{wait}") && heavy.Contains("truck test")
               && !heavy.Contains("motorcycle") && car.Contains("motorcycle") && !car.Contains("{wait}") && !heavy.Contains('!') && !heavy.Contains((char)0x2014) && !heavy.Contains((char)0x2013),
             "licence fix: the heavy paper's page names the truck test, the term and the wait, never the motorcycle ride, and the car paper's page is as it was");
+        foreach (string code in new[] { "en", "pt", "zh-cn" })
+        {
+            Dictionary<string, string> words = LoadWords(System.IO.Path.Combine(DesignLocales, code + ".json"));
+            Check(words != null && words.TryGetValue("reallife_lic_theory_heavy_result", out string text) && text.Contains("{score}") && text.Contains("{of}") && text.Contains("{pass}")
+                  && text.Contains("{days}") && text.Contains("{wait}"), "licence fix: the heavy paper's result page keeps every placeholder in " + code);
+        }
+        Check(slow.Contains("_shutForGuard = false;") && slow.IndexOf("_shutForGuard = false;", StringComparison.Ordinal) > load,
+            "licence fix: after the clean-up's restart a later fault of the frame guard still gives back what is held");
         SickDrainFixes();   // (life events' own check rides on the licences' run: one job)
     }
 
