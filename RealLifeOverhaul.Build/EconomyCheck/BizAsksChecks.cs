@@ -567,6 +567,16 @@ internal static partial class Program
         Check(bounds && 1000 - CarSupplyCatalogue.PriceLeast <= DealerCatalogue.WholesaleMost - DealerCatalogue.WholesaleLeast && CarSupplyCatalogue.PriceMost - 1000 <= DealerCatalogue.WholesaleMost - DealerCatalogue.WholesaleLeast,
             "car suppliers table: no supplier is further from the wholesaler's price than the wholesaler's own listings span");
         Check(honest && choice, "car suppliers table: every other supplier is cheaper for some kinds and dearer for others, and its cars take the trade's own delivery days");
+        int[][] under = { null, new[] { 0, 1, 5 }, new[] { 2, 3, 4 } };   // the kinds each is cheaper for: the importer's economy, saloon and van, the trade house's luxury, sports and utility
+        bool named = true;
+        for (int s = 1; s < CarSupplyCatalogue.Suppliers; s++)
+        {
+            for (int k = 0; k < CarSupplyCatalogue.Kinds; k++)
+            {
+                named &= (CarSupplyCatalogue.Price[s][k] < 1000) == under[s].Contains(k);
+            }
+        }
+        Check(named, "car suppliers table: each supplier is cheaper for the three kinds its guide page and description name, and dearer for the other three");
         for (int k = 0; k < CarSupplyCatalogue.Kinds; k++)
         {
             int best = CarSupplyRules.Cheapest(k);

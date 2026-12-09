@@ -8,7 +8,8 @@ namespace RealLifeOverhaul.Economy
     /// <summary>
     /// What wave 4 added to the property business, in two lines of the save's modData of their own so an old save loads as it was:
     /// <see cref="TenantsKey"/> holds each let unit's named tenant, rent record and improvement request, and each building's last
-    /// inspection and booked services; <see cref="RentRingKey"/> holds the city's mean rent a month. Game-free. Parts divided by '^'
+    /// inspection and booked services (a flat's one-unit holding is written and read the same way, under its key, so the flats are read
+    /// first); <see cref="RentRingKey"/> holds the city's mean rent a month. Game-free. Parts divided by '^'
     /// (u units, b buildings), records by ';', fields by '|', a payment's or a booking's own fields by ','. A later version only adds
     /// fields at a record's end.
     /// </summary>
@@ -18,18 +19,20 @@ namespace RealLifeOverhaul.Economy
         public const string RentRingKey = "reallife:estate_rent_ring";
         public const int Version = 1;
 
+        private const int LetMost = EstateCatalogue.HoldingsMost + FlatCatalogue.HeldMost;   // buildings and flats written: all a player can hold
+
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
         // ------------------------------------------------------------------------------------------------- the tenants line
 
         public static string WriteTenants(EstateState s)
         {
-            var t = new StringBuilder(64 + s.Holdings.Count * 96);
+            var t = new StringBuilder(64 + s.LetCount * 96);
             t.Append("v=").Append(Version).Append("^u:");
             bool first = true;
-            for (int i = 0; i < s.Holdings.Count && i < EstateCatalogue.HoldingsMost; i++)
+            for (int i = 0; i < s.LetCount && i < LetMost; i++)
             {
-                EstateHolding h = s.Holdings[i];
+                EstateHolding h = s.LetAt(i);
                 for (int n = 0; n < h.Units.Count && n < EstateCatalogue.UnitsMost; n++)
                 {
                     EstateUnit u = h.Units[n];
@@ -51,9 +54,9 @@ namespace RealLifeOverhaul.Economy
             }
             t.Append("^b:");
             first = true;
-            for (int i = 0; i < s.Holdings.Count && i < EstateCatalogue.HoldingsMost; i++)
+            for (int i = 0; i < s.LetCount && i < LetMost; i++)
             {
-                EstateHolding h = s.Holdings[i];
+                EstateHolding h = s.LetAt(i);
                 bool until = false;
                 for (int k = 1; k < h.ServiceUntil.Length; k++)
                 {
@@ -269,21 +272,21 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        /// <summary>Both lines read into a state (a missing line leaves what the state holds).</summary>
+        /// <summary>The three lines read into a state (a missing line leaves what the state holds). A line that cannot be read is kept as it was at every save.</summary>
         public static void Read(EstateState s, Dictionary<string, string> data)
         {
             string text;
-            if (data != null && data.TryGetValue(TenantsKey, out text))
+            if (data != null && data.TryGetValue(TenantsKey, out text) && !ReadTenants(s, text))
             {
-                ReadTenants(s, text);
+                SaveLines.Unreadable(data, TenantsKey, "it could not be read");
             }
-            if (data != null && data.TryGetValue(RentRingKey, out text))
+            if (data != null && data.TryGetValue(RentRingKey, out text) && !ReadRing(s, text))
             {
-                ReadRing(s, text);
+                SaveLines.Unreadable(data, RentRingKey, "it could not be read");
             }
-            if (data != null && data.TryGetValue(AgencyBookStore.Key, out text))
+            if (data != null && data.TryGetValue(AgencyBookStore.Key, out text) && !AgencyBookStore.Read(s.Agency.Book, text))
             {
-                AgencyBookStore.Read(s.Agency.Book, text);
+                SaveLines.Unreadable(data, AgencyBookStore.Key, "it could not be read");
             }
         }
 

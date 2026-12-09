@@ -501,6 +501,14 @@ internal static partial class Program
         EstateExtraStore.Read(old, junk);
         Check(old.RentRingCount == 0 && ho.Units[0].PersonId == 0, "a line that cannot be read changes nothing, and nothing is thrown");
         Check(!EstateExtraStore.ReadTenants(old, "rubbish") && !EstateExtraStore.ReadRing(old, string.Empty) && !EstateExtraStore.ReadTenants(old, null), "a line that is not the format is refused");
+        var damaged = new Dictionary<string, string> { { EstateExtraStore.TenantsKey, "rubbish" }, { EstateExtraStore.RentRingKey, "v=1" }, { AgencyBookStore.Key, "junk" } };
+        EstateExtraStore.Read(new EstateState(), damaged);
+        var sound = new Dictionary<string, string>();
+        EstateExtraStore.Write(s, sound);
+        EstateExtraStore.Read(new EstateState(), sound);
+        Check(RealLifeOverhaul.SaveLines.IsKept(damaged, EstateExtraStore.TenantsKey) && RealLifeOverhaul.SaveLines.IsKept(damaged, EstateExtraStore.RentRingKey) && RealLifeOverhaul.SaveLines.IsKept(damaged, AgencyBookStore.Key)
+              && !RealLifeOverhaul.SaveLines.IsKept(sound, EstateExtraStore.TenantsKey) && !RealLifeOverhaul.SaveLines.IsKept(sound, EstateExtraStore.RentRingKey) && !RealLifeOverhaul.SaveLines.IsKept(sound, AgencyBookStore.Key),
+            "a tenants, rent ring or agency line that cannot be read is kept as it was read, and one that can is not");
         var data2 = new Dictionary<string, string> { { EstateExtraStore.TenantsKey, "v=9^u:" + h.Place + "|0|7|8|9|1|1|99|99|99|99|999|1.2.3.4,5.6.7.8^b:" + h.Place + "|1|2|9|1,2|99.1.1.x" } };
         var capped = new EstateState();
         EstateHolding hc = W4Let(2);

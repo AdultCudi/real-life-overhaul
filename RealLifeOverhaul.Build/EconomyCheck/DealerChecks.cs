@@ -91,6 +91,26 @@ internal static partial class Program
             "dealer: a shop floor of 18 x 26 m holds rows of cars inside its walls, none on another (got " + mid + " places)");
         DealerRules.Layout(2600, 1800, into, out across);
         Check(across, "dealer: on a floor wider than it is deep the cars face across it");
+        bool centred = true;
+        int[][] floors = { new[] { 3000, 2000 }, new[] { 2000, 3000 }, new[] { 5000, 5000 }, new[] { 1000, 10000 }, new[] { 10000, 3000 }, new[] { 4400, 4400 } };
+        for (int f = 0; f < floors.Length; f++)
+        {
+            int n = DealerRules.Layout(floors[f][0], floors[f][1], into, out across);
+            long sumX = 0, sumZ = 0;
+            bool within = true;
+            for (int i = 0; i < n; i++)
+            {
+                sumX += into[2 * i];
+                sumZ += into[2 * i + 1];
+                within &= Math.Abs(into[2 * i]) <= floors[f][0] / 2 - DealerCatalogue.WallGap && Math.Abs(into[2 * i + 1]) <= floors[f][1] / 2 - DealerCatalogue.WallGap;
+            }
+            centred &= n >= DealerCatalogue.SpotsLeast && n <= DealerCatalogue.SpotsMost && within && Math.Abs(sumX) <= 5L * n && Math.Abs(sumZ) <= 5L * n;
+        }
+        Check(centred, "dealer: the places on a floor with room for more than the most stand in the middle of it, inside its walls");
+        string counter = ModSource(@"Economy\Dealer\DealerApp.Offers.cs"), live = ModSource(@"Ui\Estate\DealerLive.Business.cs"), floor = ModSource(@"Economy\Dealer\Floor\ShowroomFloor.cs");
+        Check(counter.Contains("DealerCounterResult.Refused") && live.Contains("DealerCounterResult.Refused") && !counter.Contains("out bool gone") && !live.Contains("out gone"),
+            "dealer: both pages say the buyer came up a little only when the counter was refused, not when the deal fell through or was answered already");
+        Check(floor.IndexOf("_refused = null;", StringComparison.Ordinal) < floor.IndexOf("if (y == _yard", StringComparison.Ordinal), "dealer: a showroom refused for want of a door is tried again after the player leaves it");
     }
 
     private static void DealerMarket()
@@ -452,6 +472,14 @@ internal static partial class Program
         Check(later != null && DealerStore.Write(later) == line, "dealer: a line of a later version, with a new part and new fields, still loads");
         Check(DealerStore.Read("nonsense", out version) == null && DealerStore.Read("v=1^y:a|b", out version) == null && DealerStore.Read(null, out version) == null,
             "dealer: a line that is not the dealership's is not taken for one");
+        var damaged = new Dictionary<string, string> { { DealerExtraStore.RivalsKey, "rubbish" }, { DealerExtraStore.ViewsKey, "v=1" }, { DealerExtraStore.BidsKey, "nonsense" } };
+        DealerExtraStore.Read(new DealerState(), damaged);
+        var fine = new Dictionary<string, string>();
+        DealerExtraStore.Write(back, fine);
+        DealerExtraStore.Read(new DealerState(), fine);
+        Check(SaveLines.IsKept(damaged, DealerExtraStore.RivalsKey) && SaveLines.IsKept(damaged, DealerExtraStore.ViewsKey) && SaveLines.IsKept(damaged, DealerExtraStore.BidsKey)
+              && !SaveLines.IsKept(fine, DealerExtraStore.RivalsKey) && !SaveLines.IsKept(fine, DealerExtraStore.ViewsKey) && !SaveLines.IsKept(fine, DealerExtraStore.BidsKey),
+            "dealer: a rivals, views or bids line that cannot be read is kept as it was read, and one that can is not");
     }
 
     // A month of the reference dealership: a mid-sized unit at a fair promotion, two salespeople of middling skill from 9 to

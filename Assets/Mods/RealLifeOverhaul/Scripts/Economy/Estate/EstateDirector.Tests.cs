@@ -506,7 +506,13 @@ namespace RealLifeOverhaul.Economy
                 }
             }
             before.LastDay = Save.Day;
+            // The snapshot is of the main line only: the flats, the tenants, the rent ring and the agency's blocks are kept as they are, through their own lines.
+            var live = new System.Collections.Generic.Dictionary<string, string>(4);
+            FlatStore.Save(_state.Flats, live);
+            EstateExtraStore.Write(_state, live);
             _state = before;
+            FlatStore.Load(_state.Flats, live);
+            EstateExtraStore.Read(_state, live);
             _beforeTests = null;
             _climate = EstateGame.Climate(Save.Day);
             if (On(EstatePart.Property))

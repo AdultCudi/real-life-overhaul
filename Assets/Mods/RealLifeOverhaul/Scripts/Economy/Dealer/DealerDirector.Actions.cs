@@ -9,6 +9,12 @@ namespace RealLifeOverhaul.Economy.Dealership
         None, Off, NoLot, LotFull, Cash, Gone, Busy, NoBids, Leading, NotInside, Staff, InWorkshop, Bays, Nothing, EventOn, Rested, Fixed
     }
 
+    /// <summary>How a counter ended, so a page says only what is true: the deal is closed, over without a sale, still on the table, or already answered with a notice.</summary>
+    public enum DealerCounterResult
+    {
+        Refused, Sold, Over, Answered
+    }
+
     /// <summary>What the player and the staff do; each refuses with the game's notice, or moves the money, the car and the state together.</summary>
     public sealed partial class DealerDirector
     {
@@ -448,23 +454,27 @@ namespace RealLifeOverhaul.Economy.Dealership
             return Close(y, RegOf(y), d, car != null ? DealerRules.Price(y, d, car) : d.Offer, false);
         }
 
-        /// <summary>The player counters a customer's offer: taken (and sold), or not; a second refused counter and they walk away.</summary>
-        public bool Counter(int deal, int price, out bool gone)
+        /// <summary>
+        /// The player counters a customer's offer: taken (and sold), or not; a second refused counter and they walk away.
+        /// A counter taken whose sale then fell through (no finance) is Over, not Refused: the deal is gone and has said so.
+        /// </summary>
+        public DealerCounterResult Counter(int deal, int price)
         {
-            gone = false;
             DealerOffer d = FindDeal(deal, out DealerYard y);
             if (d == null || d.Stage != OfferStage.Open)
             {
-                return Refuse(d == null ? DealerRefusal.Gone : DealerRefusal.Busy);
+                Refuse(d == null ? DealerRefusal.Gone : DealerRefusal.Busy);
+                return DealerCounterResult.Answered;
             }
             if (y.Fixed)
             {
-                return Refuse(DealerRefusal.Fixed);   // the app shows no counter there; a counter from an older page is refused
+                Refuse(DealerRefusal.Fixed);   // the app shows no counter there; a counter from an older page is refused
+                return DealerCounterResult.Answered;
             }
-            bool taken = DealerRules.Counter(d, price, _state.Seed, out gone);
+            bool taken = DealerRules.Counter(d, price, _state.Seed, out bool gone);
             if (taken)
             {
-                return Close(y, RegOf(y), d, d.Offer, false);
+                return Close(y, RegOf(y), d, d.Offer, false) ? DealerCounterResult.Sold : DealerCounterResult.Over;
             }
             if (gone)
             {
@@ -473,7 +483,7 @@ namespace RealLifeOverhaul.Economy.Dealership
                 Tell(NotificationType.Info, "reallife_dealer_note_walked", new Dictionary<string, string>(1) { { "customer", d.Customer } }, TabOffers, null);
             }
             Changed();
-            return false;
+            return gone ? DealerCounterResult.Over : DealerCounterResult.Refused;
         }
 
         public void Decline(int deal)

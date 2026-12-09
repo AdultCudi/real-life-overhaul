@@ -9,7 +9,7 @@ namespace RealLifeOverhaul.Economy
     public sealed partial class EstateDirector
     {
         private EstateVisitGame _visit;
-        private string _visitPlace;   // the building of the job the player does; null while there is none
+        private string _visitPlace;   // the building (or the flat's key) of the job the player does; null while there is none
         private int _visitUnit;
 
         /// <summary>True while the panel at a repair's door is up, or in the frame its button ran.</summary>
@@ -20,9 +20,9 @@ namespace RealLifeOverhaul.Economy
         {
             string was = _visitPlace;
             _visitPlace = null;
-            for (int i = 0; _state != null && Duties && i < _state.Holdings.Count && _visitPlace == null; i++)
+            for (int i = 0; _state != null && Duties && i < _state.LetCount && _visitPlace == null; i++)
             {
-                EstateHolding h = _state.Holdings[i];
+                EstateHolding h = _state.LetAt(i);
                 for (int n = 0; n < h.Units.Count; n++)
                 {
                     if (h.Units[n].Let && h.Units[n].Call > 0 && h.Units[n].CallAnswer == (int)CallAnswer.Yourself)
@@ -37,6 +37,13 @@ namespace RealLifeOverhaul.Economy
             {
                 CloseVisit();
             }
+        }
+
+        /// <summary>The building whose door a job is done at: a flat's key is its building's place with the slot after it, which names no address.</summary>
+        internal string DoorPlace(string place)
+        {
+            OwnedFlat flat = _state != null && FlatRules.IsKey(place) ? _state.Flats.Find(place) : null;
+            return flat != null ? flat.Place : place;
         }
 
         private void VisitSecond()
