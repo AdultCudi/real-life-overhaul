@@ -58,6 +58,7 @@ namespace RealLifeOverhaul.Ui
         PlanUse,            // plan A at place S in use
         PlanDelete,         // plan A at place S taken away
         PlanChange,         // plan A at place S: figure B set to C (RotaPlanChange's fields)
+        PlanEdit,           // place S's plan page opened; a place with no plan of its own gets its standard week first, so the page has a plan to edit
         // managers
         TaskSet,            // place S: task A on (B 1) or off (B 0)
         LimitSet,           // place S: limit A moved to step B

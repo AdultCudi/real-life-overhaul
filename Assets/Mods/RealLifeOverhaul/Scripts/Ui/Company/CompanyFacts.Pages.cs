@@ -164,6 +164,7 @@ namespace RealLifeOverhaul.Ui
         public bool Overtime;
         public CompanyAct OvertimeAct;
         public string ShiftNote;                            // what the plan in use's shift lengths leave uncovered; null where none are set
+        public string Working;                              // "Working out the week." while this page stands for a week being worked out again; null otherwise
         public CompanyButton Copy, Fill, Back, Edit;
         public string ModeTitle, ModePicked;                // "Planner mode"; what Auto picked, when Auto is chosen
         public string[] ModeOptions = new string[0];

@@ -168,7 +168,7 @@ internal static partial class UiSamples
         p.Ahead = w.F("reallife_co_plan_ahead", "{plan} holds from day {from} to day {to}: up to {cap} each, and {floor} crew hours of floor a week against this plan", "plan", ahead, "from", Dn(aheadFrom), "to", Dn(aheadTo),
             "cap", w.F("reallife_rota_hours_n", "{hours} h", "hours", one ? "28" : "32"), "floor", one ? "-14" : "+8");
         p.RepeatOptions = new[] { w.T("reallife_rota_repeat_every", "Every week"), w.T("reallife_rota_repeat_odd", "Odd weeks"), w.T("reallife_rota_repeat_even", "Even weeks") };
-        int planId = state == "rota_edit_other" ? 2 : 1;
+        int planId = state == "rota_edit_other" ? 2 : state == "rota_noplan" ? 0 : 1;   // a place with no plan of its own has none to name
         p.Repeat = state == "rota_edit_other" ? 1 : 0;
         p.RepeatActs = new[] { CA(CompanyDo.PlanChange, p.Id, planId, 3, 0), CA(CompanyDo.PlanChange, p.Id, planId, 3, 1), CA(CompanyDo.PlanChange, p.Id, planId, 3, 2) };
         p.HoursValue = w.F("reallife_rota_hours_n", "{hours} h", "hours", "40");
@@ -178,7 +178,9 @@ internal static partial class UiSamples
         p.HoursMoreAct = CA(CompanyDo.PlanChange, p.Id, planId, 4, 44);
         p.HoursTypeAct = CA(CompanyDo.PlanChange, p.Id, planId, 4);
         p.OvertimeAct = CA(CompanyDo.PlanChange, p.Id, planId, 5, 1);
-        p.Edit = CB(w.T("reallife_rota_edit", "Edit"), UiButtonKind.Secondary, UiAction.Count, CA(CompanyDo.Go, null, CompanyView.Rota, CompanyView.SubEdit), UiIcon.Sliders);
+        // A place with no plan of its own is given its standard week as the plan's page opens (CompanyLive.PlanForm).
+        CompanyAct editAct = state == "rota_noplan" ? CA(CompanyDo.PlanEdit, p.Id) : CA(CompanyDo.Go, null, CompanyView.Rota, CompanyView.SubEdit);
+        p.Edit = CB(w.T("reallife_rota_edit", "Edit"), UiButtonKind.Secondary, UiAction.Count, editAct, UiIcon.Sliders);
         p.Copy = CB(w.T("reallife_rota_copy", "Copy plan"), UiButtonKind.Secondary, UiAction.Count, CA(CompanyDo.PlanCopy, p.Id, planId), UiIcon.ClipboardText);
         if (one)
         {
@@ -251,6 +253,13 @@ internal static partial class UiSamples
         if (state == "rota_edit" || state == "rota_edit_other")
         {
             RotaEdit(r, p, w, state == "rota_edit_other", rota);
+        }
+        if (state == "rota_working")
+        {
+            // The page kept while the week is worked out again: the same page, the quiet line over it and the fill waiting (CompanyLive.KeepPage).
+            p.Working = w.T("reallife_rota_working", "Working out the week.");
+            p.Fill.Disabled = true;
+            p.Fill.Why = p.Working;
         }
         r.Place = p;
     }

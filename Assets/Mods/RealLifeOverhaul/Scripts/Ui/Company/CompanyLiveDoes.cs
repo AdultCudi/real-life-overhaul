@@ -237,6 +237,8 @@ namespace RealLifeOverhaul.Ui
                     return d.RotaPlanDelete(a.S, a.A);
                 case CompanyDo.PlanChange:
                     return PlanChange(d, a);
+                case CompanyDo.PlanEdit:
+                    return d.PlansOf(a.S) != null;   // made with its standard week where it has none (the same call a first change of a figure makes)
                 // Managers.
                 case CompanyDo.TaskSet:
                     if (a.A < 0)
