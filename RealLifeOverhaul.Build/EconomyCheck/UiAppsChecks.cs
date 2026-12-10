@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using RealLifeOverhaul;
 using RealLifeOverhaul.Ui;
 
 // The money, work and life apps on the two interfaces (run with --ventures-ui and --work-ui): what the kit's Web shop, Campus, Career, Open Roles, Persona and money apps carry over from the
@@ -185,9 +186,26 @@ internal static partial class Program
         string table = shop.Substring(catalogue, shop.IndexOf("RowKeys = keys.ToArray(), RowRuns", catalogue, StringComparison.Ordinal) - catalogue);
         string screenKeys = ModSource("Ui/UiScreens.Ventures.cs");
         Check(screenKeys.Contains("\"reallife_ui_shop_col_going\"") && screenKeys.Contains("\"reallife_ui_shop_col_sold\""), "web shop: the screen names the two new column titles, so they are loaded with it");
-        Check(table.Contains("reallife_ui_shop_col_going") && table.Contains("reallife_ui_shop_col_sold") && table.Contains("UiDataTable.CanLess | UiDataTable.CanMore, 0, 0, 0, 0 }")
-              && table.Contains("Subs = new string[7]") && System.Text.RegularExpressions.Regex.Matches(table, "new UiDataColumn").Count == 7,
-            "web shop: the catalogue table has a column for each of its seven cells, so the rival, going price and On or Off state sit where they are said");
+        Check(table.Contains("reallife_ui_shop_col_going") && table.Contains("reallife_ui_shop_col_sold") && table.Contains("UiDataTable.CanLess | UiDataTable.CanMore, 0, 0, 0 }")
+              && table.Contains("Subs = new[] { l.GoingCents > 0 ? going + \" \" + Cents(w, l.GoingCents) : null") && System.Text.RegularExpressions.Regex.Matches(table, "Own\\(w, ").Count == 4,
+            "web shop: the catalogue's six columns are each cell's own, and the going price stands under the product's name, as the page has no room for a seventh column");
+        foreach (string lang in ModLanguages.All)
+        {
+            VentModel cat = UiSamples.Shop(UiWords(lang), "catalogue");
+            UiDataTableModel grid = cat.Left.First(b => b.Kind == VentBlockKind.Table).Table;
+            bool cells = grid.Rows.Length > 0, floors = true;
+            foreach (UiDataRow row in grid.Rows)
+            {
+                cells &= row.Cells.Length == grid.Columns.Length && row.Values.Length == grid.Columns.Length && row.Tones.Length == grid.Columns.Length && row.Subs.Length == grid.Columns.Length;
+            }
+            foreach (UiDataColumn col in grid.Columns)
+            {
+                floors &= col.Width <= 0f || col.Width >= UiDataTableWidths.HeadNeed(col.Title, col.Sortable);
+            }
+            Check(cells && floors && grid.Rows[0].Subs[0] != null
+                && grid.Rows[0].Subs[0].StartsWith(UiWords(lang)("reallife_ui_shop_col_going", "Going price"), StringComparison.Ordinal),
+                "web shop: the catalogue in " + lang + " has a cell for each column, and no column of its own width is narrower than its title needs on two lines");
+        }
     }
 
     private static void MoneyAppsParity()
