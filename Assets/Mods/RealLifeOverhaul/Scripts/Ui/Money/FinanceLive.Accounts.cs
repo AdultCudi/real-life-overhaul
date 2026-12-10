@@ -491,12 +491,13 @@ namespace RealLifeOverhaul.Ui
                     }
                 case FinanceAct.Draw:
                     {
-                        int amount = Math.Max(1, Math.Min(AccountRules.MostDraw(acct), v.Pay > 0 ? v.Pay : AccountRules.MostDraw(acct)));
+                        int amount = FinanceRules.DrawAmount(v.Pay, SuggestedPay(acct, RivalGame.Day), acct.Owed, AccountRules.MostDraw(acct));   // the sum the stepper shows
                         ProductAnswer answer = desk.Draw(acct, amount, out int fee);
                         if (answer == ProductAnswer.Yes)
                         {
                             Tell(NotificationType.Success, "reallife_econ_note_drawn", new Dictionary<string, string> { { "amount", Money(amount) },
                                 { "fee", Money(fee) }, { "owed", Money(acct.Owed) } });
+                            v.Pay = 0;
                         }
                         return Said(answer);
                     }

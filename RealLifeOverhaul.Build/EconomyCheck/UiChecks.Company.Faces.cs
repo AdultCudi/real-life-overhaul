@@ -126,6 +126,10 @@ internal static partial class Program
         string draws = CompanySources("CompanyFace*.cs");
         Check(!Regex.IsMatch(draws, @"UiDraw\.Portrait\([^;]*, (row|m|pr|f)\.Name,") && !draws.Contains(", l.Manager, l.ManagerHue") && !draws.Contains(", t.LeadAsker ?? string.Empty, t.LeadHue"),
             "company faces: no draw site of the Company draws a keyed person by their bare name");
+        // A manager the game no longer holds has no key: the rows and the card whose title is not the person's name fall back to the name, never to the title's words.
+        string sub = CompanySources("CompanyLive.ManagersSub.cs");
+        Check(sub.Contains("string key = FaceKeyed(m.Name, m.Id) ?? m.Name;") && sub.Contains("card.FaceName = FaceKeyed(now.Name, now.Id) ?? now.Name;") && !sub.Contains("string key = FaceKeyed(m.Name, m.Id);"),
+            "company faces: a dashboard's question rows and the appoint card draw a manager the game no longer holds by their name, not by the question's words or the place");
     }
 
     // The sources of the Company's files by pattern, as one text.

@@ -632,7 +632,11 @@ namespace RealLifeOverhaul
             if (car == null)
             {
                 var back = new TransactionInfo("ba:transaction_itemsold", new Dictionary<string, string>(1) { { "itemSoldInfo", d.TypeName } });
-                RealLifeOverhaul.Economy.BizBooks.Book(d.Price, back, null, null, force: true, showNotification: false);   // the car was not made: the price goes back
+                bool returned = RealLifeOverhaul.Economy.BizBooks.Book(d.Price, back, null, null, force: true, showNotification: false);   // the car was not made: the price goes back
+                if (returned && d.TaxDeductible)
+                {
+                    LowerDeduction(d.TypeName, d.Price);   // and the game's deduction for it with it: the game counts charges alone, a refund takes nothing off
+                }
                 Notifications.Show(NotificationType.Warning, "reallife_cars_unready", null, 7f);
                 Logger?.Warn("Cars: the game would not make a " + d.Id + "; the price of " + d.Price + " was returned.");
                 return false;
@@ -641,6 +645,27 @@ namespace RealLifeOverhaul
             Logger?.Info("Cars: a " + d.Id + " was bought for " + d.Price + " and stands in the dealer's bay at "
                          + bay.ToString("F1", CultureInfo.InvariantCulture) + ".");
             return true;
+        }
+
+        // The tax period's vehicle deduction lowered by a price that was returned (the car was not made): the entry of this model first, then any other of the vehicle key, never under nothing.
+        private static void LowerDeduction(string typeName, float price)
+        {
+            GameInstance save = SaveGameManager.Current;
+            List<Entities.TaxDeductibleExpense> kept = save != null ? save.currentTaxPeriodDeductibleExpenses : null;
+            float left = price;
+            for (int pass = 0; pass < 2; pass++)
+            {
+                for (int i = 0; kept != null && i < kept.Count && left > 0f; i++)
+                {
+                    Entities.TaxDeductibleExpense e = kept[i];
+                    string named = null;
+                    bool ours = e != null && e.key == TaxHelper.TaxDeductibleVehicleKey && (pass == 1 || (e.values != null && e.values.TryGetValue("vehicleName", out named) && named == typeName));
+                    if (ours)
+                    {
+                        e.amount = RealLifeOverhaul.Economy.CityAdjust.Lowered(e.amount, ref left);
+                    }
+                }
+            }
         }
 
         // ---------------------------------------------------------------- a save
