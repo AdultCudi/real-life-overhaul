@@ -31,7 +31,9 @@ namespace RealLifeOverhaul.Sessions
         private ButtonInfo[] _buttons, _stop;
         private PlayerActivityState _state = PlayerActivityState.NotStarted;
         private PlayerActivityState _before = PlayerActivityState.NotStarted;
-        private int _length, _done;
+        private int _length;
+        private int _carried;            // the minutes already sat when it was begun (a sitting taken up from a save)
+        private ClassTally _tally;       // the minutes sat from the chair on, counted by the game's clock once, whether the panel performs a skip's minutes as it goes, at its end, or both
         private bool _pressed, _seated;
         private Vector3 _stood;
         private float _nextType;
@@ -65,11 +67,14 @@ namespace RealLifeOverhaul.Sessions
         {
             var choices = new int[Def.Steps.Length];
             Array.Copy(_choices, choices, choices.Length);
-            return new SessionSitting { Place = place, Session = Def.Id, Choices = choices, Length = _length, Done = _done, Day = day };
+            return new SessionSitting { Place = place, Session = Def.Id, Choices = choices, Length = _length, Done = Passed, Day = day };
         }
 
         /// <summary>The desk it is at.</summary>
         public EmployeeStationController Station => _station;
+
+        // The minutes sat so far: the clock's once seated, the minutes carried in before that.
+        private int Passed => _tally != null ? _tally.Done : _carried;
 
         private SessionDef Def => _defs[_at];
 
@@ -253,7 +258,7 @@ namespace RealLifeOverhaul.Sessions
             }
             _pressed = true;
             _length = Math.Max(1, minutes);
-            _done = Math.Max(0, Math.Min(sat, _length - 1));
+            _carried = Math.Max(0, Math.Min(sat, _length - 1));
             _running = _director.Summary(Def, _choices);
             SessionDirector.Note("begin " + Def.Id + " with the choices " + string.Join(",", new ArraySegment<int>(_choices, 0, Def.Steps.Length)) + ": " + _length + " game minutes at the desk");
             _director.StartCoroutine(Guard.Routine(Walk()));
@@ -323,6 +328,8 @@ namespace RealLifeOverhaul.Sessions
                     }
                     _nextType = Time.time + UnityEngine.Random.Range(0f, 6f);
                 }
+                _tally = new ClassTally(_length);
+                _tally.Begin(CareersGame.Clock, _carried);   // the minutes are the clock's from here, a skip's included; begun before the state, so every way out settles it
                 Move(PlayerActivityState.Started);   // only once seated: every way out from here stands the player up (End); the game's panel makes it Running on its next frame
                 _director.Sat(Def);
             }
@@ -404,8 +411,7 @@ namespace RealLifeOverhaul.Sessions
                 {
                     return;
                 }
-                _done += minutes;
-                if (_done >= _length)
+                if (_tally != null && _tally.Add(minutes, CareersGame.Clock))
                 {
                     Finish();
                 }
@@ -483,13 +489,17 @@ namespace RealLifeOverhaul.Sessions
             {
                 return;   // never sat: nothing was held and nothing is said
             }
-            if (_done >= _length)
+            if (_tally == null || _tally.Settle(CareersGame.Clock, out int sat, out bool whole) != TallyEnd.Counted)
+            {
+                return;
+            }
+            if (whole)
             {
                 _director.Held(Def, _choices);
             }
             else
             {
-                _director.Stopped(Def, _done, _length);
+                _director.Stopped(Def, sat, _length);
             }
         }
 
@@ -542,7 +552,21 @@ namespace RealLifeOverhaul.Sessions
 
         public bool HasTimeMachine() => _state == PlayerActivityState.Running;
 
-        public int GetRemainingMinutesForTimeMachine() => Math.Max(0, _length - _done);
+        public int GetRemainingMinutesForTimeMachine()
+        {
+            if (FrameGuard.Off)
+            {
+                return 0;
+            }
+            try
+            {
+                return Math.Max(0, _length - Passed);
+            }
+            catch (Exception fault)
+            {
+                return Guard.Failed(FrameGuard, fault, 0);
+            }
+        }
 
         public Timestamp GetTimeMachineGoal()
         {
@@ -562,7 +586,21 @@ namespace RealLifeOverhaul.Sessions
 
         public bool HasProgressBar() => _state == PlayerActivityState.Running;
 
-        public float GetProgressBarPercentageValue() => 100f * _done / Math.Max(1, _length);
+        public float GetProgressBarPercentageValue()
+        {
+            if (FrameGuard.Off)
+            {
+                return 0f;
+            }
+            try
+            {
+                return 100f * Passed / Math.Max(1, _length);
+            }
+            catch (Exception fault)
+            {
+                return Guard.Failed(FrameGuard, fault, 0f);
+            }
+        }
 
         public (string key, object arguments) GetProgressBarLabel()
         {
@@ -572,7 +610,7 @@ namespace RealLifeOverhaul.Sessions
             }
             try
             {
-                int left = Math.Max(0, _length - _done);
+                int left = Math.Max(0, _length - Passed);
                 return ("playeractivityui_time_remaining", new { hours = left / 60, minutes = left % 60 });
             }
             catch (Exception fault)

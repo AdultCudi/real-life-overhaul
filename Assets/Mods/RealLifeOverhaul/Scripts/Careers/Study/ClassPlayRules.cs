@@ -25,10 +25,11 @@ namespace RealLifeOverhaul.Careers
     }
 
     /// <summary>
-    /// The minutes of one class, homework or exam at a desk or computer from the moment the player sits, counted once however
-    /// it ends. Begun with the game's clock (<see cref="Begin(int)"/>), the minutes are the clock's since the player sat down:
-    /// the game's panel performs a skip's minutes as it goes and again at its end, or not at all when its own Update does not
-    /// run under the skip, so the sum of what it performs is neither here nor there. Game-free.
+    /// The minutes of one class, homework or exam at a desk or computer, or of a shift, a session or a routine on the game's
+    /// panel, from the moment the player sits (or sets to work), counted once however it ends. Begun with the game's clock
+    /// (<see cref="Begin(int)"/>), the minutes are the clock's since then: the game's panel performs a skip's minutes as it
+    /// goes and again at its end, or not at all when its own Update does not run under the skip, so the sum of what it
+    /// performs is neither here nor there. Every activity of the mod that offers the time machine counts by it. Game-free.
     /// </summary>
     public sealed class ClassTally
     {
@@ -61,6 +62,20 @@ namespace RealLifeOverhaul.Careers
                 Begun = true;
                 _clocked = true;
                 _from = clock;
+            }
+        }
+
+        /// <summary>
+        /// The player sets to work at this minute of the game's clock with <paramref name="done"/> minutes behind them already (a session
+        /// taken up from a save): the clock's minutes count on from there.
+        /// </summary>
+        public void Begin(int clock, int done)
+        {
+            if (!Over)
+            {
+                Begin(clock);
+                Done = Math.Max(0, Math.Min(Length, done));
+                _from = clock - Done;
             }
         }
 

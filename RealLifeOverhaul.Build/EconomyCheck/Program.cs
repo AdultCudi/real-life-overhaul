@@ -560,6 +560,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--skip-count")
+        {
+            ActivitySkips();   // an activity that offers the time machine counts its minutes by the game's clock once, a cancelled skip's too (ActivitySkipChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--study-clear")
         {
             StudyClear();   // where each exam is sat, the notices and desks that say it, every refusal naming what is short with its numbers alone (StudyClearChecks.cs)
@@ -2357,6 +2363,7 @@ internal static partial class Program
         HomeworkCounts(); // homework counts across sittings: minutes carried, finished over two, saved and loaded, the early-stop notice and hint (HomeworkCountChecks.cs)
         StudyClear();   // study and careers said clearly: where each exam is sat, the notices and desks that say it, every refusal naming what is short with its numbers (StudyClearChecks.cs)
         ClassCounts();  // a class, homework or exam being sat is never lost: settled once by its own record, the hourly pass asks the book, the clock's minutes, the school desk's keys (ClassCountChecks.cs)
+        ActivitySkips(); // every activity that offers the time machine counts its minutes by the clock, once, a cancelled skip's too (ActivitySkipChecks.cs)
         DeskStarts();   // a classroom door, a school desk and the Campus app begin a class or exam by one rule; no button the game's panel cannot fill or dim (DeskStartChecks.cs)
         HiddenPanels(); // in a Going Public session, which hides the game's activity panel and presses Start for the player, a desk's class or exam begins (HiddenPanelChecks.cs)
         Layoff();       // an employer that closes, is bought, loses its building or moves: the job ends as a lay off with pay and a good reference, or follows it (LayoffChecks.cs)

@@ -237,7 +237,7 @@ internal static partial class Program
         string panel = ModSource(@"Sessions\SessionPanel.cs"), director = ModSource(@"Sessions\SessionDirector.cs"), desk = ModSource(@"Sessions\SessionDirector.Desk.cs"), day = ModSource(@"Sessions\SessionDirector.Day.cs");
         Check(director.Contains("if (_panel != null && _panel.Sat)") && director.Contains("_file.Sitting = _panel.Snapshot(_here.Place, SessionGame.Day);") && director.Contains("_file.Sitting == null && !save.modData.ContainsKey(SessionStore.Key)")
               && panel.Contains("public bool Sat => _state == PlayerActivityState.Started || _state == PlayerActivityState.Running;") && panel.Contains("Start(carry.Done);")
-              && panel.Contains("_done = Math.Max(0, Math.Min(sat, _length - 1));") && panel.Contains("\"reallife_session_label_carry\"") && desk.Contains("internal SessionSitting SittingFor(SessionDef def)")
+              && panel.Contains("_carried = Math.Max(0, Math.Min(sat, _length - 1));") && panel.Contains("_tally.Begin(CareersGame.Clock, _carried);") && panel.Contains("\"reallife_session_label_carry\"") && desk.Contains("internal SessionSitting SittingFor(SessionDef def)")
               && desk.Contains("_file.LetSittingGo(ask.Day, _here.Place, def.Id);") && desk.Contains("_file?.LetSittingGo(SessionGame.Day, _here.Place, def.Id);") && day.Contains("_file.LetSittingGo(day, firm.Place, def.Id);")
               && day.Contains("_file.LetSittingGo(day, null, null)"),
             "sessions: a save made while sat at a session writes its choices and minutes, the first page offers to carry on from them, and held, stopped or past its days it is let go");
@@ -363,7 +363,7 @@ internal static partial class Program
               && game.Contains("Guard.For(\"living\", \"SessionGame.Behaviour\", typeof(Behaviour))") && game.Contains("GameContract.CtaBehaviours.Field") && game.Contains("_list.Insert(0, _behaviour);"),
             "sessions sources: every call of the game's into the panel and the click is behind the guard; the click is an entry at the front of the game's calls to action, as the careers' desk");
         Check(panel.Contains("DeskGame.WalkTo(_station, Arrived)") && panel.Contains("if (!DeskGame.SitOn(seat, _station, out _stood))") && panel.Contains("DeskGame.StandUp(_stood, _station);")
-              && panel.Contains("if (_done >= _length)") && panel.Contains("_director.Held(Def, _choices);") && panel.Contains("_director.Stopped(Def, _done, _length);") && panel.Contains("HasTimeMachine() => _state == PlayerActivityState.Running"),
+              && panel.Contains("if (whole)") && panel.Contains("_director.Held(Def, _choices);") && panel.Contains("_director.Stopped(Def, sat, _length);") && panel.Contains("HasTimeMachine() => _state == PlayerActivityState.Running"),
             "sessions sources: the session is sat at the owner's desk with the game's own skip and fast forward; held only when its time is sat whole, stopped early it holds nothing");
         Check(director.Contains("public static bool On => Settings.LivingPopulation && Settings.LivingDesks") && director.Contains("return On && d._file != null && d._file.Effect(")
               && director.Contains("DeskRelease(\"the option is off\");") && bridges.Contains("public static void TeamWeekAt(string place, int day, out int output, out int burnout)")
