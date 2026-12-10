@@ -41170,5 +41170,6 @@
   "reallife_rota_kinds_last": "최소 한 종류의 자리가 채워져 있습니다.",
   "reallife_rota_kinds_line": "{plan}은(는) 다음만 채웁니다: {list}. 다른 자리의 근무는 그대로 유지됩니다.",
   "reallife_own_client_at": "고객의 건물: {address}",
-  "reallife_own_client_gone": "고객의 건물이 사라져서 이 일을 할 수 없습니다. 이 일을 포기할 수 있습니다."
+  "reallife_own_client_gone": "고객의 건물이 사라져서 이 일을 할 수 없습니다. 이 일을 포기할 수 있습니다.",
+  "reallife_hc_test_people_counted": "테스트: 오늘 하루 추첨에 따라 {people}명 중 {ill}명이 병에 걸립니다. 아무에게도 요금이 청구되지 않고 금액은 움직이지 않습니다."
 }

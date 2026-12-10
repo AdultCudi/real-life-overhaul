@@ -41170,5 +41170,6 @@
   "reallife_rota_kinds_last": "Au moins un type de poste est pourvu.",
   "reallife_rota_kinds_line": "{plan} ne pourvoit que : {list}. Les créneaux des autres postes restent tels quels.",
   "reallife_own_client_at": "Bâtiment du client : {address}",
-  "reallife_own_client_gone": "Le bâtiment du client n'existe plus, donc ce travail ne peut pas être fait. Tu peux l'abandonner."
+  "reallife_own_client_gone": "Le bâtiment du client n'existe plus, donc ce travail ne peut pas être fait. Tu peux l'abandonner.",
+  "reallife_hc_test_people_counted": "Test : {ill} personnes sur {people} tombent malades aujourd'hui selon les tirages du jour. Personne n'est facturé et aucune somme ne bouge."
 }

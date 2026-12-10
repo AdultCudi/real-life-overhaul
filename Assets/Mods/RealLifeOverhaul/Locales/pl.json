@@ -41170,5 +41170,6 @@
   "reallife_rota_kinds_last": "Obsadzony jest co najmniej jeden rodzaj stanowiska.",
   "reallife_rota_kinds_line": "{plan} obsadza tylko: {list}. Zmiany na pozostałych stanowiskach zostają bez zmian.",
   "reallife_own_client_at": "Budynek klienta: {address}",
-  "reallife_own_client_gone": "Budynek klienta zniknął, więc tej pracy nie da się wykonać. Możesz ją porzucić."
+  "reallife_own_client_gone": "Budynek klienta zniknął, więc tej pracy nie da się wykonać. Możesz ją porzucić.",
+  "reallife_hc_test_people_counted": "Test: {ill} z {people} osób choruje dziś według dziennych losowań. Nikt nie jest obciążany i żadne kwoty nie są przenoszone."
 }

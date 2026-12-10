@@ -41170,5 +41170,6 @@
   "reallife_rota_kinds_last": "Al menos un tipo de puesto está cubierto.",
   "reallife_rota_kinds_line": "{plan} solo cubre: {list}. Los turnos de los demás puestos se quedan como están.",
   "reallife_own_client_at": "Edificio del cliente: {address}",
-  "reallife_own_client_gone": "El edificio del cliente ya no está, así que este trabajo no se puede hacer. Puedes dejarlo."
+  "reallife_own_client_gone": "El edificio del cliente ya no está, así que este trabajo no se puede hacer. Puedes dejarlo.",
+  "reallife_hc_test_people_counted": "Prueba: {ill} de {people} personas caen enfermas hoy según los sorteos del día. A nadie se le cobra y no se mueve ninguna suma."
 }

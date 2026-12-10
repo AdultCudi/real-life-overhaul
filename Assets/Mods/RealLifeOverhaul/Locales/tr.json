@@ -41170,5 +41170,6 @@
   "reallife_rota_kinds_last": "En az bir istasyon türü dolduruldu.",
   "reallife_rota_kinds_line": "{plan} yalnızca şunları doldurur: {list}. Diğer istasyonlardaki vardiyalar olduğu gibi kalır.",
   "reallife_own_client_at": "Müşterinin binası: {address}",
-  "reallife_own_client_gone": "Müşterinin binası ortadan kalktı, bu yüzden bu iş yapılamaz. Bırakabilirsin."
+  "reallife_own_client_gone": "Müşterinin binası ortadan kalktı, bu yüzden bu iş yapılamaz. Bırakabilirsin.",
+  "reallife_hc_test_people_counted": "Test: {people} kişiden {ill} tanesi bugün günün çekilişlerine göre hastalanıyor. Kimseden ücret alınmaz ve hiçbir para hareket etmez."
 }

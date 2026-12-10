@@ -41170,5 +41170,6 @@
   "reallife_rota_kinds_last": "Ten minste één soort station is gevuld.",
   "reallife_rota_kinds_line": "{plan} vult alleen: {list}. Diensten op de andere stations blijven zoals ze zijn.",
   "reallife_own_client_at": "Gebouw van de klant: {address}",
-  "reallife_own_client_gone": "Het gebouw van de klant is weg, dus dit werk kan niet worden gedaan. Je kunt het laten vallen."
+  "reallife_own_client_gone": "Het gebouw van de klant is weg, dus dit werk kan niet worden gedaan. Je kunt het laten vallen.",
+  "reallife_hc_test_people_counted": "Test: {ill} van {people} mensen worden vandaag ziek door de trekkingen van de dag. Niemand wordt belast en er gaat geen geld over."
 }

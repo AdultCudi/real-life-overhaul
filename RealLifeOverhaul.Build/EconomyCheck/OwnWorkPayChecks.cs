@@ -146,7 +146,7 @@ internal static partial class Program
         string game = ModSource(@"Utilities\UtilitiesGame.cs"), director = ModSource(@"Utilities\UtilitiesDirector.cs");
         Check(many.Length > 0 && bills.Length > 0 && app.Length > 0 && live.Length > 0 && screen.Length > 0 && build.Length > 0 && face.Length > 0 && game.Length > 0 && director.Length > 0, "pay all sources: the sources are read");
 
-        string ask = MethodText(many, "private void Ask(List<Account> bills, Action done)");
+        string ask = MethodText(many, "private bool Ask(List<Account> bills, Action done)");
         string pay = MethodText(many, "public void PayBills(List<Account> bills, bool whatCashCovers, Action done)");
         Check(ask.Contains("BillPayRules.Quote(bills, UtilitiesGame.Cash)") && ask.Contains("GameConfirm.Show(\"reallife_util_pay_title\".Localize()") && ask.Contains("if (q.Covered)")
               && ask.Contains("q.FitCount == 0") && ask.Contains("\"reallife_util_pay_short\"") && ask.Contains("\"reallife_util_pay_part_title\".Localize()") && ask.Contains("PayBills(list, true, done)")

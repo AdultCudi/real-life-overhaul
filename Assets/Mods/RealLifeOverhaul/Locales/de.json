@@ -41170,5 +41170,6 @@
   "reallife_rota_kinds_last": "Mindestens eine Postenart ist besetzt.",
   "reallife_rota_kinds_line": "{plan} besetzt nur: {list}. Schichten auf den anderen Posten bleiben, wie sie sind.",
   "reallife_own_client_at": "Gebäude des Kunden: {address}",
-  "reallife_own_client_gone": "Das Gebäude des Kunden ist weg, deshalb kann diese Arbeit nicht erledigt werden. Du kannst sie aufgeben."
+  "reallife_own_client_gone": "Das Gebäude des Kunden ist weg, deshalb kann diese Arbeit nicht erledigt werden. Du kannst sie aufgeben.",
+  "reallife_hc_test_people_counted": "Test: {ill} von {people} Leuten werden heute durch die Tagesauslosung krank. Niemand wird belastet, und es wird kein Geld bewegt."
 }

@@ -94,13 +94,13 @@ internal static partial class Program
         var worthDays = new[] { 10, 11, 12, 13 };
         var worthCloses = new[] { 1000, 1000, 1000, 1000 };
         var worthSteps = new long[4];
-        long worthStart = 100;   // held now: 100 after buying 40 on day 11 and 10 more today (day 14, after the last candle)
+        long worthStart = 100;   // held now: 100 after buying 40 on day 11 and 10 more today (day 14, after the last candle), so 50 before day 11 and 90 on the last candle
         worthStart -= StocksMath.Fold(worthDays, 4, 11, 40, worthSteps);
         worthStart -= StocksMath.Fold(worthDays, 4, 14, 10, worthSteps);
         worthStart -= StocksMath.Fold(worthDays, 4, 5, 7, worthSteps);   // before the first candle: the start already holds it
         var worthInto = new long[4];
         StocksMath.Mark(worthDays, worthCloses, 4, worthDays, worthSteps, 4, worthStart, worthInto);
-        Check(worthStart == 60 && worthInto[0] == 600 && worthInto[1] == 1000 && worthInto[3] == 1000, "stocks: the worth chart holds today's purchase from today, not through the whole period (" + worthInto[0] + ", " + worthInto[3] + ")");
+        Check(worthStart == 50 && worthInto[0] == 500 && worthInto[1] == 900 && worthInto[3] == 900, "stocks: the worth chart holds today's purchase from today, not through the whole period (" + worthInto[0] + ", " + worthInto[3] + ")");
         var foldSteps = new long[4];
         StocksMath.Fold(worthDays, 4, 12, -5, foldSteps);   // a trade on no candle's day lands on the next candle
         StocksMath.Fold(worthDays, 4, 13, 2, foldSteps);
