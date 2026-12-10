@@ -114,6 +114,31 @@ namespace RealLifeOverhaul.Careers
             return !trade ? ClientMark.None : hasAddress && stands ? ClientMark.Show : ClientMark.Gone;
         }
 
+        public const int ClientTries = 16;   // clients looked at, at most, for one the player can walk to: a day's roll asks the street mesh for each, and the city has hundreds of employers
+
+        /// <summary>
+        /// The client of a trade's offered contract: the seed's pick (<paramref name="pick"/>, any number, taken round the <paramref name="count"/> employers) if the player can walk to its
+        /// building, else the next round that they can, or -1 when none of <see cref="ClientTries"/> can be: no contract is offered that day, rather than one at a place behind a closed street
+        /// end or the city's edge. The same pick and the same order on every machine, so the seed's stream is as it was where the first can be walked to.
+        /// </summary>
+        public static int ClientPick(int pick, int count, System.Func<int, bool> reachable)
+        {
+            if (count <= 0 || pick < 0 || reachable == null)
+            {
+                return -1;
+            }
+            int tries = count < ClientTries ? count : ClientTries;
+            for (int i = 0; i < tries; i++)
+            {
+                int at = (pick % count + i) % count;
+                if (reachable(at))
+                {
+                    return at;
+                }
+            }
+            return -1;
+        }
+
         /// <summary>
         /// True if a computer in the player's home carries the contract's button on its panel (and the working day's, and a class's): its chair stands by it and the game opens its panel
         /// for it, which it does only while nothing the computer needs is missing (CustomizableButtonsOverlay.ShouldShow). A home with no such computer has nothing to click for a

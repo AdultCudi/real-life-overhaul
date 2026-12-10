@@ -63,18 +63,18 @@ namespace RealLifeOverhaul.Careers
         }
 
         /// <summary>
-        /// Show on map for a taken contract's work (<see cref="OwnPlaceRules.PlaceFor"/>): a trade's client, else the first office business of the player's it can be done in, else their
+        /// Show on map for a taken contract's work (<see cref="OwnPlaceRules.PlaceFor"/>), or for a trade's offer, which is the client's place: a trade's client, else the first office business of the player's it can be done in, else their
         /// home, where the computer's own button starts it. Null if done, else a reason key.
         /// </summary>
         internal string ShowContractPlace(int id)
         {
             Contract c = ContractOf(id);
             Profession p = c != null ? c.Def : null;
-            if (c == null || p == null || c.Stage != (int)ContractStep.Taken)
+            bool trade = p != null && OwnRules.IsTrade(p);
+            if (c == null || p == null || (c.Stage != (int)ContractStep.Taken && !(trade && c.Stage == (int)ContractStep.Offered)))   // (a trade's offer says where its client is, too)
             {
                 return "reallife_own_why_no_contract";
             }
-            bool trade = OwnRules.IsTrade(p);
             BuildingRegistration office = trade ? null : OwnOffice(p);
             BuildingRegistration home = trade || office != null ? null : CareersGame.Home();
             switch (OwnPlaceRules.PlaceFor(trade, office != null, home != null))
@@ -95,7 +95,7 @@ namespace RealLifeOverhaul.Careers
         private const float ClientLookSeconds = 2f;   // seconds a look at the city's buildings is kept: the card is built often, the buildings change on the game's day
 
         /// <summary>
-        /// What a taken contract's card says of the client's building (<see cref="OwnPlaceRules.ClientMarkOf"/>): its address and Show on map while the building stands, that it is gone
+        /// What a trade's card, offered or taken, says of the client's building (<see cref="OwnPlaceRules.ClientMarkOf"/>): its address and Show on map while the building stands, that it is gone
         /// when it does not. The city's buildings are read once for each contract in two seconds, never per card built.
         /// </summary>
         internal ClientMark ClientMarkOf(Contract c)
