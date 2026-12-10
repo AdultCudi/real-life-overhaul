@@ -356,7 +356,7 @@ namespace RealLifeOverhaul.Hustles
                 }
                 Reconcile();
                 Worths();
-                HustleRules.Hour(_state, _state.LastHour, _worths, _events, People(HustleBridges.Buyers));
+                HustleRules.Hour(_state, _state.LastHour, _worths, _events, People(HustleBridges.Buyers), WorkOpen ? _workGig : -1);
             }
             if (_state.Day != stamp / 24)
             {
@@ -447,6 +447,12 @@ namespace RealLifeOverhaul.Hustles
                         HustleText.Note(NotificationType.Warning, "reallife_hustle_note_missed", "who", e.Who, 10f);
                         break;
                     case HustleEventKind.HelperDone:
+                        if (e.Test)
+                        {
+                            HustleText.Note(NotificationType.Success, "reallife_hustle_note_paid_test", "who", e.Who, "amount", HustleText.Money(e.Amount), "stars", e.Stars.ToString(), 10f);
+                            Logger?.Info("Hustles check (helper): the helper's test visit for " + e.Who + " is done, " + e.Stars + " star(s), " + e.Amount + " (a test: no money moved): PASS");
+                            break;
+                        }
                         HustleGame.Earned(e.Amount, "reallife_transaction_hustle_helper");
                         HustleText.Note(NotificationType.Success, "reallife_hustle_note_helper_done", "who", e.Who, "amount", HustleText.Money(e.Amount), "stars", e.Stars.ToString(), 10f);
                         Logger?.Info("Hustles check (helper): the helper's visit for " + e.Who + " is done, " + e.Stars + " star(s), " + e.Amount + " kept after their share: PASS");

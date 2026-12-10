@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 
 namespace RealLifeOverhaul.Tech
@@ -71,29 +70,29 @@ namespace RealLifeOverhaul.Tech
             return w.ToString();
         }
 
-        public static TechNews Read(string text)
+        /// <summary>
+        /// Reads a line as <see cref="TechLines.Load"/> wants it. A line that cannot be read throws, so the load keeps it as it was (Core/SaveLines) rather than the
+        /// stories being dropped and the line deleted at the next save.
+        /// </summary>
+        public static TechNews ReadWithVersion(string text, out int version)
         {
             var news = new TechNews();
-            if (string.IsNullOrEmpty(text))
+            var r = new TechReader(text);
+            version = r.Version;
+            foreach (Fields f in r.Records('s'))
             {
-                return news;
-            }
-            try
-            {
-                var r = new TechReader(text);
-                foreach (Fields f in r.Records('s'))
+                if (news.Stories.Count < Most)
                 {
-                    if (news.Stories.Count < Most)
-                    {
-                        news.Stories.Add(new TechStory { Day = f.Int(), Key = f.Text(), AName = f.Text(), A = f.Text(), BName = f.Text(), B = f.Text() });
-                    }
+                    news.Stories.Add(new TechStory { Day = f.Int(), Key = f.Text(), AName = f.Text(), A = f.Text(), BName = f.Text(), B = f.Text() });
                 }
             }
-            catch (Exception)
-            {
-                news.Stories.Clear();
-            }
             return news;
+        }
+
+        /// <summary>The stories of a save's line under a key, none if it has none or cannot be read (a line that cannot is kept, see <see cref="TechLines"/>).</summary>
+        public static TechNews Load(Dictionary<string, string> data, string key)
+        {
+            return TechLines.Load(data, key, Version, ReadWithVersion, out _) ?? new TechNews();
         }
     }
 }

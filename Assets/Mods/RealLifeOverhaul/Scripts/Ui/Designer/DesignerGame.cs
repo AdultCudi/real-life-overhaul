@@ -188,7 +188,6 @@ namespace RealLifeOverhaul.Ui
             {
                 _opened = true;   // the interface came on while the designer was open: what it shows is measured from here
                 Begin();
-                HudHints.Keep(true);
             }
         }
 
@@ -230,7 +229,6 @@ namespace RealLifeOverhaul.Ui
             if (_opened)
             {
                 Begin();
-                HudHints.Keep(true);
             }
             else
             {

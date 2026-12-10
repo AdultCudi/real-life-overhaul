@@ -561,6 +561,7 @@ internal static partial class Program
         }
         en[OutlookInsights.HeadKeys[OutlookInsights.Shortage] + "_soon"] = "Short of {kind} soon: {percent} for {days} days.";
         en[OutlookInsights.HeadKeys[OutlookInsights.Glut] + "_soon"] = "Too much {kind} soon: {percent} for {days} days.";
+        en[OutlookInsights.HeadKeys[OutlookInsights.Deficit] + "_surplus"] = "The city takes in {amount} more a week, reserve {reserve}.";
         for (int k = 0; k < OutlookWords.KindKeys.Length; k++)
         {
             en[OutlookWords.KindKeys[k]] = "kind" + k;
@@ -603,6 +604,40 @@ internal static partial class Program
             bare &= head.IndexOf('{') < 0 && head.IndexOf('[') < 0 && head.IndexOf("NaN", StringComparison.Ordinal) < 0 && head.Length > 10 && words.Mean(i).Length > 4;
         }
         Check(bare, "outlook advice: no sentence is left with a name in curly brackets or a missing text");
+
+        // A reserve below zero with a week in surplus is mending, not running short: its own head and meaning, and the amount is the surplus.
+        OutlookReadings mending = OutlookQuiet();
+        mending.CouncilOn = true;
+        mending.Revenue = 1000;
+        mending.Spending = 900;
+        mending.Reserve = -4000;
+        OutlookInsight mend = OutlookGet(OutlookAdvice(mending), OutlookInsights.Deficit);
+        OutlookReadings short1 = OutlookQuiet();
+        short1.CouncilOn = true;
+        short1.Revenue = 1000;
+        short1.Spending = 1100;
+        short1.Reserve = -4000;
+        OutlookInsight shortfall = OutlookGet(OutlookAdvice(short1), OutlookInsights.Deficit);
+        Check(OutlookInsights.HasTwo(OutlookInsights.Deficit) && OutlookInsights.MeanTwoKeys[OutlookInsights.Deficit] != null
+              && mend.Variant == 1 && words.Head(mend).Contains("more a week") && words.Mean(mend) == "mean two " + OutlookInsights.Deficit
+              && shortfall.Variant == 0 && words.Head(shortfall).Contains("short by") && words.Mean(shortfall) == "mean " + OutlookInsights.Deficit,
+            "outlook advice: a council in surplus with its reserve still below zero is not told it runs short (its own head and meaning); one that spends more than it takes in is");
+        var forgetful = new OutlookReadings();
+        forgetful.TaxPercent = 20;
+        forgetful.TaxDue = 900;
+        forgetful.TaxDay = 61;
+        forgetful.Debt = 5000;
+        forgetful.WagesTomorrow = 300;
+        forgetful.RentTomorrow = 200;
+        forgetful.Shops = 2;
+        forgetful.Buildings = 3;
+        forgetful.Begin();
+        Check(forgetful.TaxDue == 0 && forgetful.TaxDay == 0 && forgetful.TaxPercent == 0 && forgetful.Debt == 0 && forgetful.WagesTomorrow == 0 && forgetful.RentTomorrow == 0
+              && forgetful.Shops == 0 && forgetful.Buildings == 0,
+            "outlook readings: a new look starts the tax bill and the player's figures at none, so a bill paid or another save never shows the last look's");
+        string prices = ModSource(@"Outlook\OutlookApp.Prices.cs");
+        Check(prices.Contains("axis(v + offset)") && prices.Contains("unit, p.Accent, shown,") && prices.Contains("offset: Economy.OwnBankCatalogue.CityRateStart / 100.0"),
+            "outlook charts: the central bank rate chart prints the rate over the banks' own plus their 3 points, the figure of the headline above it");
 
         // The order: what touches the player first, then the size of the move; the same whatever the order of the districts.
         OutlookReadings mine = OutlookQuiet();

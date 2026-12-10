@@ -442,9 +442,10 @@ namespace RealLifeOverhaul
                 bool alive = activity.Tick(now);
                 float sqr = CitySpots.Flat(activity.Centre - origin);
                 StreetGround under = StreetGround.Pavement;
-                if (alive && now >= running.GroundAt)
+                if (alive && now >= running.GroundAt && !activity.Roams)
                 {
                     // The street can change under a site that is out (a bus zone made, ground laid): looked at again, and taken in.
+                    // A walker's own place is left out: its route may cross a street, and the set-up check judged where it began.
                     running.GroundAt = now + SiteGroundRules.RecheckSeconds;
                     _running[i] = running;
                     under = CitySpots.Site(activity.Centre, running.Entry.Id);

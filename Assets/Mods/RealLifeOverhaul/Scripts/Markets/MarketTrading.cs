@@ -272,6 +272,20 @@ namespace RealLifeOverhaul.Markets
             return Math.Min(locked, Math.Max(0L, state.Held(stockId)));
         }
 
+        /// <summary>
+        /// Whether a sale that leaves <paramref name="after"/> shares of a company dips into the shares of it that are locked up. A company with none
+        /// locked has nothing to dip into, whatever else is locked: a short sale of it is no sale of a lock-up elsewhere.
+        /// </summary>
+        public static bool BreaksLock(MarketState state, int stockId, int day, long after)
+        {
+            if (state.Locks.Count == 0)
+            {
+                return false;
+            }
+            long locked = Locked(state, stockId, day);
+            return locked > 0 && after < locked;
+        }
+
         /// <summary>The first day the shares of a company the player holds are all free to sell; 0 when none is locked.</summary>
         public static int LockedUntil(MarketState state, int stockId, int day)
         {
@@ -353,7 +367,7 @@ namespace RealLifeOverhaul.Markets
                 e.Why = OrderWhy.HoldingLimit;
                 return e;
             }
-            if (!buying && state.Locks.Count > 0 && after < Locked(state, s.Id, state.Day))
+            if (!buying && BreaksLock(state, s.Id, state.Day, after))
             {
                 e.Why = OrderWhy.Locked;   // a sale would dip into shares locked up by the terms of a sale; checked before a short sale, which would sell them first
                 return e;

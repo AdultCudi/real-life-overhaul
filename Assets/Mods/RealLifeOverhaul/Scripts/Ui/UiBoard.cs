@@ -6,6 +6,7 @@ namespace RealLifeOverhaul.Ui
     public struct UiBoardLane
     {
         public string Name;      // "Register 1", "Maya Okafor"
+        public string Face;      // the key a person's face is drawn by where the name alone would tell two people apart (FaceSources.Key); null: the name
         public string Sub;       // a quiet line under it ("Cashier", "38 h this week"); null for none
         public UiIcon Icon;      // a workstation's icon on its tile; None for a person, who shows a face
         public float Hue;        // a person's face's hue
@@ -23,6 +24,7 @@ namespace RealLifeOverhaul.Ui
         public int Lane;
         public int Start, End;   // minutes since midnight
         public string Name;      // the person's name, written on the bar
+        public string Face;      // the key their face is drawn by where the name alone would tell two people apart (FaceSources.Key); null: the name
         public bool Warn;        // overworked, or missing the skill: the warning's glyph on the bar
         public float Hue;        // the person's face's hue, where the board shows faces on its bars
         public UiRole Ring;      // their mood, as every portrait's ring says it
@@ -304,7 +306,7 @@ namespace RealLifeOverhaul.Ui
             }
             else
             {
-                UiDraw.Portrait(s, inside, 0f, y + (LaneHeight - face) / 2f, face, l.Name, l.Hue, UiRole.None);
+                UiDraw.Portrait(s, inside, 0f, y + (LaneHeight - face) / 2f, face, l.Face ?? l.Name, l.Hue, UiRole.None);
             }
             float tx = (l.Icon != UiIcon.None ? UiTokens.S1 : 0f) + face + UiTokens.S3, tw = rx - UiTokens.S3 - tx;
             bool warns = !string.IsNullOrEmpty(l.Blocked) || !string.IsNullOrEmpty(l.Warning);
@@ -550,7 +552,7 @@ namespace RealLifeOverhaul.Ui
             float head = UiTokens.IconSmall + UiTokens.S2;   // a face on a bar: the size of the words' line, its ring the person's mood
             if (m.Faces && room >= head + UiTokens.S16)
             {
-                UiDraw.Portrait(s, inside, bx + pad, by + (bh - head) / 2f, head, shift.Name, shift.Hue, shift.Ring);
+                UiDraw.Portrait(s, inside, bx + pad, by + (bh - head) / 2f, head, shift.Face ?? shift.Name, shift.Hue, shift.Ring);
                 pad += head + UiTokens.S2;
                 room -= head + UiTokens.S2;
             }

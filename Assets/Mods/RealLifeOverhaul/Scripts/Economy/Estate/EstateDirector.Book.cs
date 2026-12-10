@@ -87,7 +87,7 @@ namespace RealLifeOverhaul.Economy
             }
             if (any)
             {
-                AgencyBookRules.CloseAll(agency);
+                AgencyBookRules.CloseAll(agency, Save.Day);
             }
             agency.Reserved = 0;
             if ((any || own) && Verbose)
@@ -108,7 +108,7 @@ namespace RealLifeOverhaul.Economy
             {
                 AgencyBookRules.BlockDay(agency, book.Blocks[i], _state.Seed, day, _climate, _blockEvents);
             }
-            AgencyBookRules.MonthEnd(agency, _state.Months, _blockEvents);
+            AgencyBookRules.MonthEnd(agency, _state.Months, day, _blockEvents);
             ManagedBlock arrived = AgencyBookRules.Draw(agency, Landlords(), _state.Seed, day, _climate, _state.Real);
             if (arrived != null)
             {
@@ -174,6 +174,7 @@ namespace RealLifeOverhaul.Economy
                 Logger?.Info("Estate check (agency book, day " + day + "): " + fees + " in management fees from " + feeBlocks + " block(s) and " + letFees + " for " + lettings
                              + " letting(s), each paid once; " + book.Count(BlockStage.Held) + " block(s) held, " + book.Count(BlockStage.Offered) + " offer(s) open: PASS");
             }
+            AgencyBookRules.Tidy(book);   // only now: a notice above reads the block it is about, which may be one just lost
             _blockEvents.Clear();
         }
 
@@ -239,7 +240,7 @@ namespace RealLifeOverhaul.Economy
         /// <summary>The player hands a block back to its owner. Nothing is owed: the running month's fee is not paid.</summary>
         public void ResignBlock(int id)
         {
-            if (On(EstatePart.Property) && AgencyBookRules.Resign(_state.Agency, id))
+            if (On(EstatePart.Property) && AgencyBookRules.Resign(_state.Agency, id, Save.Day))
             {
                 AgencyCover();
                 Changed();

@@ -137,7 +137,8 @@ namespace RealLifeOverhaul.Ui
             }
             bool renaming = _form == Form.Click && Typing();
             ReleaseRename(false);
-            bool read = now >= _due || _relay || renaming;
+            bool read = now >= _due || _relay || renaming != _renaming;   // the typing's start and end are read at once
+            _renaming = renaming;
             if (read)
             {
                 _due = now + ReadEvery;
@@ -147,6 +148,10 @@ namespace RealLifeOverhaul.Ui
                     Leave();
                     return;
                 }
+            }
+            else if (renaming)
+            {
+                Retitle();   // while the name is typed, between reads: the title follows the field, and nothing else is read or swept
             }
             bool panel = EmployeeFrame(frame, _form == Form.Click);
             bool card = _model.Title != null || _model.RowCount > 0 || _model.CheckCount > 0 || _model.ActionCount > 0 || !string.IsNullOrEmpty(_model.Figure);

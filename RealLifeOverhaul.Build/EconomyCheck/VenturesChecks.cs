@@ -245,7 +245,10 @@ internal static partial class Program
         var forNew = new Offer { Id = file.NextId++, InvestorId = patient.Id, TypeName = "ba:businesstype_webdevelopmentagency", Budget = 50000, Amount = 25000, ShareBp = 2500, TargetPct = 10, TargetDays = 30 };
         file.Offers.Add(forNew);
         Check(forNew.ForNew && OfferRules.Accept(file, forNew, default(BusinessFigures), 40) == null, "pledge: an offer for a business not yet open is not a deal yet");
+        int nextBefore = file.NextId, offerId = forNew.Id;
         Pledge pledge = OfferRules.Promise(file, forNew, 40, 1);
+        Check(pledge != null && pledge.Id == offerId && file.NextId == nextBefore && !file.Offers.Exists(o => o.Id == pledge.Id),
+            "pledge: a promise keeps the number of its offer, so the term and promises the offer showed are the ones its deal rolls");
         Check(pledge != null && pledge.OpenBy == 54 && pledge.Had == 1 && file.Pledges.Count == 1 && file.Offers.Count == 0 && file.InvestedTotal == before + second.Amount, "pledge: the money waits fourteen days for the business to open, and none has moved");
         Deal opened = OfferRules.Open(file, pledge, "new#3", "Pixel Works", 45);
         Check(opened != null && file.Pledges.Count == 0 && opened.Amount == 25000 && opened.TargetProfit == OfferRules.YoungTarget && opened.TargetDay == 75, "pledge: opened in time, the deal starts with a first small target");

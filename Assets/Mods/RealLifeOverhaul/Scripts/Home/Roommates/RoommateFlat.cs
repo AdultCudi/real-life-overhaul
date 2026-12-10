@@ -572,7 +572,7 @@ namespace RealLifeOverhaul.Roommates
             if (!ReferenceEquals(name, _promptName))
             {
                 _promptName = name;
-                string line = RoommateText.T("reallife_roommate_prompt_talk", Fill.For(name)).Replace("{key}: ", string.Empty);
+                string line = PromptWords.WithoutKey(RoommateText.T("reallife_roommate_prompt_talk", Fill.For(name)));
                 _promptText = line.Length > 0 ? char.ToUpperInvariant(line[0]) + line.Substring(1) : line;
             }
             PlayerController player = PlayerHelper.PlayerController;

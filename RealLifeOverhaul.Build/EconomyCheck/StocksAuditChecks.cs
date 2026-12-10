@@ -89,6 +89,10 @@ internal static partial class Program
         var cost = new long[rules];
         var weekSum = new long[rules];
         long weekSumFirm = 0;
+        for (int i = 0; i < rules; i++)
+        {
+            weekSum[i] = RuleBots.WeekOf(s.Rules[i], s.Day);   // what a rule gained earlier in the week the loop starts in (the rules trade at the open, from the first day)
+        }
         long realised0 = firm != null ? firm.Realised : 0;
         long firmBase = 0, firmWeekBase = 0;
         for (int day = 3; day <= 243; day++)

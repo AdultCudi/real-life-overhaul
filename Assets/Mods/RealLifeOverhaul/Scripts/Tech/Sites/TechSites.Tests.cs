@@ -24,7 +24,7 @@ namespace RealLifeOverhaul.Tech
                 EndViews();
                 _inside = TalentGame.Place(reg);
                 _preview = new DataCentre { Place = _inside, Name = TalentGame.NameOf(reg), Tier = 2, Racks = 60, GpuRacks = 12, Technicians = 2, District = InfraGame.District(reg) };
-                bool built = _room.Begin(manager, _preview, Save != null ? Save.Day : 0);
+                bool built = _room.Begin(manager, _preview, Save != null ? Save.Day : 0, _door);
                 Logger?.Info("Tech sites test: server room: " + (built ? _room.Said : "the floor could not be measured") + ".");
                 Notifications.Show(built ? NotificationType.Success : NotificationType.Warning,
                     built ? "reallife_sites_test_room_done" : "reallife_sites_test_room_failed", null, 8f, trackOnSaveGame: false);

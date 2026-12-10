@@ -366,6 +366,8 @@ namespace RealLifeOverhaul.Ui
                     return false;
                 case CompanyDo.Go:
                     return Go(act);
+                case CompanyDo.PlanEdit:
+                    return _source != null && _source.Do(act, _view) && Go(CompanyAct.Of(CompanyDo.Go, null, CompanyView.Rota, CompanyView.SubEdit));   // the plan first, then its page
                 default:
                     return _source != null && _source.Do(act, _view);
             }

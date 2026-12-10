@@ -257,13 +257,12 @@ namespace RealLifeOverhaul.Ui
                     choices.Add(_runs.Choice(DealerText.T("reallife_dealer_button_counter"),
                         new[] { EstateRuns.Said(DealerText.T("reallife_ui_dealer_counters_left", "left", (DealerCatalogue.CountersMost - d.Counters).ToString(Inv))) }, () => Show(() =>
                     {
-                        bool gone;
-                        bool taken = _d.Counter(id, counter, out gone);
-                        if (taken || gone)
+                        DealerCounterResult result = _d.Counter(id, counter);
+                        if (result == DealerCounterResult.Sold || result == DealerCounterResult.Over)
                         {
                             _v.Pick = null;
                         }
-                        else
+                        else if (result == DealerCounterResult.Refused)
                         {
                             UI.Notification.Notifications.Show(UI.Notification.NotificationType.Info, "reallife_dealer_note_counter_refused", null, 6f);
                         }

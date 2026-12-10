@@ -561,6 +561,22 @@ internal static partial class Program
             "subway people: under the option for people at the stops, and beside the bus stops' own people, whom nothing here touches");
         Check(riders.Contains("person == null || !person.IsValid || person.Limp || !person.InUse") && riders.Contains("_cast?.ReleaseAll();"),
             "subway people: somebody knocked down or gone is let go, and all are taken in when the station, the player or the city goes");
+        // A rider's look is a mesh merge, a new one for nearly every train: up to 1.0.44 it was built in the frame they appeared,
+        // outside the pace of People/Looks, and two in one frame when one came up and one went down.
+        string comeUp = MemberText(riders, "private bool ComeUp(int station, int place, int day, int train, float now, bool atOnce)");
+        string goDown = MemberText(riders, "private bool GoDown(int station, int place, int day, int train, float now, bool atOnce)");
+        string ahead = MemberText(riders, "private void DressAhead(int station, int train)"), newTrain = MemberText(riders, "private void NewTrain(int station, int train, float now)");
+        const string Gate = "if (!atOnce && !_cast.ReadyAs(look, female, false))";
+        Check(comeUp.IndexOf(Gate, StringComparison.Ordinal) > 0 && comeUp.IndexOf(Gate, StringComparison.Ordinal) < comeUp.IndexOf("_cast.Put(", StringComparison.Ordinal)
+              && goDown.IndexOf(Gate, StringComparison.Ordinal) > 0 && goDown.IndexOf(Gate, StringComparison.Ordinal) < goDown.IndexOf("_cast.Put(", StringComparison.Ordinal)
+              && newTrain.Contains("ComeUp(station, place, day, train, now, false);") && newTrain.Contains("GoDown(station, place, day, train, now, false);")
+              && MemberText(riders, "private bool RunRiders()").Contains("DressAhead(near, train + 1);")
+              && ahead.Contains("_cast.WearAhead(upLook, upFemale, false, downLook)") && ahead.Contains("_cast.WearAhead(downLook, downFemale, false, upLook)")
+              && ahead.Contains("StationsRules.RiderLook(day, train, place, false, out upFemale)") && ahead.Contains("StationsRules.RiderLook(day, train, place, true, out downFemale)")
+              && MemberText(cast, "public bool ReadyAs(int seed, bool female, bool formal)").Contains("return Looks.Free;")
+              && MemberText(cast, "public bool WearAhead(int seed, bool female, bool formal, int keep)").Contains("if (slot < 0 || !Looks.Free)"),
+            "subway people: the next train's riders are dressed on the shelf ahead, a look at a time at the pace of People/Looks, by the rules' own seeds; a rider whose look is "
+            + "neither there nor allowed that frame does not come, so no look is built outside that pace and never two in a frame");
     }
 
     // ---- Birchwood's entrance and the campus

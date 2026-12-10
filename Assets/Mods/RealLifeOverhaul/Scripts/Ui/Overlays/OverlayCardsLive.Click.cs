@@ -14,7 +14,8 @@ namespace RealLifeOverhaul.Ui
     /// The large card's read: each kind of the game's click box that stands on, by the buttons it made (pressed as a click presses
     /// them, the mod's Cook and Family buttons in the fridge among them), the choices of its drop-downs (made through the game's
     /// own drop-down), the radio's volume (through its own slider) and the words it wrote. A workstation's name is renamed
-    /// through the game's own text field, which the card focuses and mirrors while it is typed in.
+    /// through the game's own text field, which the card focuses and mirrors while it is typed in: each frame its title alone
+    /// follows the field, made again only when the words changed, and the card is read four times a second as at any time.
     /// </summary>
     internal sealed partial class OverlayCardsLive
     {
@@ -22,10 +23,16 @@ namespace RealLifeOverhaul.Ui
         private readonly List<Button> _found = new List<Button>(16);
         private readonly UI.Elements.Dropdown[] _drops = new UI.Elements.Dropdown[UiOverlayModel.MostChoices];
         private readonly string[][] _options = new string[UiOverlayModel.MostChoices][];
+        private readonly string[] _ingredients = new string[UiOverlayModel.MostChecks];   // a machine's ingredients read into the same room each read
+        private readonly bool[] _lacking = new bool[UiOverlayModel.MostChecks];
+        private string _red;   // the game's red as a machine's label writes a lacking ingredient in, worked out once
         private Slider _slider;
         private EditableWorkstationHeader _renameHeader;
         private TMP_InputField _rename;
         private readonly UiHeldField _renameHold = new UiHeldField();   // the hidden name field while it is typed in
+        private Action _focusRename;      // FocusRename, made once for the Rename button's press
+        private bool _renaming;           // the name field was typed in at the last frame
+        private string _typed, _caret;    // the field's words as last mirrored, and the title made of them
         private EmployeeOverlay _person;
         private int _openChoice = -1, _page, _actionPage;
 
@@ -48,7 +55,7 @@ namespace RealLifeOverhaul.Ui
             m.Detail = true;
             m.Icon = IconOf(entity);
             string title = Plain(_headerOfDetailed.GetValue(_detailed) as TMP_Text);
-            m.Title = renaming ? _rename.text + "|" : title;
+            m.Title = renaming ? Caret() : title;
             Array.Clear(_buttons, 0, _buttons.Length);
             Array.Clear(_does, 0, _does.Length);
             _slider = null;
@@ -198,13 +205,11 @@ namespace RealLifeOverhaul.Ui
             var label = GameContract.OverlayIngredients.Field?.GetValue(mo) as TMP_Text;
             if (label != null && !string.IsNullOrEmpty(label.text))
             {
-                string[] names = new string[UiOverlayModel.MostChecks];
-                bool[] lacking = new bool[UiOverlayModel.MostChecks];
-                string red = ColorUtility.ToHtmlStringRGB(InstanceBehavior<GlobalReferences>.Instance.colors.red);
-                int n = OverlayRules.Ingredients(label.text, red, names, lacking);
+                _red ??= ColorUtility.ToHtmlStringRGB(InstanceBehavior<GlobalReferences>.Instance.colors.red);
+                int n = OverlayRules.Ingredients(label.text, _red, _ingredients, _lacking);
                 for (int i = 0; i < n; i++)
                 {
-                    m.AddCheck(names[i], lacking[i] ? UiText.T("reallife_ui_overlay_short") : null, !lacking[i]);
+                    m.AddCheck(_ingredients[i], _lacking[i] ? UiText.T("reallife_ui_overlay_short") : null, !_lacking[i]);
                 }
             }
         }
@@ -261,7 +266,30 @@ namespace RealLifeOverhaul.Ui
         // The workstation's name: renamed through the game's own text field, focused here and mirrored in the strip while it is typed in.
         private void Rename(UiOverlayModel m)
         {
-            Put(m, new UiOverlayAction { Label = UiText.T("reallife_ui_overlay_rename"), Icon = UiIcon.Pencil }, null, FocusRename);
+            Put(m, new UiOverlayAction { Label = UiText.T("reallife_ui_overlay_rename"), Icon = UiIcon.Pencil }, null, _focusRename ??= FocusRename);
+        }
+
+        // Between reads, while the name is typed in: the title follows the field, laid out again only when its words changed.
+        private void Retitle()
+        {
+            string title = Caret();
+            if (!ReferenceEquals(title, _model.Title))
+            {
+                _model.Title = title;
+                Lay();
+            }
+        }
+
+        // The name as it is typed, with the caret after it: made again only when the field holds other words.
+        private string Caret()
+        {
+            string typed = _rename.text;
+            if (_caret == null || !string.Equals(typed, _typed))
+            {
+                _typed = typed;
+                _caret = typed + "|";
+            }
+            return _caret;
         }
 
         // One button of the card with what a press of it does: the game's own button, or a handler of the mod's. The lists grow with

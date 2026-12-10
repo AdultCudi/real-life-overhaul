@@ -89,6 +89,7 @@ namespace RealLifeOverhaul.Landmarks
             }
             _loaded = false;
             _save = null;
+            ForgetTests();
             if (Instance == this)
             {
                 Instance = null;
@@ -179,6 +180,7 @@ namespace RealLifeOverhaul.Landmarks
             _unread = state == null;
             _state = state ?? new LandmarkState();
             _beforeTests = save.modData.TryGetValue(LandmarkStore.TestKey, out string before) && !string.IsNullOrEmpty(before) ? before : null;
+            ForgetTests();
             _save = save;
             _loaded = true;
             _builtStamp++;
@@ -192,6 +194,7 @@ namespace RealLifeOverhaul.Landmarks
         {
             _loaded = false;
             _beforeTests = null;
+            ForgetTests();
             Instance?.LeaveStreet("its line was removed");
         }
 

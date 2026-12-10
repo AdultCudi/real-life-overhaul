@@ -548,7 +548,7 @@ namespace RealLifeOverhaul.Construction
             }
             if (p.Rework > 0)
             {
-                box.Line(ConstructionText.T("reallife_bld_rework", "hours", (p.Rework / 10).ToString()), CellTone.Yellow);
+                box.Line(ConstructionText.T("reallife_bld_rework", "hours", ConstructionText.Tenths(p.Rework)), CellTone.Yellow);
             }
             ManagerRow(box, state, p);
             bool order = !SiteRules.Supplied(p.Have, p.Need) && p.OrderDay == 0;

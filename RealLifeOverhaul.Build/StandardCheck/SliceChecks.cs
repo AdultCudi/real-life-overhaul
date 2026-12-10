@@ -92,8 +92,10 @@ internal static partial class Program
         ("Population/PopulationDirector.cs", "DayStep", new[] { "WorkSlice.Of(StepMs", "_sim.Step(ref slice)", "ReadSeeds(" }, new[] { "WorkSlice.Whole", "RunAll(" },
             "a step of the city's day is the businesses read, a slice of what people hear of them, or a slice of about a millisecond of the people's day"),
         ("Population/PopulationDirector.cs", "OnSave", new[] { "DaySpread.Shared.Flush(this)" }, new string[0], "the save's line holds the city's whole day"),
-        ("Population/PopulationDirector.cs", "StandDown", new[] { "DaySpread.Shared.Flush(this)", "DaySpread.Shared.Drop(this)" }, new string[0],
-            "standing down plays the day owed before the line is kept, and leaves nothing queued")
+        ("Population/PopulationDirector.cs", "StandDown", new[] { "DaySpread.Shared.Flush(this)", "GiveUpJob();" }, new string[0],
+            "standing down plays the day owed before the line is kept, and leaves nothing queued"),
+        ("Population/PopulationDirector.cs", "GiveUpJob", new[] { "DaySpread.Shared.Drop(this)", "_sim.Abort()" }, new string[0],
+            "giving the job up drops the queued step and leaves the sim idle, so a start or a day can begin when the population runs again")
     };
 
     private static void SliceChecks()

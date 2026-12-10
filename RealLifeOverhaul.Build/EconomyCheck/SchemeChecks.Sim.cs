@@ -610,6 +610,7 @@ internal static partial class Program
             w.On = true;
             w.Session = session;
             w.Worth = SchemeCity.PlayerWorth;
+            w.RivalsRead = true;
             for (int i = 0; i < SchemeState.Rivals; i++)
             {
                 w.RivalActive[i] = true;

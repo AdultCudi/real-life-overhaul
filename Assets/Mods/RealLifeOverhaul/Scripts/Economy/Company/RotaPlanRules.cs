@@ -329,6 +329,23 @@ namespace RealLifeOverhaul.Economy
         public const int PlacesMost = CompanyCatalogue.ShopsMost;
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
+        /// <summary>
+        /// A business moved to another building (BusinessMoves): its plans go with it. A set already at the new place is the replaced business's and stays. Idempotent: a second
+        /// call for the same move finds nothing at the old place. Returns the sets moved.
+        /// </summary>
+        public static int Moved(Dictionary<string, RotaPlanSet> sets, string from, string to)
+        {
+            RotaPlanSet set;
+            if (sets == null || string.IsNullOrEmpty(from) || string.IsNullOrEmpty(to) || from == to || !sets.TryGetValue(from, out set) || sets.ContainsKey(to))
+            {
+                return 0;
+            }
+            sets.Remove(from);
+            set.Place = to;
+            sets[to] = set;
+            return 1;
+        }
+
         public static string Write(Dictionary<string, RotaPlanSet> sets)
         {
             var t = new StringBuilder(16 + sets.Count * 96);

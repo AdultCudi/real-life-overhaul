@@ -69,8 +69,8 @@ namespace RealLifeOverhaul
             {
                 return () => Confront(p);
             }
-            LoveBaby b = f.BabyOf(p.Index);
-            if (b != null && b.Told && !b.Born && b.Choice == LoveChoice.None)
+            LoveBaby b = f.AwaitingChoice(p.Index);
+            if (b != null)
             {
                 return () => BabyChoice(p, b);
             }
@@ -228,8 +228,7 @@ namespace RealLifeOverhaul
         private static DialogEntry Chosen(SocialPerson p, LoveBaby b, LoveChoice choice, Dictionary<string, string> data)
         {
             LoveBabies.Choose(b, p, choice, false);
-            string[] pool = choice == LoveChoice.Involved ? LoveCatalogue.BabyInvolved : choice == LoveChoice.Support ? LoveCatalogue.BabySupport : LoveCatalogue.BabyOut;
-            return Last(p, Pick(pool, SocialLife.Day, p.Index), data);
+            return Last(p, Pick(LoveBabies.ReplyPool(choice, b.Carrier), SocialLife.Day, p.Index), data);
         }
 
         private static void AskStayOut(SocialPerson p, LoveBaby b, Dictionary<string, string> data)
@@ -409,8 +408,8 @@ namespace RealLifeOverhaul
             {
                 return LoveCatalogue.Topics[1];
             }
-            LoveBaby b = f.BabyOf(p.Index);
-            if (b != null && b.Born && b.Choice != LoveChoice.StayOut && p.LastTopic != LoveCatalogue.TopicChild && LoveRules.Roll(LoveState.Seed, day, p.Index + 2, LoveRules.SaltLine) < 300)
+            LoveBaby b = f.LatestInLife(p.Index);
+            if (b != null && p.LastTopic != LoveCatalogue.TopicChild && LoveRules.Roll(LoveState.Seed, day, p.Index + 2, LoveRules.SaltLine) < 300)
             {
                 return LoveCatalogue.Topics[2];
             }

@@ -24,11 +24,12 @@ namespace RealLifeOverhaul.Economy.Dealership
         };
 
         // What each supplier asks for a car of each kind, thousandths of the wholesaler's listed price: a row a supplier, a column a kind.
+        // The importer is under for economy, saloon and van and over for the rest; the trade house under for luxury, sports and utility and over for the rest, as its guide page says.
         public static readonly int[][] Price =
         {
             new[] { 1000, 1000, 1000, 1000, 1000, 1000 },
-            new[] { 965, 972, 1012, 1015, 985, 968 },
-            new[] { 1014, 990, 962, 960, 974, 1012 }
+            new[] { 965, 972, 1012, 1015, 1008, 968 },
+            new[] { 1014, 1006, 962, 960, 974, 1012 }
         };
         public const int PriceLeast = 960;          // no supplier is cheaper than this of the wholesaler's price: the width of the wholesaler's own listings...
         public const int PriceMost = 1015;          // ...and none dearer than this (DealerCatalogue.WholesaleLeast to WholesaleMost is 40 thousandths wide)

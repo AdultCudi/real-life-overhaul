@@ -152,7 +152,7 @@ namespace RealLifeOverhaul.DistrictSave
                                 int k = 0;
                                 foreach (object row in rows)
                                 {
-                                    if (Places.NamesDistrict(row as string))
+                                    if (DistrictSaveGame.IsDistrictRow(Places, row as string))
                                     {
                                         Hit(plan.Pieces[i] + "[" + k.ToString(System.Globalization.CultureInfo.InvariantCulture) + "]", row as string);
                                     }

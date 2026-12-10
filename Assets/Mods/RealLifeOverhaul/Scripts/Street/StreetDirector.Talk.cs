@@ -98,6 +98,7 @@ namespace RealLifeOverhaul.Street
             }
             StreetGame.Fill(_facts, _addresses);
             StreetMemo memo = _memory.Get(who.Key, day);
+            Recall(memo);
             var chat = new StreetChat { Who = who, Memo = memo, Approach = StreetRules.Approach(who, memo, _facts, Settings.StreetBrush, StreetGame.Phone(p)) };
             chat.Speaking = _onSpeaking ?? (_onSpeaking = AboutToSpeak);
             if (testAge)
@@ -222,6 +223,7 @@ namespace RealLifeOverhaul.Street
                 return;
             }
             _chat = null;
+            chat.Over = true;
             _testAge = false;
             bool open = _phase == 2 && Ours();
             _phase = 0;

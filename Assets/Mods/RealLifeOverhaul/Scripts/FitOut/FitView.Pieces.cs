@@ -125,6 +125,25 @@ namespace RealLifeOverhaul.FitOut
             }
         }
 
+        /// <summary>
+        /// What stands on a piece goes under it once both stand: the pieces go up nearest the door first, so a monitor or a
+        /// computer nearer the door than its desk's centre went up before the desk and was left loose. Without it the desk
+        /// has no screen to light while somebody works there. Where they stand does not change; it runs once, not per frame.
+        /// </summary>
+        private void ParentOnTop(Transform[] made)
+        {
+            for (int k = 0; k < _order.Count; k++)
+            {
+                int i = _order[k];
+                FitPiece p = _plan.Pieces[i];
+                if (p.Role != FitRole.OnTop || p.Anchor < 0 || made[i] == null || made[p.Anchor] == null || made[i].parent == made[p.Anchor])
+                {
+                    continue;
+                }
+                made[i].SetParent(made[p.Anchor], true);
+            }
+        }
+
         // Null if it cannot stand: no such prefab, or no wall or ceiling where it hangs.
         private Transform Place(FitPiece p, Transform under)
         {

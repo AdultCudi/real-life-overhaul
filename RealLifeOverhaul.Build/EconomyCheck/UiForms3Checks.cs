@@ -107,6 +107,36 @@ internal static partial class Program
         float tall = UiFormRows.RowHeight(ref rows[0], w);
         Check(whole && entryLines > 3 && tall >= entryLines * UiTextRules.LineHeight(UiStyle.Body), "forms3: an entry of " + entryLines + " lines is drawn whole and its row grows to hold them (" + (int)tall + " px)");
 
+        // A note and an entry are measured at the width a scrolled form draws them (its thumb's lane taken), so the row is as tall as the lines it is drawn in, at every width.
+        string wrap = Sentences(6);
+        int wide = 0;
+        float shortBy = 0f;
+        for (float fw = 360f; fw <= 640f; fw += 3f)
+        {
+            foreach (UiFormKind kind in new[] { UiFormKind.Note, UiFormKind.Entry })
+            {
+                rows = new[] { new UiFormRow { Kind = kind, Label = wrap, Action = kind == UiFormKind.Entry ? "Cancel contract" : null } };
+                s = new UiScene();
+                s.Begin("scroll", frame.Width, frame.Height, true);
+                var scrolled = new UiFormPick { Most = 90f };
+                UiFormRows.Lay(s, UiAt.Screen, rows, 1, scrolled, 20f, 20f, fw);
+                if (scrolled.Clip < 0)
+                {
+                    continue;
+                }
+                wide++;
+                for (int i = 0; i < s.ItemCount; i++)
+                {
+                    if (s.Items[i].Kind == UiKind.Text && s.Items[i].Text == wrap)
+                    {
+                        float need = UiTextRules.WrappedHeight(wrap, kind == UiFormKind.Note ? UiStyle.Small : UiStyle.Body, s.Items[i].W, 0);
+                        shortBy = Math.Max(shortBy, need - UiFormRows.RowHeight(ref rows[0], fw));
+                    }
+                }
+            }
+        }
+        Check(wide > 0 && shortBy <= 0.5f, "forms3: in a scrolled form no note or entry is drawn taller than its row (" + wide + " widths tried, the worst " + (int)shortBy + " px over)");
+
         // A control's label that needs four lines beside its control is drawn whole (it was cut at two).
         string label = "Deliver to the business at the end of the long street by the river where the loading dock is round the back";
         rows = new[] { new UiFormRow { Kind = UiFormKind.Amount, Label = label, Value = "1", CanLess = true, CanMore = true } };

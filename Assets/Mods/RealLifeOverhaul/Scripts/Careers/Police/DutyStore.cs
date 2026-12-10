@@ -26,7 +26,7 @@ namespace RealLifeOverhaul.Careers
             var w = new TechWriter(Version);
             w.Part('h').Record().Add(f.Arrests).Add(f.Tickets).Add(f.Commendations).Add(f.Aid).Add(f.Talked).Add(f.Backups).Add(f.BackedOff).Add(f.Hurt).Add(f.Shifts)
                 .Add(f.Answered).Add(f.Day).Add(f.Rating).Add(f.Today).Add(f.Count).Add(f.RingDay).Add(f.NextCase).Add(f.ActionsToday).Add(f.NoticeDay).Add(f.PendOpened)
-                .Add(f.PendReleased).Add(f.PendConvicted).Add(f.PendAcquitted).Add(f.PendCommended).Add(f.Struck).Add(f.StruckDay).Add(f.StruckRun).Add(f.Live).Add(f.Mended);
+                .Add(f.PendReleased).Add(f.PendConvicted).Add(f.PendAcquitted).Add(f.PendCommended).Add(f.Struck).Add(f.StruckDay).Add(f.StruckRun).Add(f.Live).Add(f.Mended).Add(f.CommendedDay);
             w.Part('r');
             for (int i = 0; i < f.Count && i < f.Ring.Length; i++)
             {
@@ -76,6 +76,7 @@ namespace RealLifeOverhaul.Careers
             f.StruckRun = More(h.Int());
             f.Live = h.Int(-1);
             f.Mended = h.Int(-1);
+            f.CommendedDay = h.Int(-1);   // after the first versions: a save without it reads as never
             foreach (Fields x in r.Records('r'))
             {
                 if (f.Count < count)

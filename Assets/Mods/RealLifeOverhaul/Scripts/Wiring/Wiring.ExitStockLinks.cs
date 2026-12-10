@@ -202,12 +202,12 @@ namespace RealLifeOverhaul
                 }
             }
 
-            private static int Move(string from, string to, int day)
+            private static int Move(string from, string to, int day, bool replaced)
             {
                 try
                 {
                     MarketDirector m = MarketDirector.Instance;
-                    FirmMove done = m != null ? m.MoveFirm(from, to, day) : FirmMove.None;
+                    FirmMove done = m != null ? m.MoveFirm(from, to, day, replaced) : FirmMove.None;
                     return done == FirmMove.Revived ? StockBridges.StockMove.Listed : done == FirmMove.Renamed ? StockBridges.StockMove.Followed : StockBridges.StockMove.None;
                 }
                 catch (Exception e)

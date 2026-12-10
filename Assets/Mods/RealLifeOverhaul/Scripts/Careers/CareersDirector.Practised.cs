@@ -14,7 +14,7 @@ namespace RealLifeOverhaul.Careers
             {
                 return;
             }
-            LearnAtWork(skill, Math.Min(hours, 8), Save.Day);
+            LearnAtWork(skill, Math.Min(hours, 8) * 60, Save.Day);
         }
     }
 }

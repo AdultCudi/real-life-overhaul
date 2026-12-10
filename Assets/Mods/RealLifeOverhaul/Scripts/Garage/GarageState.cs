@@ -308,15 +308,13 @@ namespace RealLifeOverhaul
         /// <summary>Transport: how much faster this car wears than stock (0 = no faster, 0.25 = a quarter faster).</summary>
         public static float WearOf(string vehicleId)
         {
-            GarageBuild build = Settings.GarageTuning ? GarageState.Of(vehicleId) : null;
-            return build != null ? build.Modifiers().Wear : 0f;
+            return GarageTuning.Of(vehicleId).Wear;   // (as the parts act: not with the Garage or its tuning off)
         }
 
         /// <summary>Transport: what this car's build adds to an insurance premium (0.10 = a tenth dearer).</summary>
         public static float InsuranceOf(string vehicleId)
         {
-            GarageBuild build = GarageState.Of(vehicleId);
-            return build != null ? build.Modifiers().Insurance : 0f;
+            return GarageTuning.Of(vehicleId).Insurance;   // (parts that do nothing do not raise the premium)
         }
 
         /// <summary>What a car's build adds to its worth: half of what was spent on it.</summary>
@@ -329,8 +327,7 @@ namespace RealLifeOverhaul
         /// <summary>0 stock, 1 sporty, 2 not street legal.</summary>
         public static int LoudnessOf(string vehicleId)
         {
-            GarageBuild build = Settings.GarageTuning ? GarageState.Of(vehicleId) : null;
-            return build != null ? build.Modifiers().Loudness : 0;
+            return GarageTuning.Of(vehicleId).Loudness;
         }
 
         /// <summary>True if this vehicle of the save is one of the mod's two-wheelers (a scooter in the save).</summary>

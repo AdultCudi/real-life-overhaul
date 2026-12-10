@@ -27,8 +27,15 @@ namespace RealLifeOverhaul.Family
 
         private static float Share => FamilyState.Bond == Bond.Divorced ? 1f - FamilyBalance.SupportShare : 1f;
 
+        /// <summary>
+        /// Whether the family can take another child: the same rule the arrival, a child of a night and the save's trim keep, by every record
+        /// (a grown child or one living with the other parent still holds a record). The start gate used the children at home, so a family could
+        /// pay for a pregnancy or an adoption that then ended with no room.
+        /// </summary>
+        internal static bool HasSlot => FamilyState.S.Children.Count < FamilyBalance.MaxChildren;
+
         public static bool CanTalk => FamilyState.Together && FamilyState.S.LivesIn && FamilyState.Process == ProcessKind.None
-                                      && FamilyState.AtHome() < FamilyBalance.MaxChildren && Settings.FamilyChildren;
+                                      && HasSlot && Settings.FamilyChildren;
 
         public static DialogEntry Talk()
         {

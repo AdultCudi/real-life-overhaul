@@ -371,6 +371,17 @@ namespace RealLifeOverhaul.Economy
                     }
                 }
             }
+            // The hours each person keeps at a station the plan does not fill are theirs in the week, as the solver and the fit count them (RotaFit, RotaSolver.Hold);
+            // their wage is in the cells already (the taken ones), once, here only the hours they are shown and judged by.
+            for (int w = 0; w < workers; w++)
+            {
+                for (int d = 0; d < Days && w * Days + d < problem.Held.Length; d++)
+                {
+                    int kept = RotaSolver.Bits(problem.Held[w * Days + d]);
+                    into.HoursOf[w] += kept;
+                    sum.StaffHours += kept;
+                }
+            }
             for (int d = 0; d < Days; d++)
             {
                 sum.Fees += _dayOpen[d] ? shop.DayFee[d] : 0;

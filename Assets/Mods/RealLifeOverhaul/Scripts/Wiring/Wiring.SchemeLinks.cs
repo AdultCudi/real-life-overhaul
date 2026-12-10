@@ -300,6 +300,7 @@ namespace RealLifeOverhaul
                 try
                 {
                     RivalFile f = RivalsFile();
+                    w.RivalsRead = f != null;
                     for (int i = 0; f != null && i < f.Tycoons.Length && i < w.RivalActive.Length; i++)
                     {
                         w.RivalActive[i] = f.Tycoons[i].Active;

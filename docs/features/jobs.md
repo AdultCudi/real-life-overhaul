@@ -270,6 +270,8 @@ For the cart: the rule of the clock is `ShiftRates.Minutes` (20 game minutes a c
 
 Units, energy, the level, the employer's hours, lateness, marks and the review are settled by the same code as a shift by hand (`Ctx.Pay`, `CareerDirector.ShiftEnded`); tips count towards a review, so a shift left to the clock scores lower.
 
+A shift cut short while the clock runs (the phone's quit, a hearing or jail, an option switched off, a mission, death, no energy) pays the units the clock had done, once, before the job's own end pays the hand work (`ShiftSkip.Close(true)`, every job's `End`); only a fault pays nothing. A run of the game's time machine is cancelled while the shift is still held, since the game reports its minutes only at the end and then finishes the activity itself. `EconomyCheck --client-hours` pins it (`ClockSettleChecks`).
+
 The order and the three drinks are the game's panel over a place (`GameUi.WorldPanel`, now with four places: the game's interact, secondary, special and confirm keys) over the cart: three buttons, one per drink, because the game writes each button's key itself, runs it on the key or a click, and the three keys are the three the game sends to that panel.
 
 Calling out is on the confirm key in both states of the panel; "Let time pass" and "Step away" are on the special and secondary keys while nobody is ordering, and do nothing for 0.7 s after an order ends (a key meant for a drink).

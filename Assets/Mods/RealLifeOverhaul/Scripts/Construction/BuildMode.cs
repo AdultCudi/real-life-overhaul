@@ -728,8 +728,15 @@ namespace RealLifeOverhaul.Construction
         /// <summary>The cell under the pointer in words, for the tests (null for none).</summary>
         public string HoverWords => _hoverWords;
 
-        // What the cells picked are to the tool: a site to buy, the player's site, a footprint, a building.
+        // What the cells picked are to the tool, and Let it grow's panel, if open, kept to the squares now picked.
         private void Pick()
+        {
+            PickRead();
+            GrowKeep();
+        }
+
+        // What the cells picked are to the tool: a site to buy, the player's site, a footprint, a building.
+        private void PickRead()
         {
             _siteWhy = CellRules.Site(_d.Cells, _picked, BuildCatalogue.SiteSpacesMost, out _site);
             _targetSite = null;

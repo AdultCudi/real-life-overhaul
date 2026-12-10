@@ -200,6 +200,7 @@ namespace RealLifeOverhaul.Family
             plan.Invited = plan.Planner;        // an agency sends them; otherwise they are the couple's to send
             plan.Flowers = plan.Planner && wantsFlowers;
             s.Wedding = plan;
+            WeddingDay.ResetStaging();
             FamilyState.DropErrand(Errands.Wedding);
             FamilyState.DropErrand(Errands.Flowers);
             Errands.Add(Errands.Wedding, plan.Day, FamilyBalance.WeddingFromHour, FamilyBalance.WeddingToHour);
@@ -287,6 +288,7 @@ namespace RealLifeOverhaul.Family
             plan.Postponed++;
             plan.ColdFeet = false;
             plan.TheirColdFeet = false;
+            WeddingDay.ResetStaging();
             FamilyState.DropErrand(Errands.Wedding);
             Errands.Add(Errands.Wedding, plan.Day, FamilyBalance.WeddingFromHour, FamilyBalance.WeddingToHour);
             Partner.Tell(FamilyEvent.WeddingPostponed, -2f);
@@ -312,6 +314,7 @@ namespace RealLifeOverhaul.Family
                 return;
             }
             s.Wedding = new WeddingPlan();
+            WeddingDay.ResetStaging();
             FamilyState.DropErrand(Errands.Wedding);
             FamilyState.DropErrand(Errands.Flowers);
             FamilyPlaces.Unguide();

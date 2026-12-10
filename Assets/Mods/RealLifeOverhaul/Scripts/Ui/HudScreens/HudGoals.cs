@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
-using Localizor.LanguageChangeEvent;
 using Player.PlayerMissions;
 using TMPro;
 using UI;
@@ -20,9 +19,11 @@ namespace RealLifeOverhaul.Ui
     /// link and its Cancel press the entry's own buttons, so the game does what its window does; the strip folds the game's
     /// own window (TasksUI.SetCollapsedState) and each group folds for the session. The panel never runs into the bar: groups and
     /// lines past the room scroll inside it, and none is cut. The game's window stays up, hidden by leaf.
-    /// Cost: four reads a second of the window's entries while the HUD shows.
+    /// Cost: four reads a second of the window's entries while the HUD shows; each piece of the window is told and found once,
+    /// and its words and the bands' notes are made again only when they changed (HudGoals.Seen.cs), so a read of a window
+    /// nothing changed in reads no name, and the only strings it makes are the game's lookups of the panel's few fixed words.
     /// </summary>
-    internal static class HudGoals
+    internal static partial class HudGoals
     {
         private const int FirstGroups = 8, FirstLines = 16;   // the room the model starts with: it grows to what the window holds, so no group or line is left out
         private const string DeliveryKey = "ba:skill_deliverydriver";   // the delivery driver's group, as the game titles it
@@ -37,6 +38,7 @@ namespace RealLifeOverhaul.Ui
         private static TasksUI _tasks;
         private static CanvasGroup _shown;
         private static Transform _content;
+        private static Transform _template;   // the window's group template, which the game keeps switched off: told from the groups by reference
         private static TMP_Text _title;
         private static bool _on;
 
@@ -89,6 +91,7 @@ namespace RealLifeOverhaul.Ui
             }
             _shown = _tasks.GetComponent<CanvasGroup>();
             _content = panel.Find("Viewport/Content");
+            _template = _content != null ? _content.Find("GroupTemplate") : null;   // the game's groups are its copies, named otherwise
             Transform head = panel.Find("Headline/Label");
             _title = head != null ? head.GetComponent<TMP_Text>() : null;
             Hidden.Add(panel);
@@ -116,9 +119,11 @@ namespace RealLifeOverhaul.Ui
             _tasks = null;
             _shown = null;
             _content = null;
+            _template = null;
             _title = null;
             Folded.Clear();
             Array.Clear(_groupOf, 0, _groupOf.Length);
+            ForgetSeen();
             HudGoalBook.Forget();
         }
 
@@ -164,11 +169,13 @@ namespace RealLifeOverhaul.Ui
         private static int Read()
         {
             UiObjectivesModel m = Model;
-            m.Title = _title != null ? UiWidgets.Text(_title) : UiText.T("tutorial_objectives");
+            NewRead();
+            m.Title = _title != null ? UiWidgets.Text(_title, ref _titleWords) : UiText.T("tutorial_objectives");
             m.Collapsed = _tasks.IsCollapsed;
             m.LocateLabel = UiText.T("reallife_ui_hud_locate");
             m.EmptyTitle = UiText.T("reallife_ui_hud_goals_empty");
             m.EmptyBody = UiText.T("reallife_ui_hud_goals_empty_body");
+            string doneWords = UiText.T("reallife_ui_hud_goals_done");   // the bands' notes' words, asked once a read
             int groups = 0, open = 0, sig = Hash(m.Title);
             bool goals = GoalsKept() && HudGoalBook.Count > 0;
             int after = goals ? AlertsAt() : -1;   // the goals' band after the alerts' group, first without one
@@ -176,30 +183,32 @@ namespace RealLifeOverhaul.Ui
             {
                 if (goals && i > after)
                 {
-                    groups += GoalsBand(groups, ref sig);
+                    groups += GoalsBand(groups, doneWords, ref sig);
                     goals = false;
                 }
                 Transform group = _content.GetChild(i);
-                if (!group.gameObject.activeSelf || group.name == "GroupTemplate")
+                if (!group.gameObject.activeSelf || group == _template)
                 {
                     continue;
                 }
                 RoomForGroup(groups + 1);
                 ref UiObjectiveGroup g = ref m.Groups[groups];
-                string key = KeyOf(group, out TMP_Text head);
+                Seen head = GroupOf(group);
+                string key = KeyOf(head);
                 int lines = Lines(group, groups, ref g, key == DeliveryKey, ref open, ref sig);
                 if (lines == 0)
                 {
                     continue;   // the game counts an empty group as not shown
                 }
-                g.Title = Words(head);
+                g.Title = UiWidgets.Text(head.Label, ref head.Words);
                 g.Icon = IconOf(key, group);
                 int done = 0;
                 for (int l = 0; l < lines; l++)
                 {
                     done += g.Lines[l].Done ? 1 : 0;
                 }
-                g.Note = HudNoteRules.GroupNote(done, lines, UiText.T("reallife_ui_hud_goals_done"));   // "3" open, or "1 of 3 done"
+                g.Note = head.Note.Holds(done, lines, doneWords) ? head.Note.Text
+                    : head.Note.Keep(done, lines, doneWords, HudNoteRules.GroupNote(done, lines, doneWords));   // "3" open, or "1 of 3 done"
                 g.LineCount = lines;
                 g.Collapsed = Folded.TryGetValue(g.Title ?? string.Empty, out bool f) && f;
                 _groupOf[groups] = group;
@@ -208,20 +217,18 @@ namespace RealLifeOverhaul.Ui
             }
             if (goals)
             {
-                groups += GoalsBand(groups, ref sig);   // the window's groups are all before it
+                groups += GoalsBand(groups, doneWords, ref sig);   // the window's groups are all before it
             }
             m.GroupCount = groups;
-            m.Meta = open > 0 ? UiText.T("reallife_ui_hud_goals_open").Replace("{count}", open.ToString(System.Globalization.CultureInfo.InvariantCulture)) : null;
+            string openWords = open > 0 ? UiText.T("reallife_ui_hud_goals_open") : null;
+            m.Meta = open <= 0 ? null : _openNote.Holds(open, 0, openWords) ? _openNote.Text
+                : _openNote.Keep(open, 0, openWords, openWords.Replace("{count}", open.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            DropGone();
             return unchecked(sig * 31 + open);
         }
 
-        // A group's key, as the game titled it, and its headline's label.
-        private static string KeyOf(Transform group, out TMP_Text head)
-        {
-            head = Text(group, "Headline/Label");
-            TextLocalizationComponent named = head != null ? head.GetComponent<TextLocalizationComponent>() : null;
-            return named != null ? named.Key : null;
-        }
+        // A group's key, as the game titled it on its headline.
+        private static string KeyOf(Seen group) => group.Named != null ? group.Named.Key : null;
 
         // The window's child the business alerts are in; -1 for none.
         private static int AlertsAt()
@@ -229,7 +236,7 @@ namespace RealLifeOverhaul.Ui
             for (int i = 0; i < _content.childCount; i++)
             {
                 Transform group = _content.GetChild(i);
-                if (group.gameObject.activeSelf && group.name != "GroupTemplate" && KeyOf(group, out _) == AlertsKey)
+                if (group.gameObject.activeSelf && group != _template && KeyOf(GroupOf(group)) == AlertsKey)
                 {
                     return i;
                 }
@@ -253,7 +260,7 @@ namespace RealLifeOverhaul.Ui
         }
 
         // The personal goals' band: the first kinds' goals now, each with its progress, and at its right all the goals done.
-        private static int GoalsBand(int index, ref int sig)
+        private static int GoalsBand(int index, string doneWords, ref int sig)
         {
             RoomForGroup(index + 1);
             ref UiObjectiveGroup g = ref Model.Groups[index];
@@ -267,7 +274,8 @@ namespace RealLifeOverhaul.Ui
             }
             g.Title = UiText.T("common_personal_goals");
             g.Icon = UiIcon.Trophy;
-            g.Note = HudNoteRules.DoneNote(HudGoalBook.Done, HudGoalBook.Total, UiText.T("reallife_ui_hud_goals_done"));
+            int reached = HudGoalBook.Done, total = HudGoalBook.Total;
+            g.Note = _bandNote.Holds(reached, total, doneWords) ? _bandNote.Text : _bandNote.Keep(reached, total, doneWords, HudNoteRules.DoneNote(reached, total, doneWords));
             g.LineCount = n;
             g.Collapsed = Folded.TryGetValue(g.Title ?? string.Empty, out bool f) && f;
             _groupOf[index] = null;
@@ -284,24 +292,28 @@ namespace RealLifeOverhaul.Ui
             for (int i = 0; i < group.childCount; i++)
             {
                 Transform entry = group.GetChild(i);
-                if (!entry.gameObject.activeSelf || entry.name == "Headline" || entry.name == "EntryTemplate" || entry.name == "NestedEntryTemplate")
+                if (!entry.gameObject.activeSelf)
                 {
                     continue;
                 }
-                CanvasGroup fade = entry.GetComponent<CanvasGroup>();
-                if (fade != null && fade.alpha < 0.05f)
+                Seen s = EntryOf(entry);
+                if (s.Skip)
+                {
+                    continue;   // the group's headline, or one of the window's templates
+                }
+                if (s.Fade != null && s.Fade.alpha < 0.05f)
                 {
                     continue;   // a finished alert fading out
                 }
-                TMP_Text label = Text(entry, "Label") ?? Text(entry, "Task/Label");
-                string words = Words(label);
+                TMP_Text label = s.Label;
+                string words = UiWidgets.Text(label, ref s.Words);
                 if (string.IsNullOrEmpty(words))
                 {
                     continue;
                 }
-                Toggle tick = Child<Toggle>(entry, "Checkmark");
+                Toggle tick = s.Tick;
                 bool done = (tick != null && tick.gameObject.activeSelf && tick.isOn) || (label.fontStyle & FontStyles.Strikethrough) != 0;
-                Button close = Child<Button>(entry, "CloseButton");
+                Button close = s.Close;
                 bool closes = close != null && close.gameObject.activeSelf;
                 RoomForLines(index, lines + 1);
                 of = _lineOf[index];
@@ -309,8 +321,8 @@ namespace RealLifeOverhaul.Ui
                 line.Text = words;
                 line.Done = done;
                 line.Progress = null;
-                line.Locate = UiWidgets.There(Child<Button>(entry, "DestinationButton"));
-                line.Sub = Subtasks(entry);
+                line.Locate = UiWidgets.There(s.Locate);
+                line.Sub = Subtasks(s);
                 line.Close = closes ? UiWidgets.Label(close) : null;
                 line.Urgent = !done && HudSides.Tone(label.color, UiRole.None) == UiRole.Danger;
                 line.HasShare = delivery && closes && DeliveryShare(out line.Share);
@@ -327,31 +339,6 @@ namespace RealLifeOverhaul.Ui
                 lines++;
             }
             return lines;
-        }
-
-        // A nested entry's items, as the game lists them under its address.
-        private static string Subtasks(Transform entry)
-        {
-            Transform subs = entry.Find("Task/Subtasks");
-            if (subs == null)
-            {
-                return null;
-            }
-            string all = null;
-            for (int i = 0; i < subs.childCount; i++)
-            {
-                Transform sub = subs.GetChild(i);
-                if (!sub.gameObject.activeSelf)
-                {
-                    continue;
-                }
-                string words = UiWidgets.Text(sub.GetComponent<TMP_Text>());
-                if (!string.IsNullOrEmpty(words))
-                {
-                    all = all == null ? words : all + ", " + words;
-                }
-            }
-            return all;
         }
 
         // The delivery driver's way so far; none on a game without the mission's pieces.
@@ -463,8 +450,6 @@ namespace RealLifeOverhaul.Ui
         // ------------------------------------------------------------------------------------------------- shared
 
         private static TMP_Text Text(Transform parent, string path) => Child<TMP_Text>(parent, path);
-
-        private static string Words(TMP_Text t) => t != null ? UiWidgets.Text(t) : null;
 
         private static int Hash(string s) => s != null ? s.GetHashCode() : 0;
 

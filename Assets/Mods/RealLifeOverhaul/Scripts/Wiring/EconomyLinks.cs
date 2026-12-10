@@ -39,10 +39,9 @@ namespace RealLifeOverhaul
 
             private static bool GivenBack(string type) => type == CivicBridges.FareGivenBack || type == LentVehicle.RefundKey;
 
-            /// <summary>What the private lender wants on its due day: what is owed now, with the days still to run on it.</summary>
-            internal static int SharkOwed(SharkDebt shark, int today) =>
-                SharkRules.OwedOnDueDay(shark.Borrowed) > shark.Owed && today < shark.DueDay
-                    ? shark.Owed + SharkRules.ADay(shark.Borrowed) * (shark.DueDay - today) : shark.Owed;
+            /// <summary>What the private lender wants on its due day: what is owed now, with the days still to run on it (an extended debt too); it stands as it is while its option is off.</summary>
+            internal static int SharkOwed(SharkDebt shark) =>
+                Settings.EconomyShark ? SharkRules.OwedBy(shark) : shark.Owed;
 
             // An open credit card of the mod's banks, not one of the test buttons'.
             private static bool HasCard()
@@ -192,7 +191,7 @@ namespace RealLifeOverhaul
                         {
                             e.Title = PlannerText.T("reallife_econ_plan_lender_title");
                             e.What = PlannerText.T("reallife_econ_plan_lender_what", "day", file.Shark.DueDay.ToString());
-                            float owed = SharkOwed(file.Shark, today);
+                            float owed = SharkOwed(file.Shark);
                             PlannerText.Costs(e, owed, FinanceText.Money(owed));
                             e.IfMissed = PlannerText.T("reallife_econ_plan_lender_missed");
                         }

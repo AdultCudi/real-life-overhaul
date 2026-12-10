@@ -202,6 +202,11 @@ internal static partial class Program
         Check(hour.Contains("e.SettledDay < day && day >= e.Start && !InClass(c.Id)") && study.Contains("private bool InClass(int course) => _book.InClass(course);")
               && study.Contains("internal int SittingClass => _book.ClassOf();") && !study.Contains("_sitting.Kind == SittingKind.Class"),
             "class count: the hourly pass never marks a class missed while a sitting of it is open in the book (a desk, the computer or in place), whatever _sitting holds");
+        Check(hour.Contains("for (int i = _study.Courses.Count - 1; i >= 0; i--)"),
+            "class count: the hourly pass steps backwards, as a course barred by AfterClass leaves the list and no other course is stepped over");
+        string inPlace = MethodText(play, "private string SitInPlace(Enrolment e)");
+        Check(inPlace.Contains("sitting.Fee = fee;") && !inPlace.Contains("Charge("),
+            "class count: an exam sat where the player stands has its retake fee taken as the sitting begins (Sitting.Fee), never before the offer can be refused");
         Check(work.Contains("private bool Working => _book.Working;") && work.Contains("_book.Has(SittingKind.Interview, post)") && !work.Contains("_sitting.Kind"),
             "class count: the working day and the interview are asked of the book too, so a day being worked is never marked missed");
 

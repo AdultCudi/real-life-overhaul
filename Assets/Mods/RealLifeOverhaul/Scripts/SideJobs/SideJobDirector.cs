@@ -343,7 +343,7 @@ namespace RealLifeOverhaul.SideJobs
         {
             Color32 white = GameUi.WorldPanel.White();
             JobDef def = Def(kind);
-            float rate = Prices.Level / 1000f;
+            float rate = SideJobBridges.PayRate(kind);   // as the shift will be paid: level, pay option and owners' cut included
             string car, terms;
             if (kind == SideKind.Cab)
             {

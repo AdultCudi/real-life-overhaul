@@ -448,6 +448,8 @@ internal static partial class Program
               && desk.Contains("|| !_ventureOn") && ModSource(@"Tech\TechDirector.Sector.cs").Contains("if (_founding != null)"),
             "founding options: with the part off the record is null, the sessions say there is nothing, and the sector's sales run as they did");
         Check(d.Contains("GameDlc.Gated(reg)") && d.Contains("_nicheDay == day") && !d.Contains("Update()") && !ModSource(@"Wiring\Wiring.FoundLinks.cs").Contains("Update()"), "founding cost: the city's businesses are counted once a day and kept, nothing runs per frame");
+        Check(d.Contains("private bool CofounderFree(CofounderOffer o)") && d.Contains("if (!CofounderFree(_cofoundOffers[i]))") && d.Contains("offer.Person != d.PersonNo") && d.Contains("|| !CofounderFree(offer))"),
+            "founding options: the day's co-founder offers drop whoever was taken since, and the confirm refuses one taken after the page was drawn");
         string live = ModSource(@"Ui\Tech\TechLive.Found.cs");
         Check(live.Contains("_d.FoundStartup(draft)") && live.Contains("_d.Expand(place, niche)") && live.Contains("_d.PartWays(place, no)") && live.Contains("_d.Engage(place)") && live.Contains("_d.Foundable(firms)") && !live.Contains(".rootCanvas"),
             "founding pages: every button of the flow, the niche and the go to market page reaches its director call");

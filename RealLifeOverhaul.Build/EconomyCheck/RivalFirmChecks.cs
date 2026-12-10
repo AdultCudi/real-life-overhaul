@@ -62,11 +62,61 @@ internal static partial class Program
         RivalFile old = RivalStore.Read(withoutOutlets, out version);
         Check(old != null && old.Outlets.Count == 0 && old.Tycoons[0].Worth == f.Tycoons[0].Worth, "rival firms: a save from before the rivals' businesses loads with none, and the outlet opens again when a move is running");
 
-        // Four outlets at most for one tycoon: the oldest closes and lets its crew go; a tycoon out of play closes all.
-        RivalFile many = RivalFirmFile(31, 1, 6);
+        // Three outlets at most for one tycoon: one whose move has run out closes first and lets its crew go (and is not opened again the next day); a tycoon out of play closes all.
+        RivalFile many = RivalFirmFile(31, 1, 3);
         RivalFirms.Sync(many, many.Seed, 120, 30, 100);
+        for (int i = 1; i <= 3; i++)
+        {
+            many.Moves[i - 1].State = RivalMoveState.Over;   // (the moves are over, their outlets go on)
+        }
+        for (int i = 4; i <= 6; i++)
+        {
+            many.Moves.Add(new RivalMove { Id = i, Tycoon = 1, Kind = RivalMoveKind.Outlet, State = RivalMoveState.Running, Land = 120, End = 141, District = "Midtown", Type = "restaurant", Place = "Main~" + i });
+        }
+        var shut = new List<StaffFile>(many.Outlets[0].Crew);
+        int reopened = 0;
+        for (int day = 121; day <= 130; day++)
+        {
+            reopened += RivalFirms.Sync(many, many.Seed, day, 30, 100);
+        }
         RivalOutlet first = many.Outlets.Count > 0 ? many.Outlets[0] : null;
-        Check(many.Outlets.Count == RivalFirms.OutletsMost && first != null && first.Move > 6 - RivalFirms.OutletsMost, "rival firms: a tycoon keeps the most outlets the one cap allows (RivalCatalogue.OutletsMost): the oldest closes (" + many.Outlets.Count + " open)");
+        Check(many.Outlets.Count == RivalFirms.OutletsMost && reopened == 3 && many.Outlets.TrueForAll(o2 => o2.Move > 3) && shut.TrueForAll(p => p.LateDays == 0 && p.AskDay == 0),
+            "rival firms: a tycoon keeps the most outlets the one cap allows (RivalCatalogue.OutletsMost): those of moves that have run out close first, once, and are not opened again on later days (" + many.Outlets.Count + " open, " + reopened + " opened in ten days)");
+        var steady = new List<int>();
+        for (int day = 131; day <= 140; day++)
+        {
+            RivalFirms.Day(many, many.Seed, day, 30, 20, 100, null);
+            steady.Add(many.Outlets.Count);
+        }
+        Check(steady.TrueForAll(n => n == RivalFirms.OutletsMost) && many.Outlets.TrueForAll(o2 => o2.Hires >= RivalFirms.CrewStart && o2.LetGo == 0), "rival firms: with more moves than the cap allows the outlets stay the same from day to day, their crews and leases not restarted");
+
+        // Running moves past the cap (a save from before it, or a test): the oldest is trimmed once and the rest hold, no outlet is closed and opened again every day.
+        RivalFile all = RivalFirmFile(32, 1, 6);
+        int churn = 0;
+        for (int day = 120; day < 130; day++)
+        {
+            churn += RivalFirms.Sync(all, all.Seed, day, 30, 100);
+        }
+        Check(all.Outlets.Count == RivalFirms.OutletsMost && churn == RivalFirms.OutletsMost, "rival firms: a tycoon with more running moves than the cap holds opens the cap's worth once, and none again on later days (" + churn + " opened in ten days)");
+
+        // A move the player stopped (outbid) closes the outlet it opened, as its text says.
+        RivalFile outbid = RivalFirmFile(33, 2, 2);
+        RivalFirms.Sync(outbid, outbid.Seed, 100, 30, 100);
+        var theirs = new List<StaffFile>(outbid.Outlets[1].Crew);
+        outbid.Moves[1].State = RivalMoveState.Stopped;
+        RivalFirms.Sync(outbid, outbid.Seed, 101, 30, 100);
+        RivalFirms.Sync(outbid, outbid.Seed, 102, 30, 100);
+        Check(outbid.Outlets.Count == 1 && outbid.Outlets[0].Move == 1 && theirs.Count > 0 && theirs.TrueForAll(p => p.LateDays == 0), "rival firms: outbidding a rival's business closes it (its crew let go) and it is not opened again");
+
+        // An outlet whose move is over goes on; a save with it and no running move loads and keeps it.
+        RivalFile over = RivalFirmFile(34, 0, 1);
+        RivalFirms.Sync(over, over.Seed, 100, 30, 100);
+        over.Moves[0].State = RivalMoveState.Over;
+        Check(RivalFirms.Sync(over, over.Seed, 130, 30, 100) == 0 && over.Outlets.Count == 1, "rival firms: an outlet goes on after its move is over");
+        RivalFile lone = RivalFirmFile(35, 0, 1);
+        lone.Moves[0].State = RivalMoveState.Over;
+        Check(RivalFirms.Sync(lone, lone.Seed, 100, 30, 100) == 0 && lone.Outlets.Count == 0, "rival firms: a move that is over opens no outlet of its own");
+        first = many.Outlets.Count > 0 ? many.Outlets[0] : null;
         var kept = new List<StaffFile>(first.Crew);
         many.Tycoons[1].DefeatedDay = 130;
         RivalFirms.Sync(many, many.Seed, 131, 30, 100);

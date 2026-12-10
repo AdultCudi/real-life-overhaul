@@ -459,12 +459,6 @@ namespace RealLifeOverhaul.Ui
                 : w.T("reallife_work_under_way", "Under way");
         }
 
-        private static readonly string[] MonthKeys =
-        {
-            "reallife_calendar_month_1", "reallife_calendar_month_2", "reallife_calendar_month_3", "reallife_calendar_month_4", "reallife_calendar_month_5", "reallife_calendar_month_6",
-            "reallife_calendar_month_7", "reallife_calendar_month_8", "reallife_calendar_month_9", "reallife_calendar_month_10", "reallife_calendar_month_11", "reallife_calendar_month_12"
-        };
-
         // The term as a month: each class on its day and hour, the exam window's ends, and the day chosen beside it.
         private static UiDiaryModel DiaryOf(List<Enrolment> live, int today, WorkView view)
         {
@@ -472,7 +466,7 @@ namespace RealLifeOverhaul.Ui
             int month = CalendarRules.MonthOf(today, year) + view.Month;
             int from = CalendarRules.MonthStart(month, year), length = CalendarRules.MonthLength(month, year);
             int inYear = CalendarRules.MonthInYear(month, year);
-            string name = UiText.T(MonthKeys[Math.Max(0, Math.Min(MonthKeys.Length - 1, inYear - 1))]);
+            string name = RealLifeOverhaul.Calendar.CalendarText.Month(inYear);
             bool thisMonth = today >= from && today < from + length;
             int chosen = view.Day > 0 ? Math.Min(view.Day, length) : thisMonth ? today - from + 1 : 1;
             var entries = new List<UiDiaryEntry>(64);

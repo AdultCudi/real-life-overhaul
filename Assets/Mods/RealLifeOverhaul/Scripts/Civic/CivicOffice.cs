@@ -245,19 +245,19 @@ namespace RealLifeOverhaul
                     return true;
                 }
             }
-            if (me.Planks >= me.Platform.Length)
-            {
-                return false;
-            }
             for (int i = 0; i < me.Planks; i++)
             {
                 PolicyDef other = CivicCatalogue.At(me.Platform[i]);
                 if (other != null && other.Lever == def.Lever)
                 {
-                    me.Platform[i] = policy;   // the other way on the same lever: it takes that plank's place
+                    me.Platform[i] = policy;   // the other way on the same lever: it takes that plank's place, a full platform or not
                     Lead();
                     return true;
                 }
+            }
+            if (me.Planks >= me.Platform.Length)
+            {
+                return false;
             }
             me.Platform[me.Planks++] = policy;
             Lead();

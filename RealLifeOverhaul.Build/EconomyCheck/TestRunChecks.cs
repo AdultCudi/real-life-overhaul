@@ -111,6 +111,18 @@ internal static partial class Program
         Check(RunRules.Refusal("Uptown test: not started (NotLoaded, the game is paused).", out why) && why == "NotLoaded, the game is paused"
               && RunRules.OfRefusal(why, out retry) == RunResult.Refused && !retry && !RunRules.Refusal("Uptown check (census): PASS", out _),
             "test run: any other refusal is a refusal, with its reason read whole");
+        var civic = new RunCheck("reallife_construction_test_rebuild", "civic", "Civic: site ", RunPlace.Here, RunPhase.AfterLoad, 1f) { Pass = null };
+        var copy = new RunCheck("reallife_construction_test_copy", "construction", "Construction check (copy)", RunPlace.Here, RunPhase.AfterLoad, 1f);
+        Check(RunRules.Read("Civic: site test: not started (its part is not running at this load).", civic, out retry) == RunResult.Refused && !retry
+              && RunRules.Read("[Mod:RealLifeOverhaul] Construction check (copy) test: not started (its part is not running at this load).", copy, out retry) == RunResult.Refused
+              && RunRules.Read("Construction check (copy) test: not started (reallife_bld_test_nothing).", copy, out retry) == RunResult.NothingHere,
+            "test run: the line written for a check that could not be pressed begins with the check's own words and still reads as a refusal, never a PASS or a FAIL");
+        Check(RunRules.Read("Civic: site 3 set out: the rebuild stands", civic, out retry) == RunResult.Pass
+              && RunRules.Read("Construction check (copy): 12 pieces: PASS", copy, out retry) == RunResult.Pass
+              && RunRules.Read("Construction check (copy): no ground: refused", copy, out retry) == RunResult.Fail
+              && RunRules.Read("Construction check (wrap): PASS", copy, out retry) == RunResult.Waiting
+              && RunRules.Read("Construction check (wrap): FAIL", copy, out retry) == RunResult.Fail,
+            "test run: a heard line is the check's verdict, a FAIL of its family, or nothing of its own");
         Check(RunRules.Failed(RunResult.Fail) && RunRules.Failed(RunResult.Refused) && RunRules.Failed(RunResult.TimedOut) && RunRules.Failed(RunResult.Fault)
               && !RunRules.Failed(RunResult.Pass) && !RunRules.Failed(RunResult.NothingHere) && !RunRules.Failed(RunResult.Stopped),
             "test run: a FAIL, a refusal, no line and a fault count against the mod; nothing to try and a stop do not");
@@ -464,10 +476,16 @@ internal static partial class Program
 
         // Safety: the tools must be on, never in a session or another city; a test's fault is caught; the button stops a run.
         string press = MemberText(director, "public static void Press()");
-        int stop = press.IndexOf("_stopping = true;", StringComparison.Ordinal), tools = press.IndexOf("!Meta.Dev.Verbose || !Settings.ShowTestTools", StringComparison.Ordinal),
-            session = press.IndexOf("RunGame.Session", StringComparison.Ordinal), city = press.IndexOf("RunGame.OtherCity", StringComparison.Ordinal),
+        string refusal = MemberText(director, "private static string Refused()");
+        int stop = press.IndexOf("_stopping = true;", StringComparison.Ordinal), asked = press.IndexOf("Refused()", StringComparison.Ordinal),
+            tools = refusal.IndexOf("!Meta.Dev.Verbose || !Settings.ShowTestTools", StringComparison.Ordinal),
+            session = refusal.IndexOf("RunGame.Session", StringComparison.Ordinal), city = refusal.IndexOf("RunGame.OtherCity", StringComparison.Ordinal),
             start = press.IndexOf("Run(false)", StringComparison.Ordinal);
-        Check(stop > 0 && tools > stop && session > tools && city > session && start > city, "test run: pressed again it stops; else it needs the tools on, refuses in a session and another city, then begins");
+        Check(stop > 0 && asked > stop && start > asked && tools >= 0 && session > tools && city > session, "test run: pressed again it stops; else it needs the tools on, refuses in a session and another city, then begins");
+        string running = MemberText(director, "private static IEnumerator Run(bool carried)");
+        Check(running.IndexOf("Refused()", StringComparison.Ordinal) > running.IndexOf("RunGame.Loaded", StringComparison.Ordinal) && running.IndexOf("Refused()", StringComparison.Ordinal) < running.IndexOf("carries on after the load", StringComparison.Ordinal)
+              && running.Contains("RunList.PutBackOptions();"),
+            "test run: a run kept over a restart or a load by hand asks again, once the load is over, for the tools, a session and another city, and puts back its options when refused");
         Check(game.Contains("public static bool Session => GoingPublic.InSession;") && !Regex.IsMatch(director + game + list, @"\b(Send|Broadcast|Rpc|Network)\w*\("),
             "test run: a Going Public session is asked, and nothing is sent");
         string pressOne = MemberText(director, "private static bool Press(RunCheck c, ref RunResult result, ref string line)");

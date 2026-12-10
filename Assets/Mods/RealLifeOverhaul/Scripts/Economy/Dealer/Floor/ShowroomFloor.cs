@@ -81,6 +81,10 @@ namespace RealLifeOverhaul.Economy.Dealership
         /// <summary>The showroom the player stands in (null: none of theirs), told once a second and on entering; nothing unless it changed.</summary>
         public void Stand(DealerYard y)
         {
+            if (y == null)
+            {
+                _refused = null;   // the player has left: the next entry tries the door again (nothing shown yet, so no early return may hide this)
+            }
             if (y == _yard || (y != null && y == _refused))
             {
                 return;
@@ -88,7 +92,6 @@ namespace RealLifeOverhaul.Economy.Dealership
             Clear();
             if (y == null)
             {
-                _refused = null;
                 return;
             }
             if (!Settings.EconomyDealerFloor)

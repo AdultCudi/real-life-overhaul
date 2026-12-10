@@ -95,16 +95,23 @@ namespace RealLifeOverhaul
             _bayRun = points * BusBay.Step + settle + FinalShort;
         }
 
-        // The bay was free when it set out and is not now: the route ends on the lane's line instead.
+        // The bay was free when it set out and is not now: the route ends on the lane's line instead. The driver copied the route
+        // when it began, so it is begun again from the points the bus has not passed, as a way round is (Round).
         private void BackToLane(string why)
         {
             int from = Mathf.Clamp(_bayFrom, 0, _route.Count);
+            int done = Mathf.Clamp(_driver.NextPoint, 0, from);   // the points it has passed
             _route.RemoveRange(from, _route.Count - from);
             _routePoints.RemoveRange(from, _routePoints.Count - from);
             _bay = false;
             BayMode(false);
             BayNote = why;
             RouteToLane(_line, Stop);
+            _route.RemoveRange(0, done);
+            _routePoints.RemoveRange(0, done);
+            _bayFrom = 0;
+            Begin();   // with no bay: no near-enough distance of the bay's, the route's own junction paces
+            Vehicle.Indicate(0);   // it was told to signal for the bay
         }
 
         // Its front axle within KerbNear of the stop's lane point, on the lane.

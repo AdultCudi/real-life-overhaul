@@ -12,19 +12,20 @@ namespace RealLifeOverhaul
             return State.Phase == ElectionPhase.Campaign && day == State.ElectionDay && hour >= CivicCatalogue.PollsOpen && hour < CivicCatalogue.PollsClose;
         }
 
-        /// <summary>The votes a candidate took in a district. The same every time it is asked, from the shares the count fixed.</summary>
+        /// <summary>The votes a candidate took in a district. The same every time it is asked: what the count kept, or for a save from before it kept them, from the shares it fixed.</summary>
         public int DistrictVotes(int district, int candidate)
         {
             if (candidate < 0 || candidate >= State.CandidateCount || district < 0 || district >= _city.Districts.Count)
             {
                 return 0;
             }
+            if (district < State.DistrictsStored)
+            {
+                return State.DistrictVoteCount[district * CivicCatalogue.MaxCandidates + candidate];
+            }
             if (district < State.DistrictsCounted)
             {
-                // The count's own shares for the district: the voters' preferences there (Count).
-                var roll = new CivicRandom(CivicRandom.Mix(State.Seed, State.Number, district + 701));
-                float turnedOut = OfficeRules.Turnout(roll.Value, Doors(district));
-                return OfficeRules.Votes(_city.Districts[district].Electorate, turnedOut, State.DistrictShares[district * CivicCatalogue.MaxCandidates + candidate]);
+                return CountedVotes(district, candidate);
             }
             float total = 0f, own = 0f;
             for (int c = 0; c < State.CandidateCount; c++)
@@ -40,6 +41,39 @@ namespace RealLifeOverhaul
             var turnout = new CivicRandom(CivicRandom.Mix(State.Seed, State.Number, district + 701));
             float cast = _city.Districts[district].Electorate * turnout.Range(0.34f, 0.56f);
             return total > 0f ? Mathf.RoundToInt(cast * own / total) : 0;
+        }
+
+        /// <summary>A district's electorate: the day it was counted if the count kept it, otherwise today's.</summary>
+        public int DistrictElectorate(int district)
+        {
+            if (district >= 0 && district < State.DistrictsStored)
+            {
+                return State.DistrictElectors[district];
+            }
+            return district >= 0 && district < _city.Districts.Count ? _city.Districts[district].Electorate : 0;
+        }
+
+        /// <summary>The city's electorate as counted, when the count kept every district's; otherwise today's.</summary>
+        public int CountedElectorate()
+        {
+            if (State.DistrictsStored == 0 || State.DistrictsStored < _city.Districts.Count)
+            {
+                return Electorate();
+            }
+            int all = 0;
+            for (int d = 0; d < State.DistrictsStored; d++)
+            {
+                all += State.DistrictElectors[d];
+            }
+            return all > 0 ? all : Electorate();
+        }
+
+        // A counted district's votes from the count's own shares and the voters on hand (Count keeps the result).
+        private int CountedVotes(int district, int candidate)
+        {
+            var roll = new CivicRandom(CivicRandom.Mix(State.Seed, State.Number, district + 701));
+            float turnedOut = OfficeRules.Turnout(roll.Value, Doors(district));
+            return OfficeRules.Votes(_city.Districts[district].Electorate, turnedOut, State.DistrictShares[district * CivicCatalogue.MaxCandidates + candidate]);
         }
 
         /// <summary>A candidate's votes across the city, the player's own included (and in a Going Public session every other player's).</summary>
@@ -73,6 +107,7 @@ namespace RealLifeOverhaul
 
         private readonly float[] _cityFit = new float[CivicCatalogue.MaxCandidates], _districtFit = new float[CivicCatalogue.MaxCandidates];
         private readonly float[] _local = new float[CivicCatalogue.MaxCandidates], _share = new float[CivicCatalogue.MaxCandidates];
+        private readonly int[] _seats = new int[CivicCatalogue.MaxCandidates];
         private readonly float[] _lean = new float[CivicCatalogue.Issues];
 
         // Each district's shares, from what its voters prefer: a candidate's city share leaned by how their platform fits the
@@ -119,6 +154,16 @@ namespace RealLifeOverhaul
                 }
             }
             State.DistrictsCounted = districts;
+            // Kept as counted: the electorate moves with the living population and the doors knocked are cleared with the next run.
+            for (int d = 0; d < districts; d++)
+            {
+                State.DistrictElectors[d] = _city.Districts[d].Electorate;
+                for (int c = 0; c < CivicCatalogue.MaxCandidates; c++)
+                {
+                    State.DistrictVoteCount[d * CivicCatalogue.MaxCandidates + c] = c < State.CandidateCount ? CountedVotes(d, c) : 0;
+                }
+            }
+            State.DistrictsStored = districts;
         }
 
         // The count: the last poll with election-day movement is fixed, every district is added up, the winner is named and takes office tomorrow.
@@ -165,15 +210,11 @@ namespace RealLifeOverhaul
             }
 
             // The council follows the vote: seats in proportion, the winner's party never fewer than two.
+            OfficeRules.CouncilSeats(State.Final, State.CandidateCount, winner, State.Council.Length, _seats);
             int seat = 0;
             for (int c = 0; c < State.CandidateCount && seat < State.Council.Length; c++)
             {
-                int seats = Mathf.RoundToInt(State.Final[c] * State.Council.Length);
-                if (c == winner)
-                {
-                    seats = Mathf.Max(2, seats);
-                }
-                for (int s = 0; s < seats && seat < State.Council.Length; s++)
+                for (int s = 0; s < _seats[c] && seat < State.Council.Length; s++)
                 {
                     State.Council[seat++] = State.Candidates[c].Party;
                 }

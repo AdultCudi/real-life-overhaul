@@ -225,7 +225,8 @@ namespace RealLifeOverhaul.Schools
             {
                 return false;
             }
-            if (root.TryGetComponent(out NavMeshObstacle cut))
+            // Its own cut is the child holder made below, not a component of the root: a copy already cut is not carved again.
+            if (root.Find(RootName + " cut") != null)
             {
                 return true;
             }
@@ -256,7 +257,7 @@ namespace RealLifeOverhaul.Schools
             var holder = new GameObject(RootName + " cut");
             holder.transform.SetParent(root, true);
             holder.transform.SetPositionAndRotation(new Vector3(box.center.x, UptownLots.GroundY, box.center.z), Quaternion.identity);
-            cut = holder.AddComponent<NavMeshObstacle>();
+            NavMeshObstacle cut = holder.AddComponent<NavMeshObstacle>();
             cut.shape = NavMeshObstacleShape.Box;
             cut.center = new Vector3(0f, Mathf.Max(2f, box.size.y) * 0.5f, 0f);
             cut.size = new Vector3(Mathf.Max(0.5f, box.size.x - 2f * CutInset), Mathf.Max(2f, box.size.y), Mathf.Max(0.5f, box.size.z - 2f * CutInset));
@@ -509,14 +510,23 @@ namespace RealLifeOverhaul.Schools
             cut.carving = true;
         }
 
-        /// <summary>The campus's pieces taken away, their cuts with them. Safe on null.</summary>
-        internal static void Take(ref GameObject root)
+        /// <summary>
+        /// One root taken away, its cuts with it, and nothing else: the campus's paving and net meshes belong to the pieces, so a
+        /// look root put away or stood late must not free them. Safe on null.
+        /// </summary>
+        internal static void TakeRoot(ref GameObject root)
         {
             if (root != null)
             {
                 SceneryTrees.Destroy(root);
             }
             root = null;
+        }
+
+        /// <summary>The campus's pieces taken away, their cuts and the paving and net meshes with them. Safe on null.</summary>
+        internal static void Take(ref GameObject root)
+        {
+            TakeRoot(ref root);
             for (int i = 0; i < Made.Count; i++)
             {
                 if (Made[i] != null)

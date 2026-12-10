@@ -115,7 +115,7 @@ Twenty-three rules, each reading figures the mod keeps and saying nothing when t
 | The stock index moved | 5% or more over 30 days | investors confident or nervous |
 | Demand high or low | a use in Uptown or Cedar Heights at 70 or more, or 25 or less | developers build and values may rise; or units stand empty |
 | Buildings going up | 3 or more in one of them | more people and foot traffic |
-| The council runs short | its week's spending over its takings, or a reserve below nothing | the reserve drains and approval of the budget suffers |
+| The council runs short | its week's spending over its takings, or a reserve below nothing | the reserve drains and approval of the budget suffers; with the week in surplus and the reserve still below nothing, it says the budget is mending the reserve and approval suffers until it is above zero |
 
 ## Rivals and the city read the same signals
 

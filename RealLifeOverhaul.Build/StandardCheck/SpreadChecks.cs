@@ -21,6 +21,8 @@ internal static partial class Program
             "a coat a frame behind the black screen: each is a mesh merge of 1 to 2 ms"),
         ("CityLife/CityPeople.Shelf.cs", "AtDoor", new[] { "ScenePrewarm.NextFrame()", "--_doorLeft" }, new[] { "made < WornAtDoor" },
             "a worn look a frame behind the black screen: each is a mesh merge"),
+        ("People/ActorPool.Door.cs", "AtDoor", new[] { "ScenePrewarm.NextFrame()", "--_doorLeft" }, new[] { "made < WornAtDoor" },
+            "the street pool's worn looks a frame behind the black screen: each is a mesh merge"),
         ("Core/RealLifeOverhaulMod.cs", null, new[] { "ScenePrewarm.AddLate(\"roads: the lane points put in a grid" }, new[] { "ScenePrewarm.Add(\"roads: the lane points put in a grid" },
             "the lane grid (3.8 ms) is made behind the loading screen, in the game's late call, not at the first black screen"),
         ("Driving/CarTuning.cs", "OnUpdate", new[] { "WorkSlice.Of(SliceMs", "Carry(ref slice" }, new[] { "WorkSlice.Whole", "_handling.Apply(" },
@@ -129,7 +131,18 @@ internal static partial class Program
         ("Leisure/Activities/ChessGame.cs", "PutOut", new[] { "_pending = SetUp.OpponentTaken;" }, new[] { "People.Take(", "Watch(city", ".Work(" },
             "the chess table goes out alone, its opponent and its onlooker in the frames after it: all three in one frame were 3.2 ms"),
         ("Leisure/Activities/ChessGame.cs", "Step", new[] { "People.Take(", "Watch(city", "_pending = SetUp.OpponentSeated;", "_pending = SetUp.OnlookerTaken;", "SetUp.OnlookerWatching : SetUp.None" }, new string[0],
-            "the opponent taken, then seated, the onlooker taken, then set watching, a frame each: an opponent taken and seated in one frame was 4.84 ms")
+            "the opponent taken, then seated, the onlooker taken, then set watching, a frame each: an opponent taken and seated in one frame was 4.84 ms"),
+        // The jobs' people who are somebody in particular (10 Dec 2026): up to 1.0.44 two looks could be merged in the frame they appeared.
+        ("Jobs/CareerDirector.Boss.cs", "Presence", new[] { "onFoot && nearest != _noRoomAt && LooksReady(nearest)" }, new string[0],
+            "a boss is put out only once their look, and the colleague's on a rota day, are on the shelf, put on there only while the player is on foot: "
+            + "never for an office the player drives past, or is near while indoors or on a job"),
+        ("Jobs/CareerDirector.Boss.cs", "LooksReady",
+            new[] { "_cast.WearAhead(who.Seed, who.BossFemale, true, mate ? mateSeed : 0)", "_cast.WearAhead(mateSeed, mateFemale, false, who.Seed)" }, new string[0],
+            "the boss's look and the colleague's are put on at the shelf a look at a time: put out as they came, the two were two mesh merges in one frame"),
+        ("Jobs/Kinds/LeadJob.cs", "PutStaff", new[] { "Ctx.Cast.ReadyAs(seed, female, false)" }, new string[0],
+            "each of a lead's team is put out only when their look is on the shelf or may be built: the two were two mesh merges in the shift's first frame"),
+        ("Jobs/Kinds/LeadJob.cs", "NextStaff", new[] { "PutStaff(i);" }, new string[0],
+            "whoever of the team waited for their look is put out on a later tick")
     };
 
     private static void SpreadChecks()

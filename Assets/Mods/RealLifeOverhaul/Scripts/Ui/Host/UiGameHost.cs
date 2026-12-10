@@ -656,6 +656,7 @@ namespace RealLifeOverhaul.Ui
             }
             _shown = shown;
             UiForeignWindows.Shown(shown);
+            (_screen as IUiGameShownTo)?.Shown(shown);
             if (_screen.Kind == UiGameKind.Box)
             {
                 bool any = false;

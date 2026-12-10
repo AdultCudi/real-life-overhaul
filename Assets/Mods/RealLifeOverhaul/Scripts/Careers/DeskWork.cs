@@ -27,7 +27,8 @@ namespace RealLifeOverhaul.Careers
         private Sitting _sitting;
         private PlayerActivityState _state = PlayerActivityState.NotStarted;
         private PlayerActivityState _before = PlayerActivityState.NotStarted;
-        private int _length, _done;
+        private int _length;
+        private ClassTally _tally = new ClassTally(1);          // the minutes worked: the game's clock's from the desk on, counted once (see ClassTally)
         private int _whole;                                     // the minutes the day's sitting asked for: the whole rest of the day
         private int _hours;                                     // the hours chosen to stay on the slider before it starts; 0: the whole rest
         private bool _late;                                     // begun as overtime
@@ -63,7 +64,7 @@ namespace RealLifeOverhaul.Careers
         internal bool Day => _pressed ? !_late : _canStart;
 
         /// <summary>Minutes worked so far, and the minutes it runs (the hours chosen, or the rest of the day).</summary>
-        internal int Done => _done;
+        internal int Done => _tally.Done;
 
         internal int Length => _length;
 
@@ -114,7 +115,7 @@ namespace RealLifeOverhaul.Careers
             {
                 _length = _hours * 60;   // the hours chosen: it ends early, settled as a part of the day as Stop working would
             }
-            _done = 0;
+            _tally = new ClassTally(_length);
             _director.StartCoroutine(Guard.Routine(Walk()));
         }
 
@@ -158,6 +159,7 @@ namespace RealLifeOverhaul.Careers
                     return;
                 }
                 _state = PlayerActivityState.Started;   // at once: every way out from here stands the player up (End); the game's panel makes it Running on its next frame
+                _tally.Begin(CareersGame.Clock);   // the minutes are the clock's from here, a skip's included; begun with the state, so every way out settles it
                 if (seated)
                 {
                     _nextType = Time.time + UnityEngine.Random.Range(0f, 6f);
@@ -248,9 +250,9 @@ namespace RealLifeOverhaul.Careers
                 {
                     return;
                 }
-                _done += minutes;
-                _sitting?.SkipWorked(Math.Min(_done, _length));
-                if (_done >= _length)
+                bool over = _tally.Add(minutes, CareersGame.Clock);
+                _sitting?.SkipWorked(_tally.Done);
+                if (over)
                 {
                     Finish();
                 }
@@ -350,7 +352,10 @@ namespace RealLifeOverhaul.Careers
                 sitting.CalledOff();   // pressed, but never at work: nothing counted, nothing said
                 return;
             }
-            sitting.SkipEnded(Math.Min(_done, _length), _done >= _whole);   // whole only for the whole rest of the day, not the hours chosen
+            if (_tally.Settle(CareersGame.Clock, out int minutes, out _) == TallyEnd.Counted)
+            {
+                sitting.SkipEnded(minutes, minutes >= _whole);   // whole only for the whole rest of the day, not the hours chosen
+            }
         }
 
         public LabelInfo GetHeadlineLabel()
@@ -418,7 +423,21 @@ namespace RealLifeOverhaul.Careers
 
         public bool HasTimeMachine() => _state == PlayerActivityState.Running;
 
-        public int GetRemainingMinutesForTimeMachine() => Math.Max(0, _length - _done);
+        public int GetRemainingMinutesForTimeMachine()
+        {
+            if (FrameGuard.Off)
+            {
+                return 0;
+            }
+            try
+            {
+                return _tally.Left;
+            }
+            catch (Exception fault)
+            {
+                return Guard.Failed(FrameGuard, fault, 0);
+            }
+        }
 
         public Timestamp GetTimeMachineGoal()
         {
@@ -438,7 +457,21 @@ namespace RealLifeOverhaul.Careers
 
         public bool HasProgressBar() => _state == PlayerActivityState.Running;
 
-        public float GetProgressBarPercentageValue() => 100f * _done / Math.Max(1, _length);
+        public float GetProgressBarPercentageValue()
+        {
+            if (FrameGuard.Off)
+            {
+                return 0f;
+            }
+            try
+            {
+                return 100f * _tally.Done / _tally.Length;
+            }
+            catch (Exception fault)
+            {
+                return Guard.Failed(FrameGuard, fault, 0f);
+            }
+        }
 
         public (string key, object arguments) GetProgressBarLabel()
         {
@@ -448,7 +481,7 @@ namespace RealLifeOverhaul.Careers
             }
             try
             {
-                int left = Math.Max(0, _length - _done);
+                int left = _tally.Left;
                 return ("playeractivityui_time_remaining", new { hours = left / 60, minutes = left % 60 });
             }
             catch (Exception fault)

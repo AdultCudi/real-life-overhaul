@@ -80,14 +80,14 @@ namespace RealLifeOverhaul.Markets
         }
 
         /// <summary>A firm's business moved to another building: its stock follows it (see <see cref="MarketEngine.MoveFirm"/>).</summary>
-        public FirmMove MoveFirm(string from, string to, int sinceDay)
+        public FirmMove MoveFirm(string from, string to, int sinceDay, bool replaced = false)
         {
             if (!FirmsOpen)
             {
                 return FirmMove.None;
             }
             FinishMoment();
-            FirmMove done = _engine.MoveFirm(from, to, sinceDay);
+            FirmMove done = _engine.MoveFirm(from, to, sinceDay, replaced);
             if (done != FirmMove.None)
             {
                 Logger?.Info("Stock market: the stock of a firm of the player's "

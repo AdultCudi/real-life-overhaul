@@ -22,7 +22,8 @@ namespace RealLifeOverhaul.Careers
         private PhoneApp _careerApp;
         private CareerApp _careerView;
         private bool _careerGaveUp;
-        private int _workReminded = -1, _interviewReminded = -1;
+        private int _workReminded = -1;
+        private long _interviewReminded = -1;   // the day and post of the last interview reminder (day << 32 | post): a moved interview is reminded again on its new day
         private int _interviewGoneDay = -1, _interviewGonePost = -1;   // the interview looked at as its window shut, so the morning does not look again
 
         public bool WorkRunning => _workOn;
@@ -119,9 +120,9 @@ namespace RealLifeOverhaul.Careers
                     _interviewGonePost = a.Post.Id;
                     InterviewMoved(a, day + 1);   // one not moved lapses the next morning
                 }
-                if (a.Stage == (int)ApplyStep.Interview && a.InterviewDay == day && a.InterviewHour == hour + 1 && _interviewReminded != a.Post.Id)
+                if (a.Stage == (int)ApplyStep.Interview && a.InterviewDay == day && a.InterviewHour == hour + 1 && _interviewReminded != ((long)day << 32 | (uint)a.Post.Id))
                 {
-                    _interviewReminded = a.Post.Id;
+                    _interviewReminded = (long)day << 32 | (uint)a.Post.Id;
                     Tell2(NotificationType.Info, "reallife_work_note_interview_soon",
                         Data("employer", CareersText.Employer(a.Post.Employer), "hour", CareersText.Hour(a.InterviewHour), "place", InterviewPlace(a)),
                         TabApplications, CareerApp.ApplicationRow + a.Post.Id);
@@ -528,9 +529,8 @@ namespace RealLifeOverhaul.Careers
             Profession p = j.Def;
             int a, b;
             p.SkillsOf(j.Post.Rank, out a, out b);
-            int hours = Math.Max(1, minutes / 60);
-            LearnAtWork(a, hours, day);
-            LearnAtWork(b, hours, day);
+            LearnAtWork(a, minutes, day);
+            LearnAtWork(b, minutes, day);
             WorkedMore(j, overtime, minutes, day);
             LadderWorked(j, minutes, day);
             if (ProRules.DayOver(p, day, day, CareersGame.MinuteOfDay) && j.SettledDay < day)
@@ -539,10 +539,10 @@ namespace RealLifeOverhaul.Careers
             }
         }
 
-        // A skill learnt from hours of work, less the more of it the player has.
-        private void LearnAtWork(int skill, int hours, int day)
+        // A skill learnt from minutes of work, less the more of it the player has.
+        private void LearnAtWork(int skill, int minutes, int day)
         {
-            StudyRules.Learn(_study, skill, StudyRules.WorkGain(_study, skill, hours, LadderLearn()), day);
+            StudyRules.Learn(_study, skill, StudyRules.WorkGain(_study, skill, minutes, LadderLearn()), day);
         }
 
         /// <summary>The pay for minutes worked, with the student loan's repayment taken from it.</summary>
@@ -558,7 +558,7 @@ namespace RealLifeOverhaul.Careers
             _study.Work.Earned += cents;
             string name = CareersText.Employer(j.Post.Employer);
             CareersGame.Pay(cents / 100f, SalaryKey, SalaryCategory, name);
-            long repay = StudyRules.LoanRepayment(_study.LoanCents, rate, Math.Max(1, minutes / 60), Prices.Level);
+            long repay = StudyRules.LoanRepayment(_study.LoanCents, rate, minutes, Prices.Level);
             if (repay > 0)
             {
                 _study.LoanCents -= repay;

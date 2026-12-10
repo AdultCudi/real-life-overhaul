@@ -123,6 +123,41 @@ internal static partial class Program
         Check(bust > calm, "terms: the same firm asks harder in a poor market (" + bust + " against " + calm + ")");
         Check(VentureTerms.Strictness(600, 2, 1000, 900, 500) > VentureTerms.Strictness(600, 2, 1000, 0, 500) && VentureTerms.Strictness(600, 5, 1000, 0, 500) > VentureTerms.Strictness(600, 0, 1000, 0, 500),
             "terms: a firm doing badly and a later stage are asked harder");
+        // the board's spend limit: a stage's burn over the months the strictness leaves, in 64 bits, never negative, and the stricter the firm the lower
+        bool provFine = true;
+        int provRows = 0;
+        for (int stage = 0; stage < (int)RoundStage.Count; stage++)
+        {
+            long[] byStrict = new long[1001];
+            for (int vc = 0; vc < VentureCatalogue.FirmCount; vc++)
+            {
+                for (int day = 1; day <= 60; day++)
+                {
+                    foreach (int mood in VentureCatalogue.MoodByCycle)
+                    {
+                        int strict = VentureTerms.Strictness(VentureCatalogue.Firms[vc].Diligence, stage, mood, 300, TechRandom.Mille(9, 4, day, 301));
+                        Terms t = VentureTerms.Draw(vc, stage, mood, 300, 9, 4, day);
+                        long want = strict >= 350 ? (long)VentureCatalogue.BurnByStage[stage] * 30 * Math.Max(300, 3200 - strict * 3) / 1000 : 0L;
+                        provFine &= t.Provision == want && (strict < 350 || t.Provision > 0);
+                        provRows += strict >= 350 ? 1 : 0;
+                        if (strict >= 350)
+                        {
+                            byStrict[Math.Max(0, Math.Min(1000, strict))] = t.Provision;
+                        }
+                    }
+                }
+            }
+            long last = long.MaxValue;
+            for (int level = 350; level <= 1000; level++)
+            {
+                if (byStrict[level] > 0)
+                {
+                    provFine &= byStrict[level] <= last;
+                    last = byStrict[level];
+                }
+            }
+        }
+        Check(provFine && provRows > 0, "terms: the board's spend limit is a stage's burn over the months the strictness leaves, never wrapped or negative, and lower the stricter the firm (" + provRows + " drawn)");
         Terms x = VentureTerms.Draw(5, 3, 780, 300, 9, 4, 50), y = VentureTerms.Draw(5, 3, 780, 300, 9, 4, 50);
         Check(x.Pref == y.Pref && x.Participating == y.Participating && x.Anti == y.Anti && x.Vest == y.Vest && x.Info == y.Info && x.Provision == y.Provision, "terms: the same firm, day and book give the same terms (seeded)");
         Terms angel = null;

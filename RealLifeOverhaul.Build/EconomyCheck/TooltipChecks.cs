@@ -504,6 +504,13 @@ internal static partial class Program
         Check(guide.Contains(".Data(Economy.WorthStore.Key)") && guide.Contains(".ResetData(Economy.WorthWatch.Forget)"), "tooltips: the days' key is declared by the interface's feature");
         Check(employee.Contains("CustomerDraw.Entries(reg)") && employee.Contains("UiTooltipRules.Served(") && employee.Contains("GetWorkShiftAssignedInThisMoment") && employee.Contains("e.isBeingReplaced"),
             "tooltips: an employee's shift and customers come from the game's own shifts and customer list, nothing saved");
+        // A closed day keeps its shifts (the game only turns isOpen off), so neither the next shift nor the crew may read them; and the pill's own card
+        // takes the place of any card standing, the game's too, or Money() waits on it and the old card is left frozen.
+        string shift = Between(employee, "private static string Shift(", "// The customers this person served");
+        string served = Between(employee, "private static int Served(", "// A stable order for the crew");
+        string moneyIn = Between(host, "internal void MoneyIn(", "/// <summary>The pointer settled on the clock");
+        Check(shift.Contains("today.isOpen") && served.Contains("!today.isOpen") && moneyIn.Contains("if (_shown)") && !moneyIn.Contains("_shown && _kind"),
+            "tooltips: a closed day's shifts are not read as the next shift or the crew, and a pill's card replaces the game's card standing");
         UiScreenDef def = UiScreens.Find("tooltips");
         Check(def != null && def.Section == UiScreenSwitches.Pause && UiScreenSwitches.OptionOf("tooltips") == "ui_screen_tooltips", "tooltips: the screen is registered with its own switch in the pause section");
     }

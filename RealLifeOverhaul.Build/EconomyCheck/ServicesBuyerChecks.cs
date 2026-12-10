@@ -288,7 +288,7 @@ internal static partial class Program
         s.Listings.Add(new SaleListing { Place = "Main%20St~12", Name = "Corner Shop", ListedDay = 42, Step = 3, Asking = 88000, Value = 80000, NextOfferDay = 45, OffersMade = 1 });
         s.SaleOffers.Add(new SaleOffer { Id = 8, Place = "Main%20St~12", Buyer = 0, Price = 66000, Ceiling = 70000, Parts = 1, ClauseDays = 90, Deadline = 47, Face = 1, Who = "rival|huang;^", WhoName = "Huang Guo", WhoCount = 12 });
         s.SaleOffers.Add(new SaleOffer { Id = 9, Place = "Main%20St~12", Buyer = 1, Price = 60000, Ceiling = 61000, Deadline = 48, Face = 2 });
-        s.RivalSales.Add(new RivalSale { Id = 14, Place = "Side~3", Business = "Bean|Bar", Seller = "r1", SellerName = "One", Buyer = "r2", BuyerName = "Two", Price = 95000, Weekly = 700, Day = 60, Deadline = 65 });
+        s.RivalSales.Add(new RivalSale { Id = 14, Place = "Side~3", Business = "Bean|Bar", Seller = "r1", SellerName = "One", Buyer = "r2", BuyerName = "Two", Price = 95000, Weekly = 700, Day = 60, Deadline = 65, Buying = true });
         s.RivalSales.Add(new RivalSale { Id = 15, Place = "Low~9", Business = "Deli", Seller = "r3", SellerName = "Three", Price = 40000, Weekly = 300, Day = 61, Deadline = 66 });
         string line = ServicesStore.Write(s);
         ServicesState r = ServicesStore.Read(line, out int version);
@@ -298,6 +298,10 @@ internal static partial class Program
             "named buyers' save: an offer's buyer by name, with the dividers taken out, and one without a name");
         Check(r.RivalSaleDay == 61 && r.RivalSales.Count == 2 && r.RivalSale(14).Business == "Bean Bar" && r.RivalSale(14).BuyerName == "Two" && r.RivalSale(15).Buyer.Length == 0 && r.RivalSale(15).Deadline == 66,
             "named buyers' save: the rivals' sales and the day of the last");
+        string unflagged = line.Replace("|65|1;", "|65;").Replace("|66|0", "|66");
+        ServicesState noFlag = ServicesStore.Read(unflagged, out _);
+        Check(r.RivalSale(14).Buying && !r.RivalSale(15).Buying && noFlag != null && noFlag.RivalSales.Count == 2 && !noFlag.RivalSale(14).Buying && !noFlag.RivalSale(15).Buying,
+            "named buyers' save: a rival's sale remembers that the player's own purchase began, and a line without that field (an older save) reads as not begun, so a takeover made in BizMan is never mended");
 
         // A line written before named buyers: no names on its offers, no header field, no part of rivals' sales.
         var before = new ServicesState { Seed = 31337, NextId = 20 };

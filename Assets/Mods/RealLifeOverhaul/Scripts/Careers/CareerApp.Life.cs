@@ -140,7 +140,7 @@ namespace RealLifeOverhaul.Careers
             }
             InfoBox.Button(box.ButtonRow(), InfoBox.Negative, "reallife_life_button_retire", () => GameConfirm.Show(
                 "reallife_life_confirm_retire_title".Localize(),
-                "reallife_life_confirm_retire_body".Localize(new { age = LifeRules.RetireAge.ToString(), cut = (LifeRules.EarlyCutBp / 100).ToString() + "%" }),
+                "reallife_life_confirm_retire_body".Localize(CareersText.RetireFigures()),
                 () => UiClone.Safe(() => Do(_director.Retire)), null, null, null, true, true));
         }
     }

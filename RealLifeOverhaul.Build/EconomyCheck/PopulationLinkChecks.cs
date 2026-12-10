@@ -48,6 +48,21 @@ internal static partial class Program
         asks.RemoveAt(1);
         PopulationLinks.People(s, asks, 5);
         Check(PopulationLinks.Linked(s, LinkKind.Roommate, "mate:1") < 0 && PopulationLinks.Linked(s, LinkKind.Partner, "social:3") >= 0, "population links: one no longer asked for (the roommate moved out) is let go, the others kept");
+        string cleanerA = PopulationLinks.StaffKey(1, 111, 40), cleanerB = PopulationLinks.StaffKey(1, 222, 40);
+        var homes = new List<LinkAsk>(asks)
+        {
+            new LinkAsk { Kind = LinkKind.Staff, Key = cleanerA, Age = 35, Female = true },
+            new LinkAsk { Kind = LinkKind.Staff, Key = cleanerB, Age = 41, Female = false }
+        };
+        int cleaners = PopulationLinks.People(s, homes, 6);
+        int linkA = PopulationLinks.Linked(s, LinkKind.Staff, cleanerA), linkB = PopulationLinks.Linked(s, LinkKind.Staff, cleanerB);
+        Check(cleanerA != cleanerB && cleanerA != PopulationLinks.StaffKey(2, 111, 40) && cleanerA != PopulationLinks.StaffKey(1, 111, 41) && cleaners == 2 && linkA >= 0 && linkB >= 0 && linkA != linkB,
+            "population links: two staff of one kind taken on the same day (at two homes) are two residents, each by its own key, and a same-day replacement is not the one let go");
+        homes.RemoveAt(2);
+        homes.Add(new LinkAsk { Kind = LinkKind.Staff, Key = PopulationLinks.StaffKey(1, 333, 40), Age = 28, Female = true });
+        PopulationLinks.People(s, homes, 7);
+        Check(PopulationLinks.Linked(s, LinkKind.Staff, cleanerB) < 0 && PopulationLinks.Linked(s, LinkKind.Staff, PopulationLinks.StaffKey(1, 333, 40)) >= 0 && PopulationLinks.Linked(s, LinkKind.Staff, cleanerA) == linkA,
+            "population links: a cleaner let go and another taken on the same day: the new one is linked of their own, the old one's resident freed");
         string line = PopulationStore.Encode(s);
         PopulationState back = PopulationStore.Decode(line, out _);
         Check(back != null && PopulationLinks.Linked(back, LinkKind.Employee, "staff-a") == a, "population links: the links come back with the save");

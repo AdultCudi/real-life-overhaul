@@ -199,7 +199,8 @@ internal static partial class Program
         string lots = EconomySource(@"Dealer\DealerApp.Lots.cs"), offers = EconomySource(@"Dealer\DealerApp.Offers.cs"), rules = EconomySource(@"Dealer\DealerRules.Customers.cs");
         Check(clock.Contains("DealerRules.StaffClose(y, deal, car) && Close(y, reg, deal, DealerRules.Price(y, deal, car), true)"),
             "dealer fixed: the staff close with the showroom's own rule and at its price (the asking price with fixed prices)");
-        Check(MemberText(actions, "public bool Accept(").Contains("DealerRules.Price(y, d, car)") && MemberText(actions, "public bool Counter(").Contains("return Refuse(DealerRefusal.Fixed);"),
+        Check(MemberText(actions, "public bool Accept(").Contains("DealerRules.Price(y, d, car)") && MemberText(actions, "public DealerCounterResult Counter(").Contains("Refuse(DealerRefusal.Fixed);")
+              && MemberText(actions, "public DealerCounterResult Counter(").Contains("return DealerCounterResult.Answered;"),
             "dealer fixed: taking an offer sells at the asking price there, and a counter is refused");
         string fixedPrices = MemberText(actions, "public void FixedPrices(");
         Check(fixedPrices.Contains("DealerRules.Withdraw(y)") && fixedPrices.Contains("Changed();"), "dealer fixed: the switch withdraws the offers below the asking price and saves");

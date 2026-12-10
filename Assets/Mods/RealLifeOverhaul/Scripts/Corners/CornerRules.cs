@@ -460,6 +460,16 @@ namespace RealLifeOverhaul.Corners
             return side < (s.Width + signWidth) * 0.5f && Math.Abs(signY - s.Y) < (s.Height + signHeight) * 0.5f;
         }
 
+        /// <summary>
+        /// Where the carried door sign's middle stands, in the model's frame: on the doors' face, <paramref name="side"/> metres along the
+        /// door's right (seen from outside, the turn of the way out by a quarter to the right). Feeds <see cref="Covered"/>.
+        /// </summary>
+        public static void SignCentre(CornerModel m, float side, out float x, out float z)
+        {
+            x = m.FaceX + m.OutZ * side;
+            z = m.FaceZ - m.OutX * side;
+        }
+
         /// <summary>The scale the game's door sign takes to fit the entrance's face: 1, or less where the sign is wider.</summary>
         public static float SignScale(CornerModel m, float signWidth)
         {

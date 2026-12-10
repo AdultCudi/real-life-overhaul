@@ -17,6 +17,15 @@ namespace RealLifeOverhaul.Seasons
             return Has(name, WarmTops);
         }
 
+        /// <summary>
+        /// Whether a person in the street is still to be dressed: not dressed yet, or dressed in autumn (top only, trousers not looked at)
+        /// with winter come.
+        /// </summary>
+        public static bool Pending(bool dressed, bool legsDone, bool winter)
+        {
+            return !dressed || (winter && !legsDone);
+        }
+
         /// <summary>Whether the name holds any of the words, whatever the case.</summary>
         public static bool Has(string name, string[] words)
         {

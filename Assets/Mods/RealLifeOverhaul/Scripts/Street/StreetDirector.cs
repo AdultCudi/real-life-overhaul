@@ -252,7 +252,7 @@ namespace RealLifeOverhaul.Street
             }
             _offeredKey = StreetGame.Key(body);
             StreetMemo memo = _memory.Find(_offeredKey, TimeHelper.CurrentDay);
-            _offeredLine = memo != null && (memo.Named || memo.Cast >= 0) ? FirstOf(body) : StreetText.T("reallife_street_stranger");
+            _offeredLine = (memo != null && (memo.Named || memo.Cast >= 0)) || KnownCast(_offeredKey) >= 0 ? FirstOf(body) : StreetText.T("reallife_street_stranger");
             GuessFor(body);
         }
 
@@ -368,6 +368,7 @@ namespace RealLifeOverhaul.Street
             }
             _save = save;
             _memory.Clear();
+            _memory.ClearKnown();
             string line = null;
             StreetMouth mouth = save.modData != null && save.modData.TryGetValue(StreetStore.Key, out line) ? StreetStore.Read(line) : new StreetMouth();
             if (mouth == null)
@@ -439,6 +440,7 @@ namespace RealLifeOverhaul.Street
         {
             _mouth = new StreetMouth();
             _memory.Clear();
+            _memory.ClearKnown();
         }
     }
 }

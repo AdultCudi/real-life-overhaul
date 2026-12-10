@@ -193,7 +193,8 @@ namespace RealLifeOverhaul.Economy.Dealership
 
         /// <summary>
         /// The places of a lot on a floor of this size (centimetres), in rows inside a gap along every wall, facing along the longer
-        /// side. Fills <paramref name="into"/> with x, z offsets from the middle; returns how many.
+        /// side. Fills <paramref name="into"/> with x, z offsets from the middle; returns how many. A floor with room for more than
+        /// the most places gets the grid the most fill (whole rows), so the block stands in the middle, not toward one wall.
         /// </summary>
         public static int Layout(int width, int depth, List<int> into, out bool across)
         {
@@ -207,6 +208,11 @@ namespace RealLifeOverhaul.Economy.Dealership
             if (perRow * rows < count)
             {
                 rows = (count + perRow - 1) / perRow;   // a floor too small for the least: the places are put closer
+            }
+            else if (perRow * rows > count)
+            {
+                rows = (count + perRow - 1) / perRow;      // a floor with room for more than the most: only the grid the places fill is centred
+                perRow = (count + rows - 1) / rows;
             }
             int step = Math.Max(1, Math.Min(DealerCatalogue.SpotWidth, usableWide / Math.Max(1, perRow)));
             int stepDeep = Math.Max(1, Math.Min(DealerCatalogue.SpotDepth, Math.Max(usableDeep, rows) / Math.Max(1, rows)));

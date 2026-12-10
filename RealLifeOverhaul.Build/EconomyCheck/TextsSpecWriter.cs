@@ -79,7 +79,7 @@ internal static partial class Program
     private static readonly string[] SixTitles = { "Store Clerk", "Sales Associate", "Assistant Manager", "Junior Analyst" };
     private static readonly string[] SixSkills =
     {
-        "ba:skill_customerservice", "ba:skill_cleaning", "ba:skill_deliverydriver", "ba:skill_securityguard", "ba:skill_negotiation", "ba:skill_programmer",
+        "ba:skill_customerservice", "ba:skill_cleaning", "ba:skill_deliverydriver", "ba:skill_securityguard", "ba:skill_purchasingagent", "ba:skill_programmer",
         "ba:skill_logisticsmanager", "ba:skill_hrmanager", "ba:skill_graphicdesigner", "ba:skill_lawyer"
     };
 

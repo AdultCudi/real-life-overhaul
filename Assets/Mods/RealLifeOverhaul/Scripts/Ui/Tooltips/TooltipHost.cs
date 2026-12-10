@@ -160,9 +160,9 @@ namespace RealLifeOverhaul.Ui
             _moneyX = x;
             _moneyY = y;
             _moneyW = w;
-            if (_shown && _kind)
+            if (_shown)
             {
-                HideCard();
+                HideCard();   // the game's own card too: Money() waits while any card shows, and Follow() is not called for it here
             }
         }
 

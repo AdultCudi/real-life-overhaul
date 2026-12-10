@@ -85,7 +85,7 @@ namespace RealLifeOverhaul.Schools
             }
             else
             {
-                SchoolsGame.Take(ref _lookRoot);
+                SchoolsGame.TakeRoot(ref _lookRoot);
             }
             return LookStands(0);
         }
@@ -97,7 +97,7 @@ namespace RealLifeOverhaul.Schools
             {
                 CampusLook.Take(ref _looks[i]);
             }
-            SchoolsGame.Take(ref _lookRoot);
+            SchoolsGame.TakeRoot(ref _lookRoot);
         }
 
         // Once a second while the bundles were not read at the load: when they are (or give out), the models stand, or the copy engine's designs are asked for.

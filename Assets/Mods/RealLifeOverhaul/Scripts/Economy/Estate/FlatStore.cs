@@ -8,7 +8,8 @@ namespace RealLifeOverhaul.Economy
     /// <summary>
     /// The player's flats in a line of the save's modData of their own, beside the property business's: an older version never reads it, and
     /// this version reads a save without it as no flats. Game-free. "v=" and the version, then "^f:" and the flats divided by ';', their
-    /// fields by '|', an applicant's own fields by '.' and applicants by ','. A later version only adds fields at a record's end. A line this
+    /// fields by '|', an applicant's own fields by '.' and applicants by ','. A later version only adds fields at a record's end. A flat's named
+    /// tenant, rent record, improvement request and booked services are in the tenants line of <see cref="EstateExtraStore"/>, read after this one. A line this
     /// version cannot read is kept as it was read and written back unchanged while no flat of this save has been made.
     /// </summary>
     public static class FlatStore

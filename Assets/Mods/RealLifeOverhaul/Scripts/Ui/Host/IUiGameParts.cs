@@ -20,6 +20,16 @@ namespace RealLifeOverhaul.Ui
     {
     }
 
+    /// <summary>
+    /// Optional for a game screen that holds something of the game's away only while the kit draws it (the interior designer's hint panel): the
+    /// host says so each time the kit's screen comes up over the game's or goes, whichever way (closed, stepped aside, fallen back, given back).
+    /// </summary>
+    public interface IUiGameShownTo
+    {
+        /// <summary>The kit's screen is drawn now, or is not.</summary>
+        void Shown(bool shown);
+    }
+
     /// <summary>One container of a game screen whose children the game made, with the names it gives them.</summary>
     public struct UiGamePart
     {

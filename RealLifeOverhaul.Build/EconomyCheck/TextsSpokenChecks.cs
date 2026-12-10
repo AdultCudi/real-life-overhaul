@@ -283,7 +283,7 @@ internal static partial class Program
     {
         string texts = TextsSource(@"Wiring\StreetTexts.cs"), talk = TextsSource(@"Street\StreetDirector.Talk.cs"), game = TextsSource(@"Street\StreetGame.cs") + TextsSource(@"Street\StreetHold.cs");
         string calls = TextsSource(@"Wiring\Wiring.TextsCalls.cs"), runner = TextsSource(@"Texts\TextService.cs"), web = TextsSource(@"Texts\TextWeb.cs");
-        Check(texts.Contains("Spoken = !guess, Started = guess ? null : c.Speaking") && talk.Contains("_openBy = now + (float)Math.Max(StreetRules.Hold, chat.Waits)")
+        Check(texts.Contains("Spoken = !guess, Started = guess ? null : StartedOf(c)") && talk.Contains("_openBy = now + (float)Math.Max(StreetRules.Hold, chat.Waits)")
               && texts.Contains("c.Waits = r.Waits;") && texts.Contains("Adopted(ref guessed, r)") && texts.Contains("if (hub.Writing(key))") && calls.Contains("Spoken = true"),
             "spoken lines: street talk's lines and a call's answers are marked spoken; the panel opens by the line's own wait; a guess still being written is waited for");
         Check(talk.Contains("string how = model ? c.Heard ?? \"RLO Texts\"") && talk.Contains("\"the written line \" + key") && texts.Contains("TextsDirector.Words.From(r.Source) + \", \" + Card(r)")

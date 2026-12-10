@@ -47,6 +47,7 @@ namespace RealLifeOverhaul.Faults
         private readonly List<int> _gone = new List<int>(4);
         private readonly List<BuildingRegistration> _regs = new List<BuildingRegistration>(8);
         private readonly List<Vector3> _doors = new List<Vector3>(8);
+        private readonly List<BuildingRegistration> _stale = new List<BuildingRegistration>(4);
         private readonly Dictionary<BuildingRegistration, int> _footfall = new Dictionary<BuildingRegistration, int>(8);
 
         /// <summary>The faults while a save runs them; null otherwise.</summary>
@@ -304,6 +305,10 @@ namespace RealLifeOverhaul.Faults
             {
                 Changed(true);
             }
+            else
+            {
+                Footfall();   // (the player's businesses change on their own: one scan an hour, not a timer)
+            }
             if (FaultBridges.LitterMood != null && FaultRules.LitterIn(_file, FaultGame.PlayerDistrict()))
             {
                 FaultBridges.LitterMood(MoodHours);
@@ -427,7 +432,8 @@ namespace RealLifeOverhaul.Faults
             return d != null && reg != null && d._footfall.TryGetValue(reg, out int percent) ? percent : 0;
         }
 
-        // The player's businesses with litter near their doors: each whose figure changed is drawn again.
+        // The player's businesses with litter near their doors: each whose figure changed is drawn again, and a figure of
+        // a registration that is no longer one of them goes (it would be read again if the place is bought back).
         private void Footfall()
         {
             FaultGame.PlayerBusinesses(_regs, _doors);
@@ -450,6 +456,24 @@ namespace RealLifeOverhaul.Faults
                 FaultBridges.Footfall?.Invoke(_regs[i]);
                 Logger?.Info("City faults: litter near a business of the player's: " + percent + "% customers there while it lies.");
             }
+            if (_footfall.Count == 0)
+            {
+                return;
+            }
+            _stale.Clear();
+            foreach (BuildingRegistration reg in _footfall.Keys)
+            {
+                if (!_regs.Contains(reg))
+                {
+                    _stale.Add(reg);
+                }
+            }
+            for (int i = 0; i < _stale.Count; i++)
+            {
+                _footfall.Remove(_stale[i]);
+                FaultBridges.Footfall?.Invoke(_stale[i]);
+            }
+            _stale.Clear();
         }
 
         private void ClearFootfall()

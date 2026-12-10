@@ -25,6 +25,7 @@ namespace RealLifeOverhaul.Hustles
         public string Who;
         public string Thing;    // an expired thing's, which the list no longer holds
         public bool Car;
+        public bool Test;       // a test visit's helper: the notice says so and no money moves
     }
 
     /// <summary>
@@ -594,6 +595,15 @@ namespace RealLifeOverhaul.Hustles
         /// <summary>The same with the city's buyers of goods against the anchor day's (the living population).</summary>
         public static void Hour(HustleState s, int stamp, IList<int> worths, List<HustleEvent> events, int buyers)
         {
+            Hour(s, stamp, worths, events, buyers, -1);
+        }
+
+        /// <summary>
+        /// The same with the id of the visit the player is working on the game's work panel (-1 for none): the clock runs while the work
+        /// does, and a visit started inside the client's window can end after it, so that one is not missed until the work is over and settled.
+        /// </summary>
+        public static void Hour(HustleState s, int stamp, IList<int> worths, List<HustleEvent> events, int buyers, int workingGig)
+        {
             int day = stamp / 24, hour = stamp % 24;
             for (int i = 0; i < s.Items.Count; i++)
             {
@@ -636,7 +646,7 @@ namespace RealLifeOverhaul.Hustles
             for (int i = 0; i < s.Gigs.Count; i++)
             {
                 Gig g = s.Gigs[i];
-                if ((g.Stage == GigStage.Booked && stamp >= g.Until) || (g.Stage == GigStage.Loaded && stamp >= g.Until + HustleCatalogue.GigWindow))
+                if (g.Id != workingGig && ((g.Stage == GigStage.Booked && stamp >= g.Until) || (g.Stage == GigStage.Loaded && stamp >= g.Until + HustleCatalogue.GigWindow)))
                 {
                     g.Stage = GigStage.Missed;
                     g.Rating = HustleCatalogue.MissedRating;
@@ -646,7 +656,7 @@ namespace RealLifeOverhaul.Hustles
                 else if (g.Stage == GigStage.Helper && stamp >= g.HelperDone)
                 {
                     int earned = HelperDone(s, g);
-                    events.Add(new HustleEvent { Kind = HustleEventKind.HelperDone, Id = g.Id, Amount = earned, Stars = g.Rating, Who = g.Client });
+                    events.Add(new HustleEvent { Kind = HustleEventKind.HelperDone, Id = g.Id, Amount = earned, Stars = g.Rating, Who = g.Client, Test = g.Test });
                 }
             }
             PickupRules.Lapse(s, day, events);   // last: it takes things out of the list the rules above read in order

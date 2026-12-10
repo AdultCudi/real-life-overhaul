@@ -32,10 +32,11 @@ namespace RealLifeOverhaul.Economy
         public static IModLogger Logger;
         public static CompanyDirector Instance { get; private set; }
 
-        /// <summary>A business moved to another building (BusinessMoves): its file, policy, managers and watch follow it. Returns the records moved.</summary>
+        /// <summary>A business moved to another building (BusinessMoves): its file, policy, managers, watch, rota plans and rota choice follow it. Returns the records moved.</summary>
         public int BusinessMoved(string from, string to, bool replaced)
         {
-            return (_state != null ? _state.Moved(from, to, replaced) : 0) + (_hier != null ? _hier.Moved(from, to, replaced) : 0) + (_mgr != null ? _mgr.Moved(from, to, replaced) : 0);
+            return (_state != null ? _state.Moved(from, to, replaced) : 0) + (_hier != null ? _hier.Moved(from, to, replaced) : 0) + (_mgr != null ? _mgr.Moved(from, to, replaced) : 0)
+                   + RotaMoved(from, to);
         }
 
         private readonly List<CompanyShop> _shops = new List<CompanyShop>(16);
@@ -54,7 +55,8 @@ namespace RealLifeOverhaul.Economy
         private bool _holding;         // the footfall figures are the game's own for a save until the next game hour
         private bool _gaveUp;          // the game's phone is not as expected: no app, the rest runs
         private bool _mendLoss = true;   // after a load the runs of losses are looked over once against the statements
-        private bool _dayDue;          // the game's new day came and the company's pass for it waits for the next second
+        private bool _dayDue;          // the game's new day came and the company's pass for it waits for the next hour or second
+        private int _notedDay = -1;    // the day whose staff hours were noted at its midnight, so the hours before the pass do not note them again
         private int _level;
         private int _parts;            // the parts on at the last look, a bit each
         private int _index = CompanyCatalogue.IndexStart;
@@ -353,6 +355,7 @@ namespace RealLifeOverhaul.Economy
             }
             _running = false;
             _dayDue = false;
+            _notedDay = -1;
             _holding = false;
             int put = 0;
             CustomerDraw.Hold("the company stood down");

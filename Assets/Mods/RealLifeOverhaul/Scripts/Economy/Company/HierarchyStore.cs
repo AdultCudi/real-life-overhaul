@@ -65,7 +65,7 @@ namespace RealLifeOverhaul.Economy
                 }
             }
             t.Append("^e:");
-            for (int i = 0; i < s.Escalations.Count && i < HierarchyState.EscalationsKept; i++)
+            for (int i = 0; i < s.Escalations.Count && i < HierarchyState.EscalationsMost; i++)
             {
                 Escalation e = s.Escalations[i];
                 t.Append(i > 0 ? ";" : string.Empty);
@@ -226,7 +226,7 @@ namespace RealLifeOverhaul.Economy
                             foreach (string record in Records(body))
                             {
                                 Escalation e = EscalationOf(record.Split('|'));
-                                if (e != null && s.Escalations.Count < HierarchyState.EscalationsKept)
+                                if (e != null && s.Escalations.Count < HierarchyState.EscalationsMost)
                                 {
                                     s.Escalations.Add(e);
                                     s.NextId = Math.Max(s.NextId, e.Id + 1);

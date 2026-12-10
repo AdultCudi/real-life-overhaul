@@ -93,6 +93,7 @@ namespace RealLifeOverhaul
         private void Awake()
         {
             Instance = this;
+            CivicBridges.Crimes = CivicBridges.Accidents = 0;   // another save's, left over
             City = new CivicCity();
             Government = new CivicGovernment(City);
             Works = new CivicWorks();
@@ -174,6 +175,7 @@ namespace RealLifeOverhaul
             {
                 Instance = null;
             }
+            CivicBridges.Crimes = CivicBridges.Accidents = 0;
         }
 
         private static readonly int HotUpdate = HotSpots.Slot("Civic: CivicDirector.Update");
@@ -286,6 +288,21 @@ namespace RealLifeOverhaul
             // The game clears its event hub on every load, so the save hook is kept attached.
             SaveHook.Keep(_onSave ?? (_onSave = OnSaveGame));
 
+            // Before civic life's own switch is looked at: with it off the street is as without the construction sites too.
+            bool looks = Settings.Civic && Settings.CivicConstruction;
+            if (looks != _looksOn)
+            {
+                _looksOn = looks;
+                if (_looksOn)
+                {
+                    _looks.StandAll(true);
+                }
+                else
+                {
+                    _looks.Clear();   // the street as without the construction sites; the looks are kept for when they are on again
+                }
+            }
+
             if (!Settings.Civic)
             {
                 if (_effectsOn || _worldOut)
@@ -346,18 +363,6 @@ namespace RealLifeOverhaul
                 {
                     _effects.Apply(Government.State.Levers);   // the integer options are re-dithered each hour
                     _effects.Hourly(Government.State, day);
-                }
-            }
-            if (Settings.CivicConstruction != _looksOn)
-            {
-                _looksOn = Settings.CivicConstruction;
-                if (_looksOn)
-                {
-                    _looks.StandAll(true);
-                }
-                else
-                {
-                    _looks.Clear();   // the street as without the construction sites; the looks are kept for when they are on again
                 }
             }
             if (Settings.CivicConstruction)

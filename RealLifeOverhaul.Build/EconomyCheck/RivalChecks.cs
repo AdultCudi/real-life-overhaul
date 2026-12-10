@@ -24,6 +24,7 @@ internal static partial class Program
         RivalSave();
         RivalSpeed();
         RivalWords();
+        RivalMoves();    // the later kinds of move (RivalMovesChecks.cs)
         RivalReview();   // the review's fixes (RivalReviewChecks.cs)
     }
 

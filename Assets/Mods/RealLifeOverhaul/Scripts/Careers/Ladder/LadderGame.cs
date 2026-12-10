@@ -143,48 +143,87 @@ namespace RealLifeOverhaul.Careers
         /// The company's stores against the save once a day: a store no longer the company's (shut, sold, taken over, or now a
         /// player's) is let go with its staff, and a member of the game's own staff the game no longer has there (the player
         /// poached them, say) leaves the store, a gap to fill. The player's own store is kept whatever happens, as the job is.
-        /// Returns how many left.
+        /// A person moved to another store of the company (by the player or by the company's own settling) keeps the game's id of the store they came from, so each
+        /// store's staff is weighed against the ids of every store of the company, not its own. Returns how many left.
         /// </summary>
         public static int Keep(LadderFile f)
         {
             CityCompany c = f.Company;
             int left = 0;
             string rival = c.Rival ?? string.Empty;
+            Ids.Clear();
+            bool unsure = false;   // the game could not say for a store: the ids are not all there, so no member of staff is let go by them today
+            for (int s = 0; s < c.Stores.Count; s++)
+            {
+                BuildingRegistration reg = RegistrationOf(c.Stores[s], out bool failed);
+                unsure |= failed;
+                if (!failed && reg != null && (s == 0 || Still(reg, c.Stores[s], rival)))
+                {
+                    Listed(reg, Ids);
+                }
+            }
             for (int s = c.Stores.Count - 1; s >= 0; s--)
             {
                 Outlet st = c.Stores[s];
-                BuildingRegistration reg;
-                try
-                {
-                    reg = BuildingHelper.GetBuildingRegistration(new Address(st.Street, st.Number));
-                }
-                catch (Exception)
+                BuildingRegistration reg = RegistrationOf(st, out bool failed);
+                if (failed)
                 {
                     continue;
                 }
-                bool still = reg != null && reg.HasEstablishedBusiness && !reg.RentedByPlayer && reg.BusinessName == st.Name
-                             && (rival.Length > 0 ? reg.businessOwnerRivalId == rival : string.IsNullOrEmpty(reg.businessOwnerRivalId));
-                if (!still && s > 0)
+                if (!Still(reg, st, rival) && s > 0)
                 {
                     CareerLadderRules.DropStore(f, s);
                     continue;
                 }
-                if (reg == null)
+                if (unsure || reg == null || !Listed(reg, null))
                 {
-                    continue;
-                }
-                Ids.Clear();
-                List<AiBusinessEmployeeData> staff = reg.aiEmployees;
-                for (int i = 0; staff != null && i < staff.Count; i++)
-                {
-                    if (staff[i] != null && !string.IsNullOrEmpty(staff[i].id) && !staff[i].isPoached)
-                    {
-                        Ids.Add(staff[i].id);
-                    }
+                    continue;   // (the game lists nobody there: nothing to tell from it)
                 }
                 left += CareerLadderRules.KeepStaff(f, s, Ids);
             }
+            Ids.Clear();
             return left;
+        }
+
+        // The game's registration of a store: null if it has none; failed if the game could not say (the store is then left as it is).
+        private static BuildingRegistration RegistrationOf(Outlet st, out bool failed)
+        {
+            failed = false;
+            try
+            {
+                return BuildingHelper.GetBuildingRegistration(new Address(st.Street, st.Number));
+            }
+            catch (Exception)
+            {
+                failed = true;
+                return null;
+            }
+        }
+
+        // True while the registration is still the company's store.
+        private static bool Still(BuildingRegistration reg, Outlet st, string rival)
+        {
+            return reg != null && reg.HasEstablishedBusiness && !reg.RentedByPlayer && TechWriter.Clean(reg.BusinessName) == st.Name   // the store's name is kept as the save writes it
+                   && (rival.Length > 0 ? reg.businessOwnerRivalId == rival : string.IsNullOrEmpty(reg.businessOwnerRivalId));
+        }
+
+        // The game's staff of a registration who still work there (not poached), added to the set if one is given; true if there is any.
+        private static bool Listed(BuildingRegistration reg, HashSet<string> into)
+        {
+            bool any = false;
+            List<AiBusinessEmployeeData> staff = reg.aiEmployees;
+            for (int i = 0; staff != null && i < staff.Count; i++)
+            {
+                if (staff[i] != null && !string.IsNullOrEmpty(staff[i].id) && !staff[i].isPoached)
+                {
+                    any = true;
+                    if (into != null)
+                    {
+                        into.Add(staff[i].id);
+                    }
+                }
+            }
+            return any;
         }
     }
 }

@@ -14,6 +14,43 @@ internal static partial class Program
         StartBizPictures();
         StartBizTexts();
         StartBizParity();   // the page as the game's own carries it, Enter and focus, and the lists that scroll (StartBizParityChecks.cs)
+        StartBizScores();
+    }
+
+    // The Interior tab's scores are lines of their own kind, label and figure as data: a bar in every language, none read back out of a sentence ("von 100", "sur 100", a full-width colon).
+    private static void StartBizScores()
+    {
+        UiWords words = UiWords("en");
+        var s = new UiScene();
+        UiFrame frame = UiFrame.FullMenu(16f / 9f, "BizMan");
+        BizManModel m = UiSamples.BizMan(words, "store_interior");
+        m.Lines = new[]
+        {
+            new BizManLine { Kind = BizManLineKind.Score, Words = "Innenarchitektur", Score = 62 },
+            new BizManLine { Kind = BizManLineKind.Score, Words = "清洁度", Score = 93 }
+        };
+        BizManPages.Lay(s, m, frame, true, UiDefaultKeys.Keyboard);
+        float two = m.LinesClip >= 0 ? s.Clips[m.LinesClip].ContentHeight : -1f;
+        int bars = TracksIn(s);
+        m.Lines = new[]
+        {
+            new BizManLine { Kind = BizManLineKind.Line, Words = "Innenarchitektur: 62 von 100" },
+            new BizManLine { Kind = BizManLineKind.Line, Words = "清洁度：93/100" }
+        };
+        BizManPages.Lay(s, m, frame, true, UiDefaultKeys.Keyboard);
+        int rows = TracksIn(s);
+        Check(Math.Abs(two - (UiTokens.PairRow * 2f + UiTokens.S1)) < 0.01f && bars == rows + 2,
+            "start biz: a score line is a bar row of its own whatever the language of its label, a sentence of the same figures is no bar (" + bars + " tracks against " + rows + ")");
+    }
+
+    private static int TracksIn(UiScene s)
+    {
+        int n = 0;
+        for (int i = 0; i < s.ItemCount; i++)
+        {
+            n += s.Items[i].Fill == UiRole.Track ? 1 : 0;
+        }
+        return n;
     }
 
     private static int StartBizRowsSeen(UiScene s, int rows)

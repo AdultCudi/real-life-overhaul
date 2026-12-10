@@ -292,7 +292,10 @@ namespace RealLifeOverhaul.Economy
                         book.Delivery = Math.Max(0, book.Delivery - ArrivedHook(shop, o, late));   // the customer's delivery fee comes off the courier's
                     }
                     Rate(shop, late ? OnlineCatalogue.ScoreLate : o.Short ? OnlineCatalogue.ScoreShort : OnlineCatalogue.ScoreGood, o.Tilt);
-                    ComesBack(s, shop, site, o, hour / 24, late);
+                    if (ComesBack(s, shop, site, o, hour / 24, late) && ReturnedHook != null)
+                    {
+                        ReturnedHook(shop, o);   // the order that has just been told as arrived is the one that comes back
+                    }
                     Drop(shop, i--);
                 }
                 else if (o.Stage == OrderStage.Picked && hour > o.Due + OnlineCatalogue.MissingHours)
@@ -327,13 +330,13 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        // A draw from the order's own number against the share for the kind of goods; its first product comes back.
-        private static void ComesBack(OnlineState s, WebShop shop, Site site, WebOrder o, int day, bool late)
+        // A draw from the order's own number against the share for the kind of goods; its first product comes back. True when it does.
+        private static bool ComesBack(OnlineState s, WebShop shop, Site site, WebOrder o, int day, bool late)
         {
             int kind = OnlineCatalogue.Clamp(site.Kind, 0, OnlineCatalogue.ReturnShare.Length - 1);
             if (shop.Returns.Count >= OnlineCatalogue.ReturnsMost || Roll(s.Seed, o.Id, o.Placed, 11, 1000) >= OnlineCatalogue.ReturnShare[kind])
             {
-                return;
+                return false;
             }
             for (int j = 0; j < o.Count; j++)
             {
@@ -348,8 +351,9 @@ namespace RealLifeOverhaul.Economy
                 r.Refund = OnlineCatalogue.Share((long)o.Got[j] * o.Unit[j], late ? 1000 - OnlineCatalogue.LateRefund : 1000);   // a late order had its share back already
                 r.Cost = o.Paid[j] / o.Got[j];
                 shop.Returns.Add(r);
-                return;
+                return true;
             }
+            return false;
         }
 
         /// <summary>Returns that are back are refunded; goods fit to sell again go back into stock if there is room, the rest is written off.</summary>

@@ -150,7 +150,14 @@ namespace RealLifeOverhaul
                     laid = _handling;
                     ClearHandling();
                 }
-                _shown.Take(build);
+                if (looks)
+                {
+                    _shown.Take(build);
+                }
+                else
+                {
+                    _shown.TakeUnlooked(build);   // (the looks are off the car: what it shows is what it was made with, so they go on again later)
+                }
                 _any = true;
             }
             catch (Exception e)

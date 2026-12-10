@@ -54,6 +54,7 @@ namespace RealLifeOverhaul.Ui
         /// <summary>The city unloads or Flare stops: every sprite and texture the kit face made is destroyed.</summary>
         public static void Release()
         {
+            _wanted = null;   // a photo asked for in the old city or before the stop does not open a sheet in the next
             _current?.ReleasePictures();
         }
 

@@ -48,6 +48,7 @@ internal static partial class Program
     {
         PriceCutHolds();
         PriceCutRun();
+        PriceCutLongLists();
         RivalAnswers();
         LedgerWhere();
         RiseAndReview();
@@ -233,6 +234,30 @@ internal static partial class Program
             "price cut run: over 120 days the cut holds for 14 days and ends on its day, twice, and the plan the player held is held every day (ended " + endedOn + ", " + endedSecond + ")");
         Check(reloaded != null && savedEnds == 34 && !reloadedPlans.HeldId("free") && !reloadedPlans.HeldId("other") && reloadedPlans.HeldId("held"),
             "price cut run: a save written on day 25, mid-cut, ends the same cut on the same day (" + savedEnds + ") and leaves the player's hold");
+    }
+
+    private static void PriceCutLongLists()
+    {
+        // Six plans with the game's 22-character Base64 ids, two held before the cut: the save line keeps every id whole, so the release frees every plan the cut held.
+        var book = new DaySeriesBook { Seed = DaySeriesRules.DefaultSeed };
+        string[] ids = { "AbCdEfGhIjKlMnOpQrStUv", "Zy+xWvUtSrQpOnMlKjIhGf", "1234567890abcdefghijkl", "mNoPqRsTuVwXyZ01234567", "QwErTyUiOpAsDfGhJkLzXc", "pOiUyTrEwQlKjHgFdSaMnB" };
+        FakePlans plans = new FakePlans();
+        for (int i = 0; i < ids.Length; i++)
+        {
+            plans.Add(ids[i], i < 2, 2);
+        }
+        PriceCutRules.Start(book, plans, 10);
+        DaySeriesBook back = DaySeriesStore.Read(DaySeriesStore.Write(book), out _);
+        Check(back != null && back.HeldAlready == book.HeldAlready && back.HeldByCut == book.HeldByCut && back.HeldByCut.Length > 80,
+            "price cut: a list of six 22-character plan ids is kept whole in the save line (" + (back == null ? 0 : back.HeldByCut.Length) + " characters)");
+        int freed = PriceCutRules.End(back, plans);
+        bool held = plans.HeldId(ids[0]) && plans.HeldId(ids[1]);
+        bool free = true;
+        for (int i = 2; i < ids.Length; i++)
+        {
+            free &= !plans.HeldId(ids[i]);
+        }
+        Check(freed == 4 && held && free, "price cut: after a save and load the release frees every plan the cut held and leaves the two held before it (" + freed + " freed)");
     }
 
     // ---------------------------------------------------------------- 4. the rivals answer the player in kind

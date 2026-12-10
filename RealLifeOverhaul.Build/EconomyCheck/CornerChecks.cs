@@ -311,6 +311,19 @@ internal static partial class Program
               && !CornerRules.Covered(chamfer, chamfer.X, chamfer.Y - 5f, chamfer.Z, chamfer.OutX, chamfer.OutZ, 2f, 1f)
               && !CornerRules.Covered(new CornerSign { Kind = SignKind.Address, OutZ = -1f, Width = 1f, Height = 1f }, 0f, 0f, 0f, 0f, -1f, 2f, 2f),
             "corner signs: the business's own door sign leaves blank only an anchor it stands over on the same face, never the address");
+        // The carried sign's middle is on the door's right: turned into the world by any yaw it lies along the right of the door's facing.
+        bool centreRight = true;
+        for (int yaw = 0; yaw < 360; yaw += 90)
+        {
+            CornerRules.SignCentre(diner, 1f, out float cx, out float cz);
+            CornerRules.Turn(yaw, cx - diner.FaceX, cz - diner.FaceZ, out float wx, out float wz);
+            CornerRules.Turn(yaw, diner.OutX, diner.OutZ, out float ox, out float oz);
+            centreRight &= Math.Abs(wx - oz) < 0.001f && Math.Abs(wz + ox) < 0.001f;   // Unity's right of a way (x, z) is (z, -x)
+        }
+        CornerRules.Find("corner_loft", out CornerModel loft);   // its way out is -Z, so the door's right is -X
+        CornerRules.SignCentre(loft, 1f, out float loftX, out float loftZ);
+        Check(centreRight && Math.Abs(loftX - (loft.FaceX - 1f)) < 0.001f && Math.Abs(loftZ - loft.FaceZ) < 0.001f,
+            "corner signs: the carried door sign's middle lies on the door's right of the face, as the game's sign is carried, in every turn");
         CornerRules.Find("corner_bodega", out CornerModel bodega);
         Check(CornerRules.SignScale(bodega, 1f) == 1f && Math.Abs(CornerRules.SignScale(bodega, bodega.DoorWidth * 2f) - 0.5f) < 0.001f, "corner signs: the door sign is scaled down only where it is wider than the entrance");
     }
@@ -421,7 +434,8 @@ internal static partial class Program
         Check(MethodText(look, "public static string Stand(MadeBuilding made, string look)").Contains("CornerRules.StoodLine(") && !Regex.IsMatch(look, @"Logger\?\.Info\([^;]*Update"),
             "corner sources: each corner building's triangles and draw calls in one line as it stands");
         Check(MethodText(look, "private static void MoveDoor(CornerHandle h)").Contains("made.DoorX = at.x;") && MethodText(look, "private static void MoveDoor(CornerHandle h)").Contains("c.poiOffsetOnStreet")
-              && MethodText(look, "private static void CarrySigns(CornerHandle h, Transform door, Vector3 face, Quaternion facing)").Contains("FarDistricts.LeaveAlone(SignParts[k], false)"),
+              && MethodText(look, "private static void CarrySigns(CornerHandle h, Transform door, Vector3 face, Quaternion facing)").Contains("FarDistricts.LeaveAlone(SignParts[k], false)")
+              && MethodText(look, "private static void CarrySigns(CornerHandle h, Transform door, Vector3 face, Quaternion facing)").Contains("CornerRules.SignCentre(h.Model, side, out float signX, out float signZ);"),
             "corner sources: the doors moved to the entrance with the record's door and the street marker, the business's own door sign carried and drawn");
         Check(signs.Contains("EventHold.Keep(ref GlobalEvents.onBuildingRegistrationChange, _onChange, ref _changeSeen);") && signs.Contains("_onChange ??= Guard.Wrap<Address>(OnChange);")
               && signs.Contains("GameFont.Asset"), "corner sources: the signs in the game's font, written again on the game's registration change event, one handler made once");

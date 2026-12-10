@@ -14,6 +14,7 @@ namespace RealLifeOverhaul.Street
         public bool Compatible;    // open to a romance, as the talk showed (StreetStranger.Compatible): what the phone then allows is the same
         public bool Warm;          // the talk went well (the social life's warm first meeting)
         public string Look;        // the figure's look (People/PersonLook's text); null if it could not be read
+        public bool Known;         // set by the bridge: the figure already is a contact (their kept look, or their name where no look was read), whose place it returned: nobody new was taken
     }
 
     /// <summary>What street talk asks of the rest of the mod, set by Wiring/StreetLinks; asked on a press or a click, never per frame.</summary>
@@ -37,6 +38,9 @@ namespace RealLifeOverhaul.Street
         /// <summary>Somebody the player knows, by their place in the social life: their age as the People page shows it today, or -1. Default: none.</summary>
         public static Func<int, int> AgeOf;
 
+        /// <summary>Somebody the player knows, by their place in the social life: their name as People shows it, or null if nobody they know is there. Default: none.</summary>
+        public static Func<int, string> NameOf;
+
         /// <summary>Fills what the social life knows for an invitation (FlareBridges.InviteLook). Default: nothing can be booked.</summary>
         public static Action<FlareInviteAsk> InviteLook;
 
@@ -54,6 +58,7 @@ namespace RealLifeOverhaul.Street
             CanMeet = null;
             Meet = null;
             AgeOf = null;
+            NameOf = null;
             InviteLook = null;
             InviteBook = null;
             MouthChanged = null;

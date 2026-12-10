@@ -103,7 +103,12 @@ namespace RealLifeOverhaul.Networking
         /// </summary>
         public static NetContact Met(NetPerson p, NetVia via, bool quiet)
         {
-            NetworkFile f = On ? File() : null;
+            if (!On)
+            {
+                _swept = false;   // (somebody met now is not recorded: the sweep after the option is back on rolls them)
+                return null;
+            }
+            NetworkFile f = File();
             if (f == null || f.Of(p.Index) != null || f.Contacts.Count >= NetworkFile.Most)
             {
                 return f?.Of(p.Index);
@@ -152,11 +157,16 @@ namespace RealLifeOverhaul.Networking
 
         /// <summary>
         /// Everybody met with no record yet (met before the feature, or while it was off) is rolled once, quietly, as met by
-        /// chance. Once a save: a pass over the cast.
+        /// chance. Once a save, and again after the option has been off, as people can be met meanwhile: a pass over the cast.
         /// </summary>
         public static void Sweep(int count)
         {
-            if (_swept || !On || File() == null || NetworkBridges.Person == null)
+            if (!On)
+            {
+                _swept = false;
+                return;
+            }
+            if (_swept || File() == null || NetworkBridges.Person == null)
             {
                 return;
             }
@@ -172,11 +182,12 @@ namespace RealLifeOverhaul.Networking
 
         /// <summary>
         /// The player lost touch with the person in this slot of the cast: their position and the favours they did go with them,
-        /// so that whoever takes the slot is rolled afresh when met and never inherits it. Once, on that event.
+        /// so that whoever takes the slot is rolled afresh when met and never inherits it. Once, on that event, and whatever the
+        /// option: the record outlives it, and the slot may be taken while it is off.
         /// </summary>
         public static void Forget(int person)
         {
-            NetworkFile f = On ? File() : null;
+            NetworkFile f = File();
             TestRoles.Remove(person);
             if (_testReady == person)
             {

@@ -182,6 +182,18 @@ namespace RealLifeOverhaul.Planner
             }
         }
 
+        /// <summary>
+        /// For a reminder that has looked into the director's list while this app shows it: the rows, counts and week are made again from the fresh list,
+        /// or a click would find another entry in the row. A note being written is left as it is, its page reads its own draft.
+        /// </summary>
+        public void Reload()
+        {
+            if (_page != Page.Note && _shell != null && _shell.Root != null && _shell.Root.activeInHierarchy)
+            {
+                Refresh();
+            }
+        }
+
         private PlannerEntry Selected => _selected.Source != null ? _director.List.Find(_selected) : null;
 
         private void Refresh()

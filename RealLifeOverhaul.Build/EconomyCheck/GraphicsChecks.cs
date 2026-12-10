@@ -896,8 +896,12 @@ internal static partial class Program
               && Occurs(director, "GraphicsRules.Evaluate(in now, _values, _set);") == 1 && director.Contains("private readonly float[] _values = new float[(int)GraphicsKnob.Count];")
               && director.Contains("private readonly bool[] _set = new bool[(int)GraphicsKnob.Count];"),
             "graphics: a second in which the moment is the same ends there: a look is worked out only when the minute, the weather, the place or an option moved, into two arrays made once");
-        Check(Regex.IsMatch(director, @"if \(look\)\s*\{\s*_game\.LookForOthers\(\);\s*\}") && Occurs(all, "LookForOthers()") == 2 && Occurs(all, "GetVolumes(") == 1,
+        Check(Regex.IsMatch(director, @"if \(look\)\s*\{\s*_game\.Prepare\(_set\);[^\r\n]*\s*_game\.LookForOthers\(\);\s*\}") && Occurs(all, "LookForOthers()") == 2 && Occurs(all, "GetVolumes(") == 1,
             "graphics: other mods' volumes are looked for (the pipeline copies its list) only on a door, the map, the designer or an option, never on the timer");
+        Check(director.IndexOf("GraphicsRules.Evaluate(in now, _values, _set);", StringComparison.Ordinal) < director.IndexOf("_game.Prepare(_set);", StringComparison.Ordinal)
+              && director.IndexOf("_game.Prepare(_set);", StringComparison.Ordinal) < director.IndexOf("_game.LookForOthers();", StringComparison.Ordinal)
+              && director.IndexOf("_game.LookForOthers();", StringComparison.Ordinal) < director.IndexOf("_game.Apply(_values, _set);", StringComparison.Ordinal),
+            "graphics: the look is worked out and its settings made before other mods' volumes are looked through for them, so the first look after a load already honours them and the game's corner shading");
         // The writers: nothing made, nothing found, no words, and a slider written only when it has moved.
         bool lean = true;
         string fat = null;
@@ -1000,9 +1004,10 @@ internal static partial class Program
         }
         Check(made.SetEquals(free) && extra.SetEquals(costly) && Regex.Matches(game, @"_profile\.Add[<(]").Count == free.Count + costly.Count + 1
               && Regex.IsMatch(Block(game, "public void Apply(float[] values, bool[] set)"),
-                  @"if \(set\[\(int\)GraphicsKnob\.ContactShadows\] \|\| set\[\(int\)GraphicsKnob\.MicroShadows\]\)\s*\{\s*BuildExtras\(\);") && Occurs(game, "BuildExtras()") == 2,
+                  @"if \(set\[\(int\)GraphicsKnob\.ContactShadows\] \|\| set\[\(int\)GraphicsKnob\.MicroShadows\]\)\s*\{\s*BuildExtras\(\);")
+              && Regex.IsMatch(Block(game, "public void Prepare(bool[] set)"), @"if \(set\[\(int\)GraphicsKnob\.ContactShadows\] \|\| set\[\(int\)GraphicsKnob\.MicroShadows\]\)\s*\{\s*BuildExtras\(\);") && Occurs(game, "BuildExtras()") == 3,
             "graphics: the volume carries the Free rows' settings (" + string.Join(", ", made) + ") and is given the costly ones (" + string.Join(", ", extra)
-            + ", the corner shading) only when a costly choice first asks: the Free picture never holds them");
+            + ", the corner shading) only when a costly choice first asks (in Prepare before the other mods' volumes are looked through, or in Apply): the Free picture never holds them");
         Match ours = Regex.Match(game, @"public const float Priority = (\d+)f;"), theirs = Regex.Match(enhancer, @"_volume\.priority = (\d+)f;");
         Check(ours.Success && theirs.Success && int.Parse(ours.Groups[1].Value, GfxInv) > 100 && int.Parse(ours.Groups[1].Value, GfxInv) < int.Parse(theirs.Groups[1].Value, GfxInv)
               && game.Contains("_volume.isGlobal = true;") && game.Contains("_volume.priority = Priority;") && game.Contains("_volume.enabled = false;"),

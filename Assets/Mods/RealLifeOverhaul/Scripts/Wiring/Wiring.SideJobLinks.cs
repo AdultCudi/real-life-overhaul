@@ -16,6 +16,7 @@ namespace RealLifeOverhaul
         ///   Start, OnDeskShift,
         ///   Busy, SignOff,
         ///   CallOff              the jobs' director drives the shift as its ride-hail or courier job in desk mode
+        ///   PayRate              the pay a desk shift is paid by (level, pay option, owners' cut), for the sign-on panel's quote
         ///   PumpCents            the game's pump price, as the delivery trips read it (Economy/Logistics)
         ///
         /// Asked once a second at most, or on a press; never per frame. A director that is not there answers as nothing to offer;
@@ -33,6 +34,7 @@ namespace RealLifeOverhaul
                 SideJobBridges.Busy = () => JobDirector.TakesInteractKey || (JobDirector.OnShift && !JobDirector.Instance.OnDeskShift);
                 SideJobBridges.SignOff = () => JobDirector.Instance?.Quit();
                 SideJobBridges.CallOff = () => JobDirector.Instance?.QuitDesk();
+                SideJobBridges.PayRate = PayRate;
                 SideJobBridges.PumpCents = LogisticsGame.PumpCents;
             }
 
@@ -80,6 +82,20 @@ namespace RealLifeOverhaul
                 {
                     Fault("SideJobLinks.Place", e);
                     return default;
+                }
+            }
+
+            private static float PayRate(SideKind kind)
+            {
+                try
+                {
+                    JobDef def = JobCatalogue.Find(kind == SideKind.Cab ? JobCatalogue.Taxi : JobCatalogue.Courier);
+                    return JobCatalogue.PayFactor(JobState.Level(def)) * JobDirector.PayScale();   // a desk shift's rate: the table's fee of 1, and no strain
+                }
+                catch (Exception e)
+                {
+                    Fault("SideJobLinks.PayRate", e);
+                    return Prices.Level / 1000f;
                 }
             }
 

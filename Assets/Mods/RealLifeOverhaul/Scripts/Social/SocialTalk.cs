@@ -178,20 +178,23 @@ namespace RealLifeOverhaul
                 {
                     return false;
                 }
+                // Only the player's own named shops compete: in a merged company the day's books also list a partner's, which may sell more.
                 FinancialSummary.BusinessIncomeStatement best = null;
+                BuildingRegistration registration = null;
                 foreach (FinancialSummary.BusinessIncomeStatement statement in summary.businessIncomeStatements)
                 {
-                    if (statement != null && statement.Address != null && (best == null || statement.TotalSales > best.TotalSales))
+                    if (statement == null || statement.Address == null || (best != null && statement.TotalSales <= best.TotalSales))
+                    {
+                        continue;
+                    }
+                    BuildingRegistration own = BuildingHelper.GetBuildingRegistration(statement.Address);
+                    if (own != null && GoingPublic.Mine(own) && !string.IsNullOrEmpty(own.BusinessName))
                     {
                         best = statement;
+                        registration = own;
                     }
                 }
                 if (best == null)
-                {
-                    return false;
-                }
-                BuildingRegistration registration = BuildingHelper.GetBuildingRegistration(best.Address);
-                if (registration == null || !GoingPublic.Mine(registration) || string.IsNullOrEmpty(registration.BusinessName))
                 {
                     return false;
                 }

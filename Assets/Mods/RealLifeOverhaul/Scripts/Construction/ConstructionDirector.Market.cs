@@ -365,6 +365,7 @@ namespace RealLifeOverhaul.Construction
             }
             t.BidPermille = BuildCatalogue.Clamp(permille, BuildCatalogue.BidLeastPermille, BuildCatalogue.BidMostPermille);
             t.Fast = fast;
+            RingCovered(t, true);   // a bid under the cover asked leaves a ring joined
             Changed();
             return "reallife_bld_answer_bid";
         }
@@ -374,6 +375,7 @@ namespace RealLifeOverhaul.Construction
             if (t != null && t.State == TenderState.Open)
             {
                 t.BidPermille = 0;
+                RingCovered(t, false);   // no cover, no ring
                 Changed();
             }
         }
@@ -409,6 +411,7 @@ namespace RealLifeOverhaul.Construction
             }
             count = RingBids(t, days, need, count);   // a ring's bids are its own, or struck out when it was reported
             bool bid = t.BidPermille > 0 && Licensed && TenderFloors(t) <= FloorsLicensed;   // a bid above the licence (made before bids were refused for it) is no bid: its win could never be started
+            RingCovered(t, bid);   // the cut is for a cover bid that is opened
             if (bid)
             {
                 bool special = FirmRules.Special(_state.Firm.Speciality, t.Source == TenderSource.Public || t.Source == TenderSource.Landmark ? ProjectKind.Plot : t.CivicKind == 4

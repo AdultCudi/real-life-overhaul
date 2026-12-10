@@ -126,6 +126,7 @@ namespace RealLifeOverhaul.Leisure
                 return;
             }
             _armed = true;
+            _armedSelfie = false;   // a test is plain, whatever a selfie asked before
             _armedUntil = Time.unscaledTime + 30f;
             Notifications.Show(NotificationType.Info, "reallife_photo_armed", null, 6f);
         }
@@ -173,6 +174,7 @@ namespace RealLifeOverhaul.Leisure
                 if (!Active)
                 {
                     bool asked = Keys.Down(KeyAction.PhotoMode);
+                    bool selfie = false;   // the armed request's, taken with it: a refused one is not kept for a later plain press
                     if (_armed)
                     {
                         if (Time.unscaledTime > _armedUntil)
@@ -184,14 +186,15 @@ namespace RealLifeOverhaul.Leisure
                         {
                             _armed = false;
                             asked = true;
+                            selfie = _armedSelfie;
+                            _armedSelfie = false;
                         }
                     }
                     if (asked && Settings.Leisure && Settings.PhotoMode)
                     {
                         Enter();
-                        if (_armedSelfie && Active)
+                        if (selfie && Active)
                         {
-                            _armedSelfie = false;
                             StartSelfie();
                         }
                     }

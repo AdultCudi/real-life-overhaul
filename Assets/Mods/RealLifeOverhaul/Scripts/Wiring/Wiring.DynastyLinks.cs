@@ -50,6 +50,7 @@ namespace RealLifeOverhaul
             {
                 DynastyBridges.Reserved = Reserved;
                 DynastyBridges.Holdings = HoldingsNow;
+                DynastyBridges.FamilyKnown = () => FamilyApi.Active;
                 DynastyBridges.Wedding = () => FamilyApi.Active && FamilyState.Bond == Bond.Married ? Math.Max(0, FamilyState.S.MarriedDay) : -1;
                 DynastyBridges.People = People;
                 DynastyBridges.GrownChildren = GrownChildren;

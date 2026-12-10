@@ -127,7 +127,7 @@ namespace RealLifeOverhaul.Flare
                 }
                 BatchCollect(shops[i].Place, int.MinValue);
                 FlareBatchRules.Plan(StarsWithPosts(shops[i].Place, Now), _batchStars, room, _batchPlan);
-                room -= _batchPlan.Ways.Count;
+                room = FlareBatchRules.RoomAfter(room, _batchPlan);
                 _batchSum.Add(_batchPlan, shops[i].Name);
             }
             return _batchSum;

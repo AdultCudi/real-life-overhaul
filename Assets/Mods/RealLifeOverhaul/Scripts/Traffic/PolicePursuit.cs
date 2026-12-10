@@ -14,7 +14,8 @@ namespace RealLifeOverhaul
     /// settle it; drive off and it is a hit-and-run, a patrol car coming up behind along the trail the car leaves. Caught: the
     /// damages and a fine; away: a bigger fine some hours later, kept in the save until charged. People hurt carry far larger
     /// fines and weigh on the mood. One pursuit at a time. Cost: idle, a time comparison a frame; in a pursuit, a position, a
-    /// speed and a few distances a frame.
+    /// speed and a few distances a frame, and a line test against the buildings at most ten times a second while the patrol
+    /// car is 30 to 150 m behind (<see cref="PursuitSight"/>; up to 1.0.44 one a frame).
     /// </summary>
     public class PolicePursuit : MonoBehaviour
     {

@@ -372,8 +372,14 @@ namespace RealLifeOverhaul.Construction
         /// <summary>True when the player is qualified for a role of the trades (by its id: "architect", "engineer"). Default: no.</summary>
         public static Func<string, bool> Qualified;
 
-        /// <summary>A brief put to the player at the architects' office: the project's id, storeys, units and budget. Default: none.</summary>
-        public static Action<string, int, int, long> Commission;
+        /// <summary>A brief put to the player at the architects' office: the project's id, storeys, units and budget. False when the office did not take it. Default: none.</summary>
+        public static Func<string, int, int, long, bool> Commission;
+
+        /// <summary>True when the architects' office would take a brief for a project (its id) now: asked before the plans' fee is taken. Default: no.</summary>
+        public static Func<string, bool> CommissionRoom;
+
+        /// <summary>A project's brief taken off the architects' office (its id): the project was given up or its design changed. Default: nothing.</summary>
+        public static Action<string> WithdrawBrief;
 
         /// <summary>The player's own design for a project, once finished: its score (0 to 100), its cost against the budget in thousandths, its storeys and its flats.</summary>
         public static DesignAnswer DesignOf;
@@ -555,6 +561,8 @@ namespace RealLifeOverhaul.Construction
             Storm = null;
             Qualified = null;
             Commission = null;
+            CommissionRoom = null;
+            WithdrawBrief = null;
             DesignOf = null;
             RivalNews = null;
             HedgePlan = null;

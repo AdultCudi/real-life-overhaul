@@ -56,6 +56,16 @@ namespace RealLifeOverhaul.Landmarks
             return false;
         }
 
+        // What the tests left in memory forgotten: it belongs to one save, so a load of another (the statics outlive the city scene), a removed line and an
+        // unloading city all let go of it. A match day or a held opening would otherwise fall on the same day number of the next save, and a "put back"
+        // would withdraw district buildings by the lots of the one before.
+        private static void ForgetTests()
+        {
+            _testOpening = -1;
+            _testMatch = -1;
+            TestBefore.Clear();
+        }
+
         // The state as it is before a test first changes it, kept once to be put back.
         private static void BeforeTest()
         {

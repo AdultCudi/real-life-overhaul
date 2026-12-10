@@ -266,6 +266,13 @@ internal static partial class Program
         Check(r.Sum.Sales == (long)come * 400 && r.Sum.Wages == 56L * 1500, "rota plans: sales are the customers served at the margin, wages the hours at the wage");
         Check(r.Sum.Net == r.Sum.Sales - r.Sum.Wages - r.Sum.Fees - r.Sum.Theft - r.Sum.Night - r.Sum.Demands, "rota plans: what is left is sales less wages, fees, theft, night risk and demands");
         Check(r.HoursOf[0] == 56 && r.Sum.StaffHours == 56, "rota plans: the hours of each person are counted");
+        // Three hours on Monday and Tuesday at a station the plan keeps (RotaProblem.Held, an evening shift): theirs in the week, shown and judged by, and not paid twice.
+        c.Problem.Held[0 * RotaCatalogue.Days + 0] = 7u << 18;
+        c.Problem.Held[0 * RotaCatalogue.Days + 1] = 7u << 18;
+        r = RotaValue(c);
+        Check(r.HoursOf[0] == 62 && r.Sum.StaffHours == 62 && r.Sum.Wages == 56L * 1500, "rota plans: the hours a person keeps at a station the plan does not fill count in their week, and their wage stays what the cells hold (" + r.HoursOf[0] + ")");
+        c.Problem.Held[0 * RotaCatalogue.Days + 0] = 0;
+        c.Problem.Held[0 * RotaCatalogue.Days + 1] = 0;
         c.Problem.Can[0] = 5;
         int low = RotaValue(c).Sum.Served;
         c.Problem.Can[0] = 100;
@@ -645,6 +652,27 @@ internal static partial class Program
         Check(!RotaStore.Read("v=9^1:Somewhere~1", back) && back.Count == 0, "rota save: a line of a later version is not read, and gives no choices");
         Check(!RotaStore.Read("v=1^7:Somewhere~1", back) && !RotaStore.Read("v=1^nonsense", back) && back.Count == 0, "rota save: a damaged line gives no choices rather than wrong ones");
         Check(RotaStore.Write(new Dictionary<string, int>()) == "v=" + RotaStore.Version, "rota save: with no choices the line is the version alone");
+        // A business moved to another building (BusinessMoves) takes its choice and its named plans with it; a replaced business's own at the new place stays; a second call finds nothing.
+        var moving = new Dictionary<string, int> { { "Old Road~3", RotaMode.Lean }, { "Taken Road~9", RotaMode.StaffFirst }, { "Held Road~5", RotaMode.StaffFirst } };
+        Check(RotaStore.Moved(moving, "Old Road~3", "New Road~4") == 1 && !moving.ContainsKey("Old Road~3") && moving["New Road~4"] == RotaMode.Lean && RotaStore.Moved(moving, "Old Road~3", "New Road~4") == 0,
+            "rota save: a business that moved keeps its staff first or lean choice at the new building, and the move is followed once");
+        Check(RotaStore.Moved(moving, "Taken Road~9", "Held Road~5") == 0 && moving["Taken Road~9"] == RotaMode.StaffFirst && moving["Held Road~5"] == RotaMode.StaffFirst
+              && RotaStore.Moved(moving, "Nowhere~1", "New Road~4") == 0 && RotaStore.Moved(moving, "New Road~4", "New Road~4") == 0 && RotaStore.Moved(null, "a", "b") == 0,
+            "rota save: a choice already at the new building is the replaced business's and stays, and nothing moves from where there is none");
+        var plans = new Dictionary<string, RotaPlanSet>(StringComparer.Ordinal);
+        var oldSet = new RotaPlanSet { Place = "Old Road~3", Active = 2, NextId = 3 };
+        oldSet.Plans.Add(new RotaPlanFile { Id = 2, Name = "Winter", From = 10, To = 40, Hours = 30 });
+        plans["Old Road~3"] = oldSet;
+        var heldSet = new RotaPlanSet { Place = "Held Road~5" };
+        plans["Held Road~5"] = heldSet;
+        Check(RotaPlanStore.Moved(plans, "Old Road~3", "New Road~4") == 1 && !plans.ContainsKey("Old Road~3") && plans["New Road~4"] == oldSet && oldSet.Place == "New Road~4"
+              && RotaPlanStore.Moved(plans, "Old Road~3", "New Road~4") == 0,
+            "rota plans: a business that moved keeps its named plans at the new building, and the move is followed once");
+        var plansBack = new Dictionary<string, RotaPlanSet>(StringComparer.Ordinal);
+        Check(RotaPlanStore.Read(RotaPlanStore.Write(plans), plansBack) && plansBack.ContainsKey("New Road~4") && plansBack["New Road~4"].Plans.Count == 1 && plansBack["New Road~4"].Plans[0].Name == "Winter" && !plansBack.ContainsKey("Old Road~3"),
+            "rota plans: the plans of a moved business are saved under its new building");
+        Check(RotaPlanStore.Moved(plans, "New Road~4", "Held Road~5") == 0 && plans["New Road~4"] == oldSet && plans["Held Road~5"] == heldSet && RotaPlanStore.Moved(plans, "Nowhere~1", "Elsewhere~2") == 0,
+            "rota plans: a set already at the new building is the replaced business's and stays");
     }
 
     private static void RotaLadderTiming()

@@ -228,7 +228,7 @@ namespace RealLifeOverhaul.Schemes
             }
             if (r.Temper == Temper.Reports)
             {
-                Reported(favour, inquiry, courtCase, price);
+                Reported(favour, office, inquiry, courtCase, price);
             }
             answer.Key = office == Office.Contact ? r.Temper == Temper.Reports ? "reallife_scheme_talk_refused_cold" : "reallife_scheme_talk_refused"
                 : r.Temper == Temper.Reports ? "reallife_scheme_talk_carried_reported" : "reallife_scheme_talk_carried_refused";
@@ -258,14 +258,15 @@ namespace RealLifeOverhaul.Schemes
             }
         }
 
-        // An offer that was reported: the investigator writes it into the file they hold, and a judge's goes to the court as a charge of its own.
-        private void Reported(Favour favour, SchemeInquiry inquiry, int courtCase, long price)
+        // An offer that was reported: the investigator writes it into the file they hold, and a judge's goes to the court as a charge of its own. A contact who
+        // refuses a favour for a judge reports it as graft (SchemeRules.Offer): no judge was asked, so no case is opened (SchemeRules.ReportsToCourt).
+        private void Reported(Favour favour, Office office, SchemeInquiry inquiry, int courtCase, long price)
         {
             if (favour == Favour.Investigator && inquiry != null)
             {
                 inquiry.Pressed += SchemeCatalogue.EvidenceReported;
             }
-            if (favour == Favour.Judge && SchemeBridges.Charge != null && SchemeBridges.Court != null && SchemeBridges.Court())
+            if (SchemeRules.ReportsToCourt(favour, office) && SchemeBridges.Charge != null && SchemeBridges.Court != null && SchemeBridges.Court())
             {
                 int number = SchemeBridges.Charge(JusticeLaw.PervertingJustice, 900, price, _state.Seed ^ courtCase * 104729, false);
                 Logger?.Info("Schemes: the judge of case " + courtCase + " reported the offer: " + (number > 0 ? "case " + number : "no case could be opened") + ".");

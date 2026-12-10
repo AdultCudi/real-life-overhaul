@@ -15,8 +15,10 @@ namespace RealLifeOverhaul
 {
     /// <summary>
     /// The people a job puts on the street: two characters at most, the jobs' own, made on first need and reused. A person seen
-    /// gets a new look while shelved (People/Looks), so the next fare has another face; a seeded one keeps theirs. Nothing runs
-    /// by itself: the director calls <see cref="Cull"/> while somebody is out.
+    /// gets a new look while shelved (People/Looks), so the next fare has another face; a seeded one keeps theirs. Somebody in
+    /// particular is asked after before they are put out (<see cref="ReadyAs"/>), or dressed on the shelf ahead of need
+    /// (<see cref="WearAhead"/>), so their look is built at the pace of People/Looks and never two in one frame. Nothing runs by
+    /// itself: the director calls <see cref="Cull"/> while somebody is out.
     /// </summary>
     public sealed class JobCast
     {
@@ -144,6 +146,90 @@ namespace RealLifeOverhaul
                 _logger?.Error(e);
                 _logger?.Warn("Jobs: characters could not be made (see the error above); jobs that need a person are off for this session.");
                 return null;
+            }
+        }
+
+        /// <summary>
+        /// True if <paramref name="seed"/>'s person can be put out without a look built outside the pace of People/Looks: somebody
+        /// on the shelf wears it, or a look may be built this frame. A pass over the two.
+        /// </summary>
+        public bool ReadyAs(int seed, bool female, bool formal)
+        {
+            for (int i = 0; i < Size; i++)
+            {
+                if (!_out[i] && _people[i] != null && _people[i].IsValid && Wears(i, seed, female, formal))
+                {
+                    return true;
+                }
+            }
+            return Looks.Free;
+        }
+
+        /// <summary>
+        /// Dresses somebody on the shelf in <paramref name="seed"/>'s look ahead of need, when nobody there wears it yet and People/Looks
+        /// allows a look now, so the frame they are put out in builds none. Whoever wears <paramref name="keep"/>, a look also wanted
+        /// soon (0 for none), is left as they are. True once somebody on the shelf wears it. A pass over the two, and a look at most.
+        /// </summary>
+        public bool WearAhead(int seed, bool female, bool formal, int keep)
+        {
+            if (_failed || _host == null || seed == 0)
+            {
+                return false;
+            }
+            int slot = -1;
+            for (int i = 0; i < Size; i++)
+            {
+                if (_out[i])
+                {
+                    continue;
+                }
+                bool here = _people[i] != null && _people[i].IsValid;
+                if (here && Wears(i, seed, female, formal))
+                {
+                    return true;
+                }
+                if (slot < 0 && (!here || keep == 0 || _wears[i] != keep))
+                {
+                    slot = i;
+                }
+            }
+            if (slot < 0 || !Looks.Free)
+            {
+                return false;
+            }
+            try
+            {
+                StreetActor person = _people[slot];
+                if (person == null || !person.IsValid)
+                {
+                    person = Create(_host.transform.position, seed, female, formal);   // made in the look: the one merge
+                    _people[slot] = person;
+                    Shelve(person);
+                }
+                else
+                {
+                    GameObject body = person.Character.gameObject;
+                    body.SetActive(true);
+                    try
+                    {
+                        Dress(person, seed, female, formal);
+                    }
+                    finally
+                    {
+                        body.SetActive(false);   // back on the shelf as found, whatever the dressing did
+                    }
+                }
+                Wear(slot, seed, female, formal);
+                _fixed[slot] = true;   // a seeded look: kept on the shelf for them, rolled anew for anybody else
+                _stale[slot] = false;
+                return true;
+            }
+            catch (Exception e)
+            {
+                _failed = true;
+                _logger?.Error(e);
+                _logger?.Warn("Jobs: characters could not be made (see the error above); jobs that need a person are off for this session.");
+                return false;
             }
         }
 

@@ -138,8 +138,12 @@ internal static partial class Program
         string staff = File.ReadAllText(System.IO.Path.Combine(ui, "Employees", "EmployeesScreen.View.cs")), rivalStaff = File.ReadAllText(System.IO.Path.Combine(ui, "Employees", "RivalStaffScreen.cs"));
         string contacts = File.ReadAllText(System.IO.Path.Combine(ui, "Contacts", "ContactsScreen.Read.cs")), pictures = File.ReadAllText(System.IO.Path.Combine(ui, "..", "Phone", "Contacts", "ContactPictures.cs"));
         Check(painters == 0 && staff.Contains("FaceSources.Employee(") && rivalStaff.Contains("FaceSources.Employee(") && contacts.Contains("Face(c);") && contacts.Contains("FaceSources.Player(")
-              && pictures.Contains("Ui.UiFaces.Source(id,"),
+              && pictures.Contains("Ui.UiFaces.Source(p.Id,"),
             "faces: no screen paints a face of its own; employees, a rival's staff, contacts and the mod's people (the cast, a partner, a roommate) are told to the one rule");
+        string director = ModSource("Ui/UiDirector.cs");
+        string forget = MemberText(director, "private static void ForgetFaces()");
+        Check(forget.Contains("UiFaces.Clear();") && forget.Contains("ContactFaces.Forget();") && forget.Contains("FaceSources.Forget();") && Between(director, "private static void ForgetCity()", "private static void ForgetFaces()").Contains("ForgetFaces"),
+            "faces: a new city forgets everybody told, the picture sources and both caches together, so a name the next save has no picture for is painted");
         TycoonFaceChecks();
     }
 

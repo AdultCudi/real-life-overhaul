@@ -219,10 +219,16 @@ internal static partial class Program
     private static void StudyLoan()
     {
         Check(StudyRules.LoanInterest(1000000, 60) > 0 && StudyRules.LoanInterest(0, 60) == 0, "study: the loan's interest runs on what is owed");
-        Check(StudyRules.LoanRepayment(500000, StudyCatalogue.LoanThreshold, 8, 1000) == 0, "study: nothing is taken from pay at the threshold");
-        long take = StudyRules.LoanRepayment(500000, StudyCatalogue.LoanThreshold + 1000, 8, 1000);
+        Check(StudyRules.LoanRepayment(500000, StudyCatalogue.LoanThreshold, 8 * 60, 1000) == 0, "study: nothing is taken from pay at the threshold");
+        long take = StudyRules.LoanRepayment(500000, StudyCatalogue.LoanThreshold + 1000, 8 * 60, 1000);
         Check(take == 8000L * StudyCatalogue.LoanShareBp / 10000, "study: the loan takes its share of what is paid over the threshold");
-        Check(StudyRules.LoanRepayment(100, StudyCatalogue.LoanThreshold + 100000, 8, 1000) == 100, "study: never more than is owed");
+        Check(StudyRules.LoanRepayment(100, StudyCatalogue.LoanThreshold + 100000, 8 * 60, 1000) == 100, "study: never more than is owed");
+        // By the minutes paid: a shift saved mid-hour and then ended repays what the whole hour does, not a whole hour for each piece, and a part of an hour is no whole one.
+        int rate = StudyCatalogue.LoanThreshold + 10000;
+        long hour = StudyRules.LoanRepayment(5000000, rate, 60, 1000);
+        long split = StudyRules.LoanRepayment(5000000, rate, 25, 1000) + StudyRules.LoanRepayment(5000000, rate, 35, 1000);
+        Check(hour == 10000L * StudyCatalogue.LoanShareBp / 10000 && split <= hour && hour - split <= 1, "study: the loan takes the same for an hour in two pieces as for the hour (" + split + " and " + hour + ")");
+        Check(StudyRules.LoanRepayment(5000000, rate, 10, 1000) < hour / 5 && StudyRules.LoanRepayment(5000000, rate, 119, 1000) < 2 * hour, "study: ten minutes of pay is no whole hour's repayment, and 119 minutes are not two");
         var f = new StudyFile();
         Check(StudyRules.LoanRoom(f, StudyCatalogue.LoanMost, 1000) && !StudyRules.LoanRoom(f, StudyCatalogue.LoanMost + 1, 1000), "study: the loan lends up to its most");
     }

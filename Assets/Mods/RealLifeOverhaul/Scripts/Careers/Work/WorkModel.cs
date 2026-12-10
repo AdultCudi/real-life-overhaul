@@ -49,7 +49,7 @@ namespace RealLifeOverhaul.Careers
         public int Via;
         public int Family = -1, Level = -1;   // the jobs board's ad it is, if it is one
         public string Lead = string.Empty;    // who of the people the player knows passed it on (Network's job lead); empty for none
-        public int Shift;                     // its working week fitted to the workplace's opening hours (OpenHoursRules.Pack); 0 not fitted yet: the profession's own
+        public int Shift;                     // its working week fitted to the workplace's opening hours (OpenHoursRules.Walking marks the days that start at opening); 0: the profession's own
 
         private Profession _fitted;           // the profession on that week, made again only when the week changes
         private int _fittedOf;
@@ -68,7 +68,7 @@ namespace RealLifeOverhaul.Careers
                 }
                 if (_fitted == null || _fittedOf != Shift || _fitted.Id != p.Id)
                 {
-                    _fitted = p.WithShift(OpenHoursRules.DaysOf(Shift), OpenHoursRules.HourOf(Shift), OpenHoursRules.HoursOf(Shift));
+                    _fitted = p.WithShift(OpenHoursRules.DaysOf(Shift), OpenHoursRules.HourOf(Shift), OpenHoursRules.HoursOf(Shift), OpenHoursRules.WalkOf(Shift));
                     _fittedOf = Shift;
                 }
                 return _fitted;
@@ -142,7 +142,7 @@ namespace RealLifeOverhaul.Careers
         public int TodayDay = -1, TodayMinutes;   // minutes worked on the working day TodayDay
         public int ClockIn = -1;      // the minute of that day the first stint began
         public int Due, Worked, Late, Absent;     // working days since the last review: due, worked, late, missed
-        public int WeekOf = -1, WeekMinutes;      // the week (day / 7) and the minutes worked in it
+        public int WeekOf = -1, WeekMinutes;      // the week ((day - 1) / 7) and the minutes worked in it
         public int Overtime;          // minutes over the working day since the last review
         public int Burnout;           // thousandths
         public int Rating, ReviewDay, LowRuns, Warnings;

@@ -238,7 +238,7 @@ namespace RealLifeOverhaul
             if (appeal != null)
             {
                 Said(JusticeText.T("reallife_justice_file_appealable", "number", JusticeText.N(appeal.Number),
-                    "day", JusticeText.N(appeal.ClosedDay + JusticeLaw.AppealWindowDays)));
+                    "day", JusticeText.N(JusticeLaw.AppealLastDay(appeal.ClosedDay, appeal.PrisonImposed))));
             }
             JusticePage page = Page(_text.ToString())
                 .Add(JusticeText.T("reallife_justice_file_actions"), JusticeText.T("reallife_justice_file_actions_hint"))

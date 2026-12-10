@@ -16,6 +16,36 @@ internal static partial class Program
         SocialOneTrainer();
         SocialPlanKept();
         SocialOpenHours();
+        SocialOutingPay();
+        SocialShopOwn();
+    }
+
+    // A bill nobody paid is not a treat: what Settle and the passions read is what was settled, not the button the player pressed.
+    private static void SocialOutingPay()
+    {
+        string scene = ModSource(@"Social\OutingScene.cs"), after = ModSource(@"Social\OutingScene.After.cs");
+        string start = MemberText(scene, "private void StartActivity(float now)");
+        int closed = start.IndexOf("_closed = true;", StringComparison.Ordinal);
+        int walk = closed >= 0 ? start.IndexOf("StartWalk(now);", closed, StringComparison.Ordinal) : -1;
+        int zero = closed >= 0 ? start.IndexOf("Talk.Pay = 0;", closed, StringComparison.Ordinal) : -1;
+        int covered = start.IndexOf("_covered = true;", StringComparison.Ordinal);
+        int theirs = covered >= 0 ? start.IndexOf("pay = SceneTalk.Theirs;", covered, StringComparison.Ordinal) : -1;
+        int written = start.IndexOf("Talk.Pay = pay;", StringComparison.Ordinal);
+        Check(zero > closed && zero < walk && theirs > covered && theirs < written,
+            "social, outing: a shut place leaves no answer about the bill, and a bill the other met is written back as theirs, so a treat nobody got is not rewarded");
+        Check(MemberText(after, "private void Settle(bool wentWell)").Contains("if (_paid <= 0 && pay != SceneTalk.Theirs)"),
+            "social, outing: an answer about a bill counts only when something was paid or they paid");
+    }
+
+    // The player's best shop is chosen among the player's own named shops, so a partner's row in a merged company's books hides nothing.
+    private static void SocialShopOwn()
+    {
+        string shop = MemberText(ModSource(@"Social\SocialTalk.cs"), "public static bool Shop(");
+        int loop = shop.IndexOf("foreach (", StringComparison.Ordinal);
+        int mine = shop.IndexOf("GoingPublic.Mine(own)", StringComparison.Ordinal);
+        int pick = shop.IndexOf("best = statement;", StringComparison.Ordinal);
+        Check(loop >= 0 && mine > loop && pick > mine && shop.Contains("string.IsNullOrEmpty(own.BusinessName)") && !shop.Contains("GoingPublic.Mine(registration)"),
+            "social, shop: the best shop is taken among the player's own named shops, not from every row of the day's books");
     }
 
     // Lent on day 10 to be paid back on day 15; the excuse on day 15 asks for a few more days, and nothing is asked in them.

@@ -133,7 +133,7 @@ namespace RealLifeOverhaul.Flare
             _sendLabel.color = Color.white;
         }
 
-        /// <summary>The compose sheet with a draft (a moment), for a reply to a post, or blank.</summary>
+        /// <summary>The compose sheet with a draft (a moment; -2 for the latest), for a reply to a post, or blank.</summary>
         private void OpenCompose(int draft, int replyTo)
         {
             FlareFile file = _director.File;
@@ -154,7 +154,7 @@ namespace RealLifeOverhaul.Flare
                 _compose.Draft = d.Id;
                 _compose.Pic = (d.Source == FlareSource.Photo || d.Source == FlareSource.Selfie) && !string.IsNullOrEmpty(d.Name) ? "f:" + d.Name : null;
             }
-            else if (draft == -1 && file.Drafts.Count > 0 && _composeWanted == -2)
+            else if (draft == -2 && file.Drafts.Count > 0)
             {
                 FlareDraft d = file.Drafts[file.Drafts.Count - 1];
                 _compose.Kind = d.Source;

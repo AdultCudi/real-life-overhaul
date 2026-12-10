@@ -33,6 +33,12 @@ namespace RealLifeOverhaul.Careers
                 : Fill("reallife_career_boards_phone", "employer", board.Name);
         }
 
+        /// <summary>
+        /// The figures the retire question's text holds: the pension age and how much less it pays before it. One maker for the Career app and the work screen (each passes
+        /// it to the game's own question box), so neither shows the bare {age} and {cut} again.
+        /// </summary>
+        public static object RetireFigures() => new { age = LifeRules.RetireAge.ToString(Inv), cut = Percent(LifeRules.EarlyCutBp / 100) };
+
         public static string Pair(string labelKey, string value) => FinanceText.Pair(labelKey, value);
 
         /// <summary>Whole money, as the Finance app writes it.</summary>

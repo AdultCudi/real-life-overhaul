@@ -59,8 +59,9 @@ namespace RealLifeOverhaul.Loyalty
                 LoyaltyGame.Average(reg, out f.MarginMille);
                 if (f.LastDay >= day)
                 {
-                    continue;   // worked already (a save made after this morning's turn)
+                    continue;   // worked already (a save made after this morning's turn): its hour so far was counted before the save
                 }
+                f.Fresh = true;
                 if (f.LastDay == day - 1)
                 {
                     bool ran = f.On;
@@ -113,7 +114,7 @@ namespace RealLifeOverhaul.Loyalty
                              + " of rewards and " + costs + " of card costs booked into yesterday's statement; every lift within 0 to " + LoyaltyRules.LiftMost
                              + "%, every day's rewards within " + LoyaltyRules.RewardMost / 10 + "% of its takings, no shop over its cap: " + (sound ? "PASS" : "FAIL"));
             }
-            HourNow(day, LoyaltyGame.Hour);   // the new day's first hour came before the game's daily run: given now, on the day's own customers
+            HourNow(day, LoyaltyGame.Hour, true);   // the new day's first hour came before the game's daily run: given now, on the day's own customers, to the files turned just now
         }
 
         // Every scheme's lift written into the game's figure where it moved, in one batch; a new day's is written whenever there is one.
@@ -152,7 +153,7 @@ namespace RealLifeOverhaul.Loyalty
                 int day = LoyaltyGame.Day;
                 if (_passDay == day)
                 {
-                    HourNow(day, LoyaltyGame.Hour);   // otherwise the day's turn gives this hour, once the game has drawn the day's customers
+                    HourNow(day, LoyaltyGame.Hour, false);   // otherwise the day's turn gives this hour, once the game has drawn the day's customers
                 }
             }
             catch (Exception e)
@@ -163,7 +164,7 @@ namespace RealLifeOverhaul.Loyalty
 
         // The hour under way at each running scheme: an opening hour that can serve nobody is counted, and members' baskets take a
         // product more (after the redraw, where the business waits for one).
-        private void HourNow(int day, int hour)
+        private void HourNow(int day, int hour, bool freshOnly)
         {
             if (_byReg.Count == 0)
             {
@@ -174,7 +175,9 @@ namespace RealLifeOverhaul.Loyalty
             foreach (KeyValuePair<BuildingRegistration, LoyaltyFile> pair in _byReg)
             {
                 LoyaltyFile f = pair.Value;
-                if (!f.On || f.LastDay != day || !LoyaltyGame.IsShop(pair.Key))
+                bool fresh = f.Fresh;
+                f.Fresh = false;
+                if (!f.On || f.LastDay != day || !LoyaltyGame.IsShop(pair.Key) || (freshOnly && !fresh))
                 {
                     continue;
                 }

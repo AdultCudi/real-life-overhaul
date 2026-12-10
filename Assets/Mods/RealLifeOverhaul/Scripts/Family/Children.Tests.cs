@@ -18,7 +18,7 @@ namespace RealLifeOverhaul.Family
             }
             if (FamilyState.Process == ProcessKind.None)
             {
-                if (FamilyState.AtHome() >= FamilyBalance.MaxChildren)
+                if (!HasSlot)
                 {
                     return "reallife_family_no_three";
                 }

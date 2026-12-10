@@ -87,9 +87,19 @@ internal static partial class Program
         VenturesExtraRules.Month(f2, extra, 160, 30, 2, 40, 1, said);
         Promise morale = extra.Promises[1];
         Check(morale.State == 2 && said.Any(e => e.What == DealNews.PromiseBroken) && deal.Misses == 1, "ventures: morale under the floor at a monthly check breaks the promise and counts as a missed target");
+        Check(said.Any(e => e.What == DealNews.PromiseBroken && e.Promise == (int)PromiseKind.Morale + 1 && e.Amount == 60), "ventures: the broken morale promise is told as one, with its floor of 60 and not as the cost promise's 0 a day");
         said.Clear();
         VenturesExtraRules.Month(f2, extra, 290, 30, 5, 80, 1, said);   // the firms promise is due (day 280): 5 businesses of 4 asked
         Check(extra.Promises[0].State == 1 && said.Any(e => e.What == DealNews.PromiseKept), "ventures: the businesses promise is kept on its day when the player runs enough");
+        Check(said.Any(e => e.What == DealNews.PromiseKept && e.Promise == (int)PromiseKind.Firms + 1 && e.Amount == 4), "ventures: the kept businesses promise is told as one, with the 4 businesses promised");
+        var notes = new HashSet<string>();
+        for (int promise = 0; promise <= (int)PromiseKind.Count; promise++)
+        {
+            notes.Add(DealRules.PromiseNote(promise, true));
+            notes.Add(DealRules.PromiseNote(promise, false));
+        }
+        Check(notes.Count == 2 * ((int)PromiseKind.Count + 1) && DealRules.PromiseNote(0, true) == "reallife_ven_note_promise_kept" && DealRules.PromiseNote(0, false) == "reallife_ven_note_promise_broken",
+            "ventures: each monthly promise has its own kept and broken text, and the cost promise keeps the one it had");
         Promise report = extra.Promises[2];
         Check(report.Missed >= 1, "ventures: a report not sent by the end of the quarter is missed");
         int keptBefore = report.Kept;
@@ -135,7 +145,7 @@ internal static partial class Program
         x.Hear(2, 480, 0);
         x.Hear(3, 500, 1);
         string line = VenturesExtraStore.Write(x);
-        VenturesExtra back = VenturesExtraStore.Read(line);
+        VenturesExtra back = VenturesExtraStore.Read(line, out _);
         Check(back != null && VenturesExtraStore.Write(back) == line && back.ValuationCount == 12 && back.Valuation[11] == 1014000 && back.Promises.Count == 2 && back.Terms.Count == 1 && back.Heards.Count == 2,
             "ventures save: the extras write and read back to the same line, the valuation ring capped at twelve months");
         var data = new Dictionary<string, string>();
@@ -143,6 +153,13 @@ internal static partial class Program
         Check(none.Promises.Count == 0 && none.Terms.Count == 0 && none.ValuationCount == 0 && none.MonthDone == -1, "ventures save: a save from before the extras loads as an empty set and plays on");
         data[VenturesExtraStore.Key] = "garbage~~~";
         Check(VenturesExtraStore.Load(data).Promises.Count == 0, "ventures save: a line that cannot be read gives an empty set, never a fault");
+        Check(RealLifeOverhaul.SaveLines.IsKept(data, VenturesExtraStore.Key), "ventures save: a line that cannot be read is kept in the save as it was read");
+        VenturesExtraStore.Save(data, new VenturesExtra());   // the director's next save writes the empty set over it
+        RealLifeOverhaul.SaveLines.PutBack(data);
+        Check(data[VenturesExtraStore.Key] == "garbage~~~", "ventures save: the unreadable line is put back after the next save, not replaced by an empty set");
+        var good = new Dictionary<string, string> { { VenturesExtraStore.Key, line } };
+        VenturesExtraStore.Load(good);
+        Check(!RealLifeOverhaul.SaveLines.IsKept(good, VenturesExtraStore.Key), "ventures save: a line that reads is not kept apart");
         data[VenturesExtraStore.Key] = line + "~z:future|fields";
         Check(VenturesExtraStore.Load(data).Promises.Count == 2, "ventures save: a later version's part is skipped, the rest read");
     }
@@ -181,7 +198,7 @@ internal static partial class Program
             }
             if (day == 60)
             {
-                restored = VenturesExtraStore.Read(day30);
+                restored = VenturesExtraStore.Read(day30, out _);
             }
         }
         Check(extra.ValuationCount == 12 && extra.Valuation[11] == (int)VenturesExtraRules.Valuation(file) && extra.Valuation[11] == 400000L * 10000 / 1200, "ventures run: over a year the valuation ring holds twelve months of the deal's implied value");

@@ -54,7 +54,7 @@ namespace RealLifeOverhaul
             {
                 _noRoomAt = -1;
             }
-            if (nearest >= 0 && _boss == null && onFoot && nearest != _noRoomAt && best < BossAppears * BossAppears)
+            if (nearest >= 0 && _boss == null && onFoot && nearest != _noRoomAt && LooksReady(nearest) && best < BossAppears * BossAppears)
             {
                 PutBoss(nearest, boards, best);
             }
@@ -86,6 +86,34 @@ namespace RealLifeOverhaul
                     }
                 }
             }
+        }
+
+        // The boss and, on the player's rota day, the colleague, in their looks on the shelf ahead of need from the depot's 100 m
+        // on foot, a look at a time at the pace of People/Looks: put out as they came, the two were two mesh merges in one frame
+        // (RLO-PERF-024). Never asked in a car, indoors or on a job: a look for a boss nobody walks up to is a merge for nothing.
+        // True once both wear them; then a pass over the two a look.
+        private bool LooksReady(int employer)
+        {
+            Employer who = CareerCatalogue.All[employer];
+            bool mate = MateLook(employer, who, TimeHelper.CurrentDay, out _, out int mateSeed, out bool mateFemale);
+            return _cast.WearAhead(who.Seed, who.BossFemale, true, mate ? mateSeed : 0)
+                   && (!mate || _cast.WearAhead(mateSeed, mateFemale, false, who.Seed));
+        }
+
+        // The colleague who waits at the office on a day, with the same face every time: on the player's rota day only.
+        private static bool MateLook(int employer, Employer who, int day, out int mate, out int seed, out bool female)
+        {
+            mate = 0;
+            seed = 0;
+            female = false;
+            if (!CareerState.Employed || CareerState.EmployerIndex != employer || !CareerState.ShiftOpen(day))
+            {
+                return false;
+            }
+            mate = day % who.Colleagues.Length;
+            seed = who.Seed + 11 * (mate + 1);
+            female = (mate + who.Seed) % 2 == 0;
+            return true;
         }
 
         private void PutBoss(int employer, JobBoards boards, float distanceSqr)
@@ -131,14 +159,12 @@ namespace RealLifeOverhaul
         // On the player's rota day a colleague waits at the office too, across the board from the boss, with the same face every time.
         private void PutMate(int employer, Employer who, Vector3 place, Vector3 outward)
         {
-            int day = TimeHelper.CurrentDay;
-            if (!CareerState.Employed || CareerState.EmployerIndex != employer || !CareerState.ShiftOpen(day)
+            if (!MateLook(employer, who, TimeHelper.CurrentDay, out int mate, out int seed, out bool female)
                 || !CitySpots.Stand(place, 0.45f, out Vector3 spot) || FlatSqr(spot - _bossAt) < 1.5f * 1.5f)
             {
                 return;
             }
-            int mate = day % who.Colleagues.Length;
-            StreetActor person = _cast.Put(spot, false, who.Seed + 11 * (mate + 1), (mate + who.Seed) % 2 == 0, false);
+            StreetActor person = _cast.Put(spot, false, seed, female, false);
             if (person == null)
             {
                 return;

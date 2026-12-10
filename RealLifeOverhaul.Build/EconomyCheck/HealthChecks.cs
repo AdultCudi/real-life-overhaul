@@ -760,6 +760,11 @@ internal static partial class Program
         Check(HealthMoneyOf(a, true) == ownBefore, "health people: the player's own household's money is never touched");
         Check(slices > 3 && ob.Cursor < 0 && ob.Cases == oa.Cases && ob.Bills == oa.Bills && ob.LostWages == oa.LostWages && ob.Debt == oa.Debt && ob.IllNow == oa.IllNow && HealthMoneyOf(b, false) == after,
             "health save: the day's pass cut into " + slices + " slices with a save and a load between each gives the very same day (nobody drawn twice, nobody left out)");
+        // The test button asks the day's draws again over a day whose pass has run: it counts the same ill and moves no money and no sum.
+        long moneyKept = HealthMoneyOf(a, false), ownKept = HealthMoneyOf(a, true), billsKept = oa.Bills;
+        int casesKept = oa.Cases, ill1 = HealthPeople.CountIll(a, 51, day), ill2 = HealthPeople.CountIll(a, 51, day);
+        Check(ill1 == oa.Cases && ill1 == ill2 && HealthMoneyOf(a, false) == moneyKept && HealthMoneyOf(a, true) == ownKept && oa.Cases == casesKept && oa.Bills == billsKept,
+            "health test: counting the day's ill again over a finished pass finds the same " + ill1 + " and charges nobody a second time");
         // The same day run again changes the people again only because it is run again: the draws themselves are the day's own.
         PopulationState c1 = HealthCity(3000, 9), c2 = HealthCity(3000, 9);
         var o1 = new PopHealth();

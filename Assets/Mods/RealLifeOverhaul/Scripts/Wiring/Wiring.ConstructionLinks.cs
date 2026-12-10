@@ -141,6 +141,8 @@ namespace RealLifeOverhaul
                 ConstructionBridges.Storm = () => Weather.Sky == Sky.Storm;
                 ConstructionBridges.Qualified = TradesBridges.Qualified;
                 ConstructionBridges.Commission = (project, storeys, units, budget) => TradesBridges.Commission(project, storeys, units, (int)Math.Min(int.MaxValue, Math.Max(0L, budget)));
+                ConstructionBridges.CommissionRoom = TradesBridges.CommissionRoom;
+                ConstructionBridges.WithdrawBrief = TradesBridges.WithdrawBrief;
                 ConstructionBridges.DesignOf = DesignOf;
                 ConstructionBridges.People = DemandLinks.Build;   // the living population's buyers and tenders (Wiring/DemandLinks)
                 ConstructionBridges.RivalNews = MarketsBuildLinks.RivalNews;
@@ -265,6 +267,8 @@ namespace RealLifeOverhaul
                 ConstructionBridges.Storm = null;
                 ConstructionBridges.Qualified = null;
                 ConstructionBridges.Commission = null;
+                ConstructionBridges.CommissionRoom = null;
+                ConstructionBridges.WithdrawBrief = null;
                 ConstructionBridges.DesignOf = null;
                 ConstructionBridges.RivalNews = null;
                 ConstructionBridges.HedgePlan = null;

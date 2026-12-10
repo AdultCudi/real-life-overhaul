@@ -292,7 +292,7 @@ namespace RealLifeOverhaul.Meta
                 S("photos").For("photos").Main("phone_camera").Opts("phone_camera_grid").Also("camera gallery photo photos picture pictures selfie grid filter frame wallpaper")),
 
             G("city",
-                S("citylife").For("citylife").Main("city_life").Opts("city_density", "city_workers", "city_everyday", "city_interactions").Opts("christmas_street")
+                S("citylife").For("citylife").Main("city_life").Opts("city_density", "city_workers", "city_everyday", "city_interactions").FreeOpts("christmas_street")
                     .Also("christmas_street", "christmas xmas trees tree decorations lights street december holiday remove hide nuke")
                     .Also("pedestrians passers-by pavement crowd"),
                 S("newbuildings").For("newbuildings").Main("new_buildings").Also("building buildings new construction copy design district ground plot land street address"),

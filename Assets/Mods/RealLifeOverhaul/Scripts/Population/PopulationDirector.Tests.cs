@@ -18,6 +18,7 @@ namespace RealLifeOverhaul.Population
                 return;
             }
             StandDown("the test generates the city again", false);
+            SaveLines.Release(PopulationGame.Data(), PopulationStore.Key);   // the player chose afresh: the city made now may replace a line that could not be read
             _fresh = true;
             _starting = false;
             PopulationText.Toast(NotificationType.Info, "reallife_pop_note_generating", null);

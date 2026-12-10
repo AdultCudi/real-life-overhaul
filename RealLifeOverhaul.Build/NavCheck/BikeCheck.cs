@@ -154,6 +154,10 @@ internal static partial class Program
             "bikes source: the panel, the messages (first on the game's event) and the car park's list get the bike's name");
         Check(two.Contains("_names.Ride(_riding)") && two.Contains("_names.Frame()") && two.Contains("_names.Quick()") && two.Contains("_names.Dispose()"),
             "bikes source: the names are looked after on getting on and off, each frame of a ride, four times a second, and let go at the end");
+        string hires = Source(scripts, @"Garage\TwoWheelers.Making.cs");
+        Check(Body(hires, "private bool CollectHires(").Contains("ridden = true") && Body(hires, "private bool CollectHires(").Contains("return ridden;")
+              && two.Contains("if (!CollectHires(save, day))") && Body(two, "if (!CollectHires(save, day))").Contains("_day = day;"),
+            "bikes source: a hire due while it is being ridden is looked at again until the rider gets off, not left to the next midnight");
         string strikes = Source(scripts, @"Ragdoll\CarStrikes.cs");
         Check(strikes.Contains("selected is ScooterController") && strikes.Contains("!_twoWheeler") && strikes.Contains("StrikePedestrian(walker, thrown, hit, body)")
               && strikes.Contains("PedestrianIncidents.KnockedBelow"),

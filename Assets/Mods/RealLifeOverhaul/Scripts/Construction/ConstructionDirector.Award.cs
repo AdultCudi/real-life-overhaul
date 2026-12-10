@@ -90,9 +90,9 @@ namespace RealLifeOverhaul.Construction
             }
             if (!a.Voting && day >= AwardRules.ShortlistDay(a.Year, dpy) && a.Entries.Count > 0)
             {
-                Shortlist(day);
+                Shortlist(day);   // counts its own day's votes
             }
-            if (a.Voting)
+            else if (a.Voting)
             {
                 Votes(day);
             }

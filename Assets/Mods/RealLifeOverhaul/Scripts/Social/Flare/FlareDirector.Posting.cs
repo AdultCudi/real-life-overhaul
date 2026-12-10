@@ -130,7 +130,7 @@ namespace RealLifeOverhaul.Flare
             {
                 d = new FlareDraft { Id = -1, Source = c.Kind, Day = day, Hour = Save.Hour, Place = c.Place, Name = c.Name, Arg = c.Arg };
             }
-            FlareTone tone = c.ToneChosen ? c.Tone : FlareRules.BestTone(d.Source);
+            FlareTone tone = c.ToneChosen ? c.Tone : FlareRules.DefaultTone(d.Source);
             ReadPeople();
             bool tag = c.Tag && d.Person >= 0;
             bool counts = _testViral || FlareRules.Counts(_file, day);
@@ -181,7 +181,7 @@ namespace RealLifeOverhaul.Flare
                 return null;
             }
             int id = _file.NextId++;
-            FlareTone reportTone = c.ToneChosen ? c.Tone : FlareTone.Honest;
+            FlareTone reportTone = c.ToneChosen ? c.Tone : FlareRules.DefaultTone(FlareSource.Report);
             int reach = Math.Max(1, FlareRules.Reach(_file.Followers, FlareRules.Quality(FlareSource.Report, false, false), FlareRules.ToneFit(FlareSource.Report, reportTone)));
             var p = new FlarePost
             {
@@ -222,7 +222,8 @@ namespace RealLifeOverhaul.Flare
             int id = _file.NextId++;
             var p = new FlarePost
             {
-                Id = id, Day = day, Hour = Save.Hour, Author = FlareAuthor.Player, Source = FlareSource.Reply, Tone = c.ToneChosen ? c.Tone : FlareTone.Honest, ReplyTo = parent.Id,
+                Id = id, Day = day, Hour = Save.Hour, Author = FlareAuthor.Player, Source = FlareSource.Reply, ReplyTo = parent.Id,
+                Tone = c.ToneChosen ? c.Tone : FlareRules.DefaultTone(FlareSource.Reply),
                 Seed = FlareRules.Roll(_file.Seed, id, 17) * 1000 + FlareRules.Roll(_file.Seed, id, 29), Reach = Math.Max(1, parent.Reach / 20), Place = parent.Place, Name = parent.Name
             };
             p.Likes = p.Reach / 15;

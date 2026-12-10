@@ -366,13 +366,18 @@ namespace RealLifeOverhaul
             Loaded = true;
             if (data != null && data.TryGetValue(Key, out string text) && !string.IsNullOrEmpty(text))
             {
+                bool read;
                 try
                 {
-                    Parse(text);
+                    read = Parse(text);
                 }
                 catch (System.Exception)
                 {
-                    Clear();   // a damaged line costs the career, never the load
+                    read = false;
+                }
+                if (!read)
+                {
+                    Clear();   // a damaged line, or one of another version, costs the career, never the load
                     SaveLines.Unreadable(data, Key, "it could not be read");   // the line is kept as it is (Core/SaveLines)
                 }
             }
@@ -424,19 +429,20 @@ namespace RealLifeOverhaul
             }
         }
 
-        private static void Parse(string text)
+        // False for a line this build cannot read (another version, a part missing or a number damaged): the caller keeps it as it was.
+        private static bool Parse(string text)
         {
             string[] parts = text.Split('|');
             if (parts.Length < 7 || parts[0] != Version)
             {
-                return;
+                return false;
             }
             int[] spell = Numbers(parts[2], 13);
             int[] review = Numbers(parts[3], 8);
             int[] totals = Numbers(parts[4], 5);
             if (spell == null || review == null || totals == null)
             {
-                return;
+                return false;
             }
             TotalShifts = totals[0];
             TotalEarned = totals[1];
@@ -455,11 +461,16 @@ namespace RealLifeOverhaul
                     Banned[index] = until;
                 }
             }
+            bool whole = true;
             foreach (string entry in parts[6].Split(';'))
             {
                 int equals = entry.IndexOf('=');
                 int index = equals > 0 ? CareerCatalogue.IndexOf(entry.Substring(0, equals)) : -1;   // an employer this build does not have is dropped
                 int[] values = index >= 0 ? Numbers(entry.Substring(equals + 1), 5) : null;
+                if (index >= 0 && values == null)
+                {
+                    whole = false;   // an employer it has, with numbers it cannot read: damaged
+                }
                 if (values == null || Past.Count >= CareerCatalogue.HistoryMost)
                 {
                     continue;
@@ -475,7 +486,7 @@ namespace RealLifeOverhaul
             int employer = CareerCatalogue.IndexOf(parts[1]);
             if (employer < 0 || spell[1] == 0)
             {
-                return;   // not employed, or by somebody this build does not have: the history above stands
+                return whole;   // not employed, or by somebody this build does not have: the history above stands
             }
             EmployerIndex = employer;
             Rank = Clamp(spell[0], 0, CareerCatalogue.All[employer].Ranks.Length - 1);
@@ -499,6 +510,7 @@ namespace RealLifeOverhaul
             Stops = review[5];
             Tips = review[6];
             Shifts = review[7];
+            return whole;
         }
 
         private static int Clamp(int value, int low, int high)

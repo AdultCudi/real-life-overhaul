@@ -27,7 +27,10 @@ namespace RealLifeOverhaul.Ui
             }
         }
 
-        /// <summary>Options, Tests: Build mode's switch off for the next opening, then on again.</summary>
+        /// <summary>
+        /// Options, Tests: Build mode's switch the other way for the next opening, and back on the next press. Build mode picks its face only when it opens, so
+        /// a switch put off and on again in one press would never show the old panels.
+        /// </summary>
         public void TestBuildSwitch()
         {
             try
@@ -42,9 +45,9 @@ namespace RealLifeOverhaul.Ui
                     d.Mode.Close();
                 }
                 string option = UiScreenSwitches.OptionOf(BuildFace.ScreenId);
-                UiScreenSwitches.Set(option, !UiScreenSwitches.On(BuildFace.ScreenId));
-                UiScreenSwitches.Set(option, true);
-                Notifications.Show(NotificationType.Info, "reallife_ui_test_build_switch", null, 8f);
+                bool on = !UiScreenSwitches.On(BuildFace.ScreenId);
+                UiScreenSwitches.Set(option, on);
+                Notifications.Show(NotificationType.Info, on ? "reallife_ui_test_build_kit" : "reallife_ui_test_build_game", null, 8f);
             }
             catch (System.Exception e)
             {

@@ -253,14 +253,14 @@ namespace RealLifeOverhaul.Districts
             for (int i = 0; i < _districts.Count; i++)
             {
                 MapDistrict d = _districts[i];
-                if (_months.Change(today, year, d.Id, layer, d.Figure[layer], d.HasFigure[layer], out long was, out int _))
+                if (_months.Change(today, year, d.Id, layer, d.Figure[layer], d.HasFigure[layer], out long was, out int _) && !(was == 0 && ByPercent(layer)))
                 {
                     delta += d.Figure[layer] - was;
                     start += was;
                     n++;
                 }
             }
-            if (n == 0)
+            if (n == 0 || (start == 0 && ByPercent(layer)))
             {
                 return new UiInfoRow { Label = label, Value = UiText.T("reallife_map_no_change"), Ink = UiRole.Muted };
             }
@@ -290,6 +290,10 @@ namespace RealLifeOverhaul.Districts
             if (!d.HasFigure[layer] || !_months.Change(today, year, d.Id, layer, d.Figure[layer], true, out long was, out int tenths))
             {
                 return;
+            }
+            if (was == 0 && ByPercent(layer))
+            {
+                return;   // a percentage of nothing says nothing; a count layer shows how many
             }
             long delta = d.Figure[layer] - was;
             row.Month = ByPercent(layer) ? Percent(tenths, true) : Count(delta);

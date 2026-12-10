@@ -82,6 +82,13 @@ namespace RealLifeOverhaul.Ui
             return whole;
         }
 
+        /// <summary>
+        /// The width of a column of its own, px: <paramref name="least"/>, or what its title needs on two lines where a longer translation needs more.
+        /// A page that names the width of a column beside shared ones calls it, so a language's title is never put on three lines or split mid-word
+        /// because the squeeze below the title's two lines came after the page's choice. Cost: a few text measures, made when the page is built.
+        /// </summary>
+        public static float OfHead(string title, float least) => Math.Max(least, HeadNeed(title, false));
+
         private static float LongestWord(string title)
         {
             float most = 0f;

@@ -199,6 +199,10 @@ namespace RealLifeOverhaul
             {
                 _card = ShiftCard.Make(_logger);   // the game's job panel; null leaves the instructions to notifications
             }
+            for (int i = 1; i <= 3; i++)
+            {
+                _card?.Line(i, null, WorldPanel.White());   // a kept card still holds the last drive's checkpoints and faults until the new drive writes them
+            }
             _hudNext = _hudMinor = _hudSerious = _hudSecs = -1;
             _toldObjective = null;
             _title = Licences.T(lesson ? "reallife_lic_test_title_lesson" : "reallife_lic_test_title", "class", Licences.ClassName(kind));

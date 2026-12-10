@@ -33,7 +33,7 @@ namespace RealLifeOverhaul.Landmarks
         private DoorPanel _panel;
         private Action _join;
         private int _panelFor = -1;
-        private int _panelLines = -1;
+        private long _panelLines = -1;   // what the panel shows, as a number: the day too, for the stadium's fixture and result change at midnight
         private MapPlaces.Category _map;
         private int _mapFor = int.MinValue;
 
@@ -345,7 +345,7 @@ namespace RealLifeOverhaul.Landmarks
             }
             LandmarkFile f = _state.Files[at];
             bool opening = Opening(f, day, hour);
-            int lines = at * 10 + (opening ? 1 : 0) + (f.Joined ? 2 : 0);
+            long lines = (long)day * 100 + at * 10 + (opening ? 1 : 0) + (f.Joined ? 2 : 0);
             if (_panel == null)
             {
                 _panel = new DoorPanel(Logger, "Landmarks check (panel)");

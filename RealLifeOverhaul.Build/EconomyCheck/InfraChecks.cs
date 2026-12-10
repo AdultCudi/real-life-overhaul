@@ -77,6 +77,16 @@ internal static partial class Program
         high.Net = false;
         Check(InfraRules.Outage(11, high, 5), "infra: with its connection cut it is down");
         Check(!InfraRules.Outage(11, new DataCentre { Power = false }, 5), "infra: an empty data centre has nothing to go down");
+        // the tier picker states the chance the rule rolls (per mille a day, so tier I is 2%), not ten times it, with the decimal tiers III and IV need
+        string fitApp = ModSource(@"Tech\Infra\TechApp.Infra.cs"), fitLive = ModSource(@"Ui\Tech\TechLive.Infra.cs");
+        Check(fitApp.Contains("TechText.Chance(InfraCatalogue.OutageChance[i])") && fitLive.Contains("TechText.Chance(InfraCatalogue.OutageChance[tier])")
+              && !fitApp.Contains("OutageChance[i] * 10") && !fitLive.Contains("OutageChance[tier] * 10") && InfraCatalogue.OutageChance[0] == 20,
+            "infra: the fit-out tier picker shows the outage chance as per mille a day (2% for tier I), not ten times it");
+        // a server room or office built again after furniture changed is planned from the door of the visit, not from where the player stands then
+        string props = ModSource(@"Tech\Sites\SiteProps.cs"), sites = ModSource(@"Tech\Sites\TechSites.cs"), roomView = ModSource(@"Tech\Sites\ServerRoomView.cs"), officeView = ModSource(@"Tech\Sites\OfficeView.cs");
+        Check(props.Contains("class VisitDoor") && props.Contains("if (visit != null && visit.Known)") && props.Contains("float.PositiveInfinity, true,") && roomView.Contains("player.transform.forward, visit, out Vector3 door")
+              && officeView.Contains("player.transform.forward, visit, out Vector3 door") && sites.Contains("_room.Begin(manager, centre, day, _door)") && sites.Contains("_office.Begin(manager, TalentGame.NameOf(reg), _door)") && sites.Contains("_door.Clear();"),
+            "infra: the door of a room is the visit's own (the nearest way out at any distance, kept until the player leaves), not the player's spot at each rebuild");
     }
 
     private static void InfraCloud()

@@ -91,6 +91,7 @@ namespace RealLifeOverhaul
 
         public const int DailyShifts = 2;            // shifts of one gig a day: a client does not want the same hand three times, and the Gig Line says how many are left
         public const int MaxLevel = 4;
+        public const int StockerBoxesMost = 8;       // boxes: the most a stocker's delivery can be, the table's six and an offer's spread of two (GigOffers.Draw); the pile has a place for each
         public const float LevelBonus = 0.06f;       // pay per level above the first: a spammed gig reaches the top level in two days, so it is a smaller step now
         public const int ReferenceLevel = 2;         // the level in any job that earns a reference letter
         public const int StrikesToSack = 3;          // failed shifts in a job before it lets the player go

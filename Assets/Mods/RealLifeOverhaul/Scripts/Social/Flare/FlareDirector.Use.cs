@@ -322,7 +322,7 @@ namespace RealLifeOverhaul.Flare
             FlareShop mine = default(FlareShop);
             bool owned = players && ShopOfSlot(target, out mine);   // the business as it is theirs today; not once it is sold or shut
             int move = FlareUseRules.RivalMoveFor(rolled, target >= 0 && (!players || owned));
-            int followers = 400 + FlareRules.Roll(_city.Seed, day, 81) % 4000;
+            int followers = FlareUseRules.RivalFollowers(_city.Seed, day);
             FlareInfluencer hired = null;
             if (move == 1 && _file != null && _file.Influencers.Count > 0)
             {
@@ -354,9 +354,9 @@ namespace RealLifeOverhaul.Flare
                     _city.Sour[target * n + d] += FlareUseRules.RivalSour;
                 }
             }
-            else if (_city.RivalBoosts.Count < 16)
+            else
             {
-                _city.RivalBoosts.Add(new FlareBoost
+                FlareUseRules.AddRivalBoost(_city.RivalBoosts, new FlareBoost
                 {
                     Post = day, Place = place, FromMinute = day * 1440 + hour * 60, Hours = ex.Hours, Visitors = ex.Visitors, Cents = ex.Cents,
                     Percent = ex.Percent, Hour = hour, Flags = 1 | 2 | 16 | (move == 1 ? FlareBoost.PaidFlag : 0) | (ex.Flopped ? 4 : 0) | (ex.WentViral ? 8 : 0)

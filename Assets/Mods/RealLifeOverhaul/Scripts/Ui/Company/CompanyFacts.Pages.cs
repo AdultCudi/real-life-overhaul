@@ -31,6 +31,7 @@ namespace RealLifeOverhaul.Ui
     {
         public string Id;
         public string Name, Role, Status;
+        public string Face;                     // the key their face is drawn by (FaceSources.Key); null: the name
         public UiRole StatusTone = UiRole.Ok;
         public float Hue;
         public UiRole Ring = UiRole.Ok;
@@ -74,9 +75,9 @@ namespace RealLifeOverhaul.Ui
         public string TreeTitle, TreeFoot;
         public string[] Filters = new string[0];        // "All", "Needs you", "Open posts"
         public string[] FilterIds = new string[0];      // on the policy centre: the node each scope chip picks
-        public string[] TreeDistricts = new string[0];  // each tree row's district, by its name; null for the owner and the executives (the district filter reads it)
+        public string[] TreeDistricts = new string[0];  // each tree row's district or region, by its name; null for the owner and the executives (the district filter reads it)
         public bool[] TreeNeeds = new bool[0];          // each tree row: something at its place waits for the owner (the state filter reads it)
-        public string[] Districts = new string[0];      // the districts the places stand in, in order of first appearance: the district filter turns through them
+        public string[] Districts = new string[0];      // the districts and regions the places stand in, in order of first appearance: the district filter turns through them
         public string Chosen;                           // the id of the row the page shows
         public CompanyProfile Profile;                  // null while nothing is chosen
         public CompanyPage Sub = new CompanyPage();     // the page of a sub page (the inbox, the policy centre, the dashboards, the seats...): a list and a card
@@ -88,6 +89,7 @@ namespace RealLifeOverhaul.Ui
     public struct CompanyRotaPerson
     {
         public string Name, Role, Hours;
+        public string Face;                     // the key their face is drawn by (FaceSources.Key); null: the name
         public float Hue;
         public UiRole Ring, HoursTone;
         public string[] Shifts;                 // seven: "07-15", or null for a day off
@@ -110,6 +112,7 @@ namespace RealLifeOverhaul.Ui
     public struct CompanyRotaFolk
     {
         public string Name, Role, Asks, Figure, Note;   // Asks: "20 to 32 hours a week"; Figure: the plan's hours; Note: "4 h over", or null
+        public string Face;                     // the key their face is drawn by (FaceSources.Key); null: the name
         public float Hue;
         public UiRole Ring, Tone;
         public int Least, Most, Plan;           // the range asked (Most 0: no ceiling) and the hours the plan gives, for the bar; Least and Most both 0: no range
@@ -164,6 +167,7 @@ namespace RealLifeOverhaul.Ui
         public bool Overtime;
         public CompanyAct OvertimeAct;
         public string ShiftNote;                            // what the plan in use's shift lengths leave uncovered; null where none are set
+        public string Working;                              // "Working out the week." while this page stands for a week being worked out again; null otherwise
         public CompanyButton Copy, Fill, Back, Edit;
         public string ModeTitle, ModePicked;                // "Planner mode"; what Auto picked, when Auto is chosen
         public string[] ModeOptions = new string[0];
@@ -220,6 +224,7 @@ namespace RealLifeOverhaul.Ui
         public string Id;
         public UiIcon Icon;
         public string Name, Place, Manager;
+        public string ManagerFace;              // the key the manager's face is drawn by (FaceSources.Key); null: the name
         public float ManagerHue;
         public string State;
         public UiRole StateTone;
@@ -246,6 +251,7 @@ namespace RealLifeOverhaul.Ui
         public bool HasLead;
         public string LeadKicker, LeadTitle, LeadBody;
         public string LeadAsker;
+        public string LeadFace;                 // the key the asker's face is drawn by (FaceSources.Key); null: the name
         public float LeadHue;
         public CompanyButton[] LeadButtons = new CompanyButton[0];
         // The licences.

@@ -13,9 +13,13 @@ namespace RealLifeOverhaul
     {
         private static Action<bool> _done;
         private static float _askBy;   // real time by which the conversation must be over and the list asked for; 0: asked
+        private static int _request;   // counts the askings, so a cooking that was dropped late never settles a newer one
 
         /// <summary>True from the asking until Family has heard how it went.</summary>
         public static bool Waiting => _done != null;
+
+        /// <summary>The number of the asking that is waiting now, or 0 when none is: the cooking that takes the meal holds it, and only it can settle that asking.</summary>
+        public static int Request => _done != null ? _request : 0;
 
         /// <summary>Asks for the cooking list once the player is free; false, and nothing asked, where Home cannot cook here.</summary>
         public static bool Start(Action<bool> done)
@@ -27,6 +31,7 @@ namespace RealLifeOverhaul
             }
             Finish(false);   // (an earlier one never settled)
             _done = done;
+            _request++;
             _askBy = UnityEngine.Time.unscaledTime + 120f;   // the list once the conversation is closed (Tick)
             return true;
         }
@@ -55,9 +60,16 @@ namespace RealLifeOverhaul
             }
         }
 
-        /// <summary>Family hears how it went, once; nothing if no meal together was asked for.</summary>
-        public static void Finish(bool served)
+        /// <summary>
+        /// Family hears how it went, once; nothing if no meal together was asked for. With a request number (<see cref="Request"/> as the cooking took it) only that asking
+        /// is settled: a cooking dropped after a newer asking began leaves the newer one as it is.
+        /// </summary>
+        public static void Finish(bool served, int request = 0)
         {
+            if (request != 0 && request != _request)
+            {
+                return;
+            }
             Action<bool> done = _done;
             _done = null;
             if (done == null)

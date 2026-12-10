@@ -578,7 +578,7 @@ namespace RealLifeOverhaul
         {
             SaveHook.Drop(_onSave);
             _panel.Hide();
-            _clock?.Close();   // the game's activity panel goes; nothing more is settled through it
+            _clock?.Close(why != JobEnd.Fault);   // the game's activity panel goes; the units the clock had done are paid first, once (a fault pays nothing)
             _mop?.Take();      // never a mop in the hands once the job is over
             Ctx.Self.Rest();
             Ctx.Self.Free();

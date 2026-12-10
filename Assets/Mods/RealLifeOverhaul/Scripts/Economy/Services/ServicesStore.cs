@@ -113,7 +113,7 @@ namespace RealLifeOverhaul.Economy
                 Join(t, v.Id);
                 t.Append('|').Append(Clean(v.Place)).Append('|').Append(Clean(v.Business)).Append('|').Append(Clean(v.Seller)).Append('|').Append(Clean(v.SellerName))
                     .Append('|').Append(Clean(v.Buyer)).Append('|').Append(Clean(v.BuyerName)).Append('|');
-                Join(t, v.Price, v.Weekly, v.Day, v.Deadline);
+                Join(t, v.Price, v.Weekly, v.Day, v.Deadline, v.Buying ? 1 : 0);   // the last is appended: a line without it reads as not buying
             }
             WriteMore(t, s);
             return t.ToString();
@@ -275,7 +275,7 @@ namespace RealLifeOverhaul.Economy
                                     s.RivalSales.Add(new RivalSale
                                     {
                                         Id = Math.Max(1, I(c, 0, 1)), Place = c[1], Business = c[2], Seller = c[3], SellerName = c[4], Buyer = c[5], BuyerName = c[6],
-                                        Price = Math.Max(0, I(c, 7)), Weekly = Math.Max(0, I(c, 8)), Day = Math.Max(0, I(c, 9)), Deadline = Math.Max(0, I(c, 10))
+                                        Price = Math.Max(0, I(c, 7)), Weekly = Math.Max(0, I(c, 8)), Day = Math.Max(0, I(c, 9)), Deadline = Math.Max(0, I(c, 10)), Buying = I(c, 11) == 1
                                     });
                                 }
                             }

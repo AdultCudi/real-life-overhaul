@@ -28,6 +28,7 @@ namespace RealLifeOverhaul
             Array.Clear(State.OthersVotes, 0, State.OthersVotes.Length);
             State.PlayerSlot = -1;
             State.DistrictsCounted = 0;
+            State.DistrictsStored = 0;
             for (int i = 0; i < State.Candidates.Length; i++)
             {
                 State.Candidates[i].Player = false;

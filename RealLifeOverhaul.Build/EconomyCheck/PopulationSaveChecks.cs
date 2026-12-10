@@ -113,6 +113,13 @@ internal static partial class Program
         PopulationShareChecks(s);
         PopulationFactorChecks();
         PopulationViewChecks(s, sim.Demand);
+
+        // the director's side: a line that cannot be decoded is handed to the save's kept lines, the city made in its place does not overwrite it, and only a test the player chose lets it go
+        string director = ModSource(@"Population\PopulationDirector.cs");
+        Check(MemberText(director, "private void StartUp(").Contains("SaveLines.Keep(PopulationGame.Data(), PopulationStore.Key, _readLine, \"it could not be read\")")
+              && MemberText(director, "private void OnSave(").Contains("if (!SaveLines.IsKept(data, PopulationStore.Key))")
+              && ModSource(@"Population\PopulationDirector.Tests.cs").Contains("SaveLines.Release(PopulationGame.Data(), PopulationStore.Key)"),
+            "population save: a line that cannot be read is kept as it was in the save, the city made in its place does not write over it, and the generate test lets it go");
     }
 
     private static void PopulationShareChecks(PopulationState host)

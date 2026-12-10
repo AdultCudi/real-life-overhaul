@@ -156,6 +156,13 @@ internal static partial class Program
         var sm = new LadderFile();
         CareerLadderRules.Seed(sm, LadderJob(ProCatalogue.Manager, 3), "k", "C", "", LadderStores(), LadderSeed, LadderName, 20);
         Check(sm.Rung == (int)Rung.StoreManager && CareerLadderRules.Holder(sm.Company, 0, (int)Rung.StoreManager) == null, "ladder: a store manager's job leaves no other store manager at the store");
+        // A city chain's key is the business's name and type: a name with a divider of the save in it is the same string after a reload, or every roll of the company would change.
+        var odd = new List<StoreSeed> { new StoreSeed { Street = "Main Street", Number = 1, Name = "Fish|Chips; Co", District = "midtown" } };
+        var oddFile = new LadderFile();
+        CareerLadderRules.Seed(oddFile, LadderJob(), "n:Fish|Chips; Co|ba:businesstype_cafe", "Fish|Chips; Co", "", odd, LadderSeed, LadderName, 20);
+        LadderFile oddBack = LadderStore.Read(LadderStore.Write(oddFile), out int _);
+        Check(oddFile.Company.Key == oddBack.Company.Key && oddFile.Company.Key.IndexOf('|') < 0 && oddFile.Company.Name == oddBack.Company.Name && oddFile.Company.Stores[0].Name == oddBack.Company.Stores[0].Name
+              && TechRandom.Of(oddFile.Company.Key) == TechRandom.Of(oddBack.Company.Key), "ladder: a company's key, name and stores' names are the same after a save and a load, so its dice are too");
     }
 
     // ---------------------------------------------------------------- who does what
@@ -354,6 +361,23 @@ internal static partial class Program
         Check(raise != null && CareerLadderRules.Answer(s, raise.Id, Verdict.Yes, -1, LadderSeed, 30, LadderName) == "reallife_ladder_why_raise_power",
             "ladder: a supervisor cannot give a raise: they pass it up");
         Check(raise != null && CareerLadderRules.Answer(s, raise.Id, Verdict.Up, -1, LadderSeed, 30, LadderName) == null, "ladder: ...and passing it up has the store manager decide it");
+        // An over-budget demand passed up is decided as the company would: the want is answered, and nobody is moved or taken on for it.
+        LadderFile bud = LadderMade(3);
+        Colleague asker = FirstFloor(bud.Company, 1);
+        asker.Want = (int)StaffWant.Insurance;
+        bud.Company.Stores[1].Spent = bud.Company.Policy.Budget * 2;   // over the half again the company allows
+        bud.Tasks.Add(new LadderTask { Id = 700, Kind = (int)TaskKind.Escalation, Store = 1, Person = asker.Id, About = (int)Concern.Budget, Day = 30, Lapse = 99, Amount = 100 });
+        int staffBefore = bud.Company.People.Count, storeBefore = CareerLadderRules.StaffAt(bud.Company, 1);
+        Check(CareerLadderRules.Answer(bud, 700, Verdict.Up, -1, LadderSeed, 30, LadderName) == null && asker.Want == (int)StaffWant.None && bud.TaskOf(700) == null
+              && bud.Company.People.Count == staffBefore && CareerLadderRules.StaffAt(bud.Company, 1) == storeBefore,
+            "ladder: an over-budget demand passed up is answered (refused when the budget is spent) and no member of staff is moved or taken on for it");
+        LadderFile bud2 = LadderMade(3);
+        Colleague asker2 = FirstFloor(bud2.Company, 1);
+        asker2.Want = (int)StaffWant.Equipment;
+        int spent = bud2.Company.Stores[1].Spent;
+        bud2.Tasks.Add(new LadderTask { Id = 701, Kind = (int)TaskKind.Escalation, Store = 1, Person = asker2.Id, About = (int)Concern.Budget, Day = 30, Lapse = 99, Amount = 100 });
+        Check(CareerLadderRules.Answer(bud2, 701, Verdict.Up, -1, LadderSeed, 30, LadderName) == null && asker2.Want == (int)StaffWant.None && bud2.Company.Stores[1].Spent > spent
+              && bud2.Company.People.Count == staffBefore, "ladder: ...and one inside the budget is met, with the cost booked and nobody else moved");
         Check(CareerLadderRules.SetRota(s, 2) == "reallife_ladder_why_power" && CareerLadderRules.RaiseOne(s, s.Company.People[0].Id, 30) == "reallife_ladder_why_raise_power",
             "ladder: a supervisor sets no schedule and gives no raise");
         LadderFile m = LadderMade(2);
@@ -538,6 +562,30 @@ internal static partial class Program
         int left = CareerLadderRules.KeepStaff(f, 0, ids);
         Check(left == 1 && CareerLadderRules.StaffAt(f.Company, 0) == before - 1, "ladder: a member of the game's staff the game no longer has at the store (poached, say) has left the company too");
         Check(CareerLadderRules.KeepStaff(f, 0, new HashSet<string>()) == 0, "ladder: a store the game lists nobody at is left as it is");
+        // A person moved to another store keeps the game's id of the store they came from: weighed against the ids of every store of the company (as LadderGame.Keep does) they stay.
+        LadderFile mv = LadderMade(3);
+        var everyone = new HashSet<string>();
+        var storeZero = new HashSet<string>();
+        for (int i = 0; i < mv.Company.People.Count; i++)
+        {
+            Colleague x = mv.Company.People[i];
+            if (x.GameId.Length > 0)
+            {
+                everyone.Add(x.GameId);
+                if (x.Store == 0)
+                {
+                    storeZero.Add(x.GameId);
+                }
+            }
+        }
+        Colleague moved = FirstFloor(mv.Company, 1);
+        int movedId = moved.Id;
+        bool movedOk = CareerLadderRules.Move(mv, movedId, 0) == null && moved.Store == 0 && moved.GameId.Length > 0;
+        int ofStoreZero = CareerLadderRules.StaffAt(mv.Company, 0);
+        Check(movedOk && CareerLadderRules.KeepStaff(mv, 0, everyone) == 0 && mv.Company.PersonOf(movedId) != null && CareerLadderRules.StaffAt(mv.Company, 0) == ofStoreZero,
+            "ladder: a person moved to another store is not counted as having left when the game still has them anywhere in the company");
+        Check(CareerLadderRules.KeepStaff(mv, 0, storeZero) == 1 && mv.Company.PersonOf(movedId) == null,
+            "ladder: weighed against the game's staff of the one store alone a moved person would be dropped (why Keep reads every store of the company)");
         Check(people > 0, "ladder: the company had people to keep");
     }
 
@@ -576,6 +624,9 @@ internal static partial class Program
         Check(game.Contains("RentedByPlayer") && !System.Text.RegularExpressions.Regex.IsMatch(game, @"(aiEmployees|BusinessName|businessTypeName|businessOwnerRivalId|scheduleDays|satisfaction)\s*=[^=]")
               && !game.Contains(".Add(new AiBusinessEmployeeData") && !game.Contains("ReplaceAiBusinessEmployee"),
             "ladder: the game's businesses and staff are only read, never written, and no player's business (Going Public shows another's as rented by the player) is a store of the company");
+        int gather = game.IndexOf("Listed(reg, Ids);", StringComparison.Ordinal), weigh = game.IndexOf("CareerLadderRules.KeepStaff(f, s, Ids)", StringComparison.Ordinal);
+        Check(gather > 0 && weigh > gather && game.IndexOf("CareerLadderRules.DropStore(f, s);", StringComparison.Ordinal) > gather,
+            "ladder sources: Keep gathers the game's staff of every store of the company before it weighs any one store's, as a moved person keeps the id of the store they came from");
         foreach (string test in new[] { "TestLadderJob", "TestLadderPromote", "TestLadderTasks", "TestLadderDecide", "TestLadderAsk" })
         {
             Check(mod.Contains("CareersDirector.Instance?." + test + "()"), "ladder: Options > Tests has " + test);

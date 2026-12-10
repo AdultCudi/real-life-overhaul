@@ -369,7 +369,7 @@ namespace RealLifeOverhaul
                 OfficeMark(player, boards);
                 if (_gig != null)
                 {
-                    Gig(player, onFoot && !jobOn);
+                    Gig(player, onFoot && !jobOn, jobOn);
                 }
                 if (_cast.AnyOut)
                 {

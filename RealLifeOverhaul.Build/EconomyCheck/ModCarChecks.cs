@@ -258,6 +258,8 @@ internal static partial class Program
         string open = Block(cars, "private static bool Open()");
         Check(open.Contains("if (_bundleTried)") && InOrder(open, "_bundleTried = true;", "File.Exists(file)", "Directory.Exists(folder)", "StandDown("),
             "mod cars source: the files are looked for once a run of the game; the bundle first, then the plain files");
+        Check(InOrder(Block(cars, "public static bool Buy(ModCarDef d, BikePlace place)"), "new TransactionInfo(\"ba:transaction_vehiclebought\"", "if (d.TaxDeductible)", "bill.SetTaxDeductibleName(TaxHelper.TaxDeductibleVehicleKey);", "BizBooks.Book(-d.Price, bill"),
+            "mod cars source: a working vehicle bought at a stand is booked as a tax deductible vehicle, as the game's own stands do");
         string down = Block(cars, "private static void StandDown(string why)");
         Check(InOrder(down, "if (!_stoodDown)", "_stoodDown = true;", "Logger?.Warn("), "mod cars source: standing down is said once, as a warning, never an error a frame");
         Check(Block(cars, "public static bool Offered(ModCarDef d, BikePlace place)").Contains("Settings.GarageModCars") && !Block(cars, "public static void Start(ModContext context)").Contains("Settings."),

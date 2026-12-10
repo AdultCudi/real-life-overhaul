@@ -135,7 +135,7 @@ namespace RealLifeOverhaul.Tech
             if (s >= 350)
             {
                 int months = Math.Max(300, 3200 - s * 3);   // thousandths of a month of the stage's burn
-                t.Provision = VentureCatalogue.BurnByStage[stageNow] * 30 * months / 1000;
+                t.Provision = (long)VentureCatalogue.BurnByStage[stageNow] * 30 * months / 1000;   // widened first: a stage's burn times the days and months passes 2 billion from the first round
             }
             return t;
         }

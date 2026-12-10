@@ -447,7 +447,7 @@ namespace RealLifeOverhaul.Roommates
                     return RoomWhere.Out;
                 }
             }
-            if (Has(traits, RoomTrait.Private) && hour >= 21)
+            if (Has(traits, RoomTrait.Private) && (hour >= 21 || hour < rise))   // from nine to bedtime, and after midnight for those who go to bed late (the hours of sleep returned above)
             {
                 return RoomWhere.InRoom;
             }

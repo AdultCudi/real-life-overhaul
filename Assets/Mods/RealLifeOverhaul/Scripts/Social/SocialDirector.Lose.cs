@@ -158,6 +158,17 @@ namespace RealLifeOverhaul
             {
                 _callWhenFree = null;
             }
+            if (_ringPerson == person)
+            {
+                // Their call is still ringing: it stops, or answering it (or its missed-call text) would make their contact again.
+                RingCheck(person, "stopped, they were let go");
+                _ringing = false;
+                _ringPerson = null;
+            }
+            if (SocialPhone.Incoming == person.Index)
+            {
+                SocialPhone.Incoming = -1;
+            }
             if (_thanks == person)
             {
                 _thanks = null;

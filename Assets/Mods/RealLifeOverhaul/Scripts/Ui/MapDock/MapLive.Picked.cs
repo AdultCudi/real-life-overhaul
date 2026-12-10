@@ -45,6 +45,8 @@ namespace RealLifeOverhaul.Ui
                 _pickedBuilding = card.CityBuildingController;
                 _pickedAt = PositionOf(target, _pickedBuilding);
                 _pickedRoad = RoadTo(_pickedAt);
+                _placeKey = null;   // a new pick reads the place's facts and its ways there afresh, a place picked again on a later visit included
+                _routeKey = null;
             }
             bool taxi = InstanceBehavior<CityManager>.Instance.cityMap.IsTaxiMode;
             BuildingRegistration reg = _pickedBuilding != null ? _pickedBuilding.buildingRegistration : null;

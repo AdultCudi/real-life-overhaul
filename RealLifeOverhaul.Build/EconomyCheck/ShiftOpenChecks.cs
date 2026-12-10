@@ -17,6 +17,7 @@ internal static partial class Program
         ShiftOpenEveryJob();
         ShiftOpenEdges();
         ShiftOpenLead();
+        ShiftOpenWalkIn();
         ShiftOpenSave();
         ShiftOpenStreet();
         ShiftOpenSources();
@@ -123,6 +124,14 @@ internal static partial class Program
                 {
                     wrong.Add(p.Key + " #" + i + " moved though its own week was open and led");
                 }
+                if (!OpenHoursRules.AnyShut(own, week) && hours != p.Hours)
+                {
+                    wrong.Add(p.Key + " #" + i + " shortened though its own week was open");   // the lead hour is never time off the day
+                }
+                if (WalkMarksWrong(OpenHoursRules.Walking(fit, week), week))
+                {
+                    wrong.Add(p.Key + " #" + i + " a walk in mark on a day that is not its own or starts an hour after opening");
+                }
                 if (OpenHoursRules.Fit(p.Days, p.Hour, p.Hours, week) != fit)
                 {
                     wrong.Add(p.Key + " #" + i + " not the same twice");
@@ -151,9 +160,9 @@ internal static partial class Program
         int midweek = OpenHoursRules.Fit(wh.Days, wh.Hour, wh.Hours, Open(4 | 8 | 16 | 32 | 64, 6, 18));
         Check(midweek == OpenHoursRules.Pack(4 | 8 | 16, 7, 8), "shift open: a place shut on Monday and Tuesday opens at 06:00 on its open weekdays and the job starts at 07:00 there, never more days than its own");
         int weekend = OpenHoursRules.Fit(wh.Days, wh.Hour, wh.Hours, Open(32 | 64, 10, 18));
-        Check(weekend == OpenHoursRules.Pack(32 | 64, 11, 7), "shift open: a place open only at the weekend has the weekday job's days there, as it has no other");
+        Check(weekend == OpenHoursRules.Pack(32 | 64, 10, 8), "shift open: a place open only at the weekend has the weekday job's days there, as it has no other");
         int shortDay = OpenHoursRules.Fit(wh.Days, wh.Hour, wh.Hours, Open(Weekdays, 10, 15));
-        Check(shortDay == OpenHoursRules.Pack(Weekdays, 11, 4), "shift open: a place open five hours a day has its last four hours as the day, an hour after it opens");
+        Check(shortDay == OpenHoursRules.Pack(Weekdays, 10, 5), "shift open: a place open five hours a day has all five as the day: the lead hour never shortens a shift");
         Check(OpenHoursRules.Fit(wh.Days, wh.Hour, wh.Hours, Open(Everyday, 10, 13)) == 0, "shift open: a place open under four hours in a row has no working day: no vacancy is made there");
         Check(OpenHoursRules.Fit(wh.Days, wh.Hour, wh.Hours, Join(Open(Weekdays, 8, 12), Open(Weekdays, 13, 17))) == OpenHoursRules.Pack(Weekdays, 8, 4),
             "shift open: a place closed for an hour at noon has the day before it, never one across the closed hour");
@@ -181,9 +190,16 @@ internal static partial class Program
     {
         int[] nano = Open(Everyday, 10, 18);
         int staff = OpenHoursRules.Fit(Weekdays, 10, 8, nano);
-        Check(staff == OpenHoursRules.Pack(Weekdays, 11, 7), "shift open: a 10:00 to 18:00 shift at a place open 10:00 to 18:00 starts at 11:00, an hour after the door opens");
+        Check(staff == OpenHoursRules.Pack(Weekdays, 10, 8), "shift open: a 10:00 to 18:00 shift at a place open 10:00 to 18:00 keeps all eight hours: no lead hour comes off it");
         int junior = OpenHoursRules.Fit(Weekdays, 9, 8, nano);
-        Check(junior == OpenHoursRules.Pack(Weekdays, 11, 7), "shift open: a 09:00 to 17:00 post there is worked from 11:00 to 18:00, never from a shut door");
+        Check(junior == OpenHoursRules.Pack(Weekdays, 10, 8), "shift open: a 09:00 to 17:00 post there is worked from 10:00 to 18:00, never from a shut door and never shorter");
+        Check(OpenHoursRules.Fit(Weekdays, 10, 6, Open(Everyday, 10, 16)) == OpenHoursRules.Pack(Weekdays, 10, 6),
+            "shift open: a place open 10:00 to 16:00 with a six hour job keeps 10:00 to 16:00 (the report: it was cut to 11:00 to 16:00, a sixth of the pay)");
+        Check(OpenHoursRules.Fit(Weekdays, 8, 8, Open(Everyday, 8, 20)) == OpenHoursRules.Pack(Weekdays, 9, 8)
+              && OpenHoursRules.Fit(Weekdays, 9, 8, Open(Everyday, 8, 20)) == OpenHoursRules.Pack(Weekdays, 9, 8),
+            "shift open: a place open 08:00 to 20:00 with an eight hour job has 09:00 to 17:00, an hour after the door opens, the whole eight hours");
+        Check(OpenHoursRules.Fit(Weekdays | 32, 10, 8, Join(Open(Weekdays, 10, 19), Open(32, 10, 18))) == OpenHoursRules.Pack(Weekdays | 32, 10, 8),
+            "shift open: a lead hour that would keep fewer days or a shorter shift is not taken: all six days stay at 10:00 for eight hours");
         Check(OpenHoursRules.Fit(Weekdays, 10, 8, Open(Everyday, 8, 20)) == OpenHoursRules.Pack(Weekdays, 10, 8),
             "shift open: a shift that already starts an hour or more after the place opens is left as it is");
         Check(OpenHoursRules.Fit(Weekdays, 0, 8, Open(Everyday, 0, 24)) == OpenHoursRules.Pack(Weekdays, 0, 8),
@@ -194,6 +210,89 @@ internal static partial class Program
             "shift open: where an hour's lead would leave under four hours the post keeps the opening itself, never losing the working day");
         Check(OpenHoursRules.DaysLed(Weekdays, 11, 7, nano) == Weekdays && OpenHoursRules.DaysLed(Weekdays, 10, 8, nano) == 0 && OpenHoursRules.DaysLed(1, 0, 4, Open(Everyday, 0, 24)) == 1,
             "shift open: a start is led when the hour before it is open, the previous day's last hour for a start at midnight");
+    }
+
+    // True if a walk in mark sits on a day that is not one of the shift's days, or one whose start has the place already open the hour before.
+    private static bool WalkMarksWrong(int shift, int[] week)
+    {
+        int walk = OpenHoursRules.WalkOf(shift), hour = OpenHoursRules.HourOf(shift);
+        for (int d = 0; d < 7; d++)
+        {
+            if ((walk >> d & 1) == 0)
+            {
+                continue;
+            }
+            bool before = hour > 0 ? (week[d] >> (hour - 1) & 1) != 0 : (week[(d + 6) % 7] >> 23 & 1) != 0;
+            if ((OpenHoursRules.DaysOf(shift) >> d & 1) == 0 || before)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // The first player's report: a shift that starts at the very hour its place opens leaves no time to walk from the door to the desk, so the day was marked late.
+    // The second's: the hour taken off to avoid that cost a sixth of the pay; the lead hour is now only where the whole shift still fits.
+    private static void ShiftOpenWalkIn()
+    {
+        int[] nano = Open(Everyday, 10, 18);
+        int shift = OpenHoursRules.Walking(OpenHoursRules.Fit(Weekdays, 10, 8, nano), nano);
+        Check(OpenHoursRules.WeekOf(shift) == OpenHoursRules.Pack(Weekdays, 10, 8) && OpenHoursRules.WalkOf(shift) == Weekdays && shift != OpenHoursRules.Pack(Weekdays, 10, 8),
+            "walk in: a shift that starts at the hour its place opens carries a mark on each of its days, and the week itself is untouched");
+        int[] wide = Open(Everyday, 8, 20);
+        int led = OpenHoursRules.Walking(OpenHoursRules.Fit(Weekdays, 9, 8, wide), wide);
+        Check(led == OpenHoursRules.Pack(Weekdays, 9, 8) && OpenHoursRules.WalkOf(led) == 0, "walk in: a shift an hour after opening has no mark: its lead hour is its walk in");
+        int[] midnight = Open(Everyday, 0, 24);
+        Check(OpenHoursRules.Walking(OpenHoursRules.Fit(Weekdays, 0, 8, midnight), midnight) == OpenHoursRules.Pack(Weekdays, 0, 8)
+              && OpenHoursRules.Walking(0, nano) == 0 && OpenHoursRules.Walking(shift, new int[7]) == shift && OpenHoursRules.Walking(shift, null) == shift,
+            "walk in: a place open all day and night never opens at a start; no week and no known hours are given back as they were");
+        int[] mixed = Join(Open(Weekdays & ~1, 8, 20), Open(1, 10, 20));   // Monday opens at 10:00, the other weekdays at 08:00
+        int both = OpenHoursRules.Walking(OpenHoursRules.Pack(Weekdays, 10, 8), mixed);
+        Check(OpenHoursRules.WalkOf(both) == 1 && OpenHoursRules.WeekOf(both) == OpenHoursRules.Pack(Weekdays, 10, 8),
+            "walk in: only the days whose place opens at the start are marked: Monday here, not the days it opens at 08:00");
+        Check(ProRules.WalkInMinutes > 0 && ProRules.WalkInMinutes <= ProRules.LateAfterMinutes, "walk in: the allowance is a few minutes, no more than the late allowance it adds to");
+        Profession dev = ProCatalogue.Find(ProCatalogue.Warehouse);
+        Profession marked = dev.WithShift(Weekdays, 10, 8, Weekdays);
+        Profession plain = dev.WithShift(Weekdays, 10, 8);
+        int start = 10 * 60;
+        bool lateMarked, latePlain, lateOn, latePast, lateSat;
+        int minutes;
+        ProRules.CanStart(marked, 1, start + ProRules.LateAfterMinutes + 1, out minutes, out lateMarked);
+        ProRules.CanStart(plain, 1, start + ProRules.LateAfterMinutes + 1, out minutes, out latePlain);
+        ProRules.CanStart(marked, 1, start + ProRules.LateAfterMinutes + ProRules.WalkInMinutes, out minutes, out lateOn);
+        ProRules.CanStart(marked, 1, start + ProRules.LateAfterMinutes + ProRules.WalkInMinutes + 1, out minutes, out latePast);
+        ProRules.CanStart(dev.WithShift(Weekdays | 32, 10, 8, 1), 6, start + ProRules.LateAfterMinutes + 1, out minutes, out lateSat);
+        Check(!lateMarked && latePlain && !lateOn && latePast && ProRules.LateAfter(marked, 1) == ProRules.LateAfterMinutes + ProRules.WalkInMinutes
+              && ProRules.LateAfter(plain, 1) == ProRules.LateAfterMinutes && ProRules.LateAfter(null, 1) == ProRules.LateAfterMinutes,
+            "walk in: a day that starts at its place's opening is late after a quarter of an hour and the walk in; any other shift after the quarter alone");
+        Profession monday = dev.WithShift(Weekdays | 64, 10, 8, 1);
+        Check(ProRules.LateAfter(monday, 7) == ProRules.LateAfterMinutes && ProRules.LateAfter(monday, 1) == ProRules.LateAfterMinutes + ProRules.WalkInMinutes && lateSat,
+            "walk in: the mark is for the day of the week it is on: Monday's own, not Sunday's");
+        Check(ProRules.CanStart(marked, 1, start - ProRules.ClockEarlyMinutes - 1, out minutes, out _) == false && ProRules.CanStart(marked, 1, start + ProRules.ClockLateMinutes, out minutes, out _)
+              && minutes == 8 * 60 - ProRules.ClockLateMinutes, "walk in: the window a day can be started in, and the pay by the minute, are as they were");
+        var post = new Opening { Prof = ProCatalogue.Warehouse, Shift = shift };
+        Profession def = post.Def;
+        var own = new Opening { Prof = ProCatalogue.Warehouse, Shift = OpenHoursRules.Pack(dev.Days, dev.Hour, dev.Hours) };
+        Check(def.Hour == 10 && def.Hours == 8 && def.WalkDays == Weekdays && ReferenceEquals(def, post.Def) && own.Def.WalkDays == 0,
+            "walk in: a post's profession carries its marked days, made once; a post on the profession's own week has none");
+        // a save from 1.0.44 holds the shortened week, 11:00 for seven hours: fitted again at load and each morning, it gets its eight hours back (and its marks)
+        int shortened = OpenHoursRules.Pack(Weekdays, 11, 7);
+        int refit = OpenHoursRules.Walking(OpenHoursRules.Fit(Weekdays, 10, 8, nano), nano);
+        Check(OpenHoursRules.WeekOf(refit) != OpenHoursRules.WeekOf(shortened) && OpenHoursRules.HoursOf(refit) == 8 && OpenHoursRules.HourOf(refit) == 10,
+            "walk in: a post saved on 1.0.44 on the shortened week 11:00 to 18:00 is fitted again to 10:00 to 18:00");
+        var f = new StudyFile { Seed = 9 };
+        f.Work.Openings.Add(new Opening { Id = 1, Prof = ProCatalogue.Warehouse, Employer = "Wholesale", Street = "1st Avenue", Number = 4, Pay = 7000, To = 30, Shift = shift });
+        string line = CareersStore.Write(f);
+        StudyFile back = CareersStore.Read(line, out _);
+        Check(back.Work.Openings.Count == 1 && back.Work.Openings[0].Shift == shift && back.Work.Openings[0].Def.WalkDays == Weekdays && CareersStore.Write(back) == line,
+            "walk in: a marked week is saved and read back whole");
+        string hours = ModSource(@"Careers\CareersDirector.Hours.cs"), keep = MethodText(hours, "private void KeepJobShift(Job j, int day, bool load)");
+        Check(MethodText(hours, "private int Fitted(Profession p, Opening o, int prefer = 0)").Contains("OpenHoursRules.Walking(OpenHoursRules.Fit(")
+              && keep.Contains("OpenHoursRules.WeekOf(fit) == OpenHoursRules.WeekOf(was)") && keep.Contains("Fitted(own, j.Post, LadderPrefer(j))"),
+            "walk in: the fit marks the days, a post is fitted again at load on the week the management ladder's asks leave it, and a change of marks alone tells the player nothing");
+        string rules = ModSource(@"Careers\Work\ProRules.cs");
+        Check(MethodText(rules, "public static bool CanStart(Profession p, int day, int minuteOfDay, out int minutes, out bool late)").Contains("late = minuteOfDay > start + LateAfter(p, day);"),
+            "walk in: the one decision whether a start is late reads the allowance; the desk, the Career app and the home computer all ask it");
     }
 
     // ---------------------------------------------------------------- the save

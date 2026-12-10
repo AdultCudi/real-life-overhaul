@@ -39,6 +39,7 @@ namespace RealLifeOverhaul.Careers
         public const int ClockEarlyMinutes = 60;  // a working day can be started this long before its hour...
         public const int ClockLateMinutes = 120;  // ...and until this long after it
         public const int LateAfterMinutes = 15;   // after this it is late
+        public const int WalkInMinutes = 15;      // more before a day that starts at the hour its place opens is late: nobody is let in earlier, so the walk to the desk takes this long
         public const int CountedShare = 750;      // thousandths of the day worked for it to count
         public const int OpeningsBase = 14;       // vacancies the city has open at once
         public const int OpeningsAgency = 5;      // ...more with the recruitment office
@@ -290,7 +291,10 @@ namespace RealLifeOverhaul.Careers
         /// <summary>True on a working day of a profession's week (day 1 a Monday).</summary>
         public static bool WorkDay(Profession p, int day) => StudyRules.On(p.Days, day);
 
-        /// <summary>True if a working day can be started at this minute, with the minutes it still has; late if after its hour by more than a quarter.</summary>
+        /// <summary>The minutes after its hour a working day can be started and not be late: a quarter, and the walk in where the place opens at its hour.</summary>
+        public static int LateAfter(Profession p, int day) => LateAfterMinutes + (p != null && StudyRules.On(p.WalkDays, day) ? WalkInMinutes : 0);
+
+        /// <summary>True if a working day can be started at this minute, with the minutes it still has; late if after its hour by more than <see cref="LateAfter"/>.</summary>
         public static bool CanStart(Profession p, int day, int minuteOfDay, out int minutes, out bool late)
         {
             minutes = 0;
@@ -305,7 +309,7 @@ namespace RealLifeOverhaul.Careers
                 return false;
             }
             minutes = p.Hours * 60 - Math.Max(0, minuteOfDay - start);
-            late = minuteOfDay > start + LateAfterMinutes;
+            late = minuteOfDay > start + LateAfter(p, day);
             return minutes > 0;
         }
 
@@ -430,6 +434,18 @@ namespace RealLifeOverhaul.Careers
             a.Lapse = a.InterviewDay;
         }
 
+        /// <summary>The week a day is in, Monday to Sunday (day 1 is a Monday): what a job's <see cref="Job.WeekOf"/> holds, and what the pages read it against.</summary>
+        public static int WeekOf(int day) => (day - 1) / 7;
+
+        /// <summary>
+        /// True if the application got as far as an interview. A live one says it by its stage; an ended one (declined, turned down, lapsed, withdrawn, closed) has a stage
+        /// past every step, so it says it by the interview day it was given, which stays 0 where it never came to one.
+        /// </summary>
+        public static bool Interviewed(Application a) => a.Live ? a.Stage >= (int)ApplyStep.Interview : a.InterviewDay > 0;
+
+        /// <summary>True if the application got as far as an offer, read as <see cref="Interviewed"/> is (an ended one keeps the pay it was offered).</summary>
+        public static bool WasOffered(Application a) => a.Live ? a.Stage >= (int)ApplyStep.Offered : a.Offer > 0;
+
         /// <summary>Minutes worked: counted for the day and the week (a new week each seventh day).</summary>
         public static void Worked(Job j, int day, int minutes)
         {
@@ -439,13 +455,24 @@ namespace RealLifeOverhaul.Careers
                 j.TodayMinutes = 0;
             }
             j.TodayMinutes += Math.Max(0, minutes);
-            int week = (day - 1) / 7;
+            WorkedInWeek(j, day, minutes);
+        }
+
+        /// <summary>
+        /// Minutes worked counted in the week alone, not the day (hours at the player's own firm are a long week's too, never the job's attendance): the week rolled to
+        /// the day's first, so a week just begun does not carry the last one's total. Returns the week's minutes before these.
+        /// </summary>
+        public static int WorkedInWeek(Job j, int day, int minutes)
+        {
+            int week = WeekOf(day);
             if (week != j.WeekOf)
             {
                 j.WeekOf = week;
                 j.WeekMinutes = 0;
             }
+            int before = j.WeekMinutes;
             j.WeekMinutes += Math.Max(0, minutes);
+            return before;
         }
 
         /// <summary>What so many minutes pay, cents at the start's prices.</summary>

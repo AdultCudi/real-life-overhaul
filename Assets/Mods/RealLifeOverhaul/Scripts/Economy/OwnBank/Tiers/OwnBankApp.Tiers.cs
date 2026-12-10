@@ -214,8 +214,10 @@ namespace RealLifeOverhaul.Economy
                     return OwnBankText.Fill("reallife_ob_pay_held_breach", "amount", amount);
                 case BankTiers.PayHeldRun:
                     return OwnBankText.Fill("reallife_ob_pay_held_run", "amount", amount);
+                case BankTiers.PayHeldWatch:
+                    return OwnBankText.Fill("reallife_ob_pay_held_watch", "amount", amount);
                 case BankTiers.PayHeldReserves:
-                    return OwnBankText.Fill("reallife_ob_pay_held_reserves", "amount", amount, "reserve", OwnBankText.Ratio(OwnBankCatalogue.ReserveShare));
+                    return OwnBankText.Fill("reallife_ob_pay_held_reserves", "amount", amount, "reserve", OwnBankText.Ratio(OwnBankRules.ReserveShareOf(b)));
                 default:
                     return OwnBankText.Fill("reallife_ob_pay_held_capital", "amount", amount);
             }

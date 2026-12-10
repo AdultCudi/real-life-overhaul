@@ -309,8 +309,7 @@ namespace RealLifeOverhaul
             }
             if (!RealLifeOverhaul.Economy.BizBooks.Book(-_serviceTotal, new TransactionInfo("reallife_transaction_car_service"), null, null, force: false, showNotification: true))
             {
-                Notifications.ShowInsufficientMoney();
-                return false;
+                return false;   // the game's own toast has said it
             }
             StartCoroutine(Guard.Routine(Service(_car, _record, _kind, _serviceTotal, ServiceMinutes(_serviceItems))));
             return true;

@@ -529,13 +529,13 @@ internal static partial class Program
             }
         }
         Check(late > 20 && atOnce > 100 && wrong == 0, "tech deals: of 200 individuals' jobs " + late + " pay late and are owed their days, " + atOnce + " pay at once, and the money adds up");
-        // a late job: the penalty of its kind a day, a department's heavier than an individual's; a public job three days late brings an audit; the name moves by kind
+        // a late job: the penalty of its kind a day, a department's heavier than an individual's; a public job more than three days late brings an audit (the contract page and the guide say "more than"); the name moves by kind
         var slow = new Firm { Place = "firm", Reputation = 500 };
         var slowNotes = new List<WorkNote>();
         Contract gl = Td29Run(ClientKind.Government, WorkKind.Integration, 300, 5, slow, slowNotes, out _, out int gDay);
         int gLate = Math.Max(0, gDay - gl.Due);
         long expect = gl.Value - Math.Min(gl.Value / 2, gl.Value * ClientCatalogue.LatePenalty[1] / 1000 * gLate);
-        bool pen = gLate >= ClientCatalogue.ScrutinyLateDays && gl.Owed + gl.Paid == expect && gl.Owed + gl.Paid < gl.Value && slowNotes.Exists(n => n.Kind == FirmsRules.NoteScrutiny)
+        bool pen = gLate > ClientCatalogue.ScrutinyLateDays && gl.Owed + gl.Paid == expect && gl.Owed + gl.Paid < gl.Value && slowNotes.Exists(n => n.Kind == FirmsRules.NoteScrutiny)
                    && slow.Reputation < 500;
         var ontime = new Firm { Place = "firm", Reputation = 500 };
         Contract go = Td29Run(ClientKind.Government, WorkKind.Integration, 300, 0, ontime, new List<WorkNote>(), out _, out _);
@@ -547,6 +547,13 @@ internal static partial class Program
                      && ClientCatalogue.ReputationOnTime[1] > ClientCatalogue.ReputationOnTime[3] && ClientCatalogue.ReputationOnTime[3] > ClientCatalogue.ReputationOnTime[2];
         Check(pen && names && go.Stage == (int)WorkStage.Done,
             "tech deals: a department's job " + gLate + " days late loses " + ClientCatalogue.LatePenalty[1] / 10.0 + "% a day and brings an audit, and the firm's name moves by +" + ClientCatalogue.ReputationOnTime[1] + ", +" + ClientCatalogue.ReputationOnTime[3] + " and +" + ClientCatalogue.ReputationOnTime[2] + " on time");
+        // the boundary the contract page and the guide state: exactly three days late is no audit, four is
+        var edgeNotes = new List<WorkNote>();
+        Contract edge = Td29Run(ClientKind.Government, WorkKind.Integration, 300, ClientCatalogue.ScrutinyLateDays, new Firm { Place = "firm", Reputation = 500 }, edgeNotes, out _, out int edgeDay);
+        var overNotes = new List<WorkNote>();
+        Td29Run(ClientKind.Government, WorkKind.Integration, 300, ClientCatalogue.ScrutinyLateDays + 1, new Firm { Place = "firm", Reputation = 500 }, overNotes, out _, out _);
+        Check(edgeDay - edge.Due == ClientCatalogue.ScrutinyLateDays && !edgeNotes.Exists(n => n.Kind == FirmsRules.NoteScrutiny) && overNotes.Exists(n => n.Kind == FirmsRules.NoteScrutiny),
+            "tech deals: a public job exactly " + ClientCatalogue.ScrutinyLateDays + " days late brings no audit and one day more does, as the contract page says (more than " + ClientCatalogue.ScrutinyLateDays + " days late)");
         // a project nobody finishes in twice its time fails and costs the name by kind
         var failing = new Firm { Place = "firm", Reputation = 500 };
         var failNotes = new List<WorkNote>();
@@ -566,6 +573,20 @@ internal static partial class Program
         long oldPaid = FirmsRules.Work(oldC, oldFirm, 100, 25, oldNotes);
         Check(oldPaid == 700000 && oldC.Stage == (int)WorkStage.Done && oldC.Owed == 0 && oldFirm.Reputation == 525 && oldNotes.Count == 1 && oldNotes[0].Kind == FirmsRules.NoteDone,
             "tech deals: a contract of the old kind is paid on the day it is done, as before");
+        // a managed service that ends well says all it billed, not nothing
+        var service = new Contract { Id = 2, Kind = (int)WorkKind.Managed, Value = 200000, Start = 10, End = 40, Stage = (int)WorkStage.Active, Satisfaction = 800, LastBilled = 10 };
+        var serviceNotes = new List<WorkNote>();
+        for (int d = 11; d <= 40 && service.Stage == (int)WorkStage.Active; d++)
+        {
+            FirmsRules.Work(service, new Firm { Reputation = 500 }, FirmsCatalogue.ManagedPoints, d, serviceNotes);
+        }
+        long endedAmount = -1;
+        foreach (WorkNote n in serviceNotes)
+        {
+            endedAmount = n.Kind == FirmsRules.NoteDone ? n.Amount : endedAmount;
+        }
+        Check(service.Stage == (int)WorkStage.Done && service.Paid > 0 && endedAmount == service.Paid,
+            "tech deals: a managed service that ends normally says all it billed in its done note (" + endedAmount + " of " + service.Paid + ")");
     }
 
     // ---------------------------------------------------------------- scope creep

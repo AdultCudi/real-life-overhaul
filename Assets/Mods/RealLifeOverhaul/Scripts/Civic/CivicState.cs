@@ -107,6 +107,9 @@ namespace RealLifeOverhaul
         public bool MayorIsPlayer;                // the mayor in office is the player
         public readonly float[] DistrictShares = new float[CivicCatalogue.MaxDistricts * CivicCatalogue.MaxCandidates];   // the count's shares, by district then candidate
         public int DistrictsCounted;              // districts the count above has
+        public readonly int[] DistrictVoteCount = new int[CivicCatalogue.MaxDistricts * CivicCatalogue.MaxCandidates];   // the votes it counted, by district then candidate
+        public readonly int[] DistrictElectors = new int[CivicCatalogue.MaxDistricts];   // each district's electorate on the day of the count
+        public int DistrictsStored;               // districts whose votes and electorate above were kept (none in a save from before they were)
 
         public int Favours;                       // faster permits owed to the player for donating to the winner
         public float CrimeHeat;                   // recent crime near the player, decaying a day at a time
@@ -154,6 +157,7 @@ namespace RealLifeOverhaul
             MayorIsPlayer = false;
             Array.Clear(DistrictShares, 0, DistrictShares.Length);
             DistrictsCounted = 0;
+            DistrictsStored = 0;
             Endorsed = -1;
             Volunteered = -1;
             Rallies = 0;
@@ -221,6 +225,15 @@ namespace RealLifeOverhaul
             for (int i = 0; i < DistrictsCounted * CivicCatalogue.MaxCandidates; i++)
             {
                 w.Float(DistrictShares[i]);
+            }
+            w.Int(DistrictsStored);
+            for (int i = 0; i < DistrictsStored; i++)
+            {
+                w.Int(DistrictElectors[i]);
+            }
+            for (int i = 0; i < DistrictsStored * CivicCatalogue.MaxCandidates; i++)
+            {
+                w.Int(DistrictVoteCount[i]);
             }
             return w.ToString();
         }
@@ -308,7 +321,10 @@ namespace RealLifeOverhaul
                 PlayerSlot = -1;
                 MayorIsPlayer = false;
                 DistrictsCounted = 0;
+                DistrictsStored = 0;
                 Array.Clear(DistrictShares, 0, DistrictShares.Length);
+                Array.Clear(DistrictElectors, 0, DistrictElectors.Length);
+                Array.Clear(DistrictVoteCount, 0, DistrictVoteCount.Length);
                 if (r.More)
                 {
                     int slot = r.Int();
@@ -318,6 +334,18 @@ namespace RealLifeOverhaul
                     for (int i = 0; i < DistrictsCounted * CivicCatalogue.MaxCandidates; i++)
                     {
                         DistrictShares[i] = Clamp(r.Float(), 0f, 1f);
+                    }
+                    if (r.More)
+                    {
+                        DistrictsStored = Math.Max(0, Math.Min(DistrictsCounted, r.Int()));
+                        for (int i = 0; i < DistrictsStored; i++)
+                        {
+                            DistrictElectors[i] = Math.Max(0, r.Int());
+                        }
+                        for (int i = 0; i < DistrictsStored * CivicCatalogue.MaxCandidates; i++)
+                        {
+                            DistrictVoteCount[i] = Math.Max(0, r.Int());
+                        }
                     }
                 }
                 for (int i = 0; i < Candidates.Length; i++)

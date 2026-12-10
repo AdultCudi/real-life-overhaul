@@ -253,7 +253,8 @@ namespace RealLifeOverhaul.Flare
 
         /// <summary>
         /// The car the player bought since a minute (the game's own vehicle purchase, at the showroom, by delivery or at the dealer's, all
-        /// booked as one kind of transaction), in words; null if none. The newest of them if several.
+        /// booked as one kind of transaction, money out and to no business), in words; null if none. The newest of them if several. The mod's dealership
+        /// books the same kind for its stock, trade-ins and refunds: those are the dealership's, not the player's car.
         /// </summary>
         public static string CarBought(float since, float until)
         {
@@ -265,7 +266,7 @@ namespace RealLifeOverhaul.Flare
             }
             foreach (Transaction t in save.Transactions)
             {
-                if (t == null || t.timestamp == null || t.transactionType != "ba:transaction_vehiclebought")
+                if (t == null || t.timestamp == null || t.transactionType != "ba:transaction_vehiclebought" || !FlareRules.OwnCarBuy(t.amount, t.address != null))
                 {
                     continue;
                 }

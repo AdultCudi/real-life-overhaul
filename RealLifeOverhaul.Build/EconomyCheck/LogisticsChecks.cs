@@ -176,6 +176,17 @@ internal static partial class Program
         other.Trips.AddRange(back.Trips);
         other.Log.AddRange(back.Log);
         Check(TripStore.Write(other) == line, "trips' save: the same state writes the same line whatever order its routes were made in");
+        // A vehicle out on one trip with another waiting behind it: the waiting one is found (a departure queues no second), the one out gives the time it is back.
+        var slotTrips = new TripState();
+        var onRoad = new Trip { Plan = "p", From = "W~1", Slot = 0, Depart = 100, Back = 400, Out = true };
+        var behind = new Trip { Plan = "p", From = "W~1", Slot = 0, Depart = 400 };
+        slotTrips.Trips.Add(onRoad);
+        slotTrips.Trips.Add(behind);
+        Check(slotTrips.Waiting("W~1", 0) == behind && slotTrips.OutTrip("W~1", 0) == onRoad && slotTrips.Busy("W~1", 0) == onRoad && slotTrips.Waiting("W~1", 1) == null && slotTrips.OutTrip("W~1", 1) == null,
+            "trips: a vehicle out with a trip waiting behind it shows the waiting trip to a departure, so no second one is queued, and the one out to the page");
+        slotTrips.Trips.Reverse();
+        Check(slotTrips.Waiting("W~1", 0) == behind && slotTrips.OutTrip("W~1", 0) == onRoad && slotTrips.Busy("W~1", 0) == onRoad,
+            "trips: the trip out and the one waiting are found in whatever order they stand in the list");
         TripState empty = TripStore.Read(null);
         Check(empty != null && empty.Trips.Count == 0 && empty.Routes.Count == 0 && TripStore.Read(string.Empty) != null && empty.RivalDay == -1,
             "trips' save: a save from before has no line and loads with no trip on the road");

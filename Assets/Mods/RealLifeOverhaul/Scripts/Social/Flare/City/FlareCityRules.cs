@@ -383,7 +383,7 @@ namespace RealLifeOverhaul.Flare
 
         /// <summary>
         /// Whether a business can have had customers to write of or follow from: one that sells and is not shut. The player's own business that has not
-        /// been opened yet, or is closed, has no visits that happened, so it gets no review and no follow from the day's pools.
+        /// been opened yet, or is closed, has no visits that happened (nor has a Going Public guest's, as far as its closed state is synced), so it gets no review and no follow from the day's pools.
         /// </summary>
         public static bool Visited(BusinessTable bt, int b)
         {

@@ -39,6 +39,7 @@ namespace RealLifeOverhaul.Ui
 
         // The numbers the actions carry, game-free (CompanyLiveDoes), pinned to the director's own: a mismatch fails to compile.
         private const int PinNumbers = 1 / (CompanyDirector.AnswerAgree == CompanyLiveDoes.Agree && CompanyDirector.AnswerHaggle == CompanyLiveDoes.Haggle
+            && CompanyDirector.AnswerRefuse == CompanyLiveDoes.Refuse && CompanyDirector.AnswerBonus == CompanyLiveDoes.Bonus && CompanyDirector.AnswerLimit == CompanyLiveDoes.Limit
             && CompanyDirector.PlanName == CompanyLiveDoes.PlanName
             && CompanyDirector.LimitWage == CompanyLiveDoes.LimitWage && CompanyDirector.LimitStock == CompanyLiveDoes.LimitStock && CompanyDirector.LimitPriceLow == CompanyLiveDoes.LimitPriceLow
             && CompanyDirector.LimitPriceHigh == CompanyLiveDoes.LimitPriceHigh && CompanyDirector.LimitBudget == CompanyLiveDoes.LimitBudget && CompanyDirector.LimitKeep == CompanyLiveDoes.LimitKeep

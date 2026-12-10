@@ -46,6 +46,9 @@ namespace RealLifeOverhaul.SideJobs
         /// <summary>The desk shift that is on ends through nobody's fault (the option went off).</summary>
         public static Action CallOff = () => { };
 
+        /// <summary>The pay a desk shift is paid by: the driver's level, the pay option, the owners' cut and the city's price level. Asked on a press, for the sign-on panel's quote.</summary>
+        public static Func<SideKind, float> PayRate = kind => Prices.Level / 1000f;
+
         /// <summary>The pump's price a litre, in cents.</summary>
         public static Func<int> PumpCents = () => 130;
 
@@ -59,6 +62,7 @@ namespace RealLifeOverhaul.SideJobs
             Busy = () => false;
             SignOff = () => { };
             CallOff = () => { };
+            PayRate = kind => Prices.Level / 1000f;
             PumpCents = () => 130;
         }
     }

@@ -14,7 +14,8 @@ namespace RealLifeOverhaul.Ui
 {
     /// <summary>
     /// The game's own picture of each kind of person a screen shows, told to <see cref="UiFaces"/> once a person, by the
-    /// name the screen shows them under. This is where "the picture of a person" meets the game, in the order every kind
+    /// name the screen shows them under (a hired person or a candidate by <see cref="Key"/>: their name and their own id). This is where "the picture
+    /// of a person" meets the game, in the order every kind
     /// follows: a sprite the game holds (a special rival's own, the game's cache of a rival's portrait, the HUD's portrait
     /// file of the player, a contact's icon in the game's list), then the game's portrait generator drawing the person
     /// from their data (a rival by the game's own call, a character from their appearance), then, in the view, the painted
@@ -63,7 +64,10 @@ namespace RealLifeOverhaul.Ui
             UiFaces.Source(name, _player ??= new PlayerFace());
         }
 
-        /// <summary>A character of the game's (an employee, a candidate, a rival's staff): the game's generator draws them from their own data.</summary>
+        /// <summary>
+        /// A character of the game's (an employee, a candidate, a rival's staff): the game's generator draws them from their own data. Filed once under the
+        /// key (a person's own, so a hired person of the same name is another); the file holds the people a save has had read, and goes with the save (<see cref="Forget"/>).
+        /// </summary>
         public static void Character(string name, CharacterData data)
         {
             NewSave();
@@ -86,17 +90,15 @@ namespace RealLifeOverhaul.Ui
         /// </summary>
         public static string Key(string name, EmployeeInstance employee)
         {
-            return employee == null || string.IsNullOrEmpty(name) || string.IsNullOrEmpty(employee.id) ? name : name + "\u0001" + employee.id;
+            return employee == null ? name : UiFaceRules.KeyOf(name, employee.id);
         }
 
         /// <summary>
-        /// An employee, a candidate or a rival's staff member by the name a screen shows them under. With a look of their own
-        /// (appearance parts) the game's generator draws them; the people the game offers without one (a rival's staff, made
-        /// from a name, a sex and an age) have no character to draw, so they are painted from the sex and age the game gives.
+        /// An employee, a candidate or a rival's staff member, told under <paramref name="key"/> (see <see cref="Key"/>), the key the screen draws their
+        /// face by, never under the bare name two people can share. With a look of their own (appearance parts) the game's generator draws them; the
+        /// people the game offers without one (a rival's staff, made from a name, a sex and an age) have no character to draw, so they are painted
+        /// from the sex and age the game gives. Told once a person: a call for a key already told is a dictionary read.
         /// </summary>
-        public static void Employee(string shown, EmployeeInstance employee) => Employee(shown, shown, employee);
-
-        /// <summary>The same, told under <paramref name="key"/> (see <see cref="Key"/>) where the screen draws the face by that key.</summary>
         public static void Employee(string shown, string key, EmployeeInstance employee)
         {
             CharacterData data = employee != null ? employee.characterData : null;
@@ -139,8 +141,12 @@ namespace RealLifeOverhaul.Ui
             UiFaces.Source(name, new HeldFace(sprite));
         }
 
-        // Another save: nobody of the last is kept, so a rival or an employee of the same name there is drawn from this save's own data.
-        private static void NewSave()
+        /// <summary>
+        /// Another save: nobody of the last is kept, so a rival or an employee of the same name there is drawn from this save's own data. The one place
+        /// that sees the save change, so everything told is forgotten together: <see cref="UiFaces"/> (the sources, the facts and the round faces),
+        /// the contacts told by name, and then the mod's own people told again, who are told once when they are made and would otherwise be lost.
+        /// </summary>
+        internal static void NewSave()
         {
             GameInstance save = SaveGameManager.Current;
             if (ReferenceEquals(save, _save))
@@ -148,10 +154,20 @@ namespace RealLifeOverhaul.Ui
                 return;
             }
             _save = save;
+            Forget();
+            ContactPictures.Retell();   // the mod's own people are told once, when made: this save's are told again
+        }
+
+        /// <summary>A new city, or another save: the sources made for the last one go, with <see cref="UiFaces"/>
+        /// and the contacts told by name. Nobody is told again here: a city that ends has nobody to tell.</summary>
+        internal static void Forget()
+        {
             Rivals.Clear();
             Characters.Clear();
             _player = null;
             FaceTurns.Clear();
+            UiFaces.Clear();
+            ContactFaces.Forget();
         }
 
         // ------------------------------------------------------------------------------------------------- the sources

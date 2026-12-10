@@ -31,6 +31,7 @@ namespace RealLifeOverhaul.Careers
         public int StruckRun;        // hits in the run that ends with it (repeated ones count in a review)
         public int Live = -1;        // the day a shift was under way when the save was taken; -1 none (written by the save, read once at load)
         public int Mended = -1;      // the day whose shift lost to a load was mended as an undeserved miss (once)
+        public int CommendedDay = -1;   // the day a shift was commended for its rating: one a day, however many shifts end
         public int PendOpened, PendReleased, PendConvicted, PendAcquitted, PendCommended;   // the day's case news, summed into the one notice
         public readonly System.Collections.Generic.List<OfficerCase> Cases = new System.Collections.Generic.List<OfficerCase>(8);   // the case book
         public int RingDay = -1;     // the day of the rating the ring ends with: a shift begun again the same day is the same day's

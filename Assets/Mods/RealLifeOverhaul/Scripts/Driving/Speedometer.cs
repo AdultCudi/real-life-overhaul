@@ -15,7 +15,6 @@ namespace RealLifeOverhaul
 
         private VehicleController _vehicle;
         private Rigidbody _body;
-        private bool _imperial;
         private bool _shown;
 
         private static readonly int HotUpdate = HotSpots.Slot("Driving: Speedometer.Update");
@@ -48,7 +47,6 @@ namespace RealLifeOverhaul
                 _body = vehicle != null && vehicle.vehicleType != null && vehicle.vehicleType.IsMotorVehicle
                     ? vehicle.GetComponent<Rigidbody>()
                     : null;
-                _imperial = PlayerPrefSettings.useImperial;
             }
 
             bool show = Settings.Speedometer && _body != null && !ThirdPersonCamera.IsUiOpen();
@@ -63,8 +61,9 @@ namespace RealLifeOverhaul
             }
 
             _shown = true;
-            float speed = _body.velocity.magnitude * (_imperial ? MetresPerSecondToMph : MetresPerSecondToKmh);
-            SpeedReading.Show(Mathf.RoundToInt(speed), _imperial ? "mph" : "km/h");
+            bool imperial = UnitHelper.useImperial;   // the player's units option can change while seated (a static bool, the game sets it from the options)
+            float speed = _body.velocity.magnitude * (imperial ? MetresPerSecondToMph : MetresPerSecondToKmh);
+            SpeedReading.Show(Mathf.RoundToInt(speed), imperial ? "mph" : "km/h");
         }
 
         private void OnDestroy()

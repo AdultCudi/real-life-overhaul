@@ -9,13 +9,36 @@ namespace RealLifeOverhaul.Economy
     public static class NewsRules
     {
         public const int DaysMonth = 30;     // a month of the chart, and the saving's month
-        public const int DaysBook = 120;     // the book, and a game year of two 60-day years
+        public const int DaysBook = 120;     // the book, two 60-day game years
         public const int YearDays = 60;      // one game year
 
-        public static int Span(int range) => range <= 0 ? DaysMonth : DaysBook;
+        /// <summary>
+        /// The days a range chip shows: a month, the book, or for the year chip the game's year when it is shorter than the book (a
+        /// 60-day year is its own view, between the two). A year as long as the book is the book, so the chip is not there then.
+        /// </summary>
+        public static int Span(int range, int yearDays) => range <= 0 ? DaysMonth : range == 2 && YearChip(yearDays) ? yearDays : DaysBook;
+
+        /// <summary>Whether a year of this length is a view of its own: more than the month and less than the book.</summary>
+        public static bool YearChip(int yearDays) => yearDays > DaysMonth && yearDays < DaysBook;
 
         /// <summary>The days of a span a chart can show on this day: a save has no day before its first, so no more than have passed.</summary>
         public static int DaysShown(int span, int day) => Math.Max(1, Math.Min(span, day));
+
+        /// <summary>The days a chart draws of a window of <paramref name="days"/>: from the first day with a reading (-1 when none has) to its end.</summary>
+        public static int KeptDays(int days, int first) => first < 0 ? 0 : Math.Max(0, days - first);
+
+        /// <summary>
+        /// How much a line moved over the month before its last day, or over the days it has when it has fewer (the first day then), in the line's own units; none
+        /// when it has fewer than two days. Only the first <paramref name="days"/> of the array are read, never what lies past them.
+        /// </summary>
+        public static float MonthMove(float[] line, int days)
+        {
+            if (line == null || days < 2 || days > line.Length)
+            {
+                return 0f;
+            }
+            return line[days - 1] - line[Math.Max(0, days - 1 - DaysMonth)];
+        }
 
         /// <summary>A line from its first day that counts on: the days before it hold nothing and are left out. The line itself when all count.</summary>
         public static float[] From(float[] line, int first)

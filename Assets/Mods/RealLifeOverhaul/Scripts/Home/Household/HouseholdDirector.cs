@@ -336,6 +336,10 @@ namespace RealLifeOverhaul.Household
         {
             if (!_state.Any)
             {
+                if (hour >= HouseholdRules.NoteHour)
+                {
+                    SendNote(day);   // the last of the staff may have gone since a visit's line was kept: the note is still owed
+                }
                 return;
             }
             int weekday = HouseholdGame.Weekday(day);
@@ -364,9 +368,9 @@ namespace RealLifeOverhaul.Household
                 }
             }
             _round.Clear();
-            if (hour == HouseholdRules.NoteHour)
+            if (hour >= HouseholdRules.NoteHour)
             {
-                SendNote(day);
+                SendNote(day);   // from the note's hour to midnight: a line added after it (a member moved at 22:00) goes out on the same pass, and an empty note sends nothing
             }
         }
 

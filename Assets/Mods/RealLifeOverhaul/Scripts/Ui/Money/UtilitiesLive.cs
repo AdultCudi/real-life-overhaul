@@ -281,7 +281,7 @@ namespace RealLifeOverhaul.Ui
         private void ReadNetwork(UtilityNetworkFact f, UtilitiesDirector d, UtilitiesState state, int today)
         {
             Network n = state.Network;
-            int level = Prices.Level, buy = EndScaleRules.Buying(Settings.EndScale), monthDays = GameCalendar.MonthDays;
+            int level = Prices.Level, buy = EndScaleRules.Buying(Settings.EndScale), billing = UtilitiesGame.BillingDays;   // the books' month: a day's figures divide by it
             BuildingRegistration hq = UtilitiesGame.Headquarters();
             f.State = n.State == CompanyState.Running ? 1 : n.State == CompanyState.Sold ? 2 : 0;
             f.FoundedDay = n.FoundedDay;
@@ -310,11 +310,11 @@ namespace RealLifeOverhaul.Ui
             f.Districts = districts;
             int connections = n.Running ? BroadbandRules.Connections(n) : 0;
             f.Customers = connections;
-            f.TakingsDay = n.Running ? BroadbandRules.DayTakings(n, level, monthDays, false, true) : 0;
+            f.TakingsDay = n.Running ? BroadbandRules.DayTakings(n, level, billing, false, true) : 0;
             f.UpkeepDay = 0;
             if (n.Running)
             {
-                BroadbandRules.DayCosts(n, level, today, monthDays, out int staff, out int network, out int marketing);
+                BroadbandRules.DayCosts(n, level, today, billing, out int staff, out int network, out int marketing);
                 f.UpkeepDay = staff + network + marketing;
             }
             var plans = new UtilityPlanFact[BroadbandCatalogue.Mbps.Length];
@@ -476,8 +476,7 @@ namespace RealLifeOverhaul.Ui
                 case UtilitiesAct.Pick:
                     return PickBill(a, b);
                 case UtilitiesAct.PayAll:
-                    director.AskPayAll(Moved);   // asks first, in the game's question box; the page is read again when something was paid
-                    return false;
+                    return director.AskPayAll(Moved);   // asks first, in the game's question box (true once it is open); the page is read again when something was paid
                 case UtilitiesAct.PayPicked:
                     _bills.Clear();
                     for (int i = 0; i < _accounts.Count; i++)
@@ -487,8 +486,7 @@ namespace RealLifeOverhaul.Ui
                             _bills.Add(_accounts[i]);
                         }
                     }
-                    director.AskPay(_bills, Moved);
-                    return false;
+                    return director.AskPay(_bills, Moved);
                 case UtilitiesAct.Apply:
                     if (a < 0 || a >= _accounts.Count)
                     {

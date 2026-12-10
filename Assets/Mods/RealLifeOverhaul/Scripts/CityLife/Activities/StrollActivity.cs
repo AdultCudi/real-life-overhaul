@@ -38,6 +38,8 @@ namespace RealLifeOverhaul
             _kind = kind;
         }
 
+        public override bool Roams => true;
+
         public override bool Find(CitySite site)
         {
             if (_kind == StrollKind.Umbrella && !site.Raining && !site.Test)

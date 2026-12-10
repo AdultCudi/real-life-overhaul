@@ -12,6 +12,22 @@ namespace RealLifeOverhaul.Economy
         public const string Key = "reallife:economy_rota";
         public const int Version = 1;
 
+        /// <summary>
+        /// A business moved to another building (BusinessMoves): its choice goes with it. A choice already at the new place is the replaced business's and stays. Idempotent: a second
+        /// call for the same move finds nothing at the old place. Returns the choices moved.
+        /// </summary>
+        public static int Moved(Dictionary<string, int> modes, string from, string to)
+        {
+            int mode;
+            if (modes == null || string.IsNullOrEmpty(from) || string.IsNullOrEmpty(to) || from == to || !modes.TryGetValue(from, out mode) || modes.ContainsKey(to))
+            {
+                return 0;
+            }
+            modes.Remove(from);
+            modes[to] = mode;
+            return 1;
+        }
+
         public static string Write(Dictionary<string, int> modes)
         {
             var t = new StringBuilder(16 + modes.Count * 32);

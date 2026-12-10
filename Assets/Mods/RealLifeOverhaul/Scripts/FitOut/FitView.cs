@@ -227,7 +227,7 @@ namespace RealLifeOverhaul.FitOut
 
             // the sizes, the design as pieces of a plan, and the plan on a worker thread
             site.Kind = r.Kind;
-            site.Seed = r.Seed;
+            site.Seed = r.Seed & 0x7fffffff;   // (a name's hash is signed: the planner takes its remainders of a number that is not below nought)
             site.DoorX = r.Door.x;
             site.DoorZ = r.Door.z;
             site.InX = r.Inward.x;
@@ -324,6 +324,10 @@ namespace RealLifeOverhaul.FitOut
                     yield return null;
                     watch.Restart();
                 }
+            }
+            if (!Safely(() => ParentOnTop(made)))
+            {
+                yield break;
             }
             Lap(watch);
             // cut out of the walkable floor a few a frame; the navigation system cuts at its next update

@@ -19,11 +19,16 @@ namespace RealLifeOverhaul
             Loaded = true;
             if (data != null && data.TryGetValue(Key, out string text) && !string.IsNullOrEmpty(text))
             {
+                bool read;
                 try
                 {
-                    Parse(text);
+                    read = Parse(text);
                 }
                 catch (Exception)
+                {
+                    read = false;
+                }
+                if (!read)
                 {
                     Clear();
                     SaveLines.Unreadable(data, Key, "it could not be read");   // the line is kept as it was read
@@ -114,12 +119,13 @@ namespace RealLifeOverhaul
             return text.ToString();
         }
 
-        public static void Parse(string text)
+        /// <summary>Reads a line into the state; false (nothing read) for a line of another version or without sections, which the caller keeps as it was.</summary>
+        public static bool Parse(string text)
         {
             string[] sections = text.Split('|');
             if (sections.Length < 2 || sections[0] != Version)
             {
-                return;
+                return false;
             }
             for (int s = 1; s < sections.Length; s++)
             {
@@ -232,6 +238,7 @@ namespace RealLifeOverhaul
             {
                 PrisonServed = PrisonTotal;
             }
+            return true;
         }
 
         private static JusticeCase ParseCase(string text)

@@ -321,6 +321,7 @@ namespace RealLifeOverhaul.Nav
             {
                 _map.SetRoute(null, null, null, 0);
             }
+            FeedRoute();   // the 2.5D minimap keeps its own strips of the route: they go with the destination
         }
 
         private void Arrive(float toPlace)

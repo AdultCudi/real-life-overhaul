@@ -370,12 +370,20 @@ namespace RealLifeOverhaul.Ui
             Tones = new[] { UiRole.None, UiRole.None, UiRole.None, UiRole.None, tone }, Subs = new string[5]
         };
 
+        // A column of its own width, never narrower than its title needs on two lines in the language: the kit squeezes the fixed columns down to their floor when the product's name needs room.
+        private static UiDataColumn Own(VentWords w, string key, string english, UiCellKind kind, float least)
+        {
+            string title = w.T(key, english);
+            return new UiDataColumn { Title = title, Kind = kind, Width = UiDataTableWidths.OfHead(title, least) };
+        }
+
         private static void Catalogue(VentModel m, VentView v, ShopSiteFact s, IShopActions act, VentWords w, VentRuns runs)
         {
             var rows = new List<UiDataRow>(s.Lines.Length);
             var keys = new List<string>(s.Lines.Length);
             var steps = new List<int>(s.Lines.Length);
             string place = s.Key;
+            string going = w.T("reallife_ui_shop_col_going", "Going price");   // a line under the product's name: the table has room for no column of its own for it
             for (int i = 0; i < s.Lines.Length; i++)
             {
                 ShopLineFact l = s.Lines[i];
@@ -387,13 +395,11 @@ namespace RealLifeOverhaul.Ui
                 steps.Add(less);
                 rows.Add(new UiDataRow
                 {
-                    Cells = new[] { l.Name, l.Stock.ToString(), Cents(w, l.AskCents), l.GoingCents > 0 ? Cents(w, l.GoingCents) : "-", l.RivalCents > 0 ? Cents(w,
-                        l.RivalCents) : "-", l.SoldWeek.ToString(),
+                    Cells = new[] { l.Name, l.Stock.ToString(), Cents(w, l.AskCents), l.RivalCents > 0 ? Cents(w, l.RivalCents) : "-", l.SoldWeek.ToString(),
                         l.On ? w.T("reallife_online_state_offered", "On the site") : w.T("reallife_online_state_not_offered", "Off the site") },
-                    Values = new[] { (int)UiIcon.Package, 0, UiDataTable.CanLess | UiDataTable.CanMore, 0, 0 },
-                    Tones = new[] { UiRole.None, l.On && l.Stock == 0 ? UiRole.DangerText : UiRole.None, UiRole.None, UiRole.None, UiRole.None, UiRole.None,
-                        l.On ? UiRole.Ok : UiRole.Muted },
-                    Subs = new string[7]
+                    Values = new[] { (int)UiIcon.Package, 0, UiDataTable.CanLess | UiDataTable.CanMore, 0, 0, 0 },
+                    Tones = new[] { UiRole.None, l.On && l.Stock == 0 ? UiRole.DangerText : UiRole.None, UiRole.None, UiRole.None, UiRole.None, l.On ? UiRole.Ok : UiRole.Muted },
+                    Subs = new[] { l.GoingCents > 0 ? going + " " + Cents(w, l.GoingCents) : null, null, null, null, null, null }
                 });
                 keys.Add(LineKey + l.Item);
             }
@@ -402,10 +408,11 @@ namespace RealLifeOverhaul.Ui
                 Columns = new[]
                 {
                     new UiDataColumn { Title = w.T("reallife_ui_shop_col_product", "Product"), Kind = UiCellKind.Tile, Width = 0f },
-                    new UiDataColumn { Title = w.T("reallife_ui_shop_col_stock", "In stock"), Kind = UiCellKind.Figure, Width = 72f },
+                    Own(w, "reallife_ui_shop_col_stock", "In stock", UiCellKind.Figure, 72f),
                     new UiDataColumn { Title = w.T("reallife_ui_shop_col_price", "Your price"), Kind = UiCellKind.Stepper, Width = UiDataTable.StepperWidth },
-                    new UiDataColumn { Title = w.T("reallife_ui_shop_col_rival", "Lowest rival"), Kind = UiCellKind.Money, Width = 88f },
-                    new UiDataColumn { Title = w.T("reallife_ui_shop_col_state", "State"), Kind = UiCellKind.Chip, Width = 120f }
+                    Own(w, "reallife_ui_shop_col_rival", "Lowest rival", UiCellKind.Money, 88f),
+                    Own(w, "reallife_ui_shop_col_sold", "Sold in a week", UiCellKind.Figure, 72f),
+                    Own(w, "reallife_ui_shop_col_state", "State", UiCellKind.Chip, 120f)
                 },
                 Rows = rows.ToArray(), RowCount = rows.Count, Selected = -1, EmptyIcon = UiIcon.Tag,
                 EmptyTitle = w.T("reallife_ui_shop_no_lines", "No product on the site"), EmptyBody = w.T("reallife_ui_shop_lines_how",

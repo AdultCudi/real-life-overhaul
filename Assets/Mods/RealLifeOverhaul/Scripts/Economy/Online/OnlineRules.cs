@@ -252,6 +252,9 @@ namespace RealLifeOverhaul.Economy
         /// <summary>Told when an order reaches its door: the shop, the order and whether it was late. Returns what the customer paid towards delivery, in cents.</summary>
         public static Func<WebShop, WebOrder, bool, int> ArrivedHook;
 
+        /// <summary>Told when the order that has just arrived (ArrivedHook) is to come back: the shop and the order.</summary>
+        public static Action<WebShop, WebOrder> ReturnedHook;
+
         private static int Arrive(OnlineState s, WebShop shop, Site site, int hour, Func<WebShop, int, int, bool> gate, Func<WebShop, int, int, int> price)
         {
             if (site.PerDay <= 0 || shop.Offline || site.Down)

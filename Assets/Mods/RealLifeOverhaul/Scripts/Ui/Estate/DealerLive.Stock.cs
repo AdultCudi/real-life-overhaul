@@ -14,6 +14,9 @@ namespace RealLifeOverhaul.Ui
 
             private static UiRole ClassTint(string type, int price) => CarClass.Tint(DealerGame.KindOf(type), price);
 
+            // The search box's words against a car's name, for a car on a lot and a car on the way alike: an empty query matches every car.
+            private static bool Matches(string type, string query) => query.Length == 0 || DealerGame.CarName(type).IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0;
+
             private string State(DealerYard yard, StockCar car)
             {
                 if (car.ShopUntil > _now)
@@ -69,7 +72,7 @@ namespace RealLifeOverhaul.Ui
                     StockCar car = all[k].Value;
                     {
                         bool shows = filter == 0 || (filter == 1 && car.Source == CarSource.Wholesale) || (filter == 2 && car.Source != CarSource.Wholesale) || (filter == 3 && car.ShopUntil > _now);
-                        shows &= query.Length == 0 || DealerGame.CarName(car.Type).IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0;
+                        shows &= Matches(car.Type, query);
                         int worth = DealerDirector.Worth(car, _level), days = _day - car.Bought;
                         cars++;
                         if (car.Id == pickedId && shows)
@@ -96,6 +99,10 @@ namespace RealLifeOverhaul.Ui
                 for (int i = 0; filter == 0 && i < _s.Deliveries.Count; i++)
                 {
                     DealerDelivery q = _s.Deliveries[i];
+                    if (!Matches(q.Type, query))
+                    {
+                        continue;   // a car on the way answers the search as a car on the lot does
+                    }
                     DealerYard yard = _s.Yard(q.Place);
                     float aspect;
                     string picture = DealerLive.PictureOf(q.Type, out aspect);

@@ -126,6 +126,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--photos")
+        {
+            Photos();   // the Camera and the Gallery alone (PhotoChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--premises")
         {
             PremiseChecks();   // nothing told or asked without what it speaks of, no line twice running, sites on pavement only (PremiseChecks.cs)
@@ -554,6 +560,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--skip-count")
+        {
+            ActivitySkips();   // an activity that offers the time machine counts its minutes by the game's clock once, a cancelled skip's too (ActivitySkipChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--study-clear")
         {
             StudyClear();   // where each exam is sat, the notices and desks that say it, every refusal naming what is short with its numbers alone (StudyClearChecks.cs)
@@ -683,6 +695,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--dealer")
+        {
+            Dealer();   // (the Car Showroom's rules alone, while working on them: DealerChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--dealer-floor")
         {
             UptownDealerFloor();
@@ -806,6 +824,7 @@ internal static partial class Program
         if (args.Length == 1 && args[0] == "--client-hours")
         {
             ClientHours();
+            ClockSettles();   // (a shift cut short pays the clock's units once, while working on it: ClockSettleChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -937,6 +956,7 @@ internal static partial class Program
             PhoneKitChecks();   // (the kit phone: its pages, nav bar, height, colours, sources: UiChecks.Phone.cs)
             ActivityKitChecks();   // (the activity panel, time skip, funeral and time of day tool on the kit: UiChecks.Activity.cs)
             UiKit2Checks();   // (a table cell's card, a row's blocks, any column sorted, a chart's least span, the search's suggestion, the designer's rows: UiKit2Checks.cs)
+            UiCompatFixChecks();   // (the compat and face fixes of review 45: UiChecks.CompatFix.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -1274,9 +1294,25 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--standing-family")
+        {
+            Fame();             // (Standing, the family's fixes, the hard moments and the lines' needs alone, while working on them: FameChecks.cs, FamilyFixChecks.cs, HardTimesChecks.cs, LineNeedChecks.cs)
+            FamilyFixes();
+            HardTimesTriggers();
+            LineNeedRule();
+            CityEventFixes();   // and the city's events (CityEventFixChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--stand")
         {
             StandNowChecks();   // (a building handed over stands at once, and the opening day alone, while working on them: StandChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--crime-fix")
+        {
+            CrimeFixes();   // (crime's till, rewards, release words, charges and the hourly roll alone: CrimeFixChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -1289,6 +1325,18 @@ internal static partial class Program
         if (args.Length == 1 && args[0] == "--ledgerstories")
         {
             LedgerStoriesChecks();   // (the City Ledger's milestone and rival stories alone, while working on them: LedgerStoriesChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--justice-fixes")
+        {
+            JusticeFixes();   // (justice's evidence nudge, appeal window, joined sums and the car left in prison alone, while working on them: JusticeFixChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--law-fixes")
+        {
+            LawFixes();   // (an arrest's precinct, the leisure panel's choices, a refused selfie and the ambient loops alone, while working on them: LawFixChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -1484,6 +1532,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--save-lines")
+        {
+            SaveLinesKept();   // (the lines a store cannot read, kept as read, with the job, career, justice and business stores alone: SaveLinesChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--hustles")
         {
             Hustles();   // (the Marketplace and freelance visits alone, while working on them: HustleChecks.cs)
@@ -1610,6 +1664,12 @@ internal static partial class Program
         if (args.Length == 1 && args[0] == "--rivalseen")
         {
             RivalSeen();   // (the rivals seen around the city alone, while working on them: RivalSeenChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--rivals")
+        {
+            Rivals();   // (the rival tycoons alone, while working on them: RivalChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -1860,6 +1920,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--ui-compat")
+        {
+            UiCompatFixChecks();   // (the compat and face fixes of review 45 alone: an app the phone refused, a foreign window's lists, the designer's hints, a rival's staff, the dealer's search, a new save's faces: UiChecks.CompatFix.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--ui-stocks")
         {
             UiStocksFixChecks();   // (the Stocks, Company, Tech and Flare pages the kit had thinned, against the old pages: UiStocksFixChecks.cs)
@@ -2088,6 +2154,7 @@ internal static partial class Program
         Shared();
         Fame();
         CrimeFixes();   // a hold-up empties the till, rewards at today's prices, a release in a session names no hours, no Crime.Pay dropped (CrimeFixChecks.cs)
+        LawFixes();   // the precinct of an arrest nearest the city position, an ended activity's choices gone, a refused selfie dropped, the ambient loops stopped (LawFixChecks.cs)
         TrafficOffences();   // each traffic offence on its own option, started from the old switch, and nobody a vehicle carries is fined as a walker (TrafficOffenceChecks.cs)
         ModCars();   // the cars made for the mod: their figures, their files, the save's line and the quiet failure (ModCarChecks.cs)
         CityEventFixes();   // the spare hose by the engine, a guest's traffic left alone by the weather, arrivals past one who never came (CityEventFixChecks.cs)
@@ -2101,6 +2168,7 @@ internal static partial class Program
         TextsStreetFixes();   // a raise thanked though first seen on another text's look, never "X and X", web requests let go, the packs said found by a barrier, a Done that asks again safe in the hub's look (TextsFixChecks.cs)
         LogNumbers();   // no number in a log line written in the machine's culture: decimals and groupings invariant (LogNumberChecks.cs)
         JusticeSaveRoundTrip();   // Justice's save line: names with %XXXX escapes come back as written, one at the very end too (JusticeSaveChecks.cs)
+        JusticeFixes();   // Justice: the evidence nudge never wraps, an appeal after a term of prison, joined sums keep the larger, the car left in prison kept in the save (JusticeFixChecks.cs)
         CameraBills();   // a getaway's camera bill taken by its court case: nothing beside a summons, nothing after a dismissal, damages with a conviction (CameraBillChecks.cs)
         DialogTalk();   // the bank's loan terms and a point off, a lost trial's doubled fine, a tax settlement's quiet audits, and their saves (DialogTalkChecks.cs)
         TravelPrices();   // travel's extras, dinners, splurges, events and loyalty night at today's prices, and what the room shows is what it charges (TravelPriceChecks.cs)
@@ -2262,6 +2330,7 @@ internal static partial class Program
         MealFixes();    // a completed meal fills once by the game's food and records bought food through the bridge
         FixW2Audit();   // the logic audit of wave 2: the part-day slider of every shift that can stop part way, the funeral's backup, the offer's interview line, the clothes New filter, a car's fuel use and seats, the cargo move, a table's day, the rival's crew, the manager's double booking, Fill the gaps, the time skip's pace, the texts and cost lines, and 84 days (FixW2Checks.cs)
         ClientHours();  // cleaning and stocking: a client open for the walk and the work, one closing calls the job off, the clock paid up to closing (ClientHoursChecks.cs)
+        ClockSettles(); // a shift cut short while the clock runs: the units it had done paid once, a fault paying nothing, the time machine's minutes heard before the run is let go (ClockSettleChecks.cs)
         TechFixes();    // the tech sector: a board that cannot hire, a pitch whose meeting never opened, the utilities asked safely, an interview cut short (TechFixChecks.cs)
         TechMoves();    // a tech firm moved by the moving company: its data follows whole, a save left behind is put back, nothing followed with a doubt (TechMoveChecks.cs)
         Tech36();       // a listed tech firm that moved keeps its listing and lock-up and all that is kept under its building; the designers' lift; the manager's rival offers and leavers; contracts (Tech36Checks.cs)
@@ -2294,6 +2363,7 @@ internal static partial class Program
         HomeworkCounts(); // homework counts across sittings: minutes carried, finished over two, saved and loaded, the early-stop notice and hint (HomeworkCountChecks.cs)
         StudyClear();   // study and careers said clearly: where each exam is sat, the notices and desks that say it, every refusal naming what is short with its numbers (StudyClearChecks.cs)
         ClassCounts();  // a class, homework or exam being sat is never lost: settled once by its own record, the hourly pass asks the book, the clock's minutes, the school desk's keys (ClassCountChecks.cs)
+        ActivitySkips(); // every activity that offers the time machine counts its minutes by the clock, once, a cancelled skip's too (ActivitySkipChecks.cs)
         DeskStarts();   // a classroom door, a school desk and the Campus app begin a class or exam by one rule; no button the game's panel cannot fill or dim (DeskStartChecks.cs)
         HiddenPanels(); // in a Going Public session, which hides the game's activity panel and presses Start for the player, a desk's class or exam begins (HiddenPanelChecks.cs)
         Layoff();       // an employer that closes, is bought, loses its building or moves: the job ends as a lay off with pay and a good reference, or follows it (LayoffChecks.cs)

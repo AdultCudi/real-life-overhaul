@@ -195,6 +195,14 @@ internal static partial class Program
             wrong += ok ? string.Empty : " " + one.Key.Do + "->" + string.Join("|", rec.Calls) + " (wanted " + one.Value + ")";
         }
         Check(reached == table.Count, "company presses: every action reaches the one call it stands for, with its figures (" + reached + " of " + table.Count + ")" + wrong);
+        // Opening a plan's page makes the plan first (PlansOf makes the standard week where there is none): true with a plan to open, false where none can be made, and no other call.
+        var open = new DoesRecorder();
+        bool opens = CompanyLiveDoes.Run(open, open, CompanyAct.Of(CompanyDo.PlanEdit, "Elm~7"));
+        var cannot = new DoesRecorder { HavePlans = false };
+        bool opensNone = CompanyLiveDoes.Run(cannot, cannot, CompanyAct.Of(CompanyDo.PlanEdit, "Elm~7"));
+        covered.Add(CompanyDo.PlanEdit);
+        Check(opens && !opensNone && open.Calls.Count == 0 && cannot.Calls.Count == 0,
+            "company presses: opening the plan page of a place with no plan makes its plan first, and says no where none can be made");
         string missing = string.Empty;
         foreach (CompanyDo kind in Enum.GetValues(typeof(CompanyDo)))
         {
@@ -210,6 +218,28 @@ internal static partial class Program
         none.HavePlans = false;
         bool noPlan = CompanyLiveDoes.Run(none, none, CompanyAct.Of(CompanyDo.PlanChange, "Elm~7", 5, 1, 4)) || CompanyLiveDoes.Run(none, none, CompanyAct.Of(CompanyDo.PlanCopy, "Elm~7", 5));
         Check(!go && !nothing && !noPlan && none.Calls.Count == 0, "company presses: moving about is the screen's own and reaches no call, and a plan that is not there is not acted on");
+        // The glyph of each answer on the question page follows the answer's number as the director gives it: a settled question carries it in B, a lease's offer in A.
+        CompanyBlock rows = CompanyBlocks.Answers(new CompanyQuestion
+        {
+            Choices = new[]
+            {
+                new CompanyChoice { Name = "agree", Act = CompanyAct.Of(CompanyDo.Settle, null, 9, CompanyLiveDoes.Agree) },
+                new CompanyChoice { Name = "refuse", Act = CompanyAct.Of(CompanyDo.Settle, null, 9, CompanyLiveDoes.Refuse) },
+                new CompanyChoice { Name = "bonus", Act = CompanyAct.Of(CompanyDo.Settle, null, 9, CompanyLiveDoes.Bonus) },
+                new CompanyChoice { Name = "limit", Act = CompanyAct.Of(CompanyDo.Settle, null, 9, CompanyLiveDoes.Limit) },
+                new CompanyChoice { Name = "renew", Act = CompanyAct.Of(CompanyDo.LeaseAnswer, "Elm~7", CompanyLiveDoes.Agree) },
+                new CompanyChoice { Name = "haggle", Act = CompanyAct.Of(CompanyDo.LeaseAnswer, "Elm~7", CompanyLiveDoes.Haggle) },
+                new CompanyChoice { Name = "hold", Act = CompanyAct.Of(CompanyDo.LeaseAnswer, "Elm~7", CompanyLiveDoes.Refuse) }
+            }
+        });
+        UiIcon[] wanted = { UiIcon.Check, UiIcon.Close, UiIcon.Coin, UiIcon.Gear, UiIcon.Check, UiIcon.Handshake, UiIcon.Clock };
+        bool glyphs = rows != null && rows.Items.Length == wanted.Length;
+        for (int i = 0; glyphs && i < wanted.Length; i++)
+        {
+            glyphs = rows.Items[i].Icon == wanted[i];
+        }
+        Check(glyphs && CompanyLiveDoes.Refuse == 1 && CompanyLiveDoes.Bonus == 2 && CompanyLiveDoes.Limit == 3 && CompanyLiveDoes.Haggle == 4,
+            "company presses: an answer's glyph on the question page follows its number (a bonus a coin, a wider limit a gear, a lease's haggle a handshake and its hold over a clock)");
         Console.WriteLine("  the company's presses through the live map: " + (_run - before) + " checks, " + (_failed - failedBefore) + " failed");
     }
 

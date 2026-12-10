@@ -247,6 +247,35 @@ internal static partial class Program
               && LoveRules.PartnerLearns(LoveChoice.StayOut) > 0 && LoveRules.PartnerLearns(LoveChoice.None) == 0, "love: a partner hears at once of a child the player is involved in, and by chance of the rest");
         LoveRules.StayOutCosts(out float ma, out float mt, out int standing, out int followers);
         Check(ma < 0 && mt < 0 && standing > 0 && followers > 0, "love: staying out of a child's life costs with Mom, in standing and on Flare");
+        // A player who carries the child and "stays out" raises it alone: a child in the family, no walking away, the partner learns as of any child the player has.
+        Check(LoveRules.RaisesAlone(LoveChoice.StayOut, 1) && !LoveRules.WalkedAway(LoveChoice.StayOut, 1) && LoveRules.WalkedAway(LoveChoice.StayOut, 0) && !LoveRules.RaisesAlone(LoveChoice.StayOut, 0)
+              && !LoveRules.RaisesAlone(LoveChoice.Involved, 1) && !LoveRules.WalkedAway(LoveChoice.Involved, 0) && !LoveRules.WalkedAway(LoveChoice.None, 0) && !LoveRules.RaisesAlone(LoveChoice.None, 1)
+              && LoveRules.PartnerLearns(LoveChoice.StayOut, 1) == 1000 && LoveRules.PartnerLearns(LoveChoice.StayOut, 0) == LoveRules.PartnerLearns(LoveChoice.StayOut)
+              && LoveRules.PartnerLearns(LoveChoice.Support, 0) == LoveRules.PartnerLearns(LoveChoice.Support),
+            "love: the player who carries a child and stays out is raising it alone, not walking away, and the partner hears of it at once");
+        string babies = ModSource(@"Social\Love\LoveBabies.cs");
+        Check(MemberText(babies, "private static void Birth(").Contains("b.Choice == LoveChoice.Support || alone") && MemberText(babies, "private static void Birth(").Contains("LoveRules.WalkedAway(b.Choice, b.Carrier)")
+              && MemberText(babies, "public static void Choose(").Contains("LoveRules.WalkedAway(choice, b.Carrier)") && MemberText(babies, "public static string[] ReplyPool(").Contains("LoveCatalogue.BabyAlone")
+              && ModSource(@"Social\Love\LoveTalk.cs").Contains("LoveBabies.ReplyPool(choice, b.Carrier)"),
+            "love: a child the player raises alone is added to the family at birth, with its own reply, and no scandal of walking away");
+        // The love file keeps three children of nights: no fourth is started, so none is lost at the next load.
+        Check(LoveRules.BabyRoom(3, 0, 0) == 3 && LoveRules.BabyRoom(3, 1, 0) == 2 && LoveRules.BabyRoom(3, 0, LoveFile.BabiesMost) == 0 && LoveRules.BabyRoom(1, 0, LoveFile.BabiesMost) <= 0
+              && LoveRules.BabyRoom(3, 0, LoveFile.BabiesMost - 1) == 1 && LoveRules.BabyRoom(0, 0, 0) == 0 && ModSource(@"Social\Love\LoveBabies.cs").Contains("LoveRules.BabyRoom("),
+            "love: no child of a night starts once the love file holds as many as it can read back (" + LoveFile.BabiesMost + ")");
+        // A month of support missed is told once, at most three times, not every day.
+        bool told = !LoveRules.SupportWarns(1, 1) && LoveRules.SupportWarns(1, 0) && LoveRules.SupportWarns(2, 1) && !LoveRules.SupportWarns(2, 2) && LoveRules.SupportWarns(3, 2) && !LoveRules.SupportWarns(3, 3);
+        int warnings = 0, behind = 0;
+        for (int dayNo = 0; dayNo < 100; dayNo++)
+        {
+            int dueNow = LoveRules.MonthsDue(100, 100 + dayNo);
+            if (dueNow > 0 && LoveRules.SupportWarns(dueNow, behind))
+            {
+                behind = dueNow;
+                warnings++;
+            }
+        }
+        Check(told && warnings == 3 && behind == 3 && MemberText(babies, "private static void Support(").Contains("else if (LoveRules.SupportWarns(months, b.Behind))") && MemberText(babies, "private static void Support(").Contains("b.Behind = months;"),
+            "love: a broke player is told of unpaid support once for each month that falls due (" + warnings + " times in a hundred days), not every day");
         // Family's side: a child of a night is a real child with another parent, and away children are not at home.
         string state = ModSource(@"Family\FamilyState.cs"), children = ModSource(@"Family\Children.cs"), night = ModSource(@"Family\Children.Night.cs");
         Check(state.Contains("public string OtherParent;") && state.Contains("public bool Away;") && MemberText(state, "public static int AtHome()").Contains("!S.Children[i].Grown && !S.Children[i].Away")
@@ -256,6 +285,19 @@ internal static partial class Program
             "love: the other parent of a child of a night pays half of what the child costs, and a child away costs support, not care");
         Check(night.Contains("OtherParent = otherName") && night.Contains("s.Children.Count >= FamilyBalance.MaxChildren") && night.Contains("Settings.FamilyChildren"),
             "love: a child of a night joins Family's children with the other parent named, only inside Family's own limit and option");
+        // Two children with one person: each lookup says which, and a second pregnancy waits for the first birth.
+        var two = new LoveFile();
+        two.Babies.Add(new LoveBaby { Person = 5, Day = 10, Told = true, Choice = LoveChoice.Involved, Born = true });
+        two.Babies.Add(new LoveBaby { Person = 5, Day = 40, Told = true, Choice = LoveChoice.None, Born = false });
+        two.Babies.Add(new LoveBaby { Person = 6, Day = 41, Told = true, Choice = LoveChoice.None, Born = false });
+        Check(two.AwaitingChoice(5) == two.Babies[1] && two.AwaitingChoice(6) == two.Babies[2] && two.AwaitingChoice(7) == null,
+            "love: the call offers the choice for the child still waiting for an answer, not the first child they had");
+        two.Babies[1].Choice = LoveChoice.StayOut;
+        Check(two.AwaitingChoice(5) == null && two.LatestChosen(5) == two.Babies[1] && two.LatestInLife(5) == two.Babies[0] && two.LatestChosen(6) == null,
+            "love: the page and the talk go by the latest child chosen for, and a child kept out of their life is not talked about");
+        Check(two.Expecting(5) && two.Expecting(6) && !two.Expecting(7), "love: a person with a child not yet born is expecting, so no second pregnancy is rolled");
+        two.Babies[1].Born = true;
+        Check(!two.Expecting(5) && two.Expecting(6), "love: after the birth a later night may bring another child");
     }
 
     private static void LoveSaveChecks()
@@ -326,6 +368,15 @@ internal static partial class Program
         Check(babies.Contains("if (!LoveHooks.SurpriseOn || !LoveState.Loaded)") && hooks.Contains("HookupsOn && Settings.LoveSurprise && Settings.Family && Settings.FamilyChildren"),
             "love: with Surprise pregnancies off, or Family's children off, no child comes of a night");
         Check(life.Contains("if (!LoveHooks.SeeingOn || !LoveState.Loaded || who == null || !LoveRules.Public(kind))"), "love: with the second relationship off no outing is rolled against being found out");
+        Check(babies.Contains("if (f.Expecting(p.Index))") && MemberText(ModSource(@"Social\Love\LoveTalk.cs"), "public static Func<DialogEntry> Calling(").Contains("f.AwaitingChoice(p.Index)"),
+            "love: no second pregnancy while one is under way, and the call offers the choice for the child that waits");
+        string sign = MemberText(life, "private static void Sign(");
+        Check(sign.Contains("textData[\"place\"] = data[\"place\"];") && sign.Contains("textData[\"outing\"] = data[\"outing\"];") && sign.Contains("SignClose, day, minute), data, 11f)") && sign.Contains("Pick(pool, day, minute + 1), textData,"),
+            "love: a friend's text has the place and the outing, and the two-plans toast keeps the one the player was with");
+        string resolve = MemberText(life, "public static LoveReport Resolve(");
+        Check(resolve.Contains("r.Affection = SocialLife.Kept(r.Affection);") && resolve.Contains("SocialLife.Kept(-12f)") && resolve.Contains("la = SocialLife.Kept(la);") && MemberText(life, "public static void Lapse(").Contains("SocialLife.Kept(-20f), SocialLife.Kept(-25f)")
+              && ModSource(@"Wiring\FamilyLinks.cs").Contains("SocialRules.Change(p, 0f, SocialLife.Kept(affection), SocialLife.Kept(trust));"),
+            "love: with relationships frozen, being found out, a lapse and a divorce lose nothing, and the card shows what was lost");
         Check(state.Contains("if (LoveState.IsSecond(i))") && state.Contains("return second;"), "love: the partner Family sees is the first, and the second only when nobody else is together with the player");
         Check(ModSource(@"Social\SocialCardText.cs").Contains("LoveHooks.CanDate, out float need") && outing.Contains("SocialCardText.NextOf("), "love: the card's step for dating follows the same rule");
         // Option plumbing.

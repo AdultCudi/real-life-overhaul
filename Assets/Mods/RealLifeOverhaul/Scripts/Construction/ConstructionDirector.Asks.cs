@@ -564,13 +564,40 @@ namespace RealLifeOverhaul.Construction
                 {
                     return false;
                 }
-                ConstructionBridges.Commission(projectId, storeys, units, budget);
-                return true;
+                return ConstructionBridges.Commission(projectId, storeys, units, budget);
             }
             catch (Exception e)
             {
                 Faulty("Commission", e);
                 return false;
+            }
+        }
+
+        internal static bool CommissionRoom(string projectId)
+        {
+            try
+            {
+                return !Down("CommissionRoom") && ConstructionBridges.CommissionRoom != null && ConstructionBridges.CommissionRoom(projectId);
+            }
+            catch (Exception e)
+            {
+                Faulty("CommissionRoom", e);
+                return false;
+            }
+        }
+
+        internal static void WithdrawBrief(string projectId)
+        {
+            try
+            {
+                if (!Down("WithdrawBrief") && ConstructionBridges.WithdrawBrief != null)
+                {
+                    ConstructionBridges.WithdrawBrief(projectId);
+                }
+            }
+            catch (Exception e)
+            {
+                Faulty("WithdrawBrief", e);
             }
         }
 

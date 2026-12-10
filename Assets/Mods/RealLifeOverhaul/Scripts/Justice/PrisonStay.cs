@@ -148,7 +148,7 @@ namespace RealLifeOverhaul
                 _hold.Unblock();
                 yield return _hold.Unfade();
                 yield return new WaitForSecondsRealtime(0.5f);
-                ReturnCar();
+                ReturnCar(_summaryServed);
             }
             finally
             {
@@ -165,6 +165,7 @@ namespace RealLifeOverhaul
                         }
                         Release();
                         JusticeText.Toast(NotificationType.Info, "reallife_justice_prison_released_early", 10f);
+                        ReturnCar(_summaryServed);   // the summary is not shown, so nothing else would see to the car left behind
                     }
                     catch (Exception e)
                     {
@@ -211,9 +212,7 @@ namespace RealLifeOverhaul
             }
             Needs(_summaryExercised > 0 ? 100f : 75f, 85f);
             ModState.AddModifier(_summaryExercised > 0 ? ModState.MoodUp : ModState.MoodDown);
-            string car = JusticeState.PrisonCar;
-            JusticeState.ClearPrison();
-            JusticeState.PrisonCar = car;   // kept until the car has been seen to (ReturnCar)
+            JusticeState.ReleasePrison();   // the car's id kept until it has been seen to (ReturnCar)
             _logger?.Info("Justice: released from prison after " + _summaryServed + " of " + _summaryOriginal + " days" + (_summaryParoled ? " (parole)" : string.Empty)
                           + ", earned " + _summaryEarned + ", probation to day " + _summaryProbation + ".");
         }
@@ -253,14 +252,27 @@ namespace RealLifeOverhaul
             JusticePanel.Instance.Show(page, _ => _waiting = false);
         }
 
-        private void ReturnCar()
+        /// <summary>
+        /// A car left behind that no release saw to (a save made while the summary was up, a release by the watchdog): brought near the player as the
+        /// release would have, once they are out in the open and on foot, and only then, so the id is kept until it can be. Asked by the director once a second.
+        /// </summary>
+        public void SeeToLeftCar()
         {
-            string id = JusticeState.PrisonCar;
-            JusticeState.PrisonCar = string.Empty;
-            if (string.IsNullOrEmpty(id) || BuildingManager.IsInsideBuilding || SaveGameManager.Current == null)
+            if (string.IsNullOrEmpty(JusticeState.PrisonCar) || Running || JusticeState.InPrison || BuildingManager.IsInsideBuilding || PlayerHelper.IsUsingVehicle)
             {
                 return;
             }
+            ReturnCar(1);   // the days of the term are not kept in the save: one day's storage
+        }
+
+        private void ReturnCar(int daysAway)
+        {
+            string id = JusticeState.PrisonCar;
+            if (string.IsNullOrEmpty(id) || BuildingManager.IsInsideBuilding || SaveGameManager.Current == null)
+            {
+                return;   // kept while the player is indoors: the director asks again (SeeToLeftCar) once they are out
+            }
+            JusticeState.PrisonCar = string.Empty;
             try
             {
                 VehicleInstance car = null;
@@ -278,11 +290,11 @@ namespace RealLifeOverhaul
                     return;
                 }
                 Vector3 near = PlayerHelper.GetPosition();
-                if (Justice.Bridges.Transport.ReturnCar(car, near, _summaryServed))
+                if (Justice.Bridges.Transport.ReturnCar(car, near, daysAway))
                 {
                     return;
                 }
-                int storage = JusticeLaw.Bound(Prices.At(25) * Mathf.Max(1, _summaryServed), Crime.Cash, 0.10f, 0);
+                int storage = JusticeLaw.Bound(Prices.At(25) * Mathf.Max(1, daysAway), Crime.Cash, 0.10f, 0);
                 storage = Mathf.Min(storage, 300);
                 if (storage > 0)
                 {

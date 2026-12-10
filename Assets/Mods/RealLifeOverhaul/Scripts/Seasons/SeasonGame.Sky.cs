@@ -195,7 +195,7 @@ namespace RealLifeOverhaul.Seasons
         /// </summary>
         public static bool StartRain(float strength, float endHour, bool instant = false)
         {
-            if (_rainOurs || RainHelper.isRaining)
+            if (OursNow() || RainHelper.isRaining)
             {
                 return _rainOurs;
             }
@@ -222,7 +222,7 @@ namespace RealLifeOverhaul.Seasons
         /// <summary>The season's rain over: its end left to the game's fade if near, else brought forward to now. Safe at any time.</summary>
         public static void EndRain()
         {
-            if (!_rainOurs)
+            if (!OursNow())
             {
                 return;
             }
@@ -236,14 +236,17 @@ namespace RealLifeOverhaul.Seasons
         /// <summary>The season's own rain is falling (it ends by itself at its hour).</summary>
         public static bool RainOurs
         {
-            get
+            get { return OursNow(); }
+        }
+
+        // The flag is read through here alone: the game ends a shower at its own time and says nothing, so a flag left set would stop every later shower.
+        private static bool OursNow()
+        {
+            if (_rainOurs && !RainHelper.isRaining)
             {
-                if (_rainOurs && !RainHelper.isRaining)
-                {
-                    _rainOurs = false;   // over at its hour, or stopped by the game
-                }
-                return _rainOurs;
+                _rainOurs = false;   // over at its hour, or stopped by the game
             }
+            return _rainOurs;
         }
 
         public static bool RainFalling => RainHelper.AreRainDropsFalling;

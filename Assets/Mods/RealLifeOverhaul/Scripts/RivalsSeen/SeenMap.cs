@@ -31,7 +31,7 @@ namespace RealLifeOverhaul.RivalsSeen
                     }
                     Places.Add(new MapPlace(c.transform.position, SeenText.Fill("reallife_seen_map_name", "name", s.Name), c) { CardTypeKey = "reallife_seen_map_card" });
                 }
-                if (_map == null)
+                if (_map == null || _map.Disposed)   // (the last city's row went with it)
                 {
                     _map = MapPlaces.Register(Id, "reallife_seen_map_row", Colour, MapIcon.Tower, true, inStreet: true);
                     _map.Available = () => SeenDirector.Instance != null && SeenDirector.Instance.Running;

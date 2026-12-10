@@ -194,12 +194,12 @@ namespace RealLifeOverhaul.Economy.Dealership
                 {
                     InfoBox.Button(buttons, InfoBox.Additional, "reallife_dealer_button_counter", () =>
                     {
-                        bool taken = _director.Counter(d.Id, counter, out bool gone);
-                        if (taken || gone)
+                        DealerCounterResult result = _director.Counter(d.Id, counter);
+                        if (result == DealerCounterResult.Sold || result == DealerCounterResult.Over)
                         {
                             Pick(null);
                         }
-                        else
+                        else if (result == DealerCounterResult.Refused)
                         {
                             UI.Notification.Notifications.Show(UI.Notification.NotificationType.Info, "reallife_dealer_note_counter_refused", null, 6f);
                         }

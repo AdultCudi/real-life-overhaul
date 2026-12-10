@@ -27,6 +27,12 @@ namespace RealLifeOverhaul.Utilities
 
         private UtilitiesState State => _director.State;
 
+        /// <summary>A save is left: the day the missing headquarters was told is forgotten, as the next save's days begin again.</summary>
+        public void Reset()
+        {
+            _warnedDay = -1;
+        }
+
         /// <summary>The company of this save; null while no save is running.</summary>
         public Network Network => State != null ? State.Network : null;
 

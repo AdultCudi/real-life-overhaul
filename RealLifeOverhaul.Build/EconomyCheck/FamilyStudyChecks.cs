@@ -1,3 +1,4 @@
+using RealLifeOverhaul;
 using RealLifeOverhaul.Careers;
 using RealLifeOverhaul.Permadeath;
 using RealLifeOverhaul.Tech;
@@ -10,7 +11,10 @@ internal static partial class Program
     private static void FamilyStudy()
     {
         CourseDef law = StudyCatalogue.Find(StudyCatalogue.Law);
-        Check(StudyRules.ChildCost(law, 0) == law.Fee && StudyRules.ChildCost(law, law.Fee * 2) == 0 && StudyRules.ChildCost(law, 1000) == law.Fee - 1000, "family: the college fund pays first");
+        Check(StudyRules.ChildCost(law, 0, PriceRules.Start) == law.Fee && StudyRules.ChildCost(law, law.Fee * 2, PriceRules.Start) == 0 && StudyRules.ChildCost(law, 1000, PriceRules.Start) == law.Fee - 1000, "family: the college fund pays first");
+        Check(StudyRules.ChildCost(law, 3000, PriceRules.Start * 3 / 2) == PriceRules.At(law.Fee, PriceRules.Start * 3 / 2) - 3000 && StudyRules.ChildCost(law, 3000, PriceRules.Start / 2) == PriceRules.At(law.Fee, PriceRules.Start / 2) - 3000
+            && StudyRules.ChildCost(law, 3000, PriceRules.Start * 3 / 2) > 0 && StudyRules.ChildCost(law, 3000, PriceRules.Start / 2) > 0,
+            "family: the college fund is not scaled with the price level");
         Check(StudyRules.ChildGrade(100f, true, 15) == 4 && StudyRules.ChildGrade(0f, false, -15) == 1 && StudyRules.ChildGrade(80f, false, 0) > StudyRules.ChildGrade(20f, false, 0),
             "family: a child's class follows closeness, school and luck");
         Check(StudyRules.TutorRate(StudyCatalogue.TutorLeast - 1) == 0 && StudyRules.TutorRate(50) == StudyCatalogue.TutorBase + 50 * StudyCatalogue.TutorPerPoint && StudyRules.TutorRate(100) > StudyRules.TutorRate(50),

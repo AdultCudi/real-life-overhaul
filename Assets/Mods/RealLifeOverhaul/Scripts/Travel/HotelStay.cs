@@ -177,6 +177,7 @@ namespace RealLifeOverhaul
             {
                 _director.Holidays.WeekendOver(slept);
             }
+            Holidays.GiveSouvenirs();   // what the beach walks found goes home with the player; at once when none were found
             if (refund > 0)
             {
                 return TravelText.T("reallife_travel_checkout_refund", "hotel", name, "amount", TravelText.Money(refund));

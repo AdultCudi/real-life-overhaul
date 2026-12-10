@@ -101,6 +101,10 @@ namespace RealLifeOverhaul.Fame
             for (int i = 0; i < _file.Invites.Count; i++)
             {
                 FameInvite invite = _file.Invites[i];
+                if (ReferenceEquals(invite, _scene))
+                {
+                    continue;   // the call the player is in: it stays Accepted until the scene ends, and only SceneOver settles it
+                }
                 FameInviteState before = invite.State;
                 if (FamePress.Due(_file, invite, day, hour, true))
                 {

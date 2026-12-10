@@ -350,7 +350,7 @@ namespace RealLifeOverhaul.Ui
         {
             _dirty = true;
             _refused = null;   // the player has moved on: what the last press was told does not follow to the list or stay under a closed sheet
-            if (CloseLists() || OpsBack() || CardBack() || (_m.Part == BizManPart.Schedule && ScheduleBack()))
+            if (CloseLists() || CardBack() || (_m.Part == BizManPart.Schedule && ScheduleBack()))
             {
                 return true;
             }

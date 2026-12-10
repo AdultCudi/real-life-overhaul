@@ -128,16 +128,24 @@ namespace RealLifeOverhaul
             }, 14f);
         }
 
-        // A hired bicycle is the player's until the end of the next day; then it is collected, with a late fee.
-        private void CollectHires(GameInstance save, int day)
+        // A hired bicycle is the player's until the end of the next day; then it is collected, with a late fee. True while
+        // one that is due is being ridden: it is not taken from under the rider, so the day is not done with yet.
+        private bool CollectHires(GameInstance save, int day)
         {
+            bool ridden = false;
             _scratch.Clear();
             foreach (KeyValuePair<string, BikeRecord> pair in GarageState.Bikes)
             {
-                if (!pair.Value.Owned && day > pair.Value.Day + 1 && save.ActiveVehicleId != pair.Key)
+                if (pair.Value.Owned || day <= pair.Value.Day + 1)
                 {
-                    _scratch.Add(pair.Key);
+                    continue;
                 }
+                if (save.ActiveVehicleId == pair.Key)
+                {
+                    ridden = true;
+                    continue;
+                }
+                _scratch.Add(pair.Key);
             }
             for (int i = 0; i < _scratch.Count; i++)
             {
@@ -147,6 +155,7 @@ namespace RealLifeOverhaul
                     new Dictionary<string, string>(1) { { "amount", GarageText.Money(BikeCatalogue.LateFee) } }, 9f);
             }
             _scratch.Clear();
+            return ridden;
         }
 
         private static bool Has(GameInstance save, string id)

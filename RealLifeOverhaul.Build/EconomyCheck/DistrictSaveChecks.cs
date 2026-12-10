@@ -471,6 +471,12 @@ internal static partial class Program
         Check(DistrictSaveRules.Code(SaveKind.MapFilter) == "filter" && (int)SaveKind.MapFilter == DistrictSaveRules.KindCount - 1
               && DistrictSaveRules.Way(SaveKind.MapFilter) == SaveWay.Leaves,
             "district save: a ticked row of the city map that is a district of the mod's leaves the save's list and comes back, its code added after every other");
+        // A row of one of the mod's business types has the mod's prefix too (reallife:businesstype_academy) but is in no district list: it stays in the game's own list.
+        string filters = ModSource(@"DistrictSave\DistrictSaveGame.Records.cs"), scan = ModSource(@"DistrictSave\DistrictSaveScan.cs");
+        Check(DistrictSaveRules.IsModId("reallife:businesstype_academy") && DistrictSaveRules.IsModId("reallife_neighborhood_uptown")
+              && filters.Contains("SaveKind.MapFilter, f => IsDistrictRow(places, f)") && filters.Contains("places.HasDistrict(row) || (places.NamesDistrict(row) && ListedDistrict(row))")
+              && filters.Contains("NeighborhoodHelper.Neighborhoods.Contains(row)") && scan.Contains("DistrictSaveGame.IsDistrictRow(Places, row as string)"),
+            "district save: a business type's row of the city map stays in the game's list, only a district's row (made this session or listed by the game) leaves, and the self-check agrees");
     }
 
     private static void DistrictSaveWritten()

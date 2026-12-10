@@ -29,7 +29,7 @@ namespace RealLifeOverhaul.Careers
 
         public ExamDesks(IModLogger logger, CareersDirector director)
         {
-            _marks = new CampusMarks(logger, Most);
+            _marks = new CampusMarks(logger, Most, true);
             _mark = new GuideMark("the school's study desks while an exam is open").Keep(director).While(() => _up);
         }
 

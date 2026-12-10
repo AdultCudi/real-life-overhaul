@@ -28,6 +28,7 @@ internal static partial class Program
         LoyaltyRivalChecks();
         LoyaltyStoreChecks();
         LoyaltySourceChecks();
+        LoyaltyFixes();
         LoyaltyTextChecks();
     }
 

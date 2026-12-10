@@ -179,6 +179,23 @@ namespace RealLifeOverhaul.Construction
             return PricePoints - 1;
         }
 
+        /// <summary>The step the selector is seated on for a range: the middle's, and above the price of an offer refused (0 for none), so a raise starts higher than the no.</summary>
+        public static int SeatStep(long low, long high, long refused)
+        {
+            int step = StartStep(low, high);
+            while (refused > 0L && step < PricePoints - 1 && PriceAt(low, high, step) <= refused)
+            {
+                step++;
+            }
+            return step;
+        }
+
+        /// <summary>A number that changes when the last offer on a site does, by a new offer or by its answer, so the selector is seated again then (0 for no offer).</summary>
+        public static int OfferMark(int id, LandOfferState state)
+        {
+            return id * 8 + (int)state + 1;
+        }
+
         /// <summary>
         /// A rival's means: what it can put into land, from its reputation and what it has built and won, at today's prices
         /// (<paramref name="prices"/> in thousandths of the start's).

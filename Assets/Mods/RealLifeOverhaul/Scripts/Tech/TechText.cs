@@ -87,6 +87,12 @@ namespace RealLifeOverhaul.Tech
         /// <summary>Thousandths as a per cent: "65%".</summary>
         public static string Mille(int thousandths) => (thousandths / 10f).ToString("0", Inv) + "%";
 
+        /// <summary>
+        /// A chance in thousandths as a per cent with the decimal a small one needs ("2%", "0.3%"); the data centre tiers' outage chances (20, 10, 3 and 1 in a thousand a day)
+        /// would show as 2%, 1%, 0% and 0% through <see cref="Mille"/>, which rounds to whole per cents.
+        /// </summary>
+        public static string Chance(int thousandths) => (thousandths / 10f).ToString("0.#", Inv) + "%";
+
         /// <summary>A share in parts per million as a percentage, with the decimals a small share needs ("0.04%", "12.5%").</summary>
         public static string Share(int ppm) => (ppm / 10000f).ToString(ppm < 10000 ? "0.##" : "0.#", Inv) + "%";
 

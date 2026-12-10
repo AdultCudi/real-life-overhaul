@@ -266,6 +266,14 @@ namespace RealLifeOverhaul
             PrisonCar = PrisonSeen = string.Empty;
         }
 
+        /// <summary>The term is over: as <see cref="ClearPrison"/>, but the id of the car left behind stays until the car has been seen to.</summary>
+        public static void ReleasePrison()
+        {
+            string car = PrisonCar;
+            ClearPrison();
+            PrisonCar = car;
+        }
+
         public static JusticeCase Find(int number)
         {
             for (int i = 0; i < Cases.Count; i++)
@@ -382,7 +390,7 @@ namespace RealLifeOverhaul
             for (int i = Cases.Count - 1; i >= 0; i--)
             {
                 JusticeCase c = Cases[i];
-                if (c.Stage == CaseStage.Closed && c.WasConviction && !c.Appealed && day - c.ClosedDay <= JusticeLaw.AppealWindowDays)
+                if (c.Stage == CaseStage.Closed && c.WasConviction && !c.Appealed && day <= JusticeLaw.AppealLastDay(c.ClosedDay, c.PrisonImposed))
                 {
                     return c;
                 }

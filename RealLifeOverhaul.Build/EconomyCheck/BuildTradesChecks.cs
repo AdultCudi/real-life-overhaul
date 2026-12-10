@@ -230,6 +230,22 @@ internal static partial class Program
         TradeRules.Corner(2, 20f, 10f, out float x2, out float z2);
         TradeRules.Corner(5, 20f, 10f, out float x5, out float z5);
         Check(x0 == -10f && z0 == -5f && x2 == 10f && z2 == 5f && x5 == 10f && z5 == -5f, "trades survey: the four corners of the land, front first, and round again");
+        // A surveyor may start anywhere within 30 m of a plot's middle (the works site's reach) and must be able to walk to every corner and not be told they walked off.
+        bool reaches = TradeRules.LeaveRadius(0f, 32f) == 32f && TradeRules.LeaveRadius(-3f, 32f) == 32f;
+        bool oldFailed = false;
+        for (int size = 21; size <= 60; size++)
+        {
+            float farthest = 0f;
+            for (int c = 0; c < TradeRules.Corners; c++)
+            {
+                TradeRules.Corner(c, size, size, out float cx, out float cz);
+                farthest = Math.Max(farthest, (float)Math.Sqrt(cx * cx + cz * cz));
+            }
+            float radius = TradeRules.LeaveRadius(farthest, 32f);
+            reaches &= radius >= 30f && radius >= farthest + 32f;   // a start at the edge of the site's reach is inside, and so is every corner from the middle
+            oldFailed |= 30f + farthest > 32f;                      // from a start 30 m out on the far side, the corner was beyond a flat 32 m
+        }
+        Check(reaches && oldFailed, "trades survey: the walk-off is measured from the middle of the work, out to the farthest corner and 32 m beyond, so a big plot can be surveyed from any start");
         int noises = 0;
         bool same = true;
         for (int r = 0; r < 4000; r++)
@@ -519,6 +535,30 @@ internal static partial class Program
         DesignBook.Commission("build:3", 6, 20, 500000);
         Check(DesignBook.Waiting == 1 && DesignBook.Next.Storeys == 6, "trades book: a project's brief asked for again replaces the first");
         Check(!DesignBook.For("build:3", out _), "trades book: a project has no design until the player finishes one");
+        // A full book refuses a new project's brief: an older project's brief is never put out for it, so no project is left waiting for a design with no brief behind it.
+        bool all = true;
+        for (int i = 1; i < DesignBook.CommissionsMost; i++)
+        {
+            all &= DesignBook.Commission("build:" + (10 + i), 4, 12, 300000);
+        }
+        Check(all && DesignBook.Waiting == DesignBook.CommissionsMost && DesignBook.Room("build:3") && !DesignBook.Room("build:99") && DesignBook.Room("build:11"),
+            "trades book: with a place for each of " + DesignBook.CommissionsMost + " projects the book has room for those it holds, and for no other");
+        Check(!DesignBook.Commission("build:99", 5, 18, 400000) && DesignBook.Waiting == DesignBook.CommissionsMost && DesignBook.Next.Id == "build:3" && DesignBook.Next.Storeys == 6,
+            "trades book: a full book refuses a new project's brief and puts out none of the others (the oldest stays the next)");
+        Check(DesignBook.Commission("build:3", 7, 22, 600000) && DesignBook.Waiting == DesignBook.CommissionsMost && DesignBook.Next.Storeys == 7,
+            "trades book: a full book still replaces the brief of a project it holds");
+        DesignBook.Withdraw("build:11");
+        DesignBook.Withdraw("build:11");
+        DesignBook.Withdraw("nothing");
+        Check(DesignBook.Waiting == DesignBook.CommissionsMost - 1 && DesignBook.Room("build:99") && DesignBook.Commission("build:99", 5, 18, 400000),
+            "trades book: a brief withdrawn (a project given up) leaves its place to the next, once; withdrawing what is not there changes nothing");
+        for (int i = 10 + 2; i < 10 + DesignBook.CommissionsMost; i++)
+        {
+            DesignBook.Withdraw("build:" + i);
+        }
+        DesignBook.Withdraw("build:99");
+        Check(DesignBook.Waiting == 1 && DesignBook.Next.Id == "build:3" && !DesignBook.Commission("", 1, 1, 1) && !DesignBook.Room(null),
+            "trades book: a project with no id is neither taken nor given room");
         var score = new DesignScore { Fit = 90, Light = 80, Cost = 100, Flow = 70, Facade = 60, Structure = -1, Storeys = 6, Units = 20, CostPermille = 990 };
         score.Total = DesignRules.Total(score);
         DesignBook.Finished("build:3", 12, score);
@@ -601,7 +641,7 @@ internal static partial class Program
         Check(trade.Contains("public override void Frame(float now)") && MemberText(trade, "public override void Frame(float now)").Contains("_bar.Mark(MarkerNow(now))"),
             "trades sources: the marker is written in the frame, one number on a visible step");
         Check(trade.Contains("Ctx.Uniform.Wear(Ctx.Player, _trade.Painter ? CityLook.Painter : CityLook.RoadWorker)"), "trades sources: the trades wear the game's own clothes in the city's hi-vis or painter's colours");
-        Check(MemberText(trade, "public override void End(JobEnd why)").Contains("Ctx.Stand.Clear()") && MemberText(trade, "public override void End(JobEnd why)").Contains("_clock?.Close()"),
+        Check(MemberText(trade, "public override void End(JobEnd why)").Contains("Ctx.Stand.Clear()") && MemberText(trade, "public override void End(JobEnd why)").Contains("_clock?.Close(why != JobEnd.Fault)"),
             "trades sources: every way out of a trade's shift lets the player go and closes the game's panel");
         foreach (string name in new[] { "DesignJob.cs", "TenderJob.cs" })
         {

@@ -23,7 +23,7 @@ internal static partial class Program
         GameDev g = MadeGame(id, Genre.Adventure, Platform.Pc, ScaleCatalogue.BudgetTypical[1], 70, 0, day);
         g.Model = (int)model;
         g.Price = StudioRules.PriceShown((int)model, 2, 1, 0);
-        StudioRules.Release(g, f, day, 500, f.Seed, 3000, plat, 0);
+        StudioRules.Release(g, f, day, 500, f.Seed, StudioCatalogue.TypicalRivalAppeal, plat, 0);
         return g;
     }
 

@@ -179,16 +179,16 @@ namespace RealLifeOverhaul.Careers
             return owed <= 0 ? 0 : owed * StudyCatalogue.LoanRateBp / 10000 / Math.Max(60, daysPerYear);
         }
 
-        /// <summary>What the loan takes from a day's pay: <see cref="StudyCatalogue.LoanShareBp"/> of an hour's pay over the threshold, for the hours paid; never more than owed.</summary>
-        public static long LoanRepayment(long owed, int centsAnHour, int hours, int priceLevel)
+        /// <summary>What the loan takes from a day's pay: <see cref="StudyCatalogue.LoanShareBp"/> of an hour's pay over the threshold, for the minutes paid; never more than owed.</summary>
+        public static long LoanRepayment(long owed, int centsAnHour, int minutes, int priceLevel)
         {
             int threshold = PriceRules.At(StudyCatalogue.LoanThreshold, priceLevel);
-            if (owed <= 0 || centsAnHour <= threshold || hours <= 0)
+            if (owed <= 0 || centsAnHour <= threshold || minutes <= 0)
             {
                 return 0;
             }
-            long over = (long)(centsAnHour - threshold) * hours;
-            return Math.Min(owed, over * StudyCatalogue.LoanShareBp / 10000);
+            long over = (long)(centsAnHour - threshold) * minutes;   // cents an hour times minutes: the sixtieth part is taken last
+            return Math.Min(owed, over * StudyCatalogue.LoanShareBp / 10000 / 60);
         }
 
         /// <summary>True if the loan can pay so much more (whole money at the start's prices).</summary>
@@ -197,10 +197,11 @@ namespace RealLifeOverhaul.Careers
             return f.LoanCents + whole * 100L <= PriceRules.At(StudyCatalogue.LoanMost, priceLevel) * 100L;
         }
 
-        /// <summary>What a child's degree costs the player, whole money at the start's prices: its fee less what the college fund covers.</summary>
-        public static int ChildCost(CourseDef c, int fundWhole)
+        /// <summary>What a child's degree costs the player now: the fee at today's prices less what the college
+        /// fund holds. The fund is plain money booked as it is, so only the fee follows the price level.</summary>
+        public static int ChildCost(CourseDef c, int fundWhole, int priceLevel)
         {
-            return c == null ? 0 : Math.Max(0, c.Fee - Math.Max(0, fundWhole));
+            return c == null ? 0 : Math.Max(0, PriceRules.At(c.Fee, priceLevel) - Math.Max(0, fundWhole));
         }
 
         /// <summary>The class a child graduates with (1 to 4): by how close they are to the player (0 to 100), a private school and their luck (-15 to 15).</summary>

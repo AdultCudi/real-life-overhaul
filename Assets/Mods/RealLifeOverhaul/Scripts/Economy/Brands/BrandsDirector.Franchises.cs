@@ -17,7 +17,7 @@ namespace RealLifeOverhaul.Economy.Brands
             if (_sitesFor != a.Id)
             {
                 Brand b = _state.Brand(a.BrandId);
-                BrandsGame.Sites(a.District, b != null ? b.Type : string.Empty, _sites);
+                BrandsGame.Sites(a.District, b != null ? b.Type : string.Empty, _state, _sites);
                 _sitesFor = a.Id;
             }
             return _sites;
@@ -57,7 +57,7 @@ namespace RealLifeOverhaul.Economy.Brands
                 }
                 IReadOnlyList<BrandSite> sites = SitesFor(a);
                 BrandSite picked = site >= 0 && site < sites.Count ? sites[site] : null;
-                if (picked != null && !BrandsGame.Free(picked.Reg))
+                if (picked != null && !BrandsGame.Available(_state, picked))
                 {
                     _sitesFor = 0;   // the list was read when the page was opened: the building has been let since
                     Say(NotificationType.Error, "reallife_brand_note_site_gone");

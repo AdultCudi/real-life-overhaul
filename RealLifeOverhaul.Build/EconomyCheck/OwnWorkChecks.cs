@@ -95,7 +95,7 @@ internal static partial class Program
                         f.Skill[s] = 50000;
                         f.Best[s] = 50000;
                     }
-                    OwnRules.Practise(f, p, r, 2, 100, 1000);
+                    OwnRules.Practise(f, p, r, 2 * 60, 100, 1000);
                     used &= f.Used[p.SkillA] == 100 && f.Used[p.SkillB] == 100;
                     stints++;
                 }
@@ -136,8 +136,8 @@ internal static partial class Program
         // What happened: a stint taught the rank's two skills alone, so Coding and System design stayed on day 293 and faded.
         StudyFile old = OwnWorkDeveloper(91000, 90000, 67000, 97000, 293);
         dev.SkillsOf(rank, out int oldA, out int oldB);
-        StudyRules.Learn(old, oldA, StudyRules.WorkGain(old, oldA, 3, 1000), today);
-        StudyRules.Learn(old, oldB, StudyRules.WorkGain(old, oldB, 3, 1000), today);
+        StudyRules.Learn(old, oldA, StudyRules.WorkGain(old, oldA, 3 * 60, 1000), today);
+        StudyRules.Learn(old, oldB, StudyRules.WorkGain(old, oldB, 3 * 60, 1000), today);
         int taughtLead = old.Skill[lead], taughtDelivery = old.Skill[delivery];   // what the rank's two skills alone taught, before the days of fading below touch any skill
         int faded = StudyRules.Fade(old, today + 30);
         Check(old.Used[coding] == 293 && old.Used[design] == 293 && old.Used[lead] == today && old.Used[delivery] == today && faded > 0,
@@ -145,7 +145,7 @@ internal static partial class Program
 
         // Now: the same stint keeps all four up, teaches the managing pair exactly as before, and nothing fades.
         StudyFile now = OwnWorkDeveloper(91000, 90000, 67000, 97000, 293);
-        OwnRules.Practise(now, dev, rank, 3, today, 1000);
+        OwnRules.Practise(now, dev, rank, 3 * 60, today, 1000);
         int lost = StudyRules.Fade(now, today + StudyCatalogue.FadeAfterDays);
         Check(now.Used[coding] == today && now.Used[design] == today && now.Used[lead] == today && now.Used[delivery] == today && lost == 0,
             "own work player: a stint of own work as the engineering manager uses Coding, System design, Leadership and Delivery that day, and none of them fades for " + StudyCatalogue.FadeAfterDays + " days");
@@ -154,7 +154,7 @@ internal static partial class Program
         StudyFile later = OwnWorkDeveloper(91000, 90000, 67000, 97000, 293);
         for (int day = today; day < today + 60; day += 3)
         {
-            OwnRules.Practise(later, dev, rank, 3, day, 1000);   // a stint every three days
+            OwnRules.Practise(later, dev, rank, 3 * 60, day, 1000);   // a stint every three days
             StudyRules.Fade(later, day);
         }
         Check(later.Skill[coding] >= 91000 && later.Skill[design] >= 90000, "own work player: two months of a stint every three days leave Coding and System design as they were");
@@ -164,9 +164,9 @@ internal static partial class Program
         int engineerProf = OwnRules.FirmProfession(junior, studio, today, 60, out int engineerRank);
         dev.SkillsOf(engineerRank, out int engA, out int engB);
         StudyFile same = OwnWorkDeveloper(91000, 90000, 30000, 30000, 293);
-        StudyRules.Learn(same, engA, StudyRules.WorkGain(same, engA, 3, 1000), today);
-        StudyRules.Learn(same, engB, StudyRules.WorkGain(same, engB, 3, 1000), today);
-        OwnRules.Practise(junior, dev, engineerRank, 3, today, 1000);
+        StudyRules.Learn(same, engA, StudyRules.WorkGain(same, engA, 3 * 60, 1000), today);
+        StudyRules.Learn(same, engB, StudyRules.WorkGain(same, engB, 3 * 60, 1000), today);
+        OwnRules.Practise(junior, dev, engineerRank, 3 * 60, today, 1000);
         bool equal = true;
         for (int s = 0; s < junior.Skill.Length; s++)
         {
@@ -176,10 +176,12 @@ internal static partial class Program
             "own work player: without the management skills the stint is the engineer's as it was, skill for skill and day for day (" + engineerProf + "/" + engineerRank + ")");
 
         // The gain is one sum for a job's day and a stint of own work, with the ladder's equipment factor.
-        Check(StudyRules.WorkGain(now, coding, 4, 1000) == StudyCatalogue.WorkLearn * 4 * (100 - 91) / 100
-              && StudyRules.WorkGain(now, coding, 4, CareerLadderRules.EquippedLearn) == StudyCatalogue.WorkLearn * 4 * (100 - 91) / 100 * CareerLadderRules.EquippedLearn / 1000
-              && StudyRules.WorkGain(now, coding, 0, 1000) == 0,
-            "own work player: an hour of work teaches what StudyCatalogue.WorkLearn says, less the more is held, by the ladder's factor");
+        Check(StudyRules.WorkGain(now, coding, 4 * 60, 1000) == StudyCatalogue.WorkLearn * 4 * (100 - 91) / 100
+              && StudyRules.WorkGain(now, coding, 4 * 60, CareerLadderRules.EquippedLearn) == StudyCatalogue.WorkLearn * 4 * (100 - 91) / 100 * CareerLadderRules.EquippedLearn / 1000
+              && StudyRules.WorkGain(now, coding, 0, 1000) == 0
+              && StudyRules.WorkGain(now, coding, 60, 1000) == StudyCatalogue.WorkLearn * (100 - 91) / 100 && StudyRules.WorkGain(now, coding, 25, 1000) < StudyRules.WorkGain(now, coding, 60, 1000)
+              && StudyRules.WorkGain(now, coding, 119, 1000) <= 2 * StudyRules.WorkGain(now, coding, 60, 1000) && StudyRules.WorkGain(now, coding, 119, 1000) > StudyRules.WorkGain(now, coding, 60, 1000) && StudyRules.WorkGain(now, coding, 10, 1000) > 0,
+            "own work player: an hour of work teaches what StudyCatalogue.WorkLearn says, less the more is held, by the ladder's factor, and a part of an hour its part");
     }
 
     // The slider: one hour to what the contract has left, never over twelve, and where it starts it is the stint there always was.
@@ -474,21 +476,21 @@ internal static partial class Program
               && play.Length > 0 && careersBridges.Length > 0 && slider.Length > 0, "own work sources: the sources are read");
 
         // One rule for every path of own work.
-        string worked = MethodText(desk, "private void OwnWorked(Profession p, int rank, int hours, int day)");
+        string worked = MethodText(desk, "private void OwnWorked(Profession p, int rank, int minutes, int day)");
         string firm = MethodText(desk, "internal void FirmWorked(int prof, int rank, int minutes)");
         string ended = MethodText(own, "private void ContractEnded(Sitting s, int minutes)");
-        Check(worked.Contains("OwnRules.Practise(_study, p, rank, hours, day, LadderLearn());") && firm.Contains("OwnWorked(p, rank, Math.Max(1, minutes / 60), day);")
-              && ended.Contains("OwnWorked(p, c.Rank, Math.Max(1, minutes / 60), day);") && !firm.Contains("SkillsOf(") && !ended.Contains("SkillsOf(")
+        Check(worked.Contains("OwnRules.Practise(_study, p, rank, minutes, day, LadderLearn());") && firm.Contains("OwnWorked(p, rank, minutes, day);")
+              && ended.Contains("OwnWorked(p, c.Rank, minutes, day);") && !firm.Contains("SkillsOf(") && !ended.Contains("SkillsOf(")
               && !firm.Contains("LearnAtWork(") && !ended.Contains("LearnAtWork("),
             "own work sources: a stint at a desk of a firm and a stint on a contract both come to the one rule (OwnWorked), and neither reads the rank's two skills alone");
         Check(MethodText(rules, "public static void WorkSkills(Profession p, int rank, out int learnA, out int learnB, out int keepA, out int keepB)").Contains("p.SkillsOf(rank, out learnA, out learnB);")
-              && MethodText(rules, "public static void Practise(StudyFile f, Profession p, int rank, int hours, int day, int ladder)").Contains("StudyRules.Use(f, keepA, day);")
-              && MethodText(rules, "public static void Practise(StudyFile f, Profession p, int rank, int hours, int day, int ladder)").Contains("StudyRules.Use(f, keepB, day);"),
+              && MethodText(rules, "public static void Practise(StudyFile f, Profession p, int rank, int minutes, int day, int ladder)").Contains("StudyRules.Use(f, keepA, day);")
+              && MethodText(rules, "public static void Practise(StudyFile f, Profession p, int rank, int minutes, int day, int ladder)").Contains("StudyRules.Use(f, keepB, day);"),
             "own work sources: the rule teaches the rank's role's two skills and uses the profession's own that the role leaves out");
-        Check(learning.Contains("public static int WorkGain(StudyFile f, int skill, int hours, int ladder)")
-              && learning.Contains("return StudyCatalogue.WorkLearn * hours * (100 - Points(f, skill)) / 100 * ladder / 1000;")
-              && MethodText(work, "private void LearnAtWork(int skill, int hours, int day)").Contains("StudyRules.WorkGain(_study, skill, hours, LadderLearn())")
-              && MethodText(rules, "public static void Practise(StudyFile f, Profession p, int rank, int hours, int day, int ladder)").Contains("StudyRules.WorkGain(f, a, hours, ladder)"),
+        Check(learning.Contains("public static int WorkGain(StudyFile f, int skill, int minutes, int ladder)")
+              && learning.Contains("return StudyCatalogue.WorkLearn * Math.Max(0, minutes) * (100 - Points(f, skill)) / 100 / 60 * ladder / 1000;")
+              && MethodText(work, "private void LearnAtWork(int skill, int minutes, int day)").Contains("StudyRules.WorkGain(_study, skill, minutes, LadderLearn())")
+              && MethodText(rules, "public static void Practise(StudyFile f, Profession p, int rank, int minutes, int day, int ladder)").Contains("StudyRules.WorkGain(f, a, minutes, ladder)"),
             "own work sources: a job's day and a stint of own work teach by the one sum, StudyRules.WorkGain");
 
         // The click, on the second place, by the one rule (OwnPlaceRules.ClickFor), never taking another part's and never leaving a room with a contract and nothing that starts it.

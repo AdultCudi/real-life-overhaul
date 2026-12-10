@@ -394,6 +394,10 @@ namespace RealLifeOverhaul
             {
                 Say(_who, SocialLines.Pick(SocialCatalogue.Closed), SocialLife.Data(_who, "place", _venue.Name));
                 _closed = true;
+                if (Talk != null)
+                {
+                    Talk.Pay = 0;   // there is no bill: a treat answered at the greeting must not count
+                }
                 _kind = PlanKind.Walk;
                 _def = SocialCatalogue.Outing(PlanKind.Walk);
                 StartWalk(now);
@@ -417,6 +421,7 @@ namespace RealLifeOverhaul
                 {
                     amount = 0;
                     _covered = true;
+                    pay = SceneTalk.Theirs;   // what was settled is what Settle and the passions read, not what was pressed
                     Say(_who, "reallife_social_pay_covered");
                 }
             }

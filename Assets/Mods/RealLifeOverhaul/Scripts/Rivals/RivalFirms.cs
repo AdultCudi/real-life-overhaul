@@ -330,37 +330,80 @@ namespace RealLifeOverhaul.Rivals
         }
 
         /// <summary>
-        /// The outlets kept in step with the moves: one opens for each Outlet move that has come and has none; a tycoon past <see cref="OutletsMost"/> closes its oldest,
-        /// and one out of play closes all. A closed outlet lets its crew go (<see cref="StaffRules.LetGo"/>). Returns how many opened.
+        /// The outlets kept in step with the moves: one opens for each Outlet move that is running and has none, and goes on after its move is over (a lease and a crew
+        /// do not end with a notice). A stopped move (the player's outbid) closes its outlet, a tycoon out of play closes all. A tycoon at <see cref="OutletsMost"/> makes
+        /// room for a running move by closing its oldest outlet whose move has run out, and with none to close the move waits: an outlet is never closed for a move that
+        /// would open it again the next day. A closed outlet lets its crew go (<see cref="StaffRules.LetGo"/>). Returns how many opened.
         /// </summary>
         public static int Sync(RivalFile f, int seed, int day, int monthDays, int index, IRivalSeats seats = null)
         {
             int opened = 0;
-            for (int i = 0; i < f.Moves.Count; i++)
-            {
-                RivalMove m = f.Moves[i];
-                if (m.Kind == RivalMoveKind.Outlet && (m.State == RivalMoveState.Running || m.State == RivalMoveState.Over) && f.Tycoons[Math.Max(0, Math.Min(f.Tycoons.Length - 1, m.Tycoon))].Active
-                    && OutletOf(f, m.Id) == null && m.Land <= day && day - m.Land <= RivalCatalogue.MovesKept * 30)
-                {
-                    f.Outlets.Add(Open(m, seed, day, monthDays, index, seats, Taken(f)));
-                    opened++;
-                }
-            }
             for (int i = f.Outlets.Count - 1; i >= 0; i--)
             {
                 RivalOutlet o = f.Outlets[i];
-                int same = 0;
-                for (int k = i + 1; k < f.Outlets.Count; k++)
-                {
-                    same += f.Outlets[k].Tycoon == o.Tycoon ? 1 : 0;
-                }
-                if (!f.Tycoons[Math.Max(0, Math.Min(f.Tycoons.Length - 1, o.Tycoon))].Active || same >= OutletsMost)
+                RivalMove own = f.Move(o.Move);
+                if (!f.Tycoons[Math.Max(0, Math.Min(f.Tycoons.Length - 1, o.Tycoon))].Active || (own != null && own.State == RivalMoveState.Stopped))
                 {
                     Close(o);
                     f.Outlets.RemoveAt(i);
                 }
             }
+            for (int i = 0; i < f.Moves.Count; i++)
+            {
+                RivalMove m = f.Moves[i];
+                if (m.Kind == RivalMoveKind.Outlet && m.State == RivalMoveState.Running && f.Tycoons[Math.Max(0, Math.Min(f.Tycoons.Length - 1, m.Tycoon))].Active
+                    && OutletOf(f, m.Id) == null && m.Land <= day && day - m.Land <= RivalCatalogue.MovesKept * 30
+                    && (CountOf(f, m.Tycoon) < OutletsMost || Evict(f, m.Tycoon, false)))
+                {
+                    f.Outlets.Add(Open(m, seed, day, monthDays, index, seats, Taken(f)));
+                    opened++;
+                }
+            }
+            for (int t = 0; t < f.Tycoons.Length; t++)
+            {
+                while (CountOf(f, t) > OutletsMost)
+                {
+                    Evict(f, t, true);
+                }
+            }
             return opened;
+        }
+
+        // How many outlets a tycoon runs.
+        private static int CountOf(RivalFile f, int tycoon)
+        {
+            int n = 0;
+            for (int i = 0; i < f.Outlets.Count; i++)
+            {
+                n += f.Outlets[i].Tycoon == tycoon ? 1 : 0;
+            }
+            return n;
+        }
+
+        // Closes a tycoon's oldest outlet whose move is not running; with <paramref name="any"/>, its oldest outlet when every move is (a save from before the cap).
+        private static bool Evict(RivalFile f, int tycoon, bool any)
+        {
+            int at = -1;
+            for (int i = 0; i < f.Outlets.Count && at < 0; i++)
+            {
+                if (f.Outlets[i].Tycoon != tycoon)
+                {
+                    continue;
+                }
+                RivalMove own = f.Move(f.Outlets[i].Move);
+                at = own == null || own.State != RivalMoveState.Running ? i : -1;
+            }
+            for (int i = 0; i < f.Outlets.Count && at < 0 && any; i++)
+            {
+                at = f.Outlets[i].Tycoon == tycoon ? i : -1;
+            }
+            if (at < 0)
+            {
+                return false;
+            }
+            Close(f.Outlets[at]);
+            f.Outlets.RemoveAt(at);
+            return true;
         }
 
         // The game's businesses the outlets stand on already: no two outlets share one.

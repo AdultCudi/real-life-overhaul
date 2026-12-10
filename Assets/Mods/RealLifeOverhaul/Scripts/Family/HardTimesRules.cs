@@ -641,12 +641,12 @@ namespace RealLifeOverhaul.Family
         }
 
         /// <summary>
-        /// The towel on a day with nothing wrong: two who live together, three weeks since the last moment, about one
-        /// day in forty, at its hour.
+        /// The towel on a day with nothing wrong: two who live together in a home with a bed (the towel is on the bed), three weeks
+        /// since the last moment, about one day in forty, at its hour.
         /// </summary>
         public static bool Everyday(in HardSigns g, int seed, int daysSinceLast)
         {
-            return g.LivesIn && daysSinceLast >= EverydayGapDays && Mix(seed, g.Day, 77) % 1000 < EverydayPerMille
+            return g.LivesIn && !g.Bedless && daysSinceLast >= EverydayGapDays && Mix(seed, g.Day, 77) % 1000 < EverydayPerMille
                    && g.Hour >= HourOf(Towel, g.Day, seed);
         }
 

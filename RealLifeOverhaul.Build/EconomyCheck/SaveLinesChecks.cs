@@ -64,5 +64,85 @@ internal static partial class Program
         plain[CityStore.Key] = "changed";
         Check(SaveLines.PutBack(plain) == 0 && plain[CityStore.Key] == "changed", "save lines: a good line is written as the feature writes it");
         SaveLines.Forget();
+        SaveLinesStores();
+    }
+
+    // The job, career, justice and business stores: a line of another version, or one cut short, is kept as it was read and put back at the
+    // save, and the feature starts afresh; a line they read is the feature's. (They once dropped it silently: Parse returned, nothing was kept.)
+    private static void SaveLinesStores()
+    {
+        SaveLines.Told = null;
+        SaveLines.Forget();
+        var data = new Dictionary<string, string>();
+        JobState.Load(data, 40);
+        CareerState.Load(data);
+        JusticeState.Load(data);
+        BusinessState.Load(data, 40);
+        JobState.Save(data);
+        CareerState.Save(data);
+        JusticeState.Save(data);
+        BusinessState.Save(data);
+        string jobs = data["reallife:jobs"], career = data["reallife:career"], justice = data[JusticeState.Key], business = data["reallife:business"];
+        Check(!SaveLines.IsKept(data, "reallife:jobs") && !SaveLines.IsKept(data, "reallife:career") && !SaveLines.IsKept(data, JusticeState.Key) && !SaveLines.IsKept(data, "reallife:business"),
+            "save lines: the job, career, justice and business lines this version wrote are read and not kept");
+
+        string[] keys = { "reallife:jobs", "reallife:career", JusticeState.Key, "reallife:business" };
+        string[] lines = { jobs, career, justice, business };
+        var later = new Dictionary<string, string>();
+        var told = new List<string>();
+        SaveLines.Told = (key, why) => told.Add(key);
+        for (int i = 0; i < keys.Length; i++)
+        {
+            later[keys[i]] = "2" + lines[i].Substring(1);   // the same line as a later version's: the first part is its version
+        }
+        JobState.Load(later, 40);
+        CareerState.Load(later);
+        JusticeState.Load(later);
+        BusinessState.Load(later, 40);
+        bool kept = true;
+        for (int i = 0; i < keys.Length; i++)
+        {
+            kept &= SaveLines.IsKept(later, keys[i]);
+        }
+        Check(kept && told.Count == keys.Length, "save lines: a job, career, justice or business line of another version is kept and said, not dropped");
+        JobState.Save(later);
+        CareerState.Save(later);
+        JusticeState.Save(later);
+        BusinessState.Save(later);
+        SaveLines.PutBack(later);
+        bool back = true;
+        for (int i = 0; i < keys.Length; i++)
+        {
+            back &= later[keys[i]] == "2" + lines[i].Substring(1);
+        }
+        Check(back, "save lines: those lines go back as they were read at the save, over what the feature wrote afresh");
+
+        var cut = new Dictionary<string, string> { { "reallife:jobs", "1|x" }, { "reallife:career", "1|-|1,2" }, { "reallife:business", "1|1,2,3" } };
+        told.Clear();
+        JobState.Load(cut, 40);
+        CareerState.Load(cut);
+        BusinessState.Load(cut, 40);
+        Check(told.Count == 3 && SaveLines.IsKept(cut, "reallife:jobs") && SaveLines.IsKept(cut, "reallife:career") && SaveLines.IsKept(cut, "reallife:business") && JobState.Day == 40,
+            "save lines: a line cut short is kept as it was, and the job state starts from today");
+
+        // A job this build has with numbers it cannot read is damage; one it does not have is dropped, as meant.
+        string[] jobParts = jobs.Split('|');
+        var damaged = new Dictionary<string, string> { { "reallife:jobs", jobs + "|nosuchjob:1,2,3,4,5,6" } };
+        SaveLines.Forget();
+        JobState.Load(damaged, 40);
+        Check(!SaveLines.IsKept(damaged, "reallife:jobs"), "save lines: a job this build does not have is dropped from the line, as meant, and the line is not kept for it");
+        if (jobParts.Length > 2)
+        {
+            string id = jobParts[2].Substring(0, jobParts[2].IndexOf(':'));
+            var broken = new Dictionary<string, string> { { "reallife:jobs", jobs + "|" + id + ":1,2,x" } };
+            JobState.Load(broken, 40);
+            Check(SaveLines.IsKept(broken, "reallife:jobs"), "save lines: a job this build has with numbers it cannot read keeps the line");
+        }
+        SaveLines.Told = null;
+        SaveLines.Forget();
+        JobState.Load(null, 1);
+        CareerState.Load(null);
+        JusticeState.Load(null);
+        BusinessState.Load(null, 1);
     }
 }

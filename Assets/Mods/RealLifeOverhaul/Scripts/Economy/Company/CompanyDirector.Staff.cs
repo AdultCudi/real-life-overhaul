@@ -10,6 +10,7 @@ namespace RealLifeOverhaul.Economy
         private readonly List<StaffFile> _fit = new List<StaffFile>(8);      // who a rival would want, this morning
         private readonly List<StaffFile> _leaving = new List<StaffFile>(2);
         private int[] _raisePay = new int[16], _sickPay = new int[16];        // by business, for the day's pass
+        private int[] _sickHeads = new int[16];                               // by business, how many of them were off sick on the day that ended
         private int _lowTold = -1;      // the limit and strictness (limit * 10 + strictness) the player was last told are under the smallest request, this session
 
         /// <summary>The raise agreed for an employee on top of the game's wage, hundredths an hour; 0 for none or with the staff part off.</summary>
@@ -44,9 +45,11 @@ namespace RealLifeOverhaul.Economy
             {
                 _raisePay = new int[_shops.Count * 2];
                 _sickPay = new int[_shops.Count * 2];
+                _sickHeads = new int[_shops.Count * 2];
             }
             System.Array.Clear(_raisePay, 0, _raisePay.Length);
             System.Array.Clear(_sickPay, 0, _sickPay.Length);
+            System.Array.Clear(_sickHeads, 0, _sickHeads.Length);
             _fit.Clear();
             _leaving.Clear();
             AvailabilityDay();
@@ -67,10 +70,12 @@ namespace RealLifeOverhaul.Economy
                 {
                     GaveWay(f, day);   // the game's own rival offer to them opened overnight: theirs decides, not the company's
                 }
-                // The game picks the new day's absences after its day event, so this is still the day that has ended.
-                if (f.Sick)
+                // The game picks the new day's absences after its day event, and this pass runs after that: f.Sick is today's, the day that ended was noted at midnight.
+                if (f.SickEnded)
                 {
+                    f.SickEnded = false;
                     _sickPay[at] += StaffRules.SickPay(f, s.SickPolicy);
+                    _sickHeads[at]++;
                     StaffRules.SickDay(f, s.SickPolicy);
                 }
                 int standing = f.Standing;
@@ -129,7 +134,7 @@ namespace RealLifeOverhaul.Economy
                 }
                 if (_sickPay[i] > 0)
                 {
-                    WagePaid(_sickPay[i], CompanyGame.SickKey, shop, yesterday, shop.Sick + " off sick on day " + yesterday + " by the game's own absences, policy "
+                    WagePaid(_sickPay[i], CompanyGame.SickKey, shop, yesterday, _sickHeads[i] + " off sick on day " + yesterday + " by the game's own absences, policy "
                                                                            + s.SickPolicy + " (" + CompanyText.Share(CompanyCatalogue.SickShare[s.SickPolicy]) + " of a day's pay)");
                 }
             }

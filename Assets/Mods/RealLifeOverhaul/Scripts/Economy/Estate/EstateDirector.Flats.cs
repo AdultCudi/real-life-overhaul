@@ -214,22 +214,18 @@ namespace RealLifeOverhaul.Economy
 
         /// <summary>
         /// A notice about a unit, a call or an applicant of a flat (a pick of a building's own tabs, "unt:flat:...", "app:flat:...", "own:flat:...") opens the flat's page on the
-        /// Mine tab, where a flat is managed along with its tenants' and calls' rows on the Tenants and Works tabs.
+        /// Mine tab, where a flat is managed along with its tenants' and calls' rows on the Tenants and Works tabs. A flat's own pick ("flt:flat:...",
+        /// "own:flat:...") already ends in its key (the slot is part of it), so it is kept whole (<see cref="FlatRules.NoticePick"/>).
         /// </summary>
         private static void FlatNoticePick(ref int tab, ref string pick)
         {
-            if (pick == null || pick.Length < 9 || string.CompareOrdinal(pick, 4, "flat:", 0, 5) != 0)
+            string flat = FlatRules.NoticePick(pick);
+            if (flat == null)
             {
                 return;
             }
-            string key = pick.Substring(4);
-            if (!pick.StartsWith("own:", StringComparison.Ordinal))
-            {
-                int at = key.LastIndexOf(':');
-                key = at > 4 ? key.Substring(0, at) : key;   // "unit" or "applicant" after the flat's own key
-            }
             tab = TabMine;
-            pick = "flt:" + key;
+            pick = flat;
         }
 
         private int MonthDaysNow => MacroCatalogue.MonthDays(Math.Max(1, _climate.DaysPerYear));

@@ -569,6 +569,7 @@ internal static partial class Program
         new[] { "reallife_family_care_partner", "partner", "said of a partner who lives in" },
         new[] { "reallife_family_no_lives_in", "partner", "a refusal that says the partner must live in first" },
         new[] { "reallife_family_car_released", "partner", "about a car the player gave their partner" },
+        new[] { "reallife_family_car_returned", "partner", "sent when a break-up or a divorce gives back the car the player gave their partner" },
         new[] { "reallife_family_page_budget_in", "partner", "the household budget's row" },
         new[] { "reallife_family_errand_adopt_meet", "children", "the adoption's errand" },
         new[] { "reallife_family_prompt_adopt_meet", "children", "the adoption's prompt" },

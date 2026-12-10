@@ -35,7 +35,7 @@ namespace RealLifeOverhaul.Ui
             }
         }
 
-        /// <summary>Options, Tests: the designer's switch off for the next opening, then on again.</summary>
+        /// <summary>Options, Tests: the designer's switch the other way for the next opening, and back on the next press (the designer picks its face only when it opens).</summary>
         public void TestDesignerSwitch()
         {
             try
@@ -50,9 +50,9 @@ namespace RealLifeOverhaul.Ui
                     return;
                 }
                 string option = UiScreenSwitches.OptionOf(DesignerFace.ScreenId);
-                UiScreenSwitches.Set(option, !UiScreenSwitches.On(DesignerFace.ScreenId));
-                UiScreenSwitches.Set(option, true);
-                Notifications.Show(NotificationType.Info, "reallife_ui_test_designer_flipped", null, 8f);
+                bool on = !UiScreenSwitches.On(DesignerFace.ScreenId);
+                UiScreenSwitches.Set(option, on);
+                Notifications.Show(NotificationType.Info, on ? "reallife_ui_test_designer_kit" : "reallife_ui_test_designer_game", null, 8f);
             }
             catch (System.Exception e)
             {

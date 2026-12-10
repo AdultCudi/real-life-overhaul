@@ -180,6 +180,12 @@ namespace RealLifeOverhaul.Economy
             return false;
         }
 
+        /// <summary>
+        /// True while a place that can be planned has its week worked out again (a job waits or runs and neither a fault nor an unreadable figure stands): its page keeps
+        /// what it showed until the new week is there. Costs a few lookups.
+        /// </summary>
+        internal bool RotaWaiting(RotaPlace place) => place != null && !RotaUnread(place.Place) && !RotaFailed(place) && RotaWorking(place.Place);
+
         /// <summary>The key of what a page says in place of a rota it has none for.</summary>
         internal string RotaNoSheetText(RotaPlace place)
         {

@@ -156,6 +156,7 @@ ENGLISH_OK_IN = {
 
 TAG = re.compile(r'</?[a-zA-Z][^<>]*>')
 PLACEHOLDER = re.compile(r'\{[^{}]*\}')
+STRAY_BRACE = re.compile(r'\{[^{}]*\{|\}[^{}]*\}|\{[^{}]*$|^[^{}]*\}')   # a { inside a placeholder, a } with no { before it, a { never closed: the guide cuts a token at the first }
 DASH = re.compile('[–—]| - ')   # the style sheet's dashes: none in any language
 
 
@@ -194,6 +195,8 @@ def text_faults(code, key, v, t, notices=()):
     a, b = marks(v), marks(t)
     if a[0] != b[0]:
         bad.append('placeholders differ from the English (%s, not %s)' % (' '.join(b[0]) or 'none', ' '.join(a[0]) or 'none'))
+    if STRAY_BRACE.search(t) and not STRAY_BRACE.search(v):
+        bad.append('a { or } that is not one whole placeholder (one opened inside another, or never closed or opened)')
     if a[1] != b[1]:
         bad.append('tags differ from the English (%s, not %s)' % (' '.join(b[1]) or 'none', ' '.join(a[1]) or 'none'))
     else:

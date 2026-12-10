@@ -166,7 +166,7 @@ namespace RealLifeOverhaul.Outlook
                 case OutlookInsights.Building:
                     return Fill(key, "district", Name(i.Name), "count", i.A.ToString(Inv));
                 case OutlookInsights.Deficit:
-                    return Fill(key, "amount", Money(Math.Abs((long)i.A)), "reserve", Money(i.B));
+                    return Fill(i.Variant == 1 ? key + "_surplus" : key, "amount", Money(Math.Abs((long)i.A)), "reserve", Money(i.B));
                 default:
                     return T(key);
             }

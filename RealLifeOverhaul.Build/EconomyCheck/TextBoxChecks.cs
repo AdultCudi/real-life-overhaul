@@ -443,7 +443,12 @@ internal static partial class Program
                 }
             }
         }
-        Check(seen.Count >= 11 && twice.Count == 0, "holds: each of the mod's own navigation blockers is used by one feature only (shared: " + string.Join("; ", twice) + ")");
+        Check(seen.Count >= 14 && twice.Count == 0, "holds: each of the mod's own navigation blockers is used by one feature only (shared: " + string.Join("; ", twice) + ")");
+        // A talk with somebody in the street must not share the game's EntertainActivity hold with Leisure (fishing): its release lifted the activity's hold.
+        string body = System.IO.File.ReadAllText(System.IO.Path.Combine(scripts, @"Social\SocialBody.cs"));
+        string leisure = System.IO.File.ReadAllText(System.IO.Path.Combine(scripts, @"Leisure\LeisureBody.cs"));
+        Check(seen.TryGetValue("7332", out string socialOwner) && socialOwner == "SocialBody.cs" && !body.Contains("NavigationBlocker.EntertainActivity") && leisure.Contains("NavigationBlocker.EntertainActivity"),
+            "holds: Social's hold has a value of its own, so ending a talk never lifts the hold of an activity such as fishing");
     }
 
     private static void TextBoxTexts()

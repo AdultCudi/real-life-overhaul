@@ -82,6 +82,9 @@ namespace RealLifeOverhaul
 
         Vector3 Centre { get; }
 
+        /// <summary>True if the centre follows a walker: the ground under it is then not a site's to judge, as the street it walks over is any street.</summary>
+        bool Roams { get; }
+
         bool Has(CityPerson person);
 
         /// <summary>One of its people was knocked down by a car: the rest carry on until nobody is looking, then it ends.</summary>
@@ -101,6 +104,8 @@ namespace RealLifeOverhaul
         protected bool Over;   // it ends as soon as nobody is looking
 
         public Vector3 Centre { get; protected set; }
+
+        public virtual bool Roams => false;
 
         public abstract bool Find(CitySite site);
 

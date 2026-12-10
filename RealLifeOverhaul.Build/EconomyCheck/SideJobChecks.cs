@@ -367,7 +367,12 @@ internal static partial class Program
             "side jobs: its three tests are on the options page");
         Check(wiring.Contains("SideJobLinks.Connect") && wiring.Contains("SideJobLinks.Disconnect") && links.Contains("SideJobBridges.Reset();") && links.Contains("CareerCatalogue.Cab : CareerCatalogue.Courier")
               && links.Contains("SideJobBridges.PumpCents = LogisticsGame.PumpCents;"), "side jobs: the wiring gives it the firms' boards, the jobs' director and the pump's price, and takes them back");
+        Check(links.Contains("SideJobBridges.PayRate = PayRate;") && links.Contains("JobCatalogue.PayFactor(JobState.Level(def)) * JobDirector.PayScale()") && MemberText(side, "private LabelInfo[] Labels(SideKind kind, in SideCar facts, string name)").Contains("SideJobBridges.PayRate(kind)"),
+            "side jobs: the sign-on panel quotes a fare and a drop by the rate the shift is paid by (level, pay option, owners' cut)");
         Check(ModSource(@"World\NearbyInteraction.cs").Contains("SideJobs.SideJobDirector.TakesInteractKey"), "side jobs: the mod's own door and car key stands aside for the desk's button");
+        string nearby = ModSource(@"World\NearbyInteraction.cs");
+        Check(MemberText(nearby, "private void OnUpdate()").Contains("float closerThanSqr = vehicle != null ? vehicleSqr : float.MaxValue;") && nearby.Contains("internal const float DoorRange = 5f;") && nearby.Contains("internal const float VehicleRange = 4.5f;"),
+            "nearby door and car: a door is held to the nearest vehicle's distance only when a vehicle was found, so with none within 4.5 m a door is still found out to its own 5 m");
     }
 
     private static readonly string[] SideJobKeys =

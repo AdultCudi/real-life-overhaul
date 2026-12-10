@@ -254,15 +254,18 @@ internal static partial class Program
         Renewal sick = ReadyToRenew(r => r.W.Deciding = false);
         Check(sick.S.RunningCount() == 0 && sick.W.Spends == 0 && CountEvents(sick.S, SupplyEventKind.Renewed) == 0 && sick.S.Events.Any(e => e.Kind == SupplyEventKind.Ending),
             "suppliers gate: with the manager off sick and nobody to stand in nothing is renewed that day, and the end of the term is told to the player");
-        Renewal poor = ReadyToRenew(r => r.W.BudgetCents = r.Value / 100 - 1);
-        Check(poor.S.RunningCount() == 0 && poor.W.Spends >= 1 && poor.W.BudgetCents == poor.Value / 100 - 1, "suppliers gate: a first delivery over the manager's budget is not ordered, and nothing of the budget is spent");
-        Renewal budget = ReadyToRenew(r => r.W.BudgetCents = r.Value / 100 + 100000);
+        Renewal poor = ReadyToRenew(r => r.W.BudgetCents = r.Value - 1);
+        Check(poor.S.RunningCount() == 0 && poor.W.Spends >= 1 && poor.W.BudgetCents == poor.Value - 1, "suppliers gate: a first delivery over the manager's budget is not ordered, and nothing of the budget is spent");
+        Renewal budget = ReadyToRenew(r => r.W.BudgetCents = r.Value + 100000);
         Contract bought = budget.S.Contracts.FirstOrDefault(x => x.Running);
-        Check(bought != null && budget.W.BudgetCents == budget.Value / 100 + 100000 - (SupplierEngine.Value(bought) + 99) / 100, "suppliers gate: an order inside the budget spends exactly its first delivery from it");
+        Check(bought != null && budget.W.BudgetCents == budget.Value + 100000 - SupplierEngine.Value(bought), "suppliers gate: an order inside the budget spends exactly its first delivery from it, in cents as the world takes them (the game bridge rounds to whole money once)");
         string links = ModSource(@"Wiring\Wiring.SupplierLinks.cs"), company = ModSource(@"Economy\Company\CompanyDirector.SupplyBuyer.cs");
         Check(links.Contains("company.DecidesStock(CompanyGame.Place(reg))") && links.Contains("company.SpendStock(CompanyGame.Place(reg), money)") && !links.Contains("company.Manages(")
               && company.Contains("Manages(place, ManagerTask.Stock)") && company.Contains("Decider(mp, out _, out _, out _)") && company.Contains("ManagerRules.Left(BudgetOf(m), m.Spent)") && company.Contains("m.Spent += (int)money;"),
             "suppliers gate: the buyer is the managers' own decider (a manager off sick with nobody to stand in is nobody) and its budget is the managers' own month's budget");
+        string engineSrc = ModSource(@"Suppliers\SupplierEngine.cs"), gameSrc = ModSource(@"Suppliers\SupplierGame.cs");
+        Check(engineSrc.Contains("w.Spend(place, q.Value);") && !engineSrc.Contains("w.Spend(place, (q.Value") && gameSrc.Contains("budget(reg, (cents + 99) / 100)"),
+            "suppliers gate: the engine hands the budget the order's cents unchanged and the game bridge is the one place that rounds them to whole money (a second division charged a hundredth)");
         // The price limit holds for the switch after the right to leave and for a cover, as it does for a renewal.
         foreach (int limit in new[] { 2, 4 })
         {

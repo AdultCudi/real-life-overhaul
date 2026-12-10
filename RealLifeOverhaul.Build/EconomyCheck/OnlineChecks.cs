@@ -692,6 +692,30 @@ internal static partial class Program
                     + back[5] + " general");
         Check(back[2] > back[0] * 8, "online returns: clothing comes back many times as often as fresh food");
 
+        // The order that comes back is told to the hook as it arrives: once for each return made, and for no order that stays.
+        var wh = new OnlineWorld();
+        Site sh;
+        WebShop shopH = OnlineShop(wh, "H~1", 1, OnlineCatalogue.Courier, 1, 2, 2000, 2000, 60, 2000, out sh);
+        sh.Kind = 2;
+        var countH = new HourCount();
+        int told = 0, made = 0;
+        OnlineRules.ReturnedHook = (hs, ho) => told++;
+        for (int i = 0; i < 400; i++)
+        {
+            OnlineOrder(wh, shopH, 1, 30 + i, 4000 + i, 0, 1, 2000);
+            OnlineRules.PickOrder(shopH, sh, 31 + i, 0, wh.Take, ref countH);
+            OnlineRules.Deliver(wh.State, shopH, sh, 40 + i, ref countH);
+            made += shopH.Returns.Count;
+            shopH.Returns.Clear();
+        }
+        OnlineRules.ReturnedHook = null;
+        var marked = new ShopExtra();
+        marked.Done.Add(new FinishedOrder { Day = 1 });
+        marked.Done.Add(new FinishedOrder { Day = 2 });
+        OnlineExtraRules.Returned(marked);
+        OnlineExtraRules.Returned(new ShopExtra());
+        Check(made > 20 && told == made && !marked.Done[0].Returned && marked.Done[1].Returned, "online returns: an order that comes back is told to the shop's lists once (" + told + " of " + made + "), and the last one delivered is marked Returned");
+
         var w2 = new OnlineWorld();
         Site s2;
         WebShop shop2 = OnlineShop(w2, "B~2", 1, OnlineCatalogue.Courier, 1, 2, 2000, 2000, 60, 2000, out s2, 50);

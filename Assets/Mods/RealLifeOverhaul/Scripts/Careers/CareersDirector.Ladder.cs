@@ -278,11 +278,10 @@ namespace RealLifeOverhaul.Careers
                 f.Company.Stores[0].Present = day;
             }
             LadderRanks.SkillsOf(f.Rung, (ExecSeat)f.Seat, out int a, out int b);
-            int hours = Math.Max(1, minutes / 60);
             if (a >= 0)
             {
-                LearnAtWork(a, hours, day);
-                LearnAtWork(b, hours, day);
+                LearnAtWork(a, minutes, day);
+                LearnAtWork(b, minutes, day);
             }
         }
 

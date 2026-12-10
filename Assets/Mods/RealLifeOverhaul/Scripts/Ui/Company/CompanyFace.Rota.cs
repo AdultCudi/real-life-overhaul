@@ -148,12 +148,14 @@ namespace RealLifeOverhaul.Ui
             }
             float right = x + width;
             int lastChip = s.NodeCount - 1, firstButton = s.NodeCount;
+            float stop = right;   // where the buttons begin: the room for the quiet line lies between the view chips and them
             if (!string.IsNullOrEmpty(p.Fill.Label))
             {
                 CompanyButton fill = p.Fill;
                 float bw = UiDraw.ButtonWidth(fill.Kind, fill.Label, fill.Icon, fill.Key, keys);
                 right -= bw;
                 Button(s, at, lay, v, ref fill, right, y, bw, keys);
+                stop = right;
                 right -= UiTokens.S3;
             }
             if (!string.IsNullOrEmpty(p.Back.Label))
@@ -163,7 +165,14 @@ namespace RealLifeOverhaul.Ui
                 if (right - bw >= vx)
                 {
                     Button(s, at, lay, v, ref back, right - bw, y, bw, keys);
+                    stop = right - bw;
                 }
+            }
+            // While the week is worked out again the page stands as it was, with this line over it: quiet, and only where the chips and the buttons leave the room.
+            float hintX = vx + UiTokens.S3, hintW = stop - UiTokens.S3 - hintX;
+            if (!string.IsNullOrEmpty(p.Working) && hintW >= 96f)
+            {
+                UiDraw.TextMiddle(s, at, hintX, y, UiTokens.Control, hintW, UiStyle.Small, UiRole.Muted, p.Working, UiFlags.Right | UiFlags.Truncate);
             }
             if (lastChip >= 0 && firstButton < s.NodeCount)
             {
@@ -367,7 +376,7 @@ namespace RealLifeOverhaul.Ui
                 }
                 else
                 {
-                    UiDraw.Portrait(s, rowsAt, lx + UiTokens.S1, faceY, size, pr.Name, pr.Hue, pr.Ring);
+                    UiDraw.Portrait(s, rowsAt, lx + UiTokens.S1, faceY, size, pr.Face ?? pr.Name, pr.Hue, pr.Ring);
                 }
                 float tx = lx + UiTokens.AvatarRow + UiTokens.S2, tw = personW - UiTokens.AvatarRow - UiTokens.S2;
                 float th = UiDraw.Snap(UiTextRules.LineHeight(UiStyle.Title)), sh = UiDraw.Snap(UiTextRules.LineHeight(UiStyle.Small));
@@ -751,7 +760,7 @@ namespace RealLifeOverhaul.Ui
         {
             float size = UiTokens.IconTile;
             float ty = y + (ListRow - size) / 2f;
-            UiDraw.Portrait(s, at, x + UiTokens.S3 + UiTokens.S1, ty + UiTokens.S1, size - UiTokens.S2, f.Name, f.Hue, f.Ring);
+            UiDraw.Portrait(s, at, x + UiTokens.S3 + UiTokens.S1, ty + UiTokens.S1, size - UiTokens.S2, f.Face ?? f.Name, f.Hue, f.Ring);
             float lx = x + UiTokens.S3 + size + UiTokens.S3;
             float figW = UiDraw.SnapDown(Math.Min(width * 0.2f, 160f));
             float barW = UiDraw.SnapDown(width * 0.28f);

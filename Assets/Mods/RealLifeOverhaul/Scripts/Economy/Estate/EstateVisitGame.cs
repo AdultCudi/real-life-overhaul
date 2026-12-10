@@ -25,7 +25,7 @@ namespace RealLifeOverhaul.Economy
         private readonly GuideMark _mark = new GuideMark("a tenant's repair");
         private readonly Action _onPress;
         private ShiftSkip _skip;
-        private string _place, _found;   // the job's building, and the building whose door was found
+        private string _place, _found;   // the job's building (a flat's key), and the one whose door was found
         private Vector3 _front;
         private bool _hasFront;
         private int _unit, _minutes, _materials;
@@ -63,7 +63,7 @@ namespace RealLifeOverhaul.Economy
             if (_found != place)
             {
                 _found = place;
-                CityBuildingController building = FindBuilding(place);
+                CityBuildingController building = FindBuilding(_director.DoorPlace(place));
                 _hasFront = building != null && JobSpots.Front(building, out _front);
             }
             if (!_hasFront)

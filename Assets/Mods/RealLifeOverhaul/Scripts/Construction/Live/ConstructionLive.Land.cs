@@ -108,13 +108,10 @@ namespace RealLifeOverhaul.Construction
             }
             bool business = WriteUnitRows(ref selected, out UnitView pickedUnit);
             RedevFile pickedOffer = WriteOfferRows(ref selected);   // ConstructionApp.Redevelop.cs: the developers' offers for Uptown's buildings for sale
+            // Every row writer runs before any page is chosen: the preview pass builds the table from these same rows, so an early return would drop the later rows.
             WriteAuctionRows(box, ref selected, out bool auctionPage);   // ConstructionLive.Auction.cs: lots under the hammer, and the player's offers for the city's spaces
-            if (auctionPage)
-            {
-                return;
-            }
             WriteMarketRows(box, ref selected, out bool marketPage);   // ConstructionApp.Market.cs: land the rivals hold, and their offers for the player's
-            if (marketPage)
+            if (auctionPage || marketPage)
             {
                 return;
             }

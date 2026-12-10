@@ -79,7 +79,7 @@ Crest Field is built of six props of the building sites' bundle (`PropAssets/scr
 
 ## Going Public
 
-- **Deterministic:** the sites from the plan and the lots' claims alone, the timetable on fixed days in a session, the design picked from the copy engine's catalogue (the same on every machine), the season from the day alone.
+- **Deterministic:** the sites from the plan and the lots' claims alone, the timetable on fixed days in a session (the dates a line keeps, from the announcement to the handing over and the opening, are those fixed days however late a machine first runs the programme, `LandmarkRules.AnnouncedAs`, `CityStart`, `HandedAs`, `PhaseBegan`), the design picked from the copy engine's catalogue (the same on every machine), the season from the day alone.
 - **Nothing new sent:** no tender in a session; the works are the programme's own records in the host's existing line; a guest knows the host's landmark site by where it stands.
 - **Nobody's things changed:** the landmarks' buildings are the city's, never a deed made on one machine.
 - **Known limit:** a save that built a landmark alone keeps it when it joins a session whose timetable has not reached it yet.

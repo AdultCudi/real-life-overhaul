@@ -353,6 +353,7 @@ namespace RealLifeOverhaul.Economy
             b.FundLimit = 0;
             b.Rebalance = false;
             b.Holdings.Clear();
+            b.Branches.Clear();   // a bank founded again starts with no branch figures, no week of visits and the level's own room
             FoundNew(b);
             Array.Clear(b.Crew, 0, b.Crew.Length);
             b.CounterFees = 0;

@@ -27,6 +27,7 @@ internal static partial class Program
         OfficePolls();
         OfficeSaved();
         OfficeGovLine();
+        OfficeSeating();
         OfficeWords();
         Console.WriteLine("  Running for office: " + (_run - before) + " checks, " + (_failed - failedBefore) + " failed, " + watch.ElapsedMilliseconds + " ms");
     }
@@ -503,6 +504,11 @@ internal static partial class Program
         g.DistrictsCounted = 2;
         g.DistrictShares[0 * CivicCatalogue.MaxCandidates + 2] = 0.5f;
         g.DistrictShares[1 * CivicCatalogue.MaxCandidates + 0] = 0.25f;
+        g.DistrictsStored = 2;
+        g.DistrictElectors[0] = 12000;
+        g.DistrictElectors[1] = 9000;
+        g.DistrictVoteCount[0 * CivicCatalogue.MaxCandidates + 2] = 3100;
+        g.DistrictVoteCount[1 * CivicCatalogue.MaxCandidates + 0] = 1700;
         string line = g.Write();
         var back = new GovState();
         Check(back.Read(line) && back.PlayerSlot == 2 && back.MayorIsPlayer && back.Candidates[2].Player && !back.Candidates[0].Player && back.Mayor.Player,
@@ -510,14 +516,54 @@ internal static partial class Program
         Check(back.Candidates[2].Party == CivicCatalogue.Independent, "office: an independent stays independent in the government's line");
         Check(back.DistrictsCounted == 2 && Math.Abs(back.DistrictShares[2] - 0.5f) < 1e-6f && Math.Abs(back.DistrictShares[CivicCatalogue.MaxCandidates] - 0.25f) < 1e-6f,
             "office: the count's district shares come back");
-        // A line from before running for office ends at the elections voted in: it reads, with nobody the player.
+        Check(back.DistrictsStored == 2 && back.DistrictElectors[0] == 12000 && back.DistrictElectors[1] == 9000 && back.DistrictVoteCount[2] == 3100
+              && back.DistrictVoteCount[CivicCatalogue.MaxCandidates] == 1700 && back.Write() == line,
+            "office: the count's votes and electorate per district come back as they were counted, not from today's electorate");
+        // A line from before the count kept its votes ends at the district shares: it reads, and the votes are worked out again as before.
         string[] fields = line.Split('|');
-        int extra = 3 + 2 * CivicCatalogue.MaxCandidates;   // slot, mayor, districts, and two districts' shares
+        int stored = 1 + 2 + 2 * CivicCatalogue.MaxCandidates;   // districts kept, two electorates, two districts' votes
+        var before = new GovState();
+        Check(before.Read(string.Join("|", fields, 0, fields.Length - 1 - stored) + "|") && before.DistrictsCounted == 2 && before.DistrictsStored == 0
+              && Math.Abs(before.DistrictShares[2] - 0.5f) < 1e-6f, "office: a line from before the votes were kept reads, with none kept");
+        // A line from before running for office ends at the elections voted in: it reads, with nobody the player.
+        int extra = stored + 3 + 2 * CivicCatalogue.MaxCandidates;   // those, and slot, mayor, districts and two districts' shares
         string old = string.Join("|", fields, 0, fields.Length - 1 - extra) + "|";
         var older = new GovState();
         Check(older.Read(old) && older.PlayerSlot == -1 && !older.MayorIsPlayer && older.DistrictsCounted == 0 && !older.Candidates[2].Player,
             "office: an older line reads, with nobody the player and no district shares");
         Check(CivicCatalogue.PartyKey(CivicCatalogue.Independent) == "reallife_civic_party_independent" && CivicCatalogue.PartyKey(0) == CivicCatalogue.Parties[0], "office: an independent has a name of their own");
+    }
+
+    // The council follows the vote in proportion, the winner's party never fewer than two, and every seat is filled.
+    private static void OfficeSeating()
+    {
+        int[] seats = new int[CivicCatalogue.MaxCandidates];
+        bool whole = true, floor = true;
+        float[][] races =
+        {
+            new[] { 0.35f, 0.35f, 0.30f, 0f }, new[] { 0.3f, 0.3f, 0.4f, 0f }, new[] { 0.5f, 0.5f, 0f, 0f }, new[] { 0.9f, 0.05f, 0.05f, 0f },
+            new[] { 0.25f, 0.25f, 0.25f, 0.25f }, new[] { 0.34f, 0.33f, 0.33f, 0f }
+        };
+        foreach (float[] race in races)
+        {
+            int count = race[3] > 0f ? 4 : race[2] > 0f ? 3 : 2;
+            for (int winner = 0; winner < count; winner++)
+            {
+                OfficeRules.CouncilSeats(race, count, winner, CivicCatalogue.CouncilSeats, seats);
+                int sum = 0;
+                for (int c = 0; c < seats.Length; c++)
+                {
+                    sum += seats[c];
+                }
+                whole &= sum == CivicCatalogue.CouncilSeats;
+                floor &= seats[winner] >= 2;
+            }
+        }
+        Check(whole && floor, "office: the council is always full, and the winner's party never has fewer than two seats wherever the winner stands in the list");
+        OfficeRules.CouncilSeats(races[0], 3, 2, CivicCatalogue.CouncilSeats, seats);
+        Check(seats[2] == 2 && seats[0] + seats[1] == 3, "office: a late winner of a three-way race keeps two seats, the others share the rest");
+        OfficeRules.CouncilSeats(races[3], 3, 0, CivicCatalogue.CouncilSeats, seats);
+        Check(seats[0] == 5 && seats[1] == 0 && seats[2] == 0, "office: a landslide takes the whole council as it did");
     }
 
     private static void OfficeWords()

@@ -86,6 +86,8 @@ namespace RealLifeOverhaul.Ui
             if (list != null)
             {
                 list.Release();   // the list tells Gone, and its window shows as it would have
+                _list = null;   // not left to Gone: it is not told when another face stands
+                _screen.Show(null);
             }
             Drop();
             _state = "the window as before (" + why + ")";

@@ -90,12 +90,12 @@ namespace RealLifeOverhaul.Ui
         /// <summary>The window again for a list the picker draws (its switch went off, the interface went off), and no list taken after.</summary>
         public static void Give(string why)
         {
+            Pause(why);   // the face stays until both lists are released: the list tells its face Gone, and a face already null never hears it
+            GarageFace.Instance.Give(why);
             if (ReferenceEquals(TravelList.Face, Instance))
             {
                 TravelList.Face = null;
             }
-            Pause(why);
-            GarageFace.Instance.Give(why);
         }
 
         /// <summary>The window again for a list the picker itself draws, the face left in place for the Garage's strip (the picker's switch went off).</summary>
@@ -105,6 +105,8 @@ namespace RealLifeOverhaul.Ui
             if (list != null)
             {
                 list.Release();   // the list tells Gone, and its window shows as it would have
+                Instance._list = null;   // not left to Gone: it is not told when another face stands
+                Instance._screen.Show(null);
             }
             Instance.Drop();
             Instance._state = "the windows as before (" + why + ")";

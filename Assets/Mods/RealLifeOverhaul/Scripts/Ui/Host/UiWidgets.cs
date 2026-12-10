@@ -98,6 +98,42 @@ namespace RealLifeOverhaul.Ui
             }
         }
 
+        /// <summary>A text's words as <see cref="Text(TMP_Text)"/> last gave them, with the string and the language they were made from.</summary>
+        public struct KeptText
+        {
+            public string Raw, Words, Language;
+        }
+
+        /// <summary>
+        /// A text's words as <see cref="Text(TMP_Text)"/> gives them, made again only when the text holds other words or the
+        /// game's language changed: a text given the same words keeps the string it holds, so a label read four times a second
+        /// that nothing changed makes nothing. Cost: a read of the text and two compares while it holds, each by reference first.
+        /// </summary>
+        public static string Text(TMP_Text t, ref KeptText kept)
+        {
+            try
+            {
+                if (t == null)
+                {
+                    kept = default;
+                    return null;
+                }
+                string raw = t.text, language = LocalizorManager.LoadedLocale;
+                if (!string.Equals(raw, kept.Raw) || !string.Equals(language, kept.Language))
+                {
+                    kept.Words = Worded(MapText.Plain(raw));
+                    kept.Raw = raw;
+                    kept.Language = language;
+                }
+                return kept.Words;
+            }
+            catch (Exception e) when (UiForeignGame.Spoilt(e, t))
+            {
+                kept = default;   // another mod's text threw (said once, with its mod): the label is left empty and read afresh next time
+                return null;
+            }
+        }
+
         /// <summary>A text's colour, as the game tints it (Going Public tints relayed notices by their sender).</summary>
         public static Color Tint(Graphic g) => g != null ? g.color : Color.clear;
 

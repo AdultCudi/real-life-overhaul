@@ -24,6 +24,7 @@ internal static partial class Program
         {
             CgSidecar();
             CgTime();
+            CgFacts();
             CgCameraRules();
             CgPixels();
             CgSeen();
@@ -31,7 +32,9 @@ internal static partial class Program
             CgDelete(System.IO.Path.Combine(scratch, "delete"));
             CgOpenCost();
             CgSources();
+            CgScreenState();
             CgEscapes();
+            CgFilterStrip();
         }
         finally
         {
@@ -125,6 +128,25 @@ internal static partial class Program
         var without = new PhotoEntry { Day = 41, Hour = 19, Minute = -1 };
         Check(GalleryAlbumFill.Taken(withMinute, x) == "Day 41, 19:05 (2026-11-04 12:10)" && GalleryAlbumFill.Taken(without, x) == "Day 41, 19h (2026-11-04 12:10)",
             "photo time: the Gallery's fact shows the minute of a new photo and the hour alone of an old one");
+    }
+
+    // The side panel's facts: an edited photo of a business with every optional fact has thirteen rows, and the last, whether Flare has it, is not cut.
+    private static void CgFacts()
+    {
+        var x = new GalleryTexts { T = key => key, Real = p => "2026-11-04 12:10", Size = p => "2 MB" };
+        var photo = new PhotoEntry { Name = "a.jpg", Day = 41, Hour = 19, Minute = 5 };
+        photo.Take(new PhotoSidecar
+        {
+            Place = "12 Fifth Avenue", District = "Midtown", Business = "Bloom and Co", Weather = "rain", HasPeople = true, People = 3, Aspect = 1, Kind = 1,
+            Original = "b.jpg", Edits = "crop", HasMinute = true, Minute = 5
+        });
+        var m = new UiPhotoModel();
+        GalleryAlbumFill.Facts(m, photo, false, false, null, null, x);
+        Check(m.Facts.Length == 13 && m.Facts[12].Label == "reallife_gallery_fact_flare" && GalleryAlbumFill.FactsMost >= m.Facts.Length,
+            "gallery: an edited photo of a business with every optional fact keeps all thirteen rows, the Flare row last (" + m.Facts.Length + ")");
+        var plain = new PhotoEntry { Name = "c.jpg", Day = 41, Hour = 19, Minute = 5 };
+        GalleryAlbumFill.Facts(m, plain, false, false, null, null, x);
+        Check(m.Facts.Length > 0 && m.Facts[m.Facts.Length - 1].Label == "reallife_gallery_fact_flare", "gallery: a plain photo ends on the Flare row too");
     }
 
     // ---------------------------------------------------------------- the camera's tools
@@ -519,6 +541,21 @@ internal static partial class Program
 
     // ---------------------------------------------------------------- the sources
 
+    // The Gallery's state follows its pictures out: closing the app resets the screen (an "already asked" photo is loaded again, the album opens first),
+    // and a share that did not go through leaves no photo wanted for Flare's next sheet.
+    private static void CgScreenState()
+    {
+        string gallery = Read(@"Ui\Life\GalleryScreen.cs");
+        string release = Between(gallery, "public static void Release()", "private static Action");
+        string reset = Between(gallery, "private void Reset()", "public void Lay(");
+        Check(release.Contains("_reset?.Invoke();") && gallery.Contains("_reset = Reset;") && reset.Contains("_asked = -1;") && reset.Contains("_viewing = _select = false;") && reset.Contains("_index = -1;") && reset.Contains("_picked.Clear();"),
+            "gallery state: closing the app resets what the screen was asking for and viewing, so it reopens on the album");
+        Check(Regex.IsMatch(gallery, @"_viewing = _select = false;\s*_asked = -1;[^\n]*\n\s*_rebuild = true;"), "gallery state: a photo just taken is loaded whole whatever was asked before");
+        Check(Regex.Matches(gallery, @"FlareScreen\.ForgetPhoto\(\);").Count == 2 && Read(@"Ui\Flare\FlareScreen.Photos.cs").Contains("public static void ForgetPhoto()")
+              && Between(Read(@"Ui\Flare\FlareScreen.Pictures.cs"), "public static void Release()", "private void ReleasePictures()").Contains("_wanted = null;"),
+            "gallery state: a Post to Flare that fails (one photo or the first of several) and a Flare stand-down both drop the photo wanted for the next sheet");
+    }
+
     private static void CgSources()
     {
         string mode = Read(@"Photos\CameraMode.cs"), view = Read(@"Photos\CameraView.cs"), host = Read(@"Ui\Life\ViewfinderHost.cs"), cache = Read(@"Photos\PhotoThumbCache.cs"), director = Read(@"Photos\PhotosDirector.cs");
@@ -563,6 +600,14 @@ internal static partial class Program
         string edit = Between(director, "internal IEnumerator SaveEdit(", "/// <summary>A token for a worker's answer");
         Check(edit.Contains("PhotoStore.NewPath(") && edit.Contains("PhotosGame.Finish(edit, path)") && edit.Contains("side.Original = original.Name") && !edit.Contains("File.Delete") && !edit.Contains("WriteWhole(System.IO.Path.Combine(folder, original"),
             "gallery edit: an edit is saved as a new photo with its own small copy and sidecar, saying which photo it came from; the original is not written to");
+        Check(Regex.IsMatch(edit, @"finally\s*\{\s*PhotosGame\.Drop\(edit\);"),
+            "gallery edit: the edit's pixels are let go on every way out of the save, also when no name or no folder was there for the worker to finish");
+        string deleting = Between(director, "public IEnumerator Delete(", "internal IEnumerator SaveEdit(");
+        string everything = Read(@"Ui\Life\GalleryScreen.cs") + Read(@"Photos\GalleryApp.Viewer.cs");
+        Check(deleting.Contains("int generation = _generation;") && !director.Contains("Delete(List<string> names, int") && !Regex.IsMatch(everything, @"\.Delete\([^;]*, (0|_director\.Generation)\)"),
+            "gallery delete: the director takes the save's generation itself when it begins, so no caller can hand it a token that never matches and leave the list as it was");
+        Check(view.Contains("FlareKit.Show(_grid, grid && !Held)") && view.Contains("Held = shot;") && mode.Contains("_view.ForShot(_view.Held, _guide != CameraGuide.Off)"),
+            "camera shot: writing the chrome while a shot waits to be read leaves the guide, the dim bands, the level line and the frame preview away");
         string screen = Read(@"Ui\Life\GalleryScreen.Edit.cs");
         Check(screen.Contains("PhotosGame.Preview(snap, PreviewLong") && screen.Contains("new NativeArray<byte>(_edit.Pixels, Allocator.Persistent)") && screen.Contains("work.ContinueWith(_ => PhotosGame.Drop(edit))"),
             "gallery edit: the preview and the save are a worker's, the save works on a copy of the pixels, and the pixels outlive a preview still running");
@@ -571,6 +616,49 @@ internal static partial class Program
         Check(!Read(@"Social\Flare\FlareDirector.Kit.cs").Contains("PhotoThumbCache") && sheetCode.Contains("return OpenPicker();") && flare.Contains("PickerPhotoCommand") && flare.Contains("PickerAlbumCommand"),
             "flare picker: the change is the picker's sheet, its field and its two commands, and the compose sheet's Gallery chip; the director and the city's posts are untouched");
     }
+
+    // ---------------------------------------------------------------- the filter strip
+
+    // The filter strip's arrows page it freely: the chosen chip is brought into view when the choice changes, not on every layout.
+    private static void CgFilterStrip()
+    {
+        var screen = new ViewfinderScreen();
+        var scene = new UiScene();
+        screen.Model.Filters = new string[11];
+        for (int i = 0; i < screen.Model.Filters.Length; i++)
+        {
+            screen.Model.Filters[i] = "Black and white " + i;
+        }
+        screen.Model.Frames = new[] { "No frame", "Polaroid", "Film", "Border" };
+        int last = screen.Model.Filters.Length - 1;
+        LayFinder(screen, scene);
+        bool paged = scene.FindNode(LifePages.VFilterPage, 1) >= 0, moved = false, held = false, end = false, back = false;
+        if (paged)
+        {
+            // The default filter is chosen and the right arrow is pressed: the strip moves on and stays there.
+            screen.Press(LifePages.VFilterPage, 1);
+            LayFinder(screen, scene);
+            moved = scene.FindNode(LifePages.VFilter, 0) < 0 && scene.FindNode(LifePages.VFilter, 1) >= 0;
+            screen.Press(LifePages.VFilterPage, 1);
+            LayFinder(screen, scene);
+            held = scene.FindNode(LifePages.VFilter, 1) < 0 && scene.FindNode(LifePages.VFilter, 2) >= 0;
+            // Far enough on, the last chip is shown and the arrow stops there, with no empty strip.
+            for (int i = 0; i < 20; i++)
+            {
+                screen.Press(LifePages.VFilterPage, 1);
+                LayFinder(screen, scene);
+            }
+            end = scene.FindNode(LifePages.VFilter, last) >= 0 && screen.Model.FilterFirst < last;
+            // A new choice brings the chosen chip into view.
+            screen.Model.Filter = 1;
+            LayFinder(screen, scene);
+            back = scene.FindNode(LifePages.VFilter, 1) >= 0;
+        }
+        Check(paged && moved && held && end && back, "camera filter strip: the arrows page the strip on while the default filter is chosen and stop at the last chip, and a new choice scrolls into view ("
+            + paged + ", " + moved + ", " + held + ", " + end + ", " + back + ")");
+    }
+
+    private static void LayFinder(ViewfinderScreen screen, UiScene scene) => screen.Lay(scene, UiFrame.FullMenu(16f / 9f, ""), true, UiDefaultKeys.Keyboard);
 
     // ---------------------------------------------------------------- Esc and Close
 

@@ -203,6 +203,20 @@ internal static partial class Program
               && g.Visited[0] == "a~1" && g.NoticeDay == 3, "Standing: the reputations, the day's moves and the street's count");
         Check(g != null && g.Districts.Count == f.Districts.Count && g.District("north").Opinion == f.District("north").Opinion && g.Notes.Count == f.Notes.Count
               && g.Notes[g.Notes.Count - 1].Cause == FameCause.Interview && g.Notes[0].Part == 3, "Standing: the districts and the changes");
+        // A loaded file has Known, Jobs, Shops and Raised at 0 (never saved): Refresh counts them again, as the daily round does, with no drift.
+        FameDistrict loadedNorth = g != null ? g.District("north") : null, southBefore = f.District("south"), northBefore = f.District("north");
+        Check(loadedNorth != null && loadedNorth.Known == 0 && loadedNorth.Shops == 0 && loadedNorth.Jobs == 0 && northBefore.Known > 0 && northBefore.Shops == 2,
+            "Standing: a district read from the save has no figures until they are counted");
+        if (g != null)
+        {
+            int opinionNorth = loadedNorth.Opinion, settled = g.SettledDay;
+            FameRules.Refresh(g, FameSample());
+            FameDistrict loadedSouth = g.District("south");
+            Check(loadedNorth.Known == northBefore.Known && loadedNorth.Shops == northBefore.Shops && loadedNorth.Jobs == northBefore.Jobs && loadedNorth.Brand == northBefore.Brand
+                  && loadedSouth != null && loadedSouth.Known == southBefore.Known && loadedSouth.Raised == southBefore.Raised && southBefore.Raised == 1,
+                "Standing: after a load the districts' known, jobs, shops and rents are counted again, the same as the day left them");
+            Check(loadedNorth.Opinion == opinionNorth && g.SettledDay == settled, "Standing: counting them again moves no opinion and plays no day");
+        }
         Check(FameStore.Read("ST9|1|2") == null && FameStore.Read(null) == null && FameStore.Read("garbage") == null, "Standing: another version's line is not read (a new file)");
         string later = FameStore.Write(f) + "\nN|3|9|2|1|\nN|3|0|99|1|\nX|whatever\nD||40";
         FameFile h = FameStore.Read(later);

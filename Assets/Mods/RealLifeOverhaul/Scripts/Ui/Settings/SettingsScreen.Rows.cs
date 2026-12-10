@@ -413,7 +413,7 @@ namespace RealLifeOverhaul.Ui
                 shown++;
             }
             _model.EmptyTitle = T("reallife_set_box_same").Replace("{preset}", _presetName);
-            _model.EmptyBody = T("reallife_set_box_same");
+            _model.EmptyBody = null;   // the title says it; the same sentence again would show its {preset} unfilled
         }
 
         private void AddHeading(string name, UiIcon icon)
@@ -678,12 +678,7 @@ namespace RealLifeOverhaul.Ui
             }
             if (remember)
             {
-                if (_at < _past.Count - 1)
-                {
-                    _past.RemoveRange(_at + 1, _past.Count - _at - 1);
-                }
-                _past.Add(group);
-                _at = _past.Count - 1;
+                OptionsRules.Remember(_past, ref _at, _group, group);
             }
             _group = group;
             _mode = ModePage;

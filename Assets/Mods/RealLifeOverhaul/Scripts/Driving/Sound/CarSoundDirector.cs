@@ -10,8 +10,10 @@ namespace RealLifeOverhaul
 {
     /// <summary>
     /// The recorded car sounds: which one car plays them (the shop's turntable car, else the car the player drives if it is
-    /// their own and has a recorded engine), and every way back to the game's own, the frame it happens. Cost a frame: idle,
-    /// two reference reads and a comparison; with a car held, <see cref="CarSoundCar.Frame"/>.
+    /// their own and has a recorded engine), and every way back to the game's own, the frame it happens (a car that stops
+    /// being the player's own while they drive it, within a second). Cost a frame: idle, a few field reads and comparisons;
+    /// in a car, whether it is the player's own is asked once a car and then once a real second (in a Going Public session a
+    /// search of the save's vehicle lists, never a frame's); with a car held, <see cref="CarSoundCar.Frame"/>.
     /// </summary>
     public sealed class CarSoundDirector : MonoBehaviour
     {
@@ -19,10 +21,15 @@ namespace RealLifeOverhaul
 
         private const float RetryEvery = 0.5f;   // seconds between tries on a car waiting for its clips
         private const float PartsEvery = 0.25f;  // seconds between looks at what the build fits (the shop's cart changes it)
+        private const float MineEvery = 1f;      // real seconds before the car driven is asked about again: a session begun, a car sold mid-drive
 
         public static IModLogger Logger;
 
         public static CarSoundDirector Instance { get; private set; }
+
+        private static CarController _askedOf;   // the car last asked about, and whether it is the player's own: asked once a car and a second, not a frame
+        private static bool _askedMine;
+        private static float _askAgain;
 
         private CarSoundCar _held;
         private CarController _wanted;       // the car last wanted, held or not
@@ -118,7 +125,18 @@ namespace RealLifeOverhaul
                 return onTable;
             }
             var gm = InstanceBehavior<GameManager>.Instance;
-            return gm != null && gm.selectedVehicle is CarController driven && GoingPublic.MineVehicle(driven) ? driven : null;
+            if (gm == null || !(gm.selectedVehicle is CarController driven) || driven == null)
+            {
+                return null;   // not in a car, or in one the game has destroyed
+            }
+            float now = Time.unscaledTime;
+            if (!ReferenceEquals(driven, _askedOf) || now >= _askAgain)
+            {
+                _askedOf = driven;
+                _askAgain = now + MineEvery;
+                _askedMine = GoingPublic.MineVehicle(driven);   // in a session a search of the save's vehicle lists
+            }
+            return _askedMine ? driven : null;
         }
 
         // Why no car is wanted, for the leaving line.
@@ -202,6 +220,9 @@ namespace RealLifeOverhaul
         private void OnDestroy()
         {
             GiveBack("the city is going");
+            _askedOf = null;   // asked afresh in the next city
+            _askedMine = false;
+            _askAgain = 0f;
             if (Instance == this)
             {
                 Instance = null;

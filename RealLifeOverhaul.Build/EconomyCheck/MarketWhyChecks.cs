@@ -343,6 +343,17 @@ internal static partial class Program
         dear.RateNextBp = quiet.RateNextBp + 100;
         bool rate = MarketWhy.ForSector(s, w, dear, quiet, true, (int)MarketSector.Property, -150, 5, out WhyPick rated);
         Check(!rate || (rated.Cause == WhyCause.Rate && rated.Detail == 100 && rated.Bp < 0), "why: a rise of the bank rate that took a sector's worth down is named with its size (" + (rate ? rated.Bp.ToString() : "too small to name") + ")");
+        MarketEnv signalled = quiet;
+        signalled.RateNextBp = quiet.RateNextBp - 300;
+        bool announced = false;
+        for (int sec = 0; sec < (int)MarketSector.Count; sec++)
+        {
+            foreach (int move in new[] { -300, 300 })
+            {
+                announced |= MarketWhy.ForSector(s, w, signalled, quiet, true, sec, move, 5, out WhyPick told) && told.Cause == WhyCause.Rate;
+            }
+        }
+        Check(!announced, "why: a move the bank only announced is not told as a rise or a cut of its rate by nothing");
         MarketEnv goods = quiet;
         goods.Supply = new[] { 1300, 1300, 1300, 1300, 1300, 1300 };
         bool consistent = true;

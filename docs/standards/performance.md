@@ -59,7 +59,9 @@ var near = new List<CityPerson>();           // bad: every frame
 
 Why: a lookup costs on every call, and a search of the scene took 84 to 146 ms a time in the session records.
 
-Checked by: StandardCheck.
+A helper a frame method calls that makes a query keeps a pace of its own, however often it is asked: up to 1.0.44 the hit-and-run pursuit asked its sight of the player every frame, a line test against the buildings each time (`PursuitSight.Lost`, now ten a second at most).
+
+Checked by: StandardCheck (in the frame method's own body; the helpers with a pace of their own in `PacedQueryChecks.cs`).
 
 ```csharp
 _body = car.GetComponent<Rigidbody>();       // good: once, when the car is taken
@@ -164,7 +166,7 @@ UnityEngine.Object.Destroy(profile);   // bad: the setting Add made stays
 
 ### RLO-PERF-014: What a frame method calls each tick does not allocate either
 
-**MUST NOT** allocate in a method a frame method calls on every tick, in the features whose tick methods StandardCheck lists (the seasons: the director's step, the snow's look and its following of the camera, the leaves, the line under the date, the trees, the sky's test, the coats, the rain's hush; Flare's face painter and its moment; the living city's shelf; the session record and the timing of the mod's scripts; the performance director). Work that allocates on purpose and rarely (a log line when the season turns, the sky copied when its look changes, the walkers' paces narrowed) lives in a method of its own, left off the list.
+**MUST NOT** allocate in a method a frame method calls on every tick, in the features whose tick methods StandardCheck lists (the seasons: the director's step, the snow's look and its following of the camera, the leaves, the line under the date, the trees, the sky's test, the coats, the rain's hush; Flare's face painter and its moment; the living city's shelf and the street pool's; the session record and the timing of the mod's scripts; the performance director). Work that allocates on purpose and rarely (a log line when the season turns, the sky copied when its look changes, the walkers' paces narrowed) lives in a method of its own, left off the list.
 
 Why: [RLO-PERF-003](#rlo-perf-003-no-allocation-in-a-frame-method) reads only the frame method's own body. The seasons' once-a-second step passed it while a player's session record showed the heap growing 888 KB a second under it.
 
@@ -174,9 +176,9 @@ Checked by: StandardCheck (each listed method's body, with RLO-PERF-003's patter
 
 **MUST NOT** build a character's look (the game's `UpdateElements`, `UpdateVisuals`, `SetAppearance`, `SetRandomAppearance`, `RandomizeElements`, or the mod's `Dress`, `Redress`, `PutBack`) in a method StandardCheck lists for RLO-PERF-014. A look that is only for variety waits for a screen that hides it: the loading screen, or the black screen at full strength at a door (`Core/ScenePrewarm`, `Looks.Hidden`); one a scene needs is built at the pace of `People/Looks`.
 
-Why: the game merges a person's meshes for every look, some 1.5 MB of arrays and a few milliseconds each. The coats dressed one walker at every look in play and the living city changed worn looks in play (the owner's session record of 25 Oct 2026: 241 to 528 KB a second under the seasons' step, about 260 KB a second under the shelf).
+Why: the game merges a person's meshes for every look, some 1.5 MB of arrays and a few milliseconds each. The coats dressed one walker at every look in play and the living city changed worn looks in play (the owner's session record of 25 Oct 2026: 241 to 528 KB a second under the seasons' step, about 260 KB a second under the shelf). Up to 1.0.44 the street pool changed worn looks in play too, and the jobs' people who are somebody in particular (a subway rider, a boss and a colleague, a lead's team) were dressed in the frame they appeared, two in one frame at times; they are now asked after first (`JobCast.ReadyAs`) or dressed on the shelf ahead (`JobCast.WearAhead`).
 
-Checked by: StandardCheck (each listed method's body).
+Checked by: StandardCheck (each listed method's body); EconomyCheck (`StaffLookChecks.cs`: the street pool's worn looks behind the black screen; `SubwayChecks.cs`: a rider's look ahead of their train).
 
 ### RLO-PERF-016: Props live in their bundles, within their limits
 
@@ -256,6 +258,8 @@ The moments that come a few times a session (the owner's log of 2 Nov 2026, perf
 The city side (the own-spike scan of 28 Oct 2026, perf/city-spikes): the load's bare ground check goes a slice of 1 ms a frame (`BareAudit`, the same report as `BuildGroundRules.Audit` to the last bit) and finds each column's lot in one lookup (`LotFinder`), where it was 143 and 181 ms in one frame; the sixteen stand-ins for people in the road and the two hold lines for the player's car are made behind the loading screen (37 and 9 ms when made in the look that first needed one); a spare bus body for each bus that may drive off at once is built behind the loading screen; the bus stops' pieces are asked about the walkable ground one a tick; the tech towers' first pick and the office count are never in one tick (12.1 ms); the far squares' survey looks at the clock every 8 renderers and its map of parents is given its room behind the screen. Checked by StandardCheck (`SpreadChecks.cs`), EconomyCheck (`BareSpreadChecks.cs`: the finder against the walk, the stepped check against the whole at every slicing, each made to fail once) and the lines `Build mode check (bare ground, spread over frames)`, `Traffic check (stand-ins made out of play)`, `Traffic check (hold lines made out of play)`, `Tech sites check (the load's passes a tick apart)` and the far squares' survey line, each with its budget.
 
 The city side's first runs (the owner's log of 2 Nov 2026, perf/city-cost): Mono compiles a method the first time it is called, so a job's first run after a load paid for its code in a frame of play (the city drivers' first look 7.2 ms and the traffic's own 6.9 ms for one car, some 0.1 ms a look after; the bare ground check's first step 3.4 ms; the far squares' survey's slowest tick 3.9 ms). Each job's code is now compiled behind the loading screen (`Core/LoadWarm`: every method of the job's types, and of the types nested in them, rooted for `CodeWarm` at a depth of three, so a rare path such as a hold line's first raise is compiled too; once a session; whole only behind the loading screen, a slice of 1 ms a frame behind a black screen in play), and the far squares' survey's maps are put to work once there on lists of their own. The office count goes a building a step, a slice of 1 ms a frame from the tick after the towers' pick, a line a frame after (`OfficeCount`; it was 8.5 ms in one tick). The city drivers' own self-check lines stop the look's clock, as the traffic's look already did, and the survey reads a renderer's layer once and looks at the clock every 4 renderers (8 before). Checked by NavCheck (`LoadWarmCheck.cs`: what the warm takes in and leaves alone, nothing of it run, a second load taking nothing new, and a walk from the job's entry alone shown to miss its rare paths), EconomyCheck (`OfficeCountChecks.cs`: the count a step at a time against one pass, to the last character, at every slicing, each made to fail once), StandardCheck (`SpreadChecks.cs`) and the lines `Traffic check (city drivers' cost)`, `Traffic check (cost)`, `Tech sites check (the load's passes a tick apart)`, `Build mode check (bare ground, spread over frames)` and the far squares' survey line.
+
+The jobs' people who are somebody in particular (10 Dec 2026): a career's boss and the colleague of a rota day are put out together once both looks are on the shelf, each put on there a look at a time while the player is on foot near the office (`CareerDirector.LooksReady`, `JobCast.WearAhead`), and a lead's team one as each look may be built (`LeadJob.PutStaff`, `JobCast.ReadyAs`): up to 1.0.44 each pair could be two mesh merges in one frame. Checked by StandardCheck (`SpreadChecks.cs`).
 
 ### RLO-PERF-025: The RLO interface's cost is its own and named, and it builds again only what changed
 

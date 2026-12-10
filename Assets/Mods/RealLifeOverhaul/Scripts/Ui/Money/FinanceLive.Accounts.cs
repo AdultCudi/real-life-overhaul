@@ -113,6 +113,8 @@ namespace RealLifeOverhaul.Ui
                 FinanceText.T("reallife_econ_row_no_accounts"), UiIcon.Wallet);
             a.Card = null;
             a.CardPay = false;
+            a.PayAmount = a.PayLeast = a.PayMost = 0;   // an account with nothing to pay shows no range of the last one's
+            a.PayPrev = a.PayNext = -1;
             if (selected >= 0)
             {
                 CardOf(a, v, file, today, w);
@@ -169,7 +171,7 @@ namespace RealLifeOverhaul.Ui
             {
                 if (("acct:" + file.Accounts[i].Id) == id && !file.Accounts[i].Closed)
                 {
-                    AccountCard(a, file.Accounts[i], today, w);
+                    AccountCard(a, v, file.Accounts[i], today, w);
                     return;
                 }
             }
@@ -194,7 +196,7 @@ namespace RealLifeOverhaul.Ui
                 Command = FinanceFace.CardAct, Arg = (int)act, Disabled = disabled };
         }
 
-        private static void AccountCard(FinanceAccountsFacts facts, CreditAccount acct, int today, UtilitiesWords w)
+        private static void AccountCard(FinanceAccountsFacts facts, FinanceView v, CreditAccount acct, int today, UtilitiesWords w)
         {
             LadderState s = acct.Ladder;
             var lines = new List<UtilitiesLine>(8);
@@ -288,17 +290,20 @@ namespace RealLifeOverhaul.Ui
             };
             if (acct.Owed > 0 && !(s.CallDue && !acct.Frozen))
             {
-                int suggested = acct.Frozen ? acct.Owed : Math.Min(acct.Owed, Math.Max(s.Overdue, due));
-                PayRange(facts, suggested, acct.Owed);
+                PayRange(facts, v, SuggestedPay(acct, today), acct.Owed);
             }
         }
 
-        private static void PayRange(FinanceAccountsFacts facts, int suggested, int most)
+        // The payment an account starts at: what is owed once it is frozen to an arrangement, else the overdue sum or the one due tomorrow.
+        private static int SuggestedPay(CreditAccount acct, int today) =>
+            acct.Frozen ? acct.Owed : Math.Min(acct.Owed, Math.Max(acct.Ladder.Overdue, AccountRules.DueTomorrow(acct, today)));
+
+        private static void PayRange(FinanceAccountsFacts facts, FinanceView v, int suggested, int most)
         {
             facts.CardPay = most > 0;
             facts.PayLeast = 1;
             facts.PayMost = most;
-            facts.PayAmount = Math.Max(1, Math.Min(most, facts.PayAmount > 0 ? facts.PayAmount : suggested));
+            facts.PayAmount = FinanceRules.PayAmount(v.Pay, suggested, most);
             facts.PayPrev = FinanceRules.StepAmount(facts.PayAmount, 1, most, false, FinanceApp.AmountSteps);
             facts.PayNext = FinanceRules.StepAmount(facts.PayAmount, 1, most, true, FinanceApp.AmountSteps);
         }
@@ -472,8 +477,7 @@ namespace RealLifeOverhaul.Ui
                 case FinanceAct.Pay:
                 case FinanceAct.PayOff:
                     {
-                        int amount = act == FinanceAct.PayOff ? acct.Owed : Math.Max(1, Math.Min(acct.Owed, v.Pay > 0 ? v.Pay : Math.Min(acct.Owed,
-                            Math.Max(acct.Ladder.Overdue, AccountRules.DueTomorrow(acct, RivalGame.Day)))));
+                        int amount = act == FinanceAct.PayOff ? acct.Owed : FinanceRules.PayAmount(v.Pay, SuggestedPay(acct, RivalGame.Day), acct.Owed);
                         ProductAnswer answer = desk.Pay(acct, amount, out int used);
                         if (answer == ProductAnswer.Yes)
                         {

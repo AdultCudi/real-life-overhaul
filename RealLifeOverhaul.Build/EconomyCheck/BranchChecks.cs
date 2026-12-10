@@ -389,6 +389,19 @@ internal static partial class Program
         Check(whole != null && whole.Branches.Count == BranchCatalogue.BranchesMost && whole.Branches.Count > BranchesStoppedAt
               && whole.Branch("Full~" + (BranchCatalogue.BranchesMost - 1)) != null,
             "bank branch: the save's line keeps every branch of a National Bank up to the limit, past the " + BranchesStoppedAt + " it once stopped at, the last one included");
+        // A bank founded again over an ended one starts with none of its branch records: no figures, no week of visits in its reach, all the level's room.
+        var again = new OwnBank();
+        OwnBankRules.Found(again, 1, 3, OwnBankRules.CapitalLeast(c.Level), "Again", BankTiers.Community);
+        for (int i = 0; i < BankTiers.BranchesMost[BankTiers.Community]; i++)
+        {
+            var earlier = new BankBranch { Place = "Again~" + i, MonthFrom = 2 };
+            earlier.CountServed(8, 40);
+            again.Branches.Add(earlier);
+        }
+        bool carried = BranchRules.Reach(again, 9) > 0 && !OwnBankRules.BranchRoom(again);
+        OwnBankRules.Found(again, 9, 4, OwnBankRules.CapitalLeast(c.Level), "Again", BankTiers.Community);
+        Check(carried && again.Branches.Count == 0 && BranchRules.Reach(again, 9) == 0 && OwnBankRules.BranchRoom(again),
+            "bank branch: a bank founded again keeps none of the branch records of the one before it, so no figures, no week of visits and all of its level's room");
     }
 
     // ---------------------------------------------------------------- the option off

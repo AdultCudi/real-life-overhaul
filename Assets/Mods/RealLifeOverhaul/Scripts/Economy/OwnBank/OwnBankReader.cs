@@ -220,7 +220,7 @@ namespace RealLifeOverhaul.Economy
                     case BankTiers.PayHeldBreach: f.PayHeld = say.F("reallife_ob_pay_held_breach", "amount", amount); break;
                     case BankTiers.PayHeldRun: f.PayHeld = say.F("reallife_ob_pay_held_run", "amount", amount); break;
                     case BankTiers.PayHeldWatch: f.PayHeld = say.F("reallife_ob_pay_held_watch", "amount", amount); break;
-                    case BankTiers.PayHeldReserves: f.PayHeld = say.F("reallife_ob_pay_held_reserves", "amount", amount, "reserve", Ratio(OwnBankCatalogue.ReserveShare)); break;
+                    case BankTiers.PayHeldReserves: f.PayHeld = say.F("reallife_ob_pay_held_reserves", "amount", amount, "reserve", Ratio(OwnBankRules.ReserveShareOf(b))); break;
                     default: f.PayHeld = say.F("reallife_ob_pay_held_capital", "amount", amount); break;
                 }
             }

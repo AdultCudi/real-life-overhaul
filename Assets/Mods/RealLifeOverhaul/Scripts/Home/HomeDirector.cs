@@ -279,7 +279,9 @@ namespace RealLifeOverhaul
                 _run?.End("reallife_home_run_ended_left");
                 HideDoctor();
                 HomeNeedsBar.Hide();
+                _activity?.Abandoned();
                 _activity = null;
+                CookingTogether.Finish(false);   // a meal together asked for and not cooked is not carried into the next save
                 _later = null;
                 _wish = HomeWish.None;
                 _starting = null;
@@ -355,6 +357,10 @@ namespace RealLifeOverhaul
                 var ui = InstanceBehavior<UIs>.Instance;
                 if (_activity.Over || ui == null || !ReferenceEquals(ui.playerActivityUI.GetCurrentActivity, _activity))
                 {
+                    if (!_activity.Over && !ReferenceEquals(_activity, _dropped))
+                    {
+                        _activity.Abandoned();   // the game's panel dropped it on the way (a click elsewhere): not the one it dropped as it set off, which is shown again
+                    }
                     _activity = null;   // finished, or called off on the way there
                 }
             }

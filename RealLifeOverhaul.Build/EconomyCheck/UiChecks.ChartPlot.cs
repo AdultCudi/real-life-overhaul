@@ -158,9 +158,12 @@ internal static partial class Program
               && ReferenceEquals(NewsRules.From(line, 0), line) && NewsRules.From(line, 3).Length == 1 && NewsRules.From(line, 3)[0] == 4f && NewsRules.From(line, 9).Length == 0
               && NewsRules.From(null, 2) == null,
             "charts: the Economy app's charts show no day before the save's first (120 days on day 9 are 9 days, never \"Day -110\"), and a line starts on its first day kept");
+        Check(NewsRules.Span(0, 60) == 30 && NewsRules.Span(1, 60) == 120 && NewsRules.Span(2, 60) == 60 && NewsRules.Span(2, 100) == 100 && NewsRules.Span(2, 120) == 120 && NewsRules.Span(2, 365) == 120
+              && NewsRules.Span(2, 30) == 120 && NewsRules.Span(1, 365) == 120 && NewsRules.YearChip(60) && NewsRules.YearChip(119) && !NewsRules.YearChip(30) && !NewsRules.YearChip(120) && !NewsRules.YearChip(365),
+            "charts: the year chip of the Economy app is its own view (60 days in a 60-day year) and is left out when the year is as long as the book, so no chip repeats another");
         string prices = ModSource(@"Ui\News\NewsLive.Prices.cs"), news = ModSource(@"Ui\News\NewsLive.cs");
         Check(prices.Contains("one.Values = NewsRules.From(one.Values, cut);") && prices.Contains("span -= cut;")
-              && news.Contains("int span = NewsRules.DaysShown(NewsRules.Span(_range), end);") && !news.Contains(": i + 1).ToString(Inv)"),
+              && news.Contains("int span = NewsRules.DaysShown(NewsRules.Span(_range, Year), end);") && !news.Contains(": i + 1).ToString(Inv)"),
             "charts: the goods chart begins on the first day a price was kept and the city's chart on the save's first day, each day named as the day it is");
         Check(NewsRules.Opening("fresh produce and flowers led") == "Fresh produce and flowers led" && NewsRules.Opening("Fuel led") == "Fuel led" && NewsRules.Opening("1 led") == "1 led"
               && NewsRules.Opening(string.Empty).Length == 0 && NewsRules.Opening(null) == null && prices.Contains("NewsRules.Opening(OutlookText.T(\"reallife_news_chip_led\""),

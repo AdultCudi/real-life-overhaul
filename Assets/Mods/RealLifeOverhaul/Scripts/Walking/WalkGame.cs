@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using BigAmbitions.InputSystem;
 using Helpers;
+using RealLifeOverhaul.GameUi;
 using UI.Load;
 using UI.Notification;
 using UnityEngine.AI;
@@ -13,7 +14,7 @@ namespace RealLifeOverhaul.Walking
     /// </summary>
     internal static class WalkGame
     {
-        private const string NoticeId = "RealLifeOverhaul walking";   // one notice on screen at a time: a new press replaces it
+        private const string NoticeId = "RealLifeOverhaul walking";   // one notice on screen at a time: a new press takes the old one down (NoticeReplace)
         private const float NoticeSeconds = 3f;            // s
 
         /// <summary>The local player's body, never another player's; null outside a city.</summary>
@@ -106,10 +107,10 @@ namespace RealLifeOverhaul.Walking
             return PlayerAction.ToggleRunning.Pressing();
         }
 
-        /// <summary>A short, quiet notice kept out of the save; one at a time.</summary>
+        /// <summary>A short, quiet notice kept out of the save; one at a time, a new one in place of the old.</summary>
         public static void Notice(string key, Dictionary<string, string> data)
         {
-            Notifications.Show(NotificationType.Info, key, data, NoticeSeconds, NoticeId, null, notificationSound: false, trackOnSaveGame: false);
+            NoticeReplace.Show(NotificationType.Info, key, data, NoticeSeconds, NoticeId);
         }
     }
 }

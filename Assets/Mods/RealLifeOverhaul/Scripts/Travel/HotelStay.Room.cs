@@ -262,6 +262,10 @@ namespace RealLifeOverhaul
 
         private static int ExtensionRate(HotelSlot hotel, RoomType room)
         {
+            if (HotelReception.Owned(hotel.Id))
+            {
+                return 0;   // the hotel's owner stays for nothing, the extra nights too (as Book priced the booked ones)
+            }
             int day = TravelState.CheckoutDay;
             return Mathf.RoundToInt(TravelCatalogue.NightRate(hotel, room, day, TravelEffects.Weekday(day), TravelBridges.Leisure.DemandToday)
                                     * TravelCatalogue.LongStayFactor(TravelState.Nights + 1));

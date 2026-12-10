@@ -545,6 +545,32 @@ namespace RealLifeOverhaul.Markets
             SectorWeigh((int)s.Sector, value, joining);
         }
 
+        // A listed company's shares in issue set to a new count: both indices keep the level they stood at, by one step of their divisors from the whole (the
+        // city's with its cap) and the sector's value before the change to after it. It is in the list already, so Reweigh (a company not yet in it) would count it twice.
+        private void ReweighShares(Stock s, long shares)
+        {
+            if (!s.Listed)
+            {
+                s.Shares = shares;
+                return;
+            }
+            Index(out int index);
+            int sec = (int)s.Sector;
+            double all0 = MarketIndex.Total(State.Stocks, null, null, ref _capped);
+            double sector0 = _sectorValue[sec], value0 = MarketIndex.Value(s);
+            s.Shares = shares;
+            double all1 = MarketIndex.Total(State.Stocks, null, null, ref _capped);
+            double sector1 = sector0 - value0 + MarketIndex.Value(s);
+            if (index > 0 && State.IndexDivisor > 0.0 && all0 > 0.0 && all1 > 0.0)
+            {
+                State.IndexDivisor *= all1 / all0;
+            }
+            if (State.SectorDivisor[sec] > 0.0 && sector0 > 0.0 && sector1 > 0.0)
+            {
+                State.SectorDivisor[sec] *= sector1 / sector0;
+            }
+        }
+
         // A company's value joins or leaves a sector's index at its level now: its divisor changes so it does not jump.
         private void SectorWeigh(int sec, double value, bool joining)
         {

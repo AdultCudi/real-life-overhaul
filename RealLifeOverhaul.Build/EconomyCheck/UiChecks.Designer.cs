@@ -388,7 +388,7 @@ internal static partial class Program
         Check(hints.Contains("public static void Keep(bool on)") && hints.Contains("if (shown || _kept)") && !MethodText(hints, "public static int Mirror(").Contains("Walking")
               && !MethodText(hints, "public static int Mirror(").Contains("Back("),
             "designer wiring: the game's hint panel stays hidden while the designer's chips stand in its place, and the chips are the game's hint lines alone");
-        Check(game.Contains("HudHints.Keep(true)") && game.Contains("HudHints.Keep(false)") && game.Contains("DesignerKits.Classic()") && game.Contains("BlueprintCreatorMode"),
+        Check(kits.Contains("HudHints.Keep(shown)") && game.Contains("HudHints.Keep(false)") && game.Contains("DesignerKits.Classic()") && game.Contains("BlueprintCreatorMode"),
             "designer wiring: the blueprint creator's own panels are left to the game, and the hint chips are given back with the designer");
         Check(game.Contains("ExecuteRevertibleAction") && game.Contains("new InteriorElementRevertibleAction("),
             "designer wiring: laying the whole floor is the game's own revertible action through the designer's own stack, so undo and redo are the game's");

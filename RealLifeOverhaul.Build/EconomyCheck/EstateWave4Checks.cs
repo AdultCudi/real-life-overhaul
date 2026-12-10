@@ -396,6 +396,9 @@ internal static partial class Program
         RentLandlord l = m.Landlord("rival0");
         Check(m.Landlords.Count == EstateCatalogue.LandlordsMost && l.Units == 6 && l.Flats == 5 && l.Mean(30) == 80 * 30,
             "the other landlords are counted from the buildings the game says rivals own, at most " + EstateCatalogue.LandlordsMost + " of them");
+        var oddRent = new RentMapData();
+        oddRent.AddLandlord("odd", (int)EstateUse.Homes, 335, 7);
+        Check(oddRent.Landlord("odd").Mean(30) == 335 * 30 / 7, "the mean rent of a landlord's flat a month keeps the rent of a day below the dollar (" + oddRent.Landlord("odd").Mean(30) + ")");
         m.ForSale[(int)EstateUse.Shops] = 4;
         m.ForSale[(int)EstateUse.Homes] = 6;
         Check(m.ForSaleAll() == 10, "the buildings for sale are counted by kind");
@@ -501,6 +504,14 @@ internal static partial class Program
         EstateExtraStore.Read(old, junk);
         Check(old.RentRingCount == 0 && ho.Units[0].PersonId == 0, "a line that cannot be read changes nothing, and nothing is thrown");
         Check(!EstateExtraStore.ReadTenants(old, "rubbish") && !EstateExtraStore.ReadRing(old, string.Empty) && !EstateExtraStore.ReadTenants(old, null), "a line that is not the format is refused");
+        var damaged = new Dictionary<string, string> { { EstateExtraStore.TenantsKey, "rubbish" }, { EstateExtraStore.RentRingKey, "v=1" }, { AgencyBookStore.Key, "junk" } };
+        EstateExtraStore.Read(new EstateState(), damaged);
+        var sound = new Dictionary<string, string>();
+        EstateExtraStore.Write(s, sound);
+        EstateExtraStore.Read(new EstateState(), sound);
+        Check(RealLifeOverhaul.SaveLines.IsKept(damaged, EstateExtraStore.TenantsKey) && RealLifeOverhaul.SaveLines.IsKept(damaged, EstateExtraStore.RentRingKey) && RealLifeOverhaul.SaveLines.IsKept(damaged, AgencyBookStore.Key)
+              && !RealLifeOverhaul.SaveLines.IsKept(sound, EstateExtraStore.TenantsKey) && !RealLifeOverhaul.SaveLines.IsKept(sound, EstateExtraStore.RentRingKey) && !RealLifeOverhaul.SaveLines.IsKept(sound, AgencyBookStore.Key),
+            "a tenants, rent ring or agency line that cannot be read is kept as it was read, and one that can is not");
         var data2 = new Dictionary<string, string> { { EstateExtraStore.TenantsKey, "v=9^u:" + h.Place + "|0|7|8|9|1|1|99|99|99|99|999|1.2.3.4,5.6.7.8^b:" + h.Place + "|1|2|9|1,2|99.1.1.x" } };
         var capped = new EstateState();
         EstateHolding hc = W4Let(2);

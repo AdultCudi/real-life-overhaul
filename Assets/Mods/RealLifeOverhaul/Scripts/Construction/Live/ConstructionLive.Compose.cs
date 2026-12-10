@@ -44,10 +44,9 @@ namespace RealLifeOverhaul.Construction
                     if (shown != null)
                     {
                         var steps = new List<UiFactLine>(StepKeys.Length);
-                        int at = Math.Min((int)shown.Stage, StepKeys.Length - 1);
                         for (int i = 0; i < StepKeys.Length; i++)
                         {
-                            steps.Add(UiFactLine.Tick(ConstructionText.T(StepKeys[i]), i < at || shown.Stage == ProjectStage.Finished));
+                            steps.Add(UiFactLine.Tick(ConstructionText.T(StepKeys[i]), StepDone(shown, i)));
                         }
                         var withSteps = new List<UiFactCardModel>(m.Side);
                         withSteps.Insert(1, new UiFactCardModel { Title = ConstructionText.T("reallife_ui_cons_track"), Heading = true, Lines = steps.ToArray() });
@@ -99,6 +98,12 @@ namespace RealLifeOverhaul.Construction
 
         private static readonly UiIcon[] StepIcons = { UiIcon.Pencil, UiIcon.Scales, UiIcon.Key, UiIcon.Hammer, UiIcon.Flag };
 
+        // A step of the track done: the ones before the stage in hand, all once finished, none for a project given up (the card and the page read the same rule).
+        private static bool StepDone(ProjectFile p, int step)
+        {
+            return p.Stage != ProjectStage.Abandoned && (step < Math.Min((int)p.Stage, StepKeys.Length - 1) || p.Stage == ProjectStage.Finished);
+        }
+
         private UiTrackModel StageTrack(ProjectFile p)
         {
             int at = Math.Min((int)p.Stage, StepKeys.Length - 1);
@@ -108,7 +113,7 @@ namespace RealLifeOverhaul.Construction
                 steps[i] = new UiTrackStep
                 {
                     Icon = StepIcons[i], Label = ConstructionText.T(StepKeys[i]), Note = i == at ? StepNote(p) : string.Empty,
-                    State = p.Stage == ProjectStage.Abandoned ? UiStepState.Later : i < at || p.Stage == ProjectStage.Finished
+                    State = p.Stage == ProjectStage.Abandoned ? UiStepState.Later : StepDone(p, i)
                         ? UiStepState.Done : i == at ? UiStepState.Now : i == at + 1 ? UiStepState.Next : UiStepState.Later
                 };
             }

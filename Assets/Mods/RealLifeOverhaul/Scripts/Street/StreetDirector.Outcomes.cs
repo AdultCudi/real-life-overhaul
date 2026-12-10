@@ -21,6 +21,37 @@ namespace RealLifeOverhaul.Street
             };
         }
 
+        // The place in the social life of a figure the player swapped numbers with earlier in the session, while that contact is still in the phone; -1 otherwise. The place is
+        // let go when the contact is (a contact lost touch with leaves their place to somebody new), so it counts only while it still holds the same name.
+        private int KnownCast(int key)
+        {
+            int cast = _memory.Known(key);
+            if (cast >= 0 && (StreetBridges.NameOf == null || StreetBridges.NameOf(cast) != _memory.KnownAs(key)))
+            {
+                _memory.Lose(key);
+                return -1;
+            }
+            return cast;
+        }
+
+        // A figure became a contact at this place: kept for the session (StreetMemory.Know).
+        private void Remember(int key, int cast)
+        {
+            _memory.Know(key, cast, StreetBridges.NameOf != null ? StreetBridges.NameOf(cast) : null);
+        }
+
+        // A figure who is a contact from an earlier day (or whom the day's memory let go) is one again today: numbers are not offered a second time, and they are called by name.
+        private void Recall(StreetMemo memo)
+        {
+            int cast = memo.Swapped ? -1 : KnownCast(memo.Key);
+            if (cast >= 0)
+            {
+                memo.Swapped = true;
+                memo.Named = true;
+                memo.Cast = cast;
+            }
+        }
+
         // Their number: a yes makes them somebody the player knows.
         private StreetLine Number()
         {
@@ -37,7 +68,8 @@ namespace RealLifeOverhaul.Street
             {
                 return line;
             }
-            int cast = StreetBridges.Meet != null ? StreetBridges.Meet(Meeting()) : -1;
+            StreetMeet meet = Meeting();
+            int cast = StreetBridges.Meet != null ? StreetBridges.Meet(meet) : -1;
             if (cast < 0)
             {
                 return StreetLine.NumberLater;
@@ -45,6 +77,12 @@ namespace RealLifeOverhaul.Street
             m.Swapped = true;
             m.Named = true;
             m.Cast = cast;
+            Remember(_chat.Who.Key, cast);
+            if (meet.Known)
+            {
+                Logger?.Info("Street talk: " + _chat.Who.Name + " is somebody the player already knows: no second contact was made.");
+                return StreetLine.NumberAlready;
+            }
             _chat.Gain(1);
             if (m.AgeTold && (Meta.Dev.Verbose || _testAge))
             {
@@ -108,6 +146,7 @@ namespace RealLifeOverhaul.Street
                     m.Swapped = true;
                     m.Named = true;
                     m.Cast = cast;
+                    Remember(_chat.Who.Key, cast);
                     _chat.Gain(1);
                     data["place"] = a.Place;
                     data["time"] = a.When;

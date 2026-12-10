@@ -234,8 +234,9 @@ namespace RealLifeOverhaul.DistrictSave
             Leave(s, save.realEstate, SaveKind.Deed, d => d != null && Names(places, d.address), (record, d) => Mark(record, places, d.address));
 
             // The city map's ticked rows: a district's row is named by the district's id (CityMapFilters.CreateNeighborhoodsCategory).
+            // A business type's row (CreateActiveBusinessesCategory) can carry the mod's prefix too, and stays in the game's own list.
             // save path: GameInstance.SelectedCitymapFilters
-            Leave(s, save.SelectedCitymapFilters, SaveKind.MapFilter, f => places.NamesDistrict(f), (record, f) => MarkDistrict(record, places, f));
+            Leave(s, save.SelectedCitymapFilters, SaveKind.MapFilter, f => IsDistrictRow(places, f), (record, f) => MarkDistrict(record, places, f));
 
             // save path: GameInstance.interiorInstallationFirmContracts[].interiorInstallationFirmAddress
             // save path: GameInstance.interiorInstallationFirmContracts[].addressToDoTheInstallation
@@ -416,6 +417,21 @@ namespace RealLifeOverhaul.DistrictSave
             {
                 record.Addresses.Add(place);
             }
+        }
+
+        /// <summary>
+        /// True for a ticked row of the city map that is a district of the mod's: a district a feature makes, or one the game lists.
+        /// A row of one of the mod's business types has the mod's prefix too but is in no district list, so it stays in the game's list.
+        /// </summary>
+        internal static bool IsDistrictRow(PlaceSet places, string row)
+        {
+            return places.HasDistrict(row) || (places.NamesDistrict(row) && ListedDistrict(row));
+        }
+
+        // Kept in a method of its own: the game's district list is read here only.
+        private static bool ListedDistrict(string row)
+        {
+            return NeighborhoodHelper.Neighborhoods != null && NeighborhoodHelper.Neighborhoods.Contains(row);
         }
 
         // The record kept for a whole record of a kind at the index it stood at (the last such).

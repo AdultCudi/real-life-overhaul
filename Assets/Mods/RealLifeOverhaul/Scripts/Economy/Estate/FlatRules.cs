@@ -45,6 +45,25 @@ namespace RealLifeOverhaul.Economy
         /// <summary>True for the key of a flat (the security of a mortgage on one, a holding's place).</summary>
         public static bool IsKey(string key) => key != null && key.StartsWith("flat:", StringComparison.Ordinal);
 
+        /// <summary>
+        /// The pick of a flat's page that a notice's pick opens: "unt:", "app:" and "cal:" picks end in a unit or an applicant after the flat's key, which is cut off; "own:" and "flt:" picks
+        /// are the flat's key itself (its slot is the last part of it) and are kept whole. Null when the pick is not about a flat.
+        /// </summary>
+        public static string NoticePick(string pick)
+        {
+            if (pick == null || pick.Length < 9 || string.CompareOrdinal(pick, 4, "flat:", 0, 5) != 0)
+            {
+                return null;
+            }
+            string key = pick.Substring(4);
+            if (!pick.StartsWith("own:", StringComparison.Ordinal) && !pick.StartsWith("flt:", StringComparison.Ordinal))
+            {
+                int at = key.LastIndexOf(':');
+                key = at > 4 ? key.Substring(0, at) : key;
+            }
+            return "flt:" + key;
+        }
+
         /// <summary>The window of days a draw of listings stands for.</summary>
         public static int Window(int day) => Math.Max(0, day - 1) / FlatCatalogue.ListWindow;
 

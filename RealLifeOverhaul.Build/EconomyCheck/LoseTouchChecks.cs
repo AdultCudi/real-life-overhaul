@@ -236,6 +236,9 @@ internal static partial class Program
         Check(letGo.Contains("SocialPhone.Remove(person)") && letGo.Contains("Forget(index)") && letGo.Contains("SocialState.Replace(next)")
               && letGo.Contains("SocialRules.ReplaceSeed("),
             "lose touch: letting go takes the contact off the phone, tells Flare and RLO Texts, and gives the slot to somebody new");
+        string let = MemberText(director, "private void LetGo(");
+        Check(let.Contains("if (_ringPerson == person)") && let.Contains("_ringing = false;") && let.Contains("_ringPerson = null;"),
+            "lose touch: somebody let go while their call rings stops the ring, so answering it never makes their contact again");
         Check(MemberText(director, "private static SocialPerson MakeRoom(").Contains("Settings.SocialRelationships"),
             "lose touch: nobody drifts away by themselves while relationships are kept as they are");
         string meetings = ModSource(@"Social\SocialDirector.Meetings.cs");

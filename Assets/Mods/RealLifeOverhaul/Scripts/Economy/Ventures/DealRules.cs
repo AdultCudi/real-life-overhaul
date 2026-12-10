@@ -18,6 +18,7 @@ namespace RealLifeOverhaul.Economy.Ventures
         public int InvestorId;
         public int Amount;
         public string Business;
+        public int Promise;   // for PromiseKept and PromiseBroken: 0 the cost promise of a demand, else the monthly promise's PromiseKind + 1
     }
 
     /// <summary>A deal's day, game-free: the share of yesterday's profit, the target, and after misses a warning, a demand, a call or a cold investor.</summary>
@@ -125,17 +126,17 @@ namespace RealLifeOverhaul.Economy.Ventures
             return false;
         }
 
-        /// <summary>A promise of the monthly kinds kept: the investor is pleased.</summary>
-        public static void KeepPromise(Deal deal, List<DealEvent> said)
+        /// <summary>A promise of the monthly kinds kept: the investor is pleased. The event names the kind and its target, so the notice says which promise it was.</summary>
+        public static void KeepPromise(Deal deal, PromiseKind kind, int target, List<DealEvent> said)
         {
             Mood(deal, VenturesCatalogue.MoodKeptPromise);
-            Say(said, DealNews.PromiseKept, deal, 0);
+            Say(said, DealNews.PromiseKept, deal, target, (int)kind + 1);
         }
 
         /// <summary>A promise of the monthly kinds broken: it counts as a missed target, with a warning, a demand and in the end a call.</summary>
-        public static void BreakPromise(VenturesFile file, Deal deal, int day, int level, List<DealEvent> said)
+        public static void BreakPromise(VenturesFile file, Deal deal, PromiseKind kind, int target, int day, int level, List<DealEvent> said)
         {
-            Say(said, DealNews.PromiseBroken, deal, 0);
+            Say(said, DealNews.PromiseBroken, deal, target, (int)kind + 1);
             if (deal.Stage == DealStage.Running || deal.Stage == DealStage.Demand)
             {
                 Miss(file, deal, file.Investor(deal.InvestorId), day, VenturesCatalogue.Level(level), said);
@@ -310,11 +311,23 @@ namespace RealLifeOverhaul.Economy.Ventures
             deal.Mood = Math.Max(0, Math.Min(100, deal.Mood + by));
         }
 
-        private static void Say(List<DealEvent> said, DealNews what, Deal deal, int amount)
+        /// <summary>The text of a promise's notice: the monthly kind's own (<see cref="DealEvent.Promise"/>), or the cost promise's when it is 0.</summary>
+        public static string PromiseNote(int promise, bool kept)
+        {
+            switch (promise - 1)
+            {
+                case (int)PromiseKind.Firms: return kept ? "reallife_ven_note_promise_firms_kept" : "reallife_ven_note_promise_firms_broken";
+                case (int)PromiseKind.Morale: return kept ? "reallife_ven_note_promise_morale_kept" : "reallife_ven_note_promise_morale_broken";
+                case (int)PromiseKind.Report: return kept ? "reallife_ven_note_promise_report_kept" : "reallife_ven_note_promise_report_broken";
+                default: return kept ? "reallife_ven_note_promise_kept" : "reallife_ven_note_promise_broken";
+            }
+        }
+
+        private static void Say(List<DealEvent> said, DealNews what, Deal deal, int amount, int promise = 0)
         {
             if (said != null)
             {
-                said.Add(new DealEvent { What = what, DealId = deal.Id, InvestorId = deal.InvestorId, Amount = amount, Business = deal.Business });
+                said.Add(new DealEvent { What = what, DealId = deal.Id, InvestorId = deal.InvestorId, Amount = amount, Business = deal.Business, Promise = promise });
             }
         }
     }

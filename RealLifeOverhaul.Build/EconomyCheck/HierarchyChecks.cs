@@ -486,6 +486,20 @@ internal static partial class Program
         Check(full.Escalations.Count == HierarchyState.EscalationsKept && openKept && full.Entries.Count == HierarchyState.EntriesKept && fullBack != null
               && fullBack.Escalations.Count == HierarchyState.EscalationsKept && fullBack.Entries.Count == HierarchyState.EntriesKept,
             "hierarchy save: the lists keep their newest past their caps, and an open escalation is never the one let go");
+        // Every one open: none is let go for a new one, the oldest is still found, and the save keeps them all (it used to drop the oldest open one past 120).
+        var crowded = new HierarchyState();
+        for (int i = 0; i < HierarchyState.EscalationsKept + 30; i++)
+        {
+            crowded.Add(EscalationKind.Gap, "q" + i, EscalationRules.LevelOwner, i);
+        }
+        HierarchyState crowdedBack = HierarchyStore.Read(HierarchyStore.Write(crowded), out version);
+        Check(crowded.Escalations.Count == HierarchyState.EscalationsKept + 30 && crowded.OpenOf(EscalationKind.Gap, "q0") != null && crowded.Escalations[0].Id == 1
+              && crowdedBack != null && crowdedBack.Escalations.Count == HierarchyState.EscalationsKept + 30 && crowdedBack.OpenOf(EscalationKind.Gap, "q" + (HierarchyState.EscalationsKept + 29)) != null,
+            "hierarchy save: with every escalation open none is let go for a new one, and the save and its reading keep them all");
+        crowded.Escalations[5].State = (int)EscalationState.Resolved;
+        crowded.Add(EscalationKind.Gap, "late", EscalationRules.LevelOwner, 999);
+        Check(crowded.Escalations.Count == HierarchyState.EscalationsKept + 30 && crowded.OpenOf(EscalationKind.Gap, "q5") == null && crowded.OpenOf(EscalationKind.Gap, "late") != null && crowded.OpenOf(EscalationKind.Gap, "q0") != null,
+            "hierarchy save: past the number kept a settled escalation is the one let go, the oldest open one stays");
         var picks = new HierarchyState();
         picks.PickArea("a", HierarchyRules.CustomArea(1));
         picks.PickArea("a", HierarchyRules.CustomArea(3));
@@ -530,7 +544,8 @@ internal static partial class Program
             "hierarchy wiring: a save from before the policy keeps each manager's own band and budget as their store's rule");
         Check(MemberText(game, "public static bool Move(").Contains("GoingPublic.Mine(from)") && MemberText(game, "public static bool Move(").Contains("GoingPublic.Mine(to)")
               && MemberText(game, "public static bool HireFor(").Contains("GoingPublic.Mine(to)") && MemberText(escalations, "private void WatchPlace(").Contains("GoingPublic.Mine(mp.Place.Reg)")
-              && MemberText(escalations, "private void ScopeOf(").Contains("GoingPublic.Mine(other.Place.Reg)"),
+              && MemberText(escalations, "private void ScopeOf(").Contains("GoingPublic.Mine(other.Place.Reg)")
+              && MemberText(escalations, "private void ScopeOf(").Contains("level >= EscalationRules.LevelExecutive || string.Equals(AreaOf(other), area"),
             "hierarchy wiring: only the player's own places are looked at, hired for or moved between (Going Public)");
         bool frames = true;
         foreach (string code in new[] { hierarchy, escalations, game, app, tests })

@@ -59,7 +59,7 @@ namespace RealLifeOverhaul.Economy
             }
             _blockEvents.Clear();
             int before = agency.Book.LastMonthFees;
-            AgencyBookRules.MonthEnd(agency, System.Math.Max(_state.Months, agency.Book.Month) + 1, _blockEvents);
+            AgencyBookRules.MonthEnd(agency, System.Math.Max(_state.Months, agency.Book.Month) + 1, Save.Day, _blockEvents);
             BlockEvents(Save.Day);
             TestDone("the agency's month: " + agency.Book.LastMonthFees + " in management fees paid (" + before + " the month before), " + agency.Book.LastMonthPenalty + " held back",
                 TabAgency, null);

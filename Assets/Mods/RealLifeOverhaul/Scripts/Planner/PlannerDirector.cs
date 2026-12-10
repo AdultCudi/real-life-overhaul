@@ -473,6 +473,7 @@ namespace RealLifeOverhaul.Planner
             }
             Rearm(now);
             _due.Clear();
+            _view?.Reload();   // the look above recycled the entries the open app holds
         }
 
         // a repeating note's reminder is followed by the one for its next time

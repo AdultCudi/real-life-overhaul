@@ -40,6 +40,18 @@ namespace RealLifeOverhaul.Ui
             return f.HasGame ? (f.GameReady ? UiFaceFrom.Game : UiFaceFrom.Waiting) : UiFaceFrom.Painted;
         }
 
+        /// <summary>The separator between a name and its id in a face key: a control character, so that no name a screen shows can run into an id.</summary>
+        public const char KeySeparator = '\u0001';
+
+        /// <summary>
+        /// The key a person's face is filed and drawn by: their name and, behind it, the id the game gives them, so two people of one name (the game's
+        /// name generator repeats) get two keys. No id (a made-up row), or no name, gives the name as it is. Cost: one string a person, built when a screen reads the game.
+        /// </summary>
+        public static string KeyOf(string name, string id)
+        {
+            return string.IsNullOrEmpty(name) || string.IsNullOrEmpty(id) ? name : name + KeySeparator + id;
+        }
+
         /// <summary>The seed a painted face is made from: the name's, with the recorded sex when the mod has one.</summary>
         public static int PaintSeed(string name, UiFaceFacts f)
         {

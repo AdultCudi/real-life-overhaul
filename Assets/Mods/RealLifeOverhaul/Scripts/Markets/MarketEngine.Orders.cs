@@ -48,7 +48,7 @@ namespace RealLifeOverhaul.Markets
                 _world.Filled(o, s, 0, 0);
                 return false;
             }
-            if (o.Side == OrderSide.Sell && !o.Forced && State.Locks.Count > 0 && State.Held(s.Id) - qty < MarketTrading.Locked(State, s.Id, State.Day))
+            if (o.Side == OrderSide.Sell && !o.Forced && MarketTrading.BreaksLock(State, s.Id, State.Day, State.Held(s.Id) - qty))
             {
                 // Shares locked up since the order was placed (or by a lock the order was worked against): none of them is sold, whatever the order says.
                 o.State = o.Filled > 0 ? OrderState.Cancelled : OrderState.Refused;
@@ -321,8 +321,15 @@ namespace RealLifeOverhaul.Markets
         private void Margin(int day, int phase)
         {
             Account a = State.Account;
-            if (!a.Margin || State.Positions.Count == 0 && a.Cash >= 0)
+            if (!a.Margin)
             {
+                return;
+            }
+            if (State.Positions.Count == 0 && a.Cash >= 0)
+            {
+                // Nothing held and nothing owed: a call made before is over, and a purchase later starts its own with its days of grace.
+                a.CallDay = 0;
+                a.CallAmount = 0;
                 return;
             }
             long equity = MarketTrading.Equity(State, phase);

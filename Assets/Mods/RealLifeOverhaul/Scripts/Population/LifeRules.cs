@@ -467,7 +467,11 @@ namespace RealLifeOverhaul.Population
             GenerateRules.Join(s, home, moves);
             pt.Role[moves] = (byte)Role.Partner;
             pt.Role[stays] = (byte)Role.Head;
-            s.Households.Savings[home] += s.Households.Size[left] == 0 ? s.Households.Savings[left] : s.Households.Savings[left] / 2;
+            // all the money of a household that is left empty, the mover's share of one that goes on (as a person who forms a home takes theirs, see Form):
+            // what moves is taken from the one it leaves
+            int share = s.Households.Savings[left] / Math.Max(1, s.Households.Size[left] + 1);
+            s.Households.Savings[left] -= share;
+            s.Households.Savings[home] = (int)Math.Min((long)s.Households.Savings[home] + share, int.MaxValue / 2);
             if (s.Households.Size[left] == 0)
             {
                 Dissolve(s, left);

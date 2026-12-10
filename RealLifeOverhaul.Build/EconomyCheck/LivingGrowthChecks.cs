@@ -206,9 +206,79 @@ internal static partial class Program
         away = fresh.Rebuild(list);
         Check(away > 0 && t.People.Live == people && GrowthRules.Differs(t, list) == false,
             "growth: a building gone sends its households away to look for flats, nobody lost (" + away + " away), and the table matches the city again");
+        GrowthLoadedSim();
         // The turnover: an older household leaves; arrivals are young.
         GrowthTurnover();
         GrowthSaveShare();
+    }
+
+    // A sim bound to a loaded city, and a job given up: the month's look hands it the businesses, the takings come back from the saved businesses, a job
+    // given up leaves it idle, and the district's mean rent is of the households whose rent it sums.
+    private static void GrowthLoadedSim()
+    {
+        PopulationSim made = PopulationMade(4322, out PopulationState u, out List<BusinessSeed> seeds);
+        long slots = 0;
+        for (int e = 0; e < u.Employers.Count; e++)
+        {
+            slots += u.Employers.Slots[e];
+        }
+        var loaded = new PopulationSim { State = u };   // as a load makes it: no generation, no day, so no businesses of its own
+        loaded.Rebuild(new List<CityBuilding>(u.Buildings), seeds);
+        long again = 0;
+        for (int e = 0; e < u.Employers.Count; e++)
+        {
+            again += u.Employers.Slots[e];
+        }
+        Check(slots > 0 && again == slots, "growth: the month's look at a loaded city hands the sim the businesses as they stand, so no shop's or office's employer is left with no jobs (" + slots + " before, " + again + " after)");
+
+        PopulationSim lived = PopulationMade(77, out PopulationState later, out _, 60);
+        for (int day = 2; day <= 40; day++)
+        {
+            lived.BeginDay(day, Ordinary, null);
+            lived.RunAll();
+        }
+        var bound = new PopulationSim { State = later };
+        bound.BindTakings();
+        Check(lived.TakingsLast > 0 && bound.TakingsLast == lived.TakingsLast, "growth: a city read from a save has last month's takings from its businesses, as one played on has them (" + bound.TakingsLast + " of " + lived.TakingsLast + ")");
+
+        made.BeginDay(u.Day + 1, Ordinary, seeds);
+        WorkSlice one = WorkSlice.Of(0, 1);
+        made.Step(ref one);
+        bool busy = made.Busy;
+        made.Abort();
+        bool idle = !made.Busy;
+        made.BeginDay(u.Day + 1, Ordinary, seeds);
+        made.RunAll();
+        Check(busy && idle && !made.Busy && made.Day == u.Day, "growth: a job given up leaves the sim idle, and the next day can begin");
+
+        int away = 0;
+        for (int h = 0; h < u.Households.Count; h++)
+        {
+            if (u.Households.Alive(h) && u.Households.Landlord[h] != Landlords.Own && h % 4 == 0)
+            {
+                u.Households.Flags[h] |= HouseholdFlags.Away;
+                away++;
+            }
+        }
+        made.BeginDay(u.Day + 1, Ordinary, seeds);
+        made.RunAll();
+        var rent = new long[u.Figures.Length];
+        var renters = new int[u.Figures.Length];
+        for (int h = 0; h < u.Households.Count; h++)
+        {
+            int d = u.Households.District[h];
+            if (u.Households.Alive(h) && u.Households.Landlord[h] != Landlords.Own && (u.Households.Flags[h] & HouseholdFlags.Away) == 0 && d < rent.Length)
+            {
+                rent[d] += u.Households.Rent[h];
+                renters[d]++;
+            }
+        }
+        bool mean = away > 0;
+        for (int d = 0; d < rent.Length; d++)
+        {
+            mean &= u.Figures[d].MeanRent == (renters[d] > 0 ? (int)(rent[d] / renters[d]) : 0);
+        }
+        Check(mean, "growth: a district's mean rent is of the households whose rents it sums, those away from a missing building left out of both (" + away + " away)");
     }
 
     // Over a year of the default's, households of retired people leave at about their rate and those who come from the region are young.

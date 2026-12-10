@@ -187,20 +187,65 @@ namespace RealLifeOverhaul.Tech
         }
     }
 
+    /// <summary>
+    /// The door of the building the player is visiting, found at the first look of the visit and kept until they leave (TechSites clears it), so a room built again after furniture
+    /// changed is planned from the same door and not from wherever the player stands then.
+    /// </summary>
+    internal sealed class VisitDoor
+    {
+        public bool Known;
+        public Vector3 At, Inward;
+
+        public void Clear() => Known = false;
+    }
+
     /// <summary>The floor of the room the player is in as a <see cref="RoomGrid"/>, sampled once under the fade.</summary>
     internal static class RoomMeasure
     {
         public const float CellLeast = 0.3f;
         public const int CellsMost = 30000;
+        public const float DoorReach = 6f;           // metres: how near a way out must be to count as the door the player came in by, where the player's own spot is the other choice
+        public const float DoorFloors = 3f;          // metres: how far above or below the player a way out may be to count in the far search (the rooms are on the ground floor)
 
         private static readonly List<Renderer> Renderers = new List<Renderer>(32);
 
         /// <summary>The door the player came in by (the nearest way out on foot) and the way into the room from it.</summary>
         public static bool Door(BuildingManager building, Vector3 player, Vector3 facing, out Vector3 at, out Vector3 inward)
         {
+            return Door(building, player, facing, DoorReach, false, out at, out inward, out _);
+        }
+
+        /// <summary>
+        /// The door of a ground floor room the player is visiting: the one found at the first look of the visit, else the nearest way out of the building on the player's floor at
+        /// any distance (a warehouse is wider than the usual reach, and furniture can be placed anywhere in it), else, where it has none, the player's spot (not kept).
+        /// </summary>
+        public static bool Door(BuildingManager building, Vector3 player, Vector3 facing, VisitDoor visit, out Vector3 at, out Vector3 inward)
+        {
+            if (visit != null && visit.Known)
+            {
+                at = visit.At;
+                inward = visit.Inward;
+                return true;
+            }
+            if (!Door(building, player, facing, float.PositiveInfinity, true, out at, out inward, out bool exit))
+            {
+                return false;
+            }
+            if (visit != null && exit)
+            {
+                visit.At = at;
+                visit.Inward = inward;
+                visit.Known = true;
+            }
+            return true;
+        }
+
+        private static bool Door(BuildingManager building, Vector3 player, Vector3 facing, float reach, bool sameFloor, out Vector3 at, out Vector3 inward, out bool exitFound)
+        {
             at = player;
             inward = facing;
-            float best = 36f;
+            exitFound = false;
+            float best = float.IsPositiveInfinity(reach) ? float.PositiveInfinity : reach * reach;
             List<ExitZone> exits = building != null ? building.exitZones : null;
             for (int i = 0; exits != null && i < exits.Count; i++)
             {
@@ -209,12 +254,18 @@ namespace RealLifeOverhaul.Tech
                 {
                     continue;
                 }
-                float sqr = (exit.playerSpawnPoint.position - player).sqrMagnitude;
+                Vector3 spawn = exit.playerSpawnPoint.position;
+                if (sameFloor && Mathf.Abs(spawn.y - player.y) > DoorFloors)
+                {
+                    continue;
+                }
+                float sqr = (spawn - player).sqrMagnitude;
                 if (sqr < best)
                 {
                     best = sqr;
-                    at = exit.playerSpawnPoint.position;
+                    at = spawn;
                     inward = exit.playerSpawnPoint.forward;
+                    exitFound = true;
                 }
             }
             inward.y = 0f;

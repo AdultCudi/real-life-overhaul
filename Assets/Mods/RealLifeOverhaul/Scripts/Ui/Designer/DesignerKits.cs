@@ -133,7 +133,7 @@ namespace RealLifeOverhaul.Ui
     }
 
     /// <summary>The game's designer as the host needs it: where its toolbar is, which of its pieces to hide, and the face that mirrors it.</summary>
-    internal sealed class DesignerGameScreen : IUiGameScreen, IUiGameWay, IUiGameStands
+    internal sealed class DesignerGameScreen : IUiGameScreen, IUiGameWay, IUiGameStands, IUiGameShownTo
     {
         public string Id => DesignerFace.ScreenId;
 
@@ -162,6 +162,9 @@ namespace RealLifeOverhaul.Ui
         public void Conceal(Component found, UiConceal conceal) => DesignerGame.Conceal(conceal);
 
         public IUiScreen Make(Component found) => new DesignerFace();
+
+        // The game's hint panel is hidden only while the face shows its lines as chips: a designer the kit steps aside from keeps its own hints.
+        public void Shown(bool shown) => HudHints.Keep(shown);
     }
 
     /// <summary>The designer's key chips: the game's own hint lines as chips, read the way the HUD reads them.</summary>

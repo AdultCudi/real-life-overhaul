@@ -258,6 +258,29 @@ namespace RealLifeOverhaul.Markets
         }
 
         /// <summary>
+        /// One own trade of a holding set against the candles <paramref name="days"/>: the shares it moved, to take off the shares held now when it
+        /// is on or after the first candle (a trade after the last candle too: today's), and the same added to the first candle on or after its day
+        /// in <paramref name="steps"/>, none for a trade after the last. Zero for a trade before the first candle, which the start already holds.
+        /// </summary>
+        public static long Fold(int[] days, int candles, int day, long signed, long[] steps)
+        {
+            int n = days == null || steps == null ? 0 : Math.Min(candles, Math.Min(days.Length, steps.Length));
+            if (n < 1 || day < days[0])
+            {
+                return 0;
+            }
+            for (int i = 0; i < n; i++)
+            {
+                if (days[i] >= day)
+                {
+                    steps[i] += signed;
+                    break;
+                }
+            }
+            return signed;
+        }
+
+        /// <summary>
         /// A holding marked to each candle: start from the shares, walk the candles, and apply a trade on its day.
         /// <paramref name="trades"/> are day, signed shares, unused price. Nothing is saved.
         /// </summary>

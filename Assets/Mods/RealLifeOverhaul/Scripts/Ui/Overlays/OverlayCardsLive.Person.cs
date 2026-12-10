@@ -145,6 +145,8 @@ namespace RealLifeOverhaul.Ui
             m.Icon = UiIcon.Person;
             m.Tabs = new UiIcon[0];
             m.Name = name;
+            m.Face = FaceSources.Key(name, who);   // two of one name keep their own faces
+            FaceSources.Employee(name, m.Face, who);
             m.Hue = HueOf(name);
             m.Ring = OverlayRules.MoodTone(mood);
             m.Status = UiText.T(who.isAbsent ? "reallife_ui_overlay_absent" : on ? "reallife_ui_overlay_on_shift" : "reallife_ui_overlay_off_shift");

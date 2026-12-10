@@ -32,16 +32,17 @@ namespace RealLifeOverhaul.Ui
                 found = default(LoanFixCase);
                 _live.Clear();
                 GameLoans.Read(_live);
-                int best = 0, at = -1;
+                bool any = false;
                 for (int i = 0; i < _live.Count; i++)
                 {
-                    if (_live[i].Remaining > best && _live[i].Interest > 0)
+                    // Every loan is asked, not the largest alone: a large loan already fixed saves nothing, and a smaller variable one may.
+                    if (_live[i].Remaining > 0 && _live[i].Interest > 0 && Offer(i, out LoanFixCase one) && (!any || NewsLoanFix.Better(one, found)))
                     {
-                        best = (int)_live[i].Remaining;
-                        at = i;
+                        found = one;
+                        any = true;
                     }
                 }
-                return at >= 0 && Offer(at, out found);
+                return any;
             }
 
             // The loan asked about, found again among the game's by its street, number and total; a loan repaid or a new one taken meanwhile does not move it.

@@ -37,6 +37,7 @@ namespace RealLifeOverhaul.Tech
         private Action<Address> _onEnter, _onExit, _enterSeen, _exitSeen;
         private string _inside;          // the building the views were last asked about ("street~number"), null outdoors
         private int _tries;
+        private readonly VisitDoor _door = new VisitDoor();   // the door of the building being visited, kept from the first look so a room built again keeps its plan
         private bool _soon;              // the player has just gone in or out: looked at again next frame
         private bool _roomBroken, _hqBroken, _frontBroken, _officeBroken, _lobbyBroken;
         private DataCentre _preview;     // the test button's data centre, while its room stands
@@ -261,7 +262,7 @@ namespace RealLifeOverhaul.Tech
                         if (!_room.Active && _tries < TriesMost)
                         {
                             _tries++;
-                            if (_room.Begin(manager, centre, day))
+                            if (_room.Begin(manager, centre, day, _door))
                             {
                                 Logger?.Info("Tech sites: server room: " + _room.Said + ".");
                             }
@@ -332,7 +333,7 @@ namespace RealLifeOverhaul.Tech
                         if (!_office.Active && _tries < TriesMost)
                         {
                             _tries++;
-                            if (_office.Begin(manager, TalentGame.NameOf(reg)))
+                            if (_office.Begin(manager, TalentGame.NameOf(reg), _door))
                             {
                                 Logger?.Info("Tech sites: office: " + _office.Said + ".");
                             }
@@ -564,6 +565,7 @@ namespace RealLifeOverhaul.Tech
             _lobby.End();
             _hqFloor.End();
             _office.End();
+            _door.Clear();
             _preview = null;
             _testFloor = false;
         }

@@ -407,6 +407,18 @@ namespace RealLifeOverhaul
             return chance > 0f ? (int)Math.Round(Clamp(chance, 0f, 1f) * 10f, MidpointRounding.AwayFromZero) : 0;   // none, and a chance not a number, is none
         }
 
+        /// <summary>The last day an appeal may be made: the window runs from the verdict, and from the release when a term of prison comes first (the Legal file is shut to a prisoner).</summary>
+        public static int AppealLastDay(int closedDay, int prisonDays)
+        {
+            return closedDay + Math.Max(0, prisonDays) + AppealWindowDays;
+        }
+
+        /// <summary>The sum a case tells the court when another charge with a sum joins it: the larger, never lost to a later or smaller one.</summary>
+        public static int JoinedSum(int told, int amount)
+        {
+            return Math.Max(told, Math.Max(0, amount));
+        }
+
         /// <summary>The chance an appeal succeeds, 0.05 to 0.60: better the thinner the evidence and the better the lawyer.</summary>
         public static float AppealChance(float evidence, float quality)
         {
@@ -475,6 +487,16 @@ namespace RealLifeOverhaul
                 }
                 return (int)(hash & 0x7fffffff);
             }
+        }
+
+        /// <summary>
+        /// The nudge of one charge's evidence, -0.05 to 0.05 in hundredths, from the charge and the case's seed: the same in every session.
+        /// The sum is made in long (both parts reach 2^31 - 1, so an int sum wrapped negative for half the cases and tilted them weaker).
+        /// </summary>
+        public static float Nudge(string id, int seed)
+        {
+            long roll = ((long)Hash(id) + seed) % 11;
+            return ((int)(roll < 0 ? roll + 11 : roll) - 5) / 100f;
         }
 
         /// <summary>0 to 999 from a seed and a purpose only: a decision that reloading does not change.</summary>

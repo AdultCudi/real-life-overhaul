@@ -43,7 +43,8 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        public int Mean(int monthDays) => Flats > 0 ? (int)(FlatRent / Flats * monthDays) : 0;
+        /// <summary>The mean rent of one of their flats over a month, dollars; the month is multiplied in before the division so the rent of a day is not cut to whole dollars first.</summary>
+        public int Mean(int monthDays) => Flats > 0 ? (int)Math.Min(int.MaxValue / 4, FlatRent * monthDays / Flats) : 0;
     }
 
     /// <summary>

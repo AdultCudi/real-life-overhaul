@@ -104,11 +104,18 @@ namespace RealLifeOverhaul.Sessions
 
         public static IReadOnlyList<SessionDef> All => Defs;
 
-        /// <summary>Adds a kind; one with the same id takes the old one's place. False for one that is not whole (no id, no types, no callback, a step of no choice or more than three).</summary>
+        /// <summary>Told the id of a kind <see cref="Add"/> refused (empty for one with none), so a kind that never reaches a desk is in the log. Set by the wiring; null: nothing is told.</summary>
+        public static Action<string> Refused;
+
+        /// <summary>
+        /// Adds a kind; one with the same id takes the old one's place. False for one that is not whole (no id, no types, no callback, a step of no
+        /// choice or more than three), and <see cref="Refused"/> says so.
+        /// </summary>
         public static bool Add(SessionDef def)
         {
             if (!SessionRules.Whole(def))
             {
+                Refused?.Invoke(def != null && def.Id != null ? def.Id : string.Empty);
                 return false;
             }
             for (int i = 0; i < Defs.Count; i++)

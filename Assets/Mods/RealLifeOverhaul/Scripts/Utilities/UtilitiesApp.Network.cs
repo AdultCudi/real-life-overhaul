@@ -96,7 +96,7 @@ namespace RealLifeOverhaul.Utilities
                     "field", n.Crew[BroadbandCatalogue.Field].ToString(), "field_need", BroadbandRules.CrewNeed(n, BroadbandCatalogue.Field, today).ToString(),
                     "calls", n.Crew[BroadbandCatalogue.Calls].ToString(), "calls_need", BroadbandRules.CrewNeed(n, BroadbandCatalogue.Calls, today).ToString(),
                     "ops", n.Crew[BroadbandCatalogue.Operations].ToString(), "ops_need", BroadbandRules.CrewNeed(n, BroadbandCatalogue.Operations, today).ToString(),
-                    "wages", UtilitiesText.Money(BroadbandRules.CrewCents(n) * BroadbandCatalogue.WageMonthDays / GameCalendar.MonthDays * level / PriceRules.Start / 100f)));
+                    "wages", UtilitiesText.Money(BroadbandRules.WageDay(n, level, UtilitiesGame.BillingDays) / 100f)));
             }
             if (n.Owed > 0)
             {

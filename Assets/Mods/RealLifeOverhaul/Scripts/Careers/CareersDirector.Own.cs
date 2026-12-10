@@ -527,7 +527,7 @@ namespace RealLifeOverhaul.Careers
             int day = Save.Day;
             c.Minutes += minutes;
             Profession p = c.Def;
-            OwnWorked(p, c.Rank, Math.Max(1, minutes / 60), day);
+            OwnWorked(p, c.Rank, minutes, day);
             // Side work under a contract that does not allow it may be noticed.
             Job j = w.Job;
             if (j != null && j.Exclusive && TechRandom.Mille(StudySeed, 8706, day, c.Id * 7 + c.Minutes) < OwnRules.SideWorkFound)

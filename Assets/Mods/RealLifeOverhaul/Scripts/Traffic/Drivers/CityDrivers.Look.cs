@@ -64,6 +64,7 @@ namespace RealLifeOverhaul
                 VehicleComponent car = pooled[i];
                 if (car == null || !car.isActiveAndEnabled || car.rb == null)
                 {
+                    LetGo(i);   // taken back into the pool by the game (a rescue, a despawn, a cordon): its brake is given up, not kept until it is reused
                     continue;
                 }
                 int index = car.GetIndex();
@@ -177,11 +178,12 @@ namespace RealLifeOverhaul
         private void Evaluate(int c, float now)
         {
             VehicleComponent car = _car[c];
+            int index = _index[c];
             if (car == null || !car.isActiveAndEnabled)
             {
+                LetGo(index);   // taken back into the pool since this look began
                 return;
             }
-            int index = _index[c];
             float speed = _speed[c];
             float sensor = _game.SensorPast(index);
             float halfWidth = _game.HalfWidth(index);

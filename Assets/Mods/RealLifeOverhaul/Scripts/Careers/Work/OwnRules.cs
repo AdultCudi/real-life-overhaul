@@ -147,6 +147,33 @@ namespace RealLifeOverhaul.Careers
             p.Late += late ? 1 : 0;
         }
 
+        /// <summary>
+        /// A new head of the family takes over the working life as their own: the founder's practice (it rested on their qualifications, which do not pass on),
+        /// contracts, restraint clause, waiting colleagues and founder's record stay with the founder. The pension pot, the pay earned and the days worked are money
+        /// and history, so they stay. Game-free: one pass at the handover.
+        /// </summary>
+        public static void HandOver(WorkFile w)
+        {
+            w.Practice.Prof = -1;
+            w.Practice.Opened = 0;
+            w.Practice.Reputation = PracticeStart;
+            w.Practice.Served = w.Practice.Late = 0;
+            w.Contracts.Clear();
+            w.RestraintUntil = 0;
+            w.RestraintProf = -1;
+            w.RestraintColleagues = 0;
+            w.RestraintEmployer = string.Empty;
+            w.RestraintWeek = 0;
+            w.RestraintTested = false;
+            w.ClaimNumber = 0;   // only the number shown on the Own tab: a claim already filed runs on in Justice
+            w.ColleaguesUntil = w.ColleaguesCount = w.ColleaguesLevel = 0;
+            w.ColleaguesProf = -1;
+            w.FounderDay = w.FounderTop = 0;
+            w.FounderProf = -1;
+            w.FounderFrom = string.Empty;
+            w.PracticeAfter = -1;
+        }
+
         /// <summary>The chance (per mille) of a contract offer this day: a practice's by its name.</summary>
         public static int OfferChanceOf(Practice p)
         {
@@ -287,14 +314,14 @@ namespace RealLifeOverhaul.Careers
         }
 
         /// <summary>
-        /// A stint of own work applied to the player's skills: the two of <see cref="WorkSkills"/> taught at an hour's rate each (StudyRules.WorkGain, with the
+        /// A stint of own work applied to the player's skills: the two of <see cref="WorkSkills"/> taught at an hour's rate each for the minutes worked (StudyRules.WorkGain, with the
         /// management ladder's factor in thousandths), and every one of the four used that day, so none of them fades. The one rule of every path of own work.
         /// </summary>
-        public static void Practise(StudyFile f, Profession p, int rank, int hours, int day, int ladder)
+        public static void Practise(StudyFile f, Profession p, int rank, int minutes, int day, int ladder)
         {
             WorkSkills(p, rank, out int a, out int b, out int keepA, out int keepB);
-            StudyRules.Learn(f, a, StudyRules.WorkGain(f, a, hours, ladder), day);
-            StudyRules.Learn(f, b, StudyRules.WorkGain(f, b, hours, ladder), day);
+            StudyRules.Learn(f, a, StudyRules.WorkGain(f, a, minutes, ladder), day);
+            StudyRules.Learn(f, b, StudyRules.WorkGain(f, b, minutes, ladder), day);
             StudyRules.Use(f, a, day);
             StudyRules.Use(f, b, day);
             StudyRules.Use(f, keepA, day);

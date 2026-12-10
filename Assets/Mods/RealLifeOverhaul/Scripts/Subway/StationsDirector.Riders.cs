@@ -11,7 +11,9 @@ namespace RealLifeOverhaul.Subway
     /// and never chance; the trains are the service's own (SubwayJourney.Frequency, the clock the player's journey waits
     /// on). They are people beside the bus stops' own, whose pace is untouched. Two people at the most, made behind the
     /// loading screen; under the option for people at the stops. COST: with nobody out, one look a second (a distance to
-    /// each of three stations, the clock read); four a second while somebody walks.
+    /// each of three stations, the clock read, the next train's people asked after on the shelf); four a second while
+    /// somebody walks. A rider's look (a mesh merge) is put on at the shelf ahead of their train, one at a time at the pace
+    /// of People/Looks; one not ready by then comes only if a look may be built that frame, else that train brings nobody.
     /// </summary>
     public sealed partial class StationsDirector
     {
@@ -85,6 +87,7 @@ namespace RealLifeOverhaul.Subway
                 _train = train;
                 NewTrain(near, train, game);
             }
+            DressAhead(near, train + 1);
             bool anyOut = _up.Step != RiderStep.None || _down.Step != RiderStep.None;
             if (anyOut)
             {
@@ -124,16 +127,49 @@ namespace RealLifeOverhaul.Subway
         {
             int day = TimeHelper.CurrentDay, hour = TimeHelper.CurrentHour;
             bool weekend = TimeHelper.IsWeekend;
-            StationSite site = StationsGame.SiteAt(station);
-            int place = site != null ? IndexOf(site) : station;   // the plan's place, so a station missing at this load changes nobody else's
+            int place = PlaceOf(station);
             if (_up.Step == RiderStep.None && StationsRules.ComesUp(day, train, place, hour, weekend))
             {
-                ComeUp(station, place, day, train, now);
+                ComeUp(station, place, day, train, now, false);
             }
             if (_down.Step == RiderStep.None && StationsRules.GoesDown(day, train, place, hour, weekend))
             {
-                GoDown(station, place, day, train, now);
+                GoDown(station, place, day, train, now, false);
             }
+        }
+
+        // The next train's people in their looks on the shelf ahead of need, one look at a time at the pace of People/Looks, so
+        // the train that brings them builds none: each look was a mesh merge in the frame they appeared, two in one when one
+        // came up and one went down. The share is this hour's: a train in the next hour may find a look it does not want.
+        private void DressAhead(int station, int train)
+        {
+            if (_cast == null || (_up.Step != RiderStep.None && _down.Step != RiderStep.None))
+            {
+                return;   // both out: nobody on the shelf to dress
+            }
+            int day = TimeHelper.CurrentDay, hour = TimeHelper.CurrentHour;
+            bool weekend = TimeHelper.IsWeekend;
+            int place = PlaceOf(station);
+            bool up = _up.Step == RiderStep.None && StationsRules.ComesUp(day, train, place, hour, weekend);
+            bool down = _down.Step == RiderStep.None && StationsRules.GoesDown(day, train, place, hour, weekend);
+            bool upFemale = false, downFemale = false;
+            int upLook = up ? StationsRules.RiderLook(day, train, place, false, out upFemale) : 0;
+            int downLook = down ? StationsRules.RiderLook(day, train, place, true, out downFemale) : 0;
+            if (up && !_cast.WearAhead(upLook, upFemale, false, downLook))
+            {
+                return;   // a look a turn: the other one waits for the next
+            }
+            if (down)
+            {
+                _cast.WearAhead(downLook, downFemale, false, upLook);
+            }
+        }
+
+        // The plan's place of a standing station, so a station missing at this load changes nobody else's.
+        private static int PlaceOf(int station)
+        {
+            StationSite site = StationsGame.SiteAt(station);
+            return site != null ? IndexOf(site) : station;
         }
 
         private static int IndexOf(StationSite site)
@@ -148,21 +184,26 @@ namespace RealLifeOverhaul.Subway
             return 0;
         }
 
-        // Somebody comes up at the mouth and walks off along the pavement.
-        private bool ComeUp(int station, int place, int day, int train, float now)
+        // Somebody comes up at the mouth and walks off along the pavement. Their look is on the shelf, or may be built now
+        // (People/Looks), unless a check asks for them at once.
+        private bool ComeUp(int station, int place, int day, int train, float now, bool atOnce)
         {
             StationEntrance entrance = StationsGame.StationAt(station);
             if (entrance == null || entrance.Arrival == null)
             {
                 return false;
             }
+            int look = StationsRules.RiderLook(day, train, place, false, out bool female);
+            _cast = _cast ?? new JobCast(this, Logger);
+            if (!atOnce && !_cast.ReadyAs(look, female, false))
+            {
+                return false;   // their look is not on the shelf and none may be built this frame: this train brings nobody up
+            }
             Vector3 mouth = entrance.Arrival.position;
             if (!Far(mouth, day, train, place, false, out Vector3 away))
             {
                 return false;   // nowhere to walk off to just now
             }
-            int look = StationsRules.RiderLook(day, train, place, false, out bool female);
-            _cast = _cast ?? new JobCast(this, Logger);
             StreetActor person = _cast.Put(mouth, false, look, female, false);
             if (person == null)
             {
@@ -179,21 +220,25 @@ namespace RealLifeOverhaul.Subway
             return true;
         }
 
-        // Somebody walks in from along the pavement and goes down.
-        private bool GoDown(int station, int place, int day, int train, float now)
+        // Somebody walks in from along the pavement and goes down; their look as for one who comes up.
+        private bool GoDown(int station, int place, int day, int train, float now, bool atOnce)
         {
             StationEntrance entrance = StationsGame.StationAt(station);
             if (entrance == null || entrance.Arrival == null)
             {
                 return false;
             }
+            int look = StationsRules.RiderLook(day, train, place, true, out bool female);
+            _cast = _cast ?? new JobCast(this, Logger);
+            if (!atOnce && !_cast.ReadyAs(look, female, false))
+            {
+                return false;   // as for one who comes up: this train takes nobody down
+            }
             Vector3 mouth = entrance.Arrival.position;
             if (!Far(mouth, day, train, place, true, out Vector3 from))
             {
                 return false;
             }
-            int look = StationsRules.RiderLook(day, train, place, true, out bool female);
-            _cast = _cast ?? new JobCast(this, Logger);
             StreetActor person = _cast.Put(from, false, look, female, false);
             if (person == null)
             {

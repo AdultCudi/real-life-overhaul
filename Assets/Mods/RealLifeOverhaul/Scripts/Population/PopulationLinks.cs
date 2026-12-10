@@ -36,6 +36,15 @@ namespace RealLifeOverhaul.Population
     {
         public const int AgeGap = 6;   // years a linked resident's age may be off the person's own
 
+        /// <summary>
+        /// The key a member of the household staff is linked by: the kind, the person's own seed and the day hired. The kind and the day alone named two cleaners taken on in one day
+        /// at two homes (or a let-go and a replacement) the same, so the second was never linked, or took the old one's resident. The seed does not change when a member moves home.
+        /// </summary>
+        public static string StaffKey(int kind, int seed, int hiredDay)
+        {
+            return "staff:" + kind + ":" + seed + ":" + hiredDay;
+        }
+
         /// <summary>The player's staff linked: each member a resident in their job at the game's pay; one no longer on the staff out of work. Returns the links made today.</summary>
         public static int Staff(PopulationState s, List<StaffRef> staff, int day)
         {

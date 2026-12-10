@@ -319,6 +319,10 @@ internal static partial class Program
             "builders: each speciality is its own kind of work");
         Check(FirmRules.Premium(CoverLevel.None, 10000000, 1000) == 0 && FirmRules.Premium(CoverLevel.Full, 10000000, 1000) > FirmRules.Premium(CoverLevel.Standard, 10000000, 1000)
               && FirmRules.Premium(CoverLevel.Standard, 0, 1000) == BuildCatalogue.CoverLeast, "builders: cover's cost a day by its level and the works under way");
+        Check(FirmRules.Premium(CoverLevel.Standard, 1900000, 1000) == 95 && FirmRules.Premium(CoverLevel.Full, 1900000, 1000) == 171 && FirmRules.Premium(CoverLevel.Full, 900000, 1000) == 81
+              && FirmRules.Premium(CoverLevel.Standard, 900000, 1000) == 45 && FirmRules.Premium(CoverLevel.Full, 900000, 1000) > FirmRules.Premium(CoverLevel.Standard, 900000, 1000)
+              && FirmRules.Premium(CoverLevel.Full, 1000000, 1000) == 90 && FirmRules.Premium(CoverLevel.Standard, 100000, 1000) == BuildCatalogue.CoverLeast,
+            "builders: cover's cost grows with the works under way between whole millions too, with the floor kept for small works");
         long excess = BuildCatalogue.CoverExcess;
         Check(FirmRules.Pays(CoverLevel.None, 100000, false, false, 1000) == 0 && FirmRules.Pays(CoverLevel.Standard, 100000, false, false, 1000) == 100000 * BuildCatalogue.CoverTheftPermille[1] / 1000 - excess
               && FirmRules.Pays(CoverLevel.Standard, 100000, false, true, 1000) == 0 && FirmRules.Pays(CoverLevel.Full, 100000, false, true, 1000) == 100000 - excess,
@@ -615,6 +619,12 @@ internal static partial class Program
               && wiring.Contains("ConstructionBridges.DesignOf = DesignOf;") && MethodText(wiring, "private static bool DesignOf(").Contains("TradesBridges.DesignOf(project, out DesignScore score)")
               && MethodText(wiring, "private static bool DesignOf(").Contains("costPermille = score.CostPermille;") && MethodText(wiring, "private static bool DesignOf(").Contains("units = score.Units;"),
             "builders sources: the building trades' qualification, brief and design are wired (docs/features/trades.md, With the construction company)");
+        string draw = MethodText(ModSource(@"Construction\ConstructionDirector.Projects.cs"), "public string DrawPlans(ProjectFile p)");
+        Check(wiring.Contains("ConstructionBridges.CommissionRoom = TradesBridges.CommissionRoom;") && wiring.Contains("ConstructionBridges.WithdrawBrief = TradesBridges.WithdrawBrief;")
+              && InOrder(draw, "CommissionRoom(CommissionId(p))", "ConstructionGame.Take(fee,", "if (!Commission(CommissionId(p)")
+              && MethodText(ModSource(@"Construction\ConstructionDirector.Projects.cs"), "public string Abandon(ProjectFile p)").Contains("WithdrawBrief(CommissionId(p));")
+              && MethodText(ModSource(@"Construction\ConstructionDirector.Projects.cs"), "private void Wear(ProjectFile p, DesignChoice d)").Contains("WithdrawBrief(CommissionId(p));"),
+            "builders sources: the practice is asked for room before the plans' fee is taken, and a project given up or changed takes its brief off it");
         Check(wire.Contains("Step(\"the construction game\", ConstructionLinks.Connect);") && wire.Contains("Step(\"the construction game\", ConstructionLinks.Disconnect);")
               && wire.IndexOf("Step(\"the construction game\", ConstructionLinks.Disconnect);", StringComparison.Ordinal) < wire.IndexOf("Step(\"the building trades\", TradesLinks.Disconnect);", StringComparison.Ordinal),
             "builders sources: the construction game is wired in last and out first (it wraps the paper and the credit accounts)");

@@ -127,6 +127,11 @@ namespace RealLifeOverhaul.Ui
                     Place = _foundPlace, Sector = _foundSector, Niche = _foundNiche, Articles = _foundArticles, Source = _foundSource, Cofounder = _foundCo,
                     Split = _foundSplit * FoundCatalogue.SplitStep, Step = _foundStep, Angel = FoundAngels[Math.Max(0, Math.Min(FoundAngels.Length - 1, _foundAngel))]
                 };
+                if (_foundCo >= 0)
+                {
+                    draft.PersonNo = offers[_foundCo].Person;
+                    draft.PersonFrom = offers[_foundCo].Origin;
+                }
                 _m.HeadActions = new[]
                 {
                     Button(TechText.T("reallife_found_button"), UiButtonKind.Primary, UiAction.Alt, Ask("reallife_found_confirm_title", "reallife_found_confirm_body", () =>

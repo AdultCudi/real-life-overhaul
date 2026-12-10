@@ -52,7 +52,7 @@ namespace RealLifeOverhaul
             {
                 _point = DoneCount;   // the clock surveyed the next corners in turn
             }
-            else if (_trade.Mode == TradeMode.Watch && DoneCount < _units)
+            else if (_trade.Mode == TradeMode.Watch && DoneCount < _units && (_clock == null || !_clock.Closing))   // no new round (its toast and line) for a shift that is ending
             {
                 NewRound(UnityEngine.Time.time);
             }

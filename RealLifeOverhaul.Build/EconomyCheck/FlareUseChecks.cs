@@ -52,6 +52,29 @@ internal static partial class Program
         Check(FlareUseRules.MaskCount(7) == 3 && FlareUseRules.InMask(1, 0) && !FlareUseRules.InMask(1, 2), "Flare use: a promotion can name several districts");
         int move = FlareUseRules.RivalMove(9, 3);
         Check(move >= 0 && move <= 2 && FlareUseRules.RivalMove(9, 3) == move, "Flare use: a rival's move is seeded");
+        int rivalLow = int.MaxValue, rivalHigh = 0;
+        for (int day = 0; day < 400; day++)
+        {
+            int rivalFollowers = FlareUseRules.RivalFollowers(9, day);
+            rivalLow = System.Math.Min(rivalLow, rivalFollowers);
+            rivalHigh = System.Math.Max(rivalHigh, rivalFollowers);
+        }
+        Check(FlareUseRules.RivalFollowers(9, 3) == FlareUseRules.RivalFollowers(9, 3) && rivalLow >= 400 && rivalHigh < 4400 && rivalHigh > 3000 && rivalLow < 1000,
+            "Flare use: a rival's followers are seeded and spread over the whole 400 to 4399, not only the first thousand (" + rivalLow + " to " + rivalHigh + ")");
+        var rivalBoosts = new List<FlareBoost>();
+        for (int rivalDay = 0; rivalDay < 40; rivalDay++)
+        {
+            FlareUseRules.AddRivalBoost(rivalBoosts, new FlareBoost { Post = rivalDay, Place = "a~1", FromMinute = rivalDay * 1440, Hours = 6, Flags = 16 });
+        }
+        Check(rivalBoosts.Count == FlareUseRules.RivalBoostsMost && rivalBoosts[rivalBoosts.Count - 1].Post == 39 && rivalBoosts[0].Post == 39 - FlareUseRules.RivalBoostsMost + 1,
+            "Flare use: forty days of a rival's promotions leave the newest " + FlareUseRules.RivalBoostsMost + ", the last one the latest, so a long game never stops recording them");
+        var loaded = new List<FlareBoost>();
+        for (int i = 0; i < 64; i++)
+        {
+            loaded.Add(new FlareBoost { Post = i, Flags = 16 });
+        }
+        FlareUseRules.AddRivalBoost(loaded, new FlareBoost { Post = 64, Flags = 16 });
+        Check(loaded.Count == FlareUseRules.RivalBoostsMost && loaded[loaded.Count - 1].Post == 64, "Flare use: a saved list longer than the most is trimmed to the newest by the next promotion");
         var boosts = new List<FlareBoost> { new FlareBoost { Place = "a~1", FromMinute = 0, Hours = 6, Visitors = 8, Cents = 20000, Percent = 5 } };
         Check(FlareUseRules.Marketing(boosts, "a~1", 30) == 5 && FlareUseRules.Marketing(boosts, "other", 30) == 0, "Flare use: the extra customers last for the post's hours");
         int visitors, cents;

@@ -133,6 +133,7 @@ namespace RealLifeOverhaul.GameUi
             Lines = 0;
             if (_group != null)
             {
+                _group.gameObject.SetActive(false);   // Destroy waits for the frame's end, and the game's count of visible groups would still see this one
                 UnityEngine.Object.Destroy(_group.gameObject);
                 Tasks()?.ScheduleUpdateObjectivesHeight();
             }

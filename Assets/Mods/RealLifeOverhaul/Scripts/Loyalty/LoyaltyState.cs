@@ -52,6 +52,7 @@ namespace RealLifeOverhaul.Loyalty
         public int Rivals, RivalsRunning;     // shops of its kind in its district that are not the player's, and those running a card
         public int MarginMille = LoyaltyRules.MarginUnknown;   // what it keeps of its takings after the goods' cost, per mille
         public int Written;                   // the lift last written into the game's figure, per cent
+        public bool Fresh;                    // turned by the day's pass just now: only then does the pass count the hour under way (a file worked before a save has it counted)
     }
 
     /// <summary>A shop of another owner as the scheme's rules see it: a rival's or the city's, of the same kind in the same district.</summary>

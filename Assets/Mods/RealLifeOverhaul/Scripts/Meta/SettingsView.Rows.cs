@@ -499,7 +499,15 @@ namespace RealLifeOverhaul.Meta
             }
             if (OptionsLayout.AppId(changed.Line) == Settings.ShowTestToolsId)
             {
-                ShowList();   // the test tools' category comes and goes with its switch
+                _textsMade = false;   // the search texts of the test tools were made empty (or not) by the switch as it stood
+                if (_mode == ModeFound)
+                {
+                    Typed(_query);   // the list found follows the switch
+                }
+                else
+                {
+                    ShowList();   // the test tools' category comes and goes with its switch
+                }
             }
         }
 

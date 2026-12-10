@@ -22,6 +22,18 @@ internal static partial class Program
         Check(day.Contains("CustomerDraw.Hold(\"the company's day\")") && day.Contains("RunDay();"), "company books: the pass holds the footfall writes as the economy's day does");
         Check(director.Contains("_dayDue = false;"), "company books: standing down drops a day that was due");
 
+        // The hours and midnights that come before the timer: the first hour after midnight runs the due pass before its own work, the staff's hours are noted once for the ended day,
+        // and the sick of the ended day (not the new day's, which the game picks after its day event) are the ones paid.
+        int hour = day.IndexOf("private void OnHour()", StringComparison.Ordinal);
+        string hourCode = hour >= 0 && onDay > hour ? day.Substring(hour, onDay - hour) : string.Empty;
+        Check(InOrder(hourCode, "if (_dayDue && Save.Hour != 0)", "DayDue();", "if (day > _state.LastDay)"),
+            "company books: the first hour after midnight runs the day's pass that is due before it does its own work, so it is not left to the timer");
+        Check(InOrder(hourCode, "if (_notedDay != day)", "_notedDay = day;", "CompanyGame.NoteHours(_state, day - 1);") && director.Contains("private int _notedDay = -1;") && director.Contains("_notedDay = -1;"),
+            "company books: the staff's hours of the ended day are noted once, whatever hours pass before the day's pass (a second noting paid the raises nothing and counted a late day)");
+        string staff = DaySource(@"Economy\Company\CompanyDirector.Staff.cs");
+        Check(game.Contains("f.SickEnded = e.isAbsent;") && staff.Contains("if (f.SickEnded)") && !staff.Contains("if (f.Sick)") && staff.Contains("_sickHeads[at]++;") && staff.Contains("_sickHeads[i] + \" off sick on day \""),
+            "company books: sick pay and the standing change go to those who were off sick on the day that ended, noted at midnight, not to the new day's absences");
+
         // a day's figures with the takings missing show a loss; with them the same business is in profit (the player's tech firm)
         int costs = 11588, takings = 80266;
         Check(0 - costs < 0 && takings - costs > 0, "company books: the same costs are a loss without the day's takings and a profit with them (" + (takings - costs) + ")");

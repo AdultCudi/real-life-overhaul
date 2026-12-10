@@ -106,6 +106,12 @@ internal static partial class Program
             same = rows[i].Company == again[i].Company && rows[i].Monthly == again[i].Monthly;
         }
         Check(same, "tech league: two reads of one state give one order");
+        // The player's takings are real cents; the rivals' are the start's. At a price level of 1500 takings of 1400 over a rival's 1000 are 933 at the start, so below it.
+        long rival = again[0].Monthly;
+        long real = rival * 3 / 2 - 100;   // under the rival's takings once its own are put at today's prices, but over them unconverted
+        int atLevel = SectorRules.League(f, SectorRules.AtStart(real, 1500), rows);
+        Check(SectorRules.AtStart(1500, 1500) == 1000 && SectorRules.AtStart(5, 1000000) == 1 && SectorRules.AtStart(0, 1500) == 0 && rows[0].Company != SectorRules.LeagueYou && atLevel > 1,
+            "tech league: the player's takings are put at the start's prices before they stand against the rivals' (rank " + atLevel + ")");
     }
 
     private static GameDev TechMade(int id, int quality, int score, int launched)
@@ -166,7 +172,7 @@ internal static partial class Program
         // The release writes them and the save keeps them with the game.
         GameDev rel = MadeGame(12, Genre.Action, Platform.Pc, 400000, 70, 500, 300);
         var plat = new long[StudioCatalogue.GamePlatforms];
-        StudioRules.Release(rel, StudioFileFor(5), 301, 500, 5, 1000 + StudioCatalogue.TypicalRivalAppeal, plat, 0);
+        StudioRules.Release(rel, StudioFileFor(5), 301, 500, 5, StudioCatalogue.TypicalRivalAppeal, plat, 0);
         Check(rel.Reviews.Count == StudioCatalogue.Outlets.Length && StudioRules.ReviewAverage(rel) >= rel.Score - 1 && StudioRules.ReviewAverage(rel) <= rel.Score + 1, "tech reviews: a release writes the outlets' reviews (average " + StudioRules.ReviewAverage(rel) + " of score " + rel.Score + ")");
         var file = StudioFileFor(5);
         file.Games.Add(rel);
@@ -186,7 +192,7 @@ internal static partial class Program
         var f = StudioFileFor(5);
         f.Games.Add(g);
         var plat = new long[StudioCatalogue.GamePlatforms];
-        StudioRules.Release(g, f, 100, 500, f.Seed, 1000 + StudioCatalogue.TypicalRivalAppeal, plat, 0);
+        StudioRules.Release(g, f, 100, 500, f.Seed, StudioCatalogue.TypicalRivalAppeal, plat, 0);
         long before = g.Sold;
         long total = 0;
         for (int d = 100; d < 160; d++)

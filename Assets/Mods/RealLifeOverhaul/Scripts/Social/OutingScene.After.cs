@@ -219,6 +219,10 @@ namespace RealLifeOverhaul
             float affection = _def.Affection * liking * quality;
             float trust = _def.Trust * quality;
             int pay = Talk != null ? Talk.Pay : 0;
+            if (_paid <= 0 && pay != SceneTalk.Theirs)
+            {
+                pay = 0;   // answered, but nothing was paid (the outing never got as far as the bill): it does not count
+            }
             if (pay == SceneTalk.Treat)
             {
                 affection += 2f;

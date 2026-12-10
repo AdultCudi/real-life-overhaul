@@ -195,6 +195,7 @@ namespace RealLifeOverhaul.Street
         public double Waits;             // real seconds their line asked of RLO Texts waits at most (StreetRules.Hold, or longer for the player's AI service: TextsHub.SpokenWait)
         public string WaitFor;           // RLO Texts' own: a guess of the next line the AI service is still writing, waited for as that line (TextsHub.Adopt)
         public Action Speaking;          // the director's: the words of the line they are asked for have begun to come (the AI service): they are about to speak
+        public bool Over;                // the talk has ended (StreetDirector.End): words still coming for it are dropped, not shown as the next talk's
         public bool Shared;              // they said what they do (asking whether they like it follows)
         internal readonly int[] Ranks = new int[(int)StreetAsk.Count];   // each choice's place in the round being built (StreetRules.Choices)
 

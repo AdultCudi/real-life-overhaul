@@ -128,6 +128,10 @@ namespace RealLifeOverhaul.Ui
                 }
                 if (f.Borrowed > 0)
                 {
+                    int owed = RepayMost(f);
+                    steps.Add(BankParts.AmountStep(w, w.T("reallife_econ_account_pay", "Pay an amount"), RepayDollars(m.View, f), (int)step, owed, MoneyView.FRepay, card, steps.Count,
+                        w.F("reallife_fin_range", "{least} to {most}", "least", w.Money(step), "most", w.Money(owed)), out MoneyStep repay, ladder, (int)step));
+                    moves.Add(repay);
                     actions.Add(BankParts.Button(w.T("reallife_ob_stress_repay_button", "Repay other banks"), UiButtonKind.Secondary, UiIcon.Minus, MoneyAct.Repay, false));
                 }
                 if (f.ToClear > 0)
@@ -151,6 +155,21 @@ namespace RealLifeOverhaul.Ui
             long step = StepDollars(f), most = Math.Max(step, Math.Max(0L, f.BorrowRoom / 100L) / step * step);
             long value = v.F[MoneyView.FBorrow] > 0 ? v.F[MoneyView.FBorrow] : step;
             return (int)Math.Max(step, Math.Min(Math.Min(most, 999999999L), value / step * step));
+        }
+
+        /// <summary>The most one early repayment may be: what is owed to other banks, kept to a step, whatever room is left to borrow.</summary>
+        public static int RepayMost(OwnBankFacts f)
+        {
+            long step = StepDollars(f);
+            return (int)Math.Max(step, Math.Min(999999999L, Math.Max(0L, f.Borrowed / 100L)) / step * step);
+        }
+
+        /// <summary>The money to repay to other banks: the player's figure kept to the step and to what is owed, else the whole of it.</summary>
+        public static int RepayDollars(MoneyView v, OwnBankFacts f)
+        {
+            long step = StepDollars(f), most = RepayMost(f);
+            long value = v.F[MoneyView.FRepay] > 0 ? v.F[MoneyView.FRepay] : most;
+            return (int)Math.Max(step, Math.Min(most, value / step * step));
         }
 
         /// <summary>The loans to sell of a kind: the player's figure kept to what one sale may take, else all of it.</summary>

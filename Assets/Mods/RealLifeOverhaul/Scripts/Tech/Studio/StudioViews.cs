@@ -378,7 +378,7 @@ namespace RealLifeOverhaul.Tech
             v.Subtitle = fmt.Text(GenreKey(g.Genre)) + ", " + fmt.Text(SettingKey(StudioRules.SettingOf(g.Genre, g.Setting))) + ", " + Platforms(g.Platforms, fmt);
             v.ChipKey = g.Early && g.OnSale ? P + "chip_early" : PhaseKey(g.Phase);
             v.ChipTone = g.Phase == (int)GamePhase.Ready ? ViewTone.Good : g.Phase == (int)GamePhase.Ended ? ViewTone.Warn : ViewTone.Plain;
-            v.Next = NextStep(g, s, day, out ViewAction primary);
+            v.Next = NextStep(g, s, share, day, out ViewAction primary);
             v.Primary = primary;
             if (g.Building || g.Phase == (int)GamePhase.Ready)
             {
@@ -410,8 +410,11 @@ namespace RealLifeOverhaul.Tech
             return v;
         }
 
-        /// <summary>What to do next with a game, always said, and the action that does it (or none: the team is on it, or it is over).</summary>
-        public static ViewLine NextStep(GameDev g, StudioPlace s, int day, out ViewAction primary)
+        /// <summary>
+        /// What to do next with a game, always said, and the action that does it (or none: the team is on it, or it is over).
+        /// The days left come from BuildPoints, the same figure as the build section, so the page never gives two.
+        /// </summary>
+        public static ViewLine NextStep(GameDev g, StudioPlace s, int share, int day, out ViewAction primary)
         {
             primary = null;
             if (g.Phase == (int)GamePhase.Ended)
@@ -439,7 +442,8 @@ namespace RealLifeOverhaul.Tech
             }
             if (g.Building)
             {
-                if (s.PointsADay <= 0)
+                long points = BuildPoints(g, s, share, day);
+                if (s.PointsADay <= 0 || points <= 0)   // no team, or none of its time on this game: nobody builds it
                 {
                     return Words(P + "next_nobody", ViewTone.Bad, "studio", s.Name);
                 }
@@ -452,7 +456,7 @@ namespace RealLifeOverhaul.Tech
                     primary = new ViewAction { Key = P + "button_desk", Act = StudioAct.Desk };
                     return Words(P + "next_playtest", ViewTone.Plain, "studio", s.Name);
                 }
-                return Words(P + "next_building", ViewTone.Plain, "days", StudioRules.DaysLeft(g.Work - g.Done, s.PointsADay * StudioRules.Boost(g, day) / 1000).ToString());
+                return Words(P + "next_building", ViewTone.Plain, "days", StudioRules.DaysLeft(g.Work - g.Done, points).ToString());
             }
             if (g.Reported > StudioRules.BugRoom(g) / 20 || g.Project == StudioRules.ProjectNone && g.Asks != 0 && g.Score >= StudioCatalogue.AwardScore)
             {
@@ -462,10 +466,16 @@ namespace RealLifeOverhaul.Tech
             return g.Project != StudioRules.ProjectNone ? Words(P + "next_project", ViewTone.Plain) : Words(P + "next_selling", ViewTone.Plain);
         }
 
+        /// <summary>Points a day the team puts into a game: the studio's points at its pace, the game's share of the studio's time (thousandths), and the game's boost.</summary>
+        private static long BuildPoints(GameDev g, StudioPlace s, int share, int day)
+        {
+            return s.PointsADay * share / 1000 * StudioRules.Boost(g, day) / 1000;
+        }
+
         private static void Build(StudioScreen v, GameDev g, StudioPlace s, int share, int day, int yearDays, IStudioFormat fmt)
         {
             ViewSection b = v.Section(P + "sec_build");
-            long points = s.PointsADay * share / 1000 * StudioRules.Boost(g, day) / 1000;
+            long points = BuildPoints(g, s, share, day);
             int days = StudioRules.DaysLeft(g.Work - g.Done, points);
             Line(b, days > 0 ? P + "build_progress" : P + "build_progress_still", ViewTone.Plain, "phase", fmt.Text(PhaseKey(g.Phase)), "done", fmt.Mille(StudioRules.Progress(g)),
                 "days", fmt.Whole(days));

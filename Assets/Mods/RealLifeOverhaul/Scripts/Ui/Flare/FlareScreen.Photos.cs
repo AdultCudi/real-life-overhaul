@@ -168,6 +168,12 @@ namespace RealLifeOverhaul.Ui
             _wanted = path;
         }
 
+        /// <summary>The Gallery's share did not go through: the photo is no longer wanted, so no old photo opens a sheet at some later visit.</summary>
+        public static void ForgetPhoto()
+        {
+            _wanted = null;
+        }
+
         // Flare is shown with a photo wanted: the compose sheet opens with it, tagged with its business.
         private void TakeWantedPhoto()
         {

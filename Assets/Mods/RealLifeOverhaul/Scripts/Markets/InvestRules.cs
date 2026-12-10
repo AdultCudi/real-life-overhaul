@@ -137,17 +137,10 @@ namespace RealLifeOverhaul.Markets
             return sum;
         }
 
-        public static Stock Founder(MarketState s)
+        /// <summary>Whether a stock is one of the player's own that is listed: the whole company or a firm, each its own founder's stake (several can be listed at once).</summary>
+        public static bool OwnListed(MarketState s, Stock k)
         {
-            for (int i = 0; i < s.Stocks.Count; i++)
-            {
-                Stock k = s.Stocks[i];
-                if (k.Listed && MarketBots.Mine(s, k))
-                {
-                    return k;
-                }
-            }
-            return null;
+            return k.Listed && MarketBots.Mine(s, k);
         }
 
         /// <summary>
@@ -157,9 +150,13 @@ namespace RealLifeOverhaul.Markets
         public static void Holdings(MarketState s, int phase, List<PortfolioRow> into, bool bondsOn = true)
         {
             into.Clear();
-            Stock founder = Founder(s);
-            if (founder != null)
+            for (int i = 0; i < s.Stocks.Count; i++)
             {
+                Stock founder = s.Stocks[i];
+                if (!OwnListed(s, founder))
+                {
+                    continue;
+                }
                 Quote q = MarketTrading.QuoteOf(s, founder, phase);
                 into.Add(new PortfolioRow
                 {
@@ -369,10 +366,13 @@ namespace RealLifeOverhaul.Markets
                 BondDef d = BondCatalogue.Find(h.Def);
                 worth += (d != null ? BondRules.SaleCents(h, d, s.Env, s.Day, year) : Math.Max(0L, h.Face)) / 100L;
             }
-            Stock founder = Founder(s);
-            if (founder != null)
+            for (int i = 0; i < s.Stocks.Count; i++)
             {
-                worth += MarketTrading.Value(founder.Own.Founder, MarketTrading.QuoteOf(s, founder, phase).Bid, false);
+                Stock founder = s.Stocks[i];
+                if (OwnListed(s, founder))
+                {
+                    worth += MarketTrading.Value(founder.Own.Founder, MarketTrading.QuoteOf(s, founder, phase).Bid, false);
+                }
             }
             worth += FundRules.Worth(s, s.Extras.Units, phase);   // units of the index fund (Extras)
             return worth + s.Derivs.Balance / 100;   // the futures' margin account: the player's money with the broker

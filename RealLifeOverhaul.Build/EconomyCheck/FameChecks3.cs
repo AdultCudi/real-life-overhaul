@@ -134,6 +134,9 @@ internal static partial class Program
         Check(s.Rep[3] == sIntegrity + FameCity.ScandalIntegrity && s.Rep[0] == sCustomers + FameCity.ScandalCustomers && s.Rep[1] == sWorkers + FameCity.ScandalWorkers && FameCity.InScandal(s, 25)
               && !FameCity.InScandal(s, 26), "Standing: integrity -8, the customers -4, the workers -2");
         Check(FameCity.Surface(s, 13, 0) == null, "Standing: once only");
+        FameBribe prepared = FameCity.Bribed(s, "d~4", 200, 3);
+        FameCity.SurfaceNow(s, prepared, 14);
+        Check(prepared.Surfaced == 14 && out1.Surfaced == 12, "Standing: the test tool brings out the bribe it prepared, not the first one in the list");
         s.SettledDay = 13;
         s.Rep[3] = 50;
         s.Recognition = 0;

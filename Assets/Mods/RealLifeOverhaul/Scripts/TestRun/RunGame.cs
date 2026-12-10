@@ -426,9 +426,16 @@ namespace RealLifeOverhaul.TestRun
 
         // ---------------------------------------------------------------- time
 
-        /// <summary>The game's own time machine on to the next game hour and a minute past it, as a sleep or a taxi ride runs the clock on.</summary>
+        /// <summary>
+        /// The game's own time machine on to the next game hour and a minute past it, as a sleep or a taxi ride runs the clock on.
+        /// False when the time machine is busy, or the clock is shared in a Going Public session (the run never moves it).
+        /// </summary>
         public static bool ToNextHour()
         {
+            if (GoingPublic.ClockShared)
+            {
+                return false;
+            }
             UIs uis = InstanceBehavior<UIs>.Instance;
             if (uis == null || uis.timeMachine == null || uis.timeMachine.isRunning)
             {

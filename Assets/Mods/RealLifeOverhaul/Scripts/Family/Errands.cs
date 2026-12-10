@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Helpers;
 using UI.Notification;
 using UnityEngine;
@@ -81,6 +82,9 @@ namespace RealLifeOverhaul.Family
             new Spec { Kind = Flowers, Places = FamilyPlaces.Florist, Prompt = "reallife_family_prompt_flowers", Do = WeddingPlanner.OrderFlowers }
         };
 
+        // The errands one pass found run out, kept apart so that a handler which drops others is not run in the middle of the scan.
+        private static readonly List<Errand> Expired = new List<Errand>(4);
+
         // The one errand being shown, and where it is: looked up when it becomes the one, not every second.
         private static Errand _shown;
         private static Venue _venue;
@@ -155,7 +159,9 @@ namespace RealLifeOverhaul.Family
             FamilyDirector director = FamilyDirector.Instance;
             Vector3 player = PlayerHelper.GetPosition();
 
-            // What has run out goes first, each by its own rule.
+            // What has run out goes first, each by its own rule: all taken off the list first, then each one's missed handler (a handler such as a
+            // cancelled wedding drops other errands, so it must not run while the list is being walked).
+            Expired.Clear();
             for (int i = s.Errands.Count - 1; i >= 0; i--)
             {
                 Errand e = s.Errands[i];
@@ -167,14 +173,20 @@ namespace RealLifeOverhaul.Family
                         FamilyPlaces.Unguide();
                         Reset();
                     }
-                    Spec spec = Find(e.Kind);
-                    FamilyDirector.Logger?.Info("Family: errand '" + e.Kind + "' was missed.");
-                    if (spec != null && spec.Missed != null)
-                    {
-                        director.Guarded(() => spec.Missed(e));
-                    }
+                    Expired.Add(e);
                 }
             }
+            for (int i = 0; i < Expired.Count; i++)
+            {
+                Errand e = Expired[i];
+                Spec spec = Find(e.Kind);
+                FamilyDirector.Logger?.Info("Family: errand '" + e.Kind + "' was missed.");
+                if (spec != null && spec.Missed != null)
+                {
+                    director.Guarded(() => spec.Missed(e));
+                }
+            }
+            Expired.Clear();
 
             // The first dated one due now is the objective; shopping shows only at the shop.
             Errand due = null;

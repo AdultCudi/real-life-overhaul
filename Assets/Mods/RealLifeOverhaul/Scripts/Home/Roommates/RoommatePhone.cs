@@ -35,7 +35,7 @@ namespace RealLifeOverhaul.Roommates
                 ContactPictures.Person(ContactId, mate.Person.Female, Math.Max(18, Math.Min(80, mate.Person.Age)), mate.Person.Seed != 0 ? mate.Person.Seed : 1);
                 return;
             }
-            ContactPictures.Add(ContactId);
+            ContactPictures.Clear(ContactId);   // nobody lives in: the room to let, not the face of the last one
         }
 
         /// <summary>Adds the contact (or finds it again in a loaded save) and gives it its call. Safe to call again.</summary>

@@ -484,6 +484,15 @@ internal static partial class Program
         Check(pieceCode.Contains("BenchAltRoot = \"Madison Square Park\"") && pieceCode.Contains("BenchAltX = 192.79f") && pieceCode.Contains("BenchAltZ = 269.00f") && pieceCode.Contains("second[t]")
               && streetCode.Contains("AltRoot = GamePieces.BenchAltRoot") && parkCode.Contains("AltRoot = GamePieces.BenchAltRoot") && gameCode.Contains("AltRoot = GamePieces.BenchAltRoot"),
             "schools sources: the bench is looked for in Madison Square Park's group too when its own root is not there (the campus's, the streets' and the parks')");
+        // A copy already cut is recognised by the holder its cut is made on (a child of the copy's root), not asked again every second; a look root put away leaves the campus's paving and nets.
+        string cutCopy = MemberText(gameCode, "internal static bool CutCopy(");
+        string takeRoot = MemberText(gameCode, "internal static void TakeRoot("), take = MemberText(gameCode, "internal static void Take(ref GameObject root)");
+        string lookCode = Bare(ModSource(@"Schools\SchoolsDirector.Look.cs")), campusCode = Bare(ModSource(@"Schools\SchoolsDirector.Campus.cs"));
+        Check(cutCopy.Contains("root.Find(RootName + \" cut\") != null") && !cutCopy.Contains("TryGetComponent"),
+            "schools sources: a copy already cut is known by its holder of the cut, so no new carving obstacle is made for it each second");
+        Check(takeRoot.Length > 0 && !takeRoot.Contains("Made") && !takeRoot.Contains("_net") && take.Contains("TakeRoot(ref root);") && take.Contains("Made.Clear();") && take.Contains("_net = null;")
+              && !lookCode.Contains("SchoolsGame.Take(ref") && Occurs(lookCode, "SchoolsGame.TakeRoot(ref _lookRoot);") == 2 && campusCode.Contains("SchoolsGame.Take(ref _pieceRoot);"),
+            "schools sources: the look's root is taken away alone, the campus's paving and nets only with the campus");
     }
 
     // ---------------------------------------------------------------- the texts

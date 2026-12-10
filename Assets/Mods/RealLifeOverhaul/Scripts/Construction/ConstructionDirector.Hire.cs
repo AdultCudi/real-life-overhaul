@@ -125,7 +125,6 @@ namespace RealLifeOverhaul.Construction
             {
                 return "reallife_bld_answer_no_money";
             }
-            FreeProject(p);   // the company's crews, plant and site manager are not wanted on a builder's site
             int site = StartSite(p, r, out string why);
             if (site <= 0)
             {
@@ -152,6 +151,7 @@ namespace RealLifeOverhaul.Construction
             {
                 Spend(p, deposit);
             }
+            FreeProject(p);   // the company's crews, plant and site manager are not wanted on a builder's site, once its site is up (this clears the site number, so before it is kept)
             p.SiteId = site;
             p.Stage = ProjectStage.Building;
             p.StartDay = day;

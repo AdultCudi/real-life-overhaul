@@ -121,8 +121,7 @@ namespace RealLifeOverhaul.Careers
             }
             if (!ReferenceEquals(_newsOf, Save))
             {
-                string line = null;
-                _news = TechNews.Read(Save.modData != null && Save.modData.TryGetValue(CareersStore.NewsKey, out line) ? line : null);
+                _news = TechNews.Load(Save.modData, CareersStore.NewsKey);
                 _newsOf = Save;
             }
             bool study = Settings.CareersStudy;

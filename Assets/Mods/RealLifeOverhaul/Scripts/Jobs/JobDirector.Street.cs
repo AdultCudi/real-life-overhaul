@@ -116,8 +116,9 @@ namespace RealLifeOverhaul
             _guided = false;
             try
             {
-                // Only ours to clear while no delivery of the game's own is using it.
-                if (SaveGameManager.Current == null || SaveGameManager.Current.currentPlayerMission == null)
+                // Only ours to clear while no delivery of the game's own is using it, and while it still points at the job's marker
+                // (a booked set's venue may have it since: the careers' pin is theirs to take down).
+                if ((SaveGameManager.Current == null || SaveGameManager.Current.currentPlayerMission == null) && JobGuider.Shows(_guidedAt))
                 {
                     GuidersManager.ResetGuider(DirectionGuiderType.JobDestination);
                 }

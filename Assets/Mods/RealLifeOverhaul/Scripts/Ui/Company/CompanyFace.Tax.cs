@@ -63,7 +63,7 @@ namespace RealLifeOverhaul.Ui
             float h = pad * 2f + Math.Max(face, kh + UiTokens.S1 + th + (bh > 0f ? UiTokens.S1 + bh : 0f));
             int card = UiDraw.Box(s, at, x, y, cw, h, UiRole.Row, UiRole.None, UiTokens.RadiusLarge, UiFlags.Decor);
             UiAt inside = at.In(card);
-            UiDraw.Portrait(s, inside, x + pad, y + Mid(h, face), face, t.LeadAsker ?? string.Empty, t.LeadHue, UiRole.Warn);
+            UiDraw.Portrait(s, inside, x + pad, y + Mid(h, face), face, t.LeadFace ?? t.LeadAsker ?? string.Empty, t.LeadHue, UiRole.Warn);
             float cy = y + pad;
             UiDraw.TextMiddle(s, inside, tx, cy, kh, tw, UiStyle.SectionHeader, UiRole.Text2, t.LeadKicker ?? string.Empty, UiFlags.Label | UiFlags.Truncate);
             cy += kh + UiTokens.S1;
@@ -173,7 +173,7 @@ namespace RealLifeOverhaul.Ui
                 if (showManager && !string.IsNullOrEmpty(l.Manager))
                 {
                     float ps = UiTokens.AvatarSmall - UiTokens.S2;
-                    UiDraw.Portrait(s, inside, mx, ry + Mid(LicenceRow, ps), ps, l.Manager, l.ManagerHue, UiRole.None);
+                    UiDraw.Portrait(s, inside, mx, ry + Mid(LicenceRow, ps), ps, l.ManagerFace ?? l.Manager, l.ManagerHue, UiRole.None);
                     UiDraw.TextMiddle(s, inside, mx + ps + UiTokens.S2, ry, LicenceRow, managerW - ps - UiTokens.S2, UiStyle.Small, UiRole.Text2, l.Manager, UiFlags.Truncate);
                 }
                 UiDraw.Chip(s, inside, sx, ry + (LicenceRow - UiTokens.Badge - UiTokens.S1) / 2f, l.State ?? string.Empty, l.StateTone, stateW);

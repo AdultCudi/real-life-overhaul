@@ -82,10 +82,13 @@ namespace RealLifeOverhaul
         /// <summary>For CarTuning's "have the options changed" number: changes whenever any build does.</summary>
         public static int Stamp => GarageState.Version & 0x1FFF;
 
+        /// <summary>Whether the parts act on the cars at all: the one test every cost and effect of a part goes by (wear, premium, loudness, handling).</summary>
+        public static bool Active => Settings.Garage && Settings.GarageTuning;
+
         /// <summary>A car's modifiers by vehicle id; neutral when the option is off or it has no build.</summary>
         public static GarageModifiers Of(string vehicleId)
         {
-            GarageBuild build = Settings.Garage && Settings.GarageTuning ? GarageState.Of(vehicleId) : null;
+            GarageBuild build = Active ? GarageState.Of(vehicleId) : null;
             return build != null ? build.Modifiers() : GarageModifiers.None;
         }
 
@@ -130,6 +133,7 @@ namespace RealLifeOverhaul
                 if (_applied != null)
                 {
                     Restore();
+                    _version = -1;   // (what was seen no longer describes the car: the parts go on again once car tuning lets go)
                 }
                 return;
             }
@@ -138,7 +142,7 @@ namespace RealLifeOverhaul
             NwhVehicle vehicle = car != null ? car.vehicleController : null;
             CarTuning tuning = CarTuning.Instance;
             NwhVehicle tuned = tuning != null ? tuning.Tuned : null;
-            bool option = Settings.Garage && Settings.GarageTuning;
+            bool option = Active;
             bool overwritten = _applied != null && _gearsWritten && _applied.powertrain.transmission.finalGearRatio != _finalWritten;
             if (vehicle == _seen && tuned == _seenTuned && GarageState.Version == _version && option == _option && Settings.CarTuning == _carTuning && !overwritten)
             {

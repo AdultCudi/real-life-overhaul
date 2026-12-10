@@ -285,8 +285,8 @@ namespace RealLifeOverhaul
             {
                 _front = -1;
                 _orderOver = now;
+                ClearCounter();   // only the customer at the counter takes their cup with them: one withdrawn from the queue leaves the counter as it is
             }
-            ClearCounter();
             _state[i] = Guest.Leaving;
             _walkAt[i] = now + after;
             _until[i] = now + 30f + after;

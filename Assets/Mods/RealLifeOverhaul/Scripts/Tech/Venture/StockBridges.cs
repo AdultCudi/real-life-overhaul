@@ -30,10 +30,10 @@ namespace RealLifeOverhaul.Tech
         public static Func<System.Collections.Generic.IList<string>, int> Sweep;
 
         /// <summary>
-        /// A firm's business moved to another building: the old place, the new one and the day of the move. The market's stock follows it (<see cref="StockMove"/>), or, if it left the market
-        /// for the move, is listed again; returns that as a number (0 nothing, 1 followed, 2 listed again).
+        /// A firm's business moved to another building: the old place, the new one, the day of the move and whether it replaced the firm that stood there (a listed one's stock ends with
+        /// it). The market's stock follows it (<see cref="StockMove"/>), or, if it left the market for the move, is listed again; returns that as a number (0 nothing, 1 followed, 2 listed again).
         /// </summary>
-        public static Func<string, string, int, int> Move;
+        public static Func<string, string, int, bool, int> Move;
 
         /// <summary>
         /// A firm's stock brought back to the firm's real books: the firm's place and the day after which statements were not counted for it (0 for none). The wiring reads the statements of every

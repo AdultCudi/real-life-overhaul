@@ -351,10 +351,9 @@ namespace RealLifeOverhaul.Economy
                 {
                     events.Add(new BlockEvent { Kind = BlockEvent.Unwanted, Id = b.Id, Name = rival >= 0 ? b.Bids[rival].Rival : string.Empty });
                 }
-                Lose(book, b, rival >= 0 ? BlockWhy.Rival : BlockWhy.Nobody);
+                Lose(b, rival >= 0 ? BlockWhy.Rival : BlockWhy.Nobody, day);
                 b.Rival = winner;
             }
-            Tidy(book);
         }
 
         private static void Reputation(AgencyFile agency, string district, int change)
@@ -362,9 +361,11 @@ namespace RealLifeOverhaul.Economy
             AgencyRules.Reputation(agency, district, change);
         }
 
-        private static void Lose(AgencyBook book, ManagedBlock b, BlockWhy why)
+        // A lost block's Until is the day it was lost: Tidy keeps the newest by it, and nothing else reads it once the block is lost (the page only sorts by it).
+        private static void Lose(ManagedBlock b, BlockWhy why, int day)
         {
             b.Stage = (int)BlockStage.Lost;
+            b.Until = day;
             b.Why = (int)why;
             b.Pitched = false;
             b.Bids.Clear();
@@ -372,44 +373,52 @@ namespace RealLifeOverhaul.Economy
             b.Collected = b.HappySum = b.HappyDays = 0;
         }
 
-        /// <summary>Only the newest of the blocks lost are kept for the page.</summary>
+        /// <summary>
+        /// Only the newest of the blocks lost are kept for the page: the ones lost longest ago go first, whatever their place in the list. Not called inside a pass whose events
+        /// still name a block (<see cref="Decide"/>, <see cref="MonthEnd"/>): the director tidies once they are told, so a notice can still read the block it is about.
+        /// </summary>
         public static void Tidy(AgencyBook book)
         {
             int lost = book.Count(BlockStage.Lost);
-            for (int i = 0; i < book.Blocks.Count && lost > AgencyBookCatalogue.LostKept; i++)
+            while (lost > AgencyBookCatalogue.LostKept)
             {
-                if (book.Blocks[i].Stage == (int)BlockStage.Lost)
+                int oldest = -1;
+                for (int i = 0; i < book.Blocks.Count; i++)
                 {
-                    book.Blocks.RemoveAt(i);
-                    i--;
-                    lost--;
+                    ManagedBlock b = book.Blocks[i];
+                    if (b.Stage == (int)BlockStage.Lost && (oldest < 0 || b.Until < book.Blocks[oldest].Until))
+                    {
+                        oldest = i;
+                    }
                 }
+                book.Blocks.RemoveAt(oldest);
+                lost--;
             }
         }
 
-        /// <summary>The player hands a held block back: nothing owed, a little reputation lost. False if it is not held.</summary>
-        public static bool Resign(AgencyFile agency, int id)
+        /// <summary>The player hands a held block back on this day: nothing owed, a little reputation lost. False if it is not held.</summary>
+        public static bool Resign(AgencyFile agency, int id, int day)
         {
             ManagedBlock b = agency.Book.Find(id);
             if (b == null || !b.Held)
             {
                 return false;
             }
-            Lose(agency.Book, b, BlockWhy.Resigned);
+            Lose(b, BlockWhy.Resigned, day);
             Reputation(agency, b.District, AgencyBookCatalogue.RepResigned);
             Tidy(agency.Book);
             return true;
         }
 
-        /// <summary>Every held block lapses: the agency shut, or the part went off. Nothing is paid for the running month.</summary>
-        public static void CloseAll(AgencyFile agency)
+        /// <summary>Every held block lapses on this day: the agency shut, or the part went off. Nothing is paid for the running month.</summary>
+        public static void CloseAll(AgencyFile agency, int day)
         {
             AgencyBook book = agency.Book;
             for (int i = 0; i < book.Blocks.Count; i++)
             {
                 if (book.Blocks[i].Stage != (int)BlockStage.Lost)
                 {
-                    Lose(book, book.Blocks[i], BlockWhy.Resigned);
+                    Lose(book.Blocks[i], BlockWhy.Resigned, day);
                 }
             }
             Tidy(book);
@@ -578,7 +587,7 @@ namespace RealLifeOverhaul.Economy
             if (b.Strikes >= AgencyBookCatalogue.StrikesMost)
             {
                 Reputation(agency, b.District, AgencyBookCatalogue.RepLost);
-                Lose(agency.Book, b, BlockWhy.Inspection);
+                Lose(b, BlockWhy.Inspection, day);
                 agency.Book.Lost++;
                 events.Add(new BlockEvent { Kind = BlockEvent.Dropped, Id = b.Id });
             }
@@ -595,9 +604,9 @@ namespace RealLifeOverhaul.Economy
         /// <summary>
         /// The market's month has turned: each held block pays its fee on the rent collected in the month, less half of it when the tenants were not kept as satisfied as the owner
         /// asked, and a third miss in a row ends the block. Done once for a month (<see cref="AgencyBook.Month"/>): a second call for the same month does nothing, so no fee is paid
-        /// twice. False if the month was already done.
+        /// twice. False if the month was already done. A block lost here is stamped with <paramref name="day"/>.
         /// </summary>
-        public static bool MonthEnd(AgencyFile agency, int month, List<BlockEvent> events)
+        public static bool MonthEnd(AgencyFile agency, int month, int day, List<BlockEvent> events)
         {
             AgencyBook book = agency.Book;
             if (month <= book.Month)
@@ -645,12 +654,11 @@ namespace RealLifeOverhaul.Economy
                 if (b.Missed >= AgencyBookCatalogue.MissesMost)
                 {
                     Reputation(agency, b.District, AgencyBookCatalogue.RepLost);
-                    Lose(book, b, BlockWhy.Standard);
+                    Lose(b, BlockWhy.Standard, day);
                     book.Lost++;
                     events.Add(new BlockEvent { Kind = BlockEvent.Dropped, Id = b.Id });
                 }
             }
-            Tidy(book);
             return true;
         }
 

@@ -192,6 +192,11 @@ internal static partial class Program
         FlareBatchRules.Plan(BatchRow(0, 0, 0, 5, 5), new List<int> { 5 }, 60, second);
         sum.Add(second, "C");
         Check(sum.Businesses == 2 && sum.Name == null && sum.Before == (plan.Before + second.Before) / 2, "Flare bulk: across businesses the rating is the average of theirs");
+        // a business with poor reviews left to the player: the next business is left the room the answers did not use, as the press leaves it
+        var left = new FlareBatchPlan();
+        FlareBatchRules.Plan(BatchRow(6, 4, 5, 30, 40), new List<int> { 1, 1, 2, 5, 5, 4, 3 }, FlareBatchRules.Most, left);
+        Check(left.Left > 0 && FlareBatchRules.RoomAfter(FlareBatchRules.Most, left) == FlareBatchRules.Most - left.Answers && FlareBatchRules.RoomAfter(FlareBatchRules.Most, left) > FlareBatchRules.Most - left.Ways.Count,
+            "Flare bulk: the preview spends the press's budget by the answers made, so reviews left to the player do not shrink the next business's room (" + left.Left + " left, room " + FlareBatchRules.RoomAfter(FlareBatchRules.Most, left) + ")");
     }
 
     // The words: every variant is written, differs, carries the reviewer and the business, and a run of answers does not repeat.

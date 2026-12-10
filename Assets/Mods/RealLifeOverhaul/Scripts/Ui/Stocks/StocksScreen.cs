@@ -289,7 +289,7 @@ namespace RealLifeOverhaul.Ui
                 {
                     return false;
                 }
-                int now = StocksBuild.TicketPrice(book, quoted, !_buy, _kind, _price);
+                int now = StocksBuild.TicketPrice(book, quoted, !StocksBuild.TicketBuy(book, _stock, _kind, _buy), _kind, _price);
                 int step = Math.Max(1, now / 100);
                 _price = Math.Max(1, command == StocksLay.PriceLess ? now - step : now + step);
                 _dirty = true;
@@ -572,7 +572,7 @@ namespace RealLifeOverhaul.Ui
                 return true;
             }
             bool closing = _kind >= 2;
-            bool buy = closing ? book.Held(_stock) < 0 : _buy;
+            bool buy = StocksBuild.TicketBuy(book, _stock, _kind, _buy);
             OrderType type = StocksBuild.TypeOf(_kind);
             int price = StocksBuild.TicketPrice(book, quoted, !buy, _kind, _price);
             OrderSide side = buy ? OrderSide.Buy : OrderSide.Sell;
@@ -606,7 +606,7 @@ namespace RealLifeOverhaul.Ui
                 return false;
             }
             bool closing = kind >= 2;
-            bool buy = closing ? book.Held(stockId) < 0 : wantBuy;
+            bool buy = StocksBuild.TicketBuy(book, stockId, kind, wantBuy);
             OrderType type = StocksBuild.TypeOf(kind);
             int price = StocksBuild.TicketPrice(book, quoted, !buy, kind, typed);
             OrderSide side = buy ? OrderSide.Buy : OrderSide.Sell;

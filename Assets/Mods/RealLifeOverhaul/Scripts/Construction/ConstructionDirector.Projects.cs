@@ -440,6 +440,10 @@ namespace RealLifeOverhaul.Construction
                 p.Area = Math.Max(1, d.TotalSqm);
             }
             p.PlansDone = false;
+            if (p.PlansDay == int.MaxValue)
+            {
+                WithdrawBrief(CommissionId(p));   // the brief at the practice was for the old design
+            }
             p.PlansDay = 0;
         }
 
@@ -584,6 +588,10 @@ namespace RealLifeOverhaul.Construction
             if (p.Architect == ArchitectKind.Staff && !ConstructionGame.Employee(p.ArchitectId, out _))
             {
                 return "reallife_bld_answer_no_architect";
+            }
+            if (p.Architect == ArchitectKind.Player && !CommissionRoom(CommissionId(p)))
+            {
+                return "reallife_bld_answer_practice_full";   // before a fee: a brief the practice cannot take would be paid for and never designed
             }
             PlansQuote quote = QuoteOf(p);
             bool redraw = p.Applications > 0;
@@ -1021,9 +1029,19 @@ namespace RealLifeOverhaul.Construction
 
         // The project's site set out in the city's programme, for the company's crews (contractor 0) or a builder it hired:
         // a plot's frame on its lot, a refit behind a hoarding at its front, a rebuild in the game's scaffolding to the roof.
+        // A site refused leaves the project as it was: the finish stays open to choose until a site is up.
         private int StartSite(ProjectFile p, int contractor, out string why)
         {
-            p.FinishFixed = true;   // the site is set out on the finish chosen, or the standard one
+            int site = SetOutSite(p, contractor, out why);
+            if (site > 0)
+            {
+                p.FinishFixed = true;   // the site is set out on the finish chosen, or the standard one
+            }
+            return site;
+        }
+
+        private int SetOutSite(ProjectFile p, int contractor, out string why)
+        {
             p.Hours = SiteHours(p);
             if (p.Kind == ProjectKind.Parking)
             {
@@ -1063,6 +1081,10 @@ namespace RealLifeOverhaul.Construction
                 DemolitionGivenUp(p);   // a building coming down stands again as it was
             }
             FreeProject(p);
+            if (p.Architect == ArchitectKind.Player)
+            {
+                WithdrawBrief(CommissionId(p));   // its brief at the practice would only take a place from the next project's
+            }
             p.Stage = ProjectStage.Abandoned;
             LotFile lot = _state.Lot(p.Lot);
             if (lot != null)

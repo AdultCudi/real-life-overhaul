@@ -37,6 +37,7 @@ namespace RealLifeOverhaul.Ui
             public Func<Transform, GameObject> Panel;
             public Func<IUiScreen> Screen;
             public PhoneApp App;
+            public bool GaveUp;   // the phone refused it for good (its id is taken): not offered again until the apps are given back
 
             public string ScreenId => ScreenPrefix + Id;
         }
@@ -157,7 +158,7 @@ namespace RealLifeOverhaul.Ui
         {
             for (int i = 0; i < Apps.Count; i++)
             {
-                if (Apps[i].App == null)
+                if (Apps[i].App == null && !Apps[i].GaveUp)
                 {
                     Put(Apps[i]);
                 }
@@ -170,6 +171,7 @@ namespace RealLifeOverhaul.Ui
             for (int i = 0; i < Apps.Count; i++)
             {
                 AppEntry e = Apps[i];
+                e.GaveUp = false;   // a new city or a switch back on asks the phone once more
                 if (e.App != null)
                 {
                     e.App.Remove();
@@ -198,7 +200,8 @@ namespace RealLifeOverhaul.Ui
                 def.KitScreen = e.ScreenId;
                 def.KitIcon = UiIcon.Code;
             }
-            e.App = PhoneApp.Install(def, out bool _);
+            e.App = PhoneApp.Install(def, out bool again);
+            e.GaveUp = e.App == null && !again;   // a refusal that will not change is logged once, not every second
             if (e.App != null && e.Screen != null)
             {
                 UiShell.Face(e.App, def);   // the frame draws the kit screen over the panel while the interface and the app's breaker allow it

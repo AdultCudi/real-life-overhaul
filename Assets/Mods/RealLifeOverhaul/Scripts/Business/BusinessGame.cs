@@ -711,7 +711,7 @@ namespace RealLifeOverhaul
                 {
                     continue;
                 }
-                bool coming = c.nextDeliveryDay > day || (c.nextDeliveryDay == day && TimeHelper.CurrentHour < 7);
+                bool coming = c.nextDeliveryDay > day || (c.nextDeliveryDay == day && TimeHelper.CurrentHour < DeliveryHelper.DeliveryHour);   // the game brings them at eight, not seven
                 if (coming && c.nextDeliveryDay <= day + 2 && (best == null || c.nextDeliveryDay < best.nextDeliveryDay))
                 {
                     best = c;

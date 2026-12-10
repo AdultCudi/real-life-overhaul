@@ -384,6 +384,13 @@ internal static partial class Program
         // The record, the minute's line and the test.
         Check(InOrder(watch, "HotSpots.On = true;", "BizPaceWatch.Arm(true);") && InOrder(watch, "HotSpots.On = false;", "BizPaceWatch.Arm(false);") && InOrder(watch, "HotSpots.Settle(Time.frameCount);", "BizPaceWatch.Frame(Time.frameCount);")
               && lines.Contains("BizPaceWatch.MinuteLine(_line);"), "bizman pace source: the session record arms the watch, closes its episodes each frame and ends the minute's line with its book");
+        // A walk stopped by a BizMan that would not open says so; the unsaved Settings tab's sentence is for that cause alone.
+        string test = ModSource("BizPace/BizPaceTest.cs");
+        Check(test.Contains("openFailed ? \"reallife_perf_test_bizman_no_open\" : \"reallife_perf_test_bizman_unsaved\"") && InOrder(test, "stopped = \"BizMan would not open\";", "openFailed = true;", "stopped = \"the Settings tab holds changes not saved\";"),
+            "bizman pace source: a walk stopped by BizMan failing to open is not told as unsaved Settings changes");
+        Dictionary<string, string> en = LoadWords(System.IO.Path.Combine(DesignLocales, "en.json"));
+        Check(en != null && en.TryGetValue("reallife_perf_test_bizman_no_open", out string noOpen) && noOpen.Length > 0 && noOpen.Length <= 240 && !noOpen.Contains('!') && !noOpen.Contains((char)0x2014) && !noOpen.Contains((char)0x2013) && !noOpen.Contains("  ")
+              && noOpen != en["reallife_perf_test_bizman_unsaved"], "bizman pace texts: the notice for a BizMan that would not open is there in English, short, plain, and not the unsaved one");
         Check(features.Contains(".Test(\"reallife_perf_test_bizman\", BizPace.BizPaceTest.Run)"), "bizman pace source: the test is under Performance in Options > Tests");
         Check(game.Contains("GameContract.BizPaceContainers") && ModSource("Core/GameContract.cs").Contains("ContractBook.Part(\"bizman_pace\""), "bizman pace source: the marks read BizMan's pages through the game contract");
         Check(!game.Contains("FindObject") && !game.Contains("GetComponentsInChildren"), "bizman pace source: the marks are put on by a look at BizMan's own pages, never a search of the scene");

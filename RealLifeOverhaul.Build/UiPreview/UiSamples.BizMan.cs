@@ -647,13 +647,14 @@ internal static partial class UiSamples
     private static void Interior(UiWords t, BizManModel m)
     {
         BizManLine L(BizManLineKind kind, string words, UiRole tone = UiRole.None) => new BizManLine { Kind = kind, Words = words, Tone = tone };
+        BizManLine Score(string label, int score) => new BizManLine { Kind = BizManLineKind.Score, Words = label, Score = score };
         m.Lines = new[]
         {
             L(BizManLineKind.Heading, t("reallife_interior_head_place", "The place")),
-            L(BizManLineKind.Line, "Overall: 58 of 100"),
+            Score("Overall", 58),
             L(BizManLineKind.Line, "Standard expected in Midtown: 64"),
-            L(BizManLineKind.Line, "Interior design: 61 of 100"),
-            L(BizManLineKind.Line, "Decor: 52 of 100"),
+            Score("Interior design", 61),
+            Score("Decor", 52),
             L(BizManLineKind.Heading, t("reallife_interior_head_decor", "Decor by kind")),
             L(BizManLineKind.Line, "Plants: 80% of its share, 6 placed"),
             L(BizManLineKind.Line, "Art: 40% of its share, 2 placed"),
@@ -662,7 +663,7 @@ internal static partial class UiSamples
             L(BizManLineKind.Line, "Floor area: 180 square metres"),
             L(BizManLineKind.Heading, t("reallife_interior_head_condition", "Condition")),
             L(BizManLineKind.Line, "Wear: 46%", UiRole.WarnText),
-            L(BizManLineKind.Line, "Cleanliness: 93 of 100"),
+            Score("Cleanliness", 93),
         };
         m.Pages = new[]
         {

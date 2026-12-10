@@ -258,6 +258,10 @@ namespace RealLifeOverhaul.Dynasty
         // When the present marriage began, as the dynasty knows it (DynastyRules.NoteWedding): the relief for a married partner is for a marriage of the window's length.
         private void NoteWedding(int day)
         {
+            if (!FamilyKnown())
+            {
+                return;   // family life not loaded yet, or off: its "not married" is no answer, and the day kept stays
+            }
             int wedding = -1;
             try
             {
@@ -270,6 +274,20 @@ namespace RealLifeOverhaul.Dynasty
             _state.Wed = DynastyRules.NoteWedding(_state.Wed, wedding >= 0, Math.Max(0, wedding), _fresh, day);
         }
 
+        // Whether family life answers for real now (loaded and on); the answers are left alone while it does not.
+        private bool FamilyKnown()
+        {
+            try
+            {
+                return DynastyBridges.FamilyKnown != null && DynastyBridges.FamilyKnown();
+            }
+            catch (Exception e)
+            {
+                Logger?.Error(e);
+                return false;
+            }
+        }
+
         /// <summary>The wedding day as the dynasty knows it, for the people it reads; 0 not married or not read.</summary>
         internal int WedDay => _loaded ? _state.Wed : 0;
 
@@ -279,9 +297,9 @@ namespace RealLifeOverhaul.Dynasty
         // A child seen grown for the first time: family life stops counting their years at eighteen, so the day is kept and their age goes on from it.
         private void SeeGrown(int day)
         {
-            if (DynastyBridges.GrownChildren == null)
+            if (DynastyBridges.GrownChildren == null || !FamilyKnown())
             {
-                return;
+                return;   // family life not loaded yet, or off: no children seen is no answer, and the days kept stay
             }
             _names.Clear();
             DynastyBridges.GrownChildren(_names);

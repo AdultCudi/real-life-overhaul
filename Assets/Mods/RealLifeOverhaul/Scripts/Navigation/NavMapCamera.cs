@@ -121,14 +121,13 @@ namespace RealLifeOverhaul.Nav
             {
                 return;
             }
-            _pitched = false;
             CityManager city = InstanceBehavior<CityManager>.Instance;
             CityMap map = city != null ? city.cityMap : null;
             if (map != null && map.cityMapCam != null && _virtual != null)
             {
-                Tilt(map, Map25View.TiltPitch, false);   // at once: the map is shutting
-                _pitched = false;
+                Tilt(map, Map25View.TiltPitch, false);   // at once: the map is shutting; the camera counts as held while this runs, for Tilt does nothing to the game's own tilt otherwise
             }
+            _pitched = false;
         }
 
         private void OnDisable()

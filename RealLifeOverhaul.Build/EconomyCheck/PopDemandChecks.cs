@@ -21,6 +21,7 @@ internal static partial class Program
     private static void PopDemandChecks()
     {
         PopDemandMeasure();
+        PopDemandWhole();
         PopDemandAnchor();
         PopDemandRulesChecks();
         PopDemandYears();
@@ -152,6 +153,42 @@ internal static partial class Program
             }
         }
         Check(Array.TrueForAll(grouped, g => g == 1), "population demand: every demand is shown in exactly one business type's screen");
+    }
+
+    // A day's measure takes many frames: until it is finished every reader (the council's electorate, a guest's snapshot) reads the last whole day.
+    private static void PopDemandWhole()
+    {
+        PopDemandState m = DemandMade(20261101, out PopulationSim sim, out PopulationState s);
+        var job = new PopDemandJob();
+        DemandDay(sim, s, m, job, s.Day + 1);
+        int[] adults = (int[])m.Adults.Clone(), households = (int[])m.Households.Clone(), businesses = (int[])m.Businesses.Clone();
+        long[] income = (long[])m.Income.Clone();
+        int last = m.Day;
+        sim.BeginDay(s.Day + 1, Ordinary, null);
+        sim.RunAll();
+        job.Begin(s, sim.Demand, sim.Pulls, m);
+        bool whole = true;
+        int slices = 0;
+        for (bool done = false; !done && slices < 10000; slices++)
+        {
+            WorkSlice slice = WorkSlice.Of(0, 1);
+            done = job.Step(ref slice);
+            if (!done)
+            {
+                whole &= m.Day == last && m.Adults.Length == adults.Length;
+                for (int d = 0; whole && d < adults.Length; d++)
+                {
+                    whole &= m.Adults[d] == adults[d] && m.Households[d] == households[d] && m.Businesses[d] == businesses[d] && m.Income[d] == income[d];
+                }
+            }
+        }
+        Check(whole && slices > 3 && m.Day == s.Day, "population demand: while a day is being measured every district still holds the last whole day (" + slices + " slices)");
+        long sum = 0;
+        for (int d = 0; d < m.Districts; d++)
+        {
+            sum += m.Adults[d];
+        }
+        Check(sum == m.Now[(int)PopSource.Adults] && sum > 0, "population demand: and the finished day's districts are published with its day");
     }
 
     // ---------------------------------------------------------------- the anchor: nothing jumps

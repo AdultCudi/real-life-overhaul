@@ -298,7 +298,7 @@ namespace RealLifeOverhaul.Ui
                 case MoneyAct.Borrow: return Borrow(director, OwnBankBuild.BorrowDollars(view, _facts) * 100L);
                 case MoneyAct.Repay:
                     {
-                        bool ok = director.Repay(OwnBankBuild.BorrowDollars(view, _facts) * 100L, out string why);
+                        bool ok = director.Repay(OwnBankBuild.RepayDollars(view, _facts) * 100L, out string why);
                         Warn(ok ? null : why);
                         return ok;
                     }

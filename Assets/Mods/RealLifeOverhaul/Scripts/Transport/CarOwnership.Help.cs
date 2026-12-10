@@ -1,4 +1,5 @@
 using System;
+using UI.Notification;
 using UnityEngine;
 
 namespace RealLifeOverhaul
@@ -64,7 +65,12 @@ namespace RealLifeOverhaul
                 {
                     return;
                 }
-                bool called = _roadside.Call(_helpJob, _car, _record, Time.time);
+                bool broke = !_roadside.Active && CarRoadside.CannotPay(_helpJob, _record);
+                bool called = !broke && _roadside.Call(_helpJob, _car, _record, Time.time);
+                if (broke)
+                {
+                    Notifications.ShowInsufficientMoney();   // the panel stays: the player may have the money in a moment
+                }
                 if (Meta.Dev.Verbose)
                 {
                     Logger?.Info("Car check (choice): " + (_helpJob == RoadsideJob.Breakdown ? "roadside assistance" : "a can of fuel") + " from the panel over the car: "

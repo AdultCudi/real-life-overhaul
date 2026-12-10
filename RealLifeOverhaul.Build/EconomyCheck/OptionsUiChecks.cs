@@ -17,6 +17,7 @@ internal static partial class Program
         OptionsPageChecks();
         OptionsTextChecks();
         OptionsCodeChecks();
+        OptionsValueChecks();
         UiOnly = "options";   // the two screens' layouts alone (UiChecks.Options.cs)
         UiScreenChecks();
     }
@@ -90,6 +91,24 @@ internal static partial class Program
             "options: the head says the build and the mods, or the mods alone while the build is not known");
         Check(OptionsRules.Changed(new[] { 1f, 2f, 3f }, new[] { 1f, 5f, 9f }, new[] { false, false, true }, 3) == 1, "options: the custom difficulty counts what differs from what is applied, the locked values left out");
         Check(OptionsRules.Step(0f, 1f, false) == 0.05f && OptionsRules.Step(1f, 5f, true) == 1f, "options: the steps of a slider");
+        // The history of pages: the page opened on is the first step Back reaches (it was never put in the list, so Back stayed grey one step early).
+        var past = new List<int>();
+        int at = -1;
+        OptionsRules.Remember(past, ref at, 0, 1);
+        Check(past.Count == 2 && past[0] == 0 && past[1] == 1 && at == 1, "options: Graphics then Audio keeps both, so Back reaches the page the player opened on (" + string.Join(",", past) + ", at " + at + ")");
+        OptionsRules.Remember(past, ref at, 1, 2);
+        at--;   // Back to Audio
+        OptionsRules.Remember(past, ref at, 1, 1);
+        Check(past.Count == 3 && at == 1, "options: a press on the page already on view adds no step");
+        OptionsRules.Remember(past, ref at, 1, 3);
+        Check(past.Count == 3 && past[2] == 3 && at == 2 && past[0] == 0 && past[1] == 1, "options: a new page after a step Back drops the steps ahead and keeps the ones behind");
+        var moved = new List<int> { 0, 1 };
+        int movedAt = 1;
+        OptionsRules.Remember(moved, ref movedAt, 4, 2);   // the page on view moved without a step of its own (the screen reopened elsewhere)
+        Check(moved.Count == 4 && moved[2] == 4 && moved[3] == 2 && movedAt == 3, "options: a page on view that the history does not end on is put in first");
+        string optionsSource = ModSource(@"Ui\Options\OptionsScreen.Input.cs"), settingsSource = ModSource(@"Ui\Settings\SettingsScreen.Rows.cs");
+        Check(optionsSource.Contains("OptionsRules.Remember(_past, ref _at, _chosen, group)") && settingsSource.Contains("OptionsRules.Remember(_past, ref _at, _group, group)"),
+            "options: both screens, the city's Options and Mod settings, take their history steps from the one rule");
     }
 
     // The rows of Controls as the page builds them from the game's own bindings (the sample's), and what each carries.
@@ -310,7 +329,7 @@ internal static partial class Program
         Check(Occurs(diff, "Def(GameContract.Diff") == 22, "options: all twenty two options of the custom difficulty are on its pages (" + Occurs(diff, "Def(GameContract.Diff") + ")");
 
         // Commands: this job's block, nobody else's.
-        Check(screen.Contains("public const int NameCommand = 9501;"), "options: its own command is in the block 9500 to 9519");
+        Check(screen.Contains("public const int NameCommand = UiOptions.NameCommand;") && ModSource(@"Ui\Options\UiOptions.cs").Contains("public const int NameCommand = 9501;"), "options: its own command is in the block 9500 to 9519");
         var taken = new List<string>();
         foreach (string file in Directory.GetFiles(System.IO.Path.GetDirectoryName(ModSourcePath(@"Ui\UiDraw.cs")), "*.cs", SearchOption.AllDirectories))
         {
@@ -325,5 +344,34 @@ internal static partial class Program
         // A look at the game's controls a few times a second, nothing a frame but while a key is awaited.
         Check(screen.Contains("private const float Every = 0.25f;") && MemberText(screen, "public bool Dirty").Contains("if (_listen >= 0)") && MemberText(screen, "public bool Dirty").Contains("Time.unscaledTime >= _next"),
             "options: the game's controls are looked at four times a second, and each frame only while a key is awaited");
+    }
+
+    // What the Settings app, the presets and Export read as the player's value, and the rows that stand free of their section's main switch.
+    private static void OptionsValueChecks()
+    {
+        foreach (string id in new[] { "police_presence", "patrol_frequency", "crime_frequency", "accident_frequency" })
+        {
+            Check(RealLifeOverhaul.Meta.OptionValueRules.CivicScaled(id), "options: " + id + " is scaled by civic policy, so it is read from what is saved, never from the field civic life rewrites");
+        }
+        Check(!RealLifeOverhaul.Meta.OptionValueRules.CivicScaled("civic_elections") && !RealLifeOverhaul.Meta.OptionValueRules.CivicScaled("police_caps") && !RealLifeOverhaul.Meta.OptionValueRules.CivicScaled(null),
+            "options: any other option, and none, is read from its field as before");
+        string effects = ModSource(@"Civic\CivicEffects.cs"), settings = ModSource(@"Core\Settings.cs"), table = ModSource(@"Meta\SettingsTable.cs");
+        Check(effects.Contains("ref Settings.PolicePresence, ") && effects.Contains("ref Settings.PatrolFrequency, ") && effects.Contains("ref Settings.CrimeFrequency, ") && effects.Contains("ref Settings.AccidentFrequency, ")
+              && settings.Contains("PolicePresenceId = \"police_presence\"") && settings.Contains("PatrolFrequencyId = \"patrol_frequency\"")
+              && settings.Contains("CrimeFrequencyId = \"crime_frequency\"") && settings.Contains("AccidentFrequencyId = \"accident_frequency\""),
+            "options: the four scaled ids are the four options civic life scales in CivicEffects.Apply");
+        Check(MemberText(table, "public static int Current(OptionInfo info)").Contains("info.Field != null && !OptionValueRules.CivicScaled(info.Id)"),
+            "options: the table's current value of a scaled option is the saved one, for Export, the presets' backup, Detect and the Settings app");
+
+        RealLifeOverhaul.Meta.TreeRow christmas = RealLifeOverhaul.Meta.OptionsTree.Row("christmas_street");
+        Check(christmas != null && christmas.Free && christmas.Needs.Length == 0 && RealLifeOverhaul.Meta.OptionsTree.SectionOf("christmas_street") != null && RealLifeOverhaul.Meta.OptionsTree.SectionOf("christmas_street").Id == "citylife",
+            "options: the Christmas street switch stands in City life but works whatever City life says (the decorations are the season's, not the city's people), so it is never greyed");
+
+        string view = ModSource(@"Meta\SettingsView.cs"), rows = ModSource(@"Meta\SettingsView.Rows.cs");
+        string changed = MemberText(view, "public void Changed()");
+        Check(changed.Contains("_textsMade = false;") && changed.Contains("Typed(_query);") && changed.Contains("_mode == ModeDiffer") && changed.Contains("OnPresetsPage()") && changed.Contains("Refresh();") && changed.Contains("RefillAll();"),
+            "settings app: after a preset, import or reset the search texts are made again, and a search, the differences and the presets page are written whole");
+        Check(MemberText(rows, "private void Moved(Slot changed)").Contains("_textsMade = false;") && MemberText(rows, "private void Moved(Slot changed)").Contains("Typed(_query);"),
+            "settings app: switching the test tools on or off makes the search texts again, so a search finds them without closing the app");
     }
 }

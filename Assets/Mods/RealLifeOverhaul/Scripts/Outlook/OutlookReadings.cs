@@ -268,7 +268,10 @@ namespace RealLifeOverhaul.Outlook
             return s;
         }
 
-        /// <summary>Begins a look: no districts and no sectors yet.</summary>
+        /// <summary>
+        /// Begins a look: no districts and no sectors yet, and the player's figures and the tax at none. The readings last the whole session
+        /// and a part only sets what it finds, so a bill paid, or another save, would show the last look's figures.
+        /// </summary>
         public void Begin()
         {
             _districts = 0;
@@ -276,6 +279,10 @@ namespace RealLifeOverhaul.Outlook
             _businesses = 0;
             _estates = 0;
             Carried = MoreBusinesses = MoreEstates = 0;
+            TaxPercent = TaxDue = TaxDay = 0;
+            Debt = 0;
+            WagesTomorrow = RentTomorrow = 0;
+            Shops = Buildings = 0;
             CityOn = JobsOn = MarketOn = CouncilOn = false;
             for (int k = 0; k < Kinds; k++)
             {

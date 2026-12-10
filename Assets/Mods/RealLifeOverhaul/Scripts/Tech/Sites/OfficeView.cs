@@ -26,7 +26,7 @@ namespace RealLifeOverhaul.Tech
 
         public string Said => _said.ToString();
 
-        public bool Begin(BuildingManager building, string name)
+        public bool Begin(BuildingManager building, string name, VisitDoor visit)
         {
             End();
             PlayerController player = Helpers.PlayerHelper.PlayerController;
@@ -34,7 +34,7 @@ namespace RealLifeOverhaul.Tech
             {
                 return false;
             }
-            if (!RoomMeasure.Door(building, player.transform.position, player.transform.forward, out Vector3 door, out Vector3 _))
+            if (!RoomMeasure.Door(building, player.transform.position, player.transform.forward, visit, out Vector3 door, out Vector3 _))
             {
                 return false;
             }

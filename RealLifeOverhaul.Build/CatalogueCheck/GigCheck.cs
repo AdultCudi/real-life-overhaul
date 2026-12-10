@@ -196,6 +196,13 @@ namespace RealLifeOverhaul
             if (Math.Abs(storm.Fee / fair.Fee - GigOffers.StormPay) > 1e-4) fail("storm pay is not the stated share more");
             GigOffer indoors = GigOffers.Draw(JobCatalogue.Find(JobCatalogue.Cleaner), 12, 14, GigWeather.Storm);
             if (indoors.Weather != GigWeather.Fair) fail("the cleaner, who works indoors, is paid weather pay");
+            JobDef stocker = JobCatalogue.Find(JobCatalogue.Stocker);
+            int mostBoxes = 0;
+            for (int day = 1; day <= 400; day++)
+                for (int hour = 0; hour < 24; hour += 3)
+                    mostBoxes = Math.Max(mostBoxes, GigOffers.Draw(stocker, day, hour, GigWeather.Fair).Units);
+            if (stocker.ShiftUnits + stocker.UnitsSpread > JobCatalogue.StockerBoxesMost || mostBoxes > JobCatalogue.StockerBoxesMost)
+                fail($"stocker: a delivery can be {Math.Max(mostBoxes, stocker.ShiftUnits + stocker.UnitsSpread)} boxes, the pile of the job has a place for {JobCatalogue.StockerBoxesMost}");
             Console.WriteLine("  career shifts are flat; storm pay x" + GigOffers.StormPay + " out of doors only");
 
             foreach (string key in new[] { "reallife_gig_client_tight", "reallife_gig_client_fair", "reallife_gig_client_generous", "reallife_gig_day_busy", "reallife_gig_crowd_quiet",
@@ -234,6 +241,12 @@ namespace RealLifeOverhaul
             string gigs = File.ReadAllText(Path.Combine(jobs, "CareerDirector.Gigs.cs"));
             if (!gigs.Contains("CareerCatalogue.VenueFee(Settings.JobPay, BusinessGame.RevenueBusinesses())") || gigs.Contains("CareerCatalogue.GigFee"))
                 fail("venue fee: a booked set's fee is not worked out through CareerCatalogue.VenueFee with the businesses run (CareerDirector.Gigs.cs)");
+            string stocker = File.ReadAllText(Path.Combine(jobs, "Kinds", "StockerJob.cs"));
+            int pile = stocker.IndexOf("PilePlaces =", StringComparison.Ordinal);
+            int pileEnd = pile >= 0 ? stocker.IndexOf("};", pile, StringComparison.Ordinal) : -1;
+            int places = pileEnd > pile ? Regex.Matches(stocker.Substring(pile, pileEnd - pile), "new Vector3\\(").Count : 0;
+            if (places < JobCatalogue.StockerBoxesMost || !stocker.Contains("MaxBoxes = JobCatalogue.StockerBoxesMost"))
+                fail($"stocker: the pile has {places} places, a delivery can be {JobCatalogue.StockerBoxesMost} boxes, and an offer of more is refused (StockerJob.PilePlaces)");
             string director = File.ReadAllText(Path.Combine(jobs, "JobDirector.cs"));
             int gig = director.IndexOf("public bool StartGig(", StringComparison.Ordinal);
             string startGig = gig >= 0 ? director.Substring(gig, Math.Min(700, director.Length - gig)) : "";

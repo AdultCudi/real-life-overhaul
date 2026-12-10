@@ -72,6 +72,7 @@ namespace RealLifeOverhaul.Ui
         private static readonly List<OutlookInsight> Insights = new List<OutlookInsight>(8);
         private readonly NewsApp _app;
         private int _local;
+        private int _shown;   // the days the chart just built draws, from the first with a reading: the tiles, bands and marks of the page read the same days
         private readonly NewsPath _path = new NewsPath();
         private int _home = -1;                       // the household of the page open (a place in the population's table)
         private int[] _slots = new int[0];            // the household of each row of the list showing
@@ -128,7 +129,7 @@ namespace RealLifeOverhaul.Ui
         {
             if (command == UiAppWindow.ActionCommand)
             {
-                if (arg >= 0 && arg <= 2 && _app == NewsApp.Economy)
+                if (arg >= 0 && arg <= 2 && _app == NewsApp.Economy && (arg != 2 || NewsRules.YearChip(Year)))
                 {
                     _range = arg;
                     _local++;
@@ -220,11 +221,10 @@ namespace RealLifeOverhaul.Ui
             model.Chart = Chart(book, model.Shape);
             if (model.Shape == NewsShape.Overview && model.Figures.Length == 3)
             {
-                int span = NewsRules.Span(_range);
+                int span = _shown;   // the days Chart filled: past them the arrays hold nothing, and a nothing read as the rate's start is a false fall
                 model.Figures[0].Trend = Tail(Inflation, span);
                 model.Figures[1].Trend = Tail(Rate, span);
-                int back = Math.Max(0, span - 1 - NewsRules.DaysMonth);
-                float rateMove = Rate[span - 1] - Rate[back];
+                float rateMove = NewsRules.MonthMove(Rate, span);
                 if (Math.Abs(rateMove) >= 0.005f)
                 {
                     model.Figures[1] = Fig("reallife_econapp_tile_rate", (Look.RateBp / 100f).ToString("0.00", Inv) + "%", rateMove, "0.00");
@@ -323,7 +323,7 @@ namespace RealLifeOverhaul.Ui
             {
                 return fig;
             }
-            int span = NewsRules.Span(_range);
+            int span = NewsRules.Span(_range, Year);
             series.Window(DaySeriesCatalogue.Unemployment, series.LastDay, span, Raw);
             fig.Trend = NewsRules.Spark(Raw, span, DaySeriesCatalogue.NoValue, 12);
             if (NewsRules.SeriesChange(Raw, span, DaySeriesCatalogue.NoValue, out _, out int change, out int days) && change != 0)
@@ -354,7 +354,7 @@ namespace RealLifeOverhaul.Ui
             {
                 return fig;
             }
-            int span = NewsRules.Span(_range);
+            int span = NewsRules.Span(_range, Year);
             book.Window(key, book.LastDay, span, Raw);
             fig.Trend = NewsRules.Spark(Raw, span, OutlookCatalogue.NoValue, 12);
             if (NewsRules.SeriesChange(Raw, span, OutlookCatalogue.NoValue, out _, out int change, out int days) && change != 0)
@@ -385,7 +385,9 @@ namespace RealLifeOverhaul.Ui
         private UiChartModel Chart(OutlookBook book, NewsShape shape)
         {
             int end = book != null ? book.LastDay : 0;
-            int span = NewsRules.DaysShown(NewsRules.Span(_range), end);
+            int span = NewsRules.DaysShown(NewsRules.Span(_range, Year), end);
+            span = KeptDays(book, shape, end, span);
+            _shown = span;
             Copy(book, OutlookCatalogue.Inflation, end, span, Inflation);
             Copy(book, OutlookCatalogue.Rate, end, span, Rate);
             Copy(book, OutlookCatalogue.Income, end, span, Wages);
@@ -412,6 +414,19 @@ namespace RealLifeOverhaul.Ui
                 EmptyTitle = OutlookText.T("reallife_news_empty_city"),
                 EmptyBody = OutlookText.T("reallife_news_empty_city_body")
             };
+        }
+
+        // The days of a window a page's chart can draw: from the first day the book holds the page's own figure to the last. A save the mod joined late, or a figure
+        // switched off for a while, has no reading before it, and those days are left out, never drawn as a flat zero.
+        private static int KeptDays(OutlookBook book, NewsShape shape, int end, int days)
+        {
+            if (book == null || end <= 0)
+            {
+                return days;
+            }
+            string key = shape == NewsShape.Jobs ? OutlookCatalogue.Unemployment : shape == NewsShape.Finances ? OutlookCatalogue.Reserve : OutlookCatalogue.Rate;
+            book.Window(key, end, days, Raw);
+            return NewsRules.KeptDays(days, NewsCardRules.FirstKept(Raw, days, OutlookCatalogue.NoValue));
         }
 
         // The book's units into the chart's: inflation in per cent a year, the bank rate in per cent, and wages as the growth of the
@@ -575,11 +590,11 @@ namespace RealLifeOverhaul.Ui
 
         private NewsBand[] Bands(OutlookBook book)
         {
-            if (book == null || book.LastDay <= 0)
+            int span = _shown;   // the days the chart draws, so a band's share is of the chart's width
+            if (book == null || book.LastDay <= 0 || span <= 0)
             {
                 return new NewsBand[0];
             }
-            int span = NewsRules.Span(_range);
             int found = book.Window(OutlookCatalogue.Cycle, book.LastDay, span, Raw);
             if (found <= 0)
             {
@@ -634,11 +649,11 @@ namespace RealLifeOverhaul.Ui
 
         private int[] RiseMarks(OutlookBook book)
         {
-            if (book == null)
+            int span = _shown;   // the chart's own days: a mark is the place of a point of its line
+            if (book == null || span <= 0)
             {
                 return new int[0];
             }
-            int span = NewsRules.Span(_range);
             book.Window(OutlookCatalogue.Rate, book.LastDay, span, Raw);
             var marks = new List<int>(4);
             int last = Raw[0];
@@ -658,11 +673,11 @@ namespace RealLifeOverhaul.Ui
 
         private string Rises(OutlookBook book)
         {
-            if (book == null)
+            int span = _shown;
+            if (book == null || span <= 0)
             {
                 return OutlookText.T("reallife_news_no_rise");
             }
-            int span = NewsRules.Span(_range);
             book.Window(OutlookCatalogue.Rate, book.LastDay, span, Raw);
             string days = string.Empty;
             int last = Raw[0];
@@ -681,14 +696,23 @@ namespace RealLifeOverhaul.Ui
             return days.Length == 0 ? OutlookText.T("reallife_news_no_rise") : OutlookText.T("reallife_news_rise", "days", days);
         }
 
+        // The game's year in days: the year chip is there only when it is a view of its own (NewsRules.YearChip).
+        private static int Year => GameCalendar.DaysPerYear;
+
         private UiActionModel[] Ranges()
         {
-            return new[]
+            bool year = NewsRules.YearChip(Year);
+            int shown = _range == 2 && !year ? 1 : _range;   // (another save's year is as long as the book: its chip is gone and the book is what is drawn)
+            var month = new UiActionModel { Label = OutlookText.T("reallife_news_range_30"), Kind = shown == 0 ? UiButtonKind.Chip : UiButtonKind.Secondary,
+                Command = UiAppWindow.ActionCommand, Arg = 0 };
+            var book = new UiActionModel { Label = OutlookText.T("reallife_news_range_120"), Kind = shown == 1 ? UiButtonKind.Chip : UiButtonKind.Secondary,
+                Command = UiAppWindow.ActionCommand, Arg = 1 };
+            if (!year)
             {
-                new UiActionModel { Label = OutlookText.T("reallife_news_range_30"), Kind = _range == 0 ? UiButtonKind.Chip : UiButtonKind.Secondary, Command = UiAppWindow.ActionCommand, Arg = 0 },
-                new UiActionModel { Label = OutlookText.T("reallife_news_range_120"), Kind = _range == 1 ? UiButtonKind.Chip : UiButtonKind.Secondary, Command = UiAppWindow.ActionCommand, Arg = 1 },
-                new UiActionModel { Label = OutlookText.T("reallife_news_range_year"), Kind = _range == 2 ? UiButtonKind.Chip : UiButtonKind.Secondary, Command = UiAppWindow.ActionCommand, Arg = 2 }
-            };
+                return new[] { month, book };
+            }
+            return new[] { month, new UiActionModel { Label = OutlookText.T("reallife_news_range_year"), Kind = shown == 2 ? UiButtonKind.Chip : UiButtonKind.Secondary,
+                Command = UiAppWindow.ActionCommand, Arg = 2 }, book };
         }
 
         private NewsAdvice[] Advice(OutlookBook book)

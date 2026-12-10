@@ -200,6 +200,10 @@ internal static partial class Program
         Check(PlannerStore.Reminders.Count == 0, "repeats: a time marked done loses its reminder");
         PlannerStore.Arm(daily, PlannerTime.At(6, 9));
         Check(PlannerStore.Reminders.Count == 1 && PlannerStore.Reminders[0].Entry.B == 8, "repeats: and the series goes on from the time after it");
+        PlannerStore.ToggleDone(daily, 7, PlannerTime.At(6, 9));
+        Check(PlannerStore.Reminders.Count == 1 && PlannerStore.Reminders[0].Entry.B == 7, "repeats: a tick taken back puts its reminder back");
+        PlannerStore.ToggleDone(daily, 7, PlannerTime.At(6, 9));
+        Check(PlannerStore.Reminders.Count == 1 && PlannerStore.Reminders[0].Entry.B == 8, "repeats: ticking the armed time hands the one reminder to the time after it");
         weekly.Lead = ReminderLead.EveningBefore;
         PlannerStore.Arm(weekly, PlannerTime.At(12, 19));
         int sat = PlannerStore.ReminderIndex(new EntryId("note", weekly.Id, 20));

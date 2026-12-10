@@ -90,7 +90,35 @@ internal static partial class Program
         ("Core/MapTreeGuard.cs", "OnMapToggled", new[] { "SceneryTrees.Prune()" }, new[] { "SceneryTrees.Dead()", "Logger" },
             "the frame the map switches in has the one pass that keeps it openable; the check and its line wait for the next frame"),
         ("NewBuildings/CopyLook.cs", "Start", new[] { "if (Standing.Count == 1)" }, new[] { "_onMap = Guard.Wrap<bool>(OnMap);" },
-            "one handler on the map's event for every copied building, not one a copy")
+            "one handler on the map's event for every copied building, not one a copy"),
+        // The interface's looks that run all session (a review of the interface's idle cost, 10 Dec 2026): the watch for another
+        // mod's window over the kit four times a second while the notice cards stand, the HUD's objectives and key chips four
+        // times a second, and the large card while a name is typed through it. A look where nothing changed reads no object's
+        // name, asks the game for no key's name and makes no string.
+        ("Ui/Compat/UiForeignWindows.cs", "Eligible", new[] { "c.isActiveAndEnabled" }, new[] { ".name" },
+            "the window watch passes over a canvas without reading its name, which was a new string for every canvas at every look"),
+        ("Ui/Compat/UiForeignWindows.cs", "Look", new[] { "int id = c.GetInstanceID();", "Foreign(c, id)", "TakesMouse(c, id)" }, new[] { ".name" },
+            "a look knows each canvas by its instance id: it judges a new one once and finds the pieces the mouse stops at once"),
+        ("Ui/HudScreens/HudGoals.cs", "Read", new[] { "group == _template", "NewRead();", "DropGone();" }, new[] { ".name" },
+            "the objectives tell the window's template from its groups by reference, not by a name read four times a second"),
+        ("Ui/HudScreens/HudGoals.cs", "AlertsAt", new[] { "group != _template" }, new[] { ".name" }, "the alerts' group is found without a name read"),
+        ("Ui/HudScreens/HudGoals.cs", "Lines", new[] { "EntryOf(entry)", "ref s.Words" }, new[] { ".name", "GetComponent" },
+            "an entry is told by its name and its pieces are found once, and its words are made again only when its text changed"),
+        ("Ui/HudScreens/HudNotes.cs", "SummaryCard", new[] { "IsRow(row)" }, new[] { ".name" }, "the day summary's rows are told once each, not by a name read at every look"),
+        ("Ui/HudScreens/HudHints.cs", "Read", new[] { "KeyNames();" }, new[] { "GetDisplayName()" },
+            "the walking keys' names are kept until the bindings, the layout or the language change: the game builds each afresh, with calls to Windows"),
+        ("Ui/HudScreens/HudHints.cs", "Back", new[] { "KeyNames();", "_menuKey" }, new[] { "GetDisplayName()" }, "the menu key's name is kept the same way"),
+        ("Ui/HudScreens/HudHints.cs", "KeyNames", new[] { "if (_named && string.Equals(language, _namedLanguage))", "InputSystem.onDeviceChange += OnDeviceChange;" },
+            new[] { "Keyboard.current", "keyboardLayout" },
+            "the keys' names are asked again only when the bindings, the keyboard's layout or the language changed, each told by an event or one compare; a look reads no device"),
+        ("Ui/HudScreens/HudHints.cs", "Hint", new[] { "ref line.Parts[k]", "Join(line);" }, new[] { "key + ", "words + " },
+            "a hint line's chip is joined again only when one of its texts changed"),
+        ("Ui/Overlays/OverlayCardsLive.cs", "Frame", new[] { "renaming != _renaming", "Retitle();" }, new[] { "|| renaming;" },
+            "while a workstation's name is typed, a frame mirrors the name alone; the card is read and its box swept four times a second as at any time"),
+        ("Ui/Overlays/OverlayCardsLive.Click.cs", "Workstation", new[] { "_ingredients", "_lacking" }, new[] { "new string[", "new bool[" },
+            "a machine's ingredients are read into the same room at every read"),
+        ("Ui/Overlays/OverlayCardsLive.Click.cs", "Rename", new[] { "_focusRename ??= FocusRename" }, new string[0],
+            "the Rename button's handler is made once, not at every read (RLO-PERF-008)")
     };
 
     private static readonly Regex GameClick = new Regex(@"\.onClick\.Invoke\(\)", RegexOptions.Compiled);

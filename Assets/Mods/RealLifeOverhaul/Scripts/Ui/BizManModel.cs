@@ -30,13 +30,14 @@ namespace RealLifeOverhaul.Ui
         Stock           // a warehouse's goods
     }
 
-    /// <summary>A line of a page written as text (the Interior tab's): a title, a heading, a line in its tone or a quieter note.</summary>
+    /// <summary>A line of a page written as text (the Interior tab's): a title, a heading, a line in its tone, a quieter note or a score drawn as a graded bar.</summary>
     public enum BizManLineKind : byte
     {
         Title = 0,
         Heading,
         Line,
-        Note
+        Note,
+        Score   // a score out of 100: its label in the words and its figure in the line's Score, given as data so that no language has to be read back out of a sentence
     }
 
     /// <summary>A line of such a page: its kind, its words and its tone.</summary>
@@ -45,6 +46,7 @@ namespace RealLifeOverhaul.Ui
         public BizManLineKind Kind;
         public string Words;
         public UiRole Tone;     // a line's colour: None for plain, or the text tone the game's own box gives it
+        public int Score;       // a Score line's figure, out of 100
     }
 
     /// <summary>What a row of the chosen kind's detail is: a heading, a fact, a line of a list or a sentence.</summary>

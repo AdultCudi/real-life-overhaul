@@ -8,11 +8,12 @@ namespace RealLifeOverhaul.Tech
 
         /// <summary>
         /// Whether a big customer in a niche holds a bake off today: only where one of the player's firms sells, none while one is open, at most once in half the usual gap, and
-        /// then a seeded roll that comes up about once in <see cref="RivalryCatalogue.BakeEvery"/> days.
+        /// then a seeded roll that comes up about once in <see cref="RivalryCatalogue.BakeEvery"/> days. A full list does not stop it: <see cref="Open"/> lets the oldest closed
+        /// one go (refusing here left the list full for good after <see cref="RivalryCatalogue.BakesMost"/> bake offs).
         /// </summary>
         public static bool BakeWanted(RivalryWorld w, int niche, int day)
         {
-            if (niche < 0 || niche >= NicheCatalogue.Count || !YouIn(w, niche).HasValue || w.Rec.OpenIn(niche) != null || w.Rec.Bakes.Count >= RivalryCatalogue.BakesMost)
+            if (niche < 0 || niche >= NicheCatalogue.Count || !YouIn(w, niche).HasValue || w.Rec.OpenIn(niche) != null)
             {
                 return false;
             }
@@ -42,9 +43,22 @@ namespace RealLifeOverhaul.Tech
             w.Opened.Add(b);
             while (w.Rec.Bakes.Count > RivalryCatalogue.BakesMost)
             {
-                w.Rec.Bakes.RemoveAt(0);
+                w.Rec.Bakes.RemoveAt(OldestClosed(w.Rec));
             }
             return b;
+        }
+
+        // The oldest bake off that is no longer open (an open one lasts BakeDays and is at most one a niche, so with the list's room one is always closed); the oldest of all if none is.
+        private static int OldestClosed(RivalryFile rec)
+        {
+            for (int i = 0; i < rec.Bakes.Count; i++)
+            {
+                if (rec.Bakes[i].State != BakeState.Open)
+                {
+                    return i;
+                }
+            }
+            return 0;
         }
 
         /// <summary>The player's firm that can enter a bake off in its niche, or null: a firm of the player's selling into the niche that has not entered it yet.</summary>

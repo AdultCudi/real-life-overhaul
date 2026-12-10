@@ -49,6 +49,7 @@ namespace RealLifeOverhaul.Markets
         private int _yearDays = 60, _barStart;      // the day the intraday bars are of
         private bool _intraday, _index;
         private int _shown = 60, _end;              // candles shown, and one past the last of them
+        private int _count;                         // the candles the last drawing had: a view at their end follows new ones
         private int _hover = -1;
         private float _dragCarry;
         private string _emptyWords = string.Empty;
@@ -162,14 +163,16 @@ namespace RealLifeOverhaul.Markets
             _emptyWords = emptyWords ?? string.Empty;
             _barStart = _candles.Count > 0 ? _candles[0].Day : 0;
             int n = _candles.Count;
-            if (newFrame || _end <= 0 || _end > n)
-            {
-                _end = n;
-                _shown = _intraday ? Math.Max(LeastShown, n) : Math.Min(n, frame == ChartFrame.Days ? 60 : 48);
-            }
-            _shown = Mathf.Clamp(_shown, Math.Min(LeastShown, n), Math.Max(LeastShown, n));
+            MarketChartView.Window(n, _count, newFrame, _intraday, frame == ChartFrame.Days ? 60 : 48, LeastShown, ref _end, ref _shown);
+            _count = n;
             Series();
             Draw();
+        }
+
+        /// <summary>Forgets where the view was: the next candles shown start at the newest, as for another company.</summary>
+        public void Rewind()
+        {
+            _end = 0;
         }
 
         // The prices as numbers, and the line's and the lower pane's series over all of them.

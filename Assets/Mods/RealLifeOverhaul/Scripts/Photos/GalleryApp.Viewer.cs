@@ -466,7 +466,7 @@ namespace RealLifeOverhaul.Photos
         {
             string name = photo.Name;
             GameConfirm.Show("reallife_gallery_delete_title".Localize(), "reallife_gallery_delete_body".Localize(new { taken = PhotosText.Taken(photo) }),
-                () => UiClone.Safe(() => _director.StartCoroutine(Guard.Routine(_director.Delete(new List<string>(1) { name }, _director.Generation)))),
+                () => UiClone.Safe(() => _director.StartCoroutine(Guard.Routine(_director.Delete(new List<string>(1) { name })))),
                 null, "reallife_gallery_delete_yes", null, true, true);
         }
 

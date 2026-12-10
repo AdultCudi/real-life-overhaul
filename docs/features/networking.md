@@ -35,7 +35,7 @@ Rolled once, when somebody is met, from the social life's cast seed (`SocialStat
 
 Seven positions, dealt evenly. A buyer's importer and a manager's wholesale store are the city's own (`NetworkGame.Supplier`: the lowest draw over the game's buildings of that kind, so no list order matters); other places are names from `NetworkCatalogue` (an official's office is a locale key).
 
-Everybody met before the feature existed, or while its option was off, is rolled once, quietly, as met by chance, on the first day's round of a save (`NetworkDirector.Sweep`).
+Everybody met before the feature existed, or while its option was off, is rolled once, quietly, as met by chance, on the first day's round of a save (`NetworkDirector.Sweep`). A meeting while the option is off records nothing and re-arms the sweep, so the pass runs again once it is back on in the same session. Letting somebody go (`Forget`) removes their record whatever the option, so the next in the slot never inherits it.
 
 ## Being told
 

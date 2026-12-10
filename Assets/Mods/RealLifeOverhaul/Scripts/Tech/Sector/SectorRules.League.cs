@@ -36,6 +36,15 @@ namespace RealLifeOverhaul.Tech
         }
 
         /// <summary>
+        /// Takings in cents at today's prices put back to the start's prices, which is the unit of the rivals' takings: the league compares the two, so the
+        /// player's own are brought to it first. Never below one for takings that exist, so a high price level does not drop the player from the league.
+        /// </summary>
+        public static long AtStart(long cents, int level)
+        {
+            return cents > 0 ? Math.Max(1L, cents * 1000 / Math.Max(1, level)) : cents;
+        }
+
+        /// <summary>
         /// The league of the sector by what each takes a month: the listed companies that sell software, from the rivals' products the sector keeps, with the player's own firms
         /// among them. Highest first; the player's rank (1 first) comes out, or 0 when the player has no takings. Ties go to the company that comes first in the catalogue, so the
         /// order never changes between two reads of one state.

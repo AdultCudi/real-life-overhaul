@@ -74,6 +74,7 @@ namespace RealLifeOverhaul
         public static readonly GameMember HudCasino = Field(HudScreens, Game, "UI.UIs", "casinoMessage", "CasinoMessageUI");
         public static readonly GameMember HudHintsOn = Prop(HudScreens, Game, "PlayerPrefSettings", "ControlHints", "Boolean", true);
         public static readonly GameMember HudKeyName = StaticMethod(HudScreens, HudInputAssembly, "BigAmbitions.InputSystem.InputActionHelper", "GetDisplayName", "String", "PlayerAction");
+        public static readonly GameMember HudRebound = StaticField(HudScreens, Game, "GlobalEvents", "onBindingsChanged", "Action");
         public static readonly GameMember HudImperial = StaticField(HudScreens, Game, "UnitHelper", "useImperial", "Boolean");
 
         // The money pill's today (the balance at the last midnight), the customers in the shop the player is in, the

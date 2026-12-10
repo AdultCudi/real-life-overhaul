@@ -90,7 +90,7 @@ namespace RealLifeOverhaul.Tech
                 int parts = MoveParts();
                 MoveCount n = MoveRules.Follow(from, to, firms, _talent, hiring, venture, Save.Day, MoveExtrasOf(parts));
                 MoveRules.Record(_talent, from, to, move.Day, move.Hour, parts, n.Firm > 0, n.Closed > 0);
-                StockFollowMove(from, to, move.Day);   // the firm's stock on the market follows too, or the next sweep takes it for a firm that is not listed
+                StockFollowMove(from, to, move.Day, n.Closed > 0);   // the firm's stock on the market follows too, or the next sweep takes it for a firm that is not listed
                 followed++;
                 Logger?.Info("Tech check (move, day " + Save.Day + "): " + move.Name + " was moved by the moving company from " + Where(from) + " to " + Where(to) + " on day " + move.Day
                              + "; followed by " + Counts(n) + " (wanted: everything at the old building at the new one, none left behind): "

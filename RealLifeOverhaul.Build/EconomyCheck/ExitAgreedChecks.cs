@@ -52,6 +52,14 @@ internal static partial class Program
         Check(ExitRules.CallOff(f) && f.Agreed == null && f.Offers.Count == 1 && f.Offers[0].Price == 123450000 && f.Offers[0].Lapse == 40 && !ExitRules.CallOff(f) && ExitRules.Check(f, 36) == ExitRules.AgreedState.None,
             "agreed sale: called off, the offer stands as it did to its last day, and a second call-off does nothing");
         Check(!f.Empty && f.Offers.Count > 0, "agreed sale: a firm with an offer is not empty");
+        // an acqui-hire standing in front of a buy offer must not take the terms, the counter or the desk from it
+        var both = new FirmExit { Place = "Main~3" };
+        both.Offers.Add(new ExitOffer { Id = 21, Kind = ExitRules.KindHire, Name = "Pocketloop", Price = 500000, Made = 20, Lapse = 30 });
+        both.Offers.Add(new ExitOffer { Id = 22, Kind = ExitRules.KindBuy, Name = "Northgate Systems", Price = 900000, Made = 22, Lapse = 32 });
+        var hires = new FirmExit { Place = "Main~4" };
+        hires.Offers.Add(new ExitOffer { Id = 23, Kind = ExitRules.KindHire, Name = "Pocketloop", Price = 500000, Made = 20, Lapse = 30 });
+        Check(ExitRules.Lead(both).Id == 22 && ExitRules.Lead(f).Id == f.Offers[0].Id && ExitRules.Lead(hires).Id == 23 && ExitRules.Lead(new FirmExit { Place = "Main~5" }) == null && ExitRules.Lead(null) == null,
+            "exit offers: the terms and the counter are for the first buy offer, the first offer when there is none, nothing with no offers");
         var g = new FirmExit { Place = "Main~2" };
         g.Agreed = new ExitAgreed { Offer = 1, Lapse = 9 };
         Check(!g.Empty, "agreed sale: a firm with only an agreed sale is not an empty record, so the save keeps it");

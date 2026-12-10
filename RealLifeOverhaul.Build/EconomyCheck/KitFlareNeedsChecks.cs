@@ -15,8 +15,20 @@ internal static partial class Program
     private static void KitFlareNeeds()
     {
         KitFlareRating();
+        KitFlareMentions();
         KitRawKeys();
         KitNeedsBars();
+    }
+
+    // The compose sheet's Mention group offers none and every official: its list is sized for the none chip and the officials, and nothing stops the loop short.
+    private static void KitFlareMentions()
+    {
+        string compose = ModSource(@"Ui\Flare\FlareScreen.Compose.cs");
+        string group = MemberText(compose, "private void MentionGroup(");
+        var most = System.Text.RegularExpressions.Regex.Match(compose, @"MentionMost = (\d+)");
+        int officials = Enum.GetValues(typeof(FlareOfficial)).Length;
+        Check(most.Success && int.Parse(most.Groups[1].Value) == 1 + officials && group.Contains("i <= (int)FlareOfficial.Bank; i++") && !group.Contains("_mentionKeys.Count <"),
+            "kit flare: the compose sheet's Mention group offers none and all " + officials + " officials, the bank's account too, with no cap that counts the none chip");
     }
 
     private static void KitFlareRating()

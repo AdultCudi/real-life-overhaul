@@ -116,6 +116,7 @@ namespace RealLifeOverhaul.Careers
                 .Fact("work_early", () => Whole(ProRules.ClockEarlyMinutes))
                 .Fact("work_late", () => Whole(ProRules.ClockLateMinutes))
                 .Fact("work_late_after", () => Whole(ProRules.LateAfterMinutes))
+                .Fact("work_late_opening", () => Whole(ProRules.LateAfterMinutes + ProRules.WalkInMinutes))
                 .Fact("work_counted", () => Mille(ProRules.CountedShare))
                 .Fact("work_warnings", () => Whole(CareersDirector.WarningsToGo))
                 .Fact("work_agency_days", () => Whole(ProRules.AgencyDays))

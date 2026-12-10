@@ -37,11 +37,11 @@ namespace RealLifeOverhaul.DaySeries
             t.Append("~c:").Append(book.CutFrom.ToString(Inv)).Append('|').Append(book.CutUntil.ToString(Inv));
             if (!string.IsNullOrEmpty(book.HeldAlready))
             {
-                t.Append("~h:").Append(DaySeriesCatalogue.Clean(book.HeldAlready));
+                t.Append("~h:").Append(DaySeriesCatalogue.CleanList(book.HeldAlready));
             }
             if (!string.IsNullOrEmpty(book.HeldByCut))
             {
-                t.Append("~k:").Append(DaySeriesCatalogue.Clean(book.HeldByCut));
+                t.Append("~k:").Append(DaySeriesCatalogue.CleanList(book.HeldByCut));
             }
             t.Append("~s:");
             bool first = true;

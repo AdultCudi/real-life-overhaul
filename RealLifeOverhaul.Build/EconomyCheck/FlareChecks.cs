@@ -90,6 +90,16 @@ internal static partial class Program
             "Flare: a tag adds a quarter, a picture in the shop a tenth, and only to a picture");
         Check(FlareRules.ToneFit(FlareSource.Outing, FlareTone.Cheerful) == 1100 + 50 && FlareRules.BestTone(FlareSource.Arrested) == FlareTone.Honest && FlareRules.BestTone(FlareSource.Opened) == FlareTone.Proud,
             "Flare: the tone that suits a source best");
+        Check(FlareRules.OwnCarBuy(-25000f, false) && !FlareRules.OwnCarBuy(-25000f, true) && !FlareRules.OwnCarBuy(18000f, false) && !FlareRules.OwnCarBuy(0f, false),
+            "Flare: a car is the player's own when the money went out and no business was billed, not a dealership's stock buy, trade-in or refund");
+        bool plain = true;
+        for (int s = 1; s <= (int)FlareSource.Diploma; s++)
+        {
+            FlareSource source = (FlareSource)s;
+            plain &= FlareRules.DefaultTone(source) == (source == FlareSource.Reply || source == FlareSource.Report ? FlareTone.Honest : FlareRules.BestTone(source));
+        }
+        Check(plain && FlareRules.DefaultTone(FlareSource.Reply) == FlareTone.Honest && FlareRules.DefaultTone(FlareSource.NewCar) == FlareTone.Cheerful,
+            "Flare: a tone nobody chose is honest for a reply, so the lit chip, the hint and the posted tone agree, and the best tone for the rest");
         int previous = 0;
         bool slower = true;
         for (int followers = 0; followers <= 200000; followers += 5000)
