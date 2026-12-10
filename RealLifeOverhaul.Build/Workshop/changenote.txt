@@ -1,7 +1,32 @@
-1.0.44
+1.0.45
 
 Fixed
-- A drop-down list in the new interface (the Market Insider's business type list) now closes when you click anywhere away from it, so the window's close button works again, and choosing every business type closes it.
-- A trade contract on the Own work tab now shows the client's address and a Show on map button, on both interfaces, and says so when the client's building is gone.
-- A business of yours that has not opened yet, or is closed, no longer gets Flare reviews or followers from customers who could not have visited it.
-- A job's shift no longer starts the very hour its workplace opens, so you can be let in and sit at your desk when it begins.
+- Trading rules on the Stocks Bots tab now trade at the open, and a refused limit order no longer shows a position it never bought.
+- Joining a Going Public host no longer drops your price alerts, chart drawings, rule bots and share lock-ups.
+- A web shop keeps its settings, product titles, reviews, sales chart and finished orders after a save and a load.
+- A payment plan on a credit card or overdraft now shows what is due the next day, so the plan no longer breaks.
+- Declaring bankruptcy with Consequences of not paying off now takes a financed car back, and a fixed loan rate stays fixed after a load.
+- After sleeping through midnight, staff on agreed raises get their raise pay, and a long skip runs every company day.
+- A flat's tenant, rent record and repair requests are now saved, and a notice about one of your flats opens that flat.
+- A job shift moved to start after its workplace opens keeps its full length and pay again, as before 1.0.44.
+- A shift cut short, such as quitting or running out of energy, now pays for the hours the game's clock had already done.
+- Cancelling a time skip part way through a working day, a shift or a routine no longer counts the time twice.
+- The Company app's Rota page no longer collapses and flickers each time you change a plan setting.
+- Re-sitting a failed exam no longer takes the retake fee unless you sit down to start it.
+- A prison term of four days or more no longer shuts the appeal window, and the car you drove to prison is brought back.
+- Break-ins at your closed shops and parked cars now also happen while you sleep through the night.
+- A rival's announced price rise or bank loan now really happens, and a price cut of yours keeps its extra customers.
+- After a break-up or divorce, the car you gave your partner is yours again, and a loan to the in-laws is repaid.
+- A pregnancy or an adoption is no longer paid for when there is no room for another child, and a fourth child of a night is no longer lost.
+- After loading a save, Standing and the street reactions count at once instead of at the next midnight.
+- A trip ticket is kept when a warrant, bail or court date stops the trip, and the Hamptons weekend with Hotels off is a card trip.
+- Calling for help for a broken-down car with too little money now says you cannot pay instead of taking your balance below zero.
+- You can answer a buy-out offer for your tech firm at your desk again, in three short steps.
+- Let it grow shows and charges the price of the squares you picked, and land bought from the Land tab takes the council's zoning.
+- The Economy app and the district map show the right figures, and the speedometer follows the units option at once.
+- The Gallery updates after you delete photos, and photos taken with the self-timer no longer show the guide lines.
+- The Flare compose sheet offers the bank among the mentions, and tapping the selfie notice opens a post with the selfie.
+- The Utilities app no longer loses bills paid or plans bought if you switch it off and on before saving.
+- Keyboard and pad focus now steps down long Help, Guide and Staff pages and moves the page, not the sidebar.
+- Short stutters after street scenes, near subway entrances and as career staff appear are gone.
+- Many smaller fixes across the mod: the game's What's new lists them all.
