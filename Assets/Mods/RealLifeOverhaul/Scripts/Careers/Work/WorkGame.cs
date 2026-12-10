@@ -466,6 +466,7 @@ namespace RealLifeOverhaul.Careers
         }
 
         private const int DoorsMost = 128;
+        private static readonly List<BuildingRegistration> HomesNow = new List<BuildingRegistration>(4);
 
         /// <summary>
         /// True if the player can walk to a building's door front from their first home's (else from where they stand), by the test every place picked for the player passes
@@ -503,7 +504,6 @@ namespace RealLifeOverhaul.Careers
             PlayerController player = PlayerHelper.PlayerController;
             return player != null ? player.transform.position : Vector3.zero;
         }
-        private static readonly List<BuildingRegistration> HomesNow = new List<BuildingRegistration>(4);
 
         /// <summary>
         /// Metres on the flat between the player's first home's door and a building's door, as the crow flies; -1 where the player has no home or
