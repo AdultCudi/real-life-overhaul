@@ -469,6 +469,43 @@ namespace RealLifeOverhaul.Careers
         private static readonly List<BuildingRegistration> HomesNow = new List<BuildingRegistration>(4);
 
         /// <summary>
+        /// True if the player can walk to a building's door front from their first home's (else from where they stand), by the test every place picked for the player passes
+        /// (<see cref="StreetReach.ForPlayer"/>): not behind the invisible walls of a closed street end or the city's edge. A building with no door front on the pavement, or a start that
+        /// cannot be judged, passes: nothing is refused on a guess. Asked when a day's contract is offered, for a few clients at most, never per frame.
+        /// </summary>
+        public static bool Reachable(string street, int number)
+        {
+            try
+            {
+                if (!DoorOf(street, number, out Vector3 there))
+                {
+                    return true;
+                }
+                Vector3 from = StartOfWalk();
+                using (StreetReach.ForPlayer())
+                {
+                    return StreetReach.Walkable(from, there);
+                }
+            }
+            catch (Exception)
+            {
+                return true;
+            }
+        }
+
+        // The first home's door front (the same on every day's roll, wherever the player happens to be), else the player's own place; zero where neither is known.
+        private static Vector3 StartOfWalk()
+        {
+            RealLifeOverhaul.Household.HouseholdGame.Homes(HomesNow);
+            if (HomesNow.Count > 0 && DoorOf(HomesNow[0].StreetName, HomesNow[0].StreetNumber, out Vector3 home))
+            {
+                return home;
+            }
+            PlayerController player = PlayerHelper.PlayerController;
+            return player != null ? player.transform.position : Vector3.zero;
+        }
+
+        /// <summary>
         /// Metres on the flat between the player's first home's door and a building's door, as the crow flies; -1 where the player has no home or
         /// either door has no place in the city. Read for the posts of the jobs board when the Career page is read (never per frame).
         /// </summary>

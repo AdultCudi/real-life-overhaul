@@ -163,6 +163,16 @@ namespace RealLifeOverhaul.Careers
                 case ContractStep.Offered:
                     {
                         box.Row("reallife_ibox_offer_stands", CareersText.Day(c.Lapse));
+                        ClientMark client = _director.ClientMarkOf(c);   // a trade is worked at the client's building: where it is, before the player takes it on
+                        if (client == ClientMark.Show)
+                        {
+                            box.Line(CareersText.T("reallife_own_client_at", "address", CareersDirector.ClientAddress(c)), CellTone.Plain);
+                            MapButton(box.ButtonRow(), () => _director.ShowContractPlace(id));
+                        }
+                        else if (client == ClientMark.Gone)
+                        {
+                            box.Line(CareersText.T("reallife_own_client_gone"), CellTone.Red);
+                        }
                         Transform buttons = box.ButtonRow();
                         InfoBox.Button(buttons, InfoBox.Positive, "reallife_own_button_take", () => Do(() => _director.TakeContract(id)));
                         InfoBox.Button(buttons, InfoBox.Negative, "reallife_career_button_decline", () => Do(() => _director.DropContract(id)));

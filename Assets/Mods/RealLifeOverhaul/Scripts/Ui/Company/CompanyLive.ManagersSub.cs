@@ -135,7 +135,7 @@ namespace RealLifeOverhaul.Ui
                 if (now != null)
                 {
                     card.Face = true;
-                    card.FaceName = FaceKeyed(now.Name, now.Id);
+                    card.FaceName = FaceKeyed(now.Name, now.Id) ?? now.Name;   // the card's title is the place, so a person not found is drawn by their name
                     card.Hue = UiColour.HueOf(now.Name);
                     card.Sub = w.F("reallife_co_now_in_post", "{name} is in post", "name", now.Name);
                     card.Chips = new[] { CompanyText.T(CompanyDirector.Sick(now) ? "reallife_mgr_off_sick" : "reallife_mgr_in_post") };
@@ -1090,7 +1090,7 @@ namespace RealLifeOverhaul.Ui
             }
             HierarchyState hs = d.HierarchyData;
             ManagerFile m = mp.Own;
-            string key = FaceKeyed(m.Name, m.Id);
+            string key = FaceKeyed(m.Name, m.Id) ?? m.Name;   // a manager the game no longer holds is drawn by their name, not by the question's words
             var rows = new List<CompanyRow>(ListShown);
             int open = 0;
             for (int pass = 0; pass < 2; pass++)

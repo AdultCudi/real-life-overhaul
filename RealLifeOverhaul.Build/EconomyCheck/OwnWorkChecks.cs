@@ -459,6 +459,16 @@ internal static partial class Program
               && OwnPlaceRules.ClientMarkOf(true, false, true) == ClientMark.Gone && OwnPlaceRules.ClientMarkOf(true, false, false) == ClientMark.Gone
               && OwnPlaceRules.ClientMarkOf(false, true, true) == ClientMark.None && OwnPlaceRules.ClientMarkOf(false, false, false) == ClientMark.None,
             "own work places: a trade's card shows the client's address and Show on map while the building stands and says it is gone otherwise; desk work has no client's building");
+
+        // A trade's offer is for a client the player can walk to: the seed's pick if it can be, else the next round that can, none when none of the first sixteen can (never a place behind a closed street end).
+        var blocked = new System.Collections.Generic.HashSet<int> { 3, 4 };
+        Check(OwnPlaceRules.ClientPick(3, 10, n => !blocked.Contains(n)) == 5 && OwnPlaceRules.ClientPick(2, 10, n => !blocked.Contains(n)) == 2
+              && OwnPlaceRules.ClientPick(13, 10, n => !blocked.Contains(n)) == 5 && OwnPlaceRules.ClientPick(9, 10, n => n == 0) == 0,
+            "own work places: a trade's offer keeps the seed's pick where the client can be walked to, else takes the next employer that can, round the list");
+        Check(OwnPlaceRules.ClientPick(3, 10, n => false) == -1 && OwnPlaceRules.ClientPick(0, 0, n => true) == -1 && OwnPlaceRules.ClientPick(-1, 10, n => true) == -1
+              && OwnPlaceRules.ClientPick(0, 100, n => n >= OwnPlaceRules.ClientTries) == -1 && OwnPlaceRules.ClientPick(0, 100, n => n == OwnPlaceRules.ClientTries - 1) == OwnPlaceRules.ClientTries - 1
+              && OwnPlaceRules.ClientPick(0, 4, n => n == 3) == 3 && OwnPlaceRules.ClientPick(0, 10, null) == -1,
+            "own work places: a trade's offer is none, not a client behind a wall, when none of the first sixteen employers can be walked to; with no employers or no pick there is none");
     }
 
     // The sources: one rule for every path, the click on the second place, the tech firm's click first sharing the desk, the home computer, the panel's slider, the app only as a fallback, the cost.
@@ -611,6 +621,17 @@ internal static partial class Program
         Check(kit.Contains("ClientMark client = d.ClientMarkOf(c);") && kit.Contains("client == ClientMark.Show") && kit.Contains("CareerAct.ShowContract") && kit.Contains("\"reallife_own_client_at\"")
               && kit.Contains("\"reallife_own_client_gone\"") && kit.Contains("case CareerAct.ShowContract: return Said(d.ShowContractPlace(arg), d);"),
             "own work sources: the RLO interface's card of a trade's contract shows the client's address and Show on map, or says the building is gone");
+
+        // An offered trade's card says where its client is, on both interfaces, and the client is one the player can walk to.
+        string offerer = MethodText(own, "private Contract OfferContract(int day, int salt, bool force)");
+        Check(offerer.Contains("OwnRules.IsTrade(p)") && offerer.Contains("OwnPlaceRules.ClientPick(pick, _employers.Count, n => WorkGame.Reachable(_employers[n].Street, _employers[n].Number))")
+              && ComesBefore(offerer, "TechRandom.Range(StudySeed, 8703, day, salt, 0, _employers.Count - 1)", "OwnPlaceRules.ClientPick(") && ComesBefore(offerer, "OwnPlaceRules.ClientPick(", "w.Contracts.Add(c2);")
+              && MethodText(ModSource(@"Careers\Work\WorkGame.cs"), "public static bool Reachable(string street, int number)").Contains("using (StreetReach.ForPlayer())")
+              && ModSource(@"Careers\Work\WorkGame.cs").Contains("StreetReach.Walkable(from, there)"),
+            "own work sources: a trade's offer is for a client whose door the player can walk to (StreetReach.ForPlayer), picked from the seed's own stream, none when no employer can be");
+        Check(ComesBefore(app, "ClientMark client = _director.ClientMarkOf(c);", "InfoBox.Button(buttons, InfoBox.Positive, \"reallife_own_button_take\"") && ComesBefore(kit, "ClientMark offeredAt = d.ClientMarkOf(c);", "contracts.Rows.Add(row);")
+              && kit.Contains("offeredAt == ClientMark.Show") && kit.Contains("offeredAt == ClientMark.Gone") && mapPlace.Contains("trade && c.Stage == (int)ContractStep.Offered"),
+            "own work sources: an offered trade's card shows the client's address and Show on map (or that it is gone) before Take it on, on both interfaces, and Show on map leads to an offer's client");
 
         // Cost: one look a second, nothing per frame, nothing searched.
         Check(!Regex.IsMatch(stint + contract + home + slider, @"\b(Update|LateUpdate|FixedUpdate|OnGUI)\s*\(") && !stint.Contains("FindObject") && !stint.Contains("GetComponent") && !stint.Contains("Physics.")

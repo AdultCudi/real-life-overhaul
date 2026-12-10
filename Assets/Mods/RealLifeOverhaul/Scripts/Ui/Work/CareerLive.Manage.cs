@@ -516,6 +516,17 @@ namespace RealLifeOverhaul.Ui
                     var row = new WorkFormRow { Field = WorkField.Button, Label = words.F("reallife_work_due_day", "Due {day}", "day", CareersText.Day(c.Due)), Act = Act(CareerAct.TakeContract, c.Id,
                         words.T("reallife_own_button_take", "Take it on"), UiButtonKind.Primary, UiIcon.Check) };
                     row.More.Add(Act(CareerAct.DropContract, c.Id, words.T("reallife_career_button_decline", "Turn it down"), UiButtonKind.Secondary, UiIcon.Close));
+                    // a trade is worked at the client's building: where it is, before the player takes it on
+                    ClientMark offeredAt = d.ClientMarkOf(c);
+                    if (offeredAt == ClientMark.Show)
+                    {
+                        contracts.Rows.Add(new WorkFormRow { Field = WorkField.Text, Value = CareersText.T("reallife_own_client_at", "address", CareersDirector.ClientAddress(c)) });
+                        row.More.Add(Act(CareerAct.ShowContract, c.Id, words.T("reallife_career_button_map", "Show on map"), UiButtonKind.Secondary, UiIcon.Locate, true));
+                    }
+                    else if (offeredAt == ClientMark.Gone)
+                    {
+                        contracts.Rows.Add(new WorkFormRow { Field = WorkField.Text, Value = CareersText.T("reallife_own_client_gone") });
+                    }
                     contracts.Rows.Add(row);
                 }
                 else if (c.Stage == (int)ContractStep.Taken)

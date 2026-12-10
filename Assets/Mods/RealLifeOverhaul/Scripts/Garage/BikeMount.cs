@@ -871,6 +871,7 @@ namespace RealLifeOverhaul
             }
             _ridden = true;
             Fell = 0f;
+            ForgetHit();
             _player = player.transform;
             _lastVelocity = _rigidbody != null ? _rigidbody.velocity : Vector3.zero;
             _lastPosition = transform.position;
@@ -1030,13 +1031,16 @@ namespace RealLifeOverhaul
                 _lastVelocity = velocity;
                 return;
             }
-            if (Fell <= 0f && was > 7f && (_lastVelocity - velocity).magnitude > 6f)
+            // Speed lost along the ground counts only after a hit on something that is not the ground (a jolt in the wheels is not a crash).
+            if (Fell <= 0f && BikeRules.Crashed(was, BikeRules.Lost(_lastVelocity.x, _lastVelocity.z, velocity.x, velocity.z), SinceHit()))
             {
                 Fell = was;
+                _toppled = false;
             }
-            else if (Fell <= 0f && speed > 4f && Vector3.Dot(transform.up, Vector3.up) < 0.3f)
+            else if (Fell <= 0f && BikeRules.Toppled(speed, Vector3.Dot(transform.up, Vector3.up)))
             {
                 Fell = speed;
+                _toppled = true;
             }
             _lastVelocity = velocity;
         }
