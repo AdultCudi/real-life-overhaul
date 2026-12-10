@@ -90,5 +90,11 @@ internal static partial class Program
         Check(range.Contains("FinanceRules.PayAmount(v.Pay, suggested, most)") && !range.Contains("facts.PayAmount >") && live.Contains("FinanceRules.PayAmount(v.Pay, SuggestedPay(acct, RivalGame.Day), acct.Owed)")
               && live.Contains("a.PayAmount = a.PayLeast = a.PayMost = 0;"),
             "finance fix: the Accounts pay stepper reads the sum the player chose, never the figure it showed last time, and Pay pays that sum");
+        // A card's Draw takes the sum the stepper shows, not the whole free limit, whenever a balance is owed (the stepper is on the page); with nothing owed it takes the limit.
+        Check(FinanceRules.DrawAmount(0, 200, 1500, 4000) == 200 && FinanceRules.DrawAmount(500, 200, 1500, 4000) == 500 && FinanceRules.DrawAmount(0, 200, 0, 4000) == 4000
+              && FinanceRules.DrawAmount(9000, 200, 1500, 4000) == 1500 && FinanceRules.DrawAmount(3000, 200, 8000, 1000) == 1000 && FinanceRules.DrawAmount(0, 200, 0, 0) == 1,
+            "finance fix: a card's Draw takes the sum the Amount stepper shows (the suggestion untouched, the chosen sum else), the free limit when nothing is owed, and never over the limit");
+        Check(live.Contains("FinanceRules.DrawAmount(v.Pay, SuggestedPay(acct, RivalGame.Day), acct.Owed, AccountRules.MostDraw(acct))") && !live.Contains("v.Pay > 0 ? v.Pay : AccountRules.MostDraw(acct)"),
+            "finance fix: the Draw press reads the same suggestion and chosen sum as the stepper, never a default of its own");
     }
 }
