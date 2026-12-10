@@ -28,5 +28,8 @@ namespace RealLifeOverhaul
         public static int SeasonFromSpring(int day) => CalendarRules.SeasonFromSpring(day, DaysPerYear);
 
         public static int Monthly(int perDay) => CalendarRules.Monthly(perDay, DaysPerYear);
+
+        /// <summary>The game's clock in whole minutes since day 0, as its activity panel reads it (TimeHelper.NowInMinutes); 0 with no save. What an activity's minutes are counted by.</summary>
+        public static int Clock => SaveGameManager.Current != null ? (int)TimeHelper.NowInMinutes() : 0;
     }
 }

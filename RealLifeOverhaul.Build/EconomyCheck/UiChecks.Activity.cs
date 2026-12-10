@@ -128,7 +128,7 @@ internal static partial class Program
         string facts = File.ReadAllText(System.IO.Path.Combine(ActivityFolder, "ActivityFacts.cs"));
         string day = File.ReadAllText(System.IO.Path.Combine(ActivityModRoot, "Scripts", "Careers", "CareersDirector.DeskDay.cs"));
         Check(desk.Contains("return _state == PlayerActivityState.NotStarted && !_pressed && _canStart && MostHours >= 2;")
-              && desk.Contains("_length = _hours * 60;") && desk.Contains("sitting.SkipEnded(Math.Min(_done, _length), _done >= _whole);")
+              && desk.Contains("_length = _hours * 60;") && desk.Contains("sitting.SkipEnded(minutes, minutes >= _whole);")
               && desk.Contains("_hours = value >= MostHours ? 0 : Math.Max(1, value);") && day.Contains("internal int DeskPlan()") && !DeskPlanBody(day).Contains("ClockIn("),
             "activity kit: a working day's hours are chosen on the game's own slider, end early as a part of the day, and looking at them begins nothing");
         Check(facts.Contains("Prices.At(j.Pay)") && facts.Contains("j.Favour") && facts.Contains("CareersText.Hours(p)") && facts.Contains("desk.ChosenMinutes") && facts.Contains("desk.Done"),

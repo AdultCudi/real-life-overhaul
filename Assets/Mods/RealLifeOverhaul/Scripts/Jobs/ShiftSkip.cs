@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using PlayerActivity;
+using RealLifeOverhaul.Careers;
 using UI;
 using UI.Elements;
 using UI.Notification;
@@ -90,7 +91,7 @@ namespace RealLifeOverhaul
         private ButtonInfo[] _offer;
         private ButtonInfo[] _running;
         private int _total;
-        private int _done;
+        private ClassTally _tally;   // the minutes passed, counted by the game's clock once the shift has begun: the panel's Perform minutes are not summed (see ClassTally)
         private bool _begun;
 
         private ShiftSkip(MonoBehaviour host, ISkippableShift shift)
@@ -99,6 +100,7 @@ namespace RealLifeOverhaul
             _shift = shift;
             _slide = shift as ISlidingShift;
             _total = Mathf.Max(1, shift.SkipMinutes);
+            _tally = new ClassTally(_total);
         }
 
         /// <summary>True when the shift's length is the player's to pick on the panel's slider before it starts.</summary>
@@ -111,7 +113,7 @@ namespace RealLifeOverhaul
         public IShiftFacts Facts => _shift as IShiftFacts;
 
         /// <summary>The game minutes of the run passed so far, and its length: what the strip's hour and sum are read from.</summary>
-        public int DoneMinutes => _begun ? _done : 0;
+        public int DoneMinutes => _begun ? _tally.Done : 0;
 
         public int TotalMinutes => _total;
 
@@ -152,8 +154,8 @@ namespace RealLifeOverhaul
         /// <summary>
         /// The job is stopping for a reason of its own: the panel closes. With <paramref name="settle"/> the shift is first told what the
         /// clock had done (<see cref="ISkippableShift.SkipEnded"/>), so a run that is cut pays its units once; without it (a fault) nothing more
-        /// is said to the job. A run of the game's time machine is cancelled while the shift is still held: the game's panel then reports the
-        /// minutes really passed (it hears them only at the end) and finishes the activity itself. Safe at any time.
+        /// is said to the job. A run of the game's time machine is cancelled while the shift is still held: the game's panel then finishes the
+        /// activity itself, and the shift settles on the minutes the clock really passed, however the panel reported them. Safe at any time.
         /// </summary>
         public void Close(bool settle)
         {
@@ -223,16 +225,16 @@ namespace RealLifeOverhaul
                 {
                     return;
                 }
-                _done += minutes;
+                bool over = _tally.Add(minutes, GameCalendar.Clock);
                 try
                 {
-                    _shift?.SkipWorked(_done < _total ? _done : _total);
+                    _shift?.SkipWorked(_tally.Done);
                 }
                 catch (Exception e)
                 {
                     JobDirector.Logger?.Error(e);
                 }
-                if (_done >= _total)
+                if (over)
                 {
                     Finish();
                 }
@@ -262,7 +264,10 @@ namespace RealLifeOverhaul
                 _shift = null;
                 try
                 {
-                    shift?.SkipEnded(_done < _total ? _done : _total, _done >= _total);
+                    if (_tally.Settle(GameCalendar.Clock, out int minutes, out bool whole) == TallyEnd.Counted)
+                    {
+                        shift?.SkipEnded(minutes, whole);   // the clock's minutes since it began, whatever the panel performed
+                    }
                 }
                 catch (Exception e)
                 {
@@ -314,7 +319,8 @@ namespace RealLifeOverhaul
                 yield break;   // called off meanwhile
             }
             _total = Mathf.Max(1, _shift.SkipMinutes);
-            _done = 0;
+            _tally = new ClassTally(_total);
+            _tally.Begin(GameCalendar.Clock);   // the minutes are the clock's from here, a skip's included
             _begun = true;
             _state = PlayerActivityState.Started;   // the game's panel makes it Running on its next frame
             try
@@ -379,9 +385,40 @@ namespace RealLifeOverhaul
 
         public bool HasFastForward() => _state == PlayerActivityState.Running;
         public bool HasTimeMachine() => _state == PlayerActivityState.Running;
-        public int GetRemainingMinutesForTimeMachine() => Mathf.Max(0, _total - _done);
+
+        public int GetRemainingMinutesForTimeMachine()
+        {
+            if (FrameGuard.Off)
+            {
+                return 0;
+            }
+            try
+            {
+                return _tally.Left;
+            }
+            catch (Exception fault)
+            {
+                return Guard.Failed(FrameGuard, fault, 0);
+            }
+        }
+
         public bool HasProgressBar() => _state == PlayerActivityState.Running;
-        public float GetProgressBarPercentageValue() => 100f * _done / Mathf.Max(1, _total);
+
+        public float GetProgressBarPercentageValue()
+        {
+            if (FrameGuard.Off)
+            {
+                return 0f;
+            }
+            try
+            {
+                return 100f * _tally.Done / _tally.Length;
+            }
+            catch (Exception fault)
+            {
+                return Guard.Failed(FrameGuard, fault, 0f);
+            }
+        }
 
         public (string key, object arguments) GetProgressBarLabel()
         {
@@ -391,7 +428,7 @@ namespace RealLifeOverhaul
             }
             try
             {
-                int left = Mathf.Max(0, _total - _done);
+                int left = _tally.Left;
                 return ("playeractivityui_time_remaining", new { hours = left / 60, minutes = left % 60 });
             }
             catch (Exception fault)

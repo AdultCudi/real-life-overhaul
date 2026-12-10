@@ -2,6 +2,7 @@ using System;
 using BigAmbitions.DayNightCycle;
 using BigAmbitions.InputSystem;
 using PlayerActivity;
+using RealLifeOverhaul.Careers;
 using UI.Elements;
 using UnityEngine;
 
@@ -25,7 +26,7 @@ namespace RealLifeOverhaul.Ui
         private PlayerActivityState _state = PlayerActivityState.NotStarted;
         private PlayerActivityState _before = PlayerActivityState.NotStarted;
         private int _hours = 6;
-        private int _done;                // minutes passed in it
+        private ClassTally _tally;        // the minutes passed in it, counted by the game's clock from the moment it runs (see ClassTally)
         private int _setOff = -1;         // the frame it set off in: the panel sees it on its way for a frame, then it starts
         private ButtonInfo[] _ready, _running;
         private LabelInfo[] _lines;
@@ -45,7 +46,7 @@ namespace RealLifeOverhaul.Ui
         /// <summary>Its hours as chosen, and the minutes passed.</summary>
         public int Hours => _hours;
 
-        public int Done => _done;
+        public int Done => _tally != null ? _tally.Done : 0;
 
         /// <summary>Straight to the time in the chair, as a desk session's panel goes once its choices are made.</summary>
         public void SetOff()
@@ -76,19 +77,30 @@ namespace RealLifeOverhaul.Ui
 
         public void ChangeState(PlayerActivityState state)
         {
-            if (state == PlayerActivityState.Finished && _state != PlayerActivityState.Finished)
+            try
             {
-                _before = _state;
+                if (state == PlayerActivityState.Finished && _state != PlayerActivityState.Finished)
+                {
+                    _before = _state;
+                }
+                _state = state;
+                if (state == PlayerActivityState.Running && _tally == null)
+                {
+                    _tally = new ClassTally(_hours * 60);
+                    _tally.Begin(GameCalendar.Clock);
+                }
             }
-            _state = state;
+            catch (Exception fault)
+            {
+                Guard.Fail(FrameGuard, fault);
+            }
         }
 
         public void Perform(int minutes)
         {
             try
             {
-                _done += Math.Max(0, minutes);
-                if (_done >= _hours * 60 && _state != PlayerActivityState.Finished)
+                if (_tally != null && _tally.Add(minutes, GameCalendar.Clock) && _state != PlayerActivityState.Finished)
                 {
                     ChangeState(PlayerActivityState.Finished);
                 }
@@ -167,7 +179,17 @@ namespace RealLifeOverhaul.Ui
 
         public bool HasTimeMachine() => true;
 
-        public int GetRemainingMinutesForTimeMachine() => Math.Max(0, _hours * 60 - _done);
+        public int GetRemainingMinutesForTimeMachine()
+        {
+            try
+            {
+                return Math.Max(0, _hours * 60 - Done);
+            }
+            catch (Exception fault)
+            {
+                return Guard.Failed(FrameGuard, fault, 0);
+            }
+        }
 
         public Timestamp GetTimeMachineGoal()
         {
@@ -183,7 +205,17 @@ namespace RealLifeOverhaul.Ui
 
         public bool HasProgressBar() => _state == PlayerActivityState.Started || _state == PlayerActivityState.Running;
 
-        public float GetProgressBarPercentageValue() => 100f * Mathf.Clamp01(_done / (_hours * 60f));
+        public float GetProgressBarPercentageValue()
+        {
+            try
+            {
+                return 100f * Mathf.Clamp01(Done / (_hours * 60f));
+            }
+            catch (Exception fault)
+            {
+                return Guard.Failed(FrameGuard, fault, 0f);
+            }
+        }
 
         public (string key, object arguments) GetProgressBarLabel()
         {

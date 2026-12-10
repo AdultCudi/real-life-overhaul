@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using BigAmbitions.Characters;
 using Helpers;
 using PlayerActivity;
+using RealLifeOverhaul.Careers;
 using UI.Elements;
 using UI.Notification;
 using UnityEngine;
@@ -24,7 +25,7 @@ namespace RealLifeOverhaul
         protected PlayerActivityState State = PlayerActivityState.NotStarted;
         private PlayerActivityState _before = PlayerActivityState.NotStarted;
         protected int Total;
-        protected int Done;
+        private ClassTally _tally = new ClassTally(1);   // the minutes passed, counted by the game's clock from the arrival: a skip's are counted once, as it goes, at its end or both (see ClassTally)
         private bool _begun;
         private bool _again;                     // offered a second time after the game's panel dropped it as it set off
         private Vector3 _goal;                   // where the walk is to end; zero when there was none
@@ -67,6 +68,9 @@ namespace RealLifeOverhaul
         protected virtual void Slide(int value) { Total = value; }
         protected virtual (string, object) SliderText() => (Title, null);
         protected virtual LabelInfo[] Labels() => null;
+
+        // The game minutes the routine has run so far.
+        private int Done => _tally.Done;
 
         public bool Running => State == PlayerActivityState.Running;
         public bool Over => State == PlayerActivityState.Finished;
@@ -115,13 +119,16 @@ namespace RealLifeOverhaul
                 {
                     return;
                 }
-                Done += minutes;
-                if (Done >= Total)
+                int before = _tally.Done;
+                if (_tally.Add(minutes, GameCalendar.Clock))
                 {
                     Finish();
                     return;
                 }
-                Minute(PlayerHelper.PlayerController, minutes);
+                if (_tally.Done > before)
+                {
+                    Minute(PlayerHelper.PlayerController, _tally.Done - before);   // the minutes the clock passed since the last, once each
+                }
             }
             catch (System.Exception fault)
             {
@@ -149,9 +156,10 @@ namespace RealLifeOverhaul
                 {
                     _begun = false;
                     Host.Body.Release();
+                    _tally.Settle(GameCalendar.Clock, out int minutes, out bool whole);
                     try
                     {
-                        End(player, Done >= Total, Mathf.Min(Done, Total));
+                        End(player, whole, minutes);
                     }
                     catch (System.Exception e)
                     {
@@ -162,7 +170,6 @@ namespace RealLifeOverhaul
                 {
                     Abandoned();   // ended before it began (the panel closed on it, or the game finished it on the way): nothing it holds is left held
                 }
-                Done = 0;
             }
             catch (System.Exception fault)
             {
@@ -335,7 +342,8 @@ namespace RealLifeOverhaul
                 return;
             }
             State = PlayerActivityState.Started;   // the game's panel makes it Running on its next frame
-            Done = 0;
+            _tally = new ClassTally(Total);
+            _tally.Begin(GameCalendar.Clock);
             _begun = true;
             Host.Body.Bind(player);
             Host.Body.Hold();

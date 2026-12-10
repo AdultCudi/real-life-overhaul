@@ -118,8 +118,9 @@ internal static partial class Program
               && stop.IndexOf("skip?.Close(settle);", StringComparison.Ordinal) < stop.IndexOf("_closed = true;", StringComparison.Ordinal)
               && skipClose.IndexOf("CancelTimeMachine()", StringComparison.Ordinal) > 0
               && skipClose.IndexOf("Finish();", StringComparison.Ordinal) > skipClose.IndexOf("CancelTimeMachine()", StringComparison.Ordinal)
-              && MemberText(skipSource, "public void Finish()").Contains("shift?.SkipEnded(_done < _total ? _done : _total, _done >= _total);"),
-            "client hours: stopping pays only completed clock units once (the skip's Finish tells the shift, the count of the minutes passed), then cancels the activity and time machine");
+              && MemberText(skipSource, "public void Finish()").Contains("_tally.Settle(GameCalendar.Clock, out int minutes, out bool whole) == TallyEnd.Counted")
+              && MemberText(skipSource, "public void Finish()").Contains("shift?.SkipEnded(minutes, whole);"),
+            "client hours: stopping pays only completed clock units once (the skip's Finish tells the shift, the clock's count of the minutes passed), then cancels the activity and time machine");
         string ending = MemberText(File.ReadAllText(FilePath.Combine(jobs, "JobDirector.Ending.cs")), "private void EndJob(");
         Check(ending.Contains("bool failed = why == JobEnd.Failed || (why == JobEnd.Quit && job.QuitIsFailure);"),
             "client hours: Interrupted never counts as a strike");
