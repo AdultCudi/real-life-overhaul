@@ -328,9 +328,9 @@ namespace RealLifeOverhaul.Sessions
                     }
                     _nextType = Time.time + UnityEngine.Random.Range(0f, 6f);
                 }
-                Move(PlayerActivityState.Started);   // only once seated: every way out from here stands the player up (End); the game's panel makes it Running on its next frame
                 _tally = new ClassTally(_length);
-                _tally.Begin(CareersGame.Clock, _carried);   // the minutes are the clock's from here, a skip's included
+                _tally.Begin(CareersGame.Clock, _carried);   // the minutes are the clock's from here, a skip's included; begun before the state, so every way out settles it
+                Move(PlayerActivityState.Started);   // only once seated: every way out from here stands the player up (End); the game's panel makes it Running on its next frame
                 _director.Sat(Def);
             }
             catch (Exception e)

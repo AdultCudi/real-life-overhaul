@@ -159,6 +159,7 @@ namespace RealLifeOverhaul.Careers
                     return;
                 }
                 _state = PlayerActivityState.Started;   // at once: every way out from here stands the player up (End); the game's panel makes it Running on its next frame
+                _tally.Begin(CareersGame.Clock);   // the minutes are the clock's from here, a skip's included; begun with the state, so every way out settles it
                 if (seated)
                 {
                     _nextType = Time.time + UnityEngine.Random.Range(0f, 6f);
@@ -167,7 +168,6 @@ namespace RealLifeOverhaul.Careers
                         DeskScreens.OnDesk(_desk.Desk, "the player at their desk");   // a fitted desk is a copy of the game's furniture: its monitors are lit here (a station's by DeskGame.SitOn)
                     }
                 }
-                _tally.Begin(CareersGame.Clock);   // the minutes are the clock's from here, a skip's included
                 _sitting.SkipStarted();
                 DeskGame.SetOffSeen("the work desk", true, _orderFrame);
             }
