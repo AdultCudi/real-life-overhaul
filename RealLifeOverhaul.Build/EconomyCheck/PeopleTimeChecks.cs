@@ -162,6 +162,41 @@ internal static partial class Program
         mix &= SocialFriendsRules.Bring(cast, cast.Length, 100, out bool tieWoman, out _) == 5 && tieWoman && SocialFriendsRules.Bring(cast, cast.Length, 101, out bool tieMan, out _) == 3 && !tieMan;
         Check(mix, "friends brought: with more men met a woman is brought although two men come first in the cast; on a tie it goes by the day");
 
+        // A player who keeps saying no is not brought one sex: the people turned down count in the mix, and on a tie the sex turned down last is not repeated.
+        for (int i = 0; i < cast.Length; i++)
+        {
+            cast[i].TurnedAwayDay = 0;
+            cast[i].Met = i < 2;
+            cast[i].Female = i % 2 == 1;   // Mom is family and the one met is a woman; to meet: men at 2, 4, 6 and women at 3, 5, 7
+        }
+        bool rotate = true;
+        foreach (int when in new[] { 100, 101 })
+        {
+            for (int i = 0; i < cast.Length; i++)
+            {
+                cast[i].TurnedAwayDay = 0;
+            }
+            int at = SocialFriendsRules.Bring(cast, cast.Length, when, out bool due, out _);
+            rotate &= at == 2 && !due;   // one woman met: a man is due
+            cast[at].TurnedAwayDay = when;
+            at = SocialFriendsRules.Bring(cast, cast.Length, when, out due, out _);
+            rotate &= at == 3 && due;    // a man turned down: the tally is level and he is not repeated, on an even day and on an odd one
+            cast[at].TurnedAwayDay = when;
+            at = SocialFriendsRules.Bring(cast, cast.Length, when, out due, out _);
+            rotate &= at == 4 && !due;   // a woman turned down too: two women to one man
+            cast[at].TurnedAwayDay = when;
+            at = SocialFriendsRules.Bring(cast, cast.Length, when, out due, out _);
+            rotate &= at == 5 && due;
+            at = SocialFriendsRules.Bring(cast, cast.Length, when + SocialFriendsRules.TurnedAwayDays, out due, out _);
+            rotate &= at == 2 && !due;   // after the days the mix is of those met again
+        }
+        for (int i = 0; i < cast.Length; i++)
+        {
+            cast[i].TurnedAwayDay = i == 2 ? 100 : i == 3 ? 101 : i == 4 ? 99 : 0;   // two men and a woman turned down, the woman on the latest day
+        }
+        rotate &= SocialFriendsRules.Bring(cast, cast.Length, 102, out bool lastWoman, out _) == 6 && !lastWoman;   // level at two and two: not a woman again
+        Check(rotate, "friends brought: somebody turned down counts in the mix, so a friend does not bring the same sex again after a no, and after the days it is of the people met");
+
         // The save: a turned down person is kept, a record from before it loads as it was.
         const string key = "reallife:social_friends";
         var data = new Dictionary<string, string>();
