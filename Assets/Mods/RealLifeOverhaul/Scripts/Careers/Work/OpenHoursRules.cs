@@ -7,8 +7,8 @@ namespace RealLifeOverhaul.Careers
     /// while the place was shut could not be worked and was counted as missed. The warehouse's 06:00 start at a wholesaler that
     /// opens at 08:00 got players sacked that way. So every post's week is kept inside its place's hours: no shift starts
     /// before the place opens or runs past its close, as the game's own staff are rostered (ScheduleDay.workShifts lie inside
-    /// its slots). No post is staffed before opening, and a shift starts an hour after the place opens where the hours allow it,
-    /// so the player can be let in and be at their desk by its start (a shift at the very minute of opening began late by the walk).
+    /// its slots). No post is staffed before opening, and a shift starts an hour after the place opens where its whole length still fits
+    /// (pay is by the minute: the lead hour never shortens it). A day that still starts at the hour of opening is marked (<see cref="Walking"/>) for the walk in.
     /// A week is seven masks, Monday first, bit h set while the place is open over hour h; a place with no hours the game keeps (the mod's own buildings, a building with no business) is not fitted.
     /// Asked once a game day for each post (at most 64): a few thousand bit tests, nothing allocated.
     /// </summary>
@@ -17,6 +17,8 @@ namespace RealLifeOverhaul.Careers
         public const int LeastHours = 4;     // game hours: a shorter run of open hours than this makes no working day
         public const int AllDays = 127;      // bit 0 Monday to bit 6 Sunday
         public const int AllHours = 0xFFFFFF;   // bit h for hour h of the day
+        public const int WeekBits = 0xFFFFFF;   // the bits of a packed week that are the week: days, hour and length; the days that open at the start are kept above
+        public const int WalkShift = 24;        // the bit a day's walk in mark begins at: bit 24 Monday to bit 30 Sunday
 
         /// <summary>A working week as one number: the days (bit 0 Monday), the hour it starts and its length. Never 0 for a week with a day in it.</summary>
         public static int Pack(int days, int hour, int hours) => (days & AllDays) | (hour & 31) << 8 | (hours & 31) << 16;
@@ -26,6 +28,12 @@ namespace RealLifeOverhaul.Careers
         public static int HourOf(int shift) => shift >> 8 & 31;
 
         public static int HoursOf(int shift) => shift >> 16 & 31;
+
+        /// <summary>The week of a packed shift without its walk in marks: what two fits are compared on.</summary>
+        public static int WeekOf(int shift) => shift & WeekBits;
+
+        /// <summary>The days of a packed shift that start at the very hour the place opens (<see cref="Walking"/>), bit 0 Monday.</summary>
+        public static int WalkOf(int shift) => shift >> WalkShift & AllDays;
 
         /// <summary>The weekday of a game day, Monday 0 (day 1 of a game is a Monday, as the game counts).</summary>
         public static int Weekday(int day) => ((day - 1) % 7 + 7) % 7;
@@ -93,7 +101,7 @@ namespace RealLifeOverhaul.Careers
         /// The week of a post at a place with these opening hours: the profession's own if the place is not known, else the
         /// most working hours in a week that lie wholly inside the opening hours, on the profession's own days first, with its
         /// own length and hour where they fit (the nearest start to its hour, a later one first), starting an hour after the place
-        /// opens where it opens at the start (<see cref="DaysLed"/>). Days of the week other than
+        /// opens where it opens at the start and the whole length fits (<see cref="DaysLed"/>). Days of the week other than
         /// its own only if none of them is open long enough, never more of them than it has. 0 if no day is open for
         /// <see cref="LeastHours"/> in a row: there is no working day to be had there.
         /// </summary>
@@ -109,16 +117,33 @@ namespace RealLifeOverhaul.Careers
             return best != 0 ? best : Led(AllDays, hour, hours, open, want, days);
         }
 
+        /// <summary>
+        /// A fitted week with the days that start at the very hour the place opens marked above it: no one is let in before opening, so
+        /// the walk from the door to the desk comes out of the first minutes of such a day (ProRules.CanStart). A place not known, or no week: as given.
+        /// Read once a game day with the fit, nothing allocated.
+        /// </summary>
+        public static int Walking(int shift, int[] open)
+        {
+            if (shift == 0 || !Known(open))
+            {
+                return shift;
+            }
+            int days = DaysCovered(DaysOf(shift), HourOf(shift), HoursOf(shift), open);
+            int walk = days & ~DaysLed(days, HourOf(shift), HoursOf(shift), open);
+            return WeekOf(shift) | walk << WalkShift;
+        }
+
         // The best week the place's hours allow, started later where it opens at the start: a start inside the stretch that week
-        // covers, never earlier or in another stretch of the day. Where no such week has a working day in it, the week the hours allow.
+        // covers, never earlier or in another stretch of the day, and never a shorter shift than the plain fit (the lead hour is no
+        // pay lost). Where no such week has a working day in it, the week the hours allow.
         private static int Led(int candidates, int hour, int hours, int[] open, int want, int own)
         {
-            int plain = Best(candidates, hour, hours, open, want, own, false);
+            int plain = Best(candidates, hour, hours, open, want, own, false, 0);
             if (plain == 0)
             {
                 return 0;
             }
-            int led = Best(candidates, hour, hours, open, want, own, true);
+            int led = Best(candidates, hour, hours, open, want, own, true, HoursOf(plain));
             if (led != 0 && Count(DaysOf(led)) >= Count(DaysOf(plain)) && HourOf(led) >= HourOf(plain) && HourOf(led) < HourOf(plain) + HoursOf(plain))
             {
                 return led;
@@ -149,10 +174,15 @@ namespace RealLifeOverhaul.Careers
         }
 
         // lead: only starts the place was already open an hour before (no one can reach a desk behind a shut door); the caller falls back to none where that leaves no working day.
-        private static int Best(int candidates, int hour, int hours, int[] open, int want, int own, bool lead)
+        // shortest: no run of hours shorter than this is tried (the lead search keeps the plain week's length).
+        private static int Best(int candidates, int hour, int hours, int[] open, int want, int own, bool lead, int shortest)
         {
             int best = 0, bestScore = 0;
             int least = hours < LeastHours ? hours : LeastHours;
+            if (shortest > least)
+            {
+                least = shortest;
+            }
             for (int len = hours > 24 ? 24 : hours; len >= least; len--)
             {
                 for (int k = 0; k < 24; k++)

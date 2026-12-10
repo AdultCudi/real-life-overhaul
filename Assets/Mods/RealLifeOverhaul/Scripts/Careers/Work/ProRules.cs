@@ -39,6 +39,7 @@ namespace RealLifeOverhaul.Careers
         public const int ClockEarlyMinutes = 60;  // a working day can be started this long before its hour...
         public const int ClockLateMinutes = 120;  // ...and until this long after it
         public const int LateAfterMinutes = 15;   // after this it is late
+        public const int WalkInMinutes = 15;      // more before a day that starts at the hour its place opens is late: nobody is let in earlier, so the walk to the desk takes this long
         public const int CountedShare = 750;      // thousandths of the day worked for it to count
         public const int OpeningsBase = 14;       // vacancies the city has open at once
         public const int OpeningsAgency = 5;      // ...more with the recruitment office
@@ -290,7 +291,10 @@ namespace RealLifeOverhaul.Careers
         /// <summary>True on a working day of a profession's week (day 1 a Monday).</summary>
         public static bool WorkDay(Profession p, int day) => StudyRules.On(p.Days, day);
 
-        /// <summary>True if a working day can be started at this minute, with the minutes it still has; late if after its hour by more than a quarter.</summary>
+        /// <summary>The minutes after its hour a working day can be started and not be late: a quarter, and the walk in where the place opens at its hour.</summary>
+        public static int LateAfter(Profession p, int day) => LateAfterMinutes + (p != null && StudyRules.On(p.WalkDays, day) ? WalkInMinutes : 0);
+
+        /// <summary>True if a working day can be started at this minute, with the minutes it still has; late if after its hour by more than <see cref="LateAfter"/>.</summary>
         public static bool CanStart(Profession p, int day, int minuteOfDay, out int minutes, out bool late)
         {
             minutes = 0;
@@ -305,7 +309,7 @@ namespace RealLifeOverhaul.Careers
                 return false;
             }
             minutes = p.Hours * 60 - Math.Max(0, minuteOfDay - start);
-            late = minuteOfDay > start + LateAfterMinutes;
+            late = minuteOfDay > start + LateAfter(p, day);
             return minutes > 0;
         }
 
