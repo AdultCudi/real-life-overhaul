@@ -34,6 +34,7 @@ namespace RealLifeOverhaul
         private bool _warned;           // the player has been warned that they are with somebody and asked anyway
         private int _testTopic;          // a test's topic for this call's first chat; -1 for the topic by what happened
         private int _apartDays;          // the whole days behind _apart: the model's reply to typed words is kept from speaking of a long time while they are few
+        private bool _drifted;           // they had drifted apart when the call opened: the model may then speak of a long time (the call's contact clears Drifted)
         private GreetSpan _apart;        // how long since they last had any contact, read as the call opens: before a word of it is noted, whatever the call is about
 
         public string TalkWho => _p != null && _p.Met ? _p.Name : null;
@@ -47,6 +48,7 @@ namespace RealLifeOverhaul
             TestTopic = TestTopicFor = -1;
             _p = SocialState.Get(index);
             _apartDays = _p != null ? SocialDateRules.ApartDays(SocialLife.Day, _p.LastContactDay, _p.LastOutingDay, _p.MetDay) : 0;
+            _drifted = _p != null && _p.Drifted;
             _apart = SocialDateRules.SpanOfApart(_apartDays);
             // Answered from the ring's panel or notice (Incoming), or by calling them from the phone while it rings.
             bool incoming = SocialPhone.Incoming == index || SocialDirector.TakeRing(index);

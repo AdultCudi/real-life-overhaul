@@ -110,7 +110,8 @@ internal static partial class Program
             "people, time: the model's words of a long time apart fit a gap of five days or more and not one of a day or two");
         string composer = ModSource(@"Social\PersonDialog.Composer.cs");
         string held = MemberText(phone, "private static bool Hold(");
-        Check(MemberText(composer, "private void AnswerCame(").Contains("!SocialDateRules.WordsFit(_apartDays, words)") && composer.Contains("_p.Drifted")
+        Check(MemberText(composer, "private void AnswerCame(").Contains("!_drifted && !SocialDateRules.WordsFit(_apartDays, words)")
+              && dialog.Contains("_drifted = _p != null && _p.Drifted;")
               && held.IndexOf("HeldPerson(who)", StringComparison.Ordinal) is int h1 && h1 > 0 && h1 < held.IndexOf("Request(intent, branch, from, key, data,", StringComparison.Ordinal)
               && held.Contains("KeepToTheDays(person, intent, key, data, send)") && !held.Contains("data, send);"),
             "people, time: a call's model reply to typed words and the partner's, Mom's and the roommate's model texts are kept to the days apart like a friend's");
