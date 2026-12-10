@@ -19,6 +19,7 @@ internal static partial class Program
         RotaFixLadder();
         RotaFixGoods();
         RotaFixPage();
+        RotaFixKept();
     }
 
     private static void RotaFixState()

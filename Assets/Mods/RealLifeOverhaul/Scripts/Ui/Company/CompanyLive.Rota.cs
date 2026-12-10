@@ -20,9 +20,11 @@ namespace RealLifeOverhaul.Ui
                 r.PartOff = true;
                 r.OffTitle = CompanyText.T("reallife_rota_tab");
                 r.OffBody = CompanyText.T("reallife_rota_off");
+                _rotaKept.Clear();
                 return;
             }
             IReadOnlyList<RotaPlace> places = d.RotaPlaces;
+            _rotaKept.Prune(places.Count);
             string pick = v.Pick[CompanyView.Rota] ?? string.Empty;
             string place = pick.StartsWith("p:", StringComparison.Ordinal) ? pick.Substring(2) : pick.StartsWith("pl:", StringComparison.Ordinal) ? PlaceOfPlanPick(pick) : string.Empty;
             int planId = pick.StartsWith("pl:", StringComparison.Ordinal) ? PlanOfPick(pick) : 0;
@@ -126,9 +128,28 @@ namespace RealLifeOverhaul.Ui
                 plan = set.Plans[0];
             }
             int id = plan != null ? plan.Id : 0;
+            int sub = v.Sub[CompanyView.Rota], arg = v.SubArg[CompanyView.Rota];
             if (sheet == null)
             {
-                if (v.Sub[CompanyView.Rota] == CompanyView.SubEdit && plan != null)
+                // Every change of a plan has the week worked out again, a moment in which there is no sheet: the page built before stands (its plan's figures read afresh, so a change
+                // shows at once) and only a place nothing was built for yet says "working". A place that cannot be planned says so, and its old page is let go.
+                bool waiting = d.RotaWaiting(at);
+                CompanyRotaPlace kept = waiting ? _rotaKept.Find(place, sub, arg) : null;
+                if (kept != null)
+                {
+                    KeepPage(kept, p, place, plan, set, id, day, w);
+                    if (sub == CompanyView.SubEdit)
+                    {
+                        r.Edit = EditCard(d, place, plan, set, kept, w);
+                        r.Floor = FloorOf(plan, w);
+                    }
+                    return kept;
+                }
+                if (!waiting)
+                {
+                    _rotaKept.Forget(place);
+                }
+                if (sub == CompanyView.SubEdit && plan != null)
                 {
                     // Every change of a plan has the week worked out again, a moment in which there is no sheet; the plan's own page needs the plan and not the week, so it stays open.
                     PlanForm(place, plan, set, id, p, w);
@@ -145,6 +166,7 @@ namespace RealLifeOverhaul.Ui
             string refusal = CompanyDirector.RotaRefusal(sheet);
             if (at.Type == RotaType.Warehouse || sheet.Stations.Count == 0)
             {
+                _rotaKept.Forget(place);
                 p.Refused = CompanyApp.RotaRefusedWords(refusal);
                 p.RefusedCard = RefusedCard(at, p.Refused, sheet, w);
                 return p;
@@ -182,7 +204,6 @@ namespace RealLifeOverhaul.Ui
             p.Ahead = PlanAhead(set, plan, day, w);
             DayFacts(p, sheet, now, p.Day, w);
             NeedsFacts(p, plan, place, w);
-            int sub = v.Sub[CompanyView.Rota];
             if (sub == CompanyView.SubDay)
             {
                 p.Board = BoardOf(sheet, now, p.Day, w);
@@ -190,7 +211,7 @@ namespace RealLifeOverhaul.Ui
             if (sub == CompanyView.SubAdvice)
             {
                 AdviceFacts(p, d, sheet, w);
-                int rung = v.SubArg[CompanyView.Rota] - 1;
+                int rung = arg - 1;
                 if (rung >= 0 && rung < l.Count)
                 {
                     p.Look = LookFacts(p, d, sheet, rung, w);
@@ -205,7 +226,25 @@ namespace RealLifeOverhaul.Ui
             {
                 p.Weekly = CompanyText.T("reallife_rota_row_no_staff");
             }
+            _rotaKept.Keep(place, sub, arg, p);
             return p;
+        }
+
+        // The page kept for a place stands for its week while the week is worked out again: what the plan itself says (its form, what it needs, the plan that holds next, the
+        // name) is read afresh, the people, the days and the sums stay as they were, the fill waits for the new week and a quiet line says why. Nothing a frame: once a read.
+        private void KeepPage(CompanyRotaPlace kept, CompanyRotaPlace fresh, string place, RotaPlanFile plan, RotaPlanSet set, int id, int day, Words w)
+        {
+            kept.Name = fresh.Name;
+            kept.Sub = fresh.Sub;
+            PlanForm(place, plan, set, id, kept, w);
+            NeedsFacts(kept, plan, place, w);
+            kept.Ahead = PlanAhead(set, plan, day, w);
+            kept.Working = CompanyText.T("reallife_rota_working");
+            if (!string.IsNullOrEmpty(kept.Fill.Label))
+            {
+                kept.Fill.Disabled = true;   // a fill is made from the week as it stands, which is being made again
+                kept.Fill.Why = kept.Working;
+            }
         }
 
         // The plan's settings as the page and the plan's own page show them: what is chosen, the steps of each figure, and the buttons that do not need the week worked out.
@@ -240,7 +279,9 @@ namespace RealLifeOverhaul.Ui
             p.HoursTypeAct = CompanyAct.Of(CompanyDo.PlanChange, place, id, RotaPlanFieldHours);
             p.Overtime = plan != null && plan.Overtime;
             p.OvertimeAct = CompanyAct.Of(CompanyDo.PlanChange, place, id, RotaPlanFieldOvertime, p.Overtime ? 0 : 1);
-            p.Edit = Btn(w.T("reallife_rota_edit", "Edit"), UiButtonKind.Secondary, CompanyAct.Of(CompanyDo.Go, null, CompanyView.Rota, CompanyView.SubEdit), UiAction.Count, UiIcon.Sliders);
+            // A place with no plan of its own gets its standard week as its page opens: the page was a note ("change a figure and it gets one") until the hours were first changed.
+            CompanyAct edit = plan != null ? CompanyAct.Of(CompanyDo.Go, null, CompanyView.Rota, CompanyView.SubEdit) : CompanyAct.Of(CompanyDo.PlanEdit, place);
+            p.Edit = Btn(w.T("reallife_rota_edit", "Edit"), UiButtonKind.Secondary, edit, UiAction.Count, UiIcon.Sliders);
             p.Copy = Btn(w.T("reallife_rota_copy", "Copy plan"), UiButtonKind.Secondary, CompanyAct.Of(CompanyDo.PlanCopy, place, id), UiAction.Count, UiIcon.ClipboardText, false,
                 set != null && set.Plans.Count >= RotaPlanRules.PlansMost, CompanyText.T("reallife_rota_plans_most", "count", RotaPlanRules.PlansMost.ToString()));
         }

@@ -133,6 +133,8 @@ internal static partial class Program
         { "rota_advice", "7411/0 p:Speedy Bites~7" },
         { "rota_look", "7411/0 p:Speedy Bites~7" },
         { "rota_look_hire", "7411/0 p:Speedy Bites~7" },
+        { "rota_working", "7411/0 p:Speedy Bites~7" },
+        { "rota_noplan", "7411/0 p:Speedy Bites~7" },
         { "rota_edit", "7411/0 p:Speedy Bites~7" },
         { "rota_edit_other", "7411/0 p:Speedy Bites~7" },
         { "rota_refused", "7411/0 p:Speedy Bites~7" },
@@ -900,7 +902,8 @@ internal static partial class Program
             {
                 return "the action " + drawn.Do + " was done but the press said it was not";
             }
-            return CompanyOnly(before, CompanyViewFields(v), new[] { "Armed" });
+            // The plan's page opens as its plan is made: the one action that also moves about, to the page it made the plan for.
+            return CompanyOnly(before, CompanyViewFields(v), drawn.Do == CompanyDo.PlanEdit ? new[] { "Armed", "Sub" + CompanyView.Rota } : new[] { "Armed" });
         }
         if (typedStep)
         {

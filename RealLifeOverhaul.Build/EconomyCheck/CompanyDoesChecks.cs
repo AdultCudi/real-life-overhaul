@@ -195,6 +195,14 @@ internal static partial class Program
             wrong += ok ? string.Empty : " " + one.Key.Do + "->" + string.Join("|", rec.Calls) + " (wanted " + one.Value + ")";
         }
         Check(reached == table.Count, "company presses: every action reaches the one call it stands for, with its figures (" + reached + " of " + table.Count + ")" + wrong);
+        // Opening a plan's page makes the plan first (PlansOf makes the standard week where there is none): true with a plan to open, false where none can be made, and no other call.
+        var open = new DoesRecorder();
+        bool opens = CompanyLiveDoes.Run(open, open, CompanyAct.Of(CompanyDo.PlanEdit, "Elm~7"));
+        var cannot = new DoesRecorder { HavePlans = false };
+        bool opensNone = CompanyLiveDoes.Run(cannot, cannot, CompanyAct.Of(CompanyDo.PlanEdit, "Elm~7"));
+        covered.Add(CompanyDo.PlanEdit);
+        Check(opens && !opensNone && open.Calls.Count == 0 && cannot.Calls.Count == 0,
+            "company presses: opening the plan page of a place with no plan makes its plan first, and says no where none can be made");
         string missing = string.Empty;
         foreach (CompanyDo kind in Enum.GetValues(typeof(CompanyDo)))
         {

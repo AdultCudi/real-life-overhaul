@@ -18,6 +18,7 @@ namespace RealLifeOverhaul.Ui
         private static int _wantedTab = -1, _wantedSub, _wantedQuestion;
         private static string _wantedPick, _wantedSubPick;
         private static bool _opened;
+        private readonly CompanyRotaKept _rotaKept = new CompanyRotaKept();   // the last page built for each place of the Rota tab (CompanyLive.Rota.cs)
 
         private CompanyDirector D => CompanyDirector.Instance;
 
@@ -37,6 +38,7 @@ namespace RealLifeOverhaul.Ui
         {
             _opened = true;
             Instance._sparkDay = -1;
+            Instance._rotaKept.Clear();   // a page kept from an earlier opening is not shown for a week worked out since
             _generation++;
         }
 
