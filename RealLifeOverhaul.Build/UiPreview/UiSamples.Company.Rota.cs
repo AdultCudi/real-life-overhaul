@@ -179,8 +179,8 @@ internal static partial class UiSamples
         p.HoursTypeAct = CA(CompanyDo.PlanChange, p.Id, planId, 4);
         p.OvertimeAct = CA(CompanyDo.PlanChange, p.Id, planId, 5, 1);
         // A place with no plan of its own is given its standard week as the plan's page opens (CompanyLive.PlanForm).
-        p.Edit = CB(w.T("reallife_rota_edit", "Edit"), UiButtonKind.Secondary, UiAction.Count, state == "rota_noplan" ? CA(CompanyDo.PlanEdit, p.Id) : CA(CompanyDo.Go, null, CompanyView.Rota, CompanyView.SubEdit),
-            UiIcon.Sliders);
+        CompanyAct editAct = state == "rota_noplan" ? CA(CompanyDo.PlanEdit, p.Id) : CA(CompanyDo.Go, null, CompanyView.Rota, CompanyView.SubEdit);
+        p.Edit = CB(w.T("reallife_rota_edit", "Edit"), UiButtonKind.Secondary, UiAction.Count, editAct, UiIcon.Sliders);
         p.Copy = CB(w.T("reallife_rota_copy", "Copy plan"), UiButtonKind.Secondary, UiAction.Count, CA(CompanyDo.PlanCopy, p.Id, planId), UiIcon.ClipboardText);
         if (one)
         {

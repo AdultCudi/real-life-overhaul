@@ -51,8 +51,8 @@ internal static partial class Program
         Check(InOrder(facts, "if (at.Type == RotaType.Warehouse || sheet.Stations.Count == 0)", "_rotaKept.Forget(place)", "p.Refused = ", "_rotaKept.Keep(place, sub, arg, p)", "return p;"),
             "rota kept: a page built whole is kept for the next read, and a place with no rota forgets its old one");
         Check(InOrder(CompanyMethod(live, "private void KeepPage("), "PlanForm(place, plan, set, id, kept, w)", "NeedsFacts(kept, plan, place, w)", "kept.Ahead = PlanAhead(set, plan, day, w)",
-                "kept.Working = ", "kept.Fill.Disabled = true"),
-            "rota kept: the kept page's plan form, needs and next plan are read from the plan itself, so a changed hours figure shows at once; the fill waits");
+                "kept.Working = ", "kept.Fill.Disabled = true", "kept.Rungs[i].Use.Disabled = true", "kept.Look.Use.Disabled = true"),
+            "rota kept: the kept page's plan form, needs and next plan are read from the plan itself, so a changed hours figure shows at once; every fill waits");
         string director = CompanySource("CompanyDirector.Rota.cs");
         string waiting = CompanyMethod(director, "internal bool RotaWaiting(");
         waiting = waiting.Substring(0, waiting.IndexOf(';') + 1);   // an expression body: the method ends at its stop

@@ -245,6 +245,19 @@ namespace RealLifeOverhaul.Ui
                 kept.Fill.Disabled = true;   // a fill is made from the week as it stands, which is being made again
                 kept.Fill.Why = kept.Working;
             }
+            for (int i = 0; i < kept.Rungs.Length; i++)
+            {
+                if (!string.IsNullOrEmpty(kept.Rungs[i].Use.Label))
+                {
+                    kept.Rungs[i].Use.Disabled = true;   // so is the use of a rung of the advice, which is made from the same week
+                    kept.Rungs[i].Use.Why = kept.Working;
+                }
+            }
+            if (kept.Look != null && !string.IsNullOrEmpty(kept.Look.Use.Label))
+            {
+                kept.Look.Use.Disabled = true;
+                kept.Look.Use.Why = kept.Working;
+            }
         }
 
         // The plan's settings as the page and the plan's own page show them: what is chosen, the steps of each figure, and the buttons that do not need the week worked out.
