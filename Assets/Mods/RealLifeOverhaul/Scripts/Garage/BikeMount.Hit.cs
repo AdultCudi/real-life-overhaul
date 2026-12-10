@@ -1,0 +1,95 @@
+using System;
+using System.Globalization;
+using UnityEngine;
+
+namespace RealLifeOverhaul
+{
+    /// <summary>
+    /// The part of <see cref="BikeMount"/> that knows what the bike hit: the rider is thrown by speed lost in a step only
+    /// when something was hit a moment before (<see cref="BikeRules.Crashed"/>), so a jolt in the wheels with nothing there
+    /// never throws them, and the log names what was hit. A contact is judged as the car's are (<see cref="CarContacts"/>:
+    /// the road, a kerb, the bike's own and triggers are not hits). COST: nothing while parked; while ridden, a few sums a
+    /// fresh contact and a few fields written; the text is made only when the rider is thrown.
+    /// </summary>
+    public sealed partial class BikeMount
+    {
+        private static readonly int HotCollision = HotSpots.Slot("Garage: BikeMount.OnCollisionEnter");
+
+        private float _hitAt = float.NegativeInfinity;   // fixed time of the last hit (a contact CarContacts.Judge calls a hit)
+        private Collider _hit;                            // what it was
+        private Vector3 _hitPoint;
+        private float _hitImpact;                         // m/s: the closing speed along the contact's normal
+        private bool _toppled;                            // the last throw was the bike on its side, not a hit
+
+        private void OnCollisionEnter(Collision collision)
+        {
+            using var hotSpot = HotSpots.Time(HotCollision);
+            if (FrameGuard.Off || !_ridden)
+            {
+                return;
+            }
+            try
+            {
+                OnHit(collision);
+            }
+            catch (Exception e)
+            {
+                Guard.Fail(FrameGuard, e, this);
+            }
+        }
+
+        private void OnHit(Collision collision)
+        {
+            CarContact contact = CarContacts.Judge(collision, transform);
+            if (!contact.IsHit)
+            {
+                return;   // the road, a kerb, the bike's own or a trigger
+            }
+            _hitAt = Time.fixedTime;
+            _hit = collision.collider;
+            _hitPoint = collision.contactCount > 0 ? collision.GetContact(0).point : transform.position;
+            _hitImpact = contact.Impact;
+        }
+
+        /// <summary>Seconds since the bike last hit something; a large number when it has not.</summary>
+        private float SinceHit()
+        {
+            return Time.fixedTime - _hitAt;
+        }
+
+        /// <summary>What the throw was, for the log: the thing hit, its layer, root and whether it is drawn, where, and where the bike was; or a topple.</summary>
+        public string FellBy()
+        {
+            string at = " (the bike at " + transform.position.ToString("F1", CultureInfo.InvariantCulture) + ")";
+            if (_toppled)
+            {
+                return "it toppled over" + at;
+            }
+            if (_hit == null)
+            {
+                return "no hit was seen" + at;   // the thing hit is gone, or the throw has no hit
+            }
+            Transform root = _hit.transform.root;
+            bool drawn = false;
+            foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>())
+            {
+                if (renderer.enabled && !renderer.forceRenderingOff)
+                {
+                    drawn = true;
+                    break;
+                }
+            }
+            return "it hit " + _hit.name + " (layer " + LayerMask.LayerToName(_hit.gameObject.layer) + ", root " + root.name + ", "
+                   + (drawn ? "drawn" : "not drawn") + ") at " + _hitPoint.ToString("F1", CultureInfo.InvariantCulture)
+                   + ", " + _hitImpact.ToString("F1", CultureInfo.InvariantCulture) + " m/s along its normal, " + SinceHit().ToString("F2", CultureInfo.InvariantCulture) + " s ago" + at;
+        }
+
+        // Forgets the last hit (on getting on): nothing hit before counts for this ride.
+        private void ForgetHit()
+        {
+            _hitAt = float.NegativeInfinity;
+            _hit = null;
+            _toppled = false;
+        }
+    }
+}

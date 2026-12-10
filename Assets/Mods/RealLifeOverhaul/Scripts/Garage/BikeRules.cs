@@ -221,6 +221,32 @@ namespace RealLifeOverhaul
             sz = Math.Abs(m20) * x + Math.Abs(m21) * y + Math.Abs(m22) * z;
         }
 
+        public const float FastEnough = 7f;             // m/s: a bike slower than this before the step cannot be thrown by a hit
+        public const float LostMost = 6f;               // m/s lost along the ground in one physics step: a crash, not braking (the hardest brake loses about 0.2 a step)
+        public const float HitWindow = 0.1f;            // s a hit counts for after it lands: five physics steps, the step that shows its loss included
+        public const float ToppleSpeed = 4f;            // m/s: a bike on its side faster than this has come off
+        public const float ToppleUp = 0.3f;             // the bike's up against the world's up: under this it lies on its side
+
+        /// <summary>The speed lost along the ground (m/s) between two velocities: the vertical part is a bump, not a crash.</summary>
+        public static float Lost(float wasX, float wasZ, float nowX, float nowZ)
+        {
+            float x = wasX - nowX;
+            float z = wasZ - nowZ;
+            return (float)Math.Sqrt(x * x + z * z);
+        }
+
+        /// <summary>Whether the rider is thrown by a crash: fast before the step, most of it lost along the ground, and a hit just before (what counts as a hit is <see cref="CarContactRules"/>'s, ground, kerbs and triggers left out).</summary>
+        public static bool Crashed(float was, float lost, float sinceHit)
+        {
+            return was > FastEnough && lost > LostMost && sinceHit >= 0f && sinceHit <= HitWindow;
+        }
+
+        /// <summary>Whether the rider is thrown by the bike lying on its side while still moving.</summary>
+        public static bool Toppled(float speed, float upDot)
+        {
+            return speed > ToppleSpeed && upDot < ToppleUp;
+        }
+
         public const float LeastInertia = 0.001f;   // kg m2: a component at or under this is the engine's lock on a frozen turn, not a body's own
 
         /// <summary>True for an inertia a body turns on: every component finite and over <see cref="LeastInertia"/>.</summary>
