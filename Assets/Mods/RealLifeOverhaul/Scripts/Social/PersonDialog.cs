@@ -33,6 +33,7 @@ namespace RealLifeOverhaul
         private float _moodRoll = -1f;   // the call's one draw of whether a rough day says no to plans (SocialRules.MoodSaysNo); -1 until plans come up
         private bool _warned;           // the player has been warned that they are with somebody and asked anyway
         private int _testTopic;          // a test's topic for this call's first chat; -1 for the topic by what happened
+        private int _apartDays;          // the whole days behind _apart: the model's reply to typed words is kept from speaking of a long time while they are few
         private GreetSpan _apart;        // how long since they last had any contact, read as the call opens: before a word of it is noted, whatever the call is about
 
         public string TalkWho => _p != null && _p.Met ? _p.Name : null;
@@ -45,7 +46,8 @@ namespace RealLifeOverhaul
             _testTopic = TestTopicFor == index ? TestTopic : -1;
             TestTopic = TestTopicFor = -1;
             _p = SocialState.Get(index);
-            _apart = _p != null ? SocialDateRules.SpanOfApart(SocialDateRules.ApartDays(SocialLife.Day, _p.LastContactDay, _p.LastOutingDay, _p.MetDay)) : GreetSpan.Same;
+            _apartDays = _p != null ? SocialDateRules.ApartDays(SocialLife.Day, _p.LastContactDay, _p.LastOutingDay, _p.MetDay) : 0;
+            _apart = SocialDateRules.SpanOfApart(_apartDays);
             // Answered from the ring's panel or notice (Incoming), or by calling them from the phone while it rings.
             bool incoming = SocialPhone.Incoming == index || SocialDirector.TakeRing(index);
             SocialPhone.Incoming = -1;
