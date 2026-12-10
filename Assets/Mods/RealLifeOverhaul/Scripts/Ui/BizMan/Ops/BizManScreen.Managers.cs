@@ -1329,8 +1329,11 @@ namespace RealLifeOverhaul.Ui
                 EmployeeInstance who = EmployeeHelper.GetEmployeeById(e.employeeId);
                 float wage = who != null ? PaidWage.NowMoney(who.hourlyWage, who.id) : e.hourlyWage;
                 int mood = Mathf.Clamp((int)e.satisfaction, 0, 100);
+                string face = FaceSources.Key(e.employeeName, who);   // two of one name keep their own faces
+                FaceSources.Employee(e.employeeName, face, who);
                 t.Rows[i] = new UiDataRow
                 {
+                    Face = face,
                     Cells = new[] { e.employeeName, e.businessName, UiText.Fill("bizman_hrmanager_salary", "wage", wage.ToCurrencyFormat()), e.insuranceDemandText,
                         assigning ? UiText.T(e.assigned ? "reallife_ui_bizops_assigned" : "reallife_ui_bizops_not_assigned") : UiText.Whole(mood) + "%" },
                     Values = new[] { 0, 0, 0, 0, assigning ? 0 : mood }, Tones = new[] { UiRole.None, UiRole.None, UiRole.None, UiRole.None, e.assigned ? UiRole.Ok : UiRole.Muted },

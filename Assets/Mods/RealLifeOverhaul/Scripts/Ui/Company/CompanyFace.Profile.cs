@@ -12,7 +12,8 @@ namespace RealLifeOverhaul.Ui
         {
             var pm = new UiProfileModel
             {
-                Name = p.Name, Hue = p.Hue, Ring = p.Ring, Glyph = p.Glyph, GlyphTint = p.GlyphTint, Role = p.Role, RoleIcon = UiIcon.IdBadge, Status = p.Status, StatusTone = p.StatusTone,
+                Name = p.Name, Face = p.Face, Hue = p.Hue, Ring = p.Ring, Glyph = p.Glyph, GlyphTint = p.GlyphTint, Role = p.Role, RoleIcon = UiIcon.IdBadge, Status = p.Status,
+                StatusTone = p.StatusTone,
                 FactLabels = p.FactLabels, FactValues = p.FactValues
             };
             int first = s.ItemCount;

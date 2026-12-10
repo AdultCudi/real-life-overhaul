@@ -367,7 +367,7 @@ namespace RealLifeOverhaul.Ui
                 }
                 else
                 {
-                    UiDraw.Portrait(s, rowsAt, lx + UiTokens.S1, faceY, size, pr.Name, pr.Hue, pr.Ring);
+                    UiDraw.Portrait(s, rowsAt, lx + UiTokens.S1, faceY, size, pr.Face ?? pr.Name, pr.Hue, pr.Ring);
                 }
                 float tx = lx + UiTokens.AvatarRow + UiTokens.S2, tw = personW - UiTokens.AvatarRow - UiTokens.S2;
                 float th = UiDraw.Snap(UiTextRules.LineHeight(UiStyle.Title)), sh = UiDraw.Snap(UiTextRules.LineHeight(UiStyle.Small));
@@ -751,7 +751,7 @@ namespace RealLifeOverhaul.Ui
         {
             float size = UiTokens.IconTile;
             float ty = y + (ListRow - size) / 2f;
-            UiDraw.Portrait(s, at, x + UiTokens.S3 + UiTokens.S1, ty + UiTokens.S1, size - UiTokens.S2, f.Name, f.Hue, f.Ring);
+            UiDraw.Portrait(s, at, x + UiTokens.S3 + UiTokens.S1, ty + UiTokens.S1, size - UiTokens.S2, f.Face ?? f.Name, f.Hue, f.Ring);
             float lx = x + UiTokens.S3 + size + UiTokens.S3;
             float figW = UiDraw.SnapDown(Math.Min(width * 0.2f, 160f));
             float barW = UiDraw.SnapDown(width * 0.28f);

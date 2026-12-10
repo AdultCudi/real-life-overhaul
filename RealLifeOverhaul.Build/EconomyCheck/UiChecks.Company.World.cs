@@ -253,7 +253,9 @@ internal static partial class Program
                 string name = null;
                 foreach (string field in WorldNameFields)
                 {
-                    if (r.Text.TryGetValue(field, out string value) && !string.IsNullOrEmpty(value) && (WorldPersonIn(w, value) != null || (r.Face && field != "Manager")))
+                    r.Text.TryGetValue(field, out string value);
+                    value = value?.Split(UiFaceRules.KeySeparator)[0];   // a face key is the name and the person's id
+                    if (!string.IsNullOrEmpty(value) && (WorldPersonIn(w, value) != null || (r.Face && field != "Manager")))
                     {
                         name = value;
                         break;

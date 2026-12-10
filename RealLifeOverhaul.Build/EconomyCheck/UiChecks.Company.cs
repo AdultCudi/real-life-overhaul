@@ -685,6 +685,7 @@ internal static partial class Program
         CompanyPadOrderChecks();
         CompanyScrollChecks();
         CompanyWorldChecks();
+        CompanyFaceKeyChecks();
         CompanyShapeChecks();
         // No action without a page that draws it, and none without the live source's handler: an orphan either way is a button nobody can press or a press nothing answers.
         var orphans = new StringBuilder();

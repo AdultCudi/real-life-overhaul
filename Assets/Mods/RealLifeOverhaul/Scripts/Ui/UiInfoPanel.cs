@@ -31,6 +31,7 @@ namespace RealLifeOverhaul.Ui
         public UiRole[] TabTints = new UiRole[0];  // each tab's colour, on its icon and its soft tile
         public int Tab;
         public string Name;                        // the portrait's person; null for a place, which shows its icon instead
+        public string Face;                        // the key their face is drawn by where the name alone would tell two people apart (FaceSources.Key); null: the name
         public float Hue;
         public UiRole Ring = UiRole.Ok;            // the portrait's status ring
         public string Status;                      // "Looking for work"
@@ -205,7 +206,7 @@ namespace RealLifeOverhaul.Ui
             }
             else if (!string.IsNullOrEmpty(m.Name))
             {
-                UiDraw.Portrait(s, at, fx, fy, Portrait, m.Name, m.Hue, m.Ring);
+                UiDraw.Portrait(s, at, fx, fy, Portrait, m.Face ?? m.Name, m.Hue, m.Ring);
                 tx = fx + Portrait + UiTokens.S4;
             }
             else if (m.Icon != UiIcon.None)

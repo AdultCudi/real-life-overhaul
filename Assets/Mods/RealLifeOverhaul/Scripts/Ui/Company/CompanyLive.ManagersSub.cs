@@ -90,11 +90,11 @@ namespace RealLifeOverhaul.Ui
             for (int i = 0; i < _hands.Count; i++)
             {
                 ManagerHand h = _hands[i];
-                Face(h.Name, h.Id);
                 string holds = region ? d.RegionHeldBy(h.Id) : null;
                 rows[i] = new CompanyRow
                 {
-                    Id = "mc:" + h.Id, Title = h.Name, Sub = region ? h.PlaceName : CompanyGame.SkillName(h.Id), Face = true, Hue = UiColour.HueOf(h.Name), Ring = UiRole.None,
+                    Id = "mc:" + h.Id, Title = h.Name, Sub = region ? h.PlaceName : CompanyGame.SkillName(h.Id), Face = true, FaceName = FaceKeyed(h.Name, h.Id), Hue = UiColour.HueOf(h.Name),
+                    Ring = UiRole.None,
                     Figure = CompanyText.Wage(h.Wage), Note = w.F("reallife_co_skill_n", "skill {n}", "n", h.Skill.ToString()),
                     Chip = now != null && now.Id == h.Id ? CompanyText.T("reallife_mgr_in_post") : holds != null ? CompanyText.T("reallife_mgr_row_region", "district",
                         CompanyDirector.AreaName(holds)) : null,
@@ -135,11 +135,11 @@ namespace RealLifeOverhaul.Ui
                 if (now != null)
                 {
                     card.Face = true;
+                    card.FaceName = FaceKeyed(now.Name, now.Id);
                     card.Hue = UiColour.HueOf(now.Name);
                     card.Sub = w.F("reallife_co_now_in_post", "{name} is in post", "name", now.Name);
                     card.Chips = new[] { CompanyText.T(CompanyDirector.Sick(now) ? "reallife_mgr_off_sick" : "reallife_mgr_in_post") };
                     card.ChipTones = new[] { CompanyDirector.Sick(now) ? UiRole.Warn : UiRole.Ok };
-                    Face(now.Name, now.Id);
                 }
                 blocks.Add(Note(CompanyText.T(region ? "reallife_mgr_region_what" : "reallife_mgr_appoint_what")));
                 blocks.Add(Note(CompanyText.T(region ? "reallife_mgr_region_pick" : "reallife_mgr_appoint_hire")));
@@ -155,7 +155,7 @@ namespace RealLifeOverhaul.Ui
                 card = new CompanyCard
                 {
                     Kicker = title, Title = h.Name, Sub = CompanyText.T("reallife_co_emp_works", "business", h.PlaceName, "skill",
-                        CompanyGame.SkillName(h.Id)), Face = true, Hue = UiColour.HueOf(h.Name),
+                        CompanyGame.SkillName(h.Id)), Face = true, FaceName = FaceKeyed(h.Name, h.Id), Hue = UiColour.HueOf(h.Name),
                     Ring = UiRole.None, Back = BackTo(w, back)
                 };
                 int review = !region && mp.Region != null && !CompanyDirector.Sick(mp.Region) ? mp.Region.Skill : 0;
@@ -456,10 +456,10 @@ namespace RealLifeOverhaul.Ui
                     continue;
                 }
                 bool owns = ManagerRules.Has(other.Own.Tasks, task);
-                Face(other.Own.Name, other.Own.Id);
                 elsewhere.Add(new CompanyItem
                 {
-                    Title = other.Own.Name, Sub = other.Place.Name + ", " + CompanyApp.TaskLine(other.Own, task), Face = true, Hue = UiColour.HueOf(other.Own.Name),
+                    Title = other.Own.Name, Sub = other.Place.Name + ", " + CompanyApp.TaskLine(other.Own, task), Face = true, FaceName = FaceKeyed(other.Own.Name, other.Own.Id),
+                    Hue = UiColour.HueOf(other.Own.Name),
                     Ring = d.PostOf(other) == PostState.InPost ? UiRole.Ok : UiRole.Warn, Grade = -1, Chip = owns ? FirstName(other.Own.Name) : w.T("reallife_hier_you", "You"),
                     ChipTone = owns ? UiRole.Ok : UiRole.Muted, Press = true, Act = CompanyAct.Of(CompanyDo.Go, "mgr:" + other.Place.Place, CompanyView.Managers, CompanyView.SubTask, t)
                 });
@@ -526,16 +526,13 @@ namespace RealLifeOverhaul.Ui
             }
         }
 
-        // Who asks it: the manager of its place (their portrait's name and hue), or the executive whose proposal it is; null where nobody does.
-        private static string AskerOf(CompanyDirector d, Escalation e, out float hue)
+        // Who asks it: the manager of its place (their name, hue and the key their portrait is drawn by), or the executive whose proposal it is (the name alone); null where nobody does.
+        private static string AskerOf(CompanyDirector d, Escalation e, out float hue, out string face)
         {
             ManagedPlace mp = string.IsNullOrEmpty(e.Place) ? null : d.ManagedAt(e.Place);
             string name = mp != null && mp.Own != null ? mp.Own.Name : e.Kind == (int)EscalationKind.Proposal && e.Detail.Length > 0 ? e.Detail : null;
             hue = name != null ? UiColour.HueOf(name) : 0f;
-            if (mp != null && mp.Own != null)
-            {
-                Face(mp.Own.Name, mp.Own.Id);
-            }
+            face = mp != null && mp.Own != null ? FaceKeyed(mp.Own.Name, mp.Own.Id) ?? name : name;
             return name;
         }
 
@@ -557,10 +554,10 @@ namespace RealLifeOverhaul.Ui
                 if (rows.Count < ListShown)
                 {
                     float hue;
-                    string asker = AskerOf(d, e, out hue);
+                    string asker = AskerOf(d, e, out hue, out string askerFace);
                     rows.Add(new CompanyRow
                     {
-                        Id = "he:" + e.Id, Title = AskTitle(e, w), FaceName = asker, Face = asker != null, Hue = hue, Ring = e.Open ? UiRole.Warn : UiRole.Ok, Icon = UiIcon.Envelope,
+                        Id = "he:" + e.Id, Title = AskTitle(e, w), FaceName = askerFace, Face = asker != null, Hue = hue, Ring = e.Open ? UiRole.Warn : UiRole.Ok, Icon = UiIcon.Envelope,
                         Sub = CompanyApp.PlaceWords(e), Figure = CompanyText.T("reallife_mgr_row_day", "day", e.Day.ToString()), Note = CompanyApp.HolderWords(e),
                         Chip = CompanyApp.EscalationStateName(e.State), ChipTone = e.Open && e.Level >= EscalationRules.LevelOwner ? UiRole.Warn : e.Open ? UiRole.Accent : UiRole.Muted
                     });
@@ -609,7 +606,7 @@ namespace RealLifeOverhaul.Ui
             bool yours = e.Open && e.Level >= EscalationRules.LevelOwner;
             ManagedPlace mp = d.ManagedAt(e.Place);
             float askerHue;
-            string asker = AskerOf(d, e, out askerHue);
+            string asker = AskerOf(d, e, out askerHue, out string askerFace);
             var card = new CompanyCard
             {
                 Kicker = w.T("reallife_co_inbox", "Questions inbox"), Title = AskTitle(e, w), Sub = CompanyApp.PlaceWords(e), Icon = UiIcon.Envelope, Back = BackTo(w, null)
@@ -633,7 +630,7 @@ namespace RealLifeOverhaul.Ui
                     {
                         new CompanyItem
                         { Grade = -1,
-                            Title = asker, Sub = w.T("reallife_co_q_manager_asks", "Manager, asks"), Face = true, Hue = askerHue, Ring = e.Open ? UiRole.Warn : UiRole.Ok,
+                            Title = asker, Sub = w.T("reallife_co_q_manager_asks", "Manager, asks"), Face = true, FaceName = askerFace, Hue = askerHue, Ring = e.Open ? UiRole.Warn : UiRole.Ok,
                             Press = mp != null && mp.Own != null,
                             Act = mp != null && mp.Own != null ? CompanyAct.Of(CompanyDo.Go, "mgr:" + e.Place, CompanyView.Managers) : default(CompanyAct)
                         }
@@ -933,10 +930,10 @@ namespace RealLifeOverhaul.Ui
                 };
                 if (mp.Own != null)
                 {
-                    Face(mp.Own.Name, mp.Own.Id);
                     item.Title = mp.Own.Name;
                     item.Sub = mp.Place.Name;
                     item.Face = true;
+                    item.FaceName = FaceKeyed(mp.Own.Name, mp.Own.Id);
                     item.Hue = UiColour.HueOf(mp.Own.Name);
                     item.Ring = d.PostOf(mp) == PostState.InPost ? UiRole.Ok : UiRole.Warn;
                 }
@@ -1093,7 +1090,7 @@ namespace RealLifeOverhaul.Ui
             }
             HierarchyState hs = d.HierarchyData;
             ManagerFile m = mp.Own;
-            Face(m.Name, m.Id);
+            string key = FaceKeyed(m.Name, m.Id);
             var rows = new List<CompanyRow>(ListShown);
             int open = 0;
             for (int pass = 0; pass < 2; pass++)
@@ -1108,7 +1105,7 @@ namespace RealLifeOverhaul.Ui
                     open += e.Open ? 1 : 0;
                     rows.Add(new CompanyRow
                     {
-                        Id = "he:" + e.Id, Title = AskTitle(e, w), FaceName = m.Name, Face = true, Hue = UiColour.HueOf(m.Name), Ring = e.Open ? UiRole.Warn : UiRole.Ok, Icon = UiIcon.Envelope,
+                        Id = "he:" + e.Id, Title = AskTitle(e, w), FaceName = key, Face = true, Hue = UiColour.HueOf(m.Name), Ring = e.Open ? UiRole.Warn : UiRole.Ok, Icon = UiIcon.Envelope,
                         Sub = CompanyApp.HolderWords(e), Figure = CompanyText.T("reallife_mgr_row_day", "day", e.Day.ToString()), Chip = CompanyApp.EscalationStateName(e.State),
                         ChipTone = e.Open ? UiRole.Warn : UiRole.Muted
                     });
@@ -1160,10 +1157,10 @@ namespace RealLifeOverhaul.Ui
                 crewTotal++;
                 if (crew.Count < CrewShown)
                 {
-                    Face(c.Name, c.Id);
                     crew.Add(new CompanyItem
                     {
-                        Title = c.Name, Sub = CompanyGame.SkillName(c.Id), Face = true, Hue = UiColour.HueOf(c.Name), Ring = StaffRules.StandsLow(c) ? UiRole.Danger : UiRole.Ok, Grade = c.Skill,
+                        Title = c.Name, Sub = CompanyGame.SkillName(c.Id), Face = true, FaceName = FaceKeyed(c.Name, c.Id), Hue = UiColour.HueOf(c.Name),
+                        Ring = StaffRules.StandsLow(c) ? UiRole.Danger : UiRole.Ok, Grade = c.Skill,
                         Figure = c.Skill.ToString(), Press = true, Act = CompanyAct.Of(CompanyDo.Go, "emp:" + c.Id, CompanyView.Staff)
                     });
                 }
@@ -1223,10 +1220,10 @@ namespace RealLifeOverhaul.Ui
                         continue;
                     }
                     float hue;
-                    string asker = AskerOf(d, e, out hue);
+                    string asker = AskerOf(d, e, out hue, out string askerFace);
                     rows.Add(new CompanyRow
                     {
-                        Id = "he:" + e.Id, Title = AskTitle(e, w), FaceName = asker, Face = asker != null, Hue = hue, Ring = e.Open ? UiRole.Warn : UiRole.Ok, Icon = UiIcon.Envelope,
+                        Id = "he:" + e.Id, Title = AskTitle(e, w), FaceName = askerFace, Face = asker != null, Hue = hue, Ring = e.Open ? UiRole.Warn : UiRole.Ok, Icon = UiIcon.Envelope,
                         Sub = CompanyApp.PlaceWords(e), Figure = CompanyText.T("reallife_mgr_row_day", "day", e.Day.ToString()), Chip = CompanyApp.EscalationStateName(e.State),
                         ChipTone = e.Open ? UiRole.Warn : UiRole.Muted
                     });
@@ -1265,10 +1262,10 @@ namespace RealLifeOverhaul.Ui
                 var item = new CompanyItem { Grade = pc > 0 ? at : -1, Figure = pc > 0 ? at.ToString() : null, Note = pc > 0 ? w.T("reallife_co_crew_standing", "crew standing") : null, Press = true };
                 if (mpl.Own != null)
                 {
-                    Face(mpl.Own.Name, mpl.Own.Id);
                     item.Title = mpl.Own.Name;
                     item.Sub = mpl.Place.Name;
                     item.Face = true;
+                    item.FaceName = FaceKeyed(mpl.Own.Name, mpl.Own.Id);
                     item.Hue = UiColour.HueOf(mpl.Own.Name);
                     item.Ring = d.PostOf(mpl) == PostState.InPost ? UiRole.Ok : UiRole.Warn;
                     item.Act = CompanyAct.Of(CompanyDo.Go, "mgr:" + mpl.Place.Place, CompanyView.Managers);
@@ -1333,10 +1330,10 @@ namespace RealLifeOverhaul.Ui
                 {
                     continue;
                 }
-                Face(p.Name, p.Id);
                 rows.Add(new CompanyRow
                 {
-                    Id = "xc:" + p.Id, Title = p.Name, Sub = TechText.Role(p.Role) + ", " + TechText.Level(p.Level), Face = true, Hue = UiColour.HueOf(p.Name), Ring = UiRole.None,
+                    Id = "xc:" + p.Id, Title = p.Name, Sub = TechText.Role(p.Role) + ", " + TechText.Level(p.Level), Face = true, FaceName = FaceKeyed(p.Name, p.Id), Hue = UiColour.HueOf(p.Name),
+                    Ring = UiRole.None,
                     Figure = CompanyText.Wage(p.Going), Note = p.PlaceName, Chip = x != null && x.Id == p.Id ? CompanyText.T("reallife_mgr_in_post") : null, ChipTone = UiRole.Ok
                 });
             }
@@ -1358,9 +1355,8 @@ namespace RealLifeOverhaul.Ui
                 card = new CompanyCard
                 {
                     Kicker = name, Title = p.Name, Sub = TechText.Role(p.Role) + ", " + TechText.Level(p.Level) + (p.PlaceName.Length > 0 ? ", " + p.PlaceName : string.Empty), Face = true,
-                    Hue = UiColour.HueOf(p.Name), Ring = UiRole.None, Back = BackTo(w, back)
+                    FaceName = FaceKeyed(p.Name, p.Id), Hue = UiColour.HueOf(p.Name), Ring = UiRole.None, Back = BackTo(w, back)
                 };
-                Face(p.Name, p.Id);
                 var blocks = new List<CompanyBlock>(6) { Row(CompanyText.T("reallife_hier_going"), CompanyText.Wage(p.Going)) };
                 if (x != null && x.Id != p.Id)
                 {
@@ -1390,11 +1386,11 @@ namespace RealLifeOverhaul.Ui
                 else
                 {
                     card.Face = true;
+                    card.FaceName = FaceKeyed(x.Name, x.Id);
                     card.Hue = UiColour.HueOf(x.Name);
                     card.Ring = x.Seen ? UiRole.Ok : UiRole.Warn;
                     card.Title = x.Name;
                     card.Sub = name;
-                    Face(x.Name, x.Id);
                     card.Chips = new[] { CompanyText.T(x.Seen ? "reallife_mgr_in_post" : "reallife_hier_seat_waits") };
                     card.ChipTones = new[] { x.Seen ? UiRole.Ok : UiRole.Warn };
                     blocks.Add(Row(CompanyText.T("reallife_mgr_since"), CompanyText.Day(x.From)));
@@ -1461,11 +1457,11 @@ namespace RealLifeOverhaul.Ui
                     continue;
                 }
                 ManagerFile m = mp.Own;
-                Face(m.Name, m.Id);
                 int count, standing = d.StandingAt(mp.Place.Place, out count), budget = d.BudgetOf(m);
                 var item = new CompanyItem
                 {
-                    Title = m.Name, Sub = mp.Place.Name, Face = true, Hue = UiColour.HueOf(m.Name), Ring = d.PostOf(mp) == PostState.InPost ? UiRole.Ok : UiRole.Warn, Grade = -1
+                    Title = m.Name, Sub = mp.Place.Name, Face = true, FaceName = FaceKeyed(m.Name, m.Id), Hue = UiColour.HueOf(m.Name),
+                    Ring = d.PostOf(mp) == PostState.InPost ? UiRole.Ok : UiRole.Warn, Grade = -1
                 };
                 if (seat == ExecSeat.Cfo)
                 {

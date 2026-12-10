@@ -1,32 +1,26 @@
 using System;
 using System.Collections.Generic;
+using Entities;
 using RealLifeOverhaul.Economy;
 
 namespace RealLifeOverhaul.Ui
 {
     internal sealed partial class CompanyLive
     {
-        // Tells the face of a person the company reads (a manager, a member of staff) to the interface, once, by the name the screen shows them under.
-        internal static void Face(string name, string employeeId)
-        {
-            if (string.IsNullOrEmpty(name))
-            {
-                return;
-            }
-            if (!string.IsNullOrEmpty(employeeId))
-            {
-                FaceSources.Employee(name, CompanyGame.Employee(employeeId));
-            }
-        }
-
-        // The same, told under the key the question draws the face by (FaceSources.Key), so two people of one name keep their own faces; null where nobody is told.
+        // Tells the face of a person the company reads (a manager, a member of staff) to the interface, once, under the key a screen draws it by (FaceSources.Key: the name and the person's
+        // own id), so that two people of one name keep their own faces; null where nobody is told, and the name draws. Read when the company changes, never every frame.
         internal static string FaceKeyed(string name, string employeeId)
         {
-            if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(employeeId))
+            return string.IsNullOrEmpty(name) || string.IsNullOrEmpty(employeeId) ? null : FaceKeyed(name, CompanyGame.Employee(employeeId));
+        }
+
+        // The same for a person the source already holds as the game's employee (the rota's workers).
+        internal static string FaceKeyed(string name, EmployeeInstance e)
+        {
+            if (string.IsNullOrEmpty(name) || e == null)
             {
                 return null;
             }
-            var e = CompanyGame.Employee(employeeId);
             string key = FaceSources.Key(name, e);
             FaceSources.Employee(name, key, e);
             return key;

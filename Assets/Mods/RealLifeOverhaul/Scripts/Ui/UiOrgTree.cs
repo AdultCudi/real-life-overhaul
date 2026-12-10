@@ -18,6 +18,7 @@ namespace RealLifeOverhaul.Ui
         public UiOrgKind Kind;
         public int Level;            // 0 the owner, 1 an executive, 2 a manager, 3 and on their crew: each a step further in
         public string Name;          // a caption's words, a person's or a post's name, "and 6 more"
+        public string Face;          // the key a person's face is drawn by where the name alone would tell two people apart; null: the name
         public string Sub;           // the quiet line under the name: a role, a place
         public string Right;         // at the right: "9 staff", "Cashier", the link of a post ("Hire")
         public float Hue;            // the face's hue
@@ -306,7 +307,7 @@ namespace RealLifeOverhaul.Ui
             float fy = y + (h - size) / 2f;
             if (n.Kind == UiOrgKind.Person)
             {
-                UiDraw.Portrait(s, inside, x, fy, size, n.Name, n.Hue, n.Ring);
+                UiDraw.Portrait(s, inside, x, fy, size, n.Face ?? n.Name, n.Hue, n.Ring);
             }
             else
             {

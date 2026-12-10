@@ -271,7 +271,8 @@ namespace RealLifeOverhaul.Ui
             for (int i = 0; i < crew; i++)
             {
                 string name = RotaGame.WorkerName(sheet.Workers[i]);
-                people[i] = new CompanyItem { Title = name, Sub = RotaGame.Skills(sheet.Workers[i]), Face = true, Hue = UiColour.HueOf(name), Ring = UiRole.Ok, Press = true, Act = staff, Grade = -1 };
+                people[i] = new CompanyItem { Title = name, Sub = RotaGame.Skills(sheet.Workers[i]), Face = true, FaceName = FaceKeyed(name, sheet.Workers[i]), Hue = UiColour.HueOf(name),
+                Ring = UiRole.Ok, Press = true, Act = staff, Grade = -1 };
             }
             if (crew > 0)
             {
@@ -362,6 +363,7 @@ namespace RealLifeOverhaul.Ui
                 int hours;
                 CompanyRotaPerson person = WeekPerson(sheet, plan, wk, dayTotals, out hours);
                 person.Name = name;
+                person.Face = FaceKeyed(name, who);
                 person.Role = RotaGame.Skills(who);
                 person.Hue = UiColour.HueOf(name);
                 person.Ring = sheet.Problem.Worker[wk].Mood < 40 ? UiRole.Danger : sheet.Problem.Worker[wk].Mood < 70 ? UiRole.Warn : UiRole.Ok;
@@ -516,7 +518,10 @@ namespace RealLifeOverhaul.Ui
             for (int wk = 0; wk < sheet.Workers.Count && wk < sheet.Problem.Workers; wk++)
             {
                 string name = RotaGame.WorkerName(sheet.Workers[wk]);
-                lanes.Add(new UiBoardLane { Name = name, Sub = RotaGame.Skills(sheet.Workers[wk]), Hue = UiColour.HueOf(name), Tint = UiRole.None, Who = sheet.Workers[wk].id });
+                lanes.Add(new UiBoardLane
+                {
+                    Name = name, Face = FaceKeyed(name, sheet.Workers[wk]), Sub = RotaGame.Skills(sheet.Workers[wk]), Hue = UiColour.HueOf(name), Tint = UiRole.None, Who = sheet.Workers[wk].id
+                });
                 int from = -1;
                 for (int h = 0; h <= RotaCatalogue.Hours; h++)
                 {
@@ -700,7 +705,8 @@ namespace RealLifeOverhaul.Ui
             }
             var folk = new CompanyRotaFolk
             {
-                Name = name, Role = RotaGame.Skills(who), Hue = UiColour.HueOf(name), Ring = sheet.Problem.Worker[wk].Mood < 40 ? UiRole.Danger : sheet.Problem.Worker[wk].Mood < 70 ? UiRole.Warn
+                Name = name, Face = FaceKeyed(name, who), Role = RotaGame.Skills(who), Hue = UiColour.HueOf(name),
+                Ring = sheet.Problem.Worker[wk].Mood < 40 ? UiRole.Danger : sheet.Problem.Worker[wk].Mood < 70 ? UiRole.Warn
                     : UiRole.Ok,
                 Asks = fixedOne ? CompanyText.T("reallife_rota_person_fixed") : CompanyApp.RotaAsksWords(sheet.Problem.Worker[wk]),
                 Figure = CompanyText.T("reallife_rota_hours_n", "hours", hours.ToString()), Plan = hours, Least = ranged ? least : 0, Most = ranged && most != int.MaxValue ? most : 0,
@@ -752,6 +758,7 @@ namespace RealLifeOverhaul.Ui
                     EmployeeInstance who = sheet.Workers[wk];
                     string name = RotaGame.WorkerName(who);
                     person.Name = name;
+                    person.Face = FaceKeyed(name, who);
                     person.Role = RotaGame.Skills(who) + ", " + w.F("reallife_rota_was_hours", "was {hours} h", "hours", CompanyApp.RotaWorkerHours(now, wk).ToString());
                     person.Hue = UiColour.HueOf(name);
                     person.Ring = sheet.Problem.Worker[wk].Mood < 40 ? UiRole.Danger : sheet.Problem.Worker[wk].Mood < 70 ? UiRole.Warn : UiRole.Ok;
