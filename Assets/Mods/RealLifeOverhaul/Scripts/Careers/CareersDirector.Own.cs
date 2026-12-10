@@ -384,7 +384,16 @@ namespace RealLifeOverhaul.Careers
             {
                 return null;
             }
-            EmployerRef client = _employers[TechRandom.Range(StudySeed, 8703, day, salt, 0, _employers.Count - 1)];
+            int pick = TechRandom.Range(StudySeed, 8703, day, salt, 0, _employers.Count - 1);
+            if (OwnRules.IsTrade(p))   // a trade is worked at the client's building: the one picked is a place the player can walk to, else none is offered
+            {
+                pick = OwnPlaceRules.ClientPick(pick, _employers.Count, n => WorkGame.Reachable(_employers[n].Street, _employers[n].Number));
+                if (pick < 0)
+                {
+                    return null;
+                }
+            }
+            EmployerRef client = _employers[pick];
             int hours = OwnRules.HoursOf[TechRandom.Range(StudySeed, 8704, day, salt, 0, OwnRules.HoursOf.Length - 1)];
             bool office = OwnOffice(p) != null;
             var c2 = new Contract
