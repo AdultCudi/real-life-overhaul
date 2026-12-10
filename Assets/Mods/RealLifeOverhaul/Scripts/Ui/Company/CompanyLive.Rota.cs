@@ -271,8 +271,11 @@ namespace RealLifeOverhaul.Ui
             for (int i = 0; i < crew; i++)
             {
                 string name = RotaGame.WorkerName(sheet.Workers[i]);
-                people[i] = new CompanyItem { Title = name, Sub = RotaGame.Skills(sheet.Workers[i]), Face = true, FaceName = FaceKeyed(name, sheet.Workers[i]), Hue = UiColour.HueOf(name),
-                Ring = UiRole.Ok, Press = true, Act = staff, Grade = -1 };
+                people[i] = new CompanyItem
+                {
+                    Title = name, Sub = RotaGame.Skills(sheet.Workers[i]), Face = true, FaceName = FaceKeyed(name, sheet.Workers[i]), Hue = UiColour.HueOf(name),
+                    Ring = UiRole.Ok, Press = true, Act = staff, Grade = -1
+                };
             }
             if (crew > 0)
             {
