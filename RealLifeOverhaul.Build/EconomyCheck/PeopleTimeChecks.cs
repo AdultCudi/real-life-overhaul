@@ -92,7 +92,8 @@ internal static partial class Program
         Check(outcome.IndexOf("GreetSpan apart = SocialDateRules.SpanOfApart(", StringComparison.Ordinal) is int a2 && a2 > 0 && a2 < outcome.IndexOf("SocialLife.Contacted(_who);", StringComparison.Ordinal)
               && outcome.Contains("SocialCatalogue.PartingBy[(int)apart]") && !outcome.Contains("SocialCatalogue.Parting)"),
             "people, time: a drop by reads the days apart before its contact is noted and parts by them");
-        Check(dialog.Contains("_apart = _p != null ? SocialDateRules.SpanOfApart(SocialDateRules.ApartDays(SocialLife.Day, _p.LastContactDay, _p.LastOutingDay, _p.MetDay)) : GreetSpan.Same;")
+        Check(dialog.Contains("_apartDays = _p != null ? SocialDateRules.ApartDays(SocialLife.Day, _p.LastContactDay, _p.LastOutingDay, _p.MetDay) : 0;")
+              && dialog.Contains("_apart = SocialDateRules.SpanOfApart(_apartDays);")
               && dialog.Contains("SocialCatalogue.CallFriendBy[(int)_apart]") && dialog.Contains("SocialCatalogue.CallCloseBy[(int)_apart]") && dialog.Contains("SocialCatalogue.CallLoveBy[(int)_apart]")
               && dialog.Contains("SocialCatalogue.CallMomBy[(int)_apart]") && Occurs(dialog, "SocialCatalogue.ChatByeBy[(int)_apart]") == 3 && !dialog.Contains("SocialCatalogue.ChatBye)") && !dialog.Contains(": SocialCatalogue.ChatBye));")
               && !ModSource(@"Giving\GivingTalk.cs").Contains("SocialCatalogue.ChatBye)"),
@@ -101,6 +102,29 @@ internal static partial class Program
               && MemberText(phone, "private static Action<string, Dictionary<string, string>> KeepToTheDays(").Contains("SocialDateRules.SpeaksOfTimeApart(words)")
               && MemberText(phone, "private static bool Social(").Contains("KeepToTheDays(person, intent, key, data, send)"),
             "people, time: a news text goes by the days apart, and the model's text of a long time apart gives way to the written one for a gap of days");
+
+        // The model's reply to words typed in a call, the family's model texts and the drinks invitation keep to the days too.
+        Check(SocialDateRules.WordsFit(1, "Hi. What's new?") && !SocialDateRules.WordsFit(1, "Hey you, it's been too long!") && !SocialDateRules.WordsFit(0, "Don't be a stranger")
+              && SocialDateRules.WordsFit(SocialDateRules.GreetWeekDays - 1, "Hello, long time no see") == false && SocialDateRules.WordsFit(SocialDateRules.GreetWeekDays, "It's been too long")
+              && SocialDateRules.WordsFit(30, "I haven't heard from you in ages") && SocialDateRules.WordsFit(1, null),
+            "people, time: the model's words of a long time apart fit a gap of five days or more and not one of a day or two");
+        string composer = ModSource(@"Social\PersonDialog.Composer.cs");
+        string held = MemberText(phone, "private static bool Hold(");
+        Check(MemberText(composer, "private void AnswerCame(").Contains("!SocialDateRules.WordsFit(_apartDays, words)") && composer.Contains("_p.Drifted")
+              && held.IndexOf("HeldPerson(who)", StringComparison.Ordinal) is int h1 && h1 > 0 && h1 < held.IndexOf("Request(intent, branch, from, key, data,", StringComparison.Ordinal)
+              && held.Contains("KeepToTheDays(person, intent, key, data, send)") && !held.Contains("data, send);"),
+            "people, time: a call's model reply to typed words and the partner's, Mom's and the roommate's model texts are kept to the days apart like a friend's");
+        bool soon = true;
+        foreach (OutingDef def in SocialCatalogue.Outings)
+        {
+            string recent = def.InviteFor(1), longAgo = def.InviteFor(SocialDateRules.GreetWeekDays);
+            words.TryGetValue(recent ?? string.Empty, out string said);
+            soon &= recent != null && longAgo == def.Invite && said != null && !SocialDateRules.SpeaksOfTimeApart(said)
+                    && said.IndexOf("been a week", StringComparison.OrdinalIgnoreCase) < 0 && said.IndexOf("a while", StringComparison.OrdinalIgnoreCase) < 0;
+        }
+        Check(soon && SocialCatalogue.Outing(PlanKind.Drinks).InviteFor(1) != SocialCatalogue.Outing(PlanKind.Drinks).Invite
+              && contact.Contains("def.InviteFor(apart)") && !contact.Contains("def.Invite,"),
+            "people, time: an invitation that says it has been a week is sent only after five days apart, and one made a day or two after has no time claim");
 
         // The old friend's lines and his texts never claim a time.
         bool plain = true;
