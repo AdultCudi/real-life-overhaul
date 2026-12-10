@@ -63,8 +63,9 @@ namespace RealLifeOverhaul.Careers
         }
 
         /// <summary>
-        /// Show on map for a taken contract's work (<see cref="OwnPlaceRules.PlaceFor"/>), or for a trade's offer, which is the client's place: a trade's client, else the first office business of the player's it can be done in, else their
-        /// home, where the computer's own button starts it. Null if done, else a reason key.
+        /// Show on map for a taken contract's work (<see cref="OwnPlaceRules.PlaceFor"/>), or for a trade's offer, which is the client's place: a trade's
+        /// client, else the first office business of the player's it can be done in, else their home, where the computer's own button starts it. Null if
+        /// done, else a reason key.
         /// </summary>
         internal string ShowContractPlace(int id)
         {

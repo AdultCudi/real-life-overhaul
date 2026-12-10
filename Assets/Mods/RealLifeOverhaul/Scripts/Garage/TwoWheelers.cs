@@ -167,7 +167,8 @@ namespace RealLifeOverhaul
             {
                 ModState.AddModifier(ModState.MoodDown);
             }
-            Logger?.Info("Two-wheelers: the rider came off a " + mount.Def.Kind + " at " + (speed * 3.6f).ToString("F0") + " km/h: " + mount.FellBy() + (played ? " (knockdown played)." : " (stopped and stood up)."));
+            Logger?.Info("Two-wheelers: the rider came off a " + mount.Def.Kind + " at " + (speed * 3.6f).ToString("F0") + " km/h: " + mount.FellBy()
+                         + (played ? " (knockdown played)." : " (stopped and stood up)."));
             Notifications.Show(NotificationType.Warning, "reallife_bike_fell", null, 6f);
         }
         // Stands a scooter somewhere else at rest, the way the game leaves one: body, transform and place in the save.

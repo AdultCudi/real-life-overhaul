@@ -235,7 +235,10 @@ namespace RealLifeOverhaul
             return (float)Math.Sqrt(x * x + z * z);
         }
 
-        /// <summary>Whether the rider is thrown by a crash: fast before the step, most of it lost along the ground, and a hit just before (what counts as a hit is <see cref="CarContactRules"/>'s, ground, kerbs and triggers left out).</summary>
+        /// <summary>
+        /// Whether the rider is thrown by a crash: fast before the step, most of it lost along the ground, and a hit just before (what counts as a hit
+        /// is <see cref="CarContactRules"/>'s, ground, kerbs and triggers left out).
+        /// </summary>
         public static bool Crashed(float was, float lost, float sinceHit)
         {
             return was > FastEnough && lost > LostMost && sinceHit >= 0f && sinceHit <= HitWindow;
