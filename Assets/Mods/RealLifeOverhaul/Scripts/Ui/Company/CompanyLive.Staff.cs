@@ -89,12 +89,11 @@ namespace RealLifeOverhaul.Ui
                     {
                         continue;
                     }
-                    Face(p.Name, p.Id);
                     string stands = p.AskDay > 0 ? CompanyText.T("reallife_co_row_asks") : p.PoachDay > 0 ? CompanyText.T("reallife_co_row_offer")
                         : p.LeaveDay > 0 ? CompanyText.T("reallife_co_row_leaves", "day", p.LeaveDay.ToString()) : null;
                     rows.Add(new CompanyRow
                     {
-                        Id = "emp:" + p.Id, Title = p.Name, Sub = d.ShopName(p.Place), Face = true, Hue = UiColour.HueOf(p.Name),
+                        Id = "emp:" + p.Id, Title = p.Name, Sub = d.ShopName(p.Place), Face = true, FaceName = FaceKeyed(p.Name, p.Id), Hue = UiColour.HueOf(p.Name),
                         Ring = waits || p.LeaveDay > 0 ? UiRole.Warn : StaffRules.StandsLow(p) ? UiRole.Danger : UiRole.Ok,
                         Figure = w.PerHour(p.Paid), Note = w.F("reallife_co_going", "going {wage}", "wage", CompanyText.Wage(p.Going)),
                         Chip = stands, ChipTone = p.PoachDay > 0 || p.LeaveDay > 0 ? UiRole.Danger : UiRole.Warn
@@ -208,14 +207,13 @@ namespace RealLifeOverhaul.Ui
                 for (int i = 0; i < s.Staff.Count; i++)
                 {
                     StaffFile p = s.Staff[i];
-                    Face(p.Name, p.Id);
                     blocks.Add(new CompanyBlock
                     {
                         Kind = CompanyBlockKind.Items, Items = new[]
                         {
                             new CompanyItem
                             {
-                                Title = p.Name, Sub = d.ShopName(p.Place), Face = true, Hue = UiColour.HueOf(p.Name), Press = true, Grade = -1,
+                                Title = p.Name, Sub = d.ShopName(p.Place), Face = true, FaceName = FaceKeyed(p.Name, p.Id), Hue = UiColour.HueOf(p.Name), Press = true, Grade = -1,
                                 Ring = p.AskDay > 0 || p.PoachDay > 0 || p.LeaveDay > 0 ? UiRole.Warn : StaffRules.StandsLow(p) ? UiRole.Danger : UiRole.Ok,
                                 Figure = w.PerHour(p.Paid), Note = w.F("reallife_co_going", "going {wage}", "wage", CompanyText.Wage(p.Going)),
                                 Act = CompanyAct.Of(CompanyDo.Go, "emp:" + p.Id, CompanyView.Staff)
@@ -245,10 +243,10 @@ namespace RealLifeOverhaul.Ui
                     {
                         continue;
                     }
-                    Face(p.Name, p.Id);
                     asking.Add(new CompanyItem
                     {
-                        Title = p.Name, Sub = d.ShopName(p.Place), Face = true, Hue = UiColour.HueOf(p.Name), Ring = UiRole.Warn, Press = true, Grade = -1, Figure = w.PerHour(p.AskTo),
+                        Title = p.Name, Sub = d.ShopName(p.Place), Face = true, FaceName = FaceKeyed(p.Name, p.Id), Hue = UiColour.HueOf(p.Name), Ring = UiRole.Warn, Press = true, Grade = -1,
+                        Figure = w.PerHour(p.AskTo),
                         Note = w.F("reallife_co_staff_answer_by", "answer by day {day}", "day", (p.AskDay + CompanyCatalogue.RaiseAnswerDays).ToString()),
                         Act = CompanyAct.Of(CompanyDo.Go, "emp:" + p.Id, CompanyView.Staff)
                     });
@@ -290,10 +288,10 @@ namespace RealLifeOverhaul.Ui
             for (int i = 0; i < who.Count && i < 2; i++)
             {
                 StaffFile p = who[i];
-                Face(p.Name, p.Id);
                 items.Add(new CompanyItem
                 {
-                    Title = p.Name, Sub = d.ShopName(p.Place), Face = true, Hue = UiColour.HueOf(p.Name), Ring = underpaid ? UiRole.Warn : UiRole.Danger, Press = true,
+                    Title = p.Name, Sub = d.ShopName(p.Place), Face = true, FaceName = FaceKeyed(p.Name, p.Id), Hue = UiColour.HueOf(p.Name), Ring = underpaid ? UiRole.Warn : UiRole.Danger,
+                    Press = true,
                     Grade = underpaid ? -1 : p.Standing, Figure = underpaid ? "-" + CompanyText.Wage(Math.Max(0, p.Going - p.Paid)) : p.Standing.ToString(),
                     Act = CompanyAct.Of(CompanyDo.Go, "emp:" + p.Id, CompanyView.Staff)
                 });
@@ -337,8 +335,8 @@ namespace RealLifeOverhaul.Ui
             string skill = CompanyGame.SkillName(p.Id);
             var c = new CompanyCard
             {
-                Kicker = w.T("reallife_co_tab_staff", "Staff"), Title = p.Name, Sub = d.ShopName(p.Place), Face = true, Hue = UiColour.HueOf(p.Name),
-                Ring = p.AskDay > 0 || p.PoachDay > 0 || p.LeaveDay > 0 ? UiRole.Warn : UiRole.Ok,
+                Kicker = w.T("reallife_co_tab_staff", "Staff"), Title = p.Name, Sub = d.ShopName(p.Place), Face = true, FaceName = FaceKeyed(p.Name, p.Id),
+                Hue = UiColour.HueOf(p.Name), Ring = p.AskDay > 0 || p.PoachDay > 0 || p.LeaveDay > 0 ? UiRole.Warn : UiRole.Ok,
                 FactLabels = new[] { w.T("reallife_co_f_paid", "Paid"), w.T("reallife_co_f_going", "Going rate") },
                 FactValues = new[] { CompanyText.Wage(p.Paid), CompanyText.Wage(p.Going) },
                 Back = new[] { Btn(w.T("reallife_co_back", "Back"), UiButtonKind.Secondary, CompanyAct.Of(CompanyDo.Go, "", CompanyView.Staff), UiAction.Count, UiIcon.Back) }
@@ -470,10 +468,10 @@ namespace RealLifeOverhaul.Ui
                 others++;
                 if (mates.Count < 3)
                 {
-                    Face(o.Name, o.Id);
                     mates.Add(new CompanyItem
                     {
-                        Title = o.Name, Sub = CompanyGame.SkillName(o.Id), Face = true, Hue = UiColour.HueOf(o.Name), Ring = StaffRules.StandsLow(o) ? UiRole.Danger : UiRole.Ok, Grade = -1,
+                        Title = o.Name, Sub = CompanyGame.SkillName(o.Id), Face = true, FaceName = FaceKeyed(o.Name, o.Id), Hue = UiColour.HueOf(o.Name),
+                        Ring = StaffRules.StandsLow(o) ? UiRole.Danger : UiRole.Ok, Grade = -1,
                         Figure = w.PerHour(o.Paid), Note = w.F("reallife_co_going", "going {wage}", "wage", CompanyText.Wage(o.Going)), Press = true,
                         Act = CompanyAct.Of(CompanyDo.Go, "emp:" + o.Id, CompanyView.Staff)
                     });
@@ -554,10 +552,10 @@ namespace RealLifeOverhaul.Ui
             var items = new List<CompanyItem>(most);
             foreach (StaffFile p in CrewList(d, place, low, most))
             {
-                Face(p.Name, p.Id);
                 items.Add(new CompanyItem
                 {
-                    Title = p.Name, Sub = CompanyGame.SkillName(p.Id), Face = true, Hue = UiColour.HueOf(p.Name), Ring = low || StaffRules.StandsLow(p) ? UiRole.Danger : UiRole.Ok, Press = true,
+                    Title = p.Name, Sub = CompanyGame.SkillName(p.Id), Face = true, FaceName = FaceKeyed(p.Name, p.Id), Hue = UiColour.HueOf(p.Name),
+                    Ring = low || StaffRules.StandsLow(p) ? UiRole.Danger : UiRole.Ok, Press = true,
                     Figure = low ? p.Standing.ToString() : w.F("reallife_rota_hours_n", "{hours} h", "hours", StaffRules.HoursText(p.DayHours)), Note = low ? null : w.PerHour(p.Paid),
                         Grade = low ? p.Standing
                         : -1,

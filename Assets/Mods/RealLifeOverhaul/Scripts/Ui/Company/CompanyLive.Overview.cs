@@ -215,7 +215,7 @@ namespace RealLifeOverhaul.Ui
                     CompanyQuestion q = QuestionOf(d, e, w, false);
                     rows.Add(new CompanyWaiting
                     {
-                        Name = q.Asker != null ? q.Asker + ", " + PlaceNameOf(d, e.Place) : q.Title, Line = q.Headline, Hue = q.AskerHue, Ring = UiRole.Warn,
+                        Name = q.Asker != null ? q.Asker + ", " + PlaceNameOf(d, e.Place) : q.Title, Face = q.AskerFace ?? q.Asker, Line = q.Headline, Hue = q.AskerHue, Ring = UiRole.Warn,
                         Icon = q.Asker != null ? UiIcon.None : UiIcon.IdBadge, OpenLabel = w.T("reallife_co_open", "Open"), Open = CompanyAct.Of(CompanyDo.Go, "card", e.Id)
                     });
                 }
@@ -396,7 +396,8 @@ namespace RealLifeOverhaul.Ui
                 int asked = d.HierarchyOn ? OpenAsksOf(d.HierarchyData, m.Place) : 0;
                 list.Add(new CompanyManagerToday
                 {
-                    Name = m.Name, Place = m.Region ? CompanyDirector.AreaName(m.Place) : mp != null ? mp.Place.Name : d.ManagedName(m.Place), Hue = UiColour.HueOf(m.Name),
+                    Name = m.Name, Face = FaceKeyed(m.Name, m.Id), Place = m.Region ? CompanyDirector.AreaName(m.Place) : mp != null ? mp.Place.Name : d.ManagedName(m.Place),
+                    Hue = UiColour.HueOf(m.Name),
                     Ring = CompanyDirector.Sick(m) ? UiRole.Warn : UiRole.Ok,
                     Figures = w.F("reallife_co_decided_asked", "{decided} decided, {asked} asked you", "decided", m.Decided.ToString(), "asked", asked.ToString()),
                     Open = CompanyAct.Of(CompanyDo.Go, (m.Region ? "reg:" : "mgr:") + m.Place, CompanyView.Managers)

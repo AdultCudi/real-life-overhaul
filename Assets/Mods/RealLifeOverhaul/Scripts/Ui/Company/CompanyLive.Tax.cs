@@ -53,7 +53,8 @@ namespace RealLifeOverhaul.Ui
                     {
                         Id = "lic:" + shops[i].File.Place + ":" + k, Icon = LicenceIcons[Math.Min(k,
                             LicenceIcons.Length - 1)], Name = CompanyText.Capital(CompanyText.Licence(k)), Place = shops[i].Name,
-                        Manager = mp != null && mp.Own != null ? mp.Own.Name : null, ManagerHue = mp != null && mp.Own != null ? UiColour.HueOf(mp.Own.Name) : 0f,
+                        Manager = mp != null && mp.Own != null ? mp.Own.Name : null, ManagerFace = mp != null && mp.Own != null ? FaceKeyed(mp.Own.Name, mp.Own.Id) : null,
+                        ManagerHue = mp != null && mp.Own != null ? UiColour.HueOf(mp.Own.Name) : 0f,
                         State = CompanyText.T(pending ? "reallife_co_row_lic_pending" : !valid ? "reallife_co_row_lic_missing" : l.Auto ? "reallife_co_row_lic_auto" : soon
                             ? "reallife_co_row_lic_soon" : "reallife_co_row_lic_valid"),
                         StateTone = pending ? UiRole.Warn : !valid ? UiRole.Danger : soon && !l.Auto ? UiRole.Warn : UiRole.Ok,
@@ -332,7 +333,7 @@ namespace RealLifeOverhaul.Ui
                 t.LeadHue = UiColour.HueOf(asker);
                 if (chief != null)
                 {
-                    Face(chief.Name, chief.Id);
+                    t.LeadFace = FaceKeyed(chief.Name, chief.Id);
                 }
                 else
                 {

@@ -158,7 +158,7 @@ namespace RealLifeOverhaul.Ui
             }
             else
             {
-                UiDraw.Portrait(s, inside, x + pad, y + Mid(h, size), size, row.Name, row.Hue, row.Ring);
+                UiDraw.Portrait(s, inside, x + pad, y + Mid(h, size), size, row.Face ?? row.Name, row.Hue, row.Ring);
             }
             float top = y + UiDraw.SnapDown((h - th - (lh > 0f ? UiTokens.S1 + lh : 0f)) / 2f);
             UiDraw.TextMiddle(s, inside, tx, top, th, tw, UiStyle.Title, UiRole.Text, row.Name ?? string.Empty, UiFlags.Truncate);
@@ -343,7 +343,7 @@ namespace RealLifeOverhaul.Ui
             }
             else
             {
-                UiDraw.Portrait(s, inside, x, y + (WaitingRow - size) / 2f, size, row.Name, row.Hue, row.Ring);
+                UiDraw.Portrait(s, inside, x, y + (WaitingRow - size) / 2f, size, row.Face ?? row.Name, row.Hue, row.Ring);
             }
             float openW = opens ? Math.Min(UiDraw.SnapDown(w * 0.2f), UiDraw.Snap(UiTextRules.Width(row.OpenLabel ?? string.Empty, UiStyle.BodyStrong) + UiTokens.IconSmall + UiTokens.S3)) : 0f;
             float tx = x + size + UiTokens.S3, tw = w - size - UiTokens.S3 - openW - UiTokens.S3;
@@ -522,7 +522,7 @@ namespace RealLifeOverhaul.Ui
             int face = UiDraw.Box(s, at, x - UiTokens.S2, y, w + UiTokens.S4, PersonRow, UiRole.None, UiRole.None, UiTokens.RadiusLarge);
             UiAt inside = at.In(face);
             float size = UiTokens.AvatarRow - UiTokens.S1 * 2f;
-            UiDraw.Portrait(s, inside, x, y + (PersonRow - size) / 2f, size, m.Name, m.Hue, m.Ring);
+            UiDraw.Portrait(s, inside, x, y + (PersonRow - size) / 2f, size, m.Face ?? m.Name, m.Hue, m.Ring);
             float fw = Math.Min(UiDraw.SnapDown(w * 0.45f), UiDraw.Snap(UiTextRules.Width(m.Figures ?? string.Empty, UiStyle.Small) + UiTokens.S1));
             float tx = x + size + UiTokens.S3, tw = w - size - UiTokens.S3 - fw - UiTokens.S3;
             float th = UiDraw.Snap(UiTextRules.LineHeight(UiStyle.Title)), sh = UiDraw.Snap(UiTextRules.LineHeight(UiStyle.Small));

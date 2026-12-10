@@ -250,10 +250,12 @@ namespace RealLifeOverhaul.Ui
                     EmployeeInstance e = ScheduleHelper.GetScheduleEmployeeById(s.employeeId);
                     bool held = s == _dragged;
                     string name = e != null && e.characterData != null ? e.characterData.name : string.Empty;
+                    string face = FaceSources.Key(name, e);   // two of one name keep their own faces
+                    FaceSources.Employee(name, face, e);
                     shifts.Add(new UiBoardShift
                     {
                         Lane = held && _dragLane >= 0 ? _dragLane : i, Start = (held ? _dragStart : s.startingHour) * 60, End = (held ? _dragEnd : s.endingHour) * 60,
-                        Name = name, Warn = e != null && Warns(e), Hue = UiColour.HueOf(name), Ring = e != null ? StaffViews.Mood((int)e.satisfaction) : UiRole.None,
+                        Name = name, Face = face, Warn = e != null && Warns(e), Hue = UiColour.HueOf(name), Ring = e != null ? StaffViews.Mood((int)e.satisfaction) : UiRole.None,
                         Span = UiText.Fill("reallife_ui_bizops_span", "from", s.startingHour.GetFormattedTime(0f), "to", (s.endingHour % BizOpsRules.Hours).GetFormattedTime(0f))
                     });
                     _shifts.Add(s);

@@ -153,6 +153,7 @@ namespace RealLifeOverhaul.Ui
     public struct CompanyWaiting
     {
         public string Name, Line;
+        public string Face;                     // the key the asker's face is drawn by (the name alone is a row's words, "Ray Walsh, Speedy Bites"); null where nobody asks
         public float Hue;
         public UiRole Ring;
         public UiIcon Icon;                     // a glyph on a tile where what waits is no person's (a licence, a gap in the rota); None for the person's face
@@ -183,6 +184,7 @@ namespace RealLifeOverhaul.Ui
     public struct CompanyManagerToday
     {
         public string Name, Place, Figures;     // "14 decided, 1 asked you"
+        public string Face;                     // the key their face is drawn by (FaceSources.Key); null: the name
         public float Hue;
         public UiRole Ring;
         public CompanyAct Open;
@@ -248,7 +250,7 @@ namespace RealLifeOverhaul.Ui
         public UiRole Tint;
         public float Hue;
         public bool Face;                       // a portrait in place of a tile
-        public string FaceName;                 // whose portrait it is where the row's title is not their name (a question's, a place's); null for the title
+        public string FaceName;                 // the key the portrait is drawn by (FaceSources.Key; a question's asker's, a place's manager's); null for the title
         public UiRole Ring;
         public int Grade;                       // 0 to 100 as a meter under the lines, or -1
         public CompanyAct Act;
@@ -282,7 +284,7 @@ namespace RealLifeOverhaul.Ui
         public UiIcon Icon = UiIcon.Store;
         public UiRole Tint = UiRole.None;
         public bool Face;                       // a portrait in place of the tile
-        public string FaceName;                 // whose portrait it is where the title is not their name; null for the title
+        public string FaceName;                 // the key the portrait is drawn by (FaceSources.Key); null for the title
         public float Hue;
         public UiRole Ring = UiRole.Ok;
         public string[] Chips = new string[0];
@@ -304,7 +306,7 @@ namespace RealLifeOverhaul.Ui
         public UiRole Tint;
         public float Hue;
         public bool Face;
-        public string FaceName;                 // whose portrait it is where the title is not their name; null for the title
+        public string FaceName;                 // the key the portrait is drawn by (FaceSources.Key); null for the title
         public UiRole Ring;
         public bool Caption;                    // a label row (a group's), no target
         public bool Dim;
