@@ -49,7 +49,7 @@ namespace RealLifeOverhaul.Careers
         public int Via;
         public int Family = -1, Level = -1;   // the jobs board's ad it is, if it is one
         public string Lead = string.Empty;    // who of the people the player knows passed it on (Network's job lead); empty for none
-        public int Shift;                     // its working week fitted to the workplace's opening hours (OpenHoursRules.Pack); 0 not fitted yet: the profession's own
+        public int Shift;                     // its working week fitted to the workplace's opening hours (OpenHoursRules.Walking marks the days that start at opening); 0: the profession's own
 
         private Profession _fitted;           // the profession on that week, made again only when the week changes
         private int _fittedOf;
@@ -68,7 +68,7 @@ namespace RealLifeOverhaul.Careers
                 }
                 if (_fitted == null || _fittedOf != Shift || _fitted.Id != p.Id)
                 {
-                    _fitted = p.WithShift(OpenHoursRules.DaysOf(Shift), OpenHoursRules.HourOf(Shift), OpenHoursRules.HoursOf(Shift));
+                    _fitted = p.WithShift(OpenHoursRules.DaysOf(Shift), OpenHoursRules.HourOf(Shift), OpenHoursRules.HoursOf(Shift), OpenHoursRules.WalkOf(Shift));
                     _fittedOf = Shift;
                 }
                 return _fitted;

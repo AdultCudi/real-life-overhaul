@@ -64,6 +64,7 @@ namespace RealLifeOverhaul.Careers
         public readonly Workplace Place;
         public readonly bool Remote;         // its days can be worked from home
         public readonly int Days, Hour, Hours;   // the working week (bit 0 Monday), the hour a day starts and its length
+        public int WalkDays { get; private set; }   // the days of that week that start at the very hour the place opens (OpenHoursRules.Walking), bit 0 Monday; 0 for the catalogue's own
         public readonly ProRank[] Ranks;
 
         public Profession(int id, string key, int family, int skillA, int skillB, string[] types, Workplace place, bool remote, int days, int hour, int hours, params ProRank[] ranks)
@@ -85,9 +86,9 @@ namespace RealLifeOverhaul.Careers
         public bool Public => Types.Length == 0;
 
         /// <summary>The same profession worked on another week: a post's, fitted to its workplace's opening hours (OpenHoursRules). Made once per post and week, never per call.</summary>
-        public Profession WithShift(int days, int hour, int hours)
+        public Profession WithShift(int days, int hour, int hours, int walkDays = 0)
         {
-            return new Profession(Id, Key, Family, SkillA, SkillB, Types, Place, Remote, days, hour, hours, Ranks);
+            return new Profession(Id, Key, Family, SkillA, SkillB, Types, Place, Remote, days, hour, hours, Ranks) { WalkDays = walkDays };
         }
 
         public ProRank Rank(int rank) => Ranks[rank < 0 ? 0 : rank >= Ranks.Length ? Ranks.Length - 1 : rank];

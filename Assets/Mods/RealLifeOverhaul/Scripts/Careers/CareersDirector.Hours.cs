@@ -40,7 +40,7 @@ namespace RealLifeOverhaul.Careers
             {
                 return OpenHoursRules.Pack(p.Days, hour, p.Hours);
             }
-            return OpenHoursRules.Fit(p.Days, hour, p.Hours, _week);
+            return OpenHoursRules.Walking(OpenHoursRules.Fit(p.Days, hour, p.Hours, _week), _week);
         }
 
         /// <summary>Every post's week against its place's hours now: a vacancy with no working day to be had there goes, the job's moves (and says so).</summary>
@@ -90,9 +90,9 @@ namespace RealLifeOverhaul.Careers
             }
             bool shutBefore = known && OpenHoursRules.AnyShut(was, _week);
             j.Post.Shift = fit;
-            if (fit == was)
+            if (OpenHoursRules.WeekOf(fit) == OpenHoursRules.WeekOf(was))
             {
-                return;
+                return;   // (the same week; a save from before the walk in marks has them from now on)
             }
             bool righted = load && shutBefore && (j.Warnings > 0 || j.Absent > 0);
             if (righted)
