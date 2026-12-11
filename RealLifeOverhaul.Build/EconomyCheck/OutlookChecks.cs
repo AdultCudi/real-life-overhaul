@@ -562,6 +562,8 @@ internal static partial class Program
         en[OutlookInsights.HeadKeys[OutlookInsights.Shortage] + "_soon"] = "Short of {kind} soon: {percent} for {days} days.";
         en[OutlookInsights.HeadKeys[OutlookInsights.Glut] + "_soon"] = "Too much {kind} soon: {percent} for {days} days.";
         en[OutlookInsights.HeadKeys[OutlookInsights.Deficit] + "_surplus"] = "The city takes in {amount} more a week, reserve {reserve}.";
+        en[OutlookInsights.HeadKeys[OutlookInsights.Deficit] + "_flat"] = "The city takes in just what it spends, reserve {reserve}.";
+        en[OutlookInsights.DeficitFlatMeanKey] = "mean flat";
         for (int k = 0; k < OutlookWords.KindKeys.Length; k++)
         {
             en[OutlookWords.KindKeys[k]] = "kind" + k;
@@ -622,6 +624,19 @@ internal static partial class Program
               && mend.Variant == 1 && words.Head(mend).Contains("more a week") && words.Mean(mend) == "mean two " + OutlookInsights.Deficit
               && shortfall.Variant == 0 && words.Head(shortfall).Contains("short by") && words.Mean(shortfall) == "mean " + OutlookInsights.Deficit,
             "outlook advice: a council in surplus with its reserve still below zero is not told it runs short (its own head and meaning); one that spends more than it takes in is");
+
+        // Books that balance to the unit with the reserve below zero: nothing is mending and nothing is draining, so the sentence names no amount and no mending.
+        OutlookReadings level = OutlookQuiet();
+        level.CouncilOn = true;
+        level.Revenue = 1000;
+        level.Spending = 1000;
+        level.Reserve = -4000;
+        OutlookInsight flat = OutlookGet(OutlookAdvice(level), OutlookInsights.Deficit);
+        Check(flat.Variant == OutlookInsights.DeficitFlat && words.Head(flat).Contains("just what it spends") && !words.Head(flat).Contains("more a week") && !words.Head(flat).Contains("short by") && words.Mean(flat) == "mean flat",
+            "outlook advice: a council whose week takes in exactly what it spends, reserve below zero, is told neither that it is mending nor that it runs short");
+        level.Reserve = 4000;
+        Check(OutlookGet(OutlookAdvice(level), OutlookInsights.Deficit).Rule != OutlookInsights.Deficit,
+            "outlook advice: books that balance with the reserve above zero say nothing about a deficit");
         var forgetful = new OutlookReadings();
         forgetful.TaxPercent = 20;
         forgetful.TaxDue = 900;
