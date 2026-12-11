@@ -688,11 +688,12 @@ namespace RealLifeOverhaul.Population
             }
         }
 
-        // The job under way is given up with its step: the sim is idle again, so a start or a day can begin when the population runs again.
+        // The job under way is given up with its step: the sim and the demand's measure are idle again, so a start or a day can begin when the population runs again.
         private void GiveUpJob()
         {
             DaySpread.Shared.Drop(this);
             _sim.Abort();
+            GiveUpDemand();
             _generating = false;
             _attentionCursor = -1;
         }

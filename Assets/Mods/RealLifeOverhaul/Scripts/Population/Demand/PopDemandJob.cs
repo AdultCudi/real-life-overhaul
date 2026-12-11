@@ -60,6 +60,20 @@ namespace RealLifeOverhaul.Population
             _phase = Phase.Households;
         }
 
+        /// <summary>
+        /// A day's measure given up (the population stood down, or a Going Public host's part took the city over): idle again with nothing of the old
+        /// state held, so a later <see cref="Begin"/> starts from nothing. The live state is not touched: the tallies are the job's own until Finish.
+        /// </summary>
+        public void Abort()
+        {
+            _phase = Phase.Idle;
+            _cursor = 0;
+            _s = null;
+            _dd = null;
+            _m = null;
+            _pulls = null;
+        }
+
         /// <summary>Runs the job to its end at once.</summary>
         public void RunAll()
         {
