@@ -261,10 +261,11 @@ namespace RealLifeOverhaul
         /// <summary>
         /// A standing place at a named shelf to face: each shelf of the shop once at most, in the order <paramref name="dice"/> gives (the offer's, so
         /// the same offer tries the same first), the first that is on the walking mesh, on the player's storey, <paramref name="apart"/> from those taken
-        /// and walkable to. At most <see cref="Attempts"/> shelves a look, one path query each; <paramref name="tally"/> counts what failed.
+        /// and walkable to. At most <see cref="Attempts"/> shelves a look, one path query each, the next lot of the order on each <paramref name="look"/>
+        /// (from 0) that found none; <paramref name="tally"/> counts what failed.
         /// </summary>
-        public static bool ShelfSpot(Vector3 from, Vector3[] taken, int count, float apart, System.Random dice, out Vector3 spot, out Vector3 shelf,
-            out string itemName, ref ShelfTally tally)
+        public static bool ShelfSpot(Vector3 from, Vector3[] taken, int count, float apart, System.Random dice, int look, out Vector3 spot,
+            out Vector3 shelf, out string itemName, ref ShelfTally tally)
         {
             spot = default;
             shelf = default;
@@ -279,10 +280,11 @@ namespace RealLifeOverhaul
             {
                 _shelfOrder = new int[listed];   // a shop with more shelves than ever before
             }
-            int tries = ShelfLookRules.Order(_shelfOrder, listed, Attempts, dice);
-            for (int i = 0; i < tries; i++)
+            int placed = ShelfLookRules.Order(_shelfOrder, listed, dice);
+            int start = ShelfLookRules.Start(placed, look, Attempts);
+            for (int i = 0; i < placed && i < Attempts; i++)
             {
-                if (!ShopFloor.ShelfStand(_shelfOrder[i], out Vector3 standAt, out Vector3 at, out string name))
+                if (!ShopFloor.ShelfStand(_shelfOrder[(start + i) % placed], out Vector3 standAt, out Vector3 at, out string name))
                 {
                     tally.NoMesh++;
                 }

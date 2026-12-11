@@ -9,7 +9,7 @@ internal static partial class Program
     {
         string jobs = IOPath.GetFullPath(IOPath.Combine(AppContext.BaseDirectory, "../../../../../Assets/Mods/RealLifeOverhaul/Scripts/Jobs"));
         string stocker = File.ReadAllText(IOPath.Combine(jobs, "Kinds/StockerJob.cs"));
-        string shelf = MemberText(stocker, "private void ToShelf(float now, bool inside)");
+        string shelf = MemberText(stocker, "private void ToShelf(bool inside)");
         Check(InOrder(shelf, "_hasShelf = true;", "Mark(_shelfStand, _shelfLabel);",
                   "Up(_panelShelf, ButtonStock, JobSpots.Flat(Ctx.Player.transform.position, _shelfStand) < ShelfReach, false,")
               && !shelf.Contains("if (JobSpots.Flat("),
@@ -24,7 +24,7 @@ internal static partial class Program
 
         string sites = MemberText(File.ReadAllText(IOPath.Combine(jobs, "JobSites.cs")), "public static bool ShelfSpot(");
         Check(sites.Contains("out string itemName, ref ShelfTally tally)") && sites.Contains("itemName = null;")
-              && InOrder(sites, "ShopFloor.ShelfStand(_shelfOrder[i], out Vector3 standAt, out Vector3 at, out string name)",
+              && InOrder(sites, "ShopFloor.ShelfStand(_shelfOrder[(start + i) % placed], out Vector3 standAt, out Vector3 at, out string name)",
                   "spot = standAt;", "shelf = at;", "itemName = name;", "return true;")
               && InOrder(shelf, "out _shelfStand, out _shelfAt, out string shelfName, ref _tally)", "_hasShelf = true;", "if (Meta.Dev.Verbose)",
                   "Ctx.Logger?.Info(", "shelfName", "JobSpots.Flat(Ctx.Player.transform.position, _shelfStand).ToString(\"0.0\", System.Globalization.CultureInfo.InvariantCulture)"),

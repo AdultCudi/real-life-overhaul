@@ -76,7 +76,7 @@ namespace RealLifeOverhaul
         private bool _hasShelf;
         private bool _shelfTold;       // the shelf's self-check line is written
         private float _nextTry;
-        private float _lookFrom;       // when the player came in with the box: the looks for a shelf are timed from it
+        private float _lookFrom;       // Time.unscaledTime when the player came in with the box: the looks for a shelf are timed from it
         private int _tries;            // looks that found no shelf this round
         private int _seed;             // the offer's, for the order the shelves are tried in
         private ShelfTally _tally;     // what the last look found wanting
@@ -274,9 +274,9 @@ namespace RealLifeOverhaul
                         _step = Step.ToShelf;
                         _hasShelf = false;
                         _tries = 0;
-                        _lookFrom = now;
-                        _nextTry = now;   // the shop has finished arriving (the director does not tick while the game enters it): look at once
-                        ToShelf(now, true);
+                        _lookFrom = Time.unscaledTime;   // real seconds: the game's fast time must not shorten the shop's wait
+                        _nextTry = _lookFrom;   // the shop has finished arriving (the director does not tick while the game enters it): look at once
+                        ToShelf(true);
                         break;
                     }
                     Mark(_client.Front, _doorLabel);
@@ -287,7 +287,7 @@ namespace RealLifeOverhaul
                     }
                     break;
                 case Step.ToShelf:
-                    ToShelf(now, inside);
+                    ToShelf(inside);
                     break;
                 case Step.Stocking:
                     if (now >= _stockEnds)
@@ -333,7 +333,7 @@ namespace RealLifeOverhaul
             _figures.Time(Mathf.Max(0, _boxes - _stocked - _clock.Done) * _clock.MinutesEach);
         }
 
-        private void ToShelf(float now, bool inside)
+        private void ToShelf(bool inside)
         {
             if (!inside)
             {
@@ -345,16 +345,17 @@ namespace RealLifeOverhaul
             if (!_hasShelf)
             {
                 Unmark();
-                if (now < _nextTry)
+                float real = Time.unscaledTime;
+                if (real < _nextTry)
                 {
                     return;
                 }
-                float since = now - _lookFrom;
-                _nextTry = now + ShelfLookRules.Gap(since);
+                float since = real - _lookFrom;
+                _nextTry = real + ShelfLookRules.Gap(since);
                 _tally = default;
                 var dice = new System.Random(ShelfLookRules.Seed(_seed, _hand));   // the same order on every look of this box, and for the same offer
                 if (!JobSites.ShelfSpot(Ctx.Player.transform.position, _shelves, Mathf.Min(_hand, MaxBoxes), ShelfLookRules.Apart(since, ShelvesApart),
-                        dice, out _shelfStand, out _shelfAt, out string shelfName, ref _tally))
+                        dice, _tries, out _shelfStand, out _shelfAt, out string shelfName, ref _tally))
                 {
                     _tries++;
                     Ctx.Logger?.Info("Jobs: stocker: no shelf of " + _clientName + "'s yet, look " + _tries + " at "

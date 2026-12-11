@@ -165,8 +165,8 @@ internal static partial class Program
         var order2 = new int[64];
         for (int count = 0; count <= 40; count += 5)
         {
-            int taken = RealLifeOverhaul.ShelfLookRules.Order(order, count, 24, new Random(RealLifeOverhaul.ShelfLookRules.Seed(77, 2)));
-            RealLifeOverhaul.ShelfLookRules.Order(order2, count, 24, new Random(RealLifeOverhaul.ShelfLookRules.Seed(77, 2)));
+            int taken = RealLifeOverhaul.ShelfLookRules.Order(order, count, new Random(RealLifeOverhaul.ShelfLookRules.Seed(77, 2)));
+            RealLifeOverhaul.ShelfLookRules.Order(order2, count, new Random(RealLifeOverhaul.ShelfLookRules.Seed(77, 2)));
             var seen = new bool[64];
             for (int i = 0; i < count; i++)
             {
@@ -174,25 +174,47 @@ internal static partial class Program
                 seen[order[i]] = true;
                 same &= order[i] == order2[i];
             }
-            permutation &= taken == Math.Min(count, 24);
+            permutation &= taken == count;
         }
         for (int box = 0; box < 5; box++)
         {
             apartSeeds &= RealLifeOverhaul.ShelfLookRules.Seed(77, box) != RealLifeOverhaul.ShelfLookRules.Seed(77, box + 1);
         }
-        Check(permutation && same && apartSeeds, "stocker look: each shelf is tried once, at most twenty-four a look, in an order the offer's seed fixes");
+        Check(permutation && same && apartSeeds, "stocker look: each shelf is in the order once, an order the offer's seed fixes");
+        // A shop with more shelves than a look tries: the looks that follow take the next lot, so every shelf is tried in the end, each once a round.
+        bool covered = true, startsRight = RealLifeOverhaul.ShelfLookRules.Start(10, 3, 24) == 0 && RealLifeOverhaul.ShelfLookRules.Start(40, 0, 24) == 0
+                       && RealLifeOverhaul.ShelfLookRules.Start(40, 1, 24) == 24 && RealLifeOverhaul.ShelfLookRules.Start(40, 2, 24) == 8
+                       && RealLifeOverhaul.ShelfLookRules.Start(0, 5, 24) == 0;
+        for (int shelves = 25; shelves <= 60; shelves += 7)
+        {
+            var tried = new bool[shelves];
+            for (int look = 0; look < 3; look++)
+            {
+                int start = RealLifeOverhaul.ShelfLookRules.Start(shelves, look, 24);
+                for (int i = 0; i < 24; i++)
+                {
+                    tried[(start + i) % shelves] = true;
+                }
+            }
+            for (int i = 0; i < shelves; i++)
+            {
+                covered &= tried[i];
+            }
+        }
+        Check(startsRight && covered, "stocker look: a look tries at most twenty-four shelves and the next look the next lot, so a shop of sixty shelves is covered in three");
         string stocker = File.ReadAllText(IOPath.Combine(scripts, "Jobs/Kinds/StockerJob.cs"));
         string sites = File.ReadAllText(IOPath.Combine(scripts, "Jobs/JobSites.cs"));
         string carry = MemberText(stocker, "protected override bool OnBegin(");
-        Check(stocker.Contains("_nextTry = now;") && !stocker.Contains("now + 0.6f") && !stocker.Contains("_nextTry = now + 1f;") && !stocker.Contains("++_tries >= 5")
-              && InOrder(stocker, "_lookFrom = now;", "_nextTry = now;", "ToShelf(now, true);") && carry.Contains("_seed = Ctx.Offer.Seed != 0u"),
-            "stocker look: the first look is made as the player comes in, timed from it, with the offer's seed");
+        Check(stocker.Contains("_nextTry = _lookFrom;") && !stocker.Contains("now + 0.6f") && !stocker.Contains("_nextTry = now + 1f;") && !stocker.Contains("++_tries >= 5")
+              && InOrder(stocker, "_lookFrom = Time.unscaledTime;", "_nextTry = _lookFrom;", "ToShelf(true);") && carry.Contains("_seed = Ctx.Offer.Seed != 0u"),
+            "stocker look: the first look is made as the player comes in, timed in real seconds from it, with the offer's seed");
         string spot = MemberText(sites, "public static bool ShelfSpot(");
-        Check(spot.Contains("ShopFloor.ListShelves()") && spot.Contains("ShelfLookRules.Order(_shelfOrder, listed, Attempts, dice)") && !spot.Contains("RandomShelf(")
+        Check(spot.Contains("ShopFloor.ListShelves()") && spot.Contains("ShelfLookRules.Order(_shelfOrder, listed, dice)")
+              && spot.Contains("ShelfLookRules.Start(placed, look, Attempts)") && !spot.Contains("RandomShelf(")
               && spot.Contains("tally.NoMesh++") && spot.Contains("tally.OtherStorey++") && spot.Contains("tally.Crowded++") && spot.Contains("tally.NoPath++"),
             "stocker look: a look tries each shelf once, at most twenty-four, and counts what each failed");
-        string shelf = MemberText(stocker, "private void ToShelf(float now, bool inside)");
-        Check(InOrder(shelf, "float since = now - _lookFrom;", "ShelfLookRules.Gap(since)", "ShelfLookRules.Apart(since, ShelvesApart)", "_tries++;",
+        string shelf = MemberText(stocker, "private void ToShelf(bool inside)");
+        Check(InOrder(shelf, "float since = real - _lookFrom;", "ShelfLookRules.Gap(since)", "ShelfLookRules.Apart(since, ShelvesApart)", "_tries++;",
                   "Ctx.Logger?.Info(\"Jobs: stocker: no shelf of \"", "_tally.Describe()", "if (ShelfLookRules.GiveUp(since))", "Ctx.Say(\"reallife_job_stocker_no_shelf\", 8f);"),
             "stocker look: every failed look says which test failed in the log, and the round is called off by seconds");
         string floorText = File.ReadAllText(IOPath.Combine(scripts, "Crime/ShopFloor.cs"));

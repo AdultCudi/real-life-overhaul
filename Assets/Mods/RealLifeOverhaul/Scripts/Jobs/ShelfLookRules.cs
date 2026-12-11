@@ -43,24 +43,30 @@ namespace RealLifeOverhaul
         public static int Seed(int offer, int box) => unchecked((offer ^ 0x5bd1e995) * 31 + box * 7919);
 
         /// <summary>
-        /// Puts the first <paramref name="first"/> places of <paramref name="order"/> in a random order of the numbers below
-        /// <paramref name="count"/> (a partial shuffle: each shelf once at most); returns how many places that is.
+        /// Puts the numbers below <paramref name="count"/> in <paramref name="order"/> in a random order of <paramref name="dice"/> (each shelf once);
+        /// returns how many places that is, as many as <paramref name="order"/> holds at most.
         /// </summary>
-        public static int Order(int[] order, int count, int first, Random dice)
+        public static int Order(int[] order, int count, Random dice)
         {
-            first = Math.Min(Math.Min(first, count), order.Length);
-            for (int i = 0; i < count && i < order.Length; i++)
+            count = Math.Min(count, order.Length);
+            for (int i = 0; i < count; i++)
             {
                 order[i] = i;
             }
-            for (int i = 0; i < first; i++)
+            for (int i = 0; i < count - 1; i++)
             {
                 int j = i + dice.Next(count - i);
                 int swap = order[i];
                 order[i] = order[j];
                 order[j] = swap;
             }
-            return first;
+            return count;
         }
+
+        /// <summary>
+        /// Where in the order the <paramref name="look"/>th look (from 0) starts, for a look that tries <paramref name="most"/> shelves of
+        /// <paramref name="count"/>: each look takes the next lot, so a shop with more shelves than a look tries is covered by the looks that follow.
+        /// </summary>
+        public static int Start(int count, int look, int most) => count <= most || count <= 0 ? 0 : look * most % count;
     }
 }
