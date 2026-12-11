@@ -356,7 +356,7 @@ internal static partial class Program
 
     // ---------------------------------------------------------------- The camera's swing and Mouse look
 
-    // A row that does nothing while another option is on is greyed, with the reason, and its label names the condition.
+    // A row that does nothing while another option is on is greyed, with the reason; its label stays its plain name (the page's rule).
     private static void Options4Camera()
     {
         Func<string, bool> mouseOn = id => true;
@@ -409,16 +409,17 @@ internal static partial class Program
 
         Dictionary<string, string> en = LoadWords(System.IO.Path.Combine(DesignLocales, "en.json"));
         bool texts = en != null && en.TryGetValue("reallife_camera_follow", out string label) && en.TryGetValue("reallife_camera_mouselook_keys", out string mouse)
-                     && label.Contains("(" + mouse + " off;") && label.Contains("0 is never");
-        Check(texts, "camera follow: the swing's label names the condition, Mouse look off, in the words of the Mouse look row");
+                     && label.Contains("0 is never") && label.IndexOf(mouse, StringComparison.OrdinalIgnoreCase) < 0
+                     && OptionsWording.WordCount(label) <= OptionsWording.LabelWords;
+        Check(texts, "camera follow: the swing's label stays its plain name, with no Mouse look tail: the row's needs-off reason says it");
         bool reasons = en != null && en.TryGetValue("reallife_opt_needs_off", out string needsOff) && en.TryGetValue("reallife_set_box_needs_off_line", out string line)
                        && needsOff.Contains("{option}") && line.Contains("{option}") && needsOff.Contains("off") && line.Contains("is on")
                        && !needsOff.Contains('!') && !line.Contains('!') && !needsOff.Contains((char)0x2014) && !line.Contains((char)0x2014);
         Check(reasons, "camera follow: the two reasons for a row that needs an option off name the option, in the page's and the apps' form");
 
-        // The label tells the truth only while the camera really stops following with Mouse look on, and the three pages ask the table.
+        // The reason tells the truth only while the camera really stops following with Mouse look on, and the three pages ask the table.
         string follow = MemberText(ModSource(@"Camera\ThirdPersonCamera.cs"), "private void FollowPlayer(GameManager gm, CamState active)");
-        Check(follow.Contains("Settings.CameraFollow <= 0 || Settings.MouseLook)"), "camera follow: the camera still stops following while Mouse look is on, as the label says");
+        Check(follow.Contains("Settings.CameraFollow <= 0 || Settings.MouseLook)"), "camera follow: the camera still stops following while Mouse look is on, as the greyed row says");
         string tree = ModSource(@"Meta\OptionsTree.cs"), drawing = ModSource(@"Meta\OptionsLayout.Drawing.cs"), view = ModSource(@"Meta\SettingsView.Rows.cs");
         string kit = ModSource(@"Ui\Settings\SettingsScreen.Rows.cs");
         Check(tree.Contains(".OptOff(\"camera_follow\", \"camera_mouselook\")") && !tree.Contains("\"camera_height\", \"camera_follow\")"),
