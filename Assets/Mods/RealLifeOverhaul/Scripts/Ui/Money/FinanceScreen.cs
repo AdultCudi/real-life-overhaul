@@ -223,7 +223,7 @@ namespace RealLifeOverhaul.Ui
             return true;
         }
 
-        // Minus and plus on an amount: the Borrow amount (0) or the amount to pay (1).
+        // Minus and plus on an amount: the Borrow amount (0), the amount to pay (1) or the amount to draw (2).
         private bool Amount(int which, bool more)
         {
             if (which == FinanceFace.ArgAmount && _view.Tab == FinanceFace.Borrow && _facts.Borrow.Quote != null)
