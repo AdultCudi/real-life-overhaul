@@ -50,8 +50,18 @@ namespace RealLifeOverhaul.Ui
                 float pad = UiTokens.S4;
                 float ty = Title(s, on, w.T("reallife_fin_amount", "Amount"), rx + pad, cy + UiTokens.S2, rw - pad * 2f);
                 float field = UiDraw.SnapDown(Math.Min(rw - pad * 2f, UiTokens.S16 * 6f));
-                UiDraw.Stepper(s, on, rx + pad, ty, field, v.Typing ?? w.Money(a.PayAmount), a.PayAmount > a.PayLeast, a.PayAmount < a.PayMost,
-                    AmountLess, AmountType, AmountMore, ArgPay, false);
+                UiDraw.Stepper(s, on, rx + pad, ty, field, v.Typing != null && v.TypingArg == ArgPay ? v.Typing : w.Money(a.PayAmount), a.PayAmount > a.PayLeast,
+                    a.PayAmount < a.PayMost, AmountLess, AmountType, AmountMore, ArgPay, false);
+                cy += UiTokens.S16 * 2f + UiTokens.S3;
+            }
+            if (a.CardDraw)
+            {
+                UiAt on = Band(s, ron, rx, cy, rw, UiTokens.S16 * 2f);
+                float pad = UiTokens.S4;
+                float ty = Title(s, on, w.T("reallife_econ_account_draw_how_much", "Amount to draw"), rx + pad, cy + UiTokens.S2, rw - pad * 2f);
+                float field = UiDraw.SnapDown(Math.Min(rw - pad * 2f, UiTokens.S16 * 6f));
+                UiDraw.Stepper(s, on, rx + pad, ty, field, v.Typing != null && v.TypingArg == ArgDraw ? v.Typing : w.Money(a.DrawAmount), a.DrawAmount > a.DrawLeast,
+                    a.DrawAmount < a.DrawMost, AmountLess, AmountType, AmountMore, ArgDraw, false);
                 cy += UiTokens.S16 * 2f + UiTokens.S3;
             }
             UtilitiesFace.Card(s, ron, a.Card, rx, cy, rw, bottom - cy, -1, -1, -1, keys, true, true);

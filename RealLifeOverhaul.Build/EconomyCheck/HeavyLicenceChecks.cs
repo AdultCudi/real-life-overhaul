@@ -29,23 +29,79 @@ internal static partial class Program
 
     // A player's driving school had no board for a session (the game's Christmas street trees and lights were out) and had it again
     // at the next one: a school whose door had nothing clear within one step of the wall was left without a board, and so without a
-    // desk, for the whole session. Now the board goes to the nearest clear place along the wall and a school left without is looked at
-    // again a few times.
+    // desk, for the whole session. Now the board goes to the nearest clear place along the wall; and a school left without is asked
+    // again for good, every second a few times and then every ten seconds, but only while the player is near it (a car at the door
+    // or a street not yet streamed in lasts past a few seconds at the load, and is real only near the player).
     private static void SchoolBoards()
     {
         string school = ScriptSource(@"Licences\Driving\DrivingSchool.cs");
         string place = MethodText(school, "private bool Place(CityBuildingController building)");
-        string again = MethodText(school, "private void Again()");
+        string again = MethodText(school, "private void Again(Vector3 player)");
+        string retry = MethodText(school, "private void Retry(Vector3 player)");
         string search = MethodText(school, "private void Search()");
         string tick = MethodText(school, "public void Tick(Vector3 player)");
+        string dispose = MethodText(school, "public void Dispose()");
         Check(place.Contains("step < Steps") && place.Contains("Aside + step * StepAlong") && place.Contains("return true;") && place.Contains("_culls.Add(ModCulling.Add(CullRules.Kind.BuildingSign"),
             "school boards: a board goes to the nearest clear place along the wall, on either side of the door, not only the first");
-        Check(search.Contains("if (!Place(building))") && search.Contains("_missed.Add(building)") && tick.Contains("_missed.Count > 0 && _again < Retries && _fronts.Count < Most") && tick.Contains("Again();"),
-            "school boards: a school left without a board is remembered and asked again from the one-second tick");
-        Check(again.Contains("_again++") && again.Contains("Place(_missed[i])") && again.Contains("_missed.RemoveAt(i)") && again.Contains("Warn("),
-            "school boards: the second looks are few, take the school off the list once it has a board, and the last says so in the log");
+        Check(search.Contains("if (!Place(building))") && search.Contains("_missed.Add(building)") && tick.Contains("_missed.Count > 0 && _fronts.Count < Most")
+              && tick.Contains("Retry(player);") && !school.Contains("Retries") && retry.Contains("SchoolRetryRules.Due(") && retry.Contains("Time.unscaledTime"),
+            "school boards: a school left without a board is remembered and asked again from the one-second tick, with no count that ends the asks");
+        Check(again.Contains("Near(_missed[i], player) && Place(_missed[i])") && again.Contains("_missed.RemoveAt(i)") && again.Contains("Warn(") && again.Contains("!_warned")
+              && dispose.Contains("_retryAt = 0f") && dispose.Contains("_warned = false") && dispose.Contains("_again = 0"),
+            "school boards: only a school near the player is asked, it leaves the list once it has a board, the log says so once, and a new load starts afresh");
         Check(school.Contains("internal const float StepAlong = 1.2f") && school.Contains("internal const float Aside = 4.3f") && !place.Contains("Random") && !again.Contains("Update"),
             "school boards: the first place is still the one the campus door's figures were made for, further ones only further from the door");
+        SchoolRetries();
+    }
+
+    private static void SchoolRetries()
+    {
+        const int most = 3;
+        Check(!SchoolRetryRules.Due(0, 0, most, true, 0, 50f, 0f) && !SchoolRetryRules.Due(1, most, most, true, 0, 50f, 0f),
+            "school retries: nothing is asked when every school has a board or the desks are full");
+        Check(!SchoolRetryRules.Due(1, 0, most, false, 0, 50f, 0f) && !SchoolRetryRules.Due(1, 0, most, false, SchoolRetryRules.QuickLooks, 50f, 0f),
+            "school retries: a school the player is far from is not asked");
+        Check(SchoolRetryRules.Counted(0, false) == 0 && SchoolRetryRules.Counted(3, false) == 3
+              && SchoolRetryRules.Counted(0, true) == 1 && SchoolRetryRules.Counted(SchoolRetryRules.QuickLooks, true) == SchoolRetryRules.QuickLooks,
+            "school retries: a look from afar uses no quick ask up, one with the player near uses one, to the last");
+        Check(SchoolRetryRules.Near(SchoolRetryRules.RetryReach) && !SchoolRetryRules.Near(SchoolRetryRules.RetryReach + 0.1f) && SchoolRetryRules.Near(0f),
+            "school retries: a school's door is near the player within 120 metres");
+
+        // The player's session: 60 s of a first search and asks while he is across the city, then he walks up to the school and stays
+        // 200 s while the blocker at the door is gone only at second 45 of his stay. Every tick is a second.
+        int quick = 0;
+        float retryAt = 0f;
+        int asks = 0;
+        int farAsks = 0;
+        for (int second = 1; second <= 60; second++)
+        {
+            bool far = false;
+            if (SchoolRetryRules.Due(1, 0, most, far, quick, second, retryAt))
+            {
+                farAsks++;
+            }
+            quick = SchoolRetryRules.Counted(quick, far);
+        }
+        int quickAfterFar = quick;
+        int placedAt = -1;
+        for (int stay = 1; stay <= 200 && placedAt < 0; stay++)
+        {
+            float now = 60 + stay;
+            if (SchoolRetryRules.Due(1, 0, most, true, quick, now, retryAt))
+            {
+                asks++;
+                quick = SchoolRetryRules.Counted(quick, true);
+                retryAt = now + SchoolRetryRules.RetryEvery;
+                if (stay >= 45)
+                {
+                    placedAt = stay;
+                }
+            }
+        }
+        Check(farAsks == 0 && quickAfterFar == 0, "school retries: sixty seconds across the city make no ask and use no quick ask");
+        // Five quick asks at seconds 1 to 5 of the stay, then one every 10 s: 15, 25, 35 and 45 are the four slow ones.
+        Check(placedAt == 45 && asks == SchoolRetryRules.QuickLooks + 4,
+            "school retries: a blocker that is gone after 45 s near is met by a later ask, within ten seconds of going, after the quick ones ended");
     }
 
     private static void HeavyClasses()

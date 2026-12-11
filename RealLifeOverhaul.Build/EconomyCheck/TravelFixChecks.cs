@@ -1,4 +1,5 @@
 using System;
+using RealLifeOverhaul;
 
 // Faults found in Scripts/Travel: going up to a hotel room was refused while the game was paused, because the room asked
 // the life events' test for a quiet moment, which counts a paused clock as busy.
@@ -40,8 +41,10 @@ internal static partial class Program
               && MemberText(holidays, "public int Price(Trip trip, bool first, TravelCompanion? who, bool insured, bool coach)").Contains("trip.Kind == TripKind.Real && CottagesUsable")
               && MemberText(holidays, "public bool Buy(Trip trip,").Contains("trip.Kind == TripKind.Real && CottagesUsable && TravelBridges.Transport.CoachToHamptons"),
             "travel fix: with Hotels off the Hamptons weekend is the card trip, and no coach seat is sold for a room that cannot be used");
-        Check(holidays.Contains("OwnsBusiness() || (JobState.Loaded && JobState.ShiftsWorked() > 0)") && !holidays.Contains("JobDirector.LastJobId"),
-            "travel fix: a day of work for the grind is a business or a shift worked in this save, never a static another save left");
+        Check(holidays.Contains("OwnsBusiness() || (JobState.Loaded && JobState.WorkedWithin(day, TravelCatalogue.WorkedDays))") && !holidays.Contains("JobDirector.LastJobId")
+              && !holidays.Contains("JobState.ShiftsWorked()"),
+            "travel fix: a day of work for the grind is a business or a shift worked today or the day before in this save, never a lifetime count nor a static another save left");
+        TravelGrind();
         string room = ModSource(@"Travel\HotelStay.Room.cs");
         Check(MemberText(room, "private static int ExtensionRate(HotelSlot hotel, RoomType room)").Contains("if (HotelReception.Owned(hotel.Id))")
               && ModSource(@"Travel\HotelStay.cs").Contains("now = later = perNight = voucher = 0;   // the hotel's owner stays for nothing"),
@@ -52,6 +55,35 @@ internal static partial class Program
             "travel fix: souvenirs found on the cottage beach walks are given away at checkout, not only when a card trip ends");
         Check(ModSource(@"Travel\TravelPhone.cs").Contains("!TravelState.Package && Settings.Holidays;"),
             "travel fix: the Trips page offers Go now only while trips are on");
+    }
+
+    // The grind counted every day once a single shift had ever been worked. A shift counts for the day it was worked and the day after; the day is saved with the
+    // jobs, after the six numbers of the head, so a save from before it still loads and counts from the next shift.
+    private static void TravelGrind()
+    {
+        var data = new System.Collections.Generic.Dictionary<string, string>();
+        JobState.Load(data, 5);
+        JobDef def = JobCatalogue.All[0];
+        Check(!JobState.WorkedWithin(5, TravelCatalogue.WorkedDays) && JobState.LastShiftDay == 0, "grind: no shift worked yet is no day of work");
+        JobState.ShiftEnded(def, false, 5);
+        Check(JobState.ShiftsWorked() == 1 && JobState.LastShiftDay == 5 && JobState.WorkedWithin(5, TravelCatalogue.WorkedDays) && JobState.WorkedWithin(6, TravelCatalogue.WorkedDays)
+              && !JobState.WorkedWithin(7, TravelCatalogue.WorkedDays) && !JobState.WorkedWithin(40, TravelCatalogue.WorkedDays),
+            "grind: one shift on day 5 counts for days 5 and 6, and for no day after, though the lifetime count of shifts stays above 0");
+        JobState.Save(data);
+        JobState.Load(data, 40);
+        Check(JobState.LastShiftDay == 5 && JobState.ShiftsWorked() == 1 && !JobState.WorkedWithin(40, TravelCatalogue.WorkedDays), "grind: the day of the last shift is kept by a save and a load");
+        string line = data["reallife:jobs"];
+        string[] parts = line.Split('|');
+        string[] head = parts[1].Split(',');
+        parts[1] = string.Join(",", head, 0, 6);   // the head as a build before it wrote it
+        data["reallife:jobs"] = string.Join("|", parts);
+        JobState.Load(data, 40);
+        Check(head.Length == 7 && JobState.LastShiftDay == 0 && JobState.ShiftsWorked() == 1 && !SaveLines.IsKept(data, "reallife:jobs") && !JobState.WorkedWithin(40, TravelCatalogue.WorkedDays),
+            "grind: a save from before the day was kept loads whole, with its shifts, and counts days of work again from the next shift");
+        JobState.NewDay(40, out int _, out int _);   // the director moves the day on before any work is paid
+        JobState.Worked(def, 3, 20);
+        Check(JobState.WorkedWithin(40, TravelCatalogue.WorkedDays), "grind: paid work counts for the day it is done on");
+        JobState.Reset();
     }
 
     // A player was sent to the Hamptons cottages and the map put them at a theatre: the board stood by the first of three anchors, which were a theatre,

@@ -283,7 +283,7 @@ The tree: 10 groups, 59 sections, 216 options and 31 buttons of the player's. Te
 | slider | `camera_distance` | Camera distance | Camera distance | `camera_enabled` | How far behind your character the camera stands. |
 | slider | `camera_fov` | Field of view (degrees) | Field of view | `camera_enabled` | How wide the view is. A higher number shows more and makes things smaller. |
 | slider | `camera_height` | Camera aim height (tenths of a metre) | Height the camera looks at (tenths of a metre) | `camera_enabled` | The height on your character that the camera looks at. |
-| slider | `camera_follow` | Camera swings behind you (0 is never) | Swing behind you when mouse look is off (0 = off) | `camera_enabled` | With mouse look off, how quickly the camera comes round behind you. |
+| slider | `camera_follow` | Camera swings behind you (0 is never) | Swing behind you when mouse look is off (0 = off) | `camera_enabled`, off: `camera_mouselook` | With mouse look off, how quickly the camera comes round behind you. |
 | switch | `car_camera` | Chase camera when driving | Chase camera when driving (hold the look-behind key to look behind) | `camera_enabled` | A camera that follows behind your car. Hold the look-behind key to look back. |
 | slider | `car_camera_distance` | Chase camera distance | Chase camera distance | `camera_enabled`, `car_camera` | How far behind your car the chase camera stands. |
 | button |  | About this section | (new) |  | Opens the Guide page of `camera`. |

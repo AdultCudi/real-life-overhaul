@@ -47,7 +47,9 @@ namespace RealLifeOverhaul.Ui
         public int Period = 1;            // Cash flow: yesterday, 7 days, 30 days
         public readonly HashSet<string> Folded = new HashSet<string>(StringComparer.Ordinal);   // Cash flow: the days whose band the player folded, by the band's words
         public string Account;            // Accounts: the row chosen, by its id
-        public int Pay;                   // Accounts: the amount to pay or draw, 0 for what is due
+        public int Pay;                   // Accounts: the amount to pay, 0 for what is due
+        public int Draw;                  // Accounts: the amount to draw on a card, 0 for the whole free limit
+        public int TypingArg;             // the stepper the typed digits belong to (FinanceFace.ArgAmount, ArgPay or ArgDraw)
         public int Rival = -1;            // Rivals: the row of the rich list chosen
         public int Answer;                // Rivals: the answer chosen
         public string Standing;           // Standing: the row chosen, by its id
@@ -200,6 +202,9 @@ namespace RealLifeOverhaul.Ui
         public string PayHint;
         public int PayAmount, PayLeast, PayMost;
         public int PayPrev, PayNext;
+        public bool CardDraw;                 // the card has a draw amount stepper
+        public int DrawAmount, DrawLeast, DrawMost;
+        public int DrawPrev, DrawNext;
     }
 
     /// <summary>One dated move of a rival, the live one marked.</summary>

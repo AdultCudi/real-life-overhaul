@@ -174,6 +174,46 @@ namespace RealLifeOverhaul.Meta
             return optionId != null && _needs.TryGetValue(optionId, out string[] needs) ? needs : OptionsTree.None;
         }
 
+        private static Dictionary<string, string[]> _needsOff;
+
+        /// <summary>The options that must be off before this one does anything (its own row's only): the other way about from <see cref="NeedsOf"/>.</summary>
+        public static string[] NeedsOffOf(string optionId)
+        {
+            if (_needsOff == null)
+            {
+                var all = new Dictionary<string, string[]>(StringComparer.Ordinal);
+                foreach (TreeGroup group in OptionsTree.Groups)
+                {
+                    foreach (TreeSection section in group.Sections)
+                    {
+                        foreach (TreeRow row in section.Rows)
+                        {
+                            if (!row.IsButton && row.NeedsOff.Length > 0 && !all.ContainsKey(row.Id))
+                            {
+                                all[row.Id] = row.NeedsOff;
+                            }
+                        }
+                    }
+                }
+                _needsOff = all;
+            }
+            return optionId != null && _needsOff.TryGetValue(optionId, out string[] needs) ? needs : OptionsTree.None;
+        }
+
+        /// <summary>The first option that is on although this one needs it off, or null. Asked after <see cref="Blocker"/> finds nothing.</summary>
+        public static string MustBeOff(string optionId, Func<string, bool> isOn)
+        {
+            string[] needs = NeedsOffOf(optionId);
+            for (int i = 0; i < needs.Length; i++)
+            {
+                if (isOn(needs[i]))
+                {
+                    return needs[i];
+                }
+            }
+            return null;
+        }
+
         /// <summary>The first of an option's needs that is off, or that is itself blocked (then what blocks that); null when all it needs is on.</summary>
         public static string Blocker(string optionId, Func<string, bool> isOn)
         {

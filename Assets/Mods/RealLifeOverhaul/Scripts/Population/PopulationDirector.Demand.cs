@@ -82,10 +82,17 @@ namespace RealLifeOverhaul.Population
             CityDemand.Live = _demand;
         }
 
+        // The day's measure given up with the day's step: it begins again from nothing on the population in use, never finishes on a discarded one.
+        private void GiveUpDemand()
+        {
+            _demandBegun = false;
+            _demandJob.Abort();
+        }
+
         // The demand put away with the population (its line stays in the save as it was written).
         private void DropDemand()
         {
-            _demandBegun = false;
+            GiveUpDemand();
             _demand = null;
             _guestDemand = null;
             CityDemand.Live = null;

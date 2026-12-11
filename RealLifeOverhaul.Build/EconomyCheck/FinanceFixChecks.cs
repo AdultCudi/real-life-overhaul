@@ -90,11 +90,29 @@ internal static partial class Program
         Check(range.Contains("FinanceRules.PayAmount(v.Pay, suggested, most)") && !range.Contains("facts.PayAmount >") && live.Contains("FinanceRules.PayAmount(v.Pay, SuggestedPay(acct, RivalGame.Day), acct.Owed)")
               && live.Contains("a.PayAmount = a.PayLeast = a.PayMost = 0;"),
             "finance fix: the Accounts pay stepper reads the sum the player chose, never the figure it showed last time, and Pay pays that sum");
-        // A card's Draw takes the sum the stepper shows, not the whole free limit, whenever a balance is owed (the stepper is on the page); with nothing owed it takes the limit.
-        Check(FinanceRules.DrawAmount(0, 200, 1500, 4000) == 200 && FinanceRules.DrawAmount(500, 200, 1500, 4000) == 500 && FinanceRules.DrawAmount(0, 200, 0, 4000) == 4000
-              && FinanceRules.DrawAmount(9000, 200, 1500, 4000) == 1500 && FinanceRules.DrawAmount(3000, 200, 8000, 1000) == 1000 && FinanceRules.DrawAmount(0, 200, 0, 0) == 1,
-            "finance fix: a card's Draw takes the sum the Amount stepper shows (the suggestion untouched, the chosen sum else), the free limit when nothing is owed, and never over the limit");
-        Check(live.Contains("FinanceRules.DrawAmount(v.Pay, SuggestedPay(acct, RivalGame.Day), acct.Owed, AccountRules.MostDraw(acct))") && !live.Contains("v.Pay > 0 ? v.Pay : AccountRules.MostDraw(acct)"),
-            "finance fix: the Draw press reads the same suggestion and chosen sum as the stepper, never a default of its own");
+        // A card's Draw has its own sum, limited by the free limit and never by what is owed; untouched it takes the whole limit, which is the figure its stepper shows.
+        // The real case is a card with a balance owed and a suggested payment of 0 (mid-cycle): the Pay stepper then reads 1, and the Draw must not follow it.
+        int suggestedPay = 0, owedNow = 300, limit = 5000, drawShown = FinanceRules.DrawAmount(0, limit);
+        Check(drawShown == limit && FinanceRules.PayAmount(0, suggestedPay, owedNow) == 1 && FinanceRules.DrawAmount(0, limit) != FinanceRules.PayAmount(0, suggestedPay, owedNow)
+              && FinanceRules.DrawAmount(0, 4000) == 4000 && FinanceRules.DrawAmount(500, 4000) == 500 && FinanceRules.DrawAmount(3000, 4000) == 3000
+              && FinanceRules.DrawAmount(9000, 4000) == 4000 && FinanceRules.DrawAmount(-5, 4000) == 4000 && FinanceRules.DrawAmount(0, 0) == 1,
+            "finance fix: a card's Draw untouched takes the whole free limit even when the suggested payment is 0 and a balance is owed, "
+            + "a chosen sum above the balance is kept, and never over the limit ("
+            + drawShown + ")");
+        string drawRange = MemberText(live, "private static void DrawRange(");
+        string drawPress = MemberText(live, "private bool DoAccount(");
+        Check(drawRange.Contains("FinanceRules.DrawAmount(v.Draw, most)") && drawRange.Contains("facts.DrawMost = most;") && !drawRange.Contains("Owed")
+              && live.Contains("DrawRange(facts, v, AccountRules.MostDraw(acct));") && live.Contains("FinanceRules.DrawAmount(v.Draw, AccountRules.MostDraw(acct))")
+              && !live.Contains("FinanceRules.DrawAmount(v.Pay") && !drawPress.Contains("v.Pay > 0 ? v.Pay : AccountRules.MostDraw(acct)")
+              && live.Contains("a.CardDraw = false;"),
+            "finance fix: the Draw stepper has its own range (the free limit) and sum, the press reads the same sum, and the Pay stepper's range stays the balance owed");
+        string screen = Read(@"Ui\Money\FinanceScreen.cs");
+        Check(screen.Contains("FinanceFace.ArgDraw") && screen.Contains("_view.Draw = to;") && screen.Contains("_view.Draw = value;") && screen.Contains("_view.TypingArg = arg;")
+              && Read(@"Ui\Money\FinanceFace.Lists.cs").Contains("ArgDraw, false);"),
+            "finance fix: the Draw stepper steps, types and shows its own typed digits, apart from the Pay stepper's");
+        // The bank app draws on its own sum, the free limit untouched, and never reads the Pay stepper's sum.
+        string bankApply = Read(@"Ui\Money\BanksLive.Apply.cs");
+        Check(bankApply.Contains("view.F[MoneyView.FDraw] > 0 ? view.F[MoneyView.FDraw] : most") && !bankApply.Contains("view.F[MoneyView.FPay] > 0 ? view.F[MoneyView.FPay] : most"),
+            "finance fix: the bank app's card Draw has its own sum (FDraw) limited by the free limit");
     }
 }

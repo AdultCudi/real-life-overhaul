@@ -448,8 +448,17 @@ internal static partial class Program
               && desk.Contains("|| !_ventureOn") && ModSource(@"Tech\TechDirector.Sector.cs").Contains("if (_founding != null)"),
             "founding options: with the part off the record is null, the sessions say there is nothing, and the sector's sales run as they did");
         Check(d.Contains("GameDlc.Gated(reg)") && d.Contains("_nicheDay == day") && !d.Contains("Update()") && !ModSource(@"Wiring\Wiring.FoundLinks.cs").Contains("Update()"), "founding cost: the city's businesses are counted once a day and kept, nothing runs per frame");
-        Check(d.Contains("private bool CofounderFree(CofounderOffer o)") && d.Contains("if (!CofounderFree(_cofoundOffers[i]))") && d.Contains("offer.Person != d.PersonNo") && d.Contains("|| !CofounderFree(offer))"),
+        Check(d.Contains("private bool CofounderFree(CofounderOffer o)") && d.Contains("if (!CofounderFree(_cofoundOffers[i]))") && d.Contains("FoundRules.PickStands(d.Cofounder, offers, d.PersonNo, d.PersonFrom)") && d.Contains("|| (partner && !CofounderFree(offers[d.Cofounder]))"),
             "founding options: the day's co-founder offers drop whoever was taken since, and the confirm refuses one taken after the page was drawn");
+        Check(d.Contains("\"reallife_found_why_cofounder\"") && d.Split(new[] { "reallife_found_why_state" }, StringSplitOptions.None).Length == 2,
+            "founding options: a co-founder who is gone is told so in its own text, not that the business cannot be founded");
+        var pool = new List<CofounderOffer> { new CofounderOffer { Origin = CofounderOrigin.Population, Person = 7 }, new CofounderOffer { Origin = CofounderOrigin.Pool, Person = 7 } };
+        Check(FoundRules.PickStands(-1, pool, 0, 0) && FoundRules.PickStands(-1, null, 0, 0) && FoundRules.PickStands(0, pool, 7, CofounderOrigin.Population)
+              && FoundRules.PickStands(1, pool, 7, CofounderOrigin.Pool),
+            "founding options: no co-founder, or the one the page named at its index, stands");
+        Check(!FoundRules.PickStands(0, pool, 8, CofounderOrigin.Population) && !FoundRules.PickStands(0, pool, 7, CofounderOrigin.Pool) && !FoundRules.PickStands(2, pool, 7, CofounderOrigin.Pool)
+              && !FoundRules.PickStands(0, new List<CofounderOffer>(), 7, CofounderOrigin.Population) && !FoundRules.PickStands(0, null, 7, 0),
+            "founding options: another person at the index, or an index past the end of the pruned list, no longer stands (it must not found without the co-founder)");
         string live = ModSource(@"Ui\Tech\TechLive.Found.cs");
         Check(live.Contains("_d.FoundStartup(draft)") && live.Contains("_d.Expand(place, niche)") && live.Contains("_d.PartWays(place, no)") && live.Contains("_d.Engage(place)") && live.Contains("_d.Foundable(firms)") && !live.Contains(".rootCanvas"),
             "founding pages: every button of the flow, the niche and the go to market page reaches its director call");

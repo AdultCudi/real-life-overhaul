@@ -40,10 +40,10 @@ namespace RealLifeOverhaul.Economy
                 losses += _shops[i].HasBooks && _shops[i].Profit < 0 ? 1 : 0;
                 if (countLoss)
                 {
-                    file.LossRun = _shops[i].HasBooks && _shops[i].Profit < 0 ? file.LossRun + 1 : 0;
+                    file.LossRun = LossRunRules.Next(file.LossRun, _shops[i].HasBooks, _shops[i].Profit);
                 }
             }
-            if (_mendLoss)
+            if (_mendLoss || !countLoss)   // after a jump of many days no day was counted: the run is put to what the statements show
             {
                 _mendLoss = false;
                 MendLosses(day);
@@ -58,7 +58,8 @@ namespace RealLifeOverhaul.Economy
 
         // A save made while the bug stood (a business's takings missing from the day the company read) holds a run of losses that
         // the game's statements, which have the takings in them, do not show: the run is put to what they show, once after a load,
-        // where a day with a profit ends it. Where the statements run out first the run is left as it was.
+        // where a day with a profit ends it. Where the statements run out first the run is left as it was. It runs at the load before the
+        // Planner's rows are built, and again at the first day pass and at a pass after a jump of many days.
         private void MendLosses(int day)
         {
             int mended = 0;
@@ -69,8 +70,8 @@ namespace RealLifeOverhaul.Economy
                 {
                     continue;
                 }
-                int run = CompanyGame.LossesBack(_shops[i], day, out bool ended);
-                if (ended && run < file.LossRun)
+                int run = LossRunRules.Mended(file.LossRun, CompanyGame.LossesBack(_shops[i], day, out bool ended), ended);
+                if (run != file.LossRun)
                 {
                     file.LossRun = run;
                     mended++;
