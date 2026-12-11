@@ -449,8 +449,9 @@ namespace RealLifeOverhaul
             if (TravelState.StreakDay != day)
             {
                 TravelState.StreakDay = day;
-                // Only a day with work counts towards the grind: a business to run, or a shift worked in this save (saved, so another save or a restart does not change it).
-                if (!TravelState.Away && (OwnsBusiness() || (JobState.Loaded && JobState.ShiftsWorked() > 0)))
+                // Only a day with work counts towards the grind: a business to run, or a shift worked today or the day before (its day is saved with the jobs, so another save
+                // or a restart does not change it, and a shift worked long ago counts for nothing).
+                if (!TravelState.Away && (OwnsBusiness() || (JobState.Loaded && JobState.WorkedWithin(day, TravelCatalogue.WorkedDays))))
                 {
                     TravelState.Streak++;
                 }
