@@ -31,7 +31,7 @@ namespace RealLifeOverhaul
         private const float DoorReach = 3.2f;          // metres
         private const float Seconds = 330f;            // seconds for the whole floor, the walk there included
         private const float SecondsPerMetre = 0.5f;    // seconds a metre more for a client further off
-        private const float Spotless = 100f;           // the game's cleanliness at which a floor shows no dirt
+        private const float Spotless = DirtRules.Spotless;   // the game's cleanliness at which a floor shows no dirt
         private const float RedoShare = 0.3f;          // share of the dirtied cells a difficult client has put back
         private const float RedoStrength = 0.8f;       // ...at this share of the dirt they had
         private const float Half = 0.5f;               // share of the floor at which a shift is done rather than failed
@@ -369,7 +369,7 @@ namespace RealLifeOverhaul
             _start = _clean;
             _pct = Mathf.FloorToInt(_clean + 0.001f);
             Ctx.Logger?.Info("Jobs: cleaner: the game's own dirt is down at " + _clientName + ": " + _dirt.Dirtied + " of " + _dirt.Cells + " floor cells, " + _dirt.Mean.ToString("F0")
-                             + " dirty on average; the game reads the floor " + _pct + "% clean, the job wants 100%.");
+                             + " dirty on average; the game reads the floor " + _pct + "% clean, the job wants 100%." + (_dirt.ReachNote.Length > 0 ? " " + _dirt.ReachNote + "." : ""));
         }
 
         private void FloorGame(float now)
@@ -398,7 +398,8 @@ namespace RealLifeOverhaul
                 _pct = pct;
                 _mop.Show(_clean);
             }
-            if (_clean >= Spotless - 0.001f && Ctx.Offer.RedoAt > 0 && !_redone)
+            bool done = FloorDone(cleaning);
+            if (done && Ctx.Offer.RedoAt > 0 && !_redone)
             {
                 // The difficult client, if the offer drew one, finds a missed patch: some dirt is put back, and the pay follows the floor.
                 _redone = true;
@@ -409,8 +410,15 @@ namespace RealLifeOverhaul
                                  + Mathf.FloorToInt(_clean + 0.001f) + "% clean.");
                 return;
             }
-            if (_clean >= Spotless - 0.001f)
+            if (done)
             {
+                if (_clean < Spotless - 0.001f)
+                {
+                    // A patch or two the game's mop would not take: the floor is as good as done, so it is, whole work and all.
+                    Ctx.Logger?.Info("Jobs: cleaner: the floor reads " + pct + "% clean with " + _dirt.Left + " dirty cells the mop did not take; it counts as clean.");
+                    _dirt.Clean(1f);
+                    ReadClean();
+                }
                 if (_clockUnits == 0)
                 {
                     EndSpeed(now);   // the whole floor by hand
@@ -444,6 +452,12 @@ namespace RealLifeOverhaul
             Hint(full ? 4 : holding ? 2 : 5);
             _panel.Offer(full ? _panelHands : _panelDoor, _panelClean, Percent(pct), _panel.White, holding ? null : ButtonTake, !full, ButtonSkip, !full);
             _panel.Show(Ctx.Player.transform, PanelOver);
+        }
+
+        // Spotless as the game reads it; or nearly, with only what the mop would not take left (the count of dirty cells is asked only then).
+        private bool FloorDone(bool cleaning)
+        {
+            return _clean >= Spotless - 0.001f || (_clean >= DirtRules.NearlyClean && DirtRules.Finished(_clean, _dirt.Left, cleaning));
         }
 
         private void Act(string action)

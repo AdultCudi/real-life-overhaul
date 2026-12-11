@@ -76,7 +76,10 @@ namespace RealLifeOverhaul
         private bool _hasShelf;
         private bool _shelfTold;       // the shelf's self-check line is written
         private float _nextTry;
-        private int _tries;
+        private float _lookFrom;       // when the player came in with the box: the looks for a shelf are timed from it
+        private int _tries;            // looks that found no shelf this round
+        private int _seed;             // the offer's, for the order the shelves are tried in
+        private ShelfTally _tally;     // what the last look found wanting
         private float _stockEnds;
         private bool _paid;
         private int _hint = -1;
@@ -120,6 +123,7 @@ namespace RealLifeOverhaul
                 return false;
             }
             _left = _boxes;
+            _seed = Ctx.Offer.Seed != 0u ? unchecked((int)Ctx.Offer.Seed) : unchecked(System.Environment.TickCount * 397 + _boxes);   // which shelf is the offer's, not chance
             _carry = new JobCarry(Ctx.Logger);
             if (!JobSites.RandomClient(Ctx, Def, _boxes, ClientMin, ClientMax, Seconds, SecondsPerMetre, JobSites.ShopClient, out _client, out string why, HasPileSpot))
             {
@@ -270,7 +274,9 @@ namespace RealLifeOverhaul
                         _step = Step.ToShelf;
                         _hasShelf = false;
                         _tries = 0;
-                        _nextTry = now + 0.6f;   // a moment for the shop to finish arriving round them
+                        _lookFrom = now;
+                        _nextTry = now;   // the shop has finished arriving (the director does not tick while the game enters it): look at once
+                        ToShelf(now, true);
                         break;
                     }
                     Mark(_client.Front, _doorLabel);
@@ -343,11 +349,17 @@ namespace RealLifeOverhaul
                 {
                     return;
                 }
-                _nextTry = now + 1f;
-                if (!JobSites.ShelfSpot(Ctx.Player.transform.position, _shelves, Mathf.Min(_hand, MaxBoxes), _tries < 2 ? ShelvesApart : 0f,
-                        out _shelfStand, out _shelfAt, out string shelfName))
+                float since = now - _lookFrom;
+                _nextTry = now + ShelfLookRules.Gap(since);
+                _tally = default;
+                var dice = new System.Random(ShelfLookRules.Seed(_seed, _hand));   // the same order on every look of this box, and for the same offer
+                if (!JobSites.ShelfSpot(Ctx.Player.transform.position, _shelves, Mathf.Min(_hand, MaxBoxes), ShelfLookRules.Apart(since, ShelvesApart),
+                        dice, out _shelfStand, out _shelfAt, out string shelfName, ref _tally))
                 {
-                    if (++_tries >= 5)
+                    _tries++;
+                    Ctx.Logger?.Info("Jobs: stocker: no shelf of " + _clientName + "'s yet, look " + _tries + " at "
+                                     + since.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s after coming in: " + _tally.Describe() + ".");
+                    if (ShelfLookRules.GiveUp(since))
                     {
                         if (Meta.Dev.Verbose)
                         {

@@ -23,6 +23,7 @@ namespace RealLifeOverhaul
 
         private static readonly System.Collections.Generic.List<CityBuildingController> Candidates = new System.Collections.Generic.List<CityBuildingController>(64);
         private static NavMeshPath _path;
+        private static int[] _shelfOrder = new int[32];   // the order a look tries the shop's shelves in
 
         /// <summary>
         /// A nearby client open long enough for the walk and the floor, by hand or by the clock; or the key of the real reason there is none.
@@ -257,8 +258,13 @@ namespace RealLifeOverhaul
             return false;
         }
 
-        /// <summary>A standing place at a named shelf to face: as <see cref="FloorSpot"/>, less the room round it.</summary>
-        public static bool ShelfSpot(Vector3 from, Vector3[] taken, int count, float apart, out Vector3 spot, out Vector3 shelf, out string itemName)
+        /// <summary>
+        /// A standing place at a named shelf to face: each shelf of the shop once at most, in the order <paramref name="dice"/> gives (the offer's, so
+        /// the same offer tries the same first), the first that is on the walking mesh, on the player's storey, <paramref name="apart"/> from those taken
+        /// and walkable to. At most <see cref="Attempts"/> shelves a look, one path query each; <paramref name="tally"/> counts what failed.
+        /// </summary>
+        public static bool ShelfSpot(Vector3 from, Vector3[] taken, int count, float apart, System.Random dice, out Vector3 spot, out Vector3 shelf,
+            out string itemName, ref ShelfTally tally)
         {
             spot = default;
             shelf = default;
@@ -267,17 +273,38 @@ namespace RealLifeOverhaul
             {
                 return false;
             }
-            for (int i = 0; i < Attempts; i++)
+            int listed = ShopFloor.ListShelves();
+            tally.Listed = listed;
+            if (_shelfOrder.Length < listed)
             {
-                if (!ShopFloor.RandomShelf(out Vector3 standAt, out Vector3 at, out _, out string name) || Mathf.Abs(standAt.y - from.y) > 1.5f
-                    || !Apart(standAt, taken, count, apart) || !Reachable(from, standAt))
+                _shelfOrder = new int[listed];   // a shop with more shelves than ever before
+            }
+            int tries = ShelfLookRules.Order(_shelfOrder, listed, Attempts, dice);
+            for (int i = 0; i < tries; i++)
+            {
+                if (!ShopFloor.ShelfStand(_shelfOrder[i], out Vector3 standAt, out Vector3 at, out string name))
                 {
-                    continue;
+                    tally.NoMesh++;
                 }
-                spot = standAt;
-                shelf = at;
-                itemName = name;
-                return true;
+                else if (Mathf.Abs(standAt.y - from.y) > 1.5f)
+                {
+                    tally.OtherStorey++;
+                }
+                else if (!Apart(standAt, taken, count, apart))
+                {
+                    tally.Crowded++;
+                }
+                else if (!Reachable(from, standAt))
+                {
+                    tally.NoPath++;
+                }
+                else
+                {
+                    spot = standAt;
+                    shelf = at;
+                    itemName = name;
+                    return true;
+                }
             }
             return false;
         }

@@ -23,10 +23,10 @@ internal static partial class Program
             "stocker: a shelf action from a previous tick cannot stock from outside or beyond reach");
 
         string sites = MemberText(File.ReadAllText(IOPath.Combine(jobs, "JobSites.cs")), "public static bool ShelfSpot(");
-        Check(sites.Contains("out string itemName)") && sites.Contains("itemName = null;")
-              && InOrder(sites, "ShopFloor.RandomShelf(out Vector3 standAt, out Vector3 at, out _, out string name)",
+        Check(sites.Contains("out string itemName, ref ShelfTally tally)") && sites.Contains("itemName = null;")
+              && InOrder(sites, "ShopFloor.ShelfStand(_shelfOrder[i], out Vector3 standAt, out Vector3 at, out string name)",
                   "spot = standAt;", "shelf = at;", "itemName = name;", "return true;")
-              && InOrder(shelf, "out _shelfStand, out _shelfAt, out string shelfName)", "_hasShelf = true;", "if (Meta.Dev.Verbose)",
+              && InOrder(shelf, "out _shelfStand, out _shelfAt, out string shelfName, ref _tally)", "_hasShelf = true;", "if (Meta.Dev.Verbose)",
                   "Ctx.Logger?.Info(", "shelfName", "JobSpots.Flat(Ctx.Player.transform.position, _shelfStand).ToString(\"0.0\", System.Globalization.CultureInfo.InvariantCulture)"),
             "stocker: choosing a shelf logs its accepted item name and standing-point distance only in verbose diagnostics");
 
@@ -47,7 +47,7 @@ internal static partial class Program
         Check(InOrder(shelf, "Up(_panelShelf, ButtonStock,", "if (!_shelfTold && Meta.Dev.Verbose)", "_shelfTold = true;", "TellShelf();")
               && InOrder(shelf, "_hasShelf = true;", "_shelfTold = false;") && tell.Contains("\"Jobs check (stocker shelf): the shelf to stock is \"")
               && tell.Contains("!_panel.Up ? \"not up: FAIL") && tell.Contains("_panel.AtEdge ?") && tell.Contains(": PASS.")
-              && InOrder(shelf, "if (++_tries >= 5)", "\"Jobs check (stocker shelf): no shelf of \"", "Ctx.Say(\"reallife_job_stocker_no_shelf\", 8f);"),
+              && InOrder(shelf, "if (ShelfLookRules.GiveUp(since))", "\"Jobs check (stocker shelf): no shelf of \"", "Ctx.Say(\"reallife_job_stocker_no_shelf\", 8f);"),
             "stocker: one self-check line a shelf says whether its panel is up, over the shelf or at the screen's edge, and one says when no shelf was found");
         Check(FixLineEverywhere("now shows where the box goes as soon as you carry it in", "agora mostra onde vai a caixa assim que você a leva para dentro",
                                 "一把箱子搬进店里就会显示该放到哪里", "zeigt jetzt, wohin die Kiste gehört, sobald du sie hineinträgst",
