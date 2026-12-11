@@ -22,6 +22,7 @@ internal static partial class Program
     {
         PopDemandMeasure();
         PopDemandWhole();
+        PopDemandAbort();
         PopDemandAnchor();
         PopDemandRulesChecks();
         PopDemandYears();
@@ -189,6 +190,38 @@ internal static partial class Program
             sum += m.Adults[d];
         }
         Check(sum == m.Now[(int)PopSource.Adults] && sum > 0, "population demand: and the finished day's districts are published with its day");
+    }
+
+    // A day's measure given up half done (a host's part took the city over) leaves nothing of the old city: the job is idle, finishing it publishes nothing,
+    // and a new measure of another city is the very figures a fresh job gives.
+    private static void PopDemandAbort()
+    {
+        PopDemandState old = DemandMade(20261101, out PopulationSim oldSim, out PopulationState oldState);
+        var job = new PopDemandJob();
+        oldSim.BeginDay(oldState.Day + 1, Ordinary, null);
+        oldSim.RunAll();
+        job.Begin(oldState, oldSim.Demand, oldSim.Pulls, old);
+        WorkSlice slice = WorkSlice.Of(0, 1);
+        bool started = !job.Step(ref slice) && job.Busy;
+        int last = old.Day;
+        job.Abort();
+        WorkSlice rest = WorkSlice.Whole;
+        bool idle = !job.Busy && job.Now == PopDemandJob.Phase.Idle && job.Step(ref rest) && old.Day == last;
+        PopDemandState other = DemandMade(42, out PopulationSim otherSim, out PopulationState otherState);
+        PopDemandState again = new PopDemandState();
+        job.Begin(otherState, otherSim.Demand, otherSim.Pulls, again);
+        job.RunAll();
+        bool same = again.Day == other.Day && again.AnchorDay == other.AnchorDay && again.Factors.Length == other.Factors.Length;
+        for (int i = 0; same && i < other.Factors.Length; i++)
+        {
+            same &= again.Factors[i] == other.Factors[i];
+        }
+        for (int d = 0; same && d < other.Districts; d++)
+        {
+            same &= again.Adults[d] == other.Adults[d] && again.Households[d] == other.Households[d] && again.Income[d] == other.Income[d];
+        }
+        Check(started && idle && same && again.Day == otherState.Day,
+            "population demand: a day's measure given up half done is idle with nothing published, and the next one measures the city then in use, not the old");
     }
 
     // ---------------------------------------------------------------- the anchor: nothing jumps

@@ -413,6 +413,16 @@ namespace RealLifeOverhaul.Landmarks
         }
 
         /// <summary>
+        /// Whether the city's designs may still be being measured on <paramref name="day"/>: for <see cref="LapseDays"/> days from the first pass that asked
+        /// for one. In a session the announcement is a fixed day that a machine passing late is long past, so the wait counts from the pass that first asked,
+        /// never from that day; alone the announcement is the day of the pass, as it was.
+        /// </summary>
+        public static bool DesignWaits(int announced, int askedOn, bool session, int day)
+        {
+            return day - (session ? askedOn : announced) < LapseDays;
+        }
+
+        /// <summary>
         /// The day the city's own works begin: <see cref="CityLead"/> days after the announcement. Alone, never before the day of the pass; in a session
         /// from the announcement alone, so a machine that first passes late dates its works as the host did.
         /// </summary>

@@ -256,6 +256,16 @@ internal static partial class Program
         Check(same, "landmarks: in a session a machine that first passes on day 60 keeps the announcement, start, due day and handing over of one that ran from the start" + why);
         Check(phasesSame, "landmarks: in a session each phase of the works is told on the day it began, from whichever day of it a machine first passes");
         Check(solo, "landmarks: alone the dates are those of the day each step is taken, as they were");
+        // The wait for the city's designs to be measured counts from the pass that first asked, not from the announcement's fixed day (tower: day 12).
+        int fixedTower = LandmarkRules.AnnounceOn(LandmarkKind.Tower, 1, true);
+        bool waits = true;
+        for (int day = 20; day < 20 + LandmarkRules.LapseDays; day++)
+        {
+            waits &= LandmarkRules.DesignWaits(fixedTower, 20, true, day);
+        }
+        waits &= !LandmarkRules.DesignWaits(fixedTower, 20, true, 20 + LandmarkRules.LapseDays) && LandmarkRules.DesignWaits(fixedTower, 12, true, 14)
+                 && !LandmarkRules.DesignWaits(fixedTower, 12, true, 15) && LandmarkRules.DesignWaits(450, 470, false, 451) && !LandmarkRules.DesignWaits(450, 470, false, 453);
+        Check(waits, "landmarks: in a session a machine that first passes on day 20 still waits three days for the city's designs to be measured; alone the wait is from the announcement");
     }
 
     private static void LandmarkLiftChecks(List<SiteLot> lots)
@@ -486,6 +496,10 @@ internal static partial class Program
               && !code["LandmarksDirector.Works.cs"].Contains("FinishOwner.Player"), "landmarks sources: a landmark's buildings go to the district as the city's, never a deed on one machine");
         Check(code["LandmarksDirector.Works.cs"].Contains("GoingPublic.InSession || LandmarkBridges.OpenTender == null") && code["LandmarksDirector.Works.cs"].Contains("!GoingPublic.IsGuest && LandmarkBridges.StartPlot != null"),
             "landmarks sources: in a Going Public session the city builds them on its timetable, and only the host sets out their works");
+        Check(MethodText(code["LandmarksDirector.Works.cs"], "private void PutOut(").Contains("LandmarkRules.DesignWaits(f.Announced, DesignAskedOn[k], GoingPublic.InSession, day)")
+              && !MethodText(code["LandmarksDirector.Works.cs"], "private void PutOut(").Contains("day - f.Announced")
+              && MethodText(code["LandmarksDirector.Works.cs"], "private void WorksDay(").Contains("PickDesign(f, site);"),
+            "landmarks sources: the design wait counts from the pass that first asked, and the works pick the design before their frame is sized");
         Check(code["LandmarksDirector.Street.cs"].Contains("new DoorPanel(Logger, \"Landmarks check (panel)\")") && code["LandmarksDirector.Street.cs"].Contains("MapPlaces.Register(\"landmarks\""),
             "landmarks sources: the game's own panel at a landmark's front, and the game's own map row");
         // The wiring.
