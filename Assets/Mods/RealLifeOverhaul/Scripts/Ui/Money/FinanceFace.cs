@@ -61,7 +61,7 @@ namespace RealLifeOverhaul.Ui
         public const int AmountLess = 820, AmountType = 821, AmountMore = 822;
         public const int Period = 830, Answer = 831, Link = 832;
         public const int StepDeposit = 0, StepTerm = 1, StepPick = 2;
-        public const int ArgAmount = 0, ArgPay = 1;
+        public const int ArgAmount = 0, ArgPay = 1, ArgDraw = 2;
 
         /// <summary>Every command the screen answers, for the checks: the tables' own ranges and the buttons.</summary>
         public static readonly int[] Commands = AllCommands();

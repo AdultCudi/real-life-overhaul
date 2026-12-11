@@ -115,6 +115,9 @@ namespace RealLifeOverhaul.Ui
             a.CardPay = false;
             a.PayAmount = a.PayLeast = a.PayMost = 0;   // an account with nothing to pay shows no range of the last one's
             a.PayPrev = a.PayNext = -1;
+            a.CardDraw = false;
+            a.DrawAmount = a.DrawLeast = a.DrawMost = 0;
+            a.DrawPrev = a.DrawNext = -1;
             if (selected >= 0)
             {
                 CardOf(a, v, file, today, w);
@@ -292,6 +295,10 @@ namespace RealLifeOverhaul.Ui
             {
                 PayRange(facts, v, SuggestedPay(acct, today), acct.Owed);
             }
+            if (acct.Kind == ProductKind.CreditCard && !acct.Frozen && !s.CallDue)
+            {
+                DrawRange(facts, v, AccountRules.MostDraw(acct));
+            }
         }
 
         // The payment an account starts at: what is owed once it is frozen to an arrangement, else the overdue sum or the one due tomorrow.
@@ -306,6 +313,17 @@ namespace RealLifeOverhaul.Ui
             facts.PayAmount = FinanceRules.PayAmount(v.Pay, suggested, most);
             facts.PayPrev = FinanceRules.StepAmount(facts.PayAmount, 1, most, false, FinanceApp.AmountSteps);
             facts.PayNext = FinanceRules.StepAmount(facts.PayAmount, 1, most, true, FinanceApp.AmountSteps);
+        }
+
+        // A card's own Draw stepper: its range is the free limit, never the balance owed, and it starts at the whole limit, so the press draws the sum the page shows.
+        private static void DrawRange(FinanceAccountsFacts facts, FinanceView v, int most)
+        {
+            facts.CardDraw = most > 0;
+            facts.DrawLeast = 1;
+            facts.DrawMost = most;
+            facts.DrawAmount = FinanceRules.DrawAmount(v.Draw, most);
+            facts.DrawPrev = FinanceRules.StepAmount(facts.DrawAmount, 1, most, false, FinanceApp.AmountSteps);
+            facts.DrawNext = FinanceRules.StepAmount(facts.DrawAmount, 1, most, true, FinanceApp.AmountSteps);
         }
 
         private static void LoanCard(FinanceAccountsFacts facts, LoanMark m, int today)
@@ -491,13 +509,13 @@ namespace RealLifeOverhaul.Ui
                     }
                 case FinanceAct.Draw:
                     {
-                        int amount = FinanceRules.DrawAmount(v.Pay, SuggestedPay(acct, RivalGame.Day), acct.Owed, AccountRules.MostDraw(acct));   // the sum the stepper shows
+                        int amount = FinanceRules.DrawAmount(v.Draw, AccountRules.MostDraw(acct));   // the sum the Draw stepper shows
                         ProductAnswer answer = desk.Draw(acct, amount, out int fee);
                         if (answer == ProductAnswer.Yes)
                         {
                             Tell(NotificationType.Success, "reallife_econ_note_drawn", new Dictionary<string, string> { { "amount", Money(amount) },
                                 { "fee", Money(fee) }, { "owed", Money(acct.Owed) } });
-                            v.Pay = 0;
+                            v.Draw = 0;
                         }
                         return Said(answer);
                     }
