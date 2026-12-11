@@ -41304,6 +41304,9 @@
   "reallife_changes_100_46_title": "1.0.46",
   "reallife_changes_100_46": "Fixed: a trade contract on the Own work tab now shows the client's address and a Show on map button while it is still an offer, so you can see where it is before you take it on. You are no longer offered one at a place you cannot get to. Fixed: a motorbike or bicycle could throw its rider off on open ground with nothing in the way. The rider now only comes off after really hitting something, or when the bike tips over. Fixed: Draw cash on a credit card took the whole free limit when you had not touched the Amount stepper. It now draws the amount the stepper shows. Fixed: when the game could not make a van or pickup you had just bought for work, the price came back but its tax deduction stayed. The deduction goes too now. Fixed: in the Company app's Managers tab, a manager who had just left could show a stranger's face. They show their own face now.",
   "reallife_social_invite_drinks_soon": "I need a night out. Are you in? Call me.",
+  "reallife_econapp_ins_deficit_head_flat": "The city takes in just what it spends each week. Its reserve still stands at {reserve}.",
+  "reallife_econapp_ins_deficit_mean_flat": "The reserve is not mending while the books only balance. Approval of the budget suffers until the reserve is back above zero.",
+  "reallife_found_why_cofounder": "That co-founder is no longer available. Pick someone else, or choose no co-founder.",
   "reallife_opt_needs_off": "needs: {option} off",
   "reallife_set_box_needs_off_line": "This does nothing while {option} is on."
 }

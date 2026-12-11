@@ -41304,6 +41304,9 @@
   "reallife_changes_100_46_title": "1.0.46",
   "reallife_changes_100_46": "Corrigido: um contrato comercial na aba Por conta própria agora mostra o endereço do cliente e um botão Mostrar no mapa enquanto ainda for uma oferta, para você ver onde ele fica antes de aceitar. Você não recebe mais ofertas de lugares aonde não consegue chegar. Corrigido: uma moto ou bicicleta podia jogar o condutor para fora em campo aberto, sem nada no caminho. Agora o condutor só cai depois de bater em algo de verdade, ou quando a moto tomba. Corrigido: ao usar Sacar dinheiro em um Cartão de crédito, o sistema pegava todo o limite disponível se o campo Valor não tinha sido alterado. Agora ele saca o valor que o campo Valor mostra. Corrigido: quando o jogo não conseguia criar uma van ou picape que você tinha acabado de comprar para trabalho, o preço voltava, mas a dedução de imposto ficava. Agora a dedução também é removida. Corrigido: na aba Gerentes do app Empresa, um gerente que tinha acabado de sair podia mostrar o rosto de um desconhecido. Agora ele mostra o próprio rosto.",
   "reallife_social_invite_drinks_soon": "Preciso de uma noitada. Você topa? Me liga.",
+  "reallife_econapp_ins_deficit_head_flat": "A cidade arrecada exatamente o que gasta a cada semana. Sua reserva ainda está em {reserve}.",
+  "reallife_econapp_ins_deficit_mean_flat": "A reserva não se recompõe enquanto as contas apenas se equilibram. A aprovação do orçamento sofre até a reserva voltar a ficar acima de zero.",
+  "reallife_found_why_cofounder": "Esse cofundador não está mais disponível. Escolha outra pessoa ou não tenha cofundador.",
   "reallife_opt_needs_off": "requer: {option} desligado",
   "reallife_set_box_needs_off_line": "Isto não faz nada enquanto {option} estiver ligado."
 }
