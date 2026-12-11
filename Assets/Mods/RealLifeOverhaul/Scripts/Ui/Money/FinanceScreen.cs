@@ -19,7 +19,6 @@ namespace RealLifeOverhaul.Ui
         private readonly FinanceLayout _layout = new FinanceLayout();
         private int _seen = -1;
         private bool _dirty = true, _stale = true;
-        private int _typingArg;
 
         public FinanceScreen(IFinanceSource source, UtilitiesWords words)
         {
@@ -99,7 +98,7 @@ namespace RealLifeOverhaul.Ui
                 case FinanceFace.AmountMore:
                     return Amount(arg, command == FinanceFace.AmountMore);
                 case FinanceFace.AmountType:
-                    _typingArg = arg;
+                    _view.TypingArg = arg;
                     return true;
                 case FinanceFace.Period:
                     return arg >= 0 && arg < _facts.Cash.Periods.Length && SetPeriod(arg);
@@ -180,7 +179,7 @@ namespace RealLifeOverhaul.Ui
                         return false;
                     }
                     _view.Account = _facts.Accounts.Ids[row];
-                    _view.Pay = 0;
+                    _view.Pay = _view.Draw = 0;
                     return true;
                 case FinanceFace.Rivals:
                     if (_view.Rival != row)
@@ -245,6 +244,16 @@ namespace RealLifeOverhaul.Ui
                     return false;
                 }
                 _view.Pay = to;
+                return true;
+            }
+            if (which == FinanceFace.ArgDraw && _view.Tab == FinanceFace.Accounts)
+            {
+                int to = more ? _facts.Accounts.DrawNext : _facts.Accounts.DrawPrev;
+                if (to < 0)
+                {
+                    return false;
+                }
+                _view.Draw = to;
                 return true;
             }
             return false;
@@ -322,13 +331,17 @@ namespace RealLifeOverhaul.Ui
             {
                 return;
             }
-            if (_typingArg == FinanceFace.ArgAmount && _view.Tab == FinanceFace.Borrow)
+            if (_view.TypingArg == FinanceFace.ArgAmount && _view.Tab == FinanceFace.Borrow)
             {
                 _view.Amount = value;
             }
-            else if (_typingArg == FinanceFace.ArgPay && _view.Tab == FinanceFace.Accounts)
+            else if (_view.TypingArg == FinanceFace.ArgPay && _view.Tab == FinanceFace.Accounts)
             {
                 _view.Pay = value;
+            }
+            else if (_view.TypingArg == FinanceFace.ArgDraw && _view.Tab == FinanceFace.Accounts)
+            {
+                _view.Draw = value;
             }
         }
 
@@ -356,7 +369,7 @@ namespace RealLifeOverhaul.Ui
         {
             if (command == FinanceFace.AmountType)
             {
-                _typingArg = arg;
+                _view.TypingArg = arg;
                 _view.Typing = null;
                 return;
             }

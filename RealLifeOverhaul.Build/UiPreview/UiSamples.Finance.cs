@@ -381,6 +381,11 @@ internal static partial class UiSamples
         a.PayMost = card ? 12800 : 1200000;
         a.PayPrev = 1;
         a.PayNext = a.PayMost;
+        a.CardDraw = card;
+        a.DrawAmount = a.DrawMost = 47200;
+        a.DrawLeast = 1;
+        a.DrawPrev = 25000;
+        a.DrawNext = -1;
         a.Card = new UtilitiesCard
         {
             Title = card ? "Credit card, Metropolitan Savings" : "Business loan, Hudson Trust",
