@@ -268,6 +268,23 @@ internal static partial class Program
         }
         Check(sounds != null && OptionsTree.GuidePage(sounds) == "feature_" + sounds.GuideFeature, "settings: a section's About this opens its Guide page");
         Check(OptionsTree.GuidePage(null) == null, "settings: a missing section opens no page");
+        TreeRow swing = null, look = null;
+        TreeSection swingSection = null;
+        for (int i = 0; i < OptionsTree.Groups.Length; i++)
+        {
+            foreach (TreeSection section in OptionsTree.Groups[i].Sections)
+            {
+                foreach (TreeRow row in section.Rows)
+                {
+                    swingSection = row.Id == "camera_follow" ? section : swingSection;
+                    swing = row.Id == "camera_follow" ? row : swing;
+                    look = row.Id == "camera_mouselook" ? row : look;
+                }
+            }
+        }
+        Check(swing != null && swing.NeedsOff.Length == 1 && swing.NeedsOff[0] == "camera_mouselook" && swingSection.Id == "camera" && swingSection.Master == "camera_enabled"
+              && look != null && look.NeedsOff.Length == 0 && OptionsPlan.NeedsOffOf("camera_follow")[0] == "camera_mouselook",
+            "settings: the swing behind you stays in the camera's section and is greyed while Mouse look is on, which itself needs nothing off");
     }
 
     private static void ReportJoinChecks()
