@@ -31,6 +31,7 @@ namespace RealLifeOverhaul.Tech
         public int Exam = -1;            // the certificate whose exam they sit when the course day ends; -1 none
         public int RaiseAsk;             // basis points asked for at the last review, 0 none
         public int AskEnd;               // the day an unanswered request for a rise counts as refused
+        public int PromoteEnd;           // the day an open promotion lapses; 0 not clocked yet (an older save too), -1 lapsed until the next review
         public int RecognisedDay = -1000;   // the day of the last rise or promotion
         public int PoachDay, PoachBp;    // a rival's offer: the day it lapses and what it adds
         public string PoachBy = string.Empty;

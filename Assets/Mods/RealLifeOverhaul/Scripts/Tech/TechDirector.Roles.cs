@@ -118,7 +118,7 @@ namespace RealLifeOverhaul.Tech
             for (int i = 0; i < _people.Count; i++)
             {
                 Profile p = _people[i].File;
-                n += p.RaiseAsk > 0 || TalentRules.OfferOpen(p, day) || TalentRules.CanPromote(p, day, Year, _people[i].MainPoints) ? 1 : 0;
+                n += TalentRules.Waits(p, day, Year, _people[i].MainPoints) ? 1 : 0;
             }
             return n;
         }
