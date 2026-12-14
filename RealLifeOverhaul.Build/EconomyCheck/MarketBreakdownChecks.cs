@@ -144,6 +144,8 @@ internal static partial class Program
         // the game is read in one place, by one pass that the books the price is made from also use
         string statements = MemberText(links, "private static OwnBooks Statements(int from, int to)"), mix = MemberText(links, "private static OwnMix Mix(int from, int to)");
         string pass = MemberText(links, "private static bool Pass(int from, int to, bool mix, out double revenue, out double profit, out int days)");
+        int passEnd = pass.IndexOf("\n            private ", 1, StringComparison.Ordinal);   // the links are a nested class: its members sit one level deeper than MemberText stops at
+        pass = passEnd > 0 ? pass.Substring(0, passEnd) : pass;
         Check(statements.Contains("Pass(from, to, false,") && mix.Contains("Pass(from, to, true,") && pass.Contains("Keys.IndexOf(Books.Key(s.Address))") && pass.Contains("day.dayNumber < from - 7")
               && links.Contains("MarketBridges.Mix = Mix;") && links.Contains("MarketBridges.Mix = null;"),
             "breakdown: the statements are read by one pass for the books and the breakdown alike, and the bridge is set and put back with the books'");

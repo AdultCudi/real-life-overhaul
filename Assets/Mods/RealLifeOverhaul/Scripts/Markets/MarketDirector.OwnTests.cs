@@ -251,8 +251,8 @@ namespace RealLifeOverhaul.Markets
             }
             MarketEnv env = _engine.State.Env;
             QuarterStatement statementNow = MarketStatement.Now(own, env), statementNext = MarketStatement.Next(own, env, _engine.State.Day, Year, out int _);
-            long revenueNow = (long)Math.Round(statementNow.Revenue), revenueNext = (long)Math.Round(statementNext.Revenue);
-            long costsNow = (long)Math.Round(statementNow.Costs), costsNext = (long)Math.Round(statementNext.Costs);
+            long revenueNow = (long)System.Math.Round(statementNow.Revenue), revenueNext = (long)System.Math.Round(statementNext.Revenue);
+            long costsNow = (long)System.Math.Round(statementNow.Costs), costsNext = (long)System.Math.Round(statementNext.Costs);
             var sources = new System.Collections.Generic.List<SourceRow>(8);
             var costs = new System.Collections.Generic.List<CostRow>(8);
             MarketBreakdown.Sources(last, soFar, revenueNow, revenueNext, MarketBreakdown.BusinessesShown, sources);

@@ -79,10 +79,22 @@ namespace RealLifeOverhaul.Markets
             long given = 0L;
             for (int i = 0; i < n; i++)
             {
-                decimal exact = (decimal)total * Math.Max(0L, parts[i]) / sum;
+                decimal exact = (decimal)total * (Math.Max(0L, parts[i]) / sum);   // the ratio first: a product of two huge longs would overflow
                 share[i] = (long)decimal.Floor(exact);
                 rest[i] = exact - share[i];
                 given += share[i];
+            }
+            for (; given > total; given--)   // the ratio is exact to 28 digits: only an enormous total can round a share up past its floor
+            {
+                int most = 0;
+                for (int i = 1; i < n; i++)
+                {
+                    if (share[i] > share[most])
+                    {
+                        most = i;
+                    }
+                }
+                share[most]--;
             }
             for (long left = total - given; left > 0L; left--)
             {
