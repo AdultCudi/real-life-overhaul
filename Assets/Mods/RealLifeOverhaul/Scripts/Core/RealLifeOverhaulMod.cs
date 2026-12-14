@@ -805,6 +805,8 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_flare_test_city_kit", () => Flare.FlareDirector.Instance?.TestKit(6))
                 .AddButton("reallife_flare_test_switch", () => Flare.FlareDirector.Instance?.TestKitSwitch())
                 .AddButton("reallife_flare_test_drafts", () => Flare.FlareDirector.Instance?.TestDrafts())
+                .AddButton("reallife_flare_test_life", () => Flare.FlareDirector.Instance?.TestLifeDrafts())
+                .AddButton("reallife_flare_test_friend", () => Flare.FlareDirector.Instance?.TestFriendMilestone())
                 .AddButton("reallife_flare_test_day", () => Flare.FlareDirector.Instance?.TestDay())
                 .AddButton("reallife_flare_test_followers", () => Flare.FlareDirector.Instance?.TestFollowers())
                 .AddButton("reallife_flare_test_viral", () => Flare.FlareDirector.Instance?.TestViral())

@@ -176,7 +176,12 @@ namespace RealLifeOverhaul.Flare
                     FlareRules.ShopDay(file, FlareGame.Place(shops[i]), 0, day);
                 }
             }
-            _carSince = FlareGame.MinuteNow();   // what was bought before Flare ran is no news
+            int minute = (int)Math.Ceiling(FlareGame.MinuteNow());
+            if (file.CarSince < 0 || file.CarSince > minute)
+            {
+                file.CarSince = minute;   // what was bought before Flare ran is no news; a saved minute from an account's own past is read on
+            }
+            file.DiplomaSeen = file.DiplomaSeen < 0 ? FlareGame.DiplomasDone() : file.DiplomaSeen;   // the diplomas done before Flare, or before this, are no news
             Cast(file, day);
             LiveStart(file);
             ForgetAsked();
@@ -421,12 +426,8 @@ namespace RealLifeOverhaul.Flare
             }
         }
 
-        // What a milestone of a day was drafted for, so that a draft posted or lapsed within the day is not made again at the next hour.
-        private string _gradMade, _diplomaMade;
-        private float _carSince;   // the game's minute the car purchases are read from: the last hour's step
-
-        // A promotion or a new job, a degree or a diploma, a car bought, a business open for the first time, a vote or an endorsement
-        // since the last hour becomes a draft.
+        // A promotion or a new job, one of the game's own diplomas finished, a car bought, a business open for the first time, a vote or an endorsement
+        // since the last hour becomes a draft. (The mod's own diplomas, certificates and degrees are told as they happen: Finished.)
         private void Milestones(int day, int hour)
         {
             if (FlareBridges.Career != null)
@@ -443,27 +444,22 @@ namespace RealLifeOverhaul.Flare
                     Made(FlareRules.Draft(_file, FlareSource.NewJob, day, hour, -1, null, employer, 0));
                 }
             }
-            if (FlareBridges.Graduated != null)
+            int diplomaBits = FlareRules.DiplomasNew(_file, FlareGame.DiplomasDone());
+            for (int bit = 1; bit <= 7; bit++)
             {
-                string degree = FlareBridges.Graduated();
-                if (!string.IsNullOrEmpty(degree) && _gradMade != day + degree)
+                if ((diplomaBits & (1 << bit)) != 0)
                 {
-                    _gradMade = day + degree;
-                    Made(FlareRules.Draft(_file, FlareSource.Graduated, day, hour, -1, null, degree, 0));
-                }
-            }
-            if (FlareBridges.Diploma != null)
-            {
-                string diploma = FlareBridges.Diploma();
-                if (!string.IsNullOrEmpty(diploma) && _diplomaMade != day + diploma)
-                {
-                    _diplomaMade = day + diploma;
-                    Made(FlareRules.Draft(_file, FlareSource.Diploma, day, hour, -1, null, diploma, 0));
+                    string diploma = FlareGame.DiplomaWords(bit);
+                    FlareDraft made = FlareRules.Draft(_file, FlareSource.Diploma, day, hour, -1, null, diploma, 0);
+                    Made(made);
+                    Logger?.Info("Flare: the game's diploma " + diploma + " seen finished (diploma check, a bit in the game's mask that was not seen before): "
+                                 + (made != null ? "PASS, a moment to post" : "a moment of it was there already") + ".");
                 }
             }
             float now = FlareGame.MinuteNow();
-            string car = FlareGame.CarBought(_carSince, now);
-            _carSince = now;
+            string car = FlareGame.CarBought(_file.CarSince >= 0 && _file.CarSince <= now ? _file.CarSince : now, now);
+            // Saved with the account, so a car bought just before a save is read at the first hour after the load; whole minutes rounded up, so none is read twice.
+            _file.CarSince = (int)Math.Ceiling(now);
             if (!string.IsNullOrEmpty(car))
             {
                 Made(FlareRules.Draft(_file, FlareSource.NewCar, day, hour, -1, null, car, 0));
@@ -645,6 +641,19 @@ namespace RealLifeOverhaul.Flare
                 _people.Clear();
                 Logger?.Warn("Flare: the people of the social life could not be read, so no friend follows for now. " + e.Message);
             }
+        }
+
+        /// <summary>
+        /// The player finished a diploma or a certificate (0) or graduated (1), told by Wiring/FlareLinks as it happens, so no hour, day or save can miss it:
+        /// one draft, saved with the account.
+        /// </summary>
+        public void Finished(int kind, string name)
+        {
+            if (string.IsNullOrEmpty(name))
+            {
+                return;
+            }
+            Happened(kind == 1 ? FlareSource.Graduated : FlareSource.Diploma, -1, null, name, 0);
         }
 
         /// <summary>Something happened that the player can post about, told by Wiring/FlareLinks: one draft.</summary>
