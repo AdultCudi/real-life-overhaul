@@ -164,6 +164,6 @@ internal static partial class Program
         string tree = File.ReadAllText(System.IO.Path.Combine(root, @"Meta\OptionsTree.cs"));
         Check(settings.Contains("public const string FirstDaysHintsId = \"firstdays_hints\";") && settings.Contains("public static bool FirstDaysHints = true;")
               && settings.Contains("FirstDaysHints = Bool(modId, FirstDaysHintsId, FirstDaysHints);") && mod.Contains("AddToggle(Settings.FirstDaysHintsId, \"reallife_firstdays_hints\"")
-              && tree.Contains("S(\"help\").For(\"firstdays\").Opts(\"firstdays_hints\")"), "first days: the option is on by default and on the options page under Start here");
+              && tree.Contains("S(\"guide\").For(\"firstdays\").Opts(\"firstdays_hints\").Buttons("), "first days: the option is on by default and on the options page under Start here");
     }
 }

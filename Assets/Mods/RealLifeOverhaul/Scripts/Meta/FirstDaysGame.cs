@@ -23,6 +23,19 @@ namespace RealLifeOverhaul.Meta
     {
         private static GameInstance Save => SaveGameManager.Current;
 
+        /// <summary>The Guide page's steps, each by its full key (FirstDaysRules.Steps of them), so the text checkers can read every one.</summary>
+        private static readonly string[] StepKeys =
+        {
+            "reallife_firstdays_step_1",
+            "reallife_firstdays_step_2",
+            "reallife_firstdays_step_3",
+            "reallife_firstdays_step_4",
+            "reallife_firstdays_step_5",
+            "reallife_firstdays_step_6",
+            "reallife_firstdays_step_7",
+            "reallife_firstdays_step_8"
+        };
+
         private static readonly Action SaveHandler = BeforeSave;
         private static GameInstance _of;     // the save the line belongs to
         private static FirstDaysFile _file;  // its ticks; null until read
@@ -204,7 +217,7 @@ namespace RealLifeOverhaul.Meta
                 {
                     text.Append(FirstDaysRules.Has(_file.Bits, i) ? done : todo).Append(": ");
                 }
-                text.Append(("reallife_firstdays_step_" + (i + 1).ToString(CultureInfo.InvariantCulture)).GetLocalization()).Append('\n');
+                text.Append(StepKeys[i].GetLocalization()).Append('\n');
             }
             if (known)
             {

@@ -261,7 +261,7 @@ internal static partial class Program
         Check(shown.Contains("(m, e) => HoursShown.Candidate(m, e)") && shown.Contains("(m, e) => HoursShown.Picker(m, e)") && shown.Contains("string wrote = _note != null ? _note(row, e) : null;")
               && hours.Contains("AvailabilityGame.ScheduleLine(before, e)") && hours.Contains("AvailabilityGame.PickerDemand(before, e, row.isEmployeeList, row.isAvailable)"),
             "set hours, game's screens: the candidates' Schedule cell and the schedule's picker are written beside the wage, from the game's own tables, with no patch");
-        Check(game.Contains("private static bool OnGameScreens => Settings.StaffAvailability && !Settings.UiInterface;") && game.Contains("if (!OnGameScreens)") && game.Contains("if (!OnGameScreens || listing)")
+        Check(game.Contains("private static bool OnGameScreens => Settings.StaffAvailability && !Ui.UiDirector.On;") && game.Contains("if (!OnGameScreens)") && game.Contains("if (!OnGameScreens || listing)")
               && game.Contains("AvailabilityRules.PickerDemand(current, PickerMark, outside)") && game.Contains("GameContract.SchedPickHour.Field") && !hours.Contains("hourlyWage") && !hours.Contains("demands"),
             "set hours, game's screens: nothing is written with the option off or on the RLO interface, only the row's own schedule text and demand warning, never the person's");
         Check(picker.Contains("p.violatedDemandName != AvailabilityGame.PickerMark") && !shown.Contains("Harmony") && !hours.Contains("Harmony"),

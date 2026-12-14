@@ -115,7 +115,7 @@ namespace RealLifeOverhaul.Economy
         /// Whether the game's own screens are to carry the set hours: the option is on and the RLO interface is not drawing them (it shows them on its own screens, and reads the
         /// game's rows for its own lists).
         /// </summary>
-        private static bool OnGameScreens => Settings.StaffAvailability && !Settings.UiInterface;
+        private static bool OnGameScreens => Settings.StaffAvailability && !Ui.UiDirector.On;
 
         /// <summary>The window in a few words for a table's cell: "Student, 3 days, 4:00 PM to 10:00 PM"; empty for none.</summary>
         public static string ShortWords(AvailabilityWindow w)
