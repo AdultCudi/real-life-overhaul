@@ -166,6 +166,10 @@ namespace RealLifeOverhaul.Outlook
                 case OutlookInsights.Building:
                     return Fill(key, "district", Name(i.Name), "count", i.A.ToString(Inv));
                 case OutlookInsights.Deficit:
+                    if (i.Variant == OutlookInsights.DeficitFlat)
+                    {
+                        return Fill(key + "_flat", "reserve", Money(i.B));
+                    }
                     return Fill(i.Variant == 1 ? key + "_surplus" : key, "amount", Money(Math.Abs((long)i.A)), "reserve", Money(i.B));
                 default:
                     return T(key);
@@ -175,6 +179,10 @@ namespace RealLifeOverhaul.Outlook
         /// <summary>The second sentence: what it means for the player.</summary>
         public string Mean(in OutlookInsight i)
         {
+            if (i.Rule == OutlookInsights.Deficit && i.Variant == OutlookInsights.DeficitFlat)
+            {
+                return T(OutlookInsights.DeficitFlatMeanKey);
+            }
             string key = i.Variant == 1 && OutlookInsights.HasTwo(i.Rule) ? OutlookInsights.MeanTwoKeys[i.Rule] : OutlookInsights.MeanKeys[i.Rule];
             return T(key);
         }

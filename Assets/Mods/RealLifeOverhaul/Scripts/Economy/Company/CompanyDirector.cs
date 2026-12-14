@@ -327,6 +327,8 @@ namespace RealLifeOverhaul.Economy
             _parts = PartsOn();
             int added, dropped, gone;
             Read(today, fresh, false, out added, out dropped, out gone);
+            _mendLoss = true;
+            MendLosses(today);   // before the Planner's rows: a run counted wrongly in an older version is put right at the load, not at the next midnight
             StaffLevel();
             TaxLevel();
             WriteAll(today, true, false);
@@ -617,7 +619,7 @@ namespace RealLifeOverhaul.Economy
             // A loss three days running by the game's own statements, whatever parts are on.
             for (int i = 0; i < _shops.Count; i++)
             {
-                if (_shops[i].File.LossRun >= CompanyCatalogue.LossRunDays)
+                if (LossRunRules.Shows(_shops[i].File.LossRun, _shops[i].HasBooks, _shops[i].Profit))
                 {
                     Alert(1, PlaceNumber(_shops[i].File.Place), day, CompanyText.T("reallife_co_plan_loss_title", "business", _shops[i].Name),
                         CompanyText.T("reallife_co_plan_loss_what", "days", _shops[i].File.LossRun.ToString(), "amount", FinanceText.Money(-_shops[i].Profit)),
