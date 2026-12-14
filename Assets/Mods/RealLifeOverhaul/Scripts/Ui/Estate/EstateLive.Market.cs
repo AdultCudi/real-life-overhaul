@@ -13,6 +13,17 @@ namespace RealLifeOverhaul.Ui
 
             public void Market()
             {
+                string table = _v.Pick == ToLetPick ? ToLetPick : "market";
+                if (_v.TableFor != table)
+                {
+                    _v.TableFor = table;
+                    _v.ResetTable();   // the market's filters and the to let table's are not the same filters: each page starts its own over
+                }
+                if (_v.Pick == ToLetPick)
+                {
+                    ToLet();
+                    return;
+                }
                 if (_v.Pick == "rents")
                 {
                     RentsView();
@@ -127,6 +138,12 @@ namespace RealLifeOverhaul.Ui
                 _m.HeadSub = EstateText.T("reallife_ui_estate_market_heading", "cycle", EstateText.Cycle(_c.Cycle), "target", EstateText.Share(EstateRules.RealTarget(_c.Cycle, _c.Quarters)));
                 _m.TableLink = EstateText.T("reallife_ui_estate_view_map");
                 _m.TableLinkRun = _runs.Do(() => Show(() => _v.Pick = "rents"));
+                _m.TableLink2 = EstateText.T("reallife_estate_tolet_tab");
+                _m.TableLink2Run = _runs.Do(() => Show(() =>
+                {
+                    _v.Pick = ToLetPick;
+                    _v.Offset = 0f;
+                }));
             }
 
             // One of the game's listings: what makes its price, and the way to the game's own purchase screen.
