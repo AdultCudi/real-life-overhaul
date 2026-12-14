@@ -792,6 +792,13 @@ namespace RealLifeOverhaul.Hustles
             return pay;
         }
 
+        /// <summary>Whether a visit's card offers Show on map: every open visit with a street (Asked for, Booked, Helper, Loaded).</summary>
+        public static bool CanShowWay(Gig g)
+        {
+            bool open = g.Stage == GigStage.Offered || g.Stage == GigStage.Booked || g.Stage == GigStage.Helper || g.Stage == GigStage.Loaded;
+            return open && !string.IsNullOrEmpty(Where(g).Street);
+        }
+
         /// <summary>The address the next part of a visit is at.</summary>
         public static HustlePlace Where(Gig g)
         {
