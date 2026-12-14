@@ -443,10 +443,10 @@ namespace RealLifeOverhaul.Flare
                     Made(FlareRules.Draft(_file, FlareSource.NewJob, day, hour, -1, null, employer, 0));
                 }
             }
-            int fresh = FlareRules.DiplomasNew(_file, FlareGame.DiplomasDone());
+            int diplomaBits = FlareRules.DiplomasNew(_file, FlareGame.DiplomasDone());
             for (int bit = 1; bit <= 7; bit++)
             {
-                if ((fresh & (1 << bit)) != 0)
+                if ((diplomaBits & (1 << bit)) != 0)
                 {
                     string diploma = FlareGame.DiplomaWords(bit);
                     FlareDraft made = FlareRules.Draft(_file, FlareSource.Diploma, day, hour, -1, null, diploma, 0);

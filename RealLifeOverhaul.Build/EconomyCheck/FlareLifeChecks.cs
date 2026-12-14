@@ -54,7 +54,7 @@ internal static partial class Program
             "Flare life: a diploma finished later is news once, and never twice");
         Check(FlareRules.DiplomasNew(f, 0b0000_0010) == 0 && f.DiplomaSeen == 0b0001_0110 && FlareRules.DiplomasNew(f, 0b0001_0110) == 0,
             "Flare life: a mask that loses a bit gives nothing, and the bit does not come back as news");
-        Check(FlareRules.DiplomasNew(f, 0b1111_1110) == 0b1110_1000 && FlareRules.DiplomasNew(f, 0xFFFFFF00) == 0 && f.DiplomaSeen == 0xFE,
+        Check(FlareRules.DiplomasNew(f, 0b1111_1110) == 0b1110_1000 && FlareRules.DiplomasNew(f, unchecked((int)0xFFFFFF00)) == 0 && f.DiplomaSeen == 0xFE,
             "Flare life: several at once are all news, and nothing above the game's seven counts");
         FlareFile fresh = FlareRules.Open(3, 5, 0, 50);
         fresh.DiplomaSeen = 0;
@@ -184,7 +184,7 @@ internal static partial class Program
             "reallife_flare_test_life", "reallife_flare_test_friend", "reallife_flare_test_friend_done", "reallife_flare_test_partner", "reallife_flare_test_child",
             "reallife_flare_test_car", "reallife_flare_test_course", "reallife_flare_test_degree"
         };
-        string text = ModSource(@"Social\Flare\FlareText.cs") + ModSource(@"Social\Flare\FlareDirector.Tests.cs");
+        string text = ModSource(@"Social\Flare\FlareText.cs") + ModSource(@"Social\Flare\FlareDirector.Tests.cs") + ModSource(@"Core\RealLifeOverhaulMod.cs");
         bool there = true, used = true, plain = true;
         string missing = null;
         foreach (string key in keys)
@@ -240,5 +240,7 @@ internal static partial class Program
               && tests.Contains("FlareRules.FriendMilestone") && mod.Contains("TestLifeDrafts()") && mod.Contains("TestFriendMilestone()"),
             "Flare life: the Tests page has a button for the moments of life and one for a friend's milestone");
         Check(ModSource(@"Social\Flare\FlareNetShare.cs").Contains("s <= FlareSource.Parent"), "Flare life: a guest's moving in and child are taken at the host");
+        Check(ModSource(@"Hustles\HustleGame.cs").Contains("{ ResaleKey, \"1\" }") && game.Contains("HustleGame.ResaleKey"),
+            "Flare life: a car bought to resell in the Hustles carries the resale key, and the new car moment skips it");
     }
 }

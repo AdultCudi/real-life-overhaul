@@ -67,10 +67,20 @@ namespace RealLifeOverhaul.Flare
             new[] { "reallife_flare_post_new_job_1", "reallife_flare_post_new_job_2" },
             new[] { "reallife_flare_post_new_car_1", "reallife_flare_post_new_car_2" },
             new[] { "reallife_flare_post_diploma_1", "reallife_flare_post_diploma_2" },
-            new[] { "reallife_flare_post_moved_in_1", "reallife_flare_post_moved_in_2" },
-            new[] { "reallife_flare_post_parent_1", "reallife_flare_post_parent_2" }
+            new[]
+            {
+                "reallife_flare_post_moved_in_1", "reallife_flare_post_moved_in_2",
+                "reallife_flare_post_moved_in_3", "reallife_flare_post_moved_in_4"
+            },
+            new[]
+            {
+                "reallife_flare_post_parent_1", "reallife_flare_post_parent_2",
+                "reallife_flare_post_parent_3", "reallife_flare_post_parent_4"
+            }
         };
-        private static readonly string[] AdoptKeys = { "reallife_flare_post_adopted_1", "reallife_flare_post_adopted_2" };   // a child adopted (Parent, Arg 1)
+        private static readonly string[] AdoptKeys = {
+            "reallife_flare_post_adopted_1", "reallife_flare_post_adopted_2", "reallife_flare_post_adopted_3", "reallife_flare_post_adopted_4"
+        };   // a child adopted (Parent, Arg 1)
         private static readonly string[] RoadsKeys = { "reallife_flare_post_issue_roads_1", "reallife_flare_post_issue_roads_2" };
         private static readonly string[] PaidPostKeys = { "reallife_flare_post_deal_1", "reallife_flare_post_deal_2" };   // a paid post about a business of the city's
         private static readonly string[][] ToneLineKeys =
@@ -99,7 +109,11 @@ namespace RealLifeOverhaul.Flare
             new[] { "reallife_flare_life_night_0", "reallife_flare_life_night_1" },
             new[] { "reallife_flare_life_shops_0", "reallife_flare_life_shops_1" },
             new[] { "reallife_flare_life_plain_0", "reallife_flare_life_plain_1" },
-            new[] { "reallife_flare_life_milestone_0", "reallife_flare_life_milestone_1", "reallife_flare_life_milestone_2", "reallife_flare_life_milestone_3" }
+            new[]
+            {
+                "reallife_flare_life_milestone_0", "reallife_flare_life_milestone_1", "reallife_flare_life_milestone_2", "reallife_flare_life_milestone_3",
+                "reallife_flare_life_milestone_4", "reallife_flare_life_milestone_5", "reallife_flare_life_milestone_6", "reallife_flare_life_milestone_7"
+            }
         };
 
         public static string T(string key)

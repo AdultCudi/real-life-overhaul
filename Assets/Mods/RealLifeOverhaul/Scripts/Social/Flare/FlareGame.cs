@@ -284,7 +284,8 @@ namespace RealLifeOverhaul.Flare
             }
             foreach (Transaction t in save.Transactions)
             {
-                if (t == null || t.timestamp == null || t.transactionType != "ba:transaction_vehiclebought" || !FlareRules.OwnCarBuy(t.amount, t.address != null))
+                if (t == null || t.timestamp == null || t.transactionType != "ba:transaction_vehiclebought" || !FlareRules.OwnCarBuy(t.amount, t.address != null)
+                    || (t.transactionData != null && t.transactionData.ContainsKey(RealLifeOverhaul.Hustles.HustleGame.ResaleKey)))
                 {
                     continue;
                 }
