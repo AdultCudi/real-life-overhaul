@@ -39,6 +39,7 @@ internal static partial class Program
         StudioWiring();
         StudioTexts();
         StudioTimings();
+        StudioOutsource();
         StudioBridges.Reset();
         Console.WriteLine("  Game studio: " + (_run - before) + " checks, " + (_failed - failedBefore) + " failed, " + watch.ElapsedMilliseconds + " ms");
     }
