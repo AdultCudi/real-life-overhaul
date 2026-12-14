@@ -164,6 +164,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--flare-life")
+        {
+            FlareLifeChecks();   // Flare's moments of life, the second round: the game's diplomas, moving in, a child, the friends' milestones (FlareLifeChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--campus-card")
         {
             CampusPageChecks();   // the university's card: the hours alone on its state line, and the run-by line (CampusPageChecks.cs)

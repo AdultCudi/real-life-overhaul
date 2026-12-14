@@ -35,7 +35,8 @@ namespace RealLifeOverhaul.Flare
             "reallife_flare_draft_photo", "reallife_flare_draft_issue_safety", "reallife_flare_draft_campaign", "reallife_flare_draft_graduated", "reallife_flare_draft_interior",
             "reallife_flare_draft_photo", "reallife_flare_draft_photo", "reallife_flare_draft_photo", "reallife_flare_draft_photo", "reallife_flare_draft_photo",
             "reallife_flare_draft_photo", "reallife_flare_draft_photo", "reallife_flare_draft_photo", "reallife_flare_draft_photo",   // Report ... Answer: not drafts
-            "reallife_flare_draft_engaged", "reallife_flare_draft_married", "reallife_flare_draft_new_job", "reallife_flare_draft_new_car", "reallife_flare_draft_diploma"
+            "reallife_flare_draft_engaged", "reallife_flare_draft_married", "reallife_flare_draft_new_job", "reallife_flare_draft_new_car", "reallife_flare_draft_diploma",
+            "reallife_flare_draft_moved_in", "reallife_flare_draft_parent"
         };
         private static readonly string[][] PostKeys =
         {
@@ -65,8 +66,11 @@ namespace RealLifeOverhaul.Flare
             new[] { "reallife_flare_post_married_1", "reallife_flare_post_married_2" },
             new[] { "reallife_flare_post_new_job_1", "reallife_flare_post_new_job_2" },
             new[] { "reallife_flare_post_new_car_1", "reallife_flare_post_new_car_2" },
-            new[] { "reallife_flare_post_diploma_1", "reallife_flare_post_diploma_2" }
+            new[] { "reallife_flare_post_diploma_1", "reallife_flare_post_diploma_2" },
+            new[] { "reallife_flare_post_moved_in_1", "reallife_flare_post_moved_in_2" },
+            new[] { "reallife_flare_post_parent_1", "reallife_flare_post_parent_2" }
         };
+        private static readonly string[] AdoptKeys = { "reallife_flare_post_adopted_1", "reallife_flare_post_adopted_2" };   // a child adopted (Parent, Arg 1)
         private static readonly string[] RoadsKeys = { "reallife_flare_post_issue_roads_1", "reallife_flare_post_issue_roads_2" };
         private static readonly string[] PaidPostKeys = { "reallife_flare_post_deal_1", "reallife_flare_post_deal_2" };   // a paid post about a business of the city's
         private static readonly string[][] ToneLineKeys =
@@ -94,7 +98,8 @@ namespace RealLifeOverhaul.Flare
             new[] { "reallife_flare_life_food_0", "reallife_flare_life_food_1" },
             new[] { "reallife_flare_life_night_0", "reallife_flare_life_night_1" },
             new[] { "reallife_flare_life_shops_0", "reallife_flare_life_shops_1" },
-            new[] { "reallife_flare_life_plain_0", "reallife_flare_life_plain_1" }
+            new[] { "reallife_flare_life_plain_0", "reallife_flare_life_plain_1" },
+            new[] { "reallife_flare_life_milestone_0", "reallife_flare_life_milestone_1", "reallife_flare_life_milestone_2", "reallife_flare_life_milestone_3" }
         };
 
         public static string T(string key)
@@ -173,7 +178,8 @@ namespace RealLifeOverhaul.Flare
         {
             bool with = d.Person >= 0 && !string.IsNullOrEmpty(friend) && (d.Source == FlareSource.Selfie || d.Source == FlareSource.Photo);
             string key = with ? (d.Source == FlareSource.Selfie ? "reallife_flare_draft_selfie_with" : "reallife_flare_draft_photo_with")
-                : d.Source == FlareSource.Issue && d.Arg == (int)FlareIssue.Roads ? "reallife_flare_draft_issue_roads" : Of(DraftKeys, (int)d.Source);
+                : d.Source == FlareSource.Issue && d.Arg == (int)FlareIssue.Roads ? "reallife_flare_draft_issue_roads"
+                : d.Source == FlareSource.Parent && d.Arg == 1 ? "reallife_flare_draft_adopted" : Of(DraftKeys, (int)d.Source);
             return Fill(key, "name", d.Name, "friend", friend, "kind", Outing(d.Arg));
         }
 
@@ -192,6 +198,7 @@ namespace RealLifeOverhaul.Flare
                 return Words.ToString();
             }
             string[] post = p.Source == FlareSource.Issue && p.Arg == (int)FlareIssue.Roads ? RoadsKeys
+                : p.Source == FlareSource.Parent && p.Arg == 1 ? AdoptKeys
                 : p.Source == FlareSource.Sponsored && p.Arg == FlareCityRules.DealArg ? PaidPostKeys
                 : PostKeys[FlareRules.Clamp((int)p.Source, 0, PostKeys.Length - 1)] ?? PostKeys[1];
             Words.Append(Fill(post[Pick(p.Seed, 1, post.Length) - 1], "name", p.Name, "kind", Outing(p.Arg)));
