@@ -252,6 +252,12 @@ namespace RealLifeOverhaul
                     Check(switches.Contains(need), id + " needs " + need + ", which is not a switch");
                 }
                 Check(OptionsPlan.Blocker(id, _ => true) == null, id + " is kept from working although everything is on");
+                foreach (string off in OptionsPlan.NeedsOffOf(id))
+                {
+                    Check(switches.Contains(off) && off != id && !needs.Contains(off), id + " needs " + off + " off, which is not a switch of another row");
+                }
+                Check(OptionsPlan.MustBeOff(id, _ => false) == null && (OptionsPlan.NeedsOffOf(id).Length == 0 || OptionsPlan.MustBeOff(id, _ => true) == OptionsPlan.NeedsOffOf(id)[0]),
+                    id + ": the first option it needs off is not what is named while everything is on");
                 Check(needs.Length == 0 || OptionsPlan.Blocker(id, _ => false) == needs[0], id + ": with everything off the first need is not what is named");
             }
             Console.WriteLine($"  {needy} of {ids.Count} options need another one on");
@@ -435,12 +441,13 @@ namespace RealLifeOverhaul
                 Check(char.IsUpper((Text(test) ?? "X")[0]) || char.IsDigit((Text(test) ?? "X")[0]), "the test button " + test + " does not begin with a capital");
             }
             foreach (string key in new[] { "reallife_opt_about", "reallife_meta_title_tests", "reallife_meta_title_other" }) Wording(key, "the label", OptionsWording.LabelWords, OptionsWording.LabelChars);
-            foreach (string key in new[] { "reallife_opt_count", "reallife_opt_needs", "reallife_opt_text", "reallife_opt_ok", "reallife_opt_ask_preset", "reallife_opt_test_layout_done" })
+            foreach (string key in new[] { "reallife_opt_count", "reallife_opt_needs", "reallife_opt_needs_off", "reallife_opt_text", "reallife_opt_ok", "reallife_opt_ask_preset", "reallife_opt_test_layout_done" })
             {
                 Check(Text(key) != null, "the text " + key + " is not in en.json");
             }
             Check((Text("reallife_opt_count") ?? string.Empty).Contains("{on}") && (Text("reallife_opt_count") ?? string.Empty).Contains("{total}"), "the count has lost its numbers");
             Check((Text("reallife_opt_needs") ?? string.Empty).Contains("{option}"), "the reason has lost its option");
+            Check((Text("reallife_opt_needs_off") ?? string.Empty).Contains("{option}"), "the reason for an option that needs another off has lost its option");
             Check((Text("reallife_opt_ask_preset") ?? string.Empty).Contains("{count}") && (Text("reallife_opt_ask_preset") ?? string.Empty).Contains("{about}"), "the preset question has lost its count");
             Check(OptionsWording.WordCount(null) == 0 && OptionsWording.WordCount("  ") == 0 && OptionsWording.WordCount("one") == 1 && OptionsWording.WordCount(" two  words ") == 2, "words are miscounted");
             Check(OptionsWording.FirstBanned("The traffic director") == "director" && OptionsWording.FirstBanned("A fast finish (visible: yes)") != null, "a banned word is not seen");

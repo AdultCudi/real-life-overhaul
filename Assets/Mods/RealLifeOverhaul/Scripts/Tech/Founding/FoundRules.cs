@@ -92,6 +92,21 @@ namespace RealLifeOverhaul.Tech
             return cancelled;
         }
 
+        // ---------------------------------------------------------------- the co-founder picked
+
+        /// <summary>
+        /// Whether the co-founder a page picked is still the one on the list: <paramref name="index"/> (-1 for none, which always stands) must still be on the day's list
+        /// and name the same person (<paramref name="personNo"/> from <paramref name="personFrom"/>), for the list drops whoever was taken since and its indexes move.
+        /// </summary>
+        public static bool PickStands(int index, IList<CofounderOffer> offers, int personNo, int personFrom)
+        {
+            if (index < 0)
+            {
+                return true;
+            }
+            return offers != null && index < offers.Count && offers[index].Person == personNo && offers[index].Origin == personFrom;
+        }
+
         // ---------------------------------------------------------------- fees and articles
 
         /// <summary>The incorporation fee, cents at the start's prices: a few days of a lawyer, more for articles that hold the board back, less for a player who knows the law.</summary>

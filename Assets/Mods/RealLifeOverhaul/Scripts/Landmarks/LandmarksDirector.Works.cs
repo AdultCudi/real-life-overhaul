@@ -30,6 +30,7 @@ namespace RealLifeOverhaul.Landmarks
         private static readonly List<string> Over = new List<string>(16);
         private static readonly Func<string, bool> ClaimedCall = Claimed;
         private static int _sitesFor = -1;   // the day the sites were last worked out for
+        private static readonly int[] DesignAskedOn = new int[(int)LandmarkKind.Count];   // the day each kind first asked for a design on this machine; 0 none, never saved
 
         // ---------------------------------------------------------------- the sites
 
@@ -250,7 +251,12 @@ namespace RealLifeOverhaul.Landmarks
         {
             if (f.Kind != LandmarkKind.Stadium && string.IsNullOrEmpty(f.Design) && !PickDesign(f, site) && BuildingCopies.Available)
             {
-                if (day - f.Announced < LandmarkRules.LapseDays)
+                int k = (int)f.Kind;
+                if (DesignAskedOn[k] <= 0)
+                {
+                    DesignAskedOn[k] = day;   // not f.Announced: a session's fixed day, long past for a machine that first passes late
+                }
+                if (LandmarkRules.DesignWaits(f.Announced, DesignAskedOn[k], GoingPublic.InSession, day))
                 {
                     return;   // the city's designs are still being measured: the next day's pass
                 }
@@ -333,6 +339,10 @@ namespace RealLifeOverhaul.Landmarks
             }
             if (f.SiteId == 0 && !GoingPublic.IsGuest && LandmarkBridges.StartPlot != null)
             {
+                if (f.Kind != LandmarkKind.Stadium && string.IsNullOrEmpty(f.Size))
+                {
+                    PickDesign(f, site);   // measured after the wait lapsed, or never picked in a save: the frame is the design's height when it is known
+                }
                 int storeys = Mathf.Clamp(f.Height > 0f ? Mathf.RoundToInt(f.Height / 3.6f) : LandmarkRules.StoreysOf(f.Kind), 1, 10);
                 f.SiteId = LandmarkBridges.StartPlot(new Vector3(site.Plot.X, UptownLots.GroundY, site.Plot.Z), site.Plot.Yaw, site.Plot.Width, site.Plot.Depth, storeys,
                     f.Builder >= 0 ? f.Builder : LandmarkRules.CityContractor(f.Kind), Math.Max(40, LandmarkRules.CityDays(f.Kind) * 10), out string why);

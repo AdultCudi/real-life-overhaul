@@ -109,6 +109,44 @@ namespace RealLifeOverhaul
             return true;
         }
 
+        private static readonly List<ItemController> ShelfList = new List<ItemController>(32);   // the shelves of the last <see cref="ListShelves"/>
+
+        /// <summary>
+        /// Lists the shop's showcase shelves, in the game's order, for <see cref="ShelfStand"/>; returns how many. For a job that tries each shelf once,
+        /// in an order of its own, where <see cref="RandomShelf"/> draws one unseeded. Asked when a look is made, never per frame.
+        /// </summary>
+        public static int ListShelves()
+        {
+            ShelfList.Clear();
+            BuildingManager building = Building;
+            List<ItemController> items = building != null ? building.allItemControllers : null;
+            for (int i = 0; items != null && i < items.Count; i++)
+            {
+                ItemController item = items[i];
+                if (item != null && item.Item != null && (item.Item.type & ItemType.ShowcaseShelf) != 0)
+                {
+                    ShelfList.Add(item);
+                }
+            }
+            return ShelfList.Count;
+        }
+
+        /// <summary>Where to stand at the listed shelf <paramref name="index"/>, where it is and what it holds; false if it is gone or has no walking-mesh point within two metres.</summary>
+        public static bool ShelfStand(int index, out Vector3 standAt, out Vector3 shelf, out string itemName)
+        {
+            standAt = default;
+            shelf = default;
+            itemName = null;
+            ItemController picked = index >= 0 && index < ShelfList.Count ? ShelfList[index] : null;
+            if (picked == null || !Standable(picked.transform.position, 2f, out standAt))
+            {
+                return false;
+            }
+            shelf = picked.transform.position;
+            itemName = picked.itemName;
+            return true;
+        }
+
         /// <summary>The security guard on the floor right now, or null.</summary>
         public static SecurityGuardEmployee Guard()
         {

@@ -31,9 +31,9 @@ namespace RealLifeOverhaul.Parties
         // is too late to answer and lapses on the next minute.
         private static int NextHour(int now) => (now / 60 + 1) * 60;
 
-        // The start a planned company event is moved to: this hour while it is no more than EventLateMinutes in, else the next one. An event begins only from its
-        // start and only within that many minutes after it, so the top of an hour already half gone would call it off.
-        private static int EventStart(int now) => now % 60 <= PartyCatalogue.EventLateMinutes ? now / 60 * 60 : NextHour(now);
+        // The start a planned company event is moved to (PartyRules.EventTestStart): this hour while it is early enough that the next look still finds it in time, else the
+        // next one. An event begins only from its start and only within EventLateMinutes after it, so an hour already part gone would call it off.
+        private static int EventStart(int now) => PartyRules.EventTestStart(now);
 
         /// <summary>A friend who can host asks the player to a party that starts at the next hour, at a place the city has open then.</summary>
         public void TestInvite()
