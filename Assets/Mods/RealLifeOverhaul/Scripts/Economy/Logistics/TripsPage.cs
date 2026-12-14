@@ -286,6 +286,7 @@ namespace RealLifeOverhaul.Economy
                 }
                 list.ScrollToTop();
             }
+            Stand();
             list.Open(OnPick, OnClosed);
             if (Meta.Dev.Verbose)
             {
@@ -341,6 +342,17 @@ namespace RealLifeOverhaul.Economy
         private static void Closed()
         {
             _route = null;
+            Window.Home();
+        }
+
+        // The game's page is in the phone's full menu, which hides the HUD (its canvas group goes to no alpha), and the list window is made on the HUD:
+        // opened there it is on screen to nobody and still takes the clicks. So while the menu is open the window stands on the menu's own canvas, in the
+        // size it has on the HUD's, and goes back to the HUD when it closes.
+        private static void Stand()
+        {
+            UIs uis = InstanceBehavior<UIs>.Instance;
+            Transform menu = uis != null && uis.fullMenu != null && uis.fullMenu.canvasGroup != null && UI.Smartphone.FullMenu.IsOpen ? uis.fullMenu.canvasGroup.transform : null;
+            Window.Stand(menu);
         }
 
         // Send now as trips: the game's question box first, then every free vehicle of the route leaves at once, and the answer is a notice.

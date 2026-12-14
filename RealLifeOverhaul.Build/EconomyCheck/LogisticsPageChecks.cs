@@ -62,6 +62,12 @@ internal static partial class Program
         Check(page.Contains("bool show = wanted && Chosen() != null && Placed();") && make != null && !make.Contains("Place(") && page.Contains("activeInHierarchy") && place.Contains("TripRules.DeparturesFit("),
             "departures button: it is placed when the page is on screen and its buttons are laid out, and again when they move, not once when the page is built");
         Check(!place.Contains("add.position.x") && !place.Contains("(show.position + add.position) / 2f"), "departures button: its place is not worked out from the two buttons' centres");
+        // The list window stands on the HUD, which the phone's full menu (where the game's page is) hides: it must be moved to the menu's canvas.
+        string fill = MemberText(page, "private static void Fill(int page)"), stand = MemberText(page, "private static void Stand()"), closed = MemberText(page, "private static void Closed()");
+        Check(fill != null && stand != null && closed != null && fill.IndexOf("Stand();", StringComparison.Ordinal) > 0
+              && fill.IndexOf("Stand();", StringComparison.Ordinal) < fill.IndexOf("list.Open(OnPick, OnClosed)", StringComparison.Ordinal)
+              && stand.Contains("uis.fullMenu.canvasGroup.transform") && stand.Contains("FullMenu.IsOpen") && closed.Contains("Window.Home()"),
+            "departures list: opened from the game's page (in the full menu, which hides the HUD) the window stands on the menu's canvas and goes back to the HUD on close");
         // The kit's held entries.
         string chosen = MemberText(managers, "private LogisticsManagerPlan ChosenRoute()"), price = MemberText(managers, "private PricingManagerPlan ChosenPricePlan()");
         Check(managers.Contains("private ReorderableListItem PlanAt(int index) =>") && managers.Contains("_plans[index] != null") && chosen != null && chosen.Contains("PlanAt(chosen)") && price != null && price.Contains("PlanAt(chosen)"),
