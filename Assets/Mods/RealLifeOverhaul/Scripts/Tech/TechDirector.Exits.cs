@@ -769,7 +769,8 @@ namespace RealLifeOverhaul.Tech
 
         // ---------------------------------------------------------------- the desk sessions
 
-        /// <summary>Why a session of exits cannot be held at a firm now (a key), or null: 0 an offer waits, 1 the bankers are engaged and the roadshow is next, 2 an offer waits to be read by the lawyer.</summary>
+        /// <summary>Why a session of exits cannot be held at a firm now (a key), or null: 0 an offer waits, 1 the bankers are engaged and the roadshow is next,
+        /// 2 an offer waits to be read by the lawyer.</summary>
         internal string ExitBlocked(string place, int which)
         {
             FirmExit e = _ventureOn && _exits != null ? _exits.Exit(place, false) : null;

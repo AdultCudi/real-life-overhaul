@@ -6,8 +6,10 @@ using UI.Notification;
 namespace RealLifeOverhaul.Tech
 {
     /// <summary>
-    /// The lawyer's reading of an offer for a firm (Tech/Venture/SaleReviewRules): gathers the facts the sale already holds (the plan of the terms, the investors' waterfall, what stands in the way of the
-    /// hand-over, the buyer's means) and puts them to the rules. Read only: it changes no money and saves nothing. Asked on a click of the Exits page, when a desk session ends or by the test button:
+    /// The lawyer's reading of an offer for a firm (Tech/Venture/SaleReviewRules): gathers the facts the sale already holds (the plan of the terms, the investors' waterfall, what stands in
+    /// the way of the
+    /// hand-over, the buyer's means) and puts them to the rules. Read only: it changes no money and saves nothing. Asked on a click of the Exits page, when a desk session ends or by the
+    /// test button:
     /// nothing per frame.
     /// </summary>
     public sealed partial class TechDirector
@@ -44,8 +46,10 @@ namespace RealLifeOverhaul.Tech
         }
 
         /// <summary>
-        /// The reading a desk session or the test gives for a matter: for the lead offer, on the terms agreed at the desk or else a plain sale for the title and a contract as the boss at its middle size for the rest (the only
-        /// terms that cost something to leave); for "If you leave" the earn-out's held-back sum comes after the contract's own line. The words of the reading that fit a notice are put in <paramref name="reading"/>.
+        /// The reading a desk session or the test gives for a matter: for the lead offer, on the terms agreed at the desk or else a plain sale for the title and a contract as the boss at
+        /// its middle size for the rest (the only
+        /// terms that cost something to leave); for "If you leave" the earn-out's held-back sum comes after the contract's own line. The words of the reading that fit a notice are put in
+        /// <paramref name="reading"/>.
         /// </summary>
         internal bool ReviewRead(string place, int topic, out string firm, out string reading)
         {
@@ -74,7 +78,8 @@ namespace RealLifeOverhaul.Tech
             return reading.Length > 0;
         }
 
-        /// <summary>A reading at a desk: the lawyer reads the lead offer on a matter, the Law skill grows a little, and the answer comes as the session's notice. No money, nothing saved.</summary>
+        /// <summary>A reading at a desk: the lawyer reads the lead offer on a matter, the Law skill grows a little, and the answer comes as the session's notice. No money, nothing
+        /// saved.</summary>
         internal bool ExitReview(string place, string name, int topic, out string key, out string[] pairs)
         {
             pairs = new[] { "firm", name ?? string.Empty };

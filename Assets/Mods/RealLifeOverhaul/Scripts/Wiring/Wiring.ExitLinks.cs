@@ -354,7 +354,10 @@ namespace RealLifeOverhaul
             /// <summary>The lawyer's reading of the offer standing for the firm: one step of three matters, twenty minutes each, no money (TechDirector.ExitReview).</summary>
             internal static SessionDef Review()
             {
-                SessionDef def = Make(ReviewId, "review", new[] { Step("review_step", C("read_title", SaleReviewRules.Minutes), C("read_sign", SaleReviewRules.Minutes), C("read_leave", SaleReviewRules.Minutes)) }, SaleReviewRules.Minutes);
+                SessionDef def = Make(ReviewId, "review", new[]
+                {
+                    Step("review_step", C("read_title", SaleReviewRules.Minutes), C("read_sign", SaleReviewRules.Minutes), C("read_leave", SaleReviewRules.Minutes))
+                }, SaleReviewRules.Minutes);
                 def.Blocked = ask => Blocked(ask, 2);
                 def.Apply = (ask, choices) => Read(ask, choices != null && choices.Length > 0 ? choices[0] : 0);
                 return def;

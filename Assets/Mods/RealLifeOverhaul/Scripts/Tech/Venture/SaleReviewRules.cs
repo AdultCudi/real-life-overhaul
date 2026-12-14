@@ -56,14 +56,16 @@ namespace RealLifeOverhaul.Tech
     /// <summary>
     /// A lawyer's reading of an offer for a firm, game-free: the title (what stands in the way of the hand-over, and what the investors may claim), who may sign (how long the offer
     /// stands, whether the buyer can pay, whether a contract can be made) and what leaving costs for the way of being paid. Read only: it takes its facts by <c>in</c> and changes nothing.
-    /// With <c>figures</c> false (the player's Law is under the bar the funding rounds use) each matter is named in words with no number of money in it. Run on a click or at a desk, never per frame.
+    /// With <c>figures</c> false (the player's Law is under the bar the funding rounds use) each matter is named in words with no number of money in it. Run on a click or at a desk, never
+    /// per frame.
     /// </summary>
     public static class SaleReviewRules
     {
         public const int LinesMost = 4;   // a matter has at most this many lines
         public const int Minutes = 20;    // a reading at the desk takes this long: as long as accepting an offer there and half a counter's, so the desk costs time the page does not
 
-        /// <summary>The loss of leaving a contract after <paramref name="year"/> years have vested: the grant's years not yet vested. Never negative, never over the grant, 0 in the last year.</summary>
+        /// <summary>The loss of leaving a contract after <paramref name="year"/> years have vested: the grant's years not yet vested. Never negative, never over the grant, 0 in the last
+        /// year.</summary>
         public static long BossLoss(long grant, int years, int year)
         {
             int y = Math.Max(1, years);
