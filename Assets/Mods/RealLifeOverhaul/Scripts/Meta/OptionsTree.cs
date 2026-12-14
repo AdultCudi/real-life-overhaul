@@ -9,6 +9,7 @@ namespace RealLifeOverhaul.Meta
         public readonly string Id;            // a saved option's id, or a button's label key
         public readonly bool IsButton;
         public string[] Needs = OptionsTree.None;   // option ids that must be on for this row to do anything
+        public string[] NeedsOff = OptionsTree.None;   // option ids that must be off for it (it is the other way about for them)
         public bool Free;                     // does not hang on its section's main switch
         public string Words;                  // more words the search finds it by, lower case, or null
 
@@ -97,6 +98,13 @@ namespace RealLifeOverhaul.Meta
         public TreeSection Opt(string optionId, params string[] needs)
         {
             Rows.Add(new TreeRow(optionId, false) { Needs = needs });
+            return this;
+        }
+
+        /// <summary>One option that does nothing while another is on (the other has the same job): it is greyed then, whatever it needs on.</summary>
+        public TreeSection OptOff(string optionId, string needsOff, params string[] needs)
+        {
+            Rows.Add(new TreeRow(optionId, false) { Needs = needs, NeedsOff = new[] { needsOff } });
             return this;
         }
 
@@ -333,8 +341,8 @@ namespace RealLifeOverhaul.Meta
                 S("sounds").Guide("leisure").Need("leisure").Main("ambient_sound").Opts("ambient_birds", "ambient_night", "ambient_city", "ambient_crowd").Also("audio volume noise")),
 
             G("around",
-                S("camera").For("camera").Main("camera_enabled").Opts("camera_indoors", "camera_pitch", "camera_distance", "camera_fov", "camera_height", "camera_follow")
-                    .Opt("car_camera").Opt("car_camera_distance", "car_camera").Also("view third person zoom"),
+                S("camera").For("camera").Main("camera_enabled").Opts("camera_indoors", "camera_pitch", "camera_distance", "camera_fov", "camera_height")
+                    .OptOff("camera_follow", "camera_mouselook").Opt("car_camera").Opt("car_camera_distance", "car_camera").Also("view third person zoom"),
                 S("carperf").For("driving").Main("car_tuning").Opts("car_top_speed", "car_acceleration").Buttons("reallife_car_measure").Also("speed fast engine"),
                 S("wheel").Guide("driving").Opts("smooth_throttle", "speedometer", "auto_signals", "radio_hud").Also("pedal dashboard speed music indicator blinker"),
                 S("handling").Guide("driving").Opts("car_handling", "car_handling_modded")
