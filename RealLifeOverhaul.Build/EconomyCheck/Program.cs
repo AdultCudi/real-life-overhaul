@@ -917,6 +917,15 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--avail-hours")
+        {
+            Life24Tables();   // (a part-timer's set hours alone, on the rota and on the game's own screens, while working on them: Life24Checks.cs)
+            Life24Windows();
+            Life24AvailSchedule();
+            Life24AvailSources();
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--life24")
         {
             Life24Checks();   // (part-timers with set hours, family holidays that rest every need and the Black card tier alone, while working on them: Life24Checks.cs)

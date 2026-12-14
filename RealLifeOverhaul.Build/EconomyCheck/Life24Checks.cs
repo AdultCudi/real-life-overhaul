@@ -18,6 +18,7 @@ internal static partial class Program
         var watch = Stopwatch.StartNew();
         Life24Tables();
         Life24Windows();
+        Life24AvailSchedule();
         Life24Rota();
         Life24AvailSources();
         Life24Prices();
@@ -127,6 +128,54 @@ internal static partial class Program
             "set hours: every kind has a name key and none has none");
     }
 
+    // The set hours on the game's own screens: a candidate's Schedule cell and a row of the schedule's picker (Core/HoursShown through Core/WageShown).
+    private static void Life24AvailSchedule()
+    {
+        AvailabilityWindow s = L24Kind(AvailabilityKind.Student);
+        int mine = 0;
+        while ((s.Days >> mine & 1) == 0)
+        {
+            mine++;
+        }
+        int notMine = 0;
+        while ((s.Days >> notMine & 1) != 0)
+        {
+            notMine++;
+        }
+        Check(AvailabilityRules.Outside(s, mine, 15) && !AvailabilityRules.Outside(s, mine, 16) && !AvailabilityRules.Outside(s, mine, 21) && AvailabilityRules.Outside(s, mine, 22)
+              && AvailabilityRules.Outside(s, notMine, 18) && AvailabilityRules.Outside(s, 5, 18) && AvailabilityRules.Outside(s, 6, 18),
+            "set hours, picker: an hour is outside a student's at 15:00 and 22:00, on a weekday that is not theirs and at a weekend, and inside from 16:00 to 21:00 on theirs");
+        Check(!AvailabilityRules.Outside(default(AvailabilityWindow), 0, 3) && !AvailabilityRules.Outside(s, mine, -1) && AvailabilityRules.Outside(s, mine, 0),
+            "set hours, picker: nobody with no set hours is ever outside them, and an hour that is not known (below 0) is never called outside");
+        const string game = "Part-time, 10 to 30 hours", ours = "Student, 3 days, 4:00 PM to 10:00 PM";
+        string once = AvailabilityRules.Join(game, ours);
+        Check(once == game + ". " + ours && AvailabilityRules.Join(once, ours) == once && AvailabilityRules.Join(AvailabilityRules.Join(once, ours), ours) == once,
+            "set hours, candidates: their hours stand after the game's words, once, however many times the table asks for the same row");
+        Check(AvailabilityRules.Join("", ours) == ours && AvailabilityRules.Join(null, ours) == ours && AvailabilityRules.Join(game, "") == game && AvailabilityRules.Join(game, null) == game
+              && AvailabilityRules.Join(null, null) == string.Empty && AvailabilityRules.Join(game + ".", ours) == game + ". " + ours,
+            "set hours, candidates: the game's words are kept whole where ours are empty, ours stand alone where the game's are empty, and a full stop is not doubled");
+        const string mark = "reallife_avail_picker_off";
+        Check(AvailabilityRules.PickerDemand("", mark, true) == mark && AvailabilityRules.PickerDemand(null, mark, true) == mark && AvailabilityRules.PickerDemand("", mark, false) == string.Empty
+              && AvailabilityRules.PickerDemand(mark, mark, true) == mark,
+            "set hours, picker: a row for an hour outside their hours is given the mark, once, and none for an hour inside");
+        Check(AvailabilityRules.PickerDemand(mark, mark, false) == string.Empty && AvailabilityRules.PickerDemand("demand_hours", mark, true) == "demand_hours"
+              && AvailabilityRules.PickerDemand("demand_hours", mark, false) == "demand_hours",
+            "set hours, picker: a mark of ours is taken off a row that is kept for another slot, and the game's own demand is never taken off or covered");
+        // Every kind says itself in a few words with the number of its days, from the text and the rules alone.
+        Dictionary<string, string> en = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(System.IO.File.ReadAllText(System.IO.Path.Combine(LocalesFolder(), "en.json")).TrimStart('\ufeff'));
+        bool say = en.TryGetValue("reallife_avail_short", out string template) && template.Contains("{kind}") && template.Contains("{days}") && template.Contains("{from}") && template.Contains("{to}");
+        bool lines = say;
+        foreach (AvailabilityKind kind in new[] { AvailabilityKind.Student, AvailabilityKind.Parent, AvailabilityKind.EarlyRiser, AvailabilityKind.Weekender })
+        {
+            AvailabilityWindow w = L24Kind(kind);
+            string line = say ? template.Replace("{kind}", en[AvailabilityRules.KindKey(kind)]).Replace("{days}", AvailabilityRules.DayCount(w).ToString(CultureInfo.InvariantCulture))
+                .Replace("{from}", w.From + ":00").Replace("{to}", w.To + ":00") : string.Empty;
+            lines &= !w.None && line.Contains(en[AvailabilityRules.KindKey(kind)]) && line.Contains(" " + AvailabilityRules.DayCount(w) + " days") && !line.Contains("{") && line.Length < 60;
+        }
+        Check(lines && en.ContainsKey("reallife_avail_picker_off") && en["reallife_avail_picker_off"].Length < 40,
+            "set hours, candidates: each kind reads as a short line (its name, its number of days and its hours) that fits the Schedule column, and the picker's warning is a short text");
+    }
+
     private static void Life24Rota()
     {
         // One student, a business open every day from 09:00 to 21:00: the rota covers what their hours allow and nothing else.
@@ -208,6 +257,15 @@ internal static partial class Program
         Check(tip.Contains("AvailabilityGame.Words(window)") && tip.Contains("reallife_avail_tip_off"), "set hours: the hover card says them, and warns when the week has a shift outside them");
         Check(picker.Contains("window.Allows((int)ScheduleHelper.CurrentScheduleDay.day - 1, hour)") && picker.Contains("reallife_ui_bizops_fit_window") && picker.Contains("AvailabilityGame.WeekOff(e, window) > 0"),
             "set hours: the schedule's picker marks a person whose hours the hour being filled is outside of, and the board warns of a shift outside them");
+        string shown = ModSource(@"Core\WageShown.cs"), hours = ModSource(@"Core\HoursShown.cs");
+        Check(shown.Contains("(m, e) => HoursShown.Candidate(m, e)") && shown.Contains("(m, e) => HoursShown.Picker(m, e)") && shown.Contains("string wrote = _note != null ? _note(row, e) : null;")
+              && hours.Contains("AvailabilityGame.ScheduleLine(before, e)") && hours.Contains("AvailabilityGame.PickerDemand(before, e, row.isEmployeeList, row.isAvailable)"),
+            "set hours, game's screens: the candidates' Schedule cell and the schedule's picker are written beside the wage, from the game's own tables, with no patch");
+        Check(game.Contains("private static bool OnGameScreens => Settings.StaffAvailability && !Settings.UiInterface;") && game.Contains("if (!OnGameScreens)") && game.Contains("if (!OnGameScreens || listing)")
+              && game.Contains("AvailabilityRules.PickerDemand(current, PickerMark, outside)") && game.Contains("GameContract.SchedPickHour.Field") && !hours.Contains("hourlyWage") && !hours.Contains("demands"),
+            "set hours, game's screens: nothing is written with the option off or on the RLO interface, only the row's own schedule text and demand warning, never the person's");
+        Check(picker.Contains("p.violatedDemandName != AvailabilityGame.PickerMark") && !shown.Contains("Harmony") && !hours.Contains("Harmony"),
+            "set hours, game's screens: the RLO interface's picker does not read the warning as the game's own demand, and no patch is used");
         Check(person.Contains("rows[n] = new UiStaffDemand") && person.Contains("AvailabilityGame.Words(window)"), "set hours: a person's page and a candidate's list their hours among what they ask");
         Check(kit.Contains("reallife_avail_sec") && old.Contains("reallife_avail_sec") && kit.Contains("AvailabilityGame.DaysWords(window)") && old.Contains("AvailabilityGame.DaysWords(window)"),
             "set hours: the Company app's staff page shows them in both interfaces");
