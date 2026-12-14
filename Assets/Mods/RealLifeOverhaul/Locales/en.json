@@ -41358,7 +41358,7 @@
   "reallife_review_plain_leave_slice": "The stake ends {years} years after the sale and is bought at its value then, less a minority discount. Leaving changes nothing.",
   "reallife_review_leave_earn": "Miss the written target {days} days after the sale and you get nothing more. The {held} held back is at risk, and the prize is {further}.",
   "reallife_review_plain_leave_earn": "Miss the written target {days} days after the sale and you get nothing more. The part held back is what is at risk.",
-  "reallife_review_leave_boss": "Leave after year {year1} and you lose {lost1} of the grant. Leave after year {year2} and you still lose {lost2}. Only the end of the term keeps it all.",
+  "reallife_review_leave_boss": "Leave after year {year1} and you lose {lost1} of the grant. After year {year2} you still lose {lost2}. Only the full term keeps it all.",
   "reallife_review_plain_leave_boss": "Leave before the contract ends and the part of the grant not yet vested is lost. It vests a year at a time.",
   "reallife_review_leave_boss_earn": "The contract's earn-out, up to {further}, is lost too if it has not been judged yet.",
   "reallife_review_plain_leave_boss_earn": "The contract's earn-out is lost too if it has not been judged yet.",

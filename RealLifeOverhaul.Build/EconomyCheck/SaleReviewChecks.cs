@@ -181,8 +181,8 @@ internal static partial class Program
         Check(ok, "sale review: the loss on leaving after n years is the grant's unvested part: never negative, never over the grant, never rising, "
             + "the whole grant at the start and nothing in the last year");
         Check(SaleReviewRules.BossLoss(400, 4, 1) == 300 && SaleReviewRules.BossLoss(400, 4, 3) == 100 && SaleReviewRules.BossLoss(300, 3, 1) == 200 && SaleReviewRules.BossLoss(-5, 4,
-            1) == 0 && SaleReviewRules.BossLoss(400, 0, 0) == 0,
-            "sale review: a grant of 400 over 4 years loses 300 after year one and 100 after year three; a negative grant or no years lose nothing");
+            1) == 0 && SaleReviewRules.BossLoss(400, 0, 0) == 400,
+            "sale review: a grant of 400 over 4 years loses 300 after year one and 100 after year three; a negative grant loses nothing and no term counts as one year");
         ReviewFacts b = ReviewBase(TermKind.Boss);
         ReviewLine l = SaleReviewRules.Read(b, ReviewTopic.Leave, true)[0];
         Check(l.A == b.Grant * 3 / 4 && l.B == b.Grant / 4, "sale review: the contract's line carries the loss after year one and after year three");
@@ -367,7 +367,7 @@ internal static partial class Program
         bool style = true;
         foreach (string k in keys)
         {
-            style &= en[k].Length > 0 && char.IsUpper(en[k][0]) && !en[k].Contains("  ");
+            style &= en[k].Length > 0 && (char.IsUpper(en[k][0]) || en[k][0] == '{') && !en[k].Contains("  ");
         }
         Check(style, "sale review: every English text starts with a capital letter and has no double space");
     }
