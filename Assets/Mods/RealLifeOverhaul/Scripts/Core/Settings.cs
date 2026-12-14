@@ -92,6 +92,7 @@
         public const string PhoneSkinId = "phone_skin";
         public const string PhoneFoldersId = "phone_folders";
         public const string NoticeLookId = "notice_look";
+        public const string FirstDaysHintsId = "firstdays_hints";
         public const string NoticeShowRoadId = "notice_show_road";
         public const string NoticeShowMoneyId = "notice_show_money";
         public const string NoticeShowPropertyId = "notice_show_property";
@@ -570,6 +571,7 @@
         public static bool HandlingOtherMods = true; // a car of another mod that rides stiffer than the game's cars of its kind is given their soft ride
         public static bool PhoneSkin = true;         // modern phone body, wallpaper and status bar
         public static bool PhoneFolders = true;      // the mod's apps in folders on the home screen, and a dock; off, the plain pages of before
+        public static bool FirstDaysHints = true;    // the once-only hint on the second city day that points to the Guide's page "Your first days" (Meta/FirstDays)
         public static bool NoticeLook = true;        // the mod's notifications carry a picture of their kind on a disc of the mod's colour
         public static bool NoticeShowRoad = true;    // the mod's notifications about the road pop up; off, they go straight into the notification list (GameUi/NoticeMute)
         public static bool NoticeShowMoney = true;   // ...about money, banks and markets (bills, debts and taxes always pop up)
@@ -1084,6 +1086,7 @@
             PhoneContactGroups = Bool(modId, PhoneContactGroupsId, PhoneContactGroups);
             PhoneSkin = Bool(modId, PhoneSkinId, PhoneSkin);
             PhoneFolders = Bool(modId, PhoneFoldersId, PhoneFolders);
+            FirstDaysHints = Bool(modId, FirstDaysHintsId, FirstDaysHints);
             NoticeLook = Bool(modId, NoticeLookId, NoticeLook);
             NoticeShowRoad = Bool(modId, NoticeShowRoadId, NoticeShowRoad);
             NoticeShowMoney = Bool(modId, NoticeShowMoneyId, NoticeShowMoney);

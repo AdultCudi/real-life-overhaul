@@ -238,6 +238,8 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_contacts_test_pictures", ContactPictures.TestReport)
                 .AddButton("reallife_contacts_test_redraw", ContactPictures.TestRedraw)
                 .AddButton("reallife_contacts_test_groups", ContactGroupsTest.Run)
+                .AddToggle(Settings.FirstDaysHintsId, "reallife_firstdays_hints", Settings.FirstDaysHints,
+                    v => Settings.FirstDaysHints = v)
                 .AddToggle(Settings.PhoneSkinId, "reallife_phone_skin", Settings.PhoneSkin,
                     v => Settings.PhoneSkin = v)
                 .AddToggle(Settings.PhoneFoldersId, "reallife_phone_folders", Settings.PhoneFolders,

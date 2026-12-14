@@ -25,6 +25,9 @@ namespace RealLifeOverhaul.GameUi
     {
         public static IModLogger Logger;
 
+        /// <summary>Told the id of every app of the mod's that is opened, after its own opening: the first days' ticks (Meta/FirstDaysGame). Its caller catches a fault.</summary>
+        public static Action<string> AnyOpened;
+
         // A button made, and the grid it goes into after the line's last.
         private struct Arrival
         {
@@ -1025,6 +1028,7 @@ namespace RealLifeOverhaul.GameUi
                     }
                 }
                 _def.Opened?.Invoke();
+                AnyOpened?.Invoke(_def.Id);
             }
             catch (Exception e)
             {
