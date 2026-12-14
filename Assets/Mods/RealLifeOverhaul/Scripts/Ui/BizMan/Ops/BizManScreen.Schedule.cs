@@ -539,7 +539,7 @@ namespace RealLifeOverhaul.Ui
             for (int i = 0; i < n; i++)
             {
                 ScheduleEmployeeModel p = data[i];
-                bool demand = !string.IsNullOrEmpty(p.violatedDemandName), worn = p.overworkedDays != null && p.overworkedDays.Count > 0;
+                bool demand = !string.IsNullOrEmpty(p.violatedDemandName) && p.violatedDemandName != AvailabilityGame.PickerMark, worn = p.overworkedDays != null && p.overworkedDays.Count > 0;
                 // A part-timer's set hours (Economy/Company/AvailabilityRules): the hour being filled, on the day shown, is outside them.
                 EmployeeInstance who = ScheduleHelper.GetScheduleEmployeeById(p.employeeId);
                 AvailabilityWindow window = AvailabilityGame.Of(who);

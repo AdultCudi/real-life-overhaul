@@ -146,6 +146,7 @@ namespace RealLifeOverhaul.Markets
                 return;
             }
             _engine.State.Listing.Proceeds += price;
+            BooksChanged();
             Logger?.Info("Listing: a business of " + own.Name + " sold for " + price + "; the other holders' part goes into their reserve at the market's next moment.");
             ProceedsHeard();
         }

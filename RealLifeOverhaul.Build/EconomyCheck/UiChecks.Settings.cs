@@ -259,7 +259,7 @@ internal static partial class Program
         {
             for (int s = 0; s < OptionsTree.Groups[i].Sections.Count; s++)
             {
-                if (OptionsTree.Groups[i].Sections[s].GuideFeature != null)
+                if (OptionsTree.Groups[i].Sections[s].GuideFeature != null && OptionsTree.Groups[i].Sections[s].Id != "guide")   // the Start here sections open pages of their own (GuidePage)
                 {
                     sounds = OptionsTree.Groups[i].Sections[s];
                     break;

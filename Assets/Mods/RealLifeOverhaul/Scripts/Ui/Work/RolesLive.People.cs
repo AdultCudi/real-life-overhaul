@@ -775,6 +775,12 @@ namespace RealLifeOverhaul.Ui
                 : TechText.Fill("reallife_roles_scope_shown", "count", count, "total", total);
         }
 
+        /// <summary>An open promotion in words: until the day its window ends, or just open on the day it has not been clocked yet.</summary>
+        private static string PromoteState(Profile f)
+        {
+            return f.PromoteEnd > 0 ? TechText.T("reallife_roles_wait_promote", "day", f.PromoteEnd.ToString()) : TechText.T("reallife_roles_state_promote");
+        }
+
         private WorkTab Team(TechDirector d, int day, WorkView view)
         {
             UtilitiesWords w = W;
@@ -792,6 +798,9 @@ namespace RealLifeOverhaul.Ui
             var wornNames = new List<string>(3);
             var wornRoles = new List<string>(3);
             var wornRights = new List<string>(3);
+            var waitNames = new List<string>(4);
+            var waitRoles = new List<string>(4);
+            var waitRights = new List<string>(4);
             var allNames = new List<string>(8);
             var allRoles = new List<string>(8);
             var allJoined = new List<int>(8);
@@ -830,7 +839,15 @@ namespace RealLifeOverhaul.Ui
                     wornRights.Add(w.T("reallife_work_burnout", "Burnout") + " " + (f.Burnout / 10).ToString(Inv));
                 }
                 string state = TalentRules.OfferOpen(f, day) ? TechText.T("reallife_roles_state_offer") : f.NoticeEnd > 0 ? TechText.T("reallife_roles_state_leaving", "day", f.NoticeEnd.ToString())
-                    : f.RaiseAsk > 0 ? TechText.T("reallife_roles_state_asks", "percent", TechText.Bp(f.RaiseAsk)) : null;
+                    : f.RaiseAsk > 0 ? TechText.T("reallife_roles_state_asks", "percent", TechText.Bp(f.RaiseAsk))
+                    : TalentRules.CanPromote(f, day, year, p.MainPoints) ? PromoteState(f) : null;
+                if (TalentRules.Waits(f, day, year, p.MainPoints))
+                {
+                    waitNames.Add(p.Name);
+                    waitRoles.Add(TechText.Role(f.Role) + ", " + (p.Business ?? string.Empty));
+                    waitRights.Add(TalentRules.OfferOpen(f, day) ? TechText.T("reallife_roles_state_offer") : f.RaiseAsk > 0
+                        ? TechText.T("reallife_roles_state_asks", "percent", TechText.Bp(f.RaiseAsk)) : PromoteState(f));
+                }
                 if (inFirm)
                 {
                     allNames.Add(p.Name);
@@ -872,6 +889,17 @@ namespace RealLifeOverhaul.Ui
                 t.Stats.Add(new KeyValuePair<string, string>(w.T("reallife_work_stat_payroll", "Payroll an hour"), TechText.Money((int)(payroll / 100))));
                 t.Stats.Add(new KeyValuePair<string, string>(w.T("reallife_work_stat_morale", "Average morale"), (moraleSum / counted).ToString(Inv)));
                 t.Stats.Add(new KeyValuePair<string, string>(w.T("reallife_work_stat_leaving", "Leaving"), leaving.ToString(Inv)));
+            }
+            if (waitNames.Count > 0)
+            {
+                t.Stats.Add(new KeyValuePair<string, string>(w.T("reallife_roles_sum_waiting", "Waiting for an answer"), waitNames.Count.ToString(Inv)));
+            }
+            if (waitNames.Count > 0)
+            {
+                // what the badge on the phone's app counts, for every business: who waits, for what, and where it is answered (their page)
+                WorkFormBand waiting = WorkBands.People(w.T("reallife_roles_waiting_band", "Waiting for your answer"), waitNames.ToArray(), waitRoles.ToArray(), waitRights.ToArray(), 6);
+                waiting.Rows.Insert(0, new WorkFormRow { Field = WorkField.Text, Value = TechText.T("reallife_roles_badge_about") });
+                WorkBands.AddIfAny(t.Below, waiting);
             }
             WorkBands.AddIfAny(t.Below, WorkBands.People(w.T("reallife_work_band_under_going", "Paid under the going rate"), gapNames.ToArray(), gapRoles.ToArray(), gapRights.ToArray(), 2));
             WorkBands.AddIfAny(t.Below, WorkBands.People(w.T("reallife_work_band_wearing", "Wearing thin"), wornNames.ToArray(), wornRoles.ToArray(), wornRights.ToArray(), 2));
@@ -949,8 +977,8 @@ namespace RealLifeOverhaul.Ui
                 RoleIcon = RoleGlyph(p.Role), Employer = person.Business, EmployerIcon = UiIcon.Store,
                 Status = p.NoticeEnd > 0 ? TechText.T("reallife_roles_state_leaving", "day",
                     p.NoticeEnd.ToString()) : offer ? TechText.T("reallife_roles_state_offer") : p.RaiseAsk > 0 ? TechText.T("reallife_roles_state_asks",
-                    "percent", TechText.Bp(p.RaiseAsk)) : TechText.T("reallife_roles_state_fine"),
-                StatusTone = p.NoticeEnd > 0 || offer || p.RaiseAsk > 0 ? UiRole.Warn : UiRole.Ok, FactLabels = new[] { w.T("reallife_work_col_pay",
+                    "percent", TechText.Bp(p.RaiseAsk)) : TalentRules.CanPromote(p, day, year, person.MainPoints) ? PromoteState(p) : TechText.T("reallife_roles_state_fine"),
+                StatusTone = TalentRules.Waits(p, day, year, person.MainPoints) || p.NoticeEnd > 0 ? UiRole.Warn : UiRole.Ok, FactLabels = new[] { w.T("reallife_work_col_pay",
                     "Pay"), w.T("reallife_work_hired_on", "Joined"), w.T("reallife_work_col_morale", "Morale") },
                 FactValues = new[] { TechText.Rate(paid), TechText.Day(p.Joined), TechText.Mille(p.Morale) } } };
             t.Form = form;
