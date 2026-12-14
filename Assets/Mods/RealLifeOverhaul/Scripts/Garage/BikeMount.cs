@@ -86,6 +86,7 @@ namespace RealLifeOverhaul
         private float _effort = 1f;
         private float _spin, _crank, _steerShown;
         private Vector3 _lastVelocity;
+        private float _launchLogAt;
         private Vector3 _lastPosition;
         private Animator _animator;
         private Transform _player;
@@ -1030,6 +1031,11 @@ namespace RealLifeOverhaul
             {
                 _lastVelocity = velocity;
                 return;
+            }
+            if (BikeRules.Launched(velocity.y - _lastVelocity.y) && Time.fixedTime >= _launchLogAt)
+            {
+                _launchLogAt = Time.fixedTime + 5f;   // on the event only, and not again for five seconds
+                LogLaunch(velocity);
             }
             // Speed lost along the ground counts only after a hit on something that is not the ground (a jolt in the wheels is not a crash).
             if (Fell <= 0f && BikeRules.Crashed(was, BikeRules.Lost(_lastVelocity.x, _lastVelocity.z, velocity.x, velocity.z), SinceHit()))
