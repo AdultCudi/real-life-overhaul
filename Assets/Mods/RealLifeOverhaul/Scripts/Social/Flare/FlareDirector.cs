@@ -301,6 +301,7 @@ namespace RealLifeOverhaul.Flare
                 return;
             }
             _view = view;
+            _app.SetWhy(WhyKeys, WaitingParts);
             RealLifeOverhaul.Ui.UiShell.Face(_app, def);   // the kit's face over the app, once its switch is on (Ui/Shell/UiShell.Tick)
             Badge();
         }
@@ -776,8 +777,24 @@ namespace RealLifeOverhaul.Flare
         {
             if (_app != null && _file != null)
             {
-                _app.SetBadge(_app.Showing ? 0 : _unread + _file.Drafts.Count);
+                Array.Clear(_parts, 0, _parts.Length);
+                WaitingParts(_parts);
+                _app.SetBadge(_app.Showing ? 0 : PhoneApp.Sum(_parts));
             }
+        }
+
+        private static readonly string[] WhyKeys = { "reallife_alert_flare_unread", "reallife_alert_flare_drafts" };
+        private readonly int[] _parts = new int[2];
+
+        /// <summary>What the badge is made of, for the badge and for the app button's tooltip: unread messages and unsent drafts.</summary>
+        private void WaitingParts(int[] n)
+        {
+            if (_file == null)
+            {
+                return;
+            }
+            n[0] = _unread;
+            n[1] = _file.Drafts.Count;
         }
 
         private void OnSave()

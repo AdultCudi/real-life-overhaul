@@ -307,6 +307,7 @@ namespace RealLifeOverhaul.Economy
                 return;
             }
             _view = view;
+            _app.SetWhy(WhyKeys, WaitingParts);
             PhoneApp.Wants[AppId] = RealLifeOverhaul.Ui.ServicesLive.WantFrom;   // a calendar entry opens the app on its tab and row
             RealLifeOverhaul.Ui.UiShell.Face(_app, def);   // the kit's face over the app, once its switch is on (Ui/Shell/UiShell.Tick); the old pages stay the way back
             Badge();
@@ -609,11 +610,24 @@ namespace RealLifeOverhaul.Economy
         /// <summary>How many things wait for the player's answer: contract offers, offers for a business and rivals' businesses for sale.</summary>
         public int Waiting()
         {
+            Array.Clear(_waitParts, 0, _waitParts.Length);
+            WaitingParts(_waitParts);
+            return PhoneApp.Sum(_waitParts);
+        }
+
+        private static readonly string[] WhyKeys = { "reallife_alert_services_cleaning", "reallife_alert_services_sale", "reallife_alert_services_rival" };
+        private readonly int[] _waitParts = new int[3];
+
+        /// <summary>What the number is made of, for the badge and for the app button's tooltip: contract offers, offers for a business, rivals' businesses for sale.</summary>
+        private void WaitingParts(int[] n)
+        {
             if (!_running)
             {
-                return 0;
+                return;
             }
-            return (CleaningOn ? _state.Offers.Count : 0) + (SaleOn ? _state.SaleOffers.Count + _state.RivalSales.Count : 0);
+            n[0] = CleaningOn ? _state.Offers.Count : 0;
+            n[1] = SaleOn ? _state.SaleOffers.Count : 0;
+            n[2] = SaleOn ? _state.RivalSales.Count : 0;
         }
 
         /// <summary>For the save tools: no shift of the mod's stays in any schedule; the timer starts the feature again if an option is on.</summary>

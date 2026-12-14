@@ -45,6 +45,7 @@ namespace RealLifeOverhaul.Tech
             }
             RealLifeOverhaul.Ui.UiShell.Face(_rolesApp, kitDef);   // the kit's face over the app, once its switch is on
             _rolesView = view;
+            _rolesApp.SetWhy("reallife_alert_roles_staff");
             RolesBadge();
         }
 

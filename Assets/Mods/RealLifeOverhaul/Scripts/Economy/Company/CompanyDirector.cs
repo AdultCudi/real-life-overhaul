@@ -478,6 +478,7 @@ namespace RealLifeOverhaul.Economy
                 return;
             }
             _view = view;
+            _app.SetWhy(WhyKeys, WaitingParts);
             RealLifeOverhaul.Ui.UiShell.Face(_app, def);   // the kit's face over the app, once its switch is on (Ui/Shell/UiShell.Tick); the old pages stay the way back
             Badge();
         }
@@ -571,32 +572,46 @@ namespace RealLifeOverhaul.Economy
 
         public int Waiting()
         {
+            Array.Clear(_waitParts, 0, _waitParts.Length);
+            WaitingParts(_waitParts);
+            return PhoneApp.Sum(_waitParts);
+        }
+
+        private static readonly string[] WhyKeys =
+        {
+            "reallife_alert_company_staff", "reallife_alert_company_shops", "reallife_alert_company_claims", "reallife_alert_company_tax", "reallife_alert_company_licences"
+        };
+        private readonly int[] _waitParts = new int[5];
+
+        /// <summary>What the number is made of, for the badge and for the app button's tooltip: staff asks and poaching, shops' strikes and overtime, open claims,
+        /// a tax return, missing licences.</summary>
+        private void WaitingParts(int[] n)
+        {
             if (!_running || _state == null || Save == null)
             {
-                return 0;
+                return;
             }
-            int day = Save.Day, waiting = 0;
+            int day = Save.Day;
             if (On(CompanyPart.Staff))
             {
                 for (int i = 0; i < _state.Staff.Count; i++)
                 {
-                    waiting += (_state.Staff[i].AskDay > 0 ? 1 : 0) + (_state.Staff[i].PoachDay > 0 ? 1 : 0);
+                    n[0] += (_state.Staff[i].AskDay > 0 ? 1 : 0) + (_state.Staff[i].PoachDay > 0 ? 1 : 0);
                 }
                 for (int i = 0; i < _state.Shops.Count; i++)
                 {
-                    waiting += (_state.Shops[i].StrikeFrom > 0 ? 1 : 0) + (_state.Shops[i].OvertimeAsk > 0 ? 1 : 0);
+                    n[1] += (_state.Shops[i].StrikeFrom > 0 ? 1 : 0) + (_state.Shops[i].OvertimeAsk > 0 ? 1 : 0);
                 }
             }
             for (int i = 0; On(CompanyPart.Cover) && i < _state.Claims.Count; i++)
             {
-                waiting += _state.Claims[i].Stage == ClaimStage.Open ? 1 : 0;
+                n[2] += _state.Claims[i].Stage == ClaimStage.Open ? 1 : 0;
             }
-            waiting += On(CompanyPart.Tax) && _state.Tax.ReturnWaiting ? 1 : 0;
+            n[3] = On(CompanyPart.Tax) && _state.Tax.ReturnWaiting ? 1 : 0;
             for (int i = 0; On(CompanyPart.Licences) && i < _shops.Count; i++)
             {
-                waiting += LicenceRules.Missing(_shops[i].File, _shops[i].Needs, day) != 0 ? 1 : 0;
+                n[4] += LicenceRules.Missing(_shops[i].File, _shops[i].Needs, day) != 0 ? 1 : 0;
             }
-            return waiting;
         }
 
         private void BuildAlerts(int day)
