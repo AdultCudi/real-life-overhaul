@@ -83,6 +83,11 @@ namespace RealLifeOverhaul.Ui
             m.CanDestination = MayTravel(card);
             m.CanBizMan = OffersBizMan(card);
             m.BizManLabel = UiText.T("reallife_co_open_bizman");
+            PlaceContactOffer offer = PlaceContactGame.OfferFor(reg);
+            m.CanContact = PlaceContactRules.CanOpen(offer);
+            m.CanCall = PlaceContactRules.CanCall(offer);
+            m.ContactLabel = UiText.T("reallife_map_open_contact");
+            m.CallLabel = UiText.T("reallife_map_call");
             m.Tabs = new[] { UiText.T("reallife_map_tab_overview"), UiText.T("reallife_map_tab_reviews"), UiText.T("reallife_map_tab_business") };
             m.Tab = _placeTab;
             m.Rows = OverviewRows(building);

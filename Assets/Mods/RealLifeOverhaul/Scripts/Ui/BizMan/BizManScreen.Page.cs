@@ -311,7 +311,10 @@ namespace RealLifeOverhaul.Ui
             h.Actions = running && reg.RentedByPlayer
                 ? new[] { new UiActionModel { Label = UiText.T("common_open_in_econoview"), Kind = UiButtonKind.Secondary, Icon = UiIcon.ChartPie, Key = UiAction.Option,
                     Command = UiFirmHead.First + UiFirmHead.Action, Arg = BizManPages.DoEconoView } }
-                : new UiActionModel[0];
+                : PlaceContactRules.CanOpen(PlaceContactGame.OfferFor(reg))   // a shop that is not the player's own: its contact in the game's Contacts
+                    ? new[] { new UiActionModel { Label = UiText.T("reallife_map_open_contact"), Kind = UiButtonKind.Secondary, Icon = UiIcon.Person, Key = UiAction.Option,
+                        Command = UiFirmHead.First + UiFirmHead.Action, Arg = BizManPages.DoContact } }
+                    : new UiActionModel[0];
         }
 
         // The business's state as chips: its security as the game words and colours it, and its open state when it is closed
