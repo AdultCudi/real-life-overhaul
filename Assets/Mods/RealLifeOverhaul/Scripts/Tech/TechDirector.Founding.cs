@@ -585,13 +585,13 @@ namespace RealLifeOverhaul.Tech
                 return false;
             }
             var offers = Cofounders();
-            CofounderOffer offer = d.Cofounder >= 0 && d.Cofounder < offers.Count ? offers[d.Cofounder] : default(CofounderOffer);
-            bool partner = d.Cofounder >= 0 && d.Cofounder < offers.Count;
-            if (partner && (offer.Person != d.PersonNo || offer.Origin != d.PersonFrom || !CofounderFree(offer)))
+            bool partner = d.Cofounder >= 0;
+            if (!FoundRules.PickStands(d.Cofounder, offers, d.PersonNo, d.PersonFrom) || (partner && !CofounderFree(offers[d.Cofounder])))
             {
-                Notifications.ShowError("reallife_found_why_state");   // taken since the page was drawn, or the list moved under the index
+                Notifications.ShowError("reallife_found_why_cofounder");   // taken since the page was drawn, or the list moved or shrank under the index
                 return false;
             }
+            CofounderOffer offer = partner ? offers[d.Cofounder] : default(CofounderOffer);
             if (partner && (_talent == null || _talent.PayrollCount() >= TalentStore.PayrollMost))
             {
                 Notifications.ShowError("reallife_found_why_team");

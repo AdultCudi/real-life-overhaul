@@ -78,5 +78,9 @@ internal static partial class Program
         Check(director.Contains("!_sim.Step(ref slice) || !DemandStep(ref slice)") && director.Contains("PopulationShare.Write(_state, _demand)") && director.Contains("SaveDemand(data);")
               && director.Contains("PopulationShare.Apply(_guest, text, GuestDemand())") && director.Contains("DropDemand();"),
             "population demand sources: the director measures the demand in the day's own slices, saves its line, shares it in part P and takes the host's on a guest");
+        string demandPart = File.ReadAllText(System.IO.Path.Combine(ModScripts(), "Population", "PopulationDirector.Demand.cs"));
+        Check(MethodText(director, "private void GiveUpJob()").Contains("GiveUpDemand();") && MethodText(demandPart, "private void GiveUpDemand()").Contains("_demandBegun = false;")
+              && MethodText(demandPart, "private void GiveUpDemand()").Contains("_demandJob.Abort();") && MethodText(demandPart, "private void DropDemand()").Contains("GiveUpDemand();"),
+            "population demand sources: giving the day's job up also gives its demand measure up, so a host's part never leaves it to finish on the discarded city");
     }
 }
