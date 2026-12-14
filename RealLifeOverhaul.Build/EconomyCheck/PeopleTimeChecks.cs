@@ -92,7 +92,8 @@ internal static partial class Program
         Check(outcome.IndexOf("GreetSpan apart = SocialDateRules.SpanOfApart(", StringComparison.Ordinal) is int a2 && a2 > 0 && a2 < outcome.IndexOf("SocialLife.Contacted(_who);", StringComparison.Ordinal)
               && outcome.Contains("SocialCatalogue.PartingBy[(int)apart]") && !outcome.Contains("SocialCatalogue.Parting)"),
             "people, time: a drop by reads the days apart before its contact is noted and parts by them");
-        Check(dialog.Contains("_apart = _p != null ? SocialDateRules.SpanOfApart(SocialDateRules.ApartDays(SocialLife.Day, _p.LastContactDay, _p.LastOutingDay, _p.MetDay)) : GreetSpan.Same;")
+        Check(dialog.Contains("_apartDays = _p != null ? SocialDateRules.ApartDays(SocialLife.Day, _p.LastContactDay, _p.LastOutingDay, _p.MetDay) : 0;")
+              && dialog.Contains("_apart = SocialDateRules.SpanOfApart(_apartDays);")
               && dialog.Contains("SocialCatalogue.CallFriendBy[(int)_apart]") && dialog.Contains("SocialCatalogue.CallCloseBy[(int)_apart]") && dialog.Contains("SocialCatalogue.CallLoveBy[(int)_apart]")
               && dialog.Contains("SocialCatalogue.CallMomBy[(int)_apart]") && Occurs(dialog, "SocialCatalogue.ChatByeBy[(int)_apart]") == 3 && !dialog.Contains("SocialCatalogue.ChatBye)") && !dialog.Contains(": SocialCatalogue.ChatBye));")
               && !ModSource(@"Giving\GivingTalk.cs").Contains("SocialCatalogue.ChatBye)"),
@@ -101,6 +102,30 @@ internal static partial class Program
               && MemberText(phone, "private static Action<string, Dictionary<string, string>> KeepToTheDays(").Contains("SocialDateRules.SpeaksOfTimeApart(words)")
               && MemberText(phone, "private static bool Social(").Contains("KeepToTheDays(person, intent, key, data, send)"),
             "people, time: a news text goes by the days apart, and the model's text of a long time apart gives way to the written one for a gap of days");
+
+        // The model's reply to words typed in a call, the family's model texts and the drinks invitation keep to the days too.
+        Check(SocialDateRules.WordsFit(1, "Hi. What's new?") && !SocialDateRules.WordsFit(1, "Hey you, it's been too long!") && !SocialDateRules.WordsFit(0, "Don't be a stranger")
+              && SocialDateRules.WordsFit(SocialDateRules.GreetWeekDays - 1, "Hello, long time no see") == false && SocialDateRules.WordsFit(SocialDateRules.GreetWeekDays, "It's been too long")
+              && SocialDateRules.WordsFit(30, "I haven't heard from you in ages") && SocialDateRules.WordsFit(1, null),
+            "people, time: the model's words of a long time apart fit a gap of five days or more and not one of a day or two");
+        string composer = ModSource(@"Social\PersonDialog.Composer.cs");
+        string held = MemberText(phone, "private static bool Hold(");
+        Check(MemberText(composer, "private void AnswerCame(").Contains("!_drifted && !SocialDateRules.WordsFit(_apartDays, words)")
+              && dialog.Contains("_drifted = _p != null && _p.Drifted;")
+              && held.IndexOf("HeldPerson(who)", StringComparison.Ordinal) is int h1 && h1 > 0 && h1 < held.IndexOf("Request(intent, branch, from, key, data,", StringComparison.Ordinal)
+              && held.Contains("KeepToTheDays(person, intent, key, data, send)") && !held.Contains("data, send);"),
+            "people, time: a call's model reply to typed words and the partner's, Mom's and the roommate's model texts are kept to the days apart like a friend's");
+        bool soon = true;
+        foreach (OutingDef def in SocialCatalogue.Outings)
+        {
+            string recent = def.InviteFor(1), longAgo = def.InviteFor(SocialDateRules.GreetWeekDays);
+            words.TryGetValue(recent ?? string.Empty, out string said);
+            soon &= recent != null && longAgo == def.Invite && said != null && !SocialDateRules.SpeaksOfTimeApart(said)
+                    && said.IndexOf("been a week", StringComparison.OrdinalIgnoreCase) < 0 && said.IndexOf("a while", StringComparison.OrdinalIgnoreCase) < 0;
+        }
+        Check(soon && SocialCatalogue.Outing(PlanKind.Drinks).InviteFor(1) != SocialCatalogue.Outing(PlanKind.Drinks).Invite
+              && contact.Contains("def.InviteFor(apart)") && !contact.Contains("def.Invite,"),
+            "people, time: an invitation that says it has been a week is sent only after five days apart, and one made a day or two after has no time claim");
 
         // The old friend's lines and his texts never claim a time.
         bool plain = true;
@@ -161,6 +186,41 @@ internal static partial class Program
         }
         mix &= SocialFriendsRules.Bring(cast, cast.Length, 100, out bool tieWoman, out _) == 5 && tieWoman && SocialFriendsRules.Bring(cast, cast.Length, 101, out bool tieMan, out _) == 3 && !tieMan;
         Check(mix, "friends brought: with more men met a woman is brought although two men come first in the cast; on a tie it goes by the day");
+
+        // A player who keeps saying no is not brought one sex: the people turned down count in the mix, and on a tie the sex turned down last is not repeated.
+        for (int i = 0; i < cast.Length; i++)
+        {
+            cast[i].TurnedAwayDay = 0;
+            cast[i].Met = i < 2;
+            cast[i].Female = i % 2 == 1;   // Mom is family and the one met is a woman; to meet: men at 2, 4, 6 and women at 3, 5, 7
+        }
+        bool rotate = true;
+        foreach (int when in new[] { 100, 101 })
+        {
+            for (int i = 0; i < cast.Length; i++)
+            {
+                cast[i].TurnedAwayDay = 0;
+            }
+            int at = SocialFriendsRules.Bring(cast, cast.Length, when, out bool due, out _);
+            rotate &= at == 2 && !due;   // one woman met: a man is due
+            cast[at].TurnedAwayDay = when;
+            at = SocialFriendsRules.Bring(cast, cast.Length, when, out due, out _);
+            rotate &= at == 3 && due;    // a man turned down: the tally is level and he is not repeated, on an even day and on an odd one
+            cast[at].TurnedAwayDay = when;
+            at = SocialFriendsRules.Bring(cast, cast.Length, when, out due, out _);
+            rotate &= at == 4 && !due;   // a woman turned down too: two women to one man
+            cast[at].TurnedAwayDay = when;
+            at = SocialFriendsRules.Bring(cast, cast.Length, when, out due, out _);
+            rotate &= at == 5 && due;
+            at = SocialFriendsRules.Bring(cast, cast.Length, when + SocialFriendsRules.TurnedAwayDays, out due, out _);
+            rotate &= at == 2 && !due;   // after the days the mix is of those met again
+        }
+        for (int i = 0; i < cast.Length; i++)
+        {
+            cast[i].TurnedAwayDay = i == 2 ? 100 : i == 3 ? 101 : i == 4 ? 99 : 0;   // two men and a woman turned down, the woman on the latest day
+        }
+        rotate &= SocialFriendsRules.Bring(cast, cast.Length, 102, out bool lastWoman, out _) == 6 && !lastWoman;   // level at two and two: not a woman again
+        Check(rotate, "friends brought: somebody turned down counts in the mix, so a friend does not bring the same sex again after a no, and after the days it is of the people met");
 
         // The save: a turned down person is kept, a record from before it loads as it was.
         const string key = "reallife:social_friends";

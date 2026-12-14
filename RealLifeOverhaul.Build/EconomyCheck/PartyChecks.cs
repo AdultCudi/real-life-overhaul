@@ -1672,6 +1672,19 @@ internal static partial class Program
         Check(begins && over.State == StaffEventState.Cancelled && w.Back - before == op && w.Closures.Count == 1,
             "staff events: seen 30 minutes after its hour an event still begins and the business is shut for the hours left; at 31 minutes it is called off, whole money back, nothing shut");
 
+        // The test button 'start this hour' moves an event to a start the next look still finds in time, whatever the minute and however far the clock ran by then.
+        bool testOk = true;
+        for (int now = 1440 * 3; now < 1440 * 3 + 120; now++)
+        {
+            int start = PartyRules.EventTestStart(now);
+            for (int later = now; later <= now + PartyCatalogue.EventTestMargin; later++)
+            {
+                testOk &= start % 60 == 0 && start >= now / 60 * 60 && start <= now / 60 * 60 + 60 && (later < start || later - start <= PartyCatalogue.EventLateMinutes);
+            }
+        }
+        Check(testOk && PartyRules.EventTestStart(1440 * 3 + 29) == 1440 * 3 + 60 && PartyRules.EventTestStart(1440 * 3 + 19) == 1440 * 3 && PartyRules.EventTestStart(1440 * 4 - 1) == 1440 * 4,
+            "staff events: the test's start moves an event to the next hour from minute 20, so a look up to 10 game minutes later never finds it late, and over midnight to the next day");
+
         // An event nobody could come to gives the money back, counts for the week, and the manager does not book it again the next day.
         PartyWorld wm = PartyShop(out List<StaffHand> sick, 3);
         for (int i = 0; i < sick.Count; i++)
@@ -2108,7 +2121,7 @@ internal static partial class Program
                   && ModSource(@"Core\FeatureOwners.cs").Contains("{ \"RealLifeOverhaul.Parties\", \"parties\" }"),
             "parties wiring: the feature has its entry, its option, its save line, its Guide page and three tests in Options");
         Check(tests.Contains("int now = _world.Now, start = NextHour(now)") && tests.Contains("_world.FindVenue(kind, start, PartyCatalogue.InviteMinutes)") && !tests.Contains("PartyRules.Stamp(day, hour)")
-              && tests.Contains("int start = EventStart(now);") && tests.Contains("now % 60 <= PartyCatalogue.EventLateMinutes"),
+              && tests.Contains("int start = EventStart(now);") && tests.Contains("PartyRules.EventTestStart(now)") && !tests.Contains("now % 60 <= PartyCatalogue.EventLateMinutes"),
             "parties tests: the test invitation starts at the next hour, so it can be answered, and a planned event is moved to an hour it can still begin in");
         string[] free = { "PartyCatalogue.cs", "PartyFile.cs", "IPartyWorld.cs", "PartyRules.cs", "PartyDesk.cs", "StaffDesk.cs", "PartyStore.cs", "PartyHosted.cs", "PartyKeys.cs" };
         bool gameFree = free.All(file => !ModSource(@"Parties\" + file).Contains("UnityEngine") && !ModSource(@"Parties\" + file).Contains("System.Random") && !ModSource(@"Parties\"
