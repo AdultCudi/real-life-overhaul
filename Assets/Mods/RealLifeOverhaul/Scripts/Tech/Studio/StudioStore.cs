@@ -46,7 +46,8 @@ namespace RealLifeOverhaul.Tech
                     .Add(g.Reported).Add(g.Asks).Add(g.Project).Add(g.ProjectArg).Add(g.ProjectDone).Add(g.ProjectWork).Add(g.Updates).Add(g.AddOns).Add(g.AddOnSold)
                     .Add(g.AddOnWindow).Add(g.AddOnStart).Add(g.Localised).Add(g.DrmRemoved).Add(g.Advance).Add(g.Royalties).Add(g.Fans).Add(g.Burnt).Add(g.Award)
                     .Add(g.RoyaltyGross)
-                    .Add(g.Bonus).Add(g.Leads).Add(g.BonusDone).Add(g.LeadsPaid).Add(g.LastLeadsPay).Add(g.SalesLast).Add(SalesText(g)).Add(ReviewsText(g)).Add(g.Daily).Add(g.Outsourced).Add(g.OutsourcedPaid);
+                    .Add(g.Bonus).Add(g.Leads).Add(g.BonusDone).Add(g.LeadsPaid).Add(g.LastLeadsPay).Add(g.SalesLast)
+                    .Add(SalesText(g)).Add(ReviewsText(g)).Add(g.Daily).Add(g.Outsourced).Add(g.OutsourcedPaid);
             }
             w.Part('d');
             foreach (GameDraft d in f.Drafts)

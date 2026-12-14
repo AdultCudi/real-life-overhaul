@@ -143,7 +143,8 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
-        /// <summary>A manager outsources when the scope has work to buy and the studio's points a day could not build its own part inside the scope's ordinary days: a big team keeps its work, a small one buys.</summary>
+        /// <summary>A manager outsources when the scope has work to buy and the studio's points a day could not build its own part inside the scope's ordinary days.
+        /// A big team keeps its work, a small one buys.</summary>
         private bool StudioNeedsVendors(GameDraft d, string place)
         {
             if (d == null)

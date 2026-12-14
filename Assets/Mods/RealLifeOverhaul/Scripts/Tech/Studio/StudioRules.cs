@@ -340,7 +340,8 @@ namespace RealLifeOverhaul.Tech
             built += polish ? test : 0;
             g.Done = Math.Min(Math.Max(g.Work, g.Done), g.Done + built);
             // new bugs hide in the work: half the rate a service's features take, carried in thousandths so a small team's few points count too
-            long bugs = built * Math.Max(30, c.Faults) + g.BugCarry;
+            // the vendors' share of the work hides its bugs too, so outsourcing buys days and costs no fewer bugs
+            long bugs = built * Math.Max(30, c.Faults) * 1000 / (1000 - Clamp(g.Outsourced, 0, 900)) + g.BugCarry;
             g.Hidden = (int)Math.Min(int.MaxValue, g.Hidden + bugs / 2000);
             g.BugCarry = bugs % 2000;
             return built;

@@ -564,9 +564,9 @@ internal static partial class Program
         {
             var d = new GameDraft { Place = StudioPlace, Genre = (int)Genre.Adventure, Platform = (int)Platform.Pc, Budget = BudgetStep(budget), Price = 2 };
             GameDev old = StudioRules.Greenlight(d, 7, new[] { StudioRules.AsPlanned, StudioRules.SelfPublish, StudioRules.NoDrm }, false, 0);
-            GameDev same = OutsourceGame(budget, StudioRules.AsPlanned, 0);
+            GameDev unchanged = OutsourceGame(budget, StudioRules.AsPlanned, 0);
             long work = StudioRules.WorkFor(StudioRules.BudgetAt(BudgetStep(budget)), StudioRules.AsPlanned, false);
-            today &= old.Outsourced == 0 && old.Work == work && old.Plan == work && same.Outsourced == 0 && same.Work == work && same.Plan == work && OutsourceGame(budget, StudioRules.AsPlanned, 5).Outsourced == 0;
+            today &= old.Outsourced == 0 && old.Work == work && old.Plan == work && unchanged.Outsourced == 0 && unchanged.Work == work && unchanged.Plan == work && OutsourceGame(budget, StudioRules.AsPlanned, 5).Outsourced == 0;
         }
         GameDev indie = OutsourceGame(ScaleCatalogue.BudgetTypical[0], StudioRules.AsPlanned, 1);
         Check(today && indie.Outsourced == 0 && indie.Work == StudioRules.WorkFor(StudioRules.BudgetAt(BudgetStep(ScaleCatalogue.BudgetTypical[0])), StudioRules.AsPlanned, false),
@@ -613,7 +613,7 @@ internal static partial class Program
             int da = OutsourceBuild(a, TechPlanCrew(points * (1000 - o) / 1000), StudioPace.Normal, out _, out _);
             int db = OutsourceBuild(b, TechPlanCrew(points), StudioPace.Normal, out _, out _);
             same &= Math.Abs(da - db) * 50 <= db && Math.Abs(StudioRules.Quality(a) - StudioRules.Quality(b)) <= 2 && Math.Abs(a.Found + a.Hidden - b.Found - b.Hidden) * 20 <= Math.Max(20, b.Found + b.Hidden);
-            seen += (Scope)scope + " " + da + "/" + db + " days, quality " + StudioRules.Quality(a) + "/" + StudioRules.Quality(b) + "; ";
+            seen += (Scope)scope + " " + da + "/" + db + " days, quality " + StudioRules.Quality(a) + "/" + StudioRules.Quality(b) + ", bugs " + (a.Found + a.Hidden) + "/" + (b.Found + b.Hidden) + "; ";
         }
         Check(same, "outsource: with its own share of the points a game takes the days, reaches the quality and hides the bugs of the whole game with the whole crew (" + seen + ")");
         // the cost: the studio's part plus the vendors, against the whole at the studio's cost

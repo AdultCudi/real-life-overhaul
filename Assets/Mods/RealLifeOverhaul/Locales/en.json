@@ -41316,7 +41316,7 @@
   "reallife_studio_pitch_in_house_trade": "The studio builds all of it.",
   "reallife_studio_pitch_outsource": "Outsource the rest",
   "reallife_studio_pitch_outsource_trade": "Vendors build 30% of a mid game and 60% of a big one, at 15% over the studio's own cost. An indie game has nothing to outsource.",
-  "reallife_studio_budget_trade_out": "{points} work points. If you outsource at the pitch, vendors build {out} and your team {inhouse}: about {days} days with your team as it is, or {people} mid-level people for a year, and you have {have}. This genre's games usually cost {usual}.",
+  "reallife_studio_budget_trade_out": "{points} work points. If you outsource, vendors build {out} and your team {inhouse}: about {days} days with your team as it is, or {people} mid-level people for a year, and you have {have}. This genre's games usually cost {usual}.",
   "reallife_studio_build_out": "Outsourced: {share} of the work, {paid} paid to vendors so far.",
   "reallife_transaction_tech_game_outsource": "Game outsourcing: {name}",
   "reallife_transaction_tech_game_outsource_label": "Game outsourcing"
