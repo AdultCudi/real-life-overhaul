@@ -148,6 +148,11 @@ namespace RealLifeOverhaul.Tech
         public const int PointCents = 3125;         // ...so a work point costs this many cents (a mid-level in good heart gives FirmsCatalogue.PointsPerDay)
         public const int LaunchShare = 50;          // thousandths of a budget kept for the launch: the build, the stores, the press kit
 
+        /// <summary>Thousandths of a game's work that vendors can build when the pitch outsources it, by scope (indie, mid, big): big games buy half or more of their art, cinematics, audio and testing.</summary>
+        public static readonly int[] OutsourceShare = { 0, 300, 600 };
+        public const int OutsourcePremium = 150;    // thousandths dearer than the studio's own work, the vendors' margin and the handover, so the choice costs something
+        public const int OutsourceMinutes = 10;     // desk minutes the pitch's fourth step takes when the player outsources
+
         /// <summary>The budgets the concept offers, cents: the slider's steps across the three scopes (ScaleRules.ScopeOf names each).</summary>
         public static readonly long[] Budgets =
         {

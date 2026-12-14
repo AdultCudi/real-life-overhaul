@@ -523,6 +523,155 @@ internal static partial class Program
         Check(bigLine.Length < 200000 && StudioStore.Read(bigLine, out _).Games.Count == StudioCatalogue.GamesStored, "studio: a full studio's line is " + bigLine.Length + " characters, a small part of a save");
     }
 
+    // ---------------------------------------------------------------- outsourcing a big game at the pitch
+
+    // A game's days counted as the director counts them (Build, then Advance with a milestone held at once), the vendors' pay summed each day as the studio books it.
+    private static int OutsourceBuild(GameDev g, StudioCrew crew, int pace, out long paid, out long built)
+    {
+        int day = 0;
+        paid = 0;
+        built = 0;
+        while (g.Phase <= (int)GamePhase.Polish && day < 30000)
+        {
+            long b = StudioRules.Build(g, crew, 1000, day, pace);
+            built += b;
+            paid += StudioRules.OutsourceDay(g, b);
+            if (StudioRules.Advance(g, day) == 1)
+            {
+                StudioRules.ApplyMilestone(g, StudioRules.Hold, StudioRules.Normal, day, pace);
+            }
+            day++;
+        }
+        return day;
+    }
+
+    private static GameDev OutsourceGame(long budget, int ambition, int outsource, bool own = false)
+    {
+        var d = new GameDraft { Place = StudioPlace, Genre = (int)Genre.Adventure, Platform = (int)Platform.Pc, Budget = BudgetStep(budget), Price = 2 };
+        return StudioRules.Greenlight(d, 7, new[] { ambition, StudioRules.SelfPublish, StudioRules.NoDrm, outsource }, own, 0);
+    }
+
+    // The pitch's fourth step: vendors build a share of a mid or big game's work, paid as the studio's overheads are, so a 50 desk studio can make a big game.
+    private static void StudioOutsource()
+    {
+        // the numbers
+        Check(StudioCatalogue.OutsourceShare.Length == 3 && StudioCatalogue.OutsourceShare[0] == 0 && StudioCatalogue.OutsourceShare[1] == 300 && StudioCatalogue.OutsourceShare[2] == 600
+              && StudioCatalogue.OutsourcePremium == 150 && StudioRules.OutsourceOf(-4) == 0 && StudioRules.OutsourceOf(1) == 300 && StudioRules.OutsourceOf(2) == 600 && StudioRules.OutsourceOf(99) == 600,
+            "outsource: vendors build 0, 300 and 600 thousandths of an indie, mid and big game at 150 thousandths over the studio's cost, the scope clamped");
+        // an old caller's three choices, and the choice left on "our people only", are today's game; an indie game outsources nothing whatever is chosen
+        bool today = true;
+        foreach (long budget in new[] { ScaleCatalogue.BudgetTypical[0], ScaleCatalogue.BudgetTypical[1], 2000000000L, ScaleCatalogue.BudgetTypical[2] })
+        {
+            var d = new GameDraft { Place = StudioPlace, Genre = (int)Genre.Adventure, Platform = (int)Platform.Pc, Budget = BudgetStep(budget), Price = 2 };
+            GameDev old = StudioRules.Greenlight(d, 7, new[] { StudioRules.AsPlanned, StudioRules.SelfPublish, StudioRules.NoDrm }, false, 0);
+            GameDev same = OutsourceGame(budget, StudioRules.AsPlanned, 0);
+            long work = StudioRules.WorkFor(StudioRules.BudgetAt(BudgetStep(budget)), StudioRules.AsPlanned, false);
+            today &= old.Outsourced == 0 && old.Work == work && old.Plan == work && same.Outsourced == 0 && same.Work == work && same.Plan == work && OutsourceGame(budget, StudioRules.AsPlanned, 5).Outsourced == 0;
+        }
+        GameDev indie = OutsourceGame(ScaleCatalogue.BudgetTypical[0], StudioRules.AsPlanned, 1);
+        Check(today && indie.Outsourced == 0 && indie.Work == StudioRules.WorkFor(StudioRules.BudgetAt(BudgetStep(ScaleCatalogue.BudgetTypical[0])), StudioRules.AsPlanned, false),
+            "outsource: three choices or our people only give today's game exactly, and an indie game that outsources has nothing to outsource");
+        // the outsourced game: the studio's part of the plan and of the work, the lean and the ambitious alike, never below a hundred
+        bool part = true;
+        foreach (int ambition in new[] { StudioRules.Lean, StudioRules.AsPlanned, StudioRules.Ambitious })
+        {
+            foreach (int scope in new[] { 1, 2 })
+            {
+                long budget = ScaleCatalogue.BudgetTypical[scope];
+                GameDev g = OutsourceGame(budget, ambition, 1);
+                long all = StudioRules.WorkFor(g.Budget, ambition, false), planned = StudioRules.WorkFor(g.Budget, StudioRules.AsPlanned, false);
+                part &= g.Outsourced == StudioCatalogue.OutsourceShare[scope] && g.Work == all * (1000 - g.Outsourced) / 1000 && g.Plan == planned * (1000 - g.Outsourced) / 1000 && g.Work >= 100;
+            }
+        }
+        GameDev big = OutsourceGame(2000000000L, StudioRules.AsPlanned, 1);
+        Check(part && big.Work == StudioRules.WorkFor(2000000000L, StudioRules.AsPlanned, false) * 400 / 1000 && big.Outsourced == 600 && StudioRules.InHouse(10, 600) == 4 && StudioRules.InHouse(10, 5000) == 1,
+            "outsource: a big game's work and plan are four tenths of the whole, a mid game's seven tenths, lean and ambitious scaling alike");
+        // the days: the smallest big game with fifty mid-levels (400 points a day) at Brisk
+        StudioCrew fifty = TechPlanCrew(50 * FirmsCatalogue.PointsPerDay);
+        int withVendors = OutsourceBuild(OutsourceGame(2000000000L, StudioRules.AsPlanned, 1), fifty, StudioPace.Brisk, out long paid, out long built);
+        int alone = OutsourceBuild(OutsourceGame(2000000000L, StudioRules.AsPlanned, 0), fifty, StudioPace.Brisk, out long none, out _);
+        Check(withVendors <= 300 && alone > 600 && none == 0,
+            "outsource: fifty mid-levels at Brisk make the smallest big game in " + withVendors + " days with vendors (at most 300) and in " + alone + " without (more than 600)");
+        // the vendors' pay adds up to the total, and a premium booked on the studio's own points is refused
+        long total = StudioRules.OutsourceTotal(StudioRules.BudgetAt(BudgetStep(2000000000L)), 2, false, StudioRules.AsPlanned);
+        long wrong = 0;
+        GameDev twin = OutsourceGame(2000000000L, StudioRules.AsPlanned, 1);
+        OutsourceBuild(twin, fifty, StudioPace.Brisk, out _, out long builtTwin);
+        wrong = builtTwin * StudioCatalogue.PointCents * (1000 + StudioCatalogue.OutsourcePremium) / 1000;   // the premium on the in-house points: the wrong rule
+        Check(total > 0 && Math.Abs(paid - total) <= total / 50 + withVendors && Math.Abs(wrong - total) > total / 50 + withVendors && StudioRules.OutsourceDay(null, 100) == 0
+              && StudioRules.OutsourceDay(OutsourceGame(2000000000L, StudioRules.AsPlanned, 0), 100) == 0 && StudioRules.OutsourceDay(twin, 0) == 0 && StudioRules.OutsourceDay(twin, -3) == 0,
+            "outsource: the vendors' days of pay add up to " + paid + " against the total " + total + " within a cent a day, a premium on the studio's own points does not (" + wrong + "), and a day nobody builds or a game that does not outsource costs nothing");
+        // the same game with and without: quality, bugs and days match a crew of the studio's share
+        bool same = true;
+        string seen = "";
+        foreach (int scope in new[] { 1, 2 })
+        {
+            long budget = ScaleCatalogue.BudgetTypical[scope];
+            int o = StudioCatalogue.OutsourceShare[scope];
+            long points = StudioRules.WorkFor(budget, StudioRules.AsPlanned, false) / ScaleCatalogue.DevDays[scope];
+            GameDev a = OutsourceGame(budget, StudioRules.AsPlanned, 1), b = OutsourceGame(budget, StudioRules.AsPlanned, 0);
+            int da = OutsourceBuild(a, TechPlanCrew(points * (1000 - o) / 1000), StudioPace.Normal, out _, out _);
+            int db = OutsourceBuild(b, TechPlanCrew(points), StudioPace.Normal, out _, out _);
+            same &= Math.Abs(da - db) * 50 <= db && Math.Abs(StudioRules.Quality(a) - StudioRules.Quality(b)) <= 2 && Math.Abs(a.Found + a.Hidden - b.Found - b.Hidden) * 20 <= Math.Max(20, b.Found + b.Hidden);
+            seen += (Scope)scope + " " + da + "/" + db + " days, quality " + StudioRules.Quality(a) + "/" + StudioRules.Quality(b) + "; ";
+        }
+        Check(same, "outsource: with its own share of the points a game takes the days, reaches the quality and hides the bugs of the whole game with the whole crew (" + seen + ")");
+        // the cost: the studio's part plus the vendors, against the whole at the studio's cost
+        bool cost = true;
+        string costs = "";
+        for (int scope = 1; scope <= 2; scope++)
+        {
+            long budget = ScaleCatalogue.BudgetTypical[scope];
+            long whole = StudioRules.WorkFor(budget, StudioRules.AsPlanned, false) * StudioCatalogue.PointCents;
+            long with = StudioRules.InHouse(whole, StudioRules.OutsourceOf(scope)) + StudioRules.OutsourceTotal(budget, scope, false, StudioRules.AsPlanned);
+            cost &= with >= whole && with * 1000 <= whole * 1120;
+            costs += (Scope)scope + " " + with * 1000 / whole + "; ";
+        }
+        Check(cost, "outsource: a game with vendors costs between 1.0 and 1.12 of the same game without (thousandths: " + costs + ")");
+        // the save: both fields round trip; a record of an older save, without them, reads as no vendors
+        StudioFile f = StudioFileFor(5);
+        GameDev saved = OutsourceGame(2000000000L, StudioRules.AsPlanned, 1);
+        saved.OutsourcedPaid = 123456789L;
+        f.Games.Add(saved);
+        string line = StudioStore.Write(f);
+        StudioFile back = StudioStore.Read(line, out _);
+        GameDev none0 = OutsourceGame(2000000000L, StudioRules.AsPlanned, 0);
+        StudioFile plain = StudioFileFor(5);
+        plain.Games.Add(none0);
+        string plainLine = StudioStore.Write(plain);
+        int cut = plainLine.IndexOf("~d", StringComparison.Ordinal);
+        string older = cut > 4 && plainLine.Substring(0, cut).EndsWith("|0|0", StringComparison.Ordinal) ? plainLine.Substring(0, cut - 4) + plainLine.Substring(cut) : "";
+        StudioFile oldBack = older.Length > 0 ? StudioStore.Read(older, out _) : null;
+        Check(back != null && back.Games.Count == 1 && back.Games[0].Outsourced == 600 && back.Games[0].OutsourcedPaid == 123456789L && StudioStore.Write(back) == line
+              && oldBack != null && oldBack.Games.Count == 1 && oldBack.Games[0].Outsourced == 0 && oldBack.Games[0].OutsourcedPaid == 0 && oldBack.Games[0].Work == none0.Work,
+            "outsource: the save keeps the vendors' share and what was paid, and the line of an older save reads as no vendors");
+        // the wiring: the fourth step at the pitch, the day's booking, the manager's pick, the transaction's name
+        string links = ModSource("Wiring/Wiring.StudioLinks.cs"), desk = ModSource("Tech/TechDirector.StudioDesk.cs"), day = ModSource("Tech/TechDirector.Studio.cs");
+        string bizLines = ModSource("Economy/BizLines.cs"), gameSrc = ModSource("Tech/Studio/StudioGame.cs"), rivals = ModSource("Tech/Studio/StudioRules.Rivals.cs");
+        Check(links.Contains("S(\"reallife_studio_pitch_step_build\", C(\"reallife_studio_pitch_in_house\", 0), C(\"reallife_studio_pitch_outsource\", StudioCatalogue.OutsourceMinutes))")
+              && desk.Contains("if (step == 3)") && desk.Contains("StudioNeedsVendors(d, place)") && day.Contains("StudioRules.OutsourceDay(g, built)") && day.Contains("StudioGame.OutsourceKey")
+              && day.Contains("g.OutsourcedPaid += vend;") && bizLines.Contains("P + \"tech_game_outsource\"") && gameSrc.Contains("OutsourceKey = \"reallife_transaction_tech_game_outsource\"")
+              && !rivals.Contains("WorkFor("),
+            "outsource: the pitch has the fourth step, a manager buys only when the desks cannot, a building day books the vendors on the studio and the game, and the rivals never build by work points");
+        // the texts
+        Dictionary<string, string> en = LocaleFile("en");
+        string[] keys =
+        {
+            "reallife_studio_pitch_step_build", "reallife_studio_pitch_in_house", "reallife_studio_pitch_in_house_trade", "reallife_studio_pitch_outsource", "reallife_studio_pitch_outsource_trade",
+            "reallife_studio_budget_trade_out", "reallife_studio_build_out", "reallife_transaction_tech_game_outsource", "reallife_transaction_tech_game_outsource_label"
+        };
+        bool texts = true;
+        foreach (string k in keys)
+        {
+            texts &= en.TryGetValue(k, out string t) && t.Length > 0 && t.Length <= 240 && !t.Contains('!') && !t.Contains(';') && !t.Contains("\u2014") && !t.Contains("\u2013") && !t.Contains(" - ");
+        }
+        string trade = en["reallife_studio_pitch_outsource_trade"];
+        Check(texts && trade.Contains(StudioCatalogue.OutsourceShare[1] / 10 + "% of a mid") && trade.Contains(StudioCatalogue.OutsourceShare[2] / 10 + "% of a big")
+              && trade.Contains(StudioCatalogue.OutsourcePremium / 10 + "% over") && en["reallife_guide_studio"].Contains("{studio_outsource_big}") && en["reallife_guide_studio"].Contains("<b>Who builds it?</b>")
+              && ModSource("Tech/Studio/StudioViews.cs").Contains("P + \"budget_trade_out\"") && ModSource("Tech/Studio/StudioViews.cs").Contains("P + \"build_out\""),
+            "outsource: the new texts are short and plain, the choice's line says the shares and the premium the catalogue holds, the Guide and the pages use them");
+    }
+
     // ---------------------------------------------------------------- the screens
 
     private static readonly Regex StudioKey = new Regex(@"^reallife_[a-z0-9_]+$|^common_[a-z0-9_]+$", RegexOptions.Compiled);

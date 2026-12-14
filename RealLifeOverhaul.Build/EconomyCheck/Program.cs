@@ -972,6 +972,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--outsource")
+        {
+            StudioOutsource();   // (the pitch's outsourcing of a big game alone: StudioChecks.More.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length >= 1 && args[0] == "--sector")
         {
             SectorChecks(); // (the other tech firms alone, while working on them: SectorChecks.cs; "sector" after it prints the markets and the sims)
