@@ -1203,6 +1203,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--sale-review")
+        {
+            SaleReviewChecks();   // (the lawyer's reading of an offer for a firm, while working on it: SaleReviewChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--exit-job")
         {
             ExitJobChecks();   // (the job an acqui-hire opens, while working on it: ExitJobChecks.cs)
@@ -2222,6 +2228,7 @@ internal static partial class Program
         ExitBasisChecks();   // shares bought back carry their cost, and the whole listed company's founder is taxed on a sale or a won bid (ExitBasisChecks.cs)
         ExitJobChecks();
         SaleTermChecks();   // the terms a firm's sale is accepted on: shares, a slice, an earn-out, a contract; never more than their rules, nothing twice, a lock that holds (SaleTermChecks.cs)
+        SaleReviewChecks();   // the lawyer reads an offer for a firm: every case, a contract's loss, Law 39 against 40, nothing changed, the session and the texts (SaleReviewChecks.cs)
         StartupRivalsChecks();
         Firms();
         Competitors();

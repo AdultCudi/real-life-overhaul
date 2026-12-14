@@ -226,7 +226,9 @@ namespace RealLifeOverhaul.Tech
                 .Fact("terms_boss_years", () => Whole(SaleTermCatalogue.BossYears[0]) + " or " + Whole(SaleTermCatalogue.BossYears[1]))
                 .Fact("terms_review", () => Whole(SaleTermCatalogue.ReviewDays))
                 .Fact("terms_keep", () => Mille(SaleTermCatalogue.KeepMille))
-                .Fact("terms_most", () => Whole(SaleTermCatalogue.OpenMost));
+                .Fact("terms_most", () => Whole(SaleTermCatalogue.OpenMost))
+                .Fact("review_minutes", () => Whole(SaleReviewRules.Minutes))
+                .Fact("review_law", () => Whole(TermsCatalogue.LawToRead));
         }
 
         private static string Firms()

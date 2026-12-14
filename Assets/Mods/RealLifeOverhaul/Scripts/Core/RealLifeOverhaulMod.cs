@@ -1492,6 +1492,7 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_vc_test_terms", () => Tech.TechDirector.Instance?.TestTerms())
                 .AddButton("reallife_exit_test_stock", () => Tech.TechDirector.Instance?.TestExitStock())
                 .AddButton("reallife_exit_test_offer", () => Tech.TechDirector.Instance?.TestExitOffer())
+                .AddButton("reallife_exit_test_review", () => Tech.TechDirector.Instance?.TestExitReview())
                 .AddButton("reallife_exit_test_pricing", () => Tech.TechDirector.Instance?.TestExitPricing())
                 .AddButton("reallife_exit_test_hire", () => Tech.TechDirector.Instance?.TestStartupHire())
                 .AddButton("reallife_exit_test_lead", () => Tech.TechDirector.Instance?.TestExitLead())
