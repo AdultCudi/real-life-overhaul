@@ -176,6 +176,8 @@ namespace RealLifeOverhaul.Ui
         public string[] Notes = new string[0];       // what the tab is and how it works, as sentences under the table (a table page draws a side card only where it holds a button)
         public string TableLink;                     // a link over the table's right ("View on the map")
         public int TableLinkRun = -1;
+        public string TableLink2;                    // a second link beside it (the market's "To let"); null for none
+        public int TableLink2Run = -1;
 
         // The roll's two lists under the table.
         public string ListATitle, ListAEmpty;
@@ -213,6 +215,7 @@ namespace RealLifeOverhaul.Ui
         public string GridTitle;                     // a block of equal buttons under the right column (the visits that can be booked)
         public UiActionModel[] Grid = new UiActionModel[0];
         public int[] RowRuns = new int[0];           // by row of the table: the run its action button presses (Locate), or -1
+        public int[] RowGo = new int[0];             // by row of the table: the run a press on the row itself makes instead of picking it (the to let table's map), or -1
 
         // A detail page: its head, and two columns of cards.
         public string DetailTitle, DetailSub, DetailChip;
@@ -269,7 +272,8 @@ namespace RealLifeOverhaul.Ui
         public int Sort;                // ...and its order: by bay, by price, by days on the lot
         public int SortColumn = -1;     // the column the open table is ordered by (-1: as written) and its direction; both go with the tab
         public bool SortDown;
-        public readonly int[] Chosen = { -1, -1 };   // the table's filters' choices (-1: all); they go with the tab
+        public readonly int[] Chosen = { -1, -1, -1 };   // the table's filters' choices (-1: all); they go with the tab
+        public string TableFor;         // the table those choices are for ("market" or "tolet"): a page for the other starts them over
         public int Hover = -1;          // the table's row the pointer or the focus rests on, whose card shows
         public string FilterPlace;      // a link from a building's page asks the tenants' table to show that building alone: its place, taken by the next page written
         public int FilterState = -1;    // ...and the state filter's choice with it (late tenants alone, applicants alone)
@@ -282,6 +286,7 @@ namespace RealLifeOverhaul.Ui
             SortDown = false;
             Chosen[0] = -1;
             Chosen[1] = -1;
+            Chosen[2] = -1;
             Hover = -1;
             FilterPlace = null;
             FilterState = -1;
