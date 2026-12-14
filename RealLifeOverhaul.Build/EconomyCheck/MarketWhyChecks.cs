@@ -20,6 +20,7 @@ internal static partial class Program
         MarketWhyRules();
         MarketWhyRun();
         MarketStatementRules();
+        MarketBreakdownRules();
         WhySegmentSources();
     }
 
@@ -396,7 +397,7 @@ internal static partial class Program
     private static void MarketWhyRun()
     {
         var runs = new List<MarketNews>[2];
-        int pieces = 0, stockPieces = 0;
+        int pieces = 0, stockPieces = 0, smallerPieces = 0;
         for (int round = 0; round < 2; round++)
         {
             var world = new MarketWorld(41);
@@ -421,6 +422,7 @@ internal static partial class Program
                 {
                     pieces++;
                     stockPieces += n.Stock > 0 ? 1 : 0;
+                    smallerPieces += n.Stock > 0 && m.State.Stock(n.Stock) != null && m.State.Stock(n.Stock).Size != MarketSize.Large ? 1 : 0;
                     WhyCause c = MarketWhy.CauseOf(n);
                     bounds &= c != WhyCause.None && c < WhyCause.Count && Math.Abs(n.B) >= (n.Stock > 0 ? MarketWhy.CompanyLeastBp : MarketWhy.SectorLeastBp) && (n.Stock == 0 || m.State.Stock(n.Stock) != null);
                     if (m.Tape.Env(n.Day, out MarketEnv env) && n.Stock == 0)
@@ -434,7 +436,8 @@ internal static partial class Program
                 Check(tape, "why: what a piece says about the sky, the street event or the economy is what the city's day had");
             }
         }
-        Console.WriteLine("  why: " + pieces + " pieces of why in sixty weeks, " + stockPieces + " of them about a company");
+        Console.WriteLine("  why: " + pieces + " pieces of why in sixty weeks, " + stockPieces + " of them about a company, " + smallerPieces + " about a mid or small one");
+        Check(smallerPieces > 0, "why: a mid or a small company that was the day's biggest riser or faller is told why too, when the market applied a cause (" + smallerPieces + " in sixty weeks)");
         bool same = runs[0].Count == runs[1].Count;
         for (int i = 0; same && i < runs[0].Count; i++)
         {
@@ -482,6 +485,9 @@ internal static partial class Program
         string heard = MemberText(why, "private void WhyHeard(in MarketEvent e)");
         Check(heard.Contains("WhyCause.Fire") && heard.Contains("WhyCause.Weather") && heard.Contains("WhyCause.Buzz") && heard.Contains("MarketInputs.EventBp("), "why: an event heard of is written down by what it did to each sector");
         Check(!why.Contains("MarketRandom") && !why.Contains("new Random") && !why.Contains("_secret"), "why: nothing is drawn in naming a cause, so the lines are the same on every machine");
+        string ofStock = MemberText(why, "private void WhyOfStock(int day, Stock k, int bp, bool given, in WhyPick sectorPick, int sector, int sectorBp)");
+        Check(ofStock.Contains("Math.Abs(bp) < MarketWhy.CompanyLeastBp") && !ofStock.Contains("MarketSize") && ofStock.Contains("MarketWhy.ForStock("),
+            "why: the day's biggest riser and faller are told why whatever their size, and only for a move of 3% or more");
         // both interfaces, the news, the paper and the notification
         Check(page.Contains("MarketFigures.Rows(") && kit.Contains("MarketFigures.Rows("), "why: the old page and the kit's Figures view both carry the segment, the news and the player's statement");
         Check(text.Contains("case DerivedNews.Why:") && text.Contains("case DerivedNews.Segment:") && ledger.Contains("\"_mkt_news_why\"") && ledger.Contains("\"_mkt_news_segment\"") && director.Contains("case DerivedNews.Segment:"),

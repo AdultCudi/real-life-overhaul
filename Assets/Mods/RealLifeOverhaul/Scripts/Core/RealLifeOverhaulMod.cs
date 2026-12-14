@@ -1115,6 +1115,7 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_lst_test_bid", () => Markets.MarketDirector.Instance?.TestOwnBid())
                 .AddButton("reallife_lst_test_off", () => Markets.MarketDirector.Instance?.TestOwnOff())
                 .AddButton("reallife_lst_test_sector", () => Markets.MarketDirector.Instance?.TestSector())
+                .AddButton("reallife_lst_test_books", () => Markets.MarketDirector.Instance?.TestBooks())
                 .AddHeader("reallife_co_header")
                 .AddToggle(Settings.EconomyCompanyId, "reallife_co_enabled", Settings.EconomyCompany,
                     v => Settings.EconomyCompany = v)

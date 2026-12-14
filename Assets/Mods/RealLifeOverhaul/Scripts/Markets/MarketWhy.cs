@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace RealLifeOverhaul.Markets
 {
     /// <summary>
-    /// Why a sector or a large company moved, from what the engine itself applied that day. Saved as a number in a piece of news (<see cref="MarketNews.A"/> low byte): never
+    /// Why a sector or a company moved, from what the engine itself applied that day. Saved as a number in a piece of news (<see cref="MarketNews.A"/> low byte): never
     /// renumber, add at the end.
     /// </summary>
     public enum WhyCause
