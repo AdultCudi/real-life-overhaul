@@ -77,6 +77,7 @@ namespace RealLifeOverhaul.Texts
                 case "reallife_social_invite_coffee": return "friend.invite.coffee";
                 case "reallife_social_invite_meal": return "friend.invite.meal";
                 case "reallife_social_invite_drinks": return "friend.invite.drinks";
+                case "reallife_social_invite_drinks_soon": return "friend.invite.drinks";
                 case "reallife_social_invite_cinema": return "friend.invite.cinema";
                 case "reallife_social_invite_walk": return "friend.invite.walk";
                 case "reallife_social_invite_workout": return "friend.invite.workout";

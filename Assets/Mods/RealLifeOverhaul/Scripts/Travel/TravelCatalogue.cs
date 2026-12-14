@@ -107,6 +107,7 @@ namespace RealLifeOverhaul
         public const float ExpiredRefund = 0.5f;
         public const int BurnoutWarnDays = 18;           // days without a break before a friend says something
         public const int BurnoutDays = 24;               // days without a break before work suffers
+        public const int WorkedDays = 1;                 // days after a shift that still count as days of work for the grind: the shift of the evening before, past midnight
         public const int TradeFairEveryDays = 21;
 
         public static readonly int[] NightChoices = { 1, 2, 3, 5, 7, 14 };
