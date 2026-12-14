@@ -73,6 +73,11 @@ namespace RealLifeOverhaul.Ui
             p.CanDetails = _pickedBuilding != null && reg != null;
             p.CanBizMan = OffersBizMan(card);
             p.BizManLabel = UiText.T("reallife_co_open_bizman");
+            PlaceContactOffer offer = PlaceContactGame.OfferFor(reg);
+            p.CanContact = PlaceContactRules.CanOpen(offer);
+            p.CanCall = PlaceContactRules.CanCall(offer);
+            p.ContactLabel = UiText.T("reallife_map_open_contact");
+            p.CallLabel = UiText.T("reallife_map_call");
             return true;
         }
 
@@ -222,6 +227,7 @@ namespace RealLifeOverhaul.Ui
             p.CanDestination = false;
             p.CanDetails = false;
             p.CanBizMan = false;
+            p.CanContact = p.CanCall = false;
             p.Hover = true;
             return true;
         }
@@ -255,6 +261,11 @@ namespace RealLifeOverhaul.Ui
             BuildingResume card = Card();
             return card != null && UiWidgets.Press(card.bizManButton);
         }
+
+        // The shop's contact in the game's Contacts (PlaceContactGame): opened, or opened and called, for the building the card is on.
+        public bool PickedContact() => _pickedBuilding != null && PlaceContactGame.Open(_pickedBuilding.buildingRegistration);
+
+        public bool PickedCall() => _pickedBuilding != null && PlaceContactGame.Call(_pickedBuilding.buildingRegistration);
 
         public bool PickedMore()
         {

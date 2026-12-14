@@ -32,6 +32,7 @@ namespace RealLifeOverhaul.Ui
             DoRandom = 11, DoSave = 12, DoShutdown = 13, DoSaveLogo = 14, DoLogoEdit = 15, DoLogoDone = 28, DoApplyRent = 16, DoTakeoverUnit = 17, DoMarkSale = 18, DoCancelSale = 19,
             DoOrder = 20, DoUrgent = 21, DoCancelContract = 22, DoEndContract = 23, DoEconoView = 25, DoClassic = 26, DoRandomName = 27;
         public const int DoStartHere = 29;            // the start page's own Start business, the game's SetUpBusiness
+        public const int DoContact = 30;              // the head's Open contact on a shop that is not the player's own (PlaceContactGame)
         public const int StartHelp = 9815;            // a start page row's help link (a kind's guide page, a requirement's "?"): its argument the page's place in the screen's list plus one
         public const int StartKinds = 9800;         // the start page's kinds table, from here as UiDataTable's from its First (this job's block 9800 to 9819)
 
@@ -39,7 +40,7 @@ namespace RealLifeOverhaul.Ui
         public static readonly int[] Actions =
         {
             DoRent, DoStart, DoTerminate, DoPreview, DoBuy, DoTakeover, DoBrowse, DoEmployees, DoRandom, DoSave, DoShutdown, DoSaveLogo, DoLogoEdit, DoLogoDone,
-            DoApplyRent, DoTakeoverUnit, DoMarkSale, DoCancelSale, DoOrder, DoUrgent, DoCancelContract, DoEndContract, DoEconoView, DoClassic, DoRandomName, DoStartHere
+            DoApplyRent, DoTakeoverUnit, DoMarkSale, DoCancelSale, DoOrder, DoUrgent, DoCancelContract, DoEndContract, DoEconoView, DoClassic, DoRandomName, DoStartHere, DoContact
         };
 
         public const int Goods = 400;                 // the goods' table's commands, from here as UiDataTable's from its First

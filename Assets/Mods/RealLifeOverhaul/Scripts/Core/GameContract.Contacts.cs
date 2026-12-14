@@ -23,6 +23,16 @@ namespace RealLifeOverhaul
         // made and keeps until one of its group is pressed.
         public static readonly GameMember TalkOfferButtons = StaticField(UiContactsTalk, Game, "UI.Smartphone.Apps.Contacts.ContactsApp", "ContextButtons", "List<ContextButton>");
 
+        // The place card's, the filters' picked block's and BizMan's Open contact and Call (Ui/MapDock/PlaceContactGame): the game's own call of a contact, the one it makes for a shop
+        // with a special service, the address a contact stands at and the two fields the Contacts app reopens its last contact from.
+        public static readonly GameMember ContactCall = StaticMethod(ContactsKit, Game, "UI.Smartphone.Apps.Contacts.ContactsApp", "OpenAndStartCall", "Void", "Contact");
+        public static readonly GameMember ContactOpen = Method(ContactsKit, Game, "UI.Smartphone.Apps.Contacts.ContactsApp", "OpenAppWithContact", "Void", "Contact");
+        public static readonly GameMember ContactMake = Method(ContactsKit, Game, "BuildingRegistration", "GetOrAddBusinessContact", "Contact", "Boolean");
+        public static readonly GameMember ContactAt = Field(ContactsKit, Game, "Entities.Contact", "streetName", "String");
+        public static readonly GameMember ContactNumber = Field(ContactsKit, Game, "Entities.Contact", "streetNumber", "Int32");
+        public static readonly GameMember ContactLastName = Field(ContactsKit, Game, "PlayerDefaults", "contactsLastName", "String");
+        public static readonly GameMember ContactLastCategory = Field(ContactsKit, Game, "PlayerDefaults", "contactsLastCategoryName", "ContactCategoryName");
+
         // The salary offer's two fields and an offer's one: the figure's field and its steps.
         public static readonly GameMember TalkWageField = Field(UiContactsTalk, Game, "AI.Employees.SalaryNegotiation.SalaryOfferSettings", "hourlyWageOfferSettings", "PlayerOfferSettings");
         public static readonly GameMember TalkBonusField = Field(UiContactsTalk, Game, "AI.Employees.SalaryNegotiation.SalaryOfferSettings", "signingBonusOfferSettings", "PlayerOfferSettings");
