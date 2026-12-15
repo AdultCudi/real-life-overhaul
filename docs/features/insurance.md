@@ -71,12 +71,12 @@ The standard tier with good credit, a clean licence, no crash and no discount is
 | | Basic | Standard | Complete |
 | --- | --- | --- | --- |
 | A month, before the floor area | 12 | 22 | 38 |
-| For each square metre (up to 600) | 0.05 | 0.08 | 0.12 |
+| For each square metre of the home itself (up to 600) | 0.05 | 0.08 | 0.12 |
 | Repairs at home | 70% over the first 40 | 85% over the first 20 | all |
 | Repairs to the player's own things | not covered | not covered | 80% |
 | The most in a year | 1,500 in 4 claims | 4,000 in 6 claims | 10,000 in 8 claims |
 
-The premium is written for a month of 28 days and a month of another length pays in proportion, as the Garage's does. It moves with the district (0.3% a point of district income under 100, between 85% and 115%, as the Company's theft cover), by 15% for each claim of the last 56 days (60% at most), and by the same no-claims discount as a car's.
+The floor is the home's own (`HomeFloor.Of`, as family life counts it), not the whole building's. The premium is written for a month of 28 days and a month of another length pays in proportion, as the Garage's does. It moves with the district (0.3% a point of district income under 100, between 85% and 115%, as the Company's theft cover), by 15% for each claim of the last 56 days (60% at most), and by the same no-claims discount as a car's.
 
 What it pays for is what the mod charges at home today: the repair bills of life events (`LifeEventCatalogue`, the transaction `repair`): a plumber, a locksmith, a dead fridge, a rug after the rain. An event that needs a home is a repair at home; with several homes it falls on one of them by the day alone (`InsuranceRules.HomeAt`), and only that home's policy pays, so each home needs its own. A repair event that needs no home (a phone's screen, a laptop) is a repair to the player's things, which the complete tier of any one home covers. The mod has no burglary, fire or flood at a home, so there is nothing else for a home's policy to pay; a break-in and a fire at a business are the Company's cover.
 

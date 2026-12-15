@@ -26,6 +26,33 @@ internal static partial class Program
         FamilyThreeTexts();
         FamilyBugs();
         FamilyLifeFixes();
+        FamilyHomeFloor();
+    }
+
+    // A home was as large as its whole building: the household's page gave a studio 760 square metres, so no home was ever too small for the
+    // household or for what the partner hopes for, and home insurance charged nearly every flat for the largest floor it counts. The game's homes are
+    // 54, 96, 204 and 589 square metres: each step of the rules must be too much for one of them and met by another, or a rule can never come up.
+    private static void FamilyHomeFloor()
+    {
+        int[] homes = { 54, 96, 204, 589 }, small = { 54, 96, 96 }, met = { 96, 204, 204 };   // ...the largest home too small for each level's wish, and the first that meets it
+        bool meant = true;
+        for (int level = 1; level <= 3; level++)
+        {
+            int wanted = PartnerExpectRules.HomeWanted(level);
+            meant &= PartnerExpectRules.HomeShortOf(small[level - 1], wanted) && !PartnerExpectRules.HomeShortOf(met[level - 1], wanted);
+        }
+        string balance = ModSource(@"Family\FamilyBalance.cs");
+        int couple = int.Parse(Regex.Match(balance, @"SqmForTwo = (\d+);").Groups[1].Value), child = int.Parse(Regex.Match(balance, @"SqmPerChild = (\d+);").Groups[1].Value);
+        Check(meant && couple + child <= homes[0] && couple + child * 2 > homes[0] && couple + child * 2 <= homes[1],
+            "family home: of the game's homes of 54, 96, 204 and 589 square metres, each level's wish is too much for one and met by the next, and a studio has room for one child, not two");
+        string floor = ModSource(@"Core\HomeFloor.cs"), places = ModSource(@"Family\FamilyPlaces.cs"), cover = ModSource(@"Insurance\InsuranceGame.cs"),
+            flats = MemberText(ModSource(@"Economy\Estate\EstateDirector.Flats.cs"), "public static int FlatFloor(Building b)"), links = ModSource(@"Wiring\EstateLinks.cs");
+        Check(floor.Contains("BuildingSizeHelper.GetData(b.BuildingSize)") && !floor.Contains("b.totalSqm")
+              && places.Contains("public static int Sqm(BuildingRegistration home) => HomeFloor.Of(home);") && !places.Contains("totalSqm")
+              && cover.Contains("Sqm = HomeFloor.Of(reg)") && !cover.Contains("totalSqm"),
+            "family home: the household's room, the partner's wish and a home's insurance ask for the home's own floor, never for its whole building's");
+        Check(flats.Contains("f.Seen && !f.Let && f.Place == place") && links.Contains("HomeFloor.Bought = EstateDirector.FlatFloor;") && links.Contains("HomeFloor.Bought = null;"),
+            "family home: a flat bought in the Property app counts as large as it was sold, not while it is let, and the link goes with the city");
     }
 
     // People's night owl slept to ten while the family sent the partner to work at eight, and a call at nine went to

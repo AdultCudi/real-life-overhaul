@@ -82,7 +82,7 @@ namespace RealLifeOverhaul.Insurance
                 {
                     continue;
                 }
-                into.Add(new HomeLook { Place = Place(reg), Name = reg.Address.ToFormattedString(), District = building.Neighbourhood, Sqm = Mathf.Max(0, building.totalSqm) });
+                into.Add(new HomeLook { Place = Place(reg), Name = reg.Address.ToFormattedString(), District = building.Neighbourhood, Sqm = HomeFloor.Of(reg) });
             }
         }
 

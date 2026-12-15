@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Buildings;
 using UI.Notification;
 using UnityEngine;
 
@@ -21,6 +22,24 @@ namespace RealLifeOverhaul.Economy
 
         /// <summary>The flats the player owns; empty while the feature is not running.</summary>
         public FlatBook Flats => _running && _state != null ? _state.Flats : null;
+
+        /// <summary>The square metres of the largest flat the player holds in a building and has not let, as the market sold it; 0 for none (Core/HomeFloor).</summary>
+        public static int FlatFloor(Building b)
+        {
+            FlatBook book = Instance != null ? Instance.Flats : null;
+            if (book == null || book.Flats.Count == 0 || b == null)
+            {
+                return 0;
+            }
+            string place = EstateGame.Place(b.StreetName, b.StreetNumber);
+            int most = 0;
+            for (int i = 0; i < book.Flats.Count; i++)
+            {
+                OwnedFlat f = book.Flats[i];
+                most = f.Seen && !f.Let && f.Place == place && f.Sqm > most ? f.Sqm : most;
+            }
+            return most;
+        }
 
         internal static bool FlatsAllowed => Settings.Estate && Settings.EstateFlats;
 
