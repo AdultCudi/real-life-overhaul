@@ -64,9 +64,10 @@ namespace RealLifeOverhaul.Tech
         /// <summary>
         /// The one thing a lab has to tell on a day, and it is marked told so it is never said twice: that the bank can pay for a first technology (once, when <paramref name="mayAfford"/>:
         /// the caller tells one a day), that a review is due (once for each review), or that the lab has drifted for want of one (once for each). Nothing for a lab nobody has taken up, but
-        /// the first. <paramref name="firstRp"/> is the dearest the cheapest first technology of its trees' first level is.
+        /// the first. A review or a drift is told only when <paramref name="mayNag"/> (the caller tells one a day), and a lab that may not yet is told on a later day.
+        /// <paramref name="firstRp"/> is the dearest the cheapest first technology of its trees' first level is.
         /// </summary>
-        public static int Remind(LabFirm lab, int day, long firstRp, bool mayAfford)
+        public static int Remind(LabFirm lab, int day, long firstRp, bool mayAfford, bool mayNag = true)
         {
             if (lab == null)
             {
@@ -80,6 +81,10 @@ namespace RealLifeOverhaul.Tech
             if (!Engaged(lab))
             {
                 return NoteNone;
+            }
+            if (!mayNag)
+            {
+                return NoteNone;   // another lab's review was told today: this one waits for tomorrow, still untold
             }
             int last = lab.Reviewed > 0 ? lab.Reviewed : lab.Since;
             if (Adrift(lab, day))

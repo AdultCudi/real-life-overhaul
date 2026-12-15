@@ -39,7 +39,7 @@ namespace RealLifeOverhaul.Tech
             ResearchFile file = ResearchStore.Load(save.modData, out int version);
             _research = file ?? new ResearchFile();
             _research.FirstDay = _research.FirstDay > 0 ? _research.FirstDay : save.Day;
-            _researchToldDay = _researchAffordDay = -1;   // the director lives across saves: no day told for another save counts here
+            _researchToldDay = _researchAffordDay = _researchNagDay = -1;   // the director lives across saves: no day told for another save counts here
             _researchWrite = false;
             _keepLab = place => _firmsFile != null && _firmsFile.FirmAt(place) != null;
             _researchOn = true;

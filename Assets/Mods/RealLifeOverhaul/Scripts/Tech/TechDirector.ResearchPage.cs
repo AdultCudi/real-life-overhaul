@@ -13,6 +13,7 @@ namespace RealLifeOverhaul.Tech
     /// </summary>
     public sealed partial class TechDirector
     {
+        private int _researchNagDay = -1;      // the day a review due or a drift was last told: one a day, so forty labs opened together do not tell forty at once
         private int _researchAffordDay = -1;   // the day a first technology within reach was last told: one a day, so a save of many firms is not buried in them
 
         // ---------------------------------------------------------------- what a page reads
@@ -146,7 +147,7 @@ namespace RealLifeOverhaul.Tech
         private void ResearchNotes(FirmPlace firm, LabFirm lab, int day)
         {
             string place = firm.File.Place, name = firm.File.Name;
-            int note = ResearchRules.Remind(lab, day, ResearchFirst(firm.File.Kind), _researchAffordDay != day);
+            int note = ResearchRules.Remind(lab, day, ResearchFirst(firm.File.Kind), _researchAffordDay != day, _researchNagDay != day);
             if (note == ResearchRules.NoteAfford)
             {
                 _researchAffordDay = day;
@@ -154,12 +155,14 @@ namespace RealLifeOverhaul.Tech
             }
             else if (note == ResearchRules.NoteAdrift)
             {
+                _researchNagDay = day;
                 int last = lab.Reviewed > 0 ? lab.Reviewed : lab.Since;
                 TellTech(NotificationType.Warning, "reallife_research_note_adrift", Data("firm", name, "days", (day - last).ToString(CultureInfo.InvariantCulture),
                     "pct", TechText.Mille(ResearchCatalogue.Adrift)), TabFirms, TechApp.LabRow + place);
             }
             else if (note == ResearchRules.NoteDue)
             {
+                _researchNagDay = day;
                 TellTech(NotificationType.Info, "reallife_research_note_due", Data("firm", name, "pct", TechText.Mille(ResearchCatalogue.ReviewLift)), TabFirms, TechApp.LabRow + place);
             }
         }

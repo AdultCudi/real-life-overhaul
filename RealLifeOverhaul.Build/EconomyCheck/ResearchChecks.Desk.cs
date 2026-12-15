@@ -204,6 +204,35 @@ internal static partial class Program
             }
         }
         Check(string.Join(",", told) == "2@94,3@108", "research notices: a new review starts the count again, so the next one is told in its turn (" + string.Join(",", told) + ")");
+        // forty labs opened the same day are all due the same day: the director tells one a day (mayNag), the rest stay untold and are told on the days after, each once
+        var forty = new List<LabFirm>();
+        for (int i = 0; i < 40; i++)
+        {
+            forty.Add(new LabFirm { Place = "f" + i, Since = 10, Share = 1, Told = ResearchCatalogue.ToldAfford });
+        }
+        var perDay = new List<int>();
+        for (int day = 24; day < 28; day++)   // days 24 to 27: due, and not yet drifting (that is the twenty-eighth day)
+        {
+            bool mayNag = true;
+            int heard = 0;
+            for (int i = 0; i < forty.Count; i++)
+            {
+                if (ResearchRules.Remind(forty[i], day, 150, true, mayNag) == ResearchRules.NoteDue)
+                {
+                    mayNag = false;
+                    heard++;
+                }
+            }
+            perDay.Add(heard);
+        }
+        int untold = 0;
+        for (int i = 0; i < forty.Count; i++)
+        {
+            untold += forty[i].DueTold == 0 ? 1 : 0;
+        }
+        Check(string.Join(",", perDay) == "1,1,1,1" && untold == 36
+            && ResearchRules.Remind(new LabFirm { Place = "g", Since = 10, Share = 1, Told = ResearchCatalogue.ToldAfford }, 24, 150, true, false) == ResearchRules.NoteNone,
+            "research notices: forty labs due on one day are told one a day, the rest kept for the days after (" + string.Join(",", perDay) + ", " + untold + " still untold)");
         // the told marks are saved: a line written and read back, and an older line with no marks
         var file = new ResearchFile { LastDay = 10 };
         LabFirm a = new LabFirm { Place = "a~1", Told = 1, DueTold = 120, DriftTold = 130 }, b = new LabFirm { Place = "b" };

@@ -214,7 +214,9 @@ internal static partial class Program
               && ResearchSrc(@"Tech\TechDirector.Firms.cs").Contains("if (_researchWrite)\n            {\n                _researchWrite = false;\n                ChangedTech();")
               && ResearchSrc(@"Tech\TechDirector.ResearchGames.cs").Contains("(place == null || p.Place == place) ? _studio.GameOf(p.Id)"),
             "research exploits: a project that ends at one firm syncs the games of that firm only, and the apps are written once after the firms' day");
-        Check(startAll.Contains("_researchToldDay = _researchAffordDay = -1;") && ResearchSrc(@"Tech\TechDirector.ResearchPage.cs").Contains("&& !(firm.File.K == FirmKind.Games && !StudioRuns(firm.File.K));")
+        Check(startAll.Contains("_researchToldDay = _researchAffordDay = _researchNagDay = -1;")
+              && ResearchSrc(@"Tech\TechDirector.ResearchPage.cs").Contains("_researchAffordDay != day, _researchNagDay != day);")
+              && ResearchSrc(@"Tech\TechDirector.ResearchPage.cs").Contains("&& !(firm.File.K == FirmKind.Games && !StudioRuns(firm.File.K));")
               && ResearchSrc(@"Tech\TechDirector.ResearchGames.cs").Contains("\"reallife_research_patented_free\""),
             "research exploits: a second save starts with no day told, a game studio with the studio part off has no lab page on either interface, and a patent that cost nothing says so");
         // a bulk is cheaper by a price, never a loop: three levels at once cost 90 per cent of three singles, and the top is the top
