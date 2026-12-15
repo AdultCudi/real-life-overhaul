@@ -61,6 +61,8 @@ SAME_WORDS = 4                                     # a Latin-script translation 
 NOTICE_MOST = 240                                  # characters: a toast holds about 240 (Workshop/STYLE.md, NoticeCheck)
 # Texts that may stay as the English in any translation: placeholders alone, version numbers, and invented names kept in Latin letters.
 ENGLISH_OK = {
+    # 15 Dec 2026, the three network providers that sell lines beside the carriers: names of firms, kept in Latin letters where a language writes the name of a firm so
+    'reallife_net_provider_fibreway', 'reallife_net_provider_wirecastle', 'reallife_net_provider_signalhill',
     # 28 Nov 2026, the cars made for the mod: model names, kept in Latin letters as car makers keep them
     'reallife:vehicletype_haldenpip', 'reallife:vehicletype_haldenmarlow', 'reallife:vehicletype_haldenmarlowestate', 'reallife:vehicletype_haldendrover',
     'reallife:vehicletype_haldencarrier', 'reallife:vehicletype_haldentarn', 'reallife:vehicletype_haldenember',
