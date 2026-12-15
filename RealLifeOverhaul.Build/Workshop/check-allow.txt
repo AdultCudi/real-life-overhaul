@@ -41,6 +41,7 @@
 10 reallife_flare_test_followers
 10 reallife_guide_economy_rota
 10 reallife_guide_tech_people
+10 reallife_guide_tech_research
 10 reallife_justice_parole_open
 10 reallife_opt_tip_economy_estate_rent
 10 reallife_street_number_later_3
@@ -261,3 +262,8 @@
 11 reallife_hold_syn_purchasing
 11 reallife_hold_syn_hosting_none
 11 reallife_hold_syn_intro
+11 reallife_guide_tech_research
+11 reallife_hold_syn_lab
+11 reallife_hold_test_lab
+11 reallife_hold_test_lab_done
+11 reallife_hold_test_no_labs
