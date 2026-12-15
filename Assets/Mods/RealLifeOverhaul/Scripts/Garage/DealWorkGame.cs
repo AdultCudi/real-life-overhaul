@@ -189,10 +189,7 @@ namespace RealLifeOverhaul
                 {
                     return;   // the game hides the panel under the map and gives it back
                 }
-                if (DealWork.Order != null && DealWork.Order.Source == DealSource.Showcase)
-                {
-                    DealWork.Drop("the purchase panel was closed", null);   // a stand's order and the showroom's are not the panel's
-                }
+                DealWork.PanelClosed();   // a stand's order and the showroom's are not the panel's, and stay
                 Refresh();
             }
             catch (Exception e)

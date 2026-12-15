@@ -135,8 +135,9 @@ internal static partial class Program
             "deal work source: the frame is measured once in the space of the object the table's rows are in, from every body mesh, and the check line says what was found");
         Check(Block(game, "internal static void Release()").Contains("_look.Clear();") && Block(game, "internal static void Release()").Contains("DestroyImmediate(_look)")
               && Block(game, "internal static void Release()").Contains("_buy.interactable = true;") && Block(game, "internal static void PanelHidden()").Contains("CityMap.IsOpen")
-              && Block(game, "internal static void PanelHidden()").Contains("DealWork.Drop(\"the purchase panel was closed\", null);"),
-            "deal work source: ending an order clears the showcase car, destroys its component and gives the Buy button back; a panel the map hides keeps its order, a closed one drops it");
+              && Block(game, "internal static void PanelHidden()").Contains("DealWork.PanelClosed();")
+              && InOrder(Block(ModSource(@"Garage\DealWork.cs"), "public static void PanelClosed()"), "_order.Source != DealSource.Showcase", "Await();", "Drop(\"the purchase panel was closed\", null);"),
+            "deal work source: ending an order clears the showcase car, destroys its component and gives the Buy button back; a panel the map hides keeps its order, a closed one looks once for the car just bought and then drops it");
         // The button on the game's own panel: a copy of Cancel put beside it, once, on the object the game switches.
         Check(game.Contains("UiClone.Asleep(cancel.gameObject, holder, \"RealLifeOverhaul Custom Work\")") && game.Contains("Transform list = cancel.transform.parent;") && game.Contains("copy.transform.SetParent(list, false);")
               && game.Contains("_panel = panel.AddComponent<DealWorkPanel>();") && game.Contains("UiClone.Rewire(copy.transform, Clicked);") && game.Contains("UiClone.Key(_label, \"reallife_dealwork_button\");"),

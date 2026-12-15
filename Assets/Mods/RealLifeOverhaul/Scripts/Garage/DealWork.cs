@@ -281,7 +281,7 @@ namespace RealLifeOverhaul
                 }
                 if (!DealWorkGame.Showing(_order.Asset))
                 {
-                    Drop("the purchase panel was closed", null);
+                    PanelClosed();
                     return;
                 }
                 if (!_armed && _order.Kept && !DealWorkGame.Delivery() && DealWorkGame.PurchaseRunning)
@@ -306,6 +306,23 @@ namespace RealLifeOverhaul
                 Logger?.Warn("Garage: the dealership order was dropped after something unexpected. " + e);
                 Drop("a fault", null);
             }
+        }
+
+        /// <summary>
+        /// The purchase panel has closed for good. Escape right after Buy cancels the game's drive past the showcase and closes the panel before the next look a quarter of a second
+        /// later, so a kept order looks once more: a car that has just come is the one bought, and gets its work. With none the order ends.
+        /// </summary>
+        public static void PanelClosed()
+        {
+            if (_order == null || _order.Source != DealSource.Showcase)
+            {
+                return;
+            }
+            if (_order.Kept && Active)
+            {
+                Await();
+            }
+            Drop("the purchase panel was closed", null);   // (nothing is left to drop when the car was found)
         }
 
         // An order made at a stand or in the Car Showroom: it lives while its pages or the place it leads back to are up. A stand's list closes with the stand's own tick; the
@@ -340,7 +357,7 @@ namespace RealLifeOverhaul
                 Logger?.Info("Garage check (dealership order): " + count + " new cars of " + _order.Type + " at once, so no work was fitted: PASS.");
                 End();
             }
-            else if (Time.unscaledTime >= _deadline)
+            else if (_armed && Time.unscaledTime >= _deadline)
             {
                 _armed = false;   // the game refused (a car in the way, or no money): the panel is open and the order stays
                 if (Meta.Dev.Verbose)
