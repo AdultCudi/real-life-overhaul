@@ -297,7 +297,7 @@ internal static partial class Program
         Check(Block(work, "public static DealOrder Begin(").Contains("!Active || !DealWorkGame.Standard(type, out CarKind kind") && Block(work, "private static void Away()").Contains("GarageList.Shop != null && GarageList.Shop.IsOrder")
               && Block(work, "private static void Away()").Contains("DealWorkGame.PhoneUp() && Time.unscaledTime - o.Since > AwayGrace") && Block(work, "public static void Tick(GameManager gm)").Contains("Away();")
               && Block(work, "public static void Arm()").Contains("_order.Source != DealSource.Showcase") && Block(work, "public static bool Offering(object asset)").Contains("_order.Source == DealSource.Showcase")
-              && Block(game, "internal static void PanelHidden()").Contains("DealWork.Order.Source == DealSource.Showcase"),
+              && Block(work, "public static void PanelClosed()").Contains("if (_order == null || _order.Source != DealSource.Showcase)"),
             "deal work stands: an order of a stand or the showroom is never armed by the game's purchase panel and never ended by it, and ends with its pages and the place they lead back to");
         Check(Block(work, "public static void Keep(GarageBuild cart, int bill)").Contains("if (_order.Source == DealSource.Showcase)") && Block(work, "public static void Fit(string vehicleId, GarageBuild order, int spent)").Contains("build.Spent = spent;")
               && Block(work, "public static void Fit(string vehicleId, GarageBuild order, int spent)").Contains("GarageDirector.WalkNow();") && Count(work, "Crime.Pay(") == 1,
