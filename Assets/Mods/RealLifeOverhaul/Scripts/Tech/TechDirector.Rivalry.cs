@@ -85,6 +85,7 @@ namespace RealLifeOverhaul.Tech
                 return;
             }
             BindWorld();
+            _world.AlliesOn = _partnersOn;
             if (_rival.Since < 0)
             {
                 _rival.Since = day;
@@ -148,6 +149,14 @@ namespace RealLifeOverhaul.Tech
             _world.Selling = TechBridges.SkillNow(TalentCatalogue.Selling);
             _world.Sense = TechBridges.SkillNow(TalentCatalogue.ProductSense);
             _world.Relationships = TechBridges.SkillNow(TalentCatalogue.Relationships);
+            _world.AlliesOn = _partnersOn;
+            _world.Partners.Clear();
+            for (int i = 0; _partnersOn && i < _partners.Deals.Count; i++)
+            {
+                Partnership d = _partners.Deals[i];
+                Product dealt = _firmsFile.ProductOf(d.ProductId);
+                _world.Partners.Add(new RivalryPartner { Kind = d.Kind, Who = d.Who, Place = d.Place, Market = dealt != null ? SectorRules.MarketOf(dealt) : -1 });
+            }
             _world.You.Clear();
             for (int i = 0; _founding != null && i < _founding.Items.Count; i++)
             {
@@ -262,6 +271,14 @@ namespace RealLifeOverhaul.Tech
                     if (firm != null)
                     {
                         TellTech(NotificationType.Warning, "reallife_rival_note_bought", Data("rival", x.Name, "firm", firmName, "company", x.Other), TabFunding, row);
+                    }
+                    break;
+                case ReactKind.Partnered:
+                    bool allied = x.Amount == RivalryCatalogue.AllyAlliance;
+                    Story(allied ? "reallife_rival_news_allied" : "reallife_rival_news_partnered", "name", x.Name, "company", x.Other);
+                    if (firm != null && !allied)
+                    {
+                        TellTech(NotificationType.Info, "reallife_rival_note_partnered", Data("rival", x.Name, "firm", firmName, "company", x.Other, "niche", niche), TabFunding, row);
                     }
                     break;
                 case ReactKind.Entered:

@@ -22,6 +22,7 @@ internal static partial class Program
         PartnerExploitChecks();
         PartnerSourceChecks();
         PartnerTextChecks();
+        PartnerScreenChecks();
     }
 
     private static readonly int Signpost = Array.IndexOf(HiringCatalogue.RivalFirms, "Signpost Search");

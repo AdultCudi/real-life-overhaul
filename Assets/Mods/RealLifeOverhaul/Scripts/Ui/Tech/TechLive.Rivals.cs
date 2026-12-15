@@ -50,7 +50,7 @@ namespace RealLifeOverhaul.Ui
                 for (int i = 0; i < n && i < 6; i++)
                 {
                     RivalryReaction x = RivalLog[i];
-                    coming.Say(TechText.Fill(ReactKind.LineKey(x.Kind), "rival", x.Name, "niche", x.Niche >= 0 ? TechText.T(NicheCatalogue.NameKey(x.Niche)) : "-",
+                    coming.Say(TechText.Fill(ReactKind.LineKeyOf(x.Kind, x.Amount), "rival", x.Name, "niche", x.Niche >= 0 ? TechText.T(NicheCatalogue.NameKey(x.Niche)) : "-",
                         "days", x.Amount.ToString(Inv), "features", x.Amount.ToString(Inv), "amount", Cents(Level(x.Amount)), "share", TechText.Mille((int)x.Amount),
                         "percent", TechText.Mille((int)x.Amount), "company", x.Other, "day", x.Day.ToString(Inv)));
                 }

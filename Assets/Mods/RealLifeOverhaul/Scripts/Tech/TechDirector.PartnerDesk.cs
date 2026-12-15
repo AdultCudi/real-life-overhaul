@@ -45,7 +45,8 @@ namespace RealLifeOverhaul.Tech
             {
                 return Pd + "why_gone";
             }
-            if (d == null && PartnerRules.Busy(_partners, a.Kind, a.Who, null, null, out _))
+            CityDeals();
+            if (d == null && PartnerRules.Busy(_partners, a.Kind, a.Who, _cityBusy, _cityStartups, out _))
             {
                 return Pd + "why_busy";
             }

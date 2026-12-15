@@ -37,7 +37,11 @@ namespace RealLifeOverhaul.Tech
                 .Fact("partners_refused_days", () => Whole(PartnerCatalogue.RefusedDays))
                 .Fact("partners_approach_days", () => Whole(PartnerCatalogue.ApproachDays))
                 .Fact("partners_low_name", () => Mille(PartnerCatalogue.LowName))
-                .Fact("partners_low_days", () => Whole(PartnerCatalogue.LowDays));
+                .Fact("partners_low_days", () => Whole(PartnerCatalogue.LowDays))
+                .Fact("partners_expiring_days", () => Whole(PartnerCatalogue.ExpiringDays))
+                .Fact("partners_allies_most", () => Whole(RivalryCatalogue.AlliesMost))
+                .Fact("partners_ally_months", () => Whole(RivalryCatalogue.AllyMonths))
+                .Fact("partners_ally_buy", () => Whole(RivalryCatalogue.AllyBuy));
         }
 
         private static string Whole(int value) => value.ToString(Inv);

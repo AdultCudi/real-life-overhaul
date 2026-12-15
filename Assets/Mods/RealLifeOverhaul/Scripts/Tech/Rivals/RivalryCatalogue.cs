@@ -3,17 +3,23 @@ namespace RealLifeOverhaul.Tech
     /// <summary>What a reaction of a rival is, saved as a number: never renumber.</summary>
     public static class ReactKind
     {
-        public const int Cut = 1, Raised = 2, Copying = 3, Copied = 4, Chest = 5, Funded = 6, Poach = 7, Backed = 8, Entered = 9, Bought = 10, Count = 11;
+        public const int Cut = 1, Raised = 2, Copying = 3, Copied = 4, Chest = 5, Funded = 6, Poach = 7, Backed = 8, Entered = 9, Bought = 10, Partnered = 11, Count = 12;
 
         /// <summary>Whole text keys, one for each kind: the short line the firm's page says.</summary>
         public static readonly string[] LineKeys =
         {
             "reallife_rival_line_none", "reallife_rival_line_cut", "reallife_rival_line_raised", "reallife_rival_line_copying", "reallife_rival_line_copied",
             "reallife_rival_line_chest", "reallife_rival_line_funded", "reallife_rival_line_poach", "reallife_rival_line_backed", "reallife_rival_line_entered",
-            "reallife_rival_line_bought"
+            "reallife_rival_line_bought", "reallife_rival_line_partnered"
         };
 
+        /// <summary>The line of a city alliance (two listed companies building together): a <see cref="Partnered"/> reaction whose amount is <see cref="RivalryCatalogue.AllyAlliance"/>.</summary>
+        public const string AllianceLineKey = "reallife_rival_line_allied";
+
         public static string LineKey(int kind) => LineKeys[kind < 0 || kind >= LineKeys.Length ? 0 : kind];
+
+        /// <summary>The line of a reaction as the firm's page says it: an alliance has a line of its own, every other kind its kind's.</summary>
+        public static string LineKeyOf(int kind, long amount) => kind == Partnered && amount == RivalryCatalogue.AllyAlliance ? AllianceLineKey : LineKey(kind);
     }
 
     /// <summary>How a bake off stands, saved as a number: never renumber.</summary>
@@ -59,6 +65,17 @@ namespace RealLifeOverhaul.Tech
         public const int EnterChance = 5;            // per mille a day that a listed company comes into a big niche
         public const int BuyChance = 4;              // per mille a day that a listed company buys a rival startup in a big niche
         public const int EntrantsMost = 2;           // listed companies that come into one niche
+
+        // ---------------------------------------------------------------- the city's allies (listed companies backing a startup, or building together; the plan's section 4.3 of partnerships)
+        public const int AllyBacking = 0, AllyAlliance = 1;   // what an ally is, and what a Partnered reaction's amount says it is: a listed company backing a startup, or two building together
+        public const int AlliesMost = 3;             // allies at once, backings and alliances together
+        public const int AllyChance = 1;             // per mille a day, for each startup that could be backed and each pair of companies that could build together
+        public const int AllyMonths = 6;             // billing months an ally lasts (CalendarRules.BillingMonthDays each)
+        public const int AllyBuy = 300;              // per mille that the end of a backing is the backer buying the startup
+        public const int AllyBackMarketing = 300;    // thousandths of its backer's marketing a backed startup spends (the buy's is BackMarketing, 500)
+        public const int AllyBackPoints = 150;       // thousandths of its backer's team that works for a backed startup (the buy's is BackPoints, 250)
+        public const int AllyAlliancePoints = 150;   // thousandths of the other company's team that works with each company in an alliance
+        public const int AllyEndRoll = 197, AllyBackRoll = 198, AllyPairRoll = 199;   // the seeded streams of its own: the end of a backing, a backing starting, an alliance starting
 
         // ---------------------------------------------------------------- bake offs
         public const int BakeEvery = 40;             // days between one niche's bake offs, on average

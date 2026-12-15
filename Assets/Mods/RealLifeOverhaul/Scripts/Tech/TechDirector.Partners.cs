@@ -327,7 +327,7 @@ namespace RealLifeOverhaul.Tech
             FirmPlace firm = p != null ? FirmOf(p.Place) : null;
             if (firm != null && p.Place == place && Save != null)
             {
-                PartnerRules.Candidates(_partners, SightOf(firm, p, Save.Day), _partnerChoices);
+                PartnerCandidates(firm, p, Save.Day);
             }
             return _partnerChoices;
         }
@@ -362,7 +362,7 @@ namespace RealLifeOverhaul.Tech
             PartnerRefusal said = _partners.RefusalOf(productId, kind, who);
             if (d != null && said != null && said.Until > day)
             {
-                Notifications.Show(NotificationType.Warning, PartnerWhy.Key(PartnerWhy.Refused), Data("partner", d.Called, "product", p.Name, "day", TechText.Day(said.Until)), 8f);
+                Notifications.Show(NotificationType.Warning, PartnerWhy.Key(PartnerWhy.Refused), Data("partner", d.Called, "product", p.Name, "day", said.Until.ToString(PartnerInv)), 8f);
                 return PartnerWhy.Refused;
             }
             if (d != null && RenewableBy(d, kind, who, day) && PartnerProduct(p))
@@ -372,7 +372,7 @@ namespace RealLifeOverhaul.Tech
             else
             {
                 PartnerSight s = SightOf(firm, p, day);
-                PartnerRules.Candidates(_partners, s, _partnerChoices);
+                PartnerCandidates(firm, p, day);
                 PartnerChoice x = null;
                 for (int i = 0; i < _partnerChoices.Count && x == null; i++)
                 {
@@ -383,7 +383,7 @@ namespace RealLifeOverhaul.Tech
                 if (why != PartnerWhy.None)
                 {
                     Notifications.Show(NotificationType.Warning, PartnerWhy.Key(why),
-                        Data("partner", x != null ? x.Name : string.Empty, "product", p.Name, "day", TechText.Day(x != null ? x.Until : 0)), 8f);
+                        Data("partner", x != null ? x.Name : string.Empty, "product", p.Name, "day", (x != null ? x.Until : 0).ToString(PartnerInv)), 8f);
                     return why;
                 }
                 name = x.Name;
@@ -431,7 +431,7 @@ namespace RealLifeOverhaul.Tech
                 return false;
             }
             Notifications.Show(NotificationType.Info, "reallife_tech_partner_note_calling",
-                Data("partner", d.Called, "product", d.Named, "firm", firm != null ? firm.File.Name : string.Empty, "day", TechText.Day(d.Notice)), 10f);
+                Data("partner", d.Called, "product", d.Named, "firm", firm != null ? firm.File.Name : string.Empty, "day", d.Notice.ToString(PartnerInv)), 10f);
             ChangedTech();
             return true;
         }

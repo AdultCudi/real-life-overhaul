@@ -17,6 +17,13 @@ namespace RealLifeOverhaul.Tech
         public int Stage;           // the last round its cap table raised; -1 before the first
     }
 
+    /// <summary>One of the player's partnerships as competition reads it: who the partner is, the firm and the market of the product it works on. Game-free.</summary>
+    public struct RivalryPartner
+    {
+        public int Kind, Who, Market;   // PartnerKind, a company's index or a startup's id, SectorMarket of the product (-1 none)
+        public string Place;
+    }
+
     /// <summary>
     /// The buyers of a niche as one pool for everyone who sells in it: the player's products and the city's startups (and the listed companies that came in) pull in the same
     /// buyers, a share of them each by the pull of every seller. Worked out on the day, never saved. Game-free.
@@ -67,11 +74,49 @@ namespace RealLifeOverhaul.Tech
         public readonly List<RivalryYou> You = new List<RivalryYou>(4);
         public readonly long[] Soft = new long[NicheCatalogue.Count], Ai = new long[NicheCatalogue.Count];   // buyers in each niche today, for a software product and an AI one
         public int Selling, Sense, Relationships;        // the player's skills, 0 to 100
+        public bool AlliesOn;                            // partnerships are on: the city's backings and alliances run (off, they stand still and push nothing)
+        public readonly List<RivalryPartner> Partners = new List<RivalryPartner>(4);   // the player's partnerships, read and never changed
         // what a day of it did, for the director to tell and to book
         public readonly List<RivalryReaction> Told = new List<RivalryReaction>(8);
         public readonly List<BakeOff> Decided = new List<BakeOff>(2);
         public readonly List<BakeOff> Opened = new List<BakeOff>(2);
         public readonly List<VentureNote> Sales = new List<VentureNote>(2);
+
+        /// <summary>The player's partnerships a listed company or a startup takes part in.</summary>
+        public int PartnerDeals(int kind, int who)
+        {
+            int n = 0;
+            for (int i = 0; i < Partners.Count; i++)
+            {
+                n += Partners[i].Kind == kind && Partners[i].Who == who ? 1 : 0;
+            }
+            return n;
+        }
+
+        /// <summary>The markets of the products a listed company partners the player's firms on, one bit each.</summary>
+        public int PartnerMarkets(int company)
+        {
+            int bits = 0;
+            for (int i = 0; i < Partners.Count; i++)
+            {
+                bits |= Partners[i].Kind == PartnerKind.Company && Partners[i].Who == company && Partners[i].Market >= 0 ? 1 << Partners[i].Market : 0;
+            }
+            return bits;
+        }
+
+        /// <summary>True when a rival product is the partner of one of the player's firms (its company, or its startup): it does not copy that firm's lead while the deal runs.</summary>
+        public bool PartnersWith(RivalProduct r, string place)
+        {
+            for (int i = 0; i < Partners.Count; i++)
+            {
+                RivalryPartner p = Partners[i];
+                if (p.Place == place && (r.Startups ? p.Kind == PartnerKind.Startup && p.Who == r.Startup : p.Kind == PartnerKind.Company && p.Who == r.Company))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
 
         public int Seed => Venture != null ? Venture.Seed : Sector != null ? Sector.Seed : 1;
 

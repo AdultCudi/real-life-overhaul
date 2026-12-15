@@ -183,7 +183,8 @@ namespace RealLifeOverhaul.Ui
                 "reallife_rival_more", "reallife_rival_pool_about", "reallife_rival_card_firm", "reallife_rival_firm_none",
                 "reallife_rival_line_none", "reallife_rival_line_cut", "reallife_rival_line_raised", "reallife_rival_line_copying",
                 "reallife_rival_line_copied", "reallife_rival_line_chest", "reallife_rival_line_funded", "reallife_rival_line_poach",
-                "reallife_rival_line_backed", "reallife_rival_line_entered", "reallife_rival_line_bought", "reallife_rival_card_bake",
+                "reallife_rival_line_backed", "reallife_rival_line_entered", "reallife_rival_line_bought", "reallife_rival_line_partnered", "reallife_rival_line_allied",
+                "reallife_rival_card_bake",
                 "reallife_rival_bake_none", "reallife_rival_bake_open_line", "reallife_rival_bake_entered_line",
                 "reallife_rival_bake_won_line", "reallife_rival_bake_lost_line", "reallife_rival_bake_missed_line",
                 "reallife_rival_bake_about", "reallife_tech_desk_bake_c0", "reallife_tech_desk_bake_c1", "reallife_tech_desk_bake_c2",
@@ -199,7 +200,7 @@ namespace RealLifeOverhaul.Ui
                 "reallife_tech_firm_crew", "reallife_tech_firm_net", "reallife_tech_firm_net_grace", "reallife_tech_firm_net_lift",
                 "reallife_tech_firm_net_none", "reallife_tech_firm_net_top", "reallife_tech_firm_risks", "reallife_tech_firm_spare", "reallife_ui_tech_relief"
                 // KEYS END
-            }, TechExitKeys())).Switch(UiScreenSwitches.Tech));
+            }, Plus(TechExitKeys(), TechPartnerKeys()))).Switch(UiScreenSwitches.Tech));
         }
     }
 }
