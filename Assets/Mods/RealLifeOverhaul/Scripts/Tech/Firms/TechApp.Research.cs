@@ -170,7 +170,8 @@ namespace RealLifeOverhaul.Tech
             }
             if (box.HasSelector)
             {
-                box.Selector(ResearchCatalogue.Paces, pace, i => TechText.Fill("reallife_research_pace_option", "pace", TechText.T(ResearchViews.PaceKey(i)), "trade", Words(ResearchViews.PaceTrade(i, _studioWords))),
+                box.Selector(ResearchCatalogue.Paces, pace,
+                    i => TechText.Fill("reallife_research_pace_option", "pace", TechText.T(ResearchViews.PaceKey(i)), "trade", Words(ResearchViews.PaceTrade(i, _studioWords))),
                     i => Set(() => _labPace = i));
             }
             box.Row("reallife_research_cost", Words(c.Cost));

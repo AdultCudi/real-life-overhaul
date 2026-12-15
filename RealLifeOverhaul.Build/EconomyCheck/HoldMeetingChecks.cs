@@ -66,6 +66,7 @@ internal static partial class Program
             Hm("tech_bakeoff", HmNotGame, 1, "a head to head open for the firm", d + "bake_why_none"),
             Hm("tech_exit_offer", HmAll, 1, "an offer to buy the firm waits", d + "exit_why_none"),
             Hm("tech_exit_road", HmAll, 1, "the bankers are engaged and the roadshow is next", d + "exit_why_none"),
+            Hm("tech_research", HmNotGame, 1, "a firm of the player's has a lab, with the research option on", "reallife_research_desk_why_none", "reallife_research_desk_why_off"),
             Hm(FlareCityRules.SessionId, HmAll, 1, "Flare in the city runs and this week's plan is not made", "reallife_flare_session_off", "reallife_flare_session_held"),
         };
         foreach (HmRow r in t)
@@ -110,7 +111,7 @@ internal static partial class Program
         {
             sites += Regex.Matches(System.IO.File.ReadAllText(file), @"new SessionDef\s*\r?\n?\s*\{").Count;
         }
-        Check(sites == 8, "hold meeting: eight places in the mod make a kind of session (the meeting, the other firms', the studio's, going to market, exits, the board, the bake off, Flare's plan): found " + sites + "; a new one needs its row in the table");
+        Check(sites == 9, "hold meeting: nine places in the mod make a kind of session (the meeting, the other firms', the studio's, going to market, exits, the board, the bake off, the labs' review, Flare's plan): found " + sites + "; a new one needs its row in the table");
         string wiring = System.IO.Path.Combine(scripts, "Wiring");
         string all = string.Concat(System.IO.Directory.GetFiles(wiring, "*.cs").Select(System.IO.File.ReadAllText));
         bool idsKnown = all.Contains("\"tech_gtm_discovery\"") && all.Contains("\"tech_gtm_price\"") && all.Contains("\"tech_board\"") && all.Contains("\"tech_bakeoff\"")
@@ -134,7 +135,7 @@ internal static partial class Program
             {
                 Console.WriteLine("    " + HmTypeNames[t] + ": " + n + " kinds when a data centre and Flare in the city are on");
             }
-            Check(n >= 8 && n <= 17, "hold meeting: a " + HmTypeNames[t] + " holds " + n + " kinds when every part is on (the report's player saw 16)");
+            Check(n >= 8 && n <= 18, "hold meeting: a " + HmTypeNames[t] + " holds " + n + " kinds when every part is on (the report's player saw 16)");
         }
         if (print)
         {

@@ -308,11 +308,12 @@ internal static partial class Program
         // how the lab stands with its review, in each state
         var lab = new LabFirm { Place = "s", Since = 10, Bank = 5, Heritage = true };
         string never = fmt.Say(ResearchViews.Standing(lab, 20, fmt)), due = fmt.Say(ResearchViews.Standing(lab, 30, fmt)), adrift = fmt.Say(ResearchViews.Standing(lab, 41, fmt));
+        string due24 = fmt.Say(ResearchViews.Standing(lab, 24, fmt)), never23 = fmt.Say(ResearchViews.Standing(lab, 23, fmt));
         ResearchRules.Review(lab, new Firm(), 0, 0, 100);
         string lift = fmt.Say(ResearchViews.Standing(lab, 105, fmt));
         ResearchRules.Review(lab, new Firm(), 0, 0, 200, 0);
         string reviewed = fmt.Say(ResearchViews.Standing(lab, 205, fmt));
-        Check(never.StartsWith("Never reviewed") && never.Contains("Day 24") && due == "A review has been due since Day 24." && fmt.Say(ResearchViews.Standing(lab, 24, fmt)) == due && fmt.Say(ResearchViews.Standing(lab, 23, fmt)).StartsWith("Never reviewed") && adrift.StartsWith("No review for 31 days") && adrift.Contains("10% fewer")
+        Check(never.StartsWith("Never reviewed") && never.Contains("Day 24") && due == "A review has been due since Day 24." && due24 == due && never23.StartsWith("Never reviewed") && adrift.StartsWith("No review for 31 days") && adrift.Contains("10% fewer")
               && lift.Contains("Reviewed 5 days ago") && lift.Contains("15%") && lift.Contains("Day 114") && reviewed.StartsWith("Reviewed 5 days ago. The next is due Day 214"),
             "research page: how the lab stands with its review is told in every state (" + never + " | " + due + " | " + adrift + " | " + lift + " | " + reviewed + ")");
         // the income, line by line
@@ -413,6 +414,11 @@ internal static partial class Program
         var page = new HashSet<string>(en.Keys.Where(k => k.StartsWith("reallife_research_", StringComparison.Ordinal) && !k.StartsWith("reallife_research_note_", StringComparison.Ordinal) && !k.StartsWith("reallife_research_news_", StringComparison.Ordinal)
             && !k.StartsWith("reallife_research_desk_", StringComparison.Ordinal) && !k.StartsWith("reallife_research_test_", StringComparison.Ordinal) && !k.StartsWith("reallife_research_transaction", StringComparison.Ordinal) && k != "reallife_research_opt"));
         page.Add("reallife_ui_tech_sec_research");
+        page.Add("reallife_econ_day");
+        for (int mk = 0; mk < (int)SectorMarket.Count; mk++)
+        {
+            page.Add(SectorViews.MarketKey(mk));   // the markets the rivals' labs are named by
+        }
         Check(page.IsSubsetOf(listed) && listed.IsSubsetOf(page) && listed.All(en.ContainsKey), "research words: the kit's key list holds every text of the page and nothing else (" + listed.Count + " listed, " + page.Count + " written)");
         // the Guide's figures: each {name} of the page is a fact of the feature, each fact is used
         string guide = en["reallife_guide_tech_research"], reg = ResearchSrc(@"Tech\Research\ResearchGuide.cs");

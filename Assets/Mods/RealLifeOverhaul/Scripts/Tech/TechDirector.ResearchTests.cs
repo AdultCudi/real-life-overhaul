@@ -130,7 +130,8 @@ namespace RealLifeOverhaul.Tech
                 {
                     RivalProduct r = _sector.Rivals[i];
                     ResearchRival row = ResearchViews.Rival(r, ResearchWords);
-                    Logger?.Info("Tech check (research, rivals): " + r.Called + " in " + row.Market + ": lab " + ResearchViews.Points(r.Lab) + " points, " + TechText.Say(row.Level) + ", " + TechText.Say(row.Working) + ": PASS");
+                    Logger?.Info("Tech check (research, rivals): " + r.Called + " in " + row.Market + ": lab " + ResearchViews.Points(r.Lab) + " points, " + TechText.Say(row.Level) + ", "
+                                 + TechText.Say(row.Working) + ": PASS");
                     if (row.Held > bestHeld)
                     {
                         bestHeld = row.Held;

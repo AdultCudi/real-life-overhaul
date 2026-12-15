@@ -146,8 +146,8 @@ namespace RealLifeOverhaul.Tech
             if (lab.Complete(v.Tree))
             {
                 v.NextGeneration = lab.Gen[v.Tree - 1] + 1;
-                v.Next = new ResearchRow { Node = null, Level = lab.Gen[v.Tree - 1], State = lab.ProjectOn(ResearchCatalogue.GenerationId(v.Tree)) != null ? ResearchState.Working : ResearchState.Available };
                 ResearchProject gen = lab.ProjectOn(ResearchCatalogue.GenerationId(v.Tree));
+                v.Next = new ResearchRow { Node = null, Level = lab.Gen[v.Tree - 1], State = gen != null ? ResearchState.Working : ResearchState.Available };
                 v.Next.Done = gen != null ? gen.Done : 0;
             }
             if (pick > 0)
@@ -263,10 +263,10 @@ namespace RealLifeOverhaul.Tech
             if (ResearchCatalogue.IsGeneration(p.Id))
             {
                 return Say(P + "running_generation", ViewTone.Plain, "tree", fmt.Text(ResearchCatalogue.TreeKeys[ResearchCatalogue.TreeOfNode(p.Id) - 1]),
-                    "generation", p.To.ToString(CultureInfo.InvariantCulture), "day", fmt.Day(p.Done));
+                    "generation", p.To.ToString(CultureInfo.InvariantCulture));
             }
             ResearchNode node = ResearchCatalogue.ById(p.Id);
-            return Say(P + "running", ViewTone.Plain, "node", node != null ? fmt.Text(node.NameKey) : "-", "level", p.To.ToString(CultureInfo.InvariantCulture), "day", fmt.Day(p.Done));
+            return Say(P + "running", ViewTone.Plain, "node", node != null ? fmt.Text(node.NameKey) : "-", "level", p.To.ToString(CultureInfo.InvariantCulture));
         }
 
         /// <summary>The key of a branch's name (Build, Run, Grow).</summary>
@@ -335,7 +335,9 @@ namespace RealLifeOverhaul.Tech
             return c;
         }
 
-        /// <summary>The line that says why a project cannot be started yet and what to do about it (a short of cash is at today's prices, so it is scaled back to the start's for the formatter).</summary>
+        /// <summary>
+        /// The line that says why a project cannot be started yet and what to do about it. A short of cash is at today's prices, so it is scaled back to the start's for the formatter.
+        /// </summary>
         public static ViewLine Refusal(in ResearchQuote q, int priceLevel, IStudioFormat fmt)
         {
             switch (q.Why)
@@ -395,7 +397,8 @@ namespace RealLifeOverhaul.Tech
                 long from = held > 0 ? plan.Total[held - 1] * 1000 : 0, span = Math.Max(1, plan.Total[held] * 1000 - from);
                 int pct = (int)Math.Max(0, Math.Min(999, (r.Lab - from) * 1000 / span));
                 ResearchNode node = ResearchCatalogue.ById(plan.Node[held]);
-                row.Working = Say(P + "rival_working", ViewTone.Plain, "node", node != null ? fmt.Text(node.NameKey) : "-", "level", plan.Level[held].ToString(CultureInfo.InvariantCulture), "pct", fmt.Mille(pct));
+                row.Working = Say(P + "rival_working", ViewTone.Plain, "node", node != null ? fmt.Text(node.NameKey) : "-", "level", plan.Level[held].ToString(CultureInfo.InvariantCulture),
+                    "pct", fmt.Mille(pct));
             }
             return row;
         }

@@ -41,7 +41,11 @@ namespace RealLifeOverhaul.Ui
                 {
                     new UiFigureModel { Label = TechText.T("reallife_research_figure_bank"), Value = TechText.Whole(v.Bank) },
                     new UiFigureModel { Label = TechText.T("reallife_research_figure_day"), Value = ResearchViews.Points(v.PerDayMilli) },
-                    new UiFigureModel { Label = TechText.T("reallife_research_figure_benches"), Value = TechText.Fill("reallife_research_benches", "free", (v.Benches - v.Busy).ToString(Inv), "total", v.Benches.ToString(Inv)) }
+                    new UiFigureModel
+                    {
+                        Label = TechText.T("reallife_research_figure_benches"),
+                        Value = TechText.Fill("reallife_research_benches", "free", (v.Benches - v.Busy).ToString(Inv), "total", v.Benches.ToString(Inv))
+                    }
                 };
                 var left = new List<UiFactCardModel>(3) { LabCard(v, place), TreeCard(v) };
                 RivalLabs(left, place);

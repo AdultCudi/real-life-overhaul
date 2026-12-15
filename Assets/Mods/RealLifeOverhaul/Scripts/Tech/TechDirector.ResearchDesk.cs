@@ -82,13 +82,13 @@ namespace RealLifeOverhaul.Tech
             key = ResearchDeskKeys + "done";
             pairs = new[]
             {
-                "firm", firm.File.Name, "branch", TechText.T(ResearchViews.BranchKey(branch)), "lift", TechText.Mille(ResearchCatalogue.ReviewLift), "days", window.ToString(CultureInfo.InvariantCulture),
-                "push", push
+                "firm", firm.File.Name, "branch", TechText.T(ResearchViews.BranchKey(branch)), "lift", TechText.Mille(ResearchCatalogue.ReviewLift),
+                "days", window.ToString(CultureInfo.InvariantCulture), "push", push
             };
             if (Verbose)
             {
-                Logger?.Info("Tech check (research desk, day " + day + "): " + firm.File.Name + " reviewed, pushing " + TechText.T(ResearchViews.BranchKey(branch)) + " " + TechText.T(ResearchViews.HardKey(hard))
-                             + " for " + window + " day(s), the firm's debt moved by " + moved + " thousandths: PASS");
+                Logger?.Info("Tech check (research desk, day " + day + "): " + firm.File.Name + " reviewed, pushing " + TechText.T(ResearchViews.BranchKey(branch))
+                             + " " + TechText.T(ResearchViews.HardKey(hard)) + " for " + window + " day(s), the firm's debt moved by " + moved + " thousandths: PASS");
             }
             ChangedTech();
             return true;
