@@ -34,6 +34,8 @@ internal static partial class Program
             "schools network: six of the council's seven schools are for sale, the Hamptons' (the best) is not: " + string.Join(",", council));
         Check(SchoolRules.ForSale(s.Campus, SchoolOwner.Player) && !SchoolRules.ForSale(s.Campus, SchoolOwner.Council),
             "schools network: Birchwood is for sale to the player, and the council does not buy what it holds");
+        Check(Enumerable.Range(0, SchoolRules.Count).All(i => !SchoolRules.ForSale(s.Files[i], SchoolOwner.Player) || SchoolRules.TradeShown(s.Files[i])) && council.All(i => !SchoolRules.Private(s.Files[i])
+              && SchoolRules.TradeShown(s.Files[i])), "schools network: every school for sale, a council school the council still holds too, has its trade (price and Buy) shown on its page");
         s.Files[2].Owner = SchoolOwner.Player;
         Check(!SchoolRules.ForSale(s.Files[2], SchoolOwner.Player) && SchoolRules.ForSale(s.Files[2], 0),
             "schools network: a school the player runs is not for sale to them, and is to a trust");
@@ -361,6 +363,8 @@ internal static partial class Program
               && kit.Contains("SchoolsDirector.Fee(id") && kit.Contains("SchoolsDirector.Class(id") && kit.Contains("SchoolsDirector.Pay(id") && kit.Contains("SchoolsDirector.Scholar(id")
               && kit.Contains("SchoolsDirector.Head(id") && kit.Contains("SchoolsDirector.Accept()") && kit.Contains("SchoolsDirector.Enrol(") && kit.Contains("SchoolsDirector.Leave("),
             "schools network sources: the kit's Schools tab has every button of the old page and calls the same director methods");
+        Check(page.Contains("SchoolRules.TradeShown(f)") && kit.Contains("SchoolRules.TradeShown(f)") && !page.Contains("return;   // the council's free school: nothing to run or buy"),
+            "schools network sources: both interfaces show a council school's Buy when it is for sale (one rule, SchoolRules.TradeShown)");
         Check(market.Contains("NotNow(id, true)") && !market.Contains("_state.Campus.Owner != SchoolOwner.Player"), "schools network sources: the levers act on the school asked for, not on Birchwood alone");
         Check(!ModSource(@"Schools\SchoolRules.cs").Contains("using UnityEngine") && !ModSource(@"Schools\SchoolsText.cs").Contains("\"reallife_schools_name_" + "birchwood\" +"),
             "schools network sources: the rules stay game-free");

@@ -211,7 +211,11 @@ namespace RealLifeOverhaul.Schools
             box.Row(SchoolsText.RowHead, SchoolsGame.Person(f.Head) + " (" + f.HeadSkill.ToString(Plain) + ")");
             if (council)
             {
-                return;   // the council's free school: nothing to run or buy
+                if (SchoolRules.TradeShown(f))
+                {
+                    Trade(box, s, f, act);   // the council's school that is for sale: its price and Buy (it becomes independent), or why it is not for sale
+                }
+                return;   // the council's free school has nothing to run
             }
             box.Row(SchoolsText.RowDay, SchoolsText.Money(Signed(SchoolRules.Profit(f))), SchoolRules.Profit(f) >= 0 ? CellTone.Green : CellTone.Red);
             if (mine)
@@ -242,7 +246,7 @@ namespace RealLifeOverhaul.Schools
             }
             if (f.Owner == SchoolOwner.Player)
             {
-                box.Row(SchoolsText.RowGo, SchoolsText.Go());
+                box.Row(SchoolsText.RowGo, SchoolsText.Go(SchoolsGame.Name(SchoolRules.CampusId)));
             }
             box.Row(SchoolsText.RowSeasonSoccer, Season(s, f, Sport.Soccer));
             box.Row(SchoolsText.RowSeasonHoops, Season(s, f, Sport.Hoops));

@@ -118,7 +118,7 @@ namespace RealLifeOverhaul.Schools
                     string[] words = SchoolsText.FxNoticeToday;
                     SchoolsGame.Tell(NotificationType.Info, words[(int)(SchoolRules.Hash(day, a.Home, 41 + (int)a.Sport) % (uint)words.Length)], "sport", SchoolsText.SportName(a.Sport),
                         "school", SchoolsGame.Name(a.Home), "other", SchoolsGame.Name(a.Away), "time", Clock(SportRules.KickOff), "full", Clock(SportRules.FullTime),
-                        "place", SchoolsText.T(a.Sport == Sport.Soccer ? SchoolsText.FxPlaceSoccer : SchoolsText.FxPlaceHoops));
+                        "place", SchoolsText.Fill(a.Sport == Sport.Soccer ? SchoolsText.FxPlaceSoccer : SchoolsText.FxPlaceHoops, "campus", SchoolsGame.Name(SchoolRules.CampusId)));
                 }
             }
             SchoolGrounds.Spot(a.Sport, out float x, out float z);

@@ -67,7 +67,35 @@ namespace RealLifeOverhaul.Ui
                 t.Stats.Add(new KeyValuePair<string, string>(SchoolsText.T(SchoolsText.RowNetSaving), net.Saving.ToString(Inv) + "%"));
             }
             CampusBands.SchoolsBands(w, t);
+            if (SchoolsDirector.SportOn)
+            {
+                LeagueBand(t, s, Sport.Soccer, SchoolsText.SecLeagueSoccer);   // the old page's overview shows both league tables: so do the bands under this list
+                LeagueBand(t, s, Sport.Hoops, SchoolsText.SecLeagueHoops);
+            }
             return t;
+        }
+
+        // A sport's league table this season as a band under the list, best first, a row for each school that has played; before a first match, a note saying when it begins.
+        private static void LeagueBand(WorkTab t, SchoolState s, Sport sport, string title)
+        {
+            int si = (int)sport;
+            int[] table = SportRules.Table(s, sport);
+            var band = new WorkFormBand { Title = SchoolsText.T(title) };
+            for (int i = 0; i < table.Length; i++)
+            {
+                SchoolFile f = s.Files[table[i]];
+                if (f.Sport.Played[si] > 0)
+                {
+                    band.Rows.Add(new WorkFormRow { Field = WorkField.Tile, Icon = UiIcon.Building, Label = (i + 1).ToString(Inv) + ". " + SchoolsGame.Name(f.Id),
+                        Hint = SchoolsGame.District(SchoolRules.Def(f.Id).District),
+                        Value = SchoolsText.Fill(SchoolsText.ValTable, "points", f.Sport.Points[si].ToString(Inv), "played", f.Sport.Played[si].ToString(Inv)) });
+                }
+            }
+            if (band.Rows.Count == 0)
+            {
+                band.Rows.Add(new WorkFormRow { Field = WorkField.Text, Value = SchoolsText.T(SchoolsText.LineLeagueNone) });
+            }
+            t.Below.Add(band);
         }
 
         // One school: its line in the table, its detail and the buttons that go with its state.
@@ -127,9 +155,9 @@ namespace RealLifeOverhaul.Ui
             {
                 row.Locate = new WorkAct { Kind = ShowMain, Arg = f.Id, Label = w.T("reallife_work_show_school", "Show school"), Opens = true };
             }
-            if (!council)
+            if (!council || SchoolRules.TradeShown(f))
             {
-                SchoolActs(w, s, row, f, mine, sale);   // the council's free school has nothing to buy or run: its figures say all
+                SchoolActs(w, s, row, f, mine, sale);   // the council's free school has nothing to run: its figures and, when it is for sale, its Buy say all
             }
             return row;
         }
@@ -149,7 +177,7 @@ namespace RealLifeOverhaul.Ui
             }
             if (f.Owner == SchoolOwner.Player)
             {
-                facts.Pairs.Add(new KeyValuePair<string, string>(SchoolsText.T(SchoolsText.RowGo), SchoolsText.Go()));
+                facts.Pairs.Add(new KeyValuePair<string, string>(SchoolsText.T(SchoolsText.RowGo), SchoolsText.Go(SchoolsGame.Name(SchoolRules.CampusId))));
             }
             facts.Pairs.Add(new KeyValuePair<string, string>(SchoolsText.T(SchoolsText.RowSeasonSoccer), SchoolsPage.Season(s, f, Sport.Soccer)));
             facts.Pairs.Add(new KeyValuePair<string, string>(SchoolsText.T(SchoolsText.RowSeasonHoops), SchoolsPage.Season(s, f, Sport.Hoops)));

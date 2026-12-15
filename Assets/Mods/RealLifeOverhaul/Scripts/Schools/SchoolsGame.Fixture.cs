@@ -66,8 +66,28 @@ namespace RealLifeOverhaul.Schools
             /// <summary>True while the panel is up, and in the frame one of its buttons ran: the mod's own interact key stands aside.</summary>
             internal bool TakesKey => _door.TakesKey;
 
-            /// <summary>True while a half is a sitting on the game's activity panel.</summary>
-            internal bool Sitting => _skip != null && _skip.Open;
+            /// <summary>
+            /// True while a half is a sitting on the game's activity panel (its offer or its clock still there). A sitting the game's panel dropped without a word, or that is over, is
+            /// settled and let go here, once (a half it had begun reports what the clock passed through <see cref="ISkippableShift.SkipEnded"/>), and the answer is false.
+            /// </summary>
+            internal bool Sitting
+            {
+                get
+                {
+                    if (_skip == null)
+                    {
+                        return false;
+                    }
+                    if (_skip.Open && _skip.Shown)
+                    {
+                        return true;
+                    }
+                    ShiftSkip dropped = _skip;
+                    _skip = null;
+                    dropped.Close(true);
+                    return false;
+                }
+            }
 
             /// <summary>True while the panel is up.</summary>
             internal bool Up => _door.Up;
@@ -78,9 +98,9 @@ namespace RealLifeOverhaul.Schools
             /// </summary>
             internal bool Second(Vector3 spot, string markName, bool marked, in FixtureView view)
             {
-                if (_skip != null && !_skip.Open)
+                if (!Sitting)
                 {
-                    _skip = null;
+                    _skip = null;   // over, or dropped by the game's panel (Sitting has settled it)
                 }
                 if (marked)
                 {

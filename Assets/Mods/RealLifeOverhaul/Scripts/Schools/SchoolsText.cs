@@ -352,8 +352,11 @@ namespace RealLifeOverhaul.Schools
         /// <summary>A minute of the day as a clock: "15:30".</summary>
         public static string Clock(int minuteOfDay) => (minuteOfDay / 60).ToString("00", Plain) + ":" + (minuteOfDay % 60).ToString("00", Plain);
 
-        /// <summary>The row on a school's page of a school the player runs that says where its matches are: the touchline and the court's side, from the kick-off.</summary>
-        public static string Go() => Fill(ValGo, "time", Clock(SportRules.KickOff));
+        /// <summary>
+        /// The row on a school's page of a school the player runs that says where its matches are: every one at the campus (<paramref name="campus"/> is its name now), the touchline and the
+        /// court's side, from the kick-off.
+        /// </summary>
+        public static string Go(string campus) => Fill(ValGo, "campus", campus, "time", Clock(SportRules.KickOff));
 
         /// <summary>A half-time talk's name in the player's language, for a sentence: "holding the shape", "pushing on", "encouraging them".</summary>
         public static string TalkName(int talk) => T(TalkKeys[SchoolRules.Clamp(talk, 0, TalkKeys.Length - 1)]);

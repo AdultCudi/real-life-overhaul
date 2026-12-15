@@ -367,6 +367,10 @@ internal static partial class Program
             "schools fixture sources: the match is played by the rules' own functions, held from the day's pass while it is on, and its people read the same match");
         Check(director.Contains("FixtureEnded(0, false);") && director.Contains("Release(FixPhase.Pre);") && director.Contains("_phase = FixPhase.Half;"),
             "schools fixture sources: a half stopped early records nothing, and a sitting the game let go without a word is a half not played");
+        Check(director.Contains("SchoolsText.FxPlaceSoccer : SchoolsText.FxPlaceHoops, \"campus\", SchoolsGame.Name(SchoolRules.CampusId)"),
+            "schools fixture sources: the match day's notice names the ground, the campus's own name");
+        Check(Regex.IsMatch(game, @"internal bool Sitting\s*\{\s*get\s*\{[\s\S]*?_skip\.Open && _skip\.Shown[\s\S]*?dropped\.Close\(true\);"),
+            "schools fixture sources: a half the game's panel dropped without a word is settled and let go (Open and Shown, as the jobs' clocks ask), so the match is never held for ever");
         Check(Regex.IsMatch(ModSource(@"World\NearbyInteraction.cs"), @"Schools\.SchoolsDirector\.TakesInteractKey") && director.Contains("public static bool TakesInteractKey"),
             "schools fixture sources: the mod's own interact key stands aside while the touchline's panel is up");
         Check(tests.Contains("\"Schools check (match)") && guide.Contains("\"Schools check (match)\"") && campus.Contains("\"Schools check (touchline)") && director.Contains("\"Schools check (match)"),

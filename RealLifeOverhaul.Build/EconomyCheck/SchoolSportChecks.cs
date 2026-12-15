@@ -601,6 +601,8 @@ internal static partial class Program
         Check(page.Contains("SchoolsDirector.SportFund(id, +1)") && page.Contains("SchoolsDirector.SportScholar(id, +1)") && kit.Contains("SchoolsDirector.SportFund(id") && kit.Contains("SchoolsDirector.SportScholar(id")
               && page.Contains("SportRules.Table(s, sport)") && kit.Contains("SportRules.Table(s, sport)") && page.Contains("SchoolsDirector.SportOn") && kit.Contains("SchoolsDirector.SportOn"),
             "schools sport sources: both interfaces show the sport, its two tables and its two levers, only while the option is on");
+        Check(kit.Contains("LeagueBand(t, s, Sport.Soccer, SchoolsText.SecLeagueSoccer)") && kit.Contains("LeagueBand(t, s, Sport.Hoops, SchoolsText.SecLeagueHoops)") && kit.Contains("t.Below.Add(band)"),
+            "schools sport sources: the RLO interface's Schools tab shows both league tables under its list, as the old page's overview does (the Guide sends the player there)");
         Check(settings.Contains("SchoolSportId = \"schools_sport\"") && settings.Contains("SchoolSport = Bool(modId, SchoolSportId, SchoolSport)") && settings.Contains("public static bool SchoolSport = true;")
               && guide.Contains("new ToggleOption(Settings.SchoolSportId, \"reallife_schools_sport_enabled\", true") && guide.Contains(".Owns(Settings.SchoolsId, Settings.SchoolSportId)"),
             "schools sport sources: the option is declared, read, on by default and in the schools' feature");

@@ -551,6 +551,8 @@ internal static partial class Program
         {
             Check(words[0].TryGetValue(notice, out string text) && text.Length <= 240, "schools texts: the notice " + notice + " is 240 characters at most in en");
         }
+        Check(new[] { "reallife_schools_fx_place_soccer", "reallife_schools_fx_place_hoops", "reallife_schools_val_go" }.All(k => words[0].TryGetValue(k, out string at) && at.Contains("{campus}")),
+            "schools texts: a match's place and the Go to a match row say whose ground it is (the campus's name as it stands, {campus})");
         var lines = new Dictionary<string, string>
         {
             { "en", "Birchwood School: a school for ages 5 to 17 on Uptown's west square" }, { "pt", "Escola Birchwood: uma escola para idades de 5 a 17 anos" },

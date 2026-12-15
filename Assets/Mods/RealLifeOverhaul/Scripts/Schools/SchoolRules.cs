@@ -965,6 +965,13 @@ namespace RealLifeOverhaul.Schools
         public static bool ForSale(SchoolFile f, int buyer) => f != null && f.Owner != buyer && OnSale(f);
 
         /// <summary>
+        /// True when a school's page offers its trade: its price and a Buy button, or why it is not for sale. Every school the player does not run
+        /// (a council school the council still holds too, the very one that is bought and so made independent), and every school the player runs that is private
+        /// (to sell). Both interfaces ask this one question, so neither can leave a school on sale without its button.
+        /// </summary>
+        public static bool TradeShown(SchoolFile f) => f != null && (f.Owner != SchoolOwner.Player || Private(f));
+
+        /// <summary>
         /// A council school's change of hands makes it independent: it charges <see cref="ConvertFee"/> a pupil a day, opens with at most
         /// <see cref="ConvertPlacesMost"/> places, gives no scholarships and takes at once the families who choose it by its pull
         /// (never the council's thousand free pupils at a fee); the other schools' pupils move at the next term. Its head, teachers and name stay.
