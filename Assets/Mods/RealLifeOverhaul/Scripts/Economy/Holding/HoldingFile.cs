@@ -234,6 +234,11 @@ namespace RealLifeOverhaul.Economy.Holding
                 Draft.Target = to;
                 n++;
             }
+            if (string.Equals(Draft.TechPlace, from, StringComparison.Ordinal))
+            {
+                Draft.TechPlace = to;   // the firm a bought startup is to be folded into
+                n++;
+            }
             return n;
         }
     }

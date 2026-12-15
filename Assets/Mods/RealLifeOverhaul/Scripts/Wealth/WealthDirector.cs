@@ -119,7 +119,11 @@ namespace RealLifeOverhaul.Wealth
             _state = WealthStore.Load(save.modData, out int version) ?? new WealthState();
             if (_state.Seed == 0)
             {
-                _state.Seed = UnityEngine.Random.Range(1, int.MaxValue);   // once a save, then kept: every temper and every answer comes from it
+                _state.Seed = WealthRules.SeedOf(SocialState.CastSeed);   // from the social life's seed the save holds: a reload before the first save gives the same answers
+                if (_state.Seed == 0)
+                {
+                    _state.Seed = UnityEngine.Random.Range(1, int.MaxValue);   // the social life not read yet: once a save, then kept
+                }
             }
             _state.LastDay = 0;
             _beforeTests = save.modData.TryGetValue(TestKey, out string before) && !string.IsNullOrEmpty(before) ? before : null;

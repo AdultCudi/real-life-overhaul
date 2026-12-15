@@ -26,6 +26,20 @@ namespace RealLifeOverhaul.Wealth
 
         // ---- the roll
 
+        /// <summary>The save's own seed for the gifts' answers, from the social life's seed the save holds (the same on every load, saved or not); 0 when it has none yet.</summary>
+        public static int SeedOf(int castSeed)
+        {
+            if (castSeed == 0)
+            {
+                return 0;
+            }
+            unchecked
+            {
+                int s = (int)(((uint)castSeed * 2654435761u + 40503u) & 0x7FFFFFFFu);
+                return s == 0 ? 1 : s;
+            }
+        }
+
         /// <summary>
         /// A number from 0 to 999, always the same for the same save, purpose and two subjects (the mix the parties and schemes use): never the runtime's own generator, never the clock.
         /// </summary>
