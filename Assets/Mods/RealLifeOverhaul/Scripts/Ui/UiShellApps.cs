@@ -223,7 +223,7 @@ namespace RealLifeOverhaul.Ui
                 case "RealLifeCompany": return UiIcon.Presentation;
                 case "RealLifeSuppliers": return UiIcon.Truck;
                 case "RealLifeBrands": return UiIcon.Trophy;
-                case "RealLifeHolding": return UiIcon.Briefcase;
+                case "RealLifeHolding": return UiIcon.Layout;
                 case "RealLifeServices": return UiIcon.Handshake;
                 case "RealLifeVentures": return UiIcon.Rocket;
                 case "RealLifeOnline": return UiIcon.ShoppingBag;

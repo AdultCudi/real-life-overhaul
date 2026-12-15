@@ -110,7 +110,7 @@ internal static partial class Program
         {
             sites += Regex.Matches(System.IO.File.ReadAllText(file), @"new SessionDef\s*\r?\n?\s*\{").Count;
         }
-        Check(sites == 8, "hold meeting: eight places in the mod make a kind of session (the meeting, the other firms', the studio's, going to market, exits, the board, the bake off, Flare's plan): found " + sites + "; a new one needs its row in the table");
+        Check(sites == 10, "hold meeting: ten places in the mod make a kind of session (the meeting, the other firms', the studio's, going to market, exits, the board, the bake off, Flare's plan, and the holding company's two at an HQ, which are no firm's and have no row here): found " + sites + "; a new one needs its row in the table");
         string wiring = System.IO.Path.Combine(scripts, "Wiring");
         string all = string.Concat(System.IO.Directory.GetFiles(wiring, "*.cs").Select(System.IO.File.ReadAllText));
         bool idsKnown = all.Contains("\"tech_gtm_discovery\"") && all.Contains("\"tech_gtm_price\"") && all.Contains("\"tech_board\"") && all.Contains("\"tech_bakeoff\"")

@@ -43,7 +43,7 @@ namespace RealLifeOverhaul.Ui
         {
             HoldingWords hw = (key, pairs) => w.F(key, key, pairs);
             m.Title = w.T("reallife_hold_app", "reallife_hold_app");
-            m.Icon = UiIcon.Briefcase;
+            m.Icon = UiIcon.Layout;
             m.Prompts = VenPages.Prompts(w);
             var runs = new VentRuns();
             m.Nav = new[]
@@ -91,7 +91,7 @@ namespace RealLifeOverhaul.Ui
 
         private static string T(VentWords w, string key) => w.T(key, key);
 
-        private static UiRole Ink(HoldingTone tone) => tone == HoldingTone.Good ? UiRole.Ok : tone == HoldingTone.Warn ? UiRole.Warn : tone == HoldingTone.Bad ? UiRole.Danger : UiRole.Text;
+        private static UiRole Ink(HoldingTone tone) => tone == HoldingTone.Good ? UiRole.Ok : tone == HoldingTone.Warn || tone == HoldingTone.Bad ? UiRole.Warn : UiRole.Text;
 
         private static UiActionModel Button(VentWords w, string key, UiButtonKind kind, UiIcon icon, int run, bool disabled = false, bool alt = false)
         {
@@ -230,7 +230,7 @@ namespace RealLifeOverhaul.Ui
                 right.Add(VentBlock.Row(w.F("reallife_hold_sub_profit", "reallife_hold_sub_profit", "days", HoldingCatalogue.PoolWindow.ToString()), w.Money(s.Profit30),
                     s.Profit30 < 0 ? UiRole.Warn : UiRole.Text));
                 right.Add(VentBlock.Row(T(w, "reallife_hold_col_result"), s.HasBooks ? w.Money(s.Result) : T(w, "reallife_hold_no_books"), s.Result < 0 ? UiRole.Warn : UiRole.Text));
-                right.Add(VentBlock.Row(T(w, "reallife_hold_sub_joined"), HoldingText.Day(s.Joined)));
+                right.Add(VentBlock.Row(T(w, "reallife_hold_sub_joined"), w.F("reallife_econ_day", "reallife_econ_day", "day", s.Joined.ToString())));
                 if (s.RestLeft > 0)
                 {
                     right.Add(VentBlock.Row(T(w, "reallife_hold_sub_rest"), w.F("reallife_hold_days_left", "reallife_hold_days_left", "days", s.RestLeft.ToString())));
@@ -348,7 +348,11 @@ namespace RealLifeOverhaul.Ui
                 var items = new VentItem[f.LogList.Count];
                 for (int i = 0; i < items.Length; i++)
                 {
-                    items[i] = new VentItem { Icon = UiIcon.Receipt, Title = HoldingView.LogText(f.LogList[i], hw, w.Money), Chip = HoldingText.Day(f.LogList[i].Day), Run = -1 };
+                    items[i] = new VentItem
+                    {
+                        Icon = UiIcon.Receipt, Title = HoldingView.LogText(f.LogList[i], hw, w.Money), Run = -1,
+                        Chip = w.F("reallife_econ_day", "reallife_econ_day", "day", f.LogList[i].Day.ToString())
+                    };
                 }
                 left.Add(new VentBlock { Kind = VentBlockKind.Items, Items = items });
             }

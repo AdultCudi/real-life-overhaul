@@ -19,8 +19,8 @@ namespace RealLifeOverhaul.Ui
             "RealLifePlanner", "RealLifeFlare", "RealLifeCalendar", "RealLifeCamera", "RealLifeGallery", "RealLifeHealth", "RealLifeDynasty", "RealLifeNewsstand", "RealLifeLedger",
             "RealLifeCareer", "RealLifeCampus", "RealLifeOpenRoles", "RealLifeMarketplace",
             "RealLifeFinance", "RealLifeBanks", "RealLifeGiving", "RealLifeOwnBank", "RealLifeStocks", "RealLifeEconomy",
-            "RealLifeCompany", "RealLifeBrands", "RealLifeHolding", "RealLifeServices", "RealLifeVentures", "RealLifeOnline", "RealLifeEstate", "RealLifeDealer",
-            "RealLifeBuilders", "RealLifeTechSector", "RealLifeSuppliers", "RealLifeOverhaulUtilities", "RealLifeInsurance",
+            "RealLifeCompany", "RealLifeBrands", "RealLifeServices", "RealLifeVentures", "RealLifeOnline", "RealLifeEstate", "RealLifeDealer",
+            "RealLifeBuilders", "RealLifeTechSector", "RealLifeSuppliers", "RealLifeHolding", "RealLifeOverhaulUtilities", "RealLifeInsurance",
             "RealLifeGuide", "RealLifeSettings", "RealLifeStaff",
             "RealLifeParties"
         };
@@ -32,8 +32,8 @@ namespace RealLifeOverhaul.Ui
             UiIcon.Clock, UiIcon.Fire, UiIcon.Calendar, UiIcon.Camera, UiIcon.Image, UiIcon.Thermometer, UiIcon.Key, UiIcon.Newspaper, UiIcon.Receipt,
             UiIcon.Trophy, UiIcon.Cap, UiIcon.Handshake, UiIcon.Package,
             UiIcon.Wallet, UiIcon.Bank, UiIcon.Percent, UiIcon.PiggyBank, UiIcon.ChartLineUp, UiIcon.Globe,
-            UiIcon.Building, UiIcon.Tag, UiIcon.Briefcase, UiIcon.Headset, UiIcon.Rocket, UiIcon.ShoppingCart, UiIcon.Home, UiIcon.Car,
-            UiIcon.Hammer, UiIcon.Cpu, UiIcon.ListChecks, UiIcon.Lightning, UiIcon.Lock,
+            UiIcon.Building, UiIcon.Tag, UiIcon.Headset, UiIcon.Rocket, UiIcon.ShoppingCart, UiIcon.Home, UiIcon.Car,
+            UiIcon.Hammer, UiIcon.Cpu, UiIcon.ListChecks, UiIcon.Layout, UiIcon.Lightning, UiIcon.Lock,
             UiIcon.Lightbulb, UiIcon.Gear, UiIcon.IdBadge,
             UiIcon.Envelope
         };

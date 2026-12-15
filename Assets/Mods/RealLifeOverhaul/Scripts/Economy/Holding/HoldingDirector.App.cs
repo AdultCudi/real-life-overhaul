@@ -28,7 +28,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 Closed = view.Closed,
                 Kit = () => new RealLifeOverhaul.Ui.VentScreen(RealLifeOverhaul.Ui.HoldingLive.Instance, RealLifeOverhaul.Ui.HoldingLive.ScreenId),
                 KitScreen = RealLifeOverhaul.Ui.HoldingLive.ScreenId,
-                KitIcon = RealLifeOverhaul.Ui.UiIcon.Briefcase
+                KitIcon = RealLifeOverhaul.Ui.UiIcon.Layout
             };
             _app = PhoneApp.Install(def, out bool tryAgain);
             if (_app == null)

@@ -74,6 +74,7 @@ namespace RealLifeOverhaul.Ui
             Face("Web shop", "Shops, orders and the day", "webshop", "Economy/Online/"),
             Face("Giving", "Charities, loans and the year's giving", "giving", "Giving/"),
             Face("Group", "The holding company, its pool, companies and deals", "holding", "Economy/Holding/"),
+            Row("Group", "Replace or take out the paper in the tray", "a yes or no box", AuditWindow.Question, Question, "Economy/Holding/"),
             Face("Insurance", "Cars, health, homes, businesses and claims", "insurance", "Insurance/"),
             Face("Health", "How you are, the plans, the bills and the city", "health", "Health/"),
             Face("Suppliers", "Suppliers, contracts and the market", "suppliers", "Suppliers/"),

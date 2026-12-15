@@ -77,9 +77,9 @@ namespace RealLifeOverhaul.GameUi
             "RealLifePlanner", "RealLifeFlare", "RealLifeCalendar", "RealLifeCamera", "RealLifeGallery", "RealLifeHealth", "RealLifeDynasty", "RealLifeNewsstand", "RealLifeLedger",
             "RealLifeCareer", "RealLifeCampus", "RealLifeOpenRoles", "RealLifeMarketplace",
             "RealLifeFinance", "RealLifeBanks", "RealLifeGiving", "RealLifeOwnBank", "RealLifeStocks", "RealLifeEconomy",
-            "RealLifeCompany", "RealLifeBrands", "RealLifeHolding", "RealLifeServices", "RealLifeVentures", "RealLifeOnline", "RealLifeEstate", "RealLifeDealer",
+            "RealLifeCompany", "RealLifeBrands", "RealLifeServices", "RealLifeVentures", "RealLifeOnline", "RealLifeEstate", "RealLifeDealer",
             "RealLifeBuilders",
-            "RealLifeTechSector", "RealLifeSuppliers", "RealLifeOverhaulUtilities", "RealLifeInsurance",
+            "RealLifeTechSector", "RealLifeSuppliers", "RealLifeHolding", "RealLifeOverhaulUtilities", "RealLifeInsurance",
             "RealLifeGuide", "RealLifeSettings", "RealLifeStaff",
             "RealLifeParties"
         };
