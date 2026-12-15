@@ -131,20 +131,34 @@ internal static partial class Program
             }
         }
 
-        public void BarsOff()
+        public int TrafficFaults;
+
+        // The traffic system is told first; a fault there is caught and the box goes off all the same.
+        public void BarsOff(bool trafficFault = false)
         {
             Gate.Clear();
             if (Enabled)
             {
+                try
+                {
+                    if (trafficFault)
+                    {
+                        throw new InvalidOperationException("the traffic system is gone");
+                    }
+                }
+                catch (InvalidOperationException)
+                {
+                    TrafficFaults++;
+                }
                 Enabled = false;
                 Offs++;
             }
         }
 
-        public void Dismounted()
+        public void Dismounted(bool trafficFault = false)
         {
             Ridden = false;
-            BarsOff();
+            BarsOff(trafficFault);
         }
     }
 
@@ -331,6 +345,28 @@ internal static partial class Program
         }
         {
             var m = new BarsModel();
+            m.Mounted(true, 0f, true);   // the first query, the one getting on asks, fails
+            bool stayedOff = !m.Enabled && m.Faults == 1 && m.Queries == 1 && !m.Gate.Waiting && m.Ridden;
+            for (int i = 1; i < 10; i++)
+            {
+                m.Quick(false, i * QuickStep);
+            }
+            stayedOff &= !m.Enabled && m.Ons == 0 && m.Queries == 1;
+            m.Dismounted();
+            Check(stayedOff && !m.Enabled && m.Offs == 0 && m.Faults == 1,
+                "bike launch: a fault of the first query, on getting on, is caught once and leaves the box off for the whole ride, with no wait and no further query");
+        }
+        {
+            var m = new BarsModel();
+            m.Mounted(false, 0f);
+            m.Dismounted(true);   // getting off while the traffic system is gone: quitting, unloading the city
+            m.Mounted(false, 5f);
+            m.BarsOff(true);      // the rider thrown off, the same
+            Check(!m.Enabled && m.Offs == 2 && m.TrafficFaults == 2 && !m.Gate.Waiting && m.Ons == 2,
+                "bike launch: a fault of the traffic system while the bars box goes off is caught, and the box goes off all the same, on getting off and on a fall");
+        }
+        {
+            var m = new BarsModel();
             for (int i = 0; i < 12; i++)
             {
                 m.Quick(i % 3 == 0, i * QuickStep);
@@ -390,7 +426,7 @@ internal static partial class Program
             "bike launch source: detach lets go of the rider, the bars box and the collision detection each in a try of its own, before the push-out speed, the box, the mass and the looks are given back");
         string put = Body(director, "void PutEverythingBack(");
         int loop = put.IndexOf("for (", StringComparison.Ordinal), eachTry = TryAt(put, "mount.Detach();");
-        Check(loop > 0 && eachTry > loop,
+        Check(loop > 0 && eachTry > loop && TryAt(put, "_bikes.Dispose();") >= 0 && TryAt(put, "_bikes.Dispose();") < loop && TryAt(put, "_bikes.Dispose();") != TryAt(put, "mount.Detach();"),
             "bike launch source: the Garage puts every bike back in a try of its own inside the loop, so one that fails does not stop the next");
         Check(!all.Contains("_rigidbody.velocity =") && !all.Contains("_rigidbody.velocity.y") && !all.Contains("ForceMode.Impulse") && !all.Contains("ForceMode.VelocityChange")
               && Count(all, "AddForce(") == 2 && Body(all, "private void OnFixedUpdate(").Contains("-BikeRules.Air(_drag, speed) / speed"),
@@ -399,14 +435,26 @@ internal static partial class Program
               && barsOn.IndexOf("return;", barsOn.IndexOf("_barsGate.Judge(", StringComparison.Ordinal), StringComparison.Ordinal) < barsOn.IndexOf("_bars.enabled = true", StringComparison.Ordinal)
               && Count(all, "_bars.enabled = true") == 1,
             "bike launch source: the one place the bars box is switched on is after the rules' answer, which asks the place only while the box is off");
-        Check(barsBoxed.Contains("_rigidbody.position") && barsBoxed.Contains("_rigidbody.rotation") && barsBoxed.Contains("transform.position") && barsBoxed.Contains("transform.rotation")
-              && barsBoxed.Contains("BikePlaces.PinMask") && barsBoxed.IndexOf("_rigidbody.position", StringComparison.Ordinal) < barsBoxed.IndexOf("transform.position", StringComparison.Ordinal)
-              && !barsOn.Contains("transform.position"),
+        Check(barsBoxed.Contains("bool body = _rigidbody != null;")
+              && barsBoxed.Contains("body ? _rigidbody.position : transform.position, body ? _rigidbody.rotation : transform.rotation, BikePlaces.PinMask")
+              && Count(barsBoxed, "body ?") == 2 && Count(barsBoxed, "_rigidbody.") == 2 && Count(barsBoxed, "transform.") == 2 && !barsOn.Contains("transform.position"),
             "bike launch source: the bars box is tried at the body's own position and rotation (the transform trails it by up to a step), the transform only when there is no body");
         Check(barsOn.Contains("waited > 0f") && barsOn.Contains("s of waiting") && barsOn.Contains("BikeLaunchRules.BarsMove.Began") && barsOn.Contains("is left off while it stands in"),
             "bike launch source: a box that starts to wait is logged once, and one line says when it goes on and the seconds it waited");
         Check(barsOff.Contains("_barsGate.Clear()") && barsOff.IndexOf("_barsGate.Clear()", StringComparison.Ordinal) < barsOff.IndexOf("return;", StringComparison.Ordinal),
             "bike launch source: whenever the bike is got off the wait is cleared before anything else");
+        int told = barsOff.IndexOf("Manager.TriggerColliderRemovedEvent(_bars)", StringComparison.Ordinal);
+        Check(told > 0 && TryAt(barsOff, "Manager.TriggerColliderRemovedEvent(_bars)") >= 0 && barsOff.IndexOf("_bars.enabled = false", StringComparison.Ordinal) > barsOff.LastIndexOf("catch", StringComparison.Ordinal)
+              && barsOff.IndexOf("PutMassBack()", StringComparison.Ordinal) > barsOff.IndexOf("_bars.enabled = false", StringComparison.Ordinal) && !barsOff.Contains("throw"),
+            "bike launch source: traffic is told the box is off in a try of its own, and the box goes off and the mass comes back whatever it does, so getting off, a fall and the way out of the city never stop there");
+        string dismounted = Body(all, "public void Dismounted(");
+        int helmetOff = detach.IndexOf("Destroy(_helmet)", StringComparison.Ordinal);
+        Check(dismounted.Contains("BarsOff();") && helmetOff > 0 && TryAt(detach, "Destroy(_helmet)") >= 0 && TryAt(detach, "_seated.Stop(") >= 0 && TryAt(detach, "Destroy(_helmet)") == TryAt(detach, "_seated.Stop(")
+              && helmetOff < restore,
+            "bike launch source: detach takes the helmet off and stops the riding clip in a try of its own, so a ride that let go in the middle leaves neither on the scooter");
+        string disposeAll = Body(wheelers, "public void Dispose(");
+        Check(TryAt(disposeAll, "_riding.Dismounted();") >= 0 && disposeAll.IndexOf("_names.Dispose()", StringComparison.Ordinal) > disposeAll.LastIndexOf("catch", StringComparison.Ordinal),
+            "bike launch source: the two-wheelers let go of the rider on the way out in a try of its own, and the rest is let go of whatever it does");
         Check(barsClear.Contains("_barsGate.Retries(_ridden)") && barsClear.Contains("BarsTry()") && !barsClear.Contains("BarsOn()")
               && TryAt(barsTry, "BarsOn();") >= 0 && barsTry.Contains("_barsGate.Clear()") && barsTry.Contains("Logger?.Warn(") && !barsTry.Contains("throw"),
             "bike launch source: a waiting box is tried again only while it waits and the bike is ridden, and a fault in that is caught, logged once, ends the wait and goes no further");

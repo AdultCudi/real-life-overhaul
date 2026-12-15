@@ -340,7 +340,14 @@ namespace RealLifeOverhaul
                 if (leaving)
                 {
                     GarageBay.Remove();
-                    _bikes.Dispose();
+                    try
+                    {
+                        _bikes.Dispose();
+                    }
+                    catch (Exception e)
+                    {
+                        Logger?.Warn("Garage: the two-wheelers could not be let go of, each bike is still put back. " + e);   // on its own: a fault here never skips the loop below
+                    }
                 }
                 else
                 {

@@ -392,7 +392,10 @@ namespace RealLifeOverhaul
             }
         }
 
-        /// <summary>The bars box off, traffic told first: else a car that had sensed it waits for ever. Safe to ask twice.</summary>
+        /// <summary>
+        /// The bars box off, traffic told first: else a car that had sensed it waits for ever. Safe to ask twice.
+        /// Telling traffic is optional: with the traffic system gone (quitting, unloading) a fault there is logged and the box goes off all the same, so this never throws at its callers.
+        /// </summary>
         public void BarsOff()
         {
             _barsGate.Clear();
@@ -400,7 +403,14 @@ namespace RealLifeOverhaul
             {
                 return;
             }
-            Manager.TriggerColliderRemovedEvent(_bars);
+            try
+            {
+                Manager.TriggerColliderRemovedEvent(_bars);
+            }
+            catch (Exception e)
+            {
+                Logger?.Warn("Two-wheelers: traffic could not be told the bars box of a " + Def.Kind + " is off (the traffic system is gone), so it is switched off without. " + e.Message);   // the box goes off whatever traffic does: getting off and the way out of the city never stop here
+            }
             _bars.enabled = false;
             PutMassBack();
         }
@@ -806,6 +816,24 @@ namespace RealLifeOverhaul
             catch (Exception e)
             {
                 Logger?.Warn("Two-wheelers: the bars box could not be switched off. " + e.Message);
+            }
+            // What a ride that let go in the middle left behind: Dismounted drops these only when it runs to its end.
+            try
+            {
+                if (_helmet != null)
+                {
+                    Destroy(_helmet);
+                    _helmet = null;
+                }
+                if (_seated != null)
+                {
+                    _seated.Stop(0.2f);
+                    _seated = null;
+                }
+            }
+            catch (Exception e)
+            {
+                Logger?.Warn("Two-wheelers: the rider's helmet and riding clip could not be taken off. " + e.Message);
             }
             try
             {

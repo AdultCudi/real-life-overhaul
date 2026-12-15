@@ -718,11 +718,18 @@ namespace RealLifeOverhaul
             HideUi();
             _watch = null;
             _watchAt = 0f;
-            if (_riding != null)
+            try
             {
-                _riding.Dismounted();
-                _riding = null;
+                if (_riding != null)
+                {
+                    _riding.Dismounted();
+                }
             }
+            catch (Exception e)
+            {
+                Logger?.Warn("Two-wheelers: the rider could not be let go of on the way out. " + e.Message);   // the rest is still let go of
+            }
+            _riding = null;
             _names.Dispose();
             _places.Dispose();
             BikeBody.Dispose();
