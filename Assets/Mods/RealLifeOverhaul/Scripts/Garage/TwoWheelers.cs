@@ -12,7 +12,8 @@ namespace RealLifeOverhaul
     /// <summary>
     /// Bicycles and motorbikes. Each is the game's own electric scooter, made, ridden and saved as the game does one, and
     /// dressed by <see cref="BikeMount"/>; which ones is a line in modData. Without the mod they are scooters again. A
-    /// reference comparison a frame, the place panel four times a second, the walk over the scooters once a second.
+    /// reference comparison a frame, the place panel four times a second, the walk over the scooters once a second. While a
+    /// ridden bike's bars box waits for a clear place, one box query (nothing allocated) four times a second; none otherwise.
     /// </summary>
     public sealed partial class TwoWheelers
     {
@@ -382,7 +383,10 @@ namespace RealLifeOverhaul
                 Point(gm);
             }
             _names.Quick();
-            _riding?.BarsWhenClear();   // a bars box left off for standing in something goes on once it is clear
+            if (_riding != null)   // (a Unity null check: a destroyed scooter is not asked)
+            {
+                _riding.BarsWhenClear();   // a bars box left off for standing in something goes on once it is clear; it catches its own faults
+            }
             if (!_places.Found || gm.playerController == null)
             {
                 return;
