@@ -41,7 +41,8 @@ namespace RealLifeOverhaul.Amenities
                 float near = AmenityRules.NearestPlot(at.x, at.z);
                 if (AmenityGame.Standing <= 0 || near > AmenityRules.CostNear)
                 {
-                    TestRefusals.Tell(Logger, CostName, TestRefusal.NothingFits, 0, AmenityGame.Standing <= 0 ? "no piece stands" : "the nearest plot is " + near.ToString("F0", CultureInfo.InvariantCulture) + " m away");
+                    string why = AmenityGame.Standing <= 0 ? "no piece stands" : "the nearest plot is " + near.ToString("F0", CultureInfo.InvariantCulture) + " m away";
+                    TestRefusals.Tell(Logger, CostName, TestRefusal.NothingFits, 0, why);
                     return;
                 }
                 if (Instance._costing)
