@@ -20,7 +20,8 @@ namespace RealLifeOverhaul
     /// One of the game's electric scooters made a bicycle or a motorbike: what makes it rideable stays the game's, and
     /// this gives it another body, name, numbers, the boxes the world meets and a rider who sits it. Every value changed
     /// is recorded and <see cref="Detach"/> puts the scooter back exactly. No cost while parked; while ridden, a force a
-    /// physics step and a few comparisons and two leg turns a frame, nothing allocated.
+    /// physics step and a few comparisons and two leg turns a frame, nothing allocated. A bars box that waits for a clear
+    /// place costs one box query (at most 24 colliders, nothing allocated) four times a second until it is on, none otherwise.
     /// </summary>
     [DefaultExecutionOrder(5000)]   // after the game has posed the rider, before the mod redraws the player (Character/PlayerDouble)
     public sealed partial class BikeMount : MonoBehaviour
@@ -46,6 +47,8 @@ namespace RealLifeOverhaul
         private Rigidbody _rigidbody;
         private CollisionDetectionMode _detectionWas;   // the game's own, put back when the rider is off
         private bool _detectionKept;
+        private BikeLaunchRules.PushOut _pushOut;       // the game's own push-out speed, put back by Detach
+        private BikeLaunchRules.BarsGate _barsGate;     // the bars box is not on because it would stand in something solid; asked again four times a second
         private BikeBody _body;
         private readonly List<Renderer> _hidden = new List<Renderer>(8);
         private PointOfInterest _poi;   // the game's own vehicle marker, which it does not give a scooter
@@ -141,6 +144,7 @@ namespace RealLifeOverhaul
             {
                 mount.Dress();
                 mount.Tune();
+                mount.Bound();
                 mount.KeepMass();
                 mount.Shape();
                 mount.PutMassBack();
@@ -321,16 +325,50 @@ namespace RealLifeOverhaul
             }
         }
 
-        // Solid, on the layer the game gives a ridden scooter's box.
+        // While the mod owns the bike, whatever it is pushed out of, it is pushed out gently. A box that starts a step inside something
+        // (the frame box when the game lets the scooter go and puts it on the Vehicles layer, a step before the mod is told; a box
+        // switched on in the street) is pushed out at up to the engine's 10 m/s, which sends a bike high into the air. Given back by Detach.
+        private void Bound()
+        {
+            if (_rigidbody != null && _pushOut.Take(_rigidbody.maxDepenetrationVelocity, out float set))
+            {
+                _rigidbody.maxDepenetrationVelocity = set;
+            }
+        }
+
+        // Solid, on the layer the game gives a ridden scooter's box; never switched on inside something solid (the box is wider and
+        // higher than the frame's, a rack, a bench or a meter beside the saddle would push the bike out of it): it waits for a clear place.
         private void BarsOn()
         {
             if (_bars == null)
             {
                 return;
             }
+            BikeLaunchRules.BarsMove move = _barsGate.Judge(BikeLaunchRules.BarsGate.Asks(_bars.enabled) && BarsBoxed(), Time.unscaledTime, out float waited);
+            if (move != BikeLaunchRules.BarsMove.Go)
+            {
+                if (move == BikeLaunchRules.BarsMove.Began)
+                {
+                    Logger?.Info("Two-wheelers: the bars box of a " + Def.Kind + " is left off while it stands in "
+                                 + (PinnedBy != null ? PinnedBy.name : "something solid") + "; on again when it is clear.");
+                }
+                return;
+            }
+            if (waited > 0f)
+            {
+                Logger?.Info("Two-wheelers: the bars box of a " + Def.Kind + " is on, after " + waited.ToString("F1", CultureInfo.InvariantCulture) + " s of waiting for a clear place.");
+            }
             _bars.gameObject.layer = LayerHelper.VehiclesLayerIndex;
             _bars.enabled = true;
             PutMassBack();
+        }
+
+        // Whether the bars box, where the bike's body is (the transform is interpolated and trails the body by up to a physics step,
+        // which is where the collider appears when it is enabled), would stand in something solid.
+        private bool BarsBoxed()
+        {
+            bool body = _rigidbody != null;
+            return Boxed(_bars, body ? _rigidbody.position : transform.position, body ? _rigidbody.rotation : transform.rotation, BikePlaces.PinMask, _player);
         }
 
         // A ridden bike is swept through the world, not stepped: at speed a discrete step carries a thin wall's box across in one
@@ -354,16 +392,52 @@ namespace RealLifeOverhaul
             }
         }
 
-        /// <summary>The bars box off, traffic told first: else a car that had sensed it waits for ever. Safe to ask twice.</summary>
+        /// <summary>
+        /// The bars box off, traffic told first: else a car that had sensed it waits for ever. Safe to ask twice.
+        /// Telling traffic is optional: with the traffic system gone (quitting, unloading) a fault there is logged and the box goes off all the same, so this never throws at its callers.
+        /// </summary>
         public void BarsOff()
         {
+            _barsGate.Clear();
             if (_bars == null || !_bars.enabled)
             {
                 return;
             }
-            Manager.TriggerColliderRemovedEvent(_bars);
+            try
+            {
+                Manager.TriggerColliderRemovedEvent(_bars);
+            }
+            catch (Exception e)
+            {
+                Logger?.Warn("Two-wheelers: traffic could not be told the bars box of a " + Def.Kind + " is off (the traffic system is gone), so it is switched off without. " + e.Message);   // the box goes off whatever traffic does: getting off and the way out of the city never stop here
+            }
             _bars.enabled = false;
             PutMassBack();
+        }
+
+        /// <summary>
+        /// The bars box on, if it was left off for standing in something and the place is clear now. Only while waiting; a box query each time.
+        /// The box is optional: a fault in the query is logged once and ends the wait, the box stays off for the ride, and nothing reaches the Garage's guard.
+        /// </summary>
+        public void BarsWhenClear()
+        {
+            if (_barsGate.Retries(_ridden))
+            {
+                BarsTry();
+            }
+        }
+
+        private void BarsTry()
+        {
+            try
+            {
+                BarsOn();
+            }
+            catch (Exception e)
+            {
+                _barsGate.Clear();
+                Logger?.Warn("Two-wheelers: the bars box of a " + Def.Kind + " could not be switched on, so it stays off for this ride. " + e.Message);
+            }
         }
 
         // From inside the game's ExitVehicle: the box is off before the rest of the exit runs.
@@ -543,7 +617,7 @@ namespace RealLifeOverhaul
                    + (any ? $"bounds centre {bounds.center.ToString("F2", CultureInfo.InvariantCulture)} size {bounds.size.ToString("F2", CultureInfo.InvariantCulture)}; " : "no bounds; ")
                    + $"scooter's own: {_hidden.Count} hidden, {stillDrawn} still drawn; object {(gameObject.activeInHierarchy ? "active" : "INACTIVE")}, layer {LayerMask.LayerToName(gameObject.layer)}, "
                    + $"scale {scale.ToString("F2", CultureInfo.InvariantCulture)}, collider {(collider != null ? "on " + LayerMask.LayerToName(collider.gameObject.layer) + (_frame != null ? " " + _frame.size.ToString("F2", CultureInfo.InvariantCulture) + " turned " + _frame.transform.localEulerAngles.ToString("F0") : " (the scooter's)") : "none")}"
-                   + $", bars {(_bars != null ? (_bars.enabled ? "on " : "off ") + LayerMask.LayerToName(_bars.gameObject.layer) : "none")}, "
+                   + $", bars {(_bars != null ? BarsState() + " " + LayerMask.LayerToName(_bars.gameObject.layer) : "none")}, {PushState()}, "
                    + (_rigidbody != null ? $"body {(_rigidbody.isKinematic ? "kinematic" : "dynamic")} {_rigidbody.constraints}, " : "no rigidbody, ")
                    + (_rigidbody != null ? "inertia " + _rigidbody.inertiaTensor.ToString("F1", CultureInfo.InvariantCulture)
                                            + (_massKept ? " (the game's kept), " : " (none kept), ") : string.Empty)
@@ -723,11 +797,52 @@ namespace RealLifeOverhaul
         /// <summary>The scooter exactly as the game made it, and this component gone.</summary>
         public void Detach()
         {
-            if (_ridden)
+            // Each on its own, and before the rest is given back: a fault in one (the traffic system gone already) leaves the others undone no longer.
+            try
             {
-                Dismounted();
+                if (_ridden)
+                {
+                    Dismounted();
+                }
             }
-            BarsOff();
+            catch (Exception e)
+            {
+                Logger?.Warn("Two-wheelers: the rider could not be let go of. " + e.Message);
+            }
+            try
+            {
+                BarsOff();
+            }
+            catch (Exception e)
+            {
+                Logger?.Warn("Two-wheelers: the bars box could not be switched off. " + e.Message);
+            }
+            // What a ride that let go in the middle left behind: Dismounted drops these only when it runs to its end.
+            try
+            {
+                if (_helmet != null)
+                {
+                    Destroy(_helmet);
+                    _helmet = null;
+                }
+                if (_seated != null)
+                {
+                    _seated.Stop(0.2f);
+                    _seated = null;
+                }
+            }
+            catch (Exception e)
+            {
+                Logger?.Warn("Two-wheelers: the rider's helmet and riding clip could not be taken off. " + e.Message);
+            }
+            try
+            {
+                Sweep(false);
+            }
+            catch (Exception e)
+            {
+                Logger?.Warn("Two-wheelers: the scooter's collision detection could not be put back. " + e.Message);
+            }
             // First and each on its own, so that nothing further down can leave them changed.
             try
             {
@@ -775,6 +890,17 @@ namespace RealLifeOverhaul
             catch (Exception e)
             {
                 Logger?.Warn("Two-wheelers: the scooter's mass could not be put back. " + e.Message);
+            }
+            try
+            {
+                if (_pushOut.Give(_rigidbody != null, out float back))
+                {
+                    _rigidbody.maxDepenetrationVelocity = back;
+                }
+            }
+            catch (Exception e)
+            {
+                Logger?.Warn("Two-wheelers: the scooter's push-out speed could not be put back. " + e.Message);
             }
             try
             {
@@ -878,7 +1004,7 @@ namespace RealLifeOverhaul
             _lastPosition = transform.position;
             _steerShown = _front != null ? _front.SteerAngle : 0f;
             KeepMass();       // the game has just let it go and written its own values
-            BarsOn();
+            BarsTry();
             Sweep(true);
             TurnCheck();
             HookExit(true);

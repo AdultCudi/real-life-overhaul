@@ -108,7 +108,21 @@ namespace RealLifeOverhaul
                          + " (was " + _lastVelocity.ToString("F1", CultureInfo.InvariantCulture) + "), tilt "
                          + Vector3.Angle(transform.up, Vector3.up).ToString("F0", CultureInfo.InvariantCulture) + " degrees, last hit: " + FellBy()
                          + ", touching: " + (named > 0 ? near.ToString() : "nothing else") + ", frame box " + (_frame != null && _frame.enabled)
-                         + ", bars box " + (_bars != null && _bars.enabled) + ".");
+                         + ", bars box " + BarsState() + ", " + PushState() + ".");
+        }
+
+        // The bars box as it stands: on, waiting for a clear place (asked again four times a second), off, or none.
+        private string BarsState()
+        {
+            return _bars == null ? "none" : _bars.enabled ? "on" : _barsGate.Waiting ? "waiting" : "off";
+        }
+
+        // The push-out speed the body runs at (the mod's cap while it holds the bike) and how far the body is from the transform (the transform trails it).
+        private string PushState()
+        {
+            return _rigidbody == null ? "no rigidbody"
+                : "push-out speed " + _rigidbody.maxDepenetrationVelocity.ToString("F1", CultureInfo.InvariantCulture) + " m/s ("
+                  + (_pushOut.Kept ? "held by the mod" : "the game's own") + "), body " + (_rigidbody.position - transform.position).magnitude.ToString("F3", CultureInfo.InvariantCulture) + " m from the transform";
         }
 
         // Forgets the last hit (on getting on): nothing hit before counts for this ride.
