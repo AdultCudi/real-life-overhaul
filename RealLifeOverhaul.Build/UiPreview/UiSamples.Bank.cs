@@ -8,7 +8,8 @@ internal static partial class UiSamples
 {
     public static readonly string[] MoneyBankStates =
     {
-        "accounts", "accounts_new", "accounts_long", "loans", "loans_pick", "loans_call", "overdraft", "overdraft_offer", "card", "card_offer", "apply", "apply_loan", "apply_business",
+        "accounts", "accounts_new", "accounts_long", "accounts_pocket",
+        "loans", "loans_pick", "loans_call", "overdraft", "overdraft_offer", "card", "card_offer", "apply", "apply_loan", "apply_business",
             "apply_finance",
         "apply_refused", "rating"
     };
@@ -69,6 +70,17 @@ internal static partial class UiSamples
             HouseName = "Hudson Trust", ProductsOn = true, Headroom = refused ? 0 : fresh ? 22 : 62, Note = "The city's oldest bank, slow to lend and quick to forgive a late payment.",
             Owed = fresh ? 0f : 1980000f, Tomorrow = fresh ? 0f : 1240f, Debts = fresh ? 0 : 3
         };
+        if (state == "accounts_pocket")
+        {
+            // Cash and ATMs on: the account in three parts and the newest cash movements, a firm's investors holding part of it back
+            f.PocketOn = true;
+            f.PocketCash = 135f;
+            f.PocketFree = 1204165f;
+            f.PocketHeld = 480000f;
+            f.PocketMoveLabels = new[] { "Day 289: Taken by a thief", "Day 288: Drawn on a card", "Day 287: Taken by a thief", "Day 285: Drawn on a card", "Day 280: Taken by a thief",
+                "Day 274: Drawn on a card" };
+            f.PocketMoveValues = new[] { "$35", "$500", "$20", "$250", "$45", "$1,000" };
+        }
         string a = longName ? "Hudson Trust Savings and Commercial Bank" : "Hudson Trust";
         f.Banks = new[]
         {
