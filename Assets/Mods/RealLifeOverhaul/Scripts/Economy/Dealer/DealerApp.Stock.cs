@@ -96,6 +96,10 @@ namespace RealLifeOverhaul.Economy.Dealership
                 "km", DealerText.Km(car.Km), "condition", DealerText.Condition(car.Condition)));
             box.Row("reallife_dealer_car_faults", car.Known != 0 ? DealerText.Faults(car.Known) : DealerText.T("reallife_dealer_faults_none_known"),
                 car.Known != 0 ? CellTone.Yellow : CellTone.Plain);
+            if (car.Work > 0)
+            {
+                box.Row("reallife_dealwork_stock_work", DealerText.Money(car.Work));   // the custom shop's work fitted when it was bought, at the shop's list price
+            }
             box.Section("reallife_ibox_asking");
             int step = Choice(DealerRules.AskStepOf(worth, car.Asking));
             Choose(box, DealerRules.AskSteps, step, i => DealerText.T("reallife_dealer_car_ask", "price", DealerText.Money(DealerRules.AskAt(worth, i)),

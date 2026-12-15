@@ -238,10 +238,14 @@ namespace RealLifeOverhaul.Economy.Dealership
                     y = Room(null, out DealerRefusal _);
                 }
                 CarMaking making = CarMaking.NoPlace;
-                StockCar car = y != null ? Arrive(y, q.Type, q.Colour, q.Km, q.Condition, q.Faults, q.Known, q.Cost, DeliverySource(q), out making, true) : null;
+                StockCar car = y != null ? Arrive(y, q.Type, q.Colour, q.Km, q.Condition, q.Faults, q.Known, q.Cost, DeliverySource(q), out making, true, q.Work) : null;
                 if (car != null)
                 {
                     _state.Deliveries.Remove(q);
+                    if (q.Work > 0)
+                    {
+                        DealerGame.FitWork(car.VehicleId, DealerGame.ReadBuild(q.Build), q.Work);   // the work ordered with the car, fitted as it stands on the lot
+                    }
                     DealerRules.Count(y, DealerCatalogue.TallyDelivered, 1);
                     Logger?.Info("Dealership: the " + q.Type + " on its way (" + DeliverySource(q) + ") has arrived at '" + y.Name + "'.");
                     Tell(NotificationType.Info, DeliveryNote(q, "reallife_dealer_note_arrived", "reallife_carsup_note_arrived"),
@@ -285,7 +289,7 @@ namespace RealLifeOverhaul.Economy.Dealership
         // A car on its way with no showroom to go to: another dealer takes it at the trade's price, paid to the player.
         private void SellOnTheWay(DealerDelivery q)
         {
-            int worth = DealerRules.Worth(DealerGame.ListPrice(q.Type), Prices.Level, q.Km, q.Condition);
+            int worth = DealerRules.Worth(DealerGame.ListPrice(q.Type), Prices.Level, q.Km, q.Condition) + DealerRules.WorkWorth(q.Work, q.Km, q.Condition);   // the work ordered with it too
             int price = DealerRules.TradePrice(worth);
             DealerYard y = _state.Yard(q.Place);
             BuildingRegistration reg = y != null ? RegOf(y) : null;

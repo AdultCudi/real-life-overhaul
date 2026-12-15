@@ -10,13 +10,14 @@ namespace RealLifeOverhaul.Economy.Dealership
     /// letter and a colon: h the header; y a showroom, followed by its t tallies, p places, c cars, d offers and b books
     /// (today first, then the days kept); m the market, f finance plans, w warranties, s sales and q cars on their way.
     /// Records are divided by ';' and fields by '|', every figure a whole number. A later version adds fields at the end
-    /// of a record or parts with new letters, which this reader skips; a version 1 line, without t and q, still reads.
+    /// of a record or parts with new letters, which this reader skips; a version 1 line, without t and q, still reads, and so does a version 2 line, without the
+    /// work on a car (the last field of a car's record) and in a delivery (its last two fields).
     /// </summary>
     public static class DealerStore
     {
         public const string Key = "reallife:economy_dealer";
         public const string TestKey = "reallife:economy_dealer_before_tests";
-        public const int Version = 2;
+        public const int Version = 3;
 
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
@@ -61,7 +62,7 @@ namespace RealLifeOverhaul.Economy.Dealership
                     t.Append(c > 0 ? ";" : string.Empty);
                     Join(t, car.Id);
                     t.Append('|').Append(Clean(car.VehicleId)).Append('|').Append(Clean(car.Type)).Append('|').Append(Clean(car.Colour)).Append('|');
-                    Join(t, car.Km, car.Condition, car.Faults, car.Known, car.Cost, car.Asking, car.Bought, (int)car.Source, car.Spot, car.OutUntil, car.ShopUntil);
+                    Join(t, car.Km, car.Condition, car.Faults, car.Known, car.Cost, car.Asking, car.Bought, (int)car.Source, car.Spot, car.OutUntil, car.ShopUntil, car.Work);
                 }
                 t.Append("^d:");
                 for (int d = 0; d < y.Deals.Count && d < DealerCatalogue.DealsMost; d++)
@@ -126,7 +127,8 @@ namespace RealLifeOverhaul.Economy.Dealership
                 t.Append(i > 0 ? ";" : string.Empty);
                 Join(t, q.Id);
                 t.Append('|').Append(Clean(q.Place)).Append('|').Append(Clean(q.Type)).Append('|').Append(Clean(q.Colour)).Append('|');
-                Join(t, q.Km, q.Condition, q.Faults, q.Known, q.Cost, q.Due, q.Told ? 1 : 0);
+                Join(t, q.Km, q.Condition, q.Faults, q.Known, q.Cost, q.Due, q.Told ? 1 : 0, q.Work);
+                t.Append('|').Append(Clean(DealerRules.PackBuild(q.Build)));
             }
             return t.ToString();
         }
@@ -232,7 +234,8 @@ namespace RealLifeOverhaul.Economy.Dealership
                                 {
                                     Id = I(c, 0), VehicleId = c[1], Type = c[2], Colour = NullIfEmpty(c[3]), Km = Math.Max(0, I(c, 4)), Condition = DealerCatalogue.Clamp(I(c, 5, 1000), 0, 1000),
                                     Faults = I(c, 6), Known = I(c, 7), Cost = Math.Max(0, I(c, 8)), Asking = Math.Max(0, I(c, 9)), Bought = I(c, 10),
-                                    Source = (CarSource)DealerCatalogue.Clamp(I(c, 11), 0, 3), Spot = I(c, 12, -1), OutUntil = I(c, 13, -1), ShopUntil = I(c, 14, -1)
+                                    Source = (CarSource)DealerCatalogue.Clamp(I(c, 11), 0, 3), Spot = I(c, 12, -1), OutUntil = I(c, 13, -1), ShopUntil = I(c, 14, -1),
+                                    Work = Math.Max(0, I(c, 15))
                                 });
                             }
                             break;
@@ -334,7 +337,8 @@ namespace RealLifeOverhaul.Economy.Dealership
                                 s.Deliveries.Add(new DealerDelivery
                                 {
                                     Id = I(c, 0), Place = c[1], Type = c[2], Colour = NullIfEmpty(c[3]), Km = Math.Max(0, I(c, 4)), Condition = DealerCatalogue.Clamp(I(c, 5, 1000), 0, 1000),
-                                    Faults = I(c, 6), Known = I(c, 7), Cost = Math.Max(0, I(c, 8)), Due = I(c, 9), Told = I(c, 10) != 0
+                                    Faults = I(c, 6), Known = I(c, 7), Cost = Math.Max(0, I(c, 8)), Due = I(c, 9), Told = I(c, 10) != 0, Work = Math.Max(0, I(c, 11)),
+                                    Build = NullIfEmpty(DealerRules.UnpackBuild(c.Length > 12 ? c[12] : null))
                                 });
                             }
                             break;

@@ -85,30 +85,36 @@ namespace RealLifeOverhaul.Economy.Dealership
 
         // A new car from a supplier that delivers later: refused before any money if no delivery can be taken, then paid for and sent,
         // its place on the lot held until it comes. True if ordered.
-        private bool BuyShipped(DealerListing l, DealerYard y, BuildingRegistration reg, int price, int supplier)
+        private bool BuyShipped(DealerListing l, DealerYard y, BuildingRegistration reg, int price, int supplier, GarageBuild work = null, int workList = 0, int workCost = 0)
         {
             if (CarSupplyRules.WaysFull(_state))
             {
                 Notifications.ShowError("reallife_carsup_refuse_ways");
                 return false;
             }
-            if (!DealerGame.Take(price, DealerLines.BoughtType, DealerGame.Bought(l.Type), reg, false))
+            int paid = price + workCost;   // the car and the work, one transaction; the work is fitted when the car arrives
+            if (!DealerGame.Take(paid, DealerLines.BoughtType, DealerGame.Bought(l.Type), reg, false))
             {
                 return Refuse(DealerRefusal.Cash);
             }
             var q = new DealerDelivery
             {
                 Id = _state.Next(), Place = y.Place, Type = l.Type, Colour = l.Colour, Km = l.Km, Condition = l.Condition, Faults = l.Faults, Known = l.Faults,
-                Cost = price, Due = CarSupplyRules.Due(Now, supplier)
+                Cost = paid, Due = CarSupplyRules.Due(Now, supplier), Work = workList, Build = workList > 0 && work != null ? work.Write() : null
             };
             _state.Deliveries.Add(q);
             _supply.Ordered(q.Id, supplier);
             l.Gone = true;
-            Book(y, 0, price, 0, 0);
-            Logger?.Info("Dealership: a " + l.Type + " ordered new from supplier " + supplier + " for " + price + "; it arrives at '" + y.Name + "' at hour " + q.Due + ".");
+            Book(y, 0, paid, 0, 0);
+            if (workList > 0)
+            {
+                DealerGame.WorkBought(l);
+            }
+            Logger?.Info("Dealership: a " + l.Type + " ordered new from supplier " + supplier + " for " + price + (workList > 0 ? " with custom work for " + workCost : string.Empty)
+                         + "; it arrives at '" + y.Name + "' at hour " + q.Due + ".");
             Tell(NotificationType.Info, "reallife_carsup_note_ordered", new Dictionary<string, string>(5)
             {
-                { "car", DealerGame.CarName(l.Type) }, { "supplier", CarSupplyText.Name(supplier) }, { "price", DealerText.Money(price) }, { "name", y.Name },
+                { "car", DealerGame.CarName(l.Type) }, { "supplier", CarSupplyText.Name(supplier) }, { "price", DealerText.Money(paid) }, { "name", y.Name },
                 { "when", DealerText.When(q.Due) }
             }, TabStock, DeliveryRow(q));
             Changed();
@@ -116,9 +122,17 @@ namespace RealLifeOverhaul.Economy.Dealership
         }
 
         /// <summary>What the game's question box asks before a new car is bought: for one that comes later, from whom and when.</summary>
-        internal string NewQuestion(DealerListing l, int price)
+        internal string NewQuestion(DealerListing l, int price, int work = 0)
         {
             int supplier = SupplierOf(l);
+            if (work > 0)
+            {
+                return CarSupplyRules.Ships(supplier)
+                    ? DealerText.Fill("reallife_dealwork_showroom_q_order", "car", DealerGame.CarName(l.Type), "supplier", CarSupplyText.Name(supplier), "price", DealerText.Money(price),
+                        "work", DealerText.Money(work), "total", DealerText.Money(price + work), "when", DealerText.When(NewDue(l)))
+                    : DealerText.Fill("reallife_dealwork_showroom_q_buy", "car", DealerGame.CarName(l.Type), "price", DealerText.Money(price), "work", DealerText.Money(work),
+                        "total", DealerText.Money(price + work));
+            }
             return CarSupplyRules.Ships(supplier)
                 ? DealerText.Fill("reallife_carsup_q_order", "car", DealerGame.CarName(l.Type), "supplier", CarSupplyText.Name(supplier), "price", DealerText.Money(price),
                     "when", DealerText.When(NewDue(l)))

@@ -365,6 +365,7 @@ namespace RealLifeOverhaul.Meta
                     .Buttons("reallife_garage_test_vehicles")
 
                     .Also("tuning paint parts custom dyno figures gearbox resale sell cars hatchback dealer roof box boxes rack bars luggage trunk boot space carry"),
+                S("dealership").Guide("garage").Opt("garage_order_work", "garage").Also("dealership showroom order buy new car tune paint parts engine brakes custom work"),
 
                 S("bikes").Guide("garage").Opt("two_wheelers", "garage").Opt("garage_scooter_hold", "garage")
                     .Also("bicycle bicycles motorbike motorbikes motorcycle scooter rented rental two-wheelers"),

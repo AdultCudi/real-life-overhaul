@@ -12,10 +12,20 @@ namespace RealLifeOverhaul
         private void FillMain(TravelList list)
         {
             int bill = Bill();
-            Row(list, bill > 0 ? GarageText.T("reallife_garage_pay", "amount", GarageText.Money(bill)) : GarageText.T("reallife_customshop_done"), GarageText.T("reallife_garage_work_note"),
-                bill > 0 ? "reallife_garage_list_pay" : "reallife_customshop_done", true, _pay);
+            if (_deal != null)
+            {
+                // Work ordered with a car: the first row keeps the order (nothing paid until the game has made the car), at the price it will be paid at.
+                Row(list, bill > 0 ? GarageText.T("reallife_dealwork_keep", "amount", GarageText.Money(Charged())) : GarageText.T("reallife_dealwork_keep_none"),
+                    GarageText.T(bill > 0 ? _deal.Source == DealSource.Showroom ? "reallife_dealwork_keep_note_showroom" : "reallife_dealwork_keep_note" : "reallife_dealwork_keep_none_note"),
+                    "reallife_dealwork_list_keep", true, _keep);
+            }
+            else
+            {
+                Row(list, bill > 0 ? GarageText.T("reallife_garage_pay", "amount", GarageText.Money(bill)) : GarageText.T("reallife_customshop_done"), GarageText.T("reallife_garage_work_note"),
+                    bill > 0 ? "reallife_garage_list_pay" : "reallife_customshop_done", true, _pay);
+            }
 
-            bool paintable = _fitted.Paintable;
+            bool paintable = Paintable;
             string paint = !paintable ? GarageText.T("reallife_garage_no_paint")
                 : (_cart.Paint < 0 ? GarageText.T("reallife_garage_paint_factory") : "#" + _cart.Paint.ToString("X6")) + ". "
                   + GarageText.T("reallife_garage_paint_prices", "palette", GarageText.Money(GarageCatalogue.PaintPrice(_kind, false)),
@@ -83,7 +93,7 @@ namespace RealLifeOverhaul
         private void FillPaint(TravelList list)
         {
             Row(list, GarageText.T("reallife_garage_paint_factory"), _saved.Paint < 0 ? GarageText.T("reallife_garage_fitted") : GarageText.Money(GarageCatalogue.PaintPrice(_kind, false)),
-                Choose(_cart.Paint < 0), _cart.Paint >= 0, () => PickPaint(-1), GarageCar.ToRgb(_fitted.StockColour()));
+                Choose(_cart.Paint < 0), _cart.Paint >= 0, () => PickPaint(-1), _fitted != null ? GarageCar.ToRgb(StockColour()) : -1);
             int[] palette = GarageCatalogue.Palette;
             string price = GarageText.Money(GarageCatalogue.PaintPrice(_kind, false));
             for (int f = 0; f * Shades < palette.Length && f < Families.Length; f++)
@@ -140,7 +150,7 @@ namespace RealLifeOverhaul
             _mixFrom = _cart.Paint;
             _mixKept = false;
             picker.onColorPick = _onMixed;
-            picker.Open(_onMixing, _cart.Paint >= 0 ? GarageCar.FromRgb(_cart.Paint) : _fitted.StockColour());
+            picker.Open(_onMixing, _cart.Paint >= 0 ? GarageCar.FromRgb(_cart.Paint) : StockColour());
             _mixing = true;
             if (Meta.Dev.Verbose)
             {
@@ -214,7 +224,7 @@ namespace RealLifeOverhaul
 
         private void FillBody(TravelList list)
         {
-            string type = _car.vehicleType != null ? _car.vehicleType.vehicleTypeName : null;
+            string type = TypeName();
             BodyRow(list, "reallife_garage_body_spoiler", GarageCatalogue.SpoilerPrice, GarageFit.Spoiler(type, _kind), _cart.Spoiler, _saved.Spoiler, () => _cart.Spoiler = !_cart.Spoiler);
             BodyRow(list, "reallife_garage_body_rack", GarageCatalogue.RackPrice, GarageFit.Rack(type, _kind), _cart.Rack, _saved.Rack, () =>
             {
@@ -243,6 +253,7 @@ namespace RealLifeOverhaul
                     });
                 }
                 string price = id == _saved.Wheels ? GarageText.T("reallife_garage_fitted") : GarageText.Money(GarageCatalogue.WheelsPrice);
+                price += HandedOver(true);   // wheels are never drawn on a showcase car
                 Row(list, header + GarageText.T(WheelNames[i]), price, Choose(_cart.Wheels == id), _cart.Wheels != id, () =>
                 {
                     _cart.Wheels = id;
@@ -283,13 +294,19 @@ namespace RealLifeOverhaul
             string cost = was == on ? (was ? GarageText.T("reallife_garage_fitted") : GarageText.Money(GarageCatalogue.RoofPrice(_kind)))
                 : GarageText.Money(on ? GarageCatalogue.RoofPrice(_kind) : GarageCatalogue.RemovalPrice);
             string detail = cost + ". " + GarageText.T("reallife_garage_roof_detail", "extra", RoofCargoRules.Extra.ToString(), "total", RoofCargoRules.Room(room, true).ToString())
-                            + (!on && !_cart.Rack ? ". " + GarageText.T("reallife_garage_roof_needs_bars") : string.Empty);
+                            + (!on && !_cart.Rack ? ". " + GarageText.T("reallife_garage_roof_needs_bars") : string.Empty) + HandedOver(false);
             Row(list, GarageText.T(nameKey), detail, on ? "reallife_garage_list_remove" : "reallife_garage_list_fit", true, () =>
             {
                 _cart.RoofCargo = !on;
                 _cart.Rack |= !on;   // fitting the boxes fits the bars they stand on, and the bill shows both
                 Changed(nameKey + (on ? " off" : " on"));
             });
+        }
+
+        // For an order: what the showcase car cannot show of a fitted part (wheels never; the others where its frame is not the shop's body), said in the row.
+        private string HandedOver(bool never)
+        {
+            return _deal != null && (never || !DealWorkGame.Draws) ? ". " + GarageText.T("reallife_dealwork_handed_over") : string.Empty;
         }
 
         // The stacks the car holds now, and the room it has without the boxes (the model's own).
@@ -321,6 +338,7 @@ namespace RealLifeOverhaul
             }
             string cost = fitted == inCart ? (fitted ? GarageText.T("reallife_garage_fitted") : GarageText.Money(price))
                 : GarageText.Money(inCart ? price : GarageCatalogue.RemovalPrice);
+            cost += HandedOver(false);
             Row(list, GarageText.T(nameKey), cost, inCart ? "reallife_garage_list_remove" : "reallife_garage_list_fit", true, () =>
             {
                 toggle();
@@ -391,11 +409,10 @@ namespace RealLifeOverhaul
         // that drives it. Three runs of the sums, on opening the page and on each click there.
         private void FillFigures(TravelList list)
         {
-            var car = _car as CarController;
-            GarageFigures standard = GarageTuning.Figures(car, Standard);
-            GarageFigures now = GarageTuning.Figures(car, _saved);
-            GarageFigures after = GarageTuning.Figures(car, _cart);
-            string note = GarageText.T("reallife_tuning_fig_note");
+            GarageFigures standard = Figs(Standard);
+            GarageFigures now = Figs(_saved);
+            GarageFigures after = Figs(_cart);
+            string note = GarageText.T(_deal != null ? "reallife_dealwork_fig_note" : "reallife_tuning_fig_note");
             list.AddNote(GarageText.T("reallife_tuning_tab_figures"), note, list.HeightFor(note.Length, false));
 
             Figure(list, "reallife_tuning_fig_power", TuningRules.Compare(standard.PowerKw, now.PowerKw, after.PowerKw, 0.5f),
@@ -413,8 +430,16 @@ namespace RealLifeOverhaul
             Figure(list, "reallife_tuning_fig_weight", TuningRules.Compare(standard.MassKg, now.MassKg, after.MassKg, 0.5f),
                 Unit("reallife_tuning_unit_kg", standard.MassKg, "F0"), Unit("reallife_tuning_unit_kg", now.MassKg, "F0"), Unit("reallife_tuning_unit_kg", after.MassKg, "F0"));
             RoofFigure(list);
-            Figure(list, "reallife_tuning_fig_ride", TuningRules.CompareAny(0f, now.RideMetres, after.RideMetres, 0.005f),
-                Ride(0f), Ride(now.RideMetres), Ride(after.RideMetres));
+            if (_deal != null)
+            {
+                string unknown = UnknownFigure("reallife_tuning_fig_ride");   // the ride height needs the car's own wheels
+                list.AddNote(GarageText.T("reallife_tuning_fig_ride"), unknown, list.HeightFor(unknown.Length, false));
+            }
+            else
+            {
+                Figure(list, "reallife_tuning_fig_ride", TuningRules.CompareAny(0f, now.RideMetres, after.RideMetres, 0.005f),
+                    Ride(0f), Ride(now.RideMetres), Ride(after.RideMetres));
+            }
             Figure(list, "reallife_tuning_fig_grip", TuningRules.Compare(Grip(standard), Grip(now), Grip(after), 0.005f),
                 GripText(standard), GripText(now), GripText(after));
 
@@ -422,10 +447,11 @@ namespace RealLifeOverhaul
             GarageModifiers will = _cart.Modifiers();
             Figure(list, "reallife_tuning_fig_costs", TuningRules.CompareAny(0f, was.Wear + was.Insurance, will.Wear + will.Insurance, 0.001f),
                 Costs(0f, 0f), Costs(was.Wear, was.Insurance), Costs(will.Wear, will.Insurance));
-            if (Settings.GarageResale)
+            if (Settings.GarageResale || (_deal != null && _deal.Source == DealSource.Showroom))   // the Car Showroom values the work whatever the item panel's resale
             {
-                int worthNow = GarageBridges.ValueAdded(_car.vehicleInstance.id);
-                int worthAfter = _cart.IsStock ? 0 : Mathf.RoundToInt((_saved.Spent + Bill()) * GarageCatalogue.Resale);   // as Pay keeps it
+                int worthNow = _deal != null ? 0 : GarageBridges.ValueAdded(_car.vehicleInstance.id);
+                int worthAfter = _cart.IsStock ? 0 : _deal != null ? DealWorkRules.WorthAfter(_deal.Source, Bill(), GarageCatalogue.Resale)
+                    : Mathf.RoundToInt((_saved.Spent + Bill()) * GarageCatalogue.Resale);   // as Pay keeps it
                 Figure(list, "reallife_tuning_fig_worth", TuningRules.Compare(0f, worthNow, worthAfter, 0.5f),
                     GarageText.Money(0), GarageText.Money(worthNow), GarageText.Money(worthAfter));
             }
@@ -439,7 +465,7 @@ namespace RealLifeOverhaul
         // The car's cargo room: as standard, as it has it now (the boxes on its build count only where they are given: not in a session or with the option off), and with the cart.
         private void RoofFigure(TravelList list)
         {
-            VehicleType model = RoofCargoGame.ModelOf(_car.vehicleType != null ? _car.vehicleType.vehicleTypeName : null);
+            VehicleType model = RoofCargoGame.ModelOf(TypeName());
             if (model == null)
             {
                 return;
@@ -452,7 +478,15 @@ namespace RealLifeOverhaul
                 Unit("reallife_garage_unit_stacks", room, "F0"), Unit("reallife_garage_unit_stacks", now, "F0"), Unit("reallife_garage_unit_stacks", after, "F0"));
         }
 
-        private static void Figure(TravelList list, string nameKey, FigureChange change, string standard, string now, string after)
+        // What a figure the car cannot give says: for a car in the shop, to switch the option on; for an order, that the car is not the player's yet (and, for the two figures
+        // car tuning gives a new car, that the option is off).
+        private string UnknownFigure(string nameKey)
+        {
+            bool tuned = nameKey == "reallife_tuning_fig_to100" || nameKey == "reallife_tuning_fig_top";
+            return GarageText.T(_deal == null ? "reallife_tuning_fig_unknown" : tuned && !Settings.CarTuning ? "reallife_dealwork_fig_unknown_off" : "reallife_dealwork_fig_unknown");
+        }
+
+        private void Figure(TravelList list, string nameKey, FigureChange change, string standard, string now, string after)
         {
             string detail;
             switch (change)
@@ -460,7 +494,7 @@ namespace RealLifeOverhaul
                 case FigureChange.Standard: detail = GarageText.T("reallife_tuning_fig_standard", "now", now); break;
                 case FigureChange.Kept: detail = GarageText.T("reallife_tuning_fig_kept", "now", now, "standard", standard); break;
                 case FigureChange.Changed: detail = GarageText.T("reallife_tuning_fig_changed", "now", now, "after", after, "standard", standard); break;
-                default: detail = GarageText.T("reallife_tuning_fig_unknown"); break;
+                default: detail = UnknownFigure(nameKey); break;
             }
             list.AddNote(GarageText.T(nameKey), detail, list.HeightFor(detail.Length, false));
         }

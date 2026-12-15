@@ -557,12 +557,120 @@ namespace RealLifeOverhaul.Economy.Dealership
             }
         }
 
-        /// <summary>A car leaves the stock: its vehicle is deleted the game's own way.</summary>
+        // ---------------------------------------------------------------- custom shop work ordered with a new car (Garage/DealWork)
+
+        /// <summary>True while custom work can be ordered: the Garage, its option for work ordered with a car, and a Garage that has not stood down.</summary>
+        public static bool WorkOn => DealWork.Active;
+
+        /// <summary>True for a car the custom shop works on (a motor car of a kind it knows), with the option on.</summary>
+        public static bool WorkOffered(string type)
+        {
+            return DealWork.Active && DealWorkGame.Standard(type, out CarKind _, out float _, out float _);
+        }
+
+        /// <summary>The work kept for this new car's listing in the Car Showroom's pages, or null.</summary>
+        public static GarageBuild WorkKept(DealerListing l)
+        {
+            DealOrder order = l != null ? DealWork.KeptFor(DealSource.Showroom, l.Type, l.Id) : null;
+            return order != null ? order.Build : null;
+        }
+
+        /// <summary>The shop's list price of a build on this car, at the shop's prices today: nothing, for a car it does not work on.</summary>
+        public static int WorkList(GarageBuild build, string type)
+        {
+            return build != null && !build.IsStock && DealWorkGame.Standard(type, out CarKind kind, out float _, out float _) ? DealWorkRules.Bill(build, kind) : 0;
+        }
+
+        /// <summary>The words of what is kept for a listing: its paint, finish, lamps, body pieces and parts.</summary>
+        public static string WorkWords(GarageBuild build)
+        {
+            return build != null ? GarageSummary.Words(build) : string.Empty;
+        }
+
+        /// <summary>The work's build as a delivery's line of the save kept it.</summary>
+        public static GarageBuild ReadBuild(string packed)
+        {
+            return GarageBuild.Read(DealerRules.UnpackBuild(packed));
+        }
+
+        /// <summary>The build the Garage holds for a car of the lot, or null: what the work test reads back.</summary>
+        public static GarageBuild BuildOf(string vehicleId)
+        {
+            return GarageState.Of(vehicleId);
+        }
+
+        /// <summary>The work goes on the car that stands on the lot: written to its build, which the Garage's director puts on it within the second.</summary>
+        public static void FitWork(string vehicleId, GarageBuild build, int spent)
+        {
+            DealWork.Fit(vehicleId, build, spent);
+        }
+
+        /// <summary>The kept order has been bought with its car: it ends.</summary>
+        public static void WorkBought(DealerListing l)
+        {
+            DealWork.Done(l != null ? DealWork.KeptFor(DealSource.Showroom, l.Type, l.Id) : null);
+        }
+
+        /// <summary>
+        /// The custom shop's pages for a new car on the market: the phone is closed (the pages close themselves under a menu), the pages open, and Keep or Cancel call
+        /// <paramref name="back"/>, which opens the phone on this car's page again. <paramref name="charge"/> turns the shop's list price of the work into what the showroom pays, so the
+        /// pages show the figure that is taken. False when the pages could not be opened.
+        /// </summary>
+        public static bool FitOut(DealerListing l, int carPrice, Func<int, int> charge, Action back)
+        {
+            GarageDirector director = GarageDirector.Instance;
+            if (l == null || !DealWork.Active || director == null || !GarageDirector.Working)
+            {
+                return false;
+            }
+            DealOrder order = DealWork.KeptFor(DealSource.Showroom, l.Type, l.Id)
+                              ?? DealWork.Begin(DealSource.Showroom, l.Type, CarName(l.Type), carPrice, null, l.Id, null);
+            if (order == null)
+            {
+                return false;
+            }
+            order.CarPrice = carPrice;
+            order.Want = l.Id;
+            order.Charge = charge;
+            order.Back = back;
+            DealWorkGame.ClosePhone();
+            if (!director.Shop.OpenOrder(order, null))
+            {
+                DealWork.Drop("the order's pages could not be opened", null);
+                back?.Invoke();
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>For the test button: a full random build kept as the order for this car on the market, with nothing paid. The shop's price of it, or -1 when it cannot be ordered.</summary>
+        public static int KeepRandomWork(DealerListing l, int carPrice)
+        {
+            DealOrder order = l != null && DealWork.Active
+                ? DealWork.KeptFor(DealSource.Showroom, l.Type, l.Id) ?? DealWork.Begin(DealSource.Showroom, l.Type, CarName(l.Type), carPrice, null, l.Id, null) : null;
+            if (order == null)
+            {
+                return -1;
+            }
+            order.CarPrice = carPrice;
+            order.Want = l.Id;
+            GarageBuild build = GarageShop.RandomBuild(l.Type, order.Kind);
+            DealWork.Keep(build, DealWorkRules.Bill(build, order.Kind));
+            return order.Bill;
+        }
+
+        /// <summary>
+        /// A car leaves the stock: its vehicle is deleted the game's own way, and the work fitted to it goes with it (it is not a sale at the item panel, so nothing is paid for it).
+        /// </summary>
         public static void RemoveCar(string vehicleId)
         {
             VehicleInstance v = Vehicle(vehicleId);
             if (v != null)
             {
+                if (GarageState.Of(vehicleId) != null)
+                {
+                    GarageState.Set(vehicleId, null);
+                }
                 VehicleController controller = Controller(vehicleId);
                 OverlayGuard.Release(controller);
                 v.Delete(controller);

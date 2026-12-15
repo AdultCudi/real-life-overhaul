@@ -54,8 +54,8 @@ internal static partial class Program
         Check(TuningRules.ShiftSeconds(0f, 0.35f) == 0f && TuningRules.ShiftSeconds(-1f, 0.35f) == -1f, "tuning: an instant box stays instant, and a reading of none stays none");
     }
 
-    // ---- the model drives the quicker change: 0 to 100 km/h quicker, never slower, on a car of every kind.
-    private static void TuningModelRuns()
+    // A petrol car of 1 400 kg as the model reads one: the setup the model's runs of these checks (and the dealership order's) are made on.
+    private static CarPhysics TuningCar()
     {
         var car = new CarPhysics
         {
@@ -67,6 +67,13 @@ internal static partial class Program
             float x = i / (float)(CarPhysics.CurveSamples - 1);
             car.Curve[i] = x < 0.8f ? 0.3f + 0.875f * x : 1f - (x - 0.8f) * 1.5f;   // a petrol engine's rise to its best near the limit, and the fall past it
         }
+        return car;
+    }
+
+    // ---- the model drives the quicker change: 0 to 100 km/h quicker, never slower, on a car of every kind.
+    private static void TuningModelRuns()
+    {
+        CarPhysics car = TuningCar();
         float peakShare = 0f;
         foreach (float v in car.Curve)
         {

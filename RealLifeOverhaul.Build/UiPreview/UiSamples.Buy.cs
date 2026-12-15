@@ -14,7 +14,7 @@ using RealLifeOverhaul.Ui;
 internal static partial class UiSamples
 {
     public static readonly string[] CheckoutStates = { "goods", "goods_page2", "taxes", "queue", "ticket", "empty", "goods_fr" };
-    public static readonly string[] VehicleBuyStates = { "car", "car_delivery", "boat", "car_fr" };
+    public static readonly string[] VehicleBuyStates = { "car", "car_delivery", "boat", "car_fr", "car_work" };
     public static readonly string[] ItemPanelStates =
     {
         "vehicle", "vehicle_foreign", "hand_truck", "mop", "basket", "minigame", "vehicle_fr", "vehicle_parked", "paper_bag", "paper_bag_minimap", "vehicle_driving",
@@ -168,6 +168,12 @@ internal static partial class UiSamples
             Cancel = t("common_cancel", "Cancel"), CancelEnabled = true, BuyEnabled = true, Prompts = Prompts(t), PromptCount = 3
         };
         m.Buy = (delivery ? t("furniture_delivery_dialog_order", "Order") : t("common_purchase", "Purchase"));
+        if (state == "car_work")
+        {
+            m.Work = t("reallife_dealwork_button_kept", "Custom work: {amount}").Replace("{amount}", "$3,150");   // an order kept for the car on the panel
+            m.WorkLine = t("reallife_dealwork_line_kept", "Work {work}, with the car {total}").Replace("{work}", "$3,150").Replace("{total}", "$41,650");
+            m.WorkEnabled = true;
+        }
         if (!boat)
         {
             m.Facts = t("reallife_ui_buy_carkind_7", "Truck");

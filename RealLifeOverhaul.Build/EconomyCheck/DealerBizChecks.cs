@@ -465,7 +465,7 @@ internal static partial class Program
         s.Deliveries.Add(new DealerDelivery { Id = 30, Place = y.Place, Type = BizModels[2].Type, Colour = "Red", Km = 52000, Condition = 710, Faults = 3, Known = 1, Cost = 24000, Due = 344, Told = true });
         string line = DealerStore.Write(s);
         DealerState back = DealerStore.Read(line, out int version);
-        Check(back != null && version == 2 && DealerStore.Version == 2 && DealerStore.Write(back) == line, "dealer save: the second version's line reads back to exactly what was written");
+        Check(back != null && version == DealerStore.Version && DealerStore.Version == 3 && DealerStore.Write(back) == line, "dealer save: the current version's line reads back to exactly what was written");
         DealerYard by = back != null && back.Yards.Count == 1 ? back.Yards[0] : null;
         Check(by != null && !by.Extras && by.Rep == 333 && by.Done == 5 && by.Event == DealerCatalogue.FeaturedKind && by.Feature == 3 && by.EventFrom == 11 && by.EventUntil == y.EventUntil
               && by.EventLast[1] == 7 && by.EventLast[0] == -1 && by.Tally[DealerCatalogue.TallySold] == 9 && by.Tally[DealerCatalogue.TallyLot] == 4 && by.Cars[1].ShopUntil == 310 && by.Cars[0].ShopUntil == -1
@@ -489,7 +489,7 @@ internal static partial class Program
               && oy.Past[0].Cars == 0 && oy.Past[2].Day == -1 && old.Deliveries.Count == 0 && old.Sales[0].Extras == 0,
             "dealer save: in a first version's line the showroom sells extras and has no reputation, event, mission, workshop or car on its way yet");
         DealerState again = DealerStore.Read(DealerStore.Write(old), out version);
-        Check(again != null && version == 2 && DealerStore.Write(again) == DealerStore.Write(old), "dealer save: a first version's line is written as the second from then on and reads back the same");
+        Check(again != null && version == DealerStore.Version && DealerStore.Write(again) == DealerStore.Write(old), "dealer save: a first version's line is written as the current version from then on and reads back the same");
     }
 
     // Every text the business's rules name, by a key built from a number, is in en.json (locales.py holds every other language to the same keys).

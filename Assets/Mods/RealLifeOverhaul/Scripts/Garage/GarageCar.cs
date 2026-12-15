@@ -47,6 +47,9 @@ namespace RealLifeOverhaul
 
         private VehicleController _vehicle;
         private CarFeatures _features;
+        private Transform _root;             // what the looks stand on: the vehicle's own object, or the car-features object of a showcase car
+        private string _typeName;            // a showcase car's vehicle type and kind (a vehicle's are read off it)
+        private CarKind _kind;
         private readonly GarageBuild _shown = new GarageBuild();
         private bool _any;
 
@@ -95,15 +98,56 @@ namespace RealLifeOverhaul
             {
                 car = vehicle.gameObject.AddComponent<GarageCar>();
                 car._vehicle = vehicle;
+                car._root = vehicle.transform;
                 car._features = vehicle.GetComponent<CarFeatures>();
             }
             return car;
         }
 
+        /// <summary>
+        /// The looks of a car that is not a vehicle: the showcase car of the game's dealership, which has only its car features. It takes
+        /// paint, finish, lamp tint and, where the caller has measured its frame, the fitted parts and the underglow, never wheels or handling.
+        /// Null if the showcase has no car features. One component per showcase car; <see cref="Clear"/> and a Destroy give it back.
+        /// </summary>
+        public static GarageCar OfShowcase(Component showcase, string typeName, CarKind kind)
+        {
+            CarFeatures features = showcase != null ? showcase.GetComponentInChildren<CarFeatures>(true) : null;
+            if (features == null)
+            {
+                return null;
+            }
+            GarageCar car = features.GetComponent<GarageCar>();
+            if (car == null)
+            {
+                car = features.gameObject.AddComponent<GarageCar>();
+            }
+            car._features = features;
+            car._root = features.transform;   // the vehicle's own CarFeatures sits on its root: the body table's rows are in this object's space
+            car._typeName = typeName;
+            car._kind = kind;
+            return car;
+        }
+
+        /// <summary>The object whose local space the fitted parts and the body table's rows are in.</summary>
+        public Transform Root => _root;
+
+        /// <summary>The colour the game last gave the car (an object compared by reference): another means a colour cell was clicked on a showcase car.</summary>
+        public object ColourKey => _features != null ? _features.VehicleColor : null;
+
+        /// <summary>The car's body renderers, for the frame check of a showcase car.</summary>
+        public Renderer[] Bodies => _features != null ? _features.bodyMeshes : null;
+
+        /// <summary>Shows the whole build again on the next <see cref="Show"/>: the game's colour cells write over a showcase car's paint.</summary>
+        public void Forget()
+        {
+            _any = false;
+            _painted = false;
+        }
+
         /// <summary>Puts a build on the car. Only what differs from what it shows now is redone.</summary>
         public void Show(GarageBuild build, bool looks, bool handling, bool wet)
         {
-            if (_vehicle == null || build == null)
+            if (_root == null || build == null)
             {
                 return;
             }
@@ -164,7 +208,7 @@ namespace RealLifeOverhaul
             }
             catch (Exception e)
             {
-                Logger?.Warn("Garage: a build could not be put on " + _vehicle.name + "; the car is back as the game made it. " + e);
+                Logger?.Warn("Garage: a build could not be put on " + _root.name + "; the car is back as the game made it. " + e);
                 laid |= Cleared();
             }
             if (laid)
@@ -211,7 +255,9 @@ namespace RealLifeOverhaul
             _parts = null;
         }
 
-        private string TypeName => _vehicle.vehicleType != null ? _vehicle.vehicleType.vehicleTypeName : null;
+        private string TypeName => _vehicle == null ? _typeName : _vehicle.vehicleType != null ? _vehicle.vehicleType.vehicleTypeName : null;
+
+        private CarKind KindNow => _vehicle == null ? _kind : GarageShop.KindOf(_vehicle);
 
         private void Fit(bool spoiler, bool rack, bool bar, bool roof)
         {
@@ -228,10 +274,10 @@ namespace RealLifeOverhaul
             {
                 return;
             }
-            CarKind kind = GarageShop.KindOf(_vehicle);
+            CarKind kind = KindNow;
             _parts = new GameObject("RealLifeOverhaul Fitted Parts");
             Transform root = _parts.transform;
-            root.SetParent(_vehicle.transform, false);
+            root.SetParent(_root, false);
             Material black = Shapes.Paint(new Color(0.035f, 0.035f, 0.04f));
 
             if (spoiler && GarageFit.Spoiler(TypeName, kind))

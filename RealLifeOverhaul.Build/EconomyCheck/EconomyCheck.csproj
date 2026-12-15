@@ -1032,6 +1032,7 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Garage\OtherCarRules.cs" Link="Mod\OtherCarRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Garage\GarageFit.cs" Link="Mod\GarageFit.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Garage\RoofCargoRules.cs" Link="Mod\RoofCargoRules.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Garage\DealWorkRules.cs" Link="Mod\DealWorkRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Garage\ScooterRentals.cs" Link="Mod\ScooterRentals.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Diagnostics\SelfTest\SelfTestKinds.cs" Link="Mod\SelfTestKinds.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Diagnostics\SelfTest\SelfTestPlan.cs" Link="Mod\SelfTestPlan.cs" />
@@ -1087,6 +1088,7 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Dealer\DealerRules.Market.cs" Link="Mod\DealerRules.Market.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Dealer\DealerRules.Customers.cs" Link="Mod\DealerRules.Customers.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Dealer\DealerRules.Credit.cs" Link="Mod\DealerRules.Credit.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Dealer\DealerRules.Work.cs" Link="Mod\DealerRules.Work.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Dealer\DealerLines.cs" Link="Mod\DealerLines.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Dealer\DealerStore.cs" Link="Mod\DealerStore.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Dealer\DealerDay.cs" Link="Mod\DealerDay.cs" />

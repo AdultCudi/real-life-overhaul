@@ -240,6 +240,7 @@ namespace RealLifeOverhaul.Economy.Dealership
         public int OutUntil = -1;           // out on a test drive until this hour
         public int ShopUntil = -1;          // in the workshop until this hour
         public int ViewsToday, ViewsLast;   // buyers who looked at it today and yesterday (wave 4: reallife:dealer_views)
+        public int Work;                    // what the custom shop's work on it was worth at the shop's list price when it was bought with the car (0: none); its build is the Garage's
     }
 
     /// <summary>A car of the day's market: a new one from the wholesaler, one a private owner sells, or a lot of the trade auction.</summary>
@@ -368,6 +369,8 @@ namespace RealLifeOverhaul.Economy.Dealership
         public int Cost;                    // the hammer price and the fee
         public int Due;                     // the hour it arrives (day x 24 + hour)
         public bool Told;                   // the player has been told it waits for a free place
+        public int Work;                    // the shop's list price of the custom work ordered with it (0: none); its cost is in Cost
+        public string Build;                // that work as the Garage's build line, fitted when the car arrives
     }
 
     /// <summary>A showroom's figures of a day. The last five are read off the showroom as the day closes.</summary>

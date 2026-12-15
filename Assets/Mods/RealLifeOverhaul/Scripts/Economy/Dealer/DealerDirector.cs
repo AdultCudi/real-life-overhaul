@@ -538,9 +538,10 @@ namespace RealLifeOverhaul.Economy.Dealership
             }
         }
 
+        // A car's worth: its model's list price at the price level, by kilometres and condition, and the custom work fitted when it was bought, valued as the car is.
         internal static int Worth(StockCar car, int level)
         {
-            return DealerRules.Worth(DealerGame.ListPrice(car.Type), level, car.Km, car.Condition);
+            return DealerRules.Worth(DealerGame.ListPrice(car.Type), level, car.Km, car.Condition) + DealerRules.WorkWorth(car.Work, car.Km, car.Condition);
         }
 
         internal int Worth(DealerListing l)
