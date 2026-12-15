@@ -19,6 +19,7 @@ namespace RealLifeOverhaul.Family
         private static int _number;
         private static float _metres = -1f;
         private static bool _buses;
+        private const string Hamptons = "ba:neighborhood_thehamptons";
 
         /// <summary>
         /// The last <see cref="StopNearHome"/> could not tell yet (the bus network's stops are still being laid out): the answer was not kept,
@@ -81,6 +82,24 @@ namespace RealLifeOverhaul.Family
             _number = 0;
             _buses = false;
             Pending = false;
+        }
+
+        /// <summary>
+        /// Whether the home stands in the Hamptons, where the bus network has no stop: its lines join the game's subway stations (TransitMap) and the
+        /// district has none (the westmost station is Industry City's, 356 m or more east of the nearest Hamptons house the player can hold). Read only to word a refusal.
+        /// </summary>
+        public static bool HomeInHamptons()
+        {
+            try
+            {
+                FamilySave s = FamilyState.S;
+                return FamilyPlaces.At(s.HomeStreet, s.HomeNumber, out Venue home) && home.Building != null && home.Building.building != null
+                       && home.Building.building.Neighbourhood == Hamptons;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
         private static float Measure(string street, int number)

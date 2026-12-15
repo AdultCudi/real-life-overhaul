@@ -104,6 +104,7 @@ namespace RealLifeOverhaul
                     nameKey = null;
                     try
                     {
+                        LeisureVenues.EnsureLandmarks();   // the stations and the hospital too, so the pick is the same whether or not a street has been walked yet
                         List<Landmark> all = LeisureVenues.Landmarks;
                         if (all.Count == 0)
                         {

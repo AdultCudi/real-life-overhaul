@@ -10,8 +10,9 @@ using UnityEngine;
 namespace RealLifeOverhaul.Family
 {
     /// <summary>
-    /// The one file of the days out with the children that reads the game: whether the player holds a house that opens the Hamptons private fence (the game's own
-    /// rule for the golf course), whether a round of golf is under way and which kind, and feeding the player at a treat. Each read is in a small method of its
+    /// The one file of the days out with the children that reads the game: whether the player holds a Hamptons house (the game's own rule for the golf course:
+    /// the clubhouse's exit zone asks OwnsAHamptonsHouseExitCondition, which is Building.IsHamptonsHouse, size t, rented or owned),
+    /// whether a round of golf is under way and which kind, and feeding the player at a treat. Each read is in a small method of its
     /// own, called in a try, so a game without the member does without it and the rest runs. COST: the house is one pass over the save's building registrations,
     /// when the menu is asked, never per frame; the golf watch is one static and one type test a second, only while a golf day out is armed.
     /// </summary>
@@ -20,8 +21,9 @@ namespace RealLifeOverhaul.Family
         private static bool _noGolf, _noHouse;
 
         /// <summary>
-        /// True while the player rents or owns a building of their own that opens the Hamptons private fence: the game's gate to the course. False without one,
-        /// on a game that lacks the member, and for another player's building in a Going Public session.
+        /// True while the player rents or owns a Hamptons house of their own (building size t, as OwnsAHamptonsHouseExitCondition.PlayerOwnsHamptonsHouse reads it):
+        /// the game's gate to the course through the Halcyon Fairway clubhouse. It is not the private fence's flag: eight of the sixteen houses a player can hold
+        /// open no fence and still open the course. False without one, and for another player's building in a Going Public session.
         /// </summary>
         public static bool HamptonsHouse()
         {
@@ -58,7 +60,7 @@ namespace RealLifeOverhaul.Family
                     continue;
                 }
                 Buildings.Building building = GameRegistrations.BuildingOf(reg);
-                if (building != null && GameMembers.UnlocksFence(building))
+                if (building != null && building.IsHamptonsHouse())
                 {
                     return true;
                 }

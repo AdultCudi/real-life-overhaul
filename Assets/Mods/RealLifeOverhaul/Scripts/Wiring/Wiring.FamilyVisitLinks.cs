@@ -15,11 +15,12 @@ namespace RealLifeOverhaul
         /// </summary>
         public static class FamilyVisitLinks
         {
-            // The offices of the other kinds, and the player's headquarters, marketing, recruitment and law firms: where an owner's desk is a real one.
+            // The offices of the other kinds, and the player's headquarters and law firms: where an owner's desk is a real one. The game's marketing and recruitment
+            // agencies are special services (suitableBuildingType special, no allowplayercreation tag): the player can neither found nor rent one, so they are not listed.
             private static readonly string[] Offices =
             {
                 TechTypes.SoftwareStudio, TechTypes.GameStudio, TechTypes.Consultancy, TechTypes.Security, TechTypes.AiLab, FirmsGame.WebAgency, FirmsGame.GraphicDesigner,
-                "ba:businesstype_headquarters", "ba:businesstype_marketingagency", "ba:businesstype_recruitmentagency", "ba:businesstype_lawfirm"
+                "ba:businesstype_headquarters", "ba:businesstype_lawfirm"
             };
 
             private static SessionDef _kind;

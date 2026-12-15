@@ -178,6 +178,23 @@ namespace RealLifeOverhaul.Leisure
             }
         }
 
+        /// <summary>
+        /// For a reader that asks before the player has walked a street (the Family menu's days out, on a save loaded indoors or in a new game's first minutes):
+        /// the whole list, so golf, fishing and a landmark are chosen from the same places on every load path. Waits, with no mark kept, while the city's station list is not up.
+        /// </summary>
+        public static void EnsureLandmarks()
+        {
+            if (_landmarksTried)
+            {
+                return;
+            }
+            CityManager city = InstanceBehavior<CityManager>.Instance;
+            if (city != null && city.subwayStations != null)
+            {
+                FindLandmarks();
+            }
+        }
+
         /// <summary>Once per city load: the scene's landmarks, then those in the game's own lists.</summary>
         public static void FindLandmarks()
         {

@@ -135,7 +135,7 @@ internal static partial class Program
             "sessions quiet: with one loud and one quiet kind due, one session waits and one reminder goes; with only the quiet one due nothing waits and nobody is reminded");
         string rules = ModSource(@"Sessions\SessionRules.cs"), day = ModSource(@"Sessions\SessionDirector.Day.cs"), desk = ModSource(@"Sessions\SessionDirector.Desk.cs");
         Check(rules.Contains("public bool Quiet;") && rules.Contains("return due && def != null && !def.Quiet;")
-              && day.Contains("if (!SessionRules.Waits(def, SessionRules.Due(last, day, def.EveryDays)) || SatAt(firm, def))") && desk.Contains("if (!SessionRules.Waits(def, true) || Blocked(def,"),
+              && day.Contains("if (!SessionRules.Waits(def, SessionRules.Due(last, day, def.EveryDays)) || SatAt(firm, def))") && desk.Contains("if (!SessionRules.Waits(def, true) || !open)") && desk.Contains("if (open && def.Quiet && def.OwnDesk)"),
             "sessions quiet sources: the hour's turn and the desk's first words skip a quiet kind, through the one rule; the panel and its status are as they were");
         Check(desk.Contains("days == 1 ? SessionText.T(\"reallife_session_status_next_one\")") && LocaleFile("en").ContainsKey("reallife_session_status_next_one"),
             "sessions quiet: a kind held today and due tomorrow says so in words, not '1 days'");

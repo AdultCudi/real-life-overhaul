@@ -16,6 +16,7 @@ internal static partial class Program
         OutingWorth();
         OutingWindows();
         OutingGolf();
+        OutingMended();
         OutingLandmarks();
         OutingSave();
         OutingOffice();
@@ -173,11 +174,32 @@ internal static partial class Program
             "outings: a pass the time is judged only in game minutes and the aiming round only in real seconds, and nothing seen counts for nothing");
         string game = ModSource(@"Family\OutingsGame.cs"), outings = ModSource(@"Family\Outings.cs");
         Check(game.Contains("GolfPlatformController.PlayingInstance != null") && game.Contains("GetCurrentActivity is GolfActivity") && game.Contains("Guard.StandsDown(e,")
-              && game.Contains("GameMembers.UnlocksFence(building)") && game.Contains("GoingPublic.Mine(reg)") && game.Contains("reg.RentedByPlayer || reg.BuildingOwnedByPlayer"),
+              && game.Contains("building.IsHamptonsHouse()") && !game.Contains("UnlocksFence") && game.Contains("GoingPublic.Mine(reg)") && game.Contains("reg.RentedByPlayer || reg.BuildingOwnedByPlayer"),
             "outings: the golf round and the Hamptons house are read in the one game file, only the player's own rented or owned buildings, each in a try that stands down on a missing member");
         Check(outings.Contains("OutingRules.GolfCounts(Time.unscaledTime - _golfSince, TimeHelper.NowInMinutes() - _golfMinutes, mode == 2)") && outings.Contains("if (counted)")
               && outings.Contains("Finish(c, OutingRules.Golf, 0);"),
             "outings: a golf round is watched from the first look, counted when it has run long enough and credited when it is over, once");
+    }
+
+    // What the first round of reading mended: the golf gate is the game's own, the office day tells of a missing desk, the lists are whole on every load path.
+    private static void OutingMended()
+    {
+        string game = ModSource(@"Family\OutingsGame.cs"), links = ModSource(@"Wiring\Wiring.FamilyVisitLinks.cs"), desk = ModSource(@"Sessions\SessionDirector.Desk.cs");
+        string day = ModSource(@"Sessions\SessionDirector.Day.cs"), venues = ModSource(@"Leisure\LeisureVenues.cs"), outingLinks = ModSource(@"Wiring\Wiring.FamilyOutingLinks.cs");
+        // The game's own way to the course (the golf clubhouse's exit zones, OwnsAHamptonsHouseExitCondition) asks for a building of size t, which is Building.IsHamptonsHouse; the
+        // private fence's flag is set on only eight of the sixteen houses a player can hold, so a player with any of the other eight was never offered golf.
+        Check(game.Contains("building != null && building.IsHamptonsHouse()") && !game.Contains("UnlocksFence") && !game.Contains("unlocksHamptonsPrivateFence"),
+            "outings mended: golf is offered to a player with any Hamptons house the game lets through its clubhouse, not only to one that opens a private fence");
+        // The game's marketing and recruitment agencies are special services (suitableBuildingType special, no allowplayercreation tag): the player can never hold one.
+        Check(!links.Contains("ba:businesstype_marketingagency") && !links.Contains("ba:businesstype_recruitmentagency") && links.Contains("\"ba:businesstype_lawfirm\""),
+            "outings mended: the office day is not listed for firms of a kind the player can neither found nor rent");
+        // A quiet kind that could be held with no desk to click is told once, like a kind that waits; one with a desk is still never marked or reminded.
+        Check(desk.Contains("quiet++;") && desk.Contains("if (met == 0 && (quiet == 0 || _desk != null))") && desk.Contains("_markDue = due > 0;")
+              && day.Contains("_items = -1;   // a kind may have come due or free while the player stands in the office"),
+            "outings mended: an office with no desk says so for the day with the children too, and the desk is looked at again every hour the player stands in it");
+        Check(venues.Contains("public static void EnsureLandmarks()") && venues.Contains("city.subwayStations != null") && outingLinks.Contains("LeisureVenues.EnsureLandmarks();")
+              && outingLinks.IndexOf("LeisureVenues.EnsureLandmarks();", StringComparison.Ordinal) < outingLinks.IndexOf("List<Landmark> all = LeisureVenues.Landmarks;", StringComparison.Ordinal),
+            "outings mended: the stations and the hospital are among the landmarks before the Family menu picks one, whether or not a street has been walked since the load");
     }
 
     // The next landmark to offer.
@@ -347,7 +369,7 @@ internal static partial class Program
             "office wired: a quiet kind no manager takes, once a day, at the owner's own desk, whose minutes are the rules', whose page names the children and says why it cannot be held, and whose sound choice is the tour");
         Check(links.Contains("\"ba:businesstype_headquarters\"") && links.Contains("\"ba:businesstype_lawfirm\"") && links.Contains("TechTypes.SoftwareStudio") && links.Contains("FirmsGame.GraphicDesigner")
               && links.Contains("FamilyBridges.OfficeVisit = Hold;") && links.Contains("FamilyBridges.OfficeVisit = null;") && links.Contains("SessionRegistry.Add(_kind);") && links.Contains("SessionRegistry.Remove(OutingRules.OfficeId);"),
-            "office wired: the kind is held at the tech firms' offices and the player's headquarters, agencies and law firm, put on the list and taken off through the bridge only");
+            "office wired: the kind is held at the tech firms' offices and the player's headquarters and law firm, put on the list and taken off through the bridge only");
         Check(wiring.Contains("Step(\"a day at the office with the children\", FamilyVisitLinks.Connect);") && wiring.Contains("Step(\"a day at the office with the children\", FamilyVisitLinks.Disconnect);")
               && wiring.IndexOf("FamilyVisitLinks.Connect", StringComparison.Ordinal) > wiring.IndexOf("SessionLinks.Connect", StringComparison.Ordinal)
               && wiring.IndexOf("FamilyVisitLinks.Disconnect", StringComparison.Ordinal) < wiring.IndexOf("SessionLinks.Disconnect", StringComparison.Ordinal),

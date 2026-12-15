@@ -19,6 +19,7 @@ namespace RealLifeOverhaul.Sessions
 
         private void HourTurn(int day, int hour)
         {
+            _items = -1;   // a kind may have come due or free while the player stands in the office: the desk is looked at again, and told once
             if (_file == null || SessionRegistry.All.Count == 0)
             {
                 return;
