@@ -154,6 +154,9 @@ namespace RealLifeOverhaul.GameUi
         /// <summary>Entries made so far, for the log.</summary>
         public int Made => _rows.Count;
 
+        /// <summary>The HUD's canvas the window is made on.</summary>
+        public Transform Home => _home;
+
         /// <summary>The window's rectangle on the HUD's canvas, for an owner that moves or widens it; null once the interface has gone.</summary>
         public RectTransform Window => _root != null ? (RectTransform)_root.transform : null;
 

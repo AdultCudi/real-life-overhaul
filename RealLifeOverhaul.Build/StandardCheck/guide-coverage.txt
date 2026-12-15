@@ -55,6 +55,7 @@ garage	reallife_guide_garage	the custom shop
 graphics	reallife_guide_graphics	the picture's look
 car-suppliers	reallife_guide_economy_dealer_supply	the Car Showroom's suppliers by kind of car
 home	reallife_guide_home	home life and health
+hour-watch	-	the game's morning deliveries kept whole; its notices say it themselves
 household	reallife_guide_household	household staff
 hustles	reallife_guide_hustles	the Marketplace
 interiors	reallife_guide_interiors	interiors and decor
