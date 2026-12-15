@@ -44,6 +44,10 @@ The market tells the house (`PaperDesk.Listed`, called from `MarketDirector.Hear
 
 The register on the desk is the last eight companies that came to the market, newest first, from the market's own news (a week deep): name, ticker, first price and day, a bank marked as chartered and listed. A stock that is gone is skipped. A listing of today's line says people are outside the door only while a crowd really stands there (`PaperDesk.CrowdNow`); at any other hour, or where no pavement could hold a square, it does not.
 
+## Cost
+
+A press asks each provider for its lines once, and the log's line of them counts the page just filled. A firm's worth goes through a year of every business's statements, so it is asked on that firm's own page and at the signature, never for each firm on the first page: a firm whose month is enough for a listing is always worth something, whatever its debt. The company's line reads the facts of its registrations once. The list makes the entries that fill its window with the press and the others over the frames after it. EconomyCheck: `--day-cost`.
+
 ## Tests
 
 Options > Tests, under the stock market: *Exchange House: take me there*, *open the desk here*, *hold it away, or give it back*, *hold a listing day, or clear the crowd* and *check it*. Each works when pressed or says in a notice why it cannot. With Developer diagnostics the log has `Exchange check (office panel)`, `(crowd)`, `(desk)`, `(house)`, `(go)` and `(hold)` lines, each PASS or the reason.

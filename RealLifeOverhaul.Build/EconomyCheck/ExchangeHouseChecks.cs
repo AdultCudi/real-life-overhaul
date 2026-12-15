@@ -629,7 +629,7 @@ internal static partial class Program
         string bank = Read(@"Economy\OwnBank\OwnBankDirector.Exchange.cs"), market = Read(@"Markets\MarketDirector.Exchange.cs"), tech = Read(@"Tech\TechDirector.Exchange.cs");
         Check(bank.Contains("FoundWhy(") && bank.Contains("MoveUpWhy()") && Read(@"Economy\OwnBank\OwnBankDirector.cs").Contains("why = FoundWhy(out long licence, out long capital, out BuildingRegistration hq);"),
             "exchange house providers: the bank's desk lines and the director's Found read one list of reasons (FoundWhy), and the move up reads MoveUpWhy");
-        Check(market.Contains("PublishWhy()") && market.Contains("EngageWhy()") && market.Contains("AuditWhy()") && market.Contains("BankWhyNow(") && market.Contains("Engage()") && market.Contains("OrderAudit()")
+        Check(market.Contains("PublishWhy()") && market.Contains("EngageWhy(") && market.Contains("AuditWhy()") && market.Contains("BankWhyNow(") && market.Contains("Engage()") && market.Contains("OrderAudit()")
               && market.Contains("Publish(name, floatBp, walk)") && market.Contains("BankEngage(floatBp)"),
             "exchange house providers: the company's lines are greyed by the market's own refusals and a press does what the page's button does (Engage, OrderAudit, Publish, BankEngage)");
         Check(tech.Contains("ExitBankers(place, id)") && tech.Contains("ExitBanks()") && tech.Contains("ExitRules.Retainer(ListValueOf(firm))") && tech.Contains("ExitStockRules.ListBlocked("),

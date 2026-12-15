@@ -397,6 +397,9 @@ SubwayStations [CanvasGroup, CityMapSubwayStations, DraggableWindow]
   capitals by a tag, with a smaller line under it.
 - Rows are made once and used again (`Begin`, `Add`, `Open`). After a click the clicked button is unselected: the
   rows are used again for other places, and the interface's confirm key presses whatever is selected.
+- A filling keeps its rows' words only. Their objects (an `Instantiate` each) are made when the window first shows
+  them: 14 as it opens, more than its view holds, then three a frame by the window's own script until the filling has
+  all of its own. A list that the RLO interface draws makes none.
 - Cancel: the button, and the game's cancel key through a script on the window (`TravelListKeys`, order -31000),
   which resets the action so that the game's own handler (`CancelButtonHandler.HandleEscapeClick`, which would
   open the game's menu) does not see the press. Inferred, not proven: that the reset hides the press from a

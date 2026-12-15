@@ -65,7 +65,7 @@ namespace RealLifeOverhaul.Markets
             switch (f.Stage)
             {
                 case ListingStage.None:
-                    AddEngage(into);
+                    AddEngage(into, f);
                     break;
                 case ListingStage.Advised:
                     AddAudit(into);
@@ -88,16 +88,19 @@ namespace RealLifeOverhaul.Markets
             }
         }
 
-        private void AddEngage(List<PaperOffer> into)
+        // One reading of the player's facts (a walk over every registration of the city) answers the requirements, the fee and the refusal.
+        private void AddEngage(List<PaperOffer> into, ListingFile f)
         {
-            Requirements(out Requirement[] r);
+            ListingFacts facts = Facts();
+            Requirement[] r = _requirements;
+            ListingBook.Requirements(f, facts, Save.Day, Year, Level, r);
             int met = 0;
             for (int i = 0; i < r.Length; i++)
             {
                 met += r[i].Met ? 1 : 0;
             }
-            long fee = Retainer();
-            OwnWhy why = EngageWhy();
+            long fee = ListingBook.Retainer(Worth(f, facts.Debt), Level);
+            OwnWhy why = EngageWhy(r);
             if (why == OwnWhy.None && _engine.Wallet.Cash < fee)
             {
                 why = OwnWhy.NoMoney;
@@ -136,7 +139,7 @@ namespace RealLifeOverhaul.Markets
 
         private void AddProspectus(List<PaperOffer> into, ListingFile f, OwnWhy why)
         {
-            Worth();   // the company's name is read into the file first
+            Named(f);   // the company's name is read into the file first
             ListingDraft draft = Draft;
             string name = draft.NameOr(f.Name);
             into.Add(new PaperOffer

@@ -11,7 +11,9 @@ using RealLifeOverhaul.Tech;
 // products across the firms, some sold with partners, all founded by the player and ready for the market. The firms' day is
 // worked whole in the frame the game turns the day, so it finds a product's records by its number and a firm's products by
 // its place, never by going through every product for each (Core/LookupRules, FirmsFile, SectorFile, StudioFile,
-// FoundedFile, PartnerFile): each look-up gives exactly what the walk it replaced gave.
+// FoundedFile, PartnerFile): each look-up gives exactly what the walk it replaced gave. A press at the Exchange House's desk
+// asks each provider once, asks a firm's worth (a walk over a year of every business's statements) on that firm's page only,
+// and makes a long list's entries over the frames that follow it.
 internal static partial class Program
 {
     private const int DayCostFirms = 40, DayCostEach = 16;   // the late save: its firms, and the products of each (SectorCatalogue.ProductsPerFirm)
@@ -28,6 +30,9 @@ internal static partial class Program
         DayCostGrowth();
         DayCostGarbage();
         DayCostFirmsDay();
+        DayCostReady();
+        DayCostDesk();
+        DayCostList();
     }
 
     // ---------------------------------------------------------------- the look-ups themselves
@@ -567,5 +572,108 @@ internal static partial class Program
         }
         Check(walks.Count == 0, "day cost, sources: what is asked for each product of a day is one look-up, and one by a firm's place is made again when a place is given ("
                                 + (walks.Count == 0 ? "8 look-ups" : "not so: " + string.Join(", ", walks)) + ")");
+    }
+
+    // ---------------------------------------------------------------- a press at the Exchange House's desk
+
+    // The desk's first page asks no firm's worth. Nothing is lost by it: a firm whose month is enough for a listing is always worth something, whatever its debt and its growth, so the last
+    // of ExitBankers' tests refuses none that the month let through.
+    private static void DayCostReady()
+    {
+        long least = ExitCatalogue.ListMrrLeast, lowest = long.MaxValue;
+        int tried = 0, worthless = 0;
+        foreach (long arr in new[] { 0L, least, least * 11, least * 12 - 1, least * 12, least * 40, least * 5000 })
+        {
+            foreach (long steady in new[] { 0L, least / 2, least, least + 1, least * 3, least * 900 })
+            {
+                foreach (int growth in new[] { -5000, -1000, 0, 1000, 20000 })
+                {
+                    foreach (int debt in new[] { 0, 500, 1000, 5000 })
+                    {
+                        if (ExitRules.ListMonth(arr, steady) < least)
+                        {
+                            continue;
+                        }
+                        tried++;
+                        long worth = ExitRules.ListValue(FirmsRules.Value(new Firm { Debt = debt }, arr, growth, steady), 0L);
+                        lowest = Math.Min(lowest, worth);
+                        worthless += worth <= 0 ? 1 : 0;
+                    }
+                }
+            }
+        }
+        Check(tried > 400 && worthless == 0, "day cost, the desk: a firm whose month lets it list is worth something at any debt and growth, so the first page needs no worth to say it can (" + tried
+                                             + " firms, " + worthless + " worth nothing, the least " + lowest + " cents)");
+    }
+
+    private static bool DcAskedOnce(string open, string providers, string counted) =>
+        Occurs(open, "Show()") == 1 && Occurs(open, "Survey(") == 1 && open.Contains("shown ? Counted(out read) : Survey(out read)") && providers.Contains("_counts[p] = _offers.Count;")
+        && counted.Length > 0 && !counted.Contains("Ask(");
+
+    private static bool DcWorthOnce(string offers, string why)
+    {
+        int page = offers.IndexOf("if (page > 0)", StringComparison.Ordinal), every = offers.IndexOf("for (int i = 0; i < _firms.Count; i++)", StringComparison.Ordinal);
+        int worth = offers.IndexOf("ListValueOf(", StringComparison.Ordinal);
+        return page >= 0 && worth > page && every > worth && Occurs(offers, "ListValueOf(") == 1 && why.Length > 0 && !why.Contains("ListValueOf(") && !why.Contains("BooksWorth");
+    }
+
+    private static bool DcFactsOnce(string engage) =>
+        Occurs(engage, "Facts()") == 1 && engage.Contains("EngageWhy(r)") && !engage.Contains("Requirements(out") && !engage.Contains("Retainer()") && !engage.Contains("Worth()");
+
+    private static bool DcTradeLooked(string trades) =>
+        trades.Contains("TradeAt.TryGetValue(s.Address, out int trade)") && !trades.Contains("Books.Key(") && !trades.Contains("IndexOf(");
+
+    private static void DayCostDesk()
+    {
+        string desk = ModSource(@"Exchange\ExchangeDesk.cs"), tech = ModSource(@"Tech\TechDirector.Exchange.cs"), market = ModSource(@"Markets\MarketDirector.Exchange.cs");
+        string open = MethodText(desk, "public bool Open()"), providers = MethodText(desk, "private int Providers("), counted = MethodText(desk, "private string Counted(");
+        Check(DcAskedOnce(open, providers, counted), "day cost, the desk: a press asks each provider for its lines once, and the log's counts are those of the page just filled");
+        Check(!DcAskedOnce(open.Replace("shown ? Counted(out read) : Survey(out read)", "Survey(out read)"), providers, counted),
+            "day cost, the desk: a desk that asks every provider again for its log line is caught (wrong case)");
+
+        string offers = MethodText(tech, "public bool PaperOffers("), why = MethodText(tech, "private string ExitBankersWhy(");
+        Check(DcWorthOnce(offers, why), "day cost, the desk: a firm's worth is asked once on that firm's own page, and for no firm on the first page");
+        Check(!DcWorthOnce(offers, why.Replace("return null;", "return ListValueOf(firm) <= 0 ? TechText.T(\"reallife_exit_refuse_not_ready\") : null;")),
+            "day cost, the desk: a first page that asks every ready firm's worth is caught (wrong case)");
+        Check(offers.Contains("?? (worth <= 0 ? TechText.T(\"reallife_exit_refuse_not_ready\") : null);")
+              && MethodText(ModSource(@"Tech\TechDirector.Exits.cs"), "internal bool ExitBankers(").Contains("|| value <= 0)"),
+            "day cost, the desk: a firm worth nothing is still refused on its own page and at the signature");
+
+        string engage = MethodText(market, "private void AddEngage(");
+        Check(DcFactsOnce(engage), "day cost, the desk: the company's line reads the facts of every registration once, for the requirements, the fee and the refusal");
+        Check(!DcFactsOnce(engage.Replace("EngageWhy(r)", "EngageWhy()")), "day cost, the desk: a line that reads them again for the refusal is caught (wrong case)");
+
+        string trades = Slice(ModSource(@"Wiring\ListingLinks.cs"), "private static void TradeTakings(", "\n            }\n");
+        Check(DcTradeLooked(trades), "day cost, the desk: a quarter's statements are looked up by their address as it stands, with no words made and no list searched for each");
+        Check(!DcTradeLooked(trades.Replace("TradeAt.TryGetValue(s.Address, out int trade)", "Keys.IndexOf(Books.Key(s.Address)) >= 0")),
+            "day cost, the desk: a search of a list by words made for each statement is caught (wrong case)");
+    }
+
+    // The list's entries: those that fill the window with the press, the rest a few a frame by its own Update, all at once where that does not run, none for a list the RLO interface draws.
+    private static void DayCostList()
+    {
+        string list = ModSource(@"Core\GameUi\TravelList.cs");
+        string entry = MethodText(list, "private void Entry("), open = MethodText(list, "public void Open("), show = MethodText(list, "private void ShowRows()");
+        string make = MethodText(list, "private void MakeRows("), frame = MethodText(list, "private void OnUpdate()"), release = MethodText(list, "public void Release()");
+        Check(entry.Length > 0 && !entry.Contains("Instantiate(") && !entry.Contains("MakeRows(") && make.Contains("Instantiate(_template,") && Occurs(list, "Instantiate(_template") == 1
+              && InOrder(make, "_made < most", "Instantiate(_template,", "_made++;", "Dress(row"),
+            "day cost, the list: filling a list makes no entry's object; they are made in one place, up to a count");
+        Check(show.Contains("!_faced") && show.Contains("MakeRows(_keys != null && _keys.Runs ? RowsAtOnce : int.MaxValue);") && Occurs(open, "ShowRows();") == 2 && release.Contains("ShowRows();")
+              && InOrder(open, "_faced = TakeFace();", "return;", "ShowRows();", "_root.SetActive(true);"),
+            "day cost, the list: opening makes the entries that fill the window, every one where the window's Update does not run, and none for a list a face draws until it gives it back");
+        Check(InOrder(frame, "!Owner.IsOpen", "Owner.MoreRows();", "PlayerAction.Cancel.Pressed()", "enabled = false;", "Owner.AllRows();")
+              && MethodText(list, "internal void MoreRows()").Contains("MakeRows(_made + RowsAFrame);"),
+            "day cost, the list: the others follow a few a frame while it is open, and all at once if that stops");
+        int atOnce = DcFigure(list, @"RowsAtOnce = (\d+);"), aFrame = DcFigure(list, @"RowsAFrame = (\d+);"), window = DcFigure(list, @"rect\.sizeDelta = new Vector2\(775f, (\d+)f\);");
+        float filled = atOnce / 2 * (RealLifeOverhaul.Exchange.ExchangeCatalogue.HeadingHeight + 104f + 2f * 10f);   // headings, each with an entry under it, and the list's gaps
+        Check(window > 0 && filled >= window - 150 && atOnce <= 16 && aFrame >= 1 && aFrame <= 4,
+            "day cost, the list: the first entries fill the view (" + atOnce + " made with the press take " + filled + " of a window " + window + " high with its headline) and "
+            + aFrame + " follow a frame");
+    }
+
+    private static int DcFigure(string source, string pattern)
+    {
+        Match m = Regex.Match(source, pattern);
+        return m.Success ? int.Parse(m.Groups[1].Value) : 0;
     }
 }

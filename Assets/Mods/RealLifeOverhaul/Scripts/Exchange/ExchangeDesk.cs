@@ -26,6 +26,7 @@ namespace RealLifeOverhaul.Exchange
         private readonly Action _onClosed;
         private readonly List<PaperOffer> _offers = new List<PaperOffer>(16);
         private readonly List<Line> _lines = new List<Line>(24);
+        private readonly int[] _counts = new int[ExchangeCatalogue.ProvidersMost];   // each provider's lines on the first page as it was last filled, for the log
         private int _provider = -1;    // -1: the first page, else the provider whose page it is
         private int _page;
         private int _signing;          // counts the signatures begun: a late answer of an older one does nothing
@@ -44,29 +45,39 @@ namespace RealLifeOverhaul.Exchange
             _provider = -1;
             _page = 0;
             _failed = 0;   // a fault is not for the session: each time the desk is spoken to, every provider is asked again
-            bool shown = Show();
-            string lines = Survey(out bool read);
+            bool read, shown = Show();
+            string lines = shown ? Counted(out read) : Survey(out read);   // a page just filled is counted, not asked for again: a provider's lines may read a year of books
             ExchangeDirector.Logger?.Info("Exchange check (desk): opened " + (shown ? "with" : "but not shown, with") + " lines " + lines + ": " + (shown && read ? "PASS" : "FAIL") + ".");
             return shown;
         }
 
         /// <summary>
         /// The count of lines each provider has on the first page, in words for the log and the test ("bank 1, market 2, firms 0, register 4"); <paramref name="read"/> is
-        /// false when a provider failed to fill its page. Asked when the desk opens and by the test, never per frame.
+        /// false when a provider failed to fill its page. It asks every provider: for the test, and for a desk that could not be shown.
         /// </summary>
         public string Survey(out bool read)
+        {
+            List<PaperProvider> providers = PaperDesk.Providers;
+            for (int p = 0; p < providers.Count && p < ExchangeCatalogue.ProvidersMost; p++)
+            {
+                _offers.Clear();
+                _counts[p] = Ask(providers[p], p, 0) ? _offers.Count : 0;
+            }
+            _offers.Clear();
+            return Counted(out read);
+        }
+
+        // The same words from the counts the last filling of the first page left; no provider is asked.
+        private string Counted(out bool read)
         {
             read = true;
             var words = new System.Text.StringBuilder(48);
             List<PaperProvider> providers = PaperDesk.Providers;
             for (int p = 0; p < providers.Count && p < ExchangeCatalogue.ProvidersMost; p++)
             {
-                _offers.Clear();
-                bool filled = Ask(providers[p], p, 0);
-                read &= filled || !HasFailed(p);
-                words.Append(p > 0 ? ", " : string.Empty).Append(providers[p].Kind).Append(' ').Append(filled ? _offers.Count : 0);
+                read &= !HasFailed(p);
+                words.Append(p > 0 ? ", " : string.Empty).Append(providers[p].Kind).Append(' ').Append(_counts[p]);
             }
-            _offers.Clear();
             return words.ToString();
         }
 
@@ -102,6 +113,7 @@ namespace RealLifeOverhaul.Exchange
         private void FirstPage(TravelList list)
         {
             list.Begin(ExchangeText.T("reallife_xh_desk_title"), ExchangeText.T(Greeting(), "house", _director.HouseName()));
+            Array.Clear(_counts, 0, _counts.Length);
             int shown = Providers(list, false);
             if (shown == 0)
             {
@@ -127,6 +139,7 @@ namespace RealLifeOverhaul.Exchange
                 {
                     continue;
                 }
+                _counts[p] = _offers.Count;
                 list.AddNote(ExchangeText.T(provider.HeadingKey), string.Empty, ExchangeCatalogue.HeadingHeight);
                 if (_offers.Count == 0)
                 {
