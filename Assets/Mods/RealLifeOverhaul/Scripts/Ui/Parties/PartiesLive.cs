@@ -28,6 +28,8 @@ namespace RealLifeOverhaul.Ui
         private int _local;
         private PartyPlace _place;
         private PartyTier _tier = PartyTier.Good;
+        private int _pay;
+        private bool _table;
         private int _dayOff = 1, _hour = 19;
         private string _venueStreet;
         private int _venueNumber;
@@ -101,7 +103,7 @@ namespace RealLifeOverhaul.Ui
         private PartyAsk Ask(IPartyWorld w)
         {
             return new PartyAsk { Place = _place, Tier = _tier, Day = w.Day + _dayOff, Hour = _hour, Street = _place == PartyPlace.Home ? null : _venueStreet, Number = _venueNumber,
-                Guests = _picked };
+                Guests = _picked, Pay = _pay, Table = _table };
         }
 
         private void HostFacts(PartyFacts f, PartyFile file, IPartyWorld w)
@@ -125,7 +127,7 @@ namespace RealLifeOverhaul.Ui
             f.Hours = minutes / 60;
             f.Capacity = capacity;
             f.HeadText = w.Cash(PartyRules.HeadCost(_tier, _place, place.Own, w.Level));
-            f.CostText = PartyText.Fill("reallife_party_f_cost_for", "cost", w.Cash(cost), "count", PartyText.Whole(draft.Coming));
+            f.CostText = PartyText.Fill("reallife_party_f_cost_for", "cost", w.Cash(cost), "count", PartyText.Whole(draft.Coming + draft.Extras));
             f.Why = why != PartyRefusal.None && why != PartyRefusal.Guest ? PartyText.T(PartyKeys.Refusal(why)) : null;
             f.CanDayLess = _dayOff > 0;
             f.CanDayMore = _dayOff < PartyCatalogue.AheadDays;
@@ -133,6 +135,14 @@ namespace RealLifeOverhaul.Ui
             f.CanHourMore = _hour < PartyCatalogue.LastHour;
             f.Picked = draft.Guests.Count;
             f.Coming = draft.Coming;
+            f.PayOn = PartyDesk.PayOn;
+            f.Pay = _pay;
+            f.FeeText = w.Cash(PartyRules.Fee(_pay, w.Level));
+            f.Paying = draft.PaidGuests;
+            f.Extras = draft.Extras;
+            f.Table = draft.Table;
+            f.CanTable = PartyRules.CanTable(_place, place.Own);
+            f.TableText = w.Cash(PartyRules.TableCost(w.Level));
             if (!Settings.Social)
             {
                 f.PeopleOff = PartyText.T("reallife_party_g_social_off");
@@ -232,8 +242,7 @@ namespace RealLifeOverhaul.Ui
                 var row = new PartyRowFact
                 {
                     Id = p.Id, Kind = PartyPages.RowParty, Title = p.Name, Icon = p.Place == PartyPlace.Home ? UiIcon.Home : UiIcon.Store, Amount = w.Cash(p.Paid),
-                    Sub = PartyText.Fill("reallife_party_row_party", "when", w.When(p.Day, p.Hour), "count", PartyText.Whole(p.Over ? p.Came : p.Coming),
-                        "state", PartyText.T(PartyKeys.State(p.State))),
+                    Sub = PartyText.Row(p, w.When(p.Day, p.Hour), PartyText.T(PartyKeys.State(p.State))),
                     Chip = PartyText.T(PartyKeys.State(p.State)), ChipTone = Tone(p.State), CanCancel = p.State == PartyState.Planned, CanLocate = !p.Over,
                     Back = w.Cash(PartyRules.Refund(p.Paid, p.Start, now))
                 };
@@ -303,6 +312,7 @@ namespace RealLifeOverhaul.Ui
         {
             _place = (PartyPlace)(((int)_place + 1) % 3);
             _venueStreet = null;
+            _table = false;   // a table belongs to a place: another place starts without one
             Done();
         }
 
@@ -315,6 +325,18 @@ namespace RealLifeOverhaul.Ui
         public void NextTier()
         {
             _tier = (PartyTier)(((int)_tier + 1) % 3);
+            Done();
+        }
+
+        public void NextPay()
+        {
+            _pay = (_pay + 1) % (PartyCatalogue.PayLevels + 1);
+            Done();
+        }
+
+        public void NextTable()
+        {
+            _table = !_table;
             Done();
         }
 
@@ -345,6 +367,8 @@ namespace RealLifeOverhaul.Ui
             if (d != null && d.Host(Ask(d.World)) == PartyRefusal.None)
             {
                 _picked.Clear();
+                _pay = 0;      // what was paid for was paid: the next form starts without it, so nothing dear is booked by habit
+                _table = false;
             }
             Done();
         }

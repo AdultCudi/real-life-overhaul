@@ -132,6 +132,60 @@ namespace RealLifeOverhaul.Parties
             }
         }
 
+        /// <summary>
+        /// A party at a nightclub's bar with everybody the player knows asked, paying a lot to have them come, with a VIP table: drawn as the page draws it, never booked, so no money
+        /// moves. It says how many would come for a fee, how many strangers fill the room, whether the table is kept and what it would cost, or why it cannot be shown.
+        /// </summary>
+        public void TestPaid()
+        {
+            try
+            {
+                string why = TestReady();
+                if (why != null)
+                {
+                    Say(NotificationType.Warning, why);
+                    return;
+                }
+                if (!PartyDesk.PayOn)
+                {
+                    Say(NotificationType.Warning, "reallife_party_test_paid_off");
+                    return;
+                }
+                var guests = new List<int>(32);
+                for (int i = 0; i < _world.People; i++)
+                {
+                    SocialPerson p = _world.Person(i);
+                    if (p != null && p.Met && !p.Drifted)
+                    {
+                        guests.Add(p.Index);
+                    }
+                }
+                if (guests.Count == 0)
+                {
+                    Say(NotificationType.Warning, "reallife_party_test_no_friend");
+                    return;
+                }
+                var ask = new PartyAsk { Place = PartyPlace.Bar, Tier = PartyTier.Lavish, Day = _world.Day + 1, Hour = 21, Pay = PartyCatalogue.PayLevels, Table = true, Guests = guests };
+                Party draft = PartyDesk.Draft(_file, _world, ask, out PlaceFacts place, out int capacity, out int cost);
+                if (!place.Found)
+                {
+                    Say(NotificationType.Warning, "reallife_party_test_no_place");
+                    return;
+                }
+                int expected = PartyRules.Cost(draft.Tier, draft.Place, draft.Own, _world.Level, draft.Coming, draft.Extras, PartyRules.Fee(PartyCatalogue.PayLevels, _world.Level),
+                    draft.PaidGuests, draft.Table);
+                Say(NotificationType.Info, "reallife_party_test_paid_done", "place", draft.Name, "paid", PartyText.Whole(draft.PaidGuests), "hired", PartyText.Whole(draft.Extras),
+                    "cost", _world.Cash(cost));
+                Check("test paid party", "drawn at " + draft.Name + " with " + guests.Count + " asked: " + draft.PaidGuests + " would come for a fee, " + draft.Extras + " hired, "
+                                         + (draft.Table ? "a table kept" : "no table here") + ", the room holds " + capacity + ", it would cost " + cost + ", nothing booked",
+                    cost == expected && draft.Extras <= PartyCatalogue.ExtrasMost && draft.Table == PartyRules.CanTable(draft.Place, draft.Own) && draft.Coming + draft.Extras <= Math.Max(capacity, draft.Coming));
+            }
+            catch (Exception e)
+            {
+                Logger?.Error(e);
+            }
+        }
+
         /// <summary>The day's round now: the lifts fade, the managers book what is due, and an invitation is drawn as if the gap were over.</summary>
         public void TestRound()
         {

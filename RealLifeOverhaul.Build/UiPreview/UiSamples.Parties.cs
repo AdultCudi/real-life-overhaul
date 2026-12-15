@@ -7,7 +7,7 @@ using RealLifeOverhaul.Ui;
 // a guest of a session). Every word goes through the text source, so the checks measure the longest translation. Fixtures, never shipped.
 internal static partial class UiSamples
 {
-    public static readonly string[] PartiesStates = { "host", "host_refused", "host_venue", "host_nobody", "staff", "staff_refused", "staff_none", "diary", "diary_invite", "diary_empty", "guest",
+    public static readonly string[] PartiesStates = { "host", "host_refused", "host_venue", "host_paid", "host_nopay", "host_nobody", "staff", "staff_refused", "staff_none", "diary", "diary_invite", "diary_empty", "guest",
         "off" };
 
     /// <summary>A recording stand-in for the director: each press says which action it was, so the checks can see a button reaches the one it was drawn for.</summary>
@@ -25,6 +25,8 @@ internal static partial class UiSamples
         public void NextPlace() => Did("place");
         public void OtherVenue() => Did("venue");
         public void NextTier() => Did("tier");
+        public void NextPay() => Did("pay");
+        public void NextTable() => Did("table");
         public void Day(int by) => Did(by < 0 ? "day_less" : "day_more");
         public void Hour(int by) => Did(by < 0 ? "hour_less" : "hour_more");
         public void Toggle(int person) => Did("toggle:" + person);
@@ -71,12 +73,24 @@ internal static partial class UiSamples
         }
         var f = new PartyFacts
         {
-            Place = state == "host_venue" ? PartyPlace.Restaurant : PartyPlace.Home, Tier = PartyTier.Good, PlaceFound = true,
-            PlaceName = state == "host_venue" ? "The Gilded Oyster and Chop House on Seventh" : t("reallife_party_place_home_name", "Your home"), DayText = "tomorrow at 19:00",
+            Place = state == "host_venue" ? PartyPlace.Restaurant : state == "host_paid" ? PartyPlace.Bar : PartyPlace.Home, Tier = state == "host_paid" ? PartyTier.Lavish : PartyTier.Good,
+            PlaceFound = true, PayOn = state != "host_nopay", FeeText = "$90", TableText = "$400",
+            PlaceName = state == "host_venue" ? "The Gilded Oyster and Chop House on Seventh" : state == "host_paid" ? "Club Meridian" : t("reallife_party_place_home_name", "Your home"),
+            DayText = "tomorrow at 19:00",
             HourText = "19:00", HeadText = state == "host_venue" ? "$36" : "$24", CostText = "$168 for 6 guests and you", Capacity = 12, Hours = 3, CanDayLess = true,
             CanDayMore = true, CanHourLess = true, CanHourMore = true, Kind = StaffEventKind.EveningOut, EventDayText = "day 214 at 18:00", EventHourText = "18:00",
             EventHeadText = "$56", EventCostText = "$1,008", EventHours = 3, CanEventDayLess = true, CanEventDayMore = true, CanEventHourLess = true, CanEventHourMore = true
         };
+        if (state == "host_paid")
+        {
+            f.Pay = 2;
+            f.CanTable = true;
+            f.Table = true;
+            f.Paying = 3;
+            f.Extras = 5;
+            f.CostText = "$1,410 for 14 guests and you";
+            f.Capacity = 24;
+        }
         if (state == "guest")
         {
             f.Stand = t("reallife_party_no_guest", "You are a guest in another player's city, and its people are theirs. Nothing can be booked or answered here.");
@@ -95,7 +109,7 @@ internal static partial class UiSamples
         {
             people.Add(new PartyPersonFact
             {
-                Index = i, Name = PartyNames[i], Stage = i < 2 ? "Close friend" : i < 7 ? "Friend" : "Acquaintance", Picked = i < 11, Answer = answers[i],
+                Index = i, Name = PartyNames[i], Stage = i < 2 ? "Close friend" : i < 7 ? "Friend" : "Acquaintance", Picked = i < 11, Answer = state == "host_paid" && (answers[i] == PartyAnswer.Busy || answers[i] == PartyAnswer.Far || answers[i] == PartyAnswer.RoughDay) ? PartyAnswer.Paid : answers[i],
                 Ring = i % 4 == 0 ? UiRole.Ok : i % 4 == 1 ? UiRole.Notice : UiRole.Warn
             });
         }

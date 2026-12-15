@@ -133,7 +133,7 @@ A refusal has weight. Whoever says no is never asked again, and the friendship c
 
 Somebody paid holds what they know for 180 days and may talk: on 2 days in a thousand, on 20 while an inquiry into payments is open. Talking adds 250 heat and 200 to that inquiry's evidence.
 
-One door for another feature: `SchemeDirector.Hosted(person)`. Somebody hosted who takes gifts has their next favour bought by it, with no money and no trail; anybody else had an evening out. Party hosting itself is not built here.
+One door for another feature: `SchemeDirector.Hosted(person)`. Somebody hosted who takes gifts has their next favour bought by it, with no money and no trail; anybody else had an evening out. Parties call it: a party that went well and was lavish, or had a table, asks it for each friend who came (`Wiring.WealthPartyLinks`, docs/features/parties.md).
 
 ## The rivals
 

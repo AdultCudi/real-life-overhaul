@@ -475,8 +475,9 @@ namespace RealLifeOverhaul.Meta
                     .Opt("living_spoilage_pace", "living_population", "living_spoilage")
                     .Opt("living_spoilage_give", "living_population", "living_spoilage")
                     .Also("logistics route routes delivery deliveries trip trips van truck vehicle driver fuel departure warehouse spoil spoilage spoiled shelf life fresh fridge freezer food"),
-                S("parties").For("parties").Opt("living_parties", "living_population")
-                    .Also("party parties host guests friends invite invitation dinner drinks staff event lunch evening team day morale satisfaction standing company"),
+                S("parties").For("parties").Opt("living_parties", "living_population").Opt("wealth_party", "wealth", "living_parties")
+                    .Also("party parties host guests friends invite invitation dinner drinks staff event lunch evening team day morale satisfaction standing company "
+                        + "pay paid fee guests crowd hired vip table nightclub lavish favour"),
                 S("suppliers").For("suppliers").Opt("living_suppliers", "living_population")
                     .Also("supplier suppliers wholesaler wholesale contract contracts fixed price take or pay delivery deliveries late short shortage stock order goods buyer"),
                 S("rivalsseen").For("rivals_seen").Opt("living_rivals_seen", "living_population")

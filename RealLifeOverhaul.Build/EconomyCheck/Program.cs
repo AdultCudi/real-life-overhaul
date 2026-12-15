@@ -1620,6 +1620,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--party-paid")
+        {
+            PartyPaid();   // (paying people to come to a party, a hired crowd, a VIP table and the lavish door alone, while working on them: PartyChecks.Paid.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length >= 1 && args[0] == "--schemes")
         {
             _schemeTable = args.Length == 2 && args[1] == "table";   // the simulation's rows too, for whoever tunes a figure

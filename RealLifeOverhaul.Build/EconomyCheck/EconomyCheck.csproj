@@ -503,6 +503,8 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Wealth\WealthDesk.Gift.cs" Link="Mod\Wealth\WealthDesk.Gift.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Wealth\WealthDesk.Day.cs" Link="Mod\Wealth\WealthDesk.Day.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Wealth\WealthKeys.cs" Link="Mod\Wealth\WealthKeys.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Wealth\WealthRules.Party.cs" Link="Mod\Wealth\WealthRules.Party.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Wealth\WealthDesk.Party.cs" Link="Mod\Wealth\WealthDesk.Party.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Health\HealthCatalogue.cs" Link="Mod\Health\HealthCatalogue.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Health\HealthState.cs" Link="Mod\Health\HealthState.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Health\HealthStore.cs" Link="Mod\Health\HealthStore.cs" />
@@ -556,6 +558,7 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Parties\PartyStore.cs" Link="Mod\Parties\PartyStore.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Parties\PartyHosted.cs" Link="Mod\Parties\PartyHosted.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Parties\PartyKeys.cs" Link="Mod\Parties\PartyKeys.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Parties\PartyPayBridges.cs" Link="Mod\Parties\PartyPayBridges.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\Parties\PartyFacts.cs" Link="Mod\Parties\PartyFacts.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\Parties\PartyPages.cs" Link="Mod\Parties\PartyPages.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Logistics\TripRules.cs" Link="Mod\TripRules.cs" />

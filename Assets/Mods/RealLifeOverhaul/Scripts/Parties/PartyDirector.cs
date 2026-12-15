@@ -263,8 +263,8 @@ namespace RealLifeOverhaul.Parties
                 {
                     _asking = p.Id;
                     GameConfirm.Show(PartyText.T("reallife_party_ask_begin_title"),
-                        PartyText.Fill("reallife_party_ask_begin", "place", p.Name, "count", PartyText.Whole(p.Coming), "until", _world.When(p.End / 1440, p.End % 1440 / 60)),
-                        Guard.Wrap(_onBegin), Guard.Wrap(_onNotYet), "reallife_party_ask_begin_yes", "reallife_party_ask_not_yet", false, false);
+                        PartyText.Fill("reallife_party_ask_begin", "place", p.Name, "count", PartyText.Whole(p.Coming + p.Extras), "until",
+                            _world.When(p.End / 1440, p.End % 1440 / 60)), Guard.Wrap(_onBegin), Guard.Wrap(_onNotYet), "reallife_party_ask_begin_yes", "reallife_party_ask_not_yet", false, false);
                     return;
                 }
             }
@@ -343,7 +343,8 @@ namespace RealLifeOverhaul.Parties
             }
             PartyRefusal why = PartyDesk.Host(_file, _world, ask, out Party booked);
             Check("host", "asked for " + ask.Place + " on day " + ask.Day + " at " + ask.Hour + ":00 with " + (ask.Guests != null ? ask.Guests.Count : 0) + " asked: " + why
-                          + (booked != null ? ", booked as party " + booked.Id + " for " + booked.Paid + " with " + booked.Coming + " coming" : string.Empty),
+                          + (booked != null ? ", booked as party " + booked.Id + " for " + booked.Paid + " with " + booked.Coming + " coming"
+                              + (booked.Extras > 0 || booked.Table ? ", " + booked.Extras + " hired" + (booked.Table ? " and a table" : string.Empty) : string.Empty) : string.Empty),
                 (why == PartyRefusal.None) == (booked != null));
             Touch();
             return why == PartyRefusal.None ? why : Refused(why);

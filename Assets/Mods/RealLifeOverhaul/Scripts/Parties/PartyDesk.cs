@@ -12,6 +12,8 @@ namespace RealLifeOverhaul.Parties
         public string Street;     // a venue's address; null for the home, or for the venue the world finds
         public int Number;
         public IList<int> Guests;
+        public int Pay;           // what the host pays people to come, 0 to PartyCatalogue.PayLevels (0 none, then a little, well, a lot); read only while Wealth's door for it is open
+        public bool Table;        // a VIP table, at a nightclub's bar that is not the player's own; read only while the door is open
     }
 
     /// <summary>
@@ -32,12 +34,43 @@ namespace RealLifeOverhaul.Parties
 
         // ------------------------------------------------------------------------------------------------- hosting
 
+        /// <summary>Whether the door for paying people to come, hiring a crowd and keeping a table is open (the option wealth_party, through Wealth's bridge): false without one.</summary>
+        public static bool PayOn
+        {
+            get
+            {
+                try
+                {
+                    return PartyPayBridges.PayOn != null && PartyPayBridges.PayOn();
+                }
+                catch (Exception)
+                {
+                    return false;   // a fault in the other feature is a door shut
+                }
+            }
+        }
+
+        // Whether this person takes a fee to come: Wealth's answer by who they are, the same in the preview and at the booking (the party's id and the save's seed decide).
+        private static bool TakesFee(SocialPerson who, int seed, int party, int level)
+        {
+            try
+            {
+                return PartyPayBridges.PaidAnswer != null && PartyPayBridges.PaidAnswer(who, seed, party, level);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
         /// <summary>
         /// The party as it would be booked now, with what each person answers, the room the place has and what it costs:
         /// what the page shows before the invitations go out, and what <see cref="Host"/> books. Nothing is changed.
         /// </summary>
         public static Party Draft(PartyFile f, IPartyWorld w, PartyAsk ask, out PlaceFacts place, out int capacity, out int cost)
         {
+            bool payOn = PayOn;
+            int pay = payOn ? PartyCatalogue.Clamp(ask.Pay, 0, PartyCatalogue.PayLevels) : 0;
             int tier = PartyCatalogue.Clamp((int)ask.Tier, 0, PartyCatalogue.Minutes.Length - 1);
             int start = PartyRules.Stamp(ask.Day, ask.Hour);
             place = ask.Place != PartyPlace.Home && string.IsNullOrEmpty(ask.Street) ? w.FindVenue(ask.Place, start, PartyCatalogue.Minutes[tier])
@@ -55,13 +88,17 @@ namespace RealLifeOverhaul.Parties
                 {
                     continue;
                 }
-                p.Guests.Add(new PartyGuest
+                PartyAnswer answer = PartyRules.Answer(f.Seed, p.Id, who, ask.Place, ask.Day, ask.Hour, today, place.Found ? place.District : -1);
+                if (pay > 0 && PartyRules.PayCan(answer, pay) && TakesFee(who, f.Seed, p.Id, pay))
                 {
-                    Person = who.Index, Answer = PartyRules.Answer(f.Seed, p.Id, who, ask.Place, ask.Day, ask.Hour, today, place.Found ? place.District : -1)
-                });
+                    answer = PartyAnswer.Paid;   // a soft no a fee turns: they come, for the fee
+                }
+                p.Guests.Add(new PartyGuest { Person = who.Index, Answer = answer });
             }
             capacity = PartyRules.Capacity(ask.Place, place.Sqm);
-            cost = PartyRules.Cost(p.Tier, p.Place, p.Own, w.Level, p.Coming);
+            p.Extras = PartyRules.Hired(pay, capacity, p.Coming);
+            p.Table = payOn && ask.Table && PartyRules.CanTable(ask.Place, place.Own);
+            cost = PartyRules.Cost(p.Tier, p.Place, p.Own, w.Level, p.Coming, p.Extras, PartyRules.Fee(pay, w.Level), p.PaidGuests, p.Table);
             return p;
         }
 
@@ -303,10 +340,10 @@ namespace RealLifeOverhaul.Parties
             for (int i = 0; i < p.Guests.Count; i++)
             {
                 PartyGuest g = p.Guests[i];
-                g.Came = g.Answer == PartyAnswer.Yes && PartyRules.ShowsUp(f.Seed, p.Id, w.Person(g.Person), p.Place);
+                g.Came = g.Answer == PartyAnswer.Paid || (g.Answer == PartyAnswer.Yes && PartyRules.ShowsUp(f.Seed, p.Id, w.Person(g.Person), p.Place));   // a fee brings them
                 p.Guests[i] = g;
             }
-            if (p.Came == 0)
+            if (p.Crowd == 0)
             {
                 p.State = PartyState.Empty;
                 w.Tell(PartyTone.Warn, "reallife_party_note_empty", "place", p.Name);
@@ -314,7 +351,8 @@ namespace RealLifeOverhaul.Parties
                 return PartyRefusal.None;
             }
             p.State = PartyState.Running;
-            w.Tell(PartyTone.Good, "reallife_party_note_begun", "place", p.Name, "count", p.Came.ToString(), "until", w.When(p.End / 1440, p.End % 1440 / 60));
+            w.Tell(PartyTone.Good, p.Table ? "reallife_party_note_begun_table" : "reallife_party_note_begun", "place", p.Name, "count", p.Crowd.ToString(),
+                "until", w.When(p.End / 1440, p.End % 1440 / 60));
             return PartyRefusal.None;
         }
 
@@ -328,11 +366,12 @@ namespace RealLifeOverhaul.Parties
             {
                 home = w.Home(p.Street, p.Number);
             }
-            p.Quality = PartyRules.Quality(p.Tier, p.Place, came, p.Coming, home, p.Late, p.Left);
+            p.Quality = PartyRules.Quality(p.Tier, p.Place, came, p.Coming, home, p.Late, p.Left, p.Extras, PartyRules.Capacity(p.Place, p.Sqm), p.Table);
             bool bad = p.Quality < PartyCatalogue.BadBelow;
             for (int i = 0; i < p.Guests.Count; i++)
             {
-                SocialPerson who = p.Guests[i].Came ? w.Person(p.Guests[i].Person) : null;
+                // somebody paid to come gives and takes no warmth, leaves no memory and is nobody's evening out
+                SocialPerson who = p.Guests[i].Came && p.Guests[i].Answer != PartyAnswer.Paid ? w.Person(p.Guests[i].Person) : null;
                 if (who == null || !who.Met)
                 {
                     continue;
@@ -343,19 +382,36 @@ namespace RealLifeOverhaul.Parties
                     w.Remember(who, MemoryCode.PartyBad);
                     continue;
                 }
-                int gain = PartyRules.Give(f.Of(who.Index, true), day, PartyCatalogue.WindowDays, PartyRules.Worth(p.Tier, p.Quality, who, p.Place));
+                int gain = PartyRules.Give(f.Of(who.Index, true), day, PartyCatalogue.WindowDays, PartyRules.Worth(p.Tier, p.Quality, who, p.Place, p.Table));
                 gained += Gain(w, who, gain, day) ? 1 : 0;
                 w.Remember(who, MemoryCode.Party);
                 LoveLinks.PartyGuest?.Invoke(who, p.Quality);   // an evening that may go on (Social/Love)
             }
-            if (p.Place == PartyPlace.Home && came > 0)
+            if (p.Place == PartyPlace.Home && p.Crowd > 0)
             {
-                w.Mess(came * PartyCatalogue.TidyPerGuest, p.Street, p.Number);
+                w.Mess(p.Crowd * PartyCatalogue.TidyPerGuest, p.Street, p.Number);
             }
             p.State = PartyState.Held;
             PartyHosted.Tell(p);
             string key = bad ? "reallife_party_note_bad" : p.Quality >= PartyCatalogue.GoodFrom ? "reallife_party_note_good" : "reallife_party_note_fair";
-            w.Tell(bad ? PartyTone.Bad : PartyTone.Good, key, "place", p.Name, "count", came.ToString(), "closer", gained.ToString());
+            w.Tell(bad ? PartyTone.Bad : PartyTone.Good, key, "place", p.Name, "count", p.Crowd.ToString(), "closer", gained.ToString());
+            if (p.Extras >= PartyCatalogue.FoundFrom && PartyRules.Roll(f.Seed, PartyRules.PurposeFound, p.Id, 0) < PartyCatalogue.FoundChance)
+            {
+                Found(p.Extras);   // word gets out that the guests were paid
+            }
+        }
+
+        // Another feature tells the city and the followers; a fault there is its own and the party stands.
+        private static void Found(int extras)
+        {
+            try
+            {
+                PartyPayBridges.Exposed?.Invoke(extras);
+            }
+            catch (Exception)
+            {
+                // the party was held whatever the other feature made of it
+            }
         }
 
         // What a share of the cap gives one person, through the social life's own call; a party that gave half the cap or more counts as a thing done together.
