@@ -101,10 +101,27 @@ namespace RealLifeOverhaul.Markets
             return -1;
         }
 
+        /// <summary>
+        /// Whether a rival builder (its number) is owned by the player or another builder now: set by Wiring/MarketLinks when the features connect and put back
+        /// at disconnect. Default: nobody owns one.
+        /// </summary>
+        public static Func<int, bool> Owned;
+
         /// <summary>True for a catalogue row listed only for the builders (the option decides whether it joins a market).</summary>
         public static bool OwnRow(int stockId)
         {
             return Array.IndexOf(OwnRows, stockId) >= 0;
+        }
+
+        /// <summary>
+        /// True for a builder's own row while the player or another builder owns that builder: its listing left the market when it was bought and does not come back (not after the
+        /// two years a gone company waits, and not in a market that starts or joins later). False when the construction game cannot say.
+        /// </summary>
+        public static bool Kept(int stockId)
+        {
+            Func<int, bool> owned = Owned;
+            int rival = OwnRow(stockId) ? RivalOf(stockId) : -1;
+            return rival >= 0 && owned != null && owned(rival);
         }
 
         /// <summary>

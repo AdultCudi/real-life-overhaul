@@ -41,6 +41,7 @@ namespace RealLifeOverhaul
                 MarketBridges.MaterialsFixed = MaterialsFixed;
                 MarketBridges.BuilderBooks = MarketsBuildLinks.BuilderTakings;
                 MarketBridges.BuilderOwned = MarketsBuildLinks.BuilderOwned;
+                BuilderMarket.Owned = MarketsBuildLinks.BuilderOwned;
                 News.Reported += Reported;
                 FireLosses.Billed += Fire;
                 PlannerDirector.Instance?.AddSource(Source);
@@ -55,6 +56,7 @@ namespace RealLifeOverhaul
             internal static void Disconnect()
             {
                 MarketBridges.Reset();
+                BuilderMarket.Owned = null;
                 ExitStockLinks.Disconnect();
                 News.Reported -= Reported;
                 FireLosses.Billed -= Fire;

@@ -239,7 +239,7 @@ namespace RealLifeOverhaul.Ui
             int reach = d.LineReach(index, out int total);
             string about = UtilitiesText.LineAbout(index) + (reach > 0 ? " " + UtilitiesText.T("reallife_net_line_reach", "provider", UtilitiesText.T(line.NameKey), "count", reach.ToString(Inv),
                 "total", total.ToString(Inv)) : string.Empty);
-            for (int i = 0; i < line.Mbps.Length; i++)
+            for (int i = 0; i < line.Mbps.Length && i <= LeasedLineRules.Useful(place.Sqm); i++)   // no step is offered that the hall's racks could never fill
             {
                 int price = d.NetPrice(place, index, i, false);
                 options.Add(new UtilityOptionFact

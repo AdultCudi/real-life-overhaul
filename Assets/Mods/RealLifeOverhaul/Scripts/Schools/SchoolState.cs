@@ -41,6 +41,7 @@ namespace RealLifeOverhaul.Schools
         public int Pupils;             // pupils this term
         public int Waiting;            // families waiting for a place this term
         public int Fee;                // a pupil's day, whole money at the start's prices; the council's schools charge none
+        public int TermFee;            // the fee the term's families chose it at, 0 before a term: its worth counts at this fee, never at one raised since
         public int Teachers;
         public int Skill;              // the teachers' skill, 0 to 100
         public int PayBp;              // their pay against the city's going rate, basis points (10000 the going rate)

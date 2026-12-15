@@ -12,6 +12,14 @@ namespace RealLifeOverhaul.Utilities
         /// <summary>Mbps a standard rack and an AI rack move (Tech/Infra/InfraLimits.MbpsPerRack and MbpsPerGpuRack, held equal by a check): a line's size over it is the racks it carries.</summary>
         public const int RackMbps = 100, GpuRackMbps = 400;
 
+        /// <summary>
+        /// What the largest hall can move: a hall holds its floor over <see cref="SqmPerRack"/> racks (Tech/Infra/InfraCatalogue.SqmPerRack), and its power
+        /// feed carries at most 1,150 thousandths of the floor's standard racks (the top of InfraLimits.FeedShare), which no mix of standard and AI racks
+        /// can move more than at 100 Mbps each. The game's biggest warehouse (13,400 sqm, every warehouse's totalSqm in the game's building data) is a hall
+        /// of 2,233 racks and moves 257 Gbps at most, so a step above 400 Gbps is never used. Held equal to the data centre's own by a check.
+        /// </summary>
+        public const int SqmPerRack = 6, FeedMostMillis = 1150;
+
         /// <summary>The steps' speeds, Mbps: what a hall of 50, 100, 400, 1,000, 4,000 or 10,000 racks moves, so each step is a size of hall.</summary>
         public static readonly int[] Mbps = { 5000, 10000, 40000, 100000, 400000, 1000000 };
 

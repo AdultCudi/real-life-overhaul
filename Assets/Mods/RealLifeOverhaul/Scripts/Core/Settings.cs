@@ -147,6 +147,8 @@
         public const string TwoWheelerOffencesId = "offence_two_wheelers";   // not one of the eight: a rider is looked at by the same switches (OffenceSwitches.For)
         public const string TwoWheelerCrashesId = "crash_two_wheelers";
         internal const string OffencesOlderSwitch = "player_offences";   // the one switch an older version had for all of these: each takes its value (MoveOffences) and it is deleted
+        // the patrol switch of an older version, now the slider's 0: listed here so OptionKeys brings it over from a copy's id like the rest
+        internal const string PatrolOlderSwitch = PatrolOptionRules.OlderSwitch;
 
         /// <summary>
         /// The ids of the eight traffic offence options, the horn last: what the older switch's value is handed to (MoveOffences),

@@ -43794,5 +43794,6 @@
   "reallife_uptown_amenities_crowd_check": "Uptown: people at the parks and courts",
   "reallife_uptown_amenities_crowd_done": "{made} of {asked} squares near you have the game's pedestrians for a minute and a half. They show when you look their way.",
   "reallife_uptown_amenities_crowd_wrong": "Only {made} of {asked} squares near you got their pedestrians. Player.log says why.",
-  "reallife_bld_code_zones": "Height zones: a Low rise block takes {low} storeys at most and a Mid rise block {mid}. Taller blocks follow the code. A block's limit is the lower of its zone and the code."
+  "reallife_bld_code_zones": "Height zones: a Low rise block takes {low} storeys at most and a Mid rise block {mid}. Taller blocks follow the code. A block's limit is the lower of its zone and the code.",
+  "reallife_net_line_beyond_hall": "No rack in a hall this size could ever fill a line that big. Pick a smaller one."
 }

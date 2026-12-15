@@ -22,6 +22,27 @@ namespace RealLifeOverhaul.Utilities
         public static int Step(int plan) => Math.Max(0, Math.Min(LeasedLineCatalogue.Steps - 1, plan));
 
         /// <summary>
+        /// The largest step worth selling a hall of this floor: the smallest step that carries all the traffic its racks could ever move (<see cref="LeasedLineCatalogue.FeedMostMillis"/>),
+        /// so no step is sold that no rack can fill. A floor not known (0 or less) is held to no limit.
+        /// </summary>
+        public static int Useful(int sqm)
+        {
+            if (sqm <= 0)
+            {
+                return LeasedLineCatalogue.Steps - 1;
+            }
+            long most = (long)(sqm / LeasedLineCatalogue.SqmPerRack) * LeasedLineCatalogue.RackMbps * LeasedLineCatalogue.FeedMostMillis / 1000;
+            for (int i = 0; i < LeasedLineCatalogue.Steps; i++)
+            {
+                if (LeasedLineCatalogue.Mbps[i] >= most)
+                {
+                    return i;
+                }
+            }
+            return LeasedLineCatalogue.Steps - 1;
+        }
+
+        /// <summary>
         /// A line's price a month at a place now, cents, at today's price level; <paramref name="own"/> a line on the player's own network (its own price); <paramref name="share"/>
         /// above 0 a rival provider's quote, thousandths of the carriers' price, held from the day the line was ordered (0: the carriers' table, or the company's own price).
         /// </summary>

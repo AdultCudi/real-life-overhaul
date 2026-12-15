@@ -179,6 +179,7 @@ namespace RealLifeOverhaul.Schools
             s.Name = SchoolRules.CleanName(f[2]);
             s.Group = Whole(f, 3, 1, 1, SchoolRules.Count);
             s.Shared = Whole(f, 4, 0, 0, SchoolRules.SharedMost);
+            s.TermFee = Whole(f, 5, 0, 0, SchoolRules.FeeMost);   // appended in 1.0.50: a record without it is a school not yet counted at a term's fee
         }
 
         // A school's sport record: funding, sports scholarships, the sport's name, the season's points and games in each sport, the titles and the last match; a record of
@@ -228,7 +229,7 @@ namespace RealLifeOverhaul.Schools
             {
                 SchoolFile s = state.Files[i];
                 t.Append(i > 0 ? ";" : string.Empty).Append(s.Id.ToString(Inv)).Append('|').Append(s.Independent.ToString(Inv)).Append('|').Append(SchoolRules.CleanName(s.Name)).Append('|')
-                 .Append(s.Group.ToString(Inv)).Append('|').Append(s.Shared.ToString(Inv));
+                 .Append(s.Group.ToString(Inv)).Append('|').Append(s.Shared.ToString(Inv)).Append('|').Append(s.TermFee.ToString(Inv));
             }
             t.Append("^p:");
             for (int i = 0; i < state.Files.Length; i++)

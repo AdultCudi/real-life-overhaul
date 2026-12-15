@@ -285,6 +285,28 @@ internal static partial class Program
             "leased: the bridge says a place is a site if it is one of the tech sector's data centres");
         Check(internet.Contains("if (InternetCatalogue.IsLine(provider))") && MemberText(internet, "public bool BuyNet(").IndexOf("BuyLine(", StringComparison.Ordinal)
             < MemberText(internet, "public bool BuyNet(").IndexOf("InternetRules.Reaches(", StringComparison.Ordinal), "leased: both interfaces buy a line through the plan purchase, which hands it to BuyLine first");
+        // no step is sold that no rack of the hall could fill: the game's biggest warehouse (13,400 sqm, every warehouse's totalSqm in the game's building data) moves 257 Gbps at most
+        int topFeed = 0;
+        foreach (int share in InfraLimits.FeedShare)
+        {
+            topFeed = Math.Max(topFeed, share);
+        }
+        Check(LeasedLineCatalogue.SqmPerRack == InfraCatalogue.SqmPerRack && LeasedLineCatalogue.FeedMostMillis == topFeed, "leased: the hall's floor per rack and its largest feed are the data centre's own");
+        Check(LeasedLineRules.Useful(13400) == 4 && LeasedLineRules.Useful(60000) == 5 && LeasedLineRules.Useful(3226) == 3 && LeasedLineRules.Useful(1200) == 2 && LeasedLineRules.Useful(60) == 0 && LeasedLineRules.Useful(0) == LeasedLineCatalogue.Steps - 1,
+            "leased: the game's biggest warehouse is offered lines up to 400 Gbps and never the 1,000 Gbps one, a small hall only what its racks could fill, and a floor not known is held to no limit");
+        var biggest = new DataCentre { Tier = 3, Sqm = 13400 };
+        bool filled = true;
+        for (int i = 0; i < 2; i++)
+        {
+            int racks = InfraLimits.Fit(biggest, i == 1, 1000000, out _);
+            filled &= (long)racks * (i == 1 ? LeasedLineCatalogue.GpuRackMbps : LeasedLineCatalogue.RackMbps) <= LeasedLineCatalogue.Mbps[LeasedLineRules.Useful(biggest.Sqm)];
+        }
+        Check(filled, "leased: the most the biggest warehouse's racks can move (floor, feed and cooling counted) is carried by the largest step sold to it");
+        string beyond = Between(buy, "step = LeasedLineRules.Step(step);", "Account a = _state.Find(");
+        Func<string, bool> refusesBeyond = t => t.Contains("step > LeasedLineRules.Useful(place.Sqm)") && t.Contains("reallife_net_line_beyond_hall");
+        Check(refusesBeyond(beyond) && !refusesBeyond(beyond.Replace("step > LeasedLineRules.Useful(place.Sqm)", "false")) && buy.IndexOf("reallife_net_line_beyond_hall", StringComparison.Ordinal) < buy.IndexOf("UtilitiesGame.Pay(", StringComparison.Ordinal)
+              && kitLive.Contains("i <= LeasedLineRules.Useful(place.Sqm)") && oldApp.Contains("LeasedLineRules.Useful(place.Sqm) + 1"),
+            "leased: a step above what the hall's racks could fill is refused before any money is taken and is offered on neither interface (and the check fails on a purchase that does not ask)");
         // the speed the work and the limits read
         Check(MemberText(internet, "public int Speed(").Contains("LeasedLineRules.LineMbps(") && Between(links, "private static int Mbps(", "private static int LineMbps(").Contains("LeasedLineRules.LineMbps(")
               && Between(links, "private static int LineMbps(", "private static void Books(").Contains("LeasedLineRules.LineMbps("), "leased: the work's speed, the connection check and the limits all read the line");

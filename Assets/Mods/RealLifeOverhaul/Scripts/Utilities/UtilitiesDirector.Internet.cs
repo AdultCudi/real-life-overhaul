@@ -422,6 +422,11 @@ namespace RealLifeOverhaul.Utilities
                 return false;
             }
             step = LeasedLineRules.Step(step);
+            if (step > LeasedLineRules.Useful(place.Sqm))
+            {
+                why = "reallife_net_line_beyond_hall";   // a hall of this floor could never fill it: refused before any money is taken
+                return false;
+            }
             if (maker > 0 && (why = LineRefusal(place, provider, step)) != null)
             {
                 return false;   // a rival that is not here, not sold, or too small for the line: refused before any money is taken
