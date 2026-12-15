@@ -8,8 +8,9 @@ namespace RealLifeOverhaul
     {
         /// <summary>
         /// The research review (Tech/Research): one desk session, put into the sessions' registry while the research part runs and taken out when it stops. It is held at the owner's own desk in
-        /// the office of a firm that has a lab, every fortnight, or by a manager the player has hired at the strength their skill gives. Two questions: which branch of the tree the lab pushes
-        /// and how hard. The rules and the notice are the director's (TechDirector.ResearchDesk). Nothing per frame: a click, or a manager's hour.
+        /// the office of a firm that has a lab, every fortnight, or by a manager the player has hired at the strength their skill gives. Three questions: which branch of the tree the lab
+        /// pushes, how hard, and what it does with its work (publish it, patent it or keep it in house). The rules and the notice are the director's (TechDirector.ResearchDesk). Nothing per
+        /// frame: a click, or a manager's hour.
         /// </summary>
         public static class ResearchLinks
         {
@@ -62,7 +63,8 @@ namespace RealLifeOverhaul
                     Steps = new[]
                     {
                         new SessionStep { TitleKey = D + "step_push", Choices = new[] { C("push_build", 15), C("push_run", 15), C("push_grow", 15) } },
-                        new SessionStep { TitleKey = D + "step_hard", Choices = new[] { C("hard_steady", 0), C("hard_crash", 10), C("hard_careful", 10) } }
+                        new SessionStep { TitleKey = D + "step_hard", Choices = new[] { C("hard_steady", 0), C("hard_crash", 10), C("hard_careful", 10) } },
+                        new SessionStep { TitleKey = D + "step_results", Choices = new[] { C("results_publish", 10), C("results_patent", 15), C("results_keep", 0) } }
                     }
                 };
                 def.Blocked = ask => Blocked(ask);

@@ -104,7 +104,7 @@ namespace RealLifeOverhaul.Tech
                     return;
                 }
                 string place = firm.File.Place;
-                var choices = new[] { ResearchPick(place, 0), ResearchPick(place, 1) };
+                var choices = new[] { ResearchPick(place, 0), ResearchPick(place, 1), ResearchPick(place, 2) };
                 bool done = ResearchReview(place, firm.File.Name, 1000, choices, out string key, out string[] pairs);
                 Notifications.Show(done ? NotificationType.Success : NotificationType.Warning, key, Data(pairs), 10f);
             }

@@ -24,6 +24,8 @@ namespace RealLifeOverhaul.Tech
         public long Cash;             // the wallet, cents
         public int Trees;             // one bit for each tree whose kind of product the firm makes (1 << tree)
         public int Debt;              // the firm's technical debt, thousandths
+        public bool NoEngine;         // a game studio whose own engine is not built yet (the engine's upgrade waits for it)
+        public int FirstDay;          // the day the labs began (the rival studios' research counts from it), 0 when they have not
     }
 
     /// <summary>One technology as a row of its tree: its state, the level the lab has reached, and what it waits on while it is locked.</summary>
@@ -79,6 +81,8 @@ namespace RealLifeOverhaul.Tech
         public int Share, Benches, Busy;
         public ViewLine Standing;                                // how long since the review
         public ViewLine Slower;                                  // what the share costs the products
+        public ViewLine Work;                                    // what the lab does with its work (the review's third question) and what that does for the rivals
+        public ViewLine Studios;                                 // a game studio's page: what the rival studios' labs add to their releases, null for a firm that makes no game
         public readonly List<ViewLine> Income = new List<ViewLine>(5);
         public readonly List<ViewLine> Running = new List<ViewLine>(4);   // each project under way: its technology, its level, the day it ends
         public readonly List<int> RunningFill = new List<int>(4);         // ...and how far along it is, 0 to 100
@@ -118,6 +122,8 @@ namespace RealLifeOverhaul.Tech
             v.Benches = ResearchRules.Slots(f.People);
             v.Busy = Math.Min(v.Benches, lab.Projects.Count);
             v.Standing = Standing(lab, f.Day, fmt);
+            v.Work = Work(lab, fmt);
+            v.Studios = (f.Trees & (1 << (int)ResearchTree.Game)) != 0 ? Studios(f.Day, f.FirstDay) : null;
             v.Slower = lab.Share > 0 ? Say(P + "share_hint", ViewTone.Warn, "pct", fmt.Mille(ResearchRules.SlowerBy(lab.Share))) : Say(P + "share_hint_none", ViewTone.Plain);
             Income(v, lab, f, fmt);
             for (int t = 1; t <= ResearchCatalogue.Trees; t++)
@@ -258,6 +264,33 @@ namespace RealLifeOverhaul.Tech
             return Say(lab.Reviewed > 0 ? P + "standing_reviewed" : P + "standing_never", ViewTone.Plain, "days", days, "day", fmt.Day(last + ResearchCatalogue.ReviewDays));
         }
 
+        /// <summary>
+        /// What the lab does with its work, in a line (the review's third question): kept in house, published or patented, with what that does for the rivals' catching up, the name
+        /// publishing gives and what a patent would cost at the size of the last project. A lab that has never been asked keeps its work in house.
+        /// </summary>
+        public static ViewLine Work(LabFirm lab, IStudioFormat fmt)
+        {
+            int choice = Math.Max(0, Math.Min(ResearchRules.PublishChoices - 1, lab.Publish));
+            string pct = fmt.Mille(ResearchRules.LearnShare(choice));
+            if (choice == ResearchRules.Publish)
+            {
+                return Say(P + "work_publish", ViewTone.Plain, "pct", pct, "name", fmt.Mille(ResearchRules.PublishName));
+            }
+            if (choice == ResearchRules.Patent)
+            {
+                long fee = ResearchRules.PatentFee(lab);
+                return fee > 0 ? Say(P + "work_patent", ViewTone.Plain, "pct", pct, "money", fmt.Money(fee)) : Say(P + "work_patent_free", ViewTone.Plain, "pct", pct);
+            }
+            return Say(P + "work_keep", ViewTone.Plain, "pct", pct);
+        }
+
+        /// <summary>The rival studios' research in a line: what their labs add to a release of an indie, a mid-size and a big studio today (they grow with the years).</summary>
+        public static ViewLine Studios(int day, int firstDay)
+        {
+            return Say(P + "studios", ViewTone.Plain, "indie", ResearchRules.StudioEdge(0, day, firstDay).ToString(CultureInfo.InvariantCulture),
+                "mid", ResearchRules.StudioEdge(1, day, firstDay).ToString(CultureInfo.InvariantCulture), "big", ResearchRules.StudioEdge(2, day, firstDay).ToString(CultureInfo.InvariantCulture));
+        }
+
         private static ViewLine Running(ResearchProject p, IStudioFormat fmt)
         {
             if (ResearchCatalogue.IsGeneration(p.Id))
@@ -321,7 +354,7 @@ namespace RealLifeOverhaul.Tech
                 c.WhatKey = node.WhatKey;
                 c.Top = node.Levels;
                 c.From = lab.LevelOf(id);
-                c.Quote = ResearchRules.Quote(lab, id, Math.Max(c.From + 1, Math.Min(node.Levels, to)), pace, f.Day, f.People, f.Cash, f.PriceLevel);
+                c.Quote = ResearchRules.Quote(lab, id, Math.Max(c.From + 1, Math.Min(node.Levels, to)), pace, f.Day, f.People, f.Cash, f.PriceLevel, !f.NoEngine);
                 c.To = c.Quote.To;
                 c.Effects.AddRange(Effects(node, c.From, c.To, fmt));
                 for (int i = 0; i + 1 < node.Needs.Length; i += 2)
@@ -348,6 +381,7 @@ namespace RealLifeOverhaul.Tech
                 case ResearchWhy.Busy: return Say(P + "why_busy", ViewTone.Plain);
                 case ResearchWhy.NoBench: return Say(P + "why_nobench", ViewTone.Warn, "day", fmt.Day(q.FreeDay));
                 case ResearchWhy.NoPoints: return Say(P + "why_nopoints", ViewTone.Warn, "points", fmt.Whole(q.Short));
+                case ResearchWhy.NoEngine: return Say(P + "why_engine", ViewTone.Warn);
                 case ResearchWhy.NoCash: return Say(P + "why_nocash", ViewTone.Warn, "money", fmt.Money(q.Short * 1000 / Math.Max(1, priceLevel)));
                 case ResearchWhy.Locked:
                     ResearchNode need = ResearchCatalogue.ById(q.Need);
@@ -409,7 +443,7 @@ namespace RealLifeOverhaul.Tech
         /// What research gives a product, one line: its figures as a list ("Appeal against rivals +3.0%, Hosting cost +1.0%"). Null when its edge changes nothing. Both interfaces' product
         /// pages say it, so a player sees what their lab does where the product is.
         /// </summary>
-        public static ViewLine Product(in ResearchEffect e, IStudioFormat fmt, int most = 4)
+        public static ViewLine Product(in ResearchEffect e, IStudioFormat fmt, int most = 4, bool game = false)
         {
             if (!e.Any)
             {
@@ -430,10 +464,11 @@ namespace RealLifeOverhaul.Tech
                     continue;
                 }
                 shown++;
-                b.Append(shown > 1 ? ", " : string.Empty).Append(fmt.Text(ResearchCatalogue.ChannelKeys[c])).Append(' ').Append(Signed(change));
+                b.Append(shown > 1 ? ", " : string.Empty).Append(fmt.Text(ResearchCatalogue.ChannelKeys[c])).Append(' ').Append(InPoints((ResearchChannel)c) ? SignedPoints(change) : Signed(change));
             }
-            return more > 0 ? Say(P + "product_more", ViewTone.Good, "figures", b.ToString(), "count", more.ToString(CultureInfo.InvariantCulture))
-                : Say(P + "product", ViewTone.Good, "figures", b.ToString());
+            string key = game ? P + "game" : P + "product";
+            return more > 0 ? Say(key + "_more", ViewTone.Good, "figures", b.ToString(), "count", more.ToString(CultureInfo.InvariantCulture))
+                : Say(key, ViewTone.Good, "figures", b.ToString());
         }
     }
 }

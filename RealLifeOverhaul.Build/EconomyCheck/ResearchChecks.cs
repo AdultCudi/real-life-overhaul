@@ -30,6 +30,7 @@ internal static partial class Program
         ResearchSourceChecks();
         ResearchExploitChecks();
         ResearchDeskChecks();
+        ResearchFinishChecks();
         ResearchTimeChecks();
         Console.WriteLine("  Tech research: " + (_run - before) + " checks, " + (_failed - failedBefore) + " failed, " + watch.ElapsedMilliseconds + " ms");
     }

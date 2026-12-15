@@ -347,7 +347,7 @@ namespace RealLifeOverhaul.Ui
                 if (_d.ResearchHas(_firm))
                 {
                     var labs = new TechCard(_runs, TechText.T("reallife_research_card_rivals"));
-                    RivalLabRows(labs, place);
+                    RivalLabRows(labs, place, _d.ResearchStudiosFor(place));
                     _m.Side = labs.Build();   // what the rival companies' and startups' labs have learned, beside the table of who they are
                 }
             }

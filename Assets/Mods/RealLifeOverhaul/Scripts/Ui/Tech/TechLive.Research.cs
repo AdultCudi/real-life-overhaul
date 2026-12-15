@@ -48,7 +48,7 @@ namespace RealLifeOverhaul.Ui
                     }
                 };
                 var left = new List<UiFactCardModel>(3) { LabCard(v, place), TreeCard(v) };
-                RivalLabs(left, place);
+                RivalLabs(left, place, v);
                 _m.Left = left.ToArray();
                 _m.Right = new[] { NodeCard(v, place) };
                 _m.Back = null;
@@ -70,6 +70,7 @@ namespace RealLifeOverhaul.Ui
                     card.Say(Words(v.Income[i]), Ink(v.Income[i].Tone));
                 }
                 card.Say(Words(v.Standing), Ink(v.Standing.Tone));
+                card.Say(Words(v.Work), Ink(v.Work.Tone));   // what the review decided to do with the lab's work
                 int share = v.Share, most = ResearchCatalogue.ShareMost;
                 string value = share == 0 ? TechText.T("reallife_research_share_none") : TechText.Fill("reallife_research_share_value", "pct", TechText.Mille(share * ResearchCatalogue.ShareStep));
                 card.Step(TechText.T("reallife_research_share"), value, Words(v.Slower), share > 0, share < most, Do(() => _d.SetResearchShare(place, share - 1)),
@@ -187,15 +188,15 @@ namespace RealLifeOverhaul.Ui
             }
 
             // The rival companies' and startups' labs in the markets the firm sells in: who, how far along its plan and what it is working on.
-            private void RivalLabs(List<UiFactCardModel> into, string place)
+            private void RivalLabs(List<UiFactCardModel> into, string place, ResearchLabView v)
             {
                 var card = new TechCard(_runs, TechText.T("reallife_research_card_rivals"));
-                RivalLabRows(card, place);
+                RivalLabRows(card, place, v.Studios);
                 into.Add(card.Build());
             }
 
             // The rows of a rivals' labs card, shared by the lab page and the firm's rivals page.
-            private void RivalLabRows(TechCard card, string place)
+            private void RivalLabRows(TechCard card, string place, ViewLine studios = null)
             {
                 List<ResearchRival> rivals = _d.ResearchRivalsFor(place, W);
                 const int most = 8;
@@ -208,9 +209,13 @@ namespace RealLifeOverhaul.Ui
                 {
                     card.Say(TechText.Fill("reallife_research_rival_more", "count", (rivals.Count - most).ToString(Inv)));
                 }
-                if (rivals.Count == 0)
+                if (rivals.Count == 0 && studios == null)
                 {
                     card.Say(TechText.T("reallife_research_rival_none"));
+                }
+                if (studios != null)
+                {
+                    card.Say(Words(studios));   // a game studio's rivals are the rival studios: what their labs add to their releases
                 }
                 card.Say(TechText.T("reallife_research_rival_about"));
             }

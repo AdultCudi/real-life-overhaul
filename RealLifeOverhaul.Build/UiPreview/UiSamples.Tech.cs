@@ -142,6 +142,7 @@ internal static partial class UiSamples
             case "startup_place": TechStartupPlace(t, m, runs); break;
             case "research": TechResearch(t, m, runs, false); break;
             case "research_empty": TechResearch(t, m, runs, true); break;
+            case "research_game": TechResearch(t, m, runs, false, true); break;
             default:
                 m.Shape = TechShape.Off;
                 m.OffTitle = W(t, "reallife_roles_off_title", "Tech is off");

@@ -90,6 +90,7 @@ namespace RealLifeOverhaul.Tech
                     if (pay > 0 && !ResearchGame.Pay(pay, firm.Reg, firm.File.Name))
                     {
                         r.Why = ResearchWhy.NoCash;
+                        lab.Publish = ResearchRules.KeepInHouse;   // the notice says the lab keeps its work in house: so it does, until the next review
                         r.Short = Math.Max(1L, pay - ResearchGame.Cash);
                         r.Key = "reallife_research_patent_short";
                         r.Pairs = new[] { "firm", firm.File.Name, "money", TechText.Cents(pay) };

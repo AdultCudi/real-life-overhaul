@@ -9,7 +9,7 @@ using RealLifeOverhaul.Ui;
 internal static partial class UiSamples
 {
     // A method and no field: the order static fields of a partial class start in is not defined.
-    private static string[] TechResearchStates() => new[] { "research", "research_empty" };
+    private static string[] TechResearchStates() => new[] { "research", "research_empty", "research_game" };
 
     // The figures as the Tech app writes them, over the screen's text source.
     private sealed class ResearchSampleWords : IStudioFormat
@@ -46,12 +46,12 @@ internal static partial class UiSamples
 
     private static UiRole TechInk(ViewTone t) => t == ViewTone.Good ? UiRole.OkText : t == ViewTone.Warn ? UiRole.WarnText : t == ViewTone.Bad ? UiRole.DangerText : UiRole.None;
 
-    private static void TechResearch(UiWords t, TechModel m, TechRunList runs, bool empty)
+    private static void TechResearch(UiWords t, TechModel m, TechRunList runs, bool empty, bool game = false)
     {
         var w = new ResearchSampleWords(t);
         m.Shape = TechShape.Sheet;
-        m.Title = "Atlas Edge Software";
-        m.Icon = UiIcon.Code;
+        m.Title = game ? "Pixel Barn Games" : "Atlas Edge Software";
+        m.Icon = game ? UiIcon.GameController : UiIcon.Code;
         var nav = new List<UiNavEntry>(TechFirmNav(t, false, 6, out string[] keys));
         var navKeys = new List<string>(keys);
         nav.Add(new UiNavEntry { Icon = UiIcon.Lightbulb, Label = TW(t, "sec_research", "Research"), Count = "1" });
@@ -59,11 +59,22 @@ internal static partial class UiSamples
         m.Nav = nav.ToArray();
         m.NavKeys = navKeys.ToArray();
         m.NavSelected = nav.Count - 1;
-        m.Head = new UiHeadModel { Name = TW(t, "sec_research", "Research"), Icon = UiIcon.Lightbulb, Role = "Atlas Edge Software" };
+        m.Head = new UiHeadModel { Name = TW(t, "sec_research", "Research"), Icon = UiIcon.Lightbulb, Role = m.Title };
 
         LabFirm lab = ResearchRules.NewLab("a", 300, empty ? 0 : 40);
         lab.Share = empty ? 0 : 2;
-        if (!empty)
+        if (game)
+        {
+            lab.SetLevel(501, 2);
+            lab.SetLevel(502, 1);
+            lab.SetLevel(505, 1);
+            lab.Publish = ResearchRules.Publish;
+            lab.Reviewed = 290;
+            lab.Until = 304;
+            lab.Projects.Add(new ResearchProject { Id = 503, From = 0, To = 1, Start = 295, Done = 309, Rp = 455, Cents = 682500 });
+            lab.Bank = 820;
+        }
+        else if (!empty)
         {
             lab.SetLevel(101, 2);
             lab.SetLevel(105, 1);
@@ -75,11 +86,11 @@ internal static partial class UiSamples
         }
         var facts = new LabFacts
         {
-            Firm = "Atlas Edge Software", Kind = (int)FirmKind.Software, People = 18, Day = 300, PriceLevel = 1000, Engineering = 96, CrewMilli = 1300, Cash = 40000000,
-            Trees = (1 << (int)ResearchTree.Service) | (1 << (int)ResearchTree.App)
+            Firm = m.Title, Kind = game ? (int)FirmKind.Games : (int)FirmKind.Software, People = 18, Day = 300, PriceLevel = 1000, Engineering = 96, CrewMilli = game ? 0 : 1300, Cash = 40000000,
+            Trees = game ? 1 << (int)ResearchTree.Game : (1 << (int)ResearchTree.Service) | (1 << (int)ResearchTree.App), NoEngine = game, FirstDay = 60
         };
-        int pick = empty ? 0 : 103;
-        ResearchLabView v = ResearchViews.Lab(lab, facts, (int)ResearchTree.Service, pick, 3, 1, w);
+        int pick = empty ? 0 : game ? 504 : 103;
+        ResearchLabView v = ResearchViews.Lab(lab, facts, game ? (int)ResearchTree.Game : (int)ResearchTree.Service, pick, 3, 1, w);
         m.Figures = new[]
         {
             new UiFigureModel { Label = W(t, "reallife_research_figure_bank", "Research points"), Value = w.Whole(v.Bank) },
@@ -93,6 +104,7 @@ internal static partial class UiSamples
             card.Say(w.Line(l), TechInk(l.Tone));
         }
         card.Say(w.Line(v.Standing), TechInk(v.Standing.Tone));
+        card.Say(w.Line(v.Work), TechInk(v.Work.Tone));
         card.Step(W(t, "reallife_research_share", "Research share"), v.Share == 0 ? W(t, "reallife_research_share_none", "No engineers")
             : w.Say("reallife_research_share_value", "pct", w.Mille(v.Share * ResearchCatalogue.ShareStep)), w.Line(v.Slower), v.Share > 0, v.Share < ResearchCatalogue.ShareMost, () => true, () => true);
         for (int i = 0; i < v.Running.Count; i++)
@@ -102,7 +114,7 @@ internal static partial class UiSamples
         card.Go(W(t, "reallife_research_show_desk", "Show me the desk"), () => true);
 
         var tree = new TechCard(runs.Runs, W(t, "reallife_research_card_tree", "The technologies"));
-        tree.Step(W(t, "reallife_research_tree", "Technologies for"), W(t, "reallife_research_tree_1", "Service"), null, true, true, () => true, () => true);
+        tree.Step(W(t, "reallife_research_tree", "Technologies for"), W(t, game ? "reallife_research_tree_5" : "reallife_research_tree_1", game ? "Game" : "Service"), null, true, true, () => true, () => true);
         int branch = -1;
         foreach (ResearchRow row in v.Rows)
         {
@@ -118,9 +130,13 @@ internal static partial class UiSamples
         var sector = new SectorFile();
         sector.Rivals.Add(new RivalProduct { Id = 1, Company = 0, Market = (int)SectorMarket.BusinessSoftware, Lab = empty ? -500000 : 61000 });
         sector.Rivals.Add(new RivalProduct { Id = 2, Company = 2, Market = (int)SectorMarket.BusinessSoftware, Lab = empty ? -300000 : 2400000 });
-        foreach (ResearchRival r in ResearchViews.Rivals(sector, 1 << (int)SectorMarket.BusinessSoftware, w))
+        foreach (ResearchRival r in ResearchViews.Rivals(sector, game ? 0 : 1 << (int)SectorMarket.BusinessSoftware, w))
         {
             rivals.Who(r.Maker, w.Say("reallife_research_rival_line", "market", r.Market, "working", w.Line(r.Working)), w.Line(r.Level));
+        }
+        if (v.Studios != null)
+        {
+            rivals.Say(w.Line(v.Studios));
         }
         rivals.Say(W(t, "reallife_research_rival_about", "A rival follows a fixed plan."));
         m.Left = new[] { card.Build(), tree.Build(), rivals.Build() };

@@ -515,8 +515,17 @@ namespace RealLifeOverhaul.Tech
         internal StudioScreen StudioGameScreen(Product p, int beatPick, int projectPick, IStudioFormat fmt)
         {
             GameDev g = _studioOn && p != null ? _studio.GameOf(p.Id) : null;
-            return g == null || Save == null ? null
-                : StudioViews.Game(_studio, g, p.Name, StudioPlaceOf(FirmOf(p.Place)), StudioShareOf(p), p.Share, Save.Day, GameCalendar.DaysPerYear, beatPick, projectPick, fmt);
+            if (g == null || Save == null)
+            {
+                return null;
+            }
+            StudioScreen screen = StudioViews.Game(_studio, g, p.Name, StudioPlaceOf(FirmOf(p.Place)), StudioShareOf(p), p.Share, Save.Day, GameCalendar.DaysPerYear, beatPick, projectPick, fmt);
+            ViewLine research = _researchOn && screen != null ? ResearchViews.Product(p.Edge, fmt, 5, true) : null;   // what the studio's lab gives this game, said where the game is
+            if (research != null)
+            {
+                screen.Section("reallife_ui_tech_sec_research").Lines.Add(research);
+            }
+            return screen;
         }
 
         internal StudioScreen StudioFirmScreen(FirmPlace firm, IStudioFormat fmt)

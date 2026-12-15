@@ -14,6 +14,9 @@ namespace RealLifeOverhaul.Tech
         /// </summary>
         public static int SoundHard(int debt) => debt > ResearchCatalogue.DebtCareful ? ResearchCatalogue.HardCareful : ResearchCatalogue.HardSteady;
 
+        /// <summary>The desk's answer a manager gives to the review's third question: keep the work in house (it costs nothing, and it is the owner's to publish or to pay for a patent).</summary>
+        public const int SoundWorkAnswer = 2;
+
         /// <summary>
         /// The branch a manager has the lab push: that of the oldest project under way (a tree's generation is Build's), else the branch with the most levels still to take in the trees the
         /// firm makes products of (<paramref name="trees"/>, one bit a tree), Build first on a tie.

@@ -90,8 +90,8 @@ internal static partial class Program
         }
         string id = Regex.Match(links, @"public const string Id = ""(\w+)""").Groups[1].Value;
         var def = new SessionDef { Id = id, TitleKey = "reallife_research_desk_title", AboutKey = "reallife_research_desk_about", Types = new[] { "x" }, Steps = steps.ToArray(), Apply = (a, c) => default(SessionOutcome) };
-        Check(id == "tech_research" && steps.Count == 2 && steps.All(s => s.Choices.Length == 3) && SessionRules.Whole(def),
-            "research desk: the review is one session of two questions of three choices each, whole for the desk's registry (" + steps.Count + " steps)");
+        Check(id == "tech_research" && steps.Count == 3 && steps.All(s => s.Choices.Length == 3) && SessionRules.Whole(def),
+            "research desk: the review is one session of three questions of three choices each, whole for the desk's registry (" + steps.Count + " steps)");
         var missing = new List<string> { };
         foreach (string key in new[] { def.TitleKey, def.AboutKey, "reallife_research_desk_why_none", "reallife_research_desk_why_off", "reallife_research_desk_done", "reallife_research_desk_done_steady",
             "reallife_research_desk_done_crash", "reallife_research_desk_done_careful", "reallife_research_desk_subject_running", "reallife_research_desk_subject_bank" })
@@ -412,7 +412,8 @@ internal static partial class Program
         string keys = ResearchSrc(@"Ui\UiScreens.TechResearch.cs");
         var listed = new HashSet<string>(Regex.Matches(keys, "\"(reallife_[a-z0-9_]+)\"").Cast<Match>().Select(m => m.Groups[1].Value));
         var page = new HashSet<string>(en.Keys.Where(k => k.StartsWith("reallife_research_", StringComparison.Ordinal) && !k.StartsWith("reallife_research_note_", StringComparison.Ordinal) && !k.StartsWith("reallife_research_news_", StringComparison.Ordinal)
-            && !k.StartsWith("reallife_research_desk_", StringComparison.Ordinal) && !k.StartsWith("reallife_research_test_", StringComparison.Ordinal) && !k.StartsWith("reallife_research_transaction", StringComparison.Ordinal) && k != "reallife_research_opt"));
+            && !k.StartsWith("reallife_research_desk_", StringComparison.Ordinal) && !k.StartsWith("reallife_research_test_", StringComparison.Ordinal) && !k.StartsWith("reallife_research_transaction", StringComparison.Ordinal) && k != "reallife_research_opt"
+            && k != "reallife_research_published" && k != "reallife_research_published_quiet" && k != "reallife_research_patented" && k != "reallife_research_patent_short" && k != "reallife_research_kept"));
         page.Add("reallife_ui_tech_sec_research");
         page.Add("reallife_econ_day");
         for (int mk = 0; mk < (int)SectorMarket.Count; mk++)
@@ -451,7 +452,7 @@ internal static partial class Program
         Check(firmPage.Contains("TechSection.Research") && firmPage.Contains("_d.ResearchHas(_firm)") && model.Contains("Research = 7, Count = 8") && model.Contains("Rest(pick, \"lab:\"") && firmPage.Contains("Pick(pick, ResPick) != null && _v.Section == TechSection.Research"),
             "research screens: the firm's page has a Research section, a notice lands on it, and a technology picked on it is kept");
         Check(products.Contains("ResearchOnProduct(p, W)") && oldProducts.Contains("ResearchOnProduct(p, _studioWords)") && oldProducts.Contains("labFor") && ResearchSrc(@"Tech\Sector\TechApp.Sector.cs").Contains("WriteLabSection(box, firm)")
-              && ResearchSrc(@"Tech\Firms\TechApp.Rivals.cs").Contains("LabRivalLines") && ResearchSrc(@"Ui\Tech\TechLive.Contracts.cs").Contains("RivalLabRows(labs, place)"),
+              && ResearchSrc(@"Tech\Firms\TechApp.Rivals.cs").Contains("LabRivalLines") && ResearchSrc(@"Ui\Tech\TechLive.Contracts.cs").Contains("RivalLabRows(labs, place"),
             "research screens: both interfaces say what research gives a product, open the lab from the firm's page and list the rivals' labs on the firm's rivals page");
         Check(ResearchSrc(@"Tech\Firms\TechApp.cs").Contains("LabRow = \"lab:\"") && page.Contains("TechApp.LabRow + place") && ResearchSrc(@"Tech\TechDirector.Research.cs").Contains("TechApp.LabRow + place") && !ResearchSrc(@"Tech\TechDirector.Research.cs").Contains("TechApp.FirmRow"),
             "research screens: every notice of the lab opens the lab's page on either interface");
@@ -460,7 +461,7 @@ internal static partial class Program
         Check(v.Tab == 0 && v.Firm == "p1" && v.Section == TechSection.Research && v.Pick == null, "research screens: a notice's lab link lands on the firm's Research section");
         // the sample pages build, with something to press, every button carrying a run
         int pressed = 0, wrong = 0;
-        foreach (string state in new[] { "research", "research_empty" })
+        foreach (string state in new[] { "research", "research_empty", "research_game" })
         {
             TechModel m = UiSamples.Tech((key, english) => english, state);
             Check(Array.IndexOf(UiSamples.TechStates, state) >= 0 && m.Shape == TechShape.Sheet && m.Runs.Length > 0 && m.Left.Length == 3 && m.Right.Length == 1, "research screens (" + state + "): the page is among the Tech states and builds");
@@ -488,9 +489,9 @@ internal static partial class Program
         Check(page.Contains("internal bool ResearchHas(FirmPlace firm) => _researchOn && firm != null") && page.Contains("ResearchHas(firm) ? ResearchLab(place) : null") && director.Contains("TechBridges.ResearchSessionsNow(false)")
               && director.Contains("TechBridges.ResearchSessionsNow(true)") && bridges.Contains("ResearchSessions = null;"), "research option: off, no page, no lab and no review is offered, and the review leaves the desk with it");
         Check(ResearchSrc(@"Wiring\Wiring.SectorLinks.cs").Contains("ResearchLinks.Connect()") && ResearchSrc(@"Wiring\Wiring.SectorLinks.cs").Contains("ResearchLinks.Disconnect()"), "research wiring: the review is connected and disconnected with the sector's sessions");
-        string[] buttons = { "reallife_research_test_points", "reallife_research_test_finish", "reallife_research_test_review", "reallife_research_test_rivals" };
+        string[] buttons = { "reallife_research_test_points", "reallife_research_test_finish", "reallife_research_test_review", "reallife_research_test_rivals", "reallife_research_test_year" };
         Check(buttons.All(b => mod.Contains(".AddButton(\"" + b + "\"") && ResearchSrc(@"Tech\Research\ResearchGuide.cs").Contains("\"" + b + "\"") && LocaleFile("en").ContainsKey(b)) && tests.Contains("reallife_research_test_off") && tests.Contains("reallife_research_test_no_firm")
-              && Regex.Matches(tests, @"catch \(Exception e\)").Count == 4, "research tests: four buttons in Options, Tests, each guarded, each saying in a notice why it cannot run");
+              && Regex.Matches(tests, @"catch \(Exception e\)").Count == 4 && ResearchSrc(@"Tech\TechDirector.ResearchYear.cs").Contains("catch (Exception e)"), "research tests: five buttons in Options, Tests, each guarded, each saying in a notice why it cannot run");
         Check(Regex.IsMatch(tests, @"TestResearchPoints\(\)[\s\S]*?lab\.Bank \+= 1000;") && tests.Contains("ResearchRules.Finish(lab, Save.Day, _researchDone)") && tests.Contains("ResearchPick(place, 0), ResearchPick(place, 1)") && tests.Contains("ResearchViews.Rival("),
             "research tests: points go in the bank, projects end by the day's own method, a review is held with a manager's choices and the rivals' labs are read through the views");
         Check(director.Contains("Tech check (research, day") && ResearchSrc(@"Tech\TechDirector.ResearchDesk.cs").Contains("Tech check (research desk, day") && director.Contains("Tech check (research, rivals, day"),

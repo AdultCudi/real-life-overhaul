@@ -167,7 +167,7 @@ internal static partial class Program
         // the store, the file and the rules are compiled into this checker, as the standard asks
         string project = File.ReadAllText(System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, @"..\..\..\EconomyCheck.csproj")));
         bool compiled = true;
-        foreach (string name in new[] { "ResearchRules.cs", "ResearchRules.Points.cs", "ResearchRules.Quote.cs", "ResearchRules.Day.cs", "ResearchRules.Rivals.cs", "ResearchRules.Games.cs", "ResearchStore.cs", "ResearchFile.cs", "ResearchCatalogue.cs", "ResearchViews.cs", "ResearchViews.Lab.cs", "ResearchRules.Desk.cs" })
+        foreach (string name in new[] { "ResearchRules.cs", "ResearchRules.Points.cs", "ResearchRules.Quote.cs", "ResearchRules.Day.cs", "ResearchRules.Rivals.cs", "ResearchRules.Games.cs", "ResearchRules.Year.cs", "ResearchStore.cs", "ResearchFile.cs", "ResearchCatalogue.cs", "ResearchViews.cs", "ResearchViews.Lab.cs", "ResearchRules.Desk.cs" })
         {
             compiled &= project.Contains("Tech\\Research\\" + name);
         }

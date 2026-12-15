@@ -1708,5 +1708,6 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Research\ResearchViews.cs" Link="Mod\Research\ResearchViews.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Research\ResearchViews.Lab.cs" Link="Mod\Research\ResearchViews.Lab.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Research\ResearchRules.Desk.cs" Link="Mod\Research\ResearchRules.Desk.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Research\ResearchRules.Year.cs" Link="Mod\Research\ResearchRules.Year.cs" />
   </ItemGroup>
 </Project>

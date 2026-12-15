@@ -40,7 +40,7 @@ namespace RealLifeOverhaul.Tech
             {
                 Firm = file.Name, Kind = file.Kind, People = firm.People, Day = Save != null ? Save.Day : 0, PriceLevel = Prices.Level,
                 Engineering = Math.Max(0, firm.Crew.Engineering - firm.Contracted), CrewMilli = firm.Crew.Lab, Pooled = TechBridges.LabPoolAt(file.Place), Cash = ResearchGame.Cash,
-                Trees = trees, Debt = file.Debt
+                Trees = trees, Debt = file.Debt, NoEngine = !ResearchEngineReady(file.Place), FirstDay = _research != null ? _research.FirstDay : 0
             };
         }
 
@@ -66,6 +66,14 @@ namespace RealLifeOverhaul.Tech
                 markets |= m >= 0 ? 1 << m : 0;
             }
             return _researchOn && _sector != null ? ResearchViews.Rivals(_sector, markets, fmt) : new List<ResearchRival>();
+        }
+
+        /// <summary>A game studio's rival studios, as a line: what their labs add to their releases today. Null for a firm that makes no game or with research off.</summary>
+        internal ViewLine ResearchStudiosFor(string place)
+        {
+            FirmPlace firm = _researchOn ? FirmOf(place) : null;
+            return firm != null && ResearchHas(firm) && ResearchCatalogue.MakesTree(firm.File.Kind, (int)ResearchTree.Game) && Save != null
+                ? ResearchViews.Studios(Save.Day, _research.FirstDay) : null;
         }
 
         /// <summary>What the research of the firm's products says for its page: the product's figures, one line, null when research changes nothing for it.</summary>
