@@ -316,7 +316,7 @@ internal static partial class Program
         Check(PartnerSource(@"Tech\Firms\FirmsGame.cs").Contains("type == PartnerGame.CostsKey"), "partners: the costs a partner carries are counted with the tech sector's takings");
         string settings = PartnerSource(@"Core\Settings.cs") + PartnerSource(@"Core\RealLifeOverhaulMod.cs") + PartnerSource(@"Meta\OptionsTree.cs") + PartnerSource(@"Meta\FeatureList.cs") + PartnerSource(@"Meta\FeatureCities.cs");
         Check(settings.Contains("TechPartnersId = \"tech_partners\"") && settings.Contains("public static bool TechPartners = true;") && settings.Contains("TechPartners = Bool(modId, TechPartnersId, TechPartners);")
-              && settings.Contains("AddToggle(Settings.TechPartnersId, \"reallife_tech_partners_enabled\"") && settings.Contains("S(\"partners\").For(\"tech_partners\").Opt(\"tech_partners\", \"living_firms\")")
+              && settings.Contains("AddToggle(Settings.TechPartnersId, \"reallife_tech_partners_enabled\"") && settings.Contains("S(\"partners\").For(\"tech_partners\").Opt(\"tech_partners\", \"living_firms\", \"living_desks\")")
               && settings.Contains("Tech.PartnerGuide.Register();") && settings.Contains("new Line(\"tech_partners\", CityScope.AnyCity"), "partners: the option is there, on by default, under the firms, in the Guide and in the cities' list");
     }
 

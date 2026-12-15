@@ -47,7 +47,7 @@ namespace RealLifeOverhaul.Schools
                 .Fact("school_sale_trust", () => (SchoolRules.SaleNameTrust / 10).ToString(Inv))
                 .Fact("school_sale_council", () => (SchoolRules.SaleNameCouncil / 10).ToString(Inv))
                 .Fact("school_trust_most", () => SchoolRules.TrustMost.ToString(Inv))
-                .Fact("school_convert_fee", () => SchoolRules.ConvertFee.ToString(Inv))
+                .Fact("school_convert_fee", () => Guide.Money(SchoolsGame.Today(SchoolRules.ConvertFee)))
                 .Fact("school_convert_places", () => SchoolRules.ConvertPlacesMost.ToString(Inv))
                 .Fact("school_net_step", () => SchoolRules.BackOfficeStep.ToString(Inv))
                 .Fact("school_net_most", () => SchoolRules.BackOfficeMost.ToString(Inv))

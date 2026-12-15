@@ -305,7 +305,7 @@ internal static partial class Program
         Check(settings.Contains("public const string HolidayFlightsId = \"holiday_flights\";") && settings.Contains("public static bool HolidayFlights = true;")
               && settings.Contains("HolidayFlights = Bool(modId, HolidayFlightsId, HolidayFlights);"),
             "flights: the option exists, is on by default and is read from the saved settings");
-        Check(mod.Contains(".AddToggle(Settings.HolidayFlightsId, \"reallife_travel_flights\", Settings.HolidayFlights,") && tree.Contains("\"holiday_rest\", \"holiday_flights\"")
+        Check(mod.Contains(".AddToggle(Settings.HolidayFlightsId, \"reallife_travel_flights\", Settings.HolidayFlights,") && tree.Contains(".Opt(\"holiday_flights\", \"travel_holidays\")")
               && list.Contains("Settings.HolidayRestId, Settings.HolidayFlightsId"),
             "flights: the option is on the options page under travel and owned by the travel feature");
         Check(mod.Contains("TravelDirector.Instance?.TestFlight()") && mod.Contains("TestFlightClock(FlightRules.LastCall)") && mod.Contains("TestFlightClock(FlightRules.CheckInCloses - 10)"),

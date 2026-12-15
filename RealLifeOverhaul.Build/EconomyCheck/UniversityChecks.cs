@@ -861,7 +861,7 @@ internal static partial class Program
         Check(ModSource(@"Fame\FameModel.cs").Contains("University = 31") && ModSource(@"Fame\FameStore.cs").Contains("(int)FameCause.University + 1") && ModSource(@"Fame\FameText.cs").Contains("\"reallife_fame_cause_31\"")
               && (int)FameCause.University == 31, "universities sources: FameCause.University is 31, in the save's causes and in the cause's words");
         Check(ModSource(@"Core\Settings.cs").Contains("PrivateUniversityId = \"private_university\"") && ModSource(@"Core\Settings.cs").Contains("PrivateUniversity = Bool(modId, PrivateUniversityId, PrivateUniversity)")
-              && ModSource(@"Core\Settings.cs").Contains("public static bool PrivateUniversity = true;") && ModSource(@"Meta\OptionsTree.cs").Contains("S(\"universities\").For(\"universities\").Main(\"private_university\")")
+              && ModSource(@"Core\Settings.cs").Contains("public static bool PrivateUniversity = true;") && ModSource(@"Meta\OptionsTree.cs").Contains("S(\"universities\").For(\"universities\").Opt(\"private_university\", \"careers_study\", \"careers_family\", \"living_population\", \"living_desks\")")
               && ModSource(@"Meta\FeatureCities.cs").Contains("new Line(\"universities\", CityScope.NewYork") && ModSource(@"Core\FeatureOwners.cs").Contains("{ \"RealLifeOverhaul.Universities\", \"universities\" }"),
             "universities sources: the option, on by default, in the settings, the options tree, the city lines and the feature owners");
         Check(ModSource(@"Core\RealLifeOverhaulMod.cs").Contains("Guard.Add<Universities.UniversityDirector>(_root)") && ModSource(@"Core\BusinessMoves.cs").Contains("Follow(\"universities\""),
