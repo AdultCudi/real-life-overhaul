@@ -27,6 +27,15 @@ namespace RealLifeOverhaul.Markets
             {
                 _engine.Event(MarketInputs.EventBuilder, item.Rival, BuilderMarket.Packed(item.Kind, item.Weight));
             }
+            // A builder bought while the market was off is still listed: it leaves now. Only the four on a row of their own can (Ironbridge trades on with its parent).
+            Func<int, bool> owned = MarketBridges.BuilderOwned;
+            for (int r = 0; owned != null && r < BuilderMarket.Rivals; r++)
+            {
+                if (BuilderMarket.OwnRow(BuilderMarket.StockOf(r)) && owned(r))
+                {
+                    TakeOverBuilder(r);
+                }
+            }
         }
 
         /// <summary>The listed company of a rival builder that is on the market now; null for a private one.</summary>

@@ -40,6 +40,7 @@ namespace RealLifeOverhaul
                 MarketBridges.CityPrices = CityPrices;
                 MarketBridges.MaterialsFixed = MaterialsFixed;
                 MarketBridges.BuilderBooks = MarketsBuildLinks.BuilderTakings;
+                MarketBridges.BuilderOwned = MarketsBuildLinks.BuilderOwned;
                 News.Reported += Reported;
                 FireLosses.Billed += Fire;
                 PlannerDirector.Instance?.AddSource(Source);

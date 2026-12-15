@@ -57,6 +57,21 @@ namespace RealLifeOverhaul
                 }
             }
 
+            // True for a builder bought, by the player or by another builder: the market delists it when it was bought while the market was off.
+            internal static bool BuilderOwned(int rival)
+            {
+                try
+                {
+                    ConstructionDirector director = ConstructionDirector.Instance;
+                    return director != null && director.Owner(rival) != AbsorbRules.Free;
+                }
+                catch (Exception e)
+                {
+                    Fault("MarketsBuildLinks.BuilderOwned", e);
+                    return false;
+                }
+            }
+
             // A project's purchases to come, each material by the exchange's name of what its price follows.
             private static void ToNeeds(List<MaterialNeed> needs)
             {

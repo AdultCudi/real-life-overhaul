@@ -64,6 +64,9 @@ namespace RealLifeOverhaul.Markets
         /// <summary>The player's construction company's own takings over the days from one up to, not with, another; under nothing for none.</summary>
         public static Func<int, int, long> BuilderBooks;
 
+        /// <summary>True when a rival builder (by its number) is owned now, the player's or another builder's: it has no business on the market.</summary>
+        public static Func<int, bool> BuilderOwned;
+
         /// <summary>The founder dealt in a firm's shares: the stock, the shares (under nothing: sold), the price in cents,
         /// the money before commission and the commission.</summary>
         public static Action<int, long, int, long, long> FirmDealt;
@@ -97,6 +100,7 @@ namespace RealLifeOverhaul.Markets
             CityPrices = null;
             MaterialsFixed = null;
             BuilderBooks = null;
+            BuilderOwned = null;
         }
     }
 
