@@ -85,15 +85,13 @@ namespace RealLifeOverhaul.GameUi
             RectTransform window = _list.Window;
             Transform parent = window != null ? window.parent : null;
             Transform home = _list.Home;
-            if (parent != null && home != null && parent != home)
+            if (window == null)
             {
-                float to = Mathf.Max(0.0001f, parent.lossyScale.x);
-                window.localScale = Vector3.one * (home.lossyScale.x / to);
+                return;
             }
-            else if (window != null)
-            {
-                window.localScale = Vector3.one;
-            }
+            // The game scales its own canvases alike, so this is 1 there; a canvas that has not been on screen yet has no size to go by.
+            float here = parent != null ? parent.lossyScale.x : 0f, there = home != null ? home.lossyScale.x : 0f;
+            window.localScale = parent != home && here > 0.001f && there > 0.001f ? Vector3.one * (there / here) : Vector3.one;
         }
 
         /// <summary>The window back on the HUD's canvas.</summary>
