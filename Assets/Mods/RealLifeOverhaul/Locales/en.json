@@ -41630,5 +41630,6 @@
   "reallife_xh_test_day_on": "A listing day is held at the door. {made} of {asked} squares of people stand there. Press again to clear them.",
   "reallife_xh_test_day_off": "The crowd at the Exchange House is cleared.",
   "reallife_xh_test_check_pass": "The Exchange House check passed. {address}, desk lines: {lines}.",
-  "reallife_xh_test_check_fail": "The Exchange House check failed. {address}: {way}. Desk lines: {lines}. The log has the rest."
+  "reallife_xh_test_check_fail": "The Exchange House check failed. {address}: {way}. Desk lines: {lines}. The log has the rest.",
+  "reallife_xh_test_day_none": "No crowd can stand while the Exchange House is held away or has no pavement at its door."
 }

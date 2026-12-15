@@ -61,6 +61,12 @@ namespace RealLifeOverhaul.Exchange
             }
             _testDay = !_testDay;
             Crowds();
+            if (_testDay && _crowdKey == 0)
+            {
+                _testDay = false;   // no door to hold a crowd at: the house is held away, or has no building or pavement
+                ExchangeText.Toast(NotificationType.Warning, ExchangeText.T("reallife_xh_test_day_none"), 10f);
+                return;
+            }
             if (_testDay)
             {
                 int squares = CrowdSquares, asked = ExchangeRules.CrowdSquareCount(_crowdKey);
