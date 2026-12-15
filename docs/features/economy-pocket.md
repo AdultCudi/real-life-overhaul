@@ -30,7 +30,7 @@ read whenever it is asked. A fall of the wallet (rent, a rejoin, a merged wallet
 | Thing | With the option on |
 |---|---|
 | Coffee cart, street snack, chess stake, fishing bait | Cash only. Short of the price, the seller refuses and a notice says what is short and where the nearest machine is. Every refused press says it, and a booking that is tried again and again says it at most once in five real seconds. |
-| Bus fare, drinks, an outing's round | The pocket pays what it holds and the account the rest. Never refused. |
+| Bus fare, drinks, an outing's round, a gift, money for somebody's time, money for a quiet night | The pocket pays what it holds and the account the rest. Never refused. |
 | A busker's or vendor's takings, a chess win, a catch, found money, money got back from a thief, cash drawn on a card | The wallet gets it as always and the pocket grows by the same sum. |
 | A mugger or pickpocket | Takes a share of the pocket only: three times the old share, never over 60 percent of it, within the same least and most. With less than the scene's gate on you nobody tries. |
 | Everything else (the game's tills, rent, furniture, bills, a break-in, a scam call, fines, bail, the courts) | Paid from the account as always. `Crime.Cash` is still the whole account for them; the scenes' gates read `Crime.Carried`. |

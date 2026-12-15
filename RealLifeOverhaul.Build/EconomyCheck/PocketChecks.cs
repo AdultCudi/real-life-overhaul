@@ -377,8 +377,8 @@ internal static partial class Program
 
     private static void PocketKeysTable()
     {
-        Check(PocketKeys.OnlyKeys.Length == 4 && PocketKeys.FirstKeys.Length == 9 && PocketKeys.InKeys.Length == 7 && PocketKeys.Count == 20,
-            "pocket: four cash-only keys, nine cash-first, seven that land in the pocket, none twice (" + PocketKeys.Count + ")");
+        Check(PocketKeys.OnlyKeys.Length == 4 && PocketKeys.FirstKeys.Length == 12 && PocketKeys.InKeys.Length == 7 && PocketKeys.Count == 23,
+            "pocket: four cash-only keys, twelve cash-first, seven that land in the pocket, none twice (" + PocketKeys.Count + ")");
         var seen = new HashSet<string>();
         bool twice = false;
         foreach (string[] list in new[] { PocketKeys.OnlyKeys, PocketKeys.FirstKeys, PocketKeys.InKeys })
@@ -391,6 +391,9 @@ internal static partial class Program
         Check(!twice, "pocket: no key is in two kinds");
         Check(PocketKeys.Of("reallife_transaction_family_outing") == PocketKind.First && PocketKeys.Of("reallife_transaction_social_meal") == PocketKind.First,
             "pocket: a day out with a child (the treat, the lunch at the office) is a round paid cash first, as a date's meal is");
+        Check(PocketKeys.Of("reallife_transaction_wealth_gift") == PocketKind.First && PocketKeys.Of("reallife_transaction_wealth_paid") == PocketKind.First && PocketKeys.Of("reallife_transaction_wealth_hush") == PocketKind.First
+              && PocketKeys.Of("reallife_transaction_wealth_fast") == PocketKind.None && PocketKeys.Of("reallife_transaction_wealth_giveaway") == PocketKind.None,
+            "pocket: a gift, money for somebody's time and money for a quiet night are paid cash first; the hospital's fast lane and a giveaway stay on the account");
         Check(PocketKeys.Of("reallife_transaction_coffee") == PocketKind.Only && PocketKeys.Of("reallife_transaction_bus_fare") == PocketKind.First && PocketKeys.Of("reallife_transaction_job_busker") == PocketKind.In
               && PocketKeys.Of("reallife_transaction_rent") == PocketKind.None && PocketKeys.Of(null) == PocketKind.None && PocketKeys.Of(string.Empty) == PocketKind.None,
             "pocket: each key is what the table says, any other key or none is nothing");

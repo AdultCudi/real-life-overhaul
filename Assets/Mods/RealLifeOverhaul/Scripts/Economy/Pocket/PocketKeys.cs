@@ -38,11 +38,12 @@ namespace RealLifeOverhaul.Economy
             "reallife_transaction_coffee", "reallife_transaction_snack", "reallife_transaction_chess_stake", "reallife_transaction_fishing_bait"
         };
 
-        /// <summary>Cash first, the account for the rest: the bus, a night out, an outing's round, and what a thief takes.</summary>
+        /// <summary>Cash first, the account for the rest: the bus, a night out, an outing's round, a gift, money for somebody's time or for a quiet night, and what a thief takes.</summary>
         public static readonly string[] FirstKeys =
         {
             "reallife_transaction_bus_fare", "reallife_transaction_drinks", "reallife_transaction_social_coffee", "reallife_transaction_social_meal",
-            "reallife_transaction_social_drinks", "reallife_transaction_social_cinema", "reallife_transaction_family_outing", "reallife_transaction_mugging", "reallife_transaction_pickpocket"
+            "reallife_transaction_social_drinks", "reallife_transaction_social_cinema", "reallife_transaction_family_outing", "reallife_transaction_mugging", "reallife_transaction_pickpocket",
+            "reallife_transaction_wealth_gift", "reallife_transaction_wealth_paid", "reallife_transaction_wealth_hush"
         };
 
         /// <summary>What the street pays in hand, and cash drawn on a card.</summary>

@@ -56,7 +56,7 @@ namespace RealLifeOverhaul.Tech
                 }
                 RivalProduct r = w.Sector.StartupProduct(a.Startup);
                 Startup s = w.Venture != null ? w.Venture.StartupOf(a.Startup) : null;
-                bool gone = r == null || s == null || !s.Alive || Kept(w.Rec, r);
+                bool gone = r == null || s == null || !s.Alive || Kept(w.Rec, r) || RivalryBridges.HeldNow(s.Id);   // a startup the group holds outright is not sold behind its back
                 if (!gone && day < a.End)
                 {
                     continue;
@@ -81,7 +81,7 @@ namespace RealLifeOverhaul.Tech
                     continue;
                 }
                 Startup s = w.Venture != null ? w.Venture.StartupOf(r.Startup) : null;
-                if (s == null || !s.Alive || s.Stage < (int)RoundStage.Seed || VentureRules.Runway(s.Cash, s.Burn, s.Mrr) < RivalryCatalogue.FundedRunway
+                if (s == null || !s.Alive || RivalryBridges.HeldNow(s.Id) || s.Stage < (int)RoundStage.Seed || VentureRules.Runway(s.Cash, s.Burn, s.Mrr) < RivalryCatalogue.FundedRunway
                     || (!force && TechRandom.Mille(w.Seed, s.Id, day, RivalryCatalogue.AllyBackRoll) >= RivalryCatalogue.AllyChance))
                 {
                     continue;
