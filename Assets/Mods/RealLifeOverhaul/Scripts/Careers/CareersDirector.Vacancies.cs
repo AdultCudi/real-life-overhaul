@@ -97,6 +97,8 @@ namespace RealLifeOverhaul.Careers
         /// The first day of a save fills the whole board (13 ms in a player's log; the next days 1 ms), and nothing in the game
         /// reads it, so the day queues it in three steps, one a frame (Core/DaySpread): the employers read and the lapsed
         /// taken off, the city's own drawn, the first posts within reach. The same three, one after the other, are Vacancies.
+        /// A fourth frame makes the day's freelance offer, whose client is one of the same employers: in the day's own frame
+        /// it read them itself, 17 ms of the game's midnight on the days a job is offered (1.0.50).
         /// </summary>
         private void VacanciesLater(int day)
         {
@@ -106,7 +108,7 @@ namespace RealLifeOverhaul.Careers
             DaySpread.Shared.Add(this, "Careers: the job board", _vacanciesStep, Time.frameCount, HotVacancies);
         }
 
-        // A stage of the board's renewal; true when the last is done (or there is nothing to do).
+        // A stage of the board's renewal, then the day's freelance offer, its client one of the same employers; true when the last is done (or there is nothing to do).
         private bool VacanciesStep()
         {
             if (_broken || !_workOn || _study == null || Save == null)
@@ -116,12 +118,22 @@ namespace RealLifeOverhaul.Careers
             switch (_vacanciesStage++)
             {
                 case 0:
-                    return !VacanciesRead(_vacanciesDay);   // (the board of this day made already, the app having been opened first: done)
+                    if (!VacanciesRead(_vacanciesDay))
+                    {
+                        _vacanciesStage = 3;   // (the board of this day made already, the app having been opened first: the offer is left)
+                    }
+                    return false;
                 case 1:
                     VacanciesFill(_vacanciesDay);
                     return false;
-                default:
+                case 2:
                     VacanciesReach(_vacanciesDay);
+                    return false;
+                default:
+                    if (OwnOn)
+                    {
+                        OfferContract(_vacanciesDay, 0, false);
+                    }
                     return true;
             }
         }
