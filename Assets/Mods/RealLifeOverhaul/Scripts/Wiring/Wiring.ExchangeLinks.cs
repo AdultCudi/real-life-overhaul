@@ -1,0 +1,180 @@
+using System;
+using RealLifeOverhaul.Economy;
+using RealLifeOverhaul.Exchange;
+using RealLifeOverhaul.Markets;
+using RealLifeOverhaul.Tech;
+
+namespace RealLifeOverhaul
+{
+    public static partial class Wiring
+    {
+        /// <summary>
+        /// The Exchange House (Scripts/Exchange) with the features whose papers it takes: the player's bank (its charter and each level), the player's
+        /// company and bank on the market, and the tech firms' bankers, each through its director's own rules. The house's building is held for it from
+        /// the start (so no feature chooses it), and it chooses another only after the utilities office, the courthouse and the police stations have chosen
+        /// theirs. The apps read <see cref="PaperDesk"/> alone, so none names the Exchange folder. Nothing per frame: each answer is asked when the desk
+        /// opens or a button is drawn.
+        /// </summary>
+        public static class ExchangeLinks
+        {
+            internal static void Connect()
+            {
+                SpecialBuildings.Reserve(ExchangeCatalogue.HomeId, ExchangeCatalogue.HomeStreet, ExchangeCatalogue.HomeNumber, () => Settings.ExchangeHouse, SpecialKind.Civic);
+                ExchangeBridges.OthersPicked = OfficeLinks.CityOfficesPicked;
+                PaperDesk.Open = Open;
+                PaperDesk.Go = Go;
+                PaperDesk.Where = Where;
+                PaperDesk.Listed = ExchangeDirector.Listed;
+                PaperDesk.Crowd = Crowd;
+                PaperDesk.Providers.Clear();
+                PaperDesk.Providers.Add(new PaperProvider
+                {
+                    Kind = "bank", HeadingKey = "reallife_xh_head_bank", NothingKey = "reallife_xh_none_bank", Fill = BankFill, Sign = BankSign
+                });
+                PaperDesk.Providers.Add(new PaperProvider
+                {
+                    Kind = "market", HeadingKey = "reallife_xh_head_market", NothingKey = "reallife_xh_none_market", Fill = MarketFill, Sign = MarketSign
+                });
+                PaperDesk.Providers.Add(new PaperProvider
+                {
+                    Kind = "firms", HeadingKey = "reallife_xh_head_firms", NothingKey = "reallife_xh_none_firms", Fill = FirmsFill, Sign = FirmsSign
+                });
+                PaperDesk.Providers.Add(new PaperProvider
+                {
+                    Kind = "register", ReadOnly = true, HeadingKey = "reallife_xh_head_register", NothingKey = "reallife_xh_none_register", Fill = RegisterFill, Sign = RegisterSign
+                });
+            }
+
+            internal static void Disconnect()
+            {
+                PaperDesk.Reset();
+                ExchangeBridges.Reset();
+                SpecialBuildings.Unreserve(ExchangeCatalogue.HomeId);
+            }
+
+            private static bool Open()
+            {
+                try
+                {
+                    ExchangeDirector d = ExchangeDirector.Instance;
+                    return d != null && d.AtDesk;
+                }
+                catch (Exception e)
+                {
+                    Fault("ExchangeLinks.Open", e);
+                    return false;
+                }
+            }
+
+            private static bool Go()
+            {
+                try
+                {
+                    ExchangeDirector d = ExchangeDirector.Instance;
+                    return d != null && d.GoThere();
+                }
+                catch (Exception e)
+                {
+                    Fault("ExchangeLinks.Go", e);
+                    return false;
+                }
+            }
+
+            private static bool Crowd()
+            {
+                ExchangeDirector d = ExchangeDirector.Instance;
+                return d != null && d.CrowdSquares > 0;
+            }
+
+            private static string Where()
+            {
+                ExchangeDirector d = ExchangeDirector.Instance;
+                return d != null ? d.HouseName() : string.Empty;
+            }
+
+            private static bool BankFill(int page, System.Collections.Generic.List<PaperOffer> into)
+            {
+                OwnBankDirector d = OwnBankDirector.Instance;
+                return d != null && Settings.EconomyBank && d.PaperOffers(page, into);
+            }
+
+            private static void BankSign(int page, int id, Action again)
+            {
+                OwnBankDirector d = OwnBankDirector.Instance;
+                if (d != null)
+                {
+                    d.PaperSign(page, id, again);
+                }
+                else
+                {
+                    again?.Invoke();
+                }
+            }
+
+            private static bool MarketFill(int page, System.Collections.Generic.List<PaperOffer> into)
+            {
+                MarketDirector d = MarketDirector.Instance;
+                return d != null && Settings.Markets && d.PaperOffers(page, into);
+            }
+
+            private static void MarketSign(int page, int id, Action again)
+            {
+                MarketDirector d = MarketDirector.Instance;
+                if (d != null)
+                {
+                    d.PaperSign(page, id, again);
+                }
+                else
+                {
+                    again?.Invoke();
+                }
+            }
+
+            // The register is read only: the market's own news of the companies that came to the market, newest first, picked by the house's rule.
+            private static readonly System.Collections.Generic.List<int> RegisterPicks = new System.Collections.Generic.List<int>(ExchangeCatalogue.RegisterMost);
+
+            private static bool RegisterFill(int page, System.Collections.Generic.List<PaperOffer> into)
+            {
+                MarketDirector d = MarketDirector.Instance;
+                if (page != 0)
+                {
+                    return false;
+                }
+                if (d == null || !Settings.Markets)
+                {
+                    return true;
+                }
+                ExchangeRules.Register(d.PaperNewsCount, d.PaperIsListing, ExchangeCatalogue.RegisterMost, RegisterPicks);
+                for (int i = 0; i < RegisterPicks.Count; i++)
+                {
+                    into.Add(d.PaperRegisterLine(RegisterPicks[i]));
+                }
+                return true;
+            }
+
+            private static void RegisterSign(int page, int id, Action again)
+            {
+                again?.Invoke();   // a line of the register has no button
+            }
+
+            private static bool FirmsFill(int page, System.Collections.Generic.List<PaperOffer> into)
+            {
+                TechDirector d = TechDirector.Instance;
+                return d != null && d.PaperOffers(page, into);
+            }
+
+            private static void FirmsSign(int page, int id, Action again)
+            {
+                TechDirector d = TechDirector.Instance;
+                if (d != null)
+                {
+                    d.PaperSign(page, id, again);
+                }
+                else
+                {
+                    again?.Invoke();
+                }
+            }
+        }
+    }
+}

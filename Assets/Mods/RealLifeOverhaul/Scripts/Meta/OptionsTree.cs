@@ -440,7 +440,9 @@ namespace RealLifeOverhaul.Meta
                 S("stockextras").For("markets_extras").Opt("markets_extras", "ventures_market")
                     .Also("split reverse consolidation index fund tracker etf units block trade stake rival holding bank lab studio listing float ipo"),
                 S("buildersmarket").For("markets_builders").Opt("markets_builders", "ventures_market")
-                    .Also("builder builders construction contractor tender shares stock cement steel bricks timber hedge hedging materials project exposure")),
+                    .Also("builder builders construction contractor tender shares stock cement steel bricks timber hedge hedging materials project exposure"),
+                S("exchange").For("exchange_house").Opts("exchange_house")
+                    .Also("exchange house stock exchange bank charter listing prospectus advisers audit bankers desk register financial building lower manhattan")),
 
             G("business",
                 S("company").For("economy_company").Need("economy").Main("economy_company").Opts("economy_company_staff")

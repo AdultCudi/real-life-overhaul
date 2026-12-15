@@ -1093,6 +1093,8 @@ namespace RealLifeOverhaul
                     v => Settings.MarketsMargin = v)
                 .AddToggle(Settings.MarketsListingId, "reallife_lst_opt", Settings.MarketsListing,
                     v => Settings.MarketsListing = v)
+                .AddToggle(Settings.ExchangeHouseId, "reallife_xh_opt", Settings.ExchangeHouse,
+                    v => Settings.ExchangeHouse = v)
                 .AddToggle(Settings.MarketsBotsId, "reallife_mkt_bot_opt", Settings.MarketsBots,
                     v => Settings.MarketsBots = v)
                 .AddToggle(Settings.MarketsDividendNotesId, "reallife_mkt_opt_dividend_notes", Settings.MarketsDividendNotes,
@@ -1140,6 +1142,11 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_lst_test_off", () => Markets.MarketDirector.Instance?.TestOwnOff())
                 .AddButton("reallife_lst_test_sector", () => Markets.MarketDirector.Instance?.TestSector())
                 .AddButton("reallife_lst_test_books", () => Markets.MarketDirector.Instance?.TestBooks())
+                .AddButton("reallife_xh_test_go", () => Exchange.ExchangeDirector.Instance?.TestGo())
+                .AddButton("reallife_xh_test_desk", () => Exchange.ExchangeDirector.Instance?.TestDesk())
+                .AddButton("reallife_xh_test_hold", () => Exchange.ExchangeDirector.Instance?.TestHold())
+                .AddButton("reallife_xh_test_day", () => Exchange.ExchangeDirector.Instance?.TestListingDay())
+                .AddButton("reallife_xh_test_check", () => Exchange.ExchangeDirector.Instance?.TestCheck())
                 .AddHeader("reallife_co_header")
                 .AddToggle(Settings.EconomyCompanyId, "reallife_co_enabled", Settings.EconomyCompany,
                     v => Settings.EconomyCompany = v)
@@ -1857,6 +1864,7 @@ namespace RealLifeOverhaul
             Guard.Step("SocialDirector", () => SocialDirector.Logger = context.Logger);
             Guard.Step("BusinessDirector", () => BusinessDirector.Logger = context.Logger);
             Guard.Step("JusticeDirector", () => JusticeDirector.Logger = context.Logger);
+            Guard.Step("Exchange.ExchangeDirector", () => Exchange.ExchangeDirector.Logger = context.Logger);
             Guard.Step("Licences", () => Licences.Logger = context.Logger);
             Guard.Step("LicenceDirector", () => LicenceDirector.Logger = context.Logger);
             Guard.Step("CivicDirector", () => CivicDirector.Logger = context.Logger);
@@ -1968,6 +1976,7 @@ namespace RealLifeOverhaul
             Guard.Step("TravelDirector", () => Guard.Add<TravelDirector>(_root));
             Guard.Step("BusinessDirector", () => Guard.Add<BusinessDirector>(_root));
             Guard.Step("JusticeDirector", () => Guard.Add<JusticeDirector>(_root));
+            Guard.Step("Exchange.ExchangeDirector", () => Guard.Add<Exchange.ExchangeDirector>(_root));
             Guard.Step("LicenceDirector", () => Guard.Add<LicenceDirector>(_root));
             Guard.Step("GameUi.UiClone", () => GameUi.UiClone.Logger = context.Logger);
             Guard.Step("GameUi.GameSprites", () => GameUi.GameSprites.Logger = context.Logger);

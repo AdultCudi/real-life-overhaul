@@ -95,3 +95,4 @@ rlo-interface	reallife_guide_ui	the RLO interface, its switch and its motion
 startup-exits	reallife_guide_tech_startups	selling, listing and the city startups as places: offers, bankers, roadshow, lock-up, founders and floors
 schemes	reallife_guide_schemes,reallife_guide_schemes_about	schemes, inquiries, money to people and the rivals' own
 cinematic-shots	-	a developer's tool that takes the mod's own pictures: nothing a player sees
+exchange-house	reallife_guide_exchange_house,reallife_guide_exchange_house_about	the Exchange House: the tower where a bank is chartered and a company listed, its desk and the papers signed there

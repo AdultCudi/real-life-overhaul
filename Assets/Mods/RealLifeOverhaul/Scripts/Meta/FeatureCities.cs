@@ -141,6 +141,7 @@ namespace RealLifeOverhaul.Meta
             new Line("interiors_decor", CityScope.AnyCity, "the player's decor"),
             new Line("markets_derivatives", CityScope.AnyCity, "the raw materials exchange"),
             new Line("markets_listing", CityScope.AnyCity, "the player's company on the market"),
+            new Line("exchange_house", CityScope.NewYork, "the Exchange House at 13 10th Street, Lower Manhattan, and the offices it may move to"),
             new Line("markets_bots", CityScope.AnyCity, "the market's orders"),
             new Line("meals", CityScope.AnyCity, "meals and music"),
             new Line("newground", CityScope.NewYork, "new ground laid on New York's map, against its walking meshes, road grid and lanes"),

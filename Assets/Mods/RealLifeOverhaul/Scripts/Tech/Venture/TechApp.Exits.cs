@@ -255,17 +255,26 @@ namespace RealLifeOverhaul.Tech
                 }
                 else
                 {
-                    IReadOnlyList<string> banks = _director.ExitBanks();
-                    _bankAt = Math.Max(0, Math.Min(banks.Count - 1, _bankAt));
-                    long fee = ExitRules.Retainer(_director.ListValueOf(firm));
                     box.Line(TechText.T("reallife_exit_market_start"));
-                    if (box.HasSelector && banks.Count > 1)
+                    if (PaperDesk.AtDesk)
                     {
-                        box.Selector(banks.Count, _bankAt, i => TechText.Fill("reallife_exit_bank_line", "bank", banks[i], "fee", TechText.Cents(_director.Level(fee))),
-                            i => Set(() => _bankAt = i));
+                        // the bankers are engaged at the Exchange House's desk, where the stock market's banks are listed with their retainers
+                        box.Line(PaperDeskUi.Where());
+                        InfoBox.Button(row, InfoBox.Additional, PaperDesk.GoKey, () => PaperDeskUi.Go());
                     }
-                    int at = _bankAt;
-                    InfoBox.Button(row, InfoBox.Additional, "reallife_exit_button_bankers", () => Do(() => _director.ExitBankers(place, at)));
+                    else
+                    {
+                        IReadOnlyList<string> banks = _director.ExitBanks();
+                        _bankAt = Math.Max(0, Math.Min(banks.Count - 1, _bankAt));
+                        long fee = ExitRules.Retainer(_director.ListValueOf(firm));
+                        if (box.HasSelector && banks.Count > 1)
+                        {
+                            box.Selector(banks.Count, _bankAt, i => TechText.Fill("reallife_exit_bank_line", "bank", banks[i], "fee", TechText.Cents(_director.Level(fee))),
+                                i => Set(() => _bankAt = i));
+                        }
+                        int at = _bankAt;
+                        InfoBox.Button(row, InfoBox.Additional, "reallife_exit_button_bankers", () => Do(() => _director.ExitBankers(place, at)));
+                    }
                 }
             }
             else if (e.Stage == ListStage.Bankers)

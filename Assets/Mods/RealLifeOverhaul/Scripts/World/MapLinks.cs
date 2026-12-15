@@ -257,6 +257,28 @@ namespace RealLifeOverhaul
                     });
                 }
             });
+            // The Exchange House: the office tower where a bank is chartered and a company listed, its desk at the door.
+            _links.Add(new Link
+            {
+                Id = "exchange_house", TitleKey = "reallife_xh_map_row", Colour = new Color(0.72f, 0.58f, 0.16f), Icon = MapIcon.Coin, InStreet = true,
+                Enabled = () => Settings.ExchangeHouse,
+                Stamp = () =>
+                {
+                    Exchange.ExchangeDirector exchange = Exchange.ExchangeDirector.Instance;
+                    return exchange != null && exchange.Office != null && exchange.Office.Usable
+                        ? (SpecialBuildings.Active ? 3 : 2) + exchange.Office.Moves * 4L : 0;   // read again when it moves
+                },
+                Fill = places =>
+                {
+                    Exchange.ExchangeOffice office = Exchange.ExchangeDirector.Instance.Office;
+                    string what = SpecialBuildings.NameFor(office.Building) ?? T("reallife_xh_map_row");   // its own name, while special buildings carry theirs
+                    places.Add(new MapPlace(office.Front, At(what, office.Name), office.Building)
+                    {
+                        CardTypeKey = "reallife_xh_card_type",
+                        CardStateKey = "reallife_xh_card_open"
+                    });
+                }
+            });
             // Careers: Hudson City University, a building of the mod's with its own card and row, while its part is on.
             _links.Add(new Link
             {

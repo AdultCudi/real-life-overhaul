@@ -95,6 +95,7 @@ Unverified (the game could not be run): how the name plate looks beside a marker
 | row (id) | places | glyph | in the street |
 |---|---|---|---|
 | City Utilities (`utilities_office`) | the office where power and water are applied for in person | Flag | yes |
+| Exchange House (`exchange_house`) | the office tower where a bank is chartered and a company listed (`Exchange/ExchangeOffice`) | Coin | yes |
 | Hudson City University (`university`) | the university (`CareersDirector.University`), in a row of its own | Mortarboard | yes |
 | Places to study (`study`) | the game's school and the hospitals' wards | Star | yes |
 | Tech companies (`tech_hq`) | the city's tech companies' headquarters (`Tech/Sites`) | Tower | yes |

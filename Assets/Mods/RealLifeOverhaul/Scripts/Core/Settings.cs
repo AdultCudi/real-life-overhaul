@@ -167,6 +167,7 @@
         public const string GigMusicOrderId = "gig_music_order";
         public const string FamilyId = "family";
         public const string UtilitiesId = "utilities";
+        public const string ExchangeHouseId = "exchange_house";
         public const string UtilitiesNetSpeedId = "utilities_net_speed";
         public const string UtilitiesLineMarketId = "utilities_line_market";
         public const string FamilyAtHomeId = "family_at_home";
@@ -635,6 +636,7 @@
         public static int GigMusicOrder = 0;             // ...0 in order by file name, 1 shuffled by the save's seed
         public static bool Family = true;                // a partner who moves in, engagement and wedding, children, relatives
         public static bool Utilities = true;             // power, water and internet bills and plans, the utilities office and the Utilities app
+        public static bool ExchangeHouse = true;         // the Exchange House: the office tower where a bank is chartered and a company listed, and its desk; off, every paper is signed in its app
         public static bool UtilitiesNetSpeed = true;     // ...a connection's speed sets how fast tech firms work and how many orders a shop takes; off, only having one counts
         public static bool UtilitiesLineMarket = true;   // ...three rival providers sell a data centre a line and lay fibre district by district; off, only the carriers' and the company's own
         public static bool FamilyAtHome = true;          // the partner is shown as a character in the home
@@ -1170,6 +1172,7 @@
             GigMusicOrder = Int(modId, GigMusicOrderId, GigMusicOrder);
             Family = Bool(modId, FamilyId, Family);
             Utilities = Bool(modId, UtilitiesId, Utilities);
+            ExchangeHouse = Bool(modId, ExchangeHouseId, ExchangeHouse);
             UtilitiesNetSpeed = Bool(modId, UtilitiesNetSpeedId, UtilitiesNetSpeed);
             UtilitiesLineMarket = Bool(modId, UtilitiesLineMarketId, UtilitiesLineMarket);
             FamilyAtHome = Bool(modId, FamilyAtHomeId, FamilyAtHome);

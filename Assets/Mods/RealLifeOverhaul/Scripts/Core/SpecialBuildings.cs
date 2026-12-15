@@ -39,18 +39,19 @@ namespace RealLifeOverhaul
         internal static bool Searching => true;
 
         /// <summary>Puts a building in the book under the feature's id, in place of what it held; false if refused (logged).</summary>
-        public static bool Set(string id, CityBuildingController building, SpecialKind kind, string nameKey, string typeKey = null, Func<bool> shown = null)
+        public static bool Set(string id, CityBuildingController building, SpecialKind kind, string nameKey, string typeKey = null, Func<bool> shown = null, string[] tenants = null)
         {
             if (building == null || building.building == null || building.building.Address == null)
             {
                 return Remove(id) && false;
             }
-            return Set(id, building.building.Address.streetName, building.building.Address.streetNumber, kind, nameKey, typeKey, shown);
+            return Set(id, building.building.Address.streetName, building.building.Address.streetNumber, kind, nameKey, typeKey, shown, tenants);
         }
 
-        public static bool Set(string id, string street, int number, SpecialKind kind, string nameKey, string typeKey = null, Func<bool> shown = null)
+        /// <summary>As above; <paramref name="tenants"/> are who is in the building (a department, a company), each found by its own name in the city map's search.</summary>
+        public static bool Set(string id, string street, int number, SpecialKind kind, string nameKey, string typeKey = null, Func<bool> shown = null, string[] tenants = null)
         {
-            bool done = Book.Set(id, street, number, kind, nameKey, typeKey, shown);
+            bool done = Book.Set(id, street, number, kind, nameKey, typeKey, shown, false, tenants);
             if (!done)
             {
                 SpecialEntry there = Book.At(street, number);

@@ -114,6 +114,7 @@ The statement's matching by name relies on the data keys of the game's loan tran
 `Scripts/Economy/OwnBank/`.
 A bank of the player's own, founded in the middle of a game as a community bank and grown a level at a time to a national one (see [Bank levels and the owner's pay](#bank-levels-and-the-owners-pay)), run from the headquarters, in its own app (Your bank; the Company app's first page has a button to it).
 Option: Business > Your own bank (`economy_bank`, on; it needs the credit rating).
+Where it is founded: with the Exchange House open (`PaperDesk.AtDesk`, [The Exchange House](exchange-house.md)) the charter and each move up a level are signed at the desk by its door; the Bank tab's and the Level page's buttons then read *Go to the Exchange House* (both interfaces) and the questions (`AskToFound`, `AskToMoveUp`) are the director's, one copy for the apps and the desk. With the option off the buttons found the bank and move it up in the app as before.
 Save line `reallife:economy_ownbank` (`OwnBankStore`, v1), and `reallife:economy_ownbank_test` while a test has run.
 
 What the game already has, and what this is not: the game's banks lend to the player (`BankSettings`: a cap, an annual rate, years to pay; `LoanHelper.RunDaily` takes the payments) and take no savings; its investment funds (`InvestmentFund`, EconoView's Investments page) are the player's own money in a fund; its rivals (`RivalsHelper`) own businesses and buildings.

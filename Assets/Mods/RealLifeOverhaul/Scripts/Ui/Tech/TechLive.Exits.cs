@@ -237,14 +237,23 @@ namespace RealLifeOverhaul.Ui
                     }
                     else
                     {
-                        IReadOnlyList<string> banks = _d.ExitBanks();
-                        _bankStep = Math.Max(0, Math.Min(banks.Count - 1, _bankStep));
-                        int at = _bankStep, n = banks.Count;
                         card.Say(TechText.T("reallife_exit_market_start"));
-                        long fee = ExitRules.Retainer(_d.ListValueOf(firm));
-                        card.Step(TechText.T("reallife_ui_tech_exit_bank"), TechText.Fill("reallife_exit_bank_line", "bank", banks[at], "fee", Cents(_d.Level(fee))), null, n > 1, n > 1,
-                            Go(v => _bankStep = (at + n - 1) % n), Go(v => _bankStep = (at + 1) % n));
-                        card.Button(TechText.T("reallife_exit_button_bankers"), UiButtonKind.Secondary, UiAction.Count, Do(() => _d.ExitBankers(place, at)));
+                        if (PaperDesk.AtDesk)
+                        {
+                            // the bankers are engaged at the Exchange House's desk, where the stock market's banks are listed with their retainers
+                            card.Say(PaperDeskUi.Where());
+                            card.Button(TechText.T(PaperDesk.GoKey), UiButtonKind.Secondary, UiAction.Count, Do(() => PaperDeskUi.Go()));
+                        }
+                        else
+                        {
+                            IReadOnlyList<string> banks = _d.ExitBanks();
+                            _bankStep = Math.Max(0, Math.Min(banks.Count - 1, _bankStep));
+                            int at = _bankStep, n = banks.Count;
+                            long fee = ExitRules.Retainer(_d.ListValueOf(firm));
+                            card.Step(TechText.T("reallife_ui_tech_exit_bank"), TechText.Fill("reallife_exit_bank_line", "bank", banks[at], "fee", Cents(_d.Level(fee))), null, n > 1, n > 1,
+                                Go(v => _bankStep = (at + n - 1) % n), Go(v => _bankStep = (at + 1) % n));
+                            card.Button(TechText.T("reallife_exit_button_bankers"), UiButtonKind.Secondary, UiAction.Count, Do(() => _d.ExitBankers(place, at)));
+                        }
                     }
                 }
                 else if (e.Stage == ListStage.Bankers)

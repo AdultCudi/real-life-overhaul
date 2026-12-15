@@ -119,25 +119,23 @@ namespace RealLifeOverhaul.Economy
             box.Check(OwnBankText.T("reallife_ob_check_regulator"), b.Stage == Regulator.Clear && !b.Run);
             box.Row("reallife_ob_box_up_fee", OwnBankText.Money(fee));
             box.Row("reallife_ob_box_up_holds", Holds(next, after));
-            Transform buttons = box.ButtonRow();
-            if (_director.MoveUpWhy() == null)
+            bool movable = _director.MoveUpWhy() == null, atDesk = movable && PaperDesk.AtDesk;
+            if (atDesk)
             {
-                InfoBox.Button(buttons, InfoBox.Positive, "reallife_ob_box_up_button", () => AskMoveUp(b.Name, next, fee, after));
+                box.Note(PaperDeskUi.Where());   // the licence of the next level is signed at the Exchange House's desk
+            }
+            Transform buttons = box.ButtonRow();
+            if (atDesk)
+            {
+                InfoBox.Button(buttons, InfoBox.Positive, PaperDesk.GoKey, () => PaperDeskUi.Go());
+            }
+            else if (movable)
+            {
+                InfoBox.Button(buttons, InfoBox.Positive, "reallife_ob_box_up_button", () => _director.AskToMoveUp(Refresh));
             }
             InfoBox.Button(buttons, InfoBox.Additional, "reallife_ob_box_back", Back);
             box.Note(OwnBankText.T("reallife_ob_box_level_note"));
             Meta.Guide.Point(box, GuideTitle);
-        }
-
-        // The game's own question before the licence is paid; on yes, the bank moves up and any refusal is said.
-        private void AskMoveUp(string bank, int next, long fee, BankCaps after)
-        {
-            string level = OwnBankDirector.TierName(next), money = OwnBankText.Money(fee), branches = Whole(after.Branches);
-            LanguageChangeEventDataHolder body = next >= BankTiers.National
-                ? "reallife_ob_confirm_up_body_top".Localize(new { fee = money, level, branches })
-                : "reallife_ob_confirm_up_body".Localize(new { fee = money, level, branches, loans = OwnBankText.Money(after.Loans), deposits = OwnBankText.Money(after.Deposits) });
-            Ask("reallife_ob_confirm_up_title".Localize(new { bank, level }), body, "reallife_ob_box_up_button", false,
-                () => _director.MoveUp(fee, out string why) ? null : why);
         }
 
         // A meter of what the bank holds against its level's most; a plain row where the level has no limit.
