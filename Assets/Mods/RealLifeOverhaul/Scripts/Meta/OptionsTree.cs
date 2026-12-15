@@ -325,10 +325,12 @@ namespace RealLifeOverhaul.Meta
                     .Also("police_caps", "hat hats cap caps headwear bareheaded hide"),
                 S("offences").Guide("crime").Need("police")
                     .Opts("offence_red_light", "offence_speeding", "offence_pavement", "offence_wrong_way", "offence_drink", "offence_jaywalk", "offence_cross_red", "offence_horn")
+                    .Opts("offence_two_wheelers")
                     .Also("ticket tickets fine fines pulled over stopped warning warnings officer patrol")
                     .Also("offence_red_light", "traffic light lights signal").Also("offence_pavement", "sidewalk kerb curb")
                     .Also("offence_drink", "drunk alcohol drinking beer wine pub bar").Also("offence_jaywalk", "walking road street kerb")
-                    .Also("offence_cross_red", "pedestrian crossing crosswalk light signal walk").Also("offence_horn", "honk beep"),
+                    .Also("offence_cross_red", "pedestrian crossing crosswalk light signal walk").Also("offence_horn", "honk beep")
+                    .Also("offence_two_wheelers", "scooter bicycle bike motorbike motorcycle riding rider"),
                 S("stations").For("law").Main("law_precincts").Opts("law_station").Opt("law_station_furniture", "law_station").Opt("law_map_markers", "map_places_shown")
                     .Opts("law_custody").FreeOpts("law_arrests", "law_reputation")
                     .Also("precinct cell custody arrest record"),
@@ -358,7 +360,9 @@ namespace RealLifeOverhaul.Meta
                 S("bikes").Guide("garage").Opt("two_wheelers", "garage").Opt("garage_scooter_hold", "garage")
                     .Also("bicycle bicycles motorbike motorbikes motorcycle scooter rented rental two-wheelers"),
                 S("traffic").For("streets").Opts("horn_reactions", "natural_accidents", "solid_streets", "city_drivers").Opt("tow_trucks", "traffic_accidents")
-                    .Also("pedestrians cars road tow truck wreck recovery braking parking park pull out drivers"),
+                    .Opt("crash_two_wheelers", "crash_consequences")
+                    .Also("pedestrians cars road tow truck wreck recovery braking parking park pull out drivers")
+                    .Also("crash_two_wheelers", "collision damages hurt injured injury hospital ambulance rider bicycle scooter motorbike motorcycle bike"),
                 S("transit").For("transport").Opts("transit_buses").Opt("transit_people", "transit_buses").Opts("transit_subway").Also("bus metro train public transport"),
                 S("taxi").For("taxi").Opts("transit_taxi_call").Also("cab cabs ride"),
                 S("nav").For("navigation").Main("nav_minimap").Opts("nav_rotate", "nav_size", "nav_zoom", "nav_base", "nav_minimap25").FreeOpts("nav_gps")

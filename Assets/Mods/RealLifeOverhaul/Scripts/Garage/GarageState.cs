@@ -272,6 +272,14 @@ namespace RealLifeOverhaul
             return bike == null ? 0 : BikeCatalogue.Of(bike.Kind).Motor ? 2 : 1;
         }
 
+        /// <summary>For Crime: a motorbike's top speed in km/h (its catalogue's), 0 for a bicycle, the game's own scooter or anything else.</summary>
+        public static float TopKmhOf(VehicleController vehicle)
+        {
+            BikeRecord bike = vehicle != null && vehicle.vehicleInstance != null ? GarageState.Bike(vehicle.vehicleInstance.id) : null;
+            BikeDef def = bike == null ? null : BikeCatalogue.Of(bike.Kind);
+            return def != null && def.Motor ? def.TopKmh : 0f;
+        }
+
         /// <summary>For Licences: does the save own a motorbike? 1 yes, 0 no, -1 the Garage has not read its list yet.</summary>
         public static int OwnsMotorbike()
         {

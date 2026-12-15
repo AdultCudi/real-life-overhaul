@@ -5,13 +5,16 @@ using GleyTrafficSystem;
 using UI.Notification;
 using UnityEngine;
 using UnityEngine.Events;
+using NwhVehicle = NWH.VehiclePhysics2.VehicleController;
 
 namespace RealLifeOverhaul
 {
     /// <summary>
     /// Makes crashing the player's car matter beyond bodywork: liability for hitting another car (settled on the spot if the
-    /// player stops, else PolicePursuit's), injuries at speed, and hospital after a severe crash. Cost: a comparison of the
-    /// selected vehicle a frame; the rest on a collision.
+    /// player stops, else PolicePursuit's), injuries at speed, and hospital after a severe crash. On a bicycle, the game's scooter
+    /// or a motorbike the same, with the lighter machine's lower damages and the rider's lower injury speed (<see cref="TwoWheelerRules"/>),
+    /// while "Your crashes on two wheels cost money and can injure you" is on. Cost: a type test and a comparison of the selected
+    /// vehicle a frame; the vehicle's own collision events are listened to once, and the rest runs on a collision.
     /// </summary>
     public class CrashConsequences : MonoBehaviour
     {
@@ -22,16 +25,26 @@ namespace RealLifeOverhaul
         internal static int PursuitOwedMost => Prices.At(120000);
         // Impact speeds in m/s along the contact's normal (CarContacts: only the car hitting something, never the road or a kerb).
         internal const float LiabilitySpeed = 7f;    // ~25 km/h
-        private const float InjurySpeed = 10f;      // ~36 km/h
+        // (a driver is hurt from TwoWheelerRules.CarInjuryFrom, ~36 km/h, a rider from TwoWheelerRules.RiderInjuryFrom, ~25 km/h)
         private const float SeriousSpeed = 14f;     // ~50 km/h: may put the player in hospital
         private const float HospitalSpeed = 17f;    // ~61 km/h: always does
         private const float Cooldown = 4f;          // seconds before another crash counts
 
         public static IModLogger Logger;
 
-        private CarController _hookedCar;
+        /// <summary>The one component in the scene (Core/RealLifeOverhaulMod): the test button's way in.</summary>
+        public static CrashConsequences Instance { get; private set; }
+
+        private VehicleController _hookedCar;   // a car, or the game's scooter dressed as a bicycle or a motorbike
+        private NwhVehicle _hookedNwh;          // the physics component whose collisions are listened to
+        private Wheels _wheels;                 // what the hooked vehicle is: None for a car
         private Rigidbody _hookedBody;
         private float _lastCrashTime = -100f;
+
+        private void Awake()
+        {
+            Instance = this;
+        }
 
         private static readonly int HotUpdate = HotSpots.Slot("Traffic: CrashConsequences.Update");
         private void Update()
@@ -55,37 +68,61 @@ namespace RealLifeOverhaul
         private void OnUpdate()
         {
             var gm = InstanceBehavior<GameManager>.Instance;
-            var car = gm != null ? gm.selectedVehicle as CarController : null;
+            VehicleController selected = gm != null ? gm.selectedVehicle : null;
+            VehicleController car = selected is CarController ? selected : Settings.TwoWheelerCrashes && selected is ScooterController ? selected : null;
             if (car == _hookedCar)
             {
                 return;
             }
             Unhook();
-            if (car != null && car.vehicleController != null)
+            if (car != null)
             {
-                _onCollision = _onCollision ?? Guard.Listener<Collision>(OnCollision);   // (made once, through the guard: a fault never reaches the vehicle's own listeners)
-                car.vehicleController.onCollision.AddListener(_onCollision);
-                _hookedCar = car;
-                _hookedBody = car.GetComponent<Rigidbody>();   // looked up once per vehicle
+                Hook(car);
             }
+        }
+
+        // Once per vehicle, when the player takes it. A car's physics component is a field of the game's class; the scooter's is private, so it is read from the vehicle itself.
+        private void Hook(VehicleController car)
+        {
+            NwhVehicle physics = car is CarController drive ? drive.vehicleController : car.GetComponent<NwhVehicle>();
+            _hookedCar = car;   // taken even with nothing to listen to, so the next frame does not look again: the vehicle's crashes are simply not counted
+            _wheels = CityWatch.WheelsOf(car);
+            if (physics == null)
+            {
+                Logger?.Warn("Crash: the vehicle being driven has no physics component to listen to; its crashes are not counted.");
+                return;
+            }
+            _onCollision = _onCollision ?? Guard.Listener<Collision>(OnCollision);   // (made once, through the guard: a fault never reaches the vehicle's own listeners)
+            physics.onCollision.AddListener(_onCollision);
+            _hookedNwh = physics;
+            _hookedBody = car.GetComponent<Rigidbody>();
         }
 
         private void OnDestroy()
         {
             Unhook();
+            if (Instance == this)
+            {
+                Instance = null;
+            }
         }
 
         private void Unhook()
         {
-            if (_hookedCar != null && _hookedCar.vehicleController != null)
+            if (_hookedNwh != null)
             {
-                _hookedCar.vehicleController.onCollision.RemoveListener(_onCollision);
+                _hookedNwh.onCollision.RemoveListener(_onCollision);
             }
+            _hookedNwh = null;
             _hookedCar = null;
             _hookedBody = null;
+            _wheels = Wheels.None;
         }
 
         private UnityAction<Collision> _onCollision;
+
+        /// <summary>What the player rode in the last crash that came to this class: None for a car. A rider has no policy, so such a crash never goes on a car's record or its insurer.</summary>
+        internal static Wheels LastCrash = Wheels.None;
 
         private void OnCollision(Collision collision)
         {
@@ -100,21 +137,36 @@ namespace RealLifeOverhaul
             {
                 return;
             }
-            float speed = contact.Impact;
             // Running into a person (or a body in the road) is PedestrianIncidents' business, and does not hurt the driver.
             if (collision.collider != null && collision.collider.GetComponentInParent<ThirdPersonCharacter>() != null)
             {
                 return;
             }
             _lastCrashTime = Time.unscaledTime;
+            _wheels = CityWatch.WheelsOf(_hookedCar);   // asked again here: the Garage may not have known the bike when the player got on
 
             VehicleComponent struck = collision.collider != null ? collision.collider.GetComponentInParent<VehicleComponent>() : null;
-            bool hitTraffic = struck != null;
+            Apply(contact.Impact, struck, struck != null, CarContacts.Describe(collision, contact));   // (what was hit, so a report says which solid it was)
+        }
+
+        // The damages for hitting another car at this speed, at today's prices: a lighter machine pays less (TwoWheelerRules.LiabilityRate).
+        private int Damages(float speed)
+        {
+            return WholeMoney.Round(VehicleCostRules.Liability(speed, TwoWheelerRules.LiabilityRate(_wheels), LiabilityLeast, LiabilityMost, Prices.Level) / 10f) * 10;
+        }
+
+        /// <summary>
+        /// What a crash at <paramref name="speed"/> m/s comes to for the player in the hooked vehicle: the report, the damages to a traffic car it
+        /// hit (settled at once, or after the stop window), the injury and the hospital. A real hit comes through <see cref="OnCollision"/>; the
+        /// test button plays the same code.
+        /// </summary>
+        private void Apply(float speed, VehicleComponent struck, bool hitTraffic, string hit)
+        {
             // The reckless car (Traffic/Reckless): a collision with it is its driver's fault, and the player owes nothing for it.
             bool theirFault = hitTraffic && RecklessDrivers.AtFault(struck);
+            LastCrash = _wheels;
             News.Report(NewsKind.PlayerCrash, Helpers.PlayerHelper.GetPosition());
             string fault = theirFault ? ", with the reckless car: not the player's fault, no liability" : string.Empty;
-            string hit = CarContacts.Describe(collision, contact);   // (what was hit, so a report says which solid it was)
             Logger?.Info(System.FormattableString.Invariant($"Crash: impact {speed:F1} m/s, hitTraffic={hitTraffic}{fault}; hit {hit}"));
 
             if (theirFault)
@@ -123,8 +175,8 @@ namespace RealLifeOverhaul
             }
             else if (hitTraffic)
             {
-                // At today's prices; a speed that is no number is the least.
-                int liability = WholeMoney.Round(VehicleCostRules.Liability(speed, 2.5f, LiabilityLeast, LiabilityMost, Prices.Level) / 10f) * 10;
+                // At today's prices; a speed that is no number is the least. A lighter machine pays less (TwoWheelerRules.LiabilityRate).
+                int liability = Damages(speed);
 
                 // With police on, the player first gets the chance to stop: the bill comes then, or the police do.
                 PolicePursuit pursuit = PolicePursuit.Instance;
@@ -154,9 +206,49 @@ namespace RealLifeOverhaul
                     Permadeath.Mortality.NearMiss(Permadeath.DeathCause.Crash);
                 }
             }
-            else if (speed >= InjurySpeed)
+            else if (speed >= TwoWheelerRules.InjuryFrom(_wheels))
             {
                 LifeEvents.Instance.Injure(24, 12f, "reallife_crash_injured");
+            }
+        }
+
+        /// <summary>
+        /// Test button: a crash at 45 km/h into a traffic car, on the two-wheeler the player rides, played through the same code as a real hit (the
+        /// damages and the window to stop, the hurt). Says why not when no two-wheeler is ridden or the option is off.
+        /// </summary>
+        public void TestCrash()
+        {
+            try
+            {
+                TestRefusal why = TestRefusals.Street();
+                if (why == TestRefusal.None)
+                {
+                    why = !Settings.CrashConsequences || !Settings.TwoWheelerCrashes ? TestRefusal.FeatureOff : TestRefusal.None;
+                }
+                if (why != TestRefusal.None)
+                {
+                    TestRefusals.Tell(Logger, "Two-wheeler crash", why);
+                    return;
+                }
+                _wheels = _hookedCar != null ? CityWatch.WheelsOf(_hookedCar) : Wheels.None;
+                if (_hookedCar == null || _hookedNwh == null || _wheels == Wheels.None || !Helpers.PlayerHelper.IsUsingVehicle || LifeEvents.Instance == null)
+                {
+                    TestRefusals.TellKey(Logger, "Two-wheeler crash", "reallife_test_refused_not_riding");
+                    return;
+                }
+                _lastCrashTime = Time.unscaledTime;
+                const float speed = 12.5f;   // m/s: 45 km/h
+                int bill = Damages(speed);
+                float hurtFrom = TwoWheelerRules.InjuryFrom(_wheels);
+                Apply(speed, null, true, "the test button");
+                string verdict = bill <= 0 ? "no damages were worked out" : speed < hurtFrom ? "the rider is not hurt at this speed" : "PASS";
+                string made = System.FormattableString.Invariant(
+                    $"Crash check (two-wheeler): a {_wheels} at {speed * 3.6f:F0} km/h, rate {TwoWheelerRules.LiabilityRate(_wheels):F1}, damages {bill}, ");
+                Logger?.Info(made + System.FormattableString.Invariant($"hurt from {hurtFrom * 3.6f:F0} km/h: {verdict}"));
+            }
+            catch (System.Exception e)
+            {
+                Logger?.Error(e);
             }
         }
 
@@ -198,7 +290,7 @@ namespace RealLifeOverhaul
         private static int Covered(int liability)
         {
             System.Func<int, int> cover = Cover;
-            if (cover == null)
+            if (cover == null || LastCrash != Wheels.None)
             {
                 return 0;
             }

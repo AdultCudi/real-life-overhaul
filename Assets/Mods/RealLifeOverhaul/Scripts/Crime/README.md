@@ -7,7 +7,7 @@ Crime near the player, by the player and against the player: street crimes with 
 - `CrimeCatalogue.cs`: every crime, its odds and lines; fines and odds in CrimeLaw.
 - `CrimeDirector.cs`: one scene at a time.
 - `CrimeScene.cs`: the base every scene shares.
-- `PoliceAttention.cs`: the player's own offences.
+- `PoliceAttention.cs`: the player's own offences, on a bicycle, the game's scooter or a motorbike too (`Traffic/TwoWheelerRules.cs`).
 
 ## Documentation
 

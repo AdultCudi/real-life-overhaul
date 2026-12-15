@@ -163,7 +163,8 @@ namespace RealLifeOverhaul
                 _blameless = mine;
                 _blamelessUntil = now + BlamelessFor;
             }
-            string notice = hit == RecklessCar.Hit.Player ? "reallife_streets_crash_player"
+            string notice = hit == RecklessCar.Hit.Player
+                ? (CarStrikes.Instance != null && CarStrikes.Instance.PlayerIsTwoWheeler ? "reallife_streets_crash_player_bike" : "reallife_streets_crash_player")
                 : hit == RecklessCar.Hit.Bend ? "reallife_streets_crash_bend"
                 : kind == StreetRules.Kind.Speeder ? "reallife_streets_crash_speeder"
                 : kind == StreetRules.Kind.RedLight ? "reallife_streets_crash_redlight"
@@ -171,7 +172,7 @@ namespace RealLifeOverhaul
                 : "reallife_streets_crash_tailgater";
             TrafficAccidents accidents = TrafficAccidents.Instance;
             string what = hit == RecklessCar.Hit.Car ? "met '" + TrafficTools.Name(other) + "'"
-                : hit == RecklessCar.Hit.Player ? "ran into the player's car"
+                : hit == RecklessCar.Hit.Player ? "ran into the player's car or two-wheeler"
                 : hit == RecklessCar.Hit.Bend ? "took a bend faster than the road holds"
                 : "ran into something fixed";
             if (accidents != null && accidents.BeginAt(mine, other, closing, notice, own, theirs))

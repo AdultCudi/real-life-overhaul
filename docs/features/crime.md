@@ -32,7 +32,7 @@ Crime near the player, by the player and against the player: street crimes playe
 
 ## Traffic offences: one switch each
 
-The police act on eight kinds of traffic offence, each with its own option under **Traffic offences** on the options page (the section needs **Police**).
+The police act on eight kinds of traffic offence (and, with **Police stop you for riding as for driving**, on a rider's), each with its own option under **Traffic offences** on the options page (the section needs **Police**).
 Each is on by default and in the presets (Relaxed off, Standard, Realistic and Hardcore on).
 
 | Option id | Offence | Where it is looked for |
@@ -45,12 +45,42 @@ Each is on by default and in the presets (Relaxed off, Standard, Realistic and H
 | `offence_jaywalk` | walking in the road in front of an officer | `PlayerOffences.OnFoot` |
 | `offence_cross_red` | crossing against the walk light in front of an officer | `PlayerOffences.OnFoot` |
 | `offence_horn` | the horn at people with the right of way | `HornReactions.Police` |
+| `offence_two_wheelers` | riding a bicycle, the game's scooter or a motorbike is looked at as driving a car is (not a kind of offence: it lets the other switches reach a rider) | `PoliceAttention.Lookup` |
 
 - Every look takes the switches as a value (`Settings.Offences`, an `OffenceSwitches`), so a kind that is off is not looked for, in the first sighting and in the extra offences booked during a stop alike. With all of the looked-for kinds off nothing is read, and the road map is not built.
 - `player_offences`, the one switch an older version had for all of them, is no longer an option. At the first read after the update its saved value is written as the saved value of each of the eight that has none of its own, and the key is deleted (`OffenceRules.TakeOlderSwitch`, called by `Settings.MoveOffences` before the eight are read), so a player who had traffic offences off still has them all off. It has to be written, not only read as a fallback: the game's toggle on the options page (`ModOptionsToggleControl.Initialize`) shows an option with no saved value as the shipped "on" and sets it so, and the game's reset (`ModOptionsViewController.ClearOptionPrefs`) deletes the keys of the registered options and never a key that is no option. A value the player saved is never changed; a new player, and every start after the first, writes nothing. The Relaxed preset sets all eight off.
 - An older version's `settings.txt` or `settings_before_preset.txt` holds one `player_offences=<0|1>` line: `Presets.Import` reads it as that value for each of the eight, at its place in the file (a later line for an option wins), so undoing a preset made before the update works.
 - Drink driving has a switch of its own like the rest, `offence_drink`; Leisure reports it through `PoliceAttention.Report`, which asks the switch first.
 - The switches change what the police do about the player's own offences only. Nobody else gains or loses anything, nothing is sent over the network, and a Going Public guest's traffic is still never looked at (`TrafficTools.Ready`).
+
+### Two-wheelers
+
+A bicycle, the game's own scooter and a motorbike are one vehicle of the game, a `ScooterController` with no fuel (`IsMotorVehicle` is `maxFuel > 0`), dressed by the Garage (`TwoWheelers`).
+That is why the police never saw a rider: `PoliceAttention.Lookup` took only a motor vehicle for a driver, and the foot look leaves anyone a vehicle carries alone.
+With `offence_two_wheelers` on (the default, off in the Relaxed preset) `Lookup` takes a `ScooterController` for a driver too, and reads once per vehicle what it is (`Wheels`: `CityWatch.WheelsOf`, which asks `CityWatch.TwoWheelerOf`, set by `Wiring.PoliceLinks` to `GarageBridges.TwoWheelerKind`).
+Everything after that is the car's own code: `PlayerOffences.Driving`, `Seen`, the patrol car, the ticket, the pursuit, `Bust`, custody.
+With the option off, or **Police** off, `Lookup` is as it was and a rider is neither a driver nor a walker.
+
+| Offence | Motorbike | Bicycle, the game's scooter |
+| --- | --- | --- |
+| red light | yes | yes |
+| against the traffic (over 10 m/s, 3 s, in a lane) | yes | yes: a bicycle at its 38 km/h cruise and the game's 45 km/h scooter reach 36 km/h, a leisurely one does not |
+| speeding (limit plus 45 km/h, 4 s) | yes | no: the scooter's limiter is 45 km/h and the bicycles cruise at 38 and 50 |
+| the pavement (over 8 m/s, 2.5 s, over 5 m from a lane) | yes | no: the docks, racks and stands are on the pavement and a rider needs it |
+| drink | yes | yes |
+
+- `TwoWheelerRules.Looks` is that table, `OffenceSwitches.For(Wheels)` applies it to the switches (it never turns one on), and `Detect` and `Pursue` both read the switches through `PoliceAttention.Switches()`.
+- A rider keeps to a lane's edge, so the against-the-traffic look reaches 2.4 m from a lane's line for a rider (`PlayerOffences.Reach`) where it reaches 1.8 m for a car.
+- The fine is the car's for a motorbike and 40 per cent of it for a bicycle or the game's scooter (`TwoWheelerRules.Fine`, to the nearest ten, never under ten), at the stop's start (`_stopWheels`), so a swap of vehicle mid-stop changes nothing. The fleeing fine on being caught scales the same way.
+- With the option off, or switched off during a stop, a stop that began on a rider ends there: the patrol car is called off, it is no arrest (`TwoWheelerRules.StopEnds`). A motorbike read as the game's plain scooter before the Garage had loaded is read again at the next lookup and when a stop begins (`RereadWheels`).
+- The wrong-way, pavement and crash-bill lines have a rider's variant too (`reallife_crime_pullover_wrongside_bike`, `reallife_crime_pullover_reckless_bike`, `reallife_crime_ticket_wrongside_bike`, `reallife_crime_ticket_reckless_bike`, `reallife_crime_ticket_crash_bike`); the stop test asks for a car or a ride.
+- The patrol car's faster pace after a motorbike and the vehicle left where it stopped after a hospital stay or custody (`VehicleTow.LeftBehind`) hold only while either rider option is on (`TwoWheelerRules.Rides`); with both off they are as in 1.0.48.
+- A motorbike is chased at 95 per cent of its own top speed, 130 to 200 km/h (142 and 180 km/h for the two the Garage sells), as a tuned car is; a bicycle and the game's scooter at the stock 83 km/h (`PursuitPace.For`, one component read for each patrol car sent).
+- Only a motorbike counts against a licence: `DrivingEnforcement` books no points for a stop on a vehicle that needs none (`Licences.Driving.ClassOf`), and a hit-and-run is still recorded. A motorbike is asked for its motorcycle licence at the stop as before.
+- The officer who walks up to a rider stands 1.35 m out from the left side where a car's driver is 1.85 m out.
+- Texts that say "car" have a rider's variant: `reallife_crime_pullover_drunk_bike`, `reallife_crime_ticket_drunk_bike`, `reallife_crime_stop_escaped_bike`, `reallife_crime_stop_dodged_bike`.
+- A rider is hurt in a crash on two wheels as a driver is, see [Street scenes](street-scenes.md) (`crash_two_wheelers`). "Get pulled over while riding or driving" in Options > Tests stages a stop on any of them.
+- Not in the rules: nobody else rides (there are no NPC riders in the game or the mod), so the NPC side is the responders: the same officers, patrol cars and reckless drivers answer a rider as they answer a car. Nothing is sent over the network, and the looks are the local player's own.
 
 ### On foot, never while carried
 
