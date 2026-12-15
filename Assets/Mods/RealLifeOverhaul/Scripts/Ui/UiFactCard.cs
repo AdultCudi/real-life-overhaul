@@ -204,8 +204,12 @@ namespace RealLifeOverhaul.Ui
             return height;
         }
 
+        /// <summary>The one stop of a scrolling card that has no target of its own (arg: its pane): up and down scroll its lines, and a press does nothing (the host's, never a screen's).</summary>
+        public const int PaneStop = 9026;
+
         // The lines in a scroll region of their own under the title and above the buttons, the wheel, a drag and the pad moving it (the host holds its offset: UiPanes). A target in it is a stop of
-        // a list, so the pad reaches it and the host scrolls it into view. With no room for even a line nothing can be shown: the lines are counted as left out.
+        // a list, so the pad reaches it and the host scrolls it into view; a card of facts alone has one stop, the lines it shows. With no room for even a line nothing can be shown: the lines are
+        // counted as left out.
         private static void Pane(UiScene s, UiAt on, UiFactCardModel c, float x, float y, float w, float room)
         {
             float view = UiDraw.SnapDown(room);
@@ -218,12 +222,9 @@ namespace RealLifeOverhaul.Ui
                 return;
             }
             float pw = w - UiTokens.S3, content = 0f;
-            bool acts = false;
             for (int i = 0; i < c.Lines.Length; i++)
             {
                 content += LineHeight(c.Lines[i], pw);
-                UiFactKind k = c.Lines[i].Kind;
-                acts |= k == UiFactKind.Link || k == UiFactKind.Switch || k == UiFactKind.Step;
             }
             int pane = s.Panes.Lay(c.Title, out float offset);
             offset = Math.Max(0f, Math.Min(offset, Math.Max(0f, content - view)));
@@ -231,7 +232,7 @@ namespace RealLifeOverhaul.Ui
             short clip = s.AddClip(x - UiTokens.S2, y, w + UiTokens.S4, view, offset);   // a link's or a step's face reaches a little past its row
             s.Clips[clip].ContentHeight = content;
             s.Clips[clip].Pane = pane;
-            short list = acts ? s.AddList(0, 0, 0, clip, -1) : (short)-1;
+            short list = s.AddList(1, 0, 1, clip, -1);
             var inside = new UiAt { Parent = -1, Clip = clip, Layer = on.Layer, Order = -1, Region = on.Region };
             float ly = 0f;
             int stops = 0;
@@ -239,17 +240,21 @@ namespace RealLifeOverhaul.Ui
             {
                 int before = s.NodeCount;
                 Draw(s, inside, c.Lines[i], UiTokens.S2, ly, pw);
-                for (int n = before; list >= 0 && n < s.NodeCount; n++)
+                for (int n = before; n < s.NodeCount; n++)
                 {
                     s.Nodes[n].List = list;
                     s.Nodes[n].Index = stops++;
                 }
                 ly += LineHeight(c.Lines[i], pw);
             }
-            if (list >= 0)
+            if (stops > 0)
             {
                 s.Lists[list].Count = stops;
                 s.Lists[list].Shown = stops;
+            }
+            else
+            {
+                UiDraw.Node(s, inside, UiTokens.S2, offset, pw, view, PaneStop, pane, -1, false, list, 0);   // moves with the scroll, so it is always what the card shows
             }
             UiDraw.ScrollThumb(s, on, x + pw + UiTokens.S1, y, view, offset, content);
             Scrolled++;

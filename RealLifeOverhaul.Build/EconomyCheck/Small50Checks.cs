@@ -121,6 +121,50 @@ internal static partial class Program
         string host = ModSource(@"Ui\UiHost.cs"), card = ModSource(@"Ui\UiFactCard.cs");
         Check(host.Contains("ScrollPane(clip, -notches * UiTokens.S16)") && host.Contains("!RevealChoice(n.List, n.Index) && !RevealPane(node)") && card.Contains("Pane(s, on, c, x0, cy, iw, room);"),
             "cards: the host scrolls a pane by the wheel, a drag or the thumb and brings a target of one into view for the pad; the card no longer stops at the first line that does not fit");
+        Small50CardFocus(Card, host);
+    }
+
+    // The keys and the pad in such a card: they come into it though its one link lies below what it shows, the host scrolls to it, the step past its last target scrolls on to the card's end before
+    // it leaves, a press never lands on what is out of sight, and a card of facts alone is one stop that up and down scroll.
+    private static void Small50CardFocus(Func<int, bool, UiFactCardModel> card, string host)
+    {
+        var s = new UiScene();
+        void Lay(bool link, float offset)
+        {
+            for (int pass = 0; pass < 2; pass++)
+            {
+                s.Begin("focus", 800f, 600f, true);
+                int face = UiDraw.Box(s, UiAt.Screen, 0f, 0f, 320f, 40f, UiRole.Tile, UiRole.None, UiTokens.RadiusLarge);
+                UiDraw.Node(s, UiAt.Screen, 0f, 0f, 320f, 40f, 5, 0, face);
+                UiFactCard.Lay(s, UiAt.Screen, card(14, link), 0f, 60f, 320f, 240f, UiDefaultKeys.Keyboard, true);
+                int under = UiDraw.Box(s, UiAt.Screen, 0f, 320f, 320f, 40f, UiRole.Tile, UiRole.None, UiTokens.RadiusLarge);
+                UiDraw.Node(s, UiAt.Screen, 0f, 320f, 320f, 40f, 6, 0, under);
+                s.Panes.Set(1, offset);   // the second laying stands at it
+            }
+        }
+        Lay(true, 0f);
+        int above = s.FindNode(5, 0), link1 = s.FindNode(7, 0), below = s.FindNode(6, 0);
+        UiClip c = s.Clips[0];
+        bool hidden = s.Nodes[link1].Y > c.H && UiFocusRules.PaneHides(s, link1) && !UiFocusRules.PaneHides(s, above);
+        bool into = UiFocusRules.Unreached(s, out string missed) == 0 && UiFocusRules.Next(s, above, 0, 1) == link1 && UiFocusRules.Next(s, below, 0, -1) == link1;
+        Lay(true, c.ContentHeight);
+        float end = s.Clips[0].Offset;
+        bool atEnd = !UiFocusRules.PaneHides(s, link1) && UiFocusRules.PaneMore(s, link1, 1) < 0 && UiFocusRules.PaneMore(s, link1, -1) == 0 && UiFocusRules.Next(s, link1, 0, 1) == below
+                     && UiFocusRules.Next(s, link1, 0, -1) == above;
+        Check(hidden && into && atEnd && end > 0f,
+            "cards: the pad comes into a scrolling card from above and from below though its link is out of view, up at its first target scrolls back to its top, and at its end the step leaves it (" + missed + ")");
+        Lay(false, 0f);
+        int stop = s.FindNode(UiFactCard.PaneStop, 1);
+        bool one = stop >= 0 && s.NodeCount == 3 && s.Nodes[stop].H == s.Clips[0].H && !UiFocusRules.PaneHides(s, stop) && UiFocusRules.Next(s, above, 0, 1) == stop
+                   && UiFocusRules.PaneMore(s, stop, 1) == 0 && UiFocusRules.PaneMore(s, stop, -1) < 0 && UiFocusRules.Unreached(s, out missed) == 0;
+        Lay(false, 90f);
+        bool moved = s.Nodes[stop].Y == 90f && !UiFocusRules.PaneHides(s, stop) && UiFocusRules.PaneMore(s, stop, 1) == 0 && UiFocusRules.PaneMore(s, stop, -1) == 0;
+        Lay(false, c.ContentHeight);
+        bool last = UiFocusRules.PaneMore(s, stop, 1) < 0 && UiFocusRules.Next(s, stop, 0, 1) == below && UiFocusRules.PaneMore(s, above, 1) < 0;
+        Check(one && moved && last, "cards: a scrolling card of facts alone is one stop over the lines it shows, up and down scroll them, and at its end the step leaves it");
+        Check(host.Contains("if (pane >= 0 && ScrollPane(pane, dy * UiTokens.S16))") && host.Contains("if (UiFocusRules.PaneHides(_scene, _view.Focus))") && host.Contains("if (n.Command == UiFactCard.PaneStop)")
+              && ModSource(@"Ui\UiView.Focus.cs").Contains("if (UiFocusRules.PaneHides(_scene, node))"),
+            "cards: the host scrolls such a card by the step before it moves the focus, presses nothing that is out of sight, and rings the card's lines when the target is scrolled past");
     }
 
     // A parent with no partner is offered the bus: the home is the one the player has when none was moved into together.

@@ -227,6 +227,14 @@ namespace RealLifeOverhaul.Ui
         private Vector4 RingBox(int node)
         {
             _scene.NodeBox(node, out float x, out float y, out float w, out float h);
+            if (UiFocusRules.PaneHides(_scene, node))
+            {
+                ref UiClip c = ref _scene.Clips[_scene.Nodes[node].Clip];   // its card has been scrolled on past it: the ring goes round the lines shown
+                x = c.X;
+                y = c.Y;
+                w = c.W;
+                h = c.H;
+            }
             float out1 = UiTokens.FocusGap + UiTokens.FocusStroke;
             return new Vector4(x - out1, y - out1, w + out1 * 2f, h + out1 * 2f);
         }

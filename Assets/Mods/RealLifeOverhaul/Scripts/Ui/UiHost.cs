@@ -568,7 +568,14 @@ namespace RealLifeOverhaul.Ui
             if (_state.Confirm)
             {
                 _confirmNote = Time.frameCount + " pressed " + NodeName(_view.Focus);
-                PressNode(_view.Focus, now);
+                if (UiFocusRules.PaneHides(_scene, _view.Focus))
+                {
+                    RevealPane(_view.Focus);   // its card has been scrolled on past it: nothing out of sight is pressed, it comes back first
+                }
+                else
+                {
+                    PressNode(_view.Focus, now);
+                }
             }
             if (_state.Back && _dragging)
             {
@@ -667,6 +674,11 @@ namespace RealLifeOverhaul.Ui
             {
                 return;
             }
+            int pane = dx == 0 ? UiFocusRules.PaneMore(_scene, from, dy) : -1;
+            if (pane >= 0 && ScrollPane(pane, dy * UiTokens.S16))
+            {
+                return;   // the card's lines past its last target that way are read first; at its end the step leaves it
+            }
             int next = UiFocusRules.Next(_scene, from, dx, dy);
             if (next == UiFocusRules.ScrollAsked && from >= 0)
             {
@@ -756,6 +768,11 @@ namespace RealLifeOverhaul.Ui
             if (UiDraw.IsBarHover(n.Command))
             {
                 _pressNote = "a card's target";   // the clock and the money only bring their cards: a press says nothing, as on the game's own bar
+                return;
+            }
+            if (n.Command == UiFactCard.PaneStop)
+            {
+                _pressNote = "a card's lines";   // up and down scroll them: a press has nothing to do
                 return;
             }
             if (UiDraw.IsChrome(n.Command))
