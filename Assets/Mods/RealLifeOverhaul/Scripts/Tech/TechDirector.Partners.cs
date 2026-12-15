@@ -42,6 +42,7 @@ namespace RealLifeOverhaul.Tech
             }
             _partners = file;
             _partnersOn = true;
+            CatchUpMoves(MoveRules.PartPartners);   // a firm moved while the part was off (or before it was) has its deals follow it
             TechBridges.PartnerSessionsNow(true);
             Logger?.Info("Tech: partnerships " + (fresh ? "opened for this save" : "loaded (version " + version + ")") + " on day " + Save.Day + ": " + _partners.Deals.Count + " deal(s), "
                          + _partners.Approaches.Count + " approach(es) to a desk.");
@@ -492,6 +493,17 @@ namespace RealLifeOverhaul.Tech
                 name = x.Name;
             }
             PartnerApproach a = _partners.ApproachOf(place);
+            if (a != null)
+            {
+                Product waiting = a.ProductId != productId && day - a.Day <= PartnerCatalogue.ApproachDays ? _firmsFile.ProductOf(a.ProductId) : null;
+                if (waiting != null)
+                {
+                    // one partner waits at a firm's desk: another product's talks are held or called off first, not dropped without a word
+                    Notifications.Show(NotificationType.Warning, PartnerWhy.Key(PartnerWhy.Waiting),
+                        Data("partner", PartnerName(a.Kind, a.Who) ?? string.Empty, "product", waiting.Name, "day", (a.Day + PartnerCatalogue.ApproachDays).ToString(PartnerInv)), 8f);
+                    return PartnerWhy.Waiting;
+                }
+            }
             if (a == null)
             {
                 a = new PartnerApproach { Place = place };
@@ -508,6 +520,41 @@ namespace RealLifeOverhaul.Tech
             return PartnerWhy.None;
         }
 
+        /// <summary>
+        /// The points a day the firm puts on a product, for what the card quotes and the desk signs on: as its last day gave them, and, before a day has run since the save was loaded (the
+        /// figure is not saved), what its people would give it today, by the product's share of the firm's work: the engineers its contracts left, or for a game the studio's points.
+        /// </summary>
+        private int PartnerOwn(FirmPlace firm, Product p)
+        {
+            if (p.Put >= 0)
+            {
+                return p.Put;
+            }
+            if (firm == null || _firmsFile == null)
+            {
+                return 0;
+            }
+            bool game = PartnerGameOf(p) != null;
+            long shares = 0;
+            for (int i = 0; i < _firmsFile.Products.Count; i++)
+            {
+                Product q = _firmsFile.Products[i];
+                bool counts = q.Place == p.Place && q.Stage < 2 && (!game || (_studio != null && _studio.GameOf(q.Id) != null));
+                shares += counts ? Math.Max(0, q.Share) : 0;
+            }
+            if (shares <= 0)
+            {
+                return 0;
+            }
+            if (game)
+            {
+                Crew c = firm.Crew;
+                long points = StudioPointsAt(p.Place) > 0 ? StudioPointsAt(p.Place) : (long)c.Engineering + c.Design + c.Product + c.Testing;
+                return PartnerRules.GameOwn(points, (int)(Math.Max(0, p.Share) * 1000L / shares));
+            }
+            return (int)Math.Min(int.MaxValue, Math.Max(0L, firm.Crew.Engineering - firm.Contracted) * Math.Max(0, p.Share) / shares);
+        }
+
         // A deal is renewed by its own partner in its last days, with no notice given.
         private static bool RenewableBy(Partnership d, int kind, int who, int day) => d.Kind == kind && d.Who == who && d.Notice == 0 && d.End - day <= PartnerCatalogue.ExpiringDays;
 
@@ -522,7 +569,17 @@ namespace RealLifeOverhaul.Tech
             {
                 return false;
             }
+            if (d.Notice > 0)
+            {
+                return false;
+            }
             FirmPlace firm = FirmOf(d.Place);
+            if (!PartnerRules.CanCallOff(d, Save.Day))
+            {
+                Notifications.Show(NotificationType.Info, "reallife_tech_partner_note_calloff_late",
+                    Data("partner", d.Called, "product", d.Named, "day", d.End.ToString(PartnerInv), "days", PartnerCatalogue.NoticeDays.ToString(PartnerInv)), 8f);
+                return false;
+            }
             long owed = Level(d.Owed);
             if (owed > VentureGame.Cash)
             {

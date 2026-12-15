@@ -30,6 +30,7 @@ namespace RealLifeOverhaul.Tech
     public static partial class PartnerRules
     {
         private static readonly long Point = StudioCatalogue.PointCents;
+        private const long MonthMost = 1000000000000000L;   // a month's takings that is read as no more than this (cents), so the sums below never overflow
 
         // ---------------------------------------------------------------- who, and how much they can put in
 
@@ -244,6 +245,25 @@ namespace RealLifeOverhaul.Tech
             return (long)PartnerCatalogue.AdvanceDays * Math.Max(own, PartnerCatalogue.SoloFloor) * Point;
         }
 
+        /// <summary>
+        /// The most an advance can be against what a product takes, cents at the start's prices: <see cref="PartnerCatalogue.AdvanceMonths"/> months of
+        /// <see cref="PartnerCatalogue.AdvanceShare"/> of its monthly takings. A product that takes nothing has none, so an advance is paid against earnings and never from nothing.
+        /// </summary>
+        public static long AdvanceBacked(long month)
+        {
+            return month <= 0 ? 0 : Math.Min(month, MonthMost) * PartnerCatalogue.AdvanceMonths * PartnerCatalogue.AdvanceShare / 1000;
+        }
+
+        /// <summary>
+        /// The advance a deal brings now, cents at the start's prices: the work figure (<see cref="AdvanceOf"/>) but never more than the takings stand behind
+        /// (<see cref="AdvanceBacked"/>), less what is still owed on an earlier advance of the deal, so a renewal adds only what the product backs beyond it.
+        /// </summary>
+        public static long AdvanceNow(int own, int brings, int kind, long month, long owed)
+        {
+            long asked = AdvanceOf(own, brings, kind);
+            return asked <= 0 ? 0 : Math.Max(0L, Math.Min(asked, AdvanceBacked(month)) - Math.Max(0L, owed));
+        }
+
         /// <summary>The signing fee, cents at the start's prices: lawyers and talks, less up to half with Law (0 to 100).</summary>
         public static long Fee(int law)
         {
@@ -276,13 +296,20 @@ namespace RealLifeOverhaul.Tech
             return TechRandom.Mille(seed, productId, partnerKey, day * 100 + 61) < odds;
         }
 
-        /// <summary>Why a partner said no, for the notice: 1 the firm's name, 2 what was asked. Whichever took more off the odds.</summary>
-        public static int RefusedBy(in PartnerTerms t, int reputation)
+        /// <summary>
+        /// Why a partner said no, for the notice (<see cref="PartnerNoBy"/>): the firm's name or what was asked, whichever took more off the odds, or luck when neither took anything off
+        /// or the partner was keen (<paramref name="odds"/> at the keen mark or over, when given) and the roll simply fell the other way.
+        /// </summary>
+        public static int RefusedBy(in PartnerTerms t, int reputation, int odds = 0)
         {
             int name = Math.Max(0, (500 - reputation) / PartnerCatalogue.AcceptNameDivisor);
             int ask = Math.Max(0, PartnerCatalogue.AskHelp[Clamp(t.Help)] + PartnerCatalogue.AskBrings[Clamp(t.Brings)] - PartnerCatalogue.AskCosts[Clamp(t.Costs)]
                                   - PartnerCatalogue.AskTerm[Clamp(t.Term)]);
-            return name > 0 && name >= ask ? 1 : 2;
+            if ((name <= 0 && ask <= 0) || odds >= PartnerCatalogue.MoodKeen)
+            {
+                return PartnerNoBy.Luck;
+            }
+            return name > 0 && name >= ask ? PartnerNoBy.Name : PartnerNoBy.Ask;
         }
 
         // ---------------------------------------------------------------- the end
@@ -335,10 +362,16 @@ namespace RealLifeOverhaul.Tech
             return d != null && why != PartnerEnd.None ? d.Owed - OwedAt(why, d) : 0;
         }
 
-        /// <summary>Calls a deal off: everything runs on for the notice, then it ends. False when a notice already runs.</summary>
+        /// <summary>
+        /// True when a notice given today would end the deal before its term does: no notice is running and the notice's last day is the term's last day or before it. In the last days of a
+        /// term a call-off changes nothing, for the term runs out first, so none is offered and none is taken.
+        /// </summary>
+        public static bool CanCallOff(Partnership d, int day) => d != null && d.Notice == 0 && day + PartnerCatalogue.NoticeDays <= d.End;
+
+        /// <summary>Calls a deal off: everything runs on for the notice, then it ends. False when a notice already runs, or when the term would run out first (<see cref="CanCallOff"/>).</summary>
         public static bool CallOff(Partnership d, int day)
         {
-            if (d == null || d.Notice > 0)
+            if (!CanCallOff(d, day))
             {
                 return false;
             }

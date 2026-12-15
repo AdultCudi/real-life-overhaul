@@ -58,6 +58,15 @@ namespace RealLifeOverhaul.Tech
             "reallife_tech_desk_partner_refused_ask_1", "reallife_tech_desk_partner_refused_ask_2", "reallife_tech_desk_partner_refused_ask_3"
         };
 
+        /// <summary>A refusal that neither the firm's name nor the terms explain: the roll fell the other way. The same placeholders as the other two.</summary>
+        public static readonly string[] RefusedLuckKeys =
+        {
+            "reallife_tech_desk_partner_refused_luck_1", "reallife_tech_desk_partner_refused_luck_2", "reallife_tech_desk_partner_refused_luck_3"
+        };
+
+        /// <summary>The lines of a refusal for a reason (<see cref="PartnerNoBy"/>).</summary>
+        public static string[] RefusedKeys(int by) => by == PartnerNoBy.Name ? RefusedNameKeys : by == PartnerNoBy.Ask ? RefusedAskKeys : RefusedLuckKeys;
+
         /// <summary>What a signed deal says it brings, one sentence for each thing brought: people only, money up front, sales and money, sales alone (a startup has no money to put up).</summary>
         public static readonly string[] ExtraKeys =
         {
@@ -89,7 +98,7 @@ namespace RealLifeOverhaul.Tech
         /// <summary>The sentence of what a signed deal brings: people only, money up front, sales with money, or sales alone (a startup has no money to put up, so it asks for sales alone).</summary>
         public static string Extra(int brings, bool advance)
         {
-            return ExtraKeys[brings == PartnerCatalogue.BringsPeople ? 0 : brings == PartnerCatalogue.BringsMoney ? 1 : advance ? 2 : 3];
+            return ExtraKeys[brings == PartnerCatalogue.BringsPeople || (brings == PartnerCatalogue.BringsMoney && !advance) ? 0 : brings == PartnerCatalogue.BringsMoney ? 1 : advance ? 2 : 3];
         }
 
         /// <summary>A line of several, chosen by the save's seed, the product and the day: the same on every machine and for every reload.</summary>

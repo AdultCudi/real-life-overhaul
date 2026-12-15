@@ -137,6 +137,11 @@ namespace RealLifeOverhaul.Tech
                 key = Pd + "why_game_brings";   // a game's partner brings its people alone: the pitch's publisher is the money and the reach
                 return false;
             }
+            if (!startup && game == null && terms.Brings == PartnerCatalogue.BringsMoney && _partners.DealFor(p.Id) == null && MonthOf(p) <= 0)
+            {
+                key = Pd + "why_no_takings";   // an advance is paid against what a product takes: money up front for one that takes nothing is none
+                return false;
+            }
             FoundedFirm founded = _founding != null ? _founding.Of(place) : null;
             if (!startup && terms.Brings == PartnerCatalogue.BringsReach && founded != null && founded.Channel == FoundCatalogue.ChannelPartner && founded.Partner == a.Who)
             {
@@ -173,9 +178,9 @@ namespace RealLifeOverhaul.Tech
                 pairs = new[] { "firm", firm.File.Name, "partner", partner, "amount", TechText.Cents(fee) };
                 return false;
             }
-            int own = Math.Max(0, p.Put);
-            long advance = PartnerRules.AdvanceOf(own, terms.Brings, a.Kind);
+            int own = PartnerOwn(firm, p);
             Partnership d = _partners.DealFor(p.Id);
+            long advance = PartnerRules.AdvanceNow(own, terms.Brings, a.Kind, MonthOf(p), d != null ? d.Owed : 0);
             if (d != null)
             {
                 d.Help = terms.Help;
@@ -238,8 +243,7 @@ namespace RealLifeOverhaul.Tech
             _partners.Refusals.Add(new PartnerRefusal { Place = a.Place, ProductId = p.Id, Kind = a.Kind, Who = a.Who, Until = day + PartnerCatalogue.RefusedDays });
             _partners.Approaches.Remove(a);
             Grow(TalentCatalogue.Relationships, PartnerCatalogue.GrowRefused);
-            bool byName = PartnerRules.RefusedBy(terms, firm.File.Reputation) == 1;
-            key = PartnerText.Pick(byName ? PartnerText.RefusedNameKeys : PartnerText.RefusedAskKeys, _partners.Seed, p.Id, day);
+            key = PartnerText.Pick(PartnerText.RefusedKeys(PartnerRules.RefusedBy(terms, firm.File.Reputation, odds)), _partners.Seed, p.Id, day);
             pairs = new[] { "firm", firm.File.Name, "partner", partner, "product", p.Name, "days", PartnerCatalogue.RefusedDays.ToString(CultureInfo.InvariantCulture) };
             if (Verbose)
             {

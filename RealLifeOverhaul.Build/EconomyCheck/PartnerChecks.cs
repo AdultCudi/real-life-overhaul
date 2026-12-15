@@ -122,6 +122,36 @@ internal static partial class Program
               && PartnerRules.AdvanceOf(40, PartnerCatalogue.BringsMoney, PartnerKind.Startup) == 0, "partners: people alone bring no advance, and a startup has none to give");
         Check(PartnerRules.AdvanceOf(0, PartnerCatalogue.BringsMoney, PartnerKind.Company) == 4500000L && PartnerRules.AdvanceOf(-9, PartnerCatalogue.BringsMoney, PartnerKind.Company) == 4500000L,
             "partners: a firm with nobody building is advanced on the floor of 16 points");
+        // an advance is paid against what a product takes, never from nothing
+        Check(PartnerRules.AdvanceBacked(0) == 0 && PartnerRules.AdvanceBacked(-7) == 0 && PartnerRules.AdvanceBacked(10000000L) == 9000000L, "partners: an advance is backed by three months of three tenths of a month's takings, and nothing is backed by none");
+        Check(PartnerRules.AdvanceNow(40, PartnerCatalogue.BringsMoney, PartnerKind.Company, 0, 0) == 0 && PartnerRules.AdvanceNow(400, PartnerCatalogue.BringsReach, PartnerKind.Company, 0, 0) == 0
+              && PartnerRules.AdvanceNow(0, PartnerCatalogue.BringsMoney, PartnerKind.Company, 0, 0) == 0, "partners: a product that takes nothing is advanced nothing, whatever its firm puts on it");
+        Check(PartnerRules.AdvanceNow(40, PartnerCatalogue.BringsMoney, PartnerKind.Company, 10000000L, 0) == 9000000L && PartnerRules.AdvanceNow(40, PartnerCatalogue.BringsMoney, PartnerKind.Company, 20000000L, 0) == advance
+              && PartnerRules.AdvanceNow(40, PartnerCatalogue.BringsPeople, PartnerKind.Company, 20000000L, 0) == 0 && PartnerRules.AdvanceNow(40, PartnerCatalogue.BringsMoney, PartnerKind.Startup, 20000000L, 0) == 0,
+            "partners: the advance is the work figure or what the takings back, whichever is less, and none for people alone or a startup");
+        Check(PartnerRules.AdvanceNow(40, PartnerCatalogue.BringsMoney, PartnerKind.Company, 10000000L, 4000000L) == 5000000L && PartnerRules.AdvanceNow(40, PartnerCatalogue.BringsMoney, PartnerKind.Company, 10000000L, 9000000L) == 0
+              && PartnerRules.AdvanceNow(40, PartnerCatalogue.BringsMoney, PartnerKind.Company, 10000000L, 99000000L) == 0 && PartnerRules.AdvanceNow(40, PartnerCatalogue.BringsMoney, PartnerKind.Company, 10000000L, -5L) == 9000000L,
+            "partners: a renewal adds only what the takings back beyond what is still owed");
+        bool bounded = true;
+        for (int own = 0; own <= 500; own += 7)
+        {
+            for (long month = -1; month <= 400000000L; month = month < 1 ? month + 1 : month * 3)
+            {
+                long now = PartnerRules.AdvanceNow(own, PartnerCatalogue.BringsMoney, PartnerKind.Company, month, 0);
+                bounded &= now >= 0 && now <= PartnerRules.AdvanceBacked(month) && now <= PartnerRules.AdvanceOf(own, PartnerCatalogue.BringsMoney, PartnerKind.Company) && (month > 0 || now == 0);
+            }
+        }
+        Check(bounded && PartnerRules.AdvanceBacked(long.MaxValue) > 0 && PartnerRules.AdvanceNow(1000000, PartnerCatalogue.BringsMoney, PartnerKind.Company, long.MaxValue, 0) > 0,
+            "partners: whatever the firm puts on a product, the advance is never more than three tenths of three months of what it takes, and a huge month does not overflow");
+        // the partner's share, at the figure the advance is sized by, earns it back in the three months the takings hold
+        long backed = PartnerRules.AdvanceNow(1000, PartnerCatalogue.BringsMoney, PartnerKind.Company, 30000000L, 0), owedNow = backed, repaidNow = 0;
+        for (int day = 0; day < 90; day++)
+        {
+            PartnerDay dayOf = PartnerRules.Settle(PartnerCatalogue.AdvanceShare, 0, 1000000L, 0, 0, owedNow);
+            repaidNow += dayOf.Repaid;
+            owedNow -= dayOf.Repaid;
+        }
+        Check(backed == 27000000L && repaidNow == backed && owedNow == 0, "partners: at three tenths of takings that hold, the share earns the advance back in three months (" + repaidNow + " of " + backed + ")");
         Check(PartnerRules.Boost(PartnerCatalogue.BringsPeople, true) == 0 && PartnerRules.Boost(PartnerCatalogue.BringsMoney, true) == 0 && PartnerRules.Boost(PartnerCatalogue.BringsReach, false) == 400
               && PartnerRules.Boost(PartnerCatalogue.BringsReach, true) == 550, "partners: a partner's sales add 400 awareness, 550 where it sells, and nothing unless asked");
         Check(PartnerRules.Fee(0) == 250000L && PartnerRules.Fee(100) == 125000L && PartnerRules.Fee(50) == 187500L && PartnerRules.Fee(900) == 125000L && PartnerRules.Fee(-5) == 250000L,
@@ -321,6 +351,13 @@ internal static partial class Program
         var rude = new PartnerTerms { Help = PartnerCatalogue.HelpLead, Brings = PartnerCatalogue.BringsReach, Costs = PartnerCatalogue.CostsThey, Term = PartnerCatalogue.TermHalf };
         Check(PartnerRules.RefusedBy(usual, 300) == 1 && PartnerRules.RefusedBy(rude, 700) == 2 && PartnerRules.RefusedBy(usual, 0) == 1 && PartnerRules.RefusedBy(rude, 0) == 2 && PartnerRules.RefusedBy(usual, 900) == 2,
             "partners: a refusal says the name when the name took off more, and the ask otherwise");
+        var lightest = new PartnerTerms { Help = PartnerCatalogue.HelpLight, Brings = PartnerCatalogue.BringsPeople, Costs = PartnerCatalogue.CostsEffort, Term = PartnerCatalogue.TermHalf };
+        Check(PartnerRules.RefusedBy(lightest, 900) == PartnerNoBy.Luck && PartnerRules.RefusedBy(lightest, 500) == PartnerNoBy.Luck && PartnerRules.RefusedBy(lightest, 300) == PartnerNoBy.Name
+              && PartnerRules.RefusedBy(usual, 900, 950) == PartnerNoBy.Luck && PartnerRules.RefusedBy(usual, 900, 700) == PartnerNoBy.Luck && PartnerRules.RefusedBy(usual, 900, 400) == PartnerNoBy.Ask
+              && PartnerRules.RefusedBy(rude, 700, 100) == PartnerNoBy.Ask && PartnerRules.RefusedBy(usual, 300, 100) == PartnerNoBy.Name,
+            "partners: a refusal blames luck when neither the name nor the ask took anything off the odds, or the partner was keen, and says nothing false then");
+        Check(PartnerText.RefusedKeys(PartnerNoBy.Name) == PartnerText.RefusedNameKeys && PartnerText.RefusedKeys(PartnerNoBy.Ask) == PartnerText.RefusedAskKeys
+              && PartnerText.RefusedKeys(PartnerNoBy.Luck) == PartnerText.RefusedLuckKeys && PartnerText.RefusedKeys(0) == PartnerText.RefusedLuckKeys, "partners: each reason for a refusal has its own lines");
     }
 
     // ---------------------------------------------------------------- who can be asked
@@ -410,6 +447,6 @@ internal static partial class Program
         Check(PartnerRules.Candidates(taken, s, into) == 0 && PartnerRules.ProductWhy(taken, s) == PartnerWhy.Taken, "partners: a product with a partner is offered no second one");
         Check(PartnerRules.Candidates(file, PartnerSightFor(-1, 500, partnerable: false), into) == 0 && PartnerRules.ProductWhy(file, PartnerSightFor(-1, 500, partnerable: false)) == PartnerWhy.Product
               && PartnerRules.ProductWhy(file, s) == PartnerWhy.None && PartnerRules.ProductWhy(null, s) == PartnerWhy.None, "partners: a game or a withdrawn product takes no partner");
-        Check(PartnerWhy.Keys.Length == 6 && PartnerWhy.Key(-4) == PartnerWhy.Keys[0] && PartnerWhy.Key(99) == PartnerWhy.Keys[0], "partners: every reason has its line");
+        Check(PartnerWhy.Keys.Length == 7 && PartnerWhy.Waiting == 6 && PartnerWhy.Key(-4) == PartnerWhy.Keys[0] && PartnerWhy.Key(99) == PartnerWhy.Keys[0], "partners: every reason has its line");
     }
 }

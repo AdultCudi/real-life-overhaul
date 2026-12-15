@@ -114,7 +114,8 @@ namespace RealLifeOverhaul.Tech
             s.Firm = firm.File.Name;
             s.Day = day;
             s.Deal = _partners.DealFor(p.Id);
-            s.Own = Math.Max(0, p.Put);
+            s.Own = PartnerOwn(firm, p);
+            s.Month = p.K == ProductKind.Game ? 0 : MonthOf(p);
             s.Law = TechBridges.SkillNow(TalentCatalogue.Law);
             s.Figures = Verbose || s.Law >= PartnerFigureLaw;
             PartnerApproach a = _partners.ApproachOf(p.Place);
@@ -284,6 +285,14 @@ namespace RealLifeOverhaul.Tech
                     _pickWho = x.Who;
                     return Ask(p.Place, p.Id, x.Kind, x.Who) == PartnerWhy.None;
                 }
+            }
+            int why = PartnerRules.ProductWhy(_partners, SightOf(firm, p, Save.Day));
+            if (why != PartnerWhy.None || n == 0)
+            {
+                // the product takes no partner at all, or none is looking at it: say that, not that a page lists who is free
+                string none = why != PartnerWhy.None ? PartnerWhy.Key(why) : "reallife_tech_partner_none";
+                Notifications.Show(NotificationType.Warning, none, Data("product", p.Name, "partner", string.Empty, "day", string.Empty), 8f);
+                return false;
             }
             Notifications.Show(NotificationType.Warning, "reallife_tech_partner_note_seek_none", Data("product", p.Name, "firm", firm.File.Name), 8f);
             return false;

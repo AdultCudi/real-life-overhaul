@@ -92,6 +92,40 @@ namespace RealLifeOverhaul.Tech
             return null;
         }
 
+        /// <summary>True when a deal, an approach, a refusal or a line of the log names the place (the firm's building).</summary>
+        public bool HoldsPlace(string place)
+        {
+            for (int i = 0; i < Deals.Count; i++)
+            {
+                if (Deals[i].Place == place)
+                {
+                    return true;
+                }
+            }
+            for (int i = 0; i < Approaches.Count; i++)
+            {
+                if (Approaches[i].Place == place)
+                {
+                    return true;
+                }
+            }
+            for (int i = 0; i < Refusals.Count; i++)
+            {
+                if (Refusals[i].Place == place)
+                {
+                    return true;
+                }
+            }
+            for (int i = 0; i < Log.Count; i++)
+            {
+                if (Log[i].Place == place)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         public PartnerApproach ApproachOf(string place)
         {
             for (int i = 0; i < Approaches.Count; i++)

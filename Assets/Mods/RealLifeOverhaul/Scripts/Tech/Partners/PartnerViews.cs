@@ -36,6 +36,7 @@ namespace RealLifeOverhaul.Tech
         public IReadOnlyList<PartnerChoice> Choices;   // the partners it could ask, best fit first
         public int Picked;                             // the one the card offers now
         public int Own;                                // the points a day the firm's own people put on the product
+        public long Month;                             // what the product takes a month, cents at the start's prices: what an advance is paid against
         public int Law;                                // the player's Law, 0 to 100
         public bool Figures;                           // the odds are written as a figure (Developer diagnostics, or Law at the terms page's mark)
         public PartnerApproach Approach;               // the approach waiting for this product at the desk, or null
@@ -133,7 +134,7 @@ namespace RealLifeOverhaul.Tech
                 page.Lines.Add(Say("reallife_tech_partner_deal_renew", ViewTone.Plain, "partner", partner, "days", (d.End - s.Day).ToString(Inv)));
                 page.Buttons.Add(new PartnerButton { Key = "reallife_tech_partner_button_again", Act = PartnerAct.Again });
             }
-            if (d.Notice == 0)
+            if (PartnerRules.CanCallOff(d, s.Day))   // in the last days of a term a notice would run past it: the term ends first and there is nothing to call off
             {
                 page.Buttons.Add(new PartnerButton { Key = "reallife_tech_partner_button_end", Act = PartnerAct.End, Danger = true });
                 page.ConfirmTitle = "reallife_tech_partner_confirm_end_title";
@@ -200,8 +201,10 @@ namespace RealLifeOverhaul.Tech
             }
             else
             {
-                long advance = PartnerRules.AdvanceOf(s.Own, PartnerCatalogue.BringsMoney, x.Kind);
-                page.Lines.Add(Say("reallife_tech_partner_fig_advance", ViewTone.Plain, "partner", x.Name, "amount", fmt.Money(advance), "days", PartnerCatalogue.AdvanceDays.ToString(Inv)));
+                long advance = PartnerRules.AdvanceNow(s.Own, PartnerCatalogue.BringsMoney, x.Kind, s.Month, 0);
+                page.Lines.Add(advance > 0
+                    ? Say("reallife_tech_partner_fig_advance", ViewTone.Plain, "partner", x.Name, "amount", fmt.Money(advance), "product", s.Product)
+                    : Say("reallife_tech_partner_fig_advance_nothing", ViewTone.Plain, "partner", x.Name, "product", s.Product));
             }
             page.Lines.Add(Say("reallife_tech_partner_fig_fee", ViewTone.Plain, "amount", fmt.Money(PartnerRules.Fee(s.Law))));
             int mood = PartnerRules.Mood(x.Odds);

@@ -30,6 +30,8 @@ namespace RealLifeOverhaul.Tech
                 .Fact("partners_they_premium", () => Mille(PartnerCatalogue.TheyCarryPremium))
                 .Fact("partners_you_premium", () => Mille(-PartnerCatalogue.YouCarryPremium))
                 .Fact("partners_advance_days", () => Whole(PartnerCatalogue.AdvanceDays))
+                .Fact("partners_advance_months", () => Whole(PartnerCatalogue.AdvanceMonths))
+                .Fact("partners_advance_share", () => Mille(PartnerCatalogue.AdvanceShare))
                 .Fact("partners_fee_points", () => Whole(PartnerCatalogue.FeePoints))
                 .Fact("partners_term_half", () => Whole(PartnerCatalogue.TermMonths[PartnerCatalogue.TermHalf]))
                 .Fact("partners_term_year", () => Whole(PartnerCatalogue.TermMonths[PartnerCatalogue.TermYear]))

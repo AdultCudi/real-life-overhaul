@@ -23,9 +23,13 @@ internal static partial class Program
         Check(PartnerRules.EndWhy(d, 159, false, false) == PartnerEnd.None && PartnerRules.EndWhy(d, 160, false, false) == PartnerEnd.Called, "partners: the notice ends it on its day, not before");
         Check(PartnerRules.LastDay(d) == 160 && PartnerRules.LastDay(PartnerDeal(day: 100)) == 460, "partners: the last day is the notice's or the term's, whichever comes first");
         Partnership late = PartnerDeal(day: 100);
-        PartnerRules.CallOff(late, 440);
-        Check(late.Notice == 470 && PartnerRules.EndWhy(late, 460, false, false) == PartnerEnd.Term && PartnerRules.LastDay(late) == 460 && PartnerRules.OwedAt(PartnerEnd.Term, late) == 0,
+        Check(!PartnerRules.CanCallOff(late, 431) && !PartnerRules.CallOff(late, 440) && late.Notice == 0 && PartnerRules.CanCallOff(late, 430) && PartnerRules.CanCallOff(late, 100) && !PartnerRules.CanCallOff(null, 100),
+            "partners: in the last days of a term there is nothing to call off, for the term would run out before the notice, so none is taken (and the card offers none)");
+        late.Notice = 470;   // a notice that would run past the term, as no call-off can now make one: the term ends it, and a deal run out
+        Check(PartnerRules.EndWhy(late, 460, false, false) == PartnerEnd.Term && PartnerRules.LastDay(late) == 460 && PartnerRules.OwedAt(PartnerEnd.Term, late) == 0,
             "partners: a notice that would run past the term is over with the term, which is a deal run out");
+        Partnership edge = PartnerDeal(day: 100);
+        Check(PartnerRules.CallOff(edge, 430) && edge.Notice == 460 && PartnerRules.EndWhy(edge, 460, false, false) == PartnerEnd.Called, "partners: a notice that ends on the term's last day is a call-off, and owes what a call-off owes");
         Partnership low = PartnerDeal(day: 100);
         for (int i = 0; i < PartnerCatalogue.LowDays - 1; i++)
         {
@@ -272,6 +276,23 @@ internal static partial class Program
         Check(refused > 0 && feeAt > refused && dealAt > feeAt, "partners: a partner that says no is paid nothing, and the fee is paid before the deal is made");
         Check(desk.Contains("PartnerRules.Yes(_partners.Seed, p.Id, partnerKey, day, odds)") && desk.Contains("d.End += PartnerRules.TermDays(terms.Term);") && desk.Contains("d.Advance += advance;"),
             "partners: the answer is one seeded roll, and a renewed deal keeps what its advance has not earned back");
+        // the figures a card quotes are the ones the desk signs on, from the points the firm gives a product even before a day has run since a load (Product.Put is not saved)
+        string page = PartnerSource(@"Tech\TechDirector.PartnerPage.cs");
+        Check(desk.Contains("int own = PartnerOwn(firm, p);") && page.Contains("s.Own = PartnerOwn(firm, p);") && !desk.Contains("Math.Max(0, p.Put)") && !page.Contains("Math.Max(0, p.Put)")
+              && director.Contains("private int PartnerOwn(FirmPlace firm, Product p)") && director.Contains("if (p.Put >= 0)"), "partners: the card and the desk read the firm's points a day from one place, which answers before the first day of a loaded game");
+        Check(desk.Contains("PartnerRules.AdvanceNow(own, terms.Brings, a.Kind, MonthOf(p), d != null ? d.Owed : 0)") && page.Contains("s.Month = p.K == ProductKind.Game ? 0 : MonthOf(p);")
+              && desk.Contains("terms.Brings == PartnerCatalogue.BringsMoney && _partners.DealFor(p.Id) == null && MonthOf(p) <= 0") && desk.Contains("Pd + \"why_no_takings\""),
+            "partners: the advance at the desk and on the card is paid against the product's takings, and money up front for one that takes nothing is refused with the reason");
+        int askAt = director.IndexOf("internal int Ask(", StringComparison.Ordinal), newAt = director.IndexOf("a = new PartnerApproach { Place = place };", StringComparison.Ordinal);
+        Check(askAt > 0 && director.IndexOf("return PartnerWhy.Waiting;", askAt, StringComparison.Ordinal) is int waitAt && waitAt > askAt && waitAt < newAt && PartnerWhy.Key(PartnerWhy.Waiting).EndsWith("why_waiting", StringComparison.Ordinal),
+            "partners: asking a partner about a second product while the first waits at the desk is refused and told, not dropped without a word");
+        int endAt = director.IndexOf("internal bool EndDeal(", StringComparison.Ordinal);
+        Check(endAt > 0 && director.IndexOf("PartnerRules.CanCallOff(d, Save.Day)", endAt, StringComparison.Ordinal) is int lateAt && lateAt > endAt && lateAt < director.IndexOf("owed > VentureGame.Cash", endAt, StringComparison.Ordinal)
+              && director.Contains("reallife_tech_partner_note_calloff_late"), "partners: a call-off that the term would pre-empt is told so before the cash is asked of the player");
+        int seekAt = page.IndexOf("internal bool PartnerSeek(", StringComparison.Ordinal);
+        Check(seekAt > 0 && page.IndexOf("PartnerRules.ProductWhy(_partners, SightOf(firm, p, Save.Day))", seekAt, StringComparison.Ordinal) > seekAt && page.IndexOf("reallife_tech_partner_note_seek_none", seekAt, StringComparison.Ordinal) > seekAt,
+            "partners: looking for a partner for a product that cannot take one says so, and does not send the player to a page of partners to look at");
+        Check(desk.Contains("PartnerText.RefusedKeys(PartnerRules.RefusedBy(terms, firm.File.Reputation, odds))"), "partners: a refusal's reason is named from the odds as well as the name and the ask");
         string wiring = PartnerSource(@"Wiring\Wiring.PartnerLinks.cs");
         Check(wiring.Contains("Delegable = false") && wiring.Contains("OwnDesk = true") && wiring.Contains("Steps = PartnerText.Steps()") && Regex.Matches(wiring, @"catch \(Exception e\)").Count >= 5
               && wiring.Contains("TechBridges.PartnerSessions = Hold;") && wiring.Contains("TechBridges.PartnerSessions = null;"), "partners: the talks are not delegable, held at the owner's own desk, every callback guarded");
@@ -306,7 +327,7 @@ internal static partial class Program
         string en = System.IO.File.ReadAllText(SourcePath(@"..\Locales\en.json"));
         var keys = new SortedSet<string>(StringComparer.Ordinal);
         foreach (string[] group in new[] { PartnerText.HelpKeys, PartnerText.BringsKeys, PartnerText.CostsKeys, PartnerText.TermKeys, PartnerText.StepKeys, PartnerText.MoodKeys, PartnerText.SignedKeys,
-                                           PartnerText.RefusedNameKeys, PartnerText.RefusedAskKeys, PartnerText.ExtraKeys, PartnerText.EndKeys.Skip(1).ToArray(), PartnerText.EndMoneyKeys.Skip(1).ToArray(), PartnerWhy.Keys })
+                                           PartnerText.RefusedNameKeys, PartnerText.RefusedAskKeys, PartnerText.RefusedLuckKeys, PartnerText.ExtraKeys, PartnerText.EndKeys.Skip(1).ToArray(), PartnerText.EndMoneyKeys.Skip(1).ToArray(), PartnerWhy.Keys })
         {
             foreach (string key in group)
             {
@@ -400,10 +421,10 @@ internal static partial class Program
         }
         Check(strays.Count == 0, "partners texts: every placeholder is one its code fills (" + string.Join(", ", strays.Take(3)) + ")");
         bool whole = PartnerText.SignedKeys.All(k => words[k].Contains("{partner}") && words[k].Contains("{product}") && words[k].Contains("{extra}") && words[k].Contains("{points}"))
-                     && PartnerText.RefusedNameKeys.Concat(PartnerText.RefusedAskKeys).All(k => words[k].Contains("{partner}") && words[k].Contains("{product}") && words[k].Contains("{days}"));
+                     && PartnerText.RefusedNameKeys.Concat(PartnerText.RefusedAskKeys).Concat(PartnerText.RefusedLuckKeys).All(k => words[k].Contains("{partner}") && words[k].Contains("{product}") && words[k].Contains("{days}"));
         Check(whole, "partners texts: a signing names the partner, the product and the points, a refusal the partner, the product and the days");
         Check(PartnerText.SignedKeys.Distinct().Count() == 4 && PartnerText.SignedKeys.Select(k => words[k]).Distinct().Count() == 4 && PartnerText.RefusedNameKeys.Select(k => words[k]).Distinct().Count() == 3
-              && PartnerText.RefusedAskKeys.Select(k => words[k]).Distinct().Count() == 3, "partners texts: the lines the player sees more than once come in several words");
+              && PartnerText.RefusedAskKeys.Select(k => words[k]).Distinct().Count() == 3 && PartnerText.RefusedLuckKeys.Select(k => words[k]).Distinct().Count() == 3, "partners texts: the lines the player sees more than once come in several words");
         bool picks = true;
         var seen = new HashSet<string>();
         for (int day = 0; day < 400; day++)

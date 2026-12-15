@@ -12,16 +12,22 @@ namespace RealLifeOverhaul.Tech
         public const int None = 0, Term = 1, Called = 2, Gone = 3, Partner = 4, Name = 5, Count = 6;
     }
 
+    /// <summary>What lowered the odds of a partner that said no, for the line it says: the firm's name, what was asked, or nothing at all (a bad roll). Saved nowhere.</summary>
+    public static class PartnerNoBy
+    {
+        public const int Name = 1, Ask = 2, Luck = 3;
+    }
+
     /// <summary>Why a partner cannot be asked to the table now (<see cref="PartnerRules.Candidates"/>), saved nowhere.</summary>
     public static class PartnerWhy
     {
-        public const int None = 0, Busy = 1, Refused = 2, Taken = 3, Product = 4, Published = 5;
+        public const int None = 0, Busy = 1, Refused = 2, Taken = 3, Product = 4, Published = 5, Waiting = 6;
 
         /// <summary>Whole text keys, one for each reason: the line a page says.</summary>
         public static readonly string[] Keys =
         {
             "reallife_tech_partner_why_none", "reallife_tech_partner_why_busy", "reallife_tech_partner_why_refused", "reallife_tech_partner_why_taken", "reallife_tech_partner_why_product",
-            "reallife_tech_partner_why_published"
+            "reallife_tech_partner_why_published", "reallife_tech_partner_why_waiting"
         };
 
         public static string Key(int why) => Keys[why < 0 || why >= Keys.Length ? 0 : why];
@@ -62,6 +68,8 @@ namespace RealLifeOverhaul.Tech
 
         // ---------------------------------------------------------------- what the partner brings
         public const int AdvanceDays = 90;           // days of the firm's own build cost on the product that an advance is, at PointCents a point
+        public const int AdvanceMonths = 3;          // ...but never more than this many months of what the partner can count on from the product's takings
+        public const int AdvanceShare = 300;         // thousandths of a month's takings that a month of that is: the advance is paid against takings, never from nothing
         public const int SalesShare = 250;           // thousandths of a listed company's marketing that counts as its effort when it sells the product too
         public const int SalesBoost = 400;           // thousandths of awareness a partner's sales add (the founding channel's own figure)
         public const int SalesBoostMarket = 550;     // ...and when the partner sells in the product's market: it knows the buyers

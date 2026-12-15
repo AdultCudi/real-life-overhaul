@@ -19,6 +19,7 @@ namespace RealLifeOverhaul.Ui
             "reallife_tech_partner_deal_advance_back", "reallife_tech_partner_deal_effort", "reallife_tech_partner_deal_notice",
             "reallife_tech_partner_deal_paid", "reallife_tech_partner_deal_points", "reallife_tech_partner_deal_renew", "reallife_tech_partner_deal_share",
             "reallife_tech_partner_deal_terms", "reallife_tech_partner_deal_with", "reallife_tech_partner_fig_advance", "reallife_tech_partner_fig_advance_none",
+            "reallife_tech_partner_fig_advance_nothing",
             "reallife_tech_partner_fig_fee", "reallife_tech_partner_fig_odds", "reallife_tech_partner_fig_odds_figure", "reallife_tech_partner_fig_points",
             "reallife_tech_partner_fig_game", "reallife_tech_partner_fig_reach", "reallife_tech_partner_fig_reach_far", "reallife_tech_partner_mood_hard", "reallife_tech_partner_mood_keen",
             "reallife_tech_partner_mood_open", "reallife_tech_partner_none", "reallife_tech_partner_option", "reallife_tech_partner_option_busy",

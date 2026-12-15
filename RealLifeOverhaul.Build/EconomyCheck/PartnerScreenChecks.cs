@@ -27,7 +27,7 @@ internal static partial class Program
 
     private static PartnerSource CardSource(Partnership deal = null, int day = 200, int picked = 0, bool figures = false)
     {
-        var s = new PartnerSource { Product = "Brightsheet", Firm = "Acme Software", Day = day, Deal = deal, Own = 40, Law = 20, Figures = figures, Picked = picked };
+        var s = new PartnerSource { Product = "Brightsheet", Firm = "Acme Software", Day = day, Deal = deal, Own = 40, Month = 10000000L, Law = 20, Figures = figures, Picked = picked };
         if (deal != null)
         {
             s.DealCap = PartnerRules.Cap(deal.Kind, deal.Who, 0);
@@ -57,6 +57,17 @@ internal static partial class Program
         string[] keys = page.Lines.Select(l => l.Key).ToArray();
         Check(keys.Contains("reallife_tech_partner_fig_points") && keys.Contains("reallife_tech_partner_fig_reach") && keys.Contains("reallife_tech_partner_fig_advance") && keys.Contains("reallife_tech_partner_fig_fee")
               && keys.Contains("reallife_tech_partner_fig_odds") && !keys.Contains("reallife_tech_partner_fig_odds_figure"), "partner card: it gives the points, the reach, the advance, the fee and the odds as a word");
+        ViewLine advanceLine = page.Lines.First(l => l.Key == "reallife_tech_partner_fig_advance");
+        Check(advanceLine.Pairs.SequenceEqual(new[] { "partner", first.Name, "amount", fmt.Money(PartnerRules.AdvanceNow(40, PartnerCatalogue.BringsMoney, PartnerKind.Company, 10000000L, 0)), "product", "Brightsheet" })
+              && PartnerRules.AdvanceNow(40, PartnerCatalogue.BringsMoney, PartnerKind.Company, 10000000L, 0) == 9000000L,
+            "partner card: the advance it quotes is the one the desk would book, the work figure or what the product's takings back");
+        PartnerSource nothing = CardSource();
+        nothing.Month = 0;
+        PartnerViews.Card(page, nothing, fmt);
+        string[] nothingKeys = page.Lines.Select(l => l.Key).ToArray();
+        Check(nothingKeys.Contains("reallife_tech_partner_fig_advance_nothing") && !nothingKeys.Contains("reallife_tech_partner_fig_advance") && nothingKeys.Contains("reallife_tech_partner_fig_fee"),
+            "partner card: a product that takes nothing is told it has nothing to be advanced against, not a figure");
+        PartnerViews.Card(page, seek, fmt);
         ViewLine points = page.Lines.First(l => l.Key == "reallife_tech_partner_fig_points");
         Check(points.Pairs.SequenceEqual(new[] { "partner", first.Name, "light", "20", "full", "40", "lead", "80", "cap", first.Cap.ToString("N0") }) && PartnerRules.Points(first.Cap, 40, 0) == 20
               && PartnerRules.Points(first.Cap, 40, 2) == 80, "partner card: a firm of 40 points is told 20, 40 and 80 points a day");
@@ -136,6 +147,8 @@ internal static partial class Program
         PartnerViews.Card(page, CardSource(deal, day: deal.End - PartnerCatalogue.ExpiringDays), fmt);
         Check(page.Buttons.Select(b => b.Act).SequenceEqual(new[] { PartnerAct.Again, PartnerAct.End }) && page.Lines.Any(l => l.Key == "reallife_tech_partner_deal_renew"),
             "partner card: in the last thirty days the deal can be signed again");
+        PartnerViews.Card(page, CardSource(deal, day: deal.End - PartnerCatalogue.NoticeDays + 1), fmt);
+        Check(page.Buttons.Select(b => b.Act).SequenceEqual(new[] { PartnerAct.Again }) && page.ConfirmBody == null, "partner card: with fewer days left than a notice runs there is nothing to end, only to sign again");
         PartnerViews.Card(page, CardSource(deal, day: deal.End - PartnerCatalogue.ExpiringDays - 1), fmt);
         Check(page.Buttons.Select(b => b.Act).SequenceEqual(new[] { PartnerAct.End }), "partner card: a day before the last thirty there is no sign again");
         deal.Notice = 280;
@@ -147,8 +160,8 @@ internal static partial class Program
         renewing.Approach = new PartnerApproach { Place = "Firm~1", ProductId = 1, Day = deal.End - 6 };
         renewing.ApproachName = "Abacus";
         PartnerViews.Card(page, renewing, fmt);
-        Check(page.Buttons.Select(b => b.Act).SequenceEqual(new[] { PartnerAct.Way, PartnerAct.CallOffTalks, PartnerAct.End }),
-            "partner card: a renewal waiting at the desk offers the way and the call off in place of signing again");
+        Check(page.Buttons.Select(b => b.Act).SequenceEqual(new[] { PartnerAct.Way, PartnerAct.CallOffTalks }),
+            "partner card: a renewal waiting at the desk offers the way and the call off in place of signing again, and no end: the term runs out first");
         // a card is written again from the same page, whole, each time
         PartnerViews.Card(page, CardSource(), fmt);
         string a = string.Join("/", page.Lines.Select(PartnerLineText));
@@ -578,7 +591,7 @@ internal static partial class Program
             { "reallife_tech_partner_deal_renew", new[] { "partner", "days" } }, { "reallife_tech_partner_approach", new[] { "partner", "firm", "day" } },
             { "reallife_tech_partner_about", new[] { "product" } }, { "reallife_tech_partner_none", new[] { "product" } }, { "reallife_tech_partner_option", new[] { "name", "mood" } },
             { "reallife_tech_partner_fig_points", new[] { "partner", "light", "full", "lead", "cap" } }, { "reallife_tech_partner_fig_reach", new[] { "partner", "reach" } },
-            { "reallife_tech_partner_fig_advance", new[] { "partner", "amount", "days" } }, { "reallife_tech_partner_fig_fee", new[] { "amount" } },
+            { "reallife_tech_partner_fig_advance", new[] { "partner", "amount", "product" } }, { "reallife_tech_partner_fig_advance_nothing", new[] { "partner", "product" } }, { "reallife_tech_partner_fig_fee", new[] { "amount" } },
             { "reallife_tech_partner_fig_odds", new[] { "mood", "odds" } }, { "reallife_tech_partner_button_ask", new[] { "partner" } },
             { "reallife_tech_partner_confirm_end_", new[] { "partner", "product", "days", "owed" } }, { "reallife_tech_partner_city_", new[] { "partner", "product", "company", "other", "day" } },
             { "reallife_tech_partner_note_talks_off", new[] { "partner", "product" } }, { "reallife_tech_partner_note_seek_none", new[] { "product", "firm" } },
