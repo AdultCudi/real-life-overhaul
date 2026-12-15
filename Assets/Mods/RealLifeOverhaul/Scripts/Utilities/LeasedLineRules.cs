@@ -37,7 +37,7 @@ namespace RealLifeOverhaul.Utilities
             long cents = (long)MonthCents(step, level) * LeasedLineCatalogue.InstallShare / 1000;
             cents = own ? cents * LeasedLineCatalogue.FeeShare[LeasedLineCatalogue.Fibre] / 1000 * LeasedLineCatalogue.OwnInstallShare / 1000
                 : cents * LeasedLineCatalogue.FeeShare[Class(district)] / 1000;
-            return (int)Math.Min(cents, int.MaxValue / 4);
+            return (int)Math.Min(cents, int.MaxValue);   // the dearest fee (1 Tbps, nothing in the street, the top price level) is 1.275 billion cents, so no step's fee is flattened by the cap
         }
 
         /// <summary>The wait from the order to the line being live, days.</summary>

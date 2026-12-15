@@ -34,9 +34,12 @@ internal static partial class Program
         Check(up, "leased: a bigger step is faster and costs more a month");
         Check(cheaper, "leased: a Gbps costs less in each bigger step (the carriers' volume price)");
         Check(longer, "leased: a bigger step takes longer to install");
-        Check(LeasedLineCatalogue.Mbps[0] == 5000 && LeasedLineCatalogue.Mbps[1] == 10000 && LeasedLineCatalogue.Mbps[2] == 40000 && LeasedLineCatalogue.Mbps[n - 1] == 100000, "leased: the steps are 5, 10, 40 and 100 Gbps");
+        Check(LeasedLineCatalogue.Mbps[0] == 5000 && LeasedLineCatalogue.Mbps[1] == 10000 && LeasedLineCatalogue.Mbps[2] == 40000 && LeasedLineCatalogue.Mbps[3] == 100000 && LeasedLineCatalogue.Mbps[4] == 400000 && LeasedLineCatalogue.Mbps[n - 1] == 1000000 && n == 6,
+            "leased: the steps are 5, 10, 40, 100, 400 and 1,000 Gbps");
+        Check(LeasedLineCatalogue.MonthCents[4] == 40000000 && LeasedLineCatalogue.MonthCents[5] == 85000000 && LeasedLineCatalogue.InstallDays[4] == 30 && LeasedLineCatalogue.InstallDays[5] == 45,
+            "leased: the 400 and 1,000 Gbps lines cost $400,000 and $850,000 a month and take 30 and 45 days");
         Check(LeasedLineCatalogue.RackMbps == InfraLimits.MbpsPerRack && LeasedLineCatalogue.GpuRackMbps == InfraLimits.MbpsPerGpuRack, "leased: a rack's and an AI rack's Mbps are the data centre's own");
-        Check(LeasedLineCatalogue.Mbps[0] / LeasedLineCatalogue.RackMbps == 50 && LeasedLineCatalogue.Mbps[n - 1] / LeasedLineCatalogue.RackMbps == 1000, "leased: the steps carry 50 to 1,000 standard racks");
+        Check(LeasedLineCatalogue.Mbps[0] / LeasedLineCatalogue.RackMbps == 50 && LeasedLineCatalogue.Mbps[n - 1] / LeasedLineCatalogue.RackMbps == 10000, "leased: the steps carry 50 to 10,000 standard racks");
         int biggest = 0;
         for (int p = 0; p < InternetCatalogue.Providers.Length; p++)
         {
@@ -132,6 +135,11 @@ internal static partial class Program
         }
         Check(fees, "leased: the installation is a month and a half of the price where fibre runs, and dearer with cable only and dearer still with nothing");
         Check(waits, "leased: the wait is the step's days where fibre runs, and longer with cable only and longer still with nothing");
+        int top = LeasedLineCatalogue.Steps - 1;
+        int dearest = LeasedLineRules.InstallCents(top, dig[0], PriceRules.Most), second = LeasedLineRules.InstallCents(top - 1, dig[0], PriceRules.Most);
+        Check(dearest > second && dearest < int.MaxValue && (long)LeasedLineCatalogue.MonthCents[top] * PriceRules.Most / PriceRules.Start * 3750 / 1000 == dearest
+              && LeasedLineRules.MonthCents(top, PriceRules.Most) < int.MaxValue / 4 && LeasedLineRules.InstallCents(top, dig[0], PriceRules.Most / 2) < dearest,
+            "leased: the dearest installation at the top price level (" + dearest + " cents) is above the next step's and under the cap, so the cap never flattens the table");
         Check(LeasedLineRules.InstallDays(99, "ba:neighborhood_midtown") == LeasedLineCatalogue.InstallDays[LeasedLineCatalogue.Steps - 1] && LeasedLineRules.MonthCents(-4, PriceRules.Start) == LeasedLineCatalogue.MonthCents[0],
             "leased: a step out of range is brought to the nearest");
     }
@@ -195,15 +203,20 @@ internal static partial class Program
         Check(wireless == 1 && binding0 == InfraLimits.Bandwidth && plan1000 == 10 && binding1 == InfraLimits.Bandwidth, "leased: on a 150 Mbps plan a hall takes one rack, on a 1000 Mbps plan ten, the connection the limit");
         int last = -1;
         bool grows = true;
+        var huge = new DataCentre { Tier = 3, Sqm = 60000 };   // 10,000 racks of floor: each step is held by the connection until the top one
+        Check(huge.RacksRoom == 10000, "leased: the big test hall has room for ten thousand racks");
         for (int step = 0; step < LeasedLineCatalogue.Steps; step++)
         {
             int mbps = LeasedLineRules.Speed(150, LeasedLineCatalogue.Mbps[step]);
-            int fit = InfraLimits.Fit(hall, false, mbps, out int binding);
+            int fit = InfraLimits.Fit(huge, false, mbps, out int binding);
             Console.WriteLine("leased: a hall on 150 Mbps with a " + LeasedLineCatalogue.Mbps[step] / 1000 + " Gbps line takes " + fit + " standard racks, held by " + binding);
             grows &= fit > last && (step < LeasedLineCatalogue.Steps - 1 ? binding == InfraLimits.Bandwidth : binding != InfraLimits.Bandwidth);
             last = fit;
         }
-        Check(grows, "leased: every step lifts the limit, and the largest leaves the power feed (not the connection) as the limit of a full hall");
+        Check(grows, "leased: every step lifts the limit, and the largest leaves the floor (not the connection) as the limit of a full hall");
+        Check(InfraLimits.Fit(huge, true, 100000, out int g100) == 250 && g100 == InfraLimits.Bandwidth && InfraLimits.Fit(huge, true, 1000000, out int g1000) == 2500 && g1000 == InfraLimits.Bandwidth,
+            "leased: 100 Gbps carries 250 AI racks and 1,000 Gbps 2,500, the connection the limit of a hall that big");
+        Check(InfraLimits.Fit(hall, false, 100000, out int h100) == 1000 && h100 != InfraLimits.Bandwidth, "leased: a 6,000 square metre hall is full at 100 Gbps, so the floor holds it");
         Check(InfraLimits.Fit(hall, false, 5000, out _) == LeasedLineCatalogue.Mbps[0] / LeasedLineCatalogue.RackMbps && InfraLimits.Fit(hall, true, 5000, out _) == LeasedLineCatalogue.Mbps[0] / LeasedLineCatalogue.GpuRackMbps,
             "leased: a 5 Gbps line carries 50 standard racks or 12 AI racks, as the limits count them");
         // a hall bought before the limit existed keeps running: over its plan it can add nothing, and nothing takes its racks away
@@ -247,6 +260,11 @@ internal static partial class Program
         UtilitiesState clamped = UtilitiesStore.Read(UtilitiesStore.Write(state), out _);
         RealLifeOverhaul.Utilities.Account c2 = clamped != null ? clamped.Find("Dock~1", Service.Internet) : null;
         Check(c2 != null && c2.LineStep == LeasedLineCatalogue.Steps, "leased: a step out of range in a save is brought to the largest");
+        line.LineStep = 6;
+        line.LineNext = 5;
+        UtilitiesState top = UtilitiesStore.Read(UtilitiesStore.Write(state), out _);
+        RealLifeOverhaul.Utilities.Account c3 = top != null ? top.Find("Dock~1", Service.Internet) : null;
+        Check(c3 != null && c3.LineStep == 6 && c3.LineNext == 5 && LeasedLineRules.Step(c3.LineStep - 1) == 5, "leased: a 1,000 Gbps line, and a change to 400 under way, survive the save");
     }
 
     private static void LeasedSources()
