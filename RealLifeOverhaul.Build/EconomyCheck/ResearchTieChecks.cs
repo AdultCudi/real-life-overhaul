@@ -414,7 +414,7 @@ internal static partial class Program
               && holdGuide.Contains("\"hold_lab_give\"") && holdGuide.Contains("\"hold_lab_most\"") && depGuide.Contains("\"dep_edge_reliability\"") && depGuide.Contains("\"dep_edge_security\"") && resGuide.Contains("\"research_pool_most\""),
             "research ties, words: the three guide pages say the ties and every figure they print is a fact of its page");
         Check(en.Contains("never past {dep_accuracy_most} out of 10") && depGuide.Contains("\"dep_accuracy_most\"") && depGuide.Contains("DeployCatalogue.AccuracyMost") && DeployViews.Ten(DeployCatalogue.AccuracyMost) == "15.0"
-              && en.Contains("A game studio does while <b>Game studio</b> is on in the options") && en.Contains("A game studio needs Game studio on.") && en.Contains("(<b>Competitors</b> in the game's own frame)") && en.Contains("Children are not drawn in detail."),
+              && en.Contains("A game studio does while <b>Game studio</b> is on in the options") && en.Contains("A game studio's lab needs the Game studio option on.") && en.Contains("(<b>Competitors</b> in the game's own frame)") && en.Contains("Children are not drawn in detail."),
             "research ties, words: the guide says the Accuracy mark may read above 10, that a game studio's lab needs its option, that the Rivals page is Competitors in the game's own frame and that children are not drawn in detail");
     }
 
