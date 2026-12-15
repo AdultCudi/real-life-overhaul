@@ -54,7 +54,7 @@ namespace RealLifeOverhaul.Ui
     /// <summary>What a section of a detail is made of.</summary>
     public enum WorkPart : byte
     {
-        Pairs, Checks, Bars, People, Text, Note, Amount
+        Pairs, Checks, Bars, People, Text, Note, Amount, Rows
     }
 
     /// <summary>One section of a detail: a capitals title, a note at its right, and its rows.</summary>
@@ -66,6 +66,7 @@ namespace RealLifeOverhaul.Ui
         public readonly List<WorkNeed> Checks = new List<WorkNeed>(6);
         public readonly List<WorkBar> Bars = new List<WorkBar>(6);
         public readonly List<WorkPerson> People = new List<WorkPerson>(6);
+        public readonly List<WorkFormRow> Rows = new List<WorkFormRow>();   // rows with a control of their own (Rows): a lever between its minus and plus, a person with a button
         public string Text;         // a paragraph (Text) or the words after the bold lead (Note)
         public string Lead;         // a note's bold first words
         public UiIcon NoteIcon = UiIcon.Info;

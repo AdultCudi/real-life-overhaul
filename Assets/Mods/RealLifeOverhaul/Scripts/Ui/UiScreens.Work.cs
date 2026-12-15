@@ -362,7 +362,16 @@ namespace RealLifeOverhaul.Ui
                 "reallife_university_col_rank", "reallife_university_withdrawn", "reallife_university_not_open", "reallife_university_league_withdrawn",
                 "reallife_university_league_later", "reallife_university_league_about", "reallife_university_line_audit_league", "reallife_university_row_runby",
                 "reallife_university_row_rank", "reallife_university_stat_rank", "reallife_university_row_offered", "reallife_university_why_unread",
-                "reallife_university_why_broken", "reallife_university_why_starting"
+                "reallife_university_why_broken", "reallife_university_why_starting",
+                // a school of the player's own: its levers, its children, the head and the candidates, what stands at the foot (Campus, Schools)
+                "reallife_schools_chip_yours", "reallife_schools_line_yours", "reallife_schools_sec_running", "reallife_schools_why_limit",
+                "reallife_schools_row_fee", "reallife_schools_button_fee_down", "reallife_schools_button_fee_up", "reallife_campus_col_classes",
+                "reallife_schools_button_class_close", "reallife_schools_button_class_open", "reallife_schools_row_pay", "reallife_schools_button_pay_down",
+                "reallife_schools_button_pay_up", "reallife_schools_row_scholar", "reallife_schools_button_scholar_down", "reallife_schools_button_scholar_up",
+                "reallife_schools_row_fund", "reallife_schools_button_fund_down", "reallife_schools_button_fund_up", "reallife_schools_row_sport_scholar",
+                "reallife_schools_button_sport_scholar_down", "reallife_schools_button_sport_scholar_up", "reallife_schools_sec_children",
+                "reallife_ui_pop_age", "reallife_schools_button_leave", "reallife_schools_button_enrol", "reallife_schools_line_full", "reallife_co_acc_hire",
+                "reallife_schools_line_net_one", "reallife_schools_button_sell", "reallife_schools_button_rename", "reallife_schools_button_rename_net"
             };
         }
     }

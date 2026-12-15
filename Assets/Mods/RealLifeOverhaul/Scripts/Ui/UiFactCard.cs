@@ -260,6 +260,14 @@ namespace RealLifeOverhaul.Ui
             Scrolled++;
         }
 
+        /// <summary>Counts what a card of another kind left out for want of any room at all (a money card, UtilitiesFace), so the screens check names its page too.</summary>
+        internal static void LeaveOut(string title, int lines, float height)
+        {
+            LeftOut += Math.Max(1, lines);
+            LeftOutPx += height;
+            LeftOutFirst = LeftOutFirst ?? (title ?? string.Empty) + " / its lines";
+        }
+
         private static void LeftOutOne(UiFactCardModel c, UiFactLine line, float height)
         {
             LeftOutPx += height;

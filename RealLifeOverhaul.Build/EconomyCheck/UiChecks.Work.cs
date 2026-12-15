@@ -100,6 +100,7 @@ internal static partial class Program
         var dead = new StringBuilder();
         var numbers = new StringBuilder();
         var chipFaults = new StringBuilder();
+        var keyTwice = new StringBuilder();
         int pressed = 0, kinds = 0;
         foreach (string id in ids)
         {
@@ -138,6 +139,14 @@ internal static partial class Program
                 WorkScreen screen = LaidWork(id, st);
                 var src = (UiSamples.SampleWork)screen.Source;
                 WorkPage page = screen.Page;
+                var keyed = new HashSet<UiAction>();
+                for (int a = 0; a < page.Acts.Length; a++)
+                {
+                    if (page.Model.Actions[a].Key != UiAction.Count && !page.Model.Actions[a].Disabled && !keyed.Add(page.Model.Actions[a].Key))
+                    {
+                        keyTwice.Append(" [" + id + " " + st + ": " + page.Model.Actions[a].Key + " again on '" + page.Model.Actions[a].Label + "']");
+                    }
+                }
                 for (int a = 0; a < page.Acts.Length; a++)
                 {
                     WorkDo d = page.Acts[a];
@@ -182,6 +191,8 @@ internal static partial class Program
         Check(dead.Length == 0, "work screens: every action, row, link and button of every state reaches its source as the kind it was drawn with, or says why not" + dead);
         Check(numbers.Length == 0, "work screens: no action of an app has a number that is the screen's own or between: apps start at 100" + numbers);
         Check(chipFaults.Length == 0, "work screens: a filter chip names the rows it holds, and pressing it shows that many" + chipFaults);
+        Check(keyTwice.Length == 0, "work screens: a key is one button's alone on every page" + keyTwice);
+        WorkLevers();
         Check(pressed > 150 && kinds > 100, "work screens: the walk pressed " + pressed + " things, " + kinds + " of them buttons");
         WorkWordsOnPages(ids);
         // The numbering is the wave's first fault: Career's actions met the screen's own filter, tab and back numbers.
@@ -326,6 +337,58 @@ internal static partial class Program
                 faults.Append(" [" + id + " " + st + " chip '" + label + "' shows " + shown + "]");
             }
         }
+    }
+
+    // A school of the player's own: its levers stand in its detail, each figure between the minus and the plus that are its own steps, one at its end greyed and answering
+    // nothing, and the foot keeps the few buttons that are left. As buttons at the foot the levers took eleven rows and stood over the school's figures (1.0.50).
+    private static void WorkLevers()
+    {
+        WorkScreen mine = LaidWork("campus", "schools_mine");
+        var src = (UiSamples.SampleWork)mine.Source;
+        var scene = new UiScene();
+        mine.Lay(scene, UiFrame.FullMenu(1.78f, "Work"), true, UiDefaultKeys.Keyboard);
+        int levers = 0, right = 0, ends = 0, held = 0;
+        for (int i = 0; i < scene.NodeCount; i++)
+        {
+            int command = scene.Nodes[i].Command, at = scene.Nodes[i].Arg;
+            if (command != WorkCmd.NudgeLess && command != WorkCmd.NudgeMore)
+            {
+                continue;
+            }
+            levers++;
+            int own = command == WorkCmd.NudgeLess ? at : at + 1;
+            WorkDo act = mine.Page.Acts[own];
+            src.Done.Clear();
+            src.Expect = act;
+            bool did = mine.Press(command, at);
+            if (scene.Nodes[i].Disabled)
+            {
+                ends++;
+                held += !did && src.Done.Count == 0 && !act.Any ? 1 : 0;
+            }
+            else
+            {
+                right += did && src.Done.Count == 1 && src.Done[0].Kind >= 203 && src.Done[0].Kind <= 208 && src.Done[0].Arg == (command == WorkCmd.NudgeLess ? 32 : 33) ? 1 : 0;
+            }
+        }
+        Check(levers == 12 && ends == 2 && held == 2 && right == 10, "work levers: a school's six levers each have a minus and a plus in its detail that are its own steps (" + right + " of "
+            + (levers - ends) + "), and one at its end is greyed and answers nothing (" + held + " of " + ends + ")");
+        var rows = new HashSet<int>();
+        float foot = float.MaxValue, figures = 0f;
+        for (int i = 0; i < scene.NodeCount; i++)
+        {
+            if (scene.Nodes[i].Command == UiAppWindow.ActionCommand && scene.Nodes[i].Clip < 0 && mine.Page.Acts[scene.Nodes[i].Arg].Kind >= 100)
+            {
+                rows.Add((int)scene.Nodes[i].Y);
+                foot = Math.Min(foot, scene.Nodes[i].Y);
+            }
+        }
+        for (int i = 0; i < scene.ItemCount; i++)
+        {
+            figures = scene.Items[i].Text == "412 / 480" && scene.Items[i].Style == UiStyle.Number ? scene.Items[i].Y + scene.Items[i].H : figures;
+        }
+        Check(rows.Count >= 1 && rows.Count <= 3 && figures > 0f && figures < foot, "work levers: the foot of the player's school holds " + rows.Count
+            + " rows of buttons, under its figures (they end at " + figures + ", the buttons begin at " + foot + ")");
     }
 
     // Back steps out of a sub page first, and is left to the host on a page with none; amounts step; a typed figure and a typed name are kept.

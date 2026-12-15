@@ -46,11 +46,22 @@ namespace RealLifeOverhaul.Ui
             return _buttons.Count - 1;
         }
 
-        /// <summary>A button of a detail or a page from its act; the first of a row's is the main one (F) and the second P.</summary>
+        /// <summary>A button of a detail or a page from its act; the first of a row's is the main one (F) and the second P, and a key is one button's alone.</summary>
         public int Act(WorkAct a, int rowId, int place)
         {
-            return Button(a.Label, a.Style, a.Icon, place == 0 && a.Style == UiButtonKind.Primary ? UiAction.Alt : place <= 1 && a.Style == UiButtonKind.Secondary ? UiAction.Option
-                : UiAction.Count, Do(a.Kind, a.Arg != 0 ? a.Arg : rowId, a.Why, a.Opens));
+            UiAction key = place == 0 && a.Style == UiButtonKind.Primary ? UiAction.Alt : place <= 1 && a.Style == UiButtonKind.Secondary ? UiAction.Option : UiAction.Count;
+            return Button(a.Label, a.Style, a.Icon, Taken(key) ? UiAction.Count : key, Do(a.Kind, a.Arg != 0 ? a.Arg : rowId, a.Why, a.Opens));
+        }
+
+        // A detail whose first two buttons are both plain ones would show P on each, and the key would press the first alone.
+        private bool Taken(UiAction key)
+        {
+            bool taken = false;
+            for (int i = 0; i < _buttons.Count && key != UiAction.Count && !taken; i++)
+            {
+                taken = _buttons[i].Key == key && !_buttons[i].Disabled;
+            }
+            return taken;
         }
 
         /// <summary>A filter chip: a choice of the page, chosen in the accent.</summary>

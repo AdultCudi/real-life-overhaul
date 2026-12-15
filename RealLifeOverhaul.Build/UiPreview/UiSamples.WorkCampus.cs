@@ -29,7 +29,7 @@ internal static partial class UiSamples
         WorkTab results = ResultsTab(w, state);
         WorkTab skills = SkillsTab(w);
         WorkTab family = FamilyTab(w, state);
-        WorkTab schools = SchoolsTab(w);
+        WorkTab schools = SchoolsTab(w, state == "schools_mine");
         app.Tabs = new[] { courses, study, results, skills, family, schools };
         app.Nav = new[] { WkNav(UiIcon.Books, w.T("reallife_campus_tab_courses", "Courses")),
             WkNav(UiIcon.Calendar, w.T("reallife_campus_tab_studying", "Studying"), studying && study.Rows.Count > 0 ? study.Rows.Count.ToString() : null),
@@ -340,7 +340,51 @@ internal static partial class UiSamples
         return t;
     }
 
-    private static WorkTab SchoolsTab(UtilitiesWords w)
+    // A school the player runs, as the live source writes it (CampusLive.Running): six levers with two of them at an end, a child there and one who is not, the head and
+    // the week's candidates, the network's sentence, and the three buttons at the foot.
+    private static void SchoolMine(UtilitiesWords w, WorkRow r)
+    {
+        r.Sections.Clear();
+        r.Acts.Clear();
+        r.Chip = r.Status = w.T("reallife_schools_chip_yours", "Yours");
+        r.Sentence = Sx(w, "reallife_schools_line_yours");
+        var run = new WorkSection { Part = WorkPart.Rows, Title = Sx(w, "reallife_schools_sec_running") };
+        string[][] levers =
+        {
+            new[] { "reallife_schools_row_fee", "$65.00", "reallife_schools_button_fee_down", "reallife_schools_button_fee_up" },
+            new[] { "reallife_campus_col_classes", "14", "reallife_schools_button_class_close", "reallife_schools_button_class_open" },
+            new[] { "reallife_schools_row_pay", "130%", "reallife_schools_button_pay_down", "reallife_schools_button_pay_up" },
+            new[] { "reallife_schools_row_scholar", "0%", "reallife_schools_button_scholar_down", "reallife_schools_button_scholar_up" },
+            new[] { "reallife_schools_row_fund", "1 / 4", "reallife_schools_button_fund_down", "reallife_schools_button_fund_up" },
+            new[] { "reallife_schools_row_sport_scholar", "5%", "reallife_schools_button_sport_scholar_down", "reallife_schools_button_sport_scholar_up" }
+        };
+        string limit = Sx(w, "reallife_schools_why_limit");
+        for (int i = 0; i < levers.Length; i++)
+        {
+            run.Rows.Add(CampusBands.Lever(Sx(w, levers[i][0]), levers[i][1], WkAct(203 + i, Sx(w, levers[i][2]), UiButtonKind.Secondary, UiIcon.Minus, i == 3 ? limit : null, false, 32),
+                WkAct(203 + i, Sx(w, levers[i][3]), UiButtonKind.Secondary, UiIcon.Plus, i == 2 ? limit : null, false, 33)));
+        }
+        r.Sections.Add(run);
+        var kids = new WorkSection { Part = WorkPart.Rows, Title = Sx(w, "reallife_schools_sec_children") };
+        kids.Rows.Add(CampusBands.Person("Theo Hayes", w.F("reallife_ui_pop_age", "Age {age}", "age", "9"), null, WkAct(211, Sx(w, "reallife_schools_button_leave"), UiButtonKind.Secondary, UiIcon.None, null, false, 1)));
+        kids.Rows.Add(CampusBands.Person("Ada Hayes", w.F("reallife_ui_pop_age", "Age {age}", "age", "7"), null, WkAct(210, Sx(w, "reallife_schools_button_enrol"), UiButtonKind.Secondary, UiIcon.None,
+            Sx(w, "reallife_schools_line_full"), false, 2)));
+        r.Sections.Add(kids);
+        var heads = new WorkSection { Part = WorkPart.Rows, Title = w.T("reallife_work_the_head", "The head") };
+        string hire = w.T("reallife_co_acc_hire", "Hire");
+        heads.Rows.Add(CampusBands.Person("Marta Lindqvist", w.F("reallife_work_head_skill_line", "Head teacher, skill {n}", "n", "64"), null, null));
+        heads.Rows.Add(CampusBands.Person("Ryan Buzard", w.F("reallife_work_head_skill_line", "Head teacher, skill {n}", "n", "71"), "$14,200", WkAct(209, hire, UiButtonKind.Secondary, UiIcon.None, null, false, 40)));
+        heads.Rows.Add(CampusBands.Person("Norma Noon", w.F("reallife_work_head_skill_line", "Head teacher, skill {n}", "n", "58"), "$11,600", null));
+        heads.Rows.Add(CampusBands.Person("Bartholomew Featherstone", w.F("reallife_work_head_skill_line", "Head teacher, skill {n}", "n", "83"), "$16,600",
+            WkAct(209, hire, UiButtonKind.Secondary, UiIcon.None, null, false, 42)));
+        r.Sections.Add(heads);
+        r.Sections.Add(new WorkSection { Part = WorkPart.Text, Text = w.F("reallife_schools_line_net_one", "With a second school your back office starts to save.", "step", "5", "most", "20") });
+        r.Acts.Add(WkAct(201, Sx(w, "reallife_schools_button_sell"), UiButtonKind.Secondary, UiIcon.Coin, null, false, 32));
+        r.Acts.Add(WkAct(214, Sx(w, "reallife_schools_button_rename"), UiButtonKind.Secondary, UiIcon.Pencil, null, false, 32));
+        r.Acts.Add(WkAct(215, Sx(w, "reallife_schools_button_rename_net"), UiButtonKind.Secondary, UiIcon.Pencil, null, false, 32));
+    }
+
+    private static WorkTab SchoolsTab(UtilitiesWords w, bool mine = false)
     {
         var t = new WorkTab { Shape = WorkShape.Table };
         t.Columns = new[] { WkCol(w.T("reallife_campus_col_school", "School"), UiCellKind.Tile), WkCol(w.T("reallife_career_col_where", "Where"), UiCellKind.Text, 160),
@@ -385,6 +429,10 @@ internal static partial class UiSamples
             head.People.Add(new WorkPerson { Name = heads[i], Role = w.F("reallife_work_head_skill_line", "Head teacher, skill {n}", "n", (62 + i * 7).ToString()) });
             r.Sections.Add(head);
             r.Acts.Add(WkAct(107, w.T("reallife_work_show_school", "Show school"), UiButtonKind.Primary, UiIcon.Locate, null, true, r.Id));
+            if (mine && i == 0)
+            {
+                SchoolMine(w, r);
+            }
             t.Rows.Add(r);
         }
         t.Stats.Add(new KeyValuePair<string, string>(w.T("reallife_work_stat_pupils", "Pupils in all"), "1,456"));

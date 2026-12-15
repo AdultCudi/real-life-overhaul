@@ -120,6 +120,7 @@ namespace RealLifeOverhaul.Ui
         private static int Nearest(UiScene s, int from, int dx, int dy, bool sameRegion)
         {
             s.NodeBox(from, out float fx, out float fy, out float fw, out float fh);
+            fy = InPane(s, from, fy, fh);
             int layer = s.Nodes[from].Layer;
             byte region = s.Nodes[from].Region;
             short list = s.Nodes[from].List;
@@ -176,6 +177,18 @@ namespace RealLifeOverhaul.Ui
         {
             ref UiClip c = ref s.Clips[clip];
             return y + h > c.Y + 0.5f && y < c.Y + c.H - 0.5f;
+        }
+
+        // Where a target stands as the player sees it when the focus is on it: the host scrolls its pane to show it, so one that the pane holds out of view now stands at that edge.
+        private static float InPane(UiScene s, int node, float y, float h)
+        {
+            short clip = s.Nodes[node].Clip;
+            if (clip < 0 || s.Clips[clip].Pane <= 0)
+            {
+                return y;
+            }
+            ref UiClip c = ref s.Clips[clip];
+            return Math.Max(c.Y, Math.Min(y, c.Y + c.H - h));
         }
 
         // A card whose lines scroll (a pane, UiFactCard) and that shows none of its targets: the one nearest to what it shows stands at the pane's edge, so the pad gets into the card and the

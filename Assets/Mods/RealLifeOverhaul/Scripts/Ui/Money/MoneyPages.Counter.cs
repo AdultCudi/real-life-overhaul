@@ -208,7 +208,8 @@ namespace RealLifeOverhaul.Ui
                 float room = bottom - cy;
                 if (room < UiTokens.S16 * 2f)
                 {
-                    break;
+                    UiFactCard.LeaveOut(m.Cards[k].Title, m.Cards[k].Lines.Length, need[k]);
+                    continue;
                 }
                 // Each card gets what it needs while the cards after it keep a share of the room (a sixth each, or what they need if less).
                 float later = 0f;
@@ -236,6 +237,7 @@ namespace RealLifeOverhaul.Ui
                 float room = bottom - top[col];
                 if (room < UiTokens.S16 * 2f)
                 {
+                    UiFactCard.LeaveOut(m.Cards[k].Title, m.Cards[k].Lines.Length, UtilitiesFace.CardHeight(m.Cards[k], cw, keys, true));
                     continue;
                 }
                 float used = UtilitiesFace.Card(s, at.InRegion(2), m.Cards[k], cx, top[col], cw, room, MoneyCommands.CardSwitch + k, MoneyCommands.CardLess + k, MoneyCommands.CardMore + k,
