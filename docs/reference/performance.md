@@ -105,7 +105,7 @@ Every kind of thing the mod puts in the world, and how each is kept from costing
 | bus stops (pole, shelter, bench, lettering, strips) | culled here | every place of the city (26) is dressed while the city is loaded; the bay's paint already ends at 120 m |
 | police station fronts and their parked patrol cars | culled here | dressed within 260 m and taken in beyond 330 m: drawn only to 200 m in between |
 | the university's, the courthouse's and the driving school's signs | culled here | they stand all session |
-| help-wanted boards, newspaper kiosks | culled here | they stand all session |
+| help-wanted boards, newspaper kiosks, cash machines | culled here | they stand all session |
 | hotel fronts, data centre fronts, bike docks and stands | their own distance | dressed within 150 m, 160 m and 90 m |
 | the living city's stalls, carts, brooms and cones; civic stands and dressed sites | their own distance | taken away beyond 150 m (out of view beyond 95 m), 160 m and 175 m |
 | a parked patrol car with officers (`PolicePresence`) | its own distance | put out 45 to 95 m away out of view, taken away beyond 175 m |

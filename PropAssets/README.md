@@ -770,6 +770,12 @@ Scenes: `scene_server_room`, `scene_hq_lobby`, `scene_tech_office`, `scene_dc_fr
 15 decals), 465 024 pixels with their gutters (the floor tiles at 128 x 128). Module total 2 966 triangles.
 <!-- end: tech -->
 
+## The second bundle's street furniture (`models\<id>\`, modelled in Blender)
+
+| id | size (X x Y x Z, Unity) | triangles | material | pivot and facing | use |
+|---|---|---|---|---|---|
+| `atm` | 0.90 x 1.90 x 0.48 | 290 | glow | ground centre of the footprint; **the screen, keypad, card reader and cash drawer face +Z**, the back is a plain panel | a cash machine beside every bank's door (`Scripts\Economy\Pocket\Atm\AtmPoints`, the prop id `atm`): the plinth 0.10 m, the steel cabinet to 1.72 m, a blue header over the whole width to 1.90 m; a lit screen 0.44 x 0.40 m with three keys each side at 1.16 to 1.56 m, a keypad of twelve keys on a slanted shelf at 1.0 m, the card reader beside it, the cash drawer with its green light at 0.70 to 0.88 m. Plain finishes only (swatches `steel_dark`, `paint_blue`, `gloss_black`, `glass`, `aluminium`, `plastic_green`, `lens_amber`, `rubber_black`). The model script is kept outside the repository; the budget is 600. While the bundle lacks it `Jobs\JobProps` draws a box stand-in of the same size |
+
 ## Fit to the character
 
 `CharacterAssets\scripts\extract_reference.py <game data> PropAssets\_reference PropAssets\_tools\pylib` (needs

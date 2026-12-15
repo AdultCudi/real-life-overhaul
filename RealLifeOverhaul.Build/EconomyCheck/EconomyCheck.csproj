@@ -1723,5 +1723,12 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Social\SocialPassionCatalogue.cs" Link="Mod\SocialPassionCatalogue.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Social\SocialMomentCatalogue.cs" Link="Mod\SocialMomentCatalogue.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\CityLife\SiteGroundRules.cs" Link="Mod\SiteGroundRules.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Pocket\PocketCatalogue.cs" Link="Mod\Pocket\PocketCatalogue.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Pocket\PocketKeys.cs" Link="Mod\Pocket\PocketKeys.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Pocket\PocketRules.cs" Link="Mod\Pocket\PocketRules.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Pocket\PocketState.cs" Link="Mod\Pocket\PocketState.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Pocket\PocketStore.cs" Link="Mod\Pocket\PocketStore.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Pocket\Pocket.cs" Link="Mod\Pocket\Pocket.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Pocket\Atm\AtmRules.cs" Link="Mod\Pocket\AtmRules.cs" />
   </ItemGroup>
 </Project>

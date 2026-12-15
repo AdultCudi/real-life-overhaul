@@ -13,7 +13,7 @@ namespace RealLifeOverhaul
     internal sealed class PlayerMuggingScene : CrimeScene
     {
         private const int Approach = 0, Demand = 1, Getaway = 2;
-        internal const float Share = 0.15f;   // of the cash carried
+        internal const float Share = 0.15f;   // of the cash carried (three times that of the pocket while Cash and ATMs is on)
         internal const int Least = 20;        // dollars at the start's prices
         internal const int Most = 400;        // dollars at the start's prices
 
@@ -28,7 +28,7 @@ namespace RealLifeOverhaul
 
         protected override bool Stage(in CrimeSetup setup, float now)
         {
-            if (PlayerHelper.IsUsingVehicle || HudConfirm.isOpen || Crime.Cash < Prices.At(Least) * 2
+            if (PlayerHelper.IsUsingVehicle || HudConfirm.isOpen || Crime.Carried < Prices.At(Least) * 2
                 || !StreetSpots.PavementAround(setup.Player, 10f, 18f, true, out Vector3 from)
                 || !First.Enter(from, ActorLook.Civilian, 3f, onRoad: true))
             {
@@ -142,7 +142,7 @@ namespace RealLifeOverhaul
             First.Quiet();
             if (_complied)
             {
-                int taken = Crime.Rob(Share, Least, Most, "reallife_transaction_mugging");
+                int taken = Crime.Rob(Share, Least, Most, "reallife_transaction_mugging", carried: true);
                 ModState.AddModifier(ModState.Robbed);
                 ConcludeAmount("complied", taken, NotificationType.Error);
             }
@@ -154,7 +154,7 @@ namespace RealLifeOverhaul
             else
             {
                 Permadeath.Verdict fate = Permadeath.Mortality.Judge(Permadeath.DeathCause.Mugging);
-                int taken = Crime.Rob(Share * 0.5f, Least, Most / 2, "reallife_transaction_mugging");
+                int taken = Crime.Rob(Share * 0.5f, Least, Most / 2, "reallife_transaction_mugging", carried: true);
                 First.Gesture(Punch);
                 if (fate == Permadeath.Verdict.Death && Permadeath.Mortality.Die(Permadeath.DeathCause.Mugging))
                 {

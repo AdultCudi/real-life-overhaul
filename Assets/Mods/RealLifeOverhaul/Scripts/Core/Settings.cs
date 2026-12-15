@@ -303,6 +303,7 @@
         public const string LivingSuppliersId = "living_suppliers";
         public const string EconomyBrandsId = "economy_brands";
         public const string EconomyBanksId = "economy_banks";
+        public const string EconomyPocketId = "economy_pocket";
         public const string MinimapId = "nav_minimap";
         public const string GpsId = "nav_gps";
         public const string MinimapRotateId = "nav_rotate";
@@ -781,6 +782,7 @@
         public static bool LivingSuppliers = true;       // ...a choice of wholesalers, fixed price contracts under take or pay, late or short deliveries, the rivals by the same rules (Suppliers)
         public static bool EconomyBrands = true;         // brands and franchises (off: none of it runs, nothing is paid and footfall is without it)
         public static bool EconomyBanks = true;          // the Banks app
+        public static bool EconomyPocket = false;        // cash on you: part of the account is carried, street stalls take only that, thieves take only that (off: the game as it is)
         public static bool Minimap = true;               // the minimap on the HUD while out in the city
         public static bool Gps = true;                   // a route along the roads to the game's destination, with the next turn
         public static bool MinimapRotate = true;         // the minimap turns with the player (off: north is up)
@@ -1327,6 +1329,7 @@
             LivingSuppliers = Bool(modId, LivingSuppliersId, LivingSuppliers);
             EconomyBrands = Bool(modId, EconomyBrandsId, EconomyBrands);
             EconomyBanks = Bool(modId, EconomyBanksId, EconomyBanks);
+            EconomyPocket = Bool(modId, EconomyPocketId, EconomyPocket);
             Minimap = Bool(modId, MinimapId, Minimap);
             Gps = Bool(modId, GpsId, Gps);
             MinimapRotate = Bool(modId, MinimapRotateId, MinimapRotate);

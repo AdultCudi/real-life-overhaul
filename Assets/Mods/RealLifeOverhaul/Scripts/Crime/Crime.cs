@@ -30,8 +30,17 @@ namespace RealLifeOverhaul
             }
         }
 
-        /// <summary>What the player has in hand, never negative.</summary>
+        /// <summary>
+        /// What the player has to pay with, never negative: the whole account, as it always was. Fines, bail, fees, the courts, a break-in repair, a
+        /// scam call and a hold-up at the player's own till read this, whatever Cash and ATMs says.
+        /// </summary>
         public static float Cash => SaveGameManager.Current != null ? Mathf.Max(0f, SaveGameManager.Current.Money) : 0f;
+
+        /// <summary>
+        /// What a thief can reach, never negative: the cash on the player while Cash and ATMs is on (money left in the account is out of a thief's
+        /// reach), else the whole account as it always was.
+        /// </summary>
+        public static float Carried => RealLifeOverhaul.Economy.Pocket.Active ? RealLifeOverhaul.Economy.Pocket.Carried : Cash;
 
         /// <summary>A police fine, charged in full even into the red (as the game allows), always with a toast naming the amount.</summary>
         public static void Fine(int amount, string messageKey)
@@ -44,12 +53,29 @@ namespace RealLifeOverhaul
             ShowAmount(NotificationType.Error, messageKey, amount, 10f);
         }
 
-        /// <summary>A criminal takes a share of the cash in hand, within a floor and a cap at today's prices. Returns what was taken.</summary>
-        public static int Rob(float share, int atLeast, int atMost, string transactionKey)
+        /// <summary>
+        /// A criminal takes a share of the cash in hand, within a floor and a cap at today's prices. Returns what was taken. A thief who takes what
+        /// the player carries (<paramref name="carried"/>) takes only the pocket while Cash and ATMs is on, three times the share but never over
+        /// its most, and never touches the account; any other call, and every call with the layer off, takes its share of the whole account.
+        /// </summary>
+        public static int Rob(float share, int atLeast, int atMost, string transactionKey, bool carried = false)
         {
             if (SaveGameManager.Current == null)
             {
                 return 0;
+            }
+            if (carried && RealLifeOverhaul.Economy.Pocket.Active)
+            {
+                long stolen = RealLifeOverhaul.Economy.PocketRules.Theft(RealLifeOverhaul.Economy.Pocket.Carried, RealLifeOverhaul.Economy.PocketRules.TheftShare(share),
+                    Prices.At(atLeast), Prices.At(atMost));
+                if (stolen <= 0L)
+                {
+                    return 0;
+                }
+                int took = (int)Math.Min(stolen, int.MaxValue);
+                RealLifeOverhaul.Economy.BizBooks.Book(-took, new TransactionInfo(transactionKey), null, null, force: true);
+                RealLifeOverhaul.Economy.Pocket.Stolen(took);
+                return took;
             }
             float cash = Cash;
             int amount = Mathf.RoundToInt(Mathf.Clamp(cash * share, Prices.At(atLeast), Prices.At(atMost)) / 5f) * 5;

@@ -103,10 +103,21 @@ namespace RealLifeOverhaul.Leisure
             LeisureKind kind = _offer;
             string refusal;
             bool begun = kind == LeisureKind.Rack ? ClothesScreen.OpenShop(out refusal) : StartActivity(kind, null, false, out refusal);
-            if (!begun && refusal != null)
+            if (!begun && refusal != null && !TellShort(kind, refusal))
             {
                 Notifications.Show(NotificationType.Warning, refusal, null, 6f);
             }
+        }
+
+        // Chess and fishing refused for want of cash on the player (Cash and ATMs): the notice with the price and the nearest machine, as the coffee cart's, not a line with neither.
+        private static bool TellShort(LeisureKind kind, string refusal)
+        {
+            if (refusal != "reallife_pocket_no_cash_on_you")
+            {
+                return false;
+            }
+            return kind == LeisureKind.Chess ? RealLifeOverhaul.Economy.Pocket.Tell(ChessGame.Stake, "reallife_transaction_chess_stake")
+                : kind == LeisureKind.Fishing && RealLifeOverhaul.Economy.Pocket.Tell(Fishing.Bait, "reallife_transaction_fishing_bait");
         }
     }
 }

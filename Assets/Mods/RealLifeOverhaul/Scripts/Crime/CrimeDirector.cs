@@ -351,7 +351,7 @@ namespace RealLifeOverhaul
             have |= Settings.Police ? CrimeNeed.PatrolCars : CrimeNeed.None;
             have |= TrafficTools.Ready ? CrimeNeed.Traffic : CrimeNeed.None;
             have |= Settings.Ragdolls ? CrimeNeed.Ragdolls : CrimeNeed.None;
-            have |= Crime.Cash >= Prices.At(CashLeast) ? CrimeNeed.Cash : CrimeNeed.None;
+            have |= Crime.Carried >= Prices.At(CashLeast) ? CrimeNeed.Cash : CrimeNeed.None;
             if (forced || (Settings.CrimeAgainstPlayer && TimeHelper.CurrentDay - _lastPlayerCrimeDay >= PlayerCrimeRestDays))
             {
                 have |= CrimeNeed.AgainstPlayer;

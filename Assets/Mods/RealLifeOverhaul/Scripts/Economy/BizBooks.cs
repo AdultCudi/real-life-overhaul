@@ -10,7 +10,8 @@ namespace RealLifeOverhaul.Economy
     /// balance. What BizMan shows of a business, its average daily income and the Finance app's pages, is the game's daily statement,
     /// which the game builds from its own tills; the mod's lines reach it by their address and their key (<see cref="BizLines"/>,
     /// <see cref="GameBooks.Refresh"/>, once a day, as the day's books are brought up to date). This call sees that every line at a
-    /// business has a key the table knows, and says so once in the log when one has not. COST: one dictionary look-up per payment, no allocation.
+    /// business has a key the table knows, and says so once in the log when one has not. With cash on you on (<see cref="Pocket"/>) it also asks the
+    /// pocket before and after each payment. COST: one dictionary look-up per payment, and one bool with the layer off; no allocation.
     /// </summary>
     public static class BizBooks
     {
@@ -27,6 +28,22 @@ namespace RealLifeOverhaul.Economy
         /// <paramref name="address"/> is given, dated <paramref name="dayOfTransaction"/> or today.
         /// </summary>
         public static bool Book(float amount, TransactionInfo transactionInfo, int? dayOfTransaction = null, Address address = null, bool force = false, bool showNotification = false)
+        {
+            if (!Pocket.Active)
+            {
+                return Send(amount, transactionInfo, dayOfTransaction, address, force, showNotification);   // the layer is off: the game's own booking, as without it
+            }
+            // Cash on you (Economy/Pocket): a cash-only payment the pocket cannot make is refused here, the pocket pays or receives what the key's kind says.
+            if (Pocket.Enter(amount, transactionInfo?.Type, force, out PocketBooking booking))
+            {
+                return false;
+            }
+            bool booked = Send(amount, transactionInfo, dayOfTransaction, address, force, showNotification);
+            Pocket.Leave(booking, booked);
+            return booked;
+        }
+
+        private static bool Send(float amount, TransactionInfo transactionInfo, int? dayOfTransaction, Address address, bool force, bool showNotification)
         {
             if (address != null && transactionInfo != null && BizLines.Of(transactionInfo.Type) == BizLine.Unlisted)
             {

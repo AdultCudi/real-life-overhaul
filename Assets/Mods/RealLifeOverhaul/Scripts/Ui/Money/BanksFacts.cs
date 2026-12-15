@@ -149,6 +149,9 @@ namespace RealLifeOverhaul.Ui
         public bool Lends;              // the rating reaches the threshold
         public int Halves;              // stars in halves
         public float Cash;
+        public bool PocketOn;           // Cash and ATMs is on: the account in three parts, and the cash movements
+        public float PocketCash, PocketFree, PocketHeld;
+        public string[] PocketMoveLabels = new string[0], PocketMoveValues = new string[0];   // the newest first
         public bool IsHouse;            // this bank holds your cash
         public string HouseName = string.Empty;
         public float Owed, Tomorrow;    // here

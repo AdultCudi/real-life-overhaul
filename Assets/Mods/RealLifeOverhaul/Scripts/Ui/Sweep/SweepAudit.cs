@@ -93,6 +93,9 @@ namespace RealLifeOverhaul.Ui
             Row("Car Showroom", "Sell, scrap, hire out", "a yes or no box", AuditWindow.Question, Question, "Economy/Dealer/"),
             Face("Services", "Cleaning, Sale, Rivals tabs", "services", "Economy/Services/"),
             Row("Services", "Start, end or sell a service", "a yes or no box", AuditWindow.Question, Question, "Economy/Services/"),
+            Row("Cash machines", "A cash machine at a bank's door", "the card over the machine", AuditWindow.Prompt, Prompt, "Economy/Pocket/"),
+            Row("Cash machines", "Use the machine: withdraw, deposit", "the dialogue", AuditWindow.Dialog, Dialog, "Economy/Pocket/"),
+            Row("Cash machines", "Other amount", "the typed amount", AuditWindow.TextInput, Text, "Economy/Pocket/"),
 
             // ---------------------------------------------------------------------------------------------------- Construction
             Face("Construction", "Land, Market, Projects, Crews, Hire, Refit, Redevelop, Park, Hedge, Show flat", "construction", "Construction/"),

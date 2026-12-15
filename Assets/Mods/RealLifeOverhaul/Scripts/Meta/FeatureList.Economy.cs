@@ -300,6 +300,7 @@ namespace RealLifeOverhaul.Meta
                 .Fact("bank_third_limit", () => Whole(Economy.BankRules.Of(2).LimitPercent) + "%")
                 .Fact("bank_third_fee", () => Whole(Economy.BankRules.Of(2).FeePercent) + "%")
                 .Test("reallife_bank_test_check", "reallife_bank_test_open");
+            Economy.PocketGuide.Register();
 
             Economy.CompanyGuide.AddFacts(Features.Add("economy_company", "reallife_meta_title_economy_company")
                 .Group("reallife_co_header")

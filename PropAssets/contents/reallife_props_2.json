@@ -16,6 +16,17 @@
  ],
  "props": [
   {
+   "id": "atm",
+   "mesh": "atm",
+   "triangles": 290,
+   "material": "glow",
+   "size": [
+    0.9,
+    1.9,
+    0.484
+   ]
+  },
+  {
    "id": "birchwood_hall",
    "mesh": "birchwood_hall",
    "triangles": 2756,

@@ -94,6 +94,7 @@ namespace RealLifeOverhaul.Ui
             int halves = (score.Value - CreditCatalogue.ScoreMin) * 10 / Math.Max(1, CreditCatalogue.ScoreMax - CreditCatalogue.ScoreMin);
             f.Halves = halves < 0 ? 0 : halves > 10 ? 10 : halves;
             f.Cash = save.Money;
+            ReadPocket(f, tab == BanksBuild.Accounts);
             f.ProductsOn = Settings.EconomyProducts && desk.Running;
             f.Headroom = DaySeriesRules.Headroom(score.Value, CreditCatalogue.LendingThreshold, CreditCatalogue.ScoreMax);
             ProductAnswer gate = desk.Gate();
@@ -122,6 +123,26 @@ namespace RealLifeOverhaul.Ui
                 case BanksBuild.Apply: ReadApply(f, desk, score, view, save.Day); break;
                 case BanksBuild.Rating: ReadRating(f, score); break;
                 default: ReadAccounts(f, desk, view, save.Day); break;
+            }
+        }
+
+        // Cash on you: the three parts of the account and, on the Accounts tab, the newest cash movements; nothing at all with the layer off.
+        private static void ReadPocket(BanksFacts f, bool moves)
+        {
+            PocketReadout r = Pocket.Read();
+            f.PocketOn = r.Active;
+            f.PocketCash = r.Pocket;
+            f.PocketFree = r.Free;
+            f.PocketHeld = r.Held;
+            PocketState state = r.Active && moves ? Pocket.State : null;
+            int n = state != null ? Math.Min(PocketCatalogue.MovesShown, state.Moves.Count) : 0;
+            f.PocketMoveLabels = n > 0 ? new string[n] : new string[0];
+            f.PocketMoveValues = n > 0 ? new string[n] : new string[0];
+            for (int i = 0; i < n; i++)
+            {
+                PocketMove m = state.Moves[state.Moves.Count - 1 - i];
+                f.PocketMoveLabels[i] = PocketText.MoveLine(m);
+                f.PocketMoveValues[i] = FinanceText.Money(m.Amount);
             }
         }
 

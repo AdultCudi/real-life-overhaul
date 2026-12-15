@@ -111,6 +111,7 @@ The speed in the Guide is the `ride_speed` fact (`OffenceRules.FootMost` in km/h
 - A crime is one of the large street scenes ([`Wiring.Scenes`](../reference/wiring.md#one-street-scene-at-a-time-wiringscenes)) and casts its people from the shared pool ([Street scenes](street-scenes.md)).
 - `PoliceAttention` and `Traffic/PolicePursuit` catch the player and charge the roadside fines once; Law and Justice take it from there. See [Who does what at an arrest](../reference/wiring.md#who-does-what-at-an-arrest).
 - Every staged crime is reported to the paper with `News.Report`.
+- With [Cash and ATMs](economy-pocket.md) on, a mugging or a pickpocket takes only the cash the player carries (`Crime.Rob(..., carried: true)`, gated by `Crime.Carried`); `Crime.Cash` stays the whole account for the courts, bail and fines, and a break-in or scam call reaches the account.
 
 ## Adding a crime
 

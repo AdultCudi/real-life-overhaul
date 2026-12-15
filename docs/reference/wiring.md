@@ -27,6 +27,7 @@ An adapter never throws into its caller: a fault is logged once per place (`Wiri
 | `EconomyLinks.cs` | `Economy.EconomyBridges` (the record the credit rating reads, the fines and court debts the Finance app lists), the Finance rows of the Planner, and the banks' own terms put back on unload |
 | `FamilyLinks.cs` | `FamilyBridges.Social`, `Home`, `Law` and `SocialLinks.PartnerChanged` |
 | `RoommateLinks.cs` | `RoommateBridges`: whether the partner lives in, the friends who could move in; `SocialLinks.LivesWith`: a roommate, or somebody answering the notice, is not let go when the player loses touch |
+| `Wiring.PocketLinks.cs` | cash on you and the cash machines: the investors' floor of the wallet, so the pocket is never carried out of the investors' part; the interact-key arbiter (`JobDirector.AtmKey`) and the machine finder of the city's life (`AtmActivity.Machine`) |
 | `DebtLinks.cs` | the credit desk and the private lender: a lender's claim as one of Justice's civil suits, whether the player is held, a free stretch of kerb |
 | `CityLinks.cs` | `CityBridges`: the season and weather, business pressure's footfall, copycat rivals and morning roll |
 | `CompanyLinks.cs` | `CompanyBridges`: business pressure's footfall, closures, disputes, rivals, resignations (once, `Core/StaffLeave`), audits and inspections; a tax case with Justice; one rival's offer to an employee at a time: `CompanyBridges.Held` (the tech sector's offers and notices) and `BusinessDirector.Held` (the company's and the tech sector's, for business pressure's poaching) |

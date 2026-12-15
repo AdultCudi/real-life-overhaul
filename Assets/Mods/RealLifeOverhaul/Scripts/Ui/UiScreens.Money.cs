@@ -14,7 +14,7 @@ namespace RealLifeOverhaul.Ui
                 "reallife_econ_app", "reallife_econ_tab_overview", "reallife_econ_tab_credit", "reallife_econ_tab_borrow", "reallife_econ_tab_cash",
                 "reallife_econ_tab_accounts", "reallife_rival_title", "reallife_money_nav_rivals", "reallife_fame_title", "reallife_fin_col_debt",
                 "reallife_fin_col_owed", "reallife_fin_col_rate", "reallife_fin_col_day", "reallife_fin_col_left", "reallife_fin_group_money",
-                "reallife_fin_group_city", "reallife_fin_score",
+                "reallife_fin_group_city", "reallife_fin_score", "reallife_pocket_row_pocket", "reallife_pocket_row_free", "reallife_pocket_row_held",
                 "reallife_fin_owe_when", "reallife_fin_by_kind", "reallife_fin_next", "reallife_fin_city", "reallife_fin_no_debts",
                 "reallife_fin_best_today", "reallife_fin_see_offers", "reallife_fin_col_offer", "reallife_fin_col_event", "reallife_fin_col_when",
                 "reallife_fin_col_points", "reallife_fin_your_rating", "reallife_fin_score_move", "reallife_econ_credit_raise",

@@ -376,9 +376,13 @@ namespace RealLifeOverhaul
             PlayerAtCounter = false;
             _nextSale = now + BuyGap;
             var save = SaveGameManager.Current;
-            if (save == null || save.Money < Price)
+            bool told = false;
+            if (save == null || !RealLifeOverhaul.Economy.Pocket.Allows(Price, "reallife_transaction_coffee", out told) || save.Money < Price)
             {
-                Notifications.Show(NotificationType.Warning, "reallife_city_coffee_broke", null, 5f);
+                if (!told)
+                {
+                    Notifications.Show(NotificationType.Warning, "reallife_city_coffee_broke", null, 5f);   // (with Cash and ATMs on, the pocket says it short itself)
+                }
                 return;
             }
             try

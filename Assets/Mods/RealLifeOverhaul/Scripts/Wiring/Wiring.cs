@@ -50,6 +50,7 @@ namespace RealLifeOverhaul
             Step("the taxi by phone", TaxiLinks.Connect);
             Step("the economy", EconomyLinks.Connect);
             Step("credit and debt", DebtLinks.Connect);
+            Step("cash on you", PocketLinks.Connect);   // wraps nothing: it hands the pocket the investors' floor
             Step("the city's economy", CityLinks.Connect);
             Step("investors", VenturesLinks.Connect);
             Step("the stock market", MarketLinks.Connect);
@@ -207,6 +208,7 @@ namespace RealLifeOverhaul
             Step("delivery trips", LogisticsLinks.Disconnect);
             Step("parties and company events", PartyLinks.Disconnect);
             Step("the city's economy", CityLinks.Disconnect);
+            Step("cash on you", PocketLinks.Disconnect);
             Step("credit and debt", DebtLinks.Disconnect);
             Step("the economy", EconomyLinks.Disconnect);
             Step("the City Ledger", LedgerLinks.Disconnect);

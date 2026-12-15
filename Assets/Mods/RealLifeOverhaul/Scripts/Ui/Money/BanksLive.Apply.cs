@@ -376,6 +376,11 @@ namespace RealLifeOverhaul.Ui
 
         private bool DoAct(MoneyAct act, MoneyView view, int id)
         {
+            if (act == MoneyAct.FindMachine)
+            {
+                PocketDirector machines = PocketDirector.Instance;
+                return machines != null && machines.ShowNearest();   // the mark on the nearest cash machine: no credit desk needed
+            }
             CreditDesk desk = Desk;
             if (desk == null || !CreditLedger.Ready || BankTerms.Banks == null || BankTerms.Banks.Count == 0)
             {

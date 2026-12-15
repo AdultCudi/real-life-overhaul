@@ -1052,6 +1052,14 @@ namespace RealLifeOverhaul
                     v => Settings.EconomyBanks = v)
                 .AddButton("reallife_bank_test_check", () => Economy.BanksDirector.Instance?.TestCheck())
                 .AddButton("reallife_bank_test_open", () => Economy.BanksDirector.Instance?.TestOpen())
+                .AddToggle(Settings.EconomyPocketId, "reallife_pocket_enabled", Settings.EconomyPocket, v => Settings.EconomyPocket = v)
+                .AddButton("reallife_pocket_test_fill", () => Economy.PocketDirector.Instance?.TestFill())
+                .AddButton("reallife_pocket_test_empty", () => Economy.PocketDirector.Instance?.TestEmpty())
+                .AddButton("reallife_pocket_test_rob", () => Economy.PocketDirector.Instance?.TestRob())
+                .AddButton("reallife_pocket_test_check", () => Economy.PocketDirector.Instance?.TestCheck())
+                .AddButton("reallife_pocket_test_open", () => Economy.PocketDirector.Instance?.TestOpen())
+                .AddButton("reallife_pocket_test_mark", () => Economy.PocketDirector.Instance?.TestMark())
+                .AddButton("reallife_pocket_test_machines", () => Economy.PocketDirector.Instance?.TestMachines())
                 .AddButton("reallife_econ_test_clear", () => Economy.EconomyDirector.Instance?.TestClear())
                 .AddButton("reallife_econ_test_restore", () => Economy.EconomyDirector.Instance?.TestRestore())
                 .AddButton("reallife_econ_test_open", () => Economy.EconomyDirector.Instance?.DeskTest(d => d.TestOpen()))
@@ -2032,6 +2040,8 @@ namespace RealLifeOverhaul
             Guard.Step("Economy.EconomyDirector", () => Guard.Add<Economy.EconomyDirector>(_root));
             Guard.Step("Economy.BanksDirector", () => Economy.BanksDirector.Logger = context.Logger);
             Guard.Step("Economy.BanksDirector", () => Guard.Add<Economy.BanksDirector>(_root));
+            Guard.Step("Economy.PocketDirector", () => Economy.PocketDirector.Logger = context.Logger);
+            Guard.Step("Economy.PocketDirector", () => Guard.Add<Economy.PocketDirector>(_root));   // once a second a settle of the pocket against the wallet
             Guard.Step("Economy.CityEconomyDirector", () => Economy.CityEconomyDirector.Logger = context.Logger);
             Guard.Step("Economy.CityEconomyDirector", () => Guard.Add<Economy.CityEconomyDirector>(_root));
             Guard.Step("Economy.Ventures.VenturesDirector", () => Economy.Ventures.VenturesDirector.Logger = context.Logger);

@@ -1,0 +1,6 @@
+{
+ "budget": 600,
+ "material": "glow",
+ "pivot": "ground centre",
+ "note": "A through-the-wall cash machine at a bank's door: 0.90 m wide, 0.40 m deep, 1.90 m high; the front (screen, keypad, card reader, cash drawer) looks along +Y and stands against the wall behind it. Plain finishes only. The mod stands one beside every bank's door (Scripts/Economy/Pocket/Atm/AtmPoints) and the walkers of the city use it (CityLife/Activities/AtmActivity)."
+}
