@@ -20,6 +20,22 @@ namespace RealLifeOverhaul
         public const float MarkSeconds = 600f;            // real seconds a marker asked for ("Show me the way") stays
         private readonly List<string> _fareKids = new List<string>(4);
 
+        // The four ways each stage's message is told, whole keys: one is picked by the flight itself.
+        private static readonly string[] HeadKeys =
+        {
+            "reallife_travel_flight_head_1", "reallife_travel_flight_head_2", "reallife_travel_flight_head_3", "reallife_travel_flight_head_4"
+        };
+
+        private static readonly string[] LastKeys =
+        {
+            "reallife_travel_flight_last_1", "reallife_travel_flight_last_2", "reallife_travel_flight_last_3", "reallife_travel_flight_last_4"
+        };
+
+        private static readonly string[] MissedKeys =
+        {
+            "reallife_travel_flight_missed_1", "reallife_travel_flight_missed_2", "reallife_travel_flight_missed_3", "reallife_travel_flight_missed_4"
+        };
+
         /// <summary>Whether flights run: trips and the option are on and the clock is the player's own (a shared clock lets no days pass).</summary>
         public bool FlightsLive => Settings.Holidays && Settings.HolidayFlights && !GoingPublic.ClockShared;
 
@@ -165,7 +181,7 @@ namespace RealLifeOverhaul
             };
             if (stage == FlightRules.StageHead)
             {
-                Deliver(FlightText("reallife_travel_flight_head_", 4, flight, stage), data, NotificationType.Info);
+                Deliver(FlightText(HeadKeys, flight, stage), data, NotificationType.Info);
             }
             else if (stage == FlightRules.StageLastCall)
             {
@@ -174,12 +190,12 @@ namespace RealLifeOverhaul
                     _director.Log("Travel: last call for " + trip.Id + ": the player is at the " + gate.Gate + " already, nothing is said.");
                     return;
                 }
-                Deliver(FlightText("reallife_travel_flight_last_", 4, flight, stage), data, NotificationType.Warning);
+                Deliver(FlightText(LastKeys, flight, stage), data, NotificationType.Warning);
             }
             else
             {
                 TravelState.FlightMissed = true;
-                Deliver(FlightText("reallife_travel_flight_missed_", 4, flight, stage), data, NotificationType.Warning);
+                Deliver(FlightText(MissedKeys, flight, stage), data, NotificationType.Warning);
             }
             if (Meta.Dev.Verbose)
             {
@@ -191,9 +207,9 @@ namespace RealLifeOverhaul
         }
 
         // One of the variants of a message, picked by the flight itself so the same flight is told the same on every machine.
-        private static string FlightText(string prefix, int variants, int flight, int stage)
+        private static string FlightText(string[] keys, int flight, int stage)
         {
-            return prefix + (1 + FlightRules.Variant(flight, stage, variants)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return keys[FlightRules.Variant(flight, stage, keys.Length)];
         }
 
         // The travel agent's text on the phone when the agent is a contact, else a notification: either way once.

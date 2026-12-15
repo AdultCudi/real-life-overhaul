@@ -4,6 +4,7 @@
 action_consumedrink
 action_consumefood
 action_take
+airport
 amountoption_all
 amountoption_negative
 amountoption_positive
@@ -910,6 +911,7 @@ furniture_delivery_dialog_add_item
 furniture_delivery_dialog_order
 furniture_delivery_item
 government
+harbor
 healthinsuranceplantype_silver
 help_general
 help_importers

@@ -31,14 +31,14 @@ internal static partial class Program
     private static void TravelDeparture()
     {
         string holidays = ModSource(@"Travel\Holidays.cs");
-        string depart = MemberText(holidays, "public bool Depart(out string why, bool sure = false)");
+        string depart = MemberText(holidays, "public bool Depart(out string why, bool sure = false, bool atGate = false)");
         int refuse = depart.IndexOf("TravelBridges.Justice.MayLeaveTown(trip.Days", StringComparison.Ordinal);
         Check(depart.Contains("if (!Settings.Holidays)") && refuse > 0 && depart.Contains("if (!sure && !TravelBridges.Justice.MayLeaveTown(")
               && refuse < depart.IndexOf("DepartForHamptons(", StringComparison.Ordinal) && refuse < depart.IndexOf("_director.CanSeclude(", StringComparison.Ordinal),
             "travel fix: setting off asks again whether the player may leave town (unless the test says sure) and whether trips are on, before any room or seclusion");
         Check(holidays.Contains("public bool CottagesUsable => Settings.Hotels && _director.Hotels.ById(TravelCatalogue.HamptonsSlot) != null;")
               && depart.Contains("CottagesUsable ? _director.Hotels.ById(TravelCatalogue.HamptonsSlot) : null")
-              && MemberText(holidays, "public int Price(Trip trip, bool first, TravelCompanion? who, bool insured, bool coach)").Contains("trip.Kind == TripKind.Real && CottagesUsable")
+              && MemberText(holidays, "public int Price(Trip trip, int day, bool first, TravelCompanion? who, bool insured, bool coach)").Contains("trip.Kind == TripKind.Real && CottagesUsable")
               && MemberText(holidays, "public bool Buy(Trip trip,").Contains("trip.Kind == TripKind.Real && CottagesUsable && TravelBridges.Transport.CoachToHamptons"),
             "travel fix: with Hotels off the Hamptons weekend is the card trip, and no coach seat is sold for a room that cannot be used");
         Check(holidays.Contains("OwnsBusiness() || (JobState.Loaded && JobState.WorkedWithin(day, TravelCatalogue.WorkedDays))") && !holidays.Contains("JobDirector.LastJobId")
@@ -53,7 +53,7 @@ internal static partial class Program
         Check(MemberText(stay, "public string CheckOutNow(bool atDesk)").Contains("Holidays.GiveSouvenirs();")
               && ModSource(@"Travel\Holidays.Trip.cs").Contains("internal static void GiveSouvenirs()"),
             "travel fix: souvenirs found on the cottage beach walks are given away at checkout, not only when a card trip ends");
-        Check(ModSource(@"Travel\TravelPhone.cs").Contains("!TravelState.Package && Settings.Holidays;"),
+        Check(ModSource(@"Travel\TravelPhone.cs").Contains("!TravelState.Package && Settings.Holidays && !gated;"),
             "travel fix: the Trips page offers Go now only while trips are on");
     }
 

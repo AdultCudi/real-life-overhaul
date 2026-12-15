@@ -41594,5 +41594,6 @@
   "reallife_travel_test_flight_missed": "Clock past check-in",
   "reallife_travel_test_no_gate": "Test not started: the game's airport was not found in this city, or a Going Public session shares the clock.",
   "reallife_travel_test_no_flight": "Test not started: no flight is booked, so use the button that books one first.",
-  "reallife_travel_test_flight_past": "Test not started: the clock is already past that point of the flight."
+  "reallife_travel_test_flight_past": "Test not started: the clock is already past that point of the flight.",
+  "reallife_contract_part_airport_gate": "the game's airport and harbour destinations, found for the flights that leave from them"
 }

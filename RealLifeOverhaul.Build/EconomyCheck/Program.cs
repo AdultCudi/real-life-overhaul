@@ -938,6 +938,23 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--travel")
+        {
+            FlightChecks();   // (travel as a whole: the flights, the family holidays' sources, the prices, the fixes, the moods, the home's and the guider's checks that read travel's files)
+            Life24HolidaySources();
+            TravelPrices();
+            TravelFixes();
+            HomeFixes();
+            GuideMarks();
+            VehicleCosts();
+            MoodBuffs();
+            FamilyBugs();
+            FamilyBugContact();
+            CityReserveChecks();
+            CityReady();
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--flights")
         {
             FlightChecks();   // (holidays that leave from the airport alone, while working on them: FlightChecks.cs)
