@@ -155,7 +155,7 @@ internal static partial class Program
         ("Character/PersonDouble.cs", "Follow", new[] { "PersonDoubleRules.Shown(" }, new[] { "SetActive(" },
             "a detailed body is a few hundred objects: it stays switched on from its dressing, and only its parts' flags change in play"),
         ("Character/PersonDouble.cs", "PutAway", new[] { "Draw(false);" }, new[] { "SetActive(" },
-            "a detailed body is a few hundred objects: switched off as its person is hidden, all of them are switched on again in play when the player turns back")
+            "a detailed body is a few hundred objects: switched off as its person is hidden, it would be switched on again in play whenever the player turns back")
     };
 
     private static void SpreadChecks()
