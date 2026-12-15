@@ -7,6 +7,7 @@ Power and water for every place the player rents or owns, home internet, and the
 - `UtilitiesDirector.cs`: the accounts, the books, a cut.
 - `UtilitiesRules.cs`: the rules (game-free).
 - `UtilitiesCatalogue.cs`: every figure (game-free).
+- `Lines/`: the rival line providers for a data centre (the table, who has fibre where and what each quotes, the director's part).
 
 ## Documentation
 

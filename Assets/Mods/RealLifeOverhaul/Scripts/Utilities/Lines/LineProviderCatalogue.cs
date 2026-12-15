@@ -20,7 +20,7 @@ namespace RealLifeOverhaul.Utilities
         /// <summary>The company each is on the Stocks page (Markets/MarketCatalogue id): Fibreway Networks, Wirecastle Broadband, Signalhill Telecom.</summary>
         public static readonly int[] MarketId = { 45, 44, 43 };
 
-        /// <summary>A line's price a month, thousandths of the carriers' list at the step, before the quarter's wobble: Fibreway the cheapest and smallest, Signalhill the national operator and the dearest.</summary>
+        /// <summary>A line's price a month, thousandths of the carriers' list at the step, before the quarter's wobble: Fibreway the cheapest and smallest, Signalhill the dearest.</summary>
         public static readonly int[] PriceShare = { 880, 940, 1060 };
 
         /// <summary>The installation fee, thousandths of the carriers' fee at the class the provider lays by (<see cref="DistrictClass"/>).</summary>
@@ -29,19 +29,19 @@ namespace RealLifeOverhaul.Utilities
         /// <summary>Days added to the wait: Fibreway's small crews are slow, Wirecastle's a little, Signalhill's fastest crews take days off (never under <see cref="DaysLeast"/>).</summary>
         public static readonly int[] DaysOffset = { 4, 2, -3 };
 
-        /// <summary>True where the wait and the fee follow what the district has (fibre, cable, nothing) as the carriers' do; false where the provider lays only in a street its own fibre already runs in.</summary>
+        /// <summary>True where the wait and the fee follow what the district has (fibre, cable, nothing) as the carriers' do; false where the provider lays only along its own fibre.</summary>
         public static readonly bool[] DistrictClass = { false, false, true };
 
         /// <summary>The largest line each sells, Mbps (a ceiling, never a step, so a step the carriers add later needs no edit): the picker lists only the steps up to it.</summary>
         public static readonly int[] LargestMbps = { 10000, 40000, int.MaxValue };
 
-        /// <summary>Per mille of days a provider's service holds: shown beside each offer and used to weigh a bid. No outage is drawn for a line (the carriers hold a service level), so it is never a charge.</summary>
+        /// <summary>Per mille of days a provider's service holds: shown beside each offer and used to weigh a bid. No outage is drawn for a line, so it is never a charge.</summary>
         public static readonly int[] Uptime = { 985, 990, 999 };
 
         /// <summary>The service level the carriers hold, per mille.</summary>
         public const int CarriersUptime = 995;
 
-        /// <summary>The districts each has fibre in on the day it begins (a save's first day of the feature), and the days between one more being laid; Signalhill is everywhere (<see cref="Everywhere"/>).</summary>
+        /// <summary>The districts each has fibre in on the day it begins (a save's first day), and the days between one more; Signalhill is everywhere (<see cref="Everywhere"/>).</summary>
         public static readonly int[] StartDistricts = { 2, 3, 0 };
         public static readonly int[] DigEvery = { 90, 120, 0 };
 

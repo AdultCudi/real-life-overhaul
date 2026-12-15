@@ -291,7 +291,8 @@ namespace RealLifeOverhaul.Utilities
             int maker = LineProviderRules.Maker(provider), days = _director.LineDays(place, step, own, maker);
             box.Line(UtilitiesText.T("reallife_net_box_line_install", "fee", UtilitiesText.Money(_director.LineFee(place, step, own, maker)), "days", days.ToString(),
                 "day", UtilitiesText.Day(today + days)));
-            int has = own || maker > 0 && !LineProviderCatalogue.DistrictClass[maker - 1] ? LeasedLineCatalogue.Fibre : LeasedLineRules.Class(district);   // a rival that lays only along its own fibre lays in the street
+            // a rival that lays only along its own fibre lays in the street
+            int has = own || maker > 0 && !LineProviderCatalogue.DistrictClass[maker - 1] ? LeasedLineCatalogue.Fibre : LeasedLineRules.Class(district);
             box.Line(UtilitiesText.T(own ? "reallife_net_box_line_own" : has == LeasedLineCatalogue.Fibre ? "reallife_net_box_line_fibre"
                 : has == LeasedLineCatalogue.Cable ? "reallife_net_box_line_cable" : "reallife_net_box_line_dig"));
         }

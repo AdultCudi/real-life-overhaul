@@ -6,7 +6,7 @@ namespace RealLifeOverhaul.Utilities
     /// <summary>
     /// The rules of the rival line providers: who has fibre where and when, what each quotes for a line (price, fee, wait, service level), all from the save's seed and the
     /// day, so a reload changes nothing and nothing is saved but the day the rivals began (<see cref="UtilitiesState.LineSince"/>). A rival lays its fibre district by district
-    /// by the same rule the player's company digs by: it takes time, one at a time. Game-free; checked offline (EconomyCheck, --net-providers). Nothing per frame: a handful of
+    /// by the same rule the player's company digs by: it takes time, one at a time. Game-free; checked offline (EconomyCheck, --net-providers). Nothing per frame. It is a handful of
     /// integer sums, called when a page is built or a morning begins.
     /// </summary>
     public static class LineProviderRules
@@ -23,7 +23,7 @@ namespace RealLifeOverhaul.Utilities
 
         public static bool IsChallenger(int provider) => Maker(provider) > 0;
 
-        /// <summary>A fixed hash of a district's id (FNV-1a), never string.GetHashCode, which differs between runs and machines.</summary>
+        /// <summary>A fixed hash of a district's id (FNV-1a), never the runtime's own string hash, which differs between runs and machines.</summary>
         public static int Stable(string id)
         {
             unchecked
@@ -185,7 +185,7 @@ namespace RealLifeOverhaul.Utilities
             return -1;
         }
 
-        /// <summary>True if the provider has fibre in the district on a day: its rank is within the districts it has laid, or (for the provider that is everywhere) the district is any at all.</summary>
+        /// <summary>True if the provider has fibre in the district on a day: its rank is within the districts it has laid, or it is the provider that is everywhere.</summary>
         public static bool Reaches(int seed, int maker, int since, int day, IList<string> districts, string district)
         {
             if (maker < 1 || maker > LineProviderCatalogue.Count || districts == null || districts.Count == 0 || string.IsNullOrEmpty(district))

@@ -631,7 +631,7 @@
         public static bool Family = true;                // a partner who moves in, engagement and wedding, children, relatives
         public static bool Utilities = true;             // power, water and internet bills and plans, the utilities office and the Utilities app
         public static bool UtilitiesNetSpeed = true;     // ...a connection's speed sets how fast tech firms work and how many orders a shop takes; off, only having one counts
-        public static bool UtilitiesLineMarket = true;   // ...three rival providers sell a data centre a line beside the carriers' and the company's own, and lay fibre district by district; off, only those two
+        public static bool UtilitiesLineMarket = true;   // ...three rival providers sell a data centre a line and lay fibre district by district; off, only the carriers' and the company's own
         public static bool FamilyAtHome = true;          // the partner is shown as a character in the home
         public static bool FamilyWedding = true;         // rings, the proposal, planning and holding a wedding
         public static bool FamilyChildren = true;        // deciding to have children, pregnancy and adoption, growing up

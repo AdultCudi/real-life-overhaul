@@ -59,7 +59,7 @@ namespace RealLifeOverhaul.Utilities
             return LineProviderRules.Carries(maker, step) ? null : "reallife_net_line_too_big";
         }
 
-        /// <summary>The name keys of the rival providers that have no fibre in a data centre's district yet, for the picker's "not here yet" line; none when they all have, or the rivals are off.</summary>
+        /// <summary>The name keys of the rival providers with no fibre in a data centre's district yet, for the picker's "not here yet" line; none when they all have, or the rivals are off.</summary>
         public List<string> LineNotYet(PlaceInfo place)
         {
             var missing = new List<string>(LineProviderCatalogue.Count);
@@ -76,7 +76,7 @@ namespace RealLifeOverhaul.Utilities
             return missing;
         }
 
-        /// <summary>The districts a rival has fibre in today and the districts the city has, for the picker's "{provider} has fibre in N of M districts"; 0 for a provider that is everywhere.</summary>
+        /// <summary>The districts a rival has fibre in today and the districts the city has, for the picker's "has fibre in N of M" line; 0 for a provider that is everywhere.</summary>
         public int LineReach(int provider, out int total)
         {
             total = LineCities().Count;
@@ -141,7 +141,8 @@ namespace RealLifeOverhaul.Utilities
                 if (Meta.Dev.Verbose)
                 {
                     Logger?.Info("Line providers check (day " + dayNow + "): " + LineProviderCatalogue.Id[maker - 1] + " had fibre in " + before + " and now has it in " + now + " of " + total
-                                 + " districts, the newest " + (id ?? "none") + " (place " + LineProviderRules.Rank(_state.Seed, maker, _lineCities, id) + "): " + (sound ? "PASS" : "FAIL (the newest is not newly reached)"));
+                                 + " districts, the newest " + (id ?? "none") + " (place " + LineProviderRules.Rank(_state.Seed, maker, _lineCities, id) + "): "
+                                 + (sound ? "PASS" : "FAIL (the newest is not newly reached)"));
                 }
             }
             return told;

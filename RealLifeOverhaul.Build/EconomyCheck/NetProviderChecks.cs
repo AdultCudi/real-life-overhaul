@@ -198,7 +198,7 @@ internal static partial class Program
             }
         }
         bool newest = LineProviderRules.Reaches(seed, 3, 100, 100, later, "ba:neighborhood_uppereastside") && !LineProviderRules.Reaches(seed, 1, 100, 100, later, "ba:neighborhood_uppereastside")
-                      && !LineProviderRules.Reaches(seed, 1, 100, 100 + 90 * 8, later, "ba:neighborhood_uppereastside") && LineProviderRules.Reaches(seed, 1, 100, 100 + 90 * 9, later, "ba:neighborhood_uppereastside");
+                      && !LineProviderRules.Reaches(seed, 1, 100, 100 + 90 * 7, later, "ba:neighborhood_uppereastside") && LineProviderRules.Reaches(seed, 1, 100, 100 + 90 * 8, later, "ba:neighborhood_uppereastside");
         Check(kept && newest, "net providers: a tenth district added later comes last for Fibreway and takes none of the nine it had reached, and Signalhill has it at once");
         // who has fibre where, on the day the count rises
         bool reach = true, stated = true, unknown = true;
@@ -380,7 +380,7 @@ internal static partial class Program
         var state = new UtilitiesState { Seed = 4242, LineSince = 321 };
         var rival = new RealLifeOverhaul.Utilities.Account { Place = "Dock~1", Service = Service.Internet, State = SupplyState.Active, Provider = -1 };
         LeasedLineRules.Order(rival, 1, midtown, 50, false, 1, 861);
-        LeasedLineRules.Order(rival, 0, midtown, 60, false, 2, 971);   // a change on top
+        LeasedLineRules.Order(rival, 0, midtown, 200, false, 2, 971);   // a change on top, ordered once the first line is live
         state.Accounts.Add(rival);
         var plain = new RealLifeOverhaul.Utilities.Account { Place = "Main~2", Service = Service.Internet, State = SupplyState.Active, Provider = 1, Plan = 2 };
         state.Accounts.Add(plain);

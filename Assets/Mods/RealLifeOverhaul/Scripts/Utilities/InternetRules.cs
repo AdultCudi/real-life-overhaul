@@ -76,7 +76,8 @@ namespace RealLifeOverhaul.Utilities
             }
             if (InternetCatalogue.IsLine(provider))
             {
-                return LeasedLineRules.MonthCents(plan, level, provider == InternetCatalogue.OwnLineIndex, LineProviderRules.IsChallenger(provider) ? promo : 0);   // business fibre is priced as sold: no home price to scale, no contract, no promotion
+                return LeasedLineRules.MonthCents(plan, level, provider == InternetCatalogue.OwnLineIndex,
+                    LineProviderRules.IsChallenger(provider) ? promo : 0);   // business fibre is priced as sold: no home price to scale, no contract, no promotion
             }
             int k = Math.Max(0, Math.Min(p.MonthCents.Length - 1, plan));
             long cents = p.MonthCents[k];

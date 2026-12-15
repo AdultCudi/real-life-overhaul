@@ -255,7 +255,8 @@ namespace RealLifeOverhaul.Utilities
         /// <summary>A plan's price a month at a place now, cents (a business plan at a business).</summary>
         public int NetPrice(PlaceInfo place, int provider, int plan, bool contract)
         {
-            int month = LineProviderRules.IsChallenger(provider) ? LineShareNow(provider) : provider >= 0 && provider < _state.Promo.Length ? _state.Promo[provider] : 1000;   // a rival's line: its quote
+            // a rival's line is at its quote
+            int month = LineProviderRules.IsChallenger(provider) ? LineShareNow(provider) : provider >= 0 && provider < _state.Promo.Length ? _state.Promo[provider] : 1000;
             return InternetRules.MonthCents(provider, plan, place.Kind != PlaceKind.Home, contract, Prices.Level, month);
         }
 

@@ -56,7 +56,7 @@ namespace RealLifeOverhaul.Utilities
                     a.Deposit, a.Accrued, a.Units, a.Owed, a.DueDay, a.LateCharged ? 1 : 0, a.LastBill, a.LastBillDay, a.OnTime, a.CutForDebt ? 1 : 0,
                     a.Provider, a.Plan, a.BusinessPlan ? 1 : 0, a.ContractUntil, a.PriceCents, a.OutageFrom, a.OutageUntil,
                     a.LineStep, a.LineDay, a.LineNext, a.LineNextDay, a.LineOwn,   // the line's five: an older line reads none, and a line without the last is the carriers'
-                    a.LineMaker, a.LineShare, a.LineNextMaker, a.LineNextShare   // the rival provider's four at the end: a line without them is the carriers' (or the company's own), at the table's price
+                    a.LineMaker, a.LineShare, a.LineNextMaker, a.LineNextShare   // the rival provider's four at the end: a line without them is the carriers' or the company's own
                 };
                 for (int f = 0; f < figures.Length; f++)
                 {
