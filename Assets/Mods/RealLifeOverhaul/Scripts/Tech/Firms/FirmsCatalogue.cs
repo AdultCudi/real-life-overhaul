@@ -141,6 +141,9 @@ namespace RealLifeOverhaul.Tech
         // the most the save reads back, live and withdrawn together: Living population's higher limit, so switching it
         // off loses none
         public const int ProductsStored = SectorCatalogue.ProductsMost + WithdrawnKept;
+        // the most records the save reads back for the products, the studio games and the sector product records: one number for all three. Nothing in play
+        // bounds the firms at 32, so a player with more firms keeps every product in every list; this is only a sane size for a damaged line
+        public const int ProductsRead = ProductsStored * 4;
 
         /// <summary>
         /// How hard each kind of firm leans on its office's connection (NetSpeedRules), by FirmKind: an AI lab moves training

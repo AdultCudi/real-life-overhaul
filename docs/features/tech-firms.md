@@ -99,7 +99,7 @@ A firm's page (the Tech app and the RLO interface draw the same sections, `Secto
 
 ## Limits
 
-Products being built or on sale are limited for each firm, not across the firms: 16 at a firm with Living population's Tech firms rebuilt on, 12 without it (`SectorCatalogue.ProductsPerFirm`, `FirmsCatalogue.ProductsPerFirm`, read only by `FirmsRules.Room`). There is no limit across the player's firms. `ProductsMost` (512, or 384 without the rebuild: 32 firms of the per-firm limit) is the bound the lists and the save are sized for, which the player never meets; `ProductsStored` adds the 12 withdrawn products kept, and the studio's `GamesStored` follows it, so a game the firms hold is never dropped from the save.
+Products being built or on sale are limited for each firm, not across the firms: 16 at a firm with Living population's Tech firms rebuilt on, 12 without it (`SectorCatalogue.ProductsPerFirm`, `FirmsCatalogue.ProductsPerFirm`, read only by `FirmsRules.Room`). There is no limit across the player's firms. `ProductsMost` (512, or 384 without the rebuild: 32 firms of the per-firm limit) is the bound the lists and the save are sized for, which the player never meets; `ProductsStored` adds the 12 withdrawn products kept, and the studio's `GamesStored` follows it, so a game the firms hold is never dropped from the save. The save reads back up to `ProductsRead` (four times `ProductsStored`) records of the products, the studio's games and the sector's product records alike, so a player with more than 32 firms keeps every product in every list. The game studio holds a firm to the same limit as the pages (`FirmsRules.PerFirm`, 16 with the rebuilt Tech firms on and 12 without), and the Guide states the one in play.
 
 ## Cost
 

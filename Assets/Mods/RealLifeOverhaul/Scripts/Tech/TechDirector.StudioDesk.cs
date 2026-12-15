@@ -33,7 +33,7 @@ namespace RealLifeOverhaul.Tech
                     {
                         return "reallife_studio_session_no_draft";
                     }
-                    return FirmsRules.Room(_firmsFile, place) != FirmsRules.RoomYes ? "reallife_studio_session_full" : null;
+                    return FirmsRules.Room(_firmsFile, place, _sectorOn) != FirmsRules.RoomYes ? "reallife_studio_session_full" : null;
                 case StudioRules.SessionMilestone:
                     return MilestoneGame(place) == null ? "reallife_studio_session_no_milestone" : null;
                 case StudioRules.SessionPlaytest:
@@ -469,7 +469,7 @@ namespace RealLifeOverhaul.Tech
             s.People = firm.People;
             StudioEngine e = _studioOn ? _studio.EngineAt(s.Place) : null;
             s.OwnEngine = e != null && e.Ready;
-            s.Room = _firmsFile != null && FirmsRules.Room(_firmsFile, s.Place) == FirmsRules.RoomYes;
+            s.Room = _firmsFile != null && FirmsRules.Room(_firmsFile, s.Place, _sectorOn) == FirmsRules.RoomYes;
             s.Reputation = firm.File.Reputation;
             s.Desks = TechBridges.DesksNow();
             s.Tickets = StudioTicketsAt(s.Place);
@@ -501,7 +501,7 @@ namespace RealLifeOverhaul.Tech
         private void GreenlightHere(string place)
         {
             FirmPlace firm = FirmOf(place);
-            if (firm == null || TechBridges.DesksNow() || FirmsRules.Room(_firmsFile, place) != FirmsRules.RoomYes)
+            if (firm == null || TechBridges.DesksNow() || FirmsRules.Room(_firmsFile, place, _sectorOn) != FirmsRules.RoomYes)
             {
                 return;
             }

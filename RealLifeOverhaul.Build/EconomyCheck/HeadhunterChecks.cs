@@ -155,8 +155,8 @@ internal static partial class Program
     private static void HeadhunterProductRoom()
     {
         Check(FirmsCatalogue.ProductsPerFirm == 12 && FirmsCatalogue.ProductsMost == 384 && FirmsCatalogue.WithdrawnKept == 12 && FirmsCatalogue.FeaturesMost == 24
-              && FirmsCatalogue.ProductsStored == SectorCatalogue.ProductsMost + FirmsCatalogue.WithdrawnKept && SectorCatalogue.ProductsMost == 512 && StudioCatalogue.GamesStored == FirmsCatalogue.ProductsStored && FirmsCatalogue.ProductsStored == 524 && SectorCatalogue.ProductsPerFirm == 16,
-            "products: 12 a firm, 12 withdrawn kept, 24 features at most, 384 the bound the save is sized for; under Living population 16 a firm and 512, so 524 read back from the save, and the studio keeps as many games");
+              && FirmsCatalogue.ProductsStored == SectorCatalogue.ProductsMost + FirmsCatalogue.WithdrawnKept && SectorCatalogue.ProductsMost == 512 && StudioCatalogue.GamesStored == FirmsCatalogue.ProductsRead && FirmsCatalogue.ProductsRead == FirmsCatalogue.ProductsStored * 4 && FirmsCatalogue.ProductsStored == 524 && SectorCatalogue.ProductsPerFirm == 16,
+            "products: 12 a firm, 12 withdrawn kept, 24 features at most, 384 the bound the save is sized for; under Living population 16 a firm and 512, so 524 held and four times that read back from the save, and the studio keeps as many games");
         FirmsFile two = ProductFile(8, 8);
         Check(FirmsRules.LiveCount(two, null) == 16 && FirmsRules.Room(two, "St~1") == FirmsRules.RoomYes && FirmsRules.Room(two, "St~2") == FirmsRules.RoomYes,
             "products: two firms with 8 each (16 together, where the old limit stopped both) can each start another");
@@ -178,6 +178,21 @@ internal static partial class Program
         FirmsFile bigBack = FirmsStore.Read(FirmsStore.Write(big), out _);
         Check(bigBack != null && FirmsRules.LiveCount(big, null) == 300 && FirmsRules.LiveCount(bigBack, null) == 300 && bigBack.Products.Count == 300,
             "products: 300 live products over twenty firms are all read back from the save");
+        // more firms than the bound counts on (34 of 16 is 544, over the 524 held): every product comes back from the save, in the firms', the sector's and the studio's lists
+        FirmsFile wide = ProductFile(Enumerable.Repeat(16, 34).ToArray());
+        FirmsFile wideBack = FirmsStore.Read(FirmsStore.Write(wide), out _);
+        var wideSector = new SectorFile();
+        for (int i = 0; i < wide.Products.Count; i++)
+        {
+            wideSector.Products.Add(new SectorProduct { Id = wide.Products[i].Id, Benchmark = 40 });
+        }
+        SectorFile wideSectorBack = SectorStore.Read(SectorStore.Write(wideSector), out _);
+        Check(wideBack != null && wideBack.Products.Count == 544 && wideSectorBack != null && wideSectorBack.Products.Count == 544 && 544 > FirmsCatalogue.ProductsStored
+              && FirmsRules.Room(wide, "St~34", true) == FirmsRules.RoomFirmFull && FirmsRules.Room(wide, "St~34", false) == FirmsRules.RoomFirmFull,
+            "products: 34 firms of 16 (544, more than the 524 the lists are sized for) are all read back, the sector's records too, and nothing but the firm's own limit refuses");
+        Check(FirmsRules.PerFirm(true) == SectorCatalogue.ProductsPerFirm && FirmsRules.PerFirm(false) == FirmsCatalogue.ProductsPerFirm
+              && FirmsRules.Room(ProductFile(12), "St~1", true) == FirmsRules.RoomYes && FirmsRules.Room(ProductFile(12), "St~1", false) == FirmsRules.RoomFirmFull,
+            "products: one rule picks the firm's limit, 16 with the rebuilt Tech firms and 12 without, and Room reads it");
         string roomText = MemberText(ModSource(@"Tech\Firms\FirmsRules.cs"), "public static int Room(");
         Check(roomText.Length > 0 && !roomText.Contains("ProductsMost") && !ModSource(@"Tech\Firms\FirmsRules.cs").Contains("RoomAllFull"),
             "products sources: the room rule reads only the firm's own limit, and no total across the firms is left");
@@ -306,11 +321,18 @@ internal static partial class Program
             "products sources: the new product page says the count and which limit, and offers no Start button when there is no room");
         Check(CodeAt(pages, "reallife_tech_product_features_full") > 0 && CodeAt(pages, "reallife_tech_products_room_all") > 0 && CodeAt(pages, "box.Line(RoomLine(f, place));") > 0,
             "products sources: the firm's page, the products' tab and the product's page say the limits");
-        Check(CodeAt(ModSource(@"Tech\Firms\FirmsStore.cs"), "FirmsRules.TrimWithdrawn(f);") > 0 && CodeAt(ModSource(@"Tech\Firms\FirmsStore.cs"), "FirmsCatalogue.ProductsStored") > 0,
+        Check(CodeAt(ModSource(@"Tech\Firms\FirmsStore.cs"), "FirmsRules.TrimWithdrawn(f);") > 0 && CodeAt(ModSource(@"Tech\Firms\FirmsStore.cs"), "FirmsCatalogue.ProductsRead") > 0,
             "products sources: the save reads back every stored product up to the limit and trims the withdrawn ones");
         string guide = ModSource(@"Tech\TechGuide.cs");
         Check(guide.Contains(".Fact(\"tech_products_firm\"") && !guide.Contains("tech_products_most") && !ModSource(@"Tech\Sector\SectorGuide.cs").Contains("firms_products_most") && guide.Contains(".Fact(\"tech_products_kept\"") && guide.Contains(".Fact(\"tech_features_most\""),
             "products sources: the Guide's four figures are facts filled from the catalogue");
+        Check(guide.Contains("FirmsRules.PerFirm(TechDirector.SectorWanted)"),
+            "products sources: the Guide's limit for a firm is the one in play, 16 with the rebuilt Tech firms on and 12 without");
+        foreach (string file in new[] { @"Tech\TechDirector.StudioDesk.cs", @"Tech\TechDirector.StudioTests.cs", @"Tech\TechDirector.FirmsApp.cs" })
+        {
+            Check(Regex.Matches(ModSource(file), @"FirmsRules\.Room\(_firmsFile, [^,()]+\)").Count == 0 && ModSource(file).Contains("FirmsRules.Room(_firmsFile,"),
+                "products sources: " + file + " asks the room rule with the firms' own flag, so the studio and the pages hold a firm to one limit");
+        }
         string rivals = ModSource(@"Tech\Firms\CompetitorRules.cs");
         Check(!rivals.Contains("ProductsMost") && !rivals.Contains("ProductsPerFirm"),
             "products, rivals: a rival company makes no products of its own in the sector, so it has no limit of its own to keep alike");

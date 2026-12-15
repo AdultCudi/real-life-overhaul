@@ -158,7 +158,7 @@ namespace RealLifeOverhaul.Tech
                     Id = x.Int(), Benchmark = SectorRules.Clamp(x.Int(), 0, 100), Generation = Math.Max(0, x.Int()), BoostUntil = x.Int(), Boost = Math.Max(0, x.Int()),
                     DiscountUntil = x.Int(), TrainedDay = x.Int(-1000), Data = Math.Max(0, x.Int()), Known = Math.Max(0, x.Int())
                 };
-                if (f.Products.Count < FirmsCatalogue.ProductsStored)
+                if (f.Products.Count < FirmsCatalogue.ProductsRead)
                 {
                     f.Products.Add(p);
                 }

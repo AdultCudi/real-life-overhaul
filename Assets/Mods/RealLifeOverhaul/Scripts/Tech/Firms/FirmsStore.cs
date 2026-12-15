@@ -117,7 +117,7 @@ namespace RealLifeOverhaul.Tech
                     Moving = Math.Max(0, x.Int()), Owe = Math.Max(0, x.Int()),   // the re-launch's two, then the day it was withdrawn: an older record has none
                     Ended = Math.Max(0, x.Int())
                 };
-                if (f.Products.Count < FirmsCatalogue.ProductsStored * 4)   // every record up to a sane size: the withdrawn are trimmed below, so a live one late in the list is not lost
+                if (f.Products.Count < FirmsCatalogue.ProductsRead)   // every record up to a sane size: the withdrawn are trimmed below, so a live one late in the list is not lost
                 {
                     f.Products.Add(p);
                 }
