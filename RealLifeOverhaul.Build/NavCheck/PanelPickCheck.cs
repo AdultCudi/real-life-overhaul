@@ -141,7 +141,7 @@ internal static partial class Program
     // seen: at the travel agency by Times Square only "Take in the view" stood, and the agency's own panel never came.
     private static void PanelPickRound()
     {
-        var sight = new PanelClaim(0f, 1f, false, false, true);
+        var sight = new PanelClaim(0f, 1f, false, false, round: true);
         Check(PanelPickRules.Takes(sight, Ahead(0f, 0f)) && PanelPickRules.Takes(sight, Ahead(2f, 0f)) && PanelPickRules.Takes(sight, Ahead(7.5f, 180f))
               && PanelPickRules.Takes(sight, Ahead(3f, 120f, true)), "panel pick: a door the player stands at, a stop, a subway entrance behind and a person met all take the box from a sight");
         Check(!PanelPickRules.Takes(Ahead(0f, 0f), sight) && !PanelPickRules.Takes(Ahead(7.5f, 180f), sight) && !PanelPickRules.Takes(Ahead(3f, 0f, true), sight) && !PanelPickRules.Takes(sight, sight),
