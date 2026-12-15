@@ -454,6 +454,10 @@ namespace RealLifeOverhaul.Tech
             {
                 StudioMarketDay(day);   // the rival studios and the genres' markets, before the studios sell into them
             }
+            if (_partnersOn)
+            {
+                PartnersBegin(day);   // deals that end today end, before the markets' pull reads a partner's sales
+            }
             if (_sectorOn)
             {
                 SectorDayBegin(day, cycle);   // the shared markets, every product's pull and the rivals' day, before the firms sell into them
@@ -629,6 +633,10 @@ namespace RealLifeOverhaul.Tech
             _taken.Clear();
             _behind.Clear();
             _firmsFile.LastDay = day;
+            if (_partnersOn)
+            {
+                PartnersEnd(day);
+            }
             TechBridges.Books?.Invoke(day - 1);
             if (Verbose)
             {
@@ -647,6 +655,7 @@ namespace RealLifeOverhaul.Tech
             marketing += r.Marketing;
             quality += SectorRules.Soundness(p.Bugs, FirmsRules.Allowance(p));
             rated++;
+            PartnerBooks(firm, p, r, level, Save.Day);   // the partner's share of what it sold and its part of the costs, if the product has a partner
             if (r.Outage)
             {
                 outages++;

@@ -293,6 +293,7 @@
         public const string TechGamePaceId = "tech_game_pace";   // how fast a studio builds a game: 0 normal, 1 brisk (a third shorter), 2 fast (half)
         public const string LivingFlareId = "living_flare";
         public const string LivingFirmsId = "living_firms";
+        public const string TechPartnersId = "tech_partners";   // partnerships between a tech firm's product and a listed company or a startup (Tech/Partners)
         public const string LivingSchemesId = "living_schemes";
         public const string LivingTripsId = "living_trips";
         public const string LivingRivalsSeenId = "living_rivals_seen";   // ...rivals seen around the city (Scripts/RivalsSeen)
@@ -774,6 +775,7 @@
         public static bool LivingFlare = true;           // ...Flare in the city: residents follow, hear and go where they heard good things; reviews from real customers, ads (Social/Flare/City)
         public static bool LivingSchemes = true;         // ...schemes that pay until they are found out: invented claims and expenses, dressed books, a sham club, washed cash, bought favour (Schemes)
         public static bool LivingFirms = true;           // ...the other tech firms rebuilt: shared markets from the city, rivals by the same rules, a desk session for each kind (Sector)
+        public static bool TechPartners = true;          // ...partnerships: a partner on a product at the firm's desk, its work points and its share of the takings (off: none runs, deals stand still)
         public static bool LivingTrips = true;           // ...logistics routes run as delivery trips: departure times, vehicles and drivers, drive time, fuel (Economy/Logistics)
         public static bool LivingRivalsSeen = true;      // ...rivals seen around the city: at the places their week has them, their cars, the sightings (RivalsSeen)
         public static bool LivingSpoilage = true;        // ...food spoils: shelf life by kind, longer in a fridge or freezer, oldest sold first (Economy/Logistics)
@@ -1320,6 +1322,7 @@
             TechGamePace = System.Math.Max(0, System.Math.Min(2, Int(modId, TechGamePaceId, TechGamePace)));
             LivingFlare = Bool(modId, LivingFlareId, LivingFlare);
             LivingFirms = Bool(modId, LivingFirmsId, LivingFirms);
+            TechPartners = Bool(modId, TechPartnersId, TechPartners);
             LivingSchemes = Bool(modId, LivingSchemesId, LivingSchemes);
             LivingTrips = Bool(modId, LivingTripsId, LivingTrips);
             LivingRivalsSeen = Bool(modId, LivingRivalsSeenId, LivingRivalsSeen);

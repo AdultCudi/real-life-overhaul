@@ -343,6 +343,7 @@ namespace RealLifeOverhaul.Ui
                         EmptyBody = TechText.T("reallife_tech_rivals_how"), EmptyIcon = UiIcon.Flag
                 };
                 _m.RowKeys = keys.ToArray();
+                _m.Side = PartnersCity(place);   // beside the table: the firm's partners, and the city's backings and alliances
                 _m.Next = TechText.T("reallife_tech_rivals_title", "firm", _firm.File.Name);
             }
 

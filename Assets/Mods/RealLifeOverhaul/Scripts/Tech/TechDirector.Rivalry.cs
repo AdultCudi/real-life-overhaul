@@ -85,6 +85,7 @@ namespace RealLifeOverhaul.Tech
                 return;
             }
             BindWorld();
+            _world.AlliesOn = _partnersOn;
             if (_rival.Since < 0)
             {
                 _rival.Since = day;
@@ -148,6 +149,14 @@ namespace RealLifeOverhaul.Tech
             _world.Selling = TechBridges.SkillNow(TalentCatalogue.Selling);
             _world.Sense = TechBridges.SkillNow(TalentCatalogue.ProductSense);
             _world.Relationships = TechBridges.SkillNow(TalentCatalogue.Relationships);
+            _world.AlliesOn = _partnersOn;
+            _world.Partners.Clear();
+            for (int i = 0; _partnersOn && i < _partners.Deals.Count; i++)
+            {
+                Partnership d = _partners.Deals[i];
+                Product dealt = _firmsFile.ProductOf(d.ProductId);
+                _world.Partners.Add(new RivalryPartner { Kind = d.Kind, Who = d.Who, Place = d.Place, Market = dealt != null ? SectorRules.MarketOf(dealt) : -1 });
+            }
             _world.You.Clear();
             for (int i = 0; _founding != null && i < _founding.Items.Count; i++)
             {
@@ -224,11 +233,33 @@ namespace RealLifeOverhaul.Tech
             {
                 ChangedTech();
             }
+            AlliesCheck(day);
             if (Verbose)
             {
                 Logger?.Info("Tech check (competition, day " + day + "): " + _world.Told.Count + " reaction(s), " + _world.Opened.Count + " bake off(s) opened, " + _world.Decided.Count
                              + " decided, " + _world.Sales.Count + " sale(s) of startups: PASS");
             }
+        }
+
+        // The day's self check of the city's allies, with Developer diagnostics on and partnerships running: how many there are, how many began today, and that no company is in more than its room.
+        private void AlliesCheck(int day)
+        {
+            if (!Verbose || !_partnersOn)
+            {
+                return;
+            }
+            int began = 0, over = 0;
+            for (int i = 0; i < _world.Told.Count; i++)
+            {
+                began += _world.Told[i].Kind == ReactKind.Partnered ? 1 : 0;
+            }
+            for (int c = 0; c < HiringCatalogue.RivalFirms.Length; c++)
+            {
+                over += _rival.AlliesOf(c) + _world.PartnerDeals(PartnerKind.Company, c) > PartnerCatalogue.SlotsCompany ? 1 : 0;
+            }
+            bool pass = _rival.Allies.Count <= RivalryCatalogue.AlliesMost && over == 0 && began <= 1;
+            Logger?.Info("Tech check (city alliances, day " + day + "): " + _rival.Allies.Count + " ally(ies), " + began + " began today, " + over + " company(ies) over its room: "
+                         + (pass ? "PASS" : "FAIL"));
         }
 
         // What a reaction says to the player: a notice when it is against one of their firms, the paper when a listed company moves.
@@ -262,6 +293,14 @@ namespace RealLifeOverhaul.Tech
                     if (firm != null)
                     {
                         TellTech(NotificationType.Warning, "reallife_rival_note_bought", Data("rival", x.Name, "firm", firmName, "company", x.Other), TabFunding, row);
+                    }
+                    break;
+                case ReactKind.Partnered:
+                    bool allied = x.Amount == RivalryCatalogue.AllyAlliance;
+                    Story(allied ? "reallife_rival_news_allied" : "reallife_rival_news_partnered", "name", x.Name, "company", x.Other);
+                    if (firm != null && !allied)
+                    {
+                        TellTech(NotificationType.Info, "reallife_rival_note_partnered", Data("rival", x.Name, "firm", firmName, "company", x.Other, "niche", niche), TabFunding, row);
                     }
                     break;
                 case ReactKind.Entered:

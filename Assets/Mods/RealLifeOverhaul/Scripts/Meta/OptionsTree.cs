@@ -485,6 +485,8 @@ namespace RealLifeOverhaul.Meta
                 S("firms").For("firms").Opt("living_firms", "living_population")
                     .Also("software studio consultancy cybersecurity security ai lab model web agency design studio data centre cloud market share rivals "
                         + "startups sprint outage tender pitch incident training benchmark capacity power failover portfolio"),
+                S("partners").For("tech_partners").Opt("tech_partners", "living_firms")
+                    .Also("partner partners partnership alliance backing deal work points profit share costs advance reach signpost"),
                 S("schemes").For("schemes").Opt("living_schemes", "living_population")
                     .Also("fraud scam scheme schemes laundering launder bribe bribes bribery gift secret inquiry investigation trial insurance claim expense books club cash "
                         + "favour judge investigator councillor rival fund"),

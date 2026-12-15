@@ -40,6 +40,7 @@ namespace RealLifeOverhaul.Tech
                 return false;
             }
             Draw(box, v, p.Place, p.Id, true);
+            WritePartnerCard(box, p);   // its partnership, if the studio can take one
             return true;
         }
 

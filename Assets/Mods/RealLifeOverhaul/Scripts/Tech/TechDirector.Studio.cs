@@ -396,10 +396,18 @@ namespace RealLifeOverhaul.Tech
                 }
                 int share = shares > 0 ? (int)((long)Math.Max(0, p.Share) * 1000 / shares) : 0;
                 StudioCrew crew = CrewFor(hands, g.Genre, firm.Crew, engineCut);
-                long built = 0;
+                StudioCrew studioCrew = crew;   // the studio's own people: a partner's points join the day's crew below and are never the studio's research and development
+                int partnerPoints = 0;
+                if (_partnersOn)
+                {
+                    crew = PartnerCrew(p, g, crew, points, share, day, out partnerPoints);
+                }
+                long built = 0, ownBuilt = 0;
+                long sold = 0, servers = 0;   // what the game kept today and what its servers cost: the partner's share and part of the costs
                 if (g.Building)
                 {
                     built = StudioRules.Build(g, crew, share, day, pace);
+                    ownBuilt = PartnerRules.OwnPart(built, PartnerRules.GameOwn(points, share), partnerPoints);
                     Learn(file.Place, g.Genre, hands, share);
                     StudioPhase(firm, g, p, StudioRules.Advance(g, day), day);
                 }
@@ -416,6 +424,8 @@ namespace RealLifeOverhaul.Tech
                     GameSales r = StudioRules.SellDay(g, _studio, day, _genreAppeal[g.Genre], _platforms, spend, season);
                     firm.Today += r.Payout * level / 1000;
                     hosting += r.Servers * level / 1000;
+                    sold = r.Payout;
+                    servers = r.Servers;
                     g.Spent += r.Servers;
                     StudioRules.ReportDay(g);
                     int released = StudioRules.AfterLaunch(g, crew, share, day);
@@ -430,7 +440,9 @@ namespace RealLifeOverhaul.Tech
                 if (share > 0 && (g.Building || g.Project != StudioRules.ProjectNone || g.Reported > 0))
                 {
                     g.Spent += wages * share / 1000;   // the team's time on it
-                    built += g.Building ? 0 : (long)crew.Engineering * share / 1000;   // patches and projects are research and development too
+                    long patches = g.Building ? 0 : (long)studioCrew.Engineering * share / 1000;   // patches and projects are research and development too
+                    built += patches;
+                    ownBuilt += patches;
                 }
                 if (share > 0 && g.Building && pace != StudioPace.Normal)
                 {
@@ -453,10 +465,11 @@ namespace RealLifeOverhaul.Tech
                         g.OutsourcedPaid += vend;
                     }
                 }
-                rndPoints += built;
+                rndPoints += ownBuilt;
                 long campaign = StudioRules.HypeDay(g, day, StudioRules.LaunchIn(g, day, StudioPace.Points(points * share / 1000, pace)));
                 marketing += campaign;
                 g.Spent += campaign;
+                PartnerBooksGame(firm, p, sold, servers + campaign, level, dated);   // the partner's share of what it kept and its part of the servers and the campaign
                 if (day < g.BoostUntil && g.Building)
                 {
                     long extra = points * share / 1000 * StudioCatalogue.BoostOutput / 1000;

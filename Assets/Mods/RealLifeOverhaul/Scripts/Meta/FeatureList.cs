@@ -60,6 +60,7 @@ namespace RealLifeOverhaul.Meta
             Tech.StudioGuide.Register();
             Flare.FlareCityGuide.Register();
             Tech.SectorGuide.Register();
+            Tech.PartnerGuide.Register();
             Economy.LogisticsGuide.Register();
             Parties.PartyGuide.Register();
             Schemes.SchemeGuide.Register();

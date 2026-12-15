@@ -192,6 +192,11 @@ namespace RealLifeOverhaul.Ui
                         actions.Add(Button(TechText.T(a.Key), UiButtonKind.Secondary, UiAction.Option, ActRun(a, place, id)));   // the game renamed, in the typed answer's box
                     }
                 }
+                UiFactCardModel partner = PartnerCard(p);   // the game's partnership, if the studio can take one
+                if (partner != null)
+                {
+                    right.Add(partner);
+                }
                 _m.HeadActions = actions.ToArray();
                 _m.Left = left.ToArray();
                 _m.Right = right.ToArray();

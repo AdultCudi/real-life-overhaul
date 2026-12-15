@@ -66,6 +66,7 @@ namespace RealLifeOverhaul.Tech
             {
                 return;
             }
+            StopPartners(keep);   // first: a deal needs the sector's products and rivals
             if (keep && Save != null && _sector != null)
             {
                 WriteSector(Save.modData);
@@ -195,7 +196,7 @@ namespace RealLifeOverhaul.Tech
                 p.RivalFeatures = md.RivalFeatures;   // the products' table and the old rules (should the sector be switched off) read the best rival as the product's
                 _appeals[i] = SectorRules.Appeal(p, firm.File, firm.Crew, md);
                 _aware[i] = SectorRules.Awareness(FirmsCatalogue.MarketingDay[TalentCatalogue.Clamp(p.Marketing, 0, FirmsCatalogue.MarketingDay.Length - 1)], md.Buyers, SectorRules.Have(p),
-                    md.Who, SectorRules.Boost(sp, day));
+                    md.Who, SectorRules.Boost(sp, day) + PartnerBoost(p));
                 if (p.Live)
                 {
                     _sector.ProductFor(p.Id).Known = _aware[i];
@@ -316,6 +317,7 @@ namespace RealLifeOverhaul.Tech
             Crew building = c;
             building.Faults = c.Faults * SectorRules.SprintFaults(sf, day) / 1000;
             int give = held ? 0 : SectorRules.Diverted(sf, points, day) * SectorRules.SprintPoints(sf, day) / 1000;
+            give += PartnerPoints(p, points, day, held);   // a partner's points join the firm's own on this product (none without a deal)
             int before = p.Features;
             FirmsRules.Build(file, p, building, give, testing, SectorCatalogue.FeaturesMost, SectorRules.ProductBoost(c), SectorRules.SprintFocus(sf, file.Focus, day));
             built = p.Features > before;

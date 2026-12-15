@@ -418,21 +418,24 @@ namespace RealLifeOverhaul.Tech
             // what it will be called: the name typed, else one made up for its kind, which "suggest" changes for the next
             int turn = _newTurn;
             string typed = _newName, called = string.IsNullOrEmpty(typed) ? _director.SuggestTitle(kind, shown, turn) : typed;
+            WritePartnerSeek(box, kind);
             box.Row("reallife_tech_label_name", called);
             box.Note(TechText.T(string.IsNullOrEmpty(typed) ? "reallife_tech_name_suggested" : "reallife_tech_name_typed"));
             Transform buttons = box.ButtonRow();
             int segment = shown, scope = _newScope;
+            bool seek = _newSeek;
             if (room == FirmsRules.RoomYes)
             {
                 InfoBox.Button(buttons, InfoBox.Positive, "reallife_tech_button_start", () => Do(() =>
                 {
-                    Product made = _director.NewProduct(place, kind, (Segment)segment, scope, typed, turn);
+                    Product made = _director.NewProduct(place, kind, (Segment)segment, scope, typed, turn, seek);
                     if (made != null)
                     {
                         _tab = TechDirector.TabProducts;
                         _picked = ProductRow + made.Id;
                         _newName = null;
                         _newTurn = 0;
+                        _newSeek = false;
                     }
                 }));
                 if (GameUi.TextBox.CanType)
@@ -496,6 +499,7 @@ namespace RealLifeOverhaul.Tech
                 _picked = null;
                 _newName = null;   // the list again: a name typed for a product that was not started is let go
                 _newTurn = 0;
+                _newSeek = false;
                 box.Title(TechText.T("reallife_tech_products_title"));
                 Makers(_makers);
                 if (_makers.Count > 0)
@@ -648,6 +652,7 @@ namespace RealLifeOverhaul.Tech
             {
                 WriteMove(box, p);
             }
+            WritePartnerCard(box, p);
             Transform buttons = box.ButtonRow();
             if (FirmsRules.CanLaunch(p))
             {

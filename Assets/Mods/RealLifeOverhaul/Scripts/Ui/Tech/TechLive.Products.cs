@@ -62,6 +62,7 @@ namespace RealLifeOverhaul.Ui
                     _newKind = -1;
                     _newName = null;
                     _newTurn = 0;
+                    _newSeek = false;
                 }
                 else
                 {
@@ -225,8 +226,17 @@ namespace RealLifeOverhaul.Ui
                 var now = new TechCard(_runs, TechText.T("reallife_ibox_sec_now"));
                 ProductLines(now, p, firm);
                 _m.Left = new[] { now.Build() };
-                UiFactCardModel move = p.K == ProductKind.Model ? MoveCard(p) : null;
-                _m.Right = move != null ? new[] { ProductSettings(p), move } : new[] { ProductSettings(p) };
+                UiFactCardModel move = p.K == ProductKind.Model ? MoveCard(p) : null, partner = PartnerCard(p);
+                var right = new List<UiFactCardModel>(3) { ProductSettings(p) };
+                if (move != null)
+                {
+                    right.Add(move);
+                }
+                if (partner != null)
+                {
+                    right.Add(partner);
+                }
+                _m.Right = right.ToArray();
             }
 
             // An AI model's change of who it is sold to: the segment to move to as a step, what the re-launch costs and brings before anything is pressed, and the button that asks the
@@ -462,6 +472,7 @@ namespace RealLifeOverhaul.Ui
                     int s = _newScope;
                     card.Step(TechText.T("reallife_ui_tech_size"), TechText.Scope(s), null, true, true, Go(v => _newScope = (s + 2) % 3), Go(v => _newScope = (s + 1) % 3));
                 }
+                PartnerSeekStep(card, kind);
                 // what it will be called: the name typed, else one made up for its kind, which "suggest" changes for the next
                 int turn = _newTurn;
                 string typed = _newName, called = string.IsNullOrEmpty(typed) ? _d.SuggestTitle(kind, shown, turn) : typed;
@@ -488,6 +499,7 @@ namespace RealLifeOverhaul.Ui
                 card.Say(Need(kind));
                 card.Say(TechText.T(Mod + "_tech_new_about_" + kind.ToString().ToLowerInvariant()));
                 int segment = shown, scope = _newScope;
+                bool seek = _newSeek;
                 if (room == FirmsRules.RoomYes)
                 {
                     _m.HeadActions = new[]
@@ -496,11 +508,12 @@ namespace RealLifeOverhaul.Ui
                         {
                             UiClone.Safe(() =>
                             {
-                                Product made = _d.NewProduct(place, kind, (Segment)segment, scope, typed, turn);
+                                Product made = _d.NewProduct(place, kind, (Segment)segment, scope, typed, turn, seek);
                                 if (made != null)
                                 {
                                     _newName = null;
                                     _newTurn = 0;
+                                    _newSeek = false;
                                     _v.Pick = "prod:" + made.Id;
                                     _v.From = null;
                                     if (_firm == null)

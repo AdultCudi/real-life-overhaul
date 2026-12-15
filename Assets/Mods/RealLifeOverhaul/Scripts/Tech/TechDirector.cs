@@ -165,6 +165,15 @@ namespace RealLifeOverhaul.Tech
             {
                 StopVenture(true);
             }
+            bool partners = Settings.TechPartners && _sectorOn;
+            if (partners && !_partnersOn)
+            {
+                StartPartners();
+            }
+            else if (!partners && _partnersOn)
+            {
+                StopPartners(true);
+            }
             _interview?.Watch();
             _pitch?.Watch();
             if (_ventureOn)
@@ -312,6 +321,10 @@ namespace RealLifeOverhaul.Tech
                 {
                     WriteSector(Save.modData);
                 }
+                if (_partnersOn)
+                {
+                    WritePartners(Save.modData);
+                }
                 if (_ventureOn)
                 {
                     WriteVenture(Save.modData);
@@ -419,6 +432,7 @@ namespace RealLifeOverhaul.Tech
             _firmsFile = null;
             _studio = null;
             _sector = null;
+            _partners = null;
             _venture = null;
             _infra = null;
             _news = new TechNews();
