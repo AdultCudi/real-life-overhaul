@@ -42,6 +42,7 @@ namespace RealLifeOverhaul.Ui
         private int _savedMinutes = -2, _autosave = -1, _whenMinute = -1;
         private bool _held;   // the game's autosave was held back when the line was made (an activity or a placement running)
         private string _old, _typed;   // the field's text before "Save over" typed a name into it, and that name; null when none is on loan
+        private int _savesThen;   // the saves written when the name was lent: one more means that the game took it
         private readonly Action<bool> _toggled;   // the game's menu opened or closed (made once: it is added and taken off the game's event)
         private bool _whenTwelve;   // the clock option the line was written for: the game's Options can change it while the clock stands still
         private static readonly UiWords Words = (key, english) => UiText.T(key);
@@ -202,6 +203,7 @@ namespace RealLifeOverhaul.Ui
                 MiniMenu.OnToggled += _toggled;
             }
             _typed = s.name;
+            _savesThen = PauseKits.Saves;
             UiWidgets.Type(_name, s.name, false);
             bool pressed = UiWidgets.Press(_buttons[0]);
             if (GameConfirm.KnownClosed)
@@ -211,8 +213,9 @@ namespace RealLifeOverhaul.Ui
             return pressed;
         }
 
-        // The field's own text put back, unless the game took the lent name as the save's (a yes: its SaveGameName is that name, and the
-        // field and the game agree, as after any save). Taken off the game's menu event.
+        // The field's own text put back, unless the game took the lent name as the save's (a yes: it has written a save since, and its
+        // SaveGameName is that name, so the field and the game agree, as after any save). The name alone would not tell: the newest save of
+        // the list carries it already. Taken off the game's menu event.
         private void NameBack()
         {
             if (_old == null)
@@ -223,7 +226,8 @@ namespace RealLifeOverhaul.Ui
             _old = _typed = null;
             MiniMenu.OnToggled -= _toggled;
             GameInstance save = SaveGameManager.Current;
-            if (_name != null && !(save != null && string.Equals(save.SaveGameName, typed, StringComparison.Ordinal)))
+            bool taken = PauseKits.Saves != _savesThen && save != null && string.Equals(save.SaveGameName, typed, StringComparison.Ordinal);
+            if (_name != null && !taken)
             {
                 _name.text = old;
             }

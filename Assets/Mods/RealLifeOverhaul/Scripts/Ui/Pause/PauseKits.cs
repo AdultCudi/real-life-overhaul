@@ -57,6 +57,13 @@ namespace RealLifeOverhaul.Ui
         /// <summary>Seconds since the last save this city (the game's and its autosave), or -1 when none yet.</summary>
         internal static float SinceSave => _lastSave < 0f ? -1f : Time.unscaledTime - _lastSave;
 
-        private static void Saved() => _lastSave = Time.unscaledTime;
+        /// <summary>How many saves the game has written while the interface is on: the pause menu tells by it whether a question ended in a save.</summary>
+        internal static int Saves { get; private set; }
+
+        private static void Saved()
+        {
+            _lastSave = Time.unscaledTime;
+            Saves++;
+        }
     }
 }

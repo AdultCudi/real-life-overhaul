@@ -168,10 +168,11 @@ internal static partial class Program
     {
         string screen = SaveSource(@"Ui\Pause\PauseScreen.cs");
         string over = MethodText(screen, "private bool Over(SaveGameManager.SaveGameStruct s)");
-        Check(InOrder(over, "_old = _name.text ?? string.Empty;", "UiWidgets.Type(_name, s.name, false);", "UiWidgets.Press(_buttons[0]);", "if (GameConfirm.KnownClosed)", "NameBack();"),
+        Check(InOrder(over, "_old = _name.text ?? string.Empty;", "_savesThen = PauseKits.Saves;", "UiWidgets.Type(_name, s.name, false);", "UiWidgets.Press(_buttons[0]);", "if (GameConfirm.KnownClosed)", "NameBack();"),
             "pause save over: what the field held is kept before the older save's name is typed, and put back at once when no question was asked");
         string back = MethodText(screen, "private void NameBack()");
-        Check(back.Contains("_name.text = old;") && back.Contains("string.Equals(save.SaveGameName, typed, StringComparison.Ordinal)") && back.Contains("MiniMenu.OnToggled -= _toggled;"),
+        Check(back.Contains("_name.text = old;") && back.Contains("PauseKits.Saves != _savesThen") && back.Contains("string.Equals(save.SaveGameName, typed, StringComparison.Ordinal)")
+              && back.Contains("MiniMenu.OnToggled -= _toggled;") && SaveSource(@"Ui\Pause\PauseKits.cs").Contains("Saves++;"),
             "pause save over: the old text goes back unless the game took the lent name as the save's own (a yes), and the menu event is let go");
         string read = MethodText(screen, "private string Read()");
         Check(InOrder(read, "if (_old != null && GameConfirm.KnownClosed)", "NameBack();"),
