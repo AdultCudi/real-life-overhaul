@@ -52,7 +52,7 @@ What it costs is in [Performance](../reference/performance.md#what-a-person-in-t
 
 ### Log lines
 
-The first of each kind in a session is always written, the rest with Developer diagnostics on. They name a role, never a person. The F9 report has the same for everybody made, with the reason for each who is not drawn.
+The first of each kind in a session is always written, with Developer diagnostics off too, and so is a later FAIL of a dressing, a pose or a screen; the rest needs Developer diagnostics on. They name a role, never a person. The F9 report has the same for everybody made, with the reason for each who is not drawn.
 
 | Line | What it says, and when it is a FAIL |
 | --- | --- |

@@ -409,7 +409,7 @@ namespace RealLifeOverhaul
             }
             if (Say(ref _saidMade))
             {
-                Logger?.Info("Detailed people check (made): body " + _made + " of " + PersonDoubleRules.Most + " at most, from the contact pictures' character, " + Ms(began) + Screen() + ".");
+                Write("Detailed people check (made): body " + _made + " of " + PersonDoubleRules.Most + " at most, from the contact pictures' character, " + Ms(began) + Screen() + ".");
             }
         }
 
@@ -424,15 +424,15 @@ namespace RealLifeOverhaul
             bool right = fits && PersonDoubleRules.DressedRight(body.Missing != null, body.Bones, PlayerDouble.MinMatchedBones, body.Renderers, body.Triangles);
             if (Say(ref _saidDressed) || !right)
             {
-                Logger?.Info("Detailed people check (dressed): " + PersonDouble.Role(person.Cast) + ", " + took + Screen() + "; " + body.Renderers + " renderers, " + body.Draws
-                             + " draws (" + body.GlassDraws + " transparent), " + body.Triangles.ToString("N0", CultureInfo.InvariantCulture) + " triangles, " + body.Bones + " bones follow; "
-                             + (body.Missing != null ? "missing: " + body.Missing : "nothing they wear is missing") + ": "
-                             + (right ? "PASS" : "FAIL (" + (fits ? "more than one person may come to" : body.Why + "; they stay in the simple model in this look") + ")") + ".");
+                Write("Detailed people check (dressed): " + PersonDouble.Role(person.Cast) + ", " + took + Screen() + "; " + body.Renderers + " renderers, " + body.Draws
+                      + " draws (" + body.GlassDraws + " transparent), " + body.Triangles.ToString("N0", CultureInfo.InvariantCulture) + " triangles, " + body.Bones + " bones follow; "
+                      + (body.Missing != null ? "missing: " + body.Missing : "nothing they wear is missing") + ": "
+                      + (right ? "PASS" : "FAIL (" + (fits ? "more than one person may come to" : body.Why + "; they stay in the simple model in this look") + ")") + ".");
             }
             if (body.Gap >= 0f && (Say(ref _saidPose) || body.Gap > body.MostGap))
             {
-                Logger?.Info("Detailed people check (pose): largest joint offset " + body.Gap.ToString("F2", CultureInfo.InvariantCulture) + " m at '" + body.GapBone + "': "
-                             + (body.Gap <= body.MostGap ? "PASS" : "FAIL (wanted under " + body.MostGap.ToString("F2", CultureInfo.InvariantCulture) + " m)") + ".");
+                Write("Detailed people check (pose): largest joint offset " + body.Gap.ToString("F2", CultureInfo.InvariantCulture) + " m at '" + body.GapBone + "': "
+                      + (body.Gap <= body.MostGap ? "PASS" : "FAIL (wanted under " + body.MostGap.ToString("F2", CultureInfo.InvariantCulture) + " m)") + ".");
             }
         }
 
@@ -444,6 +444,13 @@ namespace RealLifeOverhaul
             bool first = !said;
             said = true;
             return first || Meta.Dev.Verbose;
+        }
+
+        // A line Say let through, or a FAIL. Past the diagnostics switch: the logger alone drops an Info line while that is off, and then
+        // no player's log would say what these people cost them or why one is not drawn.
+        private static void Write(string line)
+        {
+            Meta.Dev.Always(Logger, line);
         }
 
         private static string Ms(long began)
@@ -468,9 +475,9 @@ namespace RealLifeOverhaul
             bool say = _loading ? Say(ref _saidLoading) : Say(ref _saidBlack);
             if (say || over || _inPlay > 0)
             {
-                Logger?.Info("Detailed people check (" + (_loading ? "loading" : "black") + " screen): " + _spread.Said(_slowest) + " with more than one step, and at most "
-                             + PersonDoubleRules.MostBlackMs.ToString("F0", CultureInfo.InvariantCulture) + " ms behind one black screen; " + (_inPlay == 0 ? "none" : _inPlay.ToString())
-                             + " in play: " + (_inPlay > 0 ? "FAIL" : over ? "FAIL, the door was black for longer than it may be" : _spread.Verdict(true)) + ".");
+                Write("Detailed people check (" + (_loading ? "loading" : "black") + " screen): " + _spread.Said(_slowest) + " with more than one step, and at most "
+                      + PersonDoubleRules.MostBlackMs.ToString("F0", CultureInfo.InvariantCulture) + " ms behind one black screen; " + (_inPlay == 0 ? "none" : _inPlay.ToString())
+                      + " in play: " + (_inPlay > 0 ? "FAIL" : over ? "FAIL, the door was black for longer than it may be" : _spread.Verdict(true)) + ".");
             }
         }
 
@@ -479,9 +486,9 @@ namespace RealLifeOverhaul
             double average = _workTicks * 1000.0 / Stopwatch.Frequency / _workFrames, worst = _workWorst * 1000.0 / Stopwatch.Frequency;
             if (Say(ref _saidDrawn))
             {
-                Logger?.Info("Detailed people check (drawn): " + _mostDrawn + " of " + PersonDoubleRules.Most + " at most at once, our own work " + average.ToString("F3", CultureInfo.InvariantCulture)
-                             + " ms a frame on average, " + worst.ToString("F3", CultureInfo.InvariantCulture) + " at worst, over " + _workFrames + " frames: "
-                             + (average <= PersonDoubleRules.OwnBudgetMs ? "PASS" : "FAIL (wanted under " + PersonDoubleRules.OwnBudgetMs.ToString("F1", CultureInfo.InvariantCulture) + " ms)") + ".");
+                Write("Detailed people check (drawn): " + _mostDrawn + " of " + PersonDoubleRules.Most + " at most at once, our own work " + average.ToString("F3", CultureInfo.InvariantCulture)
+                      + " ms a frame on average, " + worst.ToString("F3", CultureInfo.InvariantCulture) + " at worst, over " + _workFrames + " frames: "
+                      + (average <= PersonDoubleRules.OwnBudgetMs ? "PASS" : "FAIL (wanted under " + PersonDoubleRules.OwnBudgetMs.ToString("F1", CultureInfo.InvariantCulture) + " ms)") + ".");
             }
             _workTicks = _workWorst = 0L;
             _workFrames = _mostDrawn = 0;
