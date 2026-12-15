@@ -300,7 +300,7 @@ namespace RealLifeOverhaul.Tech
                     Price = StudioRules.Clamp(x.Int(2), 0, StudioCatalogue.PriceSteps.Length - 1), Model = StudioRules.Clamp(x.Int(), 0, (int)GameModel.Count - 1),
                     Engine = StudioRules.Clamp(x.Int(), 0, (int)GameEngine.Count - 1), Sequel = x.Int(), Name = x.Text()
                 };
-                if (f.Drafts.Count < FirmsCatalogue.FirmsRead)
+                if (f.Drafts.Count < FirmsCatalogue.FirmsMost)
                 {
                     f.Drafts.Add(d);
                 }
@@ -320,7 +320,7 @@ namespace RealLifeOverhaul.Tech
             foreach (Fields x in r.Records('e'))
             {
                 var e = new StudioEngine { Place = x.Place(), Done = Math.Max(0L, x.Long()), Ready = x.Bool(), Building = x.Bool() };
-                if (f.Engines.Count < FirmsCatalogue.FirmsRead)
+                if (f.Engines.Count < FirmsCatalogue.FirmsMost)
                 {
                     f.Engines.Add(e);
                 }
@@ -329,7 +329,7 @@ namespace RealLifeOverhaul.Tech
             {
                 string place = x.Place();
                 int until = x.Int();
-                if (place.Length > 0 && !f.SnubUntil.ContainsKey(place) && f.SnubUntil.Count < FirmsCatalogue.FirmsRead)
+                if (place.Length > 0 && !f.SnubUntil.ContainsKey(place) && f.SnubUntil.Count < FirmsCatalogue.FirmsMost)
                 {
                     f.SnubUntil.Add(place, until);
                 }

@@ -26,6 +26,7 @@ internal static partial class Program
         UniResultsChecks();
         UniStandingChecks();
         UniDayChecks();
+        UniFilesMost();
         UniSessionChecks();
         UniStoreChecks();
         UniLeagueChecks();
@@ -750,7 +751,7 @@ internal static partial class Program
             many.Append(i > 0 ? ";" : "u:").Append(i).Append(" Long Road|1|0|90|90|0|100|5|60|50|0|1|400|-1|-1|0|0|0|-1|-1|0|0|0|0|0|0|0|0|0");
         }
         UniState crowd = UniversityStore.Read("v=1^" + many, out _);
-        Check(crowd != null && crowd.Files.Count == 24, "universities store: a damaged line cannot make more than 24 universities (" + crowd?.Files.Count + ")");
+        Check(crowd != null && crowd.Files.Count == UniversityStore.FilesMost, "universities store: a damaged line cannot make more than " + UniversityStore.FilesMost + " universities (" + crowd?.Files.Count + ")");
         Check(UniversityStore.Clean("1 Elm;Street|x^y") == "1 ElmStreetxy" && UniversityStore.Clean(null).Length == 0, "universities store: a place keeps none of the line's own separators");
         UniFile cleaned = UniMade("1 Elm;Street|x^y");
         var odd = new UniState();
@@ -985,5 +986,21 @@ internal static partial class Program
         var facts = Regex.Matches(guideText, @"\{(uni_[a-z_]+)\}").Select(m => m.Groups[1].Value).Distinct().ToList();
         Check(facts.Count > 10 && facts.All(f => entry.Contains("\"" + f + "\"")), "universities texts: every figure of the Guide page is a fact the entry fills (" + facts.Count + ")");
         Check(Regex.Matches(guideText, @"<b>([^<]+)</b>").Select(m => m.Groups[1].Value).Distinct().All(n => n.Length > 0), "universities texts: the Guide page's bold names are whole");
+    }
+
+    // Every file the line holds comes back: a 65th place takes the room of the oldest file with no charter, and a chartered one is never the one dropped at a save.
+    private static void UniFilesMost()
+    {
+        var state = new UniState();
+        for (int i = 1; i <= UniversityStore.FilesMost + 6; i++)
+        {
+            UniFile f = UniversityRules.Start(i + " Elm Street", (int)UniFocus.Teaching, 1, 360);
+            f.Chartered = i % 2 == 0 ? 0 : 1;   // the even ones are withdrawn
+            state.AddFile(f);
+        }
+        UniState back = UniversityStore.Read(UniversityStore.Write(state), out _);
+        string lastPlace = (UniversityStore.FilesMost + 5) + " Elm Street";   // the last chartered one
+        Check(state.Files.Count == UniversityStore.FilesMost && back.Files.Count == state.Files.Count && back.Charter(lastPlace) != null && state.Charter(lastPlace) != null,
+              "universities: past the line's bound a new place takes the room of the oldest withdrawn file, so every charter comes back from the save");
     }
 }

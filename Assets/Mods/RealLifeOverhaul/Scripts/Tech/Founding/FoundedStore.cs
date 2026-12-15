@@ -67,7 +67,7 @@ namespace RealLifeOverhaul.Tech
                     Fit = TalentCatalogue.Clamp(x.Int(), 0, 1000), PmfDay = x.Int(), Channel = TalentCatalogue.Clamp(x.Int(), 0, FoundCatalogue.Channels - 1), Partner = x.Int(-1),
                     Price = x.Int(-1), Wom = x.Int(), WomDay = x.Int(), Users = x.Int(), WonMonth = x.Int(), LostMonth = x.Int(), MentorUntil = x.Int(), DemoDay = x.Int(), DemoHeld = x.Bool()
                 };
-                if (file.Items.Count < FirmsCatalogue.FirmsRead && file.Of(f.Place) == null)
+                if (file.Items.Count < FirmsCatalogue.FirmsMost && file.Of(f.Place) == null)
                 {
                     file.Items.Add(f);
                 }

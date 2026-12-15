@@ -13,7 +13,7 @@ namespace RealLifeOverhaul.Tech
     {
         public const string Key = "reallife:tech_exit_stock";
         public const int Version = 1;
-        public const int FirmsMost = 64;
+        public const int FirmsMost = FirmsCatalogue.FirmsMost;
 
         public static StockFile Load(Dictionary<string, string> data, out int version) => TechLines.Load(data, Key, Version, Read, out version);
 

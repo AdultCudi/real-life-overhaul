@@ -93,7 +93,7 @@ namespace RealLifeOverhaul.Tech
             foreach (Fields x in r.Records('s'))
             {
                 var s = new RivalrySeen { Place = x.Place(), Invested = Math.Max(0L, x.Long()), Features = Math.Max(0, x.Int()), Day = x.Int() };
-                if (file.Seen.Count < FirmsCatalogue.FirmsRead && file.SeenOf(s.Place) == null)
+                if (file.Seen.Count < FirmsCatalogue.FirmsMost && file.SeenOf(s.Place) == null)
                 {
                     file.Seen.Add(s);
                 }

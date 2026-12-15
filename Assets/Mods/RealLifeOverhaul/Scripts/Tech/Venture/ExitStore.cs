@@ -67,7 +67,7 @@ namespace RealLifeOverhaul.Tech
             f.NextOffer = Math.Max(1, h.Int(1));
             foreach (Fields x in r.Records('f'))
             {
-                if (f.Firms.Count >= 32)
+                if (f.Firms.Count >= FirmsCatalogue.FirmsMost)
                 {
                     break;
                 }
