@@ -86,6 +86,17 @@ namespace RealLifeOverhaul.Tech
         /// <summary>Why a deal cannot be exclusive: 0 it can, 1 an own business is the owner and the deal falls back to plain, 2 a small listed company is refused.</summary>
         public static int ExclusiveWhy(Deployment d) => d.K == DeployClass.Own ? 1 : d.K == DeployClass.Listed && d.Size == (int)DeploySize.Small ? 2 : 0;
 
+        /// <summary>The records one firm has in the file, closed ones included: the file is bound firm by firm, never as a whole.</summary>
+        private static int Kept(DeployFile f, string place)
+        {
+            int n = 0;
+            for (int i = 0; i < f.Deals.Count; i++)
+            {
+                n += f.Deals[i].Place == place ? 1 : 0;
+            }
+            return n;
+        }
+
         private static int Open(DeployFile f, string place)
         {
             int n = 0;
@@ -123,11 +134,11 @@ namespace RealLifeOverhaul.Tech
         public static int Offers(DeployFile f, IList<DeployInput> inputs, IList<DeployOwn> own, int day, int govHold, List<DeployNote> notes, SectorFile world = null)
         {
             int made = 0;
-            for (int i = 0; i < inputs.Count && f.Deals.Count < DeployCatalogue.Most; i++)
+            for (int i = 0; i < inputs.Count; i++)
             {
                 DeployInput input = inputs[i];
                 Product p = input.P;
-                if (!Eligible(p, day) || input.Firm == null || input.Moving || Lanes(input.Firm) == 0)
+                if (!Eligible(p, day) || input.Firm == null || input.Moving || Lanes(input.Firm) == 0 || Kept(f, p.Place) >= DeployCatalogue.Most)
                 {
                     continue;
                 }
@@ -158,7 +169,7 @@ namespace RealLifeOverhaul.Tech
         public static Deployment OfferNow(DeployFile f, DeployInput input, IList<DeployOwn> own, int day, int govHold)
         {
             Product p = input != null ? input.P : null;
-            if (!Eligible(p, day) || input.Firm == null || input.Moving || Lanes(input.Firm) == 0 || f.Deals.Count >= DeployCatalogue.Most || Open(f, p.Place) >= DeployCatalogue.OpenOffersMost)
+            if (!Eligible(p, day) || input.Firm == null || input.Moving || Lanes(input.Firm) == 0 || Kept(f, p.Place) >= DeployCatalogue.Most || Open(f, p.Place) >= DeployCatalogue.OpenOffersMost)
             {
                 return null;
             }
@@ -562,22 +573,30 @@ namespace RealLifeOverhaul.Tech
                 Close(d, d.Open ? DeployStage.Declined : DeployStage.Ended, day);
                 changed++;
             }
-            while (f.Deals.Count > DeployCatalogue.Most * 2)
+            var perFirm = new Dictionary<string, int>();
+            for (int i = 0; i < f.Deals.Count; i++)
             {
-                int oldest = -1;
-                for (int i = 0; i < f.Deals.Count; i++)
+                perFirm[f.Deals[i].Place] = (perFirm.TryGetValue(f.Deals[i].Place, out int n) ? n : 0) + 1;
+            }
+            foreach (KeyValuePair<string, int> firm in perFirm)
+            {
+                for (int count = firm.Value; count > DeployCatalogue.Most * 2; count--)   // each firm's own bound: the oldest closed deals of that firm go
                 {
-                    if (f.Deals[i].Over && f.Deals[i].Owed <= 0 && (oldest < 0 || f.Deals[i].Closed < f.Deals[oldest].Closed))
+                    int oldest = -1;
+                    for (int i = 0; i < f.Deals.Count; i++)
                     {
-                        oldest = i;
+                        if (f.Deals[i].Place == firm.Key && f.Deals[i].Over && f.Deals[i].Owed <= 0 && (oldest < 0 || f.Deals[i].Closed < f.Deals[oldest].Closed))
+                        {
+                            oldest = i;
+                        }
                     }
+                    if (oldest < 0)
+                    {
+                        break;
+                    }
+                    f.Deals.RemoveAt(oldest);
+                    changed++;
                 }
-                if (oldest < 0)
-                {
-                    break;
-                }
-                f.Deals.RemoveAt(oldest);
-                changed++;
             }
             return changed;
         }

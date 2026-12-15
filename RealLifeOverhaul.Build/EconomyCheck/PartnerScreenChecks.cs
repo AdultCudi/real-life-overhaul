@@ -362,6 +362,49 @@ internal static partial class Program
         h.R.RecFor(soldProduct.Id).Backer = Shopfront;
         RivalryRules.Day(h.W, h.Day + 1, null);
         Check(h.R.Allies.All(a => a.Startup != sold.Id) && sold.State == (int)StartupState.Running, "partner allies: a startup another company bought ends the backing, and the first backer does not buy it too");
+        // a startup the player's holding company holds outright is never sold by the city's backer, however its roll falls, and the city does not start to back it
+        int heldKept = 0, heldRolls = 0, heldBacked = 0;
+        for (int seed = 1; seed <= 300; seed++)
+        {
+            RivalSim hs = AllyNew(seed, 2);
+            Startup mine = hs.V.StartupOf(hs.Rival(0).Startup);
+            hs.R.Allies.Add(new RivalryAlly { Id = 5, Kind = RivalryCatalogue.AllyBacking, Company = Signpost, Startup = mine.Id, Start = hs.Day - 100, End = hs.Day + 1 });
+            hs.R.NextAlly = 6;
+            if (TechRandom.Mille(hs.W.Seed, 5, hs.Day + 1, RivalryCatalogue.AllyEndRoll) >= RivalryCatalogue.AllyBuy)
+            {
+                continue;
+            }
+            heldRolls++;
+            RivalryBridges.Held = id => id == mine.Id;
+            try
+            {
+                RivalryRules.Day(hs.W, hs.Day + 1, null);
+            }
+            finally
+            {
+                RivalryBridges.Held = null;
+            }
+            heldKept += mine.State == (int)StartupState.Running && hs.W.Sales.Count == 0 && hs.R.Allies.All(a => a.Id != 5) ? 1 : 0;
+        }
+        for (int seed = 1; seed <= 20; seed++)
+        {
+            RivalSim hb = AllyNew(seed, 2);
+            RivalryBridges.Held = id => true;
+            try
+            {
+                for (int d = 1; d <= 2000; d++)
+                {
+                    RivalryRules.Day(hb.W, hb.Day + d, null);
+                }
+            }
+            finally
+            {
+                RivalryBridges.Held = null;
+            }
+            heldBacked += hb.R.Allies.Count(a => a.Kind == RivalryCatalogue.AllyBacking);
+        }
+        Check(heldRolls > 0 && heldKept == heldRolls && heldBacked == 0, "partner allies: a startup the player holds outright is neither backed nor bought by the city's companies (" + heldKept + " of " + heldRolls + " kept, " + heldBacked + " backings)");
+        Check(ModSource(@"Tech\TechDirector.Partners.cs").Contains("!RivalryRules.Kept(_rival, r) && !RivalryBridges.HeldNow(r.Startup)"), "partner allies: a startup the player holds is not offered as a partner to the player's own firms");
         RivalSim al = AllyNew(78, 2);
         al.R.Allies.Add(new RivalryAlly { Id = 3, Kind = RivalryCatalogue.AllyAlliance, Company = Signpost, Other = Abacus, Start = al.Day, End = al.Day + 10 });
         RivalryRules.Day(al.W, al.Day + 9, null);

@@ -57,12 +57,13 @@ namespace RealLifeOverhaul.Tech
                 RivalProduct r = w.Sector.StartupProduct(a.Startup);
                 Startup s = w.Venture != null ? w.Venture.StartupOf(a.Startup) : null;
                 bool gone = r == null || s == null || !s.Alive || Kept(w.Rec, r);
-                if (!gone && day < a.End)
+                bool held = !gone && RivalryBridges.HeldNow(a.Startup);   // a startup the player holds outright is not sold behind their back: the backing ends with no sale
+                if (!gone && !held && day < a.End)
                 {
                     continue;
                 }
                 w.Rec.Allies.RemoveAt(i);
-                if (!gone && s.Stage >= (int)RoundStage.Seed && TechRandom.Mille(w.Seed, a.Id, day, RivalryCatalogue.AllyEndRoll) < RivalryCatalogue.AllyBuy)
+                if (!gone && !held && s.Stage >= (int)RoundStage.Seed && TechRandom.Mille(w.Seed, a.Id, day, RivalryCatalogue.AllyEndRoll) < RivalryCatalogue.AllyBuy)
                 {
                     VentureRules.Sell(w.Venture, s, SalePrice(w, s, day), VentureRules.NoteAcquired, w.Sales);
                     Back(w, r, day, a.Company, true);   // the waterfall pays everyone, the player's own lines in it as for any sale
@@ -76,7 +77,7 @@ namespace RealLifeOverhaul.Tech
             for (int i = 0; i < w.Sector.Rivals.Count; i++)
             {
                 RivalProduct r = w.Sector.Rivals[i];
-                if (!r.Startups || r.Startup <= 0 || Kept(w.Rec, r) || w.Rec.AllyBacking(r.Startup) != null || w.PartnerDeals(PartnerKind.Startup, r.Startup) > 0)
+                if (!r.Startups || r.Startup <= 0 || Kept(w.Rec, r) || RivalryBridges.HeldNow(r.Startup) || w.Rec.AllyBacking(r.Startup) != null || w.PartnerDeals(PartnerKind.Startup, r.Startup) > 0)
                 {
                     continue;
                 }

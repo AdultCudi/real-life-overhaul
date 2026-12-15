@@ -103,7 +103,7 @@ namespace RealLifeOverhaul.Tech
                 return;
             }
             if (d.Stage == (int)DeployStage.Active && (d.Told & Deployment.ToldRenewal) == 0 && day >= d.End - FirmsCatalogue.MonthDays && d.Average >= DeployCatalogue.RenewalLeast
-                && f.Deals.Count < DeployCatalogue.Most * 2)
+                && Kept(f, d.Place) < DeployCatalogue.Most * 2)
             {
                 d.Told |= Deployment.ToldRenewal;
                 Deployment again = Renewal(f, d, input.Marks, b, day);

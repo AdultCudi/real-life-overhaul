@@ -54,6 +54,8 @@ namespace RealLifeOverhaul
                 ("reallife_planner_reminder", NoticeKind.Other), ("reallife_gp_city_left", NoticeKind.Other),
                 // study and the schools are Work, the builders' deals are Business (cross review: they had fallen under "anything else", whose one switch quiets unrelated news)
                 ("reallife_schools_notice_results_school", NoticeKind.Work), ("reallife_university_notice_results", NoticeKind.Work), ("reallife_bld_notice_absorbed", NoticeKind.Business),
+                // the Group, the clients' deals, what money does with people and the custom shop each have their own kind
+                ("reallife_hold_note_board", NoticeKind.Business), ("reallife_dep_note_offered", NoticeKind.Tech), ("reallife_wealth_note_gift", NoticeKind.People), ("reallife_dealwork_note_done", NoticeKind.Road),
                 ("reallife_bld_mode_confirm_demolish", NoticeKind.Other), ("reallife_net_toast", NoticeKind.Money)
             };
             foreach (var c in cases)

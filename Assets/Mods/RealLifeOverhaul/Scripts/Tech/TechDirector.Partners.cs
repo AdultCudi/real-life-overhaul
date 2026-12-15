@@ -155,11 +155,11 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
-        // A startup is still a partner to have: it runs and no listed company has bought its product.
+        // A startup is still a partner to have: it runs, no listed company has bought its product and the player's holding company does not hold it (nobody partners with their own).
         private bool StartupRuns(RivalProduct r)
         {
             Startup s = _venture != null ? _venture.StartupOf(r.Startup) : null;
-            return s != null && s.Alive && !RivalryRules.Kept(_rival, r);
+            return s != null && s.Alive && !RivalryRules.Kept(_rival, r) && !RivalryBridges.HeldNow(r.Startup);
         }
 
         private RivalProduct StartupOf(int id) => _sector != null ? _sector.StartupProduct(id) : null;

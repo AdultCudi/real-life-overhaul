@@ -330,6 +330,22 @@ internal static partial class Program
             }
         }
         Check(open && product && file && g.Deals.Count > 3, "deploy: a firm holds at most " + DeployCatalogue.OpenOffersMost + " open offers, a product no more than its share of deals and the file " + DeployCatalogue.Most + " records");
+        // the file is bound firm by firm: sixty-four records of other firms leave this one its offers, sixty-four of its own stop them
+        var others = new DeployFile { Seed = 5 };
+        var fullOwn = new DeployFile { Seed = 5 };
+        for (int i = 1; i <= DeployCatalogue.Most; i++)
+        {
+            others.Deals.Add(new Deployment { Id = i, Place = "zz~" + (i % 4), Brief = 1001, Stage = (int)DeployStage.Ended, Closed = 1 });
+            fullOwn.Deals.Add(new Deployment { Id = i, Place = p.Place, Brief = 1001, Stage = (int)DeployStage.Ended, Closed = 1 });
+        }
+        others.NextId = fullOwn.NextId = DeployCatalogue.Most + 1;
+        int othersMade = 0, ownMade = 0;
+        for (int day = 1; day <= 300; day++)
+        {
+            othersMade += DeployRules.Offers(others, list, null, day, 0, notes);
+            ownMade += DeployRules.Offers(fullOwn, list, null, day, 0, notes);
+        }
+        Check(othersMade > 0 && ownMade == 0, "deploy: the file is bound firm by firm, so the records of other firms leave a firm its offers (" + othersMade + " offers made, " + ownMade + " when its own file is full)");
         Check(DeployRules.PerProduct(0) == 3 && DeployRules.PerProduct(6) == 4 && DeployRules.PerProduct(30) == 8 && DeployRules.PerProduct(500) == 8, "deploy: a product may hold 3 deals and one more for each 6 features, at most 8");
         // one deal for a client and lane at a time, and a client whose deal ended is left alone for a month
         bool once = true;
