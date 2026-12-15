@@ -66,6 +66,10 @@ namespace RealLifeOverhaul.Flare
             CityShareRegister();   // Flare in the city's own part (FlareDirector.Residents)
             FlareFacePainter.HoldAtLoad();   // the likeliest faces are drawn while the loading screen is up (Core/LoadHold)
             StartCoroutine(Guard.Routine(Tick()));
+            // Its first load after a save compiled behind the loading screen (Core/LoadWarm): a session's first cost 55 to 87 ms in play, a later one next to nothing
+            // (fifteen sessions of 1.0.50, Dec 2026).
+            LoadWarm.Add("Flare: its first load after the save compiled", new[] { typeof(FlareStore) }, typeof(FlareDirector), nameof(Slow), nameof(StartUp), nameof(ReadPeople),
+                nameof(Install), nameof(ShareStart), nameof(LiveStart), nameof(LiveDay), nameof(PhotosStart), nameof(PhotosSecond), nameof(ToLetQueue), nameof(CityStart), nameof(CitySecond));
         }
 
         private void OnDestroy()

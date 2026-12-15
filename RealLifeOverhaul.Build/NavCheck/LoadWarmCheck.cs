@@ -136,6 +136,12 @@ internal static partial class Program
             (@"Performance\Tweaks\FarDistricts.cs", new[] { "LoadWarm.Now(\"performance: the far squares' survey compiled\", new[] { typeof(FarDistricts) });" }, "the far squares' survey"),
             (@"Construction\ConstructionDirector.BareGround.cs", new[] { "LoadWarm.Add(", "nameof(BareGroundFrame), nameof(BareGroundSaid), nameof(FactsOf));" },
                 "the bare ground check and a column's facts"),
+            (@"Social\Flare\FlareDirector.cs", new[] { "LoadWarm.Add(\"Flare: its first load after the save compiled\",", "typeof(FlareDirector), nameof(Slow), nameof(StartUp)," }, "Flare's first load"),
+            (@"Tech\TechDirector.cs", new[] { "LoadWarm.Add(\"tech: its first load after the save compiled\",", "typeof(TechDirector), nameof(Slow), nameof(StartPeople)," },
+                "the tech sector's first load"),
+            (@"Careers\CareersDirector.cs", new[] { "LoadWarm.Add(\"careers: its first load after the save compiled\",", "nameof(Slow), nameof(StartStudy), nameof(StartWork)," },
+                "education and careers' first load"),
+            (@"Core\SpecialNames.cs", new[] { "LoadWarm.Add(\"names: the look at the cards and signs compiled\", new[] { typeof(SpecialNames) });" }, "the look at the cards' names"),
         };
         foreach ((string file, string[] words, string what) in handed)
         {
