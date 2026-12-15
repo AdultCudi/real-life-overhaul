@@ -155,8 +155,11 @@ internal static partial class Program
     private static void HeadhunterProductRoom()
     {
         Check(FirmsCatalogue.ProductsPerFirm == 12 && FirmsCatalogue.ProductsMost == 384 && FirmsCatalogue.WithdrawnKept == 12 && FirmsCatalogue.FeaturesMost == 24
-              && FirmsCatalogue.ProductsStored == SectorCatalogue.ProductsMost + FirmsCatalogue.WithdrawnKept && SectorCatalogue.ProductsMost == 512 && StudioCatalogue.GamesStored == FirmsCatalogue.ProductsRead && FirmsCatalogue.ProductsRead == FirmsCatalogue.ProductsStored * 4 && FirmsCatalogue.ProductsStored == 524 && SectorCatalogue.ProductsPerFirm == 16,
-            "products: 12 a firm, 12 withdrawn kept, 24 features at most, 384 the bound the save is sized for; under Living population 16 a firm and 512, so 524 held and four times that read back from the save, and the studio keeps as many games");
+              && FirmsCatalogue.ProductsStored == SectorCatalogue.ProductsMost + FirmsCatalogue.WithdrawnKept && SectorCatalogue.ProductsMost == 512
+              && StudioCatalogue.GamesStored == FirmsCatalogue.ProductsRead && FirmsCatalogue.ProductsRead == FirmsCatalogue.ProductsStored * 4
+              && FirmsCatalogue.ProductsStored == 524 && SectorCatalogue.ProductsPerFirm == 16,
+            "products: 12 a firm, 12 withdrawn kept, 24 features at most, 384 the bound the save is sized for; under Living population 16 a firm and 512, "
+            + "so 524 held and four times that read back from the save, and the studio keeps as many games");
         FirmsFile two = ProductFile(8, 8);
         Check(FirmsRules.LiveCount(two, null) == 16 && FirmsRules.Room(two, "St~1") == FirmsRules.RoomYes && FirmsRules.Room(two, "St~2") == FirmsRules.RoomYes,
             "products: two firms with 8 each (16 together, where the old limit stopped both) can each start another");
@@ -333,6 +336,29 @@ internal static partial class Program
             Check(Regex.Matches(ModSource(file), @"FirmsRules\.Room\(_firmsFile, [^,()]+\)").Count == 0 && ModSource(file).Contains("FirmsRules.Room(_firmsFile,"),
                 "products sources: " + file + " asks the room rule with the firms' own flag, so the studio and the pages hold a firm to one limit");
         }
+        // every caller in the Tech code and the kit's Tech pages, whatever it is called on, names the flag: nowhere is a firm held to the older limit by a default
+        int roomCalls = 0, roomBare = 0;
+        foreach (string dir in new[] { "Tech", @"Ui\Tech" })
+        {
+            string root = System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, @"..\..\..\..\..\Assets\Mods\RealLifeOverhaul\Scripts", dir));
+            foreach (string path in System.IO.Directory.Exists(root) ? System.IO.Directory.GetFiles(root, "*.cs", System.IO.SearchOption.AllDirectories) : new string[0])
+            {
+                string text = System.IO.File.ReadAllText(path);
+                for (int at = text.IndexOf("FirmsRules.Room(", StringComparison.Ordinal); at >= 0; at = text.IndexOf("FirmsRules.Room(", at + 1, StringComparison.Ordinal))
+                {
+                    int depth = 1, commas = 0;
+                    for (int i = at + "FirmsRules.Room(".Length; i < text.Length && depth > 0; i++)
+                    {
+                        depth += text[i] == '(' ? 1 : text[i] == ')' ? -1 : 0;
+                        commas += depth == 1 && text[i] == ',' ? 1 : 0;
+                    }
+                    roomCalls++;
+                    roomBare += commas < 2 ? 1 : 0;
+                }
+            }
+        }
+        Check(roomCalls >= 8 && roomBare == 0,
+            "products sources: all " + roomCalls + " asks of the room rule in the Tech code and its pages name the limit in play, " + roomBare + " ask for the default");
         string rivals = ModSource(@"Tech\Firms\CompetitorRules.cs");
         Check(!rivals.Contains("ProductsMost") && !rivals.Contains("ProductsPerFirm"),
             "products, rivals: a rival company makes no products of its own in the sector, so it has no limit of its own to keep alike");
