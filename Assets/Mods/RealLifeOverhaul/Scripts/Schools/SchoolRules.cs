@@ -180,7 +180,7 @@ namespace RealLifeOverhaul.Schools
             var f = new SchoolFile
             {
                 Id = id, Owner = d.Owner, Places = d.Places, Fee = d.Fee, Teachers = d.Teachers, Skill = d.Skill, PayBp = d.PayBp, Head = HeadSeed(id, 0),
-                HeadSkill = d.HeadSkill, Scholar = d.Scholar, Reputation = d.Reputation, Cash = d.Cash
+                HeadSkill = d.HeadSkill, Scholar = d.Scholar, Reputation = d.Reputation, Cash = d.Cash, TermFee = d.Fee
             };
             f.Pupils = d.Kind == SchoolKind.Council ? d.Places : Math.Min(d.Places, d.Places * 9 / 10);
             return f;
@@ -262,6 +262,7 @@ namespace RealLifeOverhaul.Schools
             for (int i = 0; i < Count; i++)
             {
                 SchoolFile f = s.Files[i];
+                f.TermFee = f.Fee;   // the families choose at this fee: what the school is worth is counted at it until the next term
                 if (!Private(f))
                 {
                     f.Pupils = Math.Min(Def(i).Capacity, Math.Max(0, f.Places));
@@ -435,7 +436,10 @@ namespace RealLifeOverhaul.Schools
         // ---------------------------------------------------------------- money
 
         /// <summary>A day's takings: the paying pupils' fees (scholars pay none); a council school's the council's grant.</summary>
-        public static long Income(SchoolFile f)
+        public static long Income(SchoolFile f) => Income(f, f.Fee);
+
+        /// <summary>The same at a given fee: what <see cref="Valuation"/> counts, the fee the term's families chose the school at.</summary>
+        public static long Income(SchoolFile f, int fee)
         {
             if (!Private(f))
             {
@@ -443,7 +447,7 @@ namespace RealLifeOverhaul.Schools
             }
             int scholars = Clamp(f.Scholar, 0, ScholarMost) + (f.Sport.On ? Clamp(f.Sport.Scholar, 0, SportRules.SportScholarMost) : 0);
             long paying = Math.Max(0, f.Pupils) - (long)Math.Max(0, f.Pupils) * scholars / 100;
-            return paying * Math.Max(0, f.Fee);
+            return paying * Math.Max(0, fee);
         }
 
         /// <summary>
@@ -462,10 +466,15 @@ namespace RealLifeOverhaul.Schools
 
         public static long Profit(SchoolFile f) => Income(f) - Costs(f);
 
-        /// <summary>What a school is worth: <see cref="ValueDays"/> of its present profit, never under <see cref="ValueFloor"/>.</summary>
+        /// <summary>
+        /// What a school is worth: <see cref="ValueDays"/> of its present profit, never under <see cref="ValueFloor"/>. The fee counts at what the term's families chose the school at
+        /// (<see cref="SchoolFile.TermFee"/>), never at one raised since: the pupils stay until the next term, so a fee put up the day before selling would be worth millions
+        /// for the day and nothing the day after (bought at the floor, raised, sold). A fee brought down counts at once.
+        /// </summary>
         public static long Valuation(SchoolFile f)
         {
-            return Math.Max(ValueFloor, Profit(f) * ValueDays);
+            int fee = f.TermFee > 0 ? Math.Min(f.Fee, f.TermFee) : f.Fee;
+            return Math.Max(ValueFloor, (Income(f, fee) - Costs(f)) * ValueDays);
         }
 
         /// <summary>What its owner asks of a buyer: the player buying from a trust or the council, and a trust buying from another, alike.</summary>
@@ -986,7 +995,7 @@ namespace RealLifeOverhaul.Schools
                 return;
             }
             f.Independent = 1;
-            f.Fee = ConvertFee;
+            f.Fee = f.TermFee = ConvertFee;
             f.Places = Math.Max(ClassSize, Math.Min(ConvertPlacesMost, d.Capacity / ClassSize * ClassSize));
             f.Scholar = 0;
             f.Sport.Scholar = 0;

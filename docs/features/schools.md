@@ -127,7 +127,7 @@ Birchwood School's three buildings are modelled by hand in Blender (not-in-repo,
 - **The pay war** at each term's start: a school short of teachers takes them from the lowest payer when it pays a tenth more.
 - **For sale:** a trust's school whose name stands under 70 (of 100), or that has lost money four weeks running; a council school whose name stands under 60; Birchwood always. At the start that is Meridian, Ashford and Northbridge and six of the council's seven (not Calder, not the Hamptons' school). A school's name over the limit takes it off the market.
 - **Money** by the day: paying pupils' fees (scholars pay none) less pay, the head, the pupils' running costs and the buildings' upkeep; a council school lives on the council's grant. The council's grants lever (Civic) lifts or lowers its schools' teachers.
-- **Worth:** 600 days of its profit, never under 12 million; its owner asks 115%; the trusts pay the player 90%, or offer 105% after the player has held it three weeks.
+- **Worth:** 600 days of its profit, never under 12 million; its owner asks 115%; the trusts pay the player 90%, or offer 105% after the player has held it three weeks. The fee counts at the one the term's families chose the school at (`SchoolFile.TermFee`, set at each term's start and when a council school becomes independent): a fee raised in the term is not in the worth until the next term, so a school bought and put to the dearest fee the same day is not worth more for it. A fee brought down counts at once.
 
 ## A network
 

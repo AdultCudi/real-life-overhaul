@@ -188,6 +188,8 @@ internal static partial class Program
         Check(presence.Contains("private static bool Wanted => PatrolOptionRules.StreetPoliceWanted(Settings.Police, Settings.PolicePresence) && ModState.Loaded && TrafficTools.Ready;"),
             "patrol option: the parked car and the officer at a junction are wanted by Police and Police on the streets alone");
 
+        Check(settings.Contains("internal const string PatrolOlderSwitch = PatrolOptionRules.OlderSwitch;") && PatrolOptionRules.OlderSwitch == "patrol_officers" && !settings.Contains("\"patrol_officers\""),
+            "patrol option: the older switch's id is a const of Settings, so the options are brought over from a copy's id (OptionKeys.Known walks those) with the older switch among them");
         string prewarm = MemberText(pool, "public void Prewarm()");
         string uniformed = MemberText(pool, "private bool MakeUniformed()");
         string raised = MemberText(pool, "public void StreetPoliceChanged()");

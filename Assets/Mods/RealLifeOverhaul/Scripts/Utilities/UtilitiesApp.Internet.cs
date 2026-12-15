@@ -186,7 +186,9 @@ namespace RealLifeOverhaul.Utilities
             _provider = Math.Max(0, Math.Min(_reach.Count - 1, _provider));
             int provider = _reach[_provider];
             Provider p = InternetRules.Get(provider);
-            _plan = Math.Max(0, Math.Min(p.Mbps.Length - 1, _plan));
+            // a line step that no rack of the hall could fill is not offered
+            int planCount = InternetCatalogue.IsLine(provider) ? Math.Min(p.Mbps.Length, LeasedLineRules.Useful(place.Sqm) + 1) : p.Mbps.Length;
+            _plan = Math.Max(0, Math.Min(planCount - 1, _plan));
             box.Headline("reallife_net_box_choose");
             box.Selector(_reach.Count, _provider, i => UtilitiesText.T("reallife_net_provider_option", "provider", UtilitiesText.T(InternetRules.Get(_reach[i]).NameKey),
                 "kind", UtilitiesText.T(InternetRules.Get(_reach[i]).KindKey)), i => UiClone.Safe(() =>
@@ -197,7 +199,7 @@ namespace RealLifeOverhaul.Utilities
             }));
             bool ours = provider == InternetCatalogue.OwnIndex && _director.State.Network.Running;
             bool leased = InternetCatalogue.IsLine(provider), ownLine = provider == InternetCatalogue.OwnLineIndex;
-            box.Selector(p.Mbps.Length, _plan, i => ours ? UtilitiesText.T("reallife_net_plan_option_own", "mbps", p.Mbps[i].ToString())
+            box.Selector(planCount, _plan, i => ours ? UtilitiesText.T("reallife_net_plan_option_own", "mbps", p.Mbps[i].ToString())
                 : leased ? UtilitiesText.T("reallife_net_plan_option_line", "speed", UtilitiesText.Gbps(p.Mbps[i]), "racks", (p.Mbps[i] / LeasedLineCatalogue.RackMbps).ToString(),
                     "price", UtilitiesText.Money(_director.NetPrice(place, provider, i, false) / 100f))
                 : UtilitiesText.T("reallife_net_plan_option", "mbps", p.Mbps[i].ToString(), "price", UtilitiesText.Money(_director.NetPrice(place, provider, i, _contract) / 100f)),

@@ -205,6 +205,25 @@ internal static partial class Program
         var worth = SchoolRules.Start(0);
         Check(SchoolRules.Valuation(worth) >= SchoolRules.ValueFloor && SchoolRules.Asking(worth) == SchoolRules.Valuation(worth) * 115 / 100 && SchoolRules.SalePrice(worth) == SchoolRules.Valuation(worth) * 90 / 100,
             "schools: a school is worth its profit's days, never under the floor; its owner asks 115%, the trusts pay the player 90%");
+        // bought at the floor, the fee raised the same day, sold: the pupils stay until the term, so today's fee must not be what the school is worth
+        var flipState = new SchoolState();
+        SchoolRules.Sell(flipState, 6, SchoolOwner.Player, SchoolRules.Asking(flipState.Files[6]), 5);
+        SchoolFile flip = flipState.Files[6];
+        long flipWorth = SchoolRules.Valuation(flip), flipSale = SchoolRules.SalePrice(flip);
+        int flipPupils = flip.Pupils;
+        while (SchoolRules.StepFee(flip, +1))
+        {
+        }
+        Check(flip.Pupils == flipPupils && flip.Fee == SchoolRules.FeeMost && flipPupils > 0 && flip.TermFee == SchoolRules.ConvertFee && SchoolRules.Profit(flip) * SchoolRules.ValueDays > flipWorth + SchoolRules.Asking(flip),
+            "schools: the test's council school, bought and put to the dearest fee on the day, would be worth more than it cost by today's fee alone (so the next check means something)");
+        Check(SchoolRules.Valuation(flip) == flipWorth && SchoolRules.SalePrice(flip) == flipSale && SchoolRules.SalePrice(flip) < SchoolRules.Asking(flip),
+            "schools: a fee raised after the term's families chose is not counted in the school's worth, so a school bought is never sold for more by raising its fee that day");
+        flip.Fee = SchoolRules.FeeLeast;
+        Check(SchoolRules.Valuation(flip) <= flipWorth && flip.TermFee == SchoolRules.ConvertFee, "schools: a fee brought down is counted at once");
+        flip.Fee = SchoolRules.FeeMost;
+        SchoolRules.Admit(flipState);
+        Check(flip.TermFee == SchoolRules.FeeMost && flip.Pupils < flipPupils && SchoolRules.Valuation(flip) == Math.Max(SchoolRules.ValueFloor, SchoolRules.Profit(flip) * SchoolRules.ValueDays),
+            "schools: at the next term the families choose at the new fee, and the school is worth what it then earns");
         var fees = SchoolRules.Start(1);
         fees.Fee = SchoolRules.FeeMost;
         Check(!SchoolRules.StepFee(fees, +1) && fees.Fee == SchoolRules.FeeMost && SchoolRules.StepFee(fees, -1) && fees.Fee == SchoolRules.FeeMost - SchoolRules.FeeStep,
@@ -379,6 +398,11 @@ internal static partial class Program
         string line = SchoolStore.Write(s);
         SchoolState back = SchoolStore.Read(line, out int version);
         Check(back != null && version == SchoolStore.Version && SchoolStore.Write(back) == line, "schools store: the line reads back whole");
+        string netPart = line.Split('^').First(p => p.StartsWith("g:", StringComparison.Ordinal));
+        string oldNet = "g:" + string.Join(";", netPart.Substring(2).Split(';').Select(r => string.Join("|", r.Split('|').Take(5))));
+        SchoolState oldSave = SchoolStore.Read(line.Replace(netPart, oldNet), out _);
+        Check(back != null && s.Files[1].TermFee > 0 && back.Files[1].TermFee == s.Files[1].TermFee && oldSave != null && oldSave.Files[1].TermFee == 0 && oldSave.Files[1].Fee == s.Files[1].Fee,
+            "schools store: the term's fee is kept in the line, and a save from before it (a g record of five fields) loads whole, counted at the fee it has");
         Check(back != null && back.Children.Count == 1 && back.Children[0] == "Annabc", "schools store: a child's name keeps none of the line's own separators");
         Check(SchoolStore.Read("v=1", out _) != null && SchoolStore.Read("garbage", out _) == null && SchoolStore.Read(null, out _) == null, "schools store: an empty line is a fresh one, a strange one unread");
         var data = new Dictionary<string, string>();

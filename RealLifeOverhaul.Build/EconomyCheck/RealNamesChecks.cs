@@ -547,6 +547,10 @@ internal static partial class Program
         Check(game.Contains("MostBytes + 4") && game.Contains("stream.Read("), "real names: the file is read to its cap and no further");
         Check(game.Contains("GigMusicGame.Explore(folder)") && game.Contains("Application.OpenURL(Meta.BugReportRules.FileUrl(folder))"), "real names: the folder opens as the gig music folder does");
         Check(Times(game, "Notifications.Show(") == 1 && game.Contains("NotificationType.Info, \"reallife_real_names_empty\"") && game.Contains("_emptySaid"), "real names: a missing file is said once a session, through the game's notifications");
+        string say = MemberText(game, "private static bool Say(");
+        Func<string, bool> holdsBack = t => t.Contains("Notifications.onShow == null || Notifications.onShow == _onNotice") && t.IndexOf("return false;", StringComparison.Ordinal) < t.IndexOf("Notifications.Show(", StringComparison.Ordinal);
+        Check(holdsBack(say) && !holdsBack(say.Replace(" || Notifications.onShow == _onNotice", string.Empty)),
+            "real names: in the main menu, where only this feature's own handler is on the game's notice event, nothing is said and the missing file's hint is kept for the city (and the check fails on a Say that counts the own handler)");
         Check(settings.Contains("public const string RealNamesId = \"real_names\";") && settings.Contains("public static bool RealNames = false;") && settings.Contains("RealNames = Bool(modId, RealNamesId, RealNames);"),
             "real names: the option is real_names, off until the player has a file, and is read with the others");
         Check(mod.Contains("AddToggle(Settings.RealNamesId, \"reallife_real_names_enabled\"") && mod.Contains("RealNamesGame.OptionChanged(v)") && mod.Contains("AddButton(\"reallife_real_names_file\", RealNamesGame.OpenFolder)")

@@ -391,9 +391,9 @@ namespace RealLifeOverhaul
         // A notice from this feature, when the game can show one (the options page is also open in the main menu).
         private static bool Say(NotificationType type, string key, params string[] words)
         {
-            if (Notifications.onShow == null)
+            if (Notifications.onShow == null || Notifications.onShow == _onNotice)
             {
-                return false;
+                return false;   // none, or only this feature's own handler on it (the main menu): the game has nobody to show a notice yet, and the hint is kept for the city
             }
             Dictionary<string, string> data = null;
             if (words != null && words.Length > 1)

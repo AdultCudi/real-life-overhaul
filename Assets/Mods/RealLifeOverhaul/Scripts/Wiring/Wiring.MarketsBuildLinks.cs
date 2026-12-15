@@ -57,6 +57,21 @@ namespace RealLifeOverhaul
                 }
             }
 
+            // Whether a rival builder is owned by the player or another builder now (asked when a listing might come back); false when the construction game cannot say.
+            internal static bool BuilderOwned(int rival)
+            {
+                try
+                {
+                    ConstructionDirector build = ConstructionDirector.Instance;
+                    return build != null && build.Owner(rival) != AbsorbRules.Free;
+                }
+                catch (Exception e)
+                {
+                    Fault("MarketsBuildLinks.BuilderOwned", e);
+                    return false;
+                }
+            }
+
             // A project's purchases to come, each material by the exchange's name of what its price follows.
             private static void ToNeeds(List<MaterialNeed> needs)
             {

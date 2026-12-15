@@ -85,6 +85,17 @@ internal static partial class Program
               && on.Stocks.Count == off.Stocks.Count + BuilderMarket.OwnRows.Length, "builders: a market opened with the option off lists none of the builders' own rows");
         Check(MarketSetup.Join(off, false) == 0 && MarketSetup.Join(off, true) == BuilderMarket.OwnRows.Length && BuilderMarket.OwnRows.All(id => off.Stock(id) != null && off.Stock(id).Daily.Count > 0)
               && MarketSetup.Join(off, true) == 0, "builders: switched on, they join a market without them at its load, with their past; they join once");
+        // a builder the player or another builder owns does not come back on the market: not at a later join, not after the two years a gone company waits
+        MarketState owned = MarketSetup.Open(505, 1, 0, 60, w.Env(1), 505, null, null, null, false);
+        Check(!BuilderMarket.Kept(146) && !BuilderMarket.Kept(32), "builders: with nobody owning a builder none is held back");
+        BuilderMarket.Owned = rival => rival == BuilderMarket.RivalOf(146) || rival == BuilderMarket.RivalOf(32);
+        bool kept = BuilderMarket.Kept(146) && !BuilderMarket.Kept(147) && !BuilderMarket.Kept(32) && !BuilderMarket.Kept(1);   // Ironbridge's row is an old one, not a builder's own
+        int joinedOwned = MarketSetup.Join(owned, true);
+        BuilderMarket.Owned = null;
+        Check(kept && joinedOwned == BuilderMarket.OwnRows.Length - 1 && owned.Stock(146) == null && owned.Stock(147) != null,
+            "builders: a builder's own row is not listed again while its builder is owned, and the other rows still join");
+        Check(ModSource(@"Markets\MarketEngine.Close.cs").Contains("&& !BuilderMarket.Kept(d.Id)") && ModSource(@"Wiring\MarketLinks.cs").Contains("BuilderMarket.Owned = MarketsBuildLinks.BuilderOwned;")
+              && ModSource(@"Wiring\MarketLinks.cs").Contains("BuilderMarket.Owned = null;"), "builders: the market asks who owns a builder before it lists a gone company again, through a bridge set at connect and put back at disconnect");
     }
 
     // ---------------------------------------------------------------- the news list and the moves
