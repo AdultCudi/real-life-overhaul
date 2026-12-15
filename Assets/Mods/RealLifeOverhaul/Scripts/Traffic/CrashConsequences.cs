@@ -85,15 +85,16 @@ namespace RealLifeOverhaul
         private void Hook(VehicleController car)
         {
             NwhVehicle physics = car is CarController drive ? drive.vehicleController : car.GetComponent<NwhVehicle>();
+            _hookedCar = car;   // taken even with nothing to listen to, so the next frame does not look again: the vehicle's crashes are simply not counted
+            _wheels = CityWatch.WheelsOf(car);
             if (physics == null)
             {
+                Logger?.Warn("Crash: the vehicle being driven has no physics component to listen to; its crashes are not counted.");
                 return;
             }
             _onCollision = _onCollision ?? Guard.Listener<Collision>(OnCollision);   // (made once, through the guard: a fault never reaches the vehicle's own listeners)
             physics.onCollision.AddListener(_onCollision);
             _hookedNwh = physics;
-            _hookedCar = car;
-            _wheels = CityWatch.WheelsOf(car);
             _hookedBody = car.GetComponent<Rigidbody>();
         }
 
@@ -120,6 +121,9 @@ namespace RealLifeOverhaul
 
         private UnityAction<Collision> _onCollision;
 
+        /// <summary>What the player rode in the last crash that came to this class: None for a car. A rider has no policy, so such a crash never goes on a car's record or its insurer.</summary>
+        internal static Wheels LastCrash = Wheels.None;
+
         private void OnCollision(Collision collision)
         {
             if (!Settings.CrashConsequences || !ModState.Loaded || LifeEvents.Instance == null
@@ -139,6 +143,7 @@ namespace RealLifeOverhaul
                 return;
             }
             _lastCrashTime = Time.unscaledTime;
+            _wheels = CityWatch.WheelsOf(_hookedCar);   // asked again here: the Garage may not have known the bike when the player got on
 
             VehicleComponent struck = collision.collider != null ? collision.collider.GetComponentInParent<VehicleComponent>() : null;
             Apply(contact.Impact, struck, struck != null, CarContacts.Describe(collision, contact));   // (what was hit, so a report says which solid it was)
@@ -159,6 +164,7 @@ namespace RealLifeOverhaul
         {
             // The reckless car (Traffic/Reckless): a collision with it is its driver's fault, and the player owes nothing for it.
             bool theirFault = hitTraffic && RecklessDrivers.AtFault(struck);
+            LastCrash = _wheels;
             News.Report(NewsKind.PlayerCrash, Helpers.PlayerHelper.GetPosition());
             string fault = theirFault ? ", with the reckless car: not the player's fault, no liability" : string.Empty;
             Logger?.Info(System.FormattableString.Invariant($"Crash: impact {speed:F1} m/s, hitTraffic={hitTraffic}{fault}; hit {hit}"));
@@ -224,7 +230,8 @@ namespace RealLifeOverhaul
                     TestRefusals.Tell(Logger, "Two-wheeler crash", why);
                     return;
                 }
-                if (_hookedCar == null || _wheels == Wheels.None || !Helpers.PlayerHelper.IsUsingVehicle || LifeEvents.Instance == null)
+                _wheels = _hookedCar != null ? CityWatch.WheelsOf(_hookedCar) : Wheels.None;
+                if (_hookedCar == null || _hookedNwh == null || _wheels == Wheels.None || !Helpers.PlayerHelper.IsUsingVehicle || LifeEvents.Instance == null)
                 {
                     TestRefusals.TellKey(Logger, "Two-wheeler crash", "reallife_test_refused_not_riding");
                     return;
@@ -283,7 +290,7 @@ namespace RealLifeOverhaul
         private static int Covered(int liability)
         {
             System.Func<int, int> cover = Cover;
-            if (cover == null)
+            if (cover == null || LastCrash != Wheels.None)
             {
                 return 0;
             }

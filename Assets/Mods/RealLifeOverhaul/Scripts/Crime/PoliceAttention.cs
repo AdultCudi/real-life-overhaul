@@ -164,6 +164,13 @@ namespace RealLifeOverhaul
                 _nextLookup = now + LookupInterval;
                 Lookup();
             }
+            if (Pursuing && TwoWheelerRules.StopEnds(_stopWheels, Settings.TwoWheelerOffences))
+            {
+                // The rider's option was switched off during their stop: the stop ends there, as if it had never begun. It is not an arrest for a rider still moving.
+                Logger?.Info("Police attention: the option for riders was switched off during the stop; the patrol car is called off.");
+                Clear();
+                return;
+            }
             if (_state == State.Idle)
             {
                 if (Settings.Offences.Any && ModState.Loaded && TrafficTools.Ready)
@@ -210,7 +217,33 @@ namespace RealLifeOverhaul
                 _offences.Reset();
                 _offences.Reach = TwoWheelerRules.WrongReach(_wheels);
             }
+            else if (riding)
+            {
+                RereadWheels(vehicle);
+            }
             _driving = driving && _body != null;
+        }
+
+        // The Garage's list of bikes is read after the first lookups (a save made on a motorbike puts the player back on it at once), so a motorbike is first
+        // taken for the game's plain scooter. While that is the reading it is asked again: one dictionary lookup, twice a second at most.
+        private void RereadWheels()
+        {
+            var gm = InstanceBehavior<GameManager>.Instance;
+            RereadWheels(gm != null ? gm.selectedVehicle : null);
+        }
+
+        private void RereadWheels(VehicleController vehicle)
+        {
+            if (_wheels != Wheels.Scooter || vehicle == null || _body == null || _body.gameObject != vehicle.gameObject)
+            {
+                return;
+            }
+            Wheels now = CityWatch.WheelsOf(vehicle);
+            if (now != _wheels)
+            {
+                _wheels = now;
+                _offences.Reach = TwoWheelerRules.WrongReach(now);
+            }
         }
 
         // The switches as they hold for what the player rides: a bicycle and the game's scooter are not looked at for speeding or the pavement.

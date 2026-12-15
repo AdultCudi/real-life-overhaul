@@ -83,7 +83,8 @@ namespace RealLifeOverhaul
             ClearCheck();
         }
 
-        // Stopped for traffic offences: each kind booked goes on the record, and the licence is asked for.
+        // Stopped for traffic offences: each kind booked goes on the record, and the licence is asked for. A stop that began on a bicycle or the game's scooter (which need
+        // no licence) books no points, whether the rider is still on it or has got off to wait for the officer; a motorbike is as a car.
         private void OnStopped(int booked, bool fled)
         {
             try
@@ -92,7 +93,7 @@ namespace RealLifeOverhaul
                 {
                     return;
                 }
-                if (Settings.LicencePoints && !RidingWithoutLicence())
+                if (Settings.LicencePoints && !PoliceAttention.StopWasLightRider)
                 {
                     PointsIf(booked, Offence.RedLight, PointCode.RedLight);
                     PointsIf(booked, Offence.Speeding, PointCode.Speeding);
@@ -115,15 +116,6 @@ namespace RealLifeOverhaul
             }
         }
 
-        // A bicycle or the game's scooter needs no licence (a motorbike does), so a stop for riding one is a fine and no points on a licence it never asked for.
-        // Only a two-wheeler is told so: whatever else the player drives, the points go on as ever.
-        private static bool RidingWithoutLicence()
-        {
-            var gm = InstanceBehavior<GameManager>.Instance;
-            VehicleController vehicle = gm != null ? gm.selectedVehicle : null;
-            return vehicle is ScooterController && !Licences.Driving.ClassOf(vehicle, out _);
-        }
-
         private bool PointsIf(int booked, Offence offence, PointCode code)
         {
             if ((booked & (1 << (int)offence)) == 0)
@@ -142,7 +134,7 @@ namespace RealLifeOverhaul
                 {
                     return;
                 }
-                if (Settings.LicencePoints && !RidingWithoutLicence())
+                if (Settings.LicencePoints && !PolicePursuit.LightRider)
                 {
                     Points(PointCode.HitAndRun);
                 }

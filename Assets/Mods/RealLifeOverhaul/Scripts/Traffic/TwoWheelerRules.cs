@@ -95,6 +95,12 @@ namespace RealLifeOverhaul
         /// <summary>The impact speed in m/s from which a crash hurts the player: the car's own for a car, the lower for any rider.</summary>
         public static float InjuryFrom(Wheels wheels) => wheels == Wheels.None ? CarInjuryFrom : RiderInjuryFrom;
 
+        /// <summary>True while either rider option is on: the places that bring a rider into the game's rules (the tow, the patrol car's pace) are as they were with both off.</summary>
+        public static bool Rides(bool offences, bool crashes) => offences || crashes;
+
+        /// <summary>True when a stop that began on <paramref name="stopWheels"/> must end: it was for a rider and the option for riders has been switched off since.</summary>
+        public static bool StopEnds(Wheels stopWheels, bool offencesOn) => stopWheels != Wheels.None && !offencesOn;
+
         /// <summary>How near a lane's line a vehicle counts as in that lane, for riding against the traffic.</summary>
         public static float WrongReach(Wheels wheels) => wheels == Wheels.None ? CarWrongReach : RiderWrongReach;
     }

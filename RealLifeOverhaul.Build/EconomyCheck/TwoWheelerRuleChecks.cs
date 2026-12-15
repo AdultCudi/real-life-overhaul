@@ -158,6 +158,14 @@ internal static partial class Program
             "two-wheelers: the speed a crash counts from, the serious one and the one that always means hospital are the same for a car and a rider");
         Check(TwoWheelerRules.InjuryFrom(Wheels.Scooter) <= 12.5f && TwoWheelerRules.InjuryFrom(Wheels.Scooter) < 14f,
             "two-wheelers: the game's scooter at its limiter (12.5 m/s) hurts its rider and never reaches the serious speed");
+        Check(!TwoWheelerRules.Rides(false, false) && TwoWheelerRules.Rides(true, false) && TwoWheelerRules.Rides(false, true) && TwoWheelerRules.Rides(true, true),
+            "two-wheelers: the tow and the patrol car's pace for a rider belong to the rider's options and are as they were with both off");
+        bool ends = true;
+        foreach (Wheels wheels in RiderKinds)
+        {
+            ends &= TwoWheelerRules.StopEnds(wheels, true) == false && TwoWheelerRules.StopEnds(wheels, false) == (wheels != Wheels.None);
+        }
+        Check(ends, "two-wheelers: switching the rider's option off ends a stop that began on a rider, never one that began in a car, and never while it is on");
     }
 
     // ---------------------------------------------------------------- where the rules are used
@@ -177,6 +185,12 @@ internal static partial class Program
         Check(lookup.Contains("bool riding = vehicle is ScooterController && Settings.TwoWheelerOffences;")
               && lookup.Contains("(vehicle.vehicleType.IsMotorVehicle || riding)") && lookup.Contains("_wheels = riding ? CityWatch.WheelsOf(vehicle) : Wheels.None;")
               && lookup.Contains("_wheels = Wheels.None;"), "two-wheelers: a rider is taken for a driver only while the option is on, what they ride is read once for each vehicle, and not riding clears it");
+        Check(lookup.Contains("RereadWheels(vehicle);") && lookup.Contains("if (_wheels != Wheels.Scooter || vehicle == null || _body == null || _body.gameObject != vehicle.gameObject)")
+              && lookup.Contains("_offences.Reach = TwoWheelerRules.WrongReach(now);") && Between(stop, "private void Summon(", "_stopWheels = _wheels;").Contains("RereadWheels();"),
+            "two-wheelers: a motorbike read as the plain scooter before the Garage had loaded is asked again at the next lookup and when a stop begins");
+        Check(Between(attention, "private void Tick(float now)", "private bool DropGoneBody()").Contains("Pursuing && TwoWheelerRules.StopEnds(_stopWheels, Settings.TwoWheelerOffences)")
+              && Between(attention, "private void Tick(float now)", "private bool DropGoneBody()").Contains("Clear();"),
+            "two-wheelers: switching the rider's option off during a stop calls the patrol car off, it is no arrest");
         Check(Regex.Matches(attention, @"ScooterController").Count == 1, "two-wheelers: the police look names the game's scooter class once, in the one test above");
         string detect = Between(attention, "private void Detect(float now)", "private bool Seen(");
         Check(detect.Contains("OffenceSwitches on = Switches();") && detect.Contains("_offences.Driving(_body, now, on)") && detect.Contains("Careers.PoliceRules.CallExcuses(CityWatch.OnCallNow, offence == Offence.Speeding, offence == Offence.RedLight)")
@@ -189,7 +203,12 @@ internal static partial class Program
               && stop.Contains("\"reallife_crime_stop_escaped_bike\"") && stop.Contains("\"reallife_crime_stop_dodged_bike\""), "two-wheelers: the texts that say car have a rider's own, chosen by what was ridden when the stop began");
         Check(offences.Contains("public float Reach = TwoWheelerRules.CarWrongReach;") && offences.Contains("speed > 10f && distance < Reach && Vector3.Dot") && attention.Contains("_offences.Reach = TwoWheelerRules.WrongReach(_wheels);"),
             "two-wheelers: the wrong-way look reaches as far as the machine's rule says, set when the vehicle changes");
-        Check(Regex.Matches(stop, @"TestRefusal\.NotDriving").Count == 1, "two-wheelers: the test stop still says it needs somebody driving when none is");
+        Check(stop.Contains("why = !_driving && RidingWithOptionOff() ? TestRefusal.FeatureOff") && stop.Contains("\"reallife_test_refused_not_driving_or_riding\"")
+              && stop.Contains("!Settings.TwoWheelerOffences && gm != null && gm.selectedVehicle is ScooterController"),
+            "two-wheelers: the test stop says the option is why on a ride with it off, and asks for a car or a ride, not a car alone, when nobody is driving");
+        Check(stop.Contains("wheels == Wheels.None ? \"reallife_crime_pullover_wrongside\" : \"reallife_crime_pullover_wrongside_bike\"") && stop.Contains("\"reallife_crime_pullover_reckless_bike\"")
+              && stop.Contains("\"reallife_crime_ticket_wrongside_bike\"") && stop.Contains("\"reallife_crime_ticket_reckless_bike\"") && stop.Contains("\"reallife_crime_ticket_crash_bike\""),
+            "two-wheelers: the wrong-way, pavement and crash-bill lines say riding for a rider");
 
         // The bridges, and nothing from Crime to the Garage but through them.
         Check(watch.Contains("public static System.Func<VehicleController, int> TwoWheelerOf;") && watch.Contains("public static System.Func<VehicleController, float> TwoWheelerTopKmh;")
@@ -201,19 +220,22 @@ internal static partial class Program
         Check(ModSource(@"..\..\..\..\docs\reference\wiring.md").Contains("CityWatch.TwoWheelerOf"), "two-wheelers: the wiring page lists the bridges");
 
         // The licence: points only for a vehicle that needs one.
-        Check(Regex.Matches(licences, @"Settings\.LicencePoints && !RidingWithoutLicence\(\)").Count == 2
-              && licences.Contains("return vehicle is ScooterController && !Licences.Driving.ClassOf(vehicle, out _);") && licences.Contains("Licences.Law.Record(\"hit_and_run\", arrested: true);"),
+        Check(licences.Contains("Settings.LicencePoints && !PoliceAttention.StopWasLightRider") && licences.Contains("Settings.LicencePoints && !PolicePursuit.LightRider")
+              && !licences.Contains("RidingWithoutLicence") && licences.Contains("Licences.Law.Record(\"hit_and_run\", arrested: true);"),
             "two-wheelers: a stop on a bicycle or the game's scooter books no points, after an offence or a hit-and-run, and the hit-and-run still goes on the record; a car and a motorbike are as before");
 
         // The pursuit's pace.
         Check(pace.Contains("TwoWheelerRules.PaceMetres(CityWatch.WheelsOf(scooter), CityWatch.TopKmhOf(scooter))") && pace.Contains("public const float Stock = TwoWheelerRules.Stock;")
               && pace.Contains("public const float Share = TwoWheelerRules.PaceShare;") && pace.Contains("quarry.GetComponent<ScooterController>()"),
             "two-wheelers: the patrol car's pace after a rider comes from the rules, with one component read for each car sent, and the car's own constants are the rules'");
+        Check(pace.Contains("TwoWheelerRules.Rides(Settings.TwoWheelerOffences, Settings.TwoWheelerCrashes) ? quarry.GetComponent<ScooterController>() : null"),
+            "two-wheelers: with both rider options off the patrol car's pace after a motorbike is the stock one, as it was");
 
         // Left behind.
         string left = Between(tow, "public static VehicleInstance LeftBehind(", "public static void BringNear(VehicleInstance instance, Vector3 near, bool insured = true)");
-        Check(left.Contains("if (driven is ScooterController)") && left.IndexOf("driven is ScooterController", StringComparison.Ordinal) < left.IndexOf("WhoseCar.BringLater(", StringComparison.Ordinal)
-              && Regex.IsMatch(left, @"driven is ScooterController\)\s*\{[^}]*return null;"), "two-wheelers: a scooter, bicycle or motorbike is never sent to a car's parking space after a hospital stay or custody");
+        Check(left.Contains("if (driven is ScooterController && TwoWheelerRules.Rides(Settings.TwoWheelerOffences, Settings.TwoWheelerCrashes))")
+              && left.IndexOf("driven is ScooterController", StringComparison.Ordinal) < left.IndexOf("WhoseCar.BringLater(", StringComparison.Ordinal)
+              && Regex.IsMatch(left, @"driven is ScooterController && [^\n]*\)\s*\{[^}]*return null;"), "two-wheelers: a scooter, bicycle or motorbike is never sent to a car's parking space after a hospital stay or custody");
 
         // The crash.
         Check(crash.Contains("Settings.TwoWheelerCrashes && selected is ScooterController") && Regex.Matches(crash, @"ScooterController").Count == 1,
@@ -224,6 +246,14 @@ internal static partial class Program
         Check(crash.Contains("TwoWheelerRules.LiabilityRate(_wheels)") && crash.Contains("speed >= TwoWheelerRules.InjuryFrom(_wheels)") && crash.Contains("private void Apply(float speed, VehicleComponent struck, bool hitTraffic, string hit)")
               && Regex.Matches(crash, @"private void Update\(").Count == 1 && Regex.Matches(crash, @"Apply\(").Count >= 3,
             "two-wheelers: the damages and the injury speed are the machine's, one Apply decides a crash for a real hit and for the test button, and no new frame method");
+        string hook = Between(crash, "private void Hook(VehicleController car)", "private void OnDestroy()");
+        Check(hook.IndexOf("_hookedCar = car;", StringComparison.Ordinal) >= 0 && hook.IndexOf("_hookedCar = car;", StringComparison.Ordinal) < hook.IndexOf("if (physics == null)", StringComparison.Ordinal)
+              && Between(crash, "private void OnUpdate()", "private void Hook(VehicleController car)").Contains("if (car == _hookedCar)"),
+            "two-wheelers: a vehicle with no physics component to listen to is taken as hooked all the same, so the frame does not look again for as long as it is ridden");
+        Check(crash.Contains("_wheels = CityWatch.WheelsOf(_hookedCar);   // asked again here") && crash.Contains("_wheels = _hookedCar != null ? CityWatch.WheelsOf(_hookedCar) : Wheels.None;"),
+            "two-wheelers: what the player rides is asked again when a crash comes, not only when they got on");
+        Check(crash.Contains("LastCrash = _wheels;") && Between(crash, "private static int Covered(int liability)", "\n    }").Contains("cover == null || LastCrash != Wheels.None"),
+            "two-wheelers: a rider's crash is never on a car's insurance record, and no policy is asked about it");
         Check(strikes.Contains("(!_twoWheeler || Settings.TwoWheelerCrashes)") && strikes.Contains("public bool PlayerIsTwoWheeler => _driving && _body != null && _twoWheeler;")
               && reckless.Contains("CarStrikes.Instance.PlayerIsTwoWheeler ? \"reallife_streets_crash_player_bike\" : \"reallife_streets_crash_player\""),
             "two-wheelers: a reckless car meets a rider only with the crash option on, and says it ran into the rider");
@@ -261,7 +291,8 @@ internal static partial class Program
         {
             "reallife_offence_two_wheelers", "reallife_opt_tip_offence_two_wheelers", "reallife_crash_two_wheelers", "reallife_opt_tip_crash_two_wheelers", "reallife_crime_pullover_drunk_bike",
             "reallife_crime_ticket_drunk_bike", "reallife_crime_stop_escaped_bike", "reallife_crime_stop_dodged_bike", "reallife_streets_crash_player_bike", "reallife_test_crash_two_wheeler",
-            "reallife_test_refused_not_riding"
+            "reallife_test_refused_not_riding", "reallife_crime_pullover_wrongside_bike", "reallife_crime_pullover_reckless_bike", "reallife_crime_ticket_reckless_bike",
+            "reallife_crime_ticket_wrongside_bike", "reallife_crime_ticket_crash_bike", "reallife_test_refused_not_driving_or_riding"
         };
         bool present = true, style = true, length = true;
         foreach (string key in keys)
@@ -271,7 +302,7 @@ internal static partial class Program
             style &= !text.Contains("—") && !text.Contains("–") && !text.Contains(" - ") && !text.Contains("!") && !text.Contains(";");
             length &= text.Length <= 240;
         }
-        Check(present, "two-wheelers: its eleven English texts are there");
+        Check(present, "two-wheelers: its seventeen English texts are there");
         Check(style && length, "two-wheelers: none has a dash, an exclamation mark or a semicolon, and none is over 240 characters");
         en.TryGetValue("reallife_offence_two_wheelers", out string offence);
         en.TryGetValue("reallife_crash_two_wheelers", out string crashLabel);
@@ -284,6 +315,12 @@ internal static partial class Program
               && !en["reallife_crime_stop_dodged_bike"].Contains("plate") && !en["reallife_streets_crash_player_bike"].Contains("your car") && en["reallife_crime_ticket_drunk_bike"].Contains("{amount}"),
             "two-wheelers: a rider's lines never say it is their car or their plate, and the ticket has its amount");
         Check(en["reallife_test_crime_stop"] == "Get pulled over while riding or driving", "two-wheelers: the stop test says it works on a ride");
+        Check(!en["reallife_crime_pullover_wrongside_bike"].Contains("driving") && !en["reallife_crime_pullover_reckless_bike"].Contains("driving") && !en["reallife_crime_ticket_wrongside_bike"].Contains("driving")
+              && !en["reallife_crime_ticket_reckless_bike"].Contains("driving") && !en["reallife_crime_ticket_crash_bike"].Contains("driving")
+              && en["reallife_crime_ticket_wrongside_bike"].Contains("{amount}") && en["reallife_crime_ticket_reckless_bike"].Contains("{amount}") && en["reallife_crime_ticket_crash_bike"].Contains("{amount}")
+              && en["reallife_test_refused_not_driving_or_riding"].Contains("riding"), "two-wheelers: a rider's wrong-way, pavement and crash-bill lines say riding and keep their amount");
+        Check(en["reallife_guide_traffic"].Contains("A bike of your own stays where it stopped: <b>My vehicles</b> brings it back.") && en["reallife_guide_traffic"].Contains("A scooter hired from a stand stays too"),
+            "two-wheelers: the Guide says My vehicles brings back a bike of the player's own, and a scooter hired from a stand is not on that list");
         string crime = en["reallife_guide_crime"], traffic = en["reallife_guide_traffic"], garage = en["reallife_guide_garage"], licences = en["reallife_guide_licences"];
         Check(crime.Contains("{two_wheeler_share}") && crime.Contains("<b>" + en["reallife_offence_two_wheelers"] + "</b>") && crime.Contains("A bicycle or a scooter on the pavement is never an offence")
               && traffic.Contains("{two_wheeler_injury}") && traffic.Contains("<b>" + en["reallife_crash_two_wheelers"] + "</b>") && garage.Contains("a rider is policed as a driver is")

@@ -58,6 +58,12 @@ namespace RealLifeOverhaul
         /// <summary>Raised when the player is caught after driving off; Crime/PoliceAttention adds the hours in custody.</summary>
         public static event Action CaughtAfterFleeing;
 
+        /// <summary>
+        /// True when the crash that opened the latest pursuit was on a bicycle or the game's scooter, which need no licence: Licences books no points for it,
+        /// however the player is sitting when they are caught. Read when <see cref="CaughtAfterFleeing"/> is raised.
+        /// </summary>
+        internal static bool LightRider { get; private set; }
+
         /// <summary>Raised when the player is charged for people hit with their car (injured, killed, stayed at the scene); for Licences.</summary>
         public static event Action<int, int, bool> PeopleCharged;
 
@@ -129,6 +135,7 @@ namespace RealLifeOverhaul
             }
 
             _owed = liability;
+            LightRider = TwoWheelerRules.Light(CityWatch.WheelsOf(playerCar.GetComponent<ScooterController>()));
             OpenWindow(playerCar, position);
             Notifications.Show(NotificationType.Warning, "reallife_crash_stop_prompt", null, 6f);
             return true;
@@ -158,6 +165,7 @@ namespace RealLifeOverhaul
                 Notifications.Show(NotificationType.Error, "reallife_pedhit_another", null, 6f);
                 return true;
             }
+            LightRider = false;   // a person hit is a car's doing: a rider only knocks people over
             OpenWindow(playerCar, position);
             Notifications.Show(NotificationType.Error, "reallife_pedhit_stop_prompt", null, 8f);
             return true;

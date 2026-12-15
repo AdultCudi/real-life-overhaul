@@ -23,7 +23,8 @@ namespace RealLifeOverhaul
         // A rider's pace: the motorbike's own, else the stock one (a car with no tuning of its own gets that too).
         private static float Rider(Rigidbody quarry)
         {
-            ScooterController scooter = quarry != null ? quarry.GetComponent<ScooterController>() : null;
+            // With both rider options off the game is as it was: the stock pace after anything that has no tuning of its own.
+            ScooterController scooter = quarry != null && TwoWheelerRules.Rides(Settings.TwoWheelerOffences, Settings.TwoWheelerCrashes) ? quarry.GetComponent<ScooterController>() : null;
             if (scooter == null)
             {
                 return Stock;
