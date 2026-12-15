@@ -46,6 +46,9 @@ namespace RealLifeOverhaul
         private Rigidbody _rigidbody;
         private CollisionDetectionMode _detectionWas;   // the game's own, put back when the rider is off
         private bool _detectionKept;
+        private float _depenetrationWas;                // the game's own push-out speed, put back by Detach
+        private bool _depenetrationKept;
+        private bool _barsWaiting;                      // the bars box is not on because it would stand in something solid; asked again four times a second
         private BikeBody _body;
         private readonly List<Renderer> _hidden = new List<Renderer>(8);
         private PointOfInterest _poi;   // the game's own vehicle marker, which it does not give a scooter
@@ -141,6 +144,7 @@ namespace RealLifeOverhaul
             {
                 mount.Dress();
                 mount.Tune();
+                mount.Bound();
                 mount.KeepMass();
                 mount.Shape();
                 mount.PutMassBack();
@@ -321,13 +325,39 @@ namespace RealLifeOverhaul
             }
         }
 
-        // Solid, on the layer the game gives a ridden scooter's box.
+        // While the mod owns the bike, whatever it is pushed out of, it is pushed out gently. A box that starts a step inside something
+        // (the frame box when the game lets the scooter go and puts it on the Vehicles layer, a step before the mod is told; a box
+        // switched on in the street) is pushed out at up to the engine's 10 m/s, which sends a bike high into the air. Given back by Detach.
+        private void Bound()
+        {
+            if (_rigidbody == null || _depenetrationKept)
+            {
+                return;
+            }
+            _depenetrationWas = _rigidbody.maxDepenetrationVelocity;
+            _depenetrationKept = true;
+            _rigidbody.maxDepenetrationVelocity = BikeRules.Depenetration(_depenetrationWas);
+        }
+
+        // Solid, on the layer the game gives a ridden scooter's box; never switched on inside something solid (the box is wider and
+        // higher than the frame's, a rack, a bench or a meter beside the saddle would push the bike out of it): it waits for a clear place.
         private void BarsOn()
         {
             if (_bars == null)
             {
                 return;
             }
+            if (!_bars.enabled && Boxed(_bars, transform.position, transform.rotation, BikePlaces.PinMask, _player))
+            {
+                if (!_barsWaiting)
+                {
+                    Logger?.Info("Two-wheelers: the bars box of a " + Def.Kind + " is left off while it stands in "
+                                 + (PinnedBy != null ? PinnedBy.name : "something solid") + "; on again when it is clear.");
+                }
+                _barsWaiting = true;
+                return;
+            }
+            _barsWaiting = false;
             _bars.gameObject.layer = LayerHelper.VehiclesLayerIndex;
             _bars.enabled = true;
             PutMassBack();
@@ -357,6 +387,7 @@ namespace RealLifeOverhaul
         /// <summary>The bars box off, traffic told first: else a car that had sensed it waits for ever. Safe to ask twice.</summary>
         public void BarsOff()
         {
+            _barsWaiting = false;
             if (_bars == null || !_bars.enabled)
             {
                 return;
@@ -364,6 +395,15 @@ namespace RealLifeOverhaul
             Manager.TriggerColliderRemovedEvent(_bars);
             _bars.enabled = false;
             PutMassBack();
+        }
+
+        /// <summary>The bars box on, if it was left off for standing in something and the place is clear now. Only while waiting; a box query each time.</summary>
+        public void BarsWhenClear()
+        {
+            if (_barsWaiting && _ridden)
+            {
+                BarsOn();
+            }
         }
 
         // From inside the game's ExitVehicle: the box is off before the rest of the exit runs.
@@ -775,6 +815,18 @@ namespace RealLifeOverhaul
             catch (Exception e)
             {
                 Logger?.Warn("Two-wheelers: the scooter's mass could not be put back. " + e.Message);
+            }
+            try
+            {
+                if (_depenetrationKept && _rigidbody != null)
+                {
+                    _rigidbody.maxDepenetrationVelocity = _depenetrationWas;
+                }
+                _depenetrationKept = false;
+            }
+            catch (Exception e)
+            {
+                Logger?.Warn("Two-wheelers: the scooter's push-out speed could not be put back. " + e.Message);
             }
             try
             {

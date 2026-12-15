@@ -131,6 +131,7 @@ namespace RealLifeOverhaul
                     _riding.Effort = 1f;
                     _riding.Mounted(gm.playerController);
                     Unpin(_riding, gm, "got on");
+                    _riding.BarsWhenClear();   // after the clear-place move: the bars box goes on where nothing solid is
                 }
                 _names.Ride(_riding);
                 return;
@@ -381,6 +382,7 @@ namespace RealLifeOverhaul
                 Point(gm);
             }
             _names.Quick();
+            _riding?.BarsWhenClear();   // a bars box left off for standing in something goes on once it is clear
             if (!_places.Found || gm.playerController == null)
             {
                 return;

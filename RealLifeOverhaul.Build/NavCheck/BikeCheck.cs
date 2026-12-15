@@ -203,6 +203,7 @@ internal static partial class Program
         BikeSpots(scripts);   // where a dock, a rack or a stand is put down: wholly on level pavement, off crossings (BikeSpotCheck.cs)
         BikeTurn(scripts, catalogue);   // a bike got on after a save loads turns on the game's own inertia (BikeTurnCheck.cs)
         BikeFall(scripts);   // a rider is thrown only by a hit on something that is not the ground, or on their side (BikeFallCheck.cs)
+        BikeLaunch(scripts);   // a bike is pushed out of what it stands in gently, and its bars box goes on only where nothing solid is (BikeLaunchCheck.cs)
 
         // ---- no page of the Guide says the game calls a bicycle or a motorbike an electric scooter, in any language.
         string locales = Path.Combine(scripts, "..", "Locales");
