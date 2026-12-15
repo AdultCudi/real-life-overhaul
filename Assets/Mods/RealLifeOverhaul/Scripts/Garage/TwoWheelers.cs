@@ -12,7 +12,8 @@ namespace RealLifeOverhaul
     /// <summary>
     /// Bicycles and motorbikes. Each is the game's own electric scooter, made, ridden and saved as the game does one, and
     /// dressed by <see cref="BikeMount"/>; which ones is a line in modData. Without the mod they are scooters again. A
-    /// reference comparison a frame, the place panel four times a second, the walk over the scooters once a second.
+    /// reference comparison a frame, the place panel four times a second, the walk over the scooters once a second. While a
+    /// ridden bike's bars box waits for a clear place, one box query (nothing allocated) four times a second; none otherwise.
     /// </summary>
     public sealed partial class TwoWheelers
     {
@@ -131,6 +132,7 @@ namespace RealLifeOverhaul
                     _riding.Effort = 1f;
                     _riding.Mounted(gm.playerController);
                     Unpin(_riding, gm, "got on");
+                    _riding.BarsWhenClear();   // after the clear-place move: the bars box goes on where nothing solid is
                 }
                 _names.Ride(_riding);
                 return;
@@ -381,6 +383,10 @@ namespace RealLifeOverhaul
                 Point(gm);
             }
             _names.Quick();
+            if (_riding != null)   // (a Unity null check: a destroyed scooter is not asked)
+            {
+                _riding.BarsWhenClear();   // a bars box left off for standing in something goes on once it is clear; it catches its own faults
+            }
             if (!_places.Found || gm.playerController == null)
             {
                 return;
@@ -712,11 +718,18 @@ namespace RealLifeOverhaul
             HideUi();
             _watch = null;
             _watchAt = 0f;
-            if (_riding != null)
+            try
             {
-                _riding.Dismounted();
-                _riding = null;
+                if (_riding != null)
+                {
+                    _riding.Dismounted();
+                }
             }
+            catch (Exception e)
+            {
+                Logger?.Warn("Two-wheelers: the rider could not be let go of on the way out. " + e.Message);   // the rest is still let go of
+            }
+            _riding = null;
             _names.Dispose();
             _places.Dispose();
             BikeBody.Dispose();
