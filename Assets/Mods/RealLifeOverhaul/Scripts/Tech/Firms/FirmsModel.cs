@@ -69,6 +69,7 @@ namespace RealLifeOverhaul.Tech
         public int Put = -1;                  // the engineering points the firm's day gave it, as its last day gave them; -1 until a day has; not saved
         public ProductDay Last;               // its last day on sale under the sector, for the page; not saved (empty until the next day after a load)
         public int LastDay = -1;              // the day Last is of
+        public ResearchEffect Edge;           // what its firm's lab has learned for products of its kind (ResearchRules.EffectOf), set each morning by the director; not saved, none with research off
 
         public ProductKind K => (ProductKind)Kind;
         public Segment S => (Segment)Segment;
@@ -169,6 +170,7 @@ namespace RealLifeOverhaul.Tech
         public int Seats;            // professionals at the firm (the software they use is paid by the seat)
         public int Faults;           // thousandths: how often their work needs doing again, on average (TalentRules.Faults)
         public long Wages;           // their day's pay, cents (for the research and development relief)
+        public long Lab;             // thousandths of a point a day the lab is given by its scientists, machine learning engineers and data scientists, by their role (ResearchCatalogue.LabWeight)
         public long SecurityBrought; // what the security people at work bring, thousandths summed with no per person top (the sector's curve; TeamNeedRules reads it)
         public long ReliabilityBrought;   // ...and the site reliability and DevOps people at work
         public int SecurityWorking, ReliabilityWorking;   // how many of them worked yesterday (those the sums above are of)

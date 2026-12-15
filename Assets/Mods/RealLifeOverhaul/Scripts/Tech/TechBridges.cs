@@ -519,6 +519,14 @@ namespace RealLifeOverhaul.Tech
 
         public static int ComfortAt(string place) => Ask(Comfort, place, 0, 100);
 
+        /// <summary>
+        /// The thousandths of a firm's own research points that the labs of its holding add to its day (the firm's place asked; at most <see cref="ResearchCatalogue.PoolMost"/>). A lab
+        /// asks once a day. Default: none, as with no holding.
+        /// </summary>
+        public static Func<string, int> LabPool;
+
+        public static int LabPoolAt(string place) => Ask(LabPool, place, 0, ResearchCatalogue.PoolMost);
+
         /// <summary>The esteem candidates feel: the player's as an employer and their best office's, -10 to 10.</summary>
         public static int HiringEsteem()
         {
@@ -574,6 +582,7 @@ namespace RealLifeOverhaul.Tech
             UtilitiesByPhone = null;
             Esteem = null;
             Comfort = null;
+            LabPool = null;
             Office = null;
             OfficeBid = null;
             Rival = null;

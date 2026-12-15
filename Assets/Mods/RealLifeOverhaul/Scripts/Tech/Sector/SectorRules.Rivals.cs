@@ -24,6 +24,7 @@ namespace RealLifeOverhaul.Tech
                 {
                     f.CompanyRep[c] = SectorCatalogue.CompanyReputation[c];
                 }
+                int firstNew = f.Rivals.Count;
                 for (int m = 0; m < (int)SectorMarket.Count; m++)
                 {
                     if ((SectorCatalogue.CompanyMarkets[c] & (1 << m)) == 0 || f.RivalOf(c, m) != null || f.Rivals.Count >= SectorCatalogue.RivalProductsMost)
@@ -37,6 +38,10 @@ namespace RealLifeOverhaul.Tech
                         LastShip = day, LastCut = day - SectorCatalogue.RivalCutGap, PeakDay = day
                     });
                     made++;
+                }
+                for (int i = firstNew; i < f.Rivals.Count; i++)
+                {
+                    f.Rivals[i].Lab = -ResearchRules.Grace(f, f.Rivals[i]);   // a product made since the labs began starts as the older ones were set: behind
                 }
             }
             return made;
@@ -76,8 +81,9 @@ namespace RealLifeOverhaul.Tech
                     r = new RivalProduct
                     {
                         Id = f.NextRival++, Startup = s.Id, Market = m, Name = s.Name ?? string.Empty, Features = 2 + Math.Max(0, s.Stage), LastShip = day,
-                        LastCut = day - SectorCatalogue.RivalCutGap, PeakDay = day
+                        LastCut = day - SectorCatalogue.RivalCutGap, PeakDay = day, Stage = Math.Max(0, s.Stage)
                     };
+                    r.Lab = -ResearchRules.Grace(f, r);
                     f.Rivals.Add(r);
                     notes?.Add(new RivalNote { Rival = f.Rivals.Count - 1, Kind = NoteNew });
                 }
@@ -147,6 +153,7 @@ namespace RealLifeOverhaul.Tech
             a = a * Soundness(r.Bugs, RivalRoom(r)) / 1000;
             a = a * PriceAppeal(r.Tier, m.Going) / 1000;
             a = a * (500 + RivalReputation(f, r)) / 1000;
+            a = ResearchEffect.Scale(a, r.Edge.Appeal);
             return (int)Math.Min(int.MaxValue / 4, a);
         }
 
@@ -170,16 +177,20 @@ namespace RealLifeOverhaul.Tech
             {
                 RivalProduct r = f.Rivals[i];
                 SectorMarketDay m = f.Markets[Clamp(r.Market, 0, f.Markets.Length - 1)];
+                if (f.Research)
+                {
+                    ResearchRules.LabDay(f, r, i, notes);   // its lab fills with a share of its team's points, and a step it finishes is noted
+                }
                 int points = RivalPoints(f, r);
-                long build = (long)points * SectorCatalogue.RivalFeatureShare / 1000;
+                long build = ResearchEffect.Scale((long)points * SectorCatalogue.RivalFeatureShare / 1000, r.Edge.Pace);
                 r.Progress += build;
-                r.Bugs = (int)Math.Min(int.MaxValue / 2, r.Bugs + build * SectorCatalogue.RivalFaults / 1000);
+                r.Bugs = (int)Math.Min(int.MaxValue / 2, r.Bugs + ResearchEffect.Scale(build * SectorCatalogue.RivalFaults / 1000, r.Edge.Faults));
                 r.Bugs = Math.Max(0, r.Bugs - points * SectorCatalogue.RivalFixShare / 1000 / FirmsCatalogue.PointsPerFix);
                 int before = r.Features;
                 bool lab = r.Market >= (int)SectorMarket.ConsumerAi;
                 if (lab)
                 {
-                    r.Compute += InfraRules.TrainAlone(LabOwn(r), out _);   // its own racks first and the rest rented, as the player's labs train
+                    r.Compute += ResearchEffect.Scale(InfraRules.TrainAlone(LabOwn(r), out _), r.Edge.Compute);   // its own racks first and the rest rented, as the player's labs train
                 }
                 while (r.Features < SectorCatalogue.FeaturesMost && r.Progress >= FirmsRules.FeatureCost(r.Features) && (!lab || r.Compute >= InfraRules.TrainNeed(r.Features)))
                 {
@@ -199,7 +210,8 @@ namespace RealLifeOverhaul.Tech
                     }
                 }
                 RivalCustomers(f, r, r.View ?? m, day);   // a rival that sells into a niche moves towards its share of that niche's buyers
-                if (r.Customers > 0 && TechRandom.Hash(f.Seed, r.Id, day, 11) % 1000000u < (long)FirmsCatalogue.OutageChance * (1000 - SectorCatalogue.RivalReliability))
+                if (r.Customers > 0 && TechRandom.Hash(f.Seed, r.Id, day, 11) % 1000000u
+                    < ResearchEffect.Scale((long)FirmsCatalogue.OutageChance * (1000 - SectorCatalogue.RivalReliability), r.Edge.Outage))
                 {
                     r.Customers -= r.Customers * FirmsCatalogue.OutageChurn / 1000;   // the player's own outage rule
                     if (!r.Startups)
@@ -254,8 +266,9 @@ namespace RealLifeOverhaul.Tech
         {
             int who = Clamp(m.Who, 0, (int)SectorBuyers.Count - 1);
             long target = Target(m, r.Attraction);
-            long micro = (target - r.Customers) * SectorCatalogue.Pace[who] + r.Carry;
-            long churn = FirmsCatalogue.Churn[who] * (2000L - Soundness(r.Bugs, RivalRoom(r))) / 1000;
+            long pace = target > r.Customers ? ResearchEffect.Scale(SectorCatalogue.Pace[who], r.Edge.CustPace) : SectorCatalogue.Pace[who];   // customers come faster, never leave faster
+            long micro = (target - r.Customers) * pace + r.Carry;
+            long churn = ResearchEffect.Scale(FirmsCatalogue.Churn[who] * (2000L - Soundness(r.Bugs, RivalRoom(r))) / 1000, r.Edge.Churn);
             micro -= r.Customers * churn * 1000000 / 1000 / FirmsCatalogue.MonthDays;
             long whole = micro / 1000000;
             r.Carry = micro % 1000000;

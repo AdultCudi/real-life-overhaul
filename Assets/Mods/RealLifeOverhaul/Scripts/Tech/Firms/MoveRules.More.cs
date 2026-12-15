@@ -12,6 +12,7 @@ namespace RealLifeOverhaul.Tech
         public FoundedFile Founded;     // the startup the player founded: its stage, co-founders and fit
         public StudioFile Studio;       // a game studio's games, drafts and engine
         public SectorFile Sector;       // what the markets keep of the firm
+        public ResearchFile Research;   // the firm's lab: its bank, its technologies and its projects
     }
 
     /// <summary>
@@ -70,6 +71,7 @@ namespace RealLifeOverhaul.Tech
             Founded(x.Founded, from, to, whole, replaced, ref n);
             Studio(x.Studio, from, to, whole, replaced, ref n);
             Sector(x.Sector, from, to, whole, replaced, ref n);
+            Research(x.Research, from, to, whole, replaced, ref n);
         }
 
         // Whether the record at the new building is the replaced firm's, which the moved firm's record takes the place of.
@@ -290,6 +292,26 @@ namespace RealLifeOverhaul.Tech
             {
                 a.Place = to;
                 n.Sectors++;
+            }
+        }
+
+        public static void Research(ResearchFile f, string from, string to, bool whole, bool replaced, ref MoveCount n)
+        {
+            if (f == null)
+            {
+                return;
+            }
+            LabFirm a = f.LabAt(from), b = f.LabAt(to);
+            if (Over(b != null, a != null, whole, replaced))
+            {
+                f.Labs.Remove(b);
+                n.Dropped++;
+                b = null;
+            }
+            if (a != null && b == null)
+            {
+                a.Place = to;
+                n.Researches++;
             }
         }
 

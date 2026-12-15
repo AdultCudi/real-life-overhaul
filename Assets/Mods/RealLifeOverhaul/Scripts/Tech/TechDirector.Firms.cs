@@ -376,6 +376,7 @@ namespace RealLifeOverhaul.Tech
                     c.Design = c.Design * firm.Spare / 1000;
                     c.Web = c.Web * firm.Spare / 1000;
                     c.Testing = c.Testing * firm.Spare / 1000;
+                    c.Lab = c.Lab * firm.Spare / 1000;
                 }
                 OwnDeskRules.Add(ref c, in own);   // after the share sold to a game office's customers: the owner sells them no hours
                 // read once with the day's crew, so the page and the day's work go by the same plan
@@ -454,6 +455,10 @@ namespace RealLifeOverhaul.Tech
             {
                 StudioMarketDay(day);   // the rival studios and the genres' markets, before the studios sell into them
             }
+            if (_researchOn)
+            {
+                ResearchBegin(day);   // the days the part stood still given back to the labs' clocks
+            }
             if (_sectorOn)
             {
                 SectorDayBegin(day, cycle);   // the shared markets, every product's pull and the rivals' day, before the firms sell into them
@@ -498,6 +503,16 @@ namespace RealLifeOverhaul.Tech
                 int quality = 0, rated = 0;
                 long hosting = 0, marketing = 0;
                 long rndPoints = 0;
+                bool learned = false;
+                if (_researchOn)
+                {
+                    using (HotSpots.Time(HotDayResearch))
+                    {
+                        int taken = ResearchFirmDay(firm, engineering, day, out learned);   // the lab's share of the engineers, before the products share the rest
+                        engineering -= taken;
+                        rndPoints += taken;
+                    }
+                }
                 for (int i = 0; i < _firmsFile.Products.Count; i++)
                 {
                     Product p = _firmsFile.Products[i];
@@ -573,6 +588,10 @@ namespace RealLifeOverhaul.Tech
                 if (StudioRuns(file.K))
                 {
                     StudioFirm(firm, day, cycle, ref hosting, ref marketing, ref rndPoints, ref quality, ref rated);
+                }
+                if (learned)
+                {
+                    ResearchRefresh(file.Place);   // a project ended today: its products carry it from tonight, so the pages say so
                 }
                 if (rated > 0)
                 {

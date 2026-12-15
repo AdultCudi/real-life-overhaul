@@ -464,7 +464,7 @@ namespace RealLifeOverhaul.Meta
                     .With("population_demand"),   // the Guide's page on where the businesses' customers come from
                 S("studio").For("studio").Opt("living_studio", "living_population").Opt("tech_game_pace", "living_studio")
                     .Also("game studio games genre platform console mobile pc hype trailer expo review score critics sales piracy drm patch update dlc sequel port publisher bonus royalty rival"),
-                S("firms").For("firms").Opt("living_firms", "living_population")
+                S("firms").For("firms", "tech_research").Opt("living_firms", "living_population").Opt("tech_research", "living_firms")
                     .Also("software studio consultancy cybersecurity security ai lab model web agency design studio data centre cloud market share rivals "
                         + "startups sprint outage tender pitch incident training benchmark capacity power failover portfolio"),
                 S("schemes").For("schemes").Opt("living_schemes", "living_population")

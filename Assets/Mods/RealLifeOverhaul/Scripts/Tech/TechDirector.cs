@@ -156,6 +156,15 @@ namespace RealLifeOverhaul.Tech
             {
                 StopSector(true);
             }
+            bool research = Settings.TechResearch && _sectorOn;
+            if (research && !_researchOn)
+            {
+                StartResearch();
+            }
+            else if (!research && _researchOn)
+            {
+                StopResearch(true);
+            }
             bool startups = Settings.TechStartups && _firmsOn;
             if (startups && !_ventureOn)
             {
@@ -312,6 +321,10 @@ namespace RealLifeOverhaul.Tech
                 {
                     WriteSector(Save.modData);
                 }
+                if (_researchOn)
+                {
+                    WriteResearch(Save.modData);
+                }
                 if (_ventureOn)
                 {
                     WriteVenture(Save.modData);
@@ -419,6 +432,7 @@ namespace RealLifeOverhaul.Tech
             _firmsFile = null;
             _studio = null;
             _sector = null;
+            _research = null;
             _venture = null;
             _infra = null;
             _news = new TechNews();
