@@ -187,6 +187,24 @@ namespace RealLifeOverhaul.Exchange
             }
         }
 
+        /// <summary>
+        /// The step that takes a square's middle off the wall: <paramref name="metres"/> at right angles to the pavement's direction (<paramref name="alongX"/>, <paramref name="alongZ"/>,
+        /// any length), to the side of (-alongZ, alongX) when positive (the way the game's edge normal points: into the walking ground, away from the wall),
+        /// the other when negative. Nothing for no direction.
+        /// </summary>
+        public static void CrowdOut(float alongX, float alongZ, float metres, out float outX, out float outZ)
+        {
+            float length = (float)Math.Sqrt(alongX * alongX + alongZ * alongZ);
+            if (length < 0.0001f)
+            {
+                outX = 0f;
+                outZ = 0f;
+                return;
+            }
+            outX = -alongZ / length * metres;
+            outZ = alongX / length * metres;
+        }
+
         /// <summary>The turn, in degrees about the up axis, that lays a square's width along the pavement's direction (as Quaternion.Euler(0, yaw, 0) turns +X).</summary>
         public static float CrowdYaw(float alongX, float alongZ)
         {

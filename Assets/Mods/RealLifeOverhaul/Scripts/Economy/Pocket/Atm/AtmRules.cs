@@ -115,6 +115,23 @@ namespace RealLifeOverhaul.Economy
             return !failed && (!searched || (banks > 0 && (standing > 0 || givenUp < banks)));
         }
 
+        /// <summary>
+        /// The turn in degrees about the up axis from +Z to the wall at a bank's door, for the first ray of the search for a place beside it. The pavement runs along
+        /// (<paramref name="alongX"/>, <paramref name="alongZ"/>), so the wall lies at right angles to it, to one side or the other: a ray was cast each way, the distance
+        /// to what it hit or a negative number for nothing (<paramref name="hitOne"/> the way (alongZ, -alongX), <paramref name="hitOther"/> the opposite), and the nearer wall wins.
+        /// NaN for no wall or no direction: the search then starts at random.
+        /// </summary>
+        public static float WallBearing(float alongX, float alongZ, float hitOne, float hitOther)
+        {
+            if (alongX * alongX + alongZ * alongZ < 0.0001f || (hitOne < 0f && hitOther < 0f))
+            {
+                return float.NaN;
+            }
+            bool one = hitOne >= 0f && (hitOther < 0f || hitOne <= hitOther);
+            float x = one ? alongZ : -alongZ, z = one ? -alongX : alongX;
+            return (float)(Math.Atan2(x, z) * 180.0 / Math.PI);
+        }
+
         /// <summary>Whether a bank whose frontage was blocked <paramref name="failures"/> times in a row, and never took a machine, is given up on for the layer's gate.</summary>
         public static bool GivenUp(int failures)
         {

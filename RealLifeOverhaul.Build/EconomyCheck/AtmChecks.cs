@@ -18,6 +18,7 @@ internal static partial class Program
         AtmFee();
         AtmPause();
         AtmGate();
+        AtmWall();
         AtmWithdrawals();
         AtmVisits();
         AtmSources();
@@ -37,6 +38,35 @@ internal static partial class Program
         Check(AtmRules.Nearest(new[] { 7f }, new[] { 7f }, null, 1, 7f, 7f, 0.5f) == 0, "atm: a place under the player's feet is found at any cap");
         float[] tx = { 5f, -5f }, tz = { 0f, 0f };
         Check(AtmRules.Nearest(tx, tz, null, 2, 0f, 0f, 0f) == 0, "atm: two places as far apart as the player give the first, the city's list order, every time");
+    }
+
+    // The search for a machine's place starts with a ray square to the bank's wall, so the place is the same in every game: the reader's data of the game's two banks
+    // (Vantander Bank, 6 Second Avenue: the wall at +Z of the pavement, the edge normal (0,0,-1), along (1,0,0); Jensen Capital, 17 Fourth Avenue: the wall at -Z).
+    private static void AtmWall()
+    {
+        float vantander = AtmRules.WallBearing(1f, 0f, -1f, 1.28f);   // the ray along (alongZ, -alongX) = -Z sees nothing, the opposite one the wall 1.28 m off
+        float jensen = AtmRules.WallBearing(1f, 0f, 0.7f, -1f);
+        float eastWall = AtmRules.WallBearing(0f, 1f, 0.6f, 14f);     // the pavement runs along Z, the wall is the nearer one east, the far side's across the street
+        Check(Math.Abs(vantander - 0f) < 0.01f && Math.Abs(Math.Abs(jensen) - 180f) < 0.01f && Math.Abs(eastWall - 90f) < 0.01f,
+            "atm: the first search ray turns square to the bank's wall (bearing 0 for a wall at +Z, 180 for one at -Z, 90 for one at +X), whichever way the edge's normal points");
+        Check(float.IsNaN(AtmRules.WallBearing(1f, 0f, -1f, -1f)) && float.IsNaN(AtmRules.WallBearing(0f, 0f, 1f, 1f)),
+            "atm: with no wall seen or no pavement direction the search starts at random as before");
+        // The same bearing in both directions of the pavement's edge: the wall is found by its distance, not by the sign of a normal.
+        bool same = true;
+        for (int a = 0; a < 360; a += 15)
+        {
+            double r = a * Math.PI / 180.0;
+            float ax = (float)Math.Cos(r), az = (float)Math.Sin(r);
+            float wallX = az, wallZ = -ax;                         // one side of the pavement
+            float b1 = AtmRules.WallBearing(ax, az, 1f, 9f), b2 = AtmRules.WallBearing(-ax, -az, 9f, 1f);
+            double want = Math.Atan2(wallX, wallZ) * 180.0 / Math.PI;
+            double d1 = Math.Abs(((b1 - want + 540.0) % 360.0) - 180.0), d2 = Math.Abs(((b2 - want + 540.0) % 360.0) - 180.0);
+            same &= d1 < 0.05 && d2 < 0.05;
+        }
+        Check(same, "atm: whichever way the pavement's direction is turned, the first ray is the one that meets the nearer wall");
+        string points = ModSource(@"Economy\Pocket\Atm\AtmPoints.cs"), spots = ModSource(@"CityLife\CitySpots.cs");
+        Check(points.Contains("CitySpots.WallBearing(beside, along)") && spots.Contains("float startAngle = float.NaN") && spots.Contains("float.IsNaN(startAngle) ? Random.value * 360f : startAngle"),
+            "atm: the machine's search passes the wall's bearing to the shopfront search, which starts at random only without one");
     }
 
     private static void AtmReach()

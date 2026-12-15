@@ -46,6 +46,9 @@ namespace RealLifeOverhaul.Signals
         private static readonly Action OnSettings = OptionChanged;
         private static readonly Func<bool> OnPiece = Piece, OnStep = Step;
 
+        private static readonly List<int> Batched = new List<int>(4);   // posts whose mesh is an unreadable static batch: judged once the readable ones are
+        private static bool _modelMeasured;                           // a readable pole of the city has its faces where they were measured
+
         private static SignalPicker _picker;
         private static Work _work;
         private static int _next;          // the lamp post to look at next
@@ -114,6 +117,8 @@ namespace RealLifeOverhaul.Signals
             PedSignalGame.ForgetPosts();
             Numbers.Clear();
             Shapes.Clear();
+            Batched.Clear();
+            _modelMeasured = false;
             _picker = null;
             _next = 0;
         }
@@ -276,6 +281,7 @@ namespace RealLifeOverhaul.Signals
                     }
                     else
                     {
+                        DressBatched();
                         Finish();
                     }
                     break;
@@ -303,6 +309,8 @@ namespace RealLifeOverhaul.Signals
                 return;
             }
             _picker = new SignalPicker(PedSignalGame.Walkable) { Lanes = PedSignalGame.ReadRoads(Roads, Numbers) };
+            Batched.Clear();
+            _modelMeasured = false;
             _work = Work.Crossings;
             if (Roads.Count == 0)
             {
@@ -335,12 +343,41 @@ namespace RealLifeOverhaul.Signals
             {
                 measured = PedSignalGame.FacesFound(mesh);   // once a mesh: the city's poles share one
                 Shapes.Add(shape, measured);
+                _modelMeasured |= measured;
             }
             if (!measured)
             {
+                if (!mesh.isReadable && PedSignalRules.IsStaticBatch(mesh.name))
+                {
+                    Batched.Add(post);   // the engine merged this pole's mesh into a scene's batch: judged by the readable poles, once all are read
+                    return;
+                }
                 _picker.Count.Odd++;
                 return;
             }
+            PutOn(pole);
+        }
+
+        // The poles whose mesh is a static batch (three of the game's): the same pole as the readable ones, so dressed when those were found as measured.
+        private static void DressBatched()
+        {
+            for (int i = 0; i < Batched.Count; i++)
+            {
+                if (PedSignalGame.Pole(Batched[i], out LODGroup pole, out Mesh mesh) && PedSignalRules.TakenAsMeasured(mesh.name, mesh.isReadable, _modelMeasured))
+                {
+                    PutOn(pole);
+                }
+                else
+                {
+                    _picker.Count.Odd++;
+                }
+            }
+            Batched.Clear();
+        }
+
+        // A figure on each face of a pole whose faces are where they were measured, for the road its people cross.
+        private static void PutOn(LODGroup pole)
+        {
             SignalRoad upper = RoadOf(pole, true), lower = RoadOf(pole, false);
             int put = PedSignalGame.PutUp(pole, upper, lower);
             _made += put;

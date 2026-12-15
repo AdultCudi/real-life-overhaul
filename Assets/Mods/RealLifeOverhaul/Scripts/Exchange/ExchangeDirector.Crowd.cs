@@ -105,10 +105,20 @@ namespace RealLifeOverhaul.Exchange
             }
             ExchangeRules.CrowdSpots(front.x, front.z, ax, az, want, _spots);
             float yaw = ExchangeRules.CrowdYaw(ax, az);
+            ExchangeRules.CrowdOut(ax, az, ExchangeCatalogue.CrowdOut, out float outX, out float outZ);
             for (int i = 0; i < want && 2 * i + 1 < _spots.Count; i++)
             {
-                var place = new Vector3(_spots[2 * i], front.y, _spots[2 * i + 1]);
-                if (!ExchangeGame.Stand(place, out Vector3 spot))
+                // The front is the door's point, at the wall, and a square's middle needs a metre of room round it: so out from the wall, to whichever side
+                // of the pavement's edge the game's walking ground lies (tried both, whichever way its normal points), and only then on the wall's own line.
+                bool stands = false;
+                Vector3 spot = default;
+                for (int turn = 0; turn < 3 && !stands; turn++)
+                {
+                    float away = turn == 0 ? 1f : turn == 1 ? -1f : 0f;
+                    var place = new Vector3(_spots[2 * i] + outX * away, front.y, _spots[2 * i + 1] + outZ * away);
+                    stands = ExchangeGame.Stand(place, out spot);
+                }
+                if (!stands)
                 {
                     why = "no clear pavement for square " + (i + 1);
                     continue;
