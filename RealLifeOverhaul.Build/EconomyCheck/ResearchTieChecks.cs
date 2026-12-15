@@ -233,6 +233,36 @@ internal static partial class Program
         }
         Check(forward[0] == backward[0] && forward[1] == backward[1] && forward[2] == backward[2] && forward[3] == backward[3] && forward[3] > forward[2] && forward[0] > 0,
             "research ties, pool: the gift is a function of yesterday's incomes alone, so the order the labs are asked in changes nothing (the smaller lab gets the larger share)");
+        // the cap's room is shared by all the linked labs together: with a room under their joint give each lab is cut by the same share, asked in either order and asked twice
+        long allValue = 0, allGive = 0;
+        for (int i = 0; i < 4; i++)
+        {
+            long g = HoldingRules.LabGiveMilli(four, "Lab~" + (i + 1), day, incomes[i], SumOthers(incomes, i));
+            allGive += g;
+            allValue += HoldingRules.LabValue(g, 1000);
+        }
+        long shareRoom = allValue / 2;
+        int[] cutUp = new int[4], cutDown = new int[4];
+        for (int i = 0; i < 4; i++)
+        {
+            cutUp[i] = HoldingRules.LabPoolMille(four, "Lab~" + (i + 1), day, incomes[i], SumOthers(incomes, i), shareRoom, 1000, allValue);
+        }
+        for (int i = 3; i >= 0; i--)
+        {
+            cutDown[i] = HoldingRules.LabPoolMille(four, "Lab~" + (i + 1), day, incomes[i], SumOthers(incomes, i), shareRoom, 1000, allValue);
+        }
+        bool same = true, shared = true, allGetSome = true;
+        long givenValue = 0;
+        for (int i = 0; i < 4; i++)
+        {
+            long g = HoldingRules.LabGiveMilli(four, "Lab~" + (i + 1), day, incomes[i], SumOthers(incomes, i));
+            same &= cutUp[i] == cutDown[i];
+            allGetSome &= cutUp[i] > 0;
+            shared &= Math.Abs(cutUp[i] * incomes[i] / 1000 - g / 2) <= incomes[i] / 1000 + 2;
+            givenValue += HoldingRules.LabValue(incomes[i] * cutUp[i] / 1000, 1000);
+        }
+        Check(same && shared && allGetSome && givenValue <= shareRoom && allGive > 0,
+            "research ties, pool: a room under the labs' joint give is shared by the same share among all of them, in any order and at any ask, so no lab is starved by the list's order");
         // the lab's own side: the day's points are its own and the pool's share, and the share is never more than half
         long baseMilli = ResearchRules.IncomeMilli(4, 1500, 0, 1000, 1000, 0);
         int asked = HoldingRules.LabPoolMille(two, "Lab~1", day, baseMilli, baseMilli, long.MaxValue / 8, 1000);   // a tenth, less what a whole number of thousandths drops

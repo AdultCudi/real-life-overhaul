@@ -65,11 +65,38 @@ namespace RealLifeOverhaul.Economy.Holding
                 return 0;
             }
             RollLabDay(day);
-            return HoldingRules.LabPoolMille(f, place, day, own, others, CapRoomNow(f), Prices.Level);
+            return HoldingRules.LabPoolMille(f, place, day, own, others, CapRoomNow(f), Prices.Level, LabValueOfAll(f, day));
         }
 
-        // What the other synergies saved and the labs were given leaves less of the cap: the linked businesses' takings of yesterday by the cap's share, less the larger of the two days the
-        // other synergies are counted for (their day may roll before or after the tech sector's).
+        // What every linked lab would be given today at the points' wage value, before the cap: the cap's room is shared by all of them by the same share, so which lab asks first, or how often a
+        // page asks again after the day's gifts, changes no figure.
+        private static long LabValueOfAll(HoldingFile f, int day)
+        {
+            int n = f.Subs.Count;
+            long[] income = new long[n];
+            for (int i = 0; i < n; i++)
+            {
+                income[i] = LabIncomeAt(f.Subs[i].Place);
+            }
+            long total = 0;
+            for (int i = 0; i < n; i++)
+            {
+                if (income[i] <= 0)
+                {
+                    continue;
+                }
+                long others = 0;
+                for (int j = 0; j < n; j++)
+                {
+                    others += HoldingRules.Linked(f, f.Subs[i].Place, f.Subs[j].Place) ? income[j] : 0;
+                }
+                total += HoldingRules.LabValue(HoldingRules.LabGiveMilli(f, f.Subs[i].Place, day, income[i], others), Prices.Level);
+            }
+            return total;
+        }
+
+        // What the other synergies saved leaves less of the cap: the linked businesses' takings of yesterday by the cap's share, less the larger of the two days the other synergies are
+        // counted for (their day may roll before or after the tech sector's). The labs' own gifts are not taken off here: the room is shared out among all of them in LabValueOfAll.
         private long CapRoomNow(HoldingFile f)
         {
             long takings = 0, today = 0, last = 0;
@@ -82,7 +109,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 today += _savedToday[k];
                 last += _savedLast[k];
             }
-            return HoldingRules.CapRoom(takings, Math.Max(today, last), _labValue);
+            return HoldingRules.CapRoom(takings, Math.Max(today, last), 0);
         }
 
         private static long LabOthers(HoldingFile f, string place)
