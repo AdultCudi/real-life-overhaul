@@ -65,6 +65,10 @@ internal static partial class Program
             "research off: a review told as due is told once, and not again for the same review after the part stood still (" + toldLab.DueTold + ")");
         // the director's way: read as text
         string director = ResearchSrc(@"Tech\TechDirector.Research.cs"), main = ResearchSrc(@"Tech\TechDirector.cs"), sector = ResearchSrc(@"Tech\TechDirector.Sector.cs"), firms = ResearchSrc(@"Tech\TechDirector.Firms.cs");
+        string tellEnds = MemberText(director, "private void ResearchTell(FirmPlace firm, List<ResearchDone> done)");
+        Check(tellEnds.Contains("_researchDoneTold++ >= ResearchTellMost") && tellEnds.Contains("reallife_research_note_done_more") && tellEnds.Contains("ResearchTreeNews(firm, d);")
+              && director.Contains("private const int ResearchTellMost = 2;") && ResearchSrc(@"Wiring\Wiring.ResearchLinks.cs").Contains("Reminds = false") && LocaleFile("en").ContainsKey("reallife_research_note_done_more"),
+            "research notices: the projects that end on one day are told two by two names and one line for the rest (the paper's lines kept), and the review is left out of the sessions' reminder, since the lab tells it is due");
         string stop = MemberText(director, "private void StopResearch(bool keep)"), forget = MemberText(director, "public void ForgetResearch()"), edge = MemberText(director, "private ResearchEffect ResearchEdgeOf(Product p)");
         Check(main.Contains("bool research = Settings.TechResearch && _sectorOn;") && main.Contains("StartResearch();") && main.Contains("StopResearch(true);") && main.Contains("WriteResearch(Save.modData);")
               && sector.Contains("StopResearch(keep);") && stop.Contains("WriteResearch(Save.modData)") && stop.Contains("ClearResearchEdges()") && !stop.Contains(".Remove(") && forget.Contains("Remove(ResearchStore.Key)")

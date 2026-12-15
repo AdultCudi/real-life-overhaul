@@ -20,6 +20,7 @@ namespace RealLifeOverhaul.Tech
         private bool _researchOn;
         private Func<string, bool> _keepLab;
         private int _researchToldDay = -1;               // the day a rival's step was last told: one a day
+        private int _researchDoneDay = -1, _researchDoneTold;   // the day projects' ends were last told, and how many were: two are named, one line stands for the rest
         private bool _researchWrite;                     // a project ended in the firms' day: the apps are written again once, after the last firm
         private readonly List<ResearchDone> _researchDone = new List<ResearchDone>(4);
         private static readonly int HotDayResearch = HotSpots.Slot("Tech: day, research");
@@ -40,6 +41,7 @@ namespace RealLifeOverhaul.Tech
             _research = file ?? new ResearchFile();
             _research.FirstDay = _research.FirstDay > 0 ? _research.FirstDay : save.Day;
             _researchToldDay = _researchAffordDay = _researchNagDay = -1;   // the director lives across saves: no day told for another save counts here
+            _researchDoneDay = -1;
             _researchWrite = false;
             _keepLab = place => _firmsFile != null && _firmsFile.FirmAt(place) != null;
             _researchOn = true;
@@ -339,13 +341,29 @@ namespace RealLifeOverhaul.Tech
 
         // ---------------------------------------------------------------- what is told
 
-        // The projects that ended at a firm today: one notice each, naming the figures they moved.
+        private const int ResearchTellMost = 2;   // projects told one by one on a day; the rest of that day's come as one line
+
+        // The projects that ended at a firm today: one notice each, naming the figures they moved, up to two a day over all firms, then one line for the rest.
         private void ResearchTell(FirmPlace firm, List<ResearchDone> done)
         {
             for (int i = 0; i < done.Count; i++)
             {
                 ResearchDone d = done[i];
                 string name = firm.File.Name, place = firm.File.Place;
+                if (_researchDoneDay != Save.Day)
+                {
+                    _researchDoneDay = Save.Day;
+                    _researchDoneTold = 0;
+                }
+                if (_researchDoneTold++ >= ResearchTellMost)
+                {
+                    if (_researchDoneTold == ResearchTellMost + 1)
+                    {
+                        TellTech(NotificationType.Info, "reallife_research_note_done_more", Data("firm", name), TabFirms, null);   // one line for the rest of the day's, the Tech app has them all
+                    }
+                    ResearchTreeNews(firm, d);   // the paper's line is not a notice: it is still told
+                    continue;
+                }
                 if (ResearchCatalogue.IsGeneration(d.Id))
                 {
                     string tree = TechText.T(ResearchCatalogue.TreeKeys[ResearchCatalogue.TreeOfNode(d.Id) - 1]);
