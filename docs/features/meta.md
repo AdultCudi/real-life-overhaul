@@ -190,6 +190,10 @@ There is no "all saves" variant.
 
   The left box says which page and has "All pages".
   The texts, the `{facts}` and `Changelog` are as they were (`Guide.Fill`, `Guide.Check`).
+  A fact is found by its name in one look-up over every feature's (`Guide.Named`, made when the first is asked for).
+
+- On the RLO interface (`Ui/Settings/GuideScreen.cs`) the Guide has a search over the words of every page as the player reads them, the facts filled in. The filled texts are kept until an app of the mod is opened, the day turns or the language changes (`GuideBodyCache`), since the facts are live, so the first search after that fills every page again.
+  It goes through the pages a slice of 1.5 ms a frame (`GuideSearch`), and the list in the sidebar stays as it was until the last page was asked, so it never shows half a search. Checks: `EconomyCheck --day-cost` and `--ui-screens`.
 
 - Asked for from the options page, the contact's call or a click on the welcome notice: the app opens at once if no menu of the game's is up; under one a notification says it opens when the menu is closed, and it does (a quarter-second timer that lasts only while the request waits).
   In the main menu there is no phone: a notification says so.
