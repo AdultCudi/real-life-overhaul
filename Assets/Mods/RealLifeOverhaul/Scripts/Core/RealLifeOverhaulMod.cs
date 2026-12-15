@@ -854,6 +854,7 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_flare_test_escalate", () => Flare.FlareDirector.Instance?.TestEscalate())
                 .AddButton("reallife_flare_test_back", () => Flare.FlareDirector.Instance?.TestBack())
                 .Guarded(o => Flare.FlareCityOptions.AddFlareCity(o))   // Flare in the city's option and tests (Scripts/Social/Flare/City)
+                .Guarded(o => Flare.FlareGiveOptions.AddFlareGive(o))   // the Flare giveaway's option and tests (Scripts/Social/Flare/FlareGiveGuide.cs)
                 .AddSplitter()
                 .AddHeader("reallife_fame_header")
                 .AddToggle(Settings.StandingId, "reallife_fame_enabled", Settings.Standing,
@@ -1423,6 +1424,8 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_party_test_invite", () => Parties.PartyDirector.Instance?.TestInvite())
                 .AddButton("reallife_party_test_now", () => Parties.PartyDirector.Instance?.TestNow())
                 .AddButton("reallife_party_test_round", () => Parties.PartyDirector.Instance?.TestRound())
+                .AddToggle(Settings.WealthPartyId, "reallife_party_pay_enabled", Settings.WealthParty, v => Settings.WealthParty = v)
+                .AddButton("reallife_party_test_paid", () => Parties.PartyDirector.Instance?.TestPaid())
                 .AddButton("reallife_spoil_test", () => Economy.LogisticsDirector.Instance?.TestSpoilage())
                 .Guarded(o => Suppliers.SupplierOptions.AddSuppliers(o))   // suppliers and contracts, under the living economy (Scripts/Suppliers)
                 .Guarded(o => Population.PopulationOptions.AddPopulation(o))   // the population's tests (Scripts/Population)
@@ -1791,6 +1794,7 @@ namespace RealLifeOverhaul
                 .Guarded(o => o.AddRoommates())
                 .Guarded(o => Household.HouseholdOptions.AddHousehold(o))
                 .Guarded(o => Giving.GivingOptions.AddGiving(o))
+                .Guarded(o => Wealth.WealthOptions.AddWealth(o))
                 .Guarded(o => Insurance.InsuranceOptions.AddInsurance(o))
                 .Guarded(o => Health.HealthOptions.AddHealth(o))
                 .Guarded(o => RivalsSeen.SeenOptions.AddSeen(o))
@@ -2169,6 +2173,7 @@ namespace RealLifeOverhaul
             Guard.Step("the roommate", () => Roommates.RoommateDirector.Attach(_root, context.Logger));
             Guard.Step("household staff", () => Household.HouseholdDirector.Attach(_root, context.Logger));
             Guard.Step("giving", () => Giving.GivingDirector.Attach(_root, context.Logger));
+            Guard.Step("wealth", () => Wealth.WealthDirector.Attach(_root, context.Logger));
             Guard.Step("insurance", () => Insurance.InsuranceDirector.Attach(_root, context.Logger));
             Guard.Step("health", () => Health.HealthDirector.Attach(_root, context.Logger));
             Guard.Step("parking spaces", () => ParkSpaces.SpaceDirector.Attach(_root, context.Logger));

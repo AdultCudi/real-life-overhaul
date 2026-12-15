@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using BAModAPI;
 using Dialogs;
 using Entities;
+using RealLifeOverhaul.Giving;
 using UI.Smartphone.Apps.Contacts;
 
 namespace RealLifeOverhaul
@@ -50,6 +51,8 @@ namespace RealLifeOverhaul
         /// <summary>Set by Wiring/SchemeLinks: the call's button for a quiet word with somebody who holds a position (null for none), and what it opens.</summary>
         public static Func<SocialPerson, string> QuietLabel;
         public static Func<SocialPerson, DialogEntry> QuietAsk;
+        /// <summary>Set by Wiring/WealthLinks: the call that answers a person's hint at a gift, made with the host of the call; null for none (the option is off), and the ask is let go.</summary>
+        public static Func<SocialPerson, IGivingTalkHost, DialogEntry> WealthAsk;
 
         public static string IdOf(SocialPerson person)
         {

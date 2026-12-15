@@ -29,13 +29,15 @@ namespace RealLifeOverhaul.Parties
         public bool Left;                      // the host was gone when it ended
         public bool Reminded;                  // the hour-before reminder went out
         public int Sqm;                        // the place's floor, square metres, as it was booked (0: not known)
+        public int Extras;                     // strangers hired to fill the room: the city's adults, nobody named or drawn (wealth_party), 0 in a party booked without it
+        public bool Table;                     // a VIP table at a nightclub's bar was paid for
         public readonly List<PartyGuest> Guests = new List<PartyGuest>(12);
 
         public int Start => PartyRules.Stamp(Day, Hour);
         public int End => Start + PartyCatalogue.Minutes[PartyCatalogue.Clamp((int)Tier, 0, PartyCatalogue.Minutes.Length - 1)];
         public bool Over => State != PartyState.Planned && State != PartyState.Running;
 
-        /// <summary>Those who said yes.</summary>
+        /// <summary>Those who said yes, and those who said yes for a fee: both eat, both come, and both are counted for the turnout.</summary>
         public int Coming
         {
             get
@@ -43,11 +45,28 @@ namespace RealLifeOverhaul.Parties
                 int n = 0;
                 for (int i = 0; i < Guests.Count; i++)
                 {
-                    n += Guests[i].Answer == PartyAnswer.Yes ? 1 : 0;
+                    n += Guests[i].Answer == PartyAnswer.Yes || Guests[i].Answer == PartyAnswer.Paid ? 1 : 0;
                 }
                 return n;
             }
         }
+
+        /// <summary>Those who said yes for a fee: they come and give no warmth, and are no friend's evening out.</summary>
+        public int PaidGuests
+        {
+            get
+            {
+                int n = 0;
+                for (int i = 0; i < Guests.Count; i++)
+                {
+                    n += Guests[i].Answer == PartyAnswer.Paid ? 1 : 0;
+                }
+                return n;
+            }
+        }
+
+        /// <summary>Everybody in the room once it is on: the guests who came and the hired crowd.</summary>
+        public int Crowd => Came + Extras;
 
         /// <summary>Those who came.</summary>
         public int Came

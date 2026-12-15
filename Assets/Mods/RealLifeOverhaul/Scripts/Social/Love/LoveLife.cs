@@ -440,6 +440,49 @@ namespace RealLifeOverhaul
                                         + ", Flare loses " + s.FlareLost + " and gains " + s.FlareGained + " per mille: PASS");
         }
 
+        /// <summary>
+        /// The person who knows of a night had while the player is taken tells it (Wealth: they were not paid enough, or were paid and came back for more). It does what a night that
+        /// got around does at the night itself: the chance the partner hears goes up for <see cref="LoveRules.AroundDays"/> days and their suspicion rises; the closest friend texts about
+        /// it at once when the hour allows; then what comes out is a scandal, by how known the player is and the week's gap (<see cref="Scandal"/>). The night's record, if it is still
+        /// kept, is marked as having got around. COST: a short scan of at most eight nights, on a day's pass or a press.
+        /// </summary>
+        public static void Gossiped(int person, int nightDay)
+        {
+            if (!LoveState.Loaded)
+            {
+                return;
+            }
+            LoveFile f = LoveState.File;
+            int day = SocialLife.Day;
+            LoveHook night = null;
+            for (int i = f.Hooks.Count - 1; i >= 0 && night == null; i--)
+            {
+                night = f.Hooks[i].Person == person && f.Hooks[i].Day == nightDay ? f.Hooks[i] : null;
+            }
+            bool taken = night == null || night.Taken;
+            if (night != null)
+            {
+                night.Around = true;
+            }
+            f.AroundUntil = Math.Max(f.AroundUntil, day + LoveRules.AroundDays);
+            if (taken)
+            {
+                f.Suspicion[0] = Math.Min(100, f.Suspicion[0] + LoveRules.SuspicionPerSign);
+            }
+            SocialPerson knower = SocialState.Get(person);
+            SocialPerson sender = Confidant() ?? knower;
+            int hour = SocialLife.Hour;
+            if (knower != null && sender != null && hour >= 9 && hour <= 20)
+            {
+                Dictionary<string, string> data = SocialLife.Data(sender, "other", SocialLife.First(knower));
+                data["partner"] = SocialState.Partner != null ? SocialLife.First(SocialState.Partner) : string.Empty;
+                SocialLife.SendText(sender, Pick(taken ? LoveCatalogue.AroundTaken : LoveCatalogue.AroundFree, day, person), data, false, true);
+            }
+            Scandal(false, LoveLinks.Bound != null && SocialState.Partner != null && LoveLinks.Bound(SocialState.Partner));
+            SocialDirector.Logger?.Info("Love check (a night told): " + (knower != null ? knower.Name : "somebody") + " told of the night on day " + nightDay
+                                        + ", the chance the partner hears is raised: PASS");
+        }
+
         // Somebody the player talks to: the old friend, else the closest friend.
         private static SocialPerson Confidant()
         {

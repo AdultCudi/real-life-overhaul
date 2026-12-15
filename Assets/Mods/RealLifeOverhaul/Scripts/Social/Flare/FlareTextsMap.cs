@@ -365,9 +365,9 @@ namespace RealLifeOverhaul.Flare
         /// <summary>The intent of a city person's reply under a post of the player's; an angry pile-on keeps its written lines.</summary>
         public static string Reply(FlarePost parent, FlareReplyKind kind, int data)
         {
-            if (parent == null || parent.Author != FlareAuthor.Player || kind == FlareReplyKind.Angry)
+            if (parent == null || parent.Author != FlareAuthor.Player || kind == FlareReplyKind.Angry || kind == FlareReplyKind.Chase)
             {
-                return null;
+                return null;   // a pile-on and the chase after a giveaway keep their written lines
             }
             bool v3 = data >= TextIntents.DataV3;
             if (v3 && !string.IsNullOrEmpty(parent.Text))

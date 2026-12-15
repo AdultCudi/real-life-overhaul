@@ -1,5 +1,7 @@
 # Giving
 
+See also [Wealth](wealth.md): gifts for the people the player knows, from flowers to a ridiculous one, answered by who the person is; Giving's money (rent, a debt, a business) is the other way to help.
+
 ## In a sentence
 
 The player can give to seven of the city's causes (a food bank, a housing trust, a training fund, a night shelter, a scholarship fund, a care fund and a district's upkeep), once or every month, in sums as large as their cash allows, with big gifts taking the giver's name in the City Ledger and the gifts to charities deducted from their tax within a cap and carried forward over years; they can help the people they know (give or lend money, pay the rent, clear a debt, back a small business, pay for a course, buy a car or a home) and some people refuse; people in real trouble ask for help now and then and somebody helped again and again leans on the player and asks for more; the rival tycoons give to the same causes, and the city's people help one another.

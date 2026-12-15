@@ -241,6 +241,9 @@ namespace RealLifeOverhaul.Meta
                 S("roommates").For("home_roommates").Opts("home_roommates").Also("flatmate lodger share"),
                 S("dynasty").For("dynasty").Opts("dynasty").Also("will heir inherit inheritance estate tax retire retirement legacy death old age family line"),
                 S("giving").For("giving").Opts("giving").Also("donate donation charity gift lend loan help money food bank training tax deduction"),
+                S("wealth").For("wealth").Opts("wealth").Also("gift gifts flowers present lavish ridiculous spoil buy affection hospital waiting room queue skip fast lane greedy hint"),
+                S("wealthgive").For("wealth_giveaway").Need("wealth", "social_media").Opts("wealth_giveaway")
+                    .Also("giveaway give away prize prizes winners draw followers like share flare post cash rival tycoon"),
                 S("insurance").For("insurance").Opts("insurance").Also("insure cover policy premium claim excess tier car home health business third party comprehensive no claims"),
                 S("health").For("health").Opts("health").Also("ill illness injury doctor gp hospital insurance plan premium sick leave sick pay flu medical debt"),
                 S("household").For("home_household").Opts("home_household").Also("staff cleaner cook butler maid housekeeper mechanic servant chores car wash"),
@@ -501,6 +504,8 @@ namespace RealLifeOverhaul.Meta
                     .Also("logistics route routes delivery deliveries trip trips van truck vehicle driver fuel departure warehouse spoil spoilage spoiled shelf life fresh fridge freezer food"),
                 S("parties").For("parties").Opt("living_parties", "living_population")
                     .Also("party parties host guests friends invite invitation dinner drinks staff event lunch evening team day morale satisfaction standing company"),
+                S("partiespaid").For("parties_paid").Opt("wealth_party", "wealth", "living_parties")
+                    .Also("party parties pay paid fee guests crowd hired strangers vip table nightclub bar lavish favour contact"),
                 S("suppliers").For("suppliers").Opt("living_suppliers", "living_population")
                     .Also("supplier suppliers wholesaler wholesale contract contracts fixed price take or pay delivery deliveries late short shortage stock order goods buyer"),
                 S("rivalsseen").For("rivals_seen").Opt("living_rivals_seen", "living_population")

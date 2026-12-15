@@ -11,7 +11,10 @@ namespace RealLifeOverhaul.Parties
         public PartyTier Tier;
         public string Street;
         public int Number;
-        public int[] Guests;
+        public int[] Guests;       // the friends who came, never somebody paid to come
+        public bool Table;         // a VIP table was paid for
+        public int Extras;         // strangers hired
+        public int Paid;           // guests who came for a fee
     }
 
     /// <summary>
@@ -30,15 +33,15 @@ namespace RealLifeOverhaul.Parties
             var came = new List<int>(p.Guests.Count);
             for (int i = 0; i < p.Guests.Count; i++)
             {
-                if (p.Guests[i].Came)
+                if (p.Guests[i].Came && p.Guests[i].Answer != PartyAnswer.Paid)
                 {
-                    came.Add(p.Guests[i].Person);
+                    came.Add(p.Guests[i].Person);   // a guest paid to come is no friend hosted
                 }
             }
             return new HostedParty
             {
                 Id = p.Id, Day = p.Day, Hour = p.Hour, Quality = p.Quality, Cost = p.Paid, Place = p.Place, Tier = p.Tier, Street = p.Street, Number = p.Number,
-                Guests = came.ToArray()
+                Guests = came.ToArray(), Table = p.Table, Extras = p.Extras, Paid = p.PaidGuests
             };
         }
 
@@ -58,8 +61,8 @@ namespace RealLifeOverhaul.Parties
         }
 
         /// <summary>
-        /// The party held on a day that the city talks about: the one with the most guests who came, if they were
-        /// <see cref="PartyCatalogue.LargeFrom"/> or more; null with none. For the morning paper's piece.
+        /// The party held on a day that the city talks about: the one with the most in the room (guests who came and
+        /// any crowd hired), if they were <see cref="PartyCatalogue.LargeFrom"/> or more; null with none. For the morning paper's piece.
         /// </summary>
         public static Party Large(PartyFile f, int day)
         {
@@ -67,7 +70,7 @@ namespace RealLifeOverhaul.Parties
             for (int i = 0; f != null && i < f.Parties.Count; i++)
             {
                 Party p = f.Parties[i];
-                if (p.State == PartyState.Held && p.Day == day && p.Came >= PartyCatalogue.LargeFrom && (large == null || p.Came > large.Came))
+                if (p.State == PartyState.Held && p.Day == day && p.Crowd >= PartyCatalogue.LargeFrom && (large == null || p.Crowd > large.Crowd))
                 {
                     large = p;
                 }

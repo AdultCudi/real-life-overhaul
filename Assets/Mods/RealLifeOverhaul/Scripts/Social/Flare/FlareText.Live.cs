@@ -82,7 +82,12 @@ namespace RealLifeOverhaul.Flare
             new[] { "reallife_flare_cit_reply_doubt_0", "reallife_flare_cit_reply_doubt_1" },
             new[] { "reallife_flare_cit_reply_angry_0", "reallife_flare_cit_reply_angry_1" },
             new[] { "reallife_flare_cit_reply_love_0", "reallife_flare_cit_reply_love_1" },
-            new[] { "reallife_flare_cit_reply_question_0", "reallife_flare_cit_reply_question_1" }
+            new[] { "reallife_flare_cit_reply_question_0", "reallife_flare_cit_reply_question_1" },
+            new[]
+            {
+                "reallife_wealth_give_chase_0", "reallife_wealth_give_chase_1", "reallife_wealth_give_chase_2", "reallife_wealth_give_chase_3", "reallife_wealth_give_chase_4",
+                "reallife_wealth_give_chase_5"
+            }
         };
 
         private static readonly string[][] OfficialKeys =
@@ -143,6 +148,14 @@ namespace RealLifeOverhaul.Flare
             new[] { "reallife_flare_tycoon_0_0", "reallife_flare_tycoon_0_1", "reallife_flare_tycoon_0_2" },
             new[] { "reallife_flare_tycoon_1_0", "reallife_flare_tycoon_1_1", "reallife_flare_tycoon_1_2" },
             new[] { "reallife_flare_tycoon_2_0", "reallife_flare_tycoon_2_1", "reallife_flare_tycoon_2_2" }
+        };
+
+        /// <summary>A tycoon giving something away, by their place in the rivals' catalogue: the prize and the winners are filled in.</summary>
+        private static readonly string[][] TycoonGiveKeys =
+        {
+            new[] { "reallife_wealth_tycoon_give_0_0", "reallife_wealth_tycoon_give_0_1", "reallife_wealth_tycoon_give_0_2" },
+            new[] { "reallife_wealth_tycoon_give_1_0", "reallife_wealth_tycoon_give_1_1", "reallife_wealth_tycoon_give_1_2" },
+            new[] { "reallife_wealth_tycoon_give_2_0", "reallife_wealth_tycoon_give_2_1", "reallife_wealth_tycoon_give_2_2" }
         };
 
         /// <summary>A tycoon about the move they have just announced, by its kind (Rivals.RivalMoveKind).</summary>
@@ -272,6 +285,12 @@ namespace RealLifeOverhaul.Flare
                 case FlareSource.BusinessPost:
                     if (p.Author == FlareAuthor.Tycoon)
                     {
+                        if (FlareGiveRules.IsTycoonGive(p.Arg))
+                        {
+                            int preset = p.Arg - FlareGiveRules.TycoonGiveArg;
+                            return Fill(Of(TycoonGiveKeys[FlareRules.Clamp(p.Who, 0, TycoonGiveKeys.Length - 1)], Pick(p.Seed, 3, TycoonGiveKeys[0].Length) - 1), "name", p.Name,
+                                "prize", Money(Prices.At(FlareGiveRules.PrizeAtStart[preset - 1])), "winners", N(FlareGiveRules.Winners[preset - 1]));
+                        }
                         return p.Arg >= FlareLiveRules.TycoonMoveArg ? Fill(Of(TycoonMoveKeys, p.Arg - FlareLiveRules.TycoonMoveArg), "name", p.Name)
                             : Fill(Of(TycoonKeys[FlareRules.Clamp(p.Who, 0, TycoonKeys.Length - 1)], p.Arg), "name", p.Name);
                     }

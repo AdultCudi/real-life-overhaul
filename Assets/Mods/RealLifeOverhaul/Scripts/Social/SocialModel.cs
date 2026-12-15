@@ -263,6 +263,7 @@ namespace RealLifeOverhaul
     {
         public const int Loan = 100;   // Kind for a loan; anything else is a PlanKind
         public const int Help = 101;   // Kind for a plea for money (Giving): the person is in trouble and asks, Amount is what they ask
+        public const int Wealth = 102; // Kind for a hint at a gift (Wealth): the person has been leaning for something grand, Amount is its price; unanswered it costs nothing
 
         public int Person = -1;
         public int Kind;

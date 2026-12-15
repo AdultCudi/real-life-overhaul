@@ -52,6 +52,12 @@ namespace RealLifeOverhaul.Ui
         public string PlaceName, DayText, HourText, HeadText, CostText, Why;
         public bool PlaceFound, CanDayLess, CanDayMore, CanHourLess, CanHourMore;
         public int Capacity, Picked, Coming, Hours;
+        public bool PayOn;            // paying people to come, a hired crowd and a VIP table are open (the option wealth_party): the rows are drawn only then
+        public int Pay;               // what the host pays people to come: 0 none, 1 a little, 2 well, 3 a lot
+        public string FeeText;        // what a head is paid, as money words
+        public int Paying, Extras;    // those asked who would come for a fee, and the strangers the fee fills the room with
+        public bool Table, CanTable;  // a VIP table is kept, and this place has one to keep
+        public string TableText;      // what the table costs, as money words
         public PartyPersonFact[] People = new PartyPersonFact[0];
         public string PeopleOff;      // why there is nobody to ask (the social life is off), or null
 
@@ -75,6 +81,8 @@ namespace RealLifeOverhaul.Ui
         void NextPlace();
         void OtherVenue();
         void NextTier();
+        void NextPay();
+        void NextTable();
         void Day(int by);
         void Hour(int by);
         void Toggle(int person);

@@ -13,6 +13,14 @@ namespace RealLifeOverhaul.Parties
             return tier == PartyTier.Lavish ? "reallife_party_tier_lavish" : tier == PartyTier.Good ? "reallife_party_tier_good" : "reallife_party_tier_simple";
         }
 
+        /// <summary>What the host pays people to come, by level (0 none, then a little, well, a lot).</summary>
+        public static string Pay(int level)
+        {
+            return level >= 3 ? "reallife_party_pay_lot" : level == 2 ? "reallife_party_pay_well" : level == 1 ? "reallife_party_pay_small" : "reallife_party_pay_none";
+        }
+
+        public static string Table(bool table) => table ? "reallife_party_table_yes" : "reallife_party_table_no";
+
         public static string Kind(StaffEventKind kind)
         {
             return kind == StaffEventKind.TeamDay ? "reallife_party_kind_teamday" : kind == StaffEventKind.EveningOut ? "reallife_party_kind_evening" : "reallife_party_kind_lunch";
@@ -29,6 +37,7 @@ namespace RealLifeOverhaul.Parties
                 case PartyAnswer.Far: return "reallife_party_answer_far";
                 case PartyAnswer.RoughDay: return "reallife_party_answer_rough";
                 case PartyAnswer.Busy: return "reallife_party_answer_busy";
+                case PartyAnswer.Paid: return "reallife_party_answer_paid";
                 default: return "reallife_party_answer_notclose";
             }
         }

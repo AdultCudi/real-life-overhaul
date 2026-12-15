@@ -58,6 +58,8 @@
         public const string MealsTakeoutId = "meals_takeout";
         public const string HouseholdStaffId = "home_household";
         public const string GivingId = "giving";
+        public const string WealthId = "wealth";
+        public const string WealthGiveawayId = "wealth_giveaway";
         public const string InsuranceId = "insurance";
         public const string HealthId = "health";
         public const string DynastyId = "dynasty";
@@ -305,6 +307,7 @@
         public const string LivingSpoilagePaceId = "living_spoilage_pace";
         public const string LivingSpoilageGiveId = "living_spoilage_give";
         public const string LivingPartiesId = "living_parties";
+        public const string WealthPartyId = "wealth_party";
         public const string LivingSuppliersId = "living_suppliers";
         public const string EconomyBrandsId = "economy_brands";
         public const string EconomyHoldingId = "economy_holding";
@@ -552,6 +555,8 @@
         public static bool MealsTakeout = true;  // food carried in a bag is eaten from a plate once seated; a home dish can be packed to take
         public static bool Health = true;   // illnesses and injuries that can turn serious, the doctor's appointment, hospital stays, health insurance, medical debt and sick leave
         public static bool Giving = true;   // gifts to the city's charities and money for people: gifts, standing gifts, loans, asks and the deduction
+        public static bool Wealth = true;   // gifts from flowers to a ridiculous one for the people the player knows, and the way past the hospital's waiting room for a fee
+        public static bool WealthGiveaway = true;   // a cash giveaway the player posts on Flare, and the rival tycoons' (needs wealth and Flare)
         public static bool Insurance = true;   // cover the player buys: a tier for each car's policy, a policy for each home, and one app for those, the health plan and business cover
         public static bool Dynasty = true;  // a will, estate tax, retiring and an heir who carries on; off: the game's own end in old age, as before
         public static bool HouseholdStaff = true;   // a cleaner, a cook, a butler or a mechanic taken on for the home through the phone
@@ -793,6 +798,7 @@
         public static bool LivingSpoilageGive = false;   // ...food that would be thrown out tomorrow is given to charity this evening (Economy/Logistics, FoodGiftRules); off by default
         public static int LivingSpoilagePace = 100;      // per cent of the usual shelf life, 25 to 400; 100 in a Going Public session (SpoilRules)
         public static bool LivingParties = true;         // ...parties with friends and company events for a business's staff, the rivals' too (Parties)
+        public static bool WealthParty = true;           // ...people paid to come to a party, a hired crowd and a VIP table, and the lavish party that buys a contact's favour (Parties, Wealth)
         public static bool LivingSuppliers = true;       // ...a choice of wholesalers, fixed price contracts under take or pay, late or short deliveries, the rivals by the same rules (Suppliers)
         public static bool EconomyBrands = true;         // brands and franchises (off: none of it runs, nothing is paid and footfall is without it)
         public static bool EconomyHolding = true;        // the holding company: the group, its pool and its head office (off: none of it runs, nothing is charged and no hook changes a number)
@@ -1101,6 +1107,8 @@
             MealsTakeout = Bool(modId, MealsTakeoutId, MealsTakeout);
             HouseholdStaff = Bool(modId, HouseholdStaffId, HouseholdStaff);
             Giving = Bool(modId, GivingId, Giving);
+            Wealth = Bool(modId, WealthId, Wealth);
+            WealthGiveaway = Bool(modId, WealthGiveawayId, WealthGiveaway);
             Insurance = Bool(modId, InsuranceId, Insurance);
             Health = Bool(modId, HealthId, Health);
             Dynasty = Bool(modId, DynastyId, Dynasty);
@@ -1349,6 +1357,7 @@
             LivingSpoilageGive = Bool(modId, LivingSpoilageGiveId, LivingSpoilageGive);
             global::RealLifeOverhaul.Economy.SpoilRules.PaceSource = SpoilPaceNow;
             LivingParties = Bool(modId, LivingPartiesId, LivingParties);
+            WealthParty = Bool(modId, WealthPartyId, WealthParty);
             LivingSuppliers = Bool(modId, LivingSuppliersId, LivingSuppliers);
             EconomyBrands = Bool(modId, EconomyBrandsId, EconomyBrands);
             EconomyHolding = Bool(modId, EconomyHoldingId, EconomyHolding);

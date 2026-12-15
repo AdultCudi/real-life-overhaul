@@ -162,6 +162,7 @@ namespace RealLifeOverhaul.Ui
             Row("Family", "Phoning family, talking to them", "the dialogue", AuditWindow.Dialog, Dialog, "Family/"),
             Row("Home", "The fridge, the doctor, the roommates", "the card over the object", AuditWindow.Prompt, Prompt, "Home/"),
             Row("Home", "Cooking", "the list window", AuditWindow.Picker, Picker, "Home/"),
+            Row("Home", "The doctor's desk: pay to go in at once", "a yes or no box", AuditWindow.Question, Question, "Home/"),
             Row("Home", "The doctor, the household and roommates", "the dialogue", AuditWindow.Dialog, Dialog, "Home/"),
             Row("Street", "Talking to a stranger", "the typed words", AuditWindow.TextInput, Text, "Street/"),
             Row("Street", "A person on the street", "the card over the person", AuditWindow.Prompt, Prompt, "Street/"),

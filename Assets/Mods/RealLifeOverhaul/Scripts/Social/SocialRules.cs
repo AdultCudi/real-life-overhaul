@@ -565,10 +565,11 @@ namespace RealLifeOverhaul
         /// The first whole hour from a time (game minutes) at which an outing can be agreed with somebody: the outing's hours,
         /// their free hours that day and not their sleep; negative if none within <see cref="PlanLookHours"/>. The day and hour
         /// are read from the minutes as the game's own Timestamp reads them. Asked once when an outing is put forward, and that
-        /// hour is the one then agreed, so what is offered is never turned down a step later. At most 48 small steps, on a step
-        /// of a call, never per frame; nothing allocated.
+        /// hour is the one then agreed, so what is offered is never turned down a step later. With <paramref name="ignoreWork"/>
+        /// (paid for their time, Wealth) their free hours are not read, their sleep and the outing's hours still are. At most 48
+        /// small steps, on a step of a call, never per frame; nothing allocated.
         /// </summary>
-        public static float FirstSlot(SocialPerson person, OutingDef def, float from, Func<int, bool> weekend)
+        public static float FirstSlot(SocialPerson person, OutingDef def, float from, Func<int, bool> weekend, bool ignoreWork = false)
         {
             float start = (float)Math.Ceiling(from / 60f) * 60f;
             for (int i = 0; i < PlanLookHours; i++)
@@ -577,7 +578,7 @@ namespace RealLifeOverhaul
                 int day = (int)Math.Floor(at / 60f / 24f);
                 int hour = (int)Math.Floor((at - day * 60f * 24f) / 60f);
                 bool open = hour >= def.From && hour < def.To || (def.To > 24 && hour < def.To - 24);
-                if (open && person.FreeAt(hour, weekend(day)) && !person.Asleep(hour))
+                if (open && (ignoreWork || person.FreeAt(hour, weekend(day))) && !person.Asleep(hour))
                 {
                     return at;
                 }

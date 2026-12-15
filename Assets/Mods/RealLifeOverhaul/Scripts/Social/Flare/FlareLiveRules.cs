@@ -823,8 +823,12 @@ namespace RealLifeOverhaul.Flare
         public const int TycoonVoices = 3, TycoonLines = 3, TycoonMoves = 11;   // the tycoons with a voice of their own, their everyday lines, the kinds of move they post about
         public const int TycoonMoveArg = 10;                                     // a post's Arg from here on: about a move of that kind (Arg - 10)
 
-        /// <summary>A rival tycoon's post on about a third of days, about their latest move if any; null on other days.</summary>
-        public static FlarePost TycoonPost(FlareFile f, IList<FlareTycoon> tycoons, int day)
+        /// <summary>
+        /// A rival tycoon's post on about a third of days, about their latest move if any; null on other days. On a few of them, when they have no move to talk about and can spare
+        /// a pool of a size they give (<see cref="FlareGiveRules.TycoonPreset"/>), they give something away instead: the post's Arg is <see cref="FlareGiveRules.TycoonGiveArg"/> plus the
+        /// size, and the caller takes the pool from their worth and turns the post into an ordinary line when it could not be taken. <paramref name="level"/> is the price level.
+        /// </summary>
+        public static FlarePost TycoonPost(FlareFile f, IList<FlareTycoon> tycoons, int day, int level = PriceRules.Start)
         {
             int seed = CitySeed(f);
             if (tycoons == null || tycoons.Count == 0 || FlareRules.Roll(seed, day, 950) >= 350)
@@ -841,11 +845,13 @@ namespace RealLifeOverhaul.Flare
             {
                 return null;
             }
+            int give = t.Move < 0 || t.Move >= TycoonMoves ? FlareGiveRules.TycoonPreset(t.Worth, t.Spare, level) : 0;
+            give = give > 0 && FlareGiveRules.TycoonGives(seed, day) ? give : 0;
             int id = f.NextId++;
             var p = new FlarePost
             {
                 Id = id, Author = FlareAuthor.Tycoon, Source = FlareSource.BusinessPost, Who = FlareRules.Clamp(t.Index, 0, TycoonVoices - 1),
-                Arg = t.Move >= 0 && t.Move < TycoonMoves ? TycoonMoveArg + t.Move : FlareRules.Roll(seed, day, 951) % TycoonLines,
+                Arg = give > 0 ? FlareGiveRules.TycoonArg(give) : t.Move >= 0 && t.Move < TycoonMoves ? TycoonMoveArg + t.Move : FlareRules.Roll(seed, day, 951) % TycoonLines,
                 Name = t.Name, Seed = FlareRules.Roll(seed, id, 17) * 1000, Reach = 20000, Likes = 400 + FlareRules.Roll(seed, id, 3), Topic = "business"
             };
             SetAt(p, Now(day, 9 + FlareRules.Roll(seed, day, 953) % 10, FlareRules.Roll(seed, day, 954) % 60));

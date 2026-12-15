@@ -22,6 +22,7 @@ namespace RealLifeOverhaul.Meta
             Roommates.RoommateGuide.Register();
             Household.HouseholdGuide.Register();
             Giving.GivingGuide.Register();
+            Wealth.WealthGuide.Register();
             Insurance.InsuranceGuide.Register();
             Health.HealthGuide.Register();
             ParkSpaces.SpaceGuide.Register();
@@ -59,6 +60,7 @@ namespace RealLifeOverhaul.Meta
             Ui.UiGuide.Register();
             Tech.StudioGuide.Register();
             Flare.FlareCityGuide.Register();
+            Flare.FlareGiveGuide.Register();
             Tech.SectorGuide.Register();
             Tech.PartnerGuide.Register();
             Economy.LogisticsGuide.Register();

@@ -134,6 +134,10 @@ One line, `reallife:flare_city`: binary columns compressed in pieces on the save
 
 In a session the host owns the residents and what they hear, as it owns the population: its guests' posts about a business are heard by its residents, and their businesses' customers come from its pools. Part Q (`FlareCityShare`, "FR1", a letter older versions do not know and leave out) carries the host's voices, so the city's people have the same names and faces on every machine, each session player's businesses' figures, which a guest's cards show, and the host's trends ("T" lines), which a guest's Explore shows. A guest runs no residents of its own, cannot run ads, gets no offers and holds no desk session; a rival tech firm's news is posted by the host alone, as the rest of the city's feed, and a guest's own studio's and firms' news are its own business posts, as before.
 
+## A giveaway
+
+The player can post a cash giveaway from their own account, and a rival tycoon gives one now and then. The residents are the entrants and the voices of its replies: the city answers it with three to twelve replies, most of them "pick me", and a stingy prize in front of a wide crowd is doubted. It is its own option and is described in [Wealth](wealth.md), "The giveaway on Flare".
+
 ## Tests
 
 Options, Tests: Flare in the city: play the residents' day now; a post about my first business, heard now; a small free ad for my first business; my first business's page in the log; an offer of a paid post now; a trend from my first business now; this week's content plan now. Each says why in a notice when it cannot run, and writes a `Flare check (...)` line.

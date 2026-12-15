@@ -100,11 +100,29 @@ namespace RealLifeOverhaul.Flare
             return false;
         }
 
-        private static int Oldest(List<FlarePost> posts, bool own)
+        // The day of the player's newest post: the clock the one-giveaway-a-week rule is read by, from the posts alone.
+        private static int NewestOwnDay(List<FlarePost> posts)
         {
+            int newest = 0;
             for (int i = 0; i < posts.Count; i++)
             {
-                if ((posts[i].Author == FlareAuthor.Player) == own && !posts[i].Pending)
+                if (posts[i].Author == FlareAuthor.Player && posts[i].Day > newest)
+                {
+                    newest = posts[i].Day;
+                }
+            }
+            return newest;
+        }
+
+        // A giveaway of the last week is not folded away: the weekly rule (FlareGiveRules.DaysLeft) reads the player's own posts, so pruning it would let the next one go up early.
+        private static bool Held(FlarePost p, int newestOwnDay) => FlareGiveRules.IsGiveaway(p) && newestOwnDay - p.Day < FlareGiveRules.WeekDays;
+
+        private static int Oldest(List<FlarePost> posts, bool own)
+        {
+            int newest = own ? NewestOwnDay(posts) : 0;
+            for (int i = 0; i < posts.Count; i++)
+            {
+                if ((posts[i].Author == FlareAuthor.Player) == own && !posts[i].Pending && !(own && Held(posts[i], newest)))
                 {
                     return i;
                 }

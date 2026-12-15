@@ -10,7 +10,7 @@ namespace RealLifeOverhaul.Parties
     public enum PartyState { Planned = 0, Running = 1, Held = 2, Missed = 3, Cancelled = 4, Empty = 5 }
 
     /// <summary>What somebody answers to an invitation, by the first reason that holds. Saved as a number: new ones go at the end.</summary>
-    public enum PartyAnswer { Yes = 0, NotClose = 1, Quarrel = 2, Asleep = 3, Working = 4, Far = 5, RoughDay = 6, Busy = 7 }
+    public enum PartyAnswer { Yes = 0, NotClose = 1, Quarrel = 2, Asleep = 3, Working = 4, Far = 5, RoughDay = 6, Busy = 7, Paid = 8 }
 
     /// <summary>A company event for a business's staff. Saved as a number: new ones go at the end.</summary>
     public enum StaffEventKind { Lunch = 0, EveningOut = 1, TeamDay = 2 }
@@ -60,6 +60,20 @@ namespace RealLifeOverhaul.Parties
         public const int BusyChance = 80;             // per mille anybody has something else on
         public const int BusyFlaky = 250;             // ...somebody flaky
         public const int RoughChance = 500;           // per mille somebody on a rough day says no (SocialRules.PlanMoodNo)
+
+        // ---- paid guests, a hired crowd and a VIP table (Wealth: the option wealth_party)
+        public static readonly int[] PayFee = { 0, 30, 90, 250 };     // a head at the start's prices by what the host pays people to come: none, a little, well, a lot
+        public const int PayLevels = 3;               // the most the host pays people to come
+        public const int PayWorkingFrom = 2;          // somebody at work then takes a fee to come from this level: it is a day off for them
+        public const int PayAge = 21;                 // years: nobody younger takes a fee to come (the same bar as Wealth's WealthCatalogue.GrownAge, which a check holds equal)
+        public const int ExtrasMost = 12;             // strangers a host's money fills the room with, at the most
+        public const int TableFee = 400;              // a VIP table at a nightclub's bar, flat, at the start's prices
+        public const int TableQuality = 8;            // points a party's quality gains from the table
+        public const int TableWorth = 1200;           // per mille what a party with a table is worth to each friend who came: the weekly caps still bind
+        public const int RoomShare = 80;              // per cent of the room the people there fill (friends who came and the hired crowd) from which a hired crowd lifts the party
+        public const int RoomBonus = 5;               // points of quality a room that full gives
+        public const int FoundFrom = 6;               // strangers hired from which word can get out that the guests were paid
+        public const int FoundChance = 150;           // per mille a party with so large a hired crowd is found out
 
         // ---- how it went
         public static readonly int[] TierQuality = { 55, 70, 85 };    // a party's quality (0 to 100) by tier, before the rest

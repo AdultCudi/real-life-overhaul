@@ -271,7 +271,7 @@ namespace RealLifeOverhaul
             if (offer.Active && SocialLife.Now > offer.Expires)
             {
                 SocialPerson asked = SocialState.Get(offer.Person);
-                if (asked != null && (offer.Kind == SocialOffer.Loan || offer.Kind >= (int)PlanKind.Lift))
+                if (asked != null && (offer.Kind == SocialOffer.Loan || (offer.Kind >= (int)PlanKind.Lift && offer.Kind != SocialOffer.Wealth)))
                 {
                     SocialLife.Change(asked, 0f, -1f, 0f);   // a favour asked and never answered
                 }

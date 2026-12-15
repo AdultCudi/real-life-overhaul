@@ -28,6 +28,8 @@ HealthApp                  the app in the game's own frame; the kit's page is Ui
 
 ## Why it was on hold, and what still holds
 
+The doctor's desk may ask whether to pay a fee to skip a real wait, which is [Wealth](wealth.md)'s and adds no clinic, no service and no health rule here.
+
 The owner put Health on hold on 14 Oct 2026 together with a player's suggestion of a clinic, a fire station and a police station of the player's own ("not now"), on the day character, face, body and hair work became the owner's alone. Two things from then still hold and are kept: **there is no clinic of the player's own** (the doctor is seen in the game's own hospitals and clinics, and nothing new is built), and **nobody's looks change** (illness shows in the game's needs, mood modifiers, texts and existing places only; no animation and no model is added).
 
 ## What was there already, and what Health adds

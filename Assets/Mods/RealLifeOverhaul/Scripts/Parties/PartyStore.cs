@@ -8,7 +8,8 @@ namespace RealLifeOverhaul.Parties
     /// <summary>
     /// The one line parties and company events keep in a save: "v=1|seed|next id|day settled|last invitation|off since",
     /// then one "^" part a record, led by a letter and its fields by "#": P a party (its guests as "person:answer:came"
-    /// joined by ","), E a company event (the staff it was booked for as their ids joined by ","), S a manager's schedule, I an invitation, L a lift (its gains as "day:amount"), R a rival's
+    /// joined by ",", then the hired crowd and the table, "extras#table"), E a company event (the staff it was booked for as their ids joined by ","), S a manager's schedule,
+    /// I an invitation, L a lift (its gains as "day:amount"), R a rival's
     /// event, M the day a rival outlet's count of days started from. New fields
     /// go at the end of a record and a record with fewer reads the rest as they start, so an older line loads; a part led
     /// by a letter this version does not know, and fields past those it knows, are passed over, so a line from a newer
@@ -60,6 +61,7 @@ namespace RealLifeOverhaul.Parties
                 {
                     t.Append(g > 0 ? "," : string.Empty).Append(N(p.Guests[g].Person)).Append(':').Append(N((int)p.Guests[g].Answer)).Append(':').Append(B(p.Guests[g].Came));
                 }
+                t.Append('#').Append(N(p.Extras)).Append('#').Append(B(p.Table));   // after the guests, which are the last field an older version reads
             }
             for (int i = 0; i < f.Events.Count; i++)
             {
@@ -216,7 +218,8 @@ namespace RealLifeOverhaul.Parties
                 Id = id, Place = (PartyPlace)PartyCatalogue.Clamp(Int(x, 2, 0), 0, 2), Tier = (PartyTier)PartyCatalogue.Clamp(Int(x, 3, 0), 0, 2), State = (PartyState)Int(x, 4, 0),
                 Day = Int(x, 5, 0), Hour = PartyCatalogue.Clamp(Int(x, 6, 0), 0, 23), Street = Text(x, 7), Number = Int(x, 8, 0), Name = Text(x, 9), Own = Int(x, 10, 0) == 1,
                 Paid = System.Math.Max(0, Int(x, 11, 0)), Began = Int(x, 12, -1), Quality = PartyCatalogue.Clamp(Int(x, 13, 0), 0, 100), Late = Int(x, 14, 0) == 1,
-                Left = Int(x, 15, 0) == 1, Reminded = Int(x, 16, 0) == 1, Sqm = Int(x, 17, 0)
+                Left = Int(x, 15, 0) == 1, Reminded = Int(x, 16, 0) == 1, Sqm = Int(x, 17, 0),
+                Extras = PartyCatalogue.Clamp(Int(x, 19, 0), 0, PartyCatalogue.ExtrasMost), Table = Int(x, 20, 0) == 1
             };
             string[] guests = x.Length > 18 && x[18].Length > 0 ? x[18].Split(',') : new string[0];
             for (int g = 0; g < guests.Length; g++)
