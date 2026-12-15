@@ -892,6 +892,12 @@ Proven: all of it, from the game's code. Not seen in a running game.
   `BizManBusiness.SetDestination` calls), then the list is taken, filled and opened (`Ventures/PitchMeeting`).
   `Toggle` does nothing but close the question box while `HudConfirm.isOpen`, so it is not called from a page that
   has one up.
+- **A list window over an app that stays open.** A button on one of the game's own pages (Departures on BizMan's
+  Logistics Managers page) keeps the menu up: `DeskList.Stand(uis.fullMenu.canvasGroup.transform)` puts the window on
+  the menu's canvas before it opens and `DeskList.Home()` takes it back when it closes. Opened on the HUD it would be on
+  screen to nobody and still take the clicks. The menu only switches its canvas off, so the window must close with it
+  (`GlobalEvents.onFullMenuToggle`), or it counts as open (`TravelList.AnyOpen`) without hearing the cancel key
+  (`Economy/Logistics/TripsPage`).
 - **One button of a kind to a row.** `InfoBox.Button(row, kind, ...)` shows the row's own button of that kind: two
   calls with the same kind on one row are one button with the second's word and click. A second action of a kind
   is a second `ButtonRow()`. Lines added after a row come under it.
