@@ -94,12 +94,15 @@ namespace RealLifeOverhaul.Meta
                 .Fact("clothes_colours", () => CharacterCatalogue.Palette.Length.ToString(CultureInfo.InvariantCulture))
                 .Fact("clothes_least", () => Guide.Money(CharacterCatalogue.CheapestPiece))
                 .Fact("clothes_most", () => Guide.Money(CharacterCatalogue.DearestPiece))
-                .Owns(Settings.CharacterHighDetailId, Settings.CharacterHairId, Settings.CharacterLightingId, Settings.CharacterSkinId, Settings.LampHazeId, Settings.CharacterNewLooksId)
+                .Fact("people_most", () => PersonDoubleRules.Most.ToString(CultureInfo.InvariantCulture))
+                .Owns(Settings.CharacterHighDetailId, Settings.CharacterHighDetailPeopleId, Settings.CharacterHairId, Settings.CharacterLightingId, Settings.CharacterSkinId,
+                    Settings.LampHazeId, Settings.CharacterNewLooksId)
                 .Test("reallife_test_hair_say", HairTests.Say)
                 .Test("reallife_test_hair_lamp", HairTests.Lamp)
                 .Test("reallife_test_hair_streetlamp", HairTests.StreetLamp)
                 .Test("reallife_test_hair_switch", HairTests.Switch)
                 .Test("reallife_test_hair_search", HairTests.Search)
+                .Test("reallife_test_people_cost", PersonDoubles.TestCost)
                 .Cleanup(HairTests.Forget)
                 .Data("reallife:look_*")
                 .Objects("RealLifeOverhaul Character");

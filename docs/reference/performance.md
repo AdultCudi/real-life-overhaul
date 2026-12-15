@@ -49,12 +49,57 @@ The rule since 0.1.1:
 
 - **Not changed:** the pools of fires and street events and of the civic crew (the same class, not thrifty: their scenes are few and dress their people as they are set up), and the casts whose people are somebody in particular (`FamilyCast`, `SocialCast`, `JobCast`, the hotel doorman): a relative's or a friend's look is that person, and is built when they are first put out.
   Every one of them is counted.
+  With "Detailed people you know" on, the partner's, a friend's and the roommate's looks are built ahead instead, behind the loading or a black screen ([below](#what-a-person-in-the-detailed-model-costs-characterpersondoubles)).
 - **Counted.** Everything that builds a look calls `Looks.Count` first; the session record prints the totals.
 
-Weighed and not taken: `AppearanceSetter.skipMeshMerging` (no merge at all; `ModLooks` uses it for the player's one high-detail double).
+Weighed and not taken: `AppearanceSetter.skipMeshMerging` (no merge at all; `ModLooks` uses it for the player's one high-detail double, and `PersonDouble` for the people the player knows, three at most and only up close).
 
 Every garment then stays a skinned renderer of its own, eight to eleven a character where there is one now, drawn, culled and skinned in every frame the character is in view, for up to twenty-odd people; and the pools' hiding of people out of view, the cuffs and the kit all work on the one merged renderer.
 That would trade a hitch now and then for a cost in every frame.
+
+## What a person in the detailed model costs (`Character/PersonDoubles`)
+
+The option "Detailed people you know" draws up to three people with the game's detailed character, as the player's own figure is drawn ([Character quality](../features/character.md#the-people-you-know-in-detail)). It is off to begin with, and one flag a frame then.
+
+Read from what is drawn, in the F9 reports of one computer:
+
+| | detailed (13 looks of the player's own figure) | simple, merged (268 people) |
+|---|---|---|
+| skinned renderers | 7 to 14, 9.8 on average | 1, and 1 shadow mesh |
+| vertices skinned | 33,202 to 94,782, 58,946 on average | 3,462 to 5,721, 4,043 on average |
+| triangles | 32,663 to 83,136, 53,155 on average | 4,174 to 7,207, 4,832 on average |
+| materials, one draw each | 14 to 26, 18.1 on average | 8 to 13, 10.4 on average |
+| of them see-through (hair, brows, lashes) | 4 to 11, 6.5 on average | 1 |
+| the hair finish's draws for depth alone | about 6 | 0 |
+| bone matrices | 385 to 770, 541 on average | 280 to 520, 415 on average |
+| casting a shadow | nothing: the simple body's shadow mesh goes on doing it | 953 vertices, 560 triangles |
+
+The heaviest look somebody can be given by the game comes to about 79,000 vertices and 84,000 triangles. By the renderer's passes that is some 36 draws a person against some 20 (worked out, not counted): the solid pieces are drawn in the depth prepass and again in the geometry pass, hair and brows forward, the finished hair layers once more for depth. A copied body is 349 objects and 153 skinned renderers, nearly all switched off; its meshes and textures are the game's own and loaded already.
+
+Measured in play once, with two F7 reports taken 12 s apart on one spot (27 Oct 2026, 1920x1080, High, a Ryzen 7 7700X and an RTX 5070 Ti), only the second with the player's detailed figure in the picture:
+
+| ms a frame | without | with |
+|---|---|---|
+| main thread | 9.91 | 9.96 |
+| every LateUpdate together | 0.85 | 0.82 |
+| skinning, main thread | 0.22 | 0.25 |
+| the render pipeline, main thread | 3.51 | 3.55 |
+| render thread | 2.61 | 2.92, of which 0.16 is one long frame |
+| graphics card | 2.49, of which 0.04 is one long frame | 2.78, of which 0.17 is one long frame |
+
+One figure close up adds nothing there that can be measured on the main thread, and about 0.15 ms each on the render thread and on that graphics card. Multiplied, with the long frames taken out:
+
+| people close up | main thread | that graphics card | added to its frame of 2.45 ms |
+|---|---|---|---|
+| 1 | under 0.1 ms | 0.16 ms | 7% |
+| 2 | under 0.2 ms | 0.32 ms | 13% |
+| 3 | under 0.3 ms | 0.48 ms | 20% |
+
+That is an indication and no proof: the second report was paused for much of its time and held 76 fewer renderers in all, and nothing is known of a weaker card. So where the processor is the limit three are cheap, and where the graphics card is, one is and three are not. Hence off to begin with, three at most, only up close, nothing while they are out of view, and a test in the options that measures it where the player stands.
+
+- **A frame's own work**, the mod's side: with nobody out, the game's fade flag and three flags for each body made. Somebody out: the camera read once, a distance and a dot product each. Drawn: about forty bone rotations each from array to array, and the fingers. Nothing is allocated and nothing looked up. The budget is 0.1 ms (`Detailed people check (drawn)`); what a person adds to the engine's frame may be 0.2 ms of the main thread and 0.5 ms of the graphics card (`Detailed people check (cost)`).
+- **The one-off work** is a light body's merge (1.5 to 3.6 ms), a copy and a dressing. The last two have not been measured; a contact picture, one dressing of the same character and one picture of it, takes 10 to 30 ms. They cannot be cut finer, so they are made behind the loading screen (in its hold's two seconds, with everybody else's) and behind the game's black screens only, one a frame, 250 ms of them behind one black screen (`PersonDoubleRules.MostBlackMs`). `ScenePrewarm`, the mod's pacer for black screens, is not used: it runs on the way out of a building, and these people are wanted on the way in.
+- **The first draw.** The engine makes a mesh's skinning buffers, and gets ready a shader nothing has used yet, in the frame it is first drawn. That belongs behind a screen too, so whoever has been dressed stands before the camera for that one covered frame (`PersonDoubles.FirstDraws`), and nobody is drawn in detail in play before a camera has drawn them there. It happens once for each dressing, and in five frames in a row at most where no camera draws them. It is not counted in the 250 ms, as the game's own loading is in the same frame: the screen's line gives the longest such frame. From then until it is let go a copy stays switched on, and `forceRenderingOff` on its parts alone keeps it off the picture: switching it on walks a copy of 349 objects, and belongs in play as little as the rest. What it has on the graphics card it keeps as long, an estimated 2.5 to 5 MB of skinning buffers each.
 
 ## What cuts the navigation mesh, and when
 
@@ -335,7 +380,8 @@ Read through after the merge: 67 `Update` / `LateUpdate` / `FixedUpdate` methods
 | `MetaUi`, `CuffPose`, `HoseHold`, `CarMeasure`, `CarDrag`, `ActivityAnimators`, `RagdollSystem`, `Stretcher`, `EmergencyDriver`, `BikeMount`, `TipsyDriving`, `PerfSampler`, `PerfLoop` | disabled while idle | nothing to do |
 | `TowService` (added after this read-through) | disabled while there is nothing to tow; with a truck out, a time comparison a frame and a 0.25 s tick (a few distances; driving away, `TransitSight.Seen`'s rays) | at work a handful of transform writes a frame (the bed, the cable, the wreck); `TowTruck.Update` and its `BusDriver` run only while the truck is on the street |
 | `CityPeople.Update`, `ActorPool.Update` | off with nobody out; with people out, a distance and a dot product each to hide those out of view | left: it is what keeps unseen characters from being drawn |
-| `PlayerDouble.LateUpdate` | off by default; on: every bone copied | left: an option that says what it costs |
+| `PlayerDouble.LateUpdate` | on by default: about forty bone rotations copied and two checks of what is visible; off: one flag | left: it is the player's own figure, and an option |
+| `PersonDoubles.LateUpdate` (added after this read-through) | off by default, and then one flag; on: the game's fade flag and three flags for each body made, with somebody out the camera once and a distance and a dot product each, drawn about forty bone rotations each | see [What a person in the detailed model costs](#what-a-person-in-the-detailed-model-costs-characterpersondoubles) |
 | `CarStrikes.FixedUpdate` (driving above 5 km/h) | every other step: the car against walkers, standing figures and the mod's people | left: it is the hit test itself |
 | `NearbyInteraction.Update` | the option and two key tests | **before: eighteen `TakesInteractKey` flags read every frame, then the keys. After: the option, the two keys, and the flags only on a press (the same answer; NavCheck's SlowSpotCheck keeps the order and every flag)** |
 | `TrafficAccidents.Update` -> `TrafficWatch` | 5 times a second: a fifth of the pool's bodies, and each standing car's | **before: every pooled car's body (active, kinematic, position) five times a second. After: every car once a second, and five times a second only those that moved under 2 m in that second (`TrafficWatchRules`): moving traffic is read a fifth as often, standing traffic at most a fifth more. A bounce is still caught, within 5.4 s of it starting, from a stand or after a stop (NavCheck's BounceCheck)** |

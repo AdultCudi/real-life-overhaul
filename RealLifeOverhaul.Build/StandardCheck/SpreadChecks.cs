@@ -147,7 +147,20 @@ internal static partial class Program
         ("Traffic/Signals/PedSignals.cs", "Piece", new[] { "loading ? WorkSlice.Whole : WorkSlice.Of(SliceMs, 1)", "Spread();", "ScenePrewarm.NextFrame();" }, new string[0],
             "the figures are put on the signal poles whole only behind the loading screen; behind a door's black screen a slice of a millisecond a frame, the rest in the frames after"),
         ("Traffic/Signals/PedSignals.cs", "Step", new[] { "WorkSlice.Of(SliceMs, 1)" }, new[] { "WorkSlice.Whole" },
-            "switched on in play, the figures go up a pole at a time in a slice of a millisecond a frame")
+            "switched on in play, the figures go up a pole at a time in a slice of a millisecond a frame"),
+        ("Character/PersonDoubles.cs", "Tick", new[] { "!UI.UiFader.isFading", "!SceneFinds.Covered" }, new[] { "Step(", "Hidden" },
+            "a detailed body is copied and dressed behind a black screen at full strength, never in play, in a fade or behind a pause's menu: each takes tens of milliseconds"),
+        ("Character/PersonDoubles.cs", "Covered", new[] { "_spread.TotalMs >= PersonDoubleRules.MostBlackMs", "Step(PersonDoubleRules.MostBlackMs);" }, new[] { "while (", "for (" },
+            "one of them a frame, and a quarter of a second of them behind one black screen at most"),
+        // What the engine does at a mesh's first draw (its skinning buffers, a shader nothing has used yet), and as a few hundred objects are switched on.
+        ("Character/PersonDoubles.cs", "Tick", new[] { "TakeBack();", "FirstDraws();" }, new string[0],
+            "a detailed body is drawn for the first time behind the screen it was dressed behind, and taken back as the next frame begins: else it is in play, as they come near"),
+        ("Character/PersonDoubles.cs", "FirstDraws", new[] { "PersonDoubleRules.FirstDue(Undrawn(), _tries)", "!SceneFinds.Black" }, new[] { "Step(", "Dress" },
+            "a first draw belongs on a frame that is black, and is tried on a few of them at most"),
+        ("Character/PersonDouble.cs", "Follow", new[] { "PersonDoubleRules.Shown(" }, new[] { "SetActive(" },
+            "a detailed body is a few hundred objects: it stays switched on from its dressing, and only its parts' flags change in play"),
+        ("Character/PersonDouble.cs", "PutAway", new[] { "Draw(false);" }, new[] { "SetActive(" },
+            "a detailed body is a few hundred objects: switched off as its person is hidden, it would be switched on again in play whenever the player turns back")
     };
 
     private static void SpreadChecks()

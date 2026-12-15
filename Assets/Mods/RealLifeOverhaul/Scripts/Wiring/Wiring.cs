@@ -70,6 +70,7 @@ namespace RealLifeOverhaul
             Step("brands and franchises", BrandLinks.Connect);
             Step("the holding company", HoldingLinks.Connect);   // after the company, the tech sector and the desk sessions: it hands them what covers a business
             Step("the roommate", RoommateLinks.Connect);
+            Step("the people the player knows, in detail", KnownPeopleLinks.Connect);
             Step("household staff", HouseholdLinks.Connect);
             Step("meals and music", MealsLinks.Connect);
             Step("power and water", UtilityLinks.Connect);
@@ -209,6 +210,7 @@ namespace RealLifeOverhaul
             Step("power and water", UtilityLinks.Disconnect);
             Step("meals and music", MealsLinks.Disconnect);
             Step("household staff", HouseholdLinks.Disconnect);
+            Step("the people the player knows, in detail", KnownPeopleLinks.Disconnect);
             Step("the roommate", RoommateLinks.Disconnect);
             Step("running a business", CompanyLinks.Disconnect);
             Step("networking", NetworkLinks.Disconnect);

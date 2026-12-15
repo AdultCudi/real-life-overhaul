@@ -132,6 +132,7 @@
         public const string GraphicsLookId = "graphics_look";   // realistic graphics: the look of the whole picture
         public const string GraphicsCostId = "graphics_cost";   // ...and what it may cost the graphics card
         public const string CharacterHighDetailId = "character_high_detail";
+        public const string CharacterHighDetailPeopleId = "character_high_detail_people";
         public const string CharacterHairId = "character_hair";
         public const string CharacterLightingId = "character_lighting";
         public const string CharacterNewLooksId = "character_new_looks";
@@ -628,6 +629,7 @@
         public static int GraphicsLook = 0;      // realistic graphics: 0 Off (the game's own picture), 1 Natural, 2 Filmic, 3 Vivid (Gfx.GraphicsRules.DefaultLook)
         public static int GraphicsCost = 0;      // ...what it may cost: 0 Free (no pass added), 1 Balanced, 2 High (Gfx.GraphicsRules.DefaultCost)
         public static bool CharacterHighDetail = true;   // the player is drawn with the game's detailed character set in the city
+        public static bool CharacterHighDetailPeople = false;   // ...and the people the player knows, three at most, up close (off: it costs frames while they are in view)
         public static bool CharacterHair = true;         // solid base layer and calmer highlights for detailed hair and beards
         public static bool CharacterLighting = true;     // fill and rim light in character creation and the shop previews
         public static bool CharacterNewLooks = true;     // the mod's own hair, beards and clothes on the player (picked on the options page)
@@ -1184,6 +1186,7 @@
             GraphicsLook = System.Math.Max(0, System.Math.Min(3, Int(modId, GraphicsLookId, GraphicsLook)));
             GraphicsCost = System.Math.Max(0, System.Math.Min(2, Int(modId, GraphicsCostId, GraphicsCost)));
             CharacterHighDetail = Bool(modId, CharacterHighDetailId, CharacterHighDetail);
+            CharacterHighDetailPeople = Bool(modId, CharacterHighDetailPeopleId, CharacterHighDetailPeople);
             CharacterHair = Bool(modId, CharacterHairId, CharacterHair);
             CharacterLighting = Bool(modId, CharacterLightingId, CharacterLighting);
             CharacterNewLooks = Bool(modId, CharacterNewLooksId, CharacterNewLooks);

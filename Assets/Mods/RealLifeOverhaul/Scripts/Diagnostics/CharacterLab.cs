@@ -190,9 +190,12 @@ namespace RealLifeOverhaul
         private static void DescribeMod(StringBuilder text)
         {
             text.AppendLine();
-            text.AppendLine("options: high-detail player " + Settings.CharacterHighDetail + ", fuller hair " + Settings.CharacterHair + ", character lighting " + Settings.CharacterLighting);
+            text.AppendLine("options: high-detail player " + Settings.CharacterHighDetail + ", detailed people " + Settings.CharacterHighDetailPeople + ", fuller hair " + Settings.CharacterHair
+                            + ", character lighting " + Settings.CharacterLighting);
             PlayerDouble playerDouble = PlayerDouble.Instance;
             text.AppendLine("high-detail double: " + (playerDouble != null ? playerDouble.Describe() : "not in this scene"));
+            PersonDoubles people = PersonDoubles.Instance;
+            text.AppendLine("detailed people: " + (people != null ? people.Describe() : "not in this scene"));
             CharacterQuality quality = CharacterQuality.Instance;
             if (quality == null)
             {

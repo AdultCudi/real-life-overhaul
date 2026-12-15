@@ -54,6 +54,9 @@ namespace RealLifeOverhaul
         /// <summary>The social person represented by a live slot, including somebody seated in a car; -1 for none.</summary>
         internal int OutPerson(int slot) => _out[slot] ? _wears[slot] : -1;
 
+        /// <summary>The body of a live slot, including somebody seated in a car; null for none and for somebody knocked down.</summary>
+        internal CityPerson BodyOf(int slot) => _out[slot] && !_people[slot].Lost ? _people[slot] : null;
+
         /// <summary>Every body belongs to the cast while it is pooled, even when it is not out.</summary>
         internal void AppendBodies(List<object> characters)
         {
@@ -120,6 +123,60 @@ namespace RealLifeOverhaul
                 _logger?.Warn("Social: characters could not be made (see the error above); nobody is put on the street for this session.");
                 return null;
             }
+        }
+
+        /// <summary>
+        /// Their body on its shelf, made and dressed before <see cref="Put"/> needs it (one mesh merge, so behind a black or loading
+        /// screen only). The last free body is taken, as Put takes the first for somebody else, and never the one that wears
+        /// <paramref name="keep"/>, who is wanted as well (-1: nobody). Out already: their body as it is. Null if none can be had
+        /// now. A fault is the caller's to catch; Put goes on as ever after one.
+        /// </summary>
+        internal CityPerson Ready(SocialPerson who, int keep, out bool built)
+        {
+            built = false;
+            if (_failed || who == null)
+            {
+                return null;
+            }
+            int slot = -1;
+            for (int i = 0; i < Size; i++)
+            {
+                bool here = _people[i] != null && _people[i].Valid;
+                if (here && _wears[i] == who.Index)
+                {
+                    return _out[i] ? BodyOf(i) : _people[i];
+                }
+                if (!_out[i] && !(here && keep >= 0 && _wears[i] == keep))
+                {
+                    slot = i;
+                }
+            }
+            if (slot < 0)
+            {
+                return null;
+            }
+            built = true;
+            CityPerson person = _people[slot];
+            bool old = person != null && person.Valid;
+            if (!old)
+            {
+                person = Create(CityPerson.MadeAt(_host.transform));
+                _people[slot] = person;
+            }
+            _wears[slot] = -1;
+            try
+            {
+                person.BeginAhead();
+                Dress(person, who);
+                _wears[slot] = who.Index;
+            }
+            finally
+            {
+                bool whole = old || _wears[slot] == who.Index;
+                _people[slot] = whole ? person : null;
+                person.EndAhead(whole);
+            }
+            return person;
         }
 
         /// <summary>At once to another tested spot, for somebody nobody is looking at. False, and unmoved, if it will not take them.</summary>

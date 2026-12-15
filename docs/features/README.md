@@ -45,7 +45,7 @@ Every feature runs in the New York the mod knows, a New York with districts a fr
 - [Leisure](leisure.md): things to do for fun, the mod's clothes, night life, sound, photo mode.
 - [Travel and lodging](travel.md): hotels and holidays.
 - [Permadeath](permadeath.md): an ending the player chooses.
-- [Character quality](character.md): the player's look, hair and the character screens.
+- [Character quality](character.md): the player's look, the people they know up close, hair and the character screens.
 
 ## Getting about
 

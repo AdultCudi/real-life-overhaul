@@ -168,6 +168,8 @@ namespace RealLifeOverhaul
                     v => Settings.Detail = v, Meta.SettingsTable.SliderPercent)
                 .AddToggle(Settings.CharacterHighDetailId, "reallife_character_high_detail", Settings.CharacterHighDetail,
                     v => Settings.CharacterHighDetail = v)
+                .AddToggle(Settings.CharacterHighDetailPeopleId, "reallife_character_high_detail_people", Settings.CharacterHighDetailPeople,
+                    v => Settings.CharacterHighDetailPeople = v)
                 .AddToggle(Settings.CharacterHairId, "reallife_character_hair", Settings.CharacterHair,
                     v => Settings.CharacterHair = v)
                 .AddToggle(Settings.CharacterLightingId, "reallife_character_lighting", Settings.CharacterLighting,
@@ -2171,6 +2173,8 @@ namespace RealLifeOverhaul
             Guard.Step("Utilities.UtilitiesDirector", () => Guard.Add<Utilities.UtilitiesDirector>(_root));
             Guard.Step("Family.FamilyDirector", () => Guard.Add<Family.FamilyDirector>(_root));
             Guard.Step("the roommate", () => Roommates.RoommateDirector.Attach(_root, context.Logger));
+            Guard.Step("the detailed people", () => PersonDoubles.Logger = context.Logger);
+            Guard.Step("the detailed people", () => Guard.Add<PersonDoubles>(_root));   // family, friends and the roommate up close: one flag a frame while the option is off
             Guard.Step("household staff", () => Household.HouseholdDirector.Attach(_root, context.Logger));
             Guard.Step("giving", () => Giving.GivingDirector.Attach(_root, context.Logger));
             Guard.Step("wealth", () => Wealth.WealthDirector.Attach(_root, context.Logger));

@@ -37,6 +37,7 @@ namespace RealLifeOverhaul.Family
 
         private readonly CityPerson[] _people = new CityPerson[Size];
         private readonly bool[] _out = new bool[Size];
+        private readonly bool[] _known = new bool[Size];         // the one put out last is somebody the player knows: the partner, or Mom at the wedding
         private readonly long[] _worn = new long[Size];          // which look the character on the shelf has
         private readonly Quaternion[] _turnTo = new Quaternion[Size];
         private readonly bool[] _turning = new bool[Size];
@@ -56,6 +57,9 @@ namespace RealLifeOverhaul.Family
         public bool AnyOut => _out[0] || _out[1] || _out[2];
 
         public bool Failed => _failed;
+
+        /// <summary>Who is out from a slot if the player knows them, the partner (0) or Mom at the wedding (2); null for nobody, an officiant, a guest or somebody knocked down.</summary>
+        internal CityPerson KnownOut(int slot) => _out[slot] && _known[slot] && !_people[slot].Lost ? _people[slot] : null;
 
         /// <summary>Somebody standing at a spot on a navigation mesh, facing a point (slot 0: the partner); null if they cannot be put or made.</summary>
         public CityPerson Put(int slot, FamilyLook look, Vector3 spot, Vector3 face, int agentType)
@@ -89,6 +93,7 @@ namespace RealLifeOverhaul.Family
                     return null;
                 }
                 _out[slot] = true;
+                _known[slot] = look == FamilyLook.Partner || look == FamilyLook.PartnerFormal || look == FamilyLook.Mother;
                 _turning[slot] = false;
                 return person;
             }
@@ -99,6 +104,52 @@ namespace RealLifeOverhaul.Family
                 _logger?.Warn("Family: characters could not be made (see the error above); the partner and the wedding party are not shown this session. Everything else goes on.");
                 return null;
             }
+        }
+
+        /// <summary>
+        /// The partner's body on its shelf, made and dressed for the day before <see cref="Put"/> needs it (one mesh merge, so behind a
+        /// black or loading screen only). The look is noted from what is given, as behind the loading screen the family's own record is
+        /// not read yet; an age of 0 is that record's. Out already: their body as it is. Null if it cannot be had now. A fault is the
+        /// caller's to catch; Put goes on as ever after one.
+        /// </summary>
+        internal CityPerson ReadyPartner(int seed, bool female, int age, out bool built)
+        {
+            built = false;
+            CityPerson person = _people[0];
+            if (_failed || _out[0])
+            {
+                return _failed || person.Lost ? null : person;
+            }
+            bool here = person != null && person.Valid;
+            if (here && RagdollSystem.Holds(person.Character))
+            {
+                return null;   // knocked down, and not given back yet
+            }
+            long wanted = LookId(seed, female, false);
+            if (here && _worn[0] == wanted)
+            {
+                return person;
+            }
+            built = true;
+            if (!here)
+            {
+                person = Create(CityPerson.MadeAt(_parent));
+                _people[0] = person;
+            }
+            _worn[0] = 0;
+            try
+            {
+                person.BeginAhead();
+                Dress(person.Character.appearanceSetter, seed != 0 ? seed : 1, female, age > 0 ? age : Partner.LookAge, false);
+                _worn[0] = wanted;
+            }
+            finally
+            {
+                bool whole = here || _worn[0] == wanted;
+                _people[0] = whole ? person : null;
+                person.EndAhead(whole);
+            }
+            return person;
         }
 
         public void Release(CityPerson person)
@@ -263,12 +314,18 @@ namespace RealLifeOverhaul.Family
         {
             switch (look)
             {
-                case FamilyLook.Partner: return ((long)Partner.Seed << 3) | 1L | (Partner.Female ? 4L : 0L);
-                case FamilyLook.PartnerFormal: return ((long)Partner.Seed << 3) | 2L | (Partner.Female ? 4L : 0L);
+                case FamilyLook.Partner: return LookId(Partner.Seed, Partner.Female, false);
+                case FamilyLook.PartnerFormal: return LookId(Partner.Seed, Partner.Female, true);
                 case FamilyLook.Officiant: return -2;
                 case FamilyLook.Mother: return -3;
                 default: return -4 - Random.Range(0, 1 << 20);   // a guest is somebody new each time
             }
+        }
+
+        // The partner's look, for the day or dressed up: the same number from the save's record and from what ReadyPartner is given.
+        private static long LookId(int seed, bool female, bool formal)
+        {
+            return ((long)seed << 3) | (formal ? 2L : 1L) | (female ? 4L : 0L);
         }
 
         /// <summary>The partner's age, from their seed: the same in the city and on their contact's picture.</summary>
@@ -277,11 +334,9 @@ namespace RealLifeOverhaul.Family
             return 24 + (seed & 0x7fffffff) % 14;
         }
 
-        // One mesh merge. The face, hair and build come from the seed with day clothes; dressing up changes the clothes only.
+        // Who a look stands for: a seed, a sex, an age, and dressed up or not.
         private static void Dress(CityPerson person, FamilyLook look)
         {
-            AppearanceSetter appearance = person.Character.appearanceSetter;
-            int year = GameCalendar.DaysPerYear;
             int seed;
             bool female;
             int age;
@@ -314,6 +369,13 @@ namespace RealLifeOverhaul.Family
                     formal = true;
                     break;
             }
+            Dress(person.Character.appearanceSetter, seed, female, age, formal);
+        }
+
+        // One mesh merge. The face, hair and build come from the seed with day clothes; dressing up changes the clothes only.
+        private static void Dress(AppearanceSetter appearance, int seed, bool female, int age, bool formal)
+        {
+            int year = GameCalendar.DaysPerYear;
             // The game colours a beard by a roll of the engine's own dice: seeded, the same roll every time for the same seed.
             Random.State dice = Random.state;
             Random.InitState(seed);

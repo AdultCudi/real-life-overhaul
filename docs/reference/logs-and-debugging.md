@@ -33,7 +33,7 @@ A self-check line says what was measured against what was wanted, then `PASS`, o
 
 - A self-check is written once per event (a scene starts, a bus arrives, a panel opens), never per frame.
 - A `FAIL` line names what did not hold. It is the first thing to read in a report.
-- A few lines are written whatever the switch says, because a player's log must show them: the settling of a shift saved mid-way (`Jobs check (saved shift): settled ...`) is one. So is `Shaders check (bundle): ... PASS`, once for each of the mod's six asset bundles as it is read, with the graphics device, the system and the game's build: it is how a log from a Mac, which nobody here can run, says whether everything of the mod's is drawn ([Windows and macOS](../standards/platforms.md)).
+- A few lines are written whatever the switch says, because a player's log must show them: the settling of a shift saved mid-way (`Jobs check (saved shift): settled ...`) is one. So is `Shaders check (bundle): ... PASS`, once for each of the mod's six asset bundles as it is read, with the graphics device, the system and the game's build: it is how a log from a Mac, which nobody here can run, says whether everything of the mod's is drawn ([Windows and macOS](../standards/platforms.md)). With the option **Detailed people you know** on, so is the first `Detailed people check (...)` of each kind in a session, since what those people cost differs from computer to computer.
 - Each feature page lists its own lines under a heading such as "Log lines" or "Checks"; see [log lines by feature](#log-lines-by-feature).
 
 ### Faults, and features that switch themselves off
@@ -318,6 +318,7 @@ Each feature describes its own lines where it describes the work that writes the
 | `Civic check (...)` | civic life | [Civic life](../features/civic.md) |
 | `City life:`, `City life check (...)`, `Clips:` | the living city | [The living city](../features/city-life.md#clips-nothing-played) |
 | `Meta check (...)`, `Meta:` | the Guide, the options page, the save tools | [Meta](../features/meta.md) |
+| `Detailed people:`, `Detailed people check (...)` | the people the player knows, drawn in the game's detailed model | [Character quality](../features/character.md#log-lines) |
 | `Navigation:` | the minimap and the GPS | [Minimap and GPS](../features/navigation.md#log-lines-with-developer-diagnostics-on) |
 | `Economy:`, `Economy check (...)` | credit and lending | [Credit rating](../features/economy-credit.md#log-lines-with-developer-diagnostics-on), [credit products](../features/economy-credit-products.md#log-lines-with-developer-diagnostics-on) |
 | `Ventures:`, `Ventures check (...)` | investors | [Investors](../features/economy-investors.md#log-lines-with-developer-diagnostics-on) |

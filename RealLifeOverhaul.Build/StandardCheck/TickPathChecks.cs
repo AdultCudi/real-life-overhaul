@@ -41,7 +41,11 @@ internal static partial class Program
         ("Diagnostics/SessionWatch.Timing.cs", new[] { "Split", "Figures", "CaptureTiming" }),
         ("Core/HotSpots.cs", new[] { "Time", "End", "Roll", "Settle", "Keep" }),
         // The performance director: every frame, its tweaks' timers, the culling's frame.
-        ("Performance/PerfDirector.cs", new[] { "Update", "OnUpdate", "Tick", "Schedule" })
+        ("Performance/PerfDirector.cs", new[] { "Update", "OnUpdate", "Tick", "Schedule" }),
+        // The people the player knows in the detailed model: every frame while one is out. A detailed body is copied and dressed behind a loading or black screen only (Step and what it calls).
+        // Its first draw there, and taking it back, which the first frame after the screen does.
+        ("Character/PersonDoubles.cs", new[] { "LateUpdate", "OnLateUpdate", "Tick", "Follow", "Eye", "FirstDraws", "TakeBack", "Undrawn" }),
+        ("Character/PersonDouble.cs", new[] { "Follow", "Draw", "Pose", "PutAway", "StandAhead", "StepBack" })
     };
 
     // Beyond RLO-PERF-003's patterns: an object of a class made (the value types these methods use are let through).
