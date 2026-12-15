@@ -315,7 +315,7 @@ internal static partial class Program
             "rota_round_hour", "rota_delivery_hour", "online_same_latest", "online_warehouse_from", "online_warehouse_until", "online_next_morning", "online_next_hour", "online_drive_from",
             "online_drive_until", "online_cutoff", "flare_manager_hour", "mgr_rota_hour", "mgr_price_hour", "mgr_staff_hour", "mgr_hire_hour", "mgr_digest_hour", "mgr_stock_hour",
             "hier_staff_hour", "give_hour", "seen_head_from", "seen_head_to", "carsup_hour", "planner_evening", "macro_eve_hour", "sleep_late_from", "taxi_night_from", "chess_from", "night_from",
-            "flare_dark_from", "biz_roll_hour", "lmk_kick_off", "texts_staff_from", "session_remind", "dealer_auction_from", "hustle_delivery_hour", "season_forecast_hour", "flarecity_plan_hour"
+            "flare_dark_from", "amn_weekday", "amn_weekend", "amn_until", "biz_roll_hour", "lmk_kick_off", "texts_staff_from", "session_remind", "dealer_auction_from", "hustle_delivery_hour", "season_forecast_hour", "flarecity_plan_hour"
         };
         int notClock = 0, unfound = 0;
         string notFirst = string.Empty;

@@ -421,7 +421,7 @@ namespace RealLifeOverhaul.Tech
         // ---------------------------------------------------------------- a product's card
 
         /// <summary>
-        /// "What clients see" on a product's page: why it is not offered at all (a game, an app, a consumer product, too few features, the firms' books full), or its four marks, up to three clients that would take it or
+        /// "What clients see" on a product's page: why it is not offered at all (a game, an app, a consumer product, too few features), or its four marks, up to three clients that would take it or
         /// come near (with the mark that falls short) and how many deals it has at work.
         /// </summary>
         public static void Card(List<ViewLine> into, Product p, Firm firm, in DeployMarks m, DeployFile f, int day, IStudioFormat t, SectorFile world = null)
@@ -443,10 +443,6 @@ namespace RealLifeOverhaul.Tech
             }
             else
             {
-                if (f != null && f.Deals.Count >= DeployCatalogue.OffersRoom)
-                {
-                    into.Add(Say("reallife_dep_card_full", ViewTone.Warn, "room", DeployCatalogue.OffersRoom.ToString(Inv)));
-                }
                 Candidates(into, p, firm, m, f, world, day, t);
             }
             int work = f != null ? f.AtWork(p.Id) : 0;

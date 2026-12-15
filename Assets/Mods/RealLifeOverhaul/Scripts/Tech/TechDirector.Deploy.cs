@@ -20,6 +20,7 @@ namespace RealLifeOverhaul.Tech
         private bool _deployTestTell;   // a test is telling its own offer, whatever the offer notices option says
         private int _deployFocus;   // the offer the player said the next meeting is about (Go to the desk on its page); 0 none. Not saved.
         private readonly List<DeployInput> _deployInputs = new List<DeployInput>(24);
+        private readonly Dictionary<int, DeployInput> _deployInputAt = new Dictionary<int, DeployInput>(24);   // the day's inputs by their product's number: each deal at work asks for its own
         private int _deployInputsUsed;
         private readonly List<DeployNote> _deployNotes = new List<DeployNote>(8);
         private readonly List<DeployOwn> _deployOwn = new List<DeployOwn>(0);
@@ -114,6 +115,7 @@ namespace RealLifeOverhaul.Tech
         private void DeployInputsFor(int day)
         {
             _deployInputsUsed = 0;
+            _deployInputAt.Clear();
             for (int i = 0; i < _firmsFile.Products.Count; i++)
             {
                 Product p = _firmsFile.Products[i];
@@ -128,6 +130,7 @@ namespace RealLifeOverhaul.Tech
                 }
                 DeployInput input = _deployInputs[_deployInputsUsed++];
                 input.P = p;
+                _deployInputAt[p.Id] = input;
                 input.Firm = firm.File;
                 input.Marks = DeployMarksOf(p);
                 input.Selling = firm.Crew.Selling;
@@ -139,17 +142,7 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
-        private DeployInput DeployInputOf(int productId)
-        {
-            for (int i = 0; i < _deployInputs.Count; i++)
-            {
-                if (_deployInputs[i].P.Id == productId)
-                {
-                    return _deployInputs[i];
-                }
-            }
-            return null;
-        }
+        private DeployInput DeployInputOf(int productId) => _deployInputAt.TryGetValue(productId, out DeployInput input) ? input : null;
 
         // ---------------------------------------------------------------- the firms' day
 

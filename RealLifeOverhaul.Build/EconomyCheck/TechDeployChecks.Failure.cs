@@ -526,6 +526,61 @@ internal static partial class Program
                 Check(perDay < 2.0, "deploy timing: " + DeployCatalogue.Most + " deals and " + world.Rivals.Count + " rival products with attacks, calls, offers and news cost " + perDay.ToString("0.000") + " ms a game day over a year (under 2)");
             }
         }
+        DepLateSave(world, briefs, notes, own);
+    }
+
+    // The late save: forty firms of sixteen products, each firm with its sixteen deals at work and some that ended within the month. The file is bound firm by firm, so it holds some 960 records,
+    // and one day of the rules over it must stay a small part of the day's frame.
+    private static void DepLateSave(SectorFile world, DeployBrief[] briefs, List<DeployNote> notes, List<DeployOwn> own)
+    {
+        var f = new DeployFile { Seed = 62 };
+        var inputs = new List<DeployInput>();
+        for (int i = 0; i < 640; i++)
+        {
+            var firm = new Firm { Place = "Harbour%20Road~" + (i % 40), Kind = (int)FirmKind.Consultancy, Reputation = 900, Name = "Firm " + i % 40 };
+            Product p = DepProduct(1000 + i, ProductKind.Saas, Segment.Enterprise, 14 + i % 8, i % 3, "Harbour%20Road~" + (i % 40));
+            p.LastRelease = 1;
+            inputs.Add(DepInput(p, firm, DepStrong(), 4));
+        }
+        for (int i = 0; i < 960; i++)
+        {
+            DeployBrief b = briefs[i % briefs.Length];
+            DeployInput input = inputs[i % inputs.Count];
+            Deployment d = DepAtWork(f.Next(), b, DeployClass.Listed, i % 7 == 0, (DeployForm)(i % 3));
+            d.Place = "Harbour%20Road~" + (i % 40);   // a string of its own, as a save read back gives
+            d.ProductId = input.P.Id;
+            d.Size = 1;
+            d.Start = 1;
+            d.End = 4000;
+            d.Client = ClientFilter.Pool(b.Trade)[0].Id;
+            d.LastBilled = 1;
+            if (i >= 640)
+            {
+                d.Stage = (int)DeployStage.Ended;
+                d.Closed = 1;
+            }
+            f.Deals.Add(d);
+        }
+        var byProduct = inputs.ToDictionary(i => i.P.Id);
+        double best = double.MaxValue;
+        for (int day = 2; day < 62; day++)
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            for (int i = 0; i < f.Deals.Count; i++)
+            {
+                Deployment d = f.Deals[i];
+                if (d.Running)
+                {
+                    d.Gave = DeployRules.SupportOf(d);
+                    DeployRules.Day(f, d, byProduct[d.ProductId], day, 1, notes);
+                }
+            }
+            DeployRules.Offers(f, inputs, own, day, 0, notes, world);
+            DeployRules.Lapse(f, day, notes, world);
+            best = day > 20 ? Math.Min(best, watch.Elapsed.TotalMilliseconds) : best;   // the machine runs other things: the quickest of forty days is what the work takes
+            notes.Clear();
+        }
+        Check(best < 4.0, "deploy timing: a late save of 40 firms, 640 products and " + f.Deals.Count + " records works a day in " + best.ToString("0.000") + " ms");
     }
 
     // ---------------------------------------------------------------- the sources

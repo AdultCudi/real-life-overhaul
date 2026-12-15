@@ -49,12 +49,9 @@ namespace RealLifeOverhaul.Tech
             f.Seed = h.Int();
             f.LastDay = h.Int(-1);
             f.NextId = Math.Max(1, h.Int(1));
+            var perFirm = new Dictionary<string, int>();   // the file is bound firm by firm (a sane size for a damaged line), never as a whole
             foreach (Fields x in r.Records('d'))
             {
-                if (f.Deals.Count >= DeployCatalogue.Most * 2)
-                {
-                    break;
-                }
                 var d = new Deployment
                 {
                     Id = x.Int(), Place = x.Place(), ProductId = x.Int(), Class = TalentCatalogue.Clamp(x.Int(), 0, (int)DeployClass.Count - 1),
@@ -90,8 +87,10 @@ namespace RealLifeOverhaul.Tech
                 d.CallLoss = Math.Max(0L, x.Long());
                 d.MonthTries = Math.Max(0, x.Int());
                 d.MonthHits = Math.Max(0, x.Int());
-                if (d.Id > 0 && f.DealOf(d.Id) == null)
+                perFirm.TryGetValue(d.Place, out int atFirm);
+                if (d.Id > 0 && f.DealOf(d.Id) == null && atFirm < DeployCatalogue.Most * 2 && f.Deals.Count < FirmsCatalogue.FirmsMost * DeployCatalogue.Most * 2)
                 {
+                    perFirm[d.Place] = atFirm + 1;
                     f.Deals.Add(d);
                     f.NextId = Math.Max(f.NextId, d.Id + 1);
                 }

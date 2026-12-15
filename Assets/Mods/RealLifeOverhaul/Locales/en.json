@@ -42977,7 +42977,6 @@
   "reallife_dep_card_none": "Too weak for any client yet. Build features, fix bugs and hire security analysts.",
   "reallife_dep_card_work": "{count} deals at work.",
   "reallife_dep_card_work_none": "No deals at work yet.",
-  "reallife_dep_card_full": "Your firms have {room} deals and offers on their books, as many as fit. New offers come again when some of them end.",
   "reallife_dep_desk_meet_title": "Client meeting",
   "reallife_dep_desk_meet_about": "A client has made an offer for one of your products. Open the meeting, choose how the client pays and the kind of deal. Only a meeting sat whole signs it.",
   "reallife_dep_desk_why_none": "No client offer waits at this firm.",

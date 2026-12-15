@@ -17,7 +17,6 @@ internal static partial class Program
         DepCatalogue();
         DepMarksAndFit();
         DepOffers();
-        DepOfferRoom();
         DepPay();
         DepDay();
         DepIncome();
@@ -292,62 +291,6 @@ internal static partial class Program
         return s.ToString();
     }
 
-    // The file's room is shared among the firms (cross review round 2, life-4): the day's offers fill it to OffersRoom, never past, and with room for one record a day no firm is always the one who gets it.
-    private static void DepOfferRoom()
-    {
-        var list = new List<DeployInput>();
-        for (int i = 1; i <= 6; i++)
-        {
-            Firm firm = DepFirm(FirmKind.Consultancy, 1000, "f~" + i);
-            list.Add(DepInput(DepProduct(100 + i, ProductKind.Saas, Segment.Enterprise, 18, 1, "f~" + i), firm, DepStrong(), 4));
-        }
-        var brief = DeployCatalogue.Briefs.First(b => b.Class == DeployClass.Listed);
-        var g = new DeployFile { Seed = 91 };
-        for (int i = 1; i < DeployCatalogue.OffersRoom; i++)
-        {
-            Deployment filler = DepAtWork(g.Next(), brief, DeployClass.Listed);
-            filler.Place = "f~0";
-            filler.ProductId = 1;
-            g.Deals.Add(filler);
-        }
-        var got = new int[7];
-        var notes = new List<DeployNote>();
-        for (int day = 1; day <= 4000; day++)
-        {
-            DeployRules.Offers(g, list, null, day, 0, notes);
-            while (g.Deals.Count > DeployCatalogue.OffersRoom - 1)
-            {
-                Deployment offered = g.Deals[g.Deals.Count - 1];
-                got[int.Parse(offered.Place.Substring(2))]++;
-                g.Deals.RemoveAt(g.Deals.Count - 1);
-            }
-        }
-        int most = 0, least = int.MaxValue;
-        for (int i = 1; i <= 6; i++)
-        {
-            most = Math.Max(most, got[i]);
-            least = Math.Min(least, got[i]);
-        }
-        Check(least > 0 && most * 10 <= least * 13, "deploy: with room for one record a day the file's room is shared, the first firm of the file is not always the one to get it (offers for the six firms: " + string.Join(", ", got.Skip(1)) + ")");
-        g.Deals.Add(DepAtWork(g.Next(), brief, DeployClass.Listed));
-        int before = g.Deals.Count;
-        for (int day = 5000; day < 5400; day++)
-        {
-            DeployRules.Offers(g, list, null, day, 0, notes);
-        }
-        Check(before == DeployCatalogue.OffersRoom && g.Deals.Count == before && DeployCatalogue.OffersRoom > DeployCatalogue.Most && DeployCatalogue.OffersRoom < DeployCatalogue.Most * 2,
-            "deploy: a file full to " + DeployCatalogue.OffersRoom + " records takes no more offers, and the room kept back for renewals is between " + DeployCatalogue.Most + " and twice that");
-        Dictionary<string, string> en = LocaleFile("en");
-        var fullCard = new List<ViewLine>();
-        DeployViews.Card(fullCard, DepProduct(features: 20), DepFirm(FirmKind.Consultancy, 1000), DepStrong(), g, 5400, new PlainWords());
-        g.Deals.RemoveAt(g.Deals.Count - 1);
-        var roomCard = new List<ViewLine>();
-        DeployViews.Card(roomCard, DepProduct(features: 20), DepFirm(FirmKind.Consultancy, 1000), DepStrong(), g, 5400, new PlainWords());
-        Check(fullCard.Any(l => l.Key == "reallife_dep_card_full" && l.Pairs.Contains("room")) && roomCard.All(l => l.Key != "reallife_dep_card_full")
-              && en.TryGetValue("reallife_dep_card_full", out string fullText) && fullText.Contains("{room}"),
-            "deploy: with the firms' books full a product's card says so, and with one place free it does not");
-    }
-
     private static void DepOffers()
     {
         Firm firm = DepFirm(FirmKind.Consultancy, 700);
@@ -376,7 +319,7 @@ internal static partial class Program
             int openNow = g.Deals.Count(d => d.Open && d.Place == p.Place), held = g.Deals.Count(d => !d.Over && d.ProductId == p.Id);
             open &= openNow <= DeployCatalogue.OpenOffersMost;
             product &= held <= DeployRules.PerProduct(p.Features);
-            file &= g.Deals.Count <= DeployCatalogue.OffersRoom;
+            file &= g.Deals.Count <= DeployCatalogue.Most;
             if (day % 25 == 0)
             {
                 Deployment first = g.Deals.FirstOrDefault(d => d.Open && day <= d.OfferEnd);
@@ -387,6 +330,22 @@ internal static partial class Program
             }
         }
         Check(open && product && file && g.Deals.Count > 3, "deploy: a firm holds at most " + DeployCatalogue.OpenOffersMost + " open offers, a product no more than its share of deals and the file " + DeployCatalogue.Most + " records");
+        // the file is bound firm by firm: sixty-four records of other firms leave this one its offers, sixty-four of its own stop them
+        var others = new DeployFile { Seed = 5 };
+        var fullOwn = new DeployFile { Seed = 5 };
+        for (int i = 1; i <= DeployCatalogue.Most; i++)
+        {
+            others.Deals.Add(new Deployment { Id = i, Place = "zz~" + (i % 4), Brief = 1001, Stage = (int)DeployStage.Ended, Closed = 1 });
+            fullOwn.Deals.Add(new Deployment { Id = i, Place = p.Place, Brief = 1001, Stage = (int)DeployStage.Ended, Closed = 1 });
+        }
+        others.NextId = fullOwn.NextId = DeployCatalogue.Most + 1;
+        int othersMade = 0, ownMade = 0;
+        for (int day = 1; day <= 300; day++)
+        {
+            othersMade += DeployRules.Offers(others, list, null, day, 0, notes);
+            ownMade += DeployRules.Offers(fullOwn, list, null, day, 0, notes);
+        }
+        Check(othersMade > 0 && ownMade == 0, "deploy: the file is bound firm by firm, so the records of other firms leave a firm its offers (" + othersMade + " offers made, " + ownMade + " when its own file is full)");
         Check(DeployRules.PerProduct(0) == 3 && DeployRules.PerProduct(6) == 4 && DeployRules.PerProduct(30) == 8 && DeployRules.PerProduct(500) == 8, "deploy: a product may hold 3 deals and one more for each 6 features, at most 8");
         // one deal for a client and lane at a time, and a client whose deal ended is left alone for a month
         bool once = true;
