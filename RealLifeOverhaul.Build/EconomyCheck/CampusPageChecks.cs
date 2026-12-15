@@ -57,7 +57,7 @@ internal static partial class Program
     private static void CampusGroundChecks()
     {
         string plans = ModSource(@"Uptown\LayoutPlans.cs"), campus = ModSource(@"Schools\SchoolsDirector.Campus.cs"), game = ModSource(@"Schools\SchoolsGame.cs"), grounds = ModSource(@"Schools\SchoolGrounds.Dressing.cs");
-        Check(Regex.IsMatch(plans, @"Parks\(plan\.Boxes\);\s*Campus\(plan\.Boxes\);\s*Area\(plan\.Area\);\s*return plan;") && plans.Contains("LayoutRules.Block(LayoutRules.CampusBlock / 100, LayoutRules.CampusBlock % 100, out float x0, out float z0, out float x1, out float z1);")
+        Check(Regex.IsMatch(plans, @"Parks\(plan\.Boxes\);\s*Campus\(plan\.Boxes\);\s*CrowdGround\?\.Invoke\(plan\.Boxes\);\s*Area\(plan\.Area\);\s*return plan;") && plans.Contains("LayoutRules.Block(LayoutRules.CampusBlock / 100, LayoutRules.CampusBlock % 100, out float x0, out float z0, out float x1, out float z1);")
               && plans.Contains("into.Add(Box(x0 - reach, z0 - reach, x1 + reach, z1 + reach));"),
             "campus ground: the pedestrians' walking plan carries the campus's whole block, reaching over the pavements round it, as the player's ground does (their mesh stopped at its edge: 0 of 9 routes)");
         Check(Regex.IsMatch(campus, @"Logger\?\.Warn\(reach \+ "": FAIL; not: "" \+ failed") && Regex.IsMatch(campus, @"Logger\?\.Info\(reach \+ "": PASS\.""\)") && campus.Contains("SchoolsGame.Reaches(from, to, SchoolsGame.NpcAgent, out string whyPeople)"),

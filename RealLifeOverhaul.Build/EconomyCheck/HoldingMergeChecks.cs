@@ -20,6 +20,7 @@ internal static partial class Program
         HoldingClashChecks();
         HoldingDemergeChecks();
         HoldingSynergyChecks();
+        HoldingHaloChecks();
         HoldingSupplyChecks();
         HoldingPrinterChecks();
         HoldingMergeSaveChecks();
@@ -589,17 +590,17 @@ internal static partial class Program
         string engine = ModSource(@"Suppliers\SupplierEngine.cs");
         Check(engine.Contains("GroupValue(s, w, q.Supplier, place)") && engine.Contains("q.MarketValue + group") && engine.Contains("int GroupShare(string place, string other)"), "holding source: the supplier's volume tiers count the linked businesses' orders");
         string company = ModSource(@"Economy\Company\CompanyDirector.Effects.cs") + ModSource(@"Economy\Company\CompanyDirector.Cover.cs") + ModSource(@"Economy\Company\CompanyDirector.Licences.cs");
-        Check(company.Contains("CompanyBridges.LinkShareAt") && company.Contains("CompanyBridges.CoverCutAt(shop.File.Place)") && company.Contains("CompanyBridges.LicenceLeadAt(place)") && company.Contains("LicenceFeeFor("),
+        Check(company.Contains("CompanyBridges.LinkedPlacesAt") && company.Contains("CompanyBridges.CoverCutAt(shop.File.Place)") && company.Contains("CompanyBridges.LicenceLeadAt(place)") && company.Contains("LicenceFeeFor("),
             "holding source: the company's footfall, premiums and licence fees ask the group");
         string licences = ModSource(@"Economy\Company\CompanyApp.Licences.cs");
         Check(licences.Contains("_director.LicenceFeeFor(") && !licences.Contains("LicenceRules.Fee(kind, _director.Index)"), "holding source: the licence's page shows the fee that will be charged");
         string links = ModSource(@"Wiring\Wiring.HoldingLinks.cs");
-        foreach (string bridge in new[] { "CompanyBridges.LinkShare", "CompanyBridges.CoverCut", "CompanyBridges.LicenceLead", "TechBridges.GroupHosting", "SupplierBridges.GroupShare", "HoldingBridges.Investors", "HoldingBridges.IsTech",
+        foreach (string bridge in new[] { "CompanyBridges.LinkedPlaces", "CompanyBridges.CoverCut", "CompanyBridges.LicenceLead", "TechBridges.GroupHosting", "SupplierBridges.GroupShare", "HoldingBridges.Investors", "HoldingBridges.IsTech",
                                           "HoldingBridges.CloudUp" })
         {
             Check(links.Contains(bridge + " ="), "holding source: " + bridge + " is connected in the wiring");
         }
-        foreach (string bridge in new[] { "CompanyBridges.LinkShare = null", "CompanyBridges.CoverCut = null", "CompanyBridges.LicenceLead = null", "TechBridges.GroupHosting = null", "SupplierBridges.GroupShare = null" })
+        foreach (string bridge in new[] { "CompanyBridges.LinkedPlaces = null", "CompanyBridges.CoverCut = null", "CompanyBridges.LicenceLead = null", "TechBridges.GroupHosting = null", "SupplierBridges.GroupShare = null" })
         {
             Check(links.Contains(bridge), "holding source: " + bridge.Replace(" = null", string.Empty) + " is let go in the wiring");
         }

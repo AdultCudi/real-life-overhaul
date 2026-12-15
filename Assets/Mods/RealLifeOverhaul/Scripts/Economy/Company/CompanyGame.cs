@@ -95,10 +95,10 @@ namespace RealLifeOverhaul.Economy
         public static Func<string, bool> Covered;
 
         /// <summary>
-        /// The share of a synergy that passes from one business to another, thousandths: the holding company's capture while the two are linked, else 0 (Wiring/HoldingLinks).
-        /// Null: 0.
+        /// The businesses the holding company links to the one at a place: their places put into the list given, and the share of a synergy that passes between them and it, thousandths; 0
+        /// with no link (Wiring/HoldingLinks). One question for all of them, since it is asked for every customer figure. Null: 0.
         /// </summary>
-        public static Func<string, string, int> LinkShare;
+        public static Func<string, List<string>, int> LinkedPlaces;
 
         /// <summary>What a merged company takes off every premium of the business at a place, thousandths; 0 for one in no merged company. Null: 0.</summary>
         public static Func<string, int> CoverCut;
@@ -111,11 +111,12 @@ namespace RealLifeOverhaul.Economy
         /// </summary>
         public static Action<int, long> GroupSaved;
 
-        internal static int LinkShareAt(string a, string b)
+        internal static int LinkedPlacesAt(string place, List<string> into)
         {
+            into.Clear();
             try
             {
-                return LinkShare != null && !string.IsNullOrEmpty(a) && !string.IsNullOrEmpty(b) ? Math.Max(0, LinkShare(a, b)) : 0;
+                return LinkedPlaces != null && !string.IsNullOrEmpty(place) ? Math.Max(0, LinkedPlaces(place, into)) : 0;
             }
             catch (Exception)
             {

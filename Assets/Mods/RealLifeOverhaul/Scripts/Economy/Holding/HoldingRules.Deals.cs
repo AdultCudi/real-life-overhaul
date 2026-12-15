@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace RealLifeOverhaul.Economy.Holding
 {
@@ -439,6 +440,26 @@ namespace RealLifeOverhaul.Economy.Holding
 
         /// <summary>The share of a synergy that passes between two businesses, per mille: the group's capture while they are linked, nothing otherwise.</summary>
         public static int LinkShare(HoldingFile f, string a, string b, int day) => Linked(f, a, b) ? Capture(f, day) : 0;
+
+        /// <summary>
+        /// Every business linked to one at once: their places, in the group's order, put into a list the caller keeps (emptied first), and the share of a synergy that passes between them
+        /// and it, per mille: the group's capture, nothing with no link. For one that would ask <see cref="LinkShare"/> about each of the player's businesses.
+        /// COST: one look at each of the group's businesses, at most 24; nothing allocated once the list has grown.
+        /// </summary>
+        public static int LinkedPlaces(HoldingFile f, string place, int day, List<string> into)
+        {
+            into.Clear();
+            HoldingSub s = f != null && f.Seated ? f.Sub(place) : null;
+            for (int i = 0; s != null && i < f.Subs.Count; i++)
+            {
+                HoldingSub o = f.Subs[i];
+                if (!ReferenceEquals(o, s) && (o.Entity == s.Entity || (o.InPool && s.InPool)))
+                {
+                    into.Add(o.Place);
+                }
+            }
+            return into.Count > 0 ? Capture(f, day) : 0;
+        }
 
         /// <summary>
         /// What a linked business's hosting falls by, thousandths of the list price: <see cref="HoldingCatalogue.HostingOff"/> at full capture. 0 for one with no link.

@@ -97,8 +97,8 @@ namespace RealLifeOverhaul.Tech
             return n;
         }
 
-        // Whether one more of a product's deals fits: the records its firm has in the file, its offers waiting and its deals at work, and the product's own. One look along the file, asked only once the
-        // day's roll has said yes, so a late save of many firms pays for the few products that are offered and not for all of them.
+        // Whether one more of a product's deals fits: the records its firm has in the file, its offers waiting and its deals at work, and the product's own. One look along the file, asked only
+        // once the day's roll has said yes, so a late save of many firms pays for the few products that are offered and not for all of them.
         private static bool Fits(DeployFile f, Product p)
         {
             int kept = 0, open = 0, firm = 0, product = 0;

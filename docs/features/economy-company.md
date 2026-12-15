@@ -180,6 +180,7 @@ Once a second (the credit side's timer): a few comparisons.
   With "Developer diagnostics" on the pass prints what it took: "Company check (day N): ... reading the game x ms, the rules y ms, footfall and rows z ms".
 
 - **The hour**: one multiplication per business, and a write of the figure where the company adds something.
+  A figure also asks the holding company once which businesses are linked to its own, and looks at those, at most 23; with no link it looks at none.
   On the hour that opens a day, one look at each employee who has an agreed raise.
 - **The app** is built once per city from the game's MyEmployees (as Finance is) and written when it opens, when a tab or a row is picked and when something has changed.
   Opening it reads the staff once.
