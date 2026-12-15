@@ -111,6 +111,10 @@ namespace RealLifeOverhaul.Construction
             }
             if (key.StartsWith("q:", StringComparison.Ordinal) && int.TryParse(key.Substring(2), NumberStyles.Integer, CultureInfo.InvariantCulture, out int quote))
             {
+                if (quote < 0 || quote >= _shownQuotes.Length || TenderRules.IsNoBid(_shownQuotes[quote]))
+                {
+                    return true;   // a builder that has been bought quotes no more: its row is a word, not a pick
+                }
                 _quotePick = quote;   // a builder's quote on the project's quotes page: the page stays and shows that builder's
                 _local++;
                 return true;

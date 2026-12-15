@@ -523,6 +523,8 @@ namespace RealLifeOverhaul.Meta
                     .Also("show flat flats viewing viewings buyer buyers sales agent renovation renovate refit refurbish hoarding")
                     .Also("builder builders building company land lot lots plot plots project plans architect planning permission appeal inspector inspection")
                     .Also("crew crews foreman tender tenders developer developers rival rivals merchant materials crane yard flats loan investor ribbon"),
+                S("buildrivals").Guide("construction").Need("construction").Opts("construction_absorb")
+                    .Also("buy absorb acquire takeover subsidiary rival builder builders firm firms keep front desk receptionist price"),
                 S("buildmode").Guide("construction").Need("construction").Opts("construction_buildmode").Opt("construction_growth", "construction_buildmode")
                     .Opt("construction_parking", "construction_buildmode")
                     .Also("parking lot lots car park carpark bays pay machine lease leases garage")

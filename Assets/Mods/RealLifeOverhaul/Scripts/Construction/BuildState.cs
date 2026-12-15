@@ -189,6 +189,7 @@ namespace RealLifeOverhaul.Construction
         public long HirePaid;                        // what it has been paid so far: the deposit and the stages
         public long HirePenalty;                     // what it paid back at the handover for being late
         public bool HireFree;                        // a test's contract: nothing is paid either way
+        public bool Arm;                             // built by a firm of the player's at cost: no penalty, and its handover counts as the company's own
         public int ClaimCase;                        // the court's number of a claim over faults in it, for the objectives while it is heard; 0 for none
 
         public string FitDesign = string.Empty;      // a refit's new furnishing: one of the game's interior designs for the unit, installed at the handover; empty keeps the furniture
@@ -290,6 +291,9 @@ namespace RealLifeOverhaul.Construction
         public int Jobs;                             // the player's own contracts it has been hired for
         public long Gained;                          // money it has made on land and works beyond its record's means (AuctionRules.Worth)
         public int VarianceAsked, VarianceGranted;   // height variances it has asked the council for and been given
+        public int Owner;                            // 0 independent, 1 a firm of the player's, 2 + n part of builder n's group (AbsorbRules)
+        public int OwnerDay;                         // the day it was bought; 0 for none
+        public long Paid;                            // what the player paid for it: the firm is worth that to the company's books
     }
 
     /// <summary>A development of the city's developers already handed to the district, or one shown going up, by its lot.</summary>

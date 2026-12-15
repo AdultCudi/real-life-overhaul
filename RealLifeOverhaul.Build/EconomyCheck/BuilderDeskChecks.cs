@@ -103,7 +103,7 @@ internal static partial class Program
         Check(!Regex.IsMatch(rules, @"\bUnityEngine\b|\bRandom\.|DateTime|TickCount|\bTime\.|GetHashCode|new [A-Z][A-Za-z]*\["), "front desk sources: FrontDeskRules is game-free, draws nothing and allocates nothing");
         // One quote and one hire: the app's own.
         string quote = MethodText(director, "internal bool DeskQuote(");
-        Check(quote.Contains("Quotes(p, _deskQuotes)") && !Regex.IsMatch(desk + director, @"TenderRules\.|CommissionRules\.Bids\(|CommissionRules\.Pace\("),
+        Check(quote.Contains("Quotes(p, _deskQuotes)") && !Regex.IsMatch(desk + director, @"TenderRules\.(?!IsNoBid)|CommissionRules\.Bids\(|CommissionRules\.Pace\("),
             "front desk sources: the desk's quote is the director's Quotes, the app's own; nothing is priced a second way");
         Check(MethodText(desk, "private static void Hired(").Contains("d.HireBuilder(p, rival, false)") && hireApp.Contains("_director.HireBuilder(p, r, false)"),
             "front desk sources: the desk signs through the app's own HireBuilder, money and all");

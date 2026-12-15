@@ -52,13 +52,13 @@ namespace RealLifeOverhaul.Construction
         /// The contractor's quote: every one of the city's builders bids on the refit (their margin, speciality and luck), the
         /// best score wins. The same seed and day give the same quote.
         /// </summary>
-        public static RefitQuote Quote(int seed, int day, int sqm, int prices)
+        public static RefitQuote Quote(int seed, int day, int sqm, int prices, int outMask = 0)
         {
             int hours = Hours(sqm);
             long value = Value(hours, prices);
             int days = TenderRules.StandardDays(hours);
             var bids = new TenderBid[BuildCatalogue.RivalCount];
-            int count = CommissionRules.Bids(seed, day * 31 + 7, value, days, Speciality.Renovation, null, bids);   // the one way the city's builders quote a client
+            int count = CommissionRules.Bids(seed, day * 31 + 7, value, days, Speciality.Renovation, null, bids, outMask);   // the one way the city's builders quote a client
             TenderBid won = bids[Math.Max(0, TenderRules.Winner(bids, count))];
             return new RefitQuote { Rival = won.Bidder, Price = won.Price / 10L * 10L, Days = Math.Max(1, won.Days), Hours = hours };
         }

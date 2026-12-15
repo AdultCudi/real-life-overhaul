@@ -435,6 +435,7 @@ namespace RealLifeOverhaul.Construction
                             break;
                     }
                 }
+                s.MendOwners();   // an owner out of range, or itself owned, reads as none (BuildStore.Absorb)
                 return header ? s : null;
             }
             catch (Exception)

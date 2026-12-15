@@ -284,10 +284,12 @@ namespace RealLifeOverhaul.Construction
             return line;
         }
 
-        // A plot, a rebuild, an extension or a car park of the player's with no contractor yet: a builder of the city's may be hired for it (the director's HireKind).
+        // A plot, a rebuild, an extension or a car park of the player's, or a contract won from a tender, with no contractor yet: a builder of the city's may be hired for it, or a firm
+        // of the player's given it (the director's HireKind and AssignKind; CanHire says whether one can be now).
         private static bool ConstructionHire(ProjectFile p)
         {
-            return (p.Kind == ProjectKind.Plot || p.Kind == ProjectKind.Rebuild || p.Kind == ProjectKind.Extension || p.Kind == ProjectKind.Parking) && p.Contractor < 0;
+            return ((p.Kind == ProjectKind.Plot || p.Kind == ProjectKind.Rebuild || p.Kind == ProjectKind.Extension || p.Kind == ProjectKind.Parking)
+                    || (p.Kind == ProjectKind.Contract && (p.Source == TenderSource.Public || p.Source == TenderSource.Client || p.Source == TenderSource.Refit))) && p.Contractor < 0;
         }
 
         private static void Step(ref TrackLine line, string key, TrackNeed need, int onDay)

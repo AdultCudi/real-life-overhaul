@@ -40,6 +40,25 @@ namespace RealLifeOverhaul.Markets
             return s != null && s.Listed ? s : null;
         }
 
+        /// <summary>
+        /// The player bought a rival builder in the construction game: a builder listed on a row of its own (BuilderMarket.OwnRow) leaves the market at
+        /// its last price, the shares anyone holds, the player's too, paid in full as a takeover pays them. Ironbridge Contracting stays listed (its
+        /// parent trades on) and a private firm has no listing. False, nothing changed, where the market is not running here on its own or the builder
+        /// has no row of its own listed.
+        /// </summary>
+        public bool TakeOverBuilder(int rival)
+        {
+            Stock s = OwnMarket() ? BuilderStock(rival) : null;
+            if (s == null || !BuilderMarket.OwnRow(s.Id))
+            {
+                return false;
+            }
+            _engine.Delist(s.Id, GoneReason.TakenOver, s.MidCents);
+            Logger?.Info("Markets: the builder behind " + s.Name + " was bought; it left the market at " + s.GoneCents + " cents a share.");
+            Moved();
+            return true;
+        }
+
         // ---------------------------------------------------------------- the test entries
 
         /// <summary>Test: a rival builder wins a public building's tender now; its price rises and every other listed builder's falls.</summary>

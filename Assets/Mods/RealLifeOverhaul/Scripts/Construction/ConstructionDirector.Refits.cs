@@ -57,13 +57,13 @@ namespace RealLifeOverhaul.Construction
         /// <summary>The quote of the city's best renovation contractor for a business's refit today.</summary>
         public RefitQuote QuoteFor(BusinessView b)
         {
-            return RefitRules.Quote(_state.Seed, ConstructionGame.Day, b.Sqm, ConstructionGame.Prices);
+            return RefitRules.Quote(_state.Seed, ConstructionGame.Day, b.Sqm, ConstructionGame.Prices, OutMask());
         }
 
         /// <summary>The quote of the city's best renovation contractor for a unit's refit today, the same as a business's of its size.</summary>
         public RefitQuote QuoteFor(UnitView u)
         {
-            return RefitRules.Quote(_state.Seed, ConstructionGame.Day, u.Sqm, ConstructionGame.Prices);
+            return RefitRules.Quote(_state.Seed, ConstructionGame.Day, u.Sqm, ConstructionGame.Prices, OutMask());
         }
 
         /// <summary>The game's interior designs a unit can be furnished with, in the order the refit's selector lists them (after "keep the furniture").</summary>

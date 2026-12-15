@@ -148,7 +148,7 @@ internal static partial class Program
         string market = ScriptText(@"Construction\ConstructionDirector.Market.cs"), projects = ScriptText(@"Construction\ConstructionDirector.Projects.cs");
         Check(market.Contains("Math.Max(1, t.WinningDays) + SiteRules.DeliveryDays(p)") && projects.Contains("TenderRules.StandardDays(p.Hours) + 2 + SiteRules.DeliveryDays(p)"),
             "biz24: both places that set a job's due day add the materials' wait");
-        Check(market.Contains("floors > FloorsLicensed") && market.Contains("Licensed && TenderFloors(t) <= FloorsLicensed"),
+        Check(market.Contains("floors > FloorsLicensed") && market.Contains("Licensed && (TenderFloors(t) <= FloorsLicensed || TenderNeedsFirm(t, out _))"),
             "biz24: a bid above the licence is refused with the floors named, and a stored one is no bid when the tender is decided");
         Check(ScriptText(@"Construction\ConstructionDirector.Fit.cs").Contains("FloorsWords(key, p.Storeys)") && ScriptText(@"Construction\ConstructionApp.Tenders.cs").Contains("FloorsWords(")
               && ScriptText(@"Construction\Live\ConstructionLive.Tenders.cs").Contains("FloorsWords(") && ScriptText(@"Construction\Live\ConstructionLive.Redevelop.cs").Contains("BlockWords(p, block)")

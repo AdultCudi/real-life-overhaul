@@ -20,8 +20,9 @@ namespace RealLifeOverhaul.Construction
             }
             for (int i = 0; i < s.Rivals.Length && !any; i++)
             {
-                any = RivalHasNew(s.Rivals[i]);
+                any = RivalHasNew(s.Rivals[i]) || RivalOwned(s.Rivals[i]);
             }
+            any = any || TalksHaveNew(s);
             if (any)
             {
                 t.Append("^n:");
@@ -35,7 +36,7 @@ namespace RealLifeOverhaul.Construction
                     }
                     t.Append(first ? string.Empty : ";").Append("p|");
                     first = false;
-                    Join(t, p.Id, p.Finish, p.FinishBy, p.FinishFixed ? 1 : 0, p.FinishRented ? 1 : 0, (int)p.Variance, p.VarianceDay, p.VarianceFloors, p.VarianceAyes, p.VarianceNoes);
+                    Join(t, p.Id, p.Finish, p.FinishBy, p.FinishFixed ? 1 : 0, p.FinishRented ? 1 : 0, (int)p.Variance, p.VarianceDay, p.VarianceFloors, p.VarianceAyes, p.VarianceNoes, p.Arm ? 1 : 0);
                 }
                 for (int i = 0; i < s.Rivals.Length; i++)
                 {
@@ -49,6 +50,8 @@ namespace RealLifeOverhaul.Construction
                     Join(t, i, r.VarianceAsked, r.VarianceGranted);
                     t.Append('|').Append(r.Gained.ToString(Inv));
                 }
+                WriteOwners(t, s, ref first);   // the builders the player owns, or that are part of another's group (BuildStore.Absorb)
+                WriteTalks(t, s, ref first);    // the builders' deals with each other: the next look, the deals struck, the talks under way
             }
             if (s.Auctions.Count > 0 || s.NextAuctionDay > 0)
             {
@@ -79,7 +82,7 @@ namespace RealLifeOverhaul.Construction
             }
         }
 
-        private static bool ProjectHasNew(ProjectFile p) => p.Finish > 0 || p.FinishBy > 0 || p.FinishFixed || p.Variance != VarianceState.None;
+        private static bool ProjectHasNew(ProjectFile p) => p.Finish > 0 || p.FinishBy > 0 || p.FinishFixed || p.Variance != VarianceState.None || p.Arm;
 
         private static bool RivalHasNew(RivalFile r) => r.Gained != 0L || r.VarianceAsked > 0 || r.VarianceGranted > 0;
 
@@ -96,7 +99,7 @@ namespace RealLifeOverhaul.Construction
                         if (kind == "p")
                         {
                             ProjectFile p = s.Project(r.I(0));
-                            int finish = r.I(0), by = r.I(0), fixedIt = r.I(0), rented = r.I(0), variance = r.I(0), day = r.I(0), floors = r.I(0), ayes = r.I(0), noes = r.I(0);
+                            int finish = r.I(0), by = r.I(0), fixedIt = r.I(0), rented = r.I(0), variance = r.I(0), day = r.I(0), floors = r.I(0), ayes = r.I(0), noes = r.I(0), arm = r.I(0);
                             if (p != null)
                             {
                                 p.Finish = BuildCatalogue.Clamp(finish, 0, FinishRules.Tiers);
@@ -108,7 +111,16 @@ namespace RealLifeOverhaul.Construction
                                 p.VarianceFloors = BuildCatalogue.Clamp(floors, 0, 60);
                                 p.VarianceAyes = Math.Max(-1, ayes);
                                 p.VarianceNoes = Math.Max(-1, noes);
+                                p.Arm = arm == 1;
                             }
+                        }
+                        else if (kind == "a")
+                        {
+                            ReadOwner(r, s);
+                        }
+                        else if (kind == "g")
+                        {
+                            ReadTalks(r, s);
                         }
                         else if (kind == "r")
                         {

@@ -103,11 +103,16 @@ namespace RealLifeOverhaul.Construction
                 return;
             }
             int floors = _director.TenderFloors(t);
-            if (floors > _director.FloorsLicensed)
+            bool firmFor = _director.TenderNeedsFirm(t, out _);   // above the company's licence, but one of its firms is licensed for it: a win is given to that firm
+            if (floors > _director.FloorsLicensed && !firmFor)
             {
                 box.Line(_director.FloorsWords(ConstructionDirector.TenderFloorsKey, floors), CellTone.Yellow);   // the licence the job asks, said before a bid is tried
                 BackButton(box);
                 return;
+            }
+            if (firmFor)
+            {
+                box.Line(_director.FloorsWords(ConstructionDirector.TenderFirmKey, floors), CellTone.Plain);
             }
             if (_bidFor != t.Id)
             {

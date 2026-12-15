@@ -79,13 +79,13 @@ namespace RealLifeOverhaul.Construction
         /// speciality and luck; Dunmore and Pike the demolition house), the best score wins. The same seed and day give the same
         /// quote. Its price covers the rubble hauled away too.
         /// </summary>
-        public static RefitQuote Quote(int seed, int day, int area, int prices)
+        public static RefitQuote Quote(int seed, int day, int area, int prices, int outMask = 0)
         {
             int hours = DemolitionHours(area);
             long value = TenderRules.WorksValue(DemolitionWorks, hours, prices) + RubbleCost(area, prices);
             int days = TenderRules.StandardDays(hours);
             var bids = new TenderBid[BuildCatalogue.RivalCount];
-            int count = CommissionRules.Bids(seed, day * 37 + 11, value, days, Speciality.Demolition, null, bids);   // the one way the city's builders quote a client
+            int count = CommissionRules.Bids(seed, day * 37 + 11, value, days, Speciality.Demolition, null, bids, outMask);   // the one way the city's builders quote a client
             TenderBid won = bids[Math.Max(0, TenderRules.Winner(bids, count))];
             return new RefitQuote { Rival = won.Bidder, Price = won.Price / 10L * 10L, Days = Math.Max(1, won.Days), Hours = hours };
         }
@@ -124,13 +124,13 @@ namespace RealLifeOverhaul.Construction
         /// The city's best renovation contractor's quote for a change of use: the eight builders bid for its works as for a client's
         /// refit, the renovators best placed (CommissionRules.Bids, Speciality.Renovation), seeded by the save and the day.
         /// </summary>
-        public static RefitQuote ConversionQuote(int seed, int day, int sqm, int prices)
+        public static RefitQuote ConversionQuote(int seed, int day, int sqm, int prices, int outMask = 0)
         {
             int hours = ConversionHours(sqm);
             long value = TenderRules.WorksValue(ConversionWorks, hours, prices);
             int days = TenderRules.StandardDays(hours);
             var bids = new TenderBid[BuildCatalogue.RivalCount];
-            int count = CommissionRules.Bids(seed, day * 41 + 13, value, days, Speciality.Renovation, null, bids);
+            int count = CommissionRules.Bids(seed, day * 41 + 13, value, days, Speciality.Renovation, null, bids, outMask);
             TenderBid won = bids[Math.Max(0, TenderRules.Winner(bids, count))];
             return new RefitQuote { Rival = won.Bidder, Price = won.Price / 10L * 10L, Days = Math.Max(1, won.Days), Hours = hours };
         }

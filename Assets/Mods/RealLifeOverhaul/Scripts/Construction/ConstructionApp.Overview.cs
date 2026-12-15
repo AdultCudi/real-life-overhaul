@@ -76,6 +76,10 @@ namespace RealLifeOverhaul.Construction
             box.RowPair("reallife_bld_row_sites", ConstructionText.N(state.Building()), "reallife_bld_row_crews_all", ConstructionText.N(state.Crews.Count));
             box.RowPair("reallife_bld_row_finished", ConstructionText.N(f.Finished), "reallife_bld_row_on_time", ConstructionText.N(f.OnTime));
             box.RowPair("reallife_bld_row_earned", ConstructionText.Money(f.Earned), "reallife_bld_row_spent_all", ConstructionText.Money(f.Spent));
+            if (_director.FirmCount() > 0)
+            {
+                box.RowPair("reallife_bld_row_firms", ConstructionText.N(_director.FirmCount()), "reallife_bld_row_absorb_keep", ConstructionText.Money(_director.FirmsKeepDay()));
+            }
             int open = 0;
             for (int i = 0; i < state.Tenders.Count; i++)
             {

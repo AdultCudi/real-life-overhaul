@@ -903,6 +903,7 @@ namespace RealLifeOverhaul.Construction
                 BuildState was = _state;
                 int withdrawn = CityBack(back);   // the court's cases and claims the tests filed, taken back unheard
                 _state = back;
+                _wornFloors.Clear();
                 _beforeTests = null;
                 _testLots.Clear();
                 _testOpening = false;

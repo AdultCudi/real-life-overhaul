@@ -13,6 +13,7 @@ namespace RealLifeOverhaul
         ///
         ///   RivalNews                 a rival builder's tender won or lost, a site on time or late, the district's growth:
         ///                             the builder news list (Markets/BuilderMarket), which the market puts on its tape
+        ///   BuilderTaken              a builder the player bought: a listing of its own leaves the market at its last price
         ///   HedgePlan, Hedge          a project's purchases to come as futures on the raw materials exchange, planned or
         ///                             bought (MarketDirector.HedgePlan, Hedge), each material by its exchange name
         ///   Contract                  a future of a hedge on the exchange's book
@@ -40,6 +41,19 @@ namespace RealLifeOverhaul
                 catch (Exception e)
                 {
                     Fault("MarketsBuildLinks.RivalNews", e);
+                }
+            }
+
+            // A builder the player bought: its listing, when it has one of its own, leaves the market at its last price.
+            internal static void BuilderTaken(int rival)
+            {
+                try
+                {
+                    Market?.TakeOverBuilder(rival);
+                }
+                catch (Exception e)
+                {
+                    Fault("MarketsBuildLinks.BuilderTaken", e);
                 }
             }
 

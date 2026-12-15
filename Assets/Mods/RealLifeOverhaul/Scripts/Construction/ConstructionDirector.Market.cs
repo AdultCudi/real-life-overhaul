@@ -357,17 +357,35 @@ namespace RealLifeOverhaul.Construction
             {
                 return "reallife_bld_answer_no_licence";
             }
-            int floors = TenderFloors(t);
-            if (floors > FloorsLicensed)
+            string tall = TenderFloorsBlock(t);
+            if (tall != null)
             {
-                Answering(TenderFloorsKey, FloorsPairs(floors));   // a won job above the licence could never be started, and a tender's project cannot be handed to a builder
-                return TenderFloorsKey;
+                return tall;
             }
             t.BidPermille = BuildCatalogue.Clamp(permille, BuildCatalogue.BidLeastPermille, BuildCatalogue.BidMostPermille);
             t.Fast = fast;
             RingCovered(t, true);   // a bid under the cover asked leaves a ring joined
             Changed();
             return "reallife_bld_answer_bid";
+        }
+
+        // A tender above the company's licence is refused, with the licence's words, unless one of the player's firms is licensed for it (a win is then given to that firm);
+        // a won job above the licence could never be started. Null when the bid may be made.
+        private string TenderFloorsBlock(TenderFile t)
+        {
+            int floors = TenderFloors(t);
+            if (floors > FloorsLicensed && !TenderNeedsFirm(t, out _))
+            {
+                Answering(TenderFloorsKey, FloorsPairs(floors));
+                return TenderFloorsKey;
+            }
+            return null;
+        }
+
+        // The player's bid at the award: made, the company licensed, the floors within the licence or a firm's (a bid above both, made before bids were refused for it, is no bid).
+        private bool PlayerBidValid(TenderFile t)
+        {
+            return t.BidPermille > 0 && Licensed && (TenderFloors(t) <= FloorsLicensed || TenderNeedsFirm(t, out _));
         }
 
         public void Withdraw(TenderFile t)
@@ -407,10 +425,19 @@ namespace RealLifeOverhaul.Construction
             int count = 0;
             for (int r = 0; r < BuildCatalogue.RivalCount; r++)
             {
-                _bids[count++] = TenderRules.RivalBid(_state.Seed, t.Id, r, t.Value, days, need, Busy(r));
+                if (Owner(r) == AbsorbRules.Free)   // a builder that has been bought puts in no bid
+                {
+                    _bids[count++] = TenderRules.RivalBid(_state.Seed, t.Id, r, t.Value, days, need, Busy(r), Also(r));   // a builder that bought another is known for its work too
+                }
             }
+            RingTidy(_state.Ring(t.Id));   // a builder bought since the ring formed is out of it
             count = RingBids(t, days, need, count);   // a ring's bids are its own, or struck out when it was reported
-            bool bid = t.BidPermille > 0 && Licensed && TenderFloors(t) <= FloorsLicensed;   // a bid above the licence (made before bids were refused for it) is no bid: its win could never be started
+            bool bid = PlayerBidValid(t);   // a bid above the licence and above every firm's (made before bids were refused for it) is no bid: its win could never be started
+            if (!bid && t.BidPermille > 0 && Licensed && TenderFloors(t) > FloorsLicensed)
+            {
+                // the bid was made while a firm of the player's covered the floors, and none does now (the option went off, a session began, a firm was lost): said, not lost silently
+                Tell(NotificationType.Warning, "reallife_bld_notice_bid_void", TenderName(t), null, TabTenders, t.Id);
+            }
             RingCovered(t, bid);   // the cut is for a cover bid that is opened
             if (bid)
             {
@@ -600,7 +627,8 @@ namespace RealLifeOverhaul.Construction
             {
                 RivalFile rival = _state.Rivals[r];
                 BuildRandom random = BuildRandom.Of(r, day, 233);
-                int toward = BuildCatalogue.RivalReputation[r] + Math.Min(10, rival.Built + rival.Won / 3);
+                int toward = BuildCatalogue.RivalReputation[r] + Math.Min(10, rival.Built + rival.Won / 3)
+                             + AbsorbRules.StandingOf(OwnedByBuilder(r));   // a builder that owns others stands a little higher
                 int step = rival.Reputation < toward ? 1 : rival.Reputation > toward ? -1 : 0;
                 if (random.Chance(250))
                 {
