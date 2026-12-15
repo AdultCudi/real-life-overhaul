@@ -217,4 +217,39 @@ internal static partial class Program
             }
         }
     }
+    // RLO-PERF-026: a camera drawn by hand (Camera.Render), the file it is in, and the coroutine that waits for the frame's end right before it. In the middle of a
+    // frame the engine still holds animation graphs already thrown away, whose lists are freed: posed with one, a person who came into the camera's view damaged
+    // the engine's memory, and the game closed (1.0.50, Dec 2026).
+    private static readonly (string File, string Coroutine, string Draws)[] HandRenders =
+    {
+        ("Social/Flare/FlareCityCamera.cs", "Take", "RenderOne(target)"),
+        ("Economy/Dealer/Floor/ShowroomPhotos.cs", "Photo", "Take(controller)")
+    };
+
+    private static void HandRenderChecks()
+    {
+        const string rule = "RLO-PERF-026";
+        foreach (SourceFile f in Scripts)
+        {
+            Match drawn = Regex.Match(f.CodeText, @"[Cc]am(era)?\.Render\s*\(\s*\)");
+            if (!drawn.Success)
+            {
+                continue;
+            }
+            Examine(rule, f.Rel);
+            (string file, string coroutine, string draws) = Array.Find(HandRenders, h => ScriptsDir + "/" + h.File == f.Rel);
+            if (file == null)
+            {
+                Hit(rule, f.Rel, f.LineAt(drawn.Index), "a camera is drawn by hand here: do it in a coroutine after FrameEnd.Wait, and list it (StandardCheck/SpreadChecks.cs, HandRenders)");
+                continue;
+            }
+            Match m = Regex.Match(f.CodeText, @"IEnumerator\s+" + coroutine + @"\s*\([^;{}]*\)\s*\{");
+            string body = m.Success && f.Block(m.Index, out int open, out int close) ? f.CodeText.Substring(open + 1, close - open - 1) : string.Empty;
+            int wait = body.IndexOf("yield return FrameEnd.Wait;", StringComparison.Ordinal), draw = body.IndexOf(draws, StringComparison.Ordinal);
+            if (wait < 0 || draw < wait || body.IndexOf("yield return", wait + 10, draw - wait - 10, StringComparison.Ordinal) >= 0)
+            {
+                Hit(rule, f.Rel, f.LineAt(drawn.Index), coroutine + " no longer waits for the frame's end right before it draws the camera by hand");
+            }
+        }
+    }
 }

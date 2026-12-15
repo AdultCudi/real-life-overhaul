@@ -96,6 +96,8 @@ namespace RealLifeOverhaul
             }
         }
 
+        // Five small lists at most, kept for the session and never freed: the engine carries out a graph's destruction later in the frame, so a list freed with the
+        // last graph could still be read by it.
         private static readonly NativeArray<MuscleHandle>[] MuscleSets = new NativeArray<MuscleHandle>[5];
 
         private readonly Animator _animator;
@@ -401,19 +403,6 @@ namespace RealLifeOverhaul
                 _overJob.SecondWeight = _over.Slots[1].IsValid() ? _over.Blend : 0f;
                 _overMixer.SetJobData(_overJob);
                 _over.Output.SetWeight(Smooth(_over.Weight));
-            }
-        }
-
-        /// <summary>Frees the masks' muscle lists, only when no player has a graph (ActivityAnimators.ReleaseAll).</summary>
-        internal static void FreeMasks()
-        {
-            for (int i = 0; i < MuscleSets.Length; i++)
-            {
-                if (MuscleSets[i].IsCreated)
-                {
-                    MuscleSets[i].Dispose();
-                }
-                MuscleSets[i] = default;
             }
         }
 

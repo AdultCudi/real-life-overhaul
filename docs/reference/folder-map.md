@@ -34,6 +34,7 @@ Entry points, settings, per-save state, shared HUD, the modelled props (PropLibr
 | `EventHold.cs` | handlers kept on the game's event fields without taking them off and on |
 | `HotSpots.cs`, `SceneFinds.cs`, `SearchPace.cs`, `MeshCuts.cs` | the timing of the mod's scripts, whole-scene searches, navigation mesh cuts ([Performance](performance.md)) |
 | `StartRules.cs`, `StartLine.cs`, `LoadHold.cs` | the directors' first loads, one a frame |
+| `FrameEnd.cs` | the end of a frame, the only place a camera is drawn by hand |
 | `MapPlaces.cs` | the mod's places on the city map ([Map places](map-places.md)) |
 | `GameCalendar.cs`, `CalendarRules.cs`, `Prices.cs` | the calendar and the price level ([The calendar and the price level](calendar-and-prices.md)) |
 | `GoingPublic.cs`, `GoingPublicLink.cs`, `SharedCity.cs`, `SharedCityWire.cs` | a Going Public session, whose things are whose, and what the host shares |
