@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 using RealLifeOverhaul.Amenities;
+using RealLifeOverhaul.Landmarks;
 using RealLifeOverhaul.Uptown;
 
 // The parks and courts on Uptown's empty land (a player, 24 Nov 2026: "some plots of land ... remain completely undeveloped ... filling these spaces with
@@ -410,6 +411,22 @@ internal static partial class Program
             }
         }
         Check(goneNone == 0 && goneAll == total, "amenities: with no land claimed no piece goes, with all of it claimed every piece goes (" + goneNone + ", " + goneAll + " of " + total + ")");
+        // The look reads a lot as somebody's through DistrictBuildings.Occupied (Wiring.AmenityLinks), which is true for a lot with a building from the first day, a leased office,
+        // or a lot something of the game's stands into or a big place holds (BuildingsRules.Clear): on the real plan none of the lots under an amenity is any of them, or its
+        // pieces would go at the first look behind the loading screen and the parks and courts would never be seen.
+        List<BuildingsLot> plan = UptownRealPlan();
+        HashSet<string> dayOne = UptownIds(plan, BuildingsRules.Built(plan, LandmarkRules.OwnBlock, 0f, 1f, new List<int>()));
+        dayOne.UnionWith(UptownIds(plan, BuildingsRules.Leased(plan, new List<int>())));
+        int inPlan = 0, builtOn = 0, notClear = 0;
+        foreach (string lot in AmenityRules.AllLots)
+        {
+            inPlan += plan.Any(l => l.Id == lot) ? 1 : 0;
+            builtOn += dayOne.Contains(lot) ? 1 : 0;
+            notClear += BuildingsRules.Clear(lot) ? 0 : 1;
+        }
+        Check(inPlan == lots && builtOn == 0 && notClear == 0,
+            "amenities: every one of the " + lots + " lots under a piece is a lot of the plan with no building from the first day, no lease and nothing of the game's or a big place's on it (" + inPlan
+            + " in the plan, " + builtOn + " built or leased, " + notClear + " not clear), so no piece gives way before anybody has the land");
         // A piece goes when and only when a lot under it is claimed; a claim on one run touches no other plot.
         int wrongIf = 0, wrongOther = 0, partial = 0, runsChecked = 0;
         foreach (AmenityPlot plot in AmenityRules.Plots)
