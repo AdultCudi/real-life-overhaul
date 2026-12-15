@@ -59,7 +59,9 @@ namespace RealLifeOverhaul.Economy.Holding
         Gone = 7,           // the thing it was about is no longer there
         NotSeated = 8,      // the group has no seat
         InSession = 9,      // a Going Public session: the group stands down
-        Ineligible = 10     // a merger or demerger the rules no longer allow (a rest, the pool, the size of the company)
+        Ineligible = 10,    // a merger or demerger the rules no longer allow (a rest, the pool, the size of the company)
+        Takeover = 11,      // the game's own takeover would refuse a rival's business now (an office business without its diploma, a rival landlord's building)
+        Firm = 12           // the firm a startup was to be folded into has no live product in the startup's market any more
     }
 
     /// <summary>
@@ -168,6 +170,8 @@ namespace RealLifeOverhaul.Economy.Holding
         public const int TargetsMost = 12;          // rival businesses and startups each listed on the Deals tab, the nearest and the cheapest
         public const int HeldMarginMille = 250;     // per mille of a held startup's monthly revenue paid to the player every HeldDividendDays: the slice's own margin (SaleTermCatalogue)
         public const int HeldDividendDays = 30;     // a month between a held startup's dividends
+        public const long HeldGone = -1;            // what the venture part answers for a startup that is gone (sold, failed, listed) or no longer held outright
+        public const long HeldPaused = -2;          // ...and for a startup it cannot read now (the venture part is switched off, or not up yet): nothing is known, so nothing is let go of
         public const int BoughtKeepMille = 600;     // per mille of a bought startup's customers who come over to a firm's product (Tech's VentureCatalogue.BoughtKeep; a check holds them equal)
 
         public static int Clamp(int v, int least, int most) => v < least ? least : v > most ? most : v;

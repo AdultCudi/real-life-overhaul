@@ -29,6 +29,20 @@ namespace RealLifeOverhaul.Economy.Holding
             return HoldingRules.BoardDue(f, Save.Day) ? null : "reallife_hold_desk_board_why_early";
         }
 
+        /// <summary>
+        /// Why the board's choices cannot be paid for, said before the hour of the sitting is spent (a key with no placeholder), or null: the integrate course costs a share of the pooled takings,
+        /// and cash short of it would only be found out when the sitting ended.
+        /// </summary>
+        internal string BoardEarly(int course)
+        {
+            if (!_running || _file == null || Save == null || course != 0)
+            {
+                return null;
+            }
+            long cost = HoldingRules.IntegrateCost(PooledTakings());
+            return cost > HoldingGame.Cash ? "reallife_hold_desk_board_early_cash" : null;
+        }
+
         /// <summary>The pooled members' last 30 days' takings, whole money.</summary>
         internal long PooledTakings()
         {

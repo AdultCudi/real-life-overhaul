@@ -229,6 +229,7 @@ namespace RealLifeOverhaul
                 };
                 def.Blocked = ask => Safe(() => HoldingDirector.Instance?.SignBlocked(ask.Place) ?? "reallife_hold_desk_sign_why_none", "reallife_hold_desk_sign_why_none", "HoldingLinks.SignBlocked");
                 def.Pick = (ask, step) => 0;
+                def.Early = (ask, choices) => Safe(() => HoldingDirector.Instance?.SignEarly(choices != null && choices.Length > 0 ? choices[0] : 0), null, "HoldingLinks.SignEarly");
                 def.Apply = (ask, choices) =>
                 {
                     HoldingDirector d = HoldingDirector.Instance;
@@ -276,6 +277,7 @@ namespace RealLifeOverhaul
                 def.Blocked = ask => Safe(() => HoldingDirector.Instance?.BoardBlocked(ask.Place) ?? "reallife_hold_desk_board_why_none",
                     "reallife_hold_desk_board_why_none", "HoldingLinks.BoardBlocked");
                 def.Pick = (ask, step) => step == 0 ? 1 : 1;
+                def.Early = (ask, choices) => Safe(() => HoldingDirector.Instance?.BoardEarly(choices != null && choices.Length > 0 ? choices[0] : 1), null, "HoldingLinks.BoardEarly");
                 def.Apply = (ask, choices) =>
                 {
                     HoldingDirector d = HoldingDirector.Instance;

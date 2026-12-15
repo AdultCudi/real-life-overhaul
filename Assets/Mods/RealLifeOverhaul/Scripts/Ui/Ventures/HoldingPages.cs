@@ -94,7 +94,7 @@ namespace RealLifeOverhaul.Ui
                 m.Runs = runs.ToArray();
                 return;
             }
-            m.HeroFigures = f.Signed
+            m.HeroFigures = !f.Founding
                 ? new[]
                 {
                     new UiFigureModel { Label = w.F("reallife_hold_row_pool", "reallife_hold_row_pool", "days", HoldingCatalogue.PoolWindow.ToString()), Value = w.Money(f.Pool30) },
@@ -138,8 +138,8 @@ namespace RealLifeOverhaul.Ui
             var left = new List<VentBlock>(14);
             var right = new List<VentBlock>(8);
             var lines = new List<HoldingLine>(14);
-            left.Add(VentBlock.Section(T(w, f.Signed ? "reallife_hold_ov_title_signed" : "reallife_hold_ov_title")));
-            if (f.Signed)
+            left.Add(VentBlock.Section(T(w, f.Founding ? "reallife_hold_ov_title" : "reallife_hold_ov_title_signed")));
+            if (!f.Founding)
             {
                 HoldingView.Group(f, hw, w.Money, lines);
             }
@@ -158,8 +158,12 @@ namespace RealLifeOverhaul.Ui
             }
             right.Add(VentBlock.Section(T(w, "reallife_hold_sec_how")));
             var actions = new List<UiActionModel>(3);
-            if (!f.Signed)
+            if (f.Founding)
             {
+                if (f.Signed)
+                {
+                    right.Add(VentBlock.Note(T(w, "reallife_hold_ov_dissolved"), UiRole.Warn));   // dissolved: no new seat was found in time; it can be signed again
+                }
                 right.Add(VentBlock.Note(T(w, "reallife_hold_ov_intro")));
                 right.Add(VentBlock.Note(T(w, "reallife_hold_ov_ledger")));
                 right.Add(VentBlock.Note(w.F("reallife_hold_ov_where", "reallife_hold_ov_where", "fee", w.Money(f.Fee))));
@@ -406,7 +410,7 @@ namespace RealLifeOverhaul.Ui
             if (!f.HasDraft)
             {
                 left.Add(VentBlock.Note(T(w, "reallife_hold_deals_empty")));
-                left.Add(VentBlock.Note(T(w, f.Signed ? "reallife_hold_deals_signed" : "reallife_hold_deals_unsigned")));
+                left.Add(VentBlock.Note(T(w, f.Founding ? "reallife_hold_deals_unsigned" : "reallife_hold_deals_signed")));
                 if (f.CanDraft)
                 {
                     left.Add(VentBlock.Buttons(Button(w, "reallife_hold_draft_button", UiButtonKind.Primary, UiIcon.Receipt, runs.Add(() => { act.Draft(); return true; }), f.InSession, true)));

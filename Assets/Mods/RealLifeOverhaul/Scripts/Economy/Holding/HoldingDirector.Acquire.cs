@@ -84,7 +84,8 @@ namespace RealLifeOverhaul.Economy.Holding
                 _offers.Add(new HoldingTarget
                 {
                     Kind = (int)DraftKind.BuyBusiness, Key = "b:" + r.Place, Name = r.Business, Where = r.Place, Ref = r.Rival, Seller = r.RivalName, Daily = r.Daily, GrowthBp = r.GrowthBp,
-                    Assets = r.Takeover, Base = q.Base, Fee = q.Fee, Price = q.Total, Blocked = room != PurchaseWhy.Ok, Why = room != PurchaseWhy.Ok ? HoldingText.T(BuyWhyKey(room)) : string.Empty,
+                    Assets = r.Takeover, Base = q.Base, Fee = q.Fee, Price = q.Total, Blocked = room != PurchaseWhy.Ok || r.Refused,
+                    Why = room != PurchaseWhy.Ok ? HoldingText.T(BuyWhyKey(room)) : r.Refused ? HoldingText.T("reallife_hold_why_takeover") : string.Empty,
                     Detail = HoldingText.T("reallife_hold_target_business", "seller", r.RivalName, "daily", HoldingGame.Money(r.Daily), "growth", HoldingView.Signed(r.GrowthBp))
                 });
             }
@@ -103,11 +104,12 @@ namespace RealLifeOverhaul.Economy.Holding
             {
                 HoldingStartup s = _startupRows[i];
                 PurchaseQuote q = HoldingRules.Quote(s.Price, false, 0, HoldingGame.Level);
+                PurchaseWhy why = held == PurchaseWhy.HeldFull && FirstFirm(s.Market).Length > 0 ? PurchaseWhy.Ok : held;   // the most held: only one a firm can take in is still on offer
                 _offers.Add(new HoldingTarget
                 {
                     Kind = (int)DraftKind.BuyStartup, Key = "s:" + Num(s.Id), Name = s.Name, Ref = Num(s.Id),
                     Seller = s.Founder, Daily = s.Mrr, Assets = s.Cash, Base = q.Base, Fee = q.Fee, Back = s.Back, Multiple = s.Multiple, Extra = s.Stage + ", " + s.Field, Price = q.Total,
-                    Blocked = held != PurchaseWhy.Ok && held != PurchaseWhy.HeldFull, Why = held != PurchaseWhy.Ok && held != PurchaseWhy.HeldFull ? HoldingText.T(BuyWhyKey(held)) : string.Empty,
+                    Blocked = why != PurchaseWhy.Ok, Why = why != PurchaseWhy.Ok ? HoldingText.T(BuyWhyKey(why)) : string.Empty,
                     Detail = HoldingText.T("reallife_hold_target_startup", "stage", s.Stage, "field", s.Field, "mrr", HoldingGame.Money(s.Mrr), "cash", HoldingGame.Money(s.Cash))
                 });
             }
@@ -150,6 +152,14 @@ namespace RealLifeOverhaul.Economy.Holding
             Sync(day, false);
             DraftKind kind = (DraftKind)t.Kind;
             PurchaseWhy why = HoldingRules.PurchaseCheck(_file, kind, false, 0, day, HoldingGame.InSession, out _);
+            string foldAt = string.Empty;
+            if (why == PurchaseWhy.HeldFull && kind == DraftKind.BuyStartup)
+            {
+                // the most startups are held: it can still be bought out to be folded into a firm, which holds nothing, so the paper is made already folded into the first firm that can take it
+                HoldingStartup first = SafeStartup(StartupIdOf(t));
+                foldAt = first != null ? FirstFirm(first.Market) : string.Empty;
+                why = foldAt.Length > 0 ? PurchaseWhy.Ok : why;
+            }
             if (why != PurchaseWhy.Ok)
             {
                 HoldingGame.Tell(NotificationType.Warning, BuyWhyKey(why), HoldingGame.Data("most", Num(HoldingCatalogue.HeldMost)));
@@ -166,6 +176,13 @@ namespace RealLifeOverhaul.Economy.Holding
                     Changed();
                     return false;
                 }
+                if (r.Refused)
+                {
+                    HoldingGame.Tell(NotificationType.Warning, "reallife_hold_why_takeover", null);   // the game's own takeover would refuse it: no paper is made to wait for it
+                    OffersStale();
+                    Changed();
+                    return false;
+                }
                 PurchaseQuote q = HoldingRules.Quote(HoldingRules.BusinessPrice(r.Takeover, r.GrowthBp), false, 0, HoldingGame.Level);
                 made = PutDraft((int)kind, r.Place, HoldingText.T("reallife_hold_deal_label_business", "name", r.Business, "seller", r.RivalName), q.Total);
                 if (made)
@@ -176,8 +193,7 @@ namespace RealLifeOverhaul.Economy.Holding
             }
             else
             {
-                int id = int.TryParse(t.Ref, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int n) ? n : 0;
-                HoldingStartup s = SafeStartup(id);
+                HoldingStartup s = SafeStartup(StartupIdOf(t));
                 if (s == null)
                 {
                     HoldingGame.Tell(NotificationType.Warning, "reallife_hold_buy_gone_startup", HoldingGame.Data("name", t.Name));
@@ -191,6 +207,8 @@ namespace RealLifeOverhaul.Economy.Holding
                 {
                     _file.Draft.StartupId = s.Id;
                     _file.Draft.Business = s.Name;
+                    _file.Draft.Straight = foldAt.Length > 0;
+                    _file.Draft.TechPlace = foldAt;
                 }
             }
             if (made)
@@ -198,6 +216,27 @@ namespace RealLifeOverhaul.Economy.Holding
                 OffersStale();
             }
             return made;
+        }
+
+        private static int StartupIdOf(HoldingTarget t)
+        {
+            return int.TryParse(t.Ref, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int n) ? n : 0;
+        }
+
+        // The first of the player's tech firms with a live product in a market, by place; empty when there is none.
+        private string FirstFirm(int market)
+        {
+            _firmRows.Clear();
+            try
+            {
+                HoldingBridges.StartupFirms?.Invoke(market, _firmRows);
+            }
+            catch (Exception e)
+            {
+                Logger?.Error(e);
+                _firmRows.Clear();
+            }
+            return _firmRows.Count > 0 ? _firmRows[0].Place : string.Empty;
         }
 
         /// <summary>The purchase on the paper priced now: false when what it is about is gone (the business is no longer the rival's, the startup was sold, failed or is held).</summary>
@@ -228,6 +267,40 @@ namespace RealLifeOverhaul.Economy.Holding
             return false;
         }
 
+        /// <summary>True while the game's own takeover would refuse the rival's business on the paper (an office business without its diploma, a rival landlord's building).</summary>
+        private static bool TakeoverRefusedNow(HoldingDraft d)
+        {
+            HoldingRival r = d.Kind == DraftKind.BuyBusiness ? SafeRival(d.Target, d.Seller, d.Business) : null;
+            return r != null && r.Refused;
+        }
+
+        /// <summary>False while a startup on the paper is to be folded into a firm that has no live product in the startup's market any more (the market is the paper's second number).</summary>
+        private bool FoldStillOpen(HoldingDraft d)
+        {
+            if (d.Kind != DraftKind.BuyStartup || !d.Straight || d.TechPlace.Length == 0)
+            {
+                return true;
+            }
+            _firmRows.Clear();
+            try
+            {
+                HoldingBridges.StartupFirms?.Invoke(d.B, _firmRows);
+            }
+            catch (Exception e)
+            {
+                Logger?.Error(e);
+                _firmRows.Clear();
+            }
+            for (int i = 0; i < _firmRows.Count; i++)
+            {
+                if (string.Equals(_firmRows[i].Place, d.TechPlace, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private static bool IsPurchase(HoldingDraft d) => d.Kind == DraftKind.BuyBusiness || d.Kind == DraftKind.BuyStartup;
 
         /// <summary>
@@ -239,12 +312,13 @@ namespace RealLifeOverhaul.Economy.Holding
             {
                 return false;
             }
-            bool straight = d.Kind == DraftKind.BuyBusiness && d.Straight && d.A > 0;
-            if (HoldingRules.PurchaseCheck(_file, d.Kind, straight, d.A, Save.Day, HoldingGame.InSession, out _) != PurchaseWhy.Ok)
+            bool merged = d.Kind == DraftKind.BuyBusiness && d.Straight && d.A > 0;
+            bool folded = d.Kind == DraftKind.BuyStartup && d.Straight && d.TechPlace.Length > 0;   // a startup folded into a firm adds nothing to the startups held
+            if (HoldingRules.PurchaseCheck(_file, d.Kind, merged || folded, d.A, Save.Day, HoldingGame.InSession, out _) != PurchaseWhy.Ok)
             {
                 return false;
             }
-            return !straight || !InvestorsIn(d.A);
+            return !merged || !InvestorsIn(d.A);
         }
 
         // ------------------------------------------------------------------------------------------------- keeping it apart or merging it in
@@ -330,11 +404,12 @@ namespace RealLifeOverhaul.Economy.Holding
             {
                 at = facts.Joins[i].Chosen ? i : at;
             }
+            bool apartOk = HoldingRules.PurchaseCheck(_file, d.Kind, false, 0, Save.Day, HoldingGame.InSession, out _) != PurchaseWhy.HeldFull;   // at the most startups held one is only folded in
             HoldingJoin pick = null;
             for (int step = 1; step <= facts.Joins.Count && pick == null; step++)
             {
                 HoldingJoin j = facts.Joins[(at + step) % facts.Joins.Count];
-                pick = j.Kind == 1 && j.Why != MergeWhy.Ok ? null : j;
+                pick = (j.Kind == 1 && j.Why != MergeWhy.Ok) || (j.Kind == 0 && !apartOk) ? null : j;
             }
             if (pick == null || ReferenceEquals(pick, facts.Joins[at]))
             {
@@ -502,7 +577,7 @@ namespace RealLifeOverhaul.Economy.Holding
             {
                 HoldingRules.Hold(f, s.Id, s.Name, q.Base - done.Back, day);
                 f.Add(LogKind.StartupHeld, day, s.Name, q.Base, dividend);
-                key = "reallife_hold_sign_startup_held";
+                key = done.Back > 0 ? "reallife_hold_sign_startup_held" : "reallife_hold_sign_startup_held_plain";   // no line of the player's own in it: nothing came back to say
             }
             f.Add(LogKind.DraftSigned, day, d.Label, q.Total + hallFee);
             pairs = new[]
@@ -527,6 +602,10 @@ namespace RealLifeOverhaul.Economy.Holding
             if (!IsPurchase(f.Draft) || PurchaseNow(f.Draft, out _))
             {
                 return;
+            }
+            if (f.Draft.Kind == DraftKind.BuyStartup && !StartupsRun())
+            {
+                return;   // the venture part is off: it lists no startup, but none has been sold; the paper waits (its quote lapses as ever)
             }
             HoldingDraft d = f.Draft;
             string label = d.Label, who = string.Empty;
@@ -561,7 +640,11 @@ namespace RealLifeOverhaul.Economy.Holding
             {
                 HeldStartup h = f.Held[i];
                 long monthly = SafeMonthly(h.Id);
-                if (monthly < 0)
+                if (HoldingRules.HeldIsPaused(monthly))
+                {
+                    continue;   // the venture part is off: nothing can be read, so nothing is let go of and no dividend is paid; the month's dividend is due the day it is back
+                }
+                if (HoldingRules.HeldIsGone(monthly))
                 {
                     f.Add(LogKind.HeldGone, day, h.Name);
                     HoldingRules.Release(f, h.Id);
@@ -599,16 +682,29 @@ namespace RealLifeOverhaul.Economy.Holding
             }
         }
 
-        private static long SafeMonthly(int id)
+        private static bool StartupsRun()
         {
             try
             {
-                return HoldingBridges.HeldMonthly != null ? HoldingBridges.HeldMonthly(id) : -1;
+                return HoldingBridges.StartupsRun == null || HoldingBridges.StartupsRun();
             }
             catch (Exception e)
             {
                 Logger?.Error(e);
-                return -1;
+                return false;
+            }
+        }
+
+        private static long SafeMonthly(int id)
+        {
+            try
+            {
+                return HoldingBridges.HeldMonthly != null ? HoldingBridges.HeldMonthly(id) : HoldingCatalogue.HeldPaused;
+            }
+            catch (Exception e)
+            {
+                Logger?.Error(e);
+                return HoldingCatalogue.HeldPaused;
             }
         }
 
@@ -629,7 +725,8 @@ namespace RealLifeOverhaul.Economy.Holding
                 long monthly = SafeMonthly(h.Id);
                 f.HeldList.Add(new HoldingHeldFacts
                 {
-                    Id = h.Id, Name = h.Name, Paid = h.Paid, Monthly = Math.Max(0, monthly), Dividend = HoldingRules.HeldDividend(monthly), In = HoldingRules.DividendIn(h, day), Gone = monthly < 0
+                    Id = h.Id, Name = h.Name, Paid = h.Paid, Monthly = Math.Max(0, monthly), Dividend = HoldingRules.HeldDividend(monthly), In = HoldingRules.DividendIn(h, day),
+                    Gone = HoldingRules.HeldIsGone(monthly)
                 });
             }
         }

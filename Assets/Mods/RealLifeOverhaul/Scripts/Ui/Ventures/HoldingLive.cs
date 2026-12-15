@@ -86,6 +86,16 @@ namespace RealLifeOverhaul.Ui
                 _facts.Partners.Clear();
                 _facts.Synergies.Clear();
             }
+            else if (v.Tab == HoldingPages.TabCompanies)
+            {
+                // the business whose partners are asked for is read from the facts of this very write (the first of a session, or after a notice that opened this tab, has none from a write before)
+                int entity = HoldingPages.PartnerEntity(v, _facts);
+                if (entity != _facts.PartnersFor)
+                {
+                    _facts.PartnersFor = entity;
+                    d.Facts(_facts);
+                }
+            }
             HoldingPages.Fill(m, v, _facts, this, _words);
         }
 

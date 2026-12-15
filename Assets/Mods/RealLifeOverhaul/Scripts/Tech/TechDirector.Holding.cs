@@ -195,12 +195,27 @@ namespace RealLifeOverhaul.Tech
             return best;
         }
 
-        /// <summary>A held startup's recurring revenue a month, whole money at today's prices; -1 when it is gone or no longer held outright.</summary>
+        /// <summary>
+        /// The answers of <see cref="HeldMonthly"/> for a startup that is gone and for one it cannot read: the holding company's HoldingCatalogue.HeldGone and HeldPaused (a check holds them equal).
+        /// </summary>
+        internal const long HeldGoneAnswer = -1, HeldPausedAnswer = -2;
+
+        /// <summary>
+        /// A held startup's recurring revenue a month, whole money at today's prices; -1 when it is gone or no longer held outright, -2 while the venture part is not running (nothing can be
+        /// read, so the startup is neither gone nor paid).
+        /// </summary>
         internal long HeldMonthly(int id)
         {
-            Startup s = _ventureOn && _venture != null ? _venture.StartupOf(id) : null;
-            return s != null && s.Alive && VentureRules.HeldWhole(s) ? Whole(s.Mrr) : -1;
+            if (!_ventureOn || _venture == null)
+            {
+                return HeldPausedAnswer;
+            }
+            Startup s = _venture.StartupOf(id);
+            return s != null && s.Alive && VentureRules.HeldWhole(s) ? Whole(s.Mrr) : HeldGoneAnswer;
         }
+
+        /// <summary>True while the venture part runs: the startups of the city can be read and bought, and a startup held can be told gone.</summary>
+        internal bool StartupsRun => _ventureOn && _venture != null;
 
         /// <summary>A held startup's dividend paid to the player, whole money: taxed as a stock's dividend is, as the dividend of a stake kept in a sale is.</summary>
         internal void HoldingDividend(string name, long money)

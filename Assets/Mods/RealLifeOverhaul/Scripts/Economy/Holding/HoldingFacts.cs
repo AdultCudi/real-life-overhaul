@@ -114,6 +114,9 @@ namespace RealLifeOverhaul.Economy.Holding
         // The group.
         public bool Signed;
         public GroupState State;
+
+        /// <summary>True while the group is to be founded: it was never signed, or it was dissolved (no new seat in time) and can be signed again.</summary>
+        public bool Founding => !Signed || State == GroupState.Dissolved;
         public string HqPlace = string.Empty, HqName = string.Empty;
         public int UnseatLeft;
         public int Companies, Subs;

@@ -33,6 +33,7 @@ namespace RealLifeOverhaul
                 HoldingBridges.StartupFirms = StartupFirms;
                 HoldingBridges.StartupBuy = StartupBuy;
                 HoldingBridges.HeldMonthly = HeldMonthly;
+                HoldingBridges.StartupsRun = StartupsRun;
                 HoldingBridges.Dividend = Dividend;
                 RivalryBridges.Held = HoldingDirector.IsHeld;
             }
@@ -67,7 +68,7 @@ namespace RealLifeOverhaul
                 return new HoldingRival
                 {
                     Place = place, Business = ServicesStore.Clean(reg.BusinessName), Rival = rival, RivalName = rivalName, Daily = daily, GrowthBp = Growth(reg),
-                    Takeover = (long)Math.Round(takeover), Culture = (int)VenturesCatalogue.SectorOf(reg.businessTypeName)
+                    Takeover = (long)Math.Round(takeover), Culture = (int)VenturesCatalogue.SectorOf(reg.businessTypeName), Refused = ServicesGame.TakeoverRefused(reg)
                 };
             }
 
@@ -261,12 +262,25 @@ namespace RealLifeOverhaul
             {
                 try
                 {
-                    return TechDirector.Instance != null ? TechDirector.Instance.HeldMonthly(id) : -1;
+                    return TechDirector.Instance != null ? TechDirector.Instance.HeldMonthly(id) : HoldingCatalogue.HeldPaused;
                 }
                 catch (Exception e)
                 {
                     Fault("HoldingLinks.HeldMonthly", e);
-                    return -1;
+                    return HoldingCatalogue.HeldPaused;
+                }
+            }
+
+            private static bool StartupsRun()
+            {
+                try
+                {
+                    return TechDirector.Instance != null && TechDirector.Instance.StartupsRun;
+                }
+                catch (Exception e)
+                {
+                    Fault("HoldingLinks.StartupsRun", e);
+                    return false;
                 }
             }
 

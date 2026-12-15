@@ -37,7 +37,7 @@ A feature makes a `SessionDef` and adds it to `SessionRegistry` in its wiring:
 - `Types`: the business types it is held at; `EveryDays`: due again so many days after it was held; `Hour`: when a manager holds it.
 - `OwnDesk` and `DesksLeast`: the furniture. The office must have so many computer workstations with chairs (the game's `DesktopWorkstationController`, or a `WorkstationController` with a chair, as the ready-made designs and the player's own fit-out give), one of them nobody is rostered at in the business's week: the owner's desk. Without them the panel says what is missing.
 - `Steps`: one to three choices each (the game's panel has three keys besides Cancel), each with its name, a line of what it gives and costs, and the minutes it adds.
-- `Blocked(ask)`: why it cannot be held now, or null. `Pick(ask, step)`: the sound choice, which a manager makes and a Going Public session takes. `Apply(ask, choices)`: the feature's callback, returning the notice's words and an effect (two figures and days) kept with the record and read back by `SessionDirector.Effect`.
+- `Blocked(ask)`: why it cannot be held now, or null. `Early(ask, choices)`: why the choices made cannot be applied, or null, asked in `SessionDirector.Begins` before the time at the desk begins (a key with no placeholder), so that a choice that cannot be paid for is refused before an hour is spent on it. `Pick(ask, step)`: the sound choice, which a manager makes and a Going Public session takes. `Apply(ask, choices)`: the feature's callback, returning the notice's words and an effect (two figures and days) kept with the record and read back by `SessionDirector.Effect`.
 
 ## At the desk
 

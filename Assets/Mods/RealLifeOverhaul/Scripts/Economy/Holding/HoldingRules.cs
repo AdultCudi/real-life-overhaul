@@ -365,14 +365,21 @@ namespace RealLifeOverhaul.Economy.Holding
             f.Care = Care.Nothing;
         }
 
-        /// <summary>The group is signed at a head office (the first time or a new seat).</summary>
+        /// <summary>
+        /// True while the group is still to be founded: there is no record yet, it was never signed, or it was dissolved because no new seat was found in time. A dissolved group is signed
+        /// again by the incorporation, which seats it with the businesses and the startups it kept.
+        /// </summary>
+        public static bool NeedsFounding(HoldingFile f) => f == null || !f.Signed || f.State == GroupState.Dissolved;
+
+        /// <summary>The group is signed at a head office (the first time, a new seat, or again after it was dissolved).</summary>
         public static void Seat(HoldingFile f, string hq, int day)
         {
             f.HqPlace = hq ?? string.Empty;
-            if (f.Incorporated < 0)
+            if (f.Incorporated < 0 || f.State == GroupState.Dissolved)
             {
-                f.Incorporated = day;
+                f.Incorporated = f.Incorporated < 0 ? day : f.Incorporated;
                 f.NextBoard = day + HoldingCatalogue.BoardEveryDays;
+                f.LastBoard = -1;
             }
             f.State = GroupState.Seated;
             f.UnseatedFrom = 0;
@@ -459,7 +466,7 @@ namespace RealLifeOverhaul.Economy.Holding
             }
             if (d.Kind == DraftKind.Incorporate)
             {
-                if (f.Signed)
+                if (!NeedsFounding(f))
                 {
                     return Refuse.NoDraft;
                 }

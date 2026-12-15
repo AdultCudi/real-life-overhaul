@@ -40,7 +40,7 @@ namespace RealLifeOverhaul.Economy.Holding
 
         private void UnlockWatchQuiet()
         {
-            _unlockWas = UnlockNow(out _, out _, out _).All && (_file == null || !_file.Signed);
+            _unlockWas = UnlockNow(out _, out _, out _).All && HoldingRules.NeedsFounding(_file);
             _unlockKnown = true;
         }
 
@@ -87,7 +87,7 @@ namespace RealLifeOverhaul.Economy.Holding
             f.HqPlace = g != null ? g.HqPlace : string.Empty;
             f.HqName = g != null && g.Signed ? HqNameOf(g.HqPlace) : string.Empty;
             f.UnseatLeft = HoldingRules.UnseatLeft(g, day);
-            f.CanDraft = !f.Signed && f.Unlock.All && (g == null || !g.Draft.Any);
+            f.CanDraft = f.Founding && f.Unlock.All && (g == null || !g.Draft.Any);
             f.Companies = f.Subs = f.Held = 0;
             f.Pool30 = 0;
             f.Covered = f.Strained = false;

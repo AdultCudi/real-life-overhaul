@@ -25,6 +25,7 @@ internal static partial class Program
         HoldingDealSourceChecks();
         HoldingDealTextChecks();
         HoldingDealTimingChecks();
+        HoldingMendAll();   // what the review of the holding company mended (HoldingMendChecks.cs)
     }
 
     // ------------------------------------------------------------------------------------------------- check 8: the prices

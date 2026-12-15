@@ -58,7 +58,7 @@ namespace RealLifeOverhaul.Economy.Holding
         private void UnlockWatch()
         {
             UnlockResult u = UnlockNow(out _, out _, out _);
-            bool met = u.All && (_file == null || !_file.Signed);
+            bool met = u.All && HoldingRules.NeedsFounding(_file);
             if (_unlockKnown && met && !_unlockWas && (_file == null || !_file.Draft.Any))
             {
                 HoldingGame.Tell(NotificationType.Info, "reallife_hold_note_unlocked", HoldingGame.Data("days", Num(HoldingCatalogue.UnlockDays)), () => Open(TabOverview));

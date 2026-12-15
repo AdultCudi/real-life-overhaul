@@ -409,12 +409,35 @@ namespace RealLifeOverhaul.Sessions
             {
                 return need == SessionNeed.Desks ? "reallife_session_refused_desks" : "reallife_session_status_own_desk";
             }
-            string blocked = Blocked(def, Ask(_here, SessionGame.Day, SessionGame.Hour, false, null, 100));
+            SessionAsk ask = Ask(_here, SessionGame.Day, SessionGame.Hour, false, null, 100);
+            string blocked = Blocked(def, ask);
             if (blocked != null)
             {
                 return blocked;
             }
-            return Due(def) ? null : "reallife_session_refused_not_due";
+            if (!Due(def))
+            {
+                return "reallife_session_refused_not_due";
+            }
+            return EarlyRefusal(def, ask, choices);
+        }
+
+        // Why the choices cannot be applied, said before the time is sat (a key), or null; a fault in the feature's own test counts as no refusal: the callback checks again when it applies them.
+        private static string EarlyRefusal(SessionDef def, SessionAsk ask, int[] choices)
+        {
+            if (def.Early == null)
+            {
+                return null;
+            }
+            try
+            {
+                return def.Early(ask, choices);
+            }
+            catch (Exception e)
+            {
+                Logger?.Error(e);
+                return null;
+            }
         }
 
         /// <summary>

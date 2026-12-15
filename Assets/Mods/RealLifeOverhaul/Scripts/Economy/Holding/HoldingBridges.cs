@@ -36,6 +36,7 @@ namespace RealLifeOverhaul.Economy.Holding
         public int GrowthBp;            // that week against the week before, basis points; 0 with under two weeks of figures
         public long Takeover;           // the game's own price for taking it over (revenue and assets)
         public int Culture;             // the Ventures sector of its type, as a subsidiary's culture
+        public bool Refused;            // the game's own takeover would refuse it now (an office business without its diploma, a rival landlord's building)
     }
 
     /// <summary>A startup of the city as the Deals page offers it, read by the wiring from the venture part (whole money at today's prices).</summary>
@@ -127,8 +128,14 @@ namespace RealLifeOverhaul.Economy.Holding
         /// </summary>
         public static Func<int, long, string, HoldingBought> StartupBuy;
 
-        /// <summary>A held startup's recurring revenue a month, whole money at today's prices; -1 when it is gone or no longer held outright. Default: -1.</summary>
+        /// <summary>
+        /// A held startup's recurring revenue a month, whole money at today's prices; <see cref="HoldingCatalogue.HeldGone"/> (-1) when it is gone or no longer held outright,
+        /// <see cref="HoldingCatalogue.HeldPaused"/> (-2) while the venture part cannot be read (it is switched off). Default: paused, so nothing is let go of.
+        /// </summary>
         public static Func<int, long> HeldMonthly;
+
+        /// <summary>True while the venture part runs, so that a startup it does not list is gone; false while it is off, when a paper for a startup waits. Default: true.</summary>
+        public static Func<bool> StartupsRun;
 
         /// <summary>A held startup's dividend paid to the player (its name, whole money), taxed as a dividend. Default: nothing.</summary>
         public static Action<string, long> Dividend;
@@ -176,6 +183,7 @@ namespace RealLifeOverhaul.Economy.Holding
             StartupFirms = null;
             StartupBuy = null;
             HeldMonthly = null;
+            StartupsRun = null;
             Dividend = null;
         }
     }

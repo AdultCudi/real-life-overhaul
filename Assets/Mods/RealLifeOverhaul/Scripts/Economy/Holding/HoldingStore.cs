@@ -28,6 +28,29 @@ namespace RealLifeOverhaul.Economy.Holding
     {
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
+        /// <summary>
+        /// Puts the group's line into the save's data while it is worth one (signed, or a paper stands), and takes it out when a record that was kept has nothing left to keep (a paper discarded, a
+        /// group put back by a test: <paramref name="lineGone"/>), so that an old line cannot come back on the next load. With no record read or made at all, a line that cannot be read is left
+        /// as it is. True while a line stands for it.
+        /// </summary>
+        public static bool Keep(Dictionary<string, string> data, string key, HoldingFile f, bool lineGone)
+        {
+            if (data == null)
+            {
+                return false;
+            }
+            if (HoldingRules.WorthKeeping(f))
+            {
+                data[key] = Write(f);
+                return true;
+            }
+            if (f != null || lineGone)
+            {
+                data.Remove(key);
+            }
+            return false;
+        }
+
         /// <summary>The group of this save; null if the save has none or its line cannot be read.</summary>
         public static HoldingFile Load(Dictionary<string, string> data, string key, out int version)
         {

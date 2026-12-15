@@ -202,6 +202,10 @@ namespace RealLifeOverhaul.Economy.Holding
                     return w("reallife_hold_why_session");
                 case Refuse.Ineligible:
                     return w("reallife_hold_why_ineligible");
+                case Refuse.Takeover:
+                    return w("reallife_hold_why_takeover");
+                case Refuse.Firm:
+                    return w("reallife_hold_why_firm");
                 default:
                     return w("reallife_hold_why_none");
             }

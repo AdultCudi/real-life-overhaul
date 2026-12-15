@@ -16,7 +16,7 @@ namespace RealLifeOverhaul.Economy.Holding
         {
             HoldingFacts f = _facts;
             _lines.Clear();
-            if (f.Signed)
+            if (!f.Founding)
             {
                 HoldingView.Group(f, HoldingText.Words, Money, _lines);
             }
@@ -25,14 +25,18 @@ namespace RealLifeOverhaul.Economy.Holding
                 HoldingView.Requirements(f, HoldingText.Words, Money, _lines);
             }
             Lines(_lines);
-            box.Title(HoldingText.T(f.Signed ? "reallife_hold_ov_title_signed" : "reallife_hold_ov_title"));
+            box.Title(HoldingText.T(f.Founding ? "reallife_hold_ov_title" : "reallife_hold_ov_title_signed"));
             if (f.InSession)
             {
                 box.Line(HoldingText.T("reallife_hold_why_session"), CellTone.Yellow);
             }
             Transform buttons;
-            if (!f.Signed)
+            if (f.Founding)
             {
+                if (f.Signed)
+                {
+                    box.Line(HoldingText.T("reallife_hold_ov_dissolved"), CellTone.Red);   // dissolved: no new seat was found in time; it can be signed again
+                }
                 box.Note(HoldingText.T("reallife_hold_ov_intro"));
                 box.Note(HoldingText.T("reallife_hold_ov_ledger"));
                 box.Note(HoldingText.T("reallife_hold_ov_where", "fee", Money(f.Fee)));
@@ -354,7 +358,7 @@ namespace RealLifeOverhaul.Economy.Holding
             if (!f.HasDraft)
             {
                 box.Note(HoldingText.T("reallife_hold_deals_empty"));
-                box.Note(HoldingText.T(f.Signed ? "reallife_hold_deals_signed" : "reallife_hold_deals_unsigned"));
+                box.Note(HoldingText.T(f.Founding ? "reallife_hold_deals_unsigned" : "reallife_hold_deals_signed"));
                 if (f.CanDraft && !f.InSession)
                 {
                     buttons = box.ButtonRow();

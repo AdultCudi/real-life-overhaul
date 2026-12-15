@@ -129,6 +129,9 @@ namespace RealLifeOverhaul.Economy.Holding
 
         // ------------------------------------------------------------------------------------------------- startups held
 
+        /// <summary>True while the group's record is worth a line in the save: it is signed, or a paper stands. Anything else is taken out of the save, so that it cannot come back.</summary>
+        public static bool WorthKeeping(HoldingFile f) => f != null && (f.Signed || f.Draft.Any);
+
         /// <summary>The startup the group holds with an id; null for none.</summary>
         public static HeldStartup HeldOf(HoldingFile f, int id)
         {
@@ -159,6 +162,34 @@ namespace RealLifeOverhaul.Economy.Holding
         {
             HeldStartup h = HeldOf(f, id);
             return h != null && f.Held.Remove(h);
+        }
+
+        /// <summary>
+        /// True when the venture part says a held startup is gone for good (<see cref="HoldingCatalogue.HeldGone"/>): sold to a listed company, failed, listed or no longer held outright. A
+        /// startup it cannot read now (<see cref="HoldingCatalogue.HeldPaused"/>, the venture part is off) is not gone: it stays held, with no dividend, until the part is back.
+        /// </summary>
+        public static bool HeldIsGone(long monthly) => monthly == HoldingCatalogue.HeldGone;
+
+        /// <summary>True when a held startup's figures cannot be read now: no dividend is paid and nothing is let go of.</summary>
+        public static bool HeldIsPaused(long monthly) => monthly < 0 && monthly != HoldingCatalogue.HeldGone;
+
+        /// <summary>
+        /// The base the town hall at a signing is charged on. A purchase pays it on the price now, which the page shows and the desk takes; a paper of the group's own (the incorporation, a new
+        /// seat) on its fee, a merger or demerger on the price quoted.
+        /// </summary>
+        public static long HallBase(DraftKind kind, long quoted, long now, long registerFee)
+        {
+            switch (kind)
+            {
+                case DraftKind.BuyBusiness:
+                case DraftKind.BuyStartup:
+                    return Math.Max(0, now);
+                case DraftKind.Incorporate:
+                case DraftKind.Reseat:
+                    return Math.Max(quoted, registerFee);
+                default:
+                    return quoted;
+            }
         }
 
         /// <summary>A held startup's dividend for a month: its share of the monthly revenue, whole money.</summary>

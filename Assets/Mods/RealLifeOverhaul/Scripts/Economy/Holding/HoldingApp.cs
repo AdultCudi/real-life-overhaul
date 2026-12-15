@@ -165,7 +165,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 }
                 else
                 {
-                    UiClone.Words(_shell.Header, HoldingText.T(_facts.Signed ? "reallife_hold_headline" : "reallife_hold_headline_unsigned", "companies", _facts.Companies.ToString(),
+                    UiClone.Words(_shell.Header, HoldingText.T(_facts.Founding ? "reallife_hold_headline_unsigned" : "reallife_hold_headline", "companies", _facts.Companies.ToString(),
                         "pool", HoldingText.Money(_facts.Pool30), "have", _facts.ShopsNow.ToString(), "need", HoldingCatalogue.UnlockShops.ToString()));
                     switch (_tab)
                     {

@@ -33,7 +33,7 @@ namespace RealLifeOverhaul.Economy.Holding
         {
             if (_beforeTests == null)
             {
-                _beforeTests = _file != null && (_file.Signed || _file.Draft.Any) ? HoldingStore.Write(_file) : NoneBefore;
+                _beforeTests = HoldingRules.WorthKeeping(_file) ? HoldingStore.Write(_file) : NoneBefore;
             }
         }
 
@@ -76,7 +76,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 BeforeTest();
                 HoldingFile f = Make();
                 int day = Save.Day;
-                if (!f.Signed)
+                if (HoldingRules.NeedsFounding(f))
                 {
                     HoldingRules.Seat(f, hq.Place, day);
                     f.Add(LogKind.Incorporated, day, hq.Name, 0);
@@ -112,7 +112,7 @@ namespace RealLifeOverhaul.Economy.Holding
                     TestRefusals.TellKey(Logger, "Holding draft", "reallife_hold_test_no_hq");
                     return;
                 }
-                if (_file != null && _file.Signed)
+                if (!HoldingRules.NeedsFounding(_file))
                 {
                     TestRefusals.TellKey(Logger, "Holding draft", "reallife_hold_note_signed_already");
                     return;
@@ -242,6 +242,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 if (before == NoneBefore)
                 {
                     _file = null;
+                    _lineGone = true;
                 }
                 else
                 {
@@ -289,6 +290,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 Fault("the save tools", e);
             }
             _file = null;
+            _lineGone = false;
             _beforeTests = null;
             _skipRequirements = false;
         }

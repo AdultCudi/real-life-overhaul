@@ -25,7 +25,7 @@ namespace RealLifeOverhaul.Economy.Holding
             }
             ReadGame(Save.Day);
             UnlockResult u = UnlockNow(out _, out _, out HoldingHq hq);
-            if (_file != null && _file.Signed)
+            if (!HoldingRules.NeedsFounding(_file))
             {
                 why = "reallife_hold_note_signed_already";
             }
@@ -166,6 +166,14 @@ namespace RealLifeOverhaul.Economy.Holding
             {
                 return Refuse.Ineligible;   // no room for it, or the company it was to be merged into has gone into a rest or is full
             }
+            if (r == Refuse.None && TakeoverRefusedNow(f.Draft))
+            {
+                return Refuse.Takeover;   // the game's own takeover would refuse it, as the page says before any time is spent at the desk
+            }
+            if (r == Refuse.None && !FoldStillOpen(f.Draft))
+            {
+                return Refuse.Firm;   // the firm the startup was to be folded into has lost its live product in that market
+            }
             return r;
         }
 
@@ -218,9 +226,33 @@ namespace RealLifeOverhaul.Economy.Holding
                     return "reallife_hold_desk_sign_why_seat";
                 case Refuse.Ineligible:
                     return "reallife_hold_desk_sign_why_ineligible";
+                case Refuse.Takeover:
+                    return "reallife_hold_desk_sign_why_takeover";
+                case Refuse.Firm:
+                    return "reallife_hold_desk_sign_why_firm";
                 default:
                     return "reallife_hold_desk_sign_why_none";
             }
+        }
+
+        /// <summary>
+        /// Why the paper cannot be paid for with the town hall, said before the ninety minutes of it are spent (a key with no placeholder), or null: the price and the hall's fee together must
+        /// be in the cash, which the desk's own page (<see cref="SignBlocked"/>) does not ask of the hall.
+        /// </summary>
+        internal string SignEarly(int choice)
+        {
+            if (choice != 1 || !_running || _file == null || !_file.Draft.Any || Save == null)
+            {
+                return null;
+            }
+            HoldingDraft d = _file.Draft;
+            if (d.Kind == DraftKind.BuyStartup && !d.Straight)
+            {
+                return null;   // a startup held has no staff to tell: it has no town hall
+            }
+            long now = PriceNow(d);
+            long hall = HoldingRules.TownHallFee(HoldingRules.HallBase(d.Kind, d.Price, now, HoldingRules.IncorporateFee(HoldingGame.Level)));
+            return now >= 0 && HoldingGame.Cash < now + hall ? "reallife_hold_desk_sign_early_cash" : null;
         }
 
         /// <summary>
@@ -267,8 +299,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 return false;
             }
             bool hall = choice == 1 && !(d.Kind == DraftKind.BuyStartup && !d.Straight);   // a startup held has no staff to tell: nothing to hold a town hall for
-            bool own = d.Kind == DraftKind.Incorporate || d.Kind == DraftKind.Reseat;
-            long hallFee = hall ? HoldingRules.TownHallFee(own ? Math.Max(d.Price, HoldingRules.IncorporateFee(HoldingGame.Level)) : d.Price) : 0;
+            long hallFee = hall ? HoldingRules.TownHallFee(HoldingRules.HallBase(d.Kind, d.Price, now, HoldingRules.IncorporateFee(HoldingGame.Level))) : 0;   // on the price the page shows
             if (HoldingGame.Cash < now + hallFee)
             {
                 key = "reallife_hold_desk_sign_why_cash";

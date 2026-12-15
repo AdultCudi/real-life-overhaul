@@ -42,6 +42,7 @@ namespace RealLifeOverhaul.Economy.Holding
 
         private HoldingFile _file;
         private string _beforeTests;        // the group's line before the first test tool changed it; null with no test change in place
+        private bool _lineGone;             // the test tool put back "no group": the line a test made is taken out of the save at the next write
         private bool _running;
         private bool _broken;               // a fault: off for the session
         private bool _question, _taxLate;
@@ -275,10 +276,8 @@ namespace RealLifeOverhaul.Economy.Holding
             {
                 save.modData = new Dictionary<string, string>();
             }
-            if (_file != null && (_file.Signed || _file.Draft.Any))
-            {
-                save.modData[HoldingCatalogue.Key] = HoldingStore.Write(_file);
-            }
+            HoldingStore.Keep(save.modData, HoldingCatalogue.Key, _file, _lineGone);
+            _lineGone = false;
             if (_beforeTests != null)
             {
                 save.modData[HoldingCatalogue.TestKey] = _beforeTests;
