@@ -42,6 +42,7 @@ internal static partial class Program
               && host.Contains("_back()") && host.Contains("Guard.Fail(FrameGuard, e, null)") && host.Contains("UiHostRules.Above("),
             "ui host: the host binds over switched off screens, looks again, follows the menu's fade, hands a call back, falls back on a fault and stands just above the screen");
         ShellBoxChecks(folder);
+        CardAnswerChecks(folder);
         string kit = File.ReadAllText(System.IO.Path.Combine(folder, "Contacts", "ContactsKit.cs"));
         Check(kit.Contains("new UiGameHost(new ContactsGameScreen())") && kit.Contains("StepAside(") && kit.Contains("\"Layout 30-70\""),
             "ui host: Contacts runs on the host, its layout the one leaf it hides, its call handed back by the host");
@@ -198,6 +199,48 @@ internal static partial class Program
             Walks.Add(box);
             return Built_.Contains(box);
         }
+    }
+
+    // Every button of a question card gives the answer its own words say, pressed as it is drawn: the card hands back a button's place on it, and the mod's
+    // own questions come doing answer first. Played with that place taken for the answer, Cancel ran the reset of the mod's data and its button did nothing.
+    private static void CardAnswerChecks(string folder)
+    {
+        string[][] questions = { new[] { "OK" }, new[] { "Back up and reset", "Cancel" }, new[] { "Do it", "Something else", "Cancel" } };
+        foreach (string[] labels in questions)
+        {
+            foreach (bool danger in new[] { false, true })
+            {
+                var m = new UiCardModel { Title = "Question", Body = "What it means.", Buttons = UiCard.Answers(labels, danger) };
+                m.Focus = danger && m.Buttons.Length > 1 ? 0 : -1;
+                var s = new UiScene();
+                UiCard.Lay(s, m, UiFrame.FullMenu(16f / 9f), true, UiDefaultKeys.Keyboard);
+                int pressed = 0, right = 0, focus = -1, back = -1;
+                for (int i = 0; i < s.ItemCount; i++)
+                {
+                    int said = s.Items[i].Kind == UiKind.Text && s.Items[i].Node >= 0 && s.Nodes[s.Items[i].Node].Command == UiCard.ButtonCommand
+                        ? System.Array.FindIndex(labels, l => string.Equals(l, s.Items[i].Text, System.StringComparison.OrdinalIgnoreCase)) : -1;
+                    if (said < 0)
+                    {
+                        continue;
+                    }
+                    UiNode node = s.Nodes[s.Items[i].Node];
+                    int answer = UiCard.AnswerAt(m, node.Arg);
+                    pressed++;
+                    right += answer == said ? 1 : 0;
+                    focus = s.Items[i].Node == s.FocusFirst ? answer : focus;
+                    back = node.Key == UiAction.Back ? answer : back;
+                }
+                string of = "ui card: " + labels.Length + " answer(s)" + (danger ? ", a danger" : string.Empty);
+                Check(pressed == labels.Length && right == pressed, of + ": every button drawn gives the answer its words say (" + right + " of " + pressed + ")");
+                Check(labels.Length == 1 || back == labels.Length - 1, of + ": the Back key stands on the way back (answer " + back + ")");
+                Check(!danger || labels.Length == 1 || focus == labels.Length - 1, of + ": the keys start on the way back (answer " + focus + ")");
+                Check(UiCard.AnswerAt(m, -1) == -1 && UiCard.AnswerAt(m, labels.Length) == -1, of + ": a place the card does not have gives no answer");
+            }
+        }
+        string mod = File.ReadAllText(System.IO.Path.Combine(folder, "Shell", "ShellModBox.cs")), game = File.ReadAllText(System.IO.Path.Combine(folder, "Shell", "ShellBoxes.cs"));
+        Check(mod.Contains("UiCard.Answers(labels, danger)") && mod.Contains("UiCard.AnswerAt(_m, arg)") && mod.Contains("_buttons[answer].Value") && !mod.Contains("_buttons[arg]")
+            && game.Contains("UiCard.AnswerAt(_m, arg)") && !game.Contains("arg == 0 ? GameContract.AskCancel") && !game.Contains("arg == 0 ? _no"),
+            "ui card: the mod's own questions and the game's boxes read a press through the card's answer, never by the button's place");
     }
 
     // How the kit looks for the game's question boxes and its acknowledgement (ShellBoxes, ShellBoxLook): the first look found
