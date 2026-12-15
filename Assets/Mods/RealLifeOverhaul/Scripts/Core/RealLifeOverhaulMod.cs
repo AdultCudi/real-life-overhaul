@@ -1493,6 +1493,8 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_dep_test_sign", () => Tech.TechDirector.Instance?.TestDeploySign())
                 .AddButton("reallife_dep_test_month", () => Tech.TechDirector.Instance?.TestDeployMonth())
                 .AddButton("reallife_dep_test_rival", () => Tech.TechDirector.Instance?.TestDeployRival())
+                .AddButton("reallife_dep_test_hack", () => Tech.TechDirector.Instance?.TestDeployHack())
+                .AddButton("reallife_dep_test_claim", () => Tech.TechDirector.Instance?.TestDeployClaim())
                 .AddButton("reallife_vc_test_pitch", () => Tech.TechDirector.Instance?.TestPitch())
                 .AddButton("reallife_vc_test_sale", () => Tech.TechDirector.Instance?.TestSale())
                 .AddButton("reallife_vc_test_round", () => Tech.TechDirector.Instance?.TestRound())

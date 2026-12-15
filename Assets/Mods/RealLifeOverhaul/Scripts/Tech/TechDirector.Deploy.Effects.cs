@@ -13,6 +13,7 @@ namespace RealLifeOverhaul.Tech
     {
         private static readonly string[] StorySigned = { "reallife_dep_story_signed_1", "reallife_dep_story_signed_2", "reallife_dep_story_signed_3" };
         private static readonly string[] StoryGood = { "reallife_dep_story_good_1", "reallife_dep_story_good_2", "reallife_dep_story_good_3" };
+        private static readonly string[] StoryHack = { "reallife_dep_story_hack_1", "reallife_dep_story_hack_2", "reallife_dep_story_hack_3" };
         private static readonly string[] StoryCancelled = { "reallife_dep_story_cancelled_1", "reallife_dep_story_cancelled_2" };
         private static readonly string[] RivalSigned =
             { "reallife_dep_story_rival_signed_1", "reallife_dep_story_rival_signed_2", "reallife_dep_story_rival_signed_3", "reallife_dep_story_rival_signed_4" };
@@ -98,8 +99,7 @@ namespace RealLifeOverhaul.Tech
         }
 
         /// <summary>
-        /// Books money an own client lost to an incident its product did not stop (cents at the start's prices), as a running cost at the business, and adds it
-        /// to the deal's loss. A listed client's or a
+        /// Books money an own client lost to an incident (cents at the start's prices) as a running cost at the business: the rules have put it on the deal's loss already. A listed client's or a
         /// department's loss is a figure only. Returns whether money was booked.
         /// </summary>
         internal bool DeployBookLoss(Deployment d, long cents)
@@ -108,7 +108,6 @@ namespace RealLifeOverhaul.Tech
             {
                 return false;
             }
-            d.Loss += cents;
             Product p = _firmsFile.ProductOf(d.ProductId);
             return d.K == DeployClass.Own && DeployGame.Loss(d.ClientPlace, Level(cents), p != null ? p.Name : string.Empty);
         }
@@ -175,6 +174,25 @@ namespace RealLifeOverhaul.Tech
                     Logger?.Info("Tech check (deploy, day " + n.Day + "): " + d.ClientName + " month closed at " + DeployViews.Ten(average) + ", share price "
                                  + DeployViews.Bp(d.Mood) + " in all: PASS");
                 }
+            }
+            else if (n.Kind == DeployRules.NoteHack)
+            {
+                DeployBookLoss(d, n.Amount);
+                DeployMood(d, DeployCatalogue.MoodHack);
+                DeployTrust(d, DeployCatalogue.FameHack);
+                if (d.K != DeployClass.Own)
+                {
+                    DeployStory(StoryHack, d, n.Day);
+                }
+                if (Verbose)
+                {
+                    Logger?.Info("Tech check (deploy, day " + n.Day + "): " + d.ClientName + " was hacked through the product, the loss " + TechText.Cents(Level(n.Amount)) + ", share price "
+                                 + DeployViews.Bp(d.Mood) + " in all: PASS");
+                }
+            }
+            else if (n.Kind == DeployRules.NoteContained)
+            {
+                DeployBookLoss(d, n.Amount);
             }
             else if (n.Kind == DeployRules.NoteCancelled)
             {

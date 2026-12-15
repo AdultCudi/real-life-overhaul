@@ -26,7 +26,16 @@ namespace RealLifeOverhaul.Tech
                     .Add(d.Exclusive).Add(d.Pilot).Add(d.Offered).Add(d.OfferEnd).Add(d.Start).Add(d.End).Add(d.LastBilled).Add(d.Value).Add(d.Paid).Add(d.Owed).Add(d.PayDay).Add(d.Lag)
                     .Add(d.Perf).Add(d.PerfSum).Add(d.PerfDays).Add(d.Uplift).Add(d.Marks0.Accuracy).Add(d.Marks0.Reliability).Add(d.Marks0.Security).Add(d.Marks0.Price)
                     .Add(d.Attempts).Add(d.Repelled).Add(d.Incidents).Add(d.Contained).Add(d.Loss).Add(d.Claims).Add(d.Short).Add(d.Weak).Add(d.CallBy).Add(d.Claim).Add(d.LostTo).Add(d.Told)
-                    .Add(d.Renews).Add(d.MonthSum).Add(d.MonthDays).Add(d.Bills).Add(d.Closed).Add(d.Perf0).Add(d.Gain).Add(d.Mood).Add(d.Fame);
+                    .Add(d.Renews).Add(d.MonthSum).Add(d.MonthDays).Add(d.Bills).Add(d.Closed).Add(d.Perf0).Add(d.Gain).Add(d.Mood).Add(d.Fame)
+                    .Add(d.CallLoss).Add(d.MonthTries).Add(d.MonthHits);
+            }
+            w.Part('m');
+            foreach (Deployment d in f.Deals)
+            {
+                foreach (DeployMonth m in d.Months)
+                {
+                    w.Record().Add(d.Id).Add(m.Day).Add(m.Average).Add(m.Billed).Add(m.Tries).Add(m.Hits);
+                }
             }
             return w.ToString();
         }
@@ -78,10 +87,21 @@ namespace RealLifeOverhaul.Tech
                 d.Gain = Math.Max(0L, x.Long());
                 d.Mood = TalentCatalogue.Clamp(x.Int(), -DeployCatalogue.MoodMost, DeployCatalogue.MoodMost);
                 d.Fame = TalentCatalogue.Clamp(x.Int(), -1000, 1000);
+                d.CallLoss = Math.Max(0L, x.Long());
+                d.MonthTries = Math.Max(0, x.Int());
+                d.MonthHits = Math.Max(0, x.Int());
                 if (d.Id > 0 && f.DealOf(d.Id) == null)
                 {
                     f.Deals.Add(d);
                     f.NextId = Math.Max(f.NextId, d.Id + 1);
+                }
+            }
+            foreach (Fields x in r.Records('m'))
+            {
+                Deployment d = f.DealOf(x.Int());
+                if (d != null)
+                {
+                    d.AddMonth(new DeployMonth { Day = x.Int(), Average = Math.Max(0, x.Int()), Billed = Math.Max(0L, x.Long()), Tries = Math.Max(0, x.Int()), Hits = Math.Max(0, x.Int()) });
                 }
             }
             return f;

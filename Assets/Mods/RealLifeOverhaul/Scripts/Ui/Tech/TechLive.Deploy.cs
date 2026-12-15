@@ -7,13 +7,14 @@ namespace RealLifeOverhaul.Ui
 {
     public sealed partial class TechLive
     {
-        private static int _useOpen, _useForm, _useKind, _useFor = -1;   // the choices of a deal's page with no desk: how it opens, how it is paid, the kind of deal
+        private static int _useOpen, _useForm, _useKind, _useCall, _useFor = -1;   // the choices of a deal's page with no desk: how it opens, how it is paid, the kind of deal, how a call is answered
 
         private sealed partial class Page
         {
             private static readonly string[] UseOpenKeys = { "reallife_dep_desk_open_take", "reallife_dep_desk_open_push", "reallife_dep_desk_open_pass" };
             private static readonly string[] UseFormKeys = { "reallife_dep_desk_form_flat", "reallife_dep_desk_form_royalty", "reallife_dep_desk_form_share" };
             private static readonly string[] UseKindKeys = { "reallife_dep_desk_deal_plain", "reallife_dep_desk_deal_exclusive", "reallife_dep_desk_deal_pilot" };
+            private static readonly string[] UseCallKeys = { "reallife_dep_call_site", "reallife_dep_call_team", "reallife_dep_call_wait" };
 
             private static UiRole DealTone(DeployStage s) => Tone(DeployViews.StageToneOf(s));
 
@@ -80,6 +81,18 @@ namespace RealLifeOverhaul.Ui
                 var money = new TechCard(_runs, TechText.T("reallife_dep_sec_money"));
                 Say(money, page.Money);
                 var actions = new List<UiActionModel>(3);
+                if (page.CallWaits)
+                {
+                    if (TechBridges.DesksNow())
+                    {
+                        string place = d.Place;
+                        actions.Add(Button(TechText.T("reallife_tech_mkt_button_desk"), UiButtonKind.Primary, UiAction.Alt, Do(() => _d.SectorDo(SectorAct.Desk, place, 0))));   // the way to the desk
+                    }
+                    else
+                    {
+                        CallChoice(terms, id, actions);
+                    }
+                }
                 if (d.Open)
                 {
                     actions.Add(Button(TechText.T("reallife_tech_button_decline"), UiButtonKind.Destructive, UiAction.Count, Do(() => _d.DeployDecline(id))));
@@ -116,6 +129,12 @@ namespace RealLifeOverhaul.Ui
                     right.Add(result.Build());
                 }
                 right.Add(money.Build());
+                if (page.History.Count > 0)
+                {
+                    var history = new TechCard(_runs, TechText.T("reallife_dep_sec_history"));
+                    Say(history, page.History);
+                    right.Add(history.Build());
+                }
                 if (page.Rivals.Count > 0)
                 {
                     var rivals = new TechCard(_runs, TechText.T("reallife_dep_sec_rivals"));
@@ -139,7 +158,7 @@ namespace RealLifeOverhaul.Ui
                 if (_useFor != id)
                 {
                     _useFor = id;
-                    _useOpen = _useForm = _useKind = 0;
+                    _useOpen = _useForm = _useKind = _useCall = 0;
                 }
                 int open = _useOpen, form = _useForm, kind = _useKind;
                 terms.Step(TechText.T("reallife_dep_desk_open_step"), TechText.T(UseOpenKeys[open]), null, open > 0, open < 2, Go(v => _useOpen = open - 1), Go(v => _useOpen = open + 1));
@@ -148,6 +167,25 @@ namespace RealLifeOverhaul.Ui
                 actions.Add(Button(TechText.T("reallife_dep_button_sign"), UiButtonKind.Primary, UiAction.Alt, Do(() =>
                 {
                     if (_d.DeploySign(id, open, form, kind, out string key, out string[] pairs))
+                    {
+                        UI.Notification.Notifications.Show(UI.Notification.NotificationType.Info, key, TechDirector.Data(pairs), 10f);
+                    }
+                })));
+            }
+
+            // The client's call with no desk: how the firm answers as a step, and the one button that answers, as the desk session would.
+            private void CallChoice(TechCard terms, int id, List<UiActionModel> actions)
+            {
+                if (_useFor != id)
+                {
+                    _useFor = id;
+                    _useOpen = _useForm = _useKind = _useCall = 0;
+                }
+                int call = _useCall;
+                terms.Step(TechText.T("reallife_dep_call_step"), TechText.T(UseCallKeys[call]), null, call > 0, call < 2, Go(v => _useCall = call - 1), Go(v => _useCall = call + 1));
+                actions.Add(Button(TechText.T("reallife_dep_button_answer"), UiButtonKind.Primary, UiAction.Alt, Do(() =>
+                {
+                    if (_d.DeployCall(id, call, out string key, out string[] pairs))
                     {
                         UI.Notification.Notifications.Show(UI.Notification.NotificationType.Info, key, TechDirector.Data(pairs), 10f);
                     }

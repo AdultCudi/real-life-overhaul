@@ -252,9 +252,15 @@ namespace RealLifeOverhaul.Tech
                 if (d.Running)
                 {
                     DeployBrief brief = DeployCatalogue.BriefOf(d.Brief);
-                    d.Gain += DeployRules.GainDay(DeployRules.CoveredYear(d.K, d.Size, d.Client, d.K == DeployClass.Own ? DeployOwnYear(d.ClientPlace) : 0), DeployRules.LiftOf(d, brief));
+                    long covered = DeployRules.CoveredYear(d.K, d.Size, d.Client, d.K == DeployClass.Own ? DeployOwnYear(d.ClientPlace) : 0);
+                    d.Gain += DeployRules.GainDay(covered, DeployRules.LiftOf(d, brief));
+                    if (input != null)
+                    {
+                        DeployRules.Hacks(_deploy, d, brief, input.Marks, covered, input.Firm, day, _deployNotes);   // the day's attack at the client, and what became of it
+                    }
                 }
             }
+            DeployRules.Calls(_deploy, day, _deployNotes);   // a client nobody called back after an incident decides whether to sue
             SectorFile world = DeployWorld;
             DeployRules.Offers(_deploy, _deployInputs, own && DeployBridges.FootfallNow() ? _deployOwn : NoOwn, day, _firmsFile.GovHold, _deployNotes, world);
             DeployRules.Lapse(_deploy, day, _deployNotes, world);
@@ -324,6 +330,12 @@ namespace RealLifeOverhaul.Tech
                 case DeployRules.NoteShort:
                     TellTech(NotificationType.Warning, "reallife_dep_note_short", Data("client", d.ClientName, "product", product, "points", n.Amount.ToString(CultureInfo.InvariantCulture),
                         "firm", firm != null ? firm.File.Name : string.Empty), TabContracts, row);
+                    break;
+                case DeployRules.NoteHack:
+                case DeployRules.NoteContained:
+                case DeployRules.NoteClaim:
+                case DeployRules.NoteCallMissed:
+                    DeployTellFailure(n, d, product, firm != null ? firm.File.Name : string.Empty, row);
                     break;
                 case DeployRules.NoteWinding:
                     TellTech(NotificationType.Info, "reallife_dep_note_winding", Data("client", d.ClientName, "product", product, "day", d.End.ToString(CultureInfo.InvariantCulture)),

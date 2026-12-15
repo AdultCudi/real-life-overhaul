@@ -12,7 +12,7 @@ namespace RealLifeOverhaul.Tech
     {
         public const string UseRow = "use:";
 
-        private int _useOpen, _useForm, _useKind, _useFor = -1;   // the choices of the page with no desk: how it opens, how it is paid, the kind of deal
+        private int _useOpen, _useForm, _useKind, _useCall, _useFor = -1;   // the choices of the page with no desk: how it opens, how it is paid, the kind of deal, how a call is answered
 
         // The deals as rows after the contracts', and the picked one.
         private Deployment DeployRows(string picked, int day)
@@ -78,6 +78,11 @@ namespace RealLifeOverhaul.Tech
             }
             box.Section("reallife_dep_sec_money");
             Lines(box, page.Money);
+            if (page.History.Count > 0)
+            {
+                box.Section("reallife_dep_sec_history");
+                Lines(box, page.History);
+            }
             if (page.Rivals.Count > 0)
             {
                 box.Section("reallife_dep_sec_rivals");
@@ -86,16 +91,32 @@ namespace RealLifeOverhaul.Tech
             if (_useFor != id)
             {
                 _useFor = id;
-                _useOpen = _useForm = _useKind = 0;
+                _useOpen = _useForm = _useKind = _useCall = 0;
             }
             bool answerHere = d.Open && !TechBridges.DesksNow();
+            bool callHere = page.CallWaits && !TechBridges.DesksNow();
             if (answerHere && box.HasSelector)
             {
                 box.Selector(3, _useOpen, i => TechText.T(UseOpenKeys[i]), i => Set(() => _useOpen = i));
                 box.Selector(3, _useForm, i => TechText.T(UseFormKeys[i]), i => Set(() => _useForm = i));
                 box.Selector(3, _useKind, i => TechText.T(UseKindKeys[i]), i => Set(() => _useKind = i));
             }
+            if (callHere && box.HasSelector)
+            {
+                box.Selector(3, _useCall, i => TechText.T(UseCallKeys[i]), i => Set(() => _useCall = i));
+            }
             Transform buttons = box.ButtonRow();
+            if (page.CallWaits)
+            {
+                if (callHere)
+                {
+                    InfoBox.Button(buttons, InfoBox.Positive, "reallife_dep_button_answer", () => Do(() => AnswerCall(id)));
+                }
+                else
+                {
+                    InfoBox.Button(buttons, InfoBox.Positive, "reallife_tech_mkt_button_desk", () => Do(() => _director.SectorDo(SectorAct.Desk, d.Place, 0)));   // the way to the desk
+                }
+            }
             if (d.Open)
             {
                 if (answerHere)
@@ -122,6 +143,16 @@ namespace RealLifeOverhaul.Tech
         private static readonly string[] UseOpenKeys = { "reallife_dep_desk_open_take", "reallife_dep_desk_open_push", "reallife_dep_desk_open_pass" };
         private static readonly string[] UseFormKeys = { "reallife_dep_desk_form_flat", "reallife_dep_desk_form_royalty", "reallife_dep_desk_form_share" };
         private static readonly string[] UseKindKeys = { "reallife_dep_desk_deal_plain", "reallife_dep_desk_deal_exclusive", "reallife_dep_desk_deal_pilot" };
+        private static readonly string[] UseCallKeys = { "reallife_dep_call_site", "reallife_dep_call_team", "reallife_dep_call_wait" };
+
+        // The client's call answered on the page with no desk: the same call the desk session makes, and its result told as the desk tells it.
+        private void AnswerCall(int id)
+        {
+            if (_director.DeployCall(id, _useCall, out string key, out string[] pairs))
+            {
+                UI.Notification.Notifications.Show(UI.Notification.NotificationType.Info, key, TechDirector.Data(pairs), 10f);
+            }
+        }
 
         // The page's own answer with no desk: the same call the desk meeting makes, and its result told as the desk tells it.
         private void Answer(int id)

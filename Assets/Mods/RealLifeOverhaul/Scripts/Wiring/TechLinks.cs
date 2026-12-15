@@ -31,6 +31,8 @@ namespace RealLifeOverhaul
                 TechBridges.Prosecute = TaxCases.FileDataProtection;
                 TechBridges.Claim = Claim;
                 TechBridges.InvestorClaim = InvestorClaims.File;
+                TechBridges.ClientClaim = TechClaims.File;
+                TechBridges.ClientWithdraw = TechClaims.Withdraw;
                 TechBridges.InvestorFraud = TaxCases.FileInvestorFraud;
                 TechBridges.Skill = Skill;
                 TechBridges.Learn = Learn;

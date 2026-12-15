@@ -158,6 +158,12 @@ namespace RealLifeOverhaul.Tech
         /// the sum in whole money, the firm, the lead investor; the suit's number or 0. Default: none.</summary>
         public static Func<long, string, string, int> InvestorClaim;
 
+        /// <summary>Files a client's civil claim over a product that failed it: the sum in whole money, the firm, the client and the product; the suit's number or 0. Default: none.</summary>
+        public static Func<long, string, string, string, int> ClientClaim;
+
+        /// <summary>Takes a client's claim back unheard (the test put back): the suit's number; true if there was one. Default: none.</summary>
+        public static Func<int, bool> ClientWithdraw;
+
         /// <summary>Opens the criminal case for investor fraud on a summons: the sum in whole money and the audit's evidence, 0 to 1; the case's number or 0. Default: none.</summary>
         public static Func<int, float, int> InvestorFraud;
 
@@ -589,6 +595,8 @@ namespace RealLifeOverhaul.Tech
             SessionDesk = null;
             Prosecute = null;
             InvestorClaim = null;
+            ClientClaim = null;
+            ClientWithdraw = null;
             InvestorFraud = null;
             Skill = null;
             Learn = null;

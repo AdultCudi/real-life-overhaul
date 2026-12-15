@@ -46,6 +46,9 @@ namespace RealLifeOverhaul.Tech
         public long Gain;                         // what the client has gained of the product so far at its covered base, cents (modelled; an own business's customers are real)
         public int Mood;                          // basis points the deal has moved a listed client's share price in all
         public int Fame;                          // points of the public's trust a department's deal has moved in all
+        public long CallLoss;                     // what the incident the firm has not yet called about cost the client, cents (the claim's size if it sues)
+        public int MonthTries, MonthHits;         // this month's attempts at the client and those that got through, for the month's line
+        public readonly List<DeployMonth> Months = new List<DeployMonth>(4);   // each bill's month as it went, newest last, at most DeployCatalogue.MonthsMost
 
         public const int ToldPaid = 1;            // the first payment was told
         public const int ToldRenewal = 2;         // a renewal was offered
@@ -64,6 +67,26 @@ namespace RealLifeOverhaul.Tech
 
         /// <summary>The average result of the deal so far (thousandths); its marks' result with none yet.</summary>
         public int Average => PerfDays > 0 ? (int)(PerfSum / PerfDays) : Perf0;
+
+        /// <summary>An incident the firm has not yet called the client about: the client waits for the call until <see cref="CallBy"/>.</summary>
+        public bool Calling => CallBy > 0;
+
+        /// <summary>A month of the deal as the history lists it: the day it was billed, the month's average result, the bill, and how many attacks came and got through.</summary>
+        public void AddMonth(DeployMonth m)
+        {
+            Months.Add(m);
+            while (Months.Count > DeployCatalogue.MonthsMost)
+            {
+                Months.RemoveAt(0);
+            }
+        }
+    }
+
+    /// <summary>One month of a deal for its page: the day of its bill, the average result, what was billed (cents at the start's prices), the attacks that came and got through.</summary>
+    public struct DeployMonth
+    {
+        public int Day, Average, Tries, Hits;
+        public long Billed;
     }
 
     /// <summary>What happened to a deal today, for the director to tell the player.</summary>

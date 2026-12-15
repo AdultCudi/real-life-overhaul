@@ -24,6 +24,7 @@ internal static partial class Program
         DepSave();
         DepSources();
         DepStage2();   // the effects on the client and the rival side (TechDeployChecks.Rivals.cs)
+        DepStage3();   // failure: the attacks, the call, the suits and the month list (TechDeployChecks.Failure.cs)
     }
 
     // ---------------------------------------------------------------- the parts the checks build

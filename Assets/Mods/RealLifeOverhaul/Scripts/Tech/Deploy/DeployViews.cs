@@ -19,6 +19,9 @@ namespace RealLifeOverhaul.Tech
         public readonly List<ViewLine> Result = new List<ViewLine>(4);
         public readonly List<ViewLine> Money = new List<ViewLine>(4);
         public readonly List<ViewLine> Rivals = new List<ViewLine>(4);
+        public readonly List<ViewLine> History = new List<ViewLine>(6);   // each billed month, newest first
+        public bool CallWaits;                         // an incident call waits: the page offers the answer when there is no desk
+        public int CallDay;                            // the last day of that call
     }
 
     /// <summary>
@@ -185,6 +188,13 @@ namespace RealLifeOverhaul.Tech
                     page.Now.Add(Say("reallife_dep_now_lapsed", ViewTone.Warn, "client", d.ClientName, "day", d.Closed.ToString(Inv)));
                     break;
             }
+            if (DeployRules.CallOpen(d, day))
+            {
+                page.CallWaits = true;
+                page.CallDay = d.CallBy;
+                page.Now.Add(Say(desks ? "reallife_dep_now_call_desk" : "reallife_dep_now_call_here", ViewTone.Bad, "client", d.ClientName, "product", product, "firm", firm,
+                    "day", d.CallBy.ToString(Inv)));
+            }
             if (d.Running)
             {
                 int need = DeployRules.SupportOf(d);
@@ -230,6 +240,8 @@ namespace RealLifeOverhaul.Tech
                 }
             }
             Effects(page.Result, d, b, marks, product, outside, t);
+            Failure(page.Result, d, b, product, t);
+            History(page.History, d, t);
             Rivals(page.Rivals, d, b, marks, outside, t);
             if (d.Bills > 0 || d.Owed > 0 || d.Paid > 0)
             {
@@ -273,8 +285,8 @@ namespace RealLifeOverhaul.Tech
                 if (b.Lane == DeployLane.Shield)
                 {
                     into.Add(d.Attempts > 0
-                        ? Say("reallife_dep_effect_shield", ViewTone.Plain, "client", client, "attempts", d.Attempts.ToString(Inv), "repelled", d.Repelled.ToString(Inv),
-                            "incidents", d.Incidents.ToString(Inv))
+                        ? Say("reallife_dep_effect_shield", d.Incidents > d.Contained ? ViewTone.Warn : ViewTone.Plain, "client", client, "attempts", d.Attempts.ToString(Inv),
+                            "repelled", d.Repelled.ToString(Inv), "contained", d.Contained.ToString(Inv), "incidents", (d.Incidents - d.Contained).ToString(Inv))
                         : Say("reallife_dep_effect_shield_quiet", ViewTone.Plain, "client", client));
                 }
                 else if (d.K == DeployClass.Own)
@@ -300,6 +312,44 @@ namespace RealLifeOverhaul.Tech
             if (d.Fame != 0)
             {
                 into.Add(Say("reallife_dep_effect_fame", d.Fame > 0 ? ViewTone.Good : ViewTone.Warn, "client", client, "points", (d.Fame > 0 ? "+" : string.Empty) + d.Fame.ToString(Inv)));
+            }
+        }
+
+        /// <summary>
+        /// What went wrong at the client: for a growth product the attacks and what became of them (a security product's are said with its effect), what the incidents cost the client, and the
+        /// suits it has brought. Nothing for an offer or a deal that has met no attack.
+        /// </summary>
+        public static void Failure(List<ViewLine> into, Deployment d, DeployBrief b, string product, IStudioFormat t)
+        {
+            if (d.Open)
+            {
+                return;
+            }
+            string client = d.ClientName;
+            int through = d.Incidents - d.Contained;
+            if (b.Lane == DeployLane.Lift && d.Attempts > 0)
+            {
+                into.Add(Say("reallife_dep_result_hacks", through > 0 ? ViewTone.Warn : ViewTone.Plain, "client", client, "attempts", d.Attempts.ToString(Inv), "repelled", d.Repelled.ToString(Inv),
+                    "contained", d.Contained.ToString(Inv), "incidents", through.ToString(Inv)));
+            }
+            if (d.Loss > 0)
+            {
+                into.Add(Say(d.K == DeployClass.Own ? "reallife_dep_result_loss_own" : "reallife_dep_result_loss", ViewTone.Warn, "client", client, "loss", t.Money(d.Loss), "product", product));
+            }
+            if (d.Claims > 0)
+            {
+                into.Add(Say("reallife_dep_result_claims", ViewTone.Bad, "client", client, "count", d.Claims.ToString(Inv)));
+            }
+        }
+
+        /// <summary>The month by month list of a deal: each bill's day, the month's average result, what was billed, the attacks and those that got through. Newest first.</summary>
+        public static void History(List<ViewLine> into, Deployment d, IStudioFormat t)
+        {
+            for (int i = d.Months.Count - 1; i >= 0; i--)
+            {
+                DeployMonth m = d.Months[i];
+                into.Add(Say("reallife_dep_history_line", m.Hits > 0 || m.Average < DeployCatalogue.BadPerf ? ViewTone.Warn : m.Average >= DeployCatalogue.GoodPerf ? ViewTone.Good : ViewTone.Plain,
+                    "day", m.Day.ToString(Inv), "average", Ten(m.Average), "amount", t.Money(m.Billed), "tries", m.Tries.ToString(Inv), "hits", m.Hits.ToString(Inv)));
             }
         }
 

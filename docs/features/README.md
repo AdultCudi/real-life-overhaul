@@ -59,7 +59,7 @@ Every feature runs in the New York the mod knows, a New York with districts a fr
 - [Jobs](jobs.md): gigs from the Gig Line and the help-wanted boards.
 - [Taxi and delivery shifts](side-jobs.md): metered fares and timed delivery runs in the player's own car, signed on for at the cab office's and the parcel depot's desks.
 - [Careers](careers.md): the employers' ranks, and education and the professions.
-- [Products at work for clients](tech-deployments.md): a software, AI or security product taken on by a city company or department: four marks, offers, the meeting at the desk, three ways to be paid, the engineers it takes and the result.
+- [Products at work for clients](tech-deployments.md): a software, AI or security product taken on by a city company or department: four marks, offers, the meeting at the desk, three ways to be paid, the engineers it takes, the result, and what happens when it is hacked: an incident call at the desk and a suit in the Legal file.
 - [Hiring professionals](tech-hiring.md): the jobs board, applicants and offers in Open Roles, a search firm's search for senior people and for a data centre's crew, and paying to bring a hire's start forward: a search rushed, a notice bought out.
 - [Building trades](trades.md): the trades at the city's works sites, each with a game of its own, the architects' practice on a floor (the floor plan, the facade and the frame), the trades' courses and three ladders.
 - [Legal hustles](hustles.md): the Marketplace, used goods and cars to fix up and sell on, and freelance visits for clients.

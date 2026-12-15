@@ -7,8 +7,8 @@ namespace RealLifeOverhaul
     public static partial class Wiring
     {
         /// <summary>
-        /// Products at work for clients (Tech/Deploy/DeployRules) with the desk sessions: the client meeting, put into the sessions' registry while
-        /// the part runs and taken out when it stops. The meeting
+        /// Products at work for clients (Tech/Deploy/DeployRules) with the desk sessions: the client meeting and the incident call, put into the sessions' registry while
+        /// the part runs and taken out when it stops. Each
         /// is held at the owner's desk of a software studio, an IT consultancy, a cybersecurity firm or an AI lab, never by a manager. The customers a product brings an own business join business
         /// pressure's chain of ambient figures (wrapping what is there, taken off first on disconnect) and the figure is written again when a deal changes it. Nothing per frame: a callback runs on
         /// a click, and the chain's link is a dictionary look-up when business pressure writes a figure.
@@ -16,6 +16,7 @@ namespace RealLifeOverhaul
         public static class DeployLinks
         {
             public const string MeetId = "tech_deploy_meet";
+            public const string CallId = "tech_deploy_call";
 
             private static readonly string[] Types = { TechTypes.SoftwareStudio, TechTypes.Consultancy, TechTypes.Security, TechTypes.AiLab };
 
@@ -82,10 +83,12 @@ namespace RealLifeOverhaul
                     if (on)
                     {
                         SessionRegistry.Add(Meet());
+                        SessionRegistry.Add(Call());
                     }
                     else
                     {
                         SessionRegistry.Remove(MeetId);
+                        SessionRegistry.Remove(CallId);
                     }
                 }
                 catch (Exception e)
@@ -136,6 +139,79 @@ namespace RealLifeOverhaul
                 def.Apply = Apply;
                 def.Subject = Subject;
                 return def;
+            }
+
+            // One step of three: how the firm answers a client that was hacked through its product. The answer only changes what the client may do next (the claim chance).
+            internal static SessionDef Call()
+            {
+                var def = new SessionDef
+                {
+                    Id = CallId, TitleKey = "reallife_dep_call_title", AboutKey = "reallife_dep_call_about", Types = Types, EveryDays = 1, Hour = 11, BaseMinutes = 15, Delegable = false,
+                    OwnDesk = true, DesksLeast = 1,
+                    Steps = new[]
+                    {
+                        new SessionStep
+                        {
+                            TitleKey = "reallife_dep_call_step", Choices = new[]
+                            {
+                                C("reallife_dep_call_site", "reallife_dep_call_site_trade", 30), C("reallife_dep_call_team", "reallife_dep_call_team_trade", 15),
+                                C("reallife_dep_call_wait", "reallife_dep_call_wait_trade", 0)
+                            }
+                        }
+                    }
+                };
+                def.Pick = (ask, step) => 0;
+                def.Blocked = CallBlocked;
+                def.Apply = CallApply;
+                def.Subject = CallSubject;
+                return def;
+            }
+
+            private static string CallBlocked(SessionAsk ask)
+            {
+                try
+                {
+                    TechDirector tech = TechDirector.Instance;
+                    return tech != null ? tech.DeployCallBlocked(ask.Place) : "reallife_dep_call_why_none";
+                }
+                catch (Exception e)
+                {
+                    Fault("DeployLinks.CallBlocked", e);
+                    return "reallife_dep_call_why_none";
+                }
+            }
+
+            private static string CallSubject(SessionAsk ask)
+            {
+                try
+                {
+                    TechDirector tech = TechDirector.Instance;
+                    return tech != null ? tech.DeployCallSubject(ask.Place) : null;
+                }
+                catch (Exception e)
+                {
+                    Fault("DeployLinks.CallSubject", e);
+                    return null;
+                }
+            }
+
+            private static SessionOutcome CallApply(SessionAsk ask, int[] choices)
+            {
+                try
+                {
+                    TechDirector tech = TechDirector.Instance;
+                    if (tech == null)
+                    {
+                        return new SessionOutcome { Done = false, Key = "reallife_dep_call_why_none" };
+                    }
+                    bool done = tech.DeployCallSession(ask.Place, choices, out string key, out string[] pairs);
+                    return new SessionOutcome { Done = done, Key = key, Pairs = pairs };
+                }
+                catch (Exception e)
+                {
+                    Fault("DeployLinks.CallApply", e);
+                    return new SessionOutcome { Done = false, Key = "reallife_dep_call_why_none" };
+                }
             }
 
             private static string Blocked(SessionAsk ask)

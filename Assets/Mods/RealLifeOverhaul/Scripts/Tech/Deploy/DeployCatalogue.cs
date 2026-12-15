@@ -193,6 +193,51 @@ namespace RealLifeOverhaul.Tech
         public const int RivalStorySign = 600, RivalStoryGood = 250;   // per mille of those that are a signing and a good month; the rest an incident
         public const int RivalStoryMost = 32;       // rival products that are asked each day
 
+        // Failure (stage 3): hacks at a client, how a product holds, what an incident costs and the claims that follow. Attempts are drawn each day for each deal at work, seeded.
+        public const int AttemptScale = 100000;     // an attempt's chance is drawn out of this: a trade's per mille times the lane's exposure over ten, so a fraction of a per mille still counts
+        public static readonly int[] Exposure = { 250, 1000 };   // thousandths of its trade's attempts a client meets: a growth product opens a door now and then, a security product draws the attacks
+        public static readonly int[] CutShare = { 500, 1000 };   // thousandths of the security mark that turns an attempt away: a growth product is only half a lock
+        public const int CutMost = 950;             // an attempt is never turned away more than this per mille of the time
+        public const int LossDays = 10;             // days of the covered base an incident that got through costs, at a severity of 1000
+        public const int SeverityLeast = 500, SeverityMost = 2000;   // thousandths: how bad an uncontained incident is, seeded
+        public const int ContainedLoss = 50;        // thousandths of LossDays a contained incident costs: a small thing
+        public const int HackReputation = -30;      // the firm's name falls for an incident that got through (thousandths)
+        public const int CallDays = 2;              // days a client waits for the firm to call after an incident that got through
+        public static readonly int[] CallRelief = { 500, 750, 1000 };   // thousandths of the claim chance left after the firm sent engineers on site, rang the client's team, or waited for its report
+        public const int ClaimBase = 300, ClaimExclusive = 200, ClaimShare = 100;   // per mille chance a client sues after an incident that got through, and more for an exclusive deal and a share
+        public const int CancelClaim = 350, CancelClaimExclusive = 600;   // per mille chance a client that cancels with losses counted sues
+        public const int ClaimMostParts = 2;        // a claim is at most a half of the deal's year (all of it for an exclusive deal)
+        public const int ClaimLeastParts = 12;      // and at least a twelfth: a month of the deal
+        public const int MonthsMost = 14;           // months of a deal's history kept on it: a term and a pilot
+
+        /// <summary>The attempts a client's trade draws each day, per mille: a bank is attacked most, a builder least. A department 9, an own business 5.</summary>
+        public static int Attempt(DeployClass cls, ClientTrade trade)
+        {
+            if (cls == DeployClass.Department)
+            {
+                return 9;
+            }
+            if (cls == DeployClass.Own)
+            {
+                return 5;
+            }
+            switch (trade)
+            {
+                case ClientTrade.Bank: return 12;
+                case ClientTrade.Health: return 10;
+                case ClientTrade.Insurer:
+                case ClientTrade.Law:
+                case ClientTrade.Utility: return 9;
+                case ClientTrade.Retail:
+                case ClientTrade.Logistics:
+                case ClientTrade.Hotel:
+                case ClientTrade.Industry: return 6;
+                case ClientTrade.Grocer:
+                case ClientTrade.Property: return 5;
+                default: return 4;   // restaurants and builders
+            }
+        }
+
         public static readonly int[][] Weights =
         {
             new[] { 400, 300, 150, 150 },   // Lift: it sells more when it is right and does not break

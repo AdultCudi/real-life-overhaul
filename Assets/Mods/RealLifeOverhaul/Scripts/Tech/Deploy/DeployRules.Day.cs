@@ -64,6 +64,11 @@ namespace RealLifeOverhaul.Tech
                 Close(d, DeployStage.Cancelled, day);
                 DeclineRenewals(f, d.Id, day);
                 notes?.Add(new DeployNote { Deal = d.Id, Kind = NoteCancelled, Day = day });
+                long claim = CancelClaim(f, d);   // a client that lost money through the product may sue as it leaves
+                if (claim > 0)
+                {
+                    notes?.Add(new DeployNote { Deal = d.Id, Kind = NoteClaim, Amount = claim, Day = day });
+                }
                 return;
             }
             if (d.Stage == (int)DeployStage.Pilot && day >= d.Start + FirmsCatalogue.MonthDays)
@@ -114,6 +119,12 @@ namespace RealLifeOverhaul.Tech
             d.PayDay = day + d.Lag;
             d.LastBilled = day;
             d.Bills++;
+            if (d.MonthDays > 0)
+            {
+                d.AddMonth(new DeployMonth { Day = day, Average = (int)(d.MonthSum / d.MonthDays), Billed = pay, Tries = d.MonthTries, Hits = d.MonthHits });   // a month gone by, not the table's bill
+                d.MonthTries = 0;
+                d.MonthHits = 0;
+            }
             if (d.MonthDays > 0 && firm != null)
             {
                 int average = (int)(d.MonthSum / d.MonthDays);
