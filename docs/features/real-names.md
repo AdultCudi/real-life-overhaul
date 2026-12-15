@@ -17,6 +17,7 @@ An option that tells the mod's made up companies by names the player writes in a
 
 The mod writes every company's name as it always did: in every model, save, key, seed and in what Going Public shares. A name is told only when a text is built for the screen. `RealNamesBook.Text(line)` replaces every whole-word occurrence of a name or ticker of the mod in the line, the longest first, from a map made from the file. Nothing a save or the network carries is mapped, so a save loads the same whatever the file says, the same market runs on every machine, and a guest who has no file sees the original names.
 
+- `Text` keeps the told form of the last 512 lines of up to 160 characters (a table scrolled in view binds the same names again and again), cleared whenever the names change, so a bound row allocates nothing. The notice that names a refused line quotes it with `<`, `>`, `{`, `}` and control characters written as `?`.
 - Off, `Text` is one flag test and no file is read. The map is made when the option is on and the file gives a name.
 - The file has three parts. `[Tech]` and `[Listed]` give one name a line, the largest company first (by revenue, then id). `[Listed]` skips the tech firms `[Tech]` named. `[Names]` gives `Original = New name | TICKER` pairs and beats the lists. A line before any part counts as `[Names]`.
 - A line is left out, and counted, when its name is empty, longer than 40 characters, holds `<`, `>`, `{`, `}`, `|` or a control character, is already another company's name, is or holds the original name of any company or ticker of the mod (so telling a name twice changes nothing), or its ticker is not 1 to 6 letters, digits or dots, or is taken. A pair whose left side is no company counts as unknown, and a list line beyond the companies there are is extra.
@@ -28,7 +29,7 @@ The mod writes every company's name as it always did: in every model, save, key,
 ## What it does not change
 
 - The game's own companies, people's names, the player's own company.
-- Anything saved, keyed, seeded, compared or shared. A notice's saved copy in the game's own list keeps the words it showed.
+- Anything saved, keyed, seeded, compared or shared. A notice's saved copy in the game's own list keeps the words it showed. A text the game keeps in a phone thread (a contact's organisation in a networking text) is written with the mod's own name, so a save never holds a name from the player's file.
 - Names the game writes itself: the cards of the mod's Uptown shops (their registration keeps the original name), its bank statement lines and its dialogue boxes.
 
 ## Going Public

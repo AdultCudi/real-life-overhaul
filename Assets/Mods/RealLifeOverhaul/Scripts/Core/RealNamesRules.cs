@@ -185,9 +185,24 @@ namespace RealLifeOverhaul
             return false;
         }
 
-        private static string Cut(string text)
+        /// <summary>
+        /// A refused line as a notice may quote it: cut short, and with anything the game's rich text or its {placeholders} could read
+        /// (angle brackets, braces, control characters) written as a question mark, so the line that explains a mistake cannot break its notice.
+        /// </summary>
+        public static string Cut(string text)
         {
-            return text.Length <= ShownLine ? text : text.Substring(0, ShownLine);
+            if (string.IsNullOrEmpty(text))
+            {
+                return string.Empty;
+            }
+            int length = text.Length <= ShownLine ? text.Length : ShownLine;
+            var b = new StringBuilder(length);
+            for (int i = 0; i < length; i++)
+            {
+                char c = text[i];
+                b.Append(c < ' ' || c == (char)127 || c == '<' || c == '>' || c == '{' || c == '}' ? '?' : c);
+            }
+            return b.ToString();
         }
 
         /// <summary>
@@ -618,6 +633,9 @@ namespace RealLifeOverhaul
         private static readonly Dictionary<string, string> NoNames = new Dictionary<string, string>(0, StringComparer.Ordinal);
         private static Dictionary<string, string> _names = NoNames;
         private static Dictionary<string, string> _tickers = NoNames;
+        public const int ToldCache = 512;          // lines whose told form is kept (a table scrolled in view binds the same few names again and again)
+        public const int ToldCacheLine = 160;      // the longest line kept: a longer one is told each time
+        private static readonly Dictionary<string, string> Told = new Dictionary<string, string>(ToldCache, StringComparer.Ordinal);   // line to told line, null when it holds no name
         private static Dictionary<char, Mapped[]> _starts = new Dictionary<char, Mapped[]>(0);   // what is told, by the first letter of the original, longest first
         private static bool _enabled;     // the option
         private static bool _on;          // the option and a map: what the answers ask
@@ -697,6 +715,7 @@ namespace RealLifeOverhaul
         {
             _on = _enabled && (_names.Count > 0 || _tickers.Count > 0);
             Stamp++;
+            Told.Clear();
             Changed?.Invoke();
         }
 
@@ -759,6 +778,25 @@ namespace RealLifeOverhaul
             {
                 return line;
             }
+            bool keep = line.Length <= ToldCacheLine;
+            if (keep && Told.TryGetValue(line, out string known))
+            {
+                return known ?? line;   // (a line that holds no name is kept as null, so the caller gets its own string back)
+            }
+            string told = Tell(line);
+            if (keep)
+            {
+                if (Told.Count >= ToldCache)
+                {
+                    Told.Clear();
+                }
+                Told[line] = ReferenceEquals(told, line) ? null : told;
+            }
+            return told;
+        }
+
+        private static string Tell(string line)
+        {
             StringBuilder b = null;
             int copied = 0;
             int i = 0;

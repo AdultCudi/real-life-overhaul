@@ -165,6 +165,11 @@ internal static partial class Program
         Check(r.Taken == 5 && r.Named == 5 && r.Ranked == 0 && !r.Tickers.ContainsKey("MPL"), "real names: the five good pairs are taken, a ticker for a company that has none is ignored (taken " + r.Taken + ")");
         Check(r.FirstLine == 3 && r.FirstWhy == RealNamesWhy.Markup && r.FirstText.StartsWith("Alder Software = Name With", StringComparison.Ordinal),
             "real names: the first line left out is named by its number, the reason and its words (line " + r.FirstLine + ", " + r.FirstWhy + ")");
+        // the notice quotes the line: nothing the game's rich text or its placeholders could read may go in with it
+        string quoted = RealNamesRules.Cut("<size=400>Foo = {why} <color=red>\tBar | BAR " + new string('x', 60));
+        Check(r.FirstText.IndexOf('<') < 0 && r.FirstText.IndexOf('>') < 0 && quoted.IndexOf('<') < 0 && quoted.IndexOf('>') < 0 && quoted.IndexOf('{') < 0 && quoted.IndexOf('}') < 0
+              && quoted.IndexOf('\t') < 0 && quoted.Length == RealNamesRules.ShownLine && quoted.StartsWith("?size=400?Foo = ?why? ?color=red??Bar", StringComparison.Ordinal) && RealNamesRules.Cut(null) == string.Empty,
+            "real names: a refused line is quoted in the notice without angle brackets, braces or control characters, cut to " + RealNamesRules.ShownLine + " (" + quoted + ")");
         Check(r.Log.Count == RealNamesRules.MostLogLines && r.Log[0].StartsWith("line 3 (Markup)", StringComparison.Ordinal), "real names: the log keeps the first five lines left out");
         Check(RealNamesRules.NameWhy("A<b>") == RealNamesWhy.Markup && RealNamesRules.NameWhy("A|b") == RealNamesWhy.Markup && RealNamesRules.NameWhy("A\tb") == RealNamesWhy.Markup
               && RealNamesRules.NameWhy(new string('x', 41)) == RealNamesWhy.TooLong && RealNamesRules.NameWhy(new string('x', 40)) == RealNamesWhy.None && RealNamesRules.NameWhy("") == RealNamesWhy.Empty,
@@ -308,8 +313,29 @@ internal static partial class Program
         }
         RnTell(hit, 50);
         watch.Stop();
+        RnTell(hit, 1);
+        long scrolled = RnTell(hit, 20);
+        Check(scrolled == 0, "real names: a table of 200 lines that hold a name, bound again and again as it is scrolled, allocates nothing (" + scrolled + " bytes)");
+        var many = new string[RealNamesBook.ToldCache * 2];
+        for (int i = 0; i < many.Length; i++)
+        {
+            many[i] = "Row " + i + " of " + RealNamesBook.Origins[i % RealNamesBook.Origins.Count].Raw;
+        }
+        bool right = true;
+        for (int round = 0; round < 3; round++)
+        {
+            for (int i = 0; i < many.Length; i++)
+            {
+                right &= RealNamesBook.Text(many[i]) == "Row " + i + " of Shown " + RealNamesBook.Origins[i % RealNamesBook.Origins.Count].Order;
+            }
+        }
+        Check(right, "real names: more lines than the cache holds are told right on every round, kept or not");
         Check(r.Taken == RealNamesBook.Origins.Count && watch.ElapsedMilliseconds < 400, "real names: 10,000 texts that hold a name among 414 are told in " + watch.ElapsedMilliseconds + " ms");
         Check(RealNamesBook.Text(hit[3]) == "Order of 3 shares of Shown 3 at the open", "real names: a name among hundreds is told as its own pair (" + RealNamesBook.Text(hit[3]) + ")");
+        RealNamesResult other = RnParse(sb.ToString().Replace(" = Shown ", " = Other "));
+        RealNamesBook.Apply(other);
+        string cleared = RealNamesBook.Text(hit[3]);
+        Check(cleared == "Order of 3 shares of Other 3 at the open", "real names: a told line kept in the cache is let go when the names change (" + cleared + ")");
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.NoInlining)]
@@ -534,7 +560,7 @@ internal static partial class Program
         string[] tellers =
         {
             @"Core\GameUi\InfoBox.Parts.cs", @"Core\GameUi\UiClone.cs", @"Core\GameUi\DataTable.cs", @"Ui\UiView.Slots.cs", @"Outlook\OutlookKit.cs", @"Planner\PlannerTable.cs", @"Planner\PlannerWeek.cs",
-            @"Core\RealLifeOverhaulMod.cs", @"Tech\Sites\SiteProps.cs", @"Networking\NetworkDirector.cs", @"Core\SpecialNameBook.cs", @"Core\SpecialBuildings.cs", @"Markets\StocksMath.cs", @"Core\RealNamesRules.cs", @"Core\RealNamesGame.cs",
+            @"Core\RealLifeOverhaulMod.cs", @"Tech\Sites\SiteProps.cs", @"Core\SpecialNameBook.cs", @"Core\SpecialBuildings.cs", @"Markets\StocksMath.cs", @"Core\RealNamesRules.cs", @"Core\RealNamesGame.cs",
             @"Wiring\RealNamesTables.cs", @"Wiring\Wiring.RealNamesLinks.cs", @"Meta\FeatureList.Life.cs", @"Core\GameUi\NoticeLook.cs"
         };
         var allowed = new HashSet<string>(tellers, StringComparer.OrdinalIgnoreCase);
@@ -556,6 +582,9 @@ internal static partial class Program
             }
         }
         Check(strays.Count == 0, "real names: the names are told only where a text is built for the screen: " + (strays.Count == 0 ? "no stray file" : string.Join(", ", strays)));
+        string network = ModSource(@"Networking\NetworkDirector.cs");
+        string orgName = MemberText(network, "private static string OrgName(NetContact c)");
+        Check(!network.Contains("RealNamesBook") && orgName.Contains(": c.Org;"), "real names: a contact's organisation goes into a phone thread and a text as the mod writes it, as the game keeps those words in its save");
         string notice = MemberText(game, "private static void Noticed(NotificationType type, string key, Dictionary<string, string> data, float seconds, string duplicate, Action onClick, bool sound, bool track)");
         Check(notice.Contains("key.StartsWith(\"reallife_\"") && notice.Contains("RealNamesBook.Text(was)") && game.Contains("EventHold.First(ref Notifications.onShow, _onNotice, ref _noticeSeen)") && game.Contains("Guard.Wrap<NotificationType"),
             "real names: the mod's notices are told through a handler put first on the game's event, kept from the loop over the words it changes");
