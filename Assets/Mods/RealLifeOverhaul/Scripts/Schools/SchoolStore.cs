@@ -7,19 +7,29 @@ namespace RealLifeOverhaul.Schools
 {
     /// <summary>
     /// The schools' line in the save, game-free: one line under <see cref="Key"/>,
-    /// "v=1^a:opened|last day|term|year|offer|offer by|offer end|owned since^s:schools^c:children^n:news", records divided by
-    /// ';' and fields by '|' in the order <see cref="Write"/> joins them. A newer version adds fields at the end of a record or
-    /// a part with a new letter: this reader skips what it does not know and bounds every figure. It names the schools by
-    /// their place in the catalogue and the player's children by name, never an address: the district save keeps what names
-    /// the campus in the game's part of the save. COST: a parse at a load, a write at a save.
+    /// "v=2^a:opened|last day|term|year|offer|offer by|offer end|owned since^s:schools^g:network^p:sport^e:extras^c:children^n:news",
+    /// records divided by ';' and fields by '|' in the order <see cref="Write"/> joins them. Version 2 added three parts: g,
+    /// one record a school "id|independent|name|group|shared" (a council school's independence, the name the player gave it,
+    /// its owner's group and the practice lent it); p, one record a school "id|fund|scholar|name|points soccer|played soccer|points
+    /// hoops|played hoops|titles soccer|titles hoops|last" (its sport: funding, sports scholarships, the sport's name, its season's
+    /// record, its titles and its last match); and e, "network name|season|fixture day|fixture mask|plan soccer|plan hoops" (the player's name for their
+    /// schools together, then the sport's season, which of the last fixture day's matches are played and the plan the player last chose at the touchline
+    /// for each sport, -1 for none; later fields are appended
+    /// to it). A school's own record keeps its 19 fields. A newer version adds fields at the end of
+    /// a record or a part with a new letter: this reader skips what it does not know and bounds every figure; a line without
+    /// the new parts (version 1) reads as before, no names, no independent schools, every group one, the sport at its start. It names the schools
+    /// by their place in the catalogue and the player's children by name, never an address: the district save keeps what
+    /// names the campus in the game's part of the save. COST: a parse at a load, a write at a save.
     /// </summary>
     public static class SchoolStore
     {
         public const string Key = "reallife:schools";
         public const string TestKey = "reallife:schools_before_tests";
-        public const int Version = 1;
+        public const int Version = 2;
 
-        private const int Fields = 19;   // a school's record in version 1
+        private const int Fields = 19;   // a school's record, since version 1
+        private const int NetFields = 5;   // a school's record of the g part
+        private const int SportFields = 11;   // a school's record of the p part
         private const int NewsFields = 5;
         private const int NewsMost = 24;
         private const int ChildrenMost = 12;
@@ -71,6 +81,30 @@ namespace RealLifeOverhaul.Schools
                     {
                         ReadSchool(record, state);
                     }
+                }
+                else if (part.StartsWith("g:", StringComparison.Ordinal) && part.Length > 2)
+                {
+                    foreach (string record in part.Substring(2).Split(';'))
+                    {
+                        ReadNetwork(record, state);
+                    }
+                }
+                else if (part.StartsWith("p:", StringComparison.Ordinal) && part.Length > 2)
+                {
+                    foreach (string record in part.Substring(2).Split(';'))
+                    {
+                        ReadSport(record, state);
+                    }
+                }
+                else if (part.StartsWith("e:", StringComparison.Ordinal))
+                {
+                    string[] e = part.Substring(2).Split('|');
+                    state.NetName = e.Length > 0 ? SchoolRules.CleanName(e[0]) : string.Empty;
+                    state.Season = Whole(e, 1, 0, 0, int.MaxValue);
+                    state.FixDay = Whole(e, 2, 0, 0, int.MaxValue);
+                    state.FixMask = Whole(e, 3, 0, 0, (1 << (SportRules.SportCount * SportRules.Slots)) - 1);
+                    state.Tactic[0] = Whole(e, 4, -1, -1, (int)Plan.Counter);
+                    state.Tactic[1] = Whole(e, 5, -1, -1, (int)Plan.Counter);
                 }
                 else if (part.StartsWith("c:", StringComparison.Ordinal) && part.Length > 2)
                 {
@@ -132,6 +166,44 @@ namespace RealLifeOverhaul.Schools
             s.Pupils = Math.Min(s.Pupils, s.Places);
         }
 
+        // A school's network record: independence, the player's name for it, its group and the practice lent it; a record of a school this version does not know is passed over.
+        private static void ReadNetwork(string record, SchoolState state)
+        {
+            string[] f = record.Split('|');
+            if (f.Length < NetFields || !int.TryParse(f[0], NumberStyles.Integer, Inv, out int id) || id < 0 || id >= SchoolRules.Count)
+            {
+                return;
+            }
+            SchoolFile s = state.Files[id];
+            s.Independent = Whole(f, 1, 0, 0, 1);
+            s.Name = SchoolRules.CleanName(f[2]);
+            s.Group = Whole(f, 3, 1, 1, SchoolRules.Count);
+            s.Shared = Whole(f, 4, 0, 0, SchoolRules.SharedMost);
+        }
+
+        // A school's sport record: funding, sports scholarships, the sport's name, the season's points and games in each sport, the titles and the last match; a record of
+        // a school this version does not know is passed over.
+        private static void ReadSport(string record, SchoolState state)
+        {
+            string[] f = record.Split('|');
+            if (f.Length < SportFields || !int.TryParse(f[0], NumberStyles.Integer, Inv, out int id) || id < 0 || id >= SchoolRules.Count)
+            {
+                return;
+            }
+            SportFile s = state.Files[id].Sport;
+            s.Fund = Whole(f, 1, SportRules.FundStart, 0, SportRules.FundMost);
+            int scholar = Whole(f, 2, 0, 0, SportRules.SportScholarMost);
+            s.Scholar = scholar / SportRules.SportScholarStep * SportRules.SportScholarStep;
+            s.Name = Whole(f, 3, SportRules.NameStart, 0, SportRules.NameMost);
+            s.Points[0] = Whole(f, 4, 0, 0, 100000);
+            s.Played[0] = Whole(f, 5, 0, 0, 100000);
+            s.Points[1] = Whole(f, 6, 0, 0, 100000);
+            s.Played[1] = Whole(f, 7, 0, 0, 100000);
+            s.Titles[0] = Whole(f, 8, 0, 0, 100000);
+            s.Titles[1] = Whole(f, 9, 0, 0, 100000);
+            s.Last = Long(f, 10, 0, 0, long.MaxValue / 4);
+        }
+
         /// <summary>The line for the state.</summary>
         public static string Write(SchoolState state)
         {
@@ -150,6 +222,27 @@ namespace RealLifeOverhaul.Schools
                  .Append(s.PayBp.ToString(Inv)).Append('|').Append(s.Head.ToString(Inv)).Append('|').Append(s.HeadSkill.ToString(Inv)).Append('|').Append(s.Scholar.ToString(Inv)).Append('|')
                  .Append(s.Reputation.ToString(Inv)).Append('|').Append(s.Results.ToString(Inv)).Append('|').Append(s.Grade.ToString(Inv)).Append('|').Append(s.Inspected.ToString(Inv)).Append('|')
                  .Append(s.Cash.ToString(Inv)).Append('|').Append(s.Week.ToString(Inv)).Append('|').Append(s.LossWeeks.ToString(Inv));
+            }
+            t.Append("^g:");
+            for (int i = 0; i < state.Files.Length; i++)
+            {
+                SchoolFile s = state.Files[i];
+                t.Append(i > 0 ? ";" : string.Empty).Append(s.Id.ToString(Inv)).Append('|').Append(s.Independent.ToString(Inv)).Append('|').Append(SchoolRules.CleanName(s.Name)).Append('|')
+                 .Append(s.Group.ToString(Inv)).Append('|').Append(s.Shared.ToString(Inv));
+            }
+            t.Append("^p:");
+            for (int i = 0; i < state.Files.Length; i++)
+            {
+                SchoolFile s = state.Files[i];
+                SportFile p = s.Sport;
+                t.Append(i > 0 ? ";" : string.Empty).Append(s.Id.ToString(Inv)).Append('|').Append(p.Fund.ToString(Inv)).Append('|').Append(p.Scholar.ToString(Inv)).Append('|')
+                 .Append(p.Name.ToString(Inv)).Append('|').Append(p.Points[0].ToString(Inv)).Append('|').Append(p.Played[0].ToString(Inv)).Append('|').Append(p.Points[1].ToString(Inv)).Append('|')
+                 .Append(p.Played[1].ToString(Inv)).Append('|').Append(p.Titles[0].ToString(Inv)).Append('|').Append(p.Titles[1].ToString(Inv)).Append('|').Append(p.Last.ToString(Inv));
+            }
+            if (!string.IsNullOrEmpty(state.NetName) || state.Season > 0 || state.FixDay > 0 || state.Tactic[0] >= 0 || state.Tactic[1] >= 0)
+            {
+                t.Append("^e:").Append(SchoolRules.CleanName(state.NetName)).Append('|').Append(state.Season.ToString(Inv)).Append('|').Append(state.FixDay.ToString(Inv)).Append('|')
+                 .Append(state.FixMask.ToString(Inv)).Append('|').Append(state.Tactic[0].ToString(Inv)).Append('|').Append(state.Tactic[1].ToString(Inv));
             }
             if (state.Children.Count > 0)
             {

@@ -24,7 +24,7 @@ namespace RealLifeOverhaul.Schools
         private readonly List<CampusBox> _paths = new List<CampusBox>(12);
         private readonly List<CampusFence> _runs = new List<CampusFence>(8);
         private readonly List<CampusCrowd> _crowdPlaces = new List<CampusCrowd>(9);
-        private readonly StationaryAiSpawner[] _crowds = new StationaryAiSpawner[9];   // one slot a square of SchoolGrounds.Crowds, in its order
+        private readonly StationaryAiSpawner[] _crowds = new StationaryAiSpawner[SchoolGrounds.CrowdCount];   // one slot a square of SchoolGrounds.Crowds, in its order
         private readonly List<MapPlace> _places = new List<MapPlace>(1);
         private GameObject _pieceRoot;
         private SchoolHost _host;
@@ -209,8 +209,7 @@ namespace RealLifeOverhaul.Schools
         // the precincts'), open or closed by the school's own hours and who runs it in the card's own lines. Once a load; the card asks once a second.
         private void FileCard(MadeBuilding main)
         {
-            if (main == null || main.Controller == null
-                || !SpecialBuildings.Set(SchoolsGame.MainId, main.Controller, SpecialKind.Campus, SchoolsText.Campus, SchoolsText.CardType, () => Settings.Schools))
+            if (main == null || main.Controller == null || !CardSet(main))
             {
                 Logger?.Info("Schools: the main school is not on the game's card as a school (the special buildings' book refused it).");
                 return;
@@ -219,6 +218,43 @@ namespace RealLifeOverhaul.Schools
             if (Verbose)
             {
                 Logger?.Info("Schools check (card): the game's building card at 1 Birchwood Green reads " + CardWords(SchoolsGame.Day, SchoolsGame.Hour, _state.Campus.Owner) + ": PASS.");
+            }
+        }
+
+        // The card's name: the catalogue's key while the player has not named the school (it follows the language), their own words once they have.
+        private static bool CardSet(MadeBuilding main)
+        {
+            string own = _state.Campus.Name;
+            return string.IsNullOrEmpty(own)
+                ? SpecialBuildings.Set(SchoolsGame.MainId, main.Controller, SpecialKind.Campus, SchoolsText.Campus, SchoolsText.CardType, () => Settings.Schools)
+                : SpecialBuildings.SetNamed(SchoolsGame.MainId, main.Controller, SpecialKind.Campus, own, SchoolsText.CardType, () => Settings.Schools);
+        }
+
+        // Birchwood School's name changed (the player named it, or it left them): the card and BizMan's page, the floors' host and place and the map's marker read it
+        // again. The lift's list of floors reads the place's name when it is made, so a new name shows at the next visit.
+        private void CampusNamed()
+        {
+            if (!_campusStood)
+            {
+                return;
+            }
+            FileCard(SchoolsGame.Main);
+            NameFloors();
+            _places.Clear();
+            Map();
+        }
+
+        private void NameFloors()
+        {
+            string own = _state.Campus.Name;
+            if (_host != null)
+            {
+                _host.Name = SchoolsGame.Name(SchoolRules.CampusId);
+            }
+            if (_floors != null)
+            {
+                _floors.NameKey = string.IsNullOrEmpty(own) ? SchoolsText.Campus : own;
+                _floors.Literal = !string.IsNullOrEmpty(own);
             }
         }
 
@@ -242,7 +278,7 @@ namespace RealLifeOverhaul.Schools
         /// <summary>The card as words for the log: the name, the kind, the state by the hours and who runs it.</summary>
         internal static string CardWords(int day, int hour, int owner)
         {
-            return "'" + SchoolsText.T(SchoolsText.Campus) + "', '" + SchoolsText.T(SchoolsText.CardType) + "', " + (SchoolRules.Open(day, hour) ? "open" : "closed")
+            return "'" + SchoolsGame.Name(SchoolRules.CampusId) + "', '" + SchoolsText.T(SchoolsText.CardType) + "', " + (SchoolRules.Open(day, hour) ? "open" : "closed")
                    + " (" + SchoolRules.HoursToChange(day, hour, out int at) + " h to " + at.ToString("00") + ":00 at day " + day + ", " + hour.ToString("00") + ":00), " + SchoolsText.CardRun(owner);
         }
 
@@ -257,22 +293,7 @@ namespace RealLifeOverhaul.Schools
             _reachAt = 0f;
             MadeBuilding main = SchoolsGame.Main;
             SchoolGrounds.Routes(_routes, main != null ? main.DoorX : float.NaN, main != null ? main.DoorZ : float.NaN);
-            int people = 0, player = 0;
-            string failed = null;
-            for (int i = 0; i < _routes.Count; i++)
-            {
-                SchoolGrounds.CampusRoute r = _routes[i];
-                var from = new Vector3(r.FromX, UptownLots.GroundY, r.FromZ);
-                var to = new Vector3(r.ToX, UptownLots.GroundY, r.ToZ);
-                bool a = SchoolsGame.Reaches(from, to, SchoolsGame.NpcAgent, out string whyPeople), b = SchoolsGame.Reaches(from, to, SchoolsGame.PlayerAgent, out string whyPlayer);
-                people += a ? 1 : 0;
-                player += b ? 1 : 0;
-                if (!a || !b)
-                {
-                    failed = (failed == null ? string.Empty : failed + "; ") + r.Name + " (" + (!a ? "people: " + whyPeople : string.Empty)
-                             + (!a && !b ? ", " : string.Empty) + (!b ? "the player: " + whyPlayer : string.Empty) + ")";
-                }
-            }
+            string failed = WalkRoutes(_routes, out int people, out int player);
             string reach = "Schools check (campus reach): people can walk " + people + " of " + _routes.Count
                            + " routes from the gates to the main door, the yards, the court, the plaza, the hall's and the junior block's ends and the field, the player " + player;
             if (failed == null)
@@ -284,6 +305,42 @@ namespace RealLifeOverhaul.Schools
                 Logger?.Warn(reach + ": FAIL; not: " + failed + ". Fewer than all " + _routes.Count
                              + " for people or the player: the campus stays empty or shut, so the walking mesh, not the zones, is to be looked at.");
             }
+            SchoolGrounds.TouchRoutes(_routes);
+            string off = WalkRoutes(_routes, out int crowd, out int walker);
+            string line = "Schools check (touchline): the touchline at the pitch's south line and the court's side at the plaza are on the walking mesh and reached from the gates by people ("
+                          + crowd + " of "
+                          + _routes.Count + ") and the player (" + walker + ")";
+            if (off == null)
+            {
+                Logger?.Info(line + ": PASS.");
+            }
+            else
+            {
+                Logger?.Warn(line + ": FAIL; not: " + off + ". A match's panel would show where the player cannot stand: the walking mesh at the spot is to be looked at.");
+            }
+        }
+
+        // Each route walked on the pedestrians' mesh and on the player's: how many people and the player can walk, and the ones that failed in words (null for none).
+        private static string WalkRoutes(List<SchoolGrounds.CampusRoute> routes, out int people, out int player)
+        {
+            people = 0;
+            player = 0;
+            string failed = null;
+            for (int i = 0; i < routes.Count; i++)
+            {
+                SchoolGrounds.CampusRoute r = routes[i];
+                var from = new Vector3(r.FromX, UptownLots.GroundY, r.FromZ);
+                var to = new Vector3(r.ToX, UptownLots.GroundY, r.ToZ);
+                bool a = SchoolsGame.Reaches(from, to, SchoolsGame.NpcAgent, out string whyPeople), b = SchoolsGame.Reaches(from, to, SchoolsGame.PlayerAgent, out string whyPlayer);
+                people += a ? 1 : 0;
+                player += b ? 1 : 0;
+                if (!a || !b)
+                {
+                    failed = (failed == null ? string.Empty : failed + "; ") + r.Name + " (" + (!a ? "people: " + whyPeople : string.Empty)
+                             + (!a && !b ? ", " : string.Empty) + (!b ? "the player: " + whyPlayer : string.Empty) + ")";
+                }
+            }
+            return failed;
         }
 
         // The main school's classrooms handed to the floors core: the game's school on its three floors.
@@ -298,7 +355,7 @@ namespace RealLifeOverhaul.Schools
             _host.Building = main.Controller;
             float turn = main.DoorFacing * Mathf.Deg2Rad;
             _host.Door = new Vector3(main.DoorX + Mathf.Sin(turn) * 1.2f, main.DoorY, main.DoorZ + Mathf.Cos(turn) * 1.2f);
-            _host.Name = SchoolsText.T(SchoolsText.Campus);
+            NameFloors();
             _host.Own.Clear();
             _host.Own.Add(_floors);
             FloorsDirector.Hold(_host);
@@ -324,7 +381,8 @@ namespace RealLifeOverhaul.Schools
         private void Crowds()
         {
             CrowdWhen want = SchoolRules.CrowdMoments(SchoolsGame.Day, SchoolsGame.Minute, SchoolsGame.Year);
-            want = _testRun ? CrowdWhen.Run | CrowdWhen.Break | CrowdWhen.Lunch | CrowdWhen.After | CrowdWhen.OpenDay : want;
+            want |= SportRules.Moments(_state, SchoolsGame.Day, SchoolsGame.Minute, SchoolsGame.Year, _matchBit);   // the people a match of the player's school brings
+            want = _testRun ? CrowdWhen.Run | CrowdWhen.Break | CrowdWhen.Lunch | CrowdWhen.After | CrowdWhen.OpenDay | CrowdWhen.Soccer | CrowdWhen.Hoops : want;
             want = Near(CrowdNear) ? want : CrowdWhen.None;
             if (_crowded && want == _crowdMoments)
             {
@@ -361,7 +419,7 @@ namespace RealLifeOverhaul.Schools
         private static string CrowdWords(CrowdWhen moments)
         {
             string words = string.Empty;
-            foreach (CrowdWhen m in new[] { CrowdWhen.Run, CrowdWhen.Break, CrowdWhen.Lunch, CrowdWhen.After, CrowdWhen.OpenDay })
+            foreach (CrowdWhen m in new[] { CrowdWhen.Run, CrowdWhen.Break, CrowdWhen.Lunch, CrowdWhen.After, CrowdWhen.OpenDay, CrowdWhen.Soccer, CrowdWhen.Hoops })
             {
                 words += (moments & m) != CrowdWhen.None ? (words.Length > 0 ? ", " : string.Empty) + m.ToString().ToLowerInvariant() : string.Empty;
             }
@@ -398,7 +456,7 @@ namespace RealLifeOverhaul.Schools
             }
             SchoolGrounds.Gate(out float x, out float z, out _);
             _places.Clear();
-            _places.Add(new MapPlace(new Vector3(x, UptownLots.GroundY, z), SchoolsText.T(SchoolsText.Campus)));
+            _places.Add(new MapPlace(new Vector3(x, UptownLots.GroundY, z), SchoolsGame.Name(SchoolRules.CampusId)));
             if (_map == null)
             {
                 _map = MapPlaces.Register("schools", "reallife_schools_map_row", MapColour, MapIcon.Paper, true, inStreet: true);   // Paper: the Mortarboard is the university's own
@@ -453,6 +511,7 @@ namespace RealLifeOverhaul.Schools
         {
             SchoolsGame.Take(ref _pieceRoot);
             SpecialBuildings.Remove(SchoolsGame.MainId);
+            FixtureStop(why);   // the touchline's panel and marker and a half under way go with the campus
             NoCrowds();
             _crowded = false;
             Let(why);

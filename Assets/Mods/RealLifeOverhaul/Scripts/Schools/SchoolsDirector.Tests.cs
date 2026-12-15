@@ -22,6 +22,8 @@ namespace RealLifeOverhaul.Schools
         private static bool _testRun;                 // the school run's test holds the families at the gates
         private static float _testRunEnd;
         private static float _takeUntil;              // the take me test waits to put the player at the gate until then
+        private static int _takeKind;                 // where the player is taken: 0 the gate (take me), 1 the touchline and 2 the court's side (the match test)
+        private static string _matchWords = string.Empty;   // the match test's fixture in words, for its line
         private static bool _runAfterTake;            // the school run's test goes on once the player is at the gate
         private static readonly Dictionary<string, bool> TestPrivate = new Dictionary<string, bool>(4);   // a child the enrol test moved, and whether they were at a private school before
 
@@ -100,7 +102,9 @@ namespace RealLifeOverhaul.Schools
                 {
                     _takeUntil = 0f;
                     _runAfterTake = false;
-                    Done("Schools check (take me): the game did not let the player out in " + TakeWait + " s", false, SchoolsText.T(SchoolsText.TestTake));
+                    Done((_takeKind == 0 ? "Schools check (take me)" : "Schools check (match)") + ": the game did not let the player out in " + TakeWait + " s", false,
+                        SchoolsText.T(_takeKind == 0 ? SchoolsText.TestTake : SchoolsText.TestMatch));
+                    _takeKind = 0;
                 }
                 else if (TakeNow())
                 {
@@ -146,7 +150,7 @@ namespace RealLifeOverhaul.Schools
                 {
                     SchoolFile f = _state.Files[i];
                     overPlaces += f.Pupils > f.Places ? 1 : 0;
-                    privatePupils += SchoolRules.Private(i) ? f.Pupils + f.Waiting : 0;
+                    privatePupils += SchoolRules.Private(f) ? f.Pupils + f.Waiting : 0;
                 }
                 t.Append("; the market: ").Append(Describe()).Append(", private families placed or waiting ").Append(privatePupils).Append(" of ").Append(SchoolRules.PrivatePool);
                 bool pass = overPlaces == 0 && privatePupils <= SchoolRules.PrivatePool && (!campus || (PiecesStood == d._pieces.Count && copies == d._copies.Count));
@@ -168,6 +172,7 @@ namespace RealLifeOverhaul.Schools
                 {
                     return;
                 }
+                _takeKind = 0;
                 if (!TakeNow())
                 {
                     _takeUntil = Time.unscaledTime + TakeWait;   // the game takes the player out of a building or a car first: the timer puts them there after
@@ -181,10 +186,31 @@ namespace RealLifeOverhaul.Schools
 
         private static bool TakeNow()
         {
-            SchoolGrounds.Gate(out float x, out float z, out float heading);
+            float x, z, heading;
+            if (_takeKind == 1)
+            {
+                SchoolGrounds.Touchline(out x, out z, out heading);
+            }
+            else if (_takeKind == 2)
+            {
+                SchoolGrounds.CourtSide(out x, out z, out heading);
+            }
+            else
+            {
+                SchoolGrounds.Gate(out x, out z, out heading);
+            }
             if (!SchoolsGame.TakeTo(new Vector3(x, Uptown.UptownLots.GroundY, z), heading))
             {
                 return false;
+            }
+            if (_takeKind != 0)
+            {
+                string where = _takeKind == 1 ? "touchline" : "court's side";
+                _takeKind = 0;
+                Done("Schools check (match): " + _matchWords + "; the player at the " + where + " (" + x.ToString("F1", CultureInfo.InvariantCulture) + ", "
+                     + z.ToString("F1", CultureInfo.InvariantCulture)
+                     + "), where the panel offers the kick-off", true, SchoolsText.T(SchoolsText.TestMatch));
+                return true;
             }
             Done("Schools check (take me): the player at Birchwood School's main gate (" + x.ToString("F1", CultureInfo.InvariantCulture) + ", "
                  + z.ToString("F1", CultureInfo.InvariantCulture) + ")", true, SchoolsText.T(SchoolsText.Campus));
@@ -201,6 +227,7 @@ namespace RealLifeOverhaul.Schools
                 {
                     return;
                 }
+                _takeKind = 0;
                 _testRun = true;
                 _testRunEnd = Time.unscaledTime + RunTestSeconds;
                 if (!Near(CrowdNear))
@@ -319,7 +346,7 @@ namespace RealLifeOverhaul.Schools
                 {
                     SchoolFile f = _state.Files[i];
                     over += f.Pupils > f.Places ? 1 : 0;
-                    placed += SchoolRules.Private(i) ? f.Pupils + f.Waiting : 0;
+                    placed += SchoolRules.Private(f) ? f.Pupils + f.Waiting : 0;
                 }
                 Written();
                 Done("Schools check (term): " + placed + " of the city's " + SchoolRules.PrivatePool + " paying families placed or waiting, " + over + " school(s) over their places, "
@@ -356,6 +383,128 @@ namespace RealLifeOverhaul.Schools
                 Instance?.Traffic(true);
                 Done("Schools check (make it mine): Birchwood School run by " + OwnerWords(_state.Campus.Owner) + " since day " + _state.OwnedSince, _state.Campus.Owner == SchoolOwner.Player,
                     SchoolsText.T(SchoolsText.TestMine));
+            }
+            catch (Exception e)
+            {
+                Logger?.Error(e);
+            }
+        }
+
+        /// <summary>
+        /// "Schools: buy the three lowest schools for sale now": the three lowest-named schools that are for sale to the player taken for nothing (not in a Going Public
+        /// session), the owner's group worked out, a council school's change to an independent school and the back office's saving read back.
+        /// </summary>
+        public static void TestNetwork()
+        {
+            const string test = "Schools network";
+            try
+            {
+                if (Refused(test, false))
+                {
+                    return;
+                }
+                if (SchoolsGame.InSession)
+                {
+                    TestRefusals.TellKey(Logger, test, SchoolsText.NoticeSession, "a Going Public session");
+                    return;
+                }
+                var picks = new System.Collections.Generic.List<int>(3);
+                for (int n = 0; n < 3; n++)
+                {
+                    int at = -1;
+                    for (int i = 0; i < SchoolRules.Count; i++)
+                    {
+                        if (!picks.Contains(i) && SchoolRules.ForSale(_state.Files[i], SchoolOwner.Player) && (at < 0 || _state.Files[i].Reputation < _state.Files[at].Reputation))
+                        {
+                            at = i;
+                        }
+                    }
+                    if (at >= 0)
+                    {
+                        picks.Add(at);
+                    }
+                }
+                if (picks.Count == 0)
+                {
+                    TestRefusals.TellKey(Logger, test, SchoolsText.TestNoSale, "no school is for sale to the player");
+                    return;
+                }
+                BeforeTest();
+                var bought = new StringBuilder(200);
+                bool pass = true;
+                for (int k = 0; k < picks.Count; k++)
+                {
+                    SchoolFile f = _state.Files[picks[k]];
+                    bool council = CouncilSale(f);
+                    SchoolRules.Sell(_state, f.Id, SchoolOwner.Player, 0, SchoolsGame.Day);
+                    bought.Append(k > 0 ? ", " : string.Empty).Append(SchoolsGame.Name(f.Id));
+                    if (council)
+                    {
+                        pass &= f.Independent == 1 && f.Fee == SchoolRules.ConvertFee && f.Pupils <= f.Places && SchoolRules.Income(f) <= (long)f.Places * f.Fee;
+                        bought.Append(" (independent, fee ").Append(f.Fee).Append(", ").Append(f.Pupils).Append(" of ").Append(f.Places).Append(" places)");
+                    }
+                }
+                SchoolRules.NetworkFigures net = Network();
+                pass &= net.Schools >= picks.Count && net.Saving == SchoolRules.Saving(net.Schools);
+                Written();
+                Instance?.Traffic(true);
+                Done("Schools check (network): the player took " + bought + "; " + net.Schools + " school(s) run by them, " + net.Pupils + " pupils, the back office saves " + net.Saving
+                     + "%, up to " + net.SharedMost + " point(s) of teaching lent, " + net.Day + " a day at the start's prices", pass, SchoolsText.T(SchoolsText.TestNetwork));
+            }
+            catch (Exception e)
+            {
+                Logger?.Error(e);
+            }
+        }
+
+        /// <summary>
+        /// "Schools: name a school": the first school the player runs called "Test School" and the card, the map's marker, the floors' place and the paper read back,
+        /// then its own name again.
+        /// </summary>
+        public static void TestRename()
+        {
+            const string test = "Schools name";
+            try
+            {
+                if (Refused(test, false))
+                {
+                    return;
+                }
+                int id = -1;
+                for (int i = 0; i < SchoolRules.Count && id < 0; i++)
+                {
+                    id = _state.Files[i].Owner == SchoolOwner.Player ? i : -1;
+                }
+                if (id < 0)
+                {
+                    TestRefusals.TellKey(Logger, test, SchoolsText.TestNoOwned, "the player runs no school");
+                    return;
+                }
+                BeforeTest();
+                const string given = "Test School";
+                string was = _state.Files[id].Name;
+                _state.Files[id].Name = given;
+                bool campus = id == SchoolRules.CampusId;
+                if (campus)
+                {
+                    Instance?.CampusNamed();
+                }
+                var story = new System.Collections.Generic.List<SchoolStory>(1);
+                Story(new SchoolNews { Day = SchoolsGame.Day, Kind = SchoolRules.NewsInspected, School = id, Value = 2 }, story);
+                bool paper = story.Count == 1 && story[0].Data.TryGetValue("school", out string said) && said == given;
+                bool card = !campus || Instance == null || !Instance._campusStood || SpecialBuildings.NameFor(SchoolsGame.Main?.Controller) == given;
+                bool marker = !campus || Instance == null || Instance._places.Count == 0 || Instance._places[0].Name == given;
+                bool floors = !campus || Instance == null || Instance._floors == null || Instance._floors.Name == given;
+                bool read = SchoolsGame.Name(id) == given;
+                _state.Files[id].Name = was;
+                if (campus)
+                {
+                    Instance?.CampusNamed();
+                }
+                Written();
+                Done("Schools check (name): " + SchoolsGame.DefaultName(id) + " named '" + given + "' reads back " + (read ? "as given" : "WRONG") + ", the paper " + (paper ? "yes" : "NO")
+                     + (campus ? ", the card " + (card ? "yes" : "NO") + ", the map's marker " + (marker ? "yes" : "NO") + ", the floors' place " + (floors ? "yes" : "NO") : string.Empty)
+                     + "; its own name again: '" + SchoolsGame.Name(id) + "'", read && paper && card && marker && floors, SchoolsText.T(SchoolsText.TestName));
             }
             catch (Exception e)
             {
@@ -442,10 +591,14 @@ namespace RealLifeOverhaul.Schools
                     }
                 }
                 TestPrivate.Clear();
+                Instance?.FixtureStop("the schools were put back");
                 _state = before;
+                _state.SportOn = Settings.SchoolSport;
+                _sportKey = 0;
                 _beforeTests = null;
                 _testRun = false;
                 Written();
+                Instance?.CampusNamed();   // the names are as before too: the card, the floors and the map's marker
                 Instance?.Traffic(true);
                 Done("Schools check (back): the schools as before the first test: " + Describe(), true, SchoolsText.T(SchoolsText.TestBack));
             }

@@ -228,6 +228,9 @@ namespace RealLifeOverhaul.Schools
             into.Add(Square("the field", mid, z0 + PitchMiddleV, PitchWidth - 6f, PitchDepth - 6f, CrowdWhen.After));
             into.Add(Square("the west yard", x0 + 11.3f, z0 + 17f, 5f, 18f, CrowdWhen.Break | CrowdWhen.Lunch));
             into.Add(Square("the east yard", x1 - 11.3f, z0 + 17f, 5f, 18f, CrowdWhen.Break | CrowdWhen.Lunch));
+            // The two that come for a match of the player's school (SportRules.Moments): along the pitch's south line, beside the touchline, and in the plaza at the court's open end.
+            into.Add(Square("the touchline", mid, z0 + PitchMiddleV - PitchDepth * 0.5f + 1.4f, 26f, 2f, CrowdWhen.Soccer));
+            into.Add(Square("the court side", courtX, z0 + CourtFrom + CourtLength + 3.5f, 6f, 2f, CrowdWhen.Hoops));
         }
 
         private static CampusCrowd Square(string name, float x, float z, float width, float depth, CrowdWhen when)

@@ -5,6 +5,7 @@ using Controllers;
 using Extensions;
 using Helpers;
 using Localizor;
+using Localizor.LanguageChangeEvent;
 using RealLifeOverhaul.NewBuildings;
 using RealLifeOverhaul.NewGround;
 using RealLifeOverhaul.Uptown;
@@ -26,7 +27,7 @@ namespace RealLifeOverhaul.Schools
     /// the traffic of the district's buildings round the campus. Nothing here keeps state but the templates found at a load
     /// and the scratch lists. Called at a load, on a second's look, a day's pass or a press, never per frame.
     /// </summary>
-    internal static class SchoolsGame
+    internal static partial class SchoolsGame
     {
         public const string MainId = "schools_birchwood";    // the main school's id among the made buildings, and its claim in the book
         private const string RootName = "RealLifeOverhaul Schools campus";
@@ -106,11 +107,48 @@ namespace RealLifeOverhaul.Schools
             }
         }
 
-        /// <summary>A school's name in the player's language: a council school's is its district's.</summary>
-        internal static string Name(int school)
+        /// <summary>A school's name as the catalogue has it, in the player's language: a council school's is its district's.</summary>
+        internal static string DefaultName(int school)
         {
             SchoolDef d = SchoolRules.Def(school);
             return d.Kind == SchoolKind.Council ? SchoolsText.Fill(SchoolsText.Council, "district", District(d.District)) : SchoolsText.T(d.Key);
+        }
+
+        /// <summary>
+        /// A school's name now, the one place every text reads it from: the name the player gave a school they own, else the catalogue's
+        /// (<see cref="DefaultName"/>).
+        /// </summary>
+        internal static string Name(int school)
+        {
+            SchoolState state = SchoolsDirector.State;
+            string own = state != null && school >= 0 && school < SchoolRules.Count ? state.Files[school].Name : null;
+            return string.IsNullOrEmpty(own) ? DefaultName(school) : own;
+        }
+
+        /// <summary>The names of all the schools as they show now, by id (what a new name may not repeat).</summary>
+        internal static string[] Names()
+        {
+            var names = new string[SchoolRules.Count];
+            for (int i = 0; i < names.Length; i++)
+            {
+                names[i] = Name(i);
+            }
+            return names;
+        }
+
+        // ------------------------------------------------------------------ the game's own boxes
+
+        /// <summary>The game's text box for a name (the player's school or their network); false when the game has none to show.</summary>
+        internal static bool AskName(string placeholderKey, string initial, Action<string> done)
+        {
+            return RealLifeOverhaul.GameUi.TextBox.Ask(placeholderKey, "common_confirm", done, null, initial ?? string.Empty, false, SchoolRules.NameMost);
+        }
+
+        /// <summary>The game's question box with names filled in: <paramref name="yes"/> runs on the confirm (the box is never skipped).</summary>
+        internal static void Confirm(string titleKey, object titleArgs, string bodyKey, object bodyArgs, Action yes, bool negative)
+        {
+            GameConfirm.Show(new LanguageChangeEventDataHolder { Key = titleKey, Arguments = titleArgs }, new LanguageChangeEventDataHolder { Key = bodyKey, Arguments = bodyArgs },
+                yes, null, null, null, false, negative);
         }
 
         // ------------------------------------------------------------------ money and notices

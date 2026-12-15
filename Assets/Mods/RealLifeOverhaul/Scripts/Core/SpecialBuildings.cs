@@ -183,6 +183,16 @@ namespace RealLifeOverhaul
             return done;
         }
 
+        /// <summary>As the named set at an address, for a building given as the game's controller (its address read as the controller's Set does).</summary>
+        public static bool SetNamed(string id, CityBuildingController building, SpecialKind kind, string name, string typeKey = null, Func<bool> shown = null)
+        {
+            if (building == null || building.building == null || building.building.Address == null)
+            {
+                return Remove(id) && false;
+            }
+            return SetNamed(id, building.building.Address.streetName, building.building.Address.streetNumber, kind, name, typeKey, shown);
+        }
+
         /// <summary>The id's feature stood a board of its own at the door: the game's signs are then only switched off.</summary>
         public static void Boarded(string id, bool board)
         {

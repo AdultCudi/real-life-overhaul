@@ -21,6 +21,9 @@ internal static partial class Program
     {
         SchoolGroundChecks();
         SchoolMarketChecks();
+        SchoolNetworkChecks();
+        SchoolSportChecks();
+        SchoolFixtureChecks();
         SchoolParityChecks();
         SchoolDayChecks();
         SchoolLiftChecks();
@@ -148,7 +151,7 @@ internal static partial class Program
     {
         var s = new SchoolState();
         Check(SchoolRules.Count == 12 && s.Files.All(f => f != null) && s.Campus.Owner == SchoolOwner.Council && SchoolRules.Def(0).Kind == SchoolKind.Campus
-              && Enumerable.Range(1, 4).All(i => SchoolOwner.IsTrust(s.Files[i].Owner)) && Enumerable.Range(5, 7).All(i => !SchoolRules.Private(i)),
+              && Enumerable.Range(1, 4).All(i => SchoolOwner.IsTrust(s.Files[i].Owner)) && Enumerable.Range(5, 7).All(i => !SchoolRules.Private(s.Files[i])),
             "schools: twelve schools, Birchwood the council's at first, four trusts' and seven of the council's");
         var apps = new int[SchoolRules.Count];
         SchoolRules.Applications(s, apps);
@@ -399,7 +402,9 @@ internal static partial class Program
         string[] files =
         {
             "SchoolRules.cs", "SchoolState.cs", "SchoolStore.cs", "SchoolGrounds.cs", "SchoolGrounds.Dressing.cs", "SchoolsBridges.cs", "SchoolsGame.cs", "SchoolFloors.cs", "SchoolsDirector.cs",
-            "SchoolsDirector.Campus.cs", "SchoolsDirector.Market.cs", "SchoolsDirector.Paper.cs", "SchoolsDirector.Tests.cs", "SchoolsPage.cs", "SchoolsText.cs", "SchoolsGuide.cs"
+            "SchoolsDirector.Campus.cs", "SchoolsDirector.Market.cs", "SchoolsDirector.Network.cs", "SchoolsDirector.Sport.cs", "SchoolsDirector.Fixture.cs", "SchoolsGame.Fixture.cs", "SchoolsDirector.Paper.cs",
+            "SchoolsDirector.Tests.cs", "SportRules.cs",
+            "SchoolsPage.cs", "SchoolsText.cs", "SchoolsGuide.cs"
         };
         var code = new Dictionary<string, string>();
         foreach (string name in files)
@@ -412,13 +417,13 @@ internal static partial class Program
         Check(!Regex.IsMatch(all, @"FindObjectsOfType|FindObjectsByType|GameObject\.Find\b|OverlapSphere\(|RaycastAll\(|\bHarmony\b|\bMPClient\b|\bMPServer\b|DlcIsOwned|requiredDLC|SteamApps"),
             "schools sources: no whole-scene search, no patch, nothing sent over the network, no DLC read");
         Check(!Regex.IsMatch(all, @"\bTODO\b|\bFIXME\b|NotImplementedException"), "schools sources: no stub");
-        foreach (string name in new[] { "SchoolRules.cs", "SchoolState.cs", "SchoolStore.cs", "SchoolGrounds.cs", "SchoolGrounds.Dressing.cs" })
+        foreach (string name in new[] { "SchoolRules.cs", "SchoolState.cs", "SchoolStore.cs", "SchoolGrounds.cs", "SchoolGrounds.Dressing.cs", "SportRules.cs" })
         {
             Check(!Regex.IsMatch(code[name], @"\bUnityEngine\b|\bRandom\.|\bnew Random\b|DateTime|TickCount|\bTime\.|GetHashCode"), "schools sources: " + name + " is game-free and leaves nothing to chance");
         }
         foreach (string name in files)
         {
-            if (name == "SchoolsGame.cs")
+            if (name == "SchoolsGame.cs" || name == "SchoolsGame.Fixture.cs")
             {
                 continue;
             }
@@ -444,7 +449,7 @@ internal static partial class Program
         {
             Check(tests.Contains("\"Schools check (" + line) && guide.Contains("\"Schools check (" + line + ")\""), "schools sources: the test '" + line + "' writes its line and is in Options > Tests");
         }
-        Check(ModSource(@"Core\Settings.cs").Contains("SchoolsId = \"uptown_campus\"") && ModSource(@"Meta\OptionsTree.cs").Contains("S(\"schools\").For(\"schools\").Main(\"uptown_campus\")")
+        Check(ModSource(@"Core\Settings.cs").Contains("SchoolsId = \"uptown_campus\"") && ModSource(@"Meta\OptionsTree.cs").Contains("S(\"schools\").For(\"schools\").Main(\"uptown_campus\").Opts(\"schools_sport\")")
               && ModSource(@"Meta\FeatureCities.cs").Contains("new Line(\"schools\", CityScope.NewYork"), "schools sources: its option under the district's options, its city line");
         Check(ModSource(@"Core\RealLifeOverhaulMod.cs").IndexOf("Guard.Add<Schools.SchoolsDirector>", StringComparison.Ordinal) < ModSource(@"Core\RealLifeOverhaulMod.cs").IndexOf("Guard.Add<NewBuildings.NewBuildingsDirector>", StringComparison.Ordinal),
             "schools sources: the director is there before the made buildings are made, so its main school is declared in time");
@@ -509,6 +514,7 @@ internal static partial class Program
         }
         keys.Add("reallife_opt_sec_schools");
         keys.Add("reallife_opt_tip_uptown_campus");
+        keys.Add("reallife_opt_tip_schools_sport");
         Check(keys.Count > 120, "schools texts: their keys are found: " + keys.Count);
         Dictionary<string, string>[] words = LanguageWords(out string[] codes);
         if (!LanguagesRead("schools texts", words, codes))
@@ -545,6 +551,8 @@ internal static partial class Program
         {
             Check(words[0].TryGetValue(notice, out string text) && text.Length <= 240, "schools texts: the notice " + notice + " is 240 characters at most in en");
         }
+        Check(new[] { "reallife_schools_fx_place_soccer", "reallife_schools_fx_place_hoops", "reallife_schools_val_go" }.All(k => words[0].TryGetValue(k, out string at) && at.Contains("{campus}")),
+            "schools texts: a match's place and the Go to a match row say whose ground it is (the campus's name as it stands, {campus})");
         var lines = new Dictionary<string, string>
         {
             { "en", "Birchwood School: a school for ages 5 to 17 on Uptown's west square" }, { "pt", "Escola Birchwood: uma escola para idades de 5 a 17 anos" },

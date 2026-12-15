@@ -54,6 +54,27 @@ namespace RealLifeOverhaul.Schools
         public long Cash;              // a trust's or the council's account at the school; the player's money is the game's own
         public long Week;              // the player's school: its money of the week so far, booked to the game at the week's end
         public int LossWeeks;          // weeks in a row it lost money: a trust sells a school that keeps losing
+        public int Independent;        // 1 for a council school a buyer took: it then charges a fee and takes the families who choose it (SchoolRules.Convert)
+        public string Name = string.Empty;   // the player's own name for the school they own; empty for the catalogue's (never saved for another owner's)
+        public int Group = 1;          // schools its owner holds, counted once a day (SchoolRules.Network); 1 for a school on its own
+        public int Shared;             // teaching points its owner's strongest school lends it, 0 to SchoolRules.SharedMost
+        public readonly SportFile Sport = new SportFile();   // its sport: funding, sports scholarships, the sport's name, its record this season
+    }
+
+    /// <summary>
+    /// A school's sport as the save keeps it (<see cref="SportRules"/>): its funding level, its sports scholarships, the sport's name that families read, its points and games in
+    /// each sport this season, the titles it has won and its last match.
+    /// </summary>
+    public sealed class SportFile
+    {
+        public int Fund = SportRules.FundStart;   // funding level, 0 to SportRules.FundMost
+        public int Scholar;                       // per cent of places given as sports scholarships: 0, 5 or 10
+        public int Name = SportRules.NameStart;   // the sport's name, 0 to 100
+        public readonly int[] Points = new int[SportRules.SportCount];   // this season, by Sport
+        public readonly int[] Played = new int[SportRules.SportCount];
+        public readonly int[] Titles = new int[SportRules.SportCount];
+        public long Last;                         // SportRules.PackLast of its last match; 0 for none
+        public bool On;                           // the option is on: every sport term of the rules counts (never saved; the director sets it with SchoolState.SportOn)
     }
 
     /// <summary>A piece of the City Ledger the market has to print: its kind, its day and what fills it.</summary>
@@ -78,6 +99,13 @@ namespace RealLifeOverhaul.Schools
         public int OfferBy = -1;       // the trust that made it
         public int OfferEnd;           // the day it lapses
         public int OwnedSince;         // the day the player took the school; 0 when not theirs
+        public string NetName = string.Empty;   // the player's own name for their schools together ("Run by ..."); empty for none
+        public int Season;             // the sport's season the points are of (the game's year); 0 before the first fixture day
+        public int FixDay;             // the last day the sport's pass went through
+        public int FixMask;            // the fixtures of that day already played: bit sport * 6 + slot
+        public int TestDay;            // the match test made this day a fixture day for TestSport (SportRules.Waiting): never saved, 0 none
+        public int TestSport = -1;
+        public readonly int[] Tactic = { -1, -1 };   // the plan the player last chose at the touchline for each sport (SportRules.PlanOf); -1 none yet
         public readonly List<string> Children = new List<string>(4);   // the player's children at the campus, by name
         public readonly List<SchoolNews> News = new List<SchoolNews>(16);
 
@@ -85,6 +113,22 @@ namespace RealLifeOverhaul.Schools
         {
             SchoolRules.Fresh(this);
         }
+
+        /// <summary>True while school sport counts (its option is on): the director sets it; every sport term of the rules reads it from the schools' files. Never saved.</summary>
+        public bool SportOn
+        {
+            get { return _sportOn; }
+            set
+            {
+                _sportOn = value;
+                for (int i = 0; i < Files.Length; i++)
+                {
+                    Files[i].Sport.On = value;
+                }
+            }
+        }
+
+        private bool _sportOn;
 
         /// <summary>The campus's own file.</summary>
         public SchoolFile Campus => Files[SchoolRules.CampusId];

@@ -68,7 +68,8 @@ namespace RealLifeOverhaul
                 || Law.LawDirector.TakesInteractKey || Roommates.RoommateDirector.TakesInteractKey || Ledger.LedgerDirector.TakesInteractKey
                 || Careers.CareersDirector.TakesInteractKey || Tech.TechSites.TakesInteractKey || Street.StreetDirector.TakesInteractKey
                 || Construction.ConstructionDirector.TakesInteractKey || Hustles.HustleDirector.TakesInteractKey || Economy.EstateDirector.TakesInteractKey
-                || SideJobs.SideJobDirector.TakesInteractKey || Exchange.ExchangeDirector.TakesInteractKey)
+                || SideJobs.SideJobDirector.TakesInteractKey || Exchange.ExchangeDirector.TakesInteractKey
+                || Schools.SchoolsDirector.TakesInteractKey)
             {
                 return;
             }

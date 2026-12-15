@@ -174,3 +174,16 @@
 11 reallife_textsai_key_placeholder
 11 reallife_guide_textsai_about
 11 reallife_guide_textsai
+
+# 12: "soccer" for the sport, the word the game's New York setting and the players use ("football" there is the American game). The one the schools' league is called by.
+12 reallife_guide_schools
+12 reallife_opt_tip_schools_sport
+12 reallife_schools_line_league_none
+12 reallife_schools_row_season_soccer
+12 reallife_schools_row_strength_soccer
+12 reallife_schools_sec_league_soccer
+12 reallife_schools_sport_enabled
+12 reallife_schools_sport_soccer
+12 reallife_schools_val_go
+12 reallife_schools_val_style
+12 reallife_schools_val_titles

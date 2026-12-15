@@ -1600,6 +1600,7 @@
     <!-- Birchwood School and the city's schools (SchoolChecks.cs): the campus on its block, the market's rules, the line, and "What is this ground?". -->
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Schools\SchoolState.cs" Link="Mod\Schools\SchoolState.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Schools\SchoolRules.cs" Link="Mod\Schools\SchoolRules.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Schools\SportRules.cs" Link="Mod\Schools\SportRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Schools\SchoolStore.cs" Link="Mod\Schools\SchoolStore.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Schools\SchoolGrounds.cs" Link="Mod\Schools\SchoolGrounds.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Schools\SchoolGrounds.Dressing.cs" Link="Mod\Schools\SchoolGrounds.Dressing.cs" />
