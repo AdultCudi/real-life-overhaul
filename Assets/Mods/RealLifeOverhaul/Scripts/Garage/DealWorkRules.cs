@@ -82,6 +82,13 @@ namespace RealLifeOverhaul
             return money < carPrice + work ? DealVerdict.Cash : DealVerdict.Ok;
         }
 
+        /// <summary>How much the money lacks for the car and the work together, zero when it covers both.</summary>
+        public static long Missing(long money, long carPrice, long work)
+        {
+            long need = carPrice + Math.Max(0L, work);
+            return money < need ? need - money : 0L;
+        }
+
         /// <summary>
         /// The 0 to 100 km/h time and the top speed of a new car with these parts: the standard time over the build's acceleration, the
         /// standard top speed times its top speed, never above the cap (the lines GarageTuning.Figures reads for the car it knows).

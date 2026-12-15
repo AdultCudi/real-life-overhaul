@@ -28,6 +28,7 @@ namespace RealLifeOverhaul
         public BikePlace Place;              // a stand: where it stands, so that the pages close when the player walks away
         public int Want;                     // the Car Showroom: the listing the order is for
         public Action Back;                  // where Keep and the pages' own Cancel lead back to: the stand's list, the showroom's page of the car
+        public Func<int, int> Charge;        // the Car Showroom: what the showroom is charged for work of this list price (a respected showroom's perk); null: the list price
         public float Since;                  // unscaled time of the last change (begun, kept), for the Car Showroom's phone
     }
 
@@ -70,7 +71,9 @@ namespace RealLifeOverhaul
             }
             if (_order != null)
             {
-                Drop("another order was begun", null);
+                DealOrder old = _order;   // one order at a time: a kept one is let go with a word, so that nobody finds it missing
+                Drop("another order was begun", old.Kept ? "reallife_dealwork_replaced" : null,
+                    old.Kept ? new Dictionary<string, string>(1) { { "car", old.Name } } : null);
             }
             _order = new DealOrder
             {
@@ -191,6 +194,10 @@ namespace RealLifeOverhaul
             if (_order.Source == DealSource.Showcase)
             {
                 DealWorkGame.Snapshot(_order.Before);
+                if (!any)
+                {
+                    DealWorkGame.Hold(false, 0L);   // no work is no extra cost: the Buy button is the game's again at once
+                }
             }
             DealWorkGame.Refresh();
             Logger?.Info("Garage: the order for " + _order.Type + " is " + (any ? "kept: [" + _order.Build.Write() + "] for " + bill : "empty, so none") + ".");
@@ -201,6 +208,12 @@ namespace RealLifeOverhaul
         /// <paramref name="noticeKey"/>: what the player is told, or null.
         /// </summary>
         public static void Drop(string why, string noticeKey)
+        {
+            Drop(why, noticeKey, null);
+        }
+
+        /// <summary>As <see cref="Drop(string, string)"/>, with the words the notice's text takes.</summary>
+        public static void Drop(string why, string noticeKey, Dictionary<string, string> data)
         {
             if (_order == null)
             {
@@ -229,7 +242,7 @@ namespace RealLifeOverhaul
             }
             if (noticeKey != null)
             {
-                Notifications.Show(NotificationType.Warning, noticeKey, null, 8f);
+                Notifications.Show(NotificationType.Warning, noticeKey, data, 8f);
             }
         }
 
@@ -271,6 +284,10 @@ namespace RealLifeOverhaul
                     Drop("the purchase panel was closed", null);
                     return;
                 }
+                if (!_armed && _order.Kept && !DealWorkGame.Delivery() && DealWorkGame.PurchaseRunning)
+                {
+                    Arm();   // the game's Interact key buys without the Buy button's click, and its showcase animation is what shows that a car was bought
+                }
                 if (_armed)
                 {
                     Await();
@@ -279,8 +296,9 @@ namespace RealLifeOverhaul
                 if (_order.Kept)
                 {
                     DealWorkGame.Snapshot(_order.Before);   // a car that arrived while the panel is open is not the car bought
-                    DealWorkGame.Hold(DealWorkRules.Verdict(true, true, DealWorkGame.Delivery(), DealWorkGame.Money(), _order.CarPrice, _order.Bill) == DealVerdict.Cash);
                 }
+                long missing = ShortBy();
+                DealWorkGame.Hold(missing > 0L, missing);
                 DealWorkGame.Watch(_order);
             }
             catch (Exception e)
@@ -390,14 +408,26 @@ namespace RealLifeOverhaul
             return _order != null && _order.Kept ? GarageText.T("reallife_dealwork_button_kept", "amount", GarageText.Money(_order.Bill)) : GarageText.T("reallife_dealwork_button");
         }
 
-        /// <summary>The one line under the price on the RLO interface: what was ordered and what it comes to with the car, or that nothing was.</summary>
+        /// <summary>The one line under the price on the RLO interface: what was ordered and what it comes to with the car (and what is missing), or that nothing was.</summary>
         public static string LineWords()
         {
             if (_order == null || !_order.Kept)
             {
                 return GarageText.T("reallife_dealwork_line_none");
             }
-            return GarageText.T("reallife_dealwork_line_kept", "work", GarageText.Money(_order.Bill), "total", GarageText.Money(_order.CarPrice + _order.Bill));
+            string line = GarageText.T("reallife_dealwork_line_kept", "work", GarageText.Money(_order.Bill), "total", GarageText.Money(_order.CarPrice + _order.Bill));
+            long missing = ShortBy();
+            return missing > 0L ? line + " " + GarageText.T("reallife_dealwork_short", "amount", GarageText.Money(missing)) : line;
+        }
+
+        /// <summary>How much the money lacks for the car and the kept work together at the game's dealership: zero when it covers them, nothing is kept or delivery is asked.</summary>
+        internal static long ShortBy()
+        {
+            if (_order == null || !_order.Kept || _order.Source != DealSource.Showcase || DealWorkGame.Delivery())
+            {
+                return 0L;
+            }
+            return DealWorkRules.Missing(DealWorkGame.Money(), _order.CarPrice, _order.Bill);
         }
 
         /// <summary>Whether this panel's car is offered work now (what the button shows for).</summary>

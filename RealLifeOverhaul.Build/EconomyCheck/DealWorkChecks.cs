@@ -21,6 +21,7 @@ internal static partial class Program
         DealWorkOption();
         DealWorkInterface();
         DealWorkTexts();
+        DealWorkMended();   // the review's mends: the Interact key, the Buy button given back, the stands' paint, the showroom's figures
         DealWorkStands();   // stage 2: the stands that sell the mod's own cars, and the Car Showroom's pages (the showroom's rules and money are DealerWorkChecks.cs)
     }
 
@@ -82,7 +83,7 @@ internal static partial class Program
         Check(InOrder(Block(work, "private static void HandOver(string vehicleId)"), "Crime.Pay(bill, \"reallife_transaction_garage\")", "build.Spent = bill;", "GarageState.Set(vehicleId, build);",
                 "GarageDirector.WalkNow();", "End();", "reallife_dealwork_done"),
             "deal work source: the car is hand-over is pay, then the build with what was spent, then the director's walk, then the order ends and the player is told");
-        Check(work.Contains("_armed = false;   // the game refused") && Block(work, "public static void Drop(string why, string noticeKey)").Contains("DealWorkGame.Release();"),
+        Check(work.Contains("_armed = false;   // the game refused") && Block(work, "public static void Drop(string why, string noticeKey, Dictionary<string, string> data)").Contains("DealWorkGame.Release();"),
             "deal work source: a purchase the game refused leaves the order standing, and an order that ends gives the showcase and the Buy button back");
         // The shop: no new kind of list, no payment at an order's pages, every read of the car behind the order test.
         Check(Regex.Match(bay, "public enum GarageListKind : byte\\s*\\{([^}]*)\\}").Groups[1].Value.Split(',').Select(s => s.Trim()).Where(s => s.Length > 0).SequenceEqual(new[] { "None", "Workshop", "Shop", "Vehicles", "Stand" }),
@@ -140,7 +141,7 @@ internal static partial class Program
         Check(game.Contains("UiClone.Asleep(cancel.gameObject, holder, \"RealLifeOverhaul Custom Work\")") && game.Contains("Transform list = cancel.transform.parent;") && game.Contains("copy.transform.SetParent(list, false);")
               && game.Contains("_panel = panel.AddComponent<DealWorkPanel>();") && game.Contains("UiClone.Rewire(copy.transform, Clicked);") && game.Contains("UiClone.Key(_label, \"reallife_dealwork_button\");"),
             "deal work source: the old interface's button is a copy of the game's Cancel put beside it under the same parent, once per city, on a panel that the component on the game's own panel object follows");
-        Check(game.Contains("DealWork.Drop(\"delivery was switched on\", DealWork.Kept ? \"reallife_dealwork_delivery\" : null);") && Block(game, "private static void OnDelivery(bool on)").Contains("PanelShown();"),
+        Check(game.Contains("DealWork.Drop(\"delivery was switched on\", DealWork.Kept ? \"reallife_dealwork_delivery\" : null);") && Block(game, "private static void OnDelivery(bool _)").Contains("PanelShown();") && Block(game, "private static void OnDelivery(bool _)").Contains("if (Delivery())"),
             "deal work source: switching delivery on drops the order with its notice, and off offers the work again");
     }
 
@@ -303,7 +304,7 @@ internal static partial class Program
         Check(shop.Contains("public bool BesideBuyPanel => _deal != null && _deal.Source == DealSource.Showcase;") && ModSource(@"Ui\Garage\GarageShopScreen.cs").Contains("GarageList.Shop.BesideBuyPanel")
               && pages.Contains("\"reallife_dealwork_keep_note_showroom\"") && shop.Contains("\"reallife_dealwork_short_here\"") && pages.Contains("DealWorkRules.WorthAfter(_deal.Source, Bill(), GarageCatalogue.Resale)"),
             "deal work stands: the kit's strip stands beside the purchase panel only at the game's dealership, and the pages say what is true at a stand and at the showroom");
-        Check(Block(dealer, "public static bool FitOut(DealerListing l, int carPrice, Action back)").Contains("DealWork.Begin(DealSource.Showroom") && Block(dealer, "public static bool WorkOffered(string type)").Contains("DealWork.Active"),
+        Check(Block(dealer, "public static bool FitOut(DealerListing l, int carPrice, Func<int, int> charge, Action back)").Contains("DealWork.Begin(DealSource.Showroom") && Block(dealer, "public static bool WorkOffered(string type)").Contains("DealWork.Active"),
             "deal work stands: the showroom's order is made through the dealer's one game file, only while the option is on and for a car the shop works on");
         Dictionary<string, string> en = LocaleFile("en");
         string[] keys =
@@ -335,5 +336,55 @@ internal static partial class Program
         string page = File.Exists(docs) ? File.ReadAllText(docs) : string.Empty;
         Check(page.Contains("### At a stand") && page.Contains("### In the Car Showroom") && page.Contains("DealerRules.Work") && page.Contains("DealerWorkChecks") && page.Contains("WorthAfter") && page.Contains("StockCar.Work"),
             "deal work stands: the Garage's docs page tells of the stands and the Car Showroom, their rules and where they are held");
+    }
+
+    // What the review of the finished feature found and mended, each held so that the old fault fails it.
+    private static void DealWorkMended()
+    {
+        string work = ModSource(@"Garage\DealWork.cs"), game = ModSource(@"Garage\DealWorkGame.cs"), shop = ModSource(@"Garage\GarageShop.cs"), pages = ModSource(@"Garage\GarageShop.Pages.cs");
+        // The money the panel lacks: the rule, then where it is used.
+        Check(DealWorkRules.Missing(5000, 4000, 1000) == 0 && DealWorkRules.Missing(4999, 4000, 1000) == 1 && DealWorkRules.Missing(0, 4000, 0) == 4000 && DealWorkRules.Missing(10, 4000, -50) == 3990
+              && DealWorkRules.Missing(long.MaxValue / 2, 4000, 1000) == 0 && DealWorkRules.Missing(3000, 24000, 3000) == 24000,
+            "deal work mended: what the money lacks for the car and the work together is the sum less the money, never negative, and a negative work counts as none");
+        // The game's Interact key buys without the Buy button: the tick arms the order when the showcase animation shows a car was bought, before it takes any snapshot.
+        string tick = Block(work, "public static void Tick(GameManager gm)");
+        Check(tick.Contains("DealWorkGame.PurchaseRunning") && InOrder(tick, "DealWorkGame.PurchaseRunning", "Arm();", "if (_armed)", "DealWorkGame.Snapshot(_order.Before);")
+              && game.Contains("internal static bool PurchaseRunning => PurchaseVehicleUI.IsShowcaseAnimationRunning;"),
+            "deal work mended: a car bought with the game's Interact key, which never presses the Buy button, is found too: the tick arms the order from the showcase animation before it takes a snapshot");
+        // The Buy button is given back whether or not an order is kept: asked every tick, and at once when an empty order is kept.
+        Check(tick.Contains("DealWorkGame.Hold(missing > 0L, missing);") && InOrder(tick, "if (_order.Kept)", "DealWorkGame.Snapshot(_order.Before);", "DealWorkGame.Hold(missing > 0L, missing);")
+              && Block(work, "public static void Keep(GarageBuild cart, int bill)").Contains("DealWorkGame.Hold(false, 0L);") && Block(game, "internal static void Hold(bool moneyShort, long missing)").Contains("\"reallife_dealwork_short\""),
+            "deal work mended: the Buy button is given back when an empty order is kept, and the player is told how much is missing when it goes dead");
+        Check(Block(work, "public static string LineWords()").Contains("ShortBy()") && Block(work, "public static string LineWords()").Contains("\"reallife_dealwork_short\"") && work.Contains("DealWorkRules.Missing(DealWorkGame.Money(), _order.CarPrice, _order.Bill)"),
+            "deal work mended: the RLO interface's line under the price says how much is missing");
+        // The delivery switch: the game's own listener may set it back, so the switch is read and not the value the call carries.
+        string delivery = Block(game, "private static void OnDelivery(bool _)");
+        Check(delivery.Contains("if (Delivery())") && !delivery.Contains("if (on)") && game.Contains("_delivery != null && _delivery.isOn"),
+            "deal work mended: the delivery listener reads the switch itself, as the game's own listener may have set it back (no warehouse)");
+        // A stand's and the showroom's order has no car to look at, and still offers paint.
+        string paintable = shop.Substring(shop.IndexOf("private bool Paintable", StringComparison.Ordinal), 200);
+        Check(paintable.Contains("_deal != null && _deal.Source != DealSource.Showcase") && paintable.Contains("_fitted != null && _fitted.Paintable") && pages.Contains("_fitted != null ? GarageCar.ToRgb(StockColour()) : -1"),
+            "deal work mended: paint and finish are offered at a stand and in the Car Showroom, where there is no car to look at, and the factory swatch is not drawn grey");
+        // The showroom's pages show what is taken.
+        Check(work.Contains("public Func<int, int> Charge;") && shop.Contains("_deal.Charge(list)") && pages.Contains("GarageText.Money(Charged())") && Block(shop, "private string Info()").Contains("int bill = Charged();")
+              && Block(ModSource(@"Economy\Dealer\DealerGame.cs"), "public static bool FitOut(").Contains("order.Charge = charge;")
+              && Block(ModSource(@"Economy\Dealer\DealerDirector.Actions.cs"), "public bool FitOut(int listing, string yardPlace)").Contains("DealerRules.WorkCost(list, rep)"),
+            "deal work mended: the Car Showroom's order pages show what the showroom pays for the work (the market page's figure), not the shop's list price");
+        // One order at a time, said aloud.
+        Check(Block(work, "public static DealOrder Begin(").Contains("\"reallife_dealwork_replaced\"") && Block(work, "public static DealOrder Begin(").Contains("old.Kept ?"),
+            "deal work mended: beginning an order for another car tells the player that the kept one was let go");
+        // The figures page of an order does not send the player to a car they do not own.
+        string unknown = Block(pages, "private string UnknownFigure(string nameKey)");
+        Check(unknown.Contains("_deal == null ? \"reallife_tuning_fig_unknown\"") && unknown.Contains("\"reallife_dealwork_fig_unknown_off\"") && unknown.Contains("\"reallife_dealwork_fig_unknown\"")
+              && !pages.Contains("GarageText.T(\"reallife_tuning_fig_unknown\")"),
+            "deal work mended: the figures an order cannot know yet say they are read once the car is the player's, not to sit in the car");
+        Dictionary<string, string> en = LocaleFile("en");
+        Check(en.TryGetValue("reallife_dealwork_replaced", out string replaced) && replaced.Contains("{car}") && replaced.Length <= 240 && replaced.IndexOf(';') < 0
+              && en.TryGetValue("reallife_dealwork_fig_unknown", out string u1) && u1.Length > 0 && en.TryGetValue("reallife_dealwork_fig_unknown_off", out string u2) && u2.Contains("Realistic car performance")
+              && en["reallife_opt_tip_garage_order_work"].Contains("stands") && en["reallife_opt_tip_garage_order_work"].Contains("Car Showroom"),
+            "deal work mended: the new texts are in en, and the option's tip names the dealership, the stands and the Car Showroom");
+        Check(Block(ModSource(@"Economy\Dealer\DealerDirector.WorkTests.cs"), "public void TestWorkOrder()").Contains("DealerRules.PackBuild(q.Build).IndexOf(';') < 0")
+              && !Block(ModSource(@"Economy\Dealer\DealerDirector.WorkTests.cs"), "public void TestWorkOrder()").Contains("!string.IsNullOrEmpty(q.Build) && q.Build.IndexOf(';') < 0"),
+            "deal work mended: the showroom test asks that a delivery's build line packs without the save's record mark, not that the line in memory has none");
     }
 }

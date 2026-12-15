@@ -8,6 +8,7 @@ using RealLifeOverhaul.GameUi;
 using RealLifeOverhaul.Ui;
 using TMPro;
 using UI;
+using UI.Notification;
 using UI.PurchaseVehicle;
 using UnityEngine;
 using UnityEngine.Events;
@@ -215,9 +216,10 @@ namespace RealLifeOverhaul
             DealWork.Arm();
         }
 
-        private static void OnDelivery(bool on)
+        // The game's own listener runs first and may set the switch back (no warehouse), which calls this again with false: so the switch is read, not the argument.
+        private static void OnDelivery(bool _)
         {
-            if (on)
+            if (Delivery())
             {
                 DropForDelivery();
             }
@@ -357,8 +359,11 @@ namespace RealLifeOverhaul
             }
         }
 
-        /// <summary>The Buy button switched off while the money does not cover the car and the work, given back when it does.</summary>
-        internal static void Hold(bool moneyShort)
+        /// <summary>
+        /// The Buy button switched off while the money does not cover the car and the work, given back when it does or when no work is kept. The player is told once, with
+        /// <paramref name="missing"/>, why it went dead. (The game's Interact key buys without the button: the work is then not paid for if the money is short, and the player is told.)
+        /// </summary>
+        internal static void Hold(bool moneyShort, long missing)
         {
             if (_buy == null || _held == moneyShort)
             {
@@ -366,7 +371,14 @@ namespace RealLifeOverhaul
             }
             _held = moneyShort;
             _buy.interactable = !moneyShort;
+            if (moneyShort)
+            {
+                Notifications.Show(NotificationType.Warning, "reallife_dealwork_short", new Dictionary<string, string>(1) { { "amount", GarageText.Money(missing) } }, 8f);
+            }
         }
+
+        /// <summary>True from the game's Purchase until its showcase animation is over: a car was just bought on the panel, by the Buy button or the Interact key.</summary>
+        internal static bool PurchaseRunning => PurchaseVehicleUI.IsShowcaseAnimationRunning;
 
         // ---- the car on the showcase
 

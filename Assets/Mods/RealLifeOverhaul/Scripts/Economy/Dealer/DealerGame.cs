@@ -613,9 +613,10 @@ namespace RealLifeOverhaul.Economy.Dealership
 
         /// <summary>
         /// The custom shop's pages for a new car on the market: the phone is closed (the pages close themselves under a menu), the pages open, and Keep or Cancel call
-        /// <paramref name="back"/>, which opens the phone on this car's page again. False when the pages could not be opened.
+        /// <paramref name="back"/>, which opens the phone on this car's page again. <paramref name="charge"/> turns the shop's list price of the work into what the showroom pays, so the
+        /// pages show the figure that is taken. False when the pages could not be opened.
         /// </summary>
-        public static bool FitOut(DealerListing l, int carPrice, Action back)
+        public static bool FitOut(DealerListing l, int carPrice, Func<int, int> charge, Action back)
         {
             GarageDirector director = GarageDirector.Instance;
             if (l == null || !DealWork.Active || director == null || !GarageDirector.Working)
@@ -630,6 +631,7 @@ namespace RealLifeOverhaul.Economy.Dealership
             }
             order.CarPrice = carPrice;
             order.Want = l.Id;
+            order.Charge = charge;
             order.Back = back;
             DealWorkGame.ClosePhone();
             if (!director.Shop.OpenOrder(order, null))

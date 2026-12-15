@@ -41545,7 +41545,7 @@
   "reallife_contract_part_roof_cargo": "a car's room raised by a type of its own, found by the game under a name that ends in the roof boxes' suffix",
   "reallife_dealer_test_other_unread": "Cars of other mods are read when a save loads. Load this save again with Cars of other mods at the Car Showroom on.",
   "reallife_garage_order_work": "Order custom shop work with a car",
-  "reallife_opt_tip_garage_order_work": "On: a car's purchase panel at the game's dealership gets a Custom work button. Choose paint and parts, and they are paid with the car. Needs the Garage.",
+  "reallife_opt_tip_garage_order_work": "On: work can be ordered with a car at the game's dealership, at the mod's car stands and in the Car Showroom. It is paid with the car. Needs the Garage.",
   "reallife_dealwork_button": "Custom work",
   "reallife_dealwork_button_kept": "Custom work: {amount}",
   "reallife_dealwork_line_none": "Work: none",
@@ -41592,5 +41592,8 @@
   "reallife_dealwork_test_stand_done": "Stand test: {n} choices kept for the {car}, {amount}. Press its Buy row to pay them with the car.",
   "reallife_dealwork_test_showroom_done": "Work test: the {car} was bought with custom work for {work} and it checks out.",
   "reallife_dealwork_test_showroom_fail": "Work test: the {car} was not bought with its work as it should be. See Player.log.",
-  "reallife_dealwork_stock_work": "Custom work fitted"
+  "reallife_dealwork_stock_work": "Custom work fitted",
+  "reallife_dealwork_replaced": "The custom work you kept for the {car} was let go because you began work on another car. Only one order is kept at a time.",
+  "reallife_dealwork_fig_unknown": "Read once the car is yours.",
+  "reallife_dealwork_fig_unknown_off": "Needs Realistic car performance switched on. Read once the car is yours."
 }

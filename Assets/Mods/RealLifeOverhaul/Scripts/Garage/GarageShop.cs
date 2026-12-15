@@ -607,7 +607,7 @@ namespace RealLifeOverhaul
             _info.Append(GarageText.T("reallife_garage_money", "amount", GarageText.Money(_moneyShown))).Append(". ");
             if (_deal != null)
             {
-                int bill = Bill();
+                int bill = Charged();
                 _info.Append(GarageText.T("reallife_dealwork_totals", "car", GarageText.Money(_deal.CarPrice), "work", GarageText.Money(bill), "total", GarageText.Money(_deal.CarPrice + bill)));
                 if (_moneyShown < _deal.CarPrice + bill)
                 {
@@ -682,7 +682,16 @@ namespace RealLifeOverhaul
             return _deal != null ? _deal.Type : _car != null && _car.vehicleType != null ? _car.vehicleType.vehicleTypeName : null;
         }
 
-        private bool Paintable => _fitted != null && _fitted.Paintable;
+        // An order at a stand or in the Car Showroom has no car to look at: its paint is offered, as the order is only made for a car the shop paints. At the game's dealership
+        // the showcase car is asked.
+        private bool Paintable => _deal != null && _deal.Source != DealSource.Showcase || (_fitted != null && _fitted.Paintable);
+
+        /// <summary>What the order will be paid at: the shop's list price, or for the Car Showroom's order what that showroom pays for it.</summary>
+        private int Charged()
+        {
+            int list = Bill();
+            return _deal != null && _deal.Charge != null && list > 0 ? _deal.Charge(list) : list;
+        }
 
         private Color StockColour()
         {

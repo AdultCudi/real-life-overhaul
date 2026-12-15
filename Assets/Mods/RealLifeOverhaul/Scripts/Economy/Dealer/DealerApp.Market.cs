@@ -130,7 +130,7 @@ namespace RealLifeOverhaul.Economy.Dealership
                     }, false));
                 if (DealerGame.WorkOffered(l.Type))
                 {
-                    InfoBox.Button(buttons, InfoBox.Negative, "reallife_dealwork_fitout", () => _director.FitOut(l.Id, yard));   // the shop's pages for this car, then back to this page
+                    InfoBox.Button(buttons, InfoBox.Additional, "reallife_dealwork_fitout", () => _director.FitOut(l.Id, yard));   // the shop's pages for this car, then back to this page
                 }
             }
             InfoBox.Button(buttons, InfoBox.Additional, "common_close", ClosePick);

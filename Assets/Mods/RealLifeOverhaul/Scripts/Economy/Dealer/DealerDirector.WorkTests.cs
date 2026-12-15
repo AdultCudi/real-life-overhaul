@@ -53,7 +53,9 @@ namespace RealLifeOverhaul.Economy.Dealership
                 if (right && _state.Deliveries.Count == ways + 1)
                 {
                     DealerDelivery q = _state.Deliveries[ways];
-                    right = q.Work == list && q.Cost == price + cost && !string.IsNullOrEmpty(q.Build) && q.Build.IndexOf(';') < 0;
+                    right = q.Work == list && q.Cost == price + cost && !string.IsNullOrEmpty(q.Build)
+                            && DealerRules.PackBuild(q.Build).IndexOf(';') < 0   // as the save keeps the line
+                            && GarageBuild.Read(DealerRules.UnpackBuild(DealerRules.PackBuild(q.Build))).Write() == q.Build;
                     what = "on its way with the work in its line (" + q.Work + ", " + q.Cost + ")";
                 }
                 else if (right && y.Cars.Count == cars + 1)

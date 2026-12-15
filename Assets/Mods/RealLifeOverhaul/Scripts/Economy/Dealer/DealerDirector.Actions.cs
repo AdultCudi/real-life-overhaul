@@ -191,7 +191,8 @@ namespace RealLifeOverhaul.Economy.Dealership
             DealerYard y = yardPlace != null ? _state.Yard(yardPlace) : null;
             int price = NewPrice(l, y);
             int id = l.Id;
-            bool opened = DealerGame.FitOut(l, price, () => Open(TabMarket, "list:" + id));
+            int rep = y != null ? y.Rep : 0;   // as WorkFor reads it: what the pages show is what Buy takes
+            bool opened = DealerGame.FitOut(l, price, list => DealerRules.WorkCost(list, rep), () => Open(TabMarket, "list:" + id));
             if (!opened)
             {
                 Notifications.ShowError("reallife_dealwork_showroom_unready");
