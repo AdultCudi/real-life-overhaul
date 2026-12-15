@@ -33,6 +33,7 @@ namespace RealLifeOverhaul
         private static Action _register;   // Wiring.RealNamesLinks.Register: Core names no feature's table
         private static int _readers;       // times the file was read (the checks and the log)
         private static readonly List<string> NoticeKeys = new List<string>(8);
+        private const string RefusedKey = "reallife_real_names_refused";   // the notice that quotes a refused line, left as the player wrote it
         private static Action<NotificationType, string, Dictionary<string, string>, float, string, Action, bool, bool> _onNotice;   // made once: it is put on and taken off the game's event
         private static Action<NotificationType, string, Dictionary<string, string>, float, string, Action, bool, bool> _noticeSeen;
 
@@ -123,6 +124,10 @@ namespace RealLifeOverhaul
             if (!RealNamesBook.Active || data == null || data.Count == 0 || key == null || !key.StartsWith("reallife_", StringComparison.Ordinal))
             {
                 return;
+            }
+            if (key == RefusedKey)
+            {
+                return;   // it quotes the player's own line: told, it would show the new name where the line holds an original
             }
             NoticeKeys.Clear();
             foreach (string name in data.Keys)
@@ -258,7 +263,7 @@ namespace RealLifeOverhaul
             Say(NotificationType.Success, "reallife_real_names_read", "taken", r.Taken.ToString(), "left", r.LeftOut.ToString());
             if (r.FirstLine > 0)
             {
-                Say(NotificationType.Warning, "reallife_real_names_refused", "line", r.FirstLine.ToString(), "why", Why(r.FirstWhy), "text", r.FirstText);
+                Say(NotificationType.Warning, RefusedKey, "line", r.FirstLine.ToString(), "why", Why(r.FirstWhy), "text", r.FirstText);
             }
             if (r.TooBig || r.TooMany)
             {

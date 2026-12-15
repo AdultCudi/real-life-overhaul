@@ -561,7 +561,8 @@ internal static partial class Program
         {
             @"Core\GameUi\InfoBox.Parts.cs", @"Core\GameUi\UiClone.cs", @"Core\GameUi\DataTable.cs", @"Ui\UiView.Slots.cs", @"Outlook\OutlookKit.cs", @"Planner\PlannerTable.cs", @"Planner\PlannerWeek.cs",
             @"Core\RealLifeOverhaulMod.cs", @"Tech\Sites\SiteProps.cs", @"Core\SpecialNameBook.cs", @"Core\SpecialBuildings.cs", @"Markets\StocksMath.cs", @"Core\RealNamesRules.cs", @"Core\RealNamesGame.cs",
-            @"Wiring\RealNamesTables.cs", @"Wiring\Wiring.RealNamesLinks.cs", @"Meta\FeatureList.Life.cs", @"Core\GameUi\NoticeLook.cs"
+            @"Wiring\RealNamesTables.cs", @"Wiring\Wiring.RealNamesLinks.cs", @"Meta\FeatureList.Life.cs", @"Core\GameUi\NoticeLook.cs",
+            @"Core\GameConfirm.cs", @"Social\Flare\FlareKit.cs", @"Social\Flare\FlareApp.Shown.cs", @"Core\MapPlaces.cs", @"Core\MapPlaces.Names.cs"
         };
         var allowed = new HashSet<string>(tellers, StringComparer.OrdinalIgnoreCase);
         var strays = new List<string>();
@@ -590,6 +591,20 @@ internal static partial class Program
             "real names: the mod's notices are told through a handler put first on the game's event, kept from the loop over the words it changes");
         Check(ModSource(@"Core\SpecialNameBook.cs").Contains("return RealNamesBook.Shown(entry.Name);") && ModSource(@"Core\SpecialBuildings.cs").Contains("RealNamesBook.Stamp"),
             "real names: the book's name is told on its way out and the book's stamp moves with the names");
+        // The mod's own question boxes (the game's HudConfirm through GameConfirm), the old Flare's one text setter, the city map's plates and destination.
+        string confirm = ModSource(@"Core\GameConfirm.cs");
+        string showData = MemberText(confirm, "public static bool TryShow(LanguageChangeEventDataHolder headerData");
+        string showKeys = MemberText(confirm, "public static bool TryShow(string headerKey");
+        string toldBox = MemberText(confirm, "internal static string Told(string text)");
+        Check(toldBox.Contains("!RealNamesBook.Active") && toldBox.Contains("RealNamesBook.Text(text)") && showData.Contains("Told(") && showKeys.Contains("Told(") && showData.Contains("toldHeader") && showKeys.Contains("toldHeader"),
+            "real names: the mod's question boxes tell their heading and body, from keys and from data, on both interfaces, and the option off leaves them to the game");
+        string flareKit = ModSource(@"Social\Flare\FlareKit.cs");
+        Check(MemberText(flareKit, "public static void Set(TMP_Text t, string text)").Contains("RealNamesBook.Text(") && MemberText(flareKit, "public static float Height(TMP_Text t, string text, float width)").Contains("RealNamesBook.Text(")
+              && ModSource(@"Social\Flare\FlareApp.Shown.cs").Contains("RealNamesBook.Text(p.Name"), "real names: the old interface's Flare tells its texts where it sets and measures them, and a company author's name with its handle");
+        string places = ModSource(@"Core\MapPlaces.Names.cs");
+        Check(places.Contains("marker.SetText(RealNamesBook.Text(place.Name") && places.Contains("RealNamesBook.Text(place.Name ?? string.Empty),") && places.Contains("_toldStamp != RealNamesBook.Stamp") && places.Contains("place.Labelled = false;")
+              && ModSource(@"Core\MapPlaces.cs").Contains("RealNamesBook.Text(place.Name ?? string.Empty)"), "real names: the city map's markers, plates and destination tell the place's name, and are written again when the names change");
+        Check(notice.Contains("key == RefusedKey") && game.Contains("RefusedKey = \"reallife_real_names_refused\"") && game.Contains("Say(NotificationType.Warning, RefusedKey,"), "real names: the notice that quotes a refused line is left as the player wrote it");
         string infobox = ModSource(@"Core\GameUi\InfoBox.Parts.cs");
         Check(Times(infobox, "RealNamesBook.Text(") == 7 && ModSource(@"Core\GameUi\UiClone.cs").Contains("RealNamesBook.Text(words ?? string.Empty)") && ModSource(@"Ui\UiView.Slots.cs").Contains("RealNamesBook.Text(text ?? string.Empty)"),
             "real names: the old interface's boxes, rows and clones and the kit's texts are told on their way to the screen");

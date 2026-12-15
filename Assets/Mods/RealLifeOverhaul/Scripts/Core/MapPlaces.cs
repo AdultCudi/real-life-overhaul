@@ -401,7 +401,7 @@ namespace RealLifeOverhaul
                 anchor.transform.SetParent(_driver.transform, false);
                 anchor.transform.position = place.Position + Vector3.up * MarkerHeight;
                 place.Anchor = anchor.transform;
-                place.Marker = city.cityMap.AddPoi(place.Anchor, place.Owner.Icon, place.Owner.Colour, place.Name ?? string.Empty);
+                place.Marker = city.cityMap.AddPoi(place.Anchor, place.Owner.Icon, place.Owner.Colour, RealNamesBook.Text(place.Name ?? string.Empty));
                 place.Labelled = false;
             }
             catch (Exception e)

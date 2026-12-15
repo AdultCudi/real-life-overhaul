@@ -170,16 +170,23 @@ namespace RealLifeOverhaul.Flare
         /// <summary>A text set only when it changes, as TextMeshPro builds its mesh again on every set.</summary>
         public static void Set(TMP_Text t, string text)
         {
-            text = text ?? string.Empty;
+            text = RealNamesBook.Text(text ?? string.Empty);   // real company names: told here, the one setter of the app's texts
             if (!string.Equals(t.text, text, StringComparison.Ordinal))
             {
                 t.text = text;
             }
         }
 
+        /// <summary>A text as the screen will show it (real company names told), for the widths measured before it is set.</summary>
+        public static string Tell(string text)
+        {
+            return RealNamesBook.Text(text);
+        }
+
         /// <summary>A text's height at a width, as it would be set (measured, not drawn).</summary>
         public static float Height(TMP_Text t, string text, float width)
         {
+            text = RealNamesBook.Text(text);   // measured as it is set
             return string.IsNullOrEmpty(text) ? 0f : t.GetPreferredValues(text, width, 0f).y;
         }
     }

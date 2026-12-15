@@ -48,7 +48,7 @@ namespace RealLifeOverhaul.Flare
                     handle = "@cityledger";
                     return;
                 default:
-                    name = p.Name ?? "?";
+                    name = RealNamesBook.Text(p.Name ?? "?");   // a company's name as the player's names file tells it, its handle with it
                     handle = FlareText.HandleOf(name);
                     return;
             }

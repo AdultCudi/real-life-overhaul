@@ -10,7 +10,7 @@ An option that tells the mod's made up companies by names the player writes in a
 - `Scripts/Core/RealNamesGame.cs`: the one place that touches the disc (`persistentDataPath/RealLifeOverhaul/RealNames/RealNames.txt`), Explorer and the notices.
 - `Scripts/Wiring/RealNamesTables.cs`: game-free. Reads every table of company names of the mod's features into the book, once. The offline checks run this very registration.
 - `Scripts/Wiring/Wiring.RealNamesLinks.cs`: adds the two tables that need the game's side (the tech towers and the rival builders) and registers. The mod's start (`RealLifeOverhaulMod`) and each load call it, so the options page can make the file in the main menu too.
-- The sinks, where a text on its way to the screen is told: `Core/GameUi/InfoBox.Parts.cs`, `UiClone.cs`, `DataTable.cs`, `Ui/UiView.Slots.cs`, `Outlook/OutlookKit.cs`, `Planner/PlannerTable.cs` and `PlannerWeek.cs`, `Tech/Sites/SiteProps.cs` (lettering on a wall), and the mod's notices through a handler first on the game's notification event (`RealNamesGame.Hook`). Buildings: `SpecialNameBook.NameAt` and `SpecialBuildings.TenantsOf` tell the names the card, plates, map list and signs read.
+- The sinks, where a text on its way to the screen is told: `Core/GameUi/InfoBox.Parts.cs`, `UiClone.cs`, `DataTable.cs`, `Ui/UiView.Slots.cs`, `Outlook/OutlookKit.cs`, `Planner/PlannerTable.cs` and `PlannerWeek.cs`, `Tech/Sites/SiteProps.cs` (lettering on a wall), `Core/GameConfirm.cs` (every question box of the mod: `Told` on the heading and body, from keys and from data, before the box measures them), `Social/Flare/FlareKit.cs` (the old Flare's setter and measure, and a company author's name in `FlareApp.Shown.cs`), `Core/MapPlaces.Names.cs` and `MapPlaces.cs` (a marker's plate, the destination and the card's fallback; the plates are written again when the book's stamp moves), and the mod's notices through a handler first on the game's notification event (`RealNamesGame.Hook`; the notice that quotes a refused line is left as the player wrote it). Buildings: `SpecialNameBook.NameAt` and `SpecialBuildings.TenantsOf` tell the names the card, plates, map list and signs read.
 - Checks: `RealLifeOverhaul.Build/EconomyCheck/RealNamesChecks.cs`, run in the default pass and by `--real-names`.
 
 ## How it works
@@ -30,7 +30,7 @@ The mod writes every company's name as it always did: in every model, save, key,
 
 - The game's own companies, people's names, the player's own company.
 - Anything saved, keyed, seeded, compared or shared. A notice's saved copy in the game's own list keeps the words it showed. A text the game keeps in a phone thread (a contact's organisation in a networking text) is written with the mod's own name, so a save never holds a name from the player's file.
-- Names the game writes itself: the cards of the mod's Uptown shops (their registration keeps the original name), its bank statement lines and its dialogue boxes.
+- Names the game writes itself: the cards of the mod's Uptown shops (their registration keeps the original name), its bank statement lines and the game's own dialogue boxes (the mod's question boxes are told).
 
 ## Going Public
 
