@@ -39,6 +39,13 @@ namespace RealLifeOverhaul.Schools
         public int HomeName, AwayName;         // the change to each side's sport name this match made
     }
 
+    /// <summary>A fixture of a day that waits for the player: their school (the home side) against another, in a slot of the day's round.</summary>
+    public struct SportAttend
+    {
+        public Sport Sport;
+        public int Day, Slot, Home, Away;
+    }
+
     /// <summary>A season's end: the champion of one sport.</summary>
     public struct SportCrown
     {
@@ -62,6 +69,9 @@ namespace RealLifeOverhaul.Schools
         public const int SoccerWeekday = 2, HoopsWeekday = 4;   // the game's day 1 is a Monday: Wednesday and Friday
         public const int KickOff = 930;               // minutes of the day: 15:30
         public const int FullTime = 1020;             // 17:00: a match nobody came to is played by then
+        public const int CrowdFrom = 900;             // 15:00: people begin to gather at the touchline and the court's side for a match of the player's
+        public const int HalfTimeLimit = 1140;        // 19:00: a match the player began and left at half time is given up and played by the rules
+        public const int AttendMost = 2;              // the fixtures of a day the player may go to: their two schools of the lowest ids
         public const int SoccerHalf = 30, HoopsHalf = 20;       // minutes of a half
         public const int FundMost = 4, FundStart = 1, FundDay = 1;   // sports funding levels and a pupil's day of money for each level
         public const int SportScholarMost = 10, SportScholarStep = 5; // per cent of places given as sports scholarships
@@ -418,13 +428,12 @@ namespace RealLifeOverhaul.Schools
         }
 
         /// <summary>
-        /// A day's sport, the same on every machine: a new season closes the old one's leagues (once), then, on a fixture day and once <paramref name="dayOver"/> (the match
-        /// time is past, or the day itself is), every fixture not yet played is played by the rules, in slot order, and entered. The fixtures played go into
-        /// <paramref name="played"/> and the crowned into <paramref name="crowned"/> (either may be null); a match that involves a school of the player's is in the news for
-        /// the next morning. <see cref="SchoolState.FixDay"/> and <see cref="SchoolState.FixMask"/> keep which of the day's fixtures are done, so a load never plays one twice.
+        /// A day's sport, the same on every machine: a new season closes the old one's leagues (once), then, on a fixture day and once <paramref name="dayOver"/> (the
+        /// match time is past), every fixture not yet played is played by the rules, in slot order, and entered; the ones played go into <paramref name="played"/> and the
+        /// crowned into <paramref name="crowned"/> (either may be null). A fixture whose bit is in <paramref name="held"/> (a match the player is at) is left alone.
         /// Nothing when the sport is off (<see cref="SchoolState.SportOn"/>) or the day is one already gone by.
         /// </summary>
-        public static void Pass(SchoolState s, int day, int year, bool dayOver, List<SportResult> played, List<SportCrown> crowned)
+        public static void Pass(SchoolState s, int day, int year, bool dayOver, List<SportResult> played, List<SportCrown> crowned, int held = 0)
         {
             if (!s.SportOn || day <= 0 || day < s.FixDay)
             {
@@ -460,21 +469,31 @@ namespace RealLifeOverhaul.Schools
                 for (int slot = 0; slot < Slots; slot++)
                 {
                     int bit = 1 << (sp * Slots + slot);
-                    if ((s.FixMask & bit) != 0)
+                    if ((s.FixMask & bit) != 0 || (held & bit) != 0)
                     {
                         continue;
                     }
-                    s.FixMask |= bit;
                     Fixture(s, sport, day, year, slot, out int home, out int away);
-                    SportResult r = Apply(s, PlayAuto(s.Files[home], s.Files[away], sport, day, season));
-                    r.Slot = slot;
+                    SportResult r = Enter(s, PlayAuto(s.Files[home], s.Files[away], sport, day, season), slot);
                     played?.Add(r);
-                    if (s.Files[home].Owner == SchoolOwner.Player || s.Files[away].Owner == SchoolOwner.Player)
-                    {
-                        s.News.Add(new SchoolNews { Day = day + 1, Kind = SchoolRules.NewsMatch, School = home, Other = away, Value = Pack(r) });
-                    }
                 }
             }
+        }
+
+        /// <summary>
+        /// A result entered in its day's fixtures: the slot's bit set (so no pass plays it again), points, games, sport names and last match applied, and, when a school of the
+        /// player's played, a piece for the next morning's City Ledger. The one way a match is entered, played by the rules or at the touchline. Returns the result with its changes.
+        /// </summary>
+        public static SportResult Enter(SchoolState s, SportResult r, int slot)
+        {
+            s.FixMask |= 1 << ((int)r.Sport * Slots + slot);
+            r = Apply(s, r);
+            r.Slot = slot;
+            if (s.Files[r.Home].Owner == SchoolOwner.Player || s.Files[r.Away].Owner == SchoolOwner.Player)
+            {
+                s.News.Add(new SchoolNews { Day = r.Day + 1, Kind = SchoolRules.NewsMatch, School = r.Home, Other = r.Away, Value = Pack(r) });
+            }
+            return r;
         }
 
         /// <summary>A result as the news keeps it: the sport times a million, the home score times a thousand and the away score (each score under 1,000).</summary>
@@ -504,6 +523,152 @@ namespace RealLifeOverhaul.Schools
                     f.Name += Math.Sign(NameStart - f.Name);
                 }
             }
+        }
+
+        // ---------------------------------------------------------------- the player at the touchline
+
+        /// <summary>
+        /// The fixtures of a day that wait for the player to come (into the list, cleared; how many): a match of a school of theirs against a school that is not theirs (two of
+        /// their own meeting are played by the rules), not yet played, the two of their schools of the lowest ids at most, in that order; a third is played by the rules at full time.
+        /// Their school is the home side (<see cref="Fixture"/>). Nothing when the sport is off, the day is not the one the sport's pass has reached, or no fixture is waiting.
+        /// </summary>
+        public static int Waiting(SchoolState s, int day, int year, List<SportAttend> into)
+        {
+            into.Clear();
+            if (!s.SportOn || day <= 0 || s.FixDay != day)
+            {
+                return 0;
+            }
+            for (int sp = 0; sp < SportCount; sp++)
+            {
+                var sport = (Sport)sp;
+                if (!FixtureDay(day, sport) && !Testing(s, day, sport))
+                {
+                    continue;
+                }
+                for (int slot = 0; slot < Slots; slot++)
+                {
+                    if ((s.FixMask & (1 << (sp * Slots + slot))) != 0)
+                    {
+                        continue;
+                    }
+                    Fixture(s, sport, day, year, slot, out int home, out int away);
+                    if ((s.Files[home].Owner == SchoolOwner.Player) == (s.Files[away].Owner == SchoolOwner.Player))
+                    {
+                        continue;
+                    }
+                    var a = new SportAttend { Sport = sport, Day = day, Slot = slot, Home = home, Away = away };
+                    int at = into.Count;
+                    while (at > 0 && into[at - 1].Home > home)
+                    {
+                        at--;
+                    }
+                    into.Insert(at, a);
+                }
+            }
+            if (into.Count > AttendMost)
+            {
+                into.RemoveRange(AttendMost, into.Count - AttendMost);
+            }
+            return into.Count;
+        }
+
+        // The match test (Options > Tests) makes today a fixture day for one sport, and its window always open; never saved.
+        private static bool Testing(SchoolState s, int day, Sport sport) => s.TestDay == day && s.TestSport == (int)sport;
+
+        /// <summary>The bit a fixture has in <see cref="SchoolState.FixMask"/>, and in the held mask while the player is at it.</summary>
+        public static int Bit(Sport sport, int slot) => 1 << ((int)sport * Slots + slot);
+
+        /// <summary>True while a fixture of a day may be begun: from the kick-off (15:30) to full time (17:00), the sport on and the fixture not yet played.</summary>
+        public static bool KickOffOpen(SchoolState s, SportAttend a, int minute) =>
+            s.SportOn && s.FixDay == a.Day && (s.FixMask & Bit(a.Sport, a.Slot)) == 0 && ((minute >= KickOff && minute < FullTime) || Testing(s, a.Day, a.Sport));
+
+        /// <summary>The plan the player has for a sport: the one they last chose, or Control before they have chosen.</summary>
+        public static Plan PlanOf(SchoolState s, Sport sport)
+        {
+            int t = s.Tactic[(int)sport & 1];
+            return t < 0 || t > (int)Plan.Counter ? Plan.Control : (Plan)t;
+        }
+
+        /// <summary>The player's plan for a sport turned to the next one (attack, control, counter, attack ...) and kept for their next kick-off of that sport.</summary>
+        public static Plan CyclePlan(SchoolState s, Sport sport)
+        {
+            var next = (Plan)(((int)PlanOf(s, sport) + 1) % 3);
+            s.Tactic[(int)sport & 1] = (int)next;
+            return next;
+        }
+
+        /// <summary>
+        /// A match the player is at: their school as the home side with its plan, the half-time talk they gave and the touchline's three points; the other side picks its plan and its talk
+        /// by the rules, as every unattended school does. With <paramref name="talk"/> -1 the second half takes the rule's own talk, which is all the first half needs: it does not
+        /// depend on the talk, so the half-time score (<see cref="SportResult.HomeFirst"/>) is read before the talk is given. Pure.
+        /// </summary>
+        public static SportResult Attended(SchoolState s, SportAttend a, int season, Plan plan, int talk)
+        {
+            SchoolFile home = s.Files[a.Home], away = s.Files[a.Away];
+            return Play(home, away, a.Sport, a.Day, season, plan, AutoPlan(away, home, a.Sport, a.Day, season), talk, -1, true);
+        }
+
+        /// <summary>
+        /// The people at the touchline and the court's side as <see cref="CrowdWhen"/> flags: from 15:00 until full time on a fixture day, while a match of a school of the player's is
+        /// not yet played (<see cref="CrowdWhen.Soccer"/>, <see cref="CrowdWhen.Hoops"/>), and for as long as a match the player began is held (<paramref name="held"/>), up to the
+        /// half-time limit. None when the sport is off.
+        /// </summary>
+        public static CrowdWhen Moments(SchoolState s, int day, int minute, int year, int held)
+        {
+            if (!s.SportOn || day <= 0 || s.FixDay != day || (minute >= HalfTimeLimit && s.TestDay != day))
+            {
+                return CrowdWhen.None;
+            }
+            CrowdWhen f = CrowdWhen.None;
+            for (int sp = 0; sp < SportCount; sp++)
+            {
+                var sport = (Sport)sp;
+                if (!FixtureDay(day, sport) && !Testing(s, day, sport))
+                {
+                    continue;
+                }
+                for (int slot = 0; slot < Slots; slot++)
+                {
+                    int bit = Bit(sport, slot);
+                    if ((s.FixMask & bit) != 0 || ((held & bit) == 0 && (minute < CrowdFrom || minute >= FullTime) && !Testing(s, day, sport)))
+                    {
+                        continue;
+                    }
+                    Fixture(s, sport, day, year, slot, out int home, out int away);
+                    if (s.Files[home].Owner == SchoolOwner.Player || s.Files[away].Owner == SchoolOwner.Player)
+                    {
+                        f |= sport == Sport.Soccer ? CrowdWhen.Soccer : CrowdWhen.Hoops;
+                    }
+                }
+            }
+            return f;
+        }
+
+        /// <summary>
+        /// True while a match of a sport is being played now: a fixture of a school of the player's, not yet played, between the kick-off (15:30) and full time (17:00), or one the player
+        /// began and is still at. The people the match brings to the court are the game's own pedestrians; this is what another feature asks of the court (the director's FixtureAtCourt).
+        /// </summary>
+        public static bool Playing(SchoolState s, int day, int minute, int year, int held, Sport sport)
+        {
+            if (!s.SportOn || day <= 0 || s.FixDay != day || (minute >= HalfTimeLimit && !Testing(s, day, sport)) || (!FixtureDay(day, sport) && !Testing(s, day, sport)))
+            {
+                return false;
+            }
+            for (int slot = 0; slot < Slots; slot++)
+            {
+                int bit = Bit(sport, slot);
+                if ((s.FixMask & bit) != 0 || ((held & bit) == 0 && (minute < KickOff || minute >= FullTime) && !Testing(s, day, sport)))
+                {
+                    continue;
+                }
+                Fixture(s, sport, day, year, slot, out int home, out int away);
+                if (s.Files[home].Owner == SchoolOwner.Player || s.Files[away].Owner == SchoolOwner.Player)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         // ---------------------------------------------------------------- the owners' sport levers, one set for all

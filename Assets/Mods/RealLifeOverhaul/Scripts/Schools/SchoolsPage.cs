@@ -240,6 +240,10 @@ namespace RealLifeOverhaul.Schools
                     "cost", SchoolsText.Money(SchoolsGame.Today(SportRules.FundCost(f)))));
                 box.Row(SchoolsText.RowSportScholar, sp.Scholar.ToString(Plain) + "%");
             }
+            if (f.Owner == SchoolOwner.Player)
+            {
+                box.Row(SchoolsText.RowGo, SchoolsText.Go());
+            }
             box.Row(SchoolsText.RowSeasonSoccer, Season(s, f, Sport.Soccer));
             box.Row(SchoolsText.RowSeasonHoops, Season(s, f, Sport.Hoops));
             box.Row(SchoolsText.RowTitles, SchoolsText.Fill(SchoolsText.ValTitles, "soccer", sp.Titles[0].ToString(Plain), "hoops", sp.Titles[1].ToString(Plain)),

@@ -22,6 +22,8 @@ namespace RealLifeOverhaul.Schools
         private static bool _testRun;                 // the school run's test holds the families at the gates
         private static float _testRunEnd;
         private static float _takeUntil;              // the take me test waits to put the player at the gate until then
+        private static int _takeKind;                 // where the player is taken: 0 the gate (take me), 1 the touchline and 2 the court's side (the match test)
+        private static string _matchWords = string.Empty;   // the match test's fixture in words, for its line
         private static bool _runAfterTake;            // the school run's test goes on once the player is at the gate
         private static readonly Dictionary<string, bool> TestPrivate = new Dictionary<string, bool>(4);   // a child the enrol test moved, and whether they were at a private school before
 
@@ -100,7 +102,9 @@ namespace RealLifeOverhaul.Schools
                 {
                     _takeUntil = 0f;
                     _runAfterTake = false;
-                    Done("Schools check (take me): the game did not let the player out in " + TakeWait + " s", false, SchoolsText.T(SchoolsText.TestTake));
+                    Done((_takeKind == 0 ? "Schools check (take me)" : "Schools check (match)") + ": the game did not let the player out in " + TakeWait + " s", false,
+                        SchoolsText.T(_takeKind == 0 ? SchoolsText.TestTake : SchoolsText.TestMatch));
+                    _takeKind = 0;
                 }
                 else if (TakeNow())
                 {
@@ -168,6 +172,7 @@ namespace RealLifeOverhaul.Schools
                 {
                     return;
                 }
+                _takeKind = 0;
                 if (!TakeNow())
                 {
                     _takeUntil = Time.unscaledTime + TakeWait;   // the game takes the player out of a building or a car first: the timer puts them there after
@@ -181,10 +186,31 @@ namespace RealLifeOverhaul.Schools
 
         private static bool TakeNow()
         {
-            SchoolGrounds.Gate(out float x, out float z, out float heading);
+            float x, z, heading;
+            if (_takeKind == 1)
+            {
+                SchoolGrounds.Touchline(out x, out z, out heading);
+            }
+            else if (_takeKind == 2)
+            {
+                SchoolGrounds.CourtSide(out x, out z, out heading);
+            }
+            else
+            {
+                SchoolGrounds.Gate(out x, out z, out heading);
+            }
             if (!SchoolsGame.TakeTo(new Vector3(x, Uptown.UptownLots.GroundY, z), heading))
             {
                 return false;
+            }
+            if (_takeKind != 0)
+            {
+                string where = _takeKind == 1 ? "touchline" : "court's side";
+                _takeKind = 0;
+                Done("Schools check (match): " + _matchWords + "; the player at the " + where + " (" + x.ToString("F1", CultureInfo.InvariantCulture) + ", "
+                     + z.ToString("F1", CultureInfo.InvariantCulture)
+                     + "), where the panel offers the kick-off", true, SchoolsText.T(SchoolsText.TestMatch));
+                return true;
             }
             Done("Schools check (take me): the player at Birchwood School's main gate (" + x.ToString("F1", CultureInfo.InvariantCulture) + ", "
                  + z.ToString("F1", CultureInfo.InvariantCulture) + ")", true, SchoolsText.T(SchoolsText.Campus));
@@ -201,6 +227,7 @@ namespace RealLifeOverhaul.Schools
                 {
                     return;
                 }
+                _takeKind = 0;
                 _testRun = true;
                 _testRunEnd = Time.unscaledTime + RunTestSeconds;
                 if (!Near(CrowdNear))
@@ -564,6 +591,7 @@ namespace RealLifeOverhaul.Schools
                     }
                 }
                 TestPrivate.Clear();
+                Instance?.FixtureStop("the schools were put back");
                 _state = before;
                 _state.SportOn = Settings.SchoolSport;
                 _sportKey = 0;

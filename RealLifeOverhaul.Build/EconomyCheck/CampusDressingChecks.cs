@@ -329,7 +329,7 @@ internal static partial class Program
         SchoolGrounds.Pieces(new List<CampusPiece>(), new List<CampusFence>());
         var bodies = new List<CampusBox>();
         SchoolGrounds.Buildings(bodies);
-        Check(squares.Count == SchoolGrounds.CrowdCount && squares.All(s => s.When != CrowdWhen.None), "campus people: nine squares, each with its moments");
+        Check(squares.Count == SchoolGrounds.CrowdCount && squares.All(s => s.When != CrowdWhen.None), "campus people: eleven squares, each with its moments");
         foreach (CrowdWhen moment in new[] { CrowdWhen.Run, CrowdWhen.Break, CrowdWhen.Lunch, CrowdWhen.After, CrowdWhen.OpenDay })
         {
             Check(squares.Any(s => (s.When & moment) != 0 && s.Inside), "campus people: at " + moment + " some square on the campus's own ground has people");

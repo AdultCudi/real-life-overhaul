@@ -210,6 +210,47 @@ namespace RealLifeOverhaul.Schools
         public const string TestSeason = "reallife_schools_test_season";
         public const string TestSportOff = "reallife_schools_test_sport_off";
 
+        // The player's matches at the touchline and the court's side (stage 3 of the school work).
+        public const string FxButtonPlan = "reallife_schools_fx_button_plan";
+        public const string FxButtonKick = "reallife_schools_fx_button_kick";
+        public const string FxButtonNext = "reallife_schools_fx_button_next";
+        public const string FxButtonHold = "reallife_schools_fx_button_hold";
+        public const string FxButtonPush = "reallife_schools_fx_button_push";
+        public const string FxButtonEncourage = "reallife_schools_fx_button_encourage";
+        public const string FxTitle = "reallife_schools_fx_title";
+        public const string FxPre = "reallife_schools_fx_pre";
+        public const string FxPlan = "reallife_schools_fx_plan";
+        public const string FxHalfTitle = "reallife_schools_fx_half_title";
+        public const string FxHalf = "reallife_schools_fx_half";
+        public const string FxHalfPick = "reallife_schools_fx_half_pick";
+        public const string FxFullTitle = "reallife_schools_fx_full_title";
+        public const string FxFull = "reallife_schools_fx_full";
+        public const string FxSitFirst = "reallife_schools_fx_sit_first";
+        public const string FxSitSecond = "reallife_schools_fx_sit_second";
+        public const string FxFactStyle = "reallife_schools_fx_fact_style";
+        public const string FxFactPlan = "reallife_schools_fx_fact_plan";
+        public const string FxFactTalk = "reallife_schools_fx_fact_talk";
+        public const string FxFactScore = "reallife_schools_fx_fact_score";
+        public const string FxBusy = "reallife_schools_fx_busy";
+
+        /// <summary>The panel's last line after the final whistle by the outcome for the player's school, four wordings of each; one is picked by a seeded roll.</summary>
+        public static readonly string[] FxWin = { "reallife_schools_fx_win_0", "reallife_schools_fx_win_1", "reallife_schools_fx_win_2", "reallife_schools_fx_win_3" };
+        public static readonly string[] FxDraw = { "reallife_schools_fx_draw_0", "reallife_schools_fx_draw_1", "reallife_schools_fx_draw_2", "reallife_schools_fx_draw_3" };
+        public static readonly string[] FxLoss = { "reallife_schools_fx_loss_0", "reallife_schools_fx_loss_1", "reallife_schools_fx_loss_2", "reallife_schools_fx_loss_3" };
+
+        /// <summary>The 14:30 notice of a match day, four wordings; one is picked by a seeded roll.</summary>
+        public static readonly string[] FxNoticeToday =
+        {
+            "reallife_schools_fx_notice_today_0", "reallife_schools_fx_notice_today_1", "reallife_schools_fx_notice_today_2", "reallife_schools_fx_notice_today_3"
+        };
+        public const string FxPlaceSoccer = "reallife_schools_fx_place_soccer";
+        public const string FxPlaceHoops = "reallife_schools_fx_place_hoops";
+        public const string TestMatch = "reallife_schools_test_match";
+        public const string RowGo = "reallife_schools_row_go";
+        public const string ValGo = "reallife_schools_val_go";
+
+        private static readonly string[] TalkKeys = { "reallife_schools_fx_talk_hold", "reallife_schools_fx_talk_push", "reallife_schools_fx_talk_encourage" };
+
         /// <summary>A result's notices by the outcome for the player's school, four wordings of each; one is picked by a seeded roll.</summary>
         public static readonly string[] MatchWin =
         {
@@ -307,6 +348,15 @@ namespace RealLifeOverhaul.Schools
 
         /// <summary>A plan's name in the player's language, in lower case: "attack", "control", "counter".</summary>
         public static string PlanName(Plan plan) => T(PlanKeys[SchoolRules.Clamp((int)plan, 0, PlanKeys.Length - 1)]);
+
+        /// <summary>A minute of the day as a clock: "15:30".</summary>
+        public static string Clock(int minuteOfDay) => (minuteOfDay / 60).ToString("00", Plain) + ":" + (minuteOfDay % 60).ToString("00", Plain);
+
+        /// <summary>The row on a school's page of a school the player runs that says where its matches are: the touchline and the court's side, from the kick-off.</summary>
+        public static string Go() => Fill(ValGo, "time", Clock(SportRules.KickOff));
+
+        /// <summary>A half-time talk's name in the player's language, for a sentence: "holding the shape", "pushing on", "encouraging them".</summary>
+        public static string TalkName(int talk) => T(TalkKeys[SchoolRules.Clamp(talk, 0, TalkKeys.Length - 1)]);
 
         /// <summary>A change as a signed figure: "+4", "-3", "0".</summary>
         public static string Signed(int change) => change > 0 ? "+" + change.ToString(Plain) : change.ToString(Plain);

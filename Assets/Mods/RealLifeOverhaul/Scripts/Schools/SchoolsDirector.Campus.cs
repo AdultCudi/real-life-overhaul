@@ -24,7 +24,7 @@ namespace RealLifeOverhaul.Schools
         private readonly List<CampusBox> _paths = new List<CampusBox>(12);
         private readonly List<CampusFence> _runs = new List<CampusFence>(8);
         private readonly List<CampusCrowd> _crowdPlaces = new List<CampusCrowd>(9);
-        private readonly StationaryAiSpawner[] _crowds = new StationaryAiSpawner[9];   // one slot a square of SchoolGrounds.Crowds, in its order
+        private readonly StationaryAiSpawner[] _crowds = new StationaryAiSpawner[SchoolGrounds.CrowdCount];   // one slot a square of SchoolGrounds.Crowds, in its order
         private readonly List<MapPlace> _places = new List<MapPlace>(1);
         private GameObject _pieceRoot;
         private SchoolHost _host;
@@ -293,22 +293,7 @@ namespace RealLifeOverhaul.Schools
             _reachAt = 0f;
             MadeBuilding main = SchoolsGame.Main;
             SchoolGrounds.Routes(_routes, main != null ? main.DoorX : float.NaN, main != null ? main.DoorZ : float.NaN);
-            int people = 0, player = 0;
-            string failed = null;
-            for (int i = 0; i < _routes.Count; i++)
-            {
-                SchoolGrounds.CampusRoute r = _routes[i];
-                var from = new Vector3(r.FromX, UptownLots.GroundY, r.FromZ);
-                var to = new Vector3(r.ToX, UptownLots.GroundY, r.ToZ);
-                bool a = SchoolsGame.Reaches(from, to, SchoolsGame.NpcAgent, out string whyPeople), b = SchoolsGame.Reaches(from, to, SchoolsGame.PlayerAgent, out string whyPlayer);
-                people += a ? 1 : 0;
-                player += b ? 1 : 0;
-                if (!a || !b)
-                {
-                    failed = (failed == null ? string.Empty : failed + "; ") + r.Name + " (" + (!a ? "people: " + whyPeople : string.Empty)
-                             + (!a && !b ? ", " : string.Empty) + (!b ? "the player: " + whyPlayer : string.Empty) + ")";
-                }
-            }
+            string failed = WalkRoutes(_routes, out int people, out int player);
             string reach = "Schools check (campus reach): people can walk " + people + " of " + _routes.Count
                            + " routes from the gates to the main door, the yards, the court, the plaza, the hall's and the junior block's ends and the field, the player " + player;
             if (failed == null)
@@ -320,6 +305,42 @@ namespace RealLifeOverhaul.Schools
                 Logger?.Warn(reach + ": FAIL; not: " + failed + ". Fewer than all " + _routes.Count
                              + " for people or the player: the campus stays empty or shut, so the walking mesh, not the zones, is to be looked at.");
             }
+            SchoolGrounds.TouchRoutes(_routes);
+            string off = WalkRoutes(_routes, out int crowd, out int walker);
+            string line = "Schools check (touchline): the touchline at the pitch's south line and the court's side at the plaza are on the walking mesh and reached from the gates by people ("
+                          + crowd + " of "
+                          + _routes.Count + ") and the player (" + walker + ")";
+            if (off == null)
+            {
+                Logger?.Info(line + ": PASS.");
+            }
+            else
+            {
+                Logger?.Warn(line + ": FAIL; not: " + off + ". A match's panel would show where the player cannot stand: the walking mesh at the spot is to be looked at.");
+            }
+        }
+
+        // Each route walked on the pedestrians' mesh and on the player's: how many people and the player can walk, and the ones that failed in words (null for none).
+        private static string WalkRoutes(List<SchoolGrounds.CampusRoute> routes, out int people, out int player)
+        {
+            people = 0;
+            player = 0;
+            string failed = null;
+            for (int i = 0; i < routes.Count; i++)
+            {
+                SchoolGrounds.CampusRoute r = routes[i];
+                var from = new Vector3(r.FromX, UptownLots.GroundY, r.FromZ);
+                var to = new Vector3(r.ToX, UptownLots.GroundY, r.ToZ);
+                bool a = SchoolsGame.Reaches(from, to, SchoolsGame.NpcAgent, out string whyPeople), b = SchoolsGame.Reaches(from, to, SchoolsGame.PlayerAgent, out string whyPlayer);
+                people += a ? 1 : 0;
+                player += b ? 1 : 0;
+                if (!a || !b)
+                {
+                    failed = (failed == null ? string.Empty : failed + "; ") + r.Name + " (" + (!a ? "people: " + whyPeople : string.Empty)
+                             + (!a && !b ? ", " : string.Empty) + (!b ? "the player: " + whyPlayer : string.Empty) + ")";
+                }
+            }
+            return failed;
         }
 
         // The main school's classrooms handed to the floors core: the game's school on its three floors.
@@ -360,7 +381,8 @@ namespace RealLifeOverhaul.Schools
         private void Crowds()
         {
             CrowdWhen want = SchoolRules.CrowdMoments(SchoolsGame.Day, SchoolsGame.Minute, SchoolsGame.Year);
-            want = _testRun ? CrowdWhen.Run | CrowdWhen.Break | CrowdWhen.Lunch | CrowdWhen.After | CrowdWhen.OpenDay : want;
+            want |= SportRules.Moments(_state, SchoolsGame.Day, SchoolsGame.Minute, SchoolsGame.Year, _matchBit);   // the people a match of the player's school brings
+            want = _testRun ? CrowdWhen.Run | CrowdWhen.Break | CrowdWhen.Lunch | CrowdWhen.After | CrowdWhen.OpenDay | CrowdWhen.Soccer | CrowdWhen.Hoops : want;
             want = Near(CrowdNear) ? want : CrowdWhen.None;
             if (_crowded && want == _crowdMoments)
             {
@@ -397,7 +419,7 @@ namespace RealLifeOverhaul.Schools
         private static string CrowdWords(CrowdWhen moments)
         {
             string words = string.Empty;
-            foreach (CrowdWhen m in new[] { CrowdWhen.Run, CrowdWhen.Break, CrowdWhen.Lunch, CrowdWhen.After, CrowdWhen.OpenDay })
+            foreach (CrowdWhen m in new[] { CrowdWhen.Run, CrowdWhen.Break, CrowdWhen.Lunch, CrowdWhen.After, CrowdWhen.OpenDay, CrowdWhen.Soccer, CrowdWhen.Hoops })
             {
                 words += (moments & m) != CrowdWhen.None ? (words.Length > 0 ? ", " : string.Empty) + m.ToString().ToLowerInvariant() : string.Empty;
             }
@@ -489,6 +511,7 @@ namespace RealLifeOverhaul.Schools
         {
             SchoolsGame.Take(ref _pieceRoot);
             SpecialBuildings.Remove(SchoolsGame.MainId);
+            FixtureStop(why);   // the touchline's panel and marker and a half under way go with the campus
             NoCrowds();
             _crowded = false;
             Let(why);

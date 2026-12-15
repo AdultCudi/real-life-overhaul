@@ -103,6 +103,9 @@ namespace RealLifeOverhaul.Schools
         public int Season;             // the sport's season the points are of (the game's year); 0 before the first fixture day
         public int FixDay;             // the last day the sport's pass went through
         public int FixMask;            // the fixtures of that day already played: bit sport * 6 + slot
+        public int TestDay;            // the match test made this day a fixture day for TestSport (SportRules.Waiting): never saved, 0 none
+        public int TestSport = -1;
+        public readonly int[] Tactic = { -1, -1 };   // the plan the player last chose at the touchline for each sport (SportRules.PlanOf); -1 none yet
         public readonly List<string> Children = new List<string>(4);   // the player's children at the campus, by name
         public readonly List<SchoolNews> News = new List<SchoolNews>(16);
 

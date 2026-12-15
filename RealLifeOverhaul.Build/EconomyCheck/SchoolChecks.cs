@@ -23,6 +23,7 @@ internal static partial class Program
         SchoolMarketChecks();
         SchoolNetworkChecks();
         SchoolSportChecks();
+        SchoolFixtureChecks();
         SchoolParityChecks();
         SchoolDayChecks();
         SchoolLiftChecks();
@@ -401,7 +402,8 @@ internal static partial class Program
         string[] files =
         {
             "SchoolRules.cs", "SchoolState.cs", "SchoolStore.cs", "SchoolGrounds.cs", "SchoolGrounds.Dressing.cs", "SchoolsBridges.cs", "SchoolsGame.cs", "SchoolFloors.cs", "SchoolsDirector.cs",
-            "SchoolsDirector.Campus.cs", "SchoolsDirector.Market.cs", "SchoolsDirector.Network.cs", "SchoolsDirector.Sport.cs", "SchoolsDirector.Paper.cs", "SchoolsDirector.Tests.cs", "SportRules.cs",
+            "SchoolsDirector.Campus.cs", "SchoolsDirector.Market.cs", "SchoolsDirector.Network.cs", "SchoolsDirector.Sport.cs", "SchoolsDirector.Fixture.cs", "SchoolsGame.Fixture.cs", "SchoolsDirector.Paper.cs",
+            "SchoolsDirector.Tests.cs", "SportRules.cs",
             "SchoolsPage.cs", "SchoolsText.cs", "SchoolsGuide.cs"
         };
         var code = new Dictionary<string, string>();
@@ -421,7 +423,7 @@ internal static partial class Program
         }
         foreach (string name in files)
         {
-            if (name == "SchoolsGame.cs")
+            if (name == "SchoolsGame.cs" || name == "SchoolsGame.Fixture.cs")
             {
                 continue;
             }

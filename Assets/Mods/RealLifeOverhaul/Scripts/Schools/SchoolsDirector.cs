@@ -168,6 +168,7 @@ namespace RealLifeOverhaul.Schools
             Clock();
             SportClock();
             Campus();
+            FixtureTick();
         }
 
         // ---------------------------------------------------------------- the state

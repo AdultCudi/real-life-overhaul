@@ -147,6 +147,10 @@ namespace RealLifeOverhaul.Ui
                     "most", SportRules.FundMost.ToString(Inv), "cost", SchoolsText.Money(SchoolsGame.Today(SportRules.FundCost(f))))));
                 facts.Pairs.Add(new KeyValuePair<string, string>(SchoolsText.T(SchoolsText.RowSportScholar), sp.Scholar.ToString(Inv) + "%"));
             }
+            if (f.Owner == SchoolOwner.Player)
+            {
+                facts.Pairs.Add(new KeyValuePair<string, string>(SchoolsText.T(SchoolsText.RowGo), SchoolsText.Go()));
+            }
             facts.Pairs.Add(new KeyValuePair<string, string>(SchoolsText.T(SchoolsText.RowSeasonSoccer), SchoolsPage.Season(s, f, Sport.Soccer)));
             facts.Pairs.Add(new KeyValuePair<string, string>(SchoolsText.T(SchoolsText.RowSeasonHoops), SchoolsPage.Season(s, f, Sport.Hoops)));
             facts.Pairs.Add(new KeyValuePair<string, string>(SchoolsText.T(SchoolsText.RowTitles), SchoolsText.Fill(SchoolsText.ValTitles, "soccer", sp.Titles[0].ToString(Inv),

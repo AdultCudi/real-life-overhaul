@@ -27,7 +27,7 @@ namespace RealLifeOverhaul.Schools
     /// the traffic of the district's buildings round the campus. Nothing here keeps state but the templates found at a load
     /// and the scratch lists. Called at a load, on a second's look, a day's pass or a press, never per frame.
     /// </summary>
-    internal static class SchoolsGame
+    internal static partial class SchoolsGame
     {
         public const string MainId = "schools_birchwood";    // the main school's id among the made buildings, and its claim in the book
         private const string RootName = "RealLifeOverhaul Schools campus";

@@ -30,7 +30,9 @@ namespace RealLifeOverhaul.Schools
         Break = 2,     // the morning break
         Lunch = 4,     // the lunch hour
         After = 8,     // the afternoon's clubs and games, after classes
-        OpenDay = 16   // a term's open day
+        OpenDay = 16,  // a term's open day
+        Soccer = 32,   // a soccer match of the player's school is on (SportRules.Moments): people along the touchline
+        Hoops = 64     // a basketball match of the player's school is on: people at the court's side
     }
 
     /// <summary>
@@ -262,7 +264,54 @@ namespace RealLifeOverhaul.Schools
         // ---------------------------------------------------------------- the buildings and the court, as ground
 
         /// <summary>The squares of ground people gather in (<see cref="Crowds"/>): how many.</summary>
-        public const int CrowdCount = 9;
+        public const int CrowdCount = 11;
+
+        public const float TouchlineOut = 1.0f;   // m the player's spot at the pitch is south of its south line
+        public const float CourtSideOut = 0.9f;   // m the player's spot at the court is north of its north baseline, in the mouth of the fence's opening
+
+        /// <summary>
+        /// Where the player stands to go to a soccer match: the middle of the pitch's south line, <see cref="TouchlineOut"/> outside it, on the path from the plaza to the
+        /// field; the way they face (degrees, north: towards the pitch). Fixed figures from the block's edges.
+        /// </summary>
+        public static void Touchline(out float x, out float z, out float yaw)
+        {
+            Frame(out _, out float z0, out _, out float mid);
+            x = mid;
+            z = z0 + PitchMiddleV - PitchDepth * 0.5f - TouchlineOut;
+            yaw = 0f;
+        }
+
+        /// <summary>Where the player stands for a match of a sport: the touchline for soccer, the court's side for basketball (m on the ground).</summary>
+        public static void Spot(Sport sport, out float x, out float z)
+        {
+            if (sport == Sport.Soccer)
+            {
+                Touchline(out x, out z, out _);
+            }
+            else
+            {
+                CourtSide(out x, out z, out _);
+            }
+        }
+
+        /// <summary>True when the point is on the court's ground (the two half courts, their fence and the yard round them): what another feature asks of Birchwood's court.</summary>
+        public static bool OnCourt(float x, float z)
+        {
+            CampusBox c = CourtGround();
+            return Math.Abs(x - c.X) <= c.HalfX && Math.Abs(z - c.Z) <= c.HalfZ;
+        }
+
+        /// <summary>
+        /// Where the player stands to go to a basketball match: before the opening in the middle of the court fence's north baseline, <see cref="CourtSideOut"/> outside it, on the
+        /// plaza's paving; the way they face (degrees, south: towards the court).
+        /// </summary>
+        public static void CourtSide(out float x, out float z, out float yaw)
+        {
+            Frame(out _, out float z0, out float courtX, out _);
+            x = courtX;
+            z = z0 + CourtFrom + CourtLength + CourtSideOut;
+            yaw = 180f;
+        }
 
         /// <summary>A route someone on foot must be able to walk: a name, where it starts and where it ends (m on the ground).</summary>
         public struct CampusRoute
@@ -295,6 +344,18 @@ namespace RealLifeOverhaul.Schools
             into.Add(new CampusRoute { Name = "the side gate to the junior block's north end", FromX = sideX, FromZ = sideZ, ToX = x1 - 14f, ToZ = z0 + SideGateV });
             into.Add(new CampusRoute { Name = "the field's gate to the field", FromX = fieldX, FromZ = fieldZ, ToX = mid, ToZ = z0 + PitchMiddleV });
             into.Add(new CampusRoute { Name = "the field's gate to the plaza", FromX = fieldX, FromZ = fieldZ, ToX = courtX, ToZ = z0 + 61f });
+        }
+
+        /// <summary>The two routes to the player's spots at a match (into the list, cleared): the field's gate to the touchline and the side gate to the court's side.</summary>
+        public static void TouchRoutes(List<CampusRoute> into)
+        {
+            into.Clear();
+            Ground(out _, out float z0, out float x1, out float z1);
+            Frame(out _, out _, out _, out float mid);
+            Touchline(out float tx, out float tz, out _);
+            CourtSide(out float cx, out float cz, out _);
+            into.Add(new CampusRoute { Name = "the field's gate to the touchline", FromX = mid, FromZ = z1 + PavementIn, ToX = tx, ToZ = tz });
+            into.Add(new CampusRoute { Name = "the side gate to the court's side", FromX = x1 + PavementIn, FromZ = z0 + SideGateV, ToX = cx, ToZ = cz });
         }
 
         /// <summary>The pieces laid, counted by kind in words for Player.log: "22 trees, 14 benches, ...".</summary>

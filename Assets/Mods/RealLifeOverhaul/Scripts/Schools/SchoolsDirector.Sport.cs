@@ -54,7 +54,7 @@ namespace RealLifeOverhaul.Schools
             int from = Math.Max(_state.FixDay > 0 ? _state.FixDay : day, day - CatchUpDays);
             for (int d = from; d <= day; d++)
             {
-                SportRules.Pass(_state, d, SchoolsGame.Year, d < day || over, Played, Crowned);
+                SportRules.Pass(_state, d, SchoolsGame.Year, d < day || over, Played, Crowned, d == day ? _matchBit : 0);
             }
             if (Played.Count == 0 && Crowned.Count == 0)
             {

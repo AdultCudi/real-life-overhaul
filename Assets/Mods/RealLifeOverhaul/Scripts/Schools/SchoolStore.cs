@@ -12,8 +12,9 @@ namespace RealLifeOverhaul.Schools
     /// one record a school "id|independent|name|group|shared" (a council school's independence, the name the player gave it,
     /// its owner's group and the practice lent it); p, one record a school "id|fund|scholar|name|points soccer|played soccer|points
     /// hoops|played hoops|titles soccer|titles hoops|last" (its sport: funding, sports scholarships, the sport's name, its season's
-    /// record, its titles and its last match); and e, "network name|season|fixture day|fixture mask" (the player's name for their
-    /// schools together, then the sport's season and which of the last fixture day's matches are played; later fields are appended
+    /// record, its titles and its last match); and e, "network name|season|fixture day|fixture mask|plan soccer|plan hoops" (the player's name for their
+    /// schools together, then the sport's season, which of the last fixture day's matches are played and the plan the player last chose at the touchline
+    /// for each sport, -1 for none; later fields are appended
     /// to it). A school's own record keeps its 19 fields. A newer version adds fields at the end of
     /// a record or a part with a new letter: this reader skips what it does not know and bounds every figure; a line without
     /// the new parts (version 1) reads as before, no names, no independent schools, every group one, the sport at its start. It names the schools
@@ -102,6 +103,8 @@ namespace RealLifeOverhaul.Schools
                     state.Season = Whole(e, 1, 0, 0, int.MaxValue);
                     state.FixDay = Whole(e, 2, 0, 0, int.MaxValue);
                     state.FixMask = Whole(e, 3, 0, 0, (1 << (SportRules.SportCount * SportRules.Slots)) - 1);
+                    state.Tactic[0] = Whole(e, 4, -1, -1, (int)Plan.Counter);
+                    state.Tactic[1] = Whole(e, 5, -1, -1, (int)Plan.Counter);
                 }
                 else if (part.StartsWith("c:", StringComparison.Ordinal) && part.Length > 2)
                 {
@@ -236,10 +239,10 @@ namespace RealLifeOverhaul.Schools
                  .Append(p.Name.ToString(Inv)).Append('|').Append(p.Points[0].ToString(Inv)).Append('|').Append(p.Played[0].ToString(Inv)).Append('|').Append(p.Points[1].ToString(Inv)).Append('|')
                  .Append(p.Played[1].ToString(Inv)).Append('|').Append(p.Titles[0].ToString(Inv)).Append('|').Append(p.Titles[1].ToString(Inv)).Append('|').Append(p.Last.ToString(Inv));
             }
-            if (!string.IsNullOrEmpty(state.NetName) || state.Season > 0 || state.FixDay > 0)
+            if (!string.IsNullOrEmpty(state.NetName) || state.Season > 0 || state.FixDay > 0 || state.Tactic[0] >= 0 || state.Tactic[1] >= 0)
             {
                 t.Append("^e:").Append(SchoolRules.CleanName(state.NetName)).Append('|').Append(state.Season.ToString(Inv)).Append('|').Append(state.FixDay.ToString(Inv)).Append('|')
-                 .Append(state.FixMask.ToString(Inv));
+                 .Append(state.FixMask.ToString(Inv)).Append('|').Append(state.Tactic[0].ToString(Inv)).Append('|').Append(state.Tactic[1].ToString(Inv));
             }
             if (state.Children.Count > 0)
             {
