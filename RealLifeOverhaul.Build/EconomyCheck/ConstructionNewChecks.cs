@@ -456,7 +456,7 @@ internal static partial class Program
         Check(back != null && BuildStore.Write(back) == line, "construction save: a line read and written again is the same");
         var plain = new BuildState { Seed = 99 };
         plain.Firm.Founded = 5;
-        plain.Projects.Add(new ProjectFile { Id = 1, Kind = ProjectKind.Plot, Stage = ProjectStage.Design });
+        plain.Projects.Add(new ProjectFile { Id = 1, Kind = ProjectKind.Plot, Stage = ProjectStage.Design, BeforeZones = true });   // (every project of a line from before the height zones is one of them)
         string old = BuildStore.Write(plain);
         BuildState oldBack = BuildStore.Read(old, out _);
         Check(old.IndexOf("^n:", StringComparison.Ordinal) < 0 && old.IndexOf("^e:", StringComparison.Ordinal) < 0 && old.IndexOf("^i:", StringComparison.Ordinal) < 0 && oldBack != null

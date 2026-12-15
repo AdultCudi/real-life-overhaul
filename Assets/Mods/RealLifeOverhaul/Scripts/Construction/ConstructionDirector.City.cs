@@ -18,13 +18,39 @@ namespace RealLifeOverhaul.Construction
 
         /// <summary>
         /// The storeys a project's ground allows under the code in force: its district's, or the height zone of the block it stands in
-        /// where that is lower (Uptown's HeightRules, through the LotStoreys bridge). Plans the council has granted keep the floors they were
-        /// granted for, whatever zone or code has come since.
+        /// where that is lower (Uptown's HeightRules, through the LotZone bridge). Plans the council has granted keep the floors they were
+        /// granted for, whatever zone or code has come since, and so do plans asked for, drawn or applied for before the zones came (a save from before them: its
+        /// <see cref="ProjectFile.BeforeZones"/>); plans asked for since are held to the zone.
         /// </summary>
         public static int HeightLimitOf(ProjectFile p)
         {
             bool band = !string.IsNullOrEmpty(p.Lot);
-            return PlansRules.HeightLimit(p.District, band, Permits(), band ? Zone(p.Lot).Storeys : 0, p.Planning == PlanningState.Granted, p.Storeys);
+            return PlansRules.HeightLimit(p.District, band, Permits(), band ? Zone(p.Lot).Storeys : 0, KeepsFloors(p), p.Storeys);
+        }
+
+        /// <summary>True when a project's plans keep the floors they were drawn for (<see cref="PlansRules.KeepsFloors"/>).</summary>
+        public static bool KeepsFloors(ProjectFile p)
+        {
+            return PlansRules.KeepsFloors(p.Planning, p.BeforeZones, p.PlansDone, p.PlansDay);
+        }
+
+        /// <summary>
+        /// The council page's words on the height zones: what a Low and a Mid rise block take at most, and that the block's limit is the lower of its zone and the code.
+        /// Null with the zones off. The code's own figure beside it is the district's, the rule row.
+        /// </summary>
+        public static string ZoneRangeWords()
+        {
+            try
+            {
+                const int lowTier = 0, midTier = 1;   // Uptown's HeightRules.Low and HeightRules.Mid (EconomyCheck's HeightChecks holds the two together)
+                int low = !Down("TierStoreys") && ConstructionBridges.TierStoreys != null ? ConstructionBridges.TierStoreys(lowTier) : 0;
+                return low > 0 ? ConstructionText.Fill("reallife_bld_code_zones", "low", ConstructionText.N(low), "mid", ConstructionText.N(ConstructionBridges.TierStoreys(midTier))) : null;
+            }
+            catch (Exception e)
+            {
+                Faulty("TierStoreys", e);
+                return null;
+            }
         }
 
         /// <summary>The words that name a lot's height zone and its limit on the Land page and the hover card, or null where the lot has no zone.</summary>

@@ -114,10 +114,24 @@ namespace RealLifeOverhaul.Amenities
             return true;
         }
 
-        // Once a second: the pieces over a lot somebody has go. Nothing happens while nothing stands, or until the claims can be read.
+        // Once a second: the pieces over a lot somebody has go, and every piece goes the second the option is switched off. Nothing happens while nothing stands,
+        // or until the claims can be read.
         private void Look(bool atLoad)
         {
-            if (AmenityGame.Standing <= 0 || !Ready())
+            if (AmenityGame.Standing <= 0)
+            {
+                return;
+            }
+            if (!Settings.UptownAmenities)
+            {
+                int away = AmenityGame.RemoveAll();   // the option off in play: nothing stays on land somebody may buy, as with the option off at a load
+                if (away > 0 && Verbose)
+                {
+                    Logger?.Info("Amenities check (option off): " + away + " piece(s) put away at once, the option being switched off: PASS.");
+                }
+                return;
+            }
+            if (!Ready())
             {
                 return;
             }
@@ -133,7 +147,7 @@ namespace RealLifeOverhaul.Amenities
         private static bool Ready()
         {
             Func<bool> ready = AmenityBridges.Ready;
-            return Settings.UptownAmenities && (ready == null || ready());
+            return ready == null || ready();
         }
 
         // Which lots of the plan under an amenity are somebody's now (indexed as AmenityRules.AllLots). A bridge that throws is said once and answers nobody's.

@@ -64,7 +64,7 @@ Every court of the city has a hoop a player can shoot at: the four on Uptown's o
 
 ## Option, saves, Going Public
 
-- **Parks and courts on Uptown's empty land** (`uptown_amenities`, on by default, `Settings.UptownAmenities`, takes the next load). Off, nothing is laid and the ground is bare as before.
+- **Parks and courts on Uptown's empty land** (`uptown_amenities`, on by default, `Settings.UptownAmenities`, takes the next load to lay the pieces). Off at a load, nothing is laid and the ground is bare as before. Switched off in play, the second's look puts every piece standing away at once (`AmenityGame.RemoveAll`, before any claim is read), the people and the hoops with them, so nothing is left on land somebody may buy; switching it on again lays nothing until the next load.
 - No save field: the plots are derived from the plan and the claims.
 - Going Public: laid from fixed data on every machine, nothing sent, nobody else's land touched; a claim is read from the machine's own records.
 

@@ -517,6 +517,11 @@ internal static partial class Program
             "amenities sources: the director's frame is one time comparison, timed, behind the guard");
         Check(director.Contains("ScenePrewarm.AddLate(") && MethodText(director, "private void Look(bool atLoad)").Contains("AmenityGame.Remove(_claimed)") && MethodText(director, "private void Look(bool atLoad)").Contains("AmenityGame.Standing <= 0")
               && !director.Contains("Instantiate"), "amenities sources: the first look is made behind the loading screen, nothing is looked at while nothing stands, and pieces are only ever taken away in play");
+        string lookText = MethodText(director, "private void Look(bool atLoad)");
+        Check(lookText.IndexOf("if (!Settings.UptownAmenities)", StringComparison.Ordinal) > lookText.IndexOf("AmenityGame.Standing <= 0", StringComparison.Ordinal) && lookText.Contains("AmenityGame.RemoveAll();")
+              && lookText.IndexOf("AmenityGame.RemoveAll();", StringComparison.Ordinal) < lookText.IndexOf("if (!Ready())", StringComparison.Ordinal) && !MethodText(director, "private static bool Ready()").Contains("Settings.")
+              && MethodText(game, "private static int Take(IReadOnlyList<bool> claimed)").Contains("claimed != null && !AmenityRules.Gone(s.Piece, claimed)") && game.Contains("return Take(null);"),
+            "amenities sources: the option switched off in play puts every piece away at the next second's look, before the claims are read, so nothing stands on land somebody may buy");
         Check(!rules.Contains("UnityEngine") && !rules.Contains("BAModAPI") && !director.Contains("GoingPublic") && !game.Contains("Collider") && !game.Contains("modData") && !director.Contains("modData") && !game.Contains("NavMeshObstacle"),
             "amenities sources: the rules know no game, nothing is saved or sent, no collider of the mod's own is made (the fountain's basin is the parks')");
         Check(game.Contains("GamePieces.Find(Templates, Found)") && game.Contains("ParksGame.TemplateRows") && game.Contains("GamePieces.Stand(") && game.Contains("Physics.SyncTransforms();") && game.Contains("holder.SetActive(false);")

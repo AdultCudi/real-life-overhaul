@@ -236,8 +236,9 @@ internal static partial class Program
         }
         // (A warehouse wears only a look whose garage doors a car reaches from the street, GateRules.Serves: of the real plan's 35, a dozen
         // leave 3 to 5 m of their spaces where a wider look would have filled them, so the bound is a twelfth of the buildings, not a fifteenth.)
-        // (Under the height zones a lot takes the design its block's cap leaves it, so fewer fill their spaces exactly: three in four, and a fifth leave a gap.)
-        Say(zones ? filled >= placed * 3 / 4 && leftOver <= placed / 4 : filled >= placed * 9 / 10 && leftOver <= placed / 12,
+        // (Under the height zones a lot takes the design its block's cap leaves it, so fewer fill their spaces exactly: on the real plan 436 of 539 do (491 without the zones) and 103 leave a gap;
+        // the bounds sit just beside those figures, four in five and a fifth, so a worse pick fails here.)
+        Say(zones ? filled >= placed * 4 / 5 && leftOver <= placed / 5 : filled >= placed * 9 / 10 && leftOver <= placed / 12,
             "uptown spaces: " + filled + " of the " + placed + " buildings wear a look that fills their spaces (" + lookCounts[0] + " their own size and version's, " + lookCounts[1]
             + " their size's, " + lookCounts[2] + " another size's); " + leftOver + " leave more than " + SpacesRules.FillSliver + " m of their spaces, the most "
             + worstLeft.ToString("F1") + " m (" + worstLot + ")");
@@ -294,8 +295,8 @@ internal static partial class Program
             }
         }
         // (The same dozen warehouses leave the few wider gaps there are: a ninth of the buildings at most, under a space each.)
-        // (With the zones on, a fifth of the buildings at most beside a gap, and the frontage still nine tenths and more built.)
-        Say(widestGap < SpacesRules.SpaceWidth && (zones ? wideGaps <= placed / 5 && covered / frontage >= 0.92f : wideGaps <= placed / 9 && covered / frontage >= 0.95f),
+        // (With the zones on, 90 of the 539 buildings stand beside a gap wider than a metre on the real plan (a ninth at most without the zones): at most seven in forty, and the frontage still 92% built.)
+        Say(widestGap < SpacesRules.SpaceWidth && (zones ? wideGaps <= placed * 7 / 40 && covered / frontage >= 0.92f : wideGaps <= placed / 9 && covered / frontage >= 0.95f),
             "uptown front: the built lots' frontage is " + (100f * covered / frontage).ToString("F0") + "% buildings and fillers side by side; along the streets " + wideGaps
             + " gaps are wider than " + SliverMost + " m (beside a building whose look leaves part of its spaces), the widest " + widestGap.ToString("F1") + " m, under a space");
 

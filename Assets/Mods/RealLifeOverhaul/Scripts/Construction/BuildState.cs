@@ -208,6 +208,7 @@ namespace RealLifeOverhaul.Construction
         public int VarianceDay;                      // the day the council hears it; 0 for none
         public int VarianceFloors;                   // the floors it was asked for
         public int VarianceAyes, VarianceNoes;       // the council's vote, -1 where the planners decided
+        public bool BeforeZones;                     // its plans were asked for before the height zones and keep their floors (HeightLimitOf); cleared when plans are asked again
 
         public bool Live => Stage != ProjectStage.Finished && Stage != ProjectStage.Abandoned;
 
@@ -365,6 +366,7 @@ namespace RealLifeOverhaul.Construction
     public sealed partial class BuildState
     {
         public int Seed;
+        public bool ZonesRead;                       // not saved: the line read had the record of the projects that were before the height zones (BuildStore.New)
         public int FirstDay, LastDay;
         public int NextId = 1;
         public int NextClientDay, NextPublicDay;     // the days the next client's and public tenders open

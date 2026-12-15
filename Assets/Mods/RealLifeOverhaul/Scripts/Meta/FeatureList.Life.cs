@@ -152,6 +152,7 @@ namespace RealLifeOverhaul.Meta
                 .Fact("chess_win", () => Leisure.ChessGame.WinPoints.ToString(CultureInfo.InvariantCulture))
                 .Fact("chess_back", () => Leisure.ChessGame.StakeBackPoints.ToString(CultureInfo.InvariantCulture))
                 .Fact("hoop_throws", () => Leisure.HoopsRules.Throws.ToString(CultureInfo.InvariantCulture))
+                .Fact("hoop_near", () => Guide.Number(Leisure.HoopsRules.NearestStand))
                 .Fact("hoop_range", () => Guide.Number(Leisure.HoopsRules.OfferedWithin))
                 .Fact("hoop_close", () => Guide.Number(Leisure.HoopsRules.CloseTo))
                 .Fact("hoop_mid", () => Guide.Number(Leisure.HoopsRules.MidTo))

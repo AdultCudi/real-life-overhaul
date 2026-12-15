@@ -768,7 +768,7 @@ Scenes: `scene_server_room`, `scene_hq_lobby`, `scene_tech_office`, `scene_dc_fr
 
 | id | size (m) | triangles | pivot and facing | use |
 |---|---|---|---|---|
-| `basketball` | 0.24 x 0.24 x 0.24 | 320 | the middle of the ball | Shoot hoops (`Scripts\Leisure\Activities\Hoops.cs`): in the player's right hand from the start of the throw to the release of `throw_ball`, then flown to the rim and let fall; its plain stand-in (`LeisureProps`) is an orange sphere of the same size |
+| `basketball` | 0.24 x 0.24 x 0.24 | 320 | the middle of the ball | Shoot hoops (`Scripts\Leisure\Activities\Hoops.cs`): in the player's right hand from the start of the throw to the release of `throw_ball`, then flown to the rim and let fall; its plain stand-in (`LeisureProps`) is an orange drum with a black band, of the same size |
 
 ## Fit to the character
 

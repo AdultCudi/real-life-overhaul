@@ -435,6 +435,7 @@ namespace RealLifeOverhaul.Construction
                             break;
                     }
                 }
+                BeforeTheZones(s);
                 return header ? s : null;
             }
             catch (Exception)

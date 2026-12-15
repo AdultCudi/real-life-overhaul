@@ -255,6 +255,20 @@ internal static partial class Program
         return n;
     }
 
+    // The Guide says Shoot hoops stays off while a school match is on the court. Where the campus has the one public answer (SchoolsDirector.FixtureAtCourt(x, z), the campus
+    // branch's), Connect must join it to LeisureBridges.CourtBusy and Disconnect must let it go; where it has not, nothing is joined, so the bridge answers not busy. A merge that
+    // brings the fixtures and forgets the join fails here.
+    private static bool CourtBusyJoined(string links)
+    {
+        string dir = System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, @"..\..\..\..\..\Assets\Mods\RealLifeOverhaul\Scripts\Schools"));
+        bool fixtures = System.IO.Directory.Exists(dir) && System.IO.Directory.GetFiles(dir, "*.cs").Any(f => System.IO.File.ReadAllText(f).Contains("public static bool FixtureAtCourt(float x, float z)"));
+        if (!fixtures)
+        {
+            return !links.Contains("LeisureBridges.CourtBusy =");
+        }
+        return links.Contains("LeisureBridges.CourtBusy = SchoolsDirector.FixtureAtCourt;") && links.Contains("LeisureBridges.Reset();");
+    }
+
     // ---------------------------------------------------------------- the sources
 
     private static void HoopSourceChecks()
@@ -289,12 +303,16 @@ internal static partial class Program
             "hoops sources: 'this court is busy now' is a bridge answering not busy until it is joined, and nothing is offered until a source of hoops is joined");
         string links = ModSource(@"Wiring\Wiring.CourtLinks.cs"), wiring = ModSource(@"Wiring\Wiring.cs");
         Check(links.Contains("LeisureBridges.HoopsNear = HoopsNear;") && links.Contains("AmenityDirector.StandingHoops(Rims, Faces);") && links.Contains("SchoolsDirector.StandingHoops(Rims, Faces);")
-              && links.Contains("LeisureBridges.Reset();") && !links.Contains("LeisureBridges.CourtBusy =") && wiring.Contains("CourtLinks.Connect") && wiring.Contains("CourtLinks.Disconnect"),
-            "hoops sources: the courts' hoops are those of the amenities and Birchwood's, wired in and out, and the busy bridge is left for the merge");
+              && links.Contains("LeisureBridges.Reset();") && CourtBusyJoined(links) && wiring.Contains("CourtLinks.Connect") && wiring.Contains("CourtLinks.Disconnect"),
+            "hoops sources: the courts' hoops are those of the amenities and Birchwood's, wired in and out, and the busy bridge is joined to the school fixtures the moment they exist (left alone until then)");
         string schools = ModSource(@"Schools\SchoolsDirector.Court.cs"), game = ModSource(@"Amenities\AmenityGame.cs"), crowds = ModSource(@"Amenities\AmenityDirector.Crowds.cs");
         Check(schools.Contains("!Settings.Schools") && schools.Contains("director._campusStood") && schools.Contains("piece.TransformPoint(0f, SchoolGrounds.NetTop, SchoolGrounds.NetOut)")
               && game.Contains("t.TransformPoint(0f, RimUp, RimOut)") && game.Contains("s.Gone || s.Go == null || s.Piece.Kind != AmenityPieceKind.Hoop") && crowds.Contains("Settings.UptownAmenities ? AmenityGame.Hoops(rims, facings) : 0"),
             "hoops sources: a hoop is offered only while it stands (a court's given way with its land, the schools off, the campus not stood), its rim read from the game's own prefab");
+        string campusGame = ModSource(@"Schools\SchoolsGame.cs"), standing = MethodText(schools, "public static int StandingHoops(List<Vector3> rims, List<Vector3> facings)");
+        Check(schools.Contains("HoopName = SchoolsGame.RootName + \" \" + CampusPieceKind.Hoop;") && campusGame.Contains("internal const string RootName") && campusGame.Contains("GamePieces.Stand(template, parent, RootName + \" \" + p.Kind,")
+              && MethodText(schools, "private void ReadHoops()").Contains("piece.name == HoopName") && !standing.Contains(".name") && standing.Contains("director.ReadHoops();") && standing.Contains("ReferenceEquals(director._hoopsOf, director._pieceRoot)"),
+            "hoops sources: Birchwood's hoops are found by the campus's own piece name (its root's name and the kind), once for each campus that stands, never by reading a name on a second's look");
         Check(game.Contains("RimUp = 1.30f, RimOut = 0.54f") && ModSource(@"Schools\SchoolGrounds.cs").Contains("NetTop = 1.30f") && ModSource(@"Schools\SchoolGrounds.cs").Contains("NetOut = 0.54f"), "hoops sources: the amenities' rim is where the campus hangs its net");
         Check(props.Contains("case \"basketball\":") && props.Contains("Pivot: the middle of the ball") && System.IO.File.Exists(System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory,
                   @"..\..\..\..\..\PropAssets\models\basketball\basketball.glb"))), "hoops sources: the ball has its model in the second bundle and a plain stand-in of the same size");
@@ -359,8 +377,10 @@ internal static partial class Program
         string[] facts = Regex.Matches(guide, "\\{(hoop_[a-z]+)\\}").Cast<Match>().Select(m => m.Groups[1].Value).Distinct().ToArray();
         string life = ModSource(@"Meta\FeatureList.Life.cs"), entry = ModSource(@"Amenities\AmenityGuide.cs");
         string[] crowdFacts = Regex.Matches(amn, "\\{(amn_[a-z]+)\\}").Cast<Match>().Select(m => m.Groups[1].Value).Distinct().ToArray();
-        Check(facts.Length == 4 && facts.All(f => life.Contains(".Fact(\"" + f + "\"")) && crowdFacts.Contains("amn_weekday") && crowdFacts.Contains("amn_near") && crowdFacts.All(f => entry.Contains(".Fact(\"" + f + "\"")),
+        Check(facts.Length == 5 && facts.Contains("hoop_near") && facts.All(f => life.Contains(".Fact(\"" + f + "\"")) && crowdFacts.Contains("amn_weekday") && crowdFacts.Contains("amn_near") && crowdFacts.All(f => entry.Contains(".Fact(\"" + f + "\"")),
             "hoops texts: every fact the two Guide pages name is given by its entry (" + string.Join(", ", facts) + "; " + string.Join(", ", crowdFacts) + ")");
+        Check(guide.Contains("<b>Call it a game</b>") && words[0]["reallife_leisure_hoops_stop"] == "Call it a game" && guide.Contains("holds you on the spot") && !guide.Contains("within {hoop_range} m"),
+            "hoops texts: the Guide says how to stop a game (the panel's own button, by its text), that shooting holds the player, and the nearest and farthest stand");
         Check(guide.Contains("<b>Shoot hoops at the city's courts</b>") && words[0]["reallife_leisure_opt_hoops"] == "Shoot hoops at the city's courts" && amn.Contains("<b>Uptown: people at the parks and courts</b>")
               && words[0]["reallife_uptown_amenities_crowd_check"] == "Uptown: people at the parks and courts", "hoops texts: the Guide names the option and the test by the texts they have");
         Check(Regex.Matches(words[0]["reallife_leisure_hoops_ready"] + words[0]["reallife_leisure_hoops_status"] + words[0]["reallife_leisure_hoops_result"] + words[0]["reallife_leisure_offer_hoops"]

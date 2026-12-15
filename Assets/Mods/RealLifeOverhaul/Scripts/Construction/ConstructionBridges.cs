@@ -121,6 +121,9 @@ namespace RealLifeOverhaul.Construction
         /// </summary>
         public static Func<string, ZoneView> LotZone;
 
+        /// <summary>The storeys a height tier allows (0 Low, 1 Mid), with the zones' option on; 0 with it off. Only for the council page's words. Default: 0.</summary>
+        public static Func<int, int> TierStoreys;
+
         /// <summary>True while the district is a district of the game's at this load. Default: no.</summary>
         public static Func<bool> DistrictLives;
 
@@ -506,6 +509,7 @@ namespace RealLifeOverhaul.Construction
             Lots = null;
             LotsStamp = null;
             LotZone = null;
+            TierStoreys = null;
             DistrictLives = null;
             CornerOffers = null;
             CornerName = null;

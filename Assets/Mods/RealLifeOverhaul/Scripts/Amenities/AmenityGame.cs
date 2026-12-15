@@ -258,11 +258,23 @@ namespace RealLifeOverhaul.Amenities
         /// </summary>
         public static int Remove(IReadOnlyList<bool> claimed)
         {
+            return Take(claimed);
+        }
+
+        /// <summary>Every piece still standing put away at once, the option switched off in play: nothing of the amenities is left to wall in land somebody buys. Returns how many went.</summary>
+        public static int RemoveAll()
+        {
+            return Take(null);
+        }
+
+        // The pieces given way: those with a lot claimed under them, or every one standing when no claims are given.
+        private static int Take(IReadOnlyList<bool> claimed)
+        {
             int gone = 0;
             for (int i = 0; i < All.Count; i++)
             {
                 Stood s = All[i];
-                if (s.Gone || !AmenityRules.Gone(s.Piece, claimed))
+                if (s.Gone || (claimed != null && !AmenityRules.Gone(s.Piece, claimed)))
                 {
                     continue;
                 }

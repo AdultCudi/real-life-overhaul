@@ -142,6 +142,36 @@ internal static partial class Program
         Check(PlansRules.HeightLimit("x", true, 0, low, false, 8) == low && PlansRules.HeightLimit("x", true, 0, low, true, 8) == 8 && PlansRules.HeightLimit("x", true, 0, 0, false, 8) == code
               && PlansRules.HeightLimit("x", true, 0, low, true, 20) == code && PlansRules.HeightLimit("x", true, -1, low, true, 8) == 8 && PlansRules.HeightLimit("x", true, -1, low, true, 10) == CivicCatalogue.UptownStrictStoreys,
             "heights: a plan on a Low block is held to " + low + " storeys, one the council granted keeps its floors up to the code's, and with no zone (the option off) the code's " + code);
+        // Plans asked for, drawn or applied for before the zones keep their floors, so a project the player paid an architect and a fee for is not refused for a rule that did not
+        // exist when it began; plans asked for since, and a design with no plans yet, are held to the zone. Granted plans always keep theirs.
+        bool keeps = PlansRules.KeepsFloors(PlanningState.Submitted, true, true, 5) && PlansRules.KeepsFloors(PlanningState.None, true, true, 0) && PlansRules.KeepsFloors(PlanningState.None, true, false, 7)
+                     && PlansRules.KeepsFloors(PlanningState.Refused, true, false, 0) && PlansRules.KeepsFloors(PlanningState.Granted, false, true, 5);
+        bool held = !PlansRules.KeepsFloors(PlanningState.None, true, false, 0) && !PlansRules.KeepsFloors(PlanningState.Submitted, false, true, 5) && !PlansRules.KeepsFloors(PlanningState.None, false, true, 5)
+                    && !PlansRules.KeepsFloors(PlanningState.Appealed, false, true, 5) && !PlansRules.KeepsFloors(PlanningState.None, false, false, 0);
+        Check(keeps && held && PlansRules.HeightLimit("x", true, 0, low, PlansRules.KeepsFloors(PlanningState.Submitted, true, true, 5), 8) == 8
+              && PlansRules.HeightLimit("x", true, 0, low, PlansRules.KeepsFloors(PlanningState.Submitted, false, true, 5), 8) == low,
+            "heights: plans asked for, drawn or applied for before the zones keep their floors, plans asked for since and a design with no plans yet are held to the block's " + low);
+        // The record of them in the save: a line from before the zones has none (every project in it is one of them), one written now lists the ones that are, and reads back as written.
+        var before = new ProjectFile { Id = 4, Kind = ProjectKind.Plot, Lot = "lot", Storeys = 8, PlansDone = true, BeforeZones = true };
+        var since = new ProjectFile { Id = 5, Kind = ProjectKind.Plot, Lot = "lot", Storeys = 8, PlansDone = true };
+        var written = new BuildState();
+        written.Projects.Add(before);
+        written.Projects.Add(since);
+        string line = BuildStore.Write(written);
+        BuildState read = BuildStore.Read(line, out _);
+        string old = Regex.Replace(line, @"\^n:g(\|[0-9]+)*", "^n:");   // (nothing else is in the part here, so the "g" record is all there is of it)
+        BuildState oldRead = BuildStore.Read(old, out _);
+        Check(read != null && read.ZonesRead && read.Project(4) != null && read.Project(4).BeforeZones && read.Project(5) != null && !read.Project(5).BeforeZones && line.Contains("^n:g|4"),
+            "heights: the save lists the projects that were before the zones, and reads them back (" + (read == null ? "no state" : read.ZonesRead + " " + (read.Project(4)?.BeforeZones) + " " + (read.Project(5)?.BeforeZones)) + ", " + line.Length + " characters)");
+        string again = read != null ? BuildStore.Write(read) : string.Empty;   // (the reader settles a hand-made record's engineer, so the second writing is the one to compare)
+        BuildState read2 = BuildStore.Read(again, out _);
+        Check(read2 != null && BuildStore.Write(read2) == again && again.EndsWith("^n:g|4", StringComparison.Ordinal) && read2.Project(4).BeforeZones && !read2.Project(5).BeforeZones,
+            "heights: a save with the record of them is written as it was read");
+        Check(old != line && oldRead != null && !oldRead.ZonesRead && oldRead.Project(4) != null && oldRead.Project(4).BeforeZones && oldRead.Project(5) != null && oldRead.Project(5).BeforeZones,
+            "heights: a line from before the zones, which has no record of them, reads every project as one of them");
+        Check(HeightRules.Low == 0 && HeightRules.Mid == 1 && ModSource(@"Construction\ConstructionDirector.City.cs").Contains("const int lowTier = 0, midTier = 1;")
+              && ModSource(@"Construction\ConstructionDirector.Projects.cs").Contains("p.BeforeZones = false;   // plans asked for now are drawn for the height zones"),
+            "heights: the council page's tiers are the zones' (Low 0, Mid 1), and plans asked for now are held to the zone");
         // A variance still lifts the limit: the plan's own floors, as the construction game reads it (Preview and LimitFor), and a plan over the zone asks for one by the floors it is over.
         Check(VarianceRules.Over(8, low) == 8 - low && VarianceRules.Over(low, low) == 0 && VarianceRules.Askable(VarianceRules.Over(8, low)) && ModSource(@"Construction\ConstructionDirector.Variance.cs").Contains("Math.Max(HeightLimitOf(p), p.Storeys)")
               && ModSource(@"Construction\ConstructionDirector.Variance.cs").Contains("VarianceRules.Over(p.Storeys, HeightLimitOf(p))") && ModSource(@"Construction\ConstructionDirector.City.cs").Contains("Zone(p.Lot).Storeys"),

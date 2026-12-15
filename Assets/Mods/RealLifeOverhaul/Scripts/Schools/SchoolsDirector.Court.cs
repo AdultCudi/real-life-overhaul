@@ -10,12 +10,31 @@ namespace RealLifeOverhaul.Schools
     /// </summary>
     public sealed partial class SchoolsDirector
     {
-        // The rim of the game's hoop prefab in its own frame (y up, z the way it faces): the campus's net hangs from the same point (SchoolGrounds.NetTop, NetOut).
-        private const string HoopName = "RealLifeOverhaul Schools campus Hoop";
+        // The campus names each piece it copies RootName + " " + its kind (SchoolsGame.Copy): the hoops are found by that very name, once, when the campus stands.
+        private static readonly string HoopName = SchoolsGame.RootName + " " + CampusPieceKind.Hoop;
+
+        private GameObject _hoopsOf;                                                // the piece root the list below was read from
+        private readonly List<Transform> _hoops = new List<Transform>(2);          // its hoops, read once for each campus that stands
+
+        // The hoops of the standing campus, found by name once for each root it stands under (reading a name makes a string, so never on a second's look).
+        private void ReadHoops()
+        {
+            _hoops.Clear();
+            _hoopsOf = _pieceRoot;
+            Transform root = _pieceRoot != null ? _pieceRoot.transform : null;
+            for (int i = 0; root != null && i < root.childCount; i++)
+            {
+                Transform piece = root.GetChild(i);
+                if (piece != null && piece.name == HoopName)
+                {
+                    _hoops.Add(piece);
+                }
+            }
+        }
 
         /// <summary>
         /// The campus's hoops standing now, into two lists in step: the middle of each rim and the unit way it faces on the flat. Nothing before the campus
-        /// stands or with the schools off. Returns how many.
+        /// stands or with the schools off. Returns how many. The rim is where the campus hangs its net: SchoolGrounds.NetTop up and NetOut out, in the hoop's own frame.
         /// </summary>
         public static int StandingHoops(List<Vector3> rims, List<Vector3> facings)
         {
@@ -24,12 +43,15 @@ namespace RealLifeOverhaul.Schools
             {
                 return 0;
             }
-            Transform root = director._pieceRoot.transform;
-            int n = 0;
-            for (int i = 0; i < root.childCount; i++)
+            if (!ReferenceEquals(director._hoopsOf, director._pieceRoot))
             {
-                Transform piece = root.GetChild(i);
-                if (piece == null || !piece.gameObject.activeInHierarchy || piece.name != HoopName)
+                director.ReadHoops();
+            }
+            int n = 0;
+            for (int i = 0; i < director._hoops.Count; i++)
+            {
+                Transform piece = director._hoops[i];
+                if (piece == null || !piece.gameObject.activeInHierarchy)
                 {
                     continue;
                 }

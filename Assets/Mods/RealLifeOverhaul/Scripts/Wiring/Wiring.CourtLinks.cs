@@ -16,7 +16,8 @@ namespace RealLifeOverhaul
         ///               AmenityDirector.StandingHoops, the pieces standing, so one given way with its land is not offered) and those of Birchwood
         ///               School's court (Schools' SchoolsDirector.StandingHoops), each as its rim's middle and the flat way it faces
         ///   CourtBusy   (left unjoined here) whether a school's fixture is being played on the court the point is on: the campus branch's
-        ///               SchoolsDirector.FixtureAtCourt(x, z) is joined to it at the merge, in Connect, with one line
+        ///               SchoolsDirector.FixtureAtCourt(x, z) is joined to it at the merge, in Connect, with one line; EconomyCheck's --hoops fails
+        ///               once that method exists and this does not join it, so the Guide's "stays off while a school match is on" cannot be left untrue
         ///
         /// Asked once a second while the player stands still out of doors, and on a press, never per frame; a fault is said once (<see cref="Fault"/>)
         /// and nothing is offered.

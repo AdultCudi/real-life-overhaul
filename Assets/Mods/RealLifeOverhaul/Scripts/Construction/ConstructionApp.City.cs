@@ -162,6 +162,11 @@ namespace RealLifeOverhaul.Construction
                 box.Row("reallife_bld_row_election", ConstructionText.Day(election));
             }
             box.Row("reallife_bld_row_council_sits", ConstructionText.Day(ConstructionDirector.CouncilDay(ConstructionGame.Day)));
+            string zones = ConstructionDirector.ZoneRangeWords();   // where the height zones are on, the page says a block's limit is the lower of its zone and the code
+            if (zones != null)
+            {
+                box.Line(zones, CellTone.Plain);
+            }
             box.Note(ConstructionText.T("reallife_bld_code_note"));
             BackButton(box);
         }
