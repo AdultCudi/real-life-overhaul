@@ -73,8 +73,16 @@ namespace RealLifeOverhaul.Tech
         public static long KeepCustomers(long customers) => Math.Max(0, customers) * VentureCatalogue.BoughtKeep / 1000;
 
         /// <summary>
-        /// A day of a startup the player holds outright: its revenue grows as any startup's, its cash follows its revenue and burn and never falls under nothing (the founders go without pay), and
-        /// it raises no round, is sold or listed by nobody and fails no more. Its state is running and no ask stands.
+        /// The monthly revenue a startup held outright grows to and no further, cents: the bar of the round its stage would raise next (<see cref="VentureCatalogue.RoundBar"/>, the last
+        /// stage's own bar for the last). A startup in the city that reaches it raises that round and is bought or listed or fails; one held outright does none of those, so without a
+        /// ceiling its revenue, and the dividend on it, would compound for ever on the price paid at the start.
+        /// </summary>
+        public static long HeldCeiling(int stage) => VentureCatalogue.RoundBar[Math.Max(0, Math.Min(VentureCatalogue.RoundBar.Length - 1, stage + 1))];
+
+        /// <summary>
+        /// A day of a startup the player holds outright: its revenue grows as any startup's up to <see cref="HeldCeiling"/> (one already over it stays where it is), its cash follows its
+        /// revenue and burn and never falls under nothing (the founders go without pay), and it raises no round, is sold or listed by nobody and fails no more. Its state is running and no
+        /// ask stands.
         /// </summary>
         public static void HeldDay(Startup s, int cycle, int hype)
         {
@@ -82,7 +90,12 @@ namespace RealLifeOverhaul.Tech
             {
                 return;
             }
-            Grow(s, Growth(s, Mood(cycle), hype));
+            long ceiling = HeldCeiling(s.Stage);
+            if (s.Mrr < ceiling)
+            {
+                Grow(s, Growth(s, Mood(cycle), hype));
+                s.Mrr = Math.Min(s.Mrr, ceiling);
+            }
             s.Cash = Math.Max(0, s.Cash + s.Mrr / 30 - s.Burn);
             s.State = (int)StartupState.Running;
             s.Ask = null;

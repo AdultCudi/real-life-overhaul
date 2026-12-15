@@ -50,11 +50,14 @@ namespace RealLifeOverhaul.Economy.Holding
 
         /// <summary>
         /// What a rival's business costs: the game's own takeover price, which is its revenue (three years of takings) and its assets (its fittings), moved by growth. It never falls under
-        /// nine tenths of the game's price nor rises over thirteen tenths, and is the game's price at no growth.
+        /// nine tenths of the game's price nor rises over thirteen tenths, and is the game's price at no growth. Its fittings and a deposit the takeover sets without the player paying it
+        /// come back when the lease is ended (<paramref name="refund"/>, 0 where unknown): the price is never under <see cref="HoldingCatalogue.RefundOverBp"/> of that, so a young business
+        /// with no takings is not bought to be handed back for more than it cost.
         /// </summary>
-        public static long BusinessPrice(long takeover, int growthBp)
+        public static long BusinessPrice(long takeover, int growthBp, long refund)
         {
-            return Math.Max(0, takeover) * GrowthMille(growthBp) / 1000;
+            long price = Math.Max(0, takeover) * GrowthMille(growthBp) / 1000;
+            return Math.Max(price, Math.Max(0, refund) * HoldingCatalogue.RefundOverBp / 10000);
         }
 
         /// <summary>The advisers' fee on a purchase, a deductible cost at the HQ.</summary>

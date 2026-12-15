@@ -32,33 +32,33 @@ internal static partial class Program
 
     private static void HoldingBusinessPriceChecks()
     {
-        Check(HoldingRules.BusinessPrice(100000, 0) == 100000 && HoldingRules.GrowthMille(0) == 1000, "holding prices: a business with no growth costs exactly the game's own takeover price");
-        Check(HoldingRules.GrowthMille(2000) == 1250 && HoldingRules.BusinessPrice(100000, 2000) == 125000, "holding prices: growth of 20% a week puts a quarter on the price");
-        Check(HoldingRules.GrowthMille(-10000) == HoldingCatalogue.GrowthLeast && HoldingRules.BusinessPrice(100000, -10000) == 90000 && HoldingRules.GrowthMille(-800) == 900 && HoldingRules.GrowthMille(-801) == 900,
+        Check(HoldingRules.BusinessPrice(100000, 0, 0) == 100000 && HoldingRules.GrowthMille(0) == 1000, "holding prices: a business with no growth costs exactly the game's own takeover price");
+        Check(HoldingRules.GrowthMille(2000) == 1250 && HoldingRules.BusinessPrice(100000, 2000, 0) == 125000, "holding prices: growth of 20% a week puts a quarter on the price");
+        Check(HoldingRules.GrowthMille(-10000) == HoldingCatalogue.GrowthLeast && HoldingRules.BusinessPrice(100000, -10000, 0) == 90000 && HoldingRules.GrowthMille(-800) == 900 && HoldingRules.GrowthMille(-801) == 900,
             "holding prices: a business that is falling is cheaper, never under nine tenths of the game's price");
-        Check(HoldingRules.GrowthMille(100000) == HoldingCatalogue.GrowthMost && HoldingRules.BusinessPrice(100000, 100000) == 130000 && HoldingRules.GrowthMille(2400) == 1300 && HoldingRules.GrowthMille(2401) == 1300,
+        Check(HoldingRules.GrowthMille(100000) == HoldingCatalogue.GrowthMost && HoldingRules.BusinessPrice(100000, 100000, 0) == 130000 && HoldingRules.GrowthMille(2400) == 1300 && HoldingRules.GrowthMille(2401) == 1300,
             "holding prices: a business that is racing away costs at most thirteen tenths of the game's price");
         bool monotone = true;
         long prev = -1;
         for (int bp = -12000; bp <= 120000; bp += 37)
         {
-            long price = HoldingRules.BusinessPrice(77777, bp);
+            long price = HoldingRules.BusinessPrice(77777, bp, 0);
             monotone &= price >= prev && price >= 77777 * 9 / 10 && price <= 77777 * 13 / 10;
             prev = price;
         }
         prev = -1;
         for (long takeover = 0; takeover <= 5000000; takeover += 4999)
         {
-            long price = HoldingRules.BusinessPrice(takeover, 1500);
+            long price = HoldingRules.BusinessPrice(takeover, 1500, 0);
             monotone &= price >= prev;
             prev = price;
         }
         Check(monotone, "holding prices: a business's price rises with its takeover price and with its growth, and stays between nine and thirteen tenths of the game's");
-        Check(HoldingRules.BusinessPrice(-5, 0) == 0 && HoldingRules.BusinessPrice(0, 5000) == 0, "holding prices: a business with no price in the game costs nothing, never less");
+        Check(HoldingRules.BusinessPrice(-5, 0, 0) == 0 && HoldingRules.BusinessPrice(0, 5000, 0) == 0, "holding prices: a business with no price in the game costs nothing, never less");
         Check(HoldingRules.GrowthBp(1200, 1000) == 2000 && HoldingRules.GrowthBp(800, 1000) == -2000 && HoldingRules.GrowthBp(1000, 1000) == 0 && HoldingRules.GrowthBp(500, 0) == 0 && HoldingRules.GrowthBp(0, 1000) == -10000
               && HoldingRules.GrowthBp(100000000, 1) == 100000, "holding prices: growth is this week against last in basis points, 0 with nothing before it, never under -100% or over 1,000%");
         long end = 300000000000L;
-        long big = HoldingRules.BusinessPrice(end, 100000);
+        long big = HoldingRules.BusinessPrice(end, 100000, 0);
         PurchaseQuote q = HoldingRules.Quote(big, true, end, 5000);
         Check(big == end * 13 / 10 && q.Total == q.Base + q.Fee + q.Merge && q.Total > 0 && q.Merge > 0, "holding prices: a business at the end game's scale is priced without overflow");
         Check(HoldingRules.DealFee(100000) == 1500 && HoldingRules.DealFee(0) == 0 && HoldingRules.DealFee(-9) == 0 && HoldingRules.DealFee(333) == 4, "holding prices: the advisers' fee is one and a half per cent of the price");
@@ -464,7 +464,7 @@ internal static partial class Program
         long sum = 0;
         for (int i = 0; i < n; i++)
         {
-            PurchaseQuote q = HoldingRules.Quote(HoldingRules.BusinessPrice(50000 + i, (i % 4000) - 1500), i % 3 == 0, 80000, PriceRules.Start);
+            PurchaseQuote q = HoldingRules.Quote(HoldingRules.BusinessPrice(50000 + i, (i % 4000) - 1500, 0), i % 3 == 0, 80000, PriceRules.Start);
             sum += q.Total;
         }
         return sum;

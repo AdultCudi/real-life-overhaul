@@ -45,7 +45,9 @@ namespace RealLifeOverhaul.Economy.Holding
             into.Add(Req(w("reallife_hold_req_shops"), w("reallife_hold_of", "have", N(f.ShopsNow), "need", N(HoldingCatalogue.UnlockShops)), u.Shops));
             into.Add(Req(w("reallife_hold_req_takings", "days", N(HoldingCatalogue.UnlockDays)), w("reallife_hold_of", "have", money(f.TakingsNow), "need", money(u.NeedTakings)), u.Takings));
             into.Add(Req(w("reallife_hold_req_hq"), f.HasHq ? f.BestHq : w("reallife_hold_none"), u.Hq));
-            into.Add(Req(w("reallife_hold_req_desks"), w("reallife_hold_of", "have", N(f.Workstations), "need", N(HoldingCatalogue.UnlockWorkstations)), u.Desks));
+            bool allOnRota = f.HasHq && !u.Desks && f.Workstations >= HoldingCatalogue.UnlockWorkstations;   // enough desks, and somebody is rostered at every one of them
+            string desks = w(allOnRota ? "reallife_hold_of_rota" : "reallife_hold_of", "have", N(f.Workstations), "need", N(HoldingCatalogue.UnlockWorkstations));
+            into.Add(Req(w("reallife_hold_req_desks"), desks, u.Desks));
             into.Add(Req(w("reallife_hold_req_diploma"), w(f.Diploma ? "reallife_hold_yes" : "reallife_hold_no"), u.Diploma));
             into.Add(Req(w("reallife_hold_req_clear"), w(u.Clear ? "reallife_hold_clear" : f.Question ? "reallife_hold_question_open" : "reallife_hold_tax_late"), u.Clear));
             into.Add(Req(w("reallife_hold_req_session"), w(u.Session ? "reallife_hold_alone" : "reallife_hold_shared"), u.Session));

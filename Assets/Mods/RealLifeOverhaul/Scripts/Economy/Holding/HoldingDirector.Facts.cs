@@ -215,11 +215,13 @@ namespace RealLifeOverhaul.Economy.Holding
             }
             if (f.Draft.Any)
             {
+                long shown = IsPurchase(f.Draft) ? PriceNow(f.Draft) : f.Draft.Price;   // a purchase is signed at the price now, within the drift: the Planner shows that
+                shown = shown > 0 ? shown : f.Draft.Price;
                 _alerts.Add(new HoldingAlert
                 {
                     A = 1, B = 0, Day = Math.Max(day, Math.Min(f.Draft.Expires, day + 3)), Title = HoldingText.T("reallife_hold_plan_draft_title"),
                     What = HoldingText.T("reallife_hold_plan_draft_what", "what", HoldingView.DraftWhat(FactsOf(), HoldingText.Words), "days", Math.Max(0, f.Draft.Expires - day).ToString()),
-                    Money = f.Draft.Price > 0 ? HoldingGame.Money(f.Draft.Price) : null, IfMissed = HoldingText.T("reallife_hold_plan_draft_missed")
+                    Money = shown > 0 ? HoldingGame.Money(shown) : null, IfMissed = HoldingText.T("reallife_hold_plan_draft_missed")
                 });
             }
             if (!f.Signed)

@@ -68,7 +68,8 @@ namespace RealLifeOverhaul
                 return new HoldingRival
                 {
                     Place = place, Business = ServicesStore.Clean(reg.BusinessName), Rival = rival, RivalName = rivalName, Daily = daily, GrowthBp = Growth(reg),
-                    Takeover = (long)Math.Round(takeover), Culture = (int)VenturesCatalogue.SectorOf(reg.businessTypeName), Refused = ServicesGame.TakeoverRefused(reg)
+                    Takeover = (long)Math.Round(takeover), Refund = ServicesGame.LeaseBack(reg), Culture = (int)VenturesCatalogue.SectorOf(reg.businessTypeName),
+                    Refused = ServicesGame.TakeoverRefused(reg)
                 };
             }
 

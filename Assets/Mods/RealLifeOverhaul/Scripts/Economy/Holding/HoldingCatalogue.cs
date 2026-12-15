@@ -159,6 +159,8 @@ namespace RealLifeOverhaul.Economy.Holding
         public const int HaloBp = 500;              // a campaign's footfall at one business gives its linked businesses of the district this share of its percent
         public const int CoverGroupMille = 80;      // thousandths off every premium for each further member of a merged company
         public const int CoverGroupMost = 250;      // at most a quarter
+        public const int SavingGuessLowBp = 100;    // what the synergies save of the linked businesses' takings, as the Guide puts it to a player weighing a group: about this much at the least...
+        public const int SavingGuessHighBp = 200;   // ...and this much at the most. Only the Guide reads these two: no rule does
         public const int SynergyCapBp = 600;        // the synergies of a day never add up to more than this share of the pooled takings: no money printer
 
         // Acquisitions: a rival's business through the game's own takeover, a startup of the city bought out whole.
@@ -166,6 +168,7 @@ namespace RealLifeOverhaul.Economy.Holding
         public const int GrowthDivisor = 8;         // a business's week on week growth in basis points over this is what its price rises by, per mille: 2,000 basis points is 250
         public const int GrowthLeast = 900;         // per mille of the game's own takeover price, never under: a business that is falling is cheaper
         public const int GrowthMost = 1300;         // ...and never over
+        public const int RefundOverBp = 11000;      // a business's price is never under this share of what ending its lease at once pays back (ServicesGame.LeaseBack): no buying it to hand it back
         public const int GrowthDays = 7;            // days of takings read on each side of the growth, as the game's own Rivals app sums a week
         public const int TargetsMost = 12;          // rival businesses and startups each listed on the Deals tab, the nearest and the cheapest
         public const int HeldMarginMille = 250;     // per mille of a held startup's monthly revenue paid to the player every HeldDividendDays: the slice's own margin (SaleTermCatalogue)

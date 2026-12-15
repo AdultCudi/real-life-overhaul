@@ -311,13 +311,15 @@ namespace RealLifeOverhaul.Economy.Holding
             return null;
         }
 
-        /// <summary>The HQ the paper is made for: the one with the most workstations, the first of them.</summary>
+        /// <summary>The HQ the paper is made for: one that has the desks the requirement asks for, else the one with the most workstations, the first of them.</summary>
         private HoldingHq BestHq()
         {
             HoldingHq best = null;
             for (int i = 0; i < _hqs.Count; i++)
             {
-                if (best == null || _hqs[i].Workstations > best.Workstations)
+                bool ready = HoldingRules.DesksMet(_hqs[i].Workstations, _hqs[i].OnRota);
+                bool bestReady = best != null && HoldingRules.DesksMet(best.Workstations, best.OnRota);
+                if (best == null || (ready && !bestReady) || (ready == bestReady && _hqs[i].Workstations > best.Workstations))
                 {
                     best = _hqs[i];
                 }
@@ -353,8 +355,8 @@ namespace RealLifeOverhaul.Economy.Holding
             hq = BestHq();
             var inputs = new UnlockInputs
             {
-                Shops = shops, Takings = takings, HasHq = hq != null, Workstations = hq != null ? hq.Workstations : 0, Diploma = HoldingGame.Diploma(), Question = _question, TaxLate = _taxLate,
-                InSession = HoldingGame.InSession
+                Shops = shops, Takings = takings, HasHq = hq != null, Workstations = hq != null ? hq.Workstations : 0, OnRota = hq != null ? hq.OnRota : 0, Diploma = HoldingGame.Diploma(),
+                Question = _question, TaxLate = _taxLate, InSession = HoldingGame.InSession
             };
             return HoldingRules.Unlock(inputs, HoldingGame.Level);
         }

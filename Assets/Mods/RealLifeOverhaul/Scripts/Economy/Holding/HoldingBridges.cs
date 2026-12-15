@@ -35,6 +35,7 @@ namespace RealLifeOverhaul.Economy.Holding
         public long Daily;              // its mean takings a day over the game's last week of them
         public int GrowthBp;            // that week against the week before, basis points; 0 with under two weeks of figures
         public long Takeover;           // the game's own price for taking it over (revenue and assets)
+        public long Refund;             // what the game would pay back if the lease were ended the moment it is taken over (its fittings at the selling rate and the deposit); 0 where unknown
         public int Culture;             // the Ventures sector of its type, as a subsidiary's culture
         public bool Refused;            // the game's own takeover would refuse it now (an office business without its diploma, a rival landlord's building)
     }

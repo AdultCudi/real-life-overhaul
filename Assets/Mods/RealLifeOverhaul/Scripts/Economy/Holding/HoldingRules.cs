@@ -9,6 +9,7 @@ namespace RealLifeOverhaul.Economy.Holding
         public long Takings;            // their takings over the last UnlockDays days, whole money at today's prices
         public bool HasHq;              // an HQ of the player's that is open
         public int Workstations;        // its computer workstations with chairs
+        public int OnRota;              // of those, the ones somebody is rostered at: the desk sessions need a desk that nobody is rostered at as well (0: none is)
         public bool Diploma;            // the HQ diploma
         public bool Question;           // the investors' board has a question open
         public bool TaxLate;            // a tax return is waiting late
@@ -54,12 +55,18 @@ namespace RealLifeOverhaul.Economy.Holding
         /// <summary>The fee for incorporating at a price level.</summary>
         public static long IncorporateFee(int level) => PriceRules.At(HoldingCatalogue.IncorporateFee, level);
 
+        /// <summary>
+        /// The HQ's desks are enough: <see cref="HoldingCatalogue.UnlockWorkstations"/> of them, and one of them with nobody rostered at it, the owner's desk the sessions are signed at
+        /// (SessionGame.OwnDesk asks for both).
+        /// </summary>
+        public static bool DesksMet(int workstations, int onRota) => workstations >= HoldingCatalogue.UnlockWorkstations && workstations > onRota;
+
         public static UnlockResult Unlock(in UnlockInputs i, int level)
         {
             long need = NeedTakings(level);
             return new UnlockResult
             {
-                Shops = i.Shops >= HoldingCatalogue.UnlockShops, Takings = i.Takings >= need, Hq = i.HasHq, Desks = i.HasHq && i.Workstations >= HoldingCatalogue.UnlockWorkstations,
+                Shops = i.Shops >= HoldingCatalogue.UnlockShops, Takings = i.Takings >= need, Hq = i.HasHq, Desks = i.HasHq && DesksMet(i.Workstations, i.OnRota),
                 Diploma = i.Diploma, Clear = !i.Question && !i.TaxLate, Session = !i.InSession, NeedTakings = need
             };
         }

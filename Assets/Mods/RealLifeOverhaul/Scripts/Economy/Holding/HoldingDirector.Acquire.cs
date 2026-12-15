@@ -79,7 +79,7 @@ namespace RealLifeOverhaul.Economy.Holding
             for (int i = 0; i < _rivalRows.Count && i < HoldingCatalogue.TargetsMost; i++)
             {
                 HoldingRival r = _rivalRows[i];
-                long price = HoldingRules.BusinessPrice(r.Takeover, r.GrowthBp);
+                long price = HoldingRules.BusinessPrice(r.Takeover, r.GrowthBp, r.Refund);
                 PurchaseQuote q = HoldingRules.Quote(price, false, 0, HoldingGame.Level);
                 _offers.Add(new HoldingTarget
                 {
@@ -183,7 +183,7 @@ namespace RealLifeOverhaul.Economy.Holding
                     Changed();
                     return false;
                 }
-                PurchaseQuote q = HoldingRules.Quote(HoldingRules.BusinessPrice(r.Takeover, r.GrowthBp), false, 0, HoldingGame.Level);
+                PurchaseQuote q = HoldingRules.Quote(HoldingRules.BusinessPrice(r.Takeover, r.GrowthBp, r.Refund), false, 0, HoldingGame.Level);
                 made = PutDraft((int)kind, r.Place, HoldingText.T("reallife_hold_deal_label_business", "name", r.Business, "seller", r.RivalName), q.Total);
                 if (made)
                 {
@@ -251,7 +251,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 {
                     return false;
                 }
-                q = HoldingRules.Quote(HoldingRules.BusinessPrice(r.Takeover, r.GrowthBp), straight, straight ? CompanyValue(d.A) : 0, HoldingGame.Level);
+                q = HoldingRules.Quote(HoldingRules.BusinessPrice(r.Takeover, r.GrowthBp, r.Refund), straight, straight ? CompanyValue(d.A) : 0, HoldingGame.Level);
                 return true;
             }
             if (d.Kind == DraftKind.BuyStartup)
