@@ -42,6 +42,7 @@ namespace RealLifeOverhaul.Tech
             _sector.Research = true;
             CatchUpMoves(MoveRules.PartResearch);
             SetResearchEdges();
+            TechBridges.ResearchSessionsNow(true);
             Logger?.Info("Tech: tech research " + (file == null ? "opened for this save" : "loaded (version " + version + ")") + " on day " + save.Day + ": " + _research.Labs.Count
                          + " lab(s); the rivals' labs "
                          + (_research.Started ? "are running" : "are set going on the first day, behind by " + ResearchCatalogue.RivalGraceDays + " days of their income") + ".");
@@ -58,6 +59,7 @@ namespace RealLifeOverhaul.Tech
                 WriteResearch(Save.modData);
             }
             _researchOn = false;
+            TechBridges.ResearchSessionsNow(false);
             if (_sector != null)
             {
                 _sector.Research = false;
@@ -157,6 +159,10 @@ namespace RealLifeOverhaul.Tech
             {
                 ResearchRules.RivalsStart(_sector);
                 _research.Started = true;
+                if (_firms.Count > 0)
+                {
+                    TellTech(NotificationType.Info, "reallife_research_note_rivals_begin", Data("days", ResearchCatalogue.RivalGraceDays.ToString(CultureInfo.InvariantCulture)), TabFirms, null);
+                }
                 Logger?.Info("Tech: the rivals' labs are set going on day " + Save.Day + ": " + _sector.Rivals.Count + " rival product(s), each behind by " + ResearchCatalogue.RivalGraceDays
                              + " days of its own income, so they begin to count that many days from now.");
             }
@@ -196,6 +202,7 @@ namespace RealLifeOverhaul.Tech
                 ResearchTell(firm, _researchDone);
             }
             LabToday today = ResearchRules.Earn(lab, file.Kind, engineering, firm.Crew.Lab, day, TechBridges.LabPoolAt(file.Place));
+            ResearchNotes(firm, lab, day);
             if (Verbose && lab.Since == day)
             {
                 Logger?.Info("Tech check (research, day " + day + "): " + file.Name + " opened a lab with " + lab.Bank + " research point(s) of heritage: PASS");
@@ -279,13 +286,13 @@ namespace RealLifeOverhaul.Tech
             {
                 what = TechText.T(ResearchCatalogue.TreeKeys[ResearchCatalogue.TreeOfNode(node) - 1]);
                 TellTech(NotificationType.Info, "reallife_research_note_started_generation",
-                    Data("firm", firm.File.Name, "tree", what, "generation", q.To.ToString(CultureInfo.InvariantCulture), "day", when), TabFirms, TechApp.FirmRow + place);
+                    Data("firm", firm.File.Name, "tree", what, "generation", q.To.ToString(CultureInfo.InvariantCulture), "day", when), TabFirms, TechApp.LabRow + place);
             }
             else
             {
                 what = TechText.T(ResearchCatalogue.ById(node).NameKey);
                 TellTech(NotificationType.Info, "reallife_research_note_started",
-                    Data("firm", firm.File.Name, "node", what, "level", q.To.ToString(CultureInfo.InvariantCulture), "day", when), TabFirms, TechApp.FirmRow + place);
+                    Data("firm", firm.File.Name, "node", what, "level", q.To.ToString(CultureInfo.InvariantCulture), "day", when), TabFirms, TechApp.LabRow + place);
             }
             if (Verbose)
             {
@@ -327,7 +334,7 @@ namespace RealLifeOverhaul.Tech
                     string tree = TechText.T(ResearchCatalogue.TreeKeys[ResearchCatalogue.TreeOfNode(d.Id) - 1]);
                     TellTech(NotificationType.Success, "reallife_research_note_generation",
                         Data("firm", name, "tree", tree, "generation", d.To.ToString(CultureInfo.InvariantCulture), "effects", EffectsWords(ResearchViews.Generation(ResearchWords))),
-                        TabFirms, TechApp.FirmRow + place);
+                        TabFirms, TechApp.LabRow + place);
                     continue;
                 }
                 ResearchNode node = ResearchCatalogue.ById(d.Id);
@@ -338,7 +345,7 @@ namespace RealLifeOverhaul.Tech
                 TellTech(NotificationType.Success, "reallife_research_note_done",
                     Data("firm", name, "node", TechText.T(node.NameKey), "level", d.To.ToString(CultureInfo.InvariantCulture),
                          "effects", EffectsWords(ResearchViews.Effects(node, d.From, d.To, ResearchWords))),
-                    TabFirms, TechApp.FirmRow + place);
+                    TabFirms, TechApp.LabRow + place);
                 if (Verbose)
                 {
                     Logger?.Info("Tech check (research, day " + Save.Day + "): " + name + "'s lab finished " + TechText.T(node.NameKey) + ", now level " + d.To + ": PASS");
@@ -347,7 +354,7 @@ namespace RealLifeOverhaul.Tech
         }
 
         // The figures a project moved as one line of a notice: the first three, then how many more.
-        private static string EffectsWords(List<ViewLine> lines)
+        internal static string EffectsWords(List<ViewLine> lines)
         {
             const int most = 3;
             var b = new StringBuilder(96);

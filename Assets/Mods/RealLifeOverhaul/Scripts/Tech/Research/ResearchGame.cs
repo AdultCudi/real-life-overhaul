@@ -16,6 +16,9 @@ namespace RealLifeOverhaul.Tech
         /// <summary>The player's wallet, cents; 0 with no save.</summary>
         public static long Cash => Save != null ? (long)Mathf.Max(0f, Save.Money) * 100 : 0;
 
+        /// <summary>The game's destination marker on a firm's office, for its desk; false where it has none.</summary>
+        public static bool Route(string place) => StudioGame.Route(place);
+
         /// <summary>A project's money paid at the firm, cents at today's prices; false (nothing booked) when the wallet cannot cover it.</summary>
         public static bool Pay(long cents, BuildingRegistration at, string name) => FirmsGame.Pay(cents, Key, at, name);
     }

@@ -1334,6 +1334,10 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_tech_mkt_test_year", () => Tech.TechDirector.Instance?.TestSectorYear())
                 .AddToggle(Settings.TechResearchId, "reallife_research_opt", Settings.TechResearch,
                     v => Settings.TechResearch = v)
+                .AddButton("reallife_research_test_points", () => Tech.TechDirector.Instance?.TestResearchPoints())
+                .AddButton("reallife_research_test_finish", () => Tech.TechDirector.Instance?.TestResearchFinish())
+                .AddButton("reallife_research_test_review", () => Tech.TechDirector.Instance?.TestResearchReview())
+                .AddButton("reallife_research_test_rivals", () => Tech.TechDirector.Instance?.TestResearchRivals())
                 .AddToggle(Settings.LivingSchemesId, "reallife_scheme_enabled", Settings.LivingSchemes,
                     v => Settings.LivingSchemes = v)
                 .AddButton("reallife_scheme_test_inquiry", () => Schemes.SchemeDirector.Instance?.TestInquiry())

@@ -52,6 +52,14 @@ namespace RealLifeOverhaul.Tech
                     w.Record().Place(lab.Place).Add(p.Id).Add(p.From).Add(p.To).Add(p.Start).Add(p.Done).Add(p.Pace).Add(p.Rp).Add(p.Cents);
                 }
             }
+            w.Part('k');
+            foreach (LabFirm lab in file.Labs)
+            {
+                if (lab.Told != 0 || lab.DueTold != 0 || lab.DriftTold != 0)
+                {
+                    w.Record().Place(lab.Place).Add(lab.Told).Add(lab.DueTold).Add(lab.DriftTold);
+                }
+            }
             return w.ToString();
         }
 
@@ -109,6 +117,16 @@ namespace RealLifeOverhaul.Tech
                 if (lab != null && Known(p) && lab.ProjectOn(p.Id) == null && lab.Projects.Count < ResearchCatalogue.BenchesMost && ++records <= ResearchCatalogue.Stored)
                 {
                     lab.Projects.Add(p);
+                }
+            }
+            foreach (Fields x in r.Records('k'))
+            {
+                LabFirm lab = file.LabAt(x.Place());
+                if (lab != null)
+                {
+                    lab.Told = Math.Max(0, x.Int());
+                    lab.DueTold = Math.Max(0, x.Int());
+                    lab.DriftTold = Math.Max(0, x.Int());
                 }
             }
             return file;

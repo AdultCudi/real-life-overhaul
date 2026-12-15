@@ -157,3 +157,7 @@ The cause was the colocation clients: `ColoRules.Pool` took every listed company
 Checks: EconomyCheck `--techdeals29` (TechDeals29Checks.cs): the filter against every business type of the game and every listed company, the colocation pool and its renewals, the withdrawal, every brief, each kind's offers and characters, what a firm must hold, tenders, late payment, scope creep, the income band (with a negative control that must leave it), the old save, the option off, the sources and the texts.
 
 A licensed product's price setting shows what one licence sells for at the tier (`FirmsRules.TierPrice`: the licence price times the tier), on both interfaces, with its own text `reallife_tech_product_tier_licence`; its "a month" figure is the customers' upkeep (`FirmsRules.MonthlyRevenue`), which is what is booked each day. Before, the setting showed a seat's monthly price (check `--licence-price`, `FirmsChecks.cs`).
+
+## Research
+
+A tech firm that makes products has a lab that earns research points, which are spent on technologies that change how its products sell and cost to run; the rivals research too. It runs inside these markets, reads `Product.Edge` where this page's rules work the figures, and has its own page: [Tech research](tech-research.md).

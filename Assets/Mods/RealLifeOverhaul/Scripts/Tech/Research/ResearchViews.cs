@@ -8,7 +8,7 @@ namespace RealLifeOverhaul.Tech
     /// way: the figures a technology moves, level by level. The words are the mod's texts, asked through <see cref="IStudioFormat"/> so this stays game-free and the checks can read it.
     /// COST: a few lines made when a notice is told or a page is written, never per frame.
     /// </summary>
-    public static class ResearchViews
+    public static partial class ResearchViews
     {
         public const string EffectKey = "reallife_research_effect";   // "{name} {amount}": one figure and what it moves by
 

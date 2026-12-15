@@ -1705,5 +1705,7 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Research\ResearchRules.Rivals.cs" Link="Mod\Research\ResearchRules.Rivals.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Research\ResearchStore.cs" Link="Mod\Research\ResearchStore.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Research\ResearchViews.cs" Link="Mod\Research\ResearchViews.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Research\ResearchViews.Lab.cs" Link="Mod\Research\ResearchViews.Lab.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Research\ResearchRules.Desk.cs" Link="Mod\Research\ResearchRules.Desk.cs" />
   </ItemGroup>
 </Project>

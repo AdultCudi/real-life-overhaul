@@ -48,6 +48,10 @@ namespace RealLifeOverhaul.Tech
             {
                 WriteStudioPart(box, firm);
             }
+            if (_director.ResearchHas(firm))
+            {
+                WriteLabSection(box, firm);   // the lab's bank and income, its share, and the way to its page
+            }
             if (box.HasSelector)
             {
                 box.Selector((int)Focus.Count, m.Focus, i => TechText.T("reallife_tech_firm_focus", "focus", TechText.FocusName((Focus)i)), i => Do(() => _director.SetFocus(place, i)));

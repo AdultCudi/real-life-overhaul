@@ -199,7 +199,7 @@ namespace RealLifeOverhaul.Ui
                 "reallife_tech_firm_crew", "reallife_tech_firm_net", "reallife_tech_firm_net_grace", "reallife_tech_firm_net_lift",
                 "reallife_tech_firm_net_none", "reallife_tech_firm_net_top", "reallife_tech_firm_risks", "reallife_tech_firm_spare", "reallife_ui_tech_relief"
                 // KEYS END
-            }, TechExitKeys())).Switch(UiScreenSwitches.Tech));
+            }, Plus(TechExitKeys(), TechResearchKeys()))).Switch(UiScreenSwitches.Tech));
         }
     }
 }

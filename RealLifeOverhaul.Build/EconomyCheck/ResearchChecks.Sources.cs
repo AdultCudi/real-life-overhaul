@@ -167,12 +167,12 @@ internal static partial class Program
         // the store, the file and the rules are compiled into this checker, as the standard asks
         string project = File.ReadAllText(System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, @"..\..\..\EconomyCheck.csproj")));
         bool compiled = true;
-        foreach (string name in new[] { "ResearchRules.cs", "ResearchRules.Points.cs", "ResearchRules.Quote.cs", "ResearchRules.Day.cs", "ResearchRules.Rivals.cs", "ResearchStore.cs", "ResearchFile.cs", "ResearchCatalogue.cs", "ResearchViews.cs" })
+        foreach (string name in new[] { "ResearchRules.cs", "ResearchRules.Points.cs", "ResearchRules.Quote.cs", "ResearchRules.Day.cs", "ResearchRules.Rivals.cs", "ResearchStore.cs", "ResearchFile.cs", "ResearchCatalogue.cs", "ResearchViews.cs", "ResearchViews.Lab.cs", "ResearchRules.Desk.cs" })
         {
             compiled &= project.Contains("Tech\\Research\\" + name);
         }
         Check(compiled && !project.Contains("ResearchGame.cs"), "research sources: every rules, store and file of the part is compiled into this checker, and the one file that touches the game is not");
-        // the old interface and the kit do not yet have a page: the part's notices open the firm's page, which both have
+        // the part's notices open the lab's page, which both interfaces have, or the products' tab
         Check(ResearchNoticeOpensFirm(), "research sources: a notice of the part opens the firm's page or the products' tab, which both interfaces have");
     }
 
@@ -181,7 +181,7 @@ internal static partial class Program
     private static bool ResearchNoticeOpensFirm()
     {
         string d = ResearchSrc(@"Tech\TechDirector.Research.cs");
-        return d.Contains("TabFirms, TechApp.FirmRow + place") && !d.Contains("TabInfra") && d.Contains("TabProducts, null");
+        return d.Contains("TabFirms, TechApp.LabRow + place") && !d.Contains("TabInfra") && d.Contains("TabProducts, null");
     }
 
     // ---------------------------------------------------------------- 13. ways to get points or technologies for nothing, each closed

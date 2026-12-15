@@ -61,3 +61,5 @@ The rivals are the host's. Competition runs on the host or a lone player only (a
 ## Where the code is
 
 `Scripts/Tech/Rivals/` (`RivalryCatalogue`, `RivalryModel`, `RivalryStore`, `NichePool`, `RivalryRules` with `.Reactions` and `.Bake`, `RivalryBridges`, `RivalryView`, `BakeGame`), `TechDirector.Rivalry.cs`, `TechDirector.BakeOff.cs`, `Wiring/Wiring.BakeLinks.cs`, `Ui/Tech/TechLive.Rivals.cs`, and small hooks in `TechDirector.Sector.cs`, `TechDirector.Founding.cs`, `TechDirector.Venture.cs` and `SectorRules.Rivals.cs`. Checks: `EconomyCheck --startup-rivals`.
+
+The rivals of a firm that sells software also research, in labs of their own: [Tech research](tech-research.md), The rivals.

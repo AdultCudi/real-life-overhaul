@@ -31,12 +31,14 @@ namespace RealLifeOverhaul
                 TechBridges.DeskRecord = Record;
                 SectorBridges.City = City;
                 BoardLinks.Connect();   // the board's question joins the kinds while the venture part runs
+                ResearchLinks.Connect();   // the research review joins the kinds while the research part runs
                 ExitLinks.Connect();    // exits: the sales, the listing and the roadshow's sessions, and what they ask of the market, the population and the careers
             }
 
             internal static void Disconnect()
             {
                 ExitLinks.Disconnect();
+                ResearchLinks.Disconnect();
                 BoardLinks.Disconnect();
                 Hold(false, false);
                 TechBridges.SectorSessions = null;

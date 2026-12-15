@@ -188,6 +188,8 @@ namespace RealLifeOverhaul.Tech
         /// <summary>The technical debt a review's push leaves on its firm, thousandths: a crash adds 60 and being careful pays down 40.</summary>
         public static readonly int[] HardDebt = { 0, 60, -40 };
 
+        public const int ToldAfford = 1;              // the notice that the bank can pay for a first technology has been told (a bit of LabFirm.Told)
+        public const int DebtCareful = 400;           // thousandths of technical debt over which a manager's review is careful, never a crash
         public const int BenchPeople = 15;            // professionals at a firm for each bench beyond the first
         public const int BenchesMost = 4;             // projects a lab runs at once, at the most
         public const int PoolMost = 500;              // thousandths of a firm's own points that labs pooled by a holding may add at the most

@@ -40,6 +40,8 @@ namespace RealLifeOverhaul.Tech
         public int Reviewed, Until;           // the day of the last review (0 never), and the day its lift ends
         public int Steer = -1, SteerUntil;    // the branch the review pushed (-1 none) and the day that ends
         public int Hard, HardUntil;           // how hard the review pushed (ResearchCatalogue.HardSteady..) and the day that ends
+        public int Told;                      // notices of the lab told once, one bit each (ResearchCatalogue.ToldAfford)
+        public int DueTold, DriftTold;        // the day of the review each reminder was told for: the review that is due, and the drift that followed it, are each told once
         public readonly long[] Spent = new long[ResearchCatalogue.Trees];   // research points spent on each tree, by tree less one
         public readonly int[] Gen = new int[ResearchCatalogue.Trees];       // generations done in each tree
         public readonly List<OwnedNode> Nodes = new List<OwnedNode>(8);

@@ -1,0 +1,60 @@
+# Tech research
+
+## In a sentence
+
+Each tech firm of the player's that makes products has a lab. It earns research points from its engineers' time, its scientists and its kind of firm, and the player spends them, with money, on technologies that change how the firm's products sell and what they cost to run. The listed companies and the city's startups research too, by a plan. It runs under the other tech firms' shared markets ([Tech firms](tech-firms.md)) and has its own option, Tech research. The Game tree for studios and the review's third question come with the next part of the feature.
+
+## Where the code is
+
+- Rules, tables and save, game-free: `Scripts/Tech/Research/`. `ResearchCatalogue.cs` (every figure, with its unit and reason), `ResearchTable.cs` (the 48 technologies of the four trees), `ResearchEffect.cs` (what a lab has learned, as changes in thousandths), `ResearchFile.cs` (the labs, their technologies and projects), `ResearchRules*.cs` (points, quotes and projects, the day, the review, the rivals' plans, what a manager chooses and what a lab tells), `ResearchStore.cs` (the save line `reallife:tech_research`), `ResearchViews.cs` and `ResearchViews.Lab.cs` (the lab's page as data, the same for both interfaces), `ResearchGuide.cs` (the feature list entry, the Guide's figures and the four tests). The one file that touches the game is `ResearchGame.cs` (the wallet, the booking and the way to the desk).
+- The game's side: `Scripts/Tech/TechDirector.Research.cs` (start and stop, the day, the project, the notices), `TechDirector.ResearchPage.cs` (what the pages read and press, the question Accept asks, the notices nobody asked for), `TechDirector.ResearchDesk.cs` (the review at the desk), `TechDirector.ResearchTests.cs` (the tests), `Scripts/Wiring/Wiring.ResearchLinks.cs` (the desk session).
+- The pages: the RLO interface `Scripts/Ui/Tech/TechLive.Research.cs` (the Research section of a firm), the game's own frame `Scripts/Tech/Firms/TechApp.Research.cs` (a section on the firm's page and the lab's page). Both read the same `ResearchViews` and press the same director methods. A product's page says what research gives it, and a firm's rivals page lists the rival labs.
+- Option: Tech research (`tech_research`), under Tech firms, on by default. The effects live in the markets' day, so it does nothing with them off.
+
+## The model
+
+A lab holds a bank of research points, a research share, what it owns and what it is working on. A technology belongs to a tree of one kind of product (Service, App, Licence, Model; the studio's Game tree comes next), has two or three levels, may need others first, and has a price in points and money and days on a bench. A firm gets the tree of every kind of product it makes. Every technology changes figures that already exist, through `Product.Edge` (a struct set each morning, never saved): the rules read it where they work the figure, so a product with no research is run to the digit as it was. Numbered features stay as they are: a technology changes how the features sell and cost to run.
+
+## Points
+
+A day's points are the engineers' points left after the client contracts times the research share (0 to 40 per cent, a tenth a step, none at first), plus the scientists' part (a research scientist 0.6 of a point a day on top of their other work, a machine learning engineer or data scientist 0.25), times the kind of firm's bonus, the review's state and how hard the lab is pushed. The products lose exactly the points the lab takes. Fractions are kept, so a firm of one engineer is not rounded to nothing, and the share is read on the day, so nothing is banked as a rate. A firm's first lab starts with 20 points for each feature its products already have, at most 1,500, once.
+
+## Projects
+
+`ResearchRules.Quote` gives the price before the player is asked and again at the moment they accept: points, money (15 dollars a point at the start's prices, scaled by the city's price level, booked at the firm as `reallife_transaction_tech_research` and counted as research and development for the quarter's relief), days, and the reason it cannot be started (the option, no lab, a top level, a need, a project already on it, no bench, short of points, short of money). One project may take a technology up several levels at 5 per cent off for each level past the first. The pace buys days with points (fast 0.6 of the days for 1.5 of the points, rush 0.35 and 2.5, at least 3 days). A firm has one bench and one more for each 15 professionals, at most 4. After a whole tree the lab can research generations without end.
+
+## The pages
+
+The Research section of a firm (kit) or the lab's page (the game's frame, opened with Open the lab on the firm's page): the bank, the day's income by source, the research share with what it costs the products, the review's state and Show me the desk, the technologies by branch with each one's level and state, the picked technology's card with the figures it moves, what it needs (a tick each), the level and pace with the price said beside them, the reason it cannot be started and Accept, which asks the game's own question first. `ResearchViews` is the one source of every line, so the two interfaces cannot differ in what they say. A notice of the lab opens the page.
+
+## The review at the owner's desk
+
+`Wiring.ResearchLinks` registers one session, Research review, while the part runs: due every 14 days, at the owner's own desk in the office of a firm that has a lab, and a manager may hold it. Question one, where the lab pushes (Build, Run or Grow: projects of that branch begun in the fortnight take 15 per cent fewer days); question two, how hard (steady, a crash of 30 per cent more points that leaves 6 per cent technical debt, or careful, 10 per cent fewer points that pays 4 per cent debt down). A review lifts the lab's points by 15 per cent for the fortnight; a lab that goes 28 days without one drifts and earns 10 per cent fewer. A manager's review lasts as long as their skill allows, steers to the branch of the oldest project (else the one with most to learn) and is steady, careful when the firm's debt is over 400 thousandths, never a crash (`ResearchRules.SoundBranch` and `SoundHard`).
+
+## What a lab tells
+
+`ResearchRules.Remind` says, once, that the bank can pay for a first technology (one firm a day), that a review is due, and that the lab has drifted, only for a lab the player has taken up. What has been told is saved in part `k` of the save line. The rival companies' first results, a project begun and a project finished are told too.
+
+## The rivals
+
+Every rival product has a lab number (`RivalProduct.Lab`), set 180 days behind its own income the first day and filled each day from its team's points. A deterministic plan of 18 steps for each of 15 styles and four trees turns the number into what it has learned, at a part of a player's strength, and it stops at the second level of the second tier. A step finished in a market the player sells in is a notice and a tier 2 step a line in the City Ledger. The number is the 18th field of the rival record, which Going Public guests read from the host; an older reader reads the first 17.
+
+## Older saves
+
+A save with no line loads empty; every product, feature, customer and price stays as it was. Labs open with the heritage, no share set. The rivals start 180 days after the update. With the option off, nothing is earned, spent or applied and the clocks stand still; the days it was off are given back on switching it on.
+
+## Going Public
+
+The player's labs, technologies, projects and reviews are the player's own and never leave the machine. The rivals' labs are the host's, carried in the rival record.
+
+## Cost
+
+Nothing per frame. The day is one pass over the labs (at most 32 firms, 60 technologies, 4 projects) timed under "Tech: day, research", one table walk a product a morning and one over the rivals. A page is written when it changes, a click does a quote.
+
+## Tests
+
+Options, Tests: give the first lab 1,000 points, finish its projects now, hold a review now, show the rivals' labs. Each says in a notice why it cannot run. With Developer diagnostics on, a line for each lab opened, project begun and ended, review held and rival step says PASS.
+
+## Checks
+
+`EconomyCheck --research`: the catalogue, points, quotes and projects, effects by figure, neutral means identical, the appeal curve, the rivals, the balance over ten years, the save, the review, the option off, the sources, the exploits, the desk, what a manager chooses, the reminders, the page's lines, the words, the wiring of both interfaces, and the time. `--research-print` prints the measured balance. The balance bands: the rival labs leave a firm that does not research at least 92 per cent of its ten-year profit, a researcher makes 95 to 125 per cent, a whole tree is worth 20 to 32 per cent of the last year's takings, and payback stays within its kind's band.

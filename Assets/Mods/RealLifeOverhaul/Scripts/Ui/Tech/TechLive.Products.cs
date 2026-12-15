@@ -318,6 +318,11 @@ namespace RealLifeOverhaul.Ui
                     ViewLine training = ProductViews.TrainingWait(p);
                     card.Say(TechText.Say(training), training != null && training.Tone == ViewTone.Warn ? UiRole.WarnText : UiRole.Text2);
                 }
+                ViewLine research = _d.ResearchOnProduct(p, W);
+                if (research != null)
+                {
+                    card.Say(Words(research), UiRole.OkText);   // what the firm's lab gives this product
+                }
                 if (_d.SectorOn)
                 {
                     card.Say(TechText.Fill("reallife_tech_mkt_product_quality", "quality", TechText.Mille(SectorRules.Soundness(p.Bugs, FirmsRules.Allowance(p))), "bugs", p.Bugs.ToString(Inv)));

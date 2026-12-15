@@ -344,6 +344,12 @@ namespace RealLifeOverhaul.Ui
                 };
                 _m.RowKeys = keys.ToArray();
                 _m.Next = TechText.T("reallife_tech_rivals_title", "firm", _firm.File.Name);
+                if (_d.ResearchHas(_firm))
+                {
+                    var labs = new TechCard(_runs, TechText.T("reallife_research_card_rivals"));
+                    RivalLabRows(labs, place);
+                    _m.Side = labs.Build();   // what the rival companies' and startups' labs have learned, beside the table of who they are
+                }
             }
 
             private void RivalPage(string both)
