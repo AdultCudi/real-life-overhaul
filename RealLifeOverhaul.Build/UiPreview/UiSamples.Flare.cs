@@ -1190,7 +1190,7 @@ internal static partial class UiSamples
             k.Groups = new[] { t("reallife_flare_kit_chip_photo", "Photo"), t("reallife_flare_kit_chip_place", "Tag a place"), t("reallife_flare_kit_chip_poll", "Poll"), t("reallife_wealth_give_group", "Giveaway") };
             k.Chips = new[] { photos, places, poll, give };
             k.Chosen = new[] { 0, 0, 0, 2 };
-            k.Note = t("reallife_wealth_give_cost", "It costs {pool}. About {entrants} will enter and about {followers} will follow you.").Replace("{pool}", "$500")
+            k.Note = t("reallife_wealth_give_cost", "It costs {cost}. About {entrants} will enter and about {followers} will follow you.").Replace("{cost}", "$500")
                 .Replace("{entrants}", "420").Replace("{followers}", "117");
             k.Confirm = t("reallife_flare_kit_post_pay", "Post and pay {money}").Replace("{money}", "$500");
             k.ConfirmOff = false;

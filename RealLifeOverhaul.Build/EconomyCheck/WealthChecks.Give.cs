@@ -439,8 +439,8 @@ internal static partial class Program
         Check(tests.All(k => en[k].Split(' ').Length <= 13 && en[k].Length <= 80), "giveaway texts: every test button is at most 13 words and 80 characters");
         var fills = new Dictionary<string, string[]>
         {
-            { "reallife_wealth_give_chip", new[] { "prize", "winners" } }, { "reallife_wealth_give_cost", new[] { "entrants", "followers", "pool" } }, { "reallife_wealth_give_wait_days", new[] { "days" } },
-            { "reallife_wealth_give_counted_line", new[] { "count" } }, { "reallife_wealth_give_poor", new[] { "pool", "spare" } }, { "reallife_wealth_give_text", new[] { "prize", "winners" } },
+            { "reallife_wealth_give_chip", new[] { "prize", "winners" } }, { "reallife_wealth_give_cost", new[] { "entrants", "followers", "cost" } }, { "reallife_wealth_give_wait_days", new[] { "days" } },
+            { "reallife_wealth_give_counted_line", new[] { "count" } }, { "reallife_wealth_give_poor", new[] { "cost", "spare" } }, { "reallife_wealth_give_text", new[] { "prize", "winners" } },
             { "reallife_wealth_give_drawn", new[] { "count", "followers", "prize" } }, { "reallife_wealth_give_drawn_friend", new[] { "count", "followers", "friend", "prize" } },
             { "reallife_wealth_give_drawn_bots", new[] { "fakes", "followers", "prize", "real", "winners" } }, { "reallife_wealth_give_friend_won_0", new[] { "prize" } },
             { "reallife_wealth_give_friend_won_1", new[] { "prize" } }, { "reallife_wealth_give_friend_won_2", new[] { "prize" } }, { "reallife_wealth_give_test_refused", new[] { "why" } },

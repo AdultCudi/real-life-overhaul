@@ -119,8 +119,8 @@ internal static partial class Program
               && ModSource(@"Social\Flare\FlareGiveGuide.cs").Contains("\"1 in \" + FlareGiveRules.BotsOneIn"),
             "giveaway mend: the Guide's bots figure is the rule's one in six, not the integer quotient of the constant");
         string give = ModSource(@"Social\Flare\FlareDirector.Giveaway.cs");
-        Check(give.Contains("\"reallife_wealth_give_poor\", \"pool\", FlareText.Money(FlareGiveRules.Pool(1, level)),") && give.Contains("\"spare\", FlareText.Money(FlareGiveRules.Pool(1, level) * FlareGiveRules.SpareTimes)")
-              && LocaleFile("en")["reallife_wealth_give_poor"].Contains("{pool}") && LocaleFile("en")["reallife_wealth_give_poor"].Contains("{spare}"),
+        Check(give.Contains("\"reallife_wealth_give_poor\", \"cost\", FlareText.Money(FlareGiveRules.Pool(1, level)),") && give.Contains("\"spare\", FlareText.Money(FlareGiveRules.Pool(1, level) * FlareGiveRules.SpareTimes)")
+              && LocaleFile("en")["reallife_wealth_give_poor"].Contains("{cost}") && LocaleFile("en")["reallife_wealth_give_poor"].Contains("{spare}"),
             "giveaway mend: the refusal for a player who cannot afford the smallest giveaway names its cost and the spare cash it needs, two true figures");
     }
 }

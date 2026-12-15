@@ -49,7 +49,7 @@ namespace RealLifeOverhaul.Flare
             s.Sizes = FlareGiveRules.Shown(FlareGame.Spare, level);
             if (s.Sizes == 0)
             {
-                s.Line = FlareText.Fill("reallife_wealth_give_poor", "pool", FlareText.Money(FlareGiveRules.Pool(1, level)),
+                s.Line = FlareText.Fill("reallife_wealth_give_poor", "cost", FlareText.Money(FlareGiveRules.Pool(1, level)),
                     "spare", FlareText.Money(FlareGiveRules.Pool(1, level) * FlareGiveRules.SpareTimes));
                 return s;
             }
@@ -57,7 +57,7 @@ namespace RealLifeOverhaul.Flare
             if (chosen >= 1 && chosen <= s.Sizes)
             {
                 GiveEffect e = GiveFigures(chosen, tone);
-                s.Line = FlareText.Fill("reallife_wealth_give_cost", "pool", FlareText.Money(e.Pool), "entrants", FlareText.N(e.Entrants), "followers", FlareText.N(e.Followers));
+                s.Line = FlareText.Fill("reallife_wealth_give_cost", "cost", FlareText.Money(e.Pool), "entrants", FlareText.N(e.Entrants), "followers", FlareText.N(e.Followers));
             }
             return s;
         }
