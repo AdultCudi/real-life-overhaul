@@ -61,6 +61,9 @@ namespace RealLifeOverhaul.Roommates
 
         public bool Running => _loaded && !_broken && RoommateSettings.Enabled;
 
+        /// <summary>The roommate's character, for the detailed people (Character/CharacterBridges); there from Awake on.</summary>
+        internal RoommateCast Cast => _flat?.Cast;
+
         /// <summary>The state in use. Read it only while <see cref="Running"/>.</summary>
         public RoommateState State => _state;
 
