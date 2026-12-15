@@ -18,7 +18,8 @@ namespace RealLifeOverhaul
     /// the goods come by the game's own call; on a Monday the week's counts are turned over, as the game turns them, only where they
     /// were not. In the first look after a load an order already stuck is not brought: only given a new day, a regular order the game's
     /// next regular day (a Monday) and an urgent one the next delivery hour's (see <see cref="HourRules"/> for why the week decides it).
-    /// The weekly limits the game's Monday pass resets are put right for an order that Monday never reached. The weekly limit message the
+    /// The weekly limits the game's Monday pass resets are put right for an order that Monday never reached, and a regular order that comes on
+    /// another day keeps its standing amounts (<see cref="HoldOtherDay"/>). The weekly limit message the
     /// game sends when a delivery was cut by it is not sent for deliveries brought here: the private statics it reads would need to be
     /// reached by reflection, for a text. Only the player's own records are touched (Going Public's other players' never). The game's pricing
     /// plans are also done here in the hour event, before the game's own step does them, each in a try of its own
@@ -48,6 +49,7 @@ namespace RealLifeOverhaul
         private static readonly Action<int, Exception> FaultedPricePlan = FaultedPricePlanAt;
         private static readonly Action<string> WriteLine = LogLine;
         private static readonly Action<Exception> WriteStack = LogStack;
+        private static readonly List<HeldLine> Held = new List<HeldLine>(32);   // the lines of regular orders that come on another day than a Monday, as they stood before the delivery
         private const int ShopsNamed = 3;   // shops of a type the game does not know named in a plan's fault line; the rest are counted
         private static int _triedDay = -1;
         private static int _day;    // the day being looked at: the day a plan's delivery is made due on
@@ -67,8 +69,71 @@ namespace RealLifeOverhaul
         internal static void Forget()
         {
             Tried.Clear();
+            Held.Clear();
             PlanToldDay.Clear();
             _triedDay = -1;
+        }
+
+        // ---- a regular order that comes on another day than a Monday
+
+        private struct HeldLine
+        {
+            public DeliveryContractItem Line;
+            public int Amount, Week;   // its standing amount and the week's count, before the delivery
+        }
+
+        /// <summary>
+        /// In the hour event of a delivery hour that is no Monday's, before the game's own pass: every line of the player's regular wholesale
+        /// orders due today is kept as it stands, for <see cref="LetGo"/> to put back after the pass. Only an order the mod's late lorry or the
+        /// game's own repair put on this day is due so; an urgent one is the player's choice and keeps the game's rule. Not saved: the pass ends
+        /// in the same tick. A few comparisons a contract, on six mornings of seven.
+        /// </summary>
+        internal static void HoldOtherDay(GameInstance save, int day, int hour)
+        {
+            LetGo();   // a pass that stopped part way has left its lines here
+            if (!HourRules.OtherDay(day, hour))
+            {
+                return;
+            }
+            List<DeliveryContract> all = save.DeliveryContracts;
+            for (int i = 0; all != null && i < all.Count; i++)
+            {
+                DeliveryContract c = all[i];
+                if (c != null && c.items != null && c.enabled && !c.isUrgentOrder && c.nextDeliveryDay == day && Mine(save, c.businessAddress))
+                {
+                    Hold(c);
+                }
+            }
+        }
+
+        private static void Hold(DeliveryContract c)
+        {
+            for (int k = 0; k < c.items.Count; k++)
+            {
+                if (c.items[k] != null)
+                {
+                    Held.Add(new HeldLine { Line = c.items[k], Amount = c.items[k].amount, Week = c.items[k].amountOrderedThisWeek });
+                }
+            }
+        }
+
+        /// <summary>After the delivery of the lines held: each that came is put back as its Monday's delivery would have left it. The lines put back.</summary>
+        internal static int LetGo()
+        {
+            int back = 0;
+            for (int i = 0; i < Held.Count; i++)
+            {
+                DeliveryContractItem line = Held[i].Line;
+                if (HourRules.AsMonday(Held[i].Amount, Held[i].Week, line.amount, line.amountOrderedThisWeek, line.amountOrderedLastWeek, out int standing, out int week, out int last))
+                {
+                    line.amount = standing;
+                    line.amountOrderedThisWeek = week;
+                    line.amountOrderedLastWeek = last;
+                    back++;
+                }
+            }
+            Held.Clear();
+            return back;
         }
 
         /// <summary>
@@ -144,7 +209,8 @@ namespace RealLifeOverhaul
 
         // BusinessHelper.HandleWholesaleDeliveries' own body for a contract that is due, in its own order. With hold (a late order brought after its
         // Monday's own day) each line's standing amount is put back as it was: on any day but a Monday the game's delivery cuts it to what is left of
-        // the week, and the Monday's own delivery would not have.
+        // the week, and the Monday's own delivery would not have. A regular order whose own day was no Monday (a late lorry's Tuesday) is held the
+        // same way, with what came counted to last week: no turn of the counts follows for it.
         private static bool BringContractAt(int i, bool hold)
         {
             DeliveryContract c = Contracts[i];
@@ -156,6 +222,10 @@ namespace RealLifeOverhaul
                 return false;
             }
             int[] standing = hold ? StandingOf(c) : null;
+            if (!hold && !c.isUrgentOrder && !HourRules.IsMonday(_day))
+            {
+                Hold(c);
+            }
             try
             {
                 if (!Deliver(c))
@@ -169,6 +239,7 @@ namespace RealLifeOverhaul
                 {
                     PutBack(c, standing);
                 }
+                LetGo();
             }
             c.isUrgentOrder = false;
             return true;

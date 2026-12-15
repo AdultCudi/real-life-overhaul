@@ -273,8 +273,9 @@ internal static partial class Program
               && game.Contains("p.IsUpdateDue()") && game.Contains("HourRules.TellPricing(e, _day, _hour,") && game.Contains("GameRegistrations.Found(r)") && game.Contains("GameRegistrations.District(r)")
               && !game.Contains(".Neighborhood"),
             "hour watch: the plans are chosen by the rules, due by the plan's own IsUpdateDue, told by the rules' telling, and the shops the game cannot place are found through GameRegistrations, never a registration's own Neighborhood");
-        Check(watch.Contains("HourWatchGame.PricePlans(save, save.Day, save.Hour, _pricing);") && watch.Contains("if (!_pricingOff && !GoingPublic.IsGuest)") && watch.Contains("_pricingOff = true;")
-              && watch.IndexOf("_marks.Open(", StringComparison.Ordinal) < watch.IndexOf("PricePlans(save);", StringComparison.Ordinal),
+        Check(watch.Contains("HourWatchGame.PricePlans(save, save.Day, save.Hour, _pricing);") && watch.Contains("if (!_pricingOff)") && watch.Contains("_pricingOff = true;")
+              && watch.IndexOf("_marks.Open(", StringComparison.Ordinal) is int opened && opened > 0 && watch.IndexOf("if (GoingPublic.IsGuest)", opened, StringComparison.Ordinal) is int asGuest && asGuest > opened
+              && watch.IndexOf("PricePlans(save);", StringComparison.Ordinal) > asGuest,
             "hour watch: in the hour event the hour is opened first and then the pricing plans are done, not on a guest, and a fault in reading them switches only that step off");
     }
 }

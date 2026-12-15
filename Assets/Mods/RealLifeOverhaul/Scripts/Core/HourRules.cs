@@ -259,6 +259,11 @@ namespace RealLifeOverhaul
     /// pass, so its week's counts were never turned: they are turned once, a late import plan clears the importers' week once after the
     /// look's deliveries, and a late order brought after its Monday's own day is brought with each line's standing amount kept, as that
     /// Monday's delivery would have left it. Nothing of this applies to a healthy game: its counts are all nothing after a Monday's pass.
+    /// A REGULAR ORDER THAT COMES ON ANOTHER DAY THROUGH NO CHOICE OF THE PLAYER'S is brought by the game's own pass: the mod's late lorry
+    /// (Business/BusinessGame.Delay) puts a Monday's order on the Tuesday, and the game's own repair of a day in the past puts one on any day.
+    /// The game then cuts its standing amounts as it does for an urgent order, for every Monday after. Those are put back as they were and what
+    /// came is counted to the week it belongs to (<see cref="OtherDay"/>, <see cref="AsMonday"/>). An urgent order, the player's own choice of
+    /// another day, keeps the game's rule.
     /// COST: a few integer operations a record, once a game hour.
     /// </summary>
     public static class HourRules
@@ -356,6 +361,33 @@ namespace RealLifeOverhaul
         public static bool ClearWeek(int day, int hour, int entries, bool lateImport)
         {
             return entries > 0 && (WeekDue(day, hour) || lateImport);
+        }
+
+        /// <summary>True in the delivery hour of any day but a Monday: a regular order due then comes on another day than its own.</summary>
+        public static bool OtherDay(int day, int hour)
+        {
+            return hour == DeliveryHour && !IsMonday(day);
+        }
+
+        /// <summary>
+        /// One line of goods of a regular wholesale order that came on another day than a Monday, as its Monday's delivery would have left it: the
+        /// standing amount it had before (the game's delivery cut it to what is left of the week), and what came counted to last week, not to
+        /// this one. False, with nothing to write, when nothing of it came.
+        /// </summary>
+        public static bool AsMonday(int amountBefore, int weekBefore, int amount, int week, int lastWeek, out int standing, out int thisWeek, out int last)
+        {
+            int came = week - weekBefore;
+            standing = amount;
+            thisWeek = week;
+            last = lastWeek;
+            if (came <= 0)
+            {
+                return false;
+            }
+            standing = Math.Max(amountBefore, amount);
+            thisWeek = weekBefore;
+            last = lastWeek + came;
+            return true;
         }
 
         /// <summary>True when the player is told the deliveries came late: some were brought, and not yet today.</summary>

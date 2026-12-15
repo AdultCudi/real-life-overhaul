@@ -19,8 +19,9 @@ namespace RealLifeOverhaul
     /// to the player once a day. The first look after a load is different on purpose (see <see cref="HourRules"/>): an order already
     /// stuck is not brought and not paid, it is given a new day (a regular one the next Monday) and the player is told once. A game whose passes run is
     /// never touched. The game's pricing plans are updated in the hour event, before the game's own step, each in a try of its own, so
-    /// a fault in one (a shop of a business type the game does not know) no longer ends the hour before its deliveries. On a Going
-    /// Public guest nothing is done.
+    /// a fault in one (a shop of a business type the game does not know) no longer ends the hour before its deliveries. A regular order
+    /// that comes on another day than its Monday (a late lorry's) keeps its standing amounts, held from the hour event to the end of the
+    /// hour. On a Going Public guest nothing is done.
     /// COST: no Update; a one-second real-time timer keeping two handlers; the hour event is one assignment and a few comparisons a
     /// pricing plan (the update itself, once a day a plan, is the game's own work done a moment earlier), the game's events one string
     /// comparison each; once a game hour a pass over the contracts and plans.
@@ -50,6 +51,7 @@ namespace RealLifeOverhaul
         private int _loggedDay = -1;   // the day a stopped hour was last written down without a delivery to bring
         private bool _first = true;    // the next look is the first of this save: an order already stuck is put on its day, not brought
         private bool _pricingOff;      // the pricing step broke in reading the plans: off for this session; the delivery watch goes on
+        private bool _holdOff;         // keeping the amounts of an order that comes on another day broke: off for this session, the same way
 
         private static GameInstance Save => SaveGameManager.Current;
 
@@ -99,9 +101,43 @@ namespace RealLifeOverhaul
                 return;
             }
             _marks.Open(HourRules.Abs(save.Day, save.Hour));
-            if (!_pricingOff && !GoingPublic.IsGuest)
+            if (GoingPublic.IsGuest)
+            {
+                return;
+            }
+            Amounts(save);
+            if (!_pricingOff)
             {
                 PricePlans(save);
+            }
+        }
+
+        // The standing amounts of a regular order that comes on another day than its Monday: kept before the game's pass (save given), put back after it
+        // (null). In a try of its own for the same reason as the pricing plans below.
+        private void Amounts(GameInstance before)
+        {
+            if (_holdOff)
+            {
+                return;
+            }
+            try
+            {
+                if (before != null)
+                {
+                    HourWatchGame.HoldOtherDay(before, before.Day, before.Hour);
+                    return;
+                }
+                int back = HourWatchGame.LetGo();
+                if (back > 0)
+                {
+                    Logger?.Info("Hour watch: a regular wholesale order came on another day than a Monday; " + back + " line(s) of goods keep the amounts they had, counted to the week before.");
+                }
+            }
+            catch (Exception e)
+            {
+                _holdOff = true;
+                Logger?.Warn("Hour watch: keeping the amounts of an order that comes on another day than its Monday is off for this session after an error; the delivery watch goes on.");
+                Logger?.Error(e);
             }
         }
 
@@ -138,6 +174,7 @@ namespace RealLifeOverhaul
             if (save != null)
             {
                 _marks.Close(HourRules.Abs(save.Day, save.Hour));
+                Amounts(null);
             }
         }
 
@@ -169,6 +206,7 @@ namespace RealLifeOverhaul
                 _marks.Clear();   // the host's game runs the deliveries and the clock is the host's
                 return;
             }
+            Amounts(null);   // a pass that stopped after a delivery never closed its hour
             int day = save.Day, hour = save.Hour, abs = HourRules.Abs(day, hour);
             _marks.Look(abs);
             if (abs == _scanned || Time.unscaledTime < _readyAt || !HourWatchGame.Ready)

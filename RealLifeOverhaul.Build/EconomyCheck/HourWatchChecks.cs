@@ -46,6 +46,7 @@ internal static partial class Program
         public readonly List<DeliveryRecord> Records = new List<DeliveryRecord>();
         public readonly List<DeliveryAction> Steps = new List<DeliveryAction>();
         public readonly HashSet<HwOrder> Tried = new HashSet<HwOrder>();
+        public readonly List<(HwOrder Order, int Amount, int Week)> Held = new List<(HwOrder, int, int)>();   // HourWatchGame.Held: a regular order that comes on another day than its Monday
         public readonly DeliveryRun WholesaleRun = new DeliveryRun();
         public readonly DeliveryRun ImportRun = new DeliveryRun();
         public readonly DeliveryRun PricingRun = new DeliveryRun();
@@ -133,6 +134,7 @@ internal static partial class Program
         if (w.Watch && !w.Guest)
         {
             w.Marks.Open(abs);
+            HwHoldOtherDay(w);
             HwPricingStep(w);
         }
         if (stop == HwStop.Helper)
@@ -155,7 +157,40 @@ internal static partial class Program
         if (w.Watch && !w.Guest)
         {
             w.Marks.Close(abs);
+            HwLetGo(w);
         }
+    }
+
+    // HourWatchGame.HoldOtherDay and LetGo: the player's regular contracts due on a delivery morning that is no Monday's kept as they stand, and put
+    // back after the delivery by the rule.
+    private static void HwHoldOtherDay(HwWorld w)
+    {
+        HwLetGo(w);
+        if (!HourRules.OtherDay(w.Day, w.Hour))
+        {
+            return;
+        }
+        foreach (HwOrder o in w.Wholesale)
+        {
+            if (o != null && o.On && !o.Urgent && o.Due == w.Day && o.Mine)
+            {
+                w.Held.Add((o, o.Standing, o.ThisWeek));
+            }
+        }
+    }
+
+    private static void HwLetGo(HwWorld w)
+    {
+        foreach ((HwOrder o, int amount, int week) in w.Held)
+        {
+            if (HourRules.AsMonday(amount, week, o.Standing, o.ThisWeek, o.LastWeek, out int standing, out int thisWeek, out int last))
+            {
+                o.Standing = standing;
+                o.ThisWeek = thisWeek;
+                o.LastWeek = last;
+            }
+        }
+        w.Held.Clear();
     }
 
     // HourWatchGame's steps for one list, in the game's own order: the record's day moves first, then the goods come, the counts turn once.
@@ -193,8 +228,13 @@ internal static partial class Program
                     throw new InvalidOperationException("a delivery that throws after its day has moved");
                 }
                 int standing = o.Standing;
+                if (!imports && !hold && !o.Urgent && !HourRules.IsMonday(w.Day))
+                {
+                    w.Held.Add((o, o.Standing, o.ThisWeek));
+                }
                 HwDeliver(w, o, imports);
                 o.Standing = hold ? standing : o.Standing;
+                HwLetGo(w);
                 o.Urgent = false;
                 return true;
             },
@@ -226,6 +266,7 @@ internal static partial class Program
         {
             return;
         }
+        HwLetGo(w);
         int abs = HourRules.Abs(w.Day, w.Hour);
         w.Marks.Look(abs);
         if (abs == w.Scanned)
@@ -395,6 +436,7 @@ internal static partial class Program
         HwStopsAndSkips();
         HwBadRecords();
         HwMonday();
+        HwOtherDay();
         HwPricing();
         HwRulesEdges();
         HwMarks();
@@ -931,6 +973,80 @@ internal static partial class Program
         tue.Wholesale.Add(urgent);
         HwWatch(tue);
         Check(urgent.ThisWeek == 10 && urgent.LastWeek == 0, "hour watch: on any day but a Monday the week's counts of an order that is not missed are left alone");
+    }
+
+    // A regular order that comes on another day than its Monday through no choice of the player's: the mod's late lorry (BusinessGame.Delay) puts a Monday's
+    // order on the Tuesday. The game then treats it as an urgent one and cuts its standing amount to what is left of the week, for every Monday after.
+    private static void HwOtherDay()
+    {
+        HwOrder Lorry(bool watch, Func<int, int, HwStop> stops, Action<HwWorld> more, out HwWorld w)
+        {
+            w = HwWorldAt(224, 20, watch, x =>
+            {
+                HwOrder late = HwOrderOf("Metro", 225);
+                late.Due += 1;   // BusinessGame.Delay on the evening before
+                x.Wholesale.Add(late);
+                more?.Invoke(x);
+            });
+            HwTo(w, 226, 12, stops, 1);
+            return w.Wholesale[0];
+        }
+
+        HwOrder plain = Lorry(false, (d, h) => HwStop.None, null, out HwWorld without);
+        bool cut = plain.Delivered == 1 && plain.LastAmount == 100 && plain.Standing == 0;
+        HwTo(without, 232, 12, (d, h) => HwStop.None, 1);
+        Check(cut && plain.Delivered == 2 && plain.LastAmount == 0,
+            "hour watch: the fault reproduced: a Monday's order at the weekly most that the mod's late lorry brings on the Tuesday loses its standing amount in the game's own delivery, and the Monday after brings "
+            + plain.LastAmount + " of 100");
+
+        HwOrder kept = Lorry(true, (d, h) => HwStop.None, null, out HwWorld with);
+        bool held = kept.Delivered == 1 && kept.Charged == 1 && kept.LastAmount == 100 && kept.Standing == 100 && kept.ThisWeek == 0 && kept.LastWeek == 100 && kept.Due == 232;
+        int acts = with.Acts;
+        HwTo(with, 232, 12, (d, h) => HwStop.None, 1);
+        Check(held && acts == 0 && with.Acts == 0 && with.Notices == 0 && kept.Delivered == 2 && kept.LastAmount == 100 && kept.Standing == 100,
+            "hour watch: with the watch the same order comes on the Tuesday, once, keeps its standing amount of " + kept.Standing + ", counts to the week before, and the Monday after brings " + kept.LastAmount
+            + "; no notice and no line of a stopped hour, for none stopped");
+
+        HwOrder stopped = Lorry(true, (d, h) => d == 226 && h == 8 ? HwStop.Helper : HwStop.None, null, out HwWorld halted);
+        Check(stopped.Delivered == 1 && stopped.Charged == 1 && stopped.Standing == 100 && stopped.ThisWeek == 0 && stopped.LastWeek == 100 && halted.Notices == 1 && halted.Held.Count == 0,
+            "hour watch: when that Tuesday's hour stops before its deliveries the watch brings the order the same morning and its standing amount is kept too (" + stopped.Standing + ")");
+
+        HwOrder before = Lorry(true, (d, h) => HwStop.None, x =>
+        {
+            HwOrder poison = HwOrderOf("poison", 225);
+            poison.Due = 226;
+            poison.Poison = true;
+            x.Wholesale.Add(poison);
+        }, out HwWorld broken);
+        Check(before.Delivered == 1 && before.Standing == 100 && before.ThisWeek == 0 && broken.Held.Count == 0,
+            "hour watch: when a later record stops the pass after the order has come, its amount is put back at the next look between frames (" + before.Standing + ")");
+
+        HwOrder urgent = Lorry(true, (d, h) => HwStop.None, x => x.Wholesale[0].Urgent = true, out _);
+        HwOrder theirs = Lorry(true, (d, h) => HwStop.None, x => x.Wholesale[0].Mine = false, out _);
+        Check(urgent.Delivered == 1 && urgent.Standing == 0 && urgent.ThisWeek == 100 && theirs.Standing == 0 && theirs.ThisWeek == 100,
+            "hour watch: an urgent order, the player's own choice of the day, keeps the game's weekly rule, and another player's order is not touched");
+
+        bool rules = HourRules.OtherDay(226, 8) && !HourRules.OtherDay(225, 8) && !HourRules.OtherDay(226, 7) && !HourRules.OtherDay(226, 9)
+            && !HourRules.AsMonday(80, 20, 80, 20, 5, out int a0, out int w0, out int l0) && a0 == 80 && w0 == 20 && l0 == 5
+            && HourRules.AsMonday(80, 20, 0, 100, 5, out int a1, out int w1, out int l1) && a1 == 80 && w1 == 20 && l1 == 85
+            && HourRules.AsMonday(80, 0, 120, 30, 0, out int a2, out int w2, out int l2) && a2 == 120 && w2 == 0 && l2 == 30;
+        Check(rules, "hour watch: the rule: only the 08:00 of a day that is no Monday; nothing written when nothing came; a cut amount put back, one raised meanwhile left as raised, what came moved from this week's count to last week's");
+
+        string root = System.IO.Path.GetFullPath(System.IO.Path.Combine(LocalesFolder(), "..", "..", "..", ".."));
+        string scripts = System.IO.Path.Combine(root, "Assets", "Mods", "RealLifeOverhaul", "Scripts");
+        string watch = File.ReadAllText(System.IO.Path.Combine(scripts, "Core", "HourWatch.cs"));
+        string game = File.ReadAllText(System.IO.Path.Combine(scripts, "Core", "HourWatchGame.cs"));
+        string business = File.ReadAllText(System.IO.Path.Combine(scripts, "Business", "BusinessGame.cs"));
+        int opens = watch.IndexOf("private void OnHour()", StringComparison.Ordinal);
+        int keeps = watch.IndexOf("Amounts(save);", opens, StringComparison.Ordinal);
+        int prices = watch.IndexOf("PricePlans(save);", opens, StringComparison.Ordinal);
+        int closes = watch.IndexOf("_marks.Close(", StringComparison.Ordinal);
+        int looks = watch.IndexOf("private void Look()", StringComparison.Ordinal);
+        Check(opens > 0 && keeps > opens && prices > keeps && watch.IndexOf("Amounts(null);", closes, StringComparison.Ordinal) > closes
+              && watch.IndexOf("Amounts(null);", looks, StringComparison.Ordinal) is int put && put > looks && put < watch.IndexOf("_marks.Look(abs);", looks, StringComparison.Ordinal)
+              && game.Contains("c.enabled && !c.isUrgentOrder && c.nextDeliveryDay == day && Mine(save, c.businessAddress)") && game.Contains("if (!HourRules.OtherDay(day, hour))")
+              && game.Contains("if (!hold && !c.isUrgentOrder && !HourRules.IsMonday(_day))") && business.Contains("contract.nextDeliveryDay += 1;"),
+            "hour watch: the amounts are kept in the hour event before anything else of the hour, put back at its end and at every look between frames, only for the player's regular orders due that day; the late lorry still only moves the day");
     }
 
     private static void HwRulesEdges()
