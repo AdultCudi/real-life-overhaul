@@ -109,7 +109,8 @@ namespace RealLifeOverhaul.Ui
             left.Add(VentBlock.Note(w.T("reallife_party_f_note", "Parties bring people closer up to a point and by so much a week, however many you give. Miss your own and every guest minds.")));
             if (f.PayOn)
             {
-                left.Add(VentBlock.Note(w.T("reallife_party_f_pay_note", "A fee can bring somebody with something else on, and fills the room with strangers. They give no warmth, and word can get out.")));
+                left.Add(VentBlock.Note(w.T("reallife_party_f_pay_note",
+                    "A fee can bring somebody with something else on, and fills the room with strangers. They give no warmth, and word can get out.")));
             }
 
             right.Add(VentBlock.Section(w.F("reallife_party_sec_guests", "Guests: {picked} asked, {coming} would come", "picked", f.Picked.ToString(), "coming", f.Coming.ToString())));

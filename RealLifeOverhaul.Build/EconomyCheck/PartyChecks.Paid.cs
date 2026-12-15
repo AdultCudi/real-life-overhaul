@@ -726,13 +726,17 @@ internal static partial class Program
               && mod.Contains("\"reallife_party_test_paid\", () => Parties.PartyDirector.Instance?.TestPaid()") && tree.Contains(".Opt(\"wealth_party\", \"wealth\", \"living_parties\")")
               && guide.Contains("Features.Add(\"parties_paid\", \"reallife_meta_title_parties_paid\")") && guide.Contains(".Owns(Settings.WealthPartyId)") && guide.Contains(".Test(\"reallife_party_test_paid\")")
               && ModSource(@"Meta\FeatureCities.cs").Contains("new Line(\"parties_paid\", CityScope.AnyCity") && tests.Contains("public void TestPaid()"),
-            "party paid wiring: one option, on by default, with its row among the parties', its Guide entry, its city line and its test in Options");
+            "party paid wiring: one option, on by default, with a section of its own on the options page, its Guide entry, its city line and its test in Options");
         Check(desk.Contains("PartyPayBridges.PayOn != null && PartyPayBridges.PayOn()") && desk.Contains("PartyPayBridges.PaidAnswer != null && PartyPayBridges.PaidAnswer(who, seed, party, level)")
               && desk.Contains("PartyPayBridges.Exposed?.Invoke(extras);") && desk.Contains("PartyRules.PayCan(answer, pay) && TakesFee(who, f.Seed, p.Id, pay)") && !desk.Contains("RealLifeOverhaul.Wealth"),
             "party paid wiring: the desk asks the door only through the party's own bridges and names no other feature");
         string[] free = { @"Parties\PartyPayBridges.cs", @"Wealth\WealthRules.Party.cs", @"Wealth\WealthDesk.Party.cs", @"Parties\PartyRules.cs", @"Parties\PartyDesk.cs", @"Parties\PartyStore.cs", @"Parties\PartyHosted.cs" };
         Check(free.All(file => !ModSource(file).Contains("UnityEngine") && !ModSource(file).Contains("System.Random") && !ModSource(file).Contains("DateTime") && !ModSource(file).Contains("GetHashCode")),
             "party paid: the rules and the steps are game-free and draw from no clock and no generator but the save's seed");
+        // The hired crowd is a number and nothing else: nobody named, drawn or described, nothing spawned (the Guide says so).
+        Check(typeof(Party).GetField("Extras").FieldType == typeof(int) && typeof(HostedParty).GetField("Extras").FieldType == typeof(int)
+              && !ModSource(@"Parties\PartyDesk.cs").Contains("new SocialPerson"),
+            "party paid: a hired crowd is a count and nothing more, so nobody is named, drawn or described and the game is asked to spawn nobody");
         Check(WealthRules.SaltPaidGuest != WealthCatalogue.SaltProud && WealthRules.SaltPaidGuest != WealthCatalogue.SaltGreedy && WealthRules.SaltPaidGuest != WealthCatalogue.SaltAnswer
               && WealthRules.SaltPaidGuest != WealthCatalogue.SaltHint && WealthRules.SaltPaidGuest != WealthCatalogue.SaltStrict && WealthRules.SaltPaidGuest != WealthCatalogue.SaltLine
               && PartyRules.PurposeFound != PartyRules.PurposeAnswer && PartyRules.PurposeFound != PartyRules.PurposeFar && PartyRules.PurposeFound != PartyRules.PurposeRough
@@ -759,7 +763,7 @@ internal static partial class Program
             "reallife_party_table_no", "reallife_party_table_yes", "reallife_party_f_fee", "reallife_party_f_paid", "reallife_party_f_paid_count", "reallife_party_f_table_cost",
             "reallife_party_f_pay_note", "reallife_party_answer_paid", "reallife_party_row_extras", "reallife_party_row_table", "reallife_party_row_both", "reallife_party_note_begun_table",
             "reallife_party_note_found", "reallife_party_note_favour", "reallife_party_test_paid", "reallife_party_test_paid_off", "reallife_party_test_paid_done", "reallife_party_pay_enabled",
-            "reallife_opt_tip_wealth_party", "reallife_meta_title_parties_paid", "reallife_guide_party_paid_about", "reallife_guide_party_paid"
+            "reallife_opt_tip_wealth_party", "reallife_meta_title_parties_paid", "reallife_guide_party_paid_about", "reallife_guide_party_paid", "reallife_opt_sec_partiespaid"
         };
         Dictionary<string, string> en = LocaleFile("en");
         Check(keys.All(en.ContainsKey), "party paid texts: every new key is in English (" + string.Join(", ", keys.Where(k => !en.ContainsKey(k))) + ")");

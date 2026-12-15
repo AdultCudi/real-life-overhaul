@@ -313,7 +313,8 @@ namespace RealLifeOverhaul.Parties
                 {
                     PartyGame.Skip(p.End, "reallife_party_skip_caption");
                 }
-                Check("begin", "party " + asked + " begun at the place: " + why + (p != null ? ", " + p.Came + " of " + p.Coming + " came, state " + p.State : string.Empty),
+                Check("begin", "party " + asked + " begun at the place: " + why + (p != null ? ", " + p.Came + " of " + p.Coming + " came"
+                                                                                       + (p.Extras > 0 ? " with " + p.Extras + " hired" : string.Empty) + ", state " + p.State : string.Empty),
                     why != PartyRefusal.None || p != null && (p.State == PartyState.Running || p.State == PartyState.Empty));
             }
             else

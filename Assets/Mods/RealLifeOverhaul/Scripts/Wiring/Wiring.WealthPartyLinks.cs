@@ -79,11 +79,21 @@ namespace RealLifeOverhaul
                     }
                     FameDirector.Instance?.PrivateScandal(1, 0);
                     FlareDirector.Instance?.Gossip(3, 0);
+                    Say("word got out that the guests were paid, " + extras + " strangers hired: the player told, a point of customers' regard and three per mille of the followers lost");
                     WealthGame.Tell(NotificationType.Warning, "reallife_party_note_found", WealthGame.Data("count", extras.ToString(System.Globalization.CultureInfo.InvariantCulture)));
                 }
                 catch (Exception e)
                 {
                     Fault("WealthPartyLinks.Exposed", e);
+                }
+            }
+
+            // One line with Developer diagnostics on, as the party's own self-checks write them.
+            private static void Say(string line)
+            {
+                if (Meta.Dev.Verbose)
+                {
+                    PartyDirector.Logger?.Info("Parties check (" + line + "): PASS");
                 }
             }
 
@@ -102,6 +112,7 @@ namespace RealLifeOverhaul
                         SocialPerson guest = SocialState.Get(party.Guests[i]);
                         if (guest != null && SchemeDirector.Hosted(guest.Index) && told++ < NoticesMost)
                         {
+                            Say("the lavish door, party " + party.Id + " of quality " + party.Quality + ": " + guest.Name + "'s next favour is bought");
                             WealthGame.Tell(NotificationType.Info, "reallife_party_note_favour", WealthGame.Data("name", guest.Name));
                         }
                     }

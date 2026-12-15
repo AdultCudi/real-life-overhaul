@@ -8,7 +8,8 @@ namespace RealLifeOverhaul.Parties
     /// <summary>
     /// The one line parties and company events keep in a save: "v=1|seed|next id|day settled|last invitation|off since",
     /// then one "^" part a record, led by a letter and its fields by "#": P a party (its guests as "person:answer:came"
-    /// joined by ",", then the hired crowd and the table, "extras#table"), E a company event (the staff it was booked for as their ids joined by ","), S a manager's schedule, I an invitation, L a lift (its gains as "day:amount"), R a rival's
+    /// joined by ",", then the hired crowd and the table, "extras#table"), E a company event (the staff it was booked for as their ids joined by ","), S a manager's schedule,
+    /// I an invitation, L a lift (its gains as "day:amount"), R a rival's
     /// event, M the day a rival outlet's count of days started from. New fields
     /// go at the end of a record and a record with fewer reads the rest as they start, so an older line loads; a part led
     /// by a letter this version does not know, and fields past those it knows, are passed over, so a line from a newer

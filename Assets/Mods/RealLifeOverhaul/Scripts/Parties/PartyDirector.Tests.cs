@@ -178,7 +178,8 @@ namespace RealLifeOverhaul.Parties
                     "cost", _world.Cash(cost));
                 Check("test paid party", "drawn at " + draft.Name + " with " + guests.Count + " asked: " + draft.PaidGuests + " would come for a fee, " + draft.Extras + " hired, "
                                          + (draft.Table ? "a table kept" : "no table here") + ", the room holds " + capacity + ", it would cost " + cost + ", nothing booked",
-                    cost == expected && draft.Extras <= PartyCatalogue.ExtrasMost && draft.Table == PartyRules.CanTable(draft.Place, draft.Own) && draft.Coming + draft.Extras <= Math.Max(capacity, draft.Coming));
+                    cost == expected && draft.Extras <= PartyCatalogue.ExtrasMost && draft.Table == PartyRules.CanTable(draft.Place, draft.Own)
+                    && draft.Coming + draft.Extras <= Math.Max(capacity, draft.Coming));
             }
             catch (Exception e)
             {
