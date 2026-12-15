@@ -238,6 +238,8 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_contacts_test_pictures", ContactPictures.TestReport)
                 .AddButton("reallife_contacts_test_redraw", ContactPictures.TestRedraw)
                 .AddButton("reallife_contacts_test_groups", ContactGroupsTest.Run)
+                .AddToggle(Settings.FirstDaysHintsId, "reallife_firstdays_hints", Settings.FirstDaysHints,
+                    v => Settings.FirstDaysHints = v)
                 .AddToggle(Settings.PhoneSkinId, "reallife_phone_skin", Settings.PhoneSkin,
                     v => Settings.PhoneSkin = v)
                 .AddToggle(Settings.PhoneFoldersId, "reallife_phone_folders", Settings.PhoneFolders,
@@ -803,6 +805,8 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_flare_test_city_kit", () => Flare.FlareDirector.Instance?.TestKit(6))
                 .AddButton("reallife_flare_test_switch", () => Flare.FlareDirector.Instance?.TestKitSwitch())
                 .AddButton("reallife_flare_test_drafts", () => Flare.FlareDirector.Instance?.TestDrafts())
+                .AddButton("reallife_flare_test_life", () => Flare.FlareDirector.Instance?.TestLifeDrafts())
+                .AddButton("reallife_flare_test_friend", () => Flare.FlareDirector.Instance?.TestFriendMilestone())
                 .AddButton("reallife_flare_test_day", () => Flare.FlareDirector.Instance?.TestDay())
                 .AddButton("reallife_flare_test_followers", () => Flare.FlareDirector.Instance?.TestFollowers())
                 .AddButton("reallife_flare_test_viral", () => Flare.FlareDirector.Instance?.TestViral())
@@ -1117,6 +1121,7 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_lst_test_bid", () => Markets.MarketDirector.Instance?.TestOwnBid())
                 .AddButton("reallife_lst_test_off", () => Markets.MarketDirector.Instance?.TestOwnOff())
                 .AddButton("reallife_lst_test_sector", () => Markets.MarketDirector.Instance?.TestSector())
+                .AddButton("reallife_lst_test_books", () => Markets.MarketDirector.Instance?.TestBooks())
                 .AddHeader("reallife_co_header")
                 .AddToggle(Settings.EconomyCompanyId, "reallife_co_enabled", Settings.EconomyCompany,
                     v => Settings.EconomyCompany = v)
@@ -1494,6 +1499,7 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_vc_test_terms", () => Tech.TechDirector.Instance?.TestTerms())
                 .AddButton("reallife_exit_test_stock", () => Tech.TechDirector.Instance?.TestExitStock())
                 .AddButton("reallife_exit_test_offer", () => Tech.TechDirector.Instance?.TestExitOffer())
+                .AddButton("reallife_exit_test_review", () => Tech.TechDirector.Instance?.TestExitReview())
                 .AddButton("reallife_exit_test_pricing", () => Tech.TechDirector.Instance?.TestExitPricing())
                 .AddButton("reallife_exit_test_hire", () => Tech.TechDirector.Instance?.TestStartupHire())
                 .AddButton("reallife_exit_test_lead", () => Tech.TechDirector.Instance?.TestExitLead())

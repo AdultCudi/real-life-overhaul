@@ -84,6 +84,33 @@ namespace RealLifeOverhaul
                    + ", " + _hitImpact.ToString("F1", CultureInfo.InvariantCulture) + " m/s along its normal, " + SinceHit().ToString("F2", CultureInfo.InvariantCulture) + " s ago" + at;
         }
 
+        private static readonly Collider[] Around = new Collider[24];
+
+        // A jump in upward speed no crash explains: what the bike touches now, for the next report to name the cause.
+        private void LogLaunch(Vector3 velocity)
+        {
+            var near = new System.Text.StringBuilder();
+            int count = Physics.OverlapSphereNonAlloc(transform.position, 1.5f, Around, ~0, QueryTriggerInteraction.Ignore);
+            int named = 0;
+            for (int i = 0; i < count; i++)
+            {
+                Collider c = Around[i];
+                if (c.attachedRigidbody == _rigidbody || c.transform.IsChildOf(transform))
+                {
+                    continue;
+                }
+                if (named++ < 8)
+                {
+                    near.Append(c.name).Append(" (layer ").Append(LayerMask.LayerToName(c.gameObject.layer)).Append(", root ").Append(c.transform.root.name).Append("); ");
+                }
+            }
+            Logger?.Warn("Two-wheelers: the " + Def.Kind + " was thrown upwards in one step: velocity " + velocity.ToString("F1", CultureInfo.InvariantCulture)
+                         + " (was " + _lastVelocity.ToString("F1", CultureInfo.InvariantCulture) + "), tilt "
+                         + Vector3.Angle(transform.up, Vector3.up).ToString("F0", CultureInfo.InvariantCulture) + " degrees, last hit: " + FellBy()
+                         + ", touching: " + (named > 0 ? near.ToString() : "nothing else") + ", frame box " + (_frame != null && _frame.enabled)
+                         + ", bars box " + (_bars != null && _bars.enabled) + ".");
+        }
+
         // Forgets the last hit (on getting on): nothing hit before counts for this ride.
         private void ForgetHit()
         {

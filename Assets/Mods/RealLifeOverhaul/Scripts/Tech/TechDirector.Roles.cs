@@ -45,6 +45,7 @@ namespace RealLifeOverhaul.Tech
             }
             RealLifeOverhaul.Ui.UiShell.Face(_rolesApp, kitDef);   // the kit's face over the app, once its switch is on
             _rolesView = view;
+            _rolesApp.SetWhy("reallife_alert_roles_staff");
             RolesBadge();
         }
 
@@ -118,7 +119,7 @@ namespace RealLifeOverhaul.Tech
             for (int i = 0; i < _people.Count; i++)
             {
                 Profile p = _people[i].File;
-                n += p.RaiseAsk > 0 || TalentRules.OfferOpen(p, day) || TalentRules.CanPromote(p, day, Year, _people[i].MainPoints) ? 1 : 0;
+                n += TalentRules.Waits(p, day, Year, _people[i].MainPoints) ? 1 : 0;
             }
             return n;
         }

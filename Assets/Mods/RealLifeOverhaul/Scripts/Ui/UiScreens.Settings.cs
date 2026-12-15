@@ -14,7 +14,7 @@ namespace RealLifeOverhaul.Ui
                     "reallife_set_app", "reallife_set_not_here", "reallife_set_group_count", "reallife_set_about", "reallife_set_about_tip",
                     "reallife_set_headline_in_use", "reallife_set_differ_count", "reallife_set_list_differ", "reallife_set_apply_preset",
                     "reallife_set_search_hint", "reallife_set_empty_found", "reallife_set_box_found_none", "reallife_set_box_same",
-                    "reallife_set_box_needs_line", "reallife_set_box_tests", "reallife_set_keys_note", "reallife_meta_on", "reallife_meta_off",
+                    "reallife_set_box_needs_line", "reallife_set_box_needs_off_line", "reallife_set_box_tests", "reallife_set_keys_note", "reallife_meta_on", "reallife_meta_off",
                     "reallife_meta_title_tests", "reallife_opt_caption_run", "reallife_set_press", "reallife_keys_press",
                     "reallife_ui_prompt_move", "reallife_ui_prompt_select", "reallife_ui_prompt_back",
                     "reallife_opt_group_start", "reallife_opt_group_you", "reallife_opt_group_city", "reallife_opt_group_around",

@@ -119,12 +119,6 @@ namespace RealLifeOverhaul.Flare
         /// <summary>A post about the player's own run for office: what it is worth to the campaign, thousandths of a point. Default: nothing.</summary>
         public static Action<int> Campaign;
 
-        /// <summary>The degree the player graduated with today at the university's ceremony, in words, or null. Default: never.</summary>
-        public static Func<string> Graduated;
-
-        /// <summary>The diploma or certificate the player finished today, in words, or null. Default: never.</summary>
-        public static Func<string> Diploma;
-
         public static void Reset()
         {
             People = null;
@@ -160,8 +154,6 @@ namespace RealLifeOverhaul.Flare
             Headlines = null;
             Issue = null;
             Campaign = null;
-            Graduated = null;
-            Diploma = null;
             ResetLive();
         }
 
@@ -244,6 +236,32 @@ namespace RealLifeOverhaul.Flare
             return reg != null && BusinessHelper.IsBusinessOpen(reg);
         }
 
+        /// <summary>
+        /// The game's own diplomas the player has finished, as a mask (bit 1 &lt;&lt; DiplomaName, 1 to 7): the food safety course, auto mechanic, Basic Management,
+        /// market demands, headquarters, office businesses and product manufacturing, which the game's study activity marks done (StudyActivity). Seven comparisons
+        /// once an hour; 0 with no save.
+        /// </summary>
+        public static int DiplomasDone()
+        {
+            GameInstance save = SaveGameManager.Current;
+            int mask = 0;
+            for (int i = 0; save != null && save.PlayerDiplomas != null && i < save.PlayerDiplomas.Count; i++)
+            {
+                Diploma d = save.PlayerDiplomas[i];
+                if (d != null && d.completed && (int)d.name >= 1 && (int)d.name <= 7)
+                {
+                    mask |= 1 << (int)d.name;
+                }
+            }
+            return mask;
+        }
+
+        /// <summary>The game's own name of one of its diplomas (bit 1 to 7 of <see cref="DiplomasDone"/>), in the player's language.</summary>
+        public static string DiplomaWords(int bit)
+        {
+            return ((DiplomaName)bit).GetLocalization();
+        }
+
         /// <summary>The game's minute now, as a transaction's own time reads (<see cref="BigAmbitions.DayNightCycle.Timestamp.GetTotalMinutes"/>); 0 with no save.</summary>
         public static float MinuteNow()
         {
@@ -266,7 +284,9 @@ namespace RealLifeOverhaul.Flare
             }
             foreach (Transaction t in save.Transactions)
             {
-                if (t == null || t.timestamp == null || t.transactionType != "ba:transaction_vehiclebought" || !FlareRules.OwnCarBuy(t.amount, t.address != null))
+                if (t == null || t.timestamp == null || t.transactionType != "ba:transaction_vehiclebought" || !FlareRules.OwnCarBuy(t.amount, t.address != null)
+                    || (t.transactionData != null && (t.transactionData.ContainsKey(RealLifeOverhaul.Hustles.HustleGame.ResaleKey)
+                        || t.transactionData.ContainsKey(RealLifeOverhaul.Hustles.HustleGame.ResaleKeyBefore))))
                 {
                     continue;
                 }

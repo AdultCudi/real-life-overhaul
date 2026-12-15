@@ -47,7 +47,9 @@ namespace RealLifeOverhaul.Flare
         Married = 39,      // the player's wedding day (Name: the partner)
         NewJob = 40,       // the player took up a new job (Name: the employer)
         NewCar = 41,       // the player bought a car (Name: the car)
-        Diploma = 42       // the player finished a diploma or a certificate (Name: the course)
+        Diploma = 42,      // the player finished a diploma or a certificate (Name: the course)
+        MovedIn = 43,      // the player's partner moved in (Name: the partner)
+        Parent = 44        // a child came to the player: born (Arg 0) or adopted (Arg 1) (Name: the child)
     }
 
     /// <summary>The issues a post can raise, as Flare knows them (Wiring/FlareLinks turns them into the council's own).</summary>
@@ -277,6 +279,8 @@ namespace RealLifeOverhaul.Flare
         public int LedgerDay = -1;       // the last day the City Ledger's account posted the morning's headlines
         public int MayorMood;            // -100 to 100: how the feed feels about the city's running, which pulls a little on the mayor's approval
         public int IssueDay = -1;        // the last day an issue was drafted
+        public int DiplomaSeen = -1;     // bits (1 << DiplomaName) of the game's own diplomas seen finished; -1 not read yet (an account from before has no news in them)
+        public int CarSince = -1;        // the game's minute the car purchases were last read up to; -1 not read yet (a car bought before Flare ran is no news)
         public readonly List<FlareViralShares> ViralShares = new List<FlareViralShares>(4);   // viral posts about companies the player holds: selling soon after is market abuse
         public readonly List<int> ReplyLikes = new List<int>(4);   // friends' replies the player liked (FlareRules.ReplyKey); such replies have no post of their own
         public readonly List<long> CommentLikes = new List<long>(4);   // comments under others' posts the player liked (FlareCommentRules.LikeKey)

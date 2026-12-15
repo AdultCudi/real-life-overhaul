@@ -4,7 +4,7 @@ namespace RealLifeOverhaul.Markets
 {
     /// <summary>
     /// Part of the engine: why the market moved, and the size segments. The causes of the day are written down as the engine applies them (<see cref="_why"/>) and the close names
-    /// the cause of the sector that moved most and of the large companies that moved most, from that record alone (<see cref="MarketWhy"/>): nothing is drawn here and nothing is
+    /// the cause of the sector that moved most and of the companies that moved most, of any size, from that record alone (<see cref="MarketWhy"/>): nothing is drawn here and nothing is
     /// invented. The segments are reviewed at a close once a quarter and a change is decided only where this close is played first (as a split is), then put on the tape.
     /// </summary>
     public sealed partial class MarketEngine
@@ -58,7 +58,7 @@ namespace RealLifeOverhaul.Markets
             }
         }
 
-        // The close's why: the cause of the sector that moved most (its piece of news comes first), then of the large companies that moved most up and down.
+        // The close's why: the cause of the sector that moved most (its piece of news comes first), then of the companies, of any size, that moved most up and down.
         private void WhyNews(int day, int sector, int sectorBp, Stock up, int upBp, Stock down, int downBp)
         {
             WhyPick sectorPick = default;
@@ -77,7 +77,7 @@ namespace RealLifeOverhaul.Markets
 
         private void WhyOfStock(int day, Stock k, int bp, bool given, in WhyPick sectorPick, int sector, int sectorBp)
         {
-            if (k == null || k.Size != MarketSize.Large || Math.Abs(bp) < MarketWhy.CompanyLeastBp)
+            if (k == null || Math.Abs(bp) < MarketWhy.CompanyLeastBp)
             {
                 return;
             }

@@ -476,6 +476,7 @@ namespace RealLifeOverhaul.Economy
                 return;
             }
             _view = view;
+            _app.SetWhy(WhyKeys, WaitingParts);
             RealLifeOverhaul.Ui.UiShell.Face(_app, def);   // the kit's face over the app, once its switch is on (Ui/Shell/UiShell.Tick)
             Badge();
         }

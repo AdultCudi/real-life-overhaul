@@ -47,6 +47,9 @@ namespace RealLifeOverhaul.Ui
         public bool CanDestination;
         public bool CanBizMan;                       // the game's card offers its business manager for the building
         public string BizManLabel;
+        public bool CanContact;                      // the shop has a business contact in the game's Contacts, or the game makes one on the press
+        public bool CanCall;                         // and its business type has a call dialog
+        public string ContactLabel, CallLabel;
         public string[] Tabs = new string[0];
         public int Tab;
         public MapPlaceRow[] Rows = new MapPlaceRow[0];
@@ -74,6 +77,7 @@ namespace RealLifeOverhaul.Ui
     public static class UiMapPlace
     {
         public const int BizManCommand = 9761;
+        public const int ContactCommand = 9764, CallCommand = 9765;   // Open contact and Call under Open in BizMan (the picked block's are 9762 and 9763)
 
         public const int TabCommand = 5020, DirectionsCommand = 5021, SaveCommand = 5022, DestinationCommand = 5023, RentCommand = 5024, AllCommand = 5025, ReviewCommand = 5026;
         public const float Width = UiMapFilters.Width;
@@ -123,7 +127,7 @@ namespace RealLifeOverhaul.Ui
                 cy += Chips(s, on, m.Chips, ix, cy, iw) + UiTokens.S3;
             }
             Actions(s, on, m, ix, cy, iw, keys);
-            cy += UiTokens.Control * 2f + UiTokens.S2 + UiTokens.S3 + (m.CanBizMan ? UiTokens.Control + UiTokens.S2 : 0f);
+            cy += UiTokens.Control * 2f + UiTokens.S2 + UiTokens.S3 + ExtraRows(m);
             if (m.Tabs.Length > 0)
             {
                 UiDraw.Tabs(s, on, ix, cy, iw, m.Tabs, m.Tab, null, TabCommand);
@@ -189,11 +193,34 @@ namespace RealLifeOverhaul.Ui
             // With the route strip up, its Go is the screen's one main action (and owns the key): Set destination is a quiet button beside it.
             UiDraw.Button(s, at, x, y + h + gap, w, h, m.RouteShown ? UiButtonKind.Secondary : UiButtonKind.Primary, m.DestinationLabel, UiIcon.None,
                 m.RouteShown ? UiAction.Count : UiAction.Alt, keys, DestinationCommand, 0, !m.CanDestination);
+            float next = y + (h + gap) * 2f;
             if (m.CanBizMan)
             {
-                UiDraw.Button(s, at, x, y + (h + gap) * 2f, w, h, UiButtonKind.Secondary, m.BizManLabel, UiIcon.Briefcase, UiAction.Count, null, BizManCommand, 0);
+                UiDraw.Button(s, at, x, next, w, h, UiButtonKind.Secondary, m.BizManLabel, UiIcon.Briefcase, UiAction.Count, null, BizManCommand, 0);
+                next += h + gap;
+            }
+            if (m.CanContact)
+            {
+                ContactRow(s, at, x, next, w, m.CanCall, m.ContactLabel, m.CallLabel, ContactCommand, CallCommand);
             }
         }
+
+        /// <summary>The shop's contact buttons in one row: Open contact and Call half and half, or Open contact across where the shop has no call dialog. Shared with the picked block.</summary>
+        public static void ContactRow(UiScene s, UiAt at, float x, float y, float w, bool call, string contactLabel, string callLabel, int contactCommand, int callCommand)
+        {
+            float h = UiTokens.Control, gap = UiTokens.S2;
+            if (!call)
+            {
+                UiDraw.Button(s, at, x, y, w, h, UiButtonKind.Secondary, contactLabel, UiIcon.Person, UiAction.Count, null, contactCommand, 0);
+                return;
+            }
+            float half = UiDraw.SnapDown((w - gap) / 2f);
+            UiDraw.Button(s, at, x, y, half, h, UiButtonKind.Secondary, contactLabel, UiIcon.Person, UiAction.Count, null, contactCommand, 0);
+            UiDraw.Button(s, at, x + half + gap, y, w - half - gap, h, UiButtonKind.Secondary, callLabel, UiIcon.Phone, UiAction.Count, null, callCommand, 0);
+        }
+
+        // The height of the card's rows under the two main actions: Open in BizMan and the contact row, each a control and a gap.
+        private static float ExtraRows(MapPlaceModel m) => (m.CanBizMan ? UiTokens.Control + UiTokens.S2 : 0f) + (m.CanContact ? UiTokens.Control + UiTokens.S2 : 0f);
 
         /// <summary>
         /// The state chips in rows: a chip that does not fit the rest of its row starts the next, so the open state with its hours and a long "Business owned by ..." are shown
@@ -239,7 +266,7 @@ namespace RealLifeOverhaul.Ui
             float need = UiFrame.Strip + UiTokens.S3 + Hero + UiTokens.S3 + UiDraw.Snap(UiTextRules.LineHeight(UiStyle.Hero)) + UiTokens.S1
                 + UiDraw.Snap(UiTextRules.LineHeight(UiStyle.Body)) + UiTokens.S2
                          + (m.Chips.Length > 0 ? ChipsHeight(m.Chips, iw) + UiTokens.S3 : 0f) + UiTokens.Control * 2f + UiTokens.S2 + UiTokens.S3
-                         + (m.CanBizMan ? UiTokens.Control + UiTokens.S2 : 0f) + (m.Tabs.Length > 0 ? UiTokens.Control + UiTokens.S2 : 0f);
+                         + ExtraRows(m) + (m.Tabs.Length > 0 ? UiTokens.Control + UiTokens.S2 : 0f);
             if (m.Tab == 1)
             {
                 need += m.Reviews.Length == 0

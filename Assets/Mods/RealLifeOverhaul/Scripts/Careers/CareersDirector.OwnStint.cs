@@ -71,7 +71,7 @@ namespace RealLifeOverhaul.Careers
         {
             Contract c = ContractOf(id);
             Profession p = c != null ? c.Def : null;
-            bool trade = p != null && OwnRules.IsTrade(p);
+            bool trade = p != null && OwnRules.IsOnSite(p);
             if (c == null || p == null || (c.Stage != (int)ContractStep.Taken && !(trade && c.Stage == (int)ContractStep.Offered)))   // (a trade's offer says where its client is, too)
             {
                 return "reallife_own_why_no_contract";
@@ -105,7 +105,7 @@ namespace RealLifeOverhaul.Careers
             {
                 return ClientMark.None;
             }
-            bool trade = OwnRules.IsTrade(c.Def);
+            bool trade = OwnRules.IsOnSite(c.Def);
             bool has = !string.IsNullOrEmpty(c.Street);
             return OwnPlaceRules.ClientMarkOf(trade, has, trade && has && ClientStands(c));
         }

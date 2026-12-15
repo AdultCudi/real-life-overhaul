@@ -245,10 +245,31 @@ namespace RealLifeOverhaul.Careers
         /// <summary>True if a taken contract <paramref name="a"/> is worked before <paramref name="b"/> at a desk: the one due sooner, then the one taken on first (the lower id).</summary>
         public static bool WorkedBefore(Contract a, Contract b) => a.Due != b.Due ? a.Due < b.Due : a.Id < b.Id;
 
-        /// <summary>True for a trade whose contracts are worked at the client's building (the electrician, the plumber, the carpenter): no desk of the player's is there to click.</summary>
-        public static bool IsTrade(Profession p)
+        /// <summary>The professions whose contracts are worked by hand at the client's building: the building trades, kitchen, salon, bar, door and warehouse.</summary>
+        public static readonly int[] OnSiteIds =
         {
-            return p.Place == Workplace.Business && (p.Id == ProCatalogue.Electrician || p.Id == ProCatalogue.Plumber || p.Id == ProCatalogue.Carpenter);
+            ProCatalogue.Electrician, ProCatalogue.Plumber, ProCatalogue.Carpenter, ProCatalogue.Chef, ProCatalogue.Stylist,
+            ProCatalogue.BarStaff, ProCatalogue.SecurityGuard, ProCatalogue.Warehouse
+        };
+
+        /// <summary>The business professions whose contracts stay desk work on purpose (management and sales are calls, quotes and paper).</summary>
+        public static readonly int[] DeskBusinessIds = { ProCatalogue.Manager, ProCatalogue.Sales };
+
+        /// <summary>True for hands-on work worked at the client's building (<see cref="OnSiteIds"/>): no desk of the player's is there. Every other profession is desk work.</summary>
+        public static bool IsOnSite(Profession p)
+        {
+            if (p == null || p.Place != Workplace.Business)
+            {
+                return false;
+            }
+            for (int i = 0; i < OnSiteIds.Length; i++)
+            {
+                if (OnSiteIds[i] == p.Id)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         /// <summary>

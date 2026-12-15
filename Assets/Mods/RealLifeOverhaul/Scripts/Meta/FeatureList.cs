@@ -338,6 +338,9 @@ namespace RealLifeOverhaul.Meta
                     ContactGroupsGame.Install();   // after the contacts are put back, each in its group
                 });
 
+            Features.Add("firstdays", "reallife_meta_title_firstdays")
+                .Owns(Settings.FirstDaysHintsId);
+
             Features.Add("phonefolders", "reallife_meta_title_phonefolders")
                 .About("reallife_guide_phonefolders_about").Help("reallife_guide_phonefolders")
                 .Owns(Settings.PhoneFoldersId)

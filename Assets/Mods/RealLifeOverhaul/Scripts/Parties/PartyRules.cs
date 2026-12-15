@@ -16,6 +16,17 @@ namespace RealLifeOverhaul.Parties
         /// <summary>The game minute a day's hour starts at, as the game's own clock counts (day x 1440 + hour x 60).</summary>
         public static int Stamp(int day, int hour) => day * 1440 + hour * 60;
 
+        /// <summary>
+        /// The game minute a planned company event is moved to by the test button: this hour while the hour is less than
+        /// EventLateMinutes less EventTestMargin in, else the next one. The event's look comes a second or more later, at a clock that
+        /// may have run several minutes, and it is called off once that is past EventLateMinutes from its start.
+        /// </summary>
+        public static int EventTestStart(int now)
+        {
+            int hour = now / 60 * 60;
+            return now - hour < PartyCatalogue.EventLateMinutes - PartyCatalogue.EventTestMargin ? hour : hour + 60;
+        }
+
         /// <summary>Saturday or Sunday, as the game names its days: day 1 is a Monday.</summary>
         public static bool Weekend(int day) => day >= 1 && (day - 1) % 7 >= 5;
 

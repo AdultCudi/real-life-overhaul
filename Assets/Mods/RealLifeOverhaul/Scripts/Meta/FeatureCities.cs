@@ -49,6 +49,7 @@ namespace RealLifeOverhaul.Meta
             new Line("people", CityScope.NewYork, "officers and patrols of New York's precincts"),
             new Line("phone", CityScope.AnyCity, "the phone and its contacts"),
             new Line("phonefolders", CityScope.AnyCity, "the phone's home screen"),
+            new Line("firstdays", CityScope.AnyCity, "the Guide's page and a notice, from facts of the save"),
             new Line("ragdoll", CityScope.AnyCity, "people hit by cars"),
             new Line("traffic", CityScope.AnyCity, "the game's own traffic"),
             new Line("streets", CityScope.AnyCity, "the game's own drivers"),

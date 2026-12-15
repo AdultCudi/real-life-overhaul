@@ -171,6 +171,7 @@ namespace RealLifeOverhaul.Family
             Relatives.MomSays("reallife_family_mom_moved_in");
             FamilyText.Good("reallife_family_moved_in", Args.Us);
             FamilyDirector.Logger?.Info("Family: the partner moved in.");
+            FamilyBridges.Moment?.Invoke(0, Partner.Name);
             return null;
         }
 
