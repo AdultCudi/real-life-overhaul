@@ -25,6 +25,7 @@ namespace RealLifeOverhaul.Meta
         private static long _drawStarted;
         private static string _countFormat;
         private static string _needsFormat;
+        private static string _needsOffFormat;
 
         private static bool Drawing => _drawFrame == Time.frameCount;
 
@@ -52,6 +53,7 @@ namespace RealLifeOverhaul.Meta
             OtherMods.Look(MetaLog.Sink);   // a row may be there only with another author's mod: looked for when the page is drawn
             _countFormat = "reallife_opt_count".GetLocalization();
             _needsFormat = "reallife_opt_needs".GetLocalization();
+            _needsOffFormat = "reallife_opt_needs_off".GetLocalization();
             CaptionsBegin(parent);
             SearchDrawn(parent);
         }
@@ -222,12 +224,18 @@ namespace RealLifeOverhaul.Meta
                 return null;
             }
             string blocker = OptionsPlan.Blocker(row.Id, IsOnNow);
+            string format = _needsFormat;
+            if (blocker == null)
+            {
+                blocker = OptionsPlan.MustBeOff(row.Id, IsOnNow);   // what it needs on is on: is something on that it needs off?
+                format = _needsOffFormat;
+            }
             if (blocker == null)
             {
                 return null;
             }
             string label = ById.TryGetValue(blocker, out Row needed) ? needed.LabelKey.GetLocalization() : blocker;
-            return _needsFormat.Replace("{option}", label);
+            return format.Replace("{option}", label);
         }
 
         // Draws a row as the game draws a control that cannot be used, with the reason after its label; or puts it back.

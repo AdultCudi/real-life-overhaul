@@ -236,7 +236,7 @@ namespace RealLifeOverhaul.Flare
                 b.Append(i > 0 ? "," : string.Empty).Append(f.History[i].ToString(Inv));
             }
             Join(b, f.NoticeDay, f.HypeDay, f.ComplaintDay, f.NoticedDay, f.StoryDay, f.ArrestDay, f.OnlineDay, f.PartnerTagDay, f.OthersTagDay, f.NeverDay, f.NeglectDay,
-                f.LedgerDay, f.MayorMood, f.IssueDay);
+                f.LedgerDay, f.MayorMood, f.IssueDay, f.DiplomaSeen, f.CarSince);
             for (int i = 0; i < f.Drafts.Count; i++)
             {
                 FlareDraft d = f.Drafts[i];
@@ -381,7 +381,7 @@ namespace RealLifeOverhaul.Flare
                     Following = I(h, 15), CivicSeen = I(h, 16), CareerKey = I(h, 17, -1), NoticeDay = I(h, 19, -1),
                     HypeDay = I(h, 20, -100), ComplaintDay = I(h, 21, -1), NoticedDay = I(h, 22, -1), StoryDay = I(h, 23, -1), ArrestDay = I(h, 24, -1),
                     OnlineDay = I(h, 25, -100), PartnerTagDay = I(h, 26, -1), OthersTagDay = I(h, 27, -1), NeverDay = I(h, 28, -100), NeglectDay = I(h, 29, -100), LedgerDay = I(h, 30, -1),
-                    MayorMood = FlareRules.Clamp(I(h, 31), -100, 100), IssueDay = I(h, 32, -1)
+                    MayorMood = FlareRules.Clamp(I(h, 31), -100, 100), IssueDay = I(h, 32, -1), DiplomaSeen = I(h, 33, -1), CarSince = I(h, 34, -1)
                 };
                 string[] history = h[18].Split(',');
                 for (int i = 0; i < f.History.Length; i++)

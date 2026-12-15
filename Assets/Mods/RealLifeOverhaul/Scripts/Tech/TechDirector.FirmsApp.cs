@@ -48,6 +48,7 @@ namespace RealLifeOverhaul.Tech
             _techView = view;
             _firmPage = new StudioPageApp(this);   // a firm's whole page, opened from its page in this app
             _firmPage.Install();
+            _techApp.SetWhy(TechWhyKeys, TechParts);
             PhoneApp.Wants[TechAppId] = RealLifeOverhaul.Ui.TechLive.WantFrom;   // a calendar entry opens the app on its tab and row
             RealLifeOverhaul.Ui.UiShell.Face(_techApp, def);   // the kit's face over the app, once its switch is on (Ui/Shell/UiShell.Tick); the old pages stay the way back
             TechBadge();
@@ -87,21 +88,31 @@ namespace RealLifeOverhaul.Tech
         /// <summary>Offers and tenders waiting for an answer, and games ready to launch.</summary>
         internal int TechWaiting()
         {
-            int n = 0;
+            Array.Clear(_techParts, 0, _techParts.Length);
+            TechParts(_techParts);
+            return PhoneApp.Sum(_techParts);
+        }
+
+        private static readonly string[] TechWhyKeys = { "reallife_alert_tech_contracts", "reallife_alert_tech_products", "reallife_alert_tech_games" };
+        private readonly int[] _techParts = new int[3];
+
+        /// <summary>What the Tech badge is made of, for the badge and for the app button's tooltip: offers and tenders, products to launch, the studio's games.</summary>
+        private void TechParts(int[] n)
+        {
             if (!_firmsOn)
             {
-                return 0;
+                return;
             }
             for (int i = 0; i < _firmsFile.Contracts.Count; i++)
             {
-                n += _firmsFile.Contracts[i].Stage == (int)WorkStage.Offered || _firmsFile.Contracts[i].Stage == (int)WorkStage.Tender ? 1 : 0;
+                n[0] += _firmsFile.Contracts[i].Stage == (int)WorkStage.Offered || _firmsFile.Contracts[i].Stage == (int)WorkStage.Tender ? 1 : 0;
             }
             for (int i = 0; i < _firmsFile.Products.Count; i++)
             {
                 Product p = _firmsFile.Products[i];
-                n += FirmsRules.CanLaunch(p) && !(_studioOn && p.K == ProductKind.Game) ? 1 : 0;   // the studio counts its own games below
+                n[1] += FirmsRules.CanLaunch(p) && !(_studioOn && p.K == ProductKind.Game) ? 1 : 0;   // the studio counts its own games below
             }
-            return n + StudioWaiting();
+            n[2] = StudioWaiting();
         }
 
         private void TechBadge()

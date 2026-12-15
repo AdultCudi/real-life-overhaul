@@ -26,8 +26,12 @@ namespace RealLifeOverhaul
     /// scroller asks for them (<see cref="WageTable{TCell, TModel}"/>, which stands in as the scroller's delegate and
     /// hands every call on to the game's table), and the few single labels are written again when the game writes them
     /// (<see cref="WageShownWatch"/>). Going Public: another player's employee shown here keeps the game's figure.
+    /// The same rows carry a part-timer's set hours (Economy/Company/AvailabilityRules, the option Part-timers keep set hours) where the game's own screens
+    /// have room for them: the candidates' Schedule column says them after the game's words, and the schedule's picker marks a person whose hours the hour being
+    /// filled is outside of with the game's own warning (its red mark and tooltip for a demand not met), a warning only. Only the screen's own copy of a row is
+    /// written (its schedule text and its violated demand), never the person; the game's hover card is left as it is, since it raises no event to write one from.
     /// COST: no Update; a one-second real-time timer (a reference comparison per table). A row costs one look-up when the
-    /// game's scroller draws it.
+    /// game's scroller draws it, and for a part-timer's set hours a few reads of the person's demands (a hash of the id) and, in the picker, one field read.
     /// </summary>
     public sealed class WageShown : MonoBehaviour
     {
@@ -118,7 +122,8 @@ namespace RealLifeOverhaul
             if (employees != null)
             {
                 Add(new WageTable<EmployeeCellView, EmployeeModel>(employees.employeeScrollerController, m => m.employeeInstance, "My Employees' employees"));
-                Add(new WageTable<CandidateCellView, CandidateModel>(employees.candidateScrollerController, m => m.employeeInstance, "My Employees' candidates"));
+                Add(new WageTable<CandidateCellView, CandidateModel>(employees.candidateScrollerController, m => m.employeeInstance, "My Employees' candidates",
+                    (m, e) => HoursShown.Candidate(m, e)));
                 Watch(WageShownWatch.On(employees, WageLabel.EmployeeBox));
             }
             if (menu.contactsApp != null)
@@ -139,7 +144,8 @@ namespace RealLifeOverhaul
             {
                 foreach (ScheduleEmployeeScrollerController table in menu.schedule.GetComponentsInChildren<ScheduleEmployeeScrollerController>(true))
                 {
-                    Add(new WageTable<ScheduleEmployeeCellView, ScheduleEmployeeModel>(table, m => ById(m.employeeId), "the schedule's employees"));
+                    Add(new WageTable<ScheduleEmployeeCellView, ScheduleEmployeeModel>(table, m => ById(m.employeeId), "the schedule's employees",
+                        (m, e) => HoursShown.Picker(m, e)));
                 }
             }
             Logger?.Info("Wages shown: " + _tables.Count + " of the game's employee tables and " + _watches.Count
@@ -256,7 +262,8 @@ namespace RealLifeOverhaul
     /// after writing the row's wage at what is paid: the row's model is the game's own copy for the screen (BaseEmployeeModel),
     /// made afresh each time the table loads, so nothing is written twice and nothing of the employee is touched. The sizes
     /// are asked for every row as the table reloads, so all rows are written before the game sorts by wage again.
-    /// COST: one look-up a row the scroller asks for.
+    /// A table may also be given a note to write on the same row (a part-timer's set hours, <see cref="HoursShown"/>), which says what it wrote, for one log line.
+    /// COST: one look-up a row the scroller asks for, and the note's own.
     /// </summary>
     internal sealed class WageTable<TCell, TModel> : IWageTable, IEnhancedScrollerDelegate
         where TCell : BaTableCellView<TModel>
@@ -265,13 +272,15 @@ namespace RealLifeOverhaul
         private readonly BaTable<TCell, TModel> _table;
         private readonly Func<TModel, EmployeeInstance> _who;
         private readonly string _name;
-        private bool _toldHeld;
+        private readonly Func<TModel, EmployeeInstance, string> _note;
+        private bool _toldHeld, _noted;
 
-        internal WageTable(BaTable<TCell, TModel> table, Func<TModel, EmployeeInstance> who, string name)
+        internal WageTable(BaTable<TCell, TModel> table, Func<TModel, EmployeeInstance> who, string name, Func<TModel, EmployeeInstance, string> note = null)
         {
             _table = table;
             _who = who;
             _name = name;
+            _note = note;
         }
 
         public bool Found => _table != null && _table.scroller != null;
@@ -360,6 +369,12 @@ namespace RealLifeOverhaul
             if (PaidWage.Base(row.hourlyWage) != paid)
             {
                 row.hourlyWage = paid / 100f;
+            }
+            string wrote = _note != null ? _note(row, e) : null;
+            if (wrote != null && !_noted)
+            {
+                _noted = true;
+                HoursShown.Told(_name, row.employeeName, wrote);
             }
         }
     }

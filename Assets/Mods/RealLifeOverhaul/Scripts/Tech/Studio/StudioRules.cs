@@ -92,6 +92,35 @@ namespace RealLifeOverhaul.Tech
             return Math.Max(100L, work);
         }
 
+        /// <summary>Thousandths of a scope's work that vendors build when the pitch outsources it (0 for an indie game); the scope is clamped.</summary>
+        public static int OutsourceOf(int scope) => StudioCatalogue.OutsourceShare[Clamp(scope, 0, StudioCatalogue.OutsourceShare.Length - 1)];
+
+        /// <summary>The studio's own part of work (the whole of it less the vendors' thousandths): what its people build and the game's days read.</summary>
+        public static long InHouse(long work, int outsourced) => work * (1000 - Clamp(outsourced, 0, 900)) / 1000;
+
+        /// <summary>
+        /// The pay of one building day's vendors, cents at the start's prices: the day's in-house points built (<paramref name="built"/>) carry the vendors' share
+        /// of the whole at the point's cost and the premium, so a game's days of it add up to <see cref="OutsourceTotal"/> within a cent a day. 0 for a game
+        /// that outsources nothing and for a day nobody builds. All whole numbers, one multiply a building game a day, nothing allocated.
+        /// </summary>
+        public static long OutsourceDay(GameDev g, long built)
+        {
+            int o = g == null ? 0 : Clamp(g.Outsourced, 0, 900);
+            if (o <= 0 || built <= 0)
+            {
+                return 0;
+            }
+            return built * o * StudioCatalogue.PointCents * (1000 + StudioCatalogue.OutsourcePremium) / ((1000 - o) * 1000L);
+        }
+
+        /// <summary>What the vendors of a game of a budget are paid in all, cents at the start's prices: the pages' "of the total" and the checks' sum.</summary>
+        public static long OutsourceTotal(long budget, int scope, bool ownEngine, int ambition)
+        {
+            int o = OutsourceOf(scope);
+            long inHouse = InHouse(WorkFor(budget, ambition, ownEngine), o);
+            return o <= 0 ? 0 : inHouse * o * StudioCatalogue.PointCents * (1000 + StudioCatalogue.OutsourcePremium) / ((1000 - o) * 1000L);
+        }
+
         /// <summary>
         /// Days until a game that is not out launches: the work left at its pace, and the release day set if later; 0 when it is ready and waits for nothing, -1 when it is built
         /// by nobody (no launch in view) and for a game already out.
@@ -311,7 +340,8 @@ namespace RealLifeOverhaul.Tech
             built += polish ? test : 0;
             g.Done = Math.Min(Math.Max(g.Work, g.Done), g.Done + built);
             // new bugs hide in the work: half the rate a service's features take, carried in thousandths so a small team's few points count too
-            long bugs = built * Math.Max(30, c.Faults) + g.BugCarry;
+            // the vendors' share of the work hides its bugs too, so outsourcing buys days and costs no fewer bugs
+            long bugs = built * Math.Max(30, c.Faults) * 1000 / (1000 - Clamp(g.Outsourced, 0, 900)) + g.BugCarry;
             g.Hidden = (int)Math.Min(int.MaxValue, g.Hidden + bugs / 2000);
             g.BugCarry = bugs % 2000;
             return built;
@@ -451,8 +481,9 @@ namespace RealLifeOverhaul.Tech
                 Started = day, LastNews = day
             };
             g.Price = PriceShown(model, d.Price, scope, platform) * 1000 / StudioCatalogue.PlatformPrice[platform];
-            g.Plan = WorkFor(budget, AsPlanned, own);
-            g.Work = WorkFor(budget, ambition, own);
+            g.Outsourced = Choice(choices, 3, 2, 0) == 1 ? OutsourceOf(scope) : 0;   // the pitch's fourth step; an older caller's three choices outsource nothing
+            g.Plan = Math.Max(100L, InHouse(WorkFor(budget, AsPlanned, own), g.Outsourced));   // the parts' plan and the progress fraction read the same share of it
+            g.Work = Math.Max(100L, InHouse(WorkFor(budget, ambition, own), g.Outsourced));
             g.Published = Choice(choices, 1, 2, SelfPublish) == Publisher;
             g.Advance = g.Published ? budget * StudioCatalogue.AdvanceShare / 1000 : 0;
             g.Drm = Choice(choices, 2, 2, NoDrm) == WithDrm && (model == (int)GameModel.Premium || model == (int)GameModel.EarlyAccess);

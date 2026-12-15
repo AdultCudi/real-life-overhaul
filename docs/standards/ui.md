@@ -221,3 +221,11 @@ its checks, never as a one-off screen.
 
 Why: the owner: "Every single UI that is being built, must be the same". A piece built and checked once looks the same
 on every screen that uses it. Checked by: EconomyCheck (`ui sources`), review.
+
+### RLO-UI-019: A number on an app has its words
+
+**MUST** say what an app's number is made of wherever the app sets one: every folder with a call of `SetBadge` on an app also has a call of `SetWhy` on it. The game's tooltip on the app's button then lists each part of the number, read from the app's live state when the pointer rests on it, from the same counts that give the number.
+
+Why: a red number that does not say what it counts is a chore to read.
+
+Checked by: StandardCheck.

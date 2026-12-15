@@ -431,6 +431,7 @@ namespace RealLifeOverhaul.Careers
             }
             RealLifeOverhaul.Ui.UiShell.Face(_campusApp, kitDef);   // the kit's face over the app, once its switch is on
             _campusView = view;
+            _campusApp.SetWhy("reallife_alert_campus_courses");
             CampusBadge();
         }
 

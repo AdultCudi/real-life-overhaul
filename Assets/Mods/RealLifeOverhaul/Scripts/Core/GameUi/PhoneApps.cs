@@ -25,6 +25,9 @@ namespace RealLifeOverhaul.GameUi
     {
         public static IModLogger Logger;
 
+        /// <summary>Told the id of every app of the mod's that is opened, after its own opening: the first days' ticks (Meta/FirstDaysGame). Its caller catches a fault.</summary>
+        public static Action<string> AnyOpened;
+
         // A button made, and the grid it goes into after the line's last.
         private struct Arrival
         {
@@ -53,6 +56,8 @@ namespace RealLifeOverhaul.GameUi
         private PhoneGridPager _strip;
         private Transform _dormant;
         private int _badge;
+        private string[] _whyKeys;         // what the number is made of, a text for each part (SetWhy)
+        private Action<int[]> _whyParts;   // adds the live count of each part to the array; null: the one part is the number itself
         private bool _pending;     // on the phone, its panel not built yet
         private bool _queued;      // waiting in the line: its buttons not made yet
         private readonly int _hotOpened, _hotBuilt;
@@ -373,6 +378,8 @@ namespace RealLifeOverhaul.GameUi
                 Dress(hud, _hudButton, _def.TitleKey, _def.TitleArguments, icon, Open);
                 Dress(inMenu, _menuButton, _def.TitleKey, _def.TitleArguments, icon, Open);
                 _hudButton.HideOutline();
+                hud.gameObject.AddComponent<AlertTip>().App = this;
+                inMenu.gameObject.AddComponent<AlertTip>().App = this;
                 _hudButton.UpdateBadgeCount(_badge);   // a badge asked for while it waited
                 _menuButton.HideSelectedIcon();
                 Made.Add(new Arrival { Button = hud.gameObject, Grid = hudTemplate.parent });
@@ -775,6 +782,64 @@ namespace RealLifeOverhaul.GameUi
             }
         }
 
+        /// <summary>
+        /// Says what the number is, for the tooltip on the app's buttons: one text for each part of it (with {count} in it), and a method that
+        /// adds the live count of each part to the array it is given. The same method gives the number, so the words and the number cannot
+        /// disagree. Called once, when the app is made.
+        /// </summary>
+        public void SetWhy(string[] keys, Action<int[]> parts)
+        {
+            _whyKeys = keys;
+            _whyParts = parts;
+        }
+
+        /// <summary>Says what the number is when it is the one thing (a text with {count} in it): the line is the number itself.</summary>
+        public void SetWhy(string key)
+        {
+            _whyKeys = new[] { key };
+            _whyParts = null;
+        }
+
+        /// <summary>The parts of a number added up, as a director gives the badge from the parts its tooltip words.</summary>
+        public static int Sum(int[] parts)
+        {
+            int total = 0;
+            for (int i = 0; i < parts.Length; i++)
+            {
+                total += parts[i];
+            }
+            return total;
+        }
+
+        /// <summary>The app's name, as its button writes it.</summary>
+        internal string Title => TitleOf(_def.Id) ?? _def.Id;
+
+        /// <summary>
+        /// Adds a line to the list for each part of the number that is above 0, read from the app's live state; nothing while no number is up.
+        /// Called when the pointer has rested on the button, never a frame.
+        /// </summary>
+        internal void Why(List<string> into)
+        {
+            if (_badge <= 0 || _whyKeys == null)
+            {
+                return;
+            }
+            if (_whyParts == null)
+            {
+                into.Add(_whyKeys[0].GetLocalization().Replace("{count}", _badge.ToString()));
+                return;
+            }
+            var counts = new int[_whyKeys.Length];
+            _whyParts(counts);
+            for (int i = 0; i < counts.Length; i++)
+            {
+                if (counts[i] > 0)
+                {
+                    into.Add(_whyKeys[i].GetLocalization().Replace("{count}", counts[i].ToString()));
+                }
+            }
+        }
+
         /// <summary>Opens the app as the game opens its own, each game step in a method of its own; a click that opens nothing is logged once per app.</summary>
         public void Open()
         {
@@ -1025,6 +1090,7 @@ namespace RealLifeOverhaul.GameUi
                     }
                 }
                 _def.Opened?.Invoke();
+                AnyOpened?.Invoke(_def.Id);
             }
             catch (Exception e)
             {

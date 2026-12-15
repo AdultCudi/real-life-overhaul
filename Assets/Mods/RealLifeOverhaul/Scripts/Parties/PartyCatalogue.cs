@@ -118,6 +118,7 @@ namespace RealLifeOverhaul.Parties
         public const int CapStanding = 8;             // points of the company's standing (0 to 100) likewise, taken back as the lift fades
         public const int UnderpaidShare = 50;         // per cent of an event's worth to somebody underpaid: no substitute for pay
         public const int EventGapDays = 7;            // days at least between two events at one business
+        public const int EventTestMargin = 10;        // game minutes a test leaves a planned event before it is late: the look is up to a second away, and the clock may run several minutes a second
         public const int EventLateMinutes = 30;       // game minutes after its start a planned event can still begin: the clock looks once a second, so only a time skip or a load goes past
         public const int AfterHoursNo = 200;          // per mille an employee has a reason not to come to an event outside their working hours
         public const int LowMood = 20;                // an employee at or under this satisfaction does not come after hours

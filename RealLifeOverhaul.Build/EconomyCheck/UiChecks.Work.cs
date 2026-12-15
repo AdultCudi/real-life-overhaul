@@ -228,6 +228,13 @@ internal static partial class Program
             "job card: the shift names where the post is worked (at the workplace, hybrid or from home), as the old page's row does");
         string keys = ModSource(@"Ui\UiScreens.Work.cs");
         Check(keys.Contains("\"reallife_career_col_mode\"") && keys.Contains("\"reallife_work_mode_onsite\""), "job card: the work screen's key list holds the way's texts");
+        string apps = MemberText(live, "private void ReadApplications(");
+        Check(apps.Contains("\"reallife_career_col_mode\"") && apps.Contains("WorkWayWords(words, a.Post.Work)"),
+            "job card: the application's card names where the post is worked");
+        string life = MemberText(live, "private void ReadLife(");
+        Check(life.Contains("\"reallife_career_col_mode\"") && life.Contains("WorkWayWords(words, j.Work)"), "job card: My job names where the post is worked");
+        Check(ModSource(@"Careers\CareerApp.cs").Contains("\"reallife_career_col_mode\"") && ModSource(@"Careers\CareerApp.Jobs.cs").Contains("\"reallife_career_col_mode\""),
+            "job card: the old interface's offer, job and opening panels carry the way too");
     }
 
     // Rows that open a page, links at a row's right, aside rows and an empty page's button: each acts.

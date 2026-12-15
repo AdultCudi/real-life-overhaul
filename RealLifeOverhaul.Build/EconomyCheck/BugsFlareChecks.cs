@@ -256,6 +256,21 @@ internal static partial class Program
         Gig open = Make(3, GigStage.Offered), open2 = Make(4, GigStage.Offered);
         Check(HustleRules.Book(open, 203) && open.Stage == GigStage.Booked && HustleRules.SendHelper(s, open2, 150) && open2.Stage == GigStage.Helper && open2.HelperDone == 200 + HustleRules.Hours(HustleCatalogue.Gig(GigKind.Handyman)),
             "hustles: in the wait, a request is booked or sent a helper as before");
+        bool maps = true;
+        foreach (GigStage st in Enum.GetValues(typeof(GigStage)))
+        {
+            bool openStage = st == GigStage.Offered || st == GigStage.Booked || st == GigStage.Helper || st == GigStage.Loaded;
+            maps &= HustleRules.CanShowWay(Make(10, st)) == openStage;
+        }
+        Gig move = Make(11, GigStage.Loaded);
+        move.Street2 = "T";
+        move.Number2 = 7;
+        Gig noStreet = Make(12, GigStage.Offered);
+        noStreet.Street = string.Empty;
+        maps &= HustleRules.Where(move).Street == "T" && HustleRules.Where(move).Number == 7 && !HustleRules.CanShowWay(noStreet);
+        string freelanceCard = BugsSource(@"Hustles\HustleApp.Freelance.cs"), freelanceKit = BugsSource(@"Ui\Work\MarketLive.cs");
+        Check(maps && freelanceCard.Contains("reallife_hustle_button_map") && freelanceKit.Contains("reallife_hustle_button_map") && freelanceKit.Contains("WayGig"),
+            "hustles: every open visit's card has Show on map, on the native copy and the kit, and none for a finished visit or one with no street");
         string actions = BugsSource(@"Hustles\HustleDirector.Actions.cs");
         Check(actions.Contains("if (!HustleRules.Book(g, HustleGame.Stamp))") && actions.Contains("if (!HustleRules.SendHelper(_state, g, HustleGame.Stamp))"),
             "hustles: the Marketplace asks the rules, and tells the player when the time has passed");
