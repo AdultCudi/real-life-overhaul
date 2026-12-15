@@ -355,7 +355,7 @@ namespace RealLifeOverhaul.Signals
             {
                 if (Roads[lamp.Value].Renderers.Count > 0)
                 {
-                    ByLamp.Add(lamp.Key, Roads[lamp.Value]);
+                    ByLamp[lamp.Key] = Roads[lamp.Value];
                 }
             }
             if (Meta.Dev.Verbose)
@@ -398,9 +398,9 @@ namespace RealLifeOverhaul.Signals
         // Every figure as its lamp is now, lit, and the game's word of each change from here on.
         private static void Stand()
         {
-            if (_standing)
+            if (_standing || !PedSignalGame.Up)
             {
-                return;
+                return;   // without the game's traffic there is nobody to be told by
             }
             for (int i = 0; i < Roads.Count; i++)
             {
