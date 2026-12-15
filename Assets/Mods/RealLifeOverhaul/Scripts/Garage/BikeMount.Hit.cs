@@ -122,7 +122,8 @@ namespace RealLifeOverhaul
         {
             return _rigidbody == null ? "no rigidbody"
                 : "push-out speed " + _rigidbody.maxDepenetrationVelocity.ToString("F1", CultureInfo.InvariantCulture) + " m/s ("
-                  + (_pushOut.Kept ? "held by the mod" : "the game's own") + "), body " + (_rigidbody.position - transform.position).magnitude.ToString("F3", CultureInfo.InvariantCulture) + " m from the transform";
+                  + (_pushOut.Kept ? "held by the mod" : "the game's own") + "), body "
+                  + (_rigidbody.position - transform.position).magnitude.ToString("F3", CultureInfo.InvariantCulture) + " m from the transform";
         }
 
         // Forgets the last hit (on getting on): nothing hit before counts for this ride.

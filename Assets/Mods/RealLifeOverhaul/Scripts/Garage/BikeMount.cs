@@ -409,7 +409,9 @@ namespace RealLifeOverhaul
             }
             catch (Exception e)
             {
-                Logger?.Warn("Two-wheelers: traffic could not be told the bars box of a " + Def.Kind + " is off (the traffic system is gone), so it is switched off without. " + e.Message);   // the box goes off whatever traffic does: getting off and the way out of the city never stop here
+                // The box goes off whatever traffic does: getting off and the way out of the city never stop here.
+                Logger?.Warn("Two-wheelers: traffic could not be told the bars box of a " + Def.Kind + " is off (the traffic system is gone), "
+                             + "so it is switched off without. " + e.Message);
             }
             _bars.enabled = false;
             PutMassBack();
