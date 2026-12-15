@@ -26,7 +26,7 @@ namespace RealLifeOverhaul.Construction
         {
             box.Section("reallife_bld_sec_quotes");
             int count = _director.Quotes(p, _shownQuotes);
-            if (_quoteFor != p.Id || _quotePick < 0 || _quotePick >= count)
+            if (_quoteFor != p.Id || _quotePick < 0 || _quotePick >= count || TenderRules.IsNoBid(_shownQuotes[_quotePick]))
             {
                 _quoteFor = p.Id;
                 _quotePick = Math.Max(0, TenderRules.Winner(_shownQuotes, count));   // the builder a client would pick on price, time and standing
@@ -34,6 +34,11 @@ namespace RealLifeOverhaul.Construction
             box.Note(ConstructionText.T("reallife_bld_quotes_note", "day", ConstructionText.Day(CommissionRules.StandUntil(ConstructionGame.Day))));
             for (int i = 0; i < count; i++)
             {
+                if (TenderRules.IsNoBid(_shownQuotes[i]))
+                {
+                    box.Line(ConstructionText.T("reallife_bld_quote_owned", "builder", RivalName(i)), CellTone.Plain);   // bought: it quotes no more
+                    continue;
+                }
                 box.Line(ConstructionText.T("reallife_bld_quote_line", "builder", RivalName(i), "amount", ConstructionText.Money(CommissionRules.Price(_shownQuotes[i])), "days",
                     ConstructionText.N(_shownQuotes[i].Days)), i == _quotePick ? CellTone.Green : CellTone.Plain);
             }

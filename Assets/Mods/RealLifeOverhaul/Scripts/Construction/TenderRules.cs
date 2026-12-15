@@ -76,6 +76,12 @@ namespace RealLifeOverhaul.Construction
             return new TenderBid { Bidder = r, Price = price, Days = d, Score = Score(price, value, d, days, BuildCatalogue.RivalReputation[r], special) };
         }
 
+        /// <summary>The place of a builder that puts in no bid (it is owned): no price, no days and the worst score, so it wins nothing.</summary>
+        public static TenderBid NoBid(int rival) => new TenderBid { Bidder = rival, Price = 0L, Days = 0, Score = int.MaxValue };
+
+        /// <summary>True for the place of a builder that put in no bid (<see cref="NoBid"/>).</summary>
+        public static bool IsNoBid(TenderBid bid) => bid.Price <= 0L && bid.Score == int.MaxValue;
+
         /// <summary>The player's bid at a share of the value and the usual or a fast time.</summary>
         public static TenderBid PlayerBid(long value, int pricePermille, bool fast, int days, int reputation, bool special)
         {
@@ -102,12 +108,16 @@ namespace RealLifeOverhaul.Construction
             return (int)Math.Min(int.MaxValue, score);
         }
 
-        /// <summary>The winning bid of those given: the lowest score, then the lowest price, then the player before a rival, then the first rival.</summary>
+        /// <summary>The winning bid of those given: the lowest score, then the lowest price, then the player before a rival, then the first rival; -1 when none is a bid.</summary>
         public static int Winner(TenderBid[] bids, int count)
         {
             int best = -1;
             for (int i = 0; bids != null && i < count && i < bids.Length; i++)
             {
+                if (IsNoBid(bids[i]))
+                {
+                    continue;   // an owned builder puts in no bid
+                }
                 if (best < 0)
                 {
                     best = i;

@@ -407,7 +407,10 @@ namespace RealLifeOverhaul.Construction
             int count = 0;
             for (int r = 0; r < BuildCatalogue.RivalCount; r++)
             {
-                _bids[count++] = TenderRules.RivalBid(_state.Seed, t.Id, r, t.Value, days, need, Busy(r));
+                if (Owner(r) == AbsorbRules.Free)   // a builder that has been bought puts in no bid
+                {
+                    _bids[count++] = TenderRules.RivalBid(_state.Seed, t.Id, r, t.Value, days, need, Busy(r));
+                }
             }
             count = RingBids(t, days, need, count);   // a ring's bids are its own, or struck out when it was reported
             bool bid = t.BidPermille > 0 && Licensed && TenderFloors(t) <= FloorsLicensed;   // a bid above the licence (made before bids were refused for it) is no bid: its win could never be started

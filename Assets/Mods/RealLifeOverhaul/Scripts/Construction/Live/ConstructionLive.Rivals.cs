@@ -20,7 +20,7 @@ namespace RealLifeOverhaul.Construction
             {
                 RivalFile rival = state.Rivals[r];
                 TableRow row = Pick("rival:" + r, ref selected);
-                row.Set(0, RivalName(r));
+                row.Set(0, RivalTagged(r));
                 row.Set(1, ConstructionText.T(BuildCatalogue.SpecialityKeys[(int)BuildCatalogue.RivalSpeciality[r]]));
                 row.Set(2, ConstructionText.N(rival.Reputation), rival.Reputation);
                 row.Set(3, ConstructionText.N(rival.Won), rival.Won);
@@ -80,6 +80,7 @@ namespace RealLifeOverhaul.Construction
                 ConstructionText.T("reallife_ui_cons_variances_of", "granted", rival.VarianceGranted.ToString(), "asked", rival.VarianceAsked.ToString()));
             string office = ConstructionBridges.RivalOffice != null ? ConstructionBridges.RivalOffice(r) : null;
             box.Row("reallife_bld_row_office", office ?? ConstructionText.T("reallife_bld_rival_office_none"));
+            WriteAbsorb(box, r);
             int against = 0;
             for (int i = 0; i < state.Tenders.Count; i++)
             {
@@ -92,12 +93,57 @@ namespace RealLifeOverhaul.Construction
             }
             WriteCityRedevs(box, state, r);   // ConstructionApp.Redevelop.cs
             box.Note(ConstructionText.T("reallife_bld_rival_note"));
-            box.Note(ConstructionText.T("reallife_bld_rival_hire_note"));
+            if (Director.Owner(r) == AbsorbRules.Free)
+            {
+                box.Note(ConstructionText.T("reallife_bld_rival_hire_note"));
+            }
             if (office != null)
             {
                 KitBox.Button(box.ButtonRow(), KitBox.Positive, "reallife_bld_rival_office_go", () => GoToOffice(r, office));
             }
             BackButton(box);
+        }
+
+        // A builder's name with who owns it after, for its row.
+        private string RivalTagged(int r)
+        {
+            string tag = Director.OwnerTag(r);
+            return tag.Length == 0 ? RivalName(r) : RivalName(r) + " (" + tag + ")";
+        }
+
+        // What buying a builder means: its price, keep and sites, why not now, and where to sign (its front desk); for a firm of the player's, its keep and sites.
+        private void WriteAbsorb(KitBox box, int r)
+        {
+            if (!Settings.ConstructionAbsorb)
+            {
+                return;
+            }
+            int owner = Director.Owner(r);
+            string tag = Director.OwnerTag(r);
+            if (tag.Length > 0)
+            {
+                box.Line(tag, owner == AbsorbRules.Player ? CellTone.Green : CellTone.Plain);
+            }
+            if (!Director.AbsorbQuote(r, out long price, out long keep))
+            {
+                return;
+            }
+            if (owner == AbsorbRules.Free)
+            {
+                box.RowPair("reallife_bld_row_absorb_price", ConstructionText.Money(price), "reallife_bld_row_absorb_keep", ConstructionText.Money(keep));
+                box.Row("reallife_bld_row_absorb_sites", ConstructionText.N(ConstructionDirector.FirmSites(r)));
+                string block = Director.AbsorbBlock(r);
+                box.Note(ConstructionText.T("reallife_bld_absorb_note"));
+                if (block != null)
+                {
+                    box.Line(ConstructionText.T(block), CellTone.Yellow);
+                }
+            }
+            else if (owner == AbsorbRules.Player)
+            {
+                box.RowPair("reallife_bld_row_absorb_keep", ConstructionText.Money(keep), "reallife_bld_row_absorb_sites", ConstructionText.N(ConstructionDirector.FirmSites(r)));
+                box.Note(ConstructionText.T("reallife_bld_firm_note"));
+            }
         }
 
         // The game's own destination at the rival's office, said in a notice of the game's.

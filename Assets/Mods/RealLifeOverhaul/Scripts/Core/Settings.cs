@@ -52,6 +52,7 @@
         public const string ConstructionBuildModeId = "construction_buildmode";    // ...build mode: the zoning cells over the map, land, zones and buildings placed
         public const string ConstructionGrowthId = "construction_growth";          // ...the city grows on its zoned land by demand, and Let it grow on the player's
         public const string ConstructionParkingId = "construction_parking";        // ...car parks: built on the player's land in build mode and let; the city's builders build them too
+        public const string ConstructionAbsorbId = "construction_absorb";          // ...rival builders bought whole at their front desks, and the city's builders buying each other
         public const string ConstructionTrackId = "construction_track";            // ...its matters under way as lines in the game's objectives window
         public const string MealsTakeoutId = "meals_takeout";
         public const string HouseholdStaffId = "home_household";
@@ -520,6 +521,7 @@
         public static bool ConstructionBuildMode = true;   // build mode from the Construction app: the city map over Uptown with its zoning cells
         public static bool ConstructionGrowth = true;      // buildings that grow: the city's developers on the council's zoned land by demand, Let it grow on the player's
         public static bool ConstructionParking = true;     // car parks: the player's on their land in build mode, public pay parking and leases; the city's builders' too
+        public static bool ConstructionAbsorb = true;      // the player buys a rival builder whole at its front desk and it leaves the city's tenders, quotes and land auctions
         public static bool ConstructionTrack = true;       // the construction matters under way shown in the game's objectives window
         public static bool MealsTakeout = true;  // food carried in a bag is eaten from a plate once seated; a home dish can be packed to take
         public static bool Health = true;   // illnesses and injuries that can turn serious, the doctor's appointment, hospital stays, health insurance, medical debt and sick leave
@@ -1042,6 +1044,7 @@
             ConstructionCity = Bool(modId, ConstructionCityId, ConstructionCity);
             ConstructionRedevelop = Bool(modId, ConstructionRedevelopId, ConstructionRedevelop);
             ConstructionCityRedevelop = System.Math.Max(0, System.Math.Min(3, Int(modId, ConstructionCityRedevelopId, ConstructionCityRedevelop)));
+            ConstructionAbsorb = Bool(modId, ConstructionAbsorbId, ConstructionAbsorb);
             ConstructionTrack = Bool(modId, ConstructionTrackId, ConstructionTrack);
             ConstructionBuildMode = Bool(modId, ConstructionBuildModeId, ConstructionBuildMode);
             ConstructionGrowth = Bool(modId, ConstructionGrowthId, ConstructionGrowth);

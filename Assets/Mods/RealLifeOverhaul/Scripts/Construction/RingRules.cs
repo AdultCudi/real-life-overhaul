@@ -33,16 +33,23 @@ namespace RealLifeOverhaul.Construction
             return random.Chance(source == TenderSource.CityWorks ? CityWorksPermille : OtherPermille);
         }
 
-        /// <summary>The ring's members (a bit for each rival) and its leader, three different builders.</summary>
-        public static int Ring(int seed, int tender, out int leader)
+        /// <summary>
+        /// The ring's members (a bit for each rival) and its leader, three different builders. A builder in <paramref name="outMask"/> (an owned one)
+        /// is never in it: the draws are the same, a leader drawn out is the next builder that is not. With no mask the ring is the one it always was.
+        /// </summary>
+        public static int Ring(int seed, int tender, out int leader, int outMask = 0)
         {
             BuildRandom random = BuildRandom.Of(seed, tender, 311);
             leader = random.Range(0, BuildCatalogue.RivalCount);
+            for (int step = 0; step < BuildCatalogue.RivalCount && (outMask & (1 << leader)) != 0; step++)
+            {
+                leader = (leader + 1) % BuildCatalogue.RivalCount;
+            }
             int members = 1 << leader, count = 1;
             for (int guard = 0; count < Members && guard < 64; guard++)
             {
                 int r = random.Range(0, BuildCatalogue.RivalCount);
-                if ((members & (1 << r)) == 0)
+                if ((members & (1 << r)) == 0 && (outMask & (1 << r)) == 0)
                 {
                     members |= 1 << r;
                     count++;

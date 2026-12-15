@@ -20,7 +20,7 @@ namespace RealLifeOverhaul.Construction
                 return;
             }
             var g = new RingFile { Tender = t.Id };
-            g.Members = RingRules.Ring(_state.Seed, t.Id, out g.Leader);
+            g.Members = RingRules.Ring(_state.Seed, t.Id, out g.Leader, OutMask());
             g.Asked = _state.Firm.Founded > 0 && RingRules.Approach(_state.Seed, t.Id, Licensed, _state.Firm.Reputation);
             _state.Rings.Add(g);
             _state.Tidy();

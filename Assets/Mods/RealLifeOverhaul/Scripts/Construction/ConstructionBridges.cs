@@ -394,6 +394,12 @@ namespace RealLifeOverhaul.Construction
         /// </summary>
         public static Action<int, int, int> RivalNews;
 
+        /// <summary>
+        /// A rival builder the player has bought (its index among the city's contractors): the stock market takes the builder's listing off the market
+        /// at its last price when it has one of its own, the shares anyone holds paid in full. Default: nothing.
+        /// </summary>
+        public static Action<int> BuilderTaken;
+
         /// <summary>A hedge of a project's purchases to come as it would be bought now, its futures into the list. False while the exchange cannot hedge. Default: none.</summary>
         public static HedgePlanCall HedgePlan;
 
@@ -565,6 +571,7 @@ namespace RealLifeOverhaul.Construction
             WithdrawBrief = null;
             DesignOf = null;
             RivalNews = null;
+            BuilderTaken = null;
             HedgePlan = null;
             Hedge = null;
             Contract = null;

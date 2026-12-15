@@ -30,6 +30,7 @@ namespace RealLifeOverhaul
         ///   BusinessRate ... Credit   the banks' business rate and the credit file (Economy)
         ///   MaterialFactor            the raw materials exchange (Markets): a material's move, its list price following the price level
         ///   RivalNews ... UndoTests   the city's builders on the stock market and a project's hedge (Wiring.MarketsBuildLinks)
+        ///   BuilderTaken              a builder the player bought leaves the stock market (Wiring.MarketsBuildLinks)
         ///   Record ... Storm          the record and the courts (Justice), Flare, Standing (Fame), the weather (Events)
         ///   Qualified ... DesignOf    the building trades (BuildTrades/TradesBridges): the player's own qualification and design
         ///   News.Extra                the morning's City Ledger
@@ -146,6 +147,7 @@ namespace RealLifeOverhaul
                 ConstructionBridges.DesignOf = DesignOf;
                 ConstructionBridges.People = DemandLinks.Build;   // the living population's buyers and tenders (Wiring/DemandLinks)
                 ConstructionBridges.RivalNews = MarketsBuildLinks.RivalNews;
+                ConstructionBridges.BuilderTaken = MarketsBuildLinks.BuilderTaken;
                 ConstructionBridges.HedgePlan = MarketsBuildLinks.HedgePlan;
                 ConstructionBridges.Hedge = MarketsBuildLinks.Hedge;
                 ConstructionBridges.Contract = MarketsBuildLinks.Contract;
@@ -271,6 +273,7 @@ namespace RealLifeOverhaul
                 ConstructionBridges.WithdrawBrief = null;
                 ConstructionBridges.DesignOf = null;
                 ConstructionBridges.RivalNews = null;
+                ConstructionBridges.BuilderTaken = null;
                 ConstructionBridges.HedgePlan = null;
                 ConstructionBridges.Hedge = null;
                 ConstructionBridges.Contract = null;

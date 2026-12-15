@@ -8,12 +8,12 @@ namespace RealLifeOverhaul.Construction
     /// <summary>The Company tab: the office, the contractor's licence, the standing, the speciality, the cover, the yard and the books.</summary>
     public sealed partial class ConstructionApp
     {
-        private static readonly string[] CompanyRows = { "office", "licence", "reputation", "speciality", "cover", "yard", "record", "books" };
+        private static readonly string[] CompanyRows = { "office", "licence", "reputation", "speciality", "cover", "yard", "record", "group", "books" };
 
         private static readonly string[] CompanyKeys =
         {
             "reallife_bld_co_office", "reallife_bld_co_licence", "reallife_bld_co_reputation", "reallife_bld_co_speciality", "reallife_bld_co_cover", "reallife_bld_co_yard",
-            "reallife_bld_co_record", "reallife_bld_co_books"
+            "reallife_bld_co_record", "reallife_bld_co_group", "reallife_bld_co_books"
         };
         private readonly List<PlaceView> _yards = new List<PlaceView>(4);
 
@@ -25,6 +25,10 @@ namespace RealLifeOverhaul.Construction
             int pickedAt = 0;
             for (int i = 0; i < CompanyRows.Length; i++)
             {
+                if (CompanyRows[i] == "group" && _director.FirmCount() == 0)
+                {
+                    continue;   // the group row is there once the player owns a builder
+                }
                 TableRow row = Pick("co:" + CompanyRows[i], ref selected);
                 row.Set(0, ConstructionText.T(CompanyKeys[i]));
                 row.Set(1, CompanyValue(state, CompanyRows[i], office, place));
@@ -51,6 +55,7 @@ namespace RealLifeOverhaul.Construction
                 case "cover": WriteCover(box, state); break;
                 case "yard": WriteYard(box, state); break;
                 case "record": WriteRecord(box, state); break;
+                case "group": WriteGroup(box); break;
                 default: WriteBooks(box, state); break;
             }
         }
@@ -74,6 +79,8 @@ namespace RealLifeOverhaul.Construction
                     return string.IsNullOrEmpty(f.Yard) ? ConstructionText.T("reallife_bld_value_none") : YardName(f.Yard);
                 case "record":
                     return ConstructionText.T("reallife_bld_value_record", "finished", f.Finished.ToString(), "on_time", f.OnTime.ToString());
+                case "group":
+                    return ConstructionText.T("reallife_bld_value_group", "count", _director.FirmCount().ToString(), "keep", ConstructionText.Money(_director.FirmsKeepDay()));
                 default:
                     return ConstructionText.Money(f.Earned - f.Spent);
             }
@@ -159,9 +166,9 @@ namespace RealLifeOverhaul.Construction
             int better = 0;
             for (int r = 0; r < BuildCatalogue.RivalCount; r++)
             {
-                better += state.Rivals[r].Reputation > f.Reputation ? 1 : 0;
+                better += state.Rivals[r].Reputation > f.Reputation && _director.Owner(r) == AbsorbRules.Free ? 1 : 0;   // a builder the player owns is not a rival
             }
-            box.Row("reallife_bld_row_rank", ConstructionText.T("reallife_bld_value_rank", "rank", (better + 1).ToString(), "count", (BuildCatalogue.RivalCount + 1).ToString()));
+            box.Row("reallife_bld_row_rank", ConstructionText.T("reallife_bld_value_rank", "rank", (better + 1).ToString(), "count", (_director.Field() + 1).ToString()));
             box.Note(ConstructionText.T("reallife_bld_reputation_note"));
             BackButton(box);
         }
@@ -268,6 +275,23 @@ namespace RealLifeOverhaul.Construction
             box.RowPair("reallife_bld_row_finished", ConstructionText.N(f.Finished), "reallife_bld_row_on_time", ConstructionText.N(f.OnTime));
             box.RowPair("reallife_bld_row_late", ConstructionText.N(f.Late), "reallife_bld_row_defects", ConstructionText.N(f.Defects));
             box.RowPair("reallife_bld_row_tenders_won", ConstructionText.N(f.TendersWon), "reallife_bld_row_tenders_lost", ConstructionText.N(f.TendersLost));
+            BackButton(box);
+        }
+
+        // The builders the player owns: how many, what they cost a day, what was paid for them, each with its crews and sites.
+        private void WriteGroup(InfoBox box)
+        {
+            box.RowPair("reallife_bld_row_firms", ConstructionText.N(_director.FirmCount()), "reallife_bld_row_absorb_keep", ConstructionText.Money(_director.FirmsKeepDay()));
+            box.Row("reallife_bld_row_firms_worth", ConstructionText.Money(_director.FirmsWorth()));
+            for (int r = 0; r < BuildCatalogue.RivalCount; r++)
+            {
+                if (_director.IsFirm(r))
+                {
+                    box.Line(ConstructionText.T("reallife_bld_firm_line", "builder", RivalName(r), "crews", ConstructionText.N(BuildCatalogue.RivalCrews[r]),
+                        "sites", ConstructionText.N(ConstructionDirector.FirmSites(r)), "keep", ConstructionText.Money(_director.KeepOf(r) / AbsorbRules.KeepEvery)), CellTone.Plain);
+                }
+            }
+            box.Note(ConstructionText.T("reallife_bld_group_note"));
             BackButton(box);
         }
 

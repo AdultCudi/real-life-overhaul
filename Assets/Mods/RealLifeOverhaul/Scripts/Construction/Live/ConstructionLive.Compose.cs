@@ -205,17 +205,25 @@ namespace RealLifeOverhaul.Construction
                     Add(labels, values, "reallife_ui_cons_fig_standing", f.Reputation.ToString(Inv));
                     Add(labels, values, "reallife_ui_cons_fig_done", f.Finished.ToString(Inv));
                     Add(labels, values, "reallife_ui_cons_fig_books", ConstructionText.Money(f.Earned - f.Spent));
+                    if (Director.FirmCount() > 0)
+                    {
+                        Add(labels, values, "reallife_ui_cons_fig_firms", Director.FirmCount().ToString(Inv));
+                    }
                     break;
                 case ConstructionDirector.TabRivals:
                 {
                     int better = 0;
                     for (int r = 0; r < BuildCatalogue.RivalCount; r++)
                     {
-                        better += state.Rivals[r].Reputation > f.Reputation ? 1 : 0;
+                        better += state.Rivals[r].Reputation > f.Reputation && Director.Owner(r) == AbsorbRules.Free ? 1 : 0;
                     }
                     Add(labels, values, "reallife_ui_cons_fig_builders", BuildCatalogue.RivalCount.ToString(Inv));
+                    if (Director.FirmCount() > 0)
+                    {
+                        Add(labels, values, "reallife_ui_cons_fig_firms", Director.FirmCount().ToString(Inv));
+                    }
                     Add(labels, values, "reallife_ui_cons_fig_rank", ConstructionText.T("reallife_bld_value_rank", "rank", (better
-                        + 1).ToString(Inv), "count", (BuildCatalogue.RivalCount + 1).ToString(Inv)));
+                        + 1).ToString(Inv), "count", (Director.Field() + 1).ToString(Inv)));
                     break;
                 }
                 default:

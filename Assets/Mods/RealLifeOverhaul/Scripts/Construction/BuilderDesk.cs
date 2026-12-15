@@ -14,7 +14,9 @@ namespace RealLifeOverhaul.Construction
     /// the game paused): at a rival builder's office the receptionist gives the builder's quote for the player's ready
     /// project (the director's own quotes, the app's), signs the contract through the game's question box as the app's Hire
     /// this builder does, says what the builder is known for, opens the app, or says what to do first when nothing is ready;
-    /// at the player's own office the office manager opens the company's pages. Pages are built when shown, never on a tick.
+    /// at the player's own office the office manager opens the company's pages. The receptionist is also who a builder is bought from: the
+    /// offer page names the price and the keep and signs through the game's question box. A firm of the player's has its own welcome. Pages
+    /// are built when shown, never on a tick.
     /// </summary>
     public static class BuilderDesk
     {
@@ -71,6 +73,10 @@ namespace RealLifeOverhaul.Construction
             if (d == null)
             {
                 return Closing(ConstructionText.T("reallife_bld_desk_closed"));
+            }
+            if (d.Owner(Rival) != AbsorbRules.Free)
+            {
+                return Owned(d, d.Owner(Rival));
             }
             DeskStep step = d.DeskStepNow(out int project);
             string hello = ConstructionText.T("reallife_bld_desk_hello", "builder", Builder(Rival));
@@ -171,12 +177,96 @@ namespace RealLifeOverhaul.Construction
             string text = ConstructionText.Fill("reallife_bld_desk_about", "builder", Builder(r), "speciality", speciality,
                 "reputation", ConstructionText.N(rival.Reputation), "crews", ConstructionText.N(BuildCatalogue.RivalCrews[r]), "won", ConstructionText.N(rival.Won),
                 "built", ConstructionText.N(rival.Built), "yours", ConstructionText.N(d.HiredBy(r)));
+            bool independent = d.Owner(r) == AbsorbRules.Free;
+            if (independent && ConstructionDirector.AbsorbOn())
+            {
+                return Page(text, "reallife_bld_desk_ask_buy", Offer, "reallife_bld_desk_open_app", () => App(ConstructionDirector.TabRivals, r + 1));   // the quote is the welcome page's
+            }
             DeskStep step = d.DeskStepNow(out int project);
-            if (step == DeskStep.Ready)
+            if (independent && step == DeskStep.Ready)
             {
                 return Page(text, "reallife_bld_desk_ask_quote", () => Quote(project), "reallife_bld_desk_open_app", () => App(ConstructionDirector.TabRivals, r + 1));
             }
             return Page(text, "reallife_bld_desk_back", Hello, "reallife_bld_desk_open_app", () => App(ConstructionDirector.TabRivals, r + 1));
+        }
+
+        // ------------------------------------------------------------------ buying the builder
+
+        // What the builder asks to be bought: its words, price and keep (the app's own figures); null when the director cannot say.
+        private static string OfferWords(ConstructionDirector d, int r)
+        {
+            if (!d.AbsorbQuote(r, out long price, out long keep))
+            {
+                return null;
+            }
+            RivalFile rival = d.State.Rivals[r];
+            return ConstructionText.Fill("reallife_bld_desk_offer", "builder", Builder(r), "speciality", ConstructionText.T(BuildCatalogue.SpecialityKeys[(int)BuildCatalogue.RivalSpeciality[r]]),
+                "crews", ConstructionText.N(BuildCatalogue.RivalCrews[r]), "floors", ConstructionText.N(LevelRules.FloorsOf(d.RivalLevel(r))), "reputation", ConstructionText.N(rival.Reputation),
+                "price", ConstructionText.Money(price), "keep", ConstructionText.Money(keep));
+        }
+
+        // The offer: what the firm is, what it costs and what it keeps costing; the button signs, as the quote's does, through the game's question box.
+        private static DialogEntry Offer()
+        {
+            ConstructionDirector d = Director;
+            int r = BuildCatalogue.Clamp(Rival, 0, BuildCatalogue.RivalCount - 1);
+            string text = d != null ? OfferWords(d, r) : null;
+            if (text == null)
+            {
+                return Closing(ConstructionText.T("reallife_bld_desk_closed"));
+            }
+            string block = d.AbsorbBlock(r);
+            if (block != null)
+            {
+                return Page(PlanningCall.Join(text, ConstructionText.T(block)), null, null, "reallife_bld_desk_open_app", () => App(ConstructionDirector.TabRivals, r + 1));
+            }
+            d.AbsorbQuote(r, out long price, out _);
+            return Page(text, "reallife_bld_desk_buy", () => SignBuy(r), "reallife_bld_desk_open_app", () => App(ConstructionDirector.TabRivals, r + 1))
+                .Pays(DialogButton.Confirm, "reallife_ui_dialog_cost_now", "amount", ConstructionText.Money(price));
+        }
+
+        // The purchase signed as the hire is: the dialogue closed, the game's question box, then the deal.
+        private static DialogEntry SignBuy(int rival)
+        {
+            ConstructionDirector d = Director;
+            if (d == null || !d.AbsorbQuote(rival, out long price, out long keep))
+            {
+                return Closing(ConstructionText.T("reallife_bld_desk_closed"));
+            }
+            DialogController.current?.FinishDialog();
+            var body = new Dictionary<string, string> { { "name", Builder(rival) }, { "amount", ConstructionText.Money(price) }, { "keep", ConstructionText.Money(keep) } };
+            GameConfirm.Show("reallife_bld_confirm_absorb".Localize(), "reallife_bld_confirm_absorb_body".Localize(body), () => Bought(rival), null, null, null, true, false);
+            return null;
+        }
+
+        private static void Bought(int rival)
+        {
+            ConstructionDirector d = Director;
+            if (d == null)
+            {
+                return;
+            }
+            string answer = d.Absorb(rival, false);
+            ConstructionDirector.Logger?.Info("Construction: builder " + rival + " bought at its front desk: " + answer + ".");
+            if (answer != "reallife_bld_answer_absorbed")
+            {
+                Notifications.Show(NotificationType.Info, answer, null, 5f, null, null, true, false);   // a refusal; the purchase's own notice tells of a deal
+            }
+        }
+
+        // A builder of the player's, or of another builder's group: the welcome says whose it is.
+        private static DialogEntry Owned(ConstructionDirector d, int owner)
+        {
+            int r = BuildCatalogue.Clamp(Rival, 0, BuildCatalogue.RivalCount - 1);
+            int buyer = AbsorbRules.BuilderOf(owner);
+            if (buyer >= 0)
+            {
+                return Page(ConstructionText.T("reallife_bld_desk_part_of", "builder", Builder(r), "owner", Builder(buyer)), "reallife_bld_desk_open_app", () => App(ConstructionDirector.TabRivals, r + 1),
+                    null, null);
+            }
+            string text = ConstructionText.T("reallife_bld_desk_firm_hello", "builder", Builder(r), "crews", ConstructionText.N(BuildCatalogue.RivalCrews[r]), "floors",
+                ConstructionText.N(LevelRules.FloorsOf(d.RivalLevel(r))), "keep", ConstructionText.Money(AbsorbRules.KeepDay(BuildCatalogue.RivalCrews[r], ConstructionGame.Prices)));
+            return Page(text, "reallife_bld_desk_open_app", () => App(ConstructionDirector.TabRivals, r + 1), "reallife_bld_desk_ask_about", About);
         }
 
         private static DialogEntry Quotes(int project)
@@ -279,8 +369,8 @@ namespace RealLifeOverhaul.Construction
                     "crews", ConstructionText.N(BuildCatalogue.RivalCrews[rival]), "won", ConstructionText.N(d.State.Rivals[rival].Won), "built", ConstructionText.N(d.State.Rivals[rival].Built),
                     "yours", ConstructionText.N(d.HiredBy(rival)));
                 ProjectFile p = d.State.Project(project);
-                quoted = step == DeskStep.Ready && p != null && d.DeskQuote(p, rival, out _);
-                return PlanningCall.Join(hello, need, about);
+                quoted = step == DeskStep.Ready && p != null && d.Owner(rival) == AbsorbRules.Free && d.DeskQuote(p, rival, out _);
+                return PlanningCall.Join(hello, need, about, d.Owner(rival) == AbsorbRules.Free ? OfferWords(d, rival) : null);
             }
             finally
             {

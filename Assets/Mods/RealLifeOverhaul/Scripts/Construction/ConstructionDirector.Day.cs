@@ -190,7 +190,7 @@ namespace RealLifeOverhaul.Construction
                 if (week != c.LastWeekLooked && c.PoachRival < 0 && !GoingPublic.IsGuest)
                 {
                     c.LastWeekLooked = week;
-                    if (Settings.ConstructionDevelopers && FirmRules.Poach(_state.Seed, c.Id, week, c.Skill, out int rival, out int pay))
+                    if (Settings.ConstructionDevelopers && FirmRules.Poach(_state.Seed, c.Id, week, c.Skill, out int rival, out int pay) && Owner(rival) == AbsorbRules.Free)
                     {
                         c.PoachRival = rival;
                         c.PoachPay = pay;

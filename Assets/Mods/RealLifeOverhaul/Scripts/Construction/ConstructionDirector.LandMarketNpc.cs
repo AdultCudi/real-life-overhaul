@@ -82,7 +82,7 @@ namespace RealLifeOverhaul.Construction
             for (int r = 0; r < BuildCatalogue.RivalCount; r++)
             {
                 LandHeldBy(r, string.Empty, out int sites);
-                if (r != seller.Rival && sites < 2 && !ShortOfCash(r, string.Empty))
+                if (r != seller.Rival && sites < 2 && !ShortOfCash(r, string.Empty) && Owner(r) == AbsorbRules.Free)
                 {
                     _landBuyers.Add(r);
                 }

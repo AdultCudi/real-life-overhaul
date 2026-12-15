@@ -85,7 +85,7 @@ namespace RealLifeOverhaul.Construction
             {
                 worth += _state.Projects[i].Live ? _state.Projects[i].Spent : 0L;
             }
-            return worth;
+            return worth + FirmsWorth();   // the builders it has bought, at what was paid
         }
 
         // The day's pass: the licence level the builds and the standing have earned, and the month's asks.
@@ -96,6 +96,7 @@ namespace RealLifeOverhaul.Construction
             FinishDay(day);
             VarianceDayPass(day);
             AuctionDay(day);
+            FirmsKeepDay(day);   // a firm of the player's costs its keep each seventh day (ConstructionDirector.Absorb.cs)
         }
 
         private void LevelDay()

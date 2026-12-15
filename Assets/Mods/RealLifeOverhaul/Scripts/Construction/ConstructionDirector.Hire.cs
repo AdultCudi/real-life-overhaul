@@ -77,6 +77,10 @@ namespace RealLifeOverhaul.Construction
             int hours = SiteHours(p), permits = Permits(), usual = CommissionRules.UsualDays(hours, permits);
             for (int r = 0; r < count; r++)
             {
+                if (TenderRules.IsNoBid(into[r]))
+                {
+                    continue;   // a builder that has been bought quotes no more
+                }
                 into[r].Days = CommissionRules.Days(p.Model, hours, CommissionRules.Promised(usual, into[r].Days), permits);
             }
             return count;
@@ -96,7 +100,7 @@ namespace RealLifeOverhaul.Construction
             }
             int week = FirmRules.Week(ConstructionGame.Day);
             int days = CommissionRules.UsualDays(SiteHours(p), Permits());
-            return CommissionRules.Bids(_state.Seed, CommissionRules.Salt(p.Id, week), CommissionRules.Value(p.Estimate), days, CommissionRules.NeedOf(p.Kind, p.Use), _busy, into);
+            return CommissionRules.Bids(_state.Seed, CommissionRules.Salt(p.Id, week), CommissionRules.Value(p.Estimate), days, CommissionRules.NeedOf(p.Kind, p.Use), _busy, into, OutMask());
         }
 
         /// <summary>
@@ -113,6 +117,10 @@ namespace RealLifeOverhaul.Construction
             }
             int count = Bids(p, _quotes);
             int r = BuildCatalogue.Clamp(rival, 0, count - 1);
+            if (TenderRules.IsNoBid(_quotes[r]))
+            {
+                return "reallife_bld_answer_hire_owned";   // a builder that has been bought quotes no more
+            }
             if (!LevelRules.Allows(RivalLevel(r), p.Storeys))
             {
                 return "reallife_ui_cons_answer_builder_floors";   // a builder bids only on buildings its licence covers

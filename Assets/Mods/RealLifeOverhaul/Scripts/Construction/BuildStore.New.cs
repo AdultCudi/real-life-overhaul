@@ -20,7 +20,7 @@ namespace RealLifeOverhaul.Construction
             }
             for (int i = 0; i < s.Rivals.Length && !any; i++)
             {
-                any = RivalHasNew(s.Rivals[i]);
+                any = RivalHasNew(s.Rivals[i]) || RivalOwned(s.Rivals[i]);
             }
             if (any)
             {
@@ -49,6 +49,7 @@ namespace RealLifeOverhaul.Construction
                     Join(t, i, r.VarianceAsked, r.VarianceGranted);
                     t.Append('|').Append(r.Gained.ToString(Inv));
                 }
+                WriteOwners(t, s, ref first);   // the builders the player owns, or that are part of another's group (BuildStore.Absorb)
             }
             if (s.Auctions.Count > 0 || s.NextAuctionDay > 0)
             {
@@ -109,6 +110,10 @@ namespace RealLifeOverhaul.Construction
                                 p.VarianceAyes = Math.Max(-1, ayes);
                                 p.VarianceNoes = Math.Max(-1, noes);
                             }
+                        }
+                        else if (kind == "a")
+                        {
+                            ReadOwner(r, s);
                         }
                         else if (kind == "r")
                         {

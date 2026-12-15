@@ -28,7 +28,7 @@ namespace RealLifeOverhaul.Construction
         private void WriteQuotes(KitBox box, ProjectFile p)
         {
             int count = Director.Quotes(p, _shownQuotes);
-            if (_quoteFor != p.Id || _quotePick < 0 || _quotePick >= count)
+            if (_quoteFor != p.Id || _quotePick < 0 || _quotePick >= count || TenderRules.IsNoBid(_shownQuotes[_quotePick]))
             {
                 _quoteFor = p.Id;
                 _quotePick = Math.Max(0, Licensed(p, count));   // the builder a client would pick on price, time and standing, among those licensed for the floors
@@ -88,6 +88,10 @@ namespace RealLifeOverhaul.Construction
                     continue;
                 }
                 TenderBid a = _shownQuotes[i];
+                if (TenderRules.IsNoBid(a))
+                {
+                    continue;   // a builder that has been bought quotes no more
+                }
                 if (best < 0 || a.Score < _shownQuotes[best].Score)
                 {
                     best = i;
@@ -100,17 +104,31 @@ namespace RealLifeOverhaul.Construction
         private void QuotesTable(ProjectFile p, int count)
         {
             long days = 0;
+            int quoting = 0;
             for (int i = 0; i < count; i++)
             {
                 days += _shownQuotes[i].Days;
+                quoting += TenderRules.IsNoBid(_shownQuotes[i]) ? 0 : 1;
             }
-            long mean = count > 0 ? Math.Max(1L, days / count) : 1L;
+            long mean = quoting > 0 ? Math.Max(1L, days / quoting) : 1L;
             var rows = new UiDataRow[count];
             var keys = new string[count];
             for (int i = 0; i < count; i++)
             {
                 TenderBid q = _shownQuotes[i];
                 RivalFile rival = Director.State.Rivals[i];
+                if (TenderRules.IsNoBid(q))
+                {
+                    rows[i] = new UiDataRow   // bought by the player or another builder: it quotes no more
+                    {
+                        Cells = new[] { RivalName(i), string.Empty, string.Empty, string.Empty, ConstructionText.T("reallife_bld_quote_owned_chip") },
+                        Values = new[] { (int)UiIcon.Flag, 0, 0, CommissionRules.Quality(rival.Reputation), 0 },
+                        Tones = new[] { UiRole.None, UiRole.None, UiRole.None, UiRole.None, UiRole.None },
+                        Sub = Director.OwnerTag(i)
+                    };
+                    keys[i] = "q:" + i;
+                    continue;
+                }
                 bool licensed = LevelRules.Allows(Director.RivalLevel(i), p.Storeys);
                 int risk = QuoteRules.Risk(Director.BuilderBusy(i), rival.Reputation, (int)(mean * 1000L / Math.Max(1, q.Days)));
                 int jobs = Math.Max(rival.Jobs, Director.HiredBy(i));
