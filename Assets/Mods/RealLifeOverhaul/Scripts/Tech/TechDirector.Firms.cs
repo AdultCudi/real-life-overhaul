@@ -443,6 +443,10 @@ namespace RealLifeOverhaul.Tech
                 }
             }
             int level = Prices.Level, outages = 0, breaches = 0;
+            if (_researchOn)
+            {
+                ResearchBegin(day);   // the days the part stood still given back to the labs' clocks (and to the day the rival studios' research counts from), before the studios read it
+            }
             if (_studioOn)
             {
                 StudioMarketDay(day);   // the rival studios and the genres' markets, before the studios sell into them
@@ -450,10 +454,6 @@ namespace RealLifeOverhaul.Tech
             if (_partnersOn)
             {
                 PartnersBegin(day);   // deals that end today end, before the markets' pull reads a partner's sales
-            }
-            if (_researchOn)
-            {
-                ResearchBegin(day);   // the days the part stood still given back to the labs' clocks
             }
             if (_sectorOn)
             {

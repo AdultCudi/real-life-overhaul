@@ -55,6 +55,14 @@ internal static partial class Program
         Check(moved == 1 && lab.Since == 40 && lab.Reviewed == 70 && lab.Until == 84 && lab.SteerUntil == 84 && lab.HardUntil == 0 && project.Start == 120 && project.Done == 160
               && ResearchRules.Shift(file, 0) == 0 && ResearchRules.Shift(file, -4) == 0 && ResearchRules.Shift(null, 5) == 0 && project.Done == 160,
             "research off: the days the part stood still move every project's end and every review's day on by as many, and a day never set stays unset");
+        // the rival studios' research counts the days the labs ran: the days the part stood still are not among them, and the day it is moved is before the studios read it
+        var studioFile = new ResearchFile { FirstDay = 100, LastDay = 150 };
+        int edgeAtStop = ResearchRules.StudioEdge(2, 150, studioFile.FirstDay);
+        ResearchRules.Shift(studioFile, 800);
+        string firmsDay = ResearchSrc(@"Tech\TechDirector.Firms.cs");
+        Check(studioFile.FirstDay == 900 && edgeAtStop == 0 && ResearchRules.StudioEdge(2, 950, 100) == 4 && ResearchRules.StudioEdge(2, 950, studioFile.FirstDay) == 0
+              && firmsDay.IndexOf("ResearchBegin(day);", StringComparison.Ordinal) < firmsDay.IndexOf("StudioMarketDay(day);", StringComparison.Ordinal),
+            "research off: the days the part stood still are not counted towards the rival studios' research, and the clocks are moved before the studios' day reads them");
         // a review told as due is not told again when the part stood still: the day it was told for moves with the review
         var toldLab = new LabFirm { Place = "t", Since = 10, Share = 1, Told = ResearchCatalogue.ToldAfford };
         int firstNote = ResearchRules.Remind(toldLab, 24, 150, true);

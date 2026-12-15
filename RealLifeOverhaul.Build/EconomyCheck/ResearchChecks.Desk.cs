@@ -250,6 +250,20 @@ internal static partial class Program
         ResearchFile plainBack = ResearchStore.Read(ResearchStore.Write(plain), out _);
         Check(plainBack.Labs.Count == 1 && plainBack.Labs[0].Told == 0 && plainBack.Labs[0].DueTold == 0 && plainBack.Labs[0].DriftTold == 0 && plainBack.Labs[0].Bank == 7,
             "research notices: a lab that has told nothing is saved with nothing told");
+        // the pooled lab's yesterday is saved: after a load every lab still has what it earned, and a line from before has none
+        var pooled = new ResearchFile { LastDay = 40, LabDay = 40 };
+        pooled.Labs.Add(new LabFirm { Place = "p1", LabOwn = 12500, LabOwnBefore = 11000 });
+        pooled.Labs.Add(new LabFirm { Place = "p2", LabOwn = 7000 });
+        pooled.Labs.Add(new LabFirm { Place = "p3" });
+        string pooledLine = ResearchStore.Write(pooled);
+        ResearchFile pooledBack = ResearchStore.Read(pooledLine, out _);
+        ResearchFile pooledOld = ResearchStore.Read(ResearchStore.Write(new ResearchFile { Labs = { new LabFirm { Place = "p1" } } }), out _);
+        Check(pooledBack.LabDay == 40 && pooledBack.LabAt("p1").LabOwn == 12500 && pooledBack.LabAt("p1").LabOwnBefore == 11000 && pooledBack.LabAt("p2").LabOwn == 7000 && pooledBack.LabAt("p3").LabOwn == 0
+              && pooledOld.LabDay == 0 && pooledOld.LabAt("p1").LabOwn == 0,
+            "research ties: what each lab earned of its own on the last day and the day before is saved and read back, so the pooled lab has yesterday's figures after a load");
+        string pooledDirector = ResearchSrc(@"Tech\TechDirector.Research.cs"), pooledTies = ResearchSrc(@"Tech\TechDirector.ResearchTies.cs");
+        Check(pooledDirector.Contains("SeedLabBase();") && pooledDirector.Contains("KeepLabBase();") && pooledTies.Contains("_labBaseNow[lab.Place] = lab.LabOwn;") && pooledTies.Contains("lab.LabOwn = _labBaseNow.TryGetValue("),
+            "research ties: the labs' own incomes are put into the file when it is written and taken from it when the part starts");
     }
 
     // ---------------------------------------------------------------- 11. the lab page's lines and buttons

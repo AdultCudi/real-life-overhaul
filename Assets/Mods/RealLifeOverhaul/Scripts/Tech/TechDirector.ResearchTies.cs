@@ -41,6 +41,37 @@ namespace RealLifeOverhaul.Tech
             return _labBaseBefore.TryGetValue(place, out long milli) ? Math.Max(0L, milli) : 0L;
         }
 
+        // What the labs earned of their own, kept in the labs' file for the save (and read back from it when the part starts), so the pooled lab has yesterday's figures after a load.
+        private void KeepLabBase()
+        {
+            _research.LabDay = Math.Max(0, _labBaseDay);
+            for (int i = 0; i < _research.Labs.Count; i++)
+            {
+                LabFirm lab = _research.Labs[i];
+                lab.LabOwn = _labBaseNow.TryGetValue(lab.Place, out long now) ? Math.Max(0L, now) : 0L;
+                lab.LabOwnBefore = _labBaseBefore.TryGetValue(lab.Place, out long before) ? Math.Max(0L, before) : 0L;
+            }
+        }
+
+        private void SeedLabBase()
+        {
+            _labBaseNow.Clear();
+            _labBaseBefore.Clear();
+            _labBaseDay = _research.LabDay > 0 ? _research.LabDay : -1;
+            for (int i = 0; i < _research.Labs.Count; i++)
+            {
+                LabFirm lab = _research.Labs[i];
+                if (lab.LabOwn > 0)
+                {
+                    _labBaseNow[lab.Place] = lab.LabOwn;
+                }
+                if (lab.LabOwnBefore > 0)
+                {
+                    _labBaseBefore[lab.Place] = lab.LabOwnBefore;
+                }
+            }
+        }
+
         // After a lab's day: its own income with the pool left out is kept for tomorrow's questions, and what the pool gave is told to the group (the part of the day's points above that).
         private void ResearchTies(FirmPlace firm, LabFirm lab, in LabToday today, int day)
         {
