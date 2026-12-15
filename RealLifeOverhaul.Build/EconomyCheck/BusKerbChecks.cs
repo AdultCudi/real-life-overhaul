@@ -450,6 +450,23 @@ internal static partial class Program
         Check(put.Contains("ParkingRows.Tell(") && KerbBetweenText(street, "private void RemoveCar(", "private void PlacePost(").Contains("ParkingRows.Leave(ref _rowMark)")
               && front.Contains("ParkingRows.Tell(") && KerbBetweenText(whole, "public void Undress(", "public void Dispose(").Contains("ParkingRows.Leave(ref _rowMarks[i])"),
             "parked patrol cars: the game's row is told of the car in it, so its parking help goes round it, and the mark goes with the car");
+        // The game gives what stands in the way of a player's car on its layer of parked vehicles back to the pool of its name, at every midnight too, and a name without a pool
+        // is an error that ends that day there (the review of 16 Dec 2026): whatever the mod puts on that layer goes through the one place that makes the pool.
+        string pools = KerbSource("Traffic/ParkedCarPools.cs"), layers = string.Empty;
+        foreach (string path in Directory.Exists(KerbScripts()) ? Directory.GetFiles(KerbScripts(), "*.cs", SearchOption.AllDirectories) : new string[0])
+        {
+            string text = File.ReadAllText(path);
+            bool puts = Regex.IsMatch(text, @"\.layer = LayerHelper\.ParkedVehiclesLayerIndex|NameToLayer\(""ParkedVehicles""\)(?=[\s\S]{0,200}\.layer = )");
+            layers += puts && !path.EndsWith("ParkedCarPools.cs", StringComparison.Ordinal) ? " " + System.IO.Path.GetFileName(path) : string.Empty;
+        }
+        Check(layers.Length == 0, "parked patrol cars: nothing but ParkedCarPools puts an object on the game's layer of parked vehicles (" + (layers.Length == 0 ? "none" : layers.Trim()) + ")");
+        Check(pools.IndexOf("_pools.Count == 0", StringComparison.Ordinal) is int none && none > 0 && none < pools.IndexOf("_pools.Add(", StringComparison.Ordinal)
+              && pools.Contains("car.gameObject.SetActive(false);") && KerbSource("Core/GameContract.Parking.cs").Contains("\"ParkedVehiclePools\""),
+            "parked patrol cars: a pool goes in beside the game's own and never into an empty book (the game fills that one only while it is empty), and gives nothing but puts the car away");
+        Check(KerbBetweenText(street, "private bool Park(", "private static bool IsPlainLane(").Contains("if (!ParkedCarPools.Stand(_car))")
+              && KerbBetweenText(front, "private bool Park(", "private static bool IsPlainLane(").Contains("if (!ParkedCarPools.Stand(car))")
+              && street.Contains("if (far || !_car.activeSelf ||") && KerbBetweenText(front, "private void ClearCrowded(", "private void TryCar(").Contains("bool away = !_cars[i].activeSelf;"),
+            "parked patrol cars: the street's and the stations' are stood through the pools, and one the game has put away takes its officers and its mark in the row with it");
         // The pull ins.
         bool pulls = KerbSource("Transport/Taxi/TaxiCab.cs").Contains("SceneParking.KerbRoom(") && KerbSource("Events/FireScene.cs").Contains("SceneParking.KerbRoom(")
                      && KerbSource("Crime/Scenes/CarPursuitScene.cs").Contains("SceneParking.KerbRoom(");

@@ -200,7 +200,7 @@ namespace RealLifeOverhaul
                         _carUntil = now;   // the game has parked one of its own there: ours leaves as soon as nobody looks
                     }
                 }
-                if (far || (now >= _carUntil && !StreetSpots.IsInView(_carAt)))
+                if (far || !_car.activeSelf || (now >= _carUntil && !StreetSpots.IsInView(_carAt)))   // switched off: the game has put it away for a car of the player's
                 {
                     RemoveCar();
                 }
@@ -268,6 +268,10 @@ namespace RealLifeOverhaul
         // The car stands there with its officers by it; false when nobody could be had for them.
         private bool Park(Vector3 at, Quaternion facing, Vector3 kerb, Vector3 origin, float now)
         {
+            if (!ParkedCarPools.Stand(_car))
+            {
+                return false;   // the game has parked no car of its own yet
+            }
             // The officers first: a patrol car with nobody near it is only put out as what is left of a site.
             if (!_driver.EnterPresence(kerb, ActorLook.Officer, 1.5f, onRoad: false))
             {
@@ -387,15 +391,10 @@ namespace RealLifeOverhaul
                 body.transform.localPosition = Quaternion.Euler(0f, 90f, 0f) * body.transform.localPosition;
             }
 
-            // Solid for the player's car, for anything that looks for parked vehicles, and for people on foot.
-            int layer = LayerMask.NameToLayer("ParkedVehicles");
-            if (layer >= 0)
-            {
-                _car.layer = layer;
-                var box = _car.AddComponent<BoxCollider>();
-                box.center = new Vector3(0f, Mathf.Max(0.6f, size.y * 0.5f), 0f);
-                box.size = new Vector3(_halfWidth * 2f, Mathf.Max(1.2f, size.y), _halfLength * 2f);
-            }
+            // Solid for the player's car, for anything that looks for parked vehicles (its layer is set as it is stood: ParkedCarPools.Stand), and for people on foot.
+            var box = _car.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, Mathf.Max(0.6f, size.y * 0.5f), 0f);
+            box.size = new Vector3(_halfWidth * 2f, Mathf.Max(1.2f, size.y), _halfLength * 2f);
             _carBox = _car.AddComponent<NavMeshObstacle>();
             _carBox.shape = NavMeshObstacleShape.Box;
             _carBox.center = new Vector3(0f, 1f, 0f);

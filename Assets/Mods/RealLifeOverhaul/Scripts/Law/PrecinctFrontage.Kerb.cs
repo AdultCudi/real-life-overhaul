@@ -200,12 +200,18 @@ namespace RealLifeOverhaul.Law
             return true;
         }
 
-        // The game fills its rows again far from the player and does not look at what stands there: a patrol car with one of its cars in it goes as soon as nobody looks.
+        // The game fills its rows again far from the player and does not look at what stands there: a patrol car with one of its cars in it goes as soon as nobody looks. One
+        // switched off has been put away by the game already, for a car of the player's (ParkedCarPools): what it left behind goes with it.
         private void ClearCrowded()
         {
             for (int i = 0; i < Cars; i++)
             {
-                if (_carOut[i] && _rowMarks[i] != null && _cars[i] != null && ParkingRows.Crowded(_cars[i], _halfWidth, _halfLength) && !StreetSpots.IsInView(_carAt[i]))
+                if (!_carOut[i] || _cars[i] == null)
+                {
+                    continue;
+                }
+                bool away = !_cars[i].activeSelf;
+                if (away || (_rowMarks[i] != null && ParkingRows.Crowded(_cars[i], _halfWidth, _halfLength) && !StreetSpots.IsInView(_carAt[i])))
                 {
                     _cars[i].SetActive(false);
                     _carOut[i] = false;
@@ -243,6 +249,10 @@ namespace RealLifeOverhaul.Law
                 return false;
             }
             GameObject car = _cars[slot];
+            if (!ParkedCarPools.Stand(car))
+            {
+                return false;   // the game has parked no car of its own yet
+            }
             car.SetActive(false);   // moved while off, so the navigation mesh is cut once, in the right place
             car.transform.SetPositionAndRotation(at, facing);
             car.SetActive(true);
@@ -360,14 +370,9 @@ namespace RealLifeOverhaul.Law
                 body.transform.localRotation = Quaternion.Euler(0f, 90f, 0f) * body.transform.localRotation;
                 body.transform.localPosition = Quaternion.Euler(0f, 90f, 0f) * body.transform.localPosition;
             }
-            int layer = LayerMask.NameToLayer("ParkedVehicles");
-            if (layer >= 0)
-            {
-                car.layer = layer;
-                var box = car.AddComponent<BoxCollider>();
-                box.center = new Vector3(0f, Mathf.Max(0.6f, size.y * 0.5f), 0f);
-                box.size = new Vector3(_halfWidth * 2f, Mathf.Max(1.2f, size.y), _halfLength * 2f);
-            }
+            var box = car.AddComponent<BoxCollider>();   // its layer is set as it is stood (ParkedCarPools.Stand)
+            box.center = new Vector3(0f, Mathf.Max(0.6f, size.y * 0.5f), 0f);
+            box.size = new Vector3(_halfWidth * 2f, Mathf.Max(1.2f, size.y), _halfLength * 2f);
             var cut = car.AddComponent<NavMeshObstacle>();
             cut.shape = NavMeshObstacleShape.Box;
             cut.center = new Vector3(0f, 1f, 0f);
