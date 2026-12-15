@@ -89,6 +89,53 @@ namespace RealLifeOverhaul.Wealth
         public const int FastWaitFrom = 20;                // minutes: a wait shorter than this is an appointment kept, which needs no fast lane
         public const int DeskStrictChance = 167;           // in a thousand: one day in six the desk will not hear of it
 
+        // ---- money for somebody who says no to a plan
+        public const int PaidSteps = 3;                    // the offers: a little, well, a lot
+        /// <summary>What each offer costs at the start's prices: a coffee and a cinema, an evening out with drinks, a whole night.</summary>
+        public static readonly int[] PaidPrice = { 50, 150, 500 };
+        public const int PaidOffendAffection = 4;          // points lost when money for time is taken as an insult
+        public const int PaidOffendTrust = 2;
+        public const int ExpectWindowDays = 30;            // a greedy person who takes money for time twice within this many days comes to expect it
+        public const int ExpectDays = 45;                  // days they say "not for free" after that
+        public const int TalkGapDays = 7;                  // days between two times an offended person's talk reaches the player's name
+        public const int TalkDent = 2;                     // points of business standing a person's talk takes
+        public const int TalkLost = 4;                     // per mille of Flare's followers lost by it
+        public const int TalkGained = 0;
+
+        // ---- money to keep a night quiet
+        public const int HushShare = 15;                   // in a thousand of the spare cash: what a knower asks, so a rich player is asked more
+        public const int HushAskLeast = 300;               // at the start's prices
+        public const int HushAskMost = 30000;
+        public static readonly int[] HushStep = { 5, 10, 20 };   // the offers, in tenths of the ask: half of it, all of it, double it
+        public const int HushedDays = 120;                 // days a paid knower holds their tongue
+        public const int HushRetryDays = 7;                // days after a no before the player may offer again
+        public const int HushOffendAffection = 10;         // points lost when silence offered is taken as an insult
+        public const int HushOffendTrust = 6;
+        public const int HushOffendTalk = 500;             // in a thousand: an offended knower talks at once
+        public const int KnowerDays = 40;                  // days after the night in which a knower who was not paid may talk of their own accord
+        public const int KnowerTalkPerMille = 5;           // in a thousand a day: 40 days make about 18 in 100
+        public const int KnowerTalkTouchy = 2;             // times that for an envious or greedy knower
+        public const int KnowersMost = 24;                 // records a save keeps
+        public const int DemandPaysMost = 3;               // payments in all, the first included: the last is said to be the last
+        public const int DemandDaysLeast = 25;             // days after a payment a greedy knower comes back for more
+        public const int DemandDaysSpread = 31;            // 25 to 55
+        public const int DemandTimesTenths = 15;           // the next sum is this many tenths of the last
+        public const int DemandNoTalk = 600;               // in a thousand: a refused demand is talked of at once
+        public const int DemandNoAffection = 5;            // points lost when it is let go
+        public const int DemandLapseTalk = 300;            // in a thousand: a demand that was never answered
+        public const int DemandLapseDays = 3;              // days after which an unanswered demand has lapsed
+
+        // ---- the rivals
+        public const int TycoonsMost = 3;
+        public const int RivalLookDays = 45;               // days between two times a tycoon thinks about paying for a secret
+        public const int RivalLookSpread = 15;
+        public const int RivalPays = 100;                  // in a thousand of the looks: they pay
+        public const int RivalShare = 1;                   // in a thousand of their worth
+        public const int RivalAmountLeast = 10000;         // at the start's prices
+        public const int RivalAmountMost = 400000;
+        public const int RivalFailDaysLeast = 10;          // days after paying that a secret that did not hold comes out
+        public const int RivalFailDaysSpread = 21;
+
         // ---- the salts of the rolls: each decision is a stream of its own
         public const int SaltProud = 701;
         public const int SaltGreedy = 702;
@@ -96,6 +143,13 @@ namespace RealLifeOverhaul.Wealth
         public const int SaltHint = 704;
         public const int SaltStrict = 705;
         public const int SaltLine = 706;
+        public const int SaltPaid = 707;
+        public const int SaltHush = 708;
+        public const int SaltTalk = 709;
+        public const int SaltDemand = 710;
+        public const int SaltRival = 711;
+        public const int SaltRivalLook = 712;
+        public const int SaltRivalFail = 713;
 
         // ---- the save
         public const int PeopleMost = 400;                 // records a save keeps (the cast's size is far under it)

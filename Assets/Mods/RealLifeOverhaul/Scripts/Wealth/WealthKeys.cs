@@ -60,6 +60,46 @@ namespace RealLifeOverhaul.Wealth
             "reallife_wealth_btn_tier_0", "reallife_wealth_btn_tier_1", "reallife_wealth_btn_tier_2", "reallife_wealth_btn_tier_3", "reallife_wealth_btn_tier_4"
         };
 
+        // ---- money for somebody who says no to a plan
+
+        /// <summary>What the call asks at each offer (a little, well, a lot), and the button of each.</summary>
+        public static readonly string[] PaidAsk = { "reallife_wealth_paid_ask_0", "reallife_wealth_paid_ask_1", "reallife_wealth_paid_ask_2" };
+        public static readonly string[] PaidButton = { "reallife_wealth_btn_offer_0", "reallife_wealth_btn_offer_1", "reallife_wealth_btn_offer_2" };
+
+        /// <summary>Their words when they take it, for a rough day and for a week with no free hour; when they decline; when they are insulted; and "not for free".</summary>
+        public static readonly string[] PaidTakesMood = { "reallife_wealth_paid_takes_mood_1", "reallife_wealth_paid_takes_mood_2", "reallife_wealth_paid_takes_mood_3" };
+        public static readonly string[] PaidTakesBusy = { "reallife_wealth_paid_takes_busy_1", "reallife_wealth_paid_takes_busy_2", "reallife_wealth_paid_takes_busy_3" };
+        public static readonly string[] PaidDeclines = { "reallife_wealth_paid_declines_1", "reallife_wealth_paid_declines_2", "reallife_wealth_paid_declines_3" };
+        public static readonly string[] PaidOffended = { "reallife_wealth_paid_offended_1", "reallife_wealth_paid_offended_2", "reallife_wealth_paid_offended_3" };
+        public static readonly string[] PaidExpects = { "reallife_wealth_paid_expects_1", "reallife_wealth_paid_expects_2", "reallife_wealth_paid_expects_3" };
+
+        // ---- money to keep a night quiet
+
+        /// <summary>What the call asks at each offer (half, what they would ask, double), and the button of each.</summary>
+        public static readonly string[] HushAsk = { "reallife_wealth_hush_ask_0", "reallife_wealth_hush_ask_1", "reallife_wealth_hush_ask_2" };
+        public static readonly string[] HushButton = { "reallife_wealth_btn_hush_0", "reallife_wealth_btn_hush_1", "reallife_wealth_btn_hush_2" };
+
+        public static readonly string[] HushTakes = { "reallife_wealth_hush_takes_1", "reallife_wealth_hush_takes_2", "reallife_wealth_hush_takes_3" };
+        public static readonly string[] HushDeclines = { "reallife_wealth_hush_declines_1", "reallife_wealth_hush_declines_2" };
+        public static readonly string[] HushOffended = { "reallife_wealth_hush_offended_1", "reallife_wealth_hush_offended_2" };
+        public static readonly string[] HushExposes = { "reallife_wealth_hush_exposes_1", "reallife_wealth_hush_exposes_2" };
+
+        /// <summary>Their own text to the player when the night comes out.</summary>
+        public static readonly string[] KnowerTold = { "reallife_wealth_knower_told_1", "reallife_wealth_knower_told_2", "reallife_wealth_knower_told_3" };
+
+        /// <summary>The text of a greedy knower who comes back for more; what they say when the player rings; and the words after each answer.</summary>
+        public static readonly string[] DemandText = { "reallife_wealth_demand_text_1", "reallife_wealth_demand_text_2", "reallife_wealth_demand_text_3" };
+        public static readonly string[] DemandAsk = { "reallife_wealth_demand_ask_1", "reallife_wealth_demand_ask_2" };
+        public static readonly string[] DemandPaid = { "reallife_wealth_demand_paid_1", "reallife_wealth_demand_paid_2" };
+        public static readonly string[] DemandLast = { "reallife_wealth_demand_last_1", "reallife_wealth_demand_last_2" };
+        public static readonly string[] DemandTalked = { "reallife_wealth_demand_talked_1", "reallife_wealth_demand_talked_2" };
+        public static readonly string[] DemandLetGo = { "reallife_wealth_demand_letgo_1", "reallife_wealth_demand_letgo_2" };
+
+        // ---- the rivals
+
+        /// <summary>The City Ledger's piece when a tycoon's secret does not hold.</summary>
+        public static readonly string[] PaperRival = { "reallife_wealth_paper_rival_1", "reallife_wealth_paper_rival_2", "reallife_wealth_paper_rival_3" };
+
         /// <summary>One key of a pool, by the seeded roll of the save, the person and a number that moves with what they have had (a gift count).</summary>
         public static string Pick(string[] pool, int seed, int person, int moves, int salt)
         {

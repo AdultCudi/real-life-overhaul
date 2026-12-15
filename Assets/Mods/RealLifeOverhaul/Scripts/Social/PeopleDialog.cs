@@ -186,9 +186,10 @@ namespace RealLifeOverhaul
                 : p.Loan > 0 ? SocialLife.T("reallife_social_people_owes_you").Replace("{amount}", SocialLife.Money(p.Loan))
                 : string.Empty;
             var entry = new DialogEntry { messageData = "reallife_social_people_history".Localize(data), OnCancel = PhoneContacts.HangUp };
-            if (GivingTalk.Offered || WealthTalk.Offered(p))
+            if (GivingTalk.Offered || WealthTalk.Offered(p) || WealthTalk.HushOffered(p))
             {
-                entry.ConfirmTextOverride = "reallife_giving_btn_money".Localize();   // their money page: what they are short of and the ways to help (Giving), and a gift (Wealth)
+                // their money page: what they are short of and the ways to help (Giving), a gift and a night to keep quiet (Wealth)
+                entry.ConfirmTextOverride = "reallife_giving_btn_money".Localize();
                 entry.OnConfirm = () => MoneyPage(at);
             }
             else
@@ -202,23 +203,24 @@ namespace RealLifeOverhaul
         }
 
         // Their money page, one thing at a time as a call's menu is: what they are short of, what the player has given or lent them, how they lean on it, and the ways to help
-        // (Giving); a gift (Wealth); and last the way to the next person. "Something else" shows the next of them.
+        // (Giving); a gift and a night they know of, which money can keep quiet (Wealth); and last the way to the next person. "Something else" shows the next of them.
         private DialogEntry MoneyPage(int at, int step = 0)
         {
             SocialPerson p = _known[at % _known.Count];
             var fact = new GivePersonFact();
             GivingDirector giver = GivingDirector.Instance;
             bool help = GivingTalk.Offered && giver != null && giver.MoneyOf(p, fact);
-            bool gift = WealthTalk.Offered(p);
-            int steps = (help ? 1 : 0) + (gift ? 1 : 0);
+            bool gift = WealthTalk.Offered(p), hush = WealthTalk.HushOffered(p);
+            int steps = (help ? 1 : 0) + (gift ? 1 : 0) + (hush ? 1 : 0);
             if (steps == 0)
             {
                 return Page(at + 1);
             }
             int shown = step % steps;
-            if (gift && (!help || shown == 1))
+            if (!help || shown > 0)
             {
-                return GiftPage(at, p, step, steps);
+                shown -= help ? 1 : 0;   // (help is the first thing; then a gift, then a night to keep quiet)
+                return gift && shown == 0 ? GiftPage(at, p, step, steps) : HushPage(at, p, step, steps);
             }
             var lines = new StringBuilder(160);
             lines.Append(SocialLife.T(fact.Need == GivingNeed.Work ? "reallife_giving_need_work" : fact.Need == GivingNeed.Debt ? "reallife_giving_need_debt" : fact.Need == GivingNeed.Rent
@@ -258,6 +260,18 @@ namespace RealLifeOverhaul
             var entry = new DialogEntry { messageData = "reallife_wealth_people_page".Localize(data), OnCancel = PhoneContacts.HangUp };
             entry.ConfirmTextOverride = "reallife_wealth_btn_gift".Localize();
             entry.OnConfirm = () => new WealthTalk(new MoneyHost(p)).Menu(0);
+            More(entry, at, step, steps);
+            return entry;
+        }
+
+        // The page of a night they know of (Wealth): what the player can do about it, the offers one at a time as on a call.
+        private DialogEntry HushPage(int at, SocialPerson p, int step, int steps)
+        {
+            Dictionary<string, string> data = SocialLife.Data(p);
+            data["night"] = WealthTalk.HushPageLines(p);
+            var entry = new DialogEntry { messageData = "reallife_wealth_hush_page".Localize(data), OnCancel = PhoneContacts.HangUp };
+            entry.ConfirmTextOverride = "reallife_wealth_btn_quiet".Localize();
+            entry.OnConfirm = () => new WealthTalk(new MoneyHost(p)).HushMenu(0);
             More(entry, at, step, steps);
             return entry;
         }

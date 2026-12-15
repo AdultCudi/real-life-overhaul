@@ -141,6 +141,26 @@ namespace RealLifeOverhaul.Wealth
             return SocialLife.SendText(person, key, data);
         }
 
+        public bool OfferIs(int person) => SocialState.Loaded && SocialState.Offer.Active && SocialState.Offer.Person == person && SocialState.Offer.Kind == SocialOffer.Wealth;
+
+        public bool KnowersOn => Safe(WealthBridges.NightsOn, false);
+
+        public int Recognition => Safe(WealthBridges.Recognition, -1);
+
+        public void Dent(int points) => WealthBridges.Dent?.Invoke(points);
+
+        public void Gossip(int lost, int gained) => WealthBridges.Gossip?.Invoke(lost, gained);
+
+        public void Gossiped(int person, int nightDay) => WealthBridges.Gossiped?.Invoke(person, nightDay);
+
+        public long RivalWorth(int tycoon) => WealthBridges.RivalWorth != null ? WealthBridges.RivalWorth(tycoon) : -1L;
+
+        public long RivalPay(int tycoon, long amount) => WealthBridges.RivalPay != null ? WealthBridges.RivalPay(tycoon, amount) : 0L;
+
+        public string RivalName(int tycoon) => WealthBridges.RivalName != null ? WealthBridges.RivalName(tycoon) : string.Empty;
+
+        private static T Safe<T>(Func<T> read, T fallback) => read != null ? read() : fallback;
+
         public void Log(string line)
         {
             if (Meta.Dev.Verbose)

@@ -9,11 +9,11 @@ using UnityEngine;
 namespace RealLifeOverhaul.Wealth
 {
     /// <summary>
-    /// Wealth: money as a way to get on with people, and to get past the hospital's wait (docs/features/wealth.md). It owns the state and its timing; the steps are
+    /// Wealth: money as a way to get on with people, to keep a night quiet, and to get past the hospital's wait (docs/features/wealth.md). It owns the state and its timing; the steps are
     /// <see cref="WealthDesk"/>'s, written against the world <see cref="WealthGame"/> answers, and the dialogs are <see cref="WealthTalk"/>'s. It has no app and no page of its own:
     /// everything is done where the player already is (a call or a person's page, the hospital's desk). A second at a time it looks whether a save is ready (and loads or lets go of its
-    /// line); once an hour it makes one pass over who leans for more. No Update. COST: nothing per frame; a few comparisons a second, one short pass over the people money has touched an
-    /// hour.
+    /// line); once an hour it makes one pass over who leans for more or asks again, and once a day one over who knows of a night and over the rival tycoons. No Update. COST: nothing per
+    /// frame; a few comparisons a second, one short pass over a handful of records an hour and a day.
     /// </summary>
     public sealed partial class WealthDirector : MonoBehaviour
     {
@@ -189,12 +189,41 @@ namespace RealLifeOverhaul.Wealth
 
         // ---- the hour
 
-        // Who leans for more: one hint at most, only when the one place for an ask is free.
+        // The day's pass when the day is new, then who leans for more or asks again: one ask at most, only when the one place for an ask is free.
         private void Pass(int day)
         {
             using var hotSpot = HotSpots.Time(HotHour);
-            _state.LastDay = day;
-            WealthDesk.Hints(_state, WealthGame.World);
+            if (_state.LastDay != day)
+            {
+                WealthDesk.Days(_state, WealthGame.World);
+            }
+            if (!WealthDesk.Hints(_state, WealthGame.World))
+            {
+                WealthDesk.Demands(_state, WealthGame.World);
+            }
+        }
+
+        // ---- a night somebody knows of, and the City Ledger
+
+        /// <summary>
+        /// The love life says the player had an awkward or a regretted night while taken: the other person knows of it, and may be paid to keep it quiet. Read only while wealth runs.
+        /// </summary>
+        public void Knows(int person, int nightDay)
+        {
+            if (Running)
+            {
+                WealthDesk.Knows(_state, WealthGame.World, person, nightDay);
+            }
+        }
+
+        /// <summary>The morning's pieces for the City Ledger: each rival's secret that did not hold and came out yesterday, once. Empty while wealth is off.</summary>
+        public void Stories(int day, List<WealthStory> into)
+        {
+            into.Clear();
+            if (Running)
+            {
+                WealthDesk.Stories(_state, day, into);
+            }
         }
 
         // ---- the hospital's desk

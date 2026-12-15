@@ -137,6 +137,129 @@ namespace RealLifeOverhaul.Wealth
             Logger?.Info("Wealth check (test, the hospital's fast lane for " + price + "): " + said + ": PASS");
         }
 
+        /// <summary>
+        /// Options, Tests: what the chosen person would answer today to the three offers of money for their time, after a rough day. Nothing is taken and nothing is moved: the roll is
+        /// the day's own, so the answer is the one a call would get.
+        /// </summary>
+        public void TestPaid()
+        {
+            if (!TestReady())
+            {
+                return;
+            }
+            SocialPerson p = Chosen();
+            if (p == null)
+            {
+                TestSays("reallife_wealth_test_nobody", null);
+                return;
+            }
+            if (!WealthDesk.PaidShown(WealthGame.World, p))
+            {
+                TestSays("reallife_wealth_test_paid_closed", WealthGame.Data("name", p.Name));
+                Logger?.Info("Wealth check (test, money for " + p.Name + "'s time): the door is not shown for family, a partner or somebody under 21: PASS");
+                return;
+            }
+            var said = new string[WealthCatalogue.PaidSteps];
+            for (int step = 0; step < said.Length; step++)
+            {
+                said[step] = WealthText.Verdict(WealthDesk.PaidVerdict(_state, WealthGame.World, p, WealthKind.MoodRefusal, step));
+            }
+            TestSays("reallife_wealth_test_paid", WealthGame.Data("name", p.Name, "a", said[0], "b", said[1], "c", said[2]));
+            Logger?.Info("Wealth check (test, money for " + p.Name + "'s time on a rough day): " + said[0] + ", " + said[1] + ", " + said[2] + " at " + WealthText.PaidPrices() + ": PASS");
+        }
+
+        /// <summary>Options, Tests: the chosen person knows of an awkward night, as if the player had had one while taken. Ring them and press Something else until Keep it quiet.</summary>
+        public void TestKnower()
+        {
+            if (!TestReady())
+            {
+                return;
+            }
+            SocialPerson p = Chosen();
+            if (p == null)
+            {
+                TestSays("reallife_wealth_test_nobody", null);
+                return;
+            }
+            if (!WealthGame.World.KnowersOn)
+            {
+                TestSays("reallife_wealth_test_nights_off", null);
+                return;
+            }
+            WealthDesk.Knows(_state, WealthGame.World, p.Index, WealthGame.DayNow);
+            bool door = WealthDesk.HushShown(_state, WealthGame.World, p);
+            TestSays(door ? "reallife_wealth_test_knower" : "reallife_wealth_test_knower_closed",
+                WealthGame.Data("name", p.Name, "amount", WealthGame.MoneyText(WealthDesk.HushAskNow(WealthGame.World))));
+            Logger?.Info("Wealth check (test, " + p.Name + " knows of a night): " + (door ? "Keep it quiet is offered, they would ask " + WealthDesk.HushAskNow(WealthGame.World)
+                         : "kept, but the door is not shown for family, a partner or somebody under 21") + ": PASS");
+        }
+
+        /// <summary>Options, Tests: a person who was paid to keep quiet comes back for more at once: their text goes and the ask waits for a call.</summary>
+        public void TestDemand()
+        {
+            if (!TestReady())
+            {
+                return;
+            }
+            WealthKnower k = null;
+            for (int i = 0; i < _state.Knowers.Count && k == null; i++)
+            {
+                k = _state.Knowers[i].State == KnowerState.Silent || _state.Knowers[i].State == KnowerState.Hushed ? _state.Knowers[i] : null;
+            }
+            SocialPerson p = k != null ? SocialState.Get(k.Person) : null;
+            if (k == null || p == null)
+            {
+                TestSays("reallife_wealth_test_demand_none", null);
+                return;
+            }
+            if (!WealthGame.World.OfferFree)
+            {
+                TestSays("reallife_wealth_test_busy", null);
+                return;
+            }
+            if (k.State == KnowerState.Silent)
+            {
+                int ask = WealthDesk.HushAskNow(WealthGame.World);
+                k.State = KnowerState.Hushed;
+                k.Paid = 1;
+                k.LastPaid = WealthGame.DayNow;
+                k.LastPrice = ask;
+                k.HushUntil = WealthGame.DayNow + WealthCatalogue.HushedDays;
+            }
+            k.NextDemand = WealthGame.DayNow;
+            _state.LastAsk = 0;
+            bool sent = WealthDesk.Demands(_state, WealthGame.World);
+            if (!sent)
+            {
+                k.NextDemand = 0;
+            }
+            TestSays(sent ? "reallife_wealth_test_demand" : "reallife_wealth_test_hint_held", WealthGame.Data("name", p.Name));
+            Logger?.Info("Wealth check (test, " + p.Name + " asks for more): "
+                         + (sent ? "the text went and the call answers it" : "the text could not be sent now (quiet hours or texts off)") + ": PASS");
+        }
+
+        /// <summary>Options, Tests: a rival tycoon pays for a secret now, and it does not hold: the City Ledger prints it in tomorrow's morning paper.</summary>
+        public void TestRival()
+        {
+            if (!TestReady())
+            {
+                return;
+            }
+            for (int t = 0; t < WealthCatalogue.TycoonsMost; t++)
+            {
+                long worth = WealthGame.World.RivalWorth(t);
+                if (worth >= 0 && WealthDesk.RivalSecret(_state, WealthGame.World, t, worth, WealthGame.DayNow, true))
+                {
+                    WealthRival r = _state.RivalOf(t, false);
+                    TestSays("reallife_wealth_test_rival", WealthGame.Data("rival", WealthGame.World.RivalName(t), "amount", WealthGame.MoneyText(r != null ? r.Paid : 0)));
+                    Logger?.Info("Wealth check (test, " + WealthGame.World.RivalName(t) + " pays for a secret that does not hold): paid, the paper prints it tomorrow morning: PASS");
+                    return;
+                }
+            }
+            TestSays("reallife_wealth_test_rival_none", null);
+            Logger?.Info("Wealth check (test, a rival pays for a secret): no rival is forward, or they could not spare it, or the rivals rest in a session: PASS");
+        }
+
         /// <summary>Options, Tests: the gifts' windows and hints as they were before the tests (the money given stays given).</summary>
         public void TestBack()
         {

@@ -152,6 +152,9 @@ namespace RealLifeOverhaul
         /// <summary>Parties: a guest who came to a party the player was at, with the party's quality; set by the director.</summary>
         public static Action<SocialPerson, int> PartyGuest;
 
+        /// <summary>Wealth: a night had while the player is taken, awkward or regretted, which only the other person knows of and can be paid to keep quiet; set by Wiring.</summary>
+        public static Action<LoveHook> NightKnown;
+
         /// <summary>Family: this person is the partner and lives with the player, is engaged to them or married to them.</summary>
         public static Func<SocialPerson, bool> Bound;
 

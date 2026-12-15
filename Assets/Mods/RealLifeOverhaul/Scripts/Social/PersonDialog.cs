@@ -261,6 +261,10 @@ namespace RealLifeOverhaul
             {
                 _actions.Add("help");   // Giving: money for them, in the ways Giving's talk lists; offered only where the city's people are there to receive it (not in a session, not with them off)
             }
+            if (WealthTalk.HushOffered(_p))
+            {
+                _actions.Add("hush");   // Wealth: a night they know of, which money can keep quiet
+            }
             if (_p.Stage >= SocialStage.Friend && _p.Debt == 0)
             {
                 _actions.Add("borrow");
@@ -317,6 +321,10 @@ namespace RealLifeOverhaul
                     entry.ConfirmTextOverride = "reallife_giving_btn_help".Localize();
                     entry.OnConfirm = () => Talk.Menu(0);
                     break;
+                case "hush":
+                    entry.ConfirmTextOverride = "reallife_wealth_btn_quiet".Localize();
+                    entry.OnConfirm = () => Gifts().HushMenu(0);
+                    break;
                 case "introduce":
                     entry.ConfirmTextOverride = "reallife_social_btn_introduce".Localize();
                     entry.OnConfirm = Introduce;
@@ -372,18 +380,22 @@ namespace RealLifeOverhaul
             {
                 return Close("reallife_social_plan_off");
             }
+            if (!PaidFor && !_expectsShown && WealthTalk.Expects(_p))
+            {
+                return PlansExpected();   // somebody who took money for their time twice in a month says "not for free" (Wealth)
+            }
             if (_moodRoll < 0f)
             {
                 _moodRoll = Random.value;
             }
-            if (SocialRules.MoodSaysNo(_p.Mood, false, _moodRoll))
+            if (!PaidFor && SocialRules.MoodSaysNo(_p.Mood, false, _moodRoll))
             {
-                return Close(SocialLines.Pick(SocialCatalogue.PlanMood));
+                return PlansRefused(WealthKind.MoodRefusal, SocialLines.Pick(SocialCatalogue.PlanMood));   // (the same line as ever, with a way to make it worth their while)
             }
             const int kinds = (int)PlanKind.Business + 1;
             if (tried >= kinds)
             {
-                return noHour ? Close(SocialLines.Pick(SocialCatalogue.PlanBusy)) : Close("reallife_social_plan_nowhere");
+                return noHour ? PlansRefused(WealthKind.BusyRefusal, SocialLines.Pick(SocialCatalogue.PlanBusy)) : Close("reallife_social_plan_nowhere");
             }
             var kind = (PlanKind)(((int)_p.Wants + at) % kinds);
             OutingDef def = SocialCatalogue.Outing(kind);
@@ -399,7 +411,7 @@ namespace RealLifeOverhaul
             {
                 return Plans(at + 1, tried + 1, noHour);
             }
-            PlanFind found = SocialLife.PlaceAndHour(_p, kind, SocialDirector.Where(), 40f, 1800f, SocialLife.Now + SocialRules.PlanLead, out Venue venue, out float first);
+            PlanFind found = SocialLife.PlaceAndHour(_p, kind, SocialDirector.Where(), 40f, 1800f, SocialLife.Now + SocialRules.PlanLead, out Venue venue, out float first, PaidFor);
             if (found == PlanFind.NoHour)
             {
                 return Plans(at + 1, tried + 1, true);
@@ -430,7 +442,7 @@ namespace RealLifeOverhaul
         {
             OutingDef walk = SocialCatalogue.Outing(PlanKind.Walk);
             if ((_p.Stage < walk.Needs && !_p.IsFamily)
-                || SocialLife.PlaceAndHour(_p, PlanKind.Walk, SocialDirector.Where(), 40f, 1800f, SocialLife.Now + SocialRules.PlanLead, out Venue venue, out float first) != PlanFind.Found)
+                || SocialLife.PlaceAndHour(_p, PlanKind.Walk, SocialDirector.Where(), 40f, 1800f, SocialLife.Now + SocialRules.PlanLead, out Venue venue, out float first, PaidFor) != PlanFind.Found)
             {
                 return null;
             }
@@ -448,7 +460,7 @@ namespace RealLifeOverhaul
         // no refusal is left at this step.
         private DialogEntry When(PlanKind kind, Venue venue, float first, bool theirIdea)
         {
-            float second = SocialLife.NextOpenSlot(_p, kind, venue, first + 180f);
+            float second = SocialLife.NextOpenSlot(_p, kind, venue, first + 180f, PaidFor);
             Dictionary<string, string> data = SocialLife.Data(_p, "a", SocialLife.Clock(first));
             data["b"] = second > 0f ? SocialLife.Clock(second) : string.Empty;
             DialogEntry entry = Line(second > 0f ? "reallife_social_when_two" : "reallife_social_when_one", data);
@@ -464,10 +476,15 @@ namespace RealLifeOverhaul
 
         private DialogEntry Agree(PlanKind kind, Venue venue, float time, bool theirIdea)
         {
+            if (PaidFor && !WealthTalk.PaidCovers(_paidPrice))
+            {
+                return Close("reallife_wealth_gift_short");   // (the wallet is checked before the plan is made, and the money taken only after it)
+            }
             if (!SocialLife.MakePlan(_p, kind, time, venue, theirIdea, out string reason))
             {
                 return Close(reason ?? "reallife_social_plan_nowhere");
             }
+            PaidBooked();   // Wealth: what was agreed for their time is paid, now that the plan stands
             Dictionary<string, string> data = SocialLife.Data(_p, "place", venue.Name);
             data["time"] = SocialLife.Clock(time);
             return Close(SocialLines.Pick(SocialCatalogue.PlanYes), data);

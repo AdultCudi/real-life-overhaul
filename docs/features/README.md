@@ -32,7 +32,7 @@ Every feature runs in the New York the mod knows, a New York with districts a fr
 - [Family](family.md): a partner, a wedding, children, the wider family.
 - [Home life and health](home.md): needs, cooking, illness and the doctor.
 - [Household staff](household.md): a cleaner, a cook, a live-in butler and a mobile mechanic for the home.
-- [Wealth](wealth.md): gifts from flowers to a ridiculous one for the people the player knows, each answered by who the person is, with a window that caps the warmth, a quarrel mended, a greedy person who leans for more, and a fee at the hospital's desk to skip a real wait.
+- [Wealth](wealth.md): gifts from flowers to a ridiculous one for the people the player knows, each answered by who the person is, with a window that caps the warmth, a quarrel mended, a greedy person who leans for more; money offered to somebody who says no to plans, and to somebody who knows of a night the player would rather nobody did, with refusals, offence, talk and people who come back for more; the rival tycoons' secrets that sometimes get out; and a fee at the hospital's desk to skip a real wait.
 - [Giving](giving.md): gifts to the city's seven causes, with names on halls for big gifts, the deduction on the tax return and its carry forward, help for people (money, rent, debts, a business, a course, a car, a home) and the people who ask.
 - [Insurance](insurance.md): a tier for each car's policy, a policy for each home, and one app for those, the health plan and the business cover, with claims taken off the bill.
 - [Health](health.md): illnesses and injuries that can turn serious, the doctor's appointment, hospital stays, health plans, medical debt and sick leave, for the player, their staff, the rivals and the city.

@@ -723,9 +723,9 @@ namespace RealLifeOverhaul
         }
 
         /// <summary>The next whole hour from a time at which an outing can be agreed with somebody; negative if none within two days (SocialRules.FirstSlot).</summary>
-        public static float NextSlot(SocialPerson person, PlanKind kind, float from)
+        public static float NextSlot(SocialPerson person, PlanKind kind, float from, bool ignoreWork = false)
         {
-            return SocialRules.FirstSlot(person, SocialCatalogue.Outing(kind), from, WeekendOf);
+            return SocialRules.FirstSlot(person, SocialCatalogue.Outing(kind), from, WeekendOf, ignoreWork);
         }
 
         private static readonly Func<int, bool> WeekendOf = Weekend;   // (made once: NextSlot allocates nothing)
@@ -737,10 +737,10 @@ namespace RealLifeOverhaul
         /// cannot be known ahead. On a step of a call, never per frame.
         /// </summary>
         public static PlanFind PlaceAndHour(SocialPerson person, PlanKind kind, Vector3 around, float minDistance, float maxDistance, float from,
-            out Venue venue, out float time)
+            out Venue venue, out float time, bool ignoreWork = false)
         {
             venue = default;
-            time = NextSlot(person, kind, from);
+            time = NextSlot(person, kind, from, ignoreWork);
             if (time < 0f)
             {
                 return PlanFind.NoHour;
@@ -755,7 +755,7 @@ namespace RealLifeOverhaul
                 {
                     return PlanFind.NoPlace;   // (none of the kind at all: no later hour would find one)
                 }
-                time = NextSlot(person, kind, time + 60f);
+                time = NextSlot(person, kind, time + 60f, ignoreWork);
             }
             venue = default;
             time = -1f;
@@ -763,16 +763,16 @@ namespace RealLifeOverhaul
         }
 
         /// <summary>Their next free hour from a time at which a place already chosen is open for the whole outing; negative if none (<see cref="PlaceAndHour"/>).</summary>
-        public static float NextOpenSlot(SocialPerson person, PlanKind kind, in Venue venue, float from)
+        public static float NextOpenSlot(SocialPerson person, PlanKind kind, in Venue venue, float from, bool ignoreWork = false)
         {
-            float time = NextSlot(person, kind, from);
+            float time = NextSlot(person, kind, from, ignoreWork);
             for (int i = 0; i < SocialRules.OpenTries && time >= 0f; i++)
             {
                 if (SocialPlaces.OpenFor(venue, kind, time))
                 {
                     return time;
                 }
-                time = NextSlot(person, kind, time + 60f);
+                time = NextSlot(person, kind, time + 60f, ignoreWork);
             }
             return -1f;
         }

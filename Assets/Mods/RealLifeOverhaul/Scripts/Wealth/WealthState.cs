@@ -16,6 +16,43 @@ namespace RealLifeOverhaul.Wealth
         public int HintDue;      // the first day their next hint may be sent (0: none waits)
         public int HintTier;     // the tier the hint is about
         public int Nos;          // times the player said no to a hint
+        public int PaidYes;      // times they took money to make time for the player (appended by stage two)
+        public int PaidDay;      // the day of the last time
+        public int ExpectsUntil; // the last day they say "not for free" (0: they do not)
+    }
+
+    /// <summary>Where one night's secret stands.</summary>
+    public enum KnowerState
+    {
+        Silent = 0,    // they know and have been paid nothing: they may talk of their own accord
+        Hushed = 1,    // paid: they hold their tongue until the day on the record
+        Talked = 2,    // it is out
+        Done = 3       // let go, or the last payment taken, or too long ago to matter: nothing more comes of it
+    }
+
+    /// <summary>The other person of a night the player had while taken, which only the two of them know, and what has been paid to keep it so.</summary>
+    public sealed class WealthKnower
+    {
+        public int Person;       // the social cast's index
+        public int Since;        // the day of the night
+        public KnowerState State;
+        public int Paid;         // payments taken in all
+        public int LastPaid;     // the day of the last
+        public int LastPrice;    // ... and its sum, today's whole money when it was paid
+        public int NextDemand;   // the first day they may come back for more (0: they will not)
+        public int AskedDay;     // the day the player's last offer was turned down (0: none)
+        public int HushUntil;    // the last day a payment holds
+        public int Demand;       // the sum they are asking now (0: no ask waits)
+        public int DemandDay;    // the day they asked
+    }
+
+    /// <summary>A rival tycoon's secret: when they next think of paying for one, and when one that did not hold comes out.</summary>
+    public sealed class WealthRival
+    {
+        public int Tycoon;       // 0 to 2
+        public int NextLook;     // the first day they may think of it
+        public int TalkDay;      // the day a secret that did not hold comes out (0: none); the paper prints it the morning after
+        public int Paid;         // what they paid for it, today's whole money
     }
 
     /// <summary>
@@ -27,8 +64,42 @@ namespace RealLifeOverhaul.Wealth
         public int Seed;                 // chosen once a save (0: not yet)
         public int LastDay;              // the last day the director's day pass was made for
         public int LastAsk;              // the day of the last ask that used the player's one offer (0: none): one in 14 days over the whole cast
+        public int LastTalk;             // the day of the last time somebody's talk reached the player's name (stage two)
         public readonly List<PersonWealth> People = new List<PersonWealth>(16);
-        public readonly List<string> Kept = new List<string>(2);   // parts of the line this version does not know, as read ("k:...")
+        public readonly List<WealthKnower> Knowers = new List<WealthKnower>(4);
+        public readonly List<WealthRival> Rivals = new List<WealthRival>(3);
+        public readonly List<string> Kept = new List<string>(2);   // parts of the line this version does not know, as read
+
+        /// <summary>The record of the night a person knows of, or null.</summary>
+        public WealthKnower KnowerOf(int person)
+        {
+            for (int i = 0; i < Knowers.Count; i++)
+            {
+                if (Knowers[i].Person == person)
+                {
+                    return Knowers[i];
+                }
+            }
+            return null;
+        }
+
+        public WealthRival RivalOf(int tycoon, bool create)
+        {
+            for (int i = 0; i < Rivals.Count; i++)
+            {
+                if (Rivals[i].Tycoon == tycoon)
+                {
+                    return Rivals[i];
+                }
+            }
+            if (!create || tycoon < 0 || tycoon >= WealthCatalogue.TycoonsMost)
+            {
+                return null;
+            }
+            var r = new WealthRival { Tycoon = tycoon };
+            Rivals.Add(r);
+            return r;
+        }
 
         public PersonWealth PersonOf(int person, bool create)
         {

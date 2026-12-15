@@ -23,6 +23,11 @@ internal static partial class Program
         public int OfferPerson = -1, OfferKind, OfferAmount, OfferMinutes;
         public long Paid;
         public float AffectionGiven, TrustGiven;
+        public bool NightsAreOn = true;
+        public int Recog = 60, Dents, GossipLost;
+        public readonly List<string> Told = new List<string>();
+        public long[] RivalWorths = { -1, -1, -1 };
+        public long RivalFloor;
 
         public bool On => IsOn;
         public int Day => Today;
@@ -97,7 +102,26 @@ internal static partial class Program
             return true;
         }
 
+        public bool OfferIs(int person) => OfferPerson == person;
+
         public void Log(string line) => Logs.Add(line);
+
+        public bool KnowersOn => NightsAreOn;
+        public int Recognition => Recog;
+        public void Dent(int points) => Dents += points;
+        public void Gossip(int lost, int gained) => GossipLost += lost;
+        public void Gossiped(int person, int nightDay) => Told.Add(person + ":" + nightDay);
+        public long RivalWorth(int tycoon) => tycoon >= 0 && tycoon < RivalWorths.Length ? RivalWorths[tycoon] : -1L;
+
+        public long RivalPay(int tycoon, long amount)
+        {
+            long can = Math.Max(0L, RivalWorths[tycoon] - RivalFloor);
+            long left = Math.Min(amount, can);
+            RivalWorths[tycoon] -= left;
+            return left;
+        }
+
+        public string RivalName(int tycoon) => "Tycoon " + tycoon;
 
         public SocialPerson Add(int closeness, SocialTrait traits = SocialTrait.None, int age = 30, SocialOrigin origin = SocialOrigin.Neighbour, SocialStage stage = SocialStage.Acquaintance)
         {
@@ -120,6 +144,9 @@ internal static partial class Program
         WealthLeanChecks();
         WealthHospitalChecks();
         WealthStoreChecks();
+        WealthPaidChecks();
+        WealthHushChecks();
+        WealthRivalChecks();
         WealthSourceChecks();
         WealthTextChecks();
     }
@@ -565,8 +592,8 @@ internal static partial class Program
         Check(WealthStore.Read("not mine", out _) == null && WealthStore.Read("", out _) == null && WealthStore.Read("v=x^h:1", out _) == null, "wealth save: a line that is not this feature's is not read");
         WealthState empty = WealthStore.Read(WealthStore.Write(new WealthState()), out _);
         Check(empty != null && empty.People.Count == 0 && empty.Seed == 0, "wealth save: an empty state round trips, and a save without the line starts empty (the director makes the seed)");
-        WealthState kept = WealthStore.Read(line + "^k:1|2|3^r:9;8", out _);
-        Check(kept.Kept.Count == 2 && WealthStore.Write(kept).EndsWith("^k:1|2|3^r:9;8", StringComparison.Ordinal), "wealth save: a part this version does not know is kept as it was and written back");
+        WealthState kept = WealthStore.Read(line + "^y:1|2|3^z:9;8", out _);
+        Check(kept.Kept.Count == 2 && WealthStore.Write(kept).EndsWith("^y:1|2|3^z:9;8", StringComparison.Ordinal), "wealth save: a part this version does not know is kept as it was and written back");
         WealthState wild = WealthStore.Read("v=1^h:5|-9|-4^p:3|-5|9999|9999|-4|-1|99|99|-3|99|-8;4000|1;-2|1;3|1|1|1|1|1;3|7", out _);
         PersonWealth w3 = wild.PersonOf(3, false);
         Check(wild.LastDay == 0 && wild.LastAsk == 0 && w3 != null && w3.Start == 0 && w3.AffDone == 100 && w3.TrustDone == 30 && w3.Gifts == 0 && w3.LastTier == 4 && w3.Hints == 3 && w3.HintDue == 0 && w3.HintTier == 4
@@ -602,7 +629,11 @@ internal static partial class Program
 
     private static void WealthSourceChecks()
     {
-        string[] free = { "WealthCatalogue.cs", "WealthRules.cs", "WealthRules.Gift.cs", "WealthState.cs", "WealthStore.cs", "IWealthWorld.cs", "WealthDesk.cs", "WealthDesk.Gift.cs", "WealthDesk.Day.cs", "WealthKeys.cs" };
+        string[] free =
+        {
+            "WealthCatalogue.cs", "WealthRules.cs", "WealthRules.Gift.cs", "WealthRules.Paid.cs", "WealthRules.Hush.cs", "WealthState.cs", "WealthStore.cs", "IWealthWorld.cs", "WealthDesk.cs",
+            "WealthDesk.Gift.cs", "WealthDesk.Day.cs", "WealthDesk.Paid.cs", "WealthDesk.Hush.cs", "WealthDesk.Days.cs", "WealthKeys.cs"
+        };
         bool gameFree = free.All(f =>
         {
             string t = ModSource(@"Wealth\" + f);
@@ -617,7 +648,7 @@ internal static partial class Program
             clean &= !text.Contains("TODO") && !text.Contains("NotImplemented") && !text.Contains("ProjectSettings") && !text.Contains("Update()") && !text.Contains("FindObjectsByType") && !text.Contains("GameManager.ChangeMoney");
             narrow &= !text.Split('\n').Any(l => l.TrimEnd('\r').Length > 200);
         }
-        Check(folder.Length >= 15 && clean && narrow, "wealth sources: the feature's files have no stub, no per-frame code, no scene search, no money booked outside the one call and no line over 200 columns");
+        Check(folder.Length >= 20 && clean && narrow, "wealth sources: the feature's files have no stub, no per-frame code, no scene search, no money booked outside the one call and no line over 200 columns");
         string game = ModSource(@"Wealth\WealthGame.cs");
         Check(game.Contains("BizBooks.Book(-(float)amount, new TransactionInfo(key), null, null, force: false, showNotification: false)") && game.Contains("amount > SpareNow || amount > int.MaxValue / 2")
               && CountOfText(game, "BizBooks.Book(") == 1, "wealth sources: money leaves through the one booking call, from the cash over the investors' floor only");
@@ -629,10 +660,10 @@ internal static partial class Program
               && wiring.IndexOf("WealthLinks.Disconnect", StringComparison.Ordinal) < wiring.IndexOf("GivingLinks.Disconnect", StringComparison.Ordinal), "wealth sources: wealth is connected after giving and disconnected before it");
         string links = ModSource(@"Wiring\Wiring.WealthLinks.cs");
         int at = links.IndexOf("internal static void Connect()", StringComparison.Ordinal), until = links.IndexOf("internal static void Disconnect()", StringComparison.Ordinal);
-        string connect = links.Substring(at, until - at), disconnect = links.Substring(until, 500);
+        string connect = links.Substring(at, until - at), disconnect = links.Substring(until, 800);
         bool symmetric = Regex.Matches(connect, @"(\w+\.\w+) = ").Cast<Match>().All(m => disconnect.Contains(m.Groups[1].Value + " = null") || (disconnect.Contains("WealthBridges.Reset()")
-            && m.Groups[1].Value.StartsWith("WealthBridges", StringComparison.Ordinal)));
-        Check(symmetric && connect.Contains("DoctorFast.Offer = ") && connect.Contains("SocialPhone.WealthAsk = ") && links.Contains("Settings.Wealth") && CountOfText(links, "catch (Exception e)") >= 4,
+            && m.Groups[1].Value.StartsWith("WealthBridges", StringComparison.Ordinal)) || (m.Groups[1].Value == "News.Extra" && disconnect.Contains("News.Extra = _paperBefore")));
+        Check(symmetric && connect.Contains("DoctorFast.Offer = ") && connect.Contains("SocialPhone.WealthAsk = ") && links.Contains("Settings.Wealth") && CountOfText(links, "catch (Exception e)") >= 8 && connect.Contains("LoveLinks.NightKnown = ") && connect.Contains("News.Extra = Paper"),
             "wealth sources: every delegate set at connect is put back at disconnect, each reads its option on every call and each has its fault catch");
         string routines = ModSource(@"Home\HomeDirector.Routines.cs");
         string wait = ModSource(@"Home\WaitingRoomActivity.cs");
@@ -689,7 +720,8 @@ internal static partial class Program
     {
         string[] sources =
         {
-            @"Wealth\WealthDesk.cs", @"Wealth\WealthDesk.Gift.cs", @"Wealth\WealthDesk.Day.cs", @"Wealth\WealthKeys.cs", @"Wealth\WealthText.cs", @"Wealth\WealthTalk.cs", @"Wealth\WealthDirector.cs",
+            @"Wealth\WealthDesk.cs", @"Wealth\WealthDesk.Gift.cs", @"Wealth\WealthDesk.Day.cs", @"Wealth\WealthDesk.Paid.cs", @"Wealth\WealthDesk.Hush.cs", @"Wealth\WealthDesk.Days.cs", @"Social\PersonDialog.cs",
+            @"Wealth\WealthKeys.cs", @"Wealth\WealthText.cs", @"Wealth\WealthTalk.cs", @"Wealth\WealthDirector.cs",
             @"Wealth\WealthDirector.Tests.cs", @"Wealth\WealthGuide.cs", @"Wealth\WealthGame.cs", @"Social\PersonDialog.Wealth.cs", @"Social\PeopleDialog.cs", @"Home\HomeDirector.Routines.cs"
         };
         var keys = new HashSet<string>();
@@ -703,7 +735,10 @@ internal static partial class Program
         Dictionary<string, string> en = LocaleFile("en");
         IEnumerable<string> pools = WealthKeys.Thanks.SelectMany(t => t).Concat(WealthKeys.Hint.SelectMany(t => t)).Concat(WealthKeys.Ask.SelectMany(t => t)).Concat(WealthKeys.TierAsk)
             .Concat(WealthKeys.TierButton).Concat(WealthKeys.GoldSmall).Concat(WealthKeys.GoldBig).Concat(WealthKeys.Romantic).Concat(WealthKeys.Kind).Concat(WealthKeys.Mended).Concat(WealthKeys.Full)
-            .Concat(WealthKeys.TooMuch).Concat(WealthKeys.Offended).Concat(WealthKeys.Cross);
+            .Concat(WealthKeys.TooMuch).Concat(WealthKeys.Offended).Concat(WealthKeys.Cross).Concat(WealthKeys.PaidAsk).Concat(WealthKeys.PaidButton).Concat(WealthKeys.PaidTakesMood).Concat(WealthKeys.PaidTakesBusy)
+            .Concat(WealthKeys.PaidDeclines).Concat(WealthKeys.PaidOffended).Concat(WealthKeys.PaidExpects).Concat(WealthKeys.HushAsk).Concat(WealthKeys.HushButton).Concat(WealthKeys.HushTakes)
+            .Concat(WealthKeys.HushDeclines).Concat(WealthKeys.HushOffended).Concat(WealthKeys.HushExposes).Concat(WealthKeys.KnowerTold).Concat(WealthKeys.DemandText).Concat(WealthKeys.DemandAsk)
+            .Concat(WealthKeys.DemandPaid).Concat(WealthKeys.DemandLast).Concat(WealthKeys.DemandTalked).Concat(WealthKeys.DemandLetGo).Concat(WealthKeys.PaperRival);
         foreach (string k in pools)
         {
             keys.Add(k);
@@ -713,7 +748,7 @@ internal static partial class Program
             keys.Add(k);
         }
         List<string> lacking = keys.Where(k => !en.TryGetValue(k, out string v) || string.IsNullOrWhiteSpace(v)).ToList();
-        Check(keys.Count > 90 && lacking.Count == 0, "wealth texts: all " + keys.Count + " keys are in English (" + (lacking.Count > 0 ? lacking[0] : "none missing") + ")");
+        Check(keys.Count > 170 && lacking.Count == 0, "wealth texts: all " + keys.Count + " keys are in English (" + (lacking.Count > 0 ? lacking[0] : "none missing") + ")");
         List<string> marks = keys.Where(k => en.TryGetValue(k, out string v) && (v.Contains("!") || v.Contains("—") || v.Contains("–") || v.Contains(" - ") || v.Contains(";"))).ToList();
         Check(marks.Count == 0, "wealth texts: no exclamation mark, dash or semicolon (" + string.Join(", ", marks.Take(3)) + ")");
         List<string> tooLong = keys.Where(k => !k.StartsWith("reallife_guide_wealth", StringComparison.Ordinal) && en.TryGetValue(k, out string v) && v.Length > 240).ToList();
@@ -723,7 +758,11 @@ internal static partial class Program
         string label = en["reallife_wealth_enabled"], tip = en["reallife_opt_tip_wealth"];
         Check(label.Split(' ').Length <= 9 && label.Length <= 60 && tip.Split(' ').Length <= 32 && tip.Length <= 190 && !new[] { "tier", "pool", "feature", "toggle", "bridge" }.Any(b => label.ToLowerInvariant().Contains(b)),
             "wealth texts: the option's label is at most 9 words and 60 characters, its tip at most 32 words and 190, and it uses none of the banned words");
-        string[] tests = { "reallife_wealth_test_btn_gift", "reallife_wealth_test_btn_hint", "reallife_wealth_test_btn_fast", "reallife_wealth_test_btn_back" };
+        string[] tests =
+        {
+            "reallife_wealth_test_btn_gift", "reallife_wealth_test_btn_hint", "reallife_wealth_test_btn_fast", "reallife_wealth_test_btn_back", "reallife_wealth_test_btn_paid", "reallife_wealth_test_btn_knower",
+            "reallife_wealth_test_btn_demand", "reallife_wealth_test_btn_rival"
+        };
         Check(tests.All(k => en[k].Split(' ').Length <= 13 && en[k].Length <= 80), "wealth texts: every test button is at most 13 words and 80 characters");
         // What each line is filled with.
         var fills = new Dictionary<string, string[]>
@@ -731,7 +770,12 @@ internal static partial class Program
             { "reallife_wealth_fast_body", new[] { "minutes", "price" } }, { "reallife_wealth_ask_tier_0", new[] { "first" } }, { "reallife_wealth_ask_tier_4", new[] { "first" } },
             { "reallife_wealth_people_given", new[] { "count", "days", "gift" } }, { "reallife_wealth_people_none", new[] { "first" } }, { "reallife_wealth_people_page", new[] { "first", "gifts" } },
             { "reallife_wealth_test_gift", new[] { "amount", "gift", "name" } }, { "reallife_wealth_test_refused", new[] { "gift", "name" } }, { "reallife_wealth_test_hint", new[] { "name" } },
-            { "reallife_wealth_test_fast", new[] { "amount" } }, { "reallife_wealth_gift_none", new[] { "first" } }
+            { "reallife_wealth_test_fast", new[] { "amount" } }, { "reallife_wealth_gift_none", new[] { "first" } }, { "reallife_wealth_paid_ask_0", new[] { "first" } }, { "reallife_wealth_paid_ask_2", new[] { "first" } },
+            { "reallife_wealth_hush_ask_1", new[] { "first" } }, { "reallife_wealth_paid_notice", new[] { "amount", "name" } }, { "reallife_wealth_hush_notice", new[] { "amount", "name" } },
+            { "reallife_wealth_hush_out", new[] { "name" } }, { "reallife_wealth_paid_talked", new[] { "name" } }, { "reallife_wealth_test_paid", new[] { "a", "b", "c", "name" } },
+            { "reallife_wealth_test_knower", new[] { "amount", "name" } }, { "reallife_wealth_test_rival", new[] { "amount", "rival" } }, { "reallife_wealth_paper_rival_1", new[] { "amount", "rival" } },
+            { "reallife_wealth_paper_rival_2", new[] { "amount", "rival" } }, { "reallife_wealth_paper_rival_3", new[] { "amount", "rival" } }, { "reallife_wealth_hush_page", new[] { "first", "night" } },
+            { "reallife_wealth_hush_page_knows", new[] { "first" } }
         };
         var wrong = new List<string>();
         foreach (string code in ModLanguages.All)

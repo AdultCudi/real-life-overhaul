@@ -59,7 +59,30 @@ namespace RealLifeOverhaul.Wealth
         /// <summary>A text from somebody of the cast, by the social life's own texts and their limits (quiet hours, texts off, one a day). False if it was not sent.</summary>
         bool Text(SocialPerson person, string key, params string[] pairs);
 
+        /// <summary>Whether the ask in the one place is this person's.</summary>
+        bool OfferIs(int person);
+
         /// <summary>One line of the log, written only with Developer diagnostics on.</summary>
         void Log(string line);
+
+        // ---- paid silence and the rivals (stage two)
+
+        /// <summary>Whether a night while taken has anybody who knows of it: the love life's option for nights is on and the clock is the player's own.</summary>
+        bool KnowersOn { get; }
+
+        /// <summary>How well the city knows the player, 0 to 100 (Standing); -1 while Standing is off.</summary>
+        int Recognition { get; }
+
+        /// <summary>A person's talk takes a few points of business standing, and a few per mille of Flare's followers.</summary>
+        void Dent(int points);
+        void Gossip(int lost, int gained);
+
+        /// <summary>The person who knows of the night of that day tells it: the love life does what a night that got around does.</summary>
+        void Gossiped(int person, int nightDay);
+
+        /// <summary>A rival tycoon's worth in whole money (-1 while they are not forward, are out, or the rivals rest in a session), what they pay (what really left them), their name.</summary>
+        long RivalWorth(int tycoon);
+        long RivalPay(int tycoon, long amount);
+        string RivalName(int tycoon);
     }
 }

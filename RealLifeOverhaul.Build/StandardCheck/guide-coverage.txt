@@ -16,7 +16,7 @@ desk-sessions	reallife_guide_living	desk sessions and the living economy's maste
 game-studio	reallife_guide_studio,reallife_guide_tech_people	the game studio rebuilt
 flare-city	reallife_guide_flare_city	Flare connected to the city's residents
 giving	reallife_guide_giving	charities, gifts and loans
-wealth	reallife_guide_wealth	gifts and the hospital's fast lane
+wealth	reallife_guide_wealth	gifts, paid plans, paid silence and the hospital's fast lane
 insurance	reallife_guide_insurance	cover for cars, health, homes and businesses
 health	reallife_guide_health	illness, the doctor, hospital stays, health plans and sick leave
 parking-spaces	reallife_guide_parking_spaces	a parking space bought or rented in a building's car park
