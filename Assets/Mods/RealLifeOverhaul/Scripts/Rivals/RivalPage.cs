@@ -274,6 +274,11 @@ namespace RealLifeOverhaul.Rivals
             if (director.HoldingShares(who, out long held, out long most, out long _, out int mid))
             {
                 box.Row("reallife_rival_label_holding", RivalText.Fill("reallife_rival_holding_value", "held", RivalText.N(held), "most", RivalText.N(most), "price", RivalText.MoneyCents(mid)));
+                string board = director.BoardLine(who);   // (empty with the option off)
+                if (board.Length > 0)
+                {
+                    box.Row("reallife_rival_label_board", board);
+                }
             }
             else
             {
@@ -288,9 +293,13 @@ namespace RealLifeOverhaul.Rivals
             var can = new bool[(int)RivalCounter.Count];
             for (int k = 0; k < (int)RivalCounter.Count; k++)
             {
+                if (k == (int)RivalCounter.Board && !Settings.RivalsBoard)
+                {
+                    continue;   // (a seat is not an answer there is while its option is off)
+                }
                 RivalWhy why = director.CanCounter(who, (RivalCounter)k, out long cost);
                 can[k] = why == RivalWhy.None;
-                box.RowWords(RivalText.CounterName((RivalCounter)k), can[k] ? RivalText.Money(cost) : RivalText.Why(why), can[k] ? CellTone.Plain : CellTone.Yellow);
+                box.RowWords(RivalText.CounterName((RivalCounter)k), can[k] ? RivalText.CostWords((RivalCounter)k, cost) : RivalText.Why(why), can[k] ? CellTone.Plain : CellTone.Yellow);
             }
             UnityEngine.Transform first = null, second = null;
             for (int k = 0; k < (int)RivalCounter.Count; k++)
@@ -368,6 +377,10 @@ namespace RealLifeOverhaul.Rivals
                 {
                     holding = d.Holding, cost = RivalText.Money(cost), back = RivalText.Money(back), days = RivalCatalogue.BreakUpDays.ToString()
                 });
+            }
+            else if (kind == RivalCounter.Board)
+            {
+                body = "reallife_rival_confirm_board".Localize(new { holding = d.Holding, rival = d.Name, needed = RivalText.Percent(RivalCatalogue.BoardBp) });
             }
             else
             {

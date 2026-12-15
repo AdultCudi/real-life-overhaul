@@ -19,9 +19,15 @@ namespace RealLifeOverhaul.Rivals
         public bool Listed;                    // their holding is on the stock market here: read again from the market each day
         public long BreakUp;                   // the break-up money of their holding still to come to the player (taken over)
         public int BreakUpDay;                 // ...on this day
-        public readonly int[] CounterDay = { -1000, -1000, -1000, -1000, -1000 };   // the day each counter was last used against them
+        public readonly int[] CounterDay = { -1000, -1000, -1000, -1000, -1000, -1000 };   // the day each counter was last used against them
+        public int BoardSince = -1;            // the first day of the run of rivals' days the player's stake in their holding stood at the seat's least; -1 while it does not
+        public int BoardDay = -1;              // the day the player took a seat on their board; -1 while they have none
+        public int BoardRestUntil;             // no seat before this day (the board closed ranks after a seat was lost by selling)
 
         public bool Active => ActiveDay >= 0 && DefeatedDay < 0;
+
+        /// <summary>The player holds a seat on this tycoon's board (whether the option lets it count is <see cref="RivalRules.Seated"/>'s to say).</summary>
+        public bool Seated => Active && BoardDay >= 0;
         public TycoonDef Def => RivalCatalogue.Tycoons[RivalCatalogue.Clamp(Index, 0, RivalCatalogue.TycoonCount - 1)];
     }
 
@@ -144,6 +150,7 @@ namespace RealLifeOverhaul.Rivals
         public bool Paper;                     // the City Ledger prints
         public bool PlayerCut;                 // the player has a price cut on (DaySeries): the rivals answer it in kind
         public bool PlayerCampaign;            // the player has a campaign running on Flare: the rivals answer it in the paper
+        public bool Board;                     // the option for a seat on a tycoon's board is on: a seated tycoon makes no move
         public readonly List<RivalShop> Shops = new List<RivalShop>(16);
 
         public void Clear()
@@ -154,7 +161,7 @@ namespace RealLifeOverhaul.Rivals
             Level = 1000;
             Cycle = 1;
             FirstFrom = RivalCatalogue.TierFrom[1];
-            Listed = Market = Staff = Issues = Court = Paper = PlayerCut = PlayerCampaign = false;
+            Listed = Market = Staff = Issues = Court = Paper = PlayerCut = PlayerCampaign = Board = false;
             Shops.Clear();
         }
     }

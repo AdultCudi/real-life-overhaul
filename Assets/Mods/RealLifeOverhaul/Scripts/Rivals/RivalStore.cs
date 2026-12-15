@@ -12,7 +12,8 @@ namespace RealLifeOverhaul.Rivals
     ///   reallife:rivals
     ///     RV|version|seed|start|settled|next move|next id|tier|player worth|player a week ago|week day|top day
     ///     T|index|worth|a week ago|came forward|taken over|quiet until|slow until|barred until|last move|stake day|bid day|
-    ///        listed|outbid day,poach day,press day,lobby day,takeover day|break-up money|break-up day
+    ///        listed|outbid day,poach day,press day,lobby day,takeover day,board day|break-up money|break-up day|board since|board seat day|board rest until
+    ///                                                      (the last three are newer: an older line loads with no seat, an older reader skips them and the sixth counter day)
     ///     M|id|tycoon|kind|state|announced|comes|ends|amount|second|rented|test|place|name|district|type|who   a move
     ///     C|id|tycoon|kind|day|cost|move                                                                       a counter
     ///     O|move|tycoon|district|type|next hire|hires|let go|raises|renewals|holds|rent paid|wages paid|lease|crew|seat|let go ids
@@ -72,6 +73,7 @@ namespace RealLifeOverhaul.Rivals
                 }
                 Join(b, t.BreakUp);
                 Join(b, t.BreakUpDay);
+                Join(b, t.BoardSince, t.BoardDay, t.BoardRestUntil);
             }
             for (int i = 0; i < f.Moves.Count; i++)
             {
@@ -253,6 +255,12 @@ namespace RealLifeOverhaul.Rivals
             {
                 t.BreakUp = Math.Max(0L, L(c, 14));
                 t.BreakUpDay = I(c, 15);
+            }
+            if (c.Length > 18)
+            {
+                t.BoardSince = I(c, 16);
+                t.BoardDay = I(c, 17);
+                t.BoardRestUntil = I(c, 18);
             }
         }
 

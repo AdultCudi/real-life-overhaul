@@ -225,6 +225,7 @@ namespace RealLifeOverhaul.Rivals
         {
             RivalGame.Read(_world);
             Holdings();
+            BoardPass(day);
             RivalDayReport r = RivalRules.Day(_file, _world, day, Strength);
             for (int i = 0; i < _file.Tycoons.Length; i++)
             {

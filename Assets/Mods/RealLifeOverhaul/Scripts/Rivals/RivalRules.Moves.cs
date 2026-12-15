@@ -19,7 +19,7 @@ namespace RealLifeOverhaul.Rivals
             for (int k = 0; k < count; k++)
             {
                 Tycoon t = f.Tycoons[(start + k) % count];
-                if (!t.Active || day < t.QuietUntil)
+                if (!t.Active || day < t.QuietUntil || Seated(f, t, w))   // (a tycoon the player sits on the board of makes no move: the draw falls on the others)
                 {
                     continue;
                 }

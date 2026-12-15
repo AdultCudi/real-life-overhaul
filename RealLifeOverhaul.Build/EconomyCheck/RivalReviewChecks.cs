@@ -108,9 +108,9 @@ internal static partial class Program
         int released = director.IndexOf("private void Released(", StringComparison.Ordinal);
         string releasedBody = released > 0 ? director.Substring(released, Math.Min(260, director.Length - released)) : string.Empty;
         Check(releasedBody.Contains("RivalBridges.Revalue?.Invoke();") && counters.Contains("Released(null);")
-              && tests.Split(new[] { "Released(null);" }, StringSplitOptions.None).Length == 3 && director.Contains("Released(null);   // (the businesses")
+              && tests.Split(new[] { "Released(null);" }, StringSplitOptions.None).Length == 4 && director.Contains("Released(null);   // (the businesses")
               && director.Contains("Released(null);   // (the rivals' businesses and their buying up"),
-            "rivals review (sources): the buildings' prices are written again with the customers on a takeover, the test takeover, the tests put back, the rivals stopping, and a rest starting or ending");
+            "rivals review (sources): the buildings' prices are written again with the customers on a takeover, the test takeover, the test seat, the tests put back, the rivals stopping, and a rest starting or ending");
         int day = director.IndexOf("RivalRules.Day(_file, _world", StringComparison.Ordinal);
         int came = director.IndexOf("CameForward(_file.Tycoons[i], day);", day, StringComparison.Ordinal);
         int orphans = director.IndexOf("Orphans();", day, StringComparison.Ordinal);

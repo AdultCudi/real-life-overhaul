@@ -71,7 +71,7 @@ namespace RealLifeOverhaul.Rivals
         /// </summary>
         public static RivalCounterNote Counter(RivalFile f, int tycoon, RivalCounter kind, int day, long cost, int level)
         {
-            if (kind == RivalCounter.Takeover || CanCounter(f, tycoon, kind, day, out RivalMove target) != RivalWhy.None)
+            if (kind == RivalCounter.Takeover || kind == RivalCounter.Board || CanCounter(f, tycoon, kind, day, out RivalMove target) != RivalWhy.None)
             {
                 return null;
             }
@@ -159,6 +159,8 @@ namespace RealLifeOverhaul.Rivals
         {
             Tycoon t = f.Tycoons[tycoon];
             t.DefeatedDay = day;
+            t.BoardDay = -1;
+            t.BoardSince = -1;
             t.Listed = false;
             for (int i = 0; i < f.Moves.Count; i++)
             {

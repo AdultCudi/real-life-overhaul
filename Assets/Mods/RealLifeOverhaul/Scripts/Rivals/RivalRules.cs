@@ -12,7 +12,11 @@ namespace RealLifeOverhaul.Rivals
         NoHolding = 4,  // a takeover: their holding is not on the stock market here
         Short = 5,      // a takeover: the player does not hold the most of it one holder may have
         Money = 6,      // the player has not the money
-        Count = 7
+        BoardShort = 7, // a board seat: the player holds less of their holding than the seat's least
+        BoardWait = 8,  // ...holds enough, but has not for a week yet
+        BoardHeld = 9,  // ...already has the seat
+        BoardClosed = 10, // ...lost the seat lately: the board has closed ranks
+        Count = 11
     }
 
     /// <summary>What one day did, for the director to tell the player.</summary>
@@ -275,6 +279,9 @@ namespace RealLifeOverhaul.Rivals
                 t.LastMoveDay += t.LastMoveDay >= 0 ? skipped : 0;
                 t.StakeDay += t.StakeDay >= 0 ? skipped : 0;
                 t.BidDay += t.BidDay >= 0 ? skipped : 0;
+                t.BoardSince += t.BoardSince >= 0 ? skipped : 0;
+                t.BoardDay += t.BoardDay >= 0 ? skipped : 0;
+                t.BoardRestUntil += t.BoardRestUntil > f.SettledDay - skipped ? skipped : 0;
                 for (int k = 0; k < t.CounterDay.Length; k++)
                 {
                     t.CounterDay[k] += t.CounterDay[k] >= 0 ? skipped : 0;

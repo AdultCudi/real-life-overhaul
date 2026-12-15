@@ -38,17 +38,20 @@ namespace RealLifeOverhaul.Rivals
 
         private static readonly string[] PaperDoneKeys =
         {
-            "reallife_rival_paper_done_outbid", "reallife_rival_paper_done_poach", "reallife_rival_paper_done_press", "reallife_rival_paper_done_lobby", "reallife_rival_paper_done_takeover"
+            "reallife_rival_paper_done_outbid", "reallife_rival_paper_done_poach", "reallife_rival_paper_done_press", "reallife_rival_paper_done_lobby", "reallife_rival_paper_done_takeover",
+            "reallife_rival_paper_done_board"
         };
 
         private static readonly string[] CounterDoneKeys =
         {
-            "reallife_rival_done_outbid", "reallife_rival_done_poach", "reallife_rival_done_press", "reallife_rival_done_lobby", "reallife_rival_done_takeover"
+            "reallife_rival_done_outbid", "reallife_rival_done_poach", "reallife_rival_done_press", "reallife_rival_done_lobby", "reallife_rival_done_takeover",
+            "reallife_rival_done_board"
         };
 
         private static readonly string[] CounterAboutKeys =
         {
-            "reallife_rival_about_outbid", "reallife_rival_about_poach", "reallife_rival_about_press", "reallife_rival_about_lobby", "reallife_rival_about_takeover"
+            "reallife_rival_about_outbid", "reallife_rival_about_poach", "reallife_rival_about_press", "reallife_rival_about_lobby", "reallife_rival_about_takeover",
+            "reallife_rival_about_board"
         };
 
         // Each tycoon's lines, by index: one closing the paper's pieces about them, one as they come forward.
@@ -60,7 +63,8 @@ namespace RealLifeOverhaul.Rivals
 
         private static readonly string[] WhyKeys =
         {
-            null, "reallife_rival_why_out", "reallife_rival_why_rest", "reallife_rival_why_nothing", "reallife_rival_why_no_holding", "reallife_rival_why_short", "reallife_rival_why_money"
+            null, "reallife_rival_why_out", "reallife_rival_why_rest", "reallife_rival_why_nothing", "reallife_rival_why_no_holding", "reallife_rival_why_short", "reallife_rival_why_money",
+            "reallife_rival_why_board_short", "reallife_rival_why_board_wait", "reallife_rival_why_board_held", "reallife_rival_why_board_closed"
         };
 
         public static string T(string key)
@@ -159,6 +163,42 @@ namespace RealLifeOverhaul.Rivals
         }
 
         public static string PaperCameKey(RivalMoveKind kind) => PaperCameKeys[RivalCatalogue.Clamp((int)kind, 0, PaperCameKeys.Length - 1)];
+        /// <summary>
+        /// Where the player stands on a tycoon's board, in one line for both pages: the stake against the least, the wait, the seat held, or the board's closed doors.
+        /// <paramref name="day"/> is the day the seat can be asked (waiting) or the day the board opens again (closed). Empty where there is no seat to speak of.
+        /// </summary>
+        public static string BoardLine(RivalWhy why, int heldBp, int day)
+        {
+            string held = Percent(heldBp), needed = Percent(RivalCatalogue.BoardBp);
+            switch (why)
+            {
+                case RivalWhy.BoardShort:
+                    return Fill("reallife_rival_board_short", "held", held, "needed", needed);
+                case RivalWhy.BoardWait:
+                    return Fill("reallife_rival_board_wait", "held", held, "day", N(day));
+                case RivalWhy.None:
+                    return Fill("reallife_rival_board_ready", "held", held);
+                case RivalWhy.BoardHeld:
+                    return Fill("reallife_rival_board_held", "needed", needed);
+                case RivalWhy.BoardClosed:
+                    return Fill("reallife_rival_board_closed", "day", N(day));
+                default:
+                    return string.Empty;
+            }
+        }
+
+        /// <summary>What an answer costs in words: the money, or "No charge" for the seat on the board (its cost is the stake).</summary>
+        public static string CostWords(RivalCounter kind, long cost)
+        {
+            return kind == RivalCounter.Board ? T("reallife_rival_free") : Money(cost);
+        }
+
+        /// <summary>A share in basis points as a per cent ("3.1%", "5%"), never rounded up (<see cref="RivalRules.ShareTenths"/>).</summary>
+        public static string Percent(int bp)
+        {
+            return (RivalRules.ShareTenths(bp) / 10.0).ToString("0.#", Inv) + "%";
+        }
+
         public static string PaperDoneKey(RivalCounter kind) => PaperDoneKeys[RivalCatalogue.Clamp((int)kind, 0, PaperDoneKeys.Length - 1)];
 
         /// <summary>A move's names for its texts: the rival, the holding, the business, the district, the size and the day it comes.</summary>
