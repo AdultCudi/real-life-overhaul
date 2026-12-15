@@ -326,7 +326,7 @@ internal static partial class Program
             "bikes turn source: BikeMount writes the body's mass back only when the rules say so");
         Check(Regex.IsMatch(mount, @"private bool TurnFree => _rigidbody != null && \(_rigidbody\.constraints & RigidbodyConstraints\.FreezeRotation\) == 0;"),
             "bikes turn source: free to turn is no frozen turn in the body's constraints (the game's hold freezes every one)");
-        int kept = mounted.IndexOf("KeepMass();", StringComparison.Ordinal), on = mounted.IndexOf("BarsOn();", StringComparison.Ordinal);
+        int kept = mounted.IndexOf("KeepMass();", StringComparison.Ordinal), on = mounted.IndexOf("BarsTry();", StringComparison.Ordinal);
         int told = mounted.IndexOf("TurnCheck();", StringComparison.Ordinal);
         Check(kept > 0 && on > kept && told > on,
             "bikes turn source: getting on keeps the game's own values first, as the game has just let the bike go, then the bars box, then the check");

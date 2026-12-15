@@ -74,6 +74,29 @@ namespace RealLifeOverhaul.GameUi
             }
         }
 
+        /// <summary>The window on another canvas (the phone's full menu, which hides the HUD), at the size it has on the HUD's, or back on the HUD's with null.</summary>
+        public void Stand(Transform canvas)
+        {
+            if (_list == null || !_list.Alive)
+            {
+                return;
+            }
+            _list.MoveTo(canvas);
+            RectTransform window = _list.Window;
+            Transform parent = window != null ? window.parent : null;
+            Transform home = _list.Home;
+            if (window == null)
+            {
+                return;
+            }
+            // The game scales its own canvases alike, so this is 1 there; a canvas that has not been on screen yet has no size to go by.
+            float here = parent != null ? parent.lossyScale.x : 0f, there = home != null ? home.lossyScale.x : 0f;
+            window.localScale = parent != home && here > 0.001f && there > 0.001f ? Vector3.one * (there / here) : Vector3.one;
+        }
+
+        /// <summary>The window back on the HUD's canvas.</summary>
+        public void Home() => Stand(null);
+
         /// <summary>The window gone with its feature (the interface is rebuilt with the city); a later <see cref="Take"/> tries again.</summary>
         public void Destroy(Action<Exception> onError)
         {
