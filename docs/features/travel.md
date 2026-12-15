@@ -70,7 +70,7 @@ Times the hotel's own factor (Industry City and Lower Manhattan 0.85, Murray Hil
 Seven nights or more cost 0.8 of that every night, fourteen or more 0.72.
 On deposit the first night is paid at the desk and the rest, 5 % dearer, at checkout.
 Late checkout (16:00 instead of 11:00) is 30 % of a night, free in a luxury room.
-Eight stamps (one a night) are a free night worth up to 250.
+Eight stamps are a free night worth up to 250. A night is stamped as it begins, so a stay in progress counts; a package's nights give none.
 
 A hostel bed costs what the cheapest apartment rents for and sleeps worse, so it is a stopgap, never the better deal: a week of it (36 a night) is still dearer than renting in Industry City.
 A mid-range room costs a day's rent of a mid-sized apartment in the same district, a luxury room a day's rent of a large one, and a beach week about twelve days of the cashier job.

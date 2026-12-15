@@ -24,6 +24,26 @@ internal static partial class Program
             "travel fix: What's new has the paused room's line, with its fix mark, in some row of every language");
         TravelBoards();
         TravelDeparture();
+        TravelStamps();
+    }
+
+    // The loyalty card counted a stay's nights at checkout only, so a stay that was extended night by night showed no stamp however long it lasted. A night is stamped as
+    // it begins, once: how many of the stay's nights are on the card is saved with the room.
+    private static void TravelStamps()
+    {
+        string stay = ModSource(@"Travel\HotelStay.cs"), state = ModSource(@"Travel\TravelState.cs");
+        string stamp = MemberText(stay, "private static void Stamp()"), hour = MemberText(stay, "public void HourTick()"), leave = MemberText(stay, "public string CheckOutNow(bool atDesk)");
+        Check(stamp.Contains("int fresh = NightsBegun() - TravelState.Stamped;") && stamp.Contains("TravelState.Stamped += fresh;") && stamp.Contains("TravelState.Stamps += fresh;")
+              && stamp.IndexOf("if (TravelState.Package)", StringComparison.Ordinal) > stamp.IndexOf("TravelState.NightsEver += fresh;", StringComparison.Ordinal)
+              && stamp.IndexOf("if (TravelState.Package)", StringComparison.Ordinal) < stamp.IndexOf("TravelState.Stamps += fresh;", StringComparison.Ordinal),
+            "travel fix: a hotel night goes on the loyalty card once, and a package's night only into the total");
+        Check(hour.IndexOf("Stamp();", StringComparison.Ordinal) > 0 && hour.IndexOf("Stamp();", StringComparison.Ordinal) < hour.IndexOf("_sleeping", StringComparison.Ordinal),
+            "travel fix: a night that has begun is stamped within the hour, asleep or not, and not only at checkout");
+        Check(leave.Contains("Stamp();") && leave.IndexOf("Stamp();", StringComparison.Ordinal) < leave.IndexOf("TravelState.ClearRoom();", StringComparison.Ordinal)
+              && !leave.Contains("TravelState.Stamps +="),
+            "travel fix: checkout stamps what the hours have not, before the room is forgotten, and counts no night twice");
+        Check(state.Contains("Put(text, \"stamped\", Stamped);") && state.Contains("Stamped = Int(data, \"stamped\");") && MemberText(state, "public static void ClearRoom()").Contains("Stamped = 0;"),
+            "travel fix: the stay's stamped nights are saved, loaded and forgotten with the room");
     }
 
     // Faults found in Scripts/Travel's trips and rooms: a ticket's departure asked nothing again, the Hamptons weekend sold as a room with Hotels off, the grind

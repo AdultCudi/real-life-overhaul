@@ -1098,6 +1098,7 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Photos\PhotoSidecarFile.cs" Link="Mod\PhotoSidecarFile.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Photos\GalleryQuery.cs" Link="Mod\GalleryQuery.cs" />
     <Compile Include="..\Shared\ModLanguages.cs" Link="Shared\ModLanguages.cs" />
+    <Compile Include="..\Shared\SecondLook.cs" Link="Shared\SecondLook.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\UiTokens.cs" Link="Mod\UiTokens.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\UiColour.cs" Link="Mod\UiColour.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\UiFontMetrics.cs" Link="Mod\UiFontMetrics.cs" />

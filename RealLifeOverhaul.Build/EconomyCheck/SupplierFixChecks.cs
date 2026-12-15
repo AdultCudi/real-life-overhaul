@@ -27,6 +27,22 @@ internal static partial class Program
         SupplierEntryChecks();
         SupplierCostChecks();
         SupplierRenewedRulesChecks();
+        SupplierBagChecks();
+    }
+
+    // ---- 8. a shop's paper bags: the game books no sale of them, so no supplier could ever offer them, though without one at the till nobody buys
+
+    private static void SupplierBagChecks()
+    {
+        string game = ModSource(@"Suppliers\SupplierGame.cs");
+        string wants = MemberText(game, "public static void WantsOf(BuildingRegistration reg, List<ContractLine> into)"), most = MemberText(game, "private static int SoldMost()");
+        Check(wants.Contains("type.HasTag(TagRef.Businesstag.customersneedpaperbags)") && wants.Contains("Sold[PaperBag] = Math.Max(customers, 1);")
+              && wants.Contains("customers += Math.Max(0, day.totalCustomers);"),
+            "suppliers: a shop whose customers need paper bags wants one for each customer of the last seven days, a box at the least");
+        Check(wants.Contains("int kind = bags >= 0 && Names[i] == PaperBag ? bags : KindOf(Names[i]);") && wants.IndexOf("bags = SoldMost();", StringComparison.Ordinal)
+              < wants.IndexOf("Sold[PaperBag]", StringComparison.Ordinal),
+            "suppliers: the bags come with the kind of goods the shop sells most, read before they join the list, and none come where a supplier brings nothing else");
+        Check(most.Contains("string.CompareOrdinal(pair.Key, best) >= 0"), "suppliers: two goods sold as often are told apart by name, so every machine counts the bags with the same kind");
     }
 
     // ---- 7. a renewed contract runs by its buyer's rules from its first judgement

@@ -25,6 +25,7 @@ namespace RealLifeOverhaul
         public static int NightsSlept;
         public static bool InRoom;             // up in the room, its list open; a save made there reopens it
         public static bool Package;            // the room came with the Hamptons weekend
+        public static int Stamped;             // nights of this stay already on the loyalty card and in the total
 
         // Habits and limits.
         public static int WakeHour = 7;
@@ -127,7 +128,7 @@ namespace RealLifeOverhaul
         public static void ClearRoom()
         {
             HotelId = RoomId = null;
-            CheckInDay = Nights = Paid = Owed = NightRate = NightsSlept = 0;
+            CheckInDay = Nights = Paid = Owed = NightRate = NightsSlept = Stamped = 0;
             LateCheckout = InRoom = Package = false;
         }
 
@@ -173,6 +174,7 @@ namespace RealLifeOverhaul
             Put(text, "slept", NightsSlept);
             Put(text, "inroom", InRoom);
             Put(text, "package", Package);
+            Put(text, "stamped", Stamped);
             Put(text, "wake", WakeHour);
             Put(text, "stamps", Stamps);
             Put(text, "free", FreeNights);
@@ -254,6 +256,7 @@ namespace RealLifeOverhaul
             NightsSlept = Int(data, "slept");
             InRoom = Bool(data, "inroom");
             Package = Bool(data, "package");
+            Stamped = Int(data, "stamped");   // none in an older save: its stay's nights are stamped at the next hour
             WakeHour = Math.Min(Math.Max(Int(data, "wake", 7), 4), 12);
             Stamps = Int(data, "stamps");
             FreeNights = Int(data, "free");

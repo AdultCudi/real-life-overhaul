@@ -6,14 +6,13 @@ using RealLifeOverhaul.Economy;
 // ALL CHECKS PASSED or the count that failed.
 internal static partial class Program
 {
-    private static int _failed, _run;
     private static int _day;
     private static float _income;
     private static LegalStanding _legal;
 
     private static void Check(bool ok, string what)
     {
-        _run++;
+        bool told = !Counted(ok, what);   // counted there; a stopwatch that failed waits for a second look (Shared/SecondLook.cs)
         if (MemMode != 0)
         {
             _memWhat = what;
@@ -22,9 +21,9 @@ internal static partial class Program
                 MemSample();
             }
         }
-        if (!ok)
+        if (told)
         {
-            _failed++;
+            _counted++;
             Console.WriteLine("FAIL  " + what);
         }
     }

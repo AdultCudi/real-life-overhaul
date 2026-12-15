@@ -16,14 +16,11 @@ using RealLifeOverhaul.Nav;
 // planning's worth of ways costs), the game-free parts of the work against long frames (HitchCheck.cs), and getting out of the driving school's car (CarExitCheck.cs), and the furnished police station's walkways and cast (StationCheck.cs), and the tow truck's bed, pull and stand (TowCheck.cs), and the tech sector's buildings (TechSiteCheck.cs), and the empty shops made offices (OfficeConversionCheck.cs), and the fit-out of the mod's buildings (FitCheck.cs; with --fit it draws the plans), and whose a car is in a Going Public session and which car of the traffic pool may be put on the road (CarCheck.cs), and the first second after a save loads: the directors' first loads one a frame, and the loading screen counted as hidden (StartCheck.cs), and which way the player turns for sightseeing's selfie (SightseeingCheck.cs), and the work of the first minute after a load: slices of it a frame, the print a minimap picture is kept by, and the city's one road graph searched by several (LoadPaceCheck.cs).
 internal static partial class Program
 {
-    private static int _failed, _run;
-
     private static void Check(bool ok, string what)
     {
-        _run++;
-        if (!ok)
+        if (!Counted(ok, what))   // counted there; a stopwatch that failed waits for a second look (Shared/SecondLook.cs)
         {
-            _failed++;
+            _counted++;
             Console.WriteLine("FAIL  " + what);
         }
     }
