@@ -417,6 +417,33 @@ internal static partial class Program
         return words;
     }
 
+    // The listed texts of a language, in a table of their own.
+    private static Dictionary<string, string> ClockTable(Dictionary<string, string> words)
+    {
+        var table = new Dictionary<string, string>();
+        foreach (string key in UiClockTextRules.Keys)
+        {
+            if (words.TryGetValue(key, out string text))
+            {
+                table[key] = text;
+            }
+        }
+        return table;
+    }
+
+    // Whether a table holds each listed text once on the 12 hour clock, or word for word as the language has it.
+    private static bool ClockTableIs(Dictionary<string, string> table, Dictionary<string, string> words, bool twelve)
+    {
+        foreach (KeyValuePair<string, string> pair in table)
+        {
+            if (pair.Value != (twelve ? UiClockTextRules.Twelve(words[pair.Key]) : words[pair.Key]))
+            {
+                return false;
+            }
+        }
+        return table.Count > 0;
+    }
+
     private static void ClockTypedTextChecks()
     {
         Dictionary<string, string> en = ClockWords("en");
@@ -462,32 +489,26 @@ internal static partial class Program
         Check(unchanged && UiClockTextRules.Twelve(null) == null,
             "clock texts: a placeholder, a ratio, a figure with more digits beside it, an hour past 24 and a minute past 59 are left alone, and a text with no time is returned as it came");
 
-        var kept = new Dictionary<string, string>();
-        var table = new Dictionary<string, string>();
-        foreach (string key in UiClockTextRules.Keys)
-        {
-            table[key] = en[key];
-        }
-        foreach (string key in UiClockTextRules.Keys)
-        {
-            string turned = UiClockTextRules.Twelve(table[key]);
-            if (turned != table[key])
-            {
-                kept[key] = table[key];
-                table[key] = turned;
-            }
-        }
-        bool turnedAll = kept.Count == UiClockTextRules.Keys.Length;
-        foreach (KeyValuePair<string, string> pair in kept)
-        {
-            table[pair.Key] = pair.Value;
-        }
-        bool back = true;
-        foreach (string key in UiClockTextRules.Keys)
-        {
-            back &= table[key] == en[key];
-        }
-        Check(turnedAll && back, "clock texts: every listed text is turned in English, and putting the kept originals back gives each word for word");
+        // The tables as the game holds them: turned, asked again with the same tables (a change of the units), off, on again, and with a table made anew.
+        var kept = new Dictionary<(string, string), UiClockTextRules.Written>();
+        var tables = new Dictionary<string, Dictionary<string, string>> { ["en"] = ClockTable(en), ["none"] = null };
+        int turnedCount = UiClockTextRules.Set(tables, kept, true);
+        bool turnedAll = turnedCount == UiClockTextRules.Keys.Length && kept.Count == turnedCount && ClockTableIs(tables["en"], en, true);
+        int again = UiClockTextRules.Set(tables, kept, true) + UiClockTextRules.Set(tables, kept, true);
+        Check(turnedAll && again == 0 && ClockTableIs(tables["en"], en, true) && tables["en"]["reallife_civic_vote_closed"].Contains("07:00 AM to 08:00 PM"),
+            "clock texts: every listed text is turned in English, and asked again after a change of the units (the same tables) none is turned a second time");
+        int back = UiClockTextRules.Set(tables, kept, false);
+        Check(back == turnedCount && kept.Count == 0 && ClockTableIs(tables["en"], en, false) && UiClockTextRules.Set(tables, kept, false) == 0,
+            "clock texts: the option turned off puts each text back word for word, whether or not the game has said in between that its language changed");
+        UiClockTextRules.Set(tables, kept, true);
+        tables["en"] = ClockTable(en);   // a change of the language: the game's table is a new one
+        tables["pt"] = ClockTable(ClockWords("pt"));
+        int anew = UiClockTextRules.Set(tables, kept, true);
+        Check(anew > turnedCount && ClockTableIs(tables["en"], en, true) && ClockTableIs(tables["pt"], ClockWords("pt"), true),
+            "clock texts: the texts of tables made anew are turned from what is in them, in each language");
+        UiClockTextRules.Set(tables, kept, true);
+        UiClockTextRules.Set(tables, kept, false);
+        Check(ClockTableIs(tables["en"], en, false) && ClockTableIs(tables["pt"], ClockWords("pt"), false), "clock texts: ...and are put back word for word in each language");
 
         string[] languages = { "en", "pt", "zh-cn", "de", "fr", "es", "ru", "nl", "tr", "pl", "ko" };
         int bare = 0, lostHolders = 0, tooLong = 0, turnedTexts = 0;
@@ -540,10 +561,11 @@ internal static partial class Program
             "clock texts: they are turned at the city's load and put back at its end");
         Check(Has(game, "LocalizorManager.OnLanguageChanged = (Action)Delegate.Combine(LocalizorManager.OnLanguageChanged, _onLanguage);",
             "LocalizorManager.OnLanguageChanged = (Action)Delegate.Remove(LocalizorManager.OnLanguageChanged, _onLanguage);",
-                  "_onLanguage = Guard.Wrap(OnLanguage);", "Kept.Clear();"),
-            "clock texts: they are turned again at each change of language, by a handler behind the guard, taken off at the end");
+                  "_onLanguage = Guard.Wrap(OnLanguage);")
+              && !game.Contains("Kept.Clear()"),
+            "clock texts: they are turned again at each change of language, by a handler behind the guard, taken off at the end, and what was kept is never forgotten in between");
         Check(Has(game, "Guard.Routine(Watch(_generation))", "yield return Look;", "Twelve() != _twelve", "TimeHelper.use12h", "GameContract.LocaleTables.Field", "Set(false);",
-            "table[key] = original;")
+            "UiClockTextRules.Set(tables, Kept, twelve)")
               && !game.Contains("void Update(") && !game.Contains("LateUpdate") && game.Contains("new WaitForSecondsRealtime(1f)"),
             "clock texts: the option is looked at once a second behind the guard, with nothing per frame, turning the texts when it is on and putting the originals back when it is off");
     }

@@ -10,14 +10,15 @@ namespace RealLifeOverhaul.Meta
 {
     /// <summary>
     /// The mod's texts that hold a time of day typed into them ("between 9:00 and 17:00", UiClockTextRules.Keys) written on the 12 hour clock while the game's option
-    /// is on. They are turned in the game's language tables (as the shops' help pages are written, ShopsGame.Pages), in every language loaded, at the city's load, at
-    /// a change of language (the game makes its tables anew and says so) and when the option has changed, which a once-a-second look finds. The original of each text
-    /// is kept, so turning the option off puts it back word for word. With the 24 hour clock on nothing is touched. COST: one comparison of a bool a second while
-    /// nothing changes (no allocation); a pass over the keys, a few milliseconds, when it does.
+    /// is on. They are turned in the game's language tables (as the shops' help pages are written, ShopsGame.Pages), in every language loaded, at the city's load, when
+    /// the game says that its language has changed (it says so after a change of the language, with its tables made anew, and after a change of the clock or of the
+    /// units, with the same tables) and when the option has changed, which a once-a-second look finds. The original of each text is kept beside what was written
+    /// (UiClockTextRules.Set), so turning the option off puts it back word for word and no text is turned twice. With the 24 hour clock on nothing is touched. COST:
+    /// one comparison of a bool a second while nothing changes (no allocation); a pass over the keys, a few milliseconds, when it does.
     /// </summary>
     public static class ClockTextsGame
     {
-        private static readonly Dictionary<(string, string), string> Kept = new Dictionary<(string, string), string>(512);
+        private static readonly Dictionary<(string, string), UiClockTextRules.Written> Kept = new Dictionary<(string, string), UiClockTextRules.Written>(512);
         private static readonly WaitForSecondsRealtime Look = new WaitForSecondsRealtime(1f);
         private static Action _onLanguage;
         private static bool _twelve;   // the option as it was when the texts were last set
@@ -33,8 +34,6 @@ namespace RealLifeOverhaul.Meta
             }
             LocalizorManager.OnLanguageChanged = (Action)Delegate.Remove(LocalizorManager.OnLanguageChanged, _onLanguage);
             LocalizorManager.OnLanguageChanged = (Action)Delegate.Combine(LocalizorManager.OnLanguageChanged, _onLanguage);
-            Kept.Clear();
-            _twelve = false;
             Set(Twelve());
             MetaUi.Instance.Run(Guard.Routine(Watch(_generation)));
         }
@@ -55,16 +54,13 @@ namespace RealLifeOverhaul.Meta
             {
                 MetaLog.Error(e);
             }
-            Kept.Clear();
         }
 
         private static bool Twelve() => TimeHelper.use12h;
 
-        // The game has made its tables anew: nothing of what was kept is in them.
+        // After a change of the language the game's tables are new, after one of the clock or the units they are the same: Set tells by each text which it is.
         private static void OnLanguage()
         {
-            Kept.Clear();
-            _twelve = false;
             Set(Twelve());
         }
 
@@ -92,43 +88,7 @@ namespace RealLifeOverhaul.Meta
                 return -1;
             }
             _twelve = twelve;
-            int changed = 0;
-            foreach (KeyValuePair<string, Dictionary<string, string>> language in tables)
-            {
-                Dictionary<string, string> table = language.Value;
-                for (int k = 0; table != null && k < UiClockTextRules.Keys.Length; k++)
-                {
-                    string key = UiClockTextRules.Keys[k];
-                    if (!table.TryGetValue(key, out string now))
-                    {
-                        continue;
-                    }
-                    (string, string) id = (language.Key, key);
-                    bool kept = Kept.TryGetValue(id, out string original);
-                    if (!twelve)
-                    {
-                        if (kept)
-                        {
-                            table[key] = original;
-                            Kept.Remove(id);
-                            changed++;
-                        }
-                        continue;
-                    }
-                    if (kept && now != original)
-                    {
-                        continue;   // already turned
-                    }
-                    string source = kept ? original : now, turned = UiClockTextRules.Twelve(source);
-                    if (turned != source)
-                    {
-                        Kept[id] = source;
-                        table[key] = turned;
-                        changed++;
-                    }
-                }
-            }
-            return changed;
+            return UiClockTextRules.Set(tables, Kept, twelve);
         }
     }
 }
