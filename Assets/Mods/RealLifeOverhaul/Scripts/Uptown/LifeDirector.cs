@@ -540,6 +540,9 @@ namespace RealLifeOverhaul.Uptown
             {
                 OpenLater(save);
             }
+            int known = LifeGame.KnowShopNames(out int names, out int added);   // before the day's first valuation: the shops opened here and those of the save alike
+            Logger?.Info("Uptown check (the shops' names): " + known + " of the " + names + " names the mod's own shops trade under are in the game's list of businesses, "
+                         + added + " put there at this load: " + (known == names ? "PASS" : "FAIL, the game cannot value a shop it finds no name for"));
             LaterOnes.Clear();
             Logger?.Info("Uptown: " + (fresh ? (_cityWasNew ? "set up with the rest of a new city by the game's own generator" : "set up for the first time in this save by the game's own generator")
                                              : "lives on in this save" + (populated > 0 ? ", the game's own generator for its " + populated + " building(s) new to it" : string.Empty))

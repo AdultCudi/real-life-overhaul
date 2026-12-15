@@ -89,6 +89,15 @@ namespace RealLifeOverhaul.Uptown
             return Shows(d, !rightHigh, ends.Low, ends.LowRoad) && Shows(d, rightHigh, ends.High, ends.HighRoad);
         }
 
+        /// <summary>The open ends of the lot the design would leave unfinished (see <see cref="Finished"/>), and how many of them lie on a road.</summary>
+        public static int Unfinished(DesignEntry d, LotEnds ends, float facing, out int onRoad)
+        {
+            bool rightHigh = RightIsHigh(facing);
+            bool low = !Shows(d, !rightHigh, ends.Low, ends.LowRoad), high = !Shows(d, rightHigh, ends.High, ends.HighRoad);
+            onRoad = (low && ends.LowRoad ? 1 : 0) + (high && ends.HighRoad ? 1 : 0);
+            return (low ? 1 : 0) + (high ? 1 : 0);
+        }
+
         // An end that is shut, or whose side can be dressed and, toward a road, is not flat colour.
         private static bool Shows(DesignEntry d, bool right, bool open, bool road)
         {

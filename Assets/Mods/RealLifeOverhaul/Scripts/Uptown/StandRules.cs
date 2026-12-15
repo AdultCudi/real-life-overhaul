@@ -115,7 +115,9 @@ namespace RealLifeOverhaul.Uptown
         public static MadeSpec Spec(BuildingsLot ground, FinishedBuilding f, int traffic, Func<bool> wanted)
         {
             var structure = new BuildingsStructure { Size = f.Size, Version = f.Version, Type = f.Type };
-            return Spec(ground, structure, null, f.Design, f.Storeys, traffic, wanted);
+            MadeSpec spec = Spec(ground, structure, null, f.Design, f.Storeys, traffic, wanted);
+            spec.Area = spec.DesignArea ? f.Sqm : 0;
+            return spec;
         }
 
         /// <summary>The ground a building takes on the world's axes, for the camera's picture and the player's feet: x and z from, to.</summary>

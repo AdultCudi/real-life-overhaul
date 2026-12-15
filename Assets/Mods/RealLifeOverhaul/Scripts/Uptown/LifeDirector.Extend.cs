@@ -121,7 +121,7 @@ namespace RealLifeOverhaul.Uptown
             {
                 Lot = made.Spec.Id, Size = made.Spec.Size, Version = made.Spec.Version, Type = made.Building.BuildingType, Design = made.Design ?? string.Empty,
                 Storeys = made.Spec.DesignArea ? 0 : Math.Max(1, made.Spec.Floors), Owner = LifeGame.Deed(made) != null ? FinishOwner.Player : FinishOwner.City,
-                Price = 0.0, Day = save != null ? save.Day : 0, Settled = true, Over = null
+                Price = 0.0, Day = save != null ? save.Day : 0, Settled = true, Over = null, Sqm = made.Spec.DesignArea ? made.Spec.Area : 0
             };
             _state.Finished.Add(f);
             return f;

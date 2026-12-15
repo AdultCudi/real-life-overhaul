@@ -36,6 +36,8 @@ internal static partial class Program
             designs.Add(f.Now);
         }
         HeightPicks(designs);
+        HeightAreas(designs);
+        HeightLooks();
         UptownFrontPlan(designs, true);   // every check of the filled band again, with the zones on: none over another, none outside its block, no gap, the looks that fill
         HeightSources();
         HeightTexts();
@@ -217,7 +219,7 @@ internal static partial class Program
             run.LookOf[id] = s.Design;
             if (d >= 0)
             {
-                run.Pieces.Add(HeightCensus.Of(s.Lots[0], designs[d].Height));
+                run.Pieces.Add(HeightCensus.Of(s.Lots[0], HeightRules.Of(designs[d])));
             }
         }
         foreach (FrontFill f in run.Fills)
@@ -226,14 +228,14 @@ internal static partial class Program
                 .Append(f.Lot.Z.ToString("0.0", CultureInfo.InvariantCulture)).Append(';');
             if (!f.Back)
             {
-                run.Pieces.Add(HeightCensus.Of(f.Lot, designs[f.Design].Height));
+                run.Pieces.Add(HeightCensus.Of(f.Lot, HeightRules.Of(designs[f.Design])));
                 run.Fronts++;
             }
         }
         foreach (FrontFill f in run.South)
         {
             print.Append("s").Append(designs[f.Design].Name).Append('@').Append(f.Lot.X.ToString("0.0", CultureInfo.InvariantCulture)).Append(';');
-            run.Pieces.Add(HeightCensus.Of(f.Lot, designs[f.Design].Height));
+            run.Pieces.Add(HeightCensus.Of(f.Lot, HeightRules.Of(designs[f.Design])));
         }
         run.Print = NewBuildingsRules.Hash(print.ToString());
         return run;
@@ -288,9 +290,101 @@ internal static partial class Program
         int fillerOver = 0;
         foreach (FrontFill f in on.Fills)
         {
-            fillerOver += designs[f.Design].Height > HeightRules.CapOfBlock(HeightRules.BlockAt(f.Lot.X, f.Lot.Z)) * 2f + 0.01f && HeightRules.CapOfBlock(HeightRules.BlockAt(f.Lot.X, f.Lot.Z)) > 0f ? 1 : 0;
+            fillerOver += HeightRules.Of(designs[f.Design]) > HeightRules.CapOfBlock(HeightRules.BlockAt(f.Lot.X, f.Lot.Z)) * 2f + 0.01f && HeightRules.CapOfBlock(HeightRules.BlockAt(f.Lot.X, f.Lot.Z)) > 0f ? 1 : 0;
         }
         Check(fillerOver * 50 <= on.Fills.Count, "heights: " + fillerOver + " of the " + on.Fills.Count + " fillers (beside buildings and behind them) are above twice their block's cap");
+    }
+
+    // The zones leave the streets whole: no wall without windows on a road, hardly more of them beside open lots and hardly more holes than the pick before them,
+    // and what stands on a roof is no storey of the building under it.
+    private static void HeightLooks()
+    {
+        LookWorld off = UptownLookWorld(true), on = UptownLookWorld(true, true);
+        if (off == null || on == null)
+        {
+            Check(false, "heights: the game's designs (" + DesignFronts + ") could not be read for the look census");
+            return;
+        }
+        LookReport before = LookCensus.Count(off.Pieces, off.Plan, id => off.Built.Contains(id)), after = LookCensus.Count(on.Pieces, on.Plan, id => on.Built.Contains(id));
+        Console.WriteLine("heights, the look census (zones off): " + before.Describe());
+        Console.WriteLine("heights, the look census (zones on):  " + after.Describe());
+        Check(LookVerdict(after, true) == null && after.LeftBlankRoad == 0 && after.FlatRoadEnds == 0 && after.Buildings == before.Buildings,
+            "heights: with the zones on the look census of the game's own test passes (" + (LookVerdict(after, true) ?? "no fault") + "): no end on a road shows a wall with no window");
+        Check(after.LeftBlank <= before.LeftBlank + 55 && after.Gaps <= before.Gaps + 15 && after.YardsShown <= before.YardsShown + 5 && after.WidestGap < SpacesRules.SpaceWidth,
+            "heights: " + after.LeftBlank + " ends beside open lots are left blank (" + before.LeftBlank + " with the zones off), " + after.Gaps + " gaps wider than a sliver (" + before.Gaps + "), "
+            + after.YardsShown + " yards in view (" + before.YardsShown + ")");
+        // The weights: a blank wall on a road is never left for want of a softer cap, one beside an open lot or a hole is worth a cap a quarter over and no more.
+        Check(HeightRules.Softness(0) == 0f && HeightRules.BlankRoad > HeightRules.Softness(HeightRules.Passes(20f) - 1) && HeightRules.BlankEnd > HeightRules.Softness(1)
+              && HeightRules.BlankEnd < HeightRules.Softness(2) && HeightRules.Hole > HeightRules.Softness(1) && HeightRules.Hole < HeightRules.Softness(2),
+            "heights: a blank wall on a road weighs more than any cap, one beside an open lot and a hole more than a cap a quarter over and less than one half over");
+        // A tank on the roof: the whole height takes it in, the zone does not.
+        var tank = new DesignEntry { Name = "A test", Size = "ba:buildingsize_a" };
+        NewBuildingsRules.Begin(tank, -5f, 5f, -8f, 8f, 18f);
+        NewBuildingsRules.Part(tank, false, -2f, 2f, -2f, 2f, 18f, 24.5f);
+        var low = new FrontageRules.Want { Cap = HeightRules.Cap(HeightRules.Low) };
+        Check(tank.Height == 24.5f && HeightRules.Of(tank) == 18f && low.Takes(tank) && HeightRules.Of(new DesignEntry { Height = 30f }) == 30f && !low.Takes(new DesignEntry { Height = 30f }),
+            "heights: a building of 18 m with a tank of 6.5 m on its roof stands in a Low block (" + HeightRules.Of(tank).ToString("0.0", CultureInfo.InvariantCulture) + " m there), and one that was never measured by its whole height");
+        Check(ModSource(@"Uptown\LifeDirector.Heights.cs").Contains("HeightRules.Of(pieces[i].Design)") && ModSource(@"Uptown\SouthRules.cs").Contains("HeightRules.Of(designs[i]) <= cap"),
+            "heights: the avenue's south row and the game's own test measure a building as the pick does");
+    }
+
+    // What a building holds is the same with the zones and without: its floor area is that of the look it wears with them off, whatever it wears now.
+    private static void HeightAreas(List<DesignEntry> designs)
+    {
+        for (int i = 0; i < designs.Count; i++)
+        {
+            designs[i].Sqm = 1000 + i;   // a figure of each design's own, so an area says whose it is
+        }
+        List<BuildingsLot> plan = UptownRealPlan();
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        HeightRun off = HeightRunOf(plan, designs, false);
+        double offMs = watch.Elapsed.TotalMilliseconds;
+        watch.Restart();
+        HeightRun on = HeightRunOf(plan, designs, true);
+        double onMs = watch.Elapsed.TotalMilliseconds;
+        int other = 0, wrong = 0, structures = 0;
+        string first = string.Empty;
+        foreach (KeyValuePair<string, MadeSpec> pair in off.Specs)
+        {
+            MadeSpec a = pair.Value, b = on.Specs[pair.Key];
+            other += a.Design != b.Design ? 1 : 0;
+            structures += a.Size == b.Size && a.Version == b.Version && a.Type == b.Type ? 0 : 1;
+            int before = HeightArea(a, designs), now = HeightArea(b, designs);
+            if (before != now)
+            {
+                wrong++;
+                first = first.Length == 0 ? pair.Key + ": " + before + " before, " + now + " now" : first;
+            }
+        }
+        Check(other > 100 && wrong == 0 && structures == 0, "heights: of the " + off.Specs.Count + " buildings " + other + " wear another look in their zone, and every one keeps the floor area and the structure "
+            + "it has with the option off (" + wrong + " areas, " + structures + " structures changed" + (first.Length > 0 ? "; " + first : string.Empty) + ")");
+        Console.WriteLine("heights (the pick's time): " + offMs.ToString("0", CultureInfo.InvariantCulture) + " ms with the zones off, " + onMs.ToString("0", CultureInfo.InvariantCulture) + " ms with them on");
+        // A building of the first day changed in use is recorded with its look by name: the record carries its floor area, so the next load's is the same.
+        var record = new FinishedBuilding { Lot = "uptown_1_08_0003", Size = "ba:buildingsize_c", Version = 2, Type = "ba:buildingtype_office", Design = designs[0].Name, Settled = true, Sqm = 3120 };
+        var state = new LifeState();
+        state.Finished.Add(record);
+        state.Finished.Add(new FinishedBuilding { Lot = "uptown_1_08_0004", Size = "ba:buildingsize_c", Version = 2, Type = "ba:buildingtype_office", Design = designs[0].Name, Settled = true, Look = "corner_a" });
+        LifeState back = LifeStore.Read(LifeStore.Write(state), out int _);
+        FinishedBuilding kept = back != null ? back.On(record.Lot) : null, plain = back != null ? back.On("uptown_1_08_0004") : null;
+        MadeSpec load = kept != null ? StandRules.Spec(plan[0], kept, 31, null) : null;
+        record.Storeys = 4;   // extended since: its storeys are its floor area
+        MadeSpec extended = StandRules.Spec(plan[0], record, 31, null);
+        Check(kept != null && kept.Sqm == 3120 && kept.Look == null && kept.Over == null && plain != null && plain.Sqm == 0 && plain.Look == "corner_a" && load != null && load.DesignArea && load.Area == 3120
+              && !extended.DesignArea && extended.Area == 0 && extended.Floors == 4,
+            "heights: a first day's building changed in use keeps its floor area in the save and at the next load, one extended has its storeys', and a record without one reads as before");
+        LifeState older = LifeStore.Read("v=1^f:uptown_1_08_0003|ba:buildingsize_c|2|ba:buildingtype_office||0|0|0|3|1||", out int _), odd = LifeStore.Read("v=1^f:uptown_1_08_0003|ba:buildingsize_c|2|t||0|0|0|3|1|||-9", out int _);
+        Check(older != null && older.Finished.Count == 1 && older.Finished[0].Sqm == 0 && odd != null && odd.Finished[0].Sqm == 0, "heights: a record with no floor area of its own, or a bad one, has its design's");
+    }
+
+    // The floor area a declaration's record gets, as the engine gives it (NewBuildingsDirector): its own, its design's, or 0 for its size's times its storeys.
+    private static int HeightArea(MadeSpec s, List<DesignEntry> designs)
+    {
+        if (!s.DesignArea || s.Lots == null || s.Lots.Length == 0)
+        {
+            return 0;
+        }
+        int d = NewBuildingsRules.Pick(designs, s.Size, s.Type, s.Design, s.Lots[0].Width, s.Lots[0].Depth, s.Id);
+        return s.Area > 0 ? s.Area : d >= 0 ? designs[d].Sqm : 0;
     }
 
     // The fingerprint holds the picks the option off makes: the same plan, the same count of fillers, nothing below the cap changed (a sanity read of the print's size).

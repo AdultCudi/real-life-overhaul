@@ -85,7 +85,7 @@ A district of the mod's whose buildings take part in the game's simulation ([Upt
 
 - **Its registration is the save's own:** the one already in the save's list at its address, else the one the district save keeps for it (`DistrictSaveDirector.KeptRegistration`), else a new one put in the save's list. The district save is the one owner of what names it, and the district names its places itself (`MadeGame.NamePlaces` passes it by).
 - **Never claimed in the special buildings' book**, so the game lets it, starts businesses in it and lists it as its own; a home may be one.
-- **Its floor area** is that of the game's building its design copies when `DesignArea` is set (`Floors` storeys of its size's area otherwise).
+- **Its floor area** is `MadeSpec.Area` where the declaration names one (a building whose look was picked again under a height zone keeps the area of the look it had without one); else that of the game's building its design copies when `DesignArea` is set; else `Floors` storeys of its size's area.
 - **Its own switch:** the new buildings' option leaves it alone; its district's `Wanted` decides.
 
 ### A special place of the game's own kind
