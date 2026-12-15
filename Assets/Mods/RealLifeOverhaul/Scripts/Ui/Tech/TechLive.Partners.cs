@@ -64,7 +64,7 @@ namespace RealLifeOverhaul.Ui
             }
 
             // A firm's Partners and allies, the side card of its Rivals table: its deals, the city's backings and alliances and the last deal that ended.
-            private UiFactCardModel PartnersCity(string place)
+            private TechCard PartnersCity(string place)
             {
                 List<ViewLine> lines = _d.PartnerCity(place, W);
                 if (lines.Count == 0)
@@ -76,7 +76,7 @@ namespace RealLifeOverhaul.Ui
                 {
                     card.Say(Words(lines[i]), Ink(lines[i].Tone));
                 }
-                return card.Build();
+                return card;
             }
         }
     }
