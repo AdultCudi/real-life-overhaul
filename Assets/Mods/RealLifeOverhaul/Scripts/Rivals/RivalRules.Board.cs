@@ -25,6 +25,13 @@ namespace RealLifeOverhaul.Rivals
             return Markets.BlockRules.StakeBp(held, shares);
         }
 
+        /// <summary>A share in basis points as whole tenths of a per cent, never rounded up: a stake of 4.97 per cent is written 4.9, so one short of what a seat
+        /// asks never reads as enough.</summary>
+        public static int ShareTenths(int bp)
+        {
+            return Math.Max(0, bp) / 10;
+        }
+
         /// <summary>A tycoon the player sits on the board of, with the option on: they make no move.</summary>
         public static bool Seated(RivalFile f, Tycoon t, RivalWorld w)
         {

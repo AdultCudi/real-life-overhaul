@@ -101,6 +101,14 @@ internal static partial class Program
         }
         Check(named == 48 && onNamed && RivalRules.BoardOpenDay(et, 44) == 48, "rivals board: a stake bought after a day's pass names the day its run really opens the seat, and the seat is open on that day and not before");
 
+        // The share is written as it is tested: a stake short of the least never reads as the least.
+        bool written = RivalRules.ShareTenths(RivalCatalogue.BoardBp) * 10 == RivalCatalogue.BoardBp && RivalRules.ShareTenths(497) == 49 && RivalRules.ShareTenths(310) == 31 && RivalRules.ShareTenths(-5) == 0;
+        for (int bp = 0; bp < RivalCatalogue.BoardBp; bp++)
+        {
+            written &= RivalRules.ShareTenths(bp) * 10 <= bp && RivalRules.ShareTenths(bp) < RivalRules.ShareTenths(RivalCatalogue.BoardBp);
+        }
+        Check(written, "rivals board: a stake short of the least is never written as the least (4.97 per cent is 4.9%, not 5%)");
+
         // A stake sold under the least at least once a week buys nothing.
         var g = RivalRules.Open(4, 1, 1000);
         RivalRules.Activate(g, 3, 1, 1000);
@@ -516,6 +524,7 @@ internal static partial class Program
               && kit.Contains("reallife_rival_label_board") && kit.Contains("reallife_rival_confirm_board") && kit.Contains("kind != RivalCounter.Board"),
             "rivals board sources: the Board seat row, the button and the game's own question are on the old page and on the kit's");
         string texts = Read(@"Scripts\Rivals\RivalText.cs");
+        Check(texts.Contains("RivalRules.ShareTenths(bp) / 10.0"), "rivals board: the words take the share from that rule");
         Check(texts.Contains("\"reallife_rival_paper_done_board\"") && texts.Contains("\"reallife_rival_done_board\"") && texts.Contains("\"reallife_rival_about_board\"") && texts.Contains("\"reallife_rival_why_board_closed\""),
             "rivals board sources: the key tables of the texts have an entry for the sixth counter and each new reason");
         string store = Read(@"Scripts\Rivals\RivalStore.cs");

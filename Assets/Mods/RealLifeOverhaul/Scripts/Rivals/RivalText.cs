@@ -193,10 +193,10 @@ namespace RealLifeOverhaul.Rivals
             return kind == RivalCounter.Board ? T("reallife_rival_free") : Money(cost);
         }
 
-        /// <summary>A share in basis points as a per cent ("3.1%", "5%").</summary>
+        /// <summary>A share in basis points as a per cent ("3.1%", "5%"), never rounded up (<see cref="RivalRules.ShareTenths"/>).</summary>
         public static string Percent(int bp)
         {
-            return (bp / 100.0).ToString("0.#", Inv) + "%";
+            return (RivalRules.ShareTenths(bp) / 10.0).ToString("0.#", Inv) + "%";
         }
 
         public static string PaperDoneKey(RivalCounter kind) => PaperDoneKeys[RivalCatalogue.Clamp((int)kind, 0, PaperDoneKeys.Length - 1)];
