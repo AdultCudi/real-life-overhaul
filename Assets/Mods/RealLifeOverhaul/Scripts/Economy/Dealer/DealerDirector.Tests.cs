@@ -9,6 +9,7 @@ namespace RealLifeOverhaul.Economy.Dealership
     {
         private const int TestCars = 3;     // new cars the stock test puts on a lot
         private const int TestHours = 8;    // hours of customers the customers test works through
+        private int _otherNext;             // the car of another mod the next test puts on the lot (round the offered ones)
 
         private bool TestReady(string test)
         {
@@ -95,6 +96,83 @@ namespace RealLifeOverhaul.Economy.Dealership
                 }
                 TestDone(made + " new car(s) put on the lot of '" + y.Name + "' at no cost; their cost is recorded at the wholesaler's price", TabStock, null);
             });
+        }
+
+        /// <summary>"Cars of other mods: what the showroom offers": how many are in the market and how many were left out, and each car's line in the log again.</summary>
+        public void TestOtherCars()
+        {
+            const string test = "Cars of other mods";
+            if (!TestReady(test))
+            {
+                return;
+            }
+            TestGuard(test, () =>
+            {
+                if (!TestOtherReady(test))
+                {
+                    return;
+                }
+                OtherCars.LogAll(Logger);
+                int offered = OtherCars.OfferedCount, left = OtherCars.Installed - offered;
+                Logger?.Warn("Dealership test: " + offered + " car(s) of other mods are in the market and " + left + " are left out.");
+                Notifications.Show(NotificationType.Info, "reallife_dealer_test_other_report",
+                    new Dictionary<string, string>(2) { { "offered", offered.ToString() }, { "left", left.ToString() } }, 8f);
+            });
+        }
+
+        /// <summary>"Put the next car of another mod on my first showroom's lot": one of the offered cars made through the showroom's own way, at no cost, round the list in turn.</summary>
+        public void TestOtherCar()
+        {
+            const string test = "Car of another mod";
+            if (!TestReady(test))
+            {
+                return;
+            }
+            TestGuard(test, () =>
+            {
+                if (!TestOtherReady(test))
+                {
+                    return;
+                }
+                if (OtherCars.OfferedCount == 0)
+                {
+                    TestRefusals.TellKey(Logger, test, "reallife_dealer_test_other_none_offered");
+                    return;
+                }
+                DealerYard y = TestYard(test);
+                if (y == null)
+                {
+                    return;
+                }
+                BeforeTest();
+                string type = OtherCars.OfferedAfter(_otherNext);
+                string colour = _colours.Count > 0 ? _colours[_otherNext % _colours.Count] : null;
+                _otherNext++;
+                StockCar car = Arrive(y, type, colour, 5, 1000, 0, 0, (int)DealerGame.ListPrice(type), CarSource.Wholesale, out CarMaking making);
+                var data = new Dictionary<string, string>(2) { { "car", DealerGame.CarName(type) }, { "name", y.Name } };
+                Logger?.Warn("Dealership test: a '" + type + "' "
+                             + (car != null ? "put on the lot of '" + y.Name + "' at no cost" : "could not be put on the lot of '" + y.Name + "' (" + making + ")") + ".");
+                Notifications.Show(car != null ? NotificationType.Info : NotificationType.Warning,
+                    car != null ? "reallife_dealer_test_other_made" : "reallife_dealer_test_other_not", data, 8f);
+                Changed();
+                Open(TabStock, null);
+            });
+        }
+
+        // The tests of other mods' cars need the option on and a car of another mod installed.
+        private bool TestOtherReady(string test)
+        {
+            if (!Settings.EconomyDealerOtherCars)
+            {
+                TestRefusals.Tell(Logger, test, TestRefusal.FeatureOff);
+                return false;
+            }
+            if (OtherCars.Installed == 0)
+            {
+                TestRefusals.TellKey(Logger, test, "reallife_dealer_test_other_none");
+                return false;
+            }
+            return true;
         }
 
         /// <summary>"Eight hours of customers": eight hours of the first dealership's customers worked through now, as if two salespeople were on shift.</summary>

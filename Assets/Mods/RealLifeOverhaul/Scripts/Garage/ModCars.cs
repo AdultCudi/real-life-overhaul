@@ -142,6 +142,7 @@ namespace RealLifeOverhaul
             {
                 return;
             }
+            Guard.Step("other mods' cars matched to the game's shaders", () => OtherCars.Ready(save, early));   // not the mod's own cars: those are made below
             bool can = false;
             try
             {

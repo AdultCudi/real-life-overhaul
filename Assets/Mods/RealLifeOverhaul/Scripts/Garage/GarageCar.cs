@@ -17,7 +17,7 @@ namespace RealLifeOverhaul
     public sealed partial class GarageCar : MonoBehaviour
     {
         // The vehicle shader's generated property names.
-        private static readonly int TintId = Shader.PropertyToID("Color_3d0f0cdbe6b74be28a1a5be5bab71dea");
+        internal static readonly int TintId = Shader.PropertyToID("Color_3d0f0cdbe6b74be28a1a5be5bab71dea");   // also what OtherCars reads to know a body takes the game's paint
         private static readonly int FresnelColourId = Shader.PropertyToID("Color_f78fac473bac467092fb27521e9f71ea");
         private static readonly int FresnelPowerId = Shader.PropertyToID("Vector1_481fa2a8a5e94165a039319bfd512b76");
         private static readonly int GlossId = Shader.PropertyToID("Vector1_41991b689ccf4932ad504975ac34399a");

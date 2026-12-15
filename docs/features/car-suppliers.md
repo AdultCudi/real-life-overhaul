@@ -27,7 +27,7 @@ Hooks in the showroom's own files, each a line or a few: `DealerDirector.Actions
 
 ## What was there
 
-The game has no showroom of the player's own: the Car Showroom is the mod's business type. It bought every new car from one wholesaler: six listings each morning (`DealerRules.Morning`) at 895 to 935 thousandths of a car's worth new, less 10 thousandths for a respected showroom (`DealerRules.WholesalePrice`), on the lot at once. The kinds of car are the six the showroom deals in, as the mod reads the game's vehicle types (`CarCatalogue`, `CarKind` 1 to 6): economy cars, saloons, luxury cars, sports cars, SUVs and pickups, vans. Lots won at the trade auction come 2 or 3 days later at 08:00 as deliveries that hold a place on the lot (16 at most).
+The game has no showroom of the player's own: the Car Showroom is the mod's business type. It bought every new car from one wholesaler: six listings each morning (`DealerRules.Morning`) at 895 to 935 thousandths of a car's worth new, less 10 thousandths for a respected showroom (`DealerRules.WholesalePrice`), on the lot at once. The kinds of car are the six the showroom deals in, as the mod reads the game's vehicle types (`CarCatalogue`, `CarKind` 1 to 6): economy cars, saloons, luxury cars, sports cars, SUVs and pickups, vans. A car another mod brought (docs/features/garage.md, "Other mods' cars") is placed in one of the six by `CarCatalogue.Guess` from the game's own figures for it, unless the driving model names it (the Mustang GT and the BMW G82 are named), so a supplier has a price for it like any car of that kind. Lots won at the trade auction come 2 or 3 days later at 08:00 as deliveries that hold a place on the lot (16 at most).
 
 ## What the feature does
 

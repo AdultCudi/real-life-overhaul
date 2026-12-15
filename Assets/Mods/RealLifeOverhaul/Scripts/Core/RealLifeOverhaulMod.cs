@@ -1534,6 +1534,10 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_showroom_test_floor", () => Economy.Dealership.ShowroomFloor.Instance?.TestFloor())
                 .AddToggle(Settings.EconomyDealerSupplyId, "reallife_carsup_enabled", Settings.EconomyDealerSupply,
                     v => Settings.EconomyDealerSupply = v)
+                .AddToggle(Settings.EconomyDealerOtherCarsId, "reallife_dealer_other_cars", Settings.EconomyDealerOtherCars,
+                    v => { Settings.EconomyDealerOtherCars = v; if (!v) { OtherCars.Release(); } })
+                .AddButton("reallife_dealer_test_other_cars", () => Economy.Dealership.DealerDirector.Instance?.TestOtherCars())
+                .AddButton("reallife_dealer_test_other_car", () => Economy.Dealership.DealerDirector.Instance?.TestOtherCar())
                 .AddButton("reallife_carsup_test_order", () => Economy.Dealership.DealerDirector.Instance?.TestSupplyOrder())
                 .AddButton("reallife_carsup_test_manager_btn", () => Economy.Dealership.DealerDirector.Instance?.TestSupplyManager())
                 .AddButton("reallife_svc_test_round", () => Economy.ServicesDirector.Instance?.TestRound())

@@ -163,8 +163,8 @@ internal static partial class Program
         }
         // The Car Showroom deals in them: its model list lets the mod's own through, and its promise takes a car standing as its game car.
         string dealer = ModSource(@"Economy\Dealer\DealerGame.cs");
-        Check(dealer.Contains("(VehicleTypeHelper.IsModVehicleType(names[i]) && !ModCars.Stocked(names[i]))")
-              && dealer.Contains("(!ModCarCatalogue.IsOurs(type) || ModCars.Stocked(type))")
+        Check(dealer.Contains("(VehicleTypeHelper.IsModVehicleType(names[i]) && !(ModCarCatalogue.IsOurs(names[i]) ? ModCars.Stocked(names[i]) : OtherCarStocked(names[i])))")
+              && dealer.Contains("(ModCarCatalogue.IsOurs(type) ? ModCars.Stocked(type) : !VehicleTypeHelper.IsModVehicleType(type) || OtherCarStocked(type))")
               && Block(ModSource(@"Garage\ModCars.cs"), "public static bool Stocked(string typeName)").Contains("Settings.GarageModCars && !GoingPublic.InSession && !_stoodDown"),
               "mod cars: the Car Showroom lists the mod's own cars while they are sold, and none in a Going Public session or with the sale off");
         for (int i = 0; i < ModCarCatalogue.All.Length; i++)
