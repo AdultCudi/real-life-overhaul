@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using RealLifeOverhaul.Construction;
 using RealLifeOverhaul.Tech;
+using RealLifeOverhaul.Utilities;
 
 namespace RealLifeOverhaul
 {
@@ -24,6 +25,30 @@ namespace RealLifeOverhaul
             internal static void Register()
             {
                 RealNamesTables.Register(Headquarters.TowerNames, BuilderNames());
+                for (int i = 0; i < ProviderKeys.Count; i++)
+                {
+                    string name = UtilitiesText.T(ProviderKeys[i]);
+                    if (!string.IsNullOrEmpty(name) && !name.StartsWith("reallife_", StringComparison.Ordinal))
+                    {
+                        RealNamesBook.Register(RealNamesGroup.Broadband, name);   // the internet providers' names are texts too: the player's file may change them
+                    }
+                }
+            }
+
+            // The names of the internet providers: the four of the city, the three carriers of the leased lines and the buyer of a sold network (not the player's own, which is a description).
+            private static List<string> ProviderKeys
+            {
+                get
+                {
+                    var keys = new List<string>(8);
+                    for (int i = 0; i < InternetCatalogue.Providers.Length; i++)
+                    {
+                        keys.Add(InternetCatalogue.Providers[i].NameKey);
+                    }
+                    keys.AddRange(LineProviderCatalogue.NameKey);
+                    keys.Add(BroadbandCatalogue.SoldNameKey);
+                    return keys;
+                }
             }
 
             internal static void Disconnect()
