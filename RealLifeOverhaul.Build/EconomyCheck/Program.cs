@@ -445,6 +445,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--signals")
+        {
+            Signals();   // the red hand and the green man on the city's pedestrian signals: the figures, whose light a face shows, over the measured city, and nothing per frame (SignalChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--vehicle-feel")
         {
             VehicleFeelAll();   // a car of another mod given the game's soft ride, and the front springs' travel kept at the full pedal (VehicleFeelChecks.cs)
@@ -2290,6 +2296,7 @@ internal static partial class Program
         CrimeFixes();   // a hold-up empties the till, rewards at today's prices, a release in a session names no hours, no Crime.Pay dropped (CrimeFixChecks.cs)
         LawFixes();   // the precinct of an arrest nearest the city position, an ended activity's choices gone, a refused selfie dropped, the ambient loops stopped (LawFixChecks.cs)
         TrafficOffences();   // each traffic offence on its own option, started from the old switch, and nobody a vehicle carries is fined as a walker (TrafficOffenceChecks.cs)
+        Signals();   // the red hand and the green man on the city's pedestrian signals: the figures, whose light a face shows, over the measured city, and nothing per frame (SignalChecks.cs)
         ModCars();   // the cars made for the mod: their figures, their files, the save's line and the quiet failure (ModCarChecks.cs)
         CityEventFixes();   // the spare hose by the engine, a guest's traffic left alone by the weather, arrivals past one who never came (CityEventFixChecks.cs)
         RagdollLifeFixes();   // a kneeling medic struck as one standing and kneeling again if not, the memorial's ids with commas, the building manager tested (RagdollFixChecks.cs)

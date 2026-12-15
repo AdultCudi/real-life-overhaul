@@ -142,7 +142,12 @@ internal static partial class Program
         ("Jobs/Kinds/LeadJob.cs", "PutStaff", new[] { "Ctx.Cast.ReadyAs(seed, female, false)" }, new string[0],
             "each of a lead's team is put out only when their look is on the shelf or may be built: the two were two mesh merges in the shift's first frame"),
         ("Jobs/Kinds/LeadJob.cs", "NextStaff", new[] { "PutStaff(i);" }, new string[0],
-            "whoever of the team waited for their look is put out on a later tick")
+            "whoever of the team waited for their look is put out on a later tick"),
+        // The pedestrian signals (15 Dec 2026): some 900 small objects with Uptown's, and what each shows looked up, once a city.
+        ("Traffic/Signals/PedSignals.cs", "Piece", new[] { "loading ? WorkSlice.Whole : WorkSlice.Of(SliceMs, 1)", "Spread();", "ScenePrewarm.NextFrame();" }, new string[0],
+            "the figures are put on the signal poles whole only behind the loading screen; behind a door's black screen a slice of a millisecond a frame, the rest in the frames after"),
+        ("Traffic/Signals/PedSignals.cs", "Step", new[] { "WorkSlice.Of(SliceMs, 1)" }, new[] { "WorkSlice.Whole" },
+            "switched on in play, the figures go up a pole at a time in a slice of a millisecond a frame")
     };
 
     private static void SpreadChecks()

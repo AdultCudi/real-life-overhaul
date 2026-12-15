@@ -64,6 +64,7 @@ namespace RealLifeOverhaul
             { "RealLifeOverhaul.Sessions", "living" },
             { "RealLifeOverhaul.Parties", "parties" },
             { "RealLifeOverhaul.Ui", "ui" },
+            { "RealLifeOverhaul.Signals", "crossing_signals" },
         };
 
         // Namespaces that are the mod's own machinery, whatever a class of them is called.

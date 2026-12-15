@@ -444,6 +444,18 @@ namespace RealLifeOverhaul.Meta
                     HornReactions.Instance?.ReleaseAll("the options page's cleanup");
                 }, 5);
 
+            Features.Add("crossing_signals", "reallife_meta_title_crossing_signals")
+                .About("reallife_guide_crossing_signals_about").Help("reallife_guide_crossing_signals")
+                .Owns(Settings.CrossingSignalsId)
+                .Test("reallife_test_signals_change", Signals.PedSignals.TestChange)
+                .Test("reallife_test_signals_near", Signals.PedSignals.TestNear)
+                .Fact("signals_seen", () => Guide.Number(Signals.PedSignalRules.SeenAt(Settings.LodReach)))
+                .Fact("signals_seen_full", () => Guide.Number(Signals.PedSignalRules.SeenAt(RenderLevelRules.Game)))
+                .Fact("signals_seen_least", () => Guide.Number(Signals.PedSignalRules.SeenAt(RenderLevelRules.Least)))
+                .Fact("signals_stuck", () => Guide.Number(LampLedger.StuckAfter))
+                .Cleanup(Signals.PedSignals.CleanUp)
+                .ResetData(Signals.PedSignals.OptionChanged);   // nothing of theirs is in the save, but the clean-up before this put them out, and the mod goes on
+
             Features.Add("visuals", "reallife_meta_title_visuals")
                 .Group("reallife_visuals_header")
                 .About("reallife_guide_visuals_about").Help("reallife_guide_visuals")

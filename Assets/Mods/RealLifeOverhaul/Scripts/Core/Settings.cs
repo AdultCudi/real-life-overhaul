@@ -86,6 +86,7 @@
         public const string NaturalAccidentsId = "natural_accidents";
         public const string SolidStreetsId = "solid_streets";
         public const string CityDriversId = "city_drivers";
+        public const string CrossingSignalsId = "crossing_signals";
         public const string PhoneContactsId = "phone_contacts";
         public const string PhoneContactGroupsId = "phone_contact_groups";
         public const string PhoneSkinId = "phone_skin";
@@ -559,6 +560,7 @@
         public static bool NaturalAccidents = true;      // accidents come from reckless drivers on the road, in view
         public static bool SolidStreets = true;          // traffic brakes for people in the road, sounds its horn and waits
         public static bool CityDrivers = true;           // the city's cars slow in good time, leave room to park and let the player out
+        public static bool CrossingSignals = true;       // the signal poles' dark faces show people a red hand or a green man (Traffic/Signals)
         public static bool PhoneContacts = true;
         public static bool PhoneContactGroups = true;   // the Contacts app's category buttons hold the mod's contacts in groups; off, they stay in General as before
         public static bool CarTuning = true;         // each car gets the acceleration and top speed of its kind
@@ -1096,6 +1098,7 @@
             NaturalAccidents = Bool(modId, NaturalAccidentsId, NaturalAccidents);
             SolidStreets = Bool(modId, SolidStreetsId, SolidStreets);
             CityDrivers = Bool(modId, CityDriversId, CityDrivers);
+            CrossingSignals = Bool(modId, CrossingSignalsId, CrossingSignals);
             PhoneContacts = Bool(modId, PhoneContactsId, PhoneContacts);
             PhoneContactGroups = Bool(modId, PhoneContactGroupsId, PhoneContactGroups);
             PhoneSkin = Bool(modId, PhoneSkinId, PhoneSkin);

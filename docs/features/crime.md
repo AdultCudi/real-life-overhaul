@@ -43,7 +43,7 @@ Each is on by default and in the presets (Relaxed off, Standard, Realistic and H
 | `offence_wrong_way` | driving fast against the traffic (`Offence.WrongSide`) | `PlayerOffences.Slow` |
 | `offence_drink` | driving after drinks | `PoliceAttention.Report` (Leisure) and `Breathalyse` at any stop |
 | `offence_jaywalk` | walking in the road in front of an officer | `PlayerOffences.OnFoot` |
-| `offence_cross_red` | crossing against the walk light in front of an officer | `PlayerOffences.OnFoot` |
+| `offence_cross_red` | crossing against the walk light in front of an officer; the pole's pedestrian signal shows that light ([Pedestrian signals](street-scenes.md#pedestrian-signals)) | `PlayerOffences.OnFoot` |
 | `offence_horn` | the horn at people with the right of way | `HornReactions.Police` |
 | `offence_two_wheelers` | riding a bicycle, the game's scooter or a motorbike is looked at as driving a car is (not a kind of offence: it lets the other switches reach a rider) | `PoliceAttention.Lookup` |
 
