@@ -787,7 +787,12 @@ namespace RealLifeOverhaul.Universities
                 case UniLever.Places:
                     if (up)
                     {
-                        return f.Places >= PlacesMost ? UniStop.Most : StaffHolds(f) ? UniStop.Staff : UniStop.None;
+                        if (f.Places >= PlacesMost)
+                        {
+                            return UniStop.Most;
+                        }
+                        // the staff hold the places: hiring more helps only below the most a university can open, above it nothing does
+                        return StaffHolds(f) ? (StaffCap(f) >= PlacesMost ? UniStop.Most : UniStop.Staff) : UniStop.None;
                     }
                     return f.Places <= 0 ? UniStop.Least : UniStop.None;
                 default:

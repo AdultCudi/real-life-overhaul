@@ -246,6 +246,10 @@ internal static partial class Program
         held.Staff = 20;
         Check(!UniversityRules.StaffHolds(held) && UniversityRules.StopOf(held, UniLever.Places, +1) == UniStop.None && UniversityRules.PlacesOpen(held) == 99,
             "universities market: with more staff hired the offer is what holds the places again, and offering more changes them (99 then 110)");
+        UniFile most = UniMade("1 A Street", 50, 60, 50, 0);
+        most.Places = 790;
+        Check(UniversityRules.PlacesOpen(most) == UniversityRules.PlacesMost && UniversityRules.StaffHolds(most) && UniversityRules.StopOf(most, UniLever.Places, +1) == UniStop.Most,
+            "universities market: where a university already opens the most places there is, offering more says it is the most and not that hiring would help (50 staff, 790 offered)");
         UniversityRules.StepPlaces(held, +1);
         Check(UniversityRules.PlacesOpen(held) == 110, "universities market: a step of places is ten offered and eleven open under a teaching focus");
         lever.Fee = 100;
