@@ -50,10 +50,10 @@ namespace RealLifeOverhaul.Family
         /// <summary>Whether a bus stop stands within <see cref="SchoolRideRules.NearMetres"/> of the home door; the distance in <paramref name="metres"/> (-1 when none).</summary>
         public static bool StopNearHome(out float metres)
         {
-            FamilySave s = FamilyState.S;
+            HomeAddress(out string street, out int number);   // the address Measure reads, so a home that changes in the day is measured again
             int day = TimeHelper.CurrentDay;
             bool buses = Settings.Buses;
-            if (_day != day || _buses != buses || _street != s.HomeStreet || _number != s.HomeNumber)
+            if (_day != day || _buses != buses || _street != street || _number != number)
             {
                 float measured = Measure();
                 if (!SchoolRideRules.Remember(measured))
@@ -65,8 +65,8 @@ namespace RealLifeOverhaul.Family
                 }
                 _day = day;
                 _buses = buses;
-                _street = s.HomeStreet;
-                _number = s.HomeNumber;
+                _street = street;
+                _number = number;
                 _metres = measured;
             }
             Pending = false;
