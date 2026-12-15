@@ -164,6 +164,67 @@ namespace RealLifeOverhaul.RivalsSeen
         /// <summary>True where the city has the Hamptons (Core/CityCheck): without them nobody weekends there.</summary>
         public static bool HasCoast() => CityCheck.Here(Hamptons);
 
+        /// <summary>
+        /// The airport for the rivals' trips, read as the day and the hour turn: the holidays' own terminal through its bridge while the flights are wanted and the city has
+        /// the Hamptons, else none. The table keeps it for the hour's places; false (and none kept) says the week holds no trip by air. Nothing but a few comparisons.
+        /// </summary>
+        public static bool ReadGate(SeenTable table)
+        {
+            SeenGate gate = null;
+            try
+            {
+                gate = HasCoast() && SeenBridges.Gate != null ? SeenBridges.Gate() : null;
+            }
+            catch (Exception e)
+            {
+                Logger?.Warn("Rivals seen: the airport could not be read: " + e.Message);
+            }
+            table.SetGate(gate != null ? gate.Handle : null, gate != null ? gate.DoorX : 0f, gate != null ? gate.DoorZ : 0f);
+            return gate != null;
+        }
+
+        /// <summary>
+        /// The spot to stand by the airport terminal, if any is free: where the game puts a rider down at it, the first spot along the kerb either side (the door's own
+        /// spots, <see cref="SeenRules.DoorSpot"/>) that is on the walking ground and clear, out of view for a rival put out unseen. The player's own place to check in
+        /// is the arrival point, which is never taken. The terminal is no building of the city's: nothing of it is registered, held or changed. False with none.
+        /// </summary>
+        public static bool GateStand(object terminal, bool test, out Vector3 spot, out Vector3 front, out Vector3 face)
+        {
+            spot = front = face = default;
+            SeenGate gate = SeenBridges.Gate != null ? SeenBridges.Gate() : null;
+            if (gate == null || !ReferenceEquals(gate.Handle, terminal))
+            {
+                return false;
+            }
+            front = new Vector3(gate.DoorX, gate.DoorY, gate.DoorZ);
+            Vector3 outward = front - new Vector3(gate.CentreX, gate.DoorY, gate.CentreZ);
+            outward.y = 0f;
+            Vector3 along;
+            if (!CitySpots.Along(front, out along))
+            {
+                along = outward.sqrMagnitude > 0.01f ? Vector3.Cross(Vector3.up, outward.normalized) : Vector3.right;
+            }
+            face = outward.sqrMagnitude > 0.01f ? outward.normalized : along;
+            int off = CitySpots.OffPavement, blocked = CitySpots.Blocked, near = CitySpots.NearDoor;
+            try
+            {
+                for (int attempt = 0; SeenRules.DoorSpot(attempt, out int side, out float metres); attempt++)
+                {
+                    if (CitySpots.Stand(front + along * (side * metres), 0.35f, out spot) && SeenRules.MayStand(CitySpots.InView(spot), test))
+                    {
+                        return true;
+                    }
+                }
+                return false;
+            }
+            finally
+            {
+                CitySpots.OffPavement = off;
+                CitySpots.Blocked = blocked;
+                CitySpots.NearDoor = near;
+            }
+        }
+
         /// <summary>The table is forgotten: the next day's pass makes it again (a city unloading, the feature switched off).</summary>
         public void Forget()
         {

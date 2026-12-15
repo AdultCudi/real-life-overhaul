@@ -19,7 +19,8 @@ namespace RealLifeOverhaul.RivalsSeen
         Beach = 4,      // on the beach in the Hamptons
         Hamptons = 5,   // in the Hamptons for the weekend
         Late = 6,       // still at the office after hours
-        Count = 7
+        Airport = 7,    // at the Hamptons airport's terminal, off on a trip (first morning) or back from one (last evening)
+        Count = 8
     }
 
     /// <summary>What a sighting is about. Saved as a number: never renumber, add at the end.</summary>
@@ -82,6 +83,15 @@ namespace RealLifeOverhaul.RivalsSeen
         public const int BeachFrom = 11, BeachTo = 16, HamptonsFrom = 10, HamptonsTo = 20;
         public const int HamptonsTier = 3;        // from this tier of means a thriving rival without a house there still weekends in the Hamptons
 
+        // ---- a trip by air (the rival's own flight from the Hamptons airport, as the player's holidays leave from it; Travel/Terminals)
+        public const int ThrivingTrip = 60;       // per mille of weeks a thriving rival with the means for the Hamptons goes on a trip: about one in 18 weeks
+        public const int SteadyTrip = 20;         // ...and a steady one of tier SteadyTripTier or more, about one in 52 weeks; a rival in trouble never
+        public const int SteadyTripTier = 3;
+        public const int TripDaysLeast = 3, TripDaysMost = 6;   // days away, the first and the last counted
+        public const int TripOutFrom = 7, TripOutTo = 9;        // the first morning at the terminal, hours 7 and 8
+        public const int TripBackFrom = 18, TripBackTo = 20;    // the last evening at the terminal, hours 18 and 19
+        public const int TripBackLineFrom = 12;   // a sighting at the terminal from this hour on is of somebody back, before it of somebody off
+
         /// <summary>How likely a rival is out at lunch on a working day, per mille, by how the business is doing: trouble, steady, thriving.</summary>
         public static readonly int[] LunchOut = { 250, 600, 1000 };
 
@@ -139,7 +149,7 @@ namespace RealLifeOverhaul.RivalsSeen
         public static readonly string[] SpotNames =
         {
             "reallife_seen_spot_nowhere", "reallife_seen_spot_office", "reallife_seen_spot_lunch", "reallife_seen_spot_dinner", "reallife_seen_spot_beach",
-            "reallife_seen_spot_hamptons", "reallife_seen_spot_late"
+            "reallife_seen_spot_hamptons", "reallife_seen_spot_late", "reallife_seen_spot_airport"
         };
 
         /// <summary>Where a rival tends to be found, by how the business is doing: a line of their page.</summary>
@@ -157,8 +167,12 @@ namespace RealLifeOverhaul.RivalsSeen
             new[] { string.Empty, "reallife_seen_line_dinner_steady", "reallife_seen_line_dinner_thriving" },
             new[] { string.Empty, "reallife_seen_line_beach_steady", "reallife_seen_line_beach_thriving" },
             new[] { string.Empty, string.Empty, "reallife_seen_line_hamptons_thriving" },
-            new[] { "reallife_seen_line_late_trouble", string.Empty, string.Empty }
+            new[] { "reallife_seen_line_late_trouble", string.Empty, string.Empty },
+            new[] { string.Empty, "reallife_seen_line_airport_steady", "reallife_seen_line_airport_thriving" }
         };
+
+        /// <summary>A sighting at the airport in the evening, somebody back from a trip, by how the business is doing (the morning's is in <see cref="PlaceLines"/>).</summary>
+        public static readonly string[] AirportBackLines = { string.Empty, "reallife_seen_line_airport_back_steady", "reallife_seen_line_airport_back_thriving" };
 
         public const string NewCarLine = "reallife_seen_line_car_new", CarDownLine = "reallife_seen_line_car_down";
         public const string PlayerCarLine = "reallife_seen_line_player_car", PlayerPlaceLine = "reallife_seen_line_player_place";

@@ -146,6 +146,13 @@ namespace RealLifeOverhaul.RivalsSeen
                     }
                 }
             }
+            for (int f = 0; f < SeenCatalogue.AirportBackLines.Length; f++)
+            {
+                if (SeenCatalogue.AirportBackLines[f].Length > 0)
+                {
+                    into.Add(SeenCatalogue.AirportBackLines[f]);
+                }
+            }
             into.Add(SeenCatalogue.NewCarLine);
             into.Add(SeenCatalogue.CarDownLine);
             into.Add(SeenCatalogue.PlayerCarLine);

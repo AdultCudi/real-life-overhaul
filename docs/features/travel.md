@@ -167,6 +167,8 @@ Burnout: every day with a business to run or a job taken counts; after 18 a frie
 
 **Checks and tests.** `FlightChecks.cs`, flag `--flights` and in the default run: the windows (across midnight too), the timetable and the days offered, the stages and their once-only order, the fees, the expiry, the save with an old record, the source reads (the search only behind a loading screen, the clock without allocation, the option off) and the texts. Options > Tests: "Book a flight in four hours", "Clock to last call" and "Clock past check-in". Log lines with Developer diagnostics on: "Travel check (terminal)", "Travel check (flight)" and "Travel check (check-in)".
 
+**Rivals at the airport.** A rival who is doing well now and then goes on a trip from the same terminal and is seen there on the first morning and the last evening, so the rivals do what the player does; the rules, numbers and checks are in [rivals-seen.md](rivals-seen.md) under Trips by air. They stand beside the arrival point and never in the player's way.
+
 **Risks only a game run can show.** Whether the arrival point is a good place to stand and the panel is seen from it (`Terminals.Reach` is the one number to tune); whether the harbour can be walked to (if not, `TravelCatalogue.CruiseGate = TripGate.None` keeps the cruise's old set-off, nothing else changes); the kit's dialogue with the longer flight pages. The runway and an expansion area reached by air are not built: the game has no runway object and no second area to fly to.
 
 ## Bridges

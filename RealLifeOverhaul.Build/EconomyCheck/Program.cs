@@ -958,6 +958,7 @@ internal static partial class Program
         if (args.Length == 1 && args[0] == "--flights")
         {
             FlightChecks();   // (holidays that leave from the airport alone, while working on them: FlightChecks.cs)
+            SeenAirportChecks();   // (and the rivals' trips from it: RivalSeenAirportChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }

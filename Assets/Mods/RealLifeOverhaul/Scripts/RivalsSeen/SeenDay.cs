@@ -13,11 +13,12 @@ namespace RealLifeOverhaul.RivalsSeen
     {
         /// <summary>
         /// The hours a sighting may be written at, in the order they are looked at, each once: lunch, dinner, the beach, the Hamptons, late at the office and the
-        /// office on a Saturday, of which the beach's hour is lunch's and late at the office is dinner's (12:00, 19:00, 17:00, 11:00 with the catalogue's hours).
+        /// office on a Saturday, of which the beach's hour is lunch's and late at the office is dinner's (12:00, 19:00, 17:00, 11:00 with the catalogue's hours), and
+        /// last the terminal's first morning (08:00; its last evening, 19:00, is dinner's hour).
         /// Where the week has a rival at each says what is seen; an hour asked twice would only roll the same roll again.
         /// </summary>
         private static readonly int[] Hours = Once(SeenCatalogue.LunchFrom, SeenCatalogue.DinnerFrom, SeenCatalogue.BeachFrom + 1, SeenCatalogue.BeachTo + 1,
-            SeenCatalogue.WorkTo + 1, SeenCatalogue.WorkFrom + 2);
+            SeenCatalogue.WorkTo + 1, SeenCatalogue.WorkFrom + 2, SeenCatalogue.TripOutFrom + 1);
 
         /// <summary>The hours a day's sightings are planned at, in their order: for the checks.</summary>
         public static int HourCount => Hours.Length;
@@ -270,9 +271,9 @@ namespace RealLifeOverhaul.RivalsSeen
                 {
                     continue;
                 }
-                if (n.Key.Length > 0 && !Here(subjects, n.Key))
+                if ((n.Key.Length > 0 && !Here(subjects, n.Key)) || (n.Spot == SeenSpot.Airport && n.Kind == SeenNoteKind.Place && !f.Airport))
                 {
-                    f.Notes.RemoveAt(i--);
+                    f.Notes.RemoveAt(i--);   // (a sighting at the airport is dropped unsent when the airport is no longer wanted: the option off, or no terminal in the city)
                     continue;
                 }
                 if (n.Day < day)
@@ -473,7 +474,12 @@ namespace RealLifeOverhaul.RivalsSeen
                 case SeenNoteKind.CarDown: return SeenCatalogue.CarDownLine;
                 case SeenNoteKind.PlayerCar: return SeenCatalogue.PlayerCarLine;
                 case SeenNoteKind.PlayerPlace: return SeenCatalogue.PlayerPlaceLine;
-                default: return Writes(n.Spot, n.Form, n.Day) ? SeenCatalogue.PlaceLines[(int)n.Spot][(int)n.Form] : string.Empty;
+                default:
+                    if (!Writes(n.Spot, n.Form, n.Day))
+                    {
+                        return string.Empty;
+                    }
+                    return n.Spot == SeenSpot.Airport && n.Hour >= SeenCatalogue.TripBackLineFrom ? SeenCatalogue.AirportBackLines[(int)n.Form] : SeenCatalogue.PlaceLines[(int)n.Spot][(int)n.Form];
             }
         }
     }
