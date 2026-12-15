@@ -286,8 +286,8 @@ namespace RealLifeOverhaul.Ui
             }
             int due = OnlineRules.Due(shop.Promise, now);
             OnlineExtraRules.ArrivesBy(due, now, out int days, out int hour);
-            string arrives = days <= 0 ? _words.F("reallife_ui_shop_arrives_today", "Today by {hour}", "hour", hour.ToString("00", CultureInfo.InvariantCulture) + ":00")
-                : _words.F("reallife_ui_shop_arrives_tomorrow", "Tomorrow by {hour}", "hour", hour.ToString("00", CultureInfo.InvariantCulture) + ":00");
+            string arrives = days <= 0 ? _words.F("reallife_ui_shop_arrives_today", "Today by {hour}", "hour", UiClock.Hour(hour))
+                : _words.F("reallife_ui_shop_arrives_tomorrow", "Tomorrow by {hour}", "hour", UiClock.Hour(hour));
             var products = new List<ShopProductFact>(site.Lines.Length);
             var seen = new int[5];
             var rival = new int[5];

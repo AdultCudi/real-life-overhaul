@@ -385,13 +385,13 @@ namespace RealLifeOverhaul.Family
 
         private static string Where(Errand e, Spec spec)
         {
-            // "<place>, until 18:00": rebuilt when the errand or the hour changes.
+            // "<place>, until 18:00" (or "06:00 PM"): rebuilt when the errand or the hour changes.
             if (_lastHour == null)
             {
                 string place = spec.AtHome ? FamilyText.T("reallife_family_place_home")
                     : e.Kind == Wedding && FamilyState.S.Wedding.Venue == 1 ? FamilyText.T("reallife_family_venue_outdoors")
                     : _venueFound ? _venue.Name : FamilyText.T(e.Kind == Wedding ? "reallife_family_place_anywhere" : "reallife_family_place_home");
-                _lastHour = FamilyText.T("reallife_family_objective_where", new Args { Place = place, N = e.ToHour.ToString() });
+                _lastHour = FamilyText.T("reallife_family_objective_where", new Args { Place = place, N = Ui.UiClock.Hour(e.ToHour) });
             }
             return _lastHour;
         }
@@ -427,7 +427,7 @@ namespace RealLifeOverhaul.Family
                 }
                 string what = FamilyText.T(spec.Prompt != null && spec.Title == null ? ShoppingLine(e.Kind) : spec.Title,
                     new Args { Name = Partner.Name, Child = Who(e), Place = string.Empty, Text = string.Empty });
-                text.Append(e.Day > 0 ? FamilyText.T("reallife_family_page_date_line", new Args { Day = FamilyText.When(e.Day), Text = Trim(what), N = e.FromHour.ToString() }) : Trim(what));
+                text.Append(e.Day > 0 ? FamilyText.T("reallife_family_page_date_line", new Args { Day = FamilyText.When(e.Day), Text = Trim(what), N = Ui.UiClock.Hour(e.FromHour) }) : Trim(what));
             }
             return text.ToString();
         }

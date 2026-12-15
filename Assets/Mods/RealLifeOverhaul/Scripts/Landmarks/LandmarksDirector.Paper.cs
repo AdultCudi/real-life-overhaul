@@ -77,8 +77,8 @@ namespace RealLifeOverhaul.Landmarks
             int next = LandmarkRules.NextMatch(day, stadium.Opening);
             string club = LandmarksText.T(LandmarksText.ClubKey(LandmarkRules.Opponent(next)));
             return next == day
-                ? LandmarksText.Fill(LandmarksText.PanelMatchToday, "team", LandmarksText.T(LandmarksText.Club), "club", club, "hour", LandmarkRules.KickOff.ToString(Plain))
-                : LandmarksText.Fill(LandmarksText.PanelMatchNext, "club", club, "day", next.ToString(Plain), "hour", LandmarkRules.KickOff.ToString(Plain));
+                ? LandmarksText.Fill(LandmarksText.PanelMatchToday, "team", LandmarksText.T(LandmarksText.Club), "club", club, "hour", Ui.UiClock.Hour(LandmarkRules.KickOff))
+                : LandmarksText.Fill(LandmarksText.PanelMatchNext, "club", club, "day", next.ToString(Plain), "hour", Ui.UiClock.Hour(LandmarkRules.KickOff));
         }
 
         // The stadium's last home result, in words; null before the first.
@@ -136,7 +136,7 @@ namespace RealLifeOverhaul.Landmarks
                     if (LandmarkRules.MatchDay(day, f.Opening))
                     {
                         Add(into, LandmarksText.PaperMatchDay, false, "team", LandmarksText.T(LandmarksText.Club), "club", LandmarksText.T(LandmarksText.ClubKey(LandmarkRules.Opponent(day))), "hour",
-                            LandmarkRules.KickOff.ToString(Plain), "jobs", LandmarkRules.MatchJobs.ToString(Plain));
+                            Ui.UiClock.Hour(LandmarkRules.KickOff), "jobs", LandmarkRules.MatchJobs.ToString(Plain));
                     }
                     if (LandmarkRules.MatchDay(day - 1, f.Opening))
                     {

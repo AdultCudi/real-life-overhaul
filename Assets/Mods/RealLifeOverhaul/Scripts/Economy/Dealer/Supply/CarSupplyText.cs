@@ -54,7 +54,7 @@ namespace RealLifeOverhaul.Economy.Dealership
                 .Fact("carsup_specialist_utility", () => Percent(CarSupplyCatalogue.Specialist, 4))
                 .Fact("carsup_specialist_dear", () => Percent(CarSupplyCatalogue.Specialist, 0))
                 .Fact("carsup_keep_most", () => CarSupplyCatalogue.KeepMost.ToString(Inv))
-                .Fact("carsup_hour", () => DealerCatalogue.DeliveryHour.ToString(Inv) + ":00")
+                .Fact("carsup_hour", () => Ui.UiClock.HourFact(DealerCatalogue.DeliveryHour))
                 .Fact("carsup_ways_most", () => DealerCatalogue.DeliveriesMost.ToString(Inv))
                 .ResetData(() => DealerDirector.Instance?.ForgetSupply());
         }

@@ -172,12 +172,12 @@ namespace RealLifeOverhaul.Flare
         /// <summary>A day and an hour as the app shows when something was: "Day 12, 14:00".</summary>
         public static string When(int day, int hour)
         {
-            return Fill("reallife_flare_when", "day", day.ToString(Inv), "time", FlareRules.Clamp(hour, 0, 23).ToString("00", Inv) + ":00");
+            return Fill("reallife_flare_when", "day", day.ToString(Inv), "time", Ui.UiClock.Hour(FlareRules.Clamp(hour, 0, 23)));
         }
 
         public static string Clock(int minuteOfDay)
         {
-            return (minuteOfDay / 60).ToString("00", Inv) + ":" + (minuteOfDay % 60).ToString("00", Inv);
+            return Ui.UiClock.AtMinute(minuteOfDay);
         }
 
         /// <summary>How the city reads the account: one of five words.</summary>

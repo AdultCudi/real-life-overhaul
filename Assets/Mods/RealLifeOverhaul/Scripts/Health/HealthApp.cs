@@ -165,7 +165,7 @@ namespace RealLifeOverhaul.Health
             FitnessRows(f.Fit);
             if (f.Booked)
             {
-                Line("reallife_hc_row_booked", HealthText.Fill("reallife_hc_row_booked_value", "day", f.BookedDay.ToString(), "hour", f.BookedHour.ToString()));
+                Line("reallife_hc_row_booked", HealthText.Fill("reallife_hc_row_booked_value", "day", f.BookedDay.ToString(), "hour", Ui.UiClock.Hour(f.BookedHour)));
                 Line("reallife_hc_row_where", f.Clinic);
             }
             box.Title(HealthText.Fill("reallife_hc_sec_you"));

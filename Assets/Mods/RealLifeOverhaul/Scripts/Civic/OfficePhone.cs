@@ -382,7 +382,7 @@ namespace RealLifeOverhaul
             }
             int next = item + 1;
             string text = Fill(SpendKeys[item], "price", Money(CivicOffice.Price(item)), "fund", Money(office.State.Fund), "count", OfficeRules.PostersPerRun.ToString(),
-                "doors", OfficeRules.CanvasserDoors.ToString(), "from", OfficeRules.RallyFrom.ToString("00") + ":00", "to", OfficeRules.RallyTo.ToString("00") + ":00");
+                "doors", OfficeRules.CanvasserDoors.ToString(), "from", Ui.UiClock.Hour(OfficeRules.RallyFrom), "to", Ui.UiClock.Hour(OfficeRules.RallyTo));
             return CityHallPhone.Page(text, "reallife_civic_office_button_buy", () =>
             {
                 string result = office.Buy(item, Day, Hour);
@@ -485,7 +485,7 @@ namespace RealLifeOverhaul
                 case 0:
                 {
                     Text.Length = 0;
-                    Text.Append(Fill("reallife_civic_office_agenda_head", "days", Mathf.Max(0, s.NextMeeting - Day).ToString(), "hour", OfficeRules.MeetingHour.ToString("00") + ":00"));
+                    Text.Append(Fill("reallife_civic_office_agenda_head", "days", Mathf.Max(0, s.NextMeeting - Day).ToString(), "hour", Ui.UiClock.Hour(OfficeRules.MeetingHour)));
                     for (int i = 0; i < s.Agenda.Count; i++)
                     {
                         OfficeMotion m = s.Agenda[i];

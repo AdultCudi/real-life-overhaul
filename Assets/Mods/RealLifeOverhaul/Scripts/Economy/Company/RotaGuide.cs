@@ -17,16 +17,16 @@ namespace RealLifeOverhaul.Economy
                 .Fact("rota_week", () => Whole(RotaCatalogue.FullWeek))
                 .Fact("rota_books_days", () => Whole(RotaCatalogue.BooksDays))
                 .Fact("rota_books_customers", () => Whole(RotaCatalogue.BooksCustomers))
-                .Fact("rota_late_hour", () => CompanyCatalogue.LateHour.ToString("00", Inv))
-                .Fact("rota_early_hour", () => CompanyCatalogue.EarlyHour.ToString("00", Inv))
+                .Fact("rota_late_hour", () => Ui.UiClock.HourFact(CompanyCatalogue.LateHour))
+                .Fact("rota_early_hour", () => Ui.UiClock.HourFact(CompanyCatalogue.EarlyHour))
                 .Fact("rota_stations_most", () => Whole(RotaCatalogue.StationsMost))
                 .Fact("rota_staff_most", () => Whole(RotaCatalogue.WorkersMost))
                 .Fact("rota_hires_most", () => Whole(RotaLadder.HiresMost))
                 .Fact("rota_share_least", () => Whole(RotaLadder.ShareLeast))
                 .Fact("rota_gain_least", () => CompanyText.Money(RotaLadder.GainLeast / 100f))
                 .Fact("rota_replace_days", () => Whole(RotaLadder.ReplaceDays))
-                .Fact("rota_delivery_hour", () => RotaStock.DeliveryHour.ToString("00", Inv))
-                .Fact("rota_round_hour", () => RotaStock.RoundHour.ToString("00", Inv));
+                .Fact("rota_delivery_hour", () => Ui.UiClock.HourFact(RotaStock.DeliveryHour))
+                .Fact("rota_round_hour", () => Ui.UiClock.HourFact(RotaStock.RoundHour));
         }
 
         private static string Whole(int value)

@@ -265,7 +265,7 @@ namespace RealLifeOverhaul.Economy
                 case ManagerTask.Leases:
                     return CompanyText.T("reallife_mgr_limit_lease_value", "share", CompanyText.Share(ManagerCatalogue.Step(ManagerCatalogue.LeaseRises, m.LeaseStep)));
                 case ManagerTask.Reviews:
-                    return CompanyText.T("reallife_mgr_limit_reviews_value", "hour", ManagerCatalogue.StaffHour.ToString("00"));
+                    return CompanyText.T("reallife_mgr_limit_reviews_value", "hour", Ui.UiClock.Hour(ManagerCatalogue.StaffHour));
                 default:
                     return string.Empty;
             }
@@ -433,7 +433,7 @@ namespace RealLifeOverhaul.Economy
         // The line under a kind's switch: its limit, or for the rota when it is written.
         private static string TaskNote(ManagerFile m, ManagerTask task)
         {
-            return task == ManagerTask.Rota ? CompanyText.T("reallife_mgr_task_rota_when", "hour", ManagerCatalogue.RotaHour.ToString("00")) : LimitText(m, task);
+            return task == ManagerTask.Rota ? CompanyText.T("reallife_mgr_task_rota_when", "hour", Ui.UiClock.Hour(ManagerCatalogue.RotaHour)) : LimitText(m, task);
         }
 
         private void BudgetLimit(InfoBox box, string place, ManagerFile m)
@@ -459,7 +459,7 @@ namespace RealLifeOverhaul.Economy
             string place = mp.Place.Place;
             int id = d.Id;
             box.Title(TaskName(d.Task));
-            box.Subtitle(CompanyText.Fill("reallife_mgr_dec_when", "place", mp.Place.Name, "day", d.Day.ToString(), "hour", d.Hour.ToString("00"), "name", d.Who));
+            box.Subtitle(CompanyText.Fill("reallife_mgr_dec_when", "place", mp.Place.Name, "day", d.Day.ToString(), "hour", Ui.UiClock.Hour(d.Hour), "name", d.Who));
             box.Chip(CompanyText.T(StateKeys[(int)d.State]), d.State == DecisionState.Done ? CellTone.Green : d.State == DecisionState.Closed ? CellTone.Plain : CellTone.Yellow);
             if (d.Mistake)
             {

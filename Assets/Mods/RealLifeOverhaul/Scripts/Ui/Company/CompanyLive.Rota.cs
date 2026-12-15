@@ -388,7 +388,7 @@ namespace RealLifeOverhaul.Ui
                     var text = new System.Text.StringBuilder(16);
                     for (int k = 0; k < runs.Count; k++)
                     {
-                        text.Append(k > 0 ? ", " : string.Empty).Append((runs[k] / 100).ToString("00")).Append('-').Append((runs[k] % 100).ToString("00"));
+                        text.Append(k > 0 ? ", " : string.Empty).Append(UiClock.ShortSpan(runs[k] / 100, runs[k] % 100));
                     }
                     person.Shifts[dd] = text.ToString();
                 }
@@ -505,7 +505,7 @@ namespace RealLifeOverhaul.Ui
                 {
                     continue;
                 }
-                labels.Add(h.ToString("00"));
+                labels.Add(UiClock.Short(h));
                 on.Add(present);
                 need.Add(wanted);
             }
@@ -539,7 +539,7 @@ namespace RealLifeOverhaul.Ui
             for (int i = 0; i < plan.Blocks.Count; i++)
             {
                 RotaBlock b = plan.Blocks[i];
-                p.NeedWhen[i] = b.From.ToString("00") + "-" + b.To.ToString("00");
+                p.NeedWhen[i] = UiClock.ShortSpan(b.From, b.To);
                 p.NeedWho[i] = CompanyText.T("reallife_rota_needs_crew", "count", b.Crew.ToString());
             }
         }
@@ -1026,7 +1026,7 @@ namespace RealLifeOverhaul.Ui
                 RotaBlock b = plan.Blocks[i];
                 blocks.Add(new CompanyBlock
                 {
-                    Kind = CompanyBlockKind.Stepper, Text = b.From.ToString("00") + "-" + b.To.ToString("00"), Value = CompanyText.T("reallife_rota_needs_crew", "count", b.Crew.ToString()),
+                    Kind = CompanyBlockKind.Stepper, Text = UiClock.ShortSpan(b.From, b.To), Value = CompanyText.T("reallife_rota_needs_crew", "count", b.Crew.ToString()),
                     CanLess = b.Crew > 0, CanMore = b.Crew < RotaPlanRules.CrewMost,
                     Act = CompanyAct.Of(CompanyDo.PlanChange, place, id, RotaPlanFieldBlockCrew, Math.Max(0, b.Crew - 1), i.ToString()),
                     Act2 = CompanyAct.Of(CompanyDo.PlanChange, place, id, RotaPlanFieldBlockCrew, Math.Min(RotaPlanRules.CrewMost, b.Crew + 1), i.ToString()),
@@ -1064,7 +1064,7 @@ namespace RealLifeOverhaul.Ui
                 {
                     staff += d.State.Staff[i].Place == place ? 1 : 0;
                 }
-                blocks.AddRange(CompanyBlocks.FloorAsks(w.W, from, to, crew, staff));
+                blocks.AddRange(CompanyBlocks.FloorAsks(w.W, from, to, crew, staff, UiClock.TwelveHour));
             }
             KindBlocks(d.RotaKindsOf(place), plan, place, id, blocks, w);
             card.Blocks = blocks.ToArray();
@@ -1137,7 +1137,7 @@ namespace RealLifeOverhaul.Ui
             var floor = new CompanyFloor { Title = w.T("reallife_rota_floor_chart", "The floor by hour"), Hours = new string[to - from], Crew = new int[to - from] };
             for (int h = from; h < to; h++)
             {
-                floor.Hours[h - from] = h.ToString("00");
+                floor.Hours[h - from] = UiClock.Short(h);
                 for (int i = 0; i < plan.Blocks.Count; i++)
                 {
                     if (h >= plan.Blocks[i].From && h < plan.Blocks[i].To)

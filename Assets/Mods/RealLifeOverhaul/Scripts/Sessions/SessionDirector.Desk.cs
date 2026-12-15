@@ -336,7 +336,7 @@ namespace RealLifeOverhaul.Sessions
             colour = 1;
             if (delegated && there)
             {
-                return SessionText.Fill("reallife_session_status_manager_due", "manager", manager, "hour", def.Hour.ToString("00", CultureInfo.InvariantCulture));
+                return SessionText.Fill("reallife_session_status_manager_due", "manager", manager, "hour", Ui.UiClock.Hour(def.Hour));
             }
             return delegated ? SessionText.T("reallife_session_status_manager_away") : SessionText.T("reallife_session_status_due");
         }

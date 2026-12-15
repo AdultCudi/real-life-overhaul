@@ -615,7 +615,7 @@ namespace RealLifeOverhaul.Ui
             blocks.Add(Note(CompanyText.T(LicenceRules.Shuts(kind) ? "reallife_co_lic_fine_shut" : "reallife_co_lic_fine", "amount", CompanyText.Money(LicenceRules.Fine(kind, d.Index)),
                 "hours", CompanyCatalogue.LicenceClosedHours.ToString()), UiRole.WarnText));
             blocks.Add(Sec(w.T("reallife_co_lic_why_sec", "Why you need it")));
-            blocks.Add(Note(CompanyText.T(LicenceWhyKeys[kind], "hour", CompanyCatalogue.LateHour.ToString(), "early", CompanyCatalogue.EarlyHour.ToString())));
+            blocks.Add(Note(CompanyText.T(LicenceWhyKeys[kind], "hour", UiClock.Hour(CompanyCatalogue.LateHour), "early", UiClock.Hour(CompanyCatalogue.EarlyHour))));
             // The business's other permits as rows, each with its fee and how it stands: what else it needs to trade, beside the one in view.
             var others = new List<CompanyItem>(4);
             for (int k = 0; k < shop.File.Permits.Length && others.Count < 4; k++)

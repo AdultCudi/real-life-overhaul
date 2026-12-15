@@ -152,6 +152,9 @@ namespace RealLifeOverhaul.RivalsSeen
         string Car(string type);
 
         string District(string key);
+
+        /// <summary>A whole hour of the day on the player's clock (the game's option): "09:00", or "09:00 AM".</summary>
+        string Hour(int hour);
     }
 
     /// <summary>

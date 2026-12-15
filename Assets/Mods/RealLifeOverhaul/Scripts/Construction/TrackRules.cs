@@ -200,7 +200,7 @@ namespace RealLifeOverhaul.Construction
         }
 
         /// <summary>A line's words: its key's text with each of its names filled, a day and money in the game's own words.</summary>
-        public static string Words(in TrackLine line, Func<string, string> text, Func<int, string> day, Func<long, string> money)
+        public static string Words(in TrackLine line, Func<string, string> text, Func<int, string> day, Func<long, string> money, bool twelveHour = false)
         {
             Text.Clear().Append(text(line.Key) ?? string.Empty);
             Put("{name}", line.Name);
@@ -208,19 +208,15 @@ namespace RealLifeOverhaul.Construction
             Put("{stage}", line.Stage != null ? text(line.Stage) : null);
             Put("{what}", line.What != null ? text(line.What) : null);
             Put("{day}", day(line.Day));
-            Put("{hour}", Clock(line.Hour));
+            Put("{hour}", Clock(line.Hour, twelveHour));
             Put("{percent}", line.Percent.ToString(System.Globalization.CultureInfo.InvariantCulture));
             Put("{late}", line.Late.ToString(System.Globalization.CultureInfo.InvariantCulture));
             Put("{amount}", money(line.Amount));
             return Text.ToString();
         }
 
-        /// <summary>An hour of the day as the game's clock shows it: "14:00".</summary>
-        public static string Clock(int hour)
-        {
-            int h = ((hour % 24) + 24) % 24;
-            return (h < 10 ? "0" : string.Empty) + h.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":00";
-        }
+        /// <summary>An hour of the day as the game's clock shows it: "14:00", or "02:00 PM" on the 12 hour clock the game's options offer.</summary>
+        public static string Clock(int hour, bool twelveHour = false) => Ui.UiClockRules.Format(hour, 0, twelveHour);
 
         private static void Put(string name, string value)
         {

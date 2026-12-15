@@ -29,8 +29,8 @@ namespace RealLifeOverhaul.Construction
 
         public static string Day(int day) => FinanceText.Day(day);
 
-        /// <summary>An hour of the game's clock (day x 24 + hour) as its day and time: "day 34, 14:00".</summary>
-        public static string When(int stamp) => T("reallife_bld_value_when", "day", Day(stamp / 24), "hour", (stamp % 24).ToString("00", Inv) + ":00");
+        /// <summary>An hour of the game's clock (day x 24 + hour) as its day and time: "day 34, 14:00", or "day 34, 02:00 PM" on the 12 hour clock.</summary>
+        public static string When(int stamp) => T("reallife_bld_value_when", "day", Day(stamp / 24), "hour", Ui.UiClock.Hour(stamp % 24));
 
         public static string N(int value) => value.ToString(Inv);
 

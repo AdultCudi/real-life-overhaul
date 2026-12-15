@@ -106,10 +106,10 @@ namespace RealLifeOverhaul.Utilities
             return text.ToString();
         }
 
-        /// <summary>An hour of the day as the game writes it (10:00).</summary>
+        /// <summary>An hour of the day as the game writes it on the player's clock (10:00, or 10:00 AM).</summary>
         public static string Hour(int hour)
         {
-            return (((hour % 24) + 24) % 24).ToString("00", System.Globalization.CultureInfo.InvariantCulture) + ":00";
+            return Ui.UiClock.Hour(hour);
         }
 
         /// <summary>A speed of a leased line as the plans write it: 5 Gbps, or 2.5 Gbps.</summary>

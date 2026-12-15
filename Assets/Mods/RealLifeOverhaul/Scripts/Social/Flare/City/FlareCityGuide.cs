@@ -49,7 +49,7 @@ namespace RealLifeOverhaul.Flare
                 .Fact("flarecity_trend_reach", () => Whole(FlareCityCatalogue.TrendReach / 10) + "%")
                 .Fact("flarecity_trend_district", () => Whole(FlareCityCatalogue.TrendDistrictReach / 10) + "%")
                 .Fact("flarecity_trend_stick", () => Whole(FlareCityCatalogue.TrendStick / 10) + "%")
-                .Fact("flarecity_plan_hour", () => Whole(FlareCityRules.PlanHour) + ":00")
+                .Fact("flarecity_plan_hour", () => Ui.UiClock.HourFact(FlareCityRules.PlanHour))
                 .ResetData(() => FlareDirector.Instance?.ForgetCity());
         }
 

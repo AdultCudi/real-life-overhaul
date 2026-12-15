@@ -245,7 +245,7 @@ namespace RealLifeOverhaul
             Dictionary<string, string> data = Data(person);
             int minute = Mathf.FloorToInt(plan.Time) % 1440;
             data["t_place"] = plan.Place ?? string.Empty;
-            data["t_time"] = (minute / 60).ToString("00") + ":" + (minute % 60).ToString("00");
+            data["t_time"] = Ui.UiClock.AtMinute(minute);
             data["t_kind"] = plan.Kind.ToString();
             if (waited > 0f)
             {

@@ -77,7 +77,7 @@ namespace RealLifeOverhaul.Construction
             for (int i = 0; i < shown; i++)
             {
                 TrackLine line = _trackLines[i];
-                _trackWords.Add(TrackRules.Words(line, _trackText, _trackDay, _trackMoney));
+                _trackWords.Add(TrackRules.Words(line, _trackText, _trackDay, _trackMoney, Ui.UiClock.TwelveHour));
                 _trackTones.Add(line.Need == TrackNeed.Urgent ? CellTone.Red : line.Need == TrackNeed.Yours ? CellTone.Yellow : CellTone.Plain);
                 _trackMapped.Add(line.Project > 0 ? HasPlace(_state.Project(line.Project)) : line.Tender > 0 && HasPlace(_state.Tender(line.Tender)));
             }

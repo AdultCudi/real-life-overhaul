@@ -16,6 +16,7 @@ internal static partial class Program
     {
         UiSeamRoutes();
         UiSeamClock();
+        UiSeamClockHands();
         UiSeamFaults();
         UiSeamSources();
     }
