@@ -19,8 +19,10 @@ namespace RealLifeOverhaul
     /// behind the loading screen and behind the game's black screens (a door, a journey, a night, the wedding), and what is not
     /// done there waits for the next. ScenePrewarm, the mod's own pacer for black screens, runs on the way out of a building
     /// only; these people are wanted on the way in. Somebody not ready is simply in their light body, as everybody was before.
+    /// The engine's own work at a mesh's first draw is had there too: whoever has just been dressed stands before the camera for that
+    /// one covered frame (<see cref="FirstDraws"/>), and nobody is drawn in detail in play whom no camera has drawn there.
     ///
-    /// Cost, per frame: the option off, one flag. On with nobody out: the game's fade flag too, and two flags for each body made.
+    /// Cost, per frame: the option off, one flag. On with nobody out: the game's fade flag too, and three flags for each body made.
     /// Somebody out: the camera read once, a distance and a dot product each. Drawn: about forty bone rotations each. No
     /// allocation and no search. What they cost the engine and the graphics card, the test in Options says (PersonDoubles.Tests.cs).
     ///
@@ -57,6 +59,12 @@ namespace RealLifeOverhaul
         private bool _screen;        // a screen's work is open: its time runs, and its line is owed
         private bool _loading;       // it is the loading screen
         private int _inPlay;         // steps made while neither screen hid them: none, ever, or the line says FAIL
+
+        // The first draws of this screen (FirstDraws).
+        private bool _ahead;         // somebody stands before the camera, for this one covered frame
+        private int _first;          // how many a camera has drawn there
+        private int _tries;          // frames in a row in which no camera drew anybody who stood there
+        private long _aheadSince, _firstWorst;   // since when they stand there, and the longest such frame (the game's own work in it too)
 
         // What has been said once this session (the rest with Developer diagnostics), and the frames of who is on the picture now.
         private bool _saidMade, _saidDressed, _saidPose, _saidLoading, _saidBlack, _saidDrawn;
@@ -118,27 +126,37 @@ namespace RealLifeOverhaul
             bool on = Settings.CharacterHighDetailPeople && !_down;
             if (_made > 0)
             {
+                if (_ahead)
+                {
+                    TakeBack();   // before this frame is drawn: the screen may have begun to clear
+                }
                 Follow(on);
             }
             else if (!on)
             {
                 return;
             }
+            if (_screen && _loading && UI.Load.LoadScene.isLoading)
+            {
+                FirstDraws();   // the loading screen's steps are LoadStep's, and it is over when its hold is (LoadOver)
+                return;
+            }
             if (!UI.UiFader.isFading)
             {
-                if (_screen && !_loading)
+                if (_screen)
                 {
-                    ScreenOver();   // (the loading screen's is over when its hold is: LoadOver)
+                    ScreenOver();
                 }
                 return;
             }
             if (UI.Load.LoadScene.isLoading || !SceneFinds.Covered)
             {
-                return;   // a fade shows the picture, and the loading screen has steps of its own (LoadStep)
+                return;   // a fade shows the picture
             }
             if (on)
             {
                 Covered();
+                FirstDraws();
             }
             else
             {
@@ -224,8 +242,7 @@ namespace RealLifeOverhaul
                 DestroyAll();   // the character they were copied from has gone, and its materials with it
                 return;
             }
-            CharacterQuality quality = CharacterQuality.Instance;
-            if (quality == null || !quality.HairSettled || _spread.TotalMs >= PersonDoubleRules.MostBlackMs)
+            if (HairComing(false) || _spread.TotalMs >= PersonDoubleRules.MostBlackMs)
             {
                 return;   // dressed before the hair finish is in, they would get it later, in play
             }
@@ -234,20 +251,31 @@ namespace RealLifeOverhaul
             Step(PersonDoubleRules.MostBlackMs);
         }
 
+        // True while the hair finish is still to come (CharacterQuality.HairSettled). Its component has a start of its own in the mod's load, so
+        // behind the loading screen one that is not there may still come; at a door it will not, and nobody is kept waiting for it.
+        private static bool HairComing(bool loading)
+        {
+            CharacterQuality quality = CharacterQuality.Instance;
+            return quality == null ? loading : !quality.HairSettled;
+        }
+
         // Behind the loading screen (Core/LoadHold): whoever the save says the player is likely to meet first, a step a frame. True when
         // there is nothing left to do here; what its time did not allow is done at the first door.
         private bool LoadStep()
         {
             try
             {
-                if (!Settings.CharacterHighDetailPeople || _down)
+                if (FrameGuard.Off || !Settings.CharacterHighDetailPeople || _down)
                 {
-                    return true;
+                    return true;   // (called by the hold, not by this component's own loop: its guard is asked here too)
+                }
+                if (_ahead)
+                {
+                    TakeBack();
                 }
                 if (!_screen)
                 {
-                    CharacterQuality quality = CharacterQuality.Instance;
-                    if (quality == null || !quality.HairSettled)
+                    if (HairComing(true))
                     {
                         return LoadHold.Spent >= HairWaitMs;
                     }
@@ -255,7 +283,7 @@ namespace RealLifeOverhaul
                     _people.Clear();
                     CharacterBridges.Known?.Invoke(_people);   // once: nobody's state changes while the save waits
                 }
-                return !Step(double.MaxValue);
+                return !Step(double.MaxValue) && !PersonDoubleRules.FirstDue(Undrawn(), _tries);
             }
             catch (Exception e)
             {
@@ -266,6 +294,10 @@ namespace RealLifeOverhaul
 
         private void LoadOver(bool done)
         {
+            if (_ahead)
+            {
+                TakeBack();
+            }
             if (_screen)
             {
                 ScreenOver();
@@ -278,8 +310,65 @@ namespace RealLifeOverhaul
             _screen = true;
             _loading = loading;
             _slowest = null;
-            _inPlay = 0;
+            _inPlay = _first = _tries = 0;
+            _firstWorst = 0L;
             _spread.Begin();
+        }
+
+        // Whoever is dressed and has been drawn by no camera yet stands before the camera for this frame, which the screen covers whole: the
+        // engine's work at a first draw is done now and not as they come near in play. At most one such frame for each dressing, and
+        // PersonDoubleRules.MostTries in a row that show nobody; it is not counted in the quarter of a second, as the game's own loading is
+        // in the same frame. Never with the interface hidden by the game's screenshot key: its black cover may be hidden with it.
+        private void FirstDraws()
+        {
+            if (!PersonDoubleRules.FirstDue(Undrawn(), _tries) || !SceneFinds.Black || (!_loading && !ScreenshotController.uiIsVisible))
+            {
+                return;
+            }
+            if (!Eye(out Vector3 eye, out Vector3 forward))
+            {
+                _tries = PersonDoubleRules.Tries(_tries, 0);   // no camera at all counts as one that draws nobody: the loading screen waits for neither
+                return;
+            }
+            _ahead = true;
+            _aheadSince = Stopwatch.GetTimestamp();
+            float away = PersonDoubleRules.Reach(PersonDoubleRules.FirstShare, _angle);
+            for (int i = 0; i < _made; i++)
+            {
+                if (_doubles[i].Undrawn)
+                {
+                    _doubles[i].StandAhead(eye, forward, away);
+                }
+            }
+        }
+
+        // That frame is over: they are off the picture again whatever the screen does now, and whoever a camera has drawn may be drawn in play.
+        private void TakeBack()
+        {
+            _ahead = false;
+            int seen = 0;
+            for (int i = 0; i < _made; i++)
+            {
+                seen += _doubles[i].StepBack() ? 1 : 0;
+            }
+            _tries = PersonDoubleRules.Tries(_tries, seen);
+            if (seen > 0)
+            {
+                long spent = Stopwatch.GetTimestamp() - _aheadSince;
+                _firstWorst = spent > _firstWorst ? spent : _firstWorst;
+                _first += seen;
+            }
+        }
+
+        // How many are dressed and have been drawn by no camera yet.
+        private int Undrawn()
+        {
+            int undrawn = 0;
+            for (int i = 0; i < _made; i++)
+            {
+                undrawn += _doubles[i].Undrawn ? 1 : 0;
+            }
+            return undrawn;
         }
 
         // One step for the first person on the list who needs one. True if it built something, so that the frame has had its work.
@@ -455,7 +544,12 @@ namespace RealLifeOverhaul
 
         private static string Ms(long began)
         {
-            return ((Stopwatch.GetTimestamp() - began) * 1000.0 / Stopwatch.Frequency).ToString("F1", CultureInfo.InvariantCulture) + " ms";
+            return Span(Stopwatch.GetTimestamp() - began);
+        }
+
+        private static string Span(long ticks)
+        {
+            return (ticks * 1000.0 / Stopwatch.Frequency).ToString("F1", CultureInfo.InvariantCulture) + " ms";
         }
 
         private string Screen()
@@ -463,22 +557,32 @@ namespace RealLifeOverhaul
             return _loading ? " behind the loading screen" : " behind the black screen";
         }
 
-        // The screen is over. What was done behind it: a step a frame, inside the time one black screen may take, and nothing in play.
+        // The screen is over. What was done behind it: a step a frame, inside the time one black screen may take, nothing in play, and everybody
+        // dressed drawn once by the camera. (Whether it draws behind the loading screen is the game's affair: what it leaves is the first door's.)
         private void ScreenOver()
         {
             _screen = false;
-            if (_spread.Items == 0)
+            int unseen = _tries >= PersonDoubleRules.MostTries ? Undrawn() : 0;
+            if (_spread.Items == 0 && _first == 0 && unseen == 0)
             {
                 return;
             }
-            bool over = !_loading && _spread.TotalMs > PersonDoubleRules.MostBlackMs;
+            bool over = !_loading && _spread.TotalMs > PersonDoubleRules.MostBlackMs, blind = !_loading && unseen > 0;
             bool say = _loading ? Say(ref _saidLoading) : Say(ref _saidBlack);
-            if (say || over || _inPlay > 0)
+            if (say || over || blind || _inPlay > 0)
             {
                 Write("Detailed people check (" + (_loading ? "loading" : "black") + " screen): " + _spread.Said(_slowest) + " with more than one step, and at most "
                       + PersonDoubleRules.MostBlackMs.ToString("F0", CultureInfo.InvariantCulture) + " ms behind one black screen; " + (_inPlay == 0 ? "none" : _inPlay.ToString())
-                      + " in play: " + (_inPlay > 0 ? "FAIL" : over ? "FAIL, the door was black for longer than it may be" : _spread.Verdict(true)) + ".");
+                      + " in play; " + Drawings(unseen) + ": " + (_inPlay > 0 ? "FAIL" : over ? "FAIL, the door was black for longer than it may be"
+                          : blind ? "FAIL, the camera draws nobody behind a black screen, so they stay in the simple model" : _spread.Verdict(true)) + ".");
             }
+        }
+
+        // The first draws of this screen, in words.
+        private string Drawings(int unseen)
+        {
+            return _first + " drawn for the first time behind it" + (_first == 0 ? string.Empty : ", the longest such frame " + Span(_firstWorst) + " with the game's own work in it")
+                   + (unseen == 0 ? string.Empty : ", " + unseen + " tried and drawn by no camera" + (_loading ? " (the first door tries again)" : string.Empty));
         }
 
         private void SayDrawn()
@@ -500,6 +604,7 @@ namespace RealLifeOverhaul
         private void StandDown(string why, Exception error)
         {
             _down = true;
+            _ahead = false;
             for (int i = 0; i < _made; i++)
             {
                 try
@@ -535,7 +640,7 @@ namespace RealLifeOverhaul
             }
             _made = 0;
             _source = null;
-            _screen = false;
+            _screen = _ahead = false;
             _people.Clear();
         }
 
@@ -546,6 +651,10 @@ namespace RealLifeOverhaul
         {
             string text = (_down ? "SWITCHED OFF this session (see the log)" : Settings.CharacterHighDetailPeople ? "on" : "switched off in the options") + ", " + _made + " of "
                           + PersonDoubleRules.Most + " bodies made";
+            if (Settings.CharacterHighDetailPeople && !_down && HairComing(false))
+            {
+                text += ", nobody is dressed until the hair finish is in";
+            }
             if (_made == 0)
             {
                 return text;

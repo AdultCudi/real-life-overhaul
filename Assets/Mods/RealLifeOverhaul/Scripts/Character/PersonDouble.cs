@@ -21,9 +21,14 @@ namespace RealLifeOverhaul
     /// copy are written a second time here, as that figure is on for everybody and nothing that runs there was to change: what is
     /// put right in one belongs in the other too.
     ///
-    /// Per frame: nobody out, two flags. Out: a distance and a dot product. Drawn: about forty bone rotations from array to array
+    /// Per frame: nobody out, three flags. Out: a distance and a dot product. Drawn: about forty bone rotations from array to array
     /// and the fingers. Nothing there allocates or looks anything up. <see cref="Make"/> and <see cref="Dress"/> take tens of
     /// milliseconds and are called behind a loading or black screen only, one a frame (PersonDoubles).
+    ///
+    /// What the engine does only when a mesh is first drawn (its skinning buffers, a shader nothing has used yet) and as a few hundred
+    /// objects are switched on belongs there too. So one that is dressed stands before the camera for one covered frame
+    /// (<see cref="StandAhead"/>), is never drawn in play before a camera has drawn it there (<see cref="Undrawn"/>), and stays switched on
+    /// until it is let go: what puts it on the picture and off it in play is its parts' forceRenderingOff alone.
     /// </summary>
     internal sealed class PersonDouble
     {
@@ -35,6 +40,7 @@ namespace RealLifeOverhaul
         private static readonly Color32 PlainEyes = new Color32(58, 38, 22, 255);
 
         private static readonly List<Material> Materials = new List<Material>(8);
+        private static readonly List<Renderer> SwitchedOn = new List<Renderer>(PersonDoubleRules.MostRenderers);
 
         private readonly GameObject _holder;
         private readonly GameObject _object;
@@ -50,13 +56,14 @@ namespace RealLifeOverhaul
         private AppearanceSetter _light;
         private SkinnedMeshRenderer _merged;   // the mesh of the light look this was dressed from: with another one there their look has changed
         private bool _usable;
+        private bool _undrawn;   // no camera has drawn it since it was dressed
 
         // What is drawn.
         private readonly List<SkinnedMeshRenderer> _parts = new List<SkinnedMeshRenderer>(PersonDoubleRules.MostRenderers);
         private Animator _animator;
         private AnimatorCullingMode _culling;
-        private bool _on;      // they are out: the object is switched on
-        private bool _near;    // they are close enough and not behind the camera
+        private bool _ahead;   // it stands before the camera for its first draw, for this one covered frame
+        private bool _near;    // they are out, close enough and not behind the camera
         private bool _drawn;   // it is on the picture in their light body's place
 
         // The pose copy.
@@ -86,8 +93,11 @@ namespace RealLifeOverhaul
         /// <summary>Tied to this body and dressed as it is now, or found unfit for this very look: nothing to do for them.</summary>
         internal bool Settled(CityPerson body) => ReferenceEquals(_body, body) && ReferenceEquals(_light.lastMergedMeshRenderer, _merged);
 
-        /// <summary>Their light body is out, shown, on its feet and in the look this was dressed from. With nobody out, two flags.</summary>
-        internal bool Out => _usable && !_body.Lost && _character.visible && ReferenceEquals(_light.lastMergedMeshRenderer, _merged) && _lightObject.activeInHierarchy;
+        /// <summary>Their light body is out, shown, on its feet and in the look this was dressed from, and this has had its first draw behind a screen. With nobody out, three flags.</summary>
+        internal bool Out => _usable && !_undrawn && !_body.Lost && _character.visible && ReferenceEquals(_light.lastMergedMeshRenderer, _merged) && _lightObject.activeInHierarchy;
+
+        /// <summary>Dressed, and drawn by no camera since: until one has behind a screen (<see cref="StandAhead"/>) they stay in their light body.</summary>
+        internal bool Undrawn => _usable && _undrawn;
 
         internal bool Drawn => _drawn;
 
@@ -159,8 +169,8 @@ namespace RealLifeOverhaul
 
         /// <summary>
         /// Ties it to somebody's light body and dresses it as that body is now, with the face of their contact picture. Tens of
-        /// milliseconds: behind a loading or black screen only. True if it can stand in for them; if not, <see cref="Why"/> says why
-        /// and they stay in their light body until their look changes.
+        /// milliseconds: behind a loading or black screen only. True if it can stand in for them, switched on with its parts off the
+        /// picture; if not, <see cref="Why"/> says why, it is switched off, and they stay in their light body until their look changes.
         /// </summary>
         internal bool Dress(KnownPerson person)
         {
@@ -177,9 +187,18 @@ namespace RealLifeOverhaul
             Draws = GlassDraws = Triangles = 0;
             Gap = -1f;
             GapBone = string.Empty;
-            Why = Wear(person.Seed != 0 ? person.Seed : 1);
-            _usable = Why == null;
-            _object.SetActive(false);   // until they are out
+            try
+            {
+                Why = Wear(person.Seed != 0 ? person.Seed : 1);
+                _usable = _undrawn = Why == null;
+            }
+            finally
+            {
+                if (!_usable)
+                {
+                    _object.SetActive(false);   // unfit, or left half dressed by a fault: nothing of it may stand on the picture
+                }
+            }
             return _usable;
         }
 
@@ -221,6 +240,21 @@ namespace RealLifeOverhaul
                 return "the detailed character came out empty";
             }
             _parts.Add(head);
+            // Whatever else of it draws now is a part too, and what is not skinned is switched off (today's set has neither): the object stays
+            // switched on while it is not to be seen.
+            _look.GetComponentsInChildren(false, SwitchedOn);
+            for (int i = 0; i < SwitchedOn.Count; i++)
+            {
+                if (!(SwitchedOn[i] is SkinnedMeshRenderer part))
+                {
+                    SwitchedOn[i].enabled = false;
+                }
+                else if (part.enabled && !_parts.Contains(part))
+                {
+                    _parts.Add(part);
+                }
+            }
+            SwitchedOn.Clear();
             uint lit = lightHead.renderingLayerMask;   // lit as they are; their own shadow mesh stays the only thing casting a shadow
             for (int i = 0; i < _parts.Count; i++)
             {
@@ -234,7 +268,7 @@ namespace RealLifeOverhaul
             }
 
             // The hair finish is taken up while the parts still draw: hair that is kept off the picture is not seen as hair there, and the
-            // finish would never come, without a word. Only then are the parts kept off it, until Follow puts them on.
+            // finish would never come, without a word. Only then are the parts kept off it, until StandAhead and then Follow put them on.
             CharacterQuality.Instance?.Other(_look);
             CharacterTools.SharpenTextures(_look);
             for (int i = 0; i < _parts.Count; i++)
@@ -453,6 +487,48 @@ namespace RealLifeOverhaul
             GapBone = bone;
         }
 
+        // ---------------------------------------------------------------- the first draw, behind a screen
+
+        /// <summary>
+        /// On the picture <paramref name="away"/> metres before the camera, for a frame that a screen covers whole. Its light body is left as
+        /// it is. The next frame begins with <see cref="StepBack"/>, whatever the screen does by then.
+        /// </summary>
+        internal void StandAhead(Vector3 eye, Vector3 forward, float away)
+        {
+            _ahead = true;
+            _root.position = eye + forward * away + Vector3.down * (PersonDoubleRules.Height * 0.5f * _root.localScale.y);
+            for (int i = 0; i < _parts.Count; i++)
+            {
+                if (_parts[i] != null)
+                {
+                    _parts[i].allowOcclusionWhenDynamic = false;   // a wall between the camera and there would leave it out
+                    _parts[i].forceRenderingOff = false;
+                }
+            }
+        }
+
+        /// <summary>Off the picture again. True if a camera has drawn it there: from now on it may be drawn in play.</summary>
+        internal bool StepBack()
+        {
+            if (!_ahead)
+            {
+                return false;
+            }
+            _ahead = false;
+            bool seen = false;
+            for (int i = 0; i < _parts.Count; i++)
+            {
+                if (_parts[i] != null)
+                {
+                    seen |= _parts[i].isVisible;   // (what the engine drew in the frame before this one)
+                    _parts[i].forceRenderingOff = true;
+                    _parts[i].allowOcclusionWhenDynamic = true;
+                }
+            }
+            _undrawn = !seen;
+            return seen;
+        }
+
         // ---------------------------------------------------------------- each frame, and giving back
 
         /// <summary>
@@ -461,11 +537,6 @@ namespace RealLifeOverhaul
         /// </summary>
         internal void Follow(Vector3 eye, Vector3 forward, float reachIn, float reachOut, bool held)
         {
-            if (!_on)
-            {
-                _on = true;
-                _object.SetActive(true);   // dressed and paired already, behind the black screen
-            }
             Vector3 offset = _lightRoot.position - eye;
             _near = PersonDoubleRules.Shown(_near, offset.sqrMagnitude, Vector3.Dot(offset, forward), reachIn, reachOut);
             bool draw = _near && !held;
@@ -528,30 +599,26 @@ namespace RealLifeOverhaul
             }
         }
 
-        /// <summary>Their light body on the picture again and this one switched off; nothing if it is so already.</summary>
+        /// <summary>Their light body on the picture again and this one off it; nothing if it is so already.</summary>
         internal void PutAway()
         {
-            if (!_on)
-            {
-                return;
-            }
-            _on = false;
             _near = false;
             if (_drawn)
             {
                 Draw(false);
             }
+        }
+
+        /// <summary>Theirs no longer, switched off whatever state it is in (half dressed too), and nothing of their body kept. Safe at any time.</summary>
+        internal void LetGo()
+        {
+            PutAway();
+            StepBack();
             if (_object != null)
             {
                 _object.SetActive(false);
             }
-        }
-
-        /// <summary>Theirs no longer, and nothing of their body kept. Safe at any time.</summary>
-        internal void LetGo()
-        {
-            PutAway();
-            _usable = false;
+            _usable = _undrawn = false;
             _body = null;
             _character = null;
             _lightObject = null;
@@ -564,13 +631,23 @@ namespace RealLifeOverhaul
             _fromHips = _toHips = _fromArmature = _toArmature = null;
         }
 
-        /// <summary>Let go and destroyed, its own materials with it (the game's appearance code frees them).</summary>
+        /// <summary>
+        /// Let go and destroyed, whatever goes wrong before that, and its own materials with it: the game's appearance code frees those
+        /// it made, the hair finish those of its own.
+        /// </summary>
         internal void Destroy()
         {
-            LetGo();
-            if (_holder != null)
+            try
             {
-                Object.Destroy(_holder);
+                LetGo();
+                CharacterQuality.Instance?.OtherGone(_look);   // before the engine is told: its renderers are gone only at the end of the frame
+            }
+            finally
+            {
+                if (_holder != null)
+                {
+                    Object.Destroy(_holder);
+                }
             }
         }
 
@@ -594,7 +671,8 @@ namespace RealLifeOverhaul
                 MeasureGap();
             }
             CultureInfo c = CultureInfo.InvariantCulture;
-            string state = Drawn ? "DRAWN" : Why != null ? "not drawn, " + Why : !_body.InUse ? "not drawn, they are not out" : Out ? "not drawn, too far away or behind the camera"
+            string state = Drawn ? "DRAWN" : Why != null ? "not drawn, " + Why : Undrawn ? "not drawn, no camera has drawn it behind a screen yet: ready after the next black screen"
+                : !_body.InUse ? "not drawn, they are not out" : Out ? "not drawn, too far away or behind the camera"
                 : ReferenceEquals(_light.lastMergedMeshRenderer, _merged) ? "not drawn, their own body is not shown" : "not drawn, their look has changed: ready after the next black screen";
             return Role(Cast) + ": " + state + "; " + Renderers + " renderers, " + Draws + " draws (" + GlassDraws + " transparent), " + Triangles.ToString("N0", c) + " triangles, "
                    + Bones + " bones follow, largest joint offset " + Gap.ToString("F3", c) + " m at '" + GapBone + "', " + Vector3.Distance(eye, _lightRoot.position).ToString("F1", c)

@@ -52,6 +52,15 @@ namespace RealLifeOverhaul
         /// </summary>
         public const double MostBlackMs = 250.0;
 
+        /// <summary>
+        /// Somebody just dressed stands before the camera for one covered frame, as far away as makes them this share of the picture's
+        /// height: 3.4 m at 55 degrees, with all of them in the picture. What the engine does only when a mesh is first drawn is done there.
+        /// </summary>
+        public const float FirstShare = 0.5f;
+
+        /// <summary>Frames in a row they stand there while no camera draws anybody. After those the next black screen tries again.</summary>
+        public const int MostTries = 5;
+
         /// <summary>Milliseconds a frame the mod's own part of the drawing may take on average while somebody is out.</summary>
         public const double OwnBudgetMs = 0.1;
 
@@ -157,6 +166,18 @@ namespace RealLifeOverhaul
             }
             who = -1;
             return PersonStep.None;
+        }
+
+        /// <summary>Whether this covered frame is worth a first draw: somebody dressed has been drawn by no camera, and this screen has a try left.</summary>
+        public static bool FirstDue(int undrawn, int tries)
+        {
+            return undrawn > 0 && tries < MostTries;
+        }
+
+        /// <summary>The frames in a row that drew nobody, after one more in which <paramref name="seen"/> people were drawn for the first time.</summary>
+        public static int Tries(int tries, int seen)
+        {
+            return seen > 0 ? 0 : tries + 1;
         }
 
         /// <summary>The verdict of a dressing: nothing worn is missing, the skeletons match, and what is drawn is within bounds.</summary>

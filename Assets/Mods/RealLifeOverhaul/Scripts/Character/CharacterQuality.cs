@@ -546,22 +546,29 @@ namespace RealLifeOverhaul
 
         private void PruneOthers()
         {
+            bool gone = false;
             for (int i = _others.Count - 1; i >= 0; i--)
             {
                 if (_others[i].Character == null)
                 {
-                    _others.RemoveAt(i);   // gone with its scene or its session; its hair records go with HairLook.Prune
+                    _others.RemoveAt(i);   // gone with its scene or its session
+                    gone = true;
                 }
+            }
+            if (gone)
+            {
+                HairLook.Prune();   // and the finished materials of its hair, which nothing else frees
             }
         }
 
         /// <summary>
         /// One character found, or made (PersonDouble): its hair is looked after from now on, at every change of look, if it wears the
         /// game's strand hair and is not known yet. It has to be drawn as this is called: hair kept off the picture is not seen.
+        /// With the finish switched off a made one is noted all the same: it gets the finish with everybody else, once that is on.
         /// </summary>
         internal void Other(AppearanceSetter character)
         {
-            if (character == null || Known(character) || !HairLook.WearsStrandHair(character))
+            if (character == null || _stopped || Known(character) || !HairLook.WearsStrandHair(character))
             {
                 return;
             }
@@ -569,19 +576,36 @@ namespace RealLifeOverhaul
             other.Handler = () => RefreshOther(other);
             character.visualsUpdated += other.Handler;
             _others.Add(other);
-            _othersFound++;
-            if (_othersFound <= OthersLogged)
+            _othersFound += _hairOn ? 1 : 0;
+            if (_hairOn && _othersFound <= OthersLogged)
             {
                 bool session = GoingPublic.Role == GoingPublicRole.Host || GoingPublic.Role == GoingPublicRole.Guest;
                 Logger?.Info("Hair: the finish is on '" + character.name + "' too (drawn here in the game's strand hair"
                              + (session ? ", in a Going Public session" : "") + "; only this machine's materials change, nothing of its look is saved or sent).");
             }
-            else if (_othersFound == OthersLogged + 1)
+            else if (_hairOn && _othersFound == OthersLogged + 1)
             {
                 Logger?.Info("Hair: more characters in strand hair get the finish; the F9 report counts them.");
             }
             HairLook.Prune();
             RefreshOther(other);
+        }
+
+        /// <summary>A made one (<see cref="Other"/>) is about to be destroyed: looked after no longer, and the finished materials of its hair go with it.</summary>
+        internal void OtherGone(AppearanceSetter character)
+        {
+            for (int i = _others.Count - 1; i >= 0; i--)
+            {
+                if (ReferenceEquals(_others[i].Character, character))
+                {
+                    if (character != null)
+                    {
+                        character.visualsUpdated -= _others[i].Handler;
+                    }
+                    _others.RemoveAt(i);
+                }
+            }
+            HairLook.Forget(character);
         }
 
         private bool Known(AppearanceSetter character)
@@ -624,8 +648,11 @@ namespace RealLifeOverhaul
         /// <summary>How many characters other than the ones on show the hair finish looks after, for the F9 report.</summary>
         public int OtherCharacters => _others.Count;
 
-        /// <summary>True once the hair finish is in, or is not coming: a character dressed before that would get it later, in play.</summary>
-        internal bool HairSettled => _hairOn || !Settings.CharacterHair || HairTests.FinishOff || _hairFailed;
+        /// <summary>
+        /// True once the hair finish is in, or is not coming (its option or its test, its own fault, or this having stopped or been switched
+        /// off by its guard): a character dressed before that would get it later, in play.
+        /// </summary>
+        internal bool HairSettled => _hairOn || _stopped || !enabled || !Settings.CharacterHair || HairTests.FinishOff || _hairFailed;
 
         // ---------------------------------------------------------------- characters
 
