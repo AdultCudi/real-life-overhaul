@@ -21,13 +21,13 @@ namespace RealLifeOverhaul.Tech
     /// <summary>Why a partner cannot be asked to the table now (<see cref="PartnerRules.Candidates"/>), saved nowhere.</summary>
     public static class PartnerWhy
     {
-        public const int None = 0, Busy = 1, Refused = 2, Taken = 3, Product = 4, Published = 5, Waiting = 6;
+        public const int None = 0, Busy = 1, Refused = 2, Taken = 3, Product = 4, Published = 5, Waiting = 6, Desks = 7;
 
         /// <summary>Whole text keys, one for each reason: the line a page says.</summary>
         public static readonly string[] Keys =
         {
             "reallife_tech_partner_why_none", "reallife_tech_partner_why_busy", "reallife_tech_partner_why_refused", "reallife_tech_partner_why_taken", "reallife_tech_partner_why_product",
-            "reallife_tech_partner_why_published", "reallife_tech_partner_why_waiting"
+            "reallife_tech_partner_why_published", "reallife_tech_partner_why_waiting", "reallife_tech_partner_why_desks"
         };
 
         public static string Key(int why) => Keys[why < 0 || why >= Keys.Length ? 0 : why];

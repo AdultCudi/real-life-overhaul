@@ -161,7 +161,7 @@ namespace RealLifeOverhaul.Utilities
                 box.Notes.Add(UtilitiesText.T("reallife_net_lines_box_no_company"));
             }
             box.Notes.Add(UtilitiesText.T("reallife_net_lines_box_pick"));
-            box.Notes.Add(UtilitiesText.T("reallife_net_lines_box_desk"));
+            box.Notes.Add(UtilitiesText.T(DesksOn ? "reallife_net_lines_box_desk" : "reallife_net_lines_cannot_desks"));
         }
 
         private void TenderBox(LineTender t, LineBoxView box)
@@ -213,10 +213,16 @@ namespace RealLifeOverhaul.Utilities
             }
             if (!t.Closed)
             {
+                bool noDesks = could && !DesksOn;   // the bid is held at the desk: with Desk sessions off the rivals decide the tender, and the box says why
+                could &= DesksOn;
                 box.CanGo = could;
                 if (could)
                 {
                     box.Notes.Add(UtilitiesText.T("reallife_net_lines_box_desk"));
+                }
+                else if (noDesks)
+                {
+                    box.Notes.Add(UtilitiesText.T("reallife_net_lines_cannot_desks"));
                 }
                 else if (t.Bid == null)
                 {

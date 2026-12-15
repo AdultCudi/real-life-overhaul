@@ -130,6 +130,7 @@ namespace RealLifeOverhaul.Tech
                 Place = p.Place, ProductId = p.Id, Market = market, Day = day, Reputation = firm.File.Reputation, Features = p.Features,
                 MarketAverage = market >= 0 && _sector != null ? _sector.Markets[market].Average : 1,
                 Live = game != null ? game.OnSale && game.Sold > 0 : p.Live && p.Users > 0, Partnerable = PartnerProduct(p), Game = game != null, Published = game != null && game.Published,
+                NoDesks = !TechBridges.DesksNow(),
                 Reseller = founded != null && founded.Channel == FoundCatalogue.ChannelPartner && founded.Partner >= 0 ? founded.Partner + 1 : 0,
                 Relationships = TechBridges.SkillNow(TalentCatalogue.Relationships), Selling = TechBridges.SkillNow(TalentCatalogue.Selling), Law = TechBridges.SkillNow(TalentCatalogue.Law),
                 Startups = _partnerStartups
@@ -490,6 +491,12 @@ namespace RealLifeOverhaul.Tech
             }
             int day = Save.Day;
             string name;
+            if (!TechBridges.DesksNow())
+            {
+                // the talks are held at the owner's desk, a desk session: with Desk sessions off nothing could be clicked there and the approach would only lapse
+                Notifications.Show(NotificationType.Warning, PartnerWhy.Key(PartnerWhy.Desks), Data("partner", string.Empty, "product", p.Name, "day", string.Empty), 8f);
+                return PartnerWhy.Desks;
+            }
             Partnership d = _partners.DealFor(productId);
             PartnerRefusal said = _partners.RefusalOf(productId, kind, who);
             if (d != null && said != null && said.Until > day)

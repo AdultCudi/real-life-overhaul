@@ -34,6 +34,9 @@ namespace RealLifeOverhaul.Utilities
         /// <summary>True while the market runs: its entry was read, and Competing line providers is on.</summary>
         public bool On => _file != null && Settings.Utilities && Settings.UtilitiesLineMarket;
 
+        /// <summary>True while desk sessions run (the master option and the sessions' own): a bid is a session at the headquarters' desk, so none can be made without them.</summary>
+        internal static bool DesksOn => Settings.LivingPopulation && Settings.LivingDesks;
+
         private UtilitiesState State => _owner.State;
         private Network Net => _owner.State != null ? _owner.State.Network : null;
 

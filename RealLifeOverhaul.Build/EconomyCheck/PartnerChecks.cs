@@ -447,6 +447,6 @@ internal static partial class Program
         Check(PartnerRules.Candidates(taken, s, into) == 0 && PartnerRules.ProductWhy(taken, s) == PartnerWhy.Taken, "partners: a product with a partner is offered no second one");
         Check(PartnerRules.Candidates(file, PartnerSightFor(-1, 500, partnerable: false), into) == 0 && PartnerRules.ProductWhy(file, PartnerSightFor(-1, 500, partnerable: false)) == PartnerWhy.Product
               && PartnerRules.ProductWhy(file, s) == PartnerWhy.None && PartnerRules.ProductWhy(null, s) == PartnerWhy.None, "partners: a game or a withdrawn product takes no partner");
-        Check(PartnerWhy.Keys.Length == 7 && PartnerWhy.Waiting == 6 && PartnerWhy.Key(-4) == PartnerWhy.Keys[0] && PartnerWhy.Key(99) == PartnerWhy.Keys[0], "partners: every reason has its line");
+        Check(PartnerWhy.Keys.Length == 8 && PartnerWhy.Waiting == 6 && PartnerWhy.Desks == 7 && PartnerWhy.Key(-4) == PartnerWhy.Keys[0] && PartnerWhy.Key(99) == PartnerWhy.Keys[0], "partners: every reason has its line");
     }
 }

@@ -43,6 +43,7 @@ namespace RealLifeOverhaul.Tech
         public bool Partnerable;         // a product of a kind that can partner, under the sector, not withdrawn
         public bool Game;                // a game of the studio: its one partner is the game studio company, for its people alone
         public bool Published;           // a game that took a publisher's advance at its pitch: a game takes a publisher or a partner, not both
+        public bool NoDesks;             // desk sessions are off: the talks are held at the owner's desk, so none can be asked for
         public int Reseller;             // a founded firm's launch channel "Through a partner": the company that resells the product, plus one; 0 none
         public int Relationships, Selling, Law;
         public int[] CityBusy;           // deals the city's companies already have, by company (a company in two is full); null none
@@ -65,6 +66,10 @@ namespace RealLifeOverhaul.Tech
             if (s.Game && s.Published)
             {
                 return PartnerWhy.Published;
+            }
+            if (s.NoDesks)
+            {
+                return PartnerWhy.Desks;
             }
             return file != null && file.DealFor(s.ProductId) != null ? PartnerWhy.Taken : PartnerWhy.None;
         }

@@ -312,7 +312,7 @@ namespace RealLifeOverhaul.Meta
                 S("schools").For("schools").Main("uptown_campus").Opts("schools_sport")
                     .Also("schools_sport", "soccer basketball sport match matches scholarship scholarships funding league table")
                     .Also("school schools campus birchwood education pupils teachers fees league table inspection results children uptown"),
-                S("universities").For("universities").Main("private_university")
+                S("universities").For("universities").Opt("private_university", "careers_study", "careers_family", "living_population", "living_desks")
                     .Also("university universities college academy charter students fees places scholarships dean lectures term board graduation results accreditation standing reputation"),
                 S("events").For("events").Opts("city_fires").Opt("fire_frequency", "city_fires").Opts("weather_matters").Opt("weather_frequency", "weather_matters")
                     .Opts("street_events").Opt("street_event_frequency", "street_events").Opt("street_protest_notes", "street_events")
@@ -382,7 +382,7 @@ namespace RealLifeOverhaul.Meta
                         + "internet competition council"),
                 S("licences").For("licences").Main("driving_licence").Opts("licence_start_with", "driving_school", "licence_points", "roadside_checks", "heavy_licence")
                     .Also("driving test theory examiner points heavy goods truck lorry cdl hgv"),
-                S("travel").For("travel").Opts("travel_hotels", "travel_holidays", "travel_extras", "holiday_rest", "holiday_flights")
+                S("travel").For("travel").Opts("travel_hotels", "travel_holidays", "travel_extras", "holiday_rest").Opt("holiday_flights", "travel_holidays")
                     .Also("holiday trip hotel stay airport flight harbour terminal check in")),
 
             G("work",
@@ -485,7 +485,7 @@ namespace RealLifeOverhaul.Meta
                 S("firms").For("firms").Opt("living_firms", "living_population")
                     .Also("software studio consultancy cybersecurity security ai lab model web agency design studio data centre cloud market share rivals "
                         + "startups sprint outage tender pitch incident training benchmark capacity power failover portfolio"),
-                S("partners").For("tech_partners").Opt("tech_partners", "living_firms")
+                S("partners").For("tech_partners").Opt("tech_partners", "living_firms", "living_desks")
                     .Also("partner partners partnership alliance backing deal work points profit share costs advance reach signpost"),
                 S("schemes").For("schemes").Opt("living_schemes", "living_population")
                     .Also("fraud scam scheme schemes laundering launder bribe bribes bribery gift secret inquiry investigation trial insurance claim expense books club cash "
