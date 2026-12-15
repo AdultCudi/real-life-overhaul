@@ -31,6 +31,7 @@ namespace RealLifeOverhaul.Universities
             .Column(UniversityText.ColResults, 150f, TableSort.Number)
             .Column(UniversityText.ColAccreditation, 280f, TableSort.Text)
             .Column(UniversityText.ColRank, 130f, TableSort.Number, right: true)
+            .Filter("reallife_tab_all_kinds", new[] { UniversityText.KindYours, UniversityText.KindCity })
             .Empty(UniversityText.Empty);
 
         private static readonly TableSpec Off = new TableSpec("Campus", "UniversitiesOff").Column(UniversityText.ColUniversity, 600f, TableSort.None, flexible: true);

@@ -46,6 +46,7 @@ namespace RealLifeOverhaul.Universities
             {
                 Instance.Slow();
             }
+            UniversityLeague.Ensure(_state);   // a save just loaded has the league only from the next day's pass
             if (needsAcademy && Read(true).Count == 0)
             {
                 TestRefusals.TellKey(Logger, test, UniversityText.TestNoAcademy, "the player has no academy");

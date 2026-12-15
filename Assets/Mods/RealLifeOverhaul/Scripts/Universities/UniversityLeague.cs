@@ -364,7 +364,10 @@ namespace RealLifeOverhaul.Universities
                 return false;
             }
             UniDef d = Def(id);
-            var ask = new CharterAsk { DaysOpen = UniversityRules.CharterDays, Staff = d.Staff, Desks = UniversityRules.NoDesks, Degree = true, Cash = Math.Max(f.Cash, d.Cash), Fee = UniversityRules.CharterFee };
+            var ask = new CharterAsk
+            {
+                DaysOpen = UniversityRules.CharterDays, Staff = d.Staff, Desks = UniversityRules.NoDesks, Degree = true, Cash = Math.Max(f.Cash, d.Cash), Fee = UniversityRules.CharterFee
+            };
             return UniversityRules.CharterMet(ask) == CharterNeed.None;
         }
 

@@ -6,13 +6,14 @@ using UnityEngine;
 namespace RealLifeOverhaul.Universities
 {
     /// <summary>
-    /// THE PLAYER'S PRIVATE UNIVERSITIES (docs/features/universities.md): an academy of the player's chartered as a university at its owner's desk, run from
-    /// the Campus app's Universities tab and the three desk sessions (founding it, the term board, graduation day). This owns the state and its timing; the
+    /// THE PRIVATE UNIVERSITIES (docs/features/universities.md): an academy of the player's chartered as a university at its owner's desk, run from
+    /// the Campus app's Universities tab and the three desk sessions (founding it, the term board, graduation day), beside the city's five other universities
+    /// (UniversityLeague) that compete with it for students and are ranked with it. This owns the state and its timing; the
     /// game's side is UniversityGame's alone, the rules UniversityRules', the other features reach it through Wiring/Wiring.UniversityLinks. Runs while the
     /// option is on with Studying, the family, Living population and Desk sessions; off, a chartered academy is an academy again in every rule and keeps its
     /// charter in the line.
-    /// COST: one time comparison a frame; once a real second, a look at the clock and the save hook; a day's pass over the files (one scan of the employees
-    /// for each academy) when a game day comes; nothing else.
+    /// COST: one time comparison a frame; once a real second, a look at the clock and the save hook; a day's pass over the files and the league's five (one
+    /// scan of the employees for each academy of the player's) when a game day comes; the City Ledger's pieces when the morning's paper is written; nothing else.
     /// </summary>
     public sealed partial class UniversityDirector : MonoBehaviour
     {

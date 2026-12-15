@@ -41712,5 +41712,7 @@
   "reallife_university_paper_audit_2": "Grade inflation at {university}: the auditors put its {score}% good degrees down to generous marking, against the {earned}% its teaching earned.",
   "reallife_university_paper_audit_own": "{university} is found out for grade inflation. It reported {score}% good degrees and the auditors say its teaching earned {earned}%. Its owner's name takes the blow.",
   "reallife_university_paper_probation": "The council puts {university} on probation after {score}% good degrees. Another poor year would cost it its charter.",
-  "reallife_university_paper_withdrawn": "The council withdraws the charter of {university}. It may not take students until a new charter is given."
+  "reallife_university_paper_withdrawn": "The council withdraws the charter of {university}. It may not take students until a new charter is given.",
+  "reallife_university_kind_yours": "Yours",
+  "reallife_university_kind_city": "The city's"
 }

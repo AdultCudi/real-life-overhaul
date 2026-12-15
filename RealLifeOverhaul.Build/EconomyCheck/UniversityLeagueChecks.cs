@@ -330,11 +330,22 @@ internal static partial class Program
         UniState alone = LeagueRun(LeagueYear * 4, 1400, true, 0);
         UniState beside = LeagueRun(LeagueYear * 4, 1400, true, 0, new[] { 100, 40, 300 });
         Check(LeagueLine(alone) == LeagueLine(beside), "universities league: in a session four years of days leave the league the same whatever the player's universities do");
-        Func<UniState, string> ownNews = st => string.Join(";", st.News.Where(n => n.Place.StartsWith("#") && n.Kind != UniversityLeague.NewsOwn && n.Kind != UniversityLeague.NewsResults)
-            .Select(n => n.Day + ":" + n.Kind + ":" + n.Place + ":" + n.Value + ":" + n.Other));
-        UniState longAlone = LeagueRun(LeagueYear * 8, 1400, true, 0), longBeside = LeagueRun(LeagueYear * 8, 1400, true, 0, new[] { 40, 300 });
-        Check(ownNews(longAlone) == ownNews(longBeside) && LeagueLine(longAlone) == LeagueLine(longBeside),
-            "universities league: eight years in a session leave the league's own news, its charterings, audits and withdrawals the same with or without the player's universities (" + ownNews(longAlone).Length + " characters of it)");
+        // the league's own events in eight years of a session, each as it was put into the news the day it happened
+        Func<int[], string> ownNews = withFees =>
+        {
+            var seen = new StringBuilder();
+            LeagueRun(LeagueYear * 8, 1400, true, 0, withFees, (st, day, f) =>
+            {
+                foreach (UniNews n in st.News.Where(n => n.Day == day + 1 && n.Place.StartsWith("#") && n.Kind != UniversityLeague.NewsOwn && n.Kind != UniversityLeague.NewsResults))
+                {
+                    seen.Append(n.Day).Append(':').Append(n.Kind).Append(':').Append(n.Place).Append(':').Append(n.Value).Append(':').Append(n.Other).Append(';');
+                }
+            });
+            return seen.ToString();
+        };
+        string aloneNews = ownNews(null), besideNews = ownNews(new[] { 40, 300 });
+        Check(aloneNews.Length > 0 && aloneNews == besideNews, "universities league: eight years in a session leave the league's own news, its charterings, audits and withdrawals the same with or without the player's universities ("
+            + aloneNews.Split(';').Length + " pieces)");
         UniState offA = LeagueRun(LeagueYear * 2, 1400, false, 0);
         UniState offB = LeagueRun(LeagueYear * 2, 1400, false, 0, new[] { 40 });
         Check(LeagueLine(offA) != LeagueLine(offB), "universities league: out of a session a university of the player's changes what the league's draw");
@@ -575,6 +586,8 @@ internal static partial class Program
         string bridges = ModSource(@"Universities\UniversityBridges.cs"), day = ModSource(@"Universities\UniversityDirector.Day.cs"), rules = ModSource(@"Universities\UniversityRules.cs");
         string page = ModSource(@"Universities\UniversityPage.cs"), kit = ModSource(@"Ui\Work\CampusLive.Universities.cs"), tests = ModSource(@"Universities\UniversityDirector.Tests.cs");
         Check(league.Contains("<summary>") && league.Contains("COST:") && paper.Contains("COST:"), "universities league sources: the classes state their cost");
+        Check(league.Contains("UniversityRules.CharterMet(ask) == CharterNeed.None") && ModSource(@"Universities\UniversityDirector.Sessions.cs").Contains("NeedKey(Need(a))") && ModSource(@"Universities\UniversityDirector.Market.cs").Contains("UniversityRules.CharterMet(AskOf(a))"),
+            "universities league sources: a trust's chartering and the player's are judged by the same function, UniversityRules.CharterMet");
         Check(!Regex.IsMatch(league, @"\bUnityEngine\b|\bRandom\b|DateTime|\bTime\.|GetHashCode|SaveGameManager|Notifications"), "universities league sources: the league's rules are game-free and leave nothing to chance");
         Check(wiring.Contains("_paperBefore = News.Extra;") && wiring.Contains("News.Extra = Paper;") && wiring.Contains("News.Extra = _paperBefore;") && wiring.Contains("_paperBefore?.Invoke(day, into);")
               && wiring.Contains("UniversityDirector.Stories(day, Stories)") && wiring.Contains("into.Insert(1, item)"), "universities league sources: the paper's pieces are chained after the others', the lead after the masthead, and put back when the universities stop");

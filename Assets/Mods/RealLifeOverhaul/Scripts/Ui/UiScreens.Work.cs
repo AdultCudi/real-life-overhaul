@@ -358,7 +358,10 @@ namespace RealLifeOverhaul.Ui
                 "reallife_university_row_teaching", "reallife_university_row_waiting", "reallife_university_sec_charter", "reallife_university_sec_figures",
                 "reallife_university_sec_staff", "reallife_university_sec_year", "reallife_university_stat_best", "reallife_university_stat_places",
                 "reallife_university_stat_students", "reallife_university_why_careers", "reallife_university_why_desks", "reallife_university_why_living",
-                "reallife_university_why_no_academy", "reallife_university_why_off", "reallife_university_tab"
+                "reallife_university_why_no_academy", "reallife_university_why_off", "reallife_university_tab",
+                "reallife_university_col_rank", "reallife_university_withdrawn", "reallife_university_not_open", "reallife_university_league_withdrawn",
+                "reallife_university_league_later", "reallife_university_league_about", "reallife_university_line_audit_league", "reallife_university_row_runby",
+                "reallife_university_row_rank", "reallife_university_stat_rank"
             };
         }
     }

@@ -72,6 +72,8 @@ namespace RealLifeOverhaul.Universities
         public const string ButtonScholarDown = "reallife_university_button_scholar_down";
         public const string ButtonGo = "reallife_university_button_go";
 
+        public const string KindYours = "reallife_university_kind_yours";           // the tab's filter: the player's own and the city's
+        public const string KindCity = "reallife_university_kind_city";
         public const string RunYou = "reallife_university_run_you";                // who runs a university in the tab
         public const string NotOpen = "reallife_university_not_open";               // the league's later one before its trust charters it
         public const string Withdrawn = "reallife_university_withdrawn";            // a league university the council withdrew
