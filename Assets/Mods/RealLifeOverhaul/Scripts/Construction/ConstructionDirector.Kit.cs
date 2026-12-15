@@ -94,14 +94,14 @@ namespace RealLifeOverhaul.Construction
         private static int AreaFloors(int area) => Math.Max(1, Math.Min(LevelRules.MostFloors, area / 300));
 
         /// <summary>
-        /// The floors of the standing building a client has rebuilt: its own, counted from its height as a design's are. The game gives a building of a few storeys the floor area
-        /// of a tower (278 of its 885 would be over twelve floors by area, one of them 463), so the area's rule, a floor for each 300 m2, is only for a building that cannot be
-        /// measured, and never gives more floors than the top licence covers.
+        /// The floors of the standing building a client has rebuilt: its own, counted from its height without what stands on its roof. The game gives a building of a few storeys the
+        /// floor area of a tower (278 of its 885 would be over twelve floors by area, one of them 463), so the area's rule, a floor for each 300 m2, is only for a building whose height
+        /// cannot be read now, and never gives more floors than the top licence covers.
         /// </summary>
         private int StandingFloors(string street, int number, int area)
         {
             int byArea = AreaFloors(area);
-            if (string.IsNullOrEmpty(street) || ConstructionBridges.Footprint == null || Down("Footprint"))
+            if (string.IsNullOrEmpty(street) || ConstructionBridges.StandingHeight == null || Down("StandingHeight"))
             {
                 return byArea;
             }
@@ -110,22 +110,20 @@ namespace RealLifeOverhaul.Construction
             {
                 return known;
             }
-            if (!ConstructionGame.Building(street, number, out _))
-            {
-                return byArea;   // not in the city now: asked again
-            }
-            int floors = byArea;
+            float height = 0f;
             try
             {
-                if (ConstructionBridges.Footprint(street, number, out _, out _, out float height) && height > 0f)
-                {
-                    floors = Math.Min(LevelRules.MostFloors, PlansRules.Storeys(height));
-                }
+                height = ConstructionBridges.StandingHeight(street, number);
             }
             catch (Exception e)
             {
-                Faulty("Footprint", e);
+                Faulty("StandingHeight", e);
             }
+            if (!(height > 0f))
+            {
+                return byArea;   // not in the city now, or no box to read: asked again
+            }
+            int floors = Math.Min(LevelRules.MostFloors, PlansRules.Storeys(height));
             _standingFloors[place] = floors;
             return floors;
         }

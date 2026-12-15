@@ -50,6 +50,12 @@ internal static partial class Program
               && market.Contains("Storeys = Math.Max(1, TenderFloors(t))") && !market.Contains("t.Area / 300"),
             "construction kit source: a client's job has the floors of its building as it stands, the same for the bid, its value and the project, and the area's rule never goes over the top licence");
         Check(ModSource(@"Construction\ConstructionDirector.cs").Contains("_standingFloors.Clear();"), "construction kit source: the clients' floors are measured again after a load");
+        // Measured without the copy engine: with the copies off, or for a building it never copies, the area's rule stood in for the rest of the session and asked for the top licence.
+        string copies = ModSource(@"NewBuildings\BuildingCopies.cs"), height = MethodText(copies, "public static float StandingHeight(");
+        Check(height.Length > 0 && !height.Contains("Available") && !height.Contains("DescribeOne") && height.Contains("building.lodVersion") && height.Contains("worn.Look.Box"),
+            "construction kit source: a standing building's height is its own box's, or the box of the look it wears, and asks nothing of the copy engine");
+        int unread = kit.IndexOf("if (!(height > 0f))", StringComparison.Ordinal), kept = kit.IndexOf("_standingFloors[place] = floors;", StringComparison.Ordinal);
+        Check(unread > 0 && kept > unread, "construction kit source: a height that cannot be read is asked for again, never kept as the area's floors");
     }
 
     private static void LevelChecks()

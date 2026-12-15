@@ -115,6 +115,7 @@ namespace RealLifeOverhaul
                 ConstructionBridges.RivalNearest = RivalNearest;
                 ConstructionBridges.Designs = Designs;
                 ConstructionBridges.Footprint = Footprint;
+                ConstructionBridges.StandingHeight = StandingHeight;
                 ConstructionBridges.StartPlot = StartPlot;
                 ConstructionBridges.StartLot = StartLot;
                 ConstructionBridges.GroundGiven = ParkGroundGiven;
@@ -245,6 +246,7 @@ namespace RealLifeOverhaul
                 ConstructionBridges.Holdings = null;
                 ConstructionBridges.Designs = null;
                 ConstructionBridges.Footprint = null;
+                ConstructionBridges.StandingHeight = null;
                 ConstructionBridges.StartPlot = null;
                 ConstructionBridges.StartLot = null;
                 ConstructionBridges.GroundGiven = null;
@@ -1036,17 +1038,30 @@ namespace RealLifeOverhaul
                 }
             }
 
-            private static bool Footprint(string street, int number, out float width, out float depth, out float height)
+            private static bool Footprint(string street, int number, out float width, out float depth)
             {
-                width = depth = height = 0f;
+                width = depth = 0f;
                 try
                 {
-                    return BuildingCopies.Footprint(CivicCity.Find(street, number), out width, out depth, out height);
+                    return BuildingCopies.Footprint(CivicCity.Find(street, number), out width, out depth);
                 }
                 catch (Exception e)
                 {
                     Fault("ConstructionLinks.Footprint", e);
                     return false;
+                }
+            }
+
+            private static float StandingHeight(string street, int number)
+            {
+                try
+                {
+                    return BuildingCopies.StandingHeight(CivicCity.Find(street, number));
+                }
+                catch (Exception e)
+                {
+                    Fault("ConstructionLinks.StandingHeight", e);
+                    return 0f;
                 }
             }
 

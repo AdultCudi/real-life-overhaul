@@ -348,7 +348,7 @@ namespace RealLifeOverhaul.Construction
             }
             try
             {
-                if (!ConstructionBridges.Footprint(street, number, out width, out depth, out _))
+                if (!ConstructionBridges.Footprint(street, number, out width, out depth))
                 {
                     return false;
                 }

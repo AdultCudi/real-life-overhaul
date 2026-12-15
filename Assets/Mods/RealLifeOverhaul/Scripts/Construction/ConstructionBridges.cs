@@ -242,12 +242,16 @@ namespace RealLifeOverhaul.Construction
 
         // ------------------------------------------------------------------ the copy engine
 
-        /// <summary>
-        /// A building as the copy engine measures it: its footprint with its slack round it, m along its door's side and back from it, and its height. Default: not known.
-        /// </summary>
+        /// <summary>A building's footprint as the copy engine measures it, with its slack round it: m along its door's side and back from it. Default: not known.</summary>
         public static FootprintCall Footprint;
 
-        public delegate bool FootprintCall(string street, int number, out float width, out float depth, out float height);
+        /// <summary>
+        /// How high the building at an address stands now, m over its ground, without what stands on its roof: any building's of the city, also one the copy engine never copies and with
+        /// the copies switched off. 0 while it cannot be read. Default: not known.
+        /// </summary>
+        public static Func<string, int, float> StandingHeight;
+
+        public delegate bool FootprintCall(string street, int number, out float width, out float depth);
 
         /// <summary>The designs that fit ground for a type of the game's, the best covering first; false while they are being looked through. Default: none.</summary>
         public static DesignList Designs;
