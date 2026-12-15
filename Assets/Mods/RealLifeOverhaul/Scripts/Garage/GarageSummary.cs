@@ -198,6 +198,10 @@ namespace RealLifeOverhaul
                 {
                     text.Append(", ").Append(GarageText.T("reallife_garage_body_rack"));
                 }
+                if (build.RoofCargo && build.Rack)
+                {
+                    text.Append(", ").Append(GarageText.T("reallife_garage_body_roof"));
+                }
                 if (build.Bar)
                 {
                     text.Append(", ").Append(GarageText.T("reallife_garage_body_bar"));

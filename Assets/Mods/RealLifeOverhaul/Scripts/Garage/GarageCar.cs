@@ -5,6 +5,7 @@ using NWH.Common.Vehicles;
 using NWH.VehiclePhysics2.Powertrain;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
+using Vehicles.VehicleTypes;
 using NwhVehicle = NWH.VehiclePhysics2.VehicleController;
 
 namespace RealLifeOverhaul
@@ -57,7 +58,7 @@ namespace RealLifeOverhaul
         private Light _glow;
         private HDAdditionalLightData _glowData;
         private GameObject _parts;
-        private bool _partSpoiler, _partRack, _partBar;
+        private bool _partSpoiler, _partRack, _partBar, _partRoof;
         private string _wheelsShown = string.Empty;
         private readonly List<WheelLook> _wheelLooks = new List<WheelLook>(6);
 
@@ -123,9 +124,10 @@ namespace RealLifeOverhaul
                     {
                         Glow(build.Glow);
                     }
-                    if (!_any || build.Spoiler != _partSpoiler || build.Rack != _partRack || build.Bar != _partBar)
+                    bool roof = build.RoofCargo && build.Rack && RoofCargoGame.On;   // a box with no room to show for it would mislead
+                    if (!_any || build.Spoiler != _partSpoiler || build.Rack != _partRack || build.Bar != _partBar || roof != _partRoof)
                     {
-                        Fit(build.Spoiler, build.Rack, build.Bar);
+                        Fit(build.Spoiler, build.Rack, build.Bar, roof);
                     }
                     if (!_any || build.Wheels != _wheelsShown)
                     {
@@ -211,7 +213,7 @@ namespace RealLifeOverhaul
 
         private string TypeName => _vehicle.vehicleType != null ? _vehicle.vehicleType.vehicleTypeName : null;
 
-        private void Fit(bool spoiler, bool rack, bool bar)
+        private void Fit(bool spoiler, bool rack, bool bar, bool roof)
         {
             if (_parts != null)
             {
@@ -221,6 +223,7 @@ namespace RealLifeOverhaul
             _partSpoiler = spoiler;
             _partRack = rack;
             _partBar = bar;
+            _partRoof = roof;
             if (!(spoiler || rack || bar) || !GarageFit.TryGet(TypeName, out CarFit fit) || !Shapes.Available)
             {
                 return;
@@ -264,6 +267,19 @@ namespace RealLifeOverhaul
                     Shapes.Piece("Bar", root, Shapes.Cube, black, new Vector3(0f, barHeight, z), new Vector3((fit.RoofHalfWidth + 0.04f) * 2f, 0.03f, 0.05f));
                     Shapes.Piece("Foot L", root, Shapes.Cube, black, new Vector3(-feet, (barHeight + foot) * 0.5f, z), new Vector3(0.05f, barHeight - foot, 0.06f));
                     Shapes.Piece("Foot R", root, Shapes.Cube, black, new Vector3(feet, (barHeight + foot) * 0.5f, z), new Vector3(0.05f, barHeight - foot, 0.06f));
+                }
+            }
+
+            if (roof && rack && GarageFit.Rack(TypeName, kind))
+            {
+                VehicleType model = RoofCargoGame.ModelOf(TypeName);
+                if (RoofCargoRules.Eligible(TypeName, kind, model != null ? model.maxCargoCapacity : 0) && RoofCargoRules.Layout(fit, out RoofBoxFit box)
+                    && !Modelled("car_roof_box", root, new Vector3(0f, box.Y, box.Z), new Vector3(box.ScaleX, box.ScaleY, box.ScaleZ)))
+                {
+                    float shell = box.Height * 0.78f;   // the closed box in plain shapes while the modelled one is not in the bundle: a shell and a lid
+                    Shapes.Piece("Roof box", root, Shapes.Cube, black, new Vector3(0f, box.Y + shell * 0.5f, box.Z), new Vector3(box.Width, shell, box.Length));
+                    Shapes.Piece("Roof box lid", root, Shapes.Cube, black, new Vector3(0f, box.Y + shell + (box.Height - shell) * 0.5f, box.Z),
+                        new Vector3(box.Width * 0.94f, box.Height - shell, box.Length * 0.97f));
                 }
             }
 
@@ -368,7 +384,7 @@ namespace RealLifeOverhaul
                 Destroy(_parts);
                 _parts = null;
             }
-            _partSpoiler = _partRack = _partBar = false;
+            _partSpoiler = _partRack = _partBar = _partRoof = false;
             if (_wheelLooks.Count > 0 || _wheelsShown.Length > 0)
             {
                 Wheels(string.Empty);

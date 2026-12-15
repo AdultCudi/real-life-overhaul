@@ -691,14 +691,23 @@ namespace RealLifeOverhaul
                 {
                     continue;
                 }
-                string disk = ModCarCatalogue.OnDisk(v.vehicleTypeName);
+                string named = RoofCargoRules.Base(v.vehicleTypeName);   // a car with roof boxes is written as its model: the copy's name never reaches a file
+                string disk = ModCarCatalogue.OnDisk(named);
                 if (disk != v.vehicleTypeName)
                 {
-                    Line.Add(new CarStandIn(v.id, v.vehicleTypeName, disk));
+                    bool ours = ModCarCatalogue.Find(named) != null;
+                    if (ours)
+                    {
+                        Line.Add(new CarStandIn(v.id, named, disk));
+                    }
                     Pending.Add(v);
                     PendingTypes.Add(v.vehicleTypeName);
                     v.vehicleTypeName = disk;
-                    continue;
+                    if (ours)
+                    {
+                        continue;
+                    }
+                    // a copy of a game car, or of a car of the mod's left as the game car it stands on: the Kept lines below read the name now written
                 }
                 for (int k = 0; k < Kept.Count; k++)
                 {

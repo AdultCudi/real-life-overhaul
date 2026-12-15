@@ -133,7 +133,7 @@ namespace RealLifeOverhaul.Economy.Dealership
                 VehicleType t = VehicleTypeHelper.GetVehicleType(names[i]);
                 if (t == null || t.price < 1000f || !t.IsMotorVehicle || t.spawnInPlayerObject || t.usePedestrianCam
                     || (VehicleTypeHelper.IsModVehicleType(names[i]) && !(ModCarCatalogue.IsOurs(names[i]) ? ModCars.Stocked(names[i]) : OtherCarStocked(names[i])))
-                    || names[i].IndexOf("deliveryjob", StringComparison.Ordinal) >= 0)
+                    || names[i].IndexOf("deliveryjob", StringComparison.Ordinal) >= 0 || RoofCargoRules.IsClone(names[i]))   // a roof-box copy of a type is not a model
                 {
                     continue;
                 }

@@ -2,6 +2,7 @@ using System;
 using RealLifeOverhaul.GameUi;
 using UI;
 using UnityEngine;
+using Vehicles.VehicleTypes;
 
 namespace RealLifeOverhaul
 {
@@ -33,6 +34,7 @@ namespace RealLifeOverhaul
             _text.Length = 0;
             Fitted(_cart.Spoiler, "reallife_garage_body_spoiler");
             Fitted(_cart.Rack, "reallife_garage_body_rack");
+            Fitted(_cart.RoofCargo && _cart.Rack, "reallife_garage_body_roof");
             Fitted(_cart.Bar, "reallife_garage_body_bar");
             for (int i = 0; i < WheelIds.Length; i++)
             {
@@ -214,7 +216,12 @@ namespace RealLifeOverhaul
         {
             string type = _car.vehicleType != null ? _car.vehicleType.vehicleTypeName : null;
             BodyRow(list, "reallife_garage_body_spoiler", GarageCatalogue.SpoilerPrice, GarageFit.Spoiler(type, _kind), _cart.Spoiler, _saved.Spoiler, () => _cart.Spoiler = !_cart.Spoiler);
-            BodyRow(list, "reallife_garage_body_rack", GarageCatalogue.RackPrice, GarageFit.Rack(type, _kind), _cart.Rack, _saved.Rack, () => _cart.Rack = !_cart.Rack);
+            BodyRow(list, "reallife_garage_body_rack", GarageCatalogue.RackPrice, GarageFit.Rack(type, _kind), _cart.Rack, _saved.Rack, () =>
+            {
+                _cart.Rack = !_cart.Rack;
+                _cart.RoofCargo &= _cart.Rack;   // the boxes stand on the bars: no bars, no boxes
+            });
+            RoofRow(list, type);
             BodyRow(list, "reallife_garage_body_bar", GarageCatalogue.BarPrice, GarageFit.Bar(type, _kind), _cart.Bar, _saved.Bar, () => _cart.Bar = !_cart.Bar);
 
             bool any = false;
@@ -246,6 +253,62 @@ namespace RealLifeOverhaul
             {
                 Row(list, GarageText.T("reallife_garage_wheels_header"), GarageText.T("reallife_garage_wheels_none"), "reallife_garage_list_choose", false, null);
             }
+        }
+
+        // The roof boxes' row: on the bars, four more stacks of room. Refused in the row itself, on both interfaces, as every Body row is.
+        private void RoofRow(TravelList list, string type)
+        {
+            const string nameKey = "reallife_garage_body_roof";
+            VehicleType model = RoofCargoGame.ModelOf(type);
+            int room = model != null ? model.maxCargoCapacity : 0;
+            if (!GarageFit.Roof(type, _kind, room))
+            {
+                BodyRow(list, nameKey, GarageCatalogue.RoofPrice(_kind), false, false, false, null);   // "does not fit this body"
+                return;
+            }
+            bool on = _cart.RoofCargo, was = _saved.RoofCargo;
+            // taking boxes off is never refused for these
+            string refusal = on ? null : !RoofCargoGame.Offered ? "reallife_garage_roof_off" : GoingPublic.InSession ? "reallife_garage_roof_session" : null;
+            if (refusal != null)
+            {
+                Row(list, GarageText.T(nameKey), GarageText.T(refusal), "reallife_garage_list_fit", false, null);
+                return;
+            }
+            if (on && was && !CanTakeBoxesOff(_car))
+            {
+                Row(list, GarageText.T(nameKey), GarageText.T("reallife_garage_roof_full", "stacks", StacksHeld().ToString(), "room", room.ToString()), "reallife_garage_list_remove", false, null);
+                return;
+            }
+            string cost = was == on ? (was ? GarageText.T("reallife_garage_fitted") : GarageText.Money(GarageCatalogue.RoofPrice(_kind)))
+                : GarageText.Money(on ? GarageCatalogue.RoofPrice(_kind) : GarageCatalogue.RemovalPrice);
+            string detail = cost + ". " + GarageText.T("reallife_garage_roof_detail", "extra", RoofCargoRules.Extra.ToString(), "total", RoofCargoRules.Room(room, true).ToString())
+                            + (!on && !_cart.Rack ? ". " + GarageText.T("reallife_garage_roof_needs_bars") : string.Empty);
+            Row(list, GarageText.T(nameKey), detail, on ? "reallife_garage_list_remove" : "reallife_garage_list_fit", true, () =>
+            {
+                _cart.RoofCargo = !on;
+                _cart.Rack |= !on;   // fitting the boxes fits the bars they stand on, and the bill shows both
+                Changed(nameKey + (on ? " off" : " on"));
+            });
+        }
+
+        // The stacks the car holds now, and the room it has without the boxes (the model's own).
+        private int StacksHeld()
+        {
+            VehicleInstance instance = _car != null ? _car.vehicleInstance : null;
+            return instance != null && instance.GetCargoInstances() != null ? instance.GetCargoInstances().Count : 0;
+        }
+
+        // The boxes may come off only while the car holds no more stacks than it holds without them (RoofCargoRules.CanTakeOff); with no copy's type
+        // live there is no extra room to lose (the option off, a session), so nothing holds them on.
+        private bool CanTakeBoxesOff(VehicleController car)
+        {
+            string name = car != null && car.vehicleType != null ? car.vehicleType.vehicleTypeName : null;
+            if (!RoofCargoRules.IsClone(name))
+            {
+                return true;
+            }
+            VehicleType model = RoofCargoGame.ModelOf(name);
+            return model == null || RoofCargoRules.CanTakeOff(StacksHeld(), model.maxCargoCapacity);
         }
 
         private void BodyRow(TravelList list, string nameKey, int price, bool fits, bool inCart, bool fitted, Action toggle)
@@ -348,6 +411,7 @@ namespace RealLifeOverhaul
                 Unit("reallife_tuning_unit_m", standard.StopMetres, "F0"), Unit("reallife_tuning_unit_m", now.StopMetres, "F0"), Unit("reallife_tuning_unit_m", after.StopMetres, "F0"));
             Figure(list, "reallife_tuning_fig_weight", TuningRules.Compare(standard.MassKg, now.MassKg, after.MassKg, 0.5f),
                 Unit("reallife_tuning_unit_kg", standard.MassKg, "F0"), Unit("reallife_tuning_unit_kg", now.MassKg, "F0"), Unit("reallife_tuning_unit_kg", after.MassKg, "F0"));
+            RoofFigure(list);
             Figure(list, "reallife_tuning_fig_ride", TuningRules.CompareAny(0f, now.RideMetres, after.RideMetres, 0.005f),
                 Ride(0f), Ride(now.RideMetres), Ride(after.RideMetres));
             Figure(list, "reallife_tuning_fig_grip", TuningRules.Compare(Grip(standard), Grip(now), Grip(after), 0.005f),
@@ -369,6 +433,22 @@ namespace RealLifeOverhaul
                 string off = GarageText.T("reallife_tuning_fig_worth_off");
                 list.AddNote(GarageText.T("reallife_tuning_fig_worth"), off, list.HeightFor(off.Length, false));
             }
+        }
+
+        // The car's cargo room: as standard, as it has it now (the boxes on its build count only where they are given: not in a session or with the option off), and with the cart.
+        private void RoofFigure(TravelList list)
+        {
+            VehicleType model = RoofCargoGame.ModelOf(_car.vehicleType != null ? _car.vehicleType.vehicleTypeName : null);
+            if (model == null)
+            {
+                return;
+            }
+            int room = model.maxCargoCapacity;
+            bool given = RoofCargoGame.On;
+            float now = RoofCargoRules.Room(room, given && _saved.RoofCargo && _saved.Rack);
+            float after = RoofCargoRules.Room(room, given && _cart.RoofCargo && _cart.Rack);
+            Figure(list, "reallife_garage_cargo_figure", TuningRules.Compare(room, now, after, 0.5f),
+                Unit("reallife_garage_unit_stacks", room, "F0"), Unit("reallife_garage_unit_stacks", now, "F0"), Unit("reallife_garage_unit_stacks", after, "F0"));
         }
 
         private static void Figure(TravelList list, string nameKey, FigureChange change, string standard, string now, string after)

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Helpers;
+using Localizor;
 using UI.Notification;
 using UnityEngine;
 
@@ -235,6 +236,128 @@ namespace RealLifeOverhaul
                                     + (pass ? "PASS" : "FAIL"));
             Notifications.Show(NotificationType.Info, "reallife_tuning_test_sale_said", new Dictionary<string, string>(2)
                 { { "price", GarageText.Money(price) }, { "worth", GarageText.Money(worth) } }, 10f);
+        }
+
+        /// <summary>Roof bars and roof boxes put on the current or nearest car, free: its room goes up by <see cref="RoofCargoRules.Extra"/>, said in a check line.</summary>
+        public void TestRoofBoxes()
+        {
+            var gm = InstanceBehavior<GameManager>.Instance;
+            VehicleController car = TestCar(gm, out TestRefusal why, out string detail);
+            if (car != null && (_shop.IsOpen || _failed))
+            {
+                why = TestRefusal.SceneActive;
+                car = null;
+            }
+            if (car == null)
+            {
+                TestRefusals.Tell(Logger, "Roof boxes", why, 20, detail);
+                return;
+            }
+            if (!RoofCargoGame.Offered || !Settings.GarageRoofCargo)
+            {
+                TestRefusals.Tell(Logger, "Roof boxes", TestRefusal.FeatureOff);
+                return;
+            }
+            if (GoingPublic.InSession)
+            {
+                TestRefusals.TellKey(Logger, "Roof boxes", "reallife_garage_roof_session", car.name);
+                return;
+            }
+            string name = car.vehicleType != null ? car.vehicleType.vehicleTypeName : null;
+            Vehicles.VehicleTypes.VehicleType model = RoofCargoGame.ModelOf(name);
+            if (model == null || !GarageFit.Roof(name, GarageShop.KindOf(car), model.maxCargoCapacity))
+            {
+                TestRefusals.TellKey(Logger, "Roof boxes", "reallife_garage_test_roof_none", car.name);
+                return;
+            }
+            GarageBuild own = GarageState.Of(car.vehicleInstance.id);
+            GarageBuild build = own != null ? own.Copy() : new GarageBuild();
+            int before = car.vehicleInstance.VehicleType != null ? car.vehicleInstance.VehicleType.maxCargoCapacity : -1;
+            build.Rack = true;
+            build.RoofCargo = true;
+            GarageState.Set(car.vehicleInstance.id, build);
+            RoofCargoGame.AlignInstances(SaveGameManager.Current);
+            RoofCargoGame.Align(car);   // at once: the walk would do it within a second
+            RoofCargoGame.Texts();
+            _nextSlow = 0f;   // and the box on the car's roof on the next frame
+            Vehicles.VehicleTypes.VehicleType seen = car.vehicleInstance.VehicleType;
+            int after = seen != null ? seen.maxCargoCapacity : -1;
+            string prefab = car.vehicleInstance.vehicleTypeName.Split('_').Length > 1 ? car.vehicleInstance.vehicleTypeName.Split('_')[1] : string.Empty;
+            bool pass = after == model.maxCargoCapacity + RoofCargoRules.Extra && car.vehicleType != null && car.vehicleType.maxCargoCapacity == after
+                        && prefab == model.vehicleTypeName.Split('_')[1] && before == model.maxCargoCapacity;
+            Meta.Dev.Always(Logger, "Roof cargo check (car): " + car.name + ", room " + before + " -> " + after + ", " + RoofCargoGame.Describe(car) + ", prefab id "
+                                    + (prefab == model.vehicleTypeName.Split('_')[1] ? "the model's" : "NOT the model's") + ": " + (pass ? "PASS" : "FAIL"));
+            Notifications.Show(pass ? NotificationType.Success : NotificationType.Warning, pass ? "reallife_garage_test_roof_done" : "reallife_garage_test_roof_fail",
+                new Dictionary<string, string>(3) { { "from", before.ToString() }, { "to", after.ToString() }, { "car", model.vehicleTypeName.GetLocalization() } }, 9f);
+        }
+
+        /// <summary>What the save would hold for the player's cars with roof boxes: the model's name each, never a copy's, said in a check line.</summary>
+        public void TestRoofSave()
+        {
+            GameInstance save = SaveGameManager.Current;
+            if (!ModState.Loaded || !GarageState.Loaded || save == null || save.VehicleInstances == null)
+            {
+                TestRefusals.Tell(Logger, "Roof boxes save", TestRefusal.NotLoaded);
+                return;
+            }
+            int now = RoofCargoGame.CopiesNow(save);
+            if (now == 0)
+            {
+                TestRefusals.TellKey(Logger, "Roof boxes save", "reallife_garage_test_roof_save_none", null);
+                return;
+            }
+            int written = RoofCargoGame.CopiesWritten(save.VehicleInstances);
+            bool pass = written == 0 && !ModCars.Waiting;
+            Meta.Dev.Always(Logger, "Roof cargo check (save): " + now + " vehicle(s) hold a roof-box copy's name in the game, " + written
+                                    + " would be written as such, the rest as their model, put back after the write: " + (pass ? "PASS" : "FAIL"));
+            Notifications.Show(pass ? NotificationType.Success : NotificationType.Warning, pass ? "reallife_garage_test_roof_save_pass" : "reallife_garage_test_roof_save_fail",
+                new Dictionary<string, string>(2) { { "n", now.ToString() }, { "written", written.ToString() } }, 9f);
+        }
+
+        /// <summary>The roof boxes taken off the current or nearest car if it holds no more than it holds without them; else the notice that says to unload.</summary>
+        public void TestRoofOff()
+        {
+            var gm = InstanceBehavior<GameManager>.Instance;
+            VehicleController car = TestCar(gm, out TestRefusal why, out string detail);
+            if (car != null && (_shop.IsOpen || _failed))
+            {
+                why = TestRefusal.SceneActive;
+                car = null;
+            }
+            if (car == null)
+            {
+                TestRefusals.Tell(Logger, "Roof boxes off", why, 20, detail);
+                return;
+            }
+            GarageBuild own = GarageState.Of(car.vehicleInstance.id);
+            if (own == null || !own.RoofCargo)
+            {
+                TestRefusals.TellKey(Logger, "Roof boxes off", "reallife_garage_test_roof_off_none", car.name);
+                return;
+            }
+            Vehicles.VehicleTypes.VehicleType model = RoofCargoGame.ModelOf(car.vehicleType != null ? car.vehicleType.vehicleTypeName : null);
+            int room = model != null ? model.maxCargoCapacity : 0;
+            int held = car.vehicleInstance.GetCargoInstances() != null ? car.vehicleInstance.GetCargoInstances().Count : 0;
+            bool live = car.vehicleType != null && RoofCargoRules.IsClone(car.vehicleType.vehicleTypeName);
+            if (live && !RoofCargoRules.CanTakeOff(held, room))
+            {
+                Meta.Dev.Always(Logger, "Roof cargo check (off): " + car.name + " holds " + held + " stacks and " + room + " without the boxes: refused, as the shop refuses: PASS");
+                Notifications.Show(NotificationType.Warning, "reallife_garage_roof_full",
+                    new Dictionary<string, string>(2) { { "stacks", held.ToString() }, { "room", room.ToString() } }, 9f);
+                return;
+            }
+            GarageBuild build = own.Copy();
+            build.RoofCargo = false;
+            GarageState.Set(car.vehicleInstance.id, build);
+            RoofCargoGame.AlignInstances(SaveGameManager.Current);
+            RoofCargoGame.Align(car);
+            _nextSlow = 0f;
+            Vehicles.VehicleTypes.VehicleType seen = car.vehicleInstance.VehicleType;
+            bool pass = seen != null && seen.maxCargoCapacity == room && car.vehicleType != null && car.vehicleType.maxCargoCapacity == room;
+            Meta.Dev.Always(Logger, "Roof cargo check (off): " + car.name + ", room back to " + room + ", " + RoofCargoGame.Describe(car) + ": " + (pass ? "PASS" : "FAIL"));
+            Notifications.Show(pass ? NotificationType.Success : NotificationType.Warning, pass ? "reallife_garage_test_roof_off_done" : "reallife_garage_test_roof_fail",
+                new Dictionary<string, string>(3) { { "from", (room + RoofCargoRules.Extra).ToString() }, { "to", room.ToString() },
+                    { "car", model != null ? model.vehicleTypeName.GetLocalization() : car.name } }, 9f);
         }
 
         public void TestBike(BikeKind kind)

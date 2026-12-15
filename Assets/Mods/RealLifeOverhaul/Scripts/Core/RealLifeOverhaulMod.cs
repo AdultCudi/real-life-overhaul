@@ -926,6 +926,8 @@ namespace RealLifeOverhaul
                     v => Settings.GarageScooterHold = v)
                 .AddToggle(Settings.GarageModCarsId, "reallife_garage_mod_cars", Settings.GarageModCars,
                     v => Settings.GarageModCars = v)
+                .AddToggle(Settings.GarageRoofCargoId, "reallife_garage_roof_cargo", Settings.GarageRoofCargo,
+                    v => Settings.GarageRoofCargo = v)
                 .AddButton("reallife_garage_test_shop", () => GarageDirector.Instance?.TestShop())
                 .AddButton("reallife_garage_test_random", () => GarageDirector.Instance?.TestRandomBuild())
                 .AddButton("reallife_garage_test_restore", () => GarageDirector.Instance?.TestStock())
@@ -933,6 +935,9 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_tuning_test_figures", () => GarageDirector.Instance?.TestFigures())
                 .AddButton("reallife_tuning_test_car", () => GarageDirector.Instance?.TestTuning())
                 .AddButton("reallife_tuning_test_sale", () => GarageDirector.Instance?.TestSale())
+                .AddButton("reallife_garage_test_roof", () => GarageDirector.Instance?.TestRoofBoxes())
+                .AddButton("reallife_garage_test_roof_save", () => GarageDirector.Instance?.TestRoofSave())
+                .AddButton("reallife_garage_test_roof_off", () => GarageDirector.Instance?.TestRoofOff())
 
                 .AddButton("reallife_garage_test_vehicles", () => { if (GarageDirector.Instance != null) { GarageSummary.Toggle(); } })
                 .AddButton("reallife_garage_test_bicycle", () => GarageDirector.Instance?.TestBike(BikeKind.CityBicycle))

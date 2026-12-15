@@ -1,0 +1,6 @@
+{
+ "budget": 600,
+ "material": "lit",
+ "pivot": "the middle of the underside, on the roof bars' feet line; the box lies along Y (the car's +Z forwards), its nose along +Y",
+ "note": "ONE roof box (GarageCar fits one on the bars): 1.60 m long, 0.78 m wide and 0.34 m high as modelled (RoofCargoRules.Layout scales X by the box's width / 0.78, Z by its length / 1.60 and never Y): a closed hard shell in satin dark grey with a blunt tail and a lower, narrower nose, a lid line round its flanks, six aluminium latches and two rubber pads under it that sit on the roof bars"
+}

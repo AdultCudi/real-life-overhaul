@@ -31,6 +31,8 @@ namespace RealLifeOverhaul
         private bool _wet;
         private VehicleController _shopWanted;   // pressed on the options page: the shop opens when the menus are closed
         private bool _figuresWanted;             // ...on its figures page
+        private int _roofStamp = int.MinValue;   // what the cars' types were last aligned to (RoofCargoGame.Stamp)
+        private bool _roofLoad;                  // the load's check line is still to be written
         private int _offStamp = -1;              // with the Garage off: the stamp a whole walk last left every car at (-1: none since it was on)
 
         public GarageShop Shop => _shop;
@@ -57,6 +59,7 @@ namespace RealLifeOverhaul
             GuideMark.Logger = Logger;
             gameObject.AddComponent<GarageTuning>();
             GarageSaleGame.Logger = Logger;
+            RoofCargoGame.Logger = Logger;
             GarageSaleGame.Start();
         }
 
@@ -161,6 +164,8 @@ namespace RealLifeOverhaul
                 }
                 GarageState.Load(save.modData);
                 ModCars.Ready(save, false);   // nothing left to do after a load that passed the main menu, where the cars were turned back before the city
+                _roofStamp = int.MinValue;    // the roof boxes' room is given to the save's vehicles below, once the builds are read
+                _roofLoad = true;
                 Logger?.Info("Garage: ready. " + GarageState.Builds.Count + " car build(s), " + GarageState.Bikes.Count + " two-wheeler(s) in this save"
                              + (GarageState.Helmet ? ", a helmet." : "."));
             }
@@ -172,7 +177,15 @@ namespace RealLifeOverhaul
             bool handling = on && Settings.GarageTuning;
             _wet = GarageBridges.Wet();
             bool dark = looks && Settings.GarageUnderglow && gm.timeOfDayController != null && gm.timeOfDayController.ShouldOutdoorLightsBeOn();
-            int stamp = GarageState.Version * 8 + (looks ? 1 : 0) + (handling ? 2 : 0) + (_wet ? 4 : 0);
+            int stamp = GarageState.Version * 16 + (looks ? 1 : 0) + (handling ? 2 : 0) + (_wet ? 4 : 0) + (RoofCargoGame.On ? 8 : 0);
+            int roofInstances = 0, roofCars = 0, roofSeen = 0;
+            int roofStamp = RoofCargoGame.Stamp;
+            if (roofStamp != _roofStamp)
+            {
+                _roofStamp = roofStamp;
+                roofInstances = RoofCargoGame.AlignInstances(save);   // every vehicle of the save, in the world or not, the builds read
+            }
+            RoofCargoGame.Texts();
 
             // With the Garage off the walk only takes builds off, and stops once every car is at the off stamp.
             List<VehicleController> all = on || stamp != _offStamp ? VehicleHelper.AllPlayerVehicles : null;
@@ -189,6 +202,8 @@ namespace RealLifeOverhaul
                     passed = true;   // the car in the shop: seen to when the shop closes
                     continue;
                 }
+                roofCars += RoofCargoGame.Align(vehicle) ? 1 : 0;   // the room of a car with boxes (two string tests when nothing is to change)
+                roofSeen++;
                 GarageBuild build = on ? GarageState.Of(vehicle.vehicleInstance.id) : null;
                 GarageCar car = GarageCar.Of(vehicle, build != null);
                 if (car == null)
@@ -217,12 +232,35 @@ namespace RealLifeOverhaul
                 _offStamp = !on && !passed ? stamp : -1;
             }
 
+            if (_roofLoad || roofInstances > 0 || roofCars > 0)
+            {
+                RoofCargoLine(save, roofInstances, roofCars, roofSeen);
+            }
             LoudExhaust(gm);
             _bikes.Slow(gm);
             if (on)
             {
                 ScooterHold.Tick(save);
             }
+        }
+
+        // The roof boxes' check line (Developer diagnostics): what was given the room at a load, and whenever the builds, the option or a session moved it.
+        private void RoofCargoLine(GameInstance save, int instances, int cars, int seen)
+        {
+            bool load = _roofLoad;
+            _roofLoad = false;
+            if (!Meta.Dev.Verbose || (!load && instances == 0 && cars == 0))
+            {
+                return;
+            }
+            int builds = 0;
+            foreach (GarageBuild build in GarageState.Builds.Values)
+            {
+                builds += build.RoofCargo ? 1 : 0;
+            }
+            Logger?.Info("Roof cargo check (" + (load ? "load" : "walk") + "): " + builds + " build(s) name roof boxes, " + instances + " vehicle(s) of the save given their type, "
+                         + cars + " of " + seen + " car(s) in the world, " + RoofCargoGame.CopiesNow(save) + " holding a copy's name, " + RoofCargoGame.Made + " type(s) made"
+                         + (RoofCargoGame.On ? string.Empty : " (not on: option off, a Going Public session or stood down)") + ": PASS.");
         }
 
         // A straight-through exhaust is not street legal: driven hard it is noticed now and then, once a day at most.
@@ -317,6 +355,14 @@ namespace RealLifeOverhaul
             }
             try
             {
+                RoofCargoGame.RevertAll(SaveGameManager.Current);   // every car's room as the game made it
+            }
+            catch (Exception e)
+            {
+                Logger?.Error(e);
+            }
+            try
+            {
                 GarageSummary.Close();
                 GarageBay.CloseList("the Garage was switched off");
                 if (director != null && director._bikes != null)
@@ -347,6 +393,7 @@ namespace RealLifeOverhaul
                     _bikes.HideUi();
                     GarageBay.CloseList("the Garage switched itself off");   // the bay's panel stays: car ownership's service is still ordered there
                 }
+                RoofCargoGame.RevertAll(SaveGameManager.Current);   // the room of the cars with boxes: the game's own again
                 List<VehicleController> all = VehicleHelper.AllPlayerVehicles;
                 for (int i = 0; i < all.Count; i++)
                 {

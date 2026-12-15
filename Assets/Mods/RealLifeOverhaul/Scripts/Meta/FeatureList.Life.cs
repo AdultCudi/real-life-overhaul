@@ -566,12 +566,14 @@ namespace RealLifeOverhaul.Meta
                 .Fact("helmet_price", () => Guide.Money(BikeCatalogue.HelmetPrice))
                 .Fact("fine_helmet", () => Guide.Money(BikeCatalogue.HelmetFine))
                 .Owns(Settings.GarageId, Settings.GarageCosmeticsId, Settings.GarageTuningId, Settings.GarageUnderglowId, Settings.TwoWheelersId, Settings.GarageSoundsId,
-                    Settings.GarageResaleId, Settings.GarageScooterHoldId, Settings.GarageModCarsId)
+                    Settings.GarageResaleId, Settings.GarageScooterHoldId, Settings.GarageModCarsId, Settings.GarageRoofCargoId)
 
                 .OnFrom(Settings.GaragePoliceId, Intensity.Standard)
                 .Rows("reallife_garage_test_vehicles")   // the player's list of vehicles, not a test
                 .Data("reallife:garage_*")
                 .Fact("garage_resale", () => Guide.Percent(GarageCatalogue.Resale))
+                .Fact("roof_cargo_extra", () => RoofCargoRules.Extra.ToString(CultureInfo.InvariantCulture))
+                .Fact("roof_cargo_price", () => Guide.Money(GarageCatalogue.RoofPrice(CarKind.Economy)))
                 .Cleanup(GarageDirector.LetGo)   // the shop, the lists and the car held let go, also when the guard switches the feature off
                 .ResetData(() => GarageState.Load(SaveGameManager.Current.modData));   // no builds in the save: the director takes them off the cars
 

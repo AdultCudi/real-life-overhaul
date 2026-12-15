@@ -82,7 +82,7 @@ namespace RealLifeOverhaul
 
         public static bool TryGet(string vehicleTypeName, out CarFit fit)
         {
-            string name = vehicleTypeName ?? string.Empty;
+            string name = RoofCargoRules.Base(vehicleTypeName) ?? string.Empty;   // a car with roof boxes is its model's body
             if (name.StartsWith(Prefix, System.StringComparison.Ordinal))
             {
                 name = name.Substring(Prefix.Length);
@@ -104,6 +104,12 @@ namespace RealLifeOverhaul
             return kind != CarKind.Sports && kind != CarKind.Truck && kind != CarKind.Untouched
                    && TryGet(vehicleTypeName, out CarFit fit)
                    && fit.RoofTo - fit.RoofFrom >= MinRoofLength && fit.RoofHalfWidth >= 0.40f;
+        }
+
+        /// <summary>Roof boxes on the bars: the cars that take bars and have room to add to (<see cref="RoofCargoRules.Eligible"/>).</summary>
+        public static bool Roof(string vehicleTypeName, CarKind kind, int baseRoom)
+        {
+            return RoofCargoRules.Eligible(vehicleTypeName, kind, baseRoom);
         }
 
         /// <summary>A bull bar: SUVs, pickups and vans with an upright nose to carry it.</summary>

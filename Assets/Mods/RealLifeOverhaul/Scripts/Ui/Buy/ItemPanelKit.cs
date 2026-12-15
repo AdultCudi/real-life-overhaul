@@ -526,7 +526,7 @@ namespace RealLifeOverhaul.Ui
             bool mine = car == null || GoingPublic.MineVehicle(car);   // a vehicle of another player's (a Going Public session) is not the player's to sell: the game hides its sell too
             _m.Owner = car != null ? UiText.T(mine ? "reallife_ui_buy_yours" : "reallife_ui_buy_not_yours") : null;
             _m.OwnerTone = mine ? UiRole.Ok : UiRole.Warn;
-            string type = car != null && car.vehicleType != null ? car.vehicleType.vehicleTypeName : item != null ? item.itemName : null;
+            string type = RoofCargoRules.Base(car != null && car.vehicleType != null ? car.vehicleType.vehicleTypeName : item != null ? item.itemName : null);   // the model's picture
             _m.Picture = game ? null : BuyPictures.Item(type);
             _m.Aspect = 1f;
             _sb.Append(_m.Title).Append('|').Append(_m.Name).Append('|').Append(_m.Status).Append('|').Append(_m.Picture).Append('|').Append(_m.Owner).Append('|');

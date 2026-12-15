@@ -422,6 +422,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--roof-cargo")
+        {
+            RoofCargo();   // roof boxes that add cargo room: a copy's name read as its model, which cars take boxes and where, the room, the build line, the price, the sources and the texts (RoofCargoChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--mod-cars")
         {
             ModCars();   // the cars made for the mod: their figures, their files, the save's line and the quiet failure (ModCarChecks.cs)
@@ -2217,6 +2223,7 @@ internal static partial class Program
         TrafficOffences();   // each traffic offence on its own option, started from the old switch, and nobody a vehicle carries is fined as a walker (TrafficOffenceChecks.cs)
         ModCars();   // the cars made for the mod: their figures, their files, the save's line and the quiet failure (ModCarChecks.cs)
         OtherCarsShowroom();   // the cars other mods brought, at the Car Showroom: what is a car, what fits a place, which are chosen, their plain names, the swaps put back (OtherCarChecks.cs)
+        RoofCargo();   // roof boxes that add cargo room: a copy's name read as its model, which cars take boxes and where, the room, the build line, the price, the sources and the texts (RoofCargoChecks.cs)
         CityEventFixes();   // the spare hose by the engine, a guest's traffic left alone by the weather, arrivals past one who never came (CityEventFixChecks.cs)
         RagdollLifeFixes();   // a kneeling medic struck as one standing and kneeling again if not, the memorial's ids with commas, the building manager tested (RagdollFixChecks.cs)
         BusinessInteriorFixes();   // a smear's room tested with its own dip, an office's stations with no item list, a refresh that says why not, the wear test as play (BusinessFixChecks.cs)

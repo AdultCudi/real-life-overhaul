@@ -57,13 +57,13 @@ namespace RealLifeOverhaul
         /// <summary>True for a vehicle type of the game itself ("ba:vehicletype_bima320"); any other name is a car another mod brought.</summary>
         public static bool IsGameCar(string typeName)
         {
-            return typeName != null && typeName.StartsWith(Prefix, System.StringComparison.Ordinal);
+            return typeName != null && RoofCargoRules.Base(typeName).StartsWith(Prefix, System.StringComparison.Ordinal);
         }
 
         /// <summary>The spec for a vehicle type name such as "ba:vehicletype_bima320".</summary>
         public static CarSpec For(string typeName, in CarTraits traits)
         {
-            string name = typeName ?? string.Empty;
+            string name = RoofCargoRules.Base(typeName) ?? string.Empty;   // a car with roof boxes is its model
             if (name.StartsWith(Prefix, System.StringComparison.Ordinal))
             {
                 name = name.Substring(Prefix.Length);
@@ -113,7 +113,7 @@ namespace RealLifeOverhaul
         /// </summary>
         public static int Seats(string typeName, CarKind kind)
         {
-            string name = typeName ?? string.Empty;
+            string name = RoofCargoRules.Base(typeName) ?? string.Empty;
             if (name.StartsWith(Prefix, System.StringComparison.Ordinal))
             {
                 name = name.Substring(Prefix.Length);
@@ -138,7 +138,7 @@ namespace RealLifeOverhaul
         /// <summary>True for a car the table names (its seats are known); a type placed by kind only has a guess, which the purchase screen leaves out.</summary>
         public static bool SeatsKnown(string typeName)
         {
-            string name = typeName ?? string.Empty;
+            string name = RoofCargoRules.Base(typeName) ?? string.Empty;
             return SeatsOf(name.StartsWith(Prefix, System.StringComparison.Ordinal) ? name.Substring(Prefix.Length) : name) > 0;
         }
 

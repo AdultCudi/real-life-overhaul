@@ -98,12 +98,13 @@ namespace RealLifeOverhaul
         public int Glow = -1;                  // 0xRRGGBB, -1 = none
         public bool Spoiler;
         public bool Rack;
+        public bool RoofCargo;                 // roof boxes on the bars: four more stacks of cargo room (RoofCargoRules); read as off without roof bars
         public bool Bar;
         public string Wheels = string.Empty;   // a wheel prop id, empty = the car's own
         public readonly string[] Parts = new string[GarageCatalogue.Slots];   // part id per slot, null = stock
         public int Spent;                      // everything paid at the shop for this car
 
-        public bool IsStock => Paint < 0 && Finish == PaintFinish.Gloss && Lamps == LampTint.Stock && Glow < 0 && !Spoiler && !Rack && !Bar
+        public bool IsStock => Paint < 0 && Finish == PaintFinish.Gloss && Lamps == LampTint.Stock && Glow < 0 && !Spoiler && !Rack && !RoofCargo && !Bar
                                && Wheels.Length == 0 && !HasParts;
 
         public bool HasParts
@@ -136,6 +137,7 @@ namespace RealLifeOverhaul
             Glow = other.Glow;
             Spoiler = other.Spoiler;
             Rack = other.Rack;
+            RoofCargo = other.RoofCargo;
             Bar = other.Bar;
             Wheels = other.Wheels;
             Spent = other.Spent;
@@ -157,6 +159,7 @@ namespace RealLifeOverhaul
             Glow = -1;
             Spoiler = false;
             Rack = false;
+            RoofCargo = other.RoofCargo;   // room is not a look: it stays whatever the looks option says
             Bar = false;
             Wheels = string.Empty;
             Spent = other.Spent;
@@ -198,7 +201,7 @@ namespace RealLifeOverhaul
             return m;
         }
 
-        // p=RRGGBB;f=2;l=1;g=RRGGBB;k=srb;w=wheel_5spoke;0=engine_2;...;v=1234
+        // p=RRGGBB;f=2;l=1;g=RRGGBB;k=srbc;w=wheel_5spoke;0=engine_2;...;v=1234
         public string Write()
         {
             var text = new StringBuilder(96);
@@ -220,7 +223,8 @@ namespace RealLifeOverhaul
             }
             if (Spoiler || Rack || Bar)
             {
-                text.Append("k=").Append(Spoiler ? "s" : string.Empty).Append(Rack ? "r" : string.Empty).Append(Bar ? "b" : string.Empty).Append(';');
+                text.Append("k=").Append(Spoiler ? "s" : string.Empty).Append(Rack ? "r" : string.Empty).Append(Bar ? "b" : string.Empty)
+                    .Append(RoofCargo && Rack ? "c" : string.Empty).Append(';');
             }
             if (Wheels.Length > 0)
             {
@@ -274,6 +278,7 @@ namespace RealLifeOverhaul
                         build.Spoiler = value.IndexOf('s') >= 0;
                         build.Rack = value.IndexOf('r') >= 0;
                         build.Bar = value.IndexOf('b') >= 0;
+                        build.RoofCargo = build.Rack && value.IndexOf('c') >= 0;   // boxes stand on bars: a line with the boxes and no bars reads as without
                         break;
                     case "w": build.Wheels = value; break;
                     case "v":
@@ -476,6 +481,7 @@ namespace RealLifeOverhaul
         public static int GlowPrice => Prices.At(400);
         public static int SpoilerPrice => Prices.At(450);
         public static int RackPrice => Prices.At(350);
+        public static int RoofPrice(CarKind kind) => Round(Prices.At(RoofCargoRules.PriceBase(BodyFactor(kind))));   // roof boxes, on top of the bars
         public static int BarPrice => Prices.At(600);
         public static int WheelsPrice => Prices.At(1200);
         public static int RemovalPrice => Prices.At(50);   // taking a fitted part off again
@@ -502,6 +508,7 @@ namespace RealLifeOverhaul
             }
             total += Fitted(from.Spoiler, to.Spoiler, SpoilerPrice);
             total += Fitted(from.Rack, to.Rack, RackPrice);
+            total += Fitted(from.RoofCargo && from.Rack, to.RoofCargo && to.Rack, RoofPrice(kind));
             total += Fitted(from.Bar, to.Bar, BarPrice);
             if (to.Wheels != from.Wheels)
             {

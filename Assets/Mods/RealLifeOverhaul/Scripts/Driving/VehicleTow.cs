@@ -167,7 +167,7 @@ namespace RealLifeOverhaul
         // Kerbside spaces are generated per parking lane on demand, so ask each nearby lane for its spaces.
         private static bool TryParkNear(VehicleController vehicle, Vector3 near, Func<Vector3, bool> refuse = null)
         {
-            float length = VehicleHelper.GetVehicleColliderCenterAndSize(vehicle.vehicleInstance.vehicleTypeName).Item2.z;
+            float length = VehicleHelper.GetVehicleColliderCenterAndSize(RoofCargoRules.Base(vehicle.vehicleInstance.vehicleTypeName)).Item2.z;
             int count = Physics.OverlapSphereNonAlloc(near, SearchRadius, Lanes, LayerHelper.parkingAreaLayerMask, QueryTriggerInteraction.Collide);
 
             // Nearest lanes first; the list is short, so a simple selection pass is enough.

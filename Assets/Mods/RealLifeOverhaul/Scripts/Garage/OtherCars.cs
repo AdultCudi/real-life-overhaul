@@ -157,7 +157,7 @@ namespace RealLifeOverhaul
             var found = new List<string>(4);
             for (int i = 0; i < all.Count; i++)
             {
-                if (VehicleTypeHelper.IsModVehicleType(all[i]) && !ModCarCatalogue.IsOurs(all[i]))
+                if (VehicleTypeHelper.IsModVehicleType(all[i]) && !ModCarCatalogue.IsOurs(all[i]) && !RoofCargoRules.IsClone(all[i]))   // a roof-box copy of a game car is no other mod's car
                 {
                     found.Add(all[i]);
                 }

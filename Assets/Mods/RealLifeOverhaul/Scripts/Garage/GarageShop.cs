@@ -10,6 +10,7 @@ using UI;
 using UI.Load;
 using UI.Notification;
 using UnityEngine;
+using Vehicles.VehicleTypes;
 using NwhVehicle = NWH.VehiclePhysics2.VehicleController;
 
 namespace RealLifeOverhaul
@@ -610,6 +611,13 @@ namespace RealLifeOverhaul
                 Close(false);
                 return;
             }
+            if (_saved.RoofCargo && !_cart.RoofCargo && !CanTakeBoxesOff(car))
+            {
+                int room = RoofCargoGame.ModelOf(car.vehicleType != null ? car.vehicleType.vehicleTypeName : null)?.maxCargoCapacity ?? 0;
+                Notifications.Show(NotificationType.Warning, "reallife_garage_roof_full",
+                    new Dictionary<string, string>(2) { { "stacks", StacksHeld().ToString() }, { "room", room.ToString() } }, 9f);
+                return;   // nothing is paid and nothing is taken off: the player unloads and comes back
+            }
             int bill = Bill();
             if (bill > 0 && !Crime.Pay(bill, "reallife_transaction_garage"))
             {
@@ -642,6 +650,8 @@ namespace RealLifeOverhaul
                 Rack = GarageFit.Rack(type, kind) && !GarageFit.Spoiler(type, kind),
                 Bar = GarageFit.Bar(type, kind)
             };
+            VehicleType model = RoofCargoGame.ModelOf(type);
+            build.RoofCargo = build.Rack && RoofCargoGame.Offered && GarageFit.Roof(type, kind, model != null ? model.maxCargoCapacity : 0);
             for (int slot = 0; slot < GarageCatalogue.Slots; slot++)
             {
                 int picked = 0;

@@ -435,7 +435,7 @@ namespace RealLifeOverhaul.RivalsSeen
         {
             GameManager gm = InstanceBehavior<GameManager>.Instance;
             VehicleController car = gm != null && !BuildingManager.IsInsideBuilding ? gm.selectedVehicle : null;
-            return car != null && car.controlledByPlayer && car.vehicleInstance != null ? car.vehicleInstance.vehicleTypeName : null;
+            return car != null && car.controlledByPlayer && car.vehicleInstance != null ? RoofCargoRules.Base(car.vehicleInstance.vehicleTypeName) : null;
         }
 
         /// <summary>The eating place the player is inside now, if it is not their own: its name and district; false anywhere else.</summary>
