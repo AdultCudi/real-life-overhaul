@@ -31,7 +31,8 @@ namespace RealLifeOverhaul
     {
         public int Index;
         public DeliveryStep Step;
-        public bool Late;   // its day is on or before the latest Monday's delivery hour: that Monday's pass never reached it, so its counts were never turned (a Turn of it is then not skipped for a count of nothing)
+        public bool Late;   // its day is on or before the latest Monday's delivery hour: that Monday's pass never reached it, so its counts were never turned
+                            // (a Turn of it is then not skipped for a count of nothing)
         public bool Hold;   // a Bring of a late order made after its Monday's own day: each line's standing amount is kept as that Monday's delivery would have left it
     }
 
@@ -337,7 +338,8 @@ namespace RealLifeOverhaul
     /// a Monday), and only an urgent order, which the game itself sets for the next day, to the next 08:00 (<see cref="NextDeliveryDay"/>).
     /// An order whose day is on or before the latest Monday's delivery hour (<see cref="LatestMonday"/>) was never reached by that Monday's
     /// pass, so its week's counts were never turned: they are turned once, a late import plan makes the importers' week clear once, after the
-    /// look's late plans are delivered and before its others (as the game clears it at the end of that Monday's pass), and a late order brought after its Monday's own day is brought with each line's standing amount kept, as that
+    /// look's late plans are delivered and before its others (as the game clears it at the end of that Monday's pass), and a late order brought after its
+    /// Monday's own day is brought with each line's standing amount kept, as that
     /// Monday's delivery would have left it. Nothing of this applies to a healthy game: its counts are all nothing after a Monday's pass.
     /// COST: a few integer operations a record, once a game hour.
     /// </summary>
@@ -533,7 +535,8 @@ namespace RealLifeOverhaul
         /// Does the steps, each in a try of its own so one bad record never stops the others: first the entries taken out, from the end of
         /// the list backwards (the places of the records that stay do not move), then each delivery, each order given a new day and each turn
         /// in order. <paramref name="bring"/> is told whether to hold the standing amounts; <paramref name="move"/> is told whether the order is
-        /// urgent and gives the day it put it on; <paramref name="turn"/> is told whether the order's Monday never reached it. A record that throws is counted and its place kept; its delivery is not tried again by this run.
+        /// urgent and gives the day it put it on; <paramref name="turn"/> is told whether the order's Monday never reached it. A record that throws is counted
+        /// and its place kept; its delivery is not tried again by this run.
         /// </summary>
         public static void Run(List<DeliveryAction> plan, Func<int, bool> drop, Func<int, bool, bool> bring, Func<int, bool, int> move, Func<int, bool, int> turn,
             DeliveryRun into)
@@ -700,7 +703,8 @@ namespace RealLifeOverhaul
             var text = new StringBuilder(360);
             text.Append("Hour watch: the pricing plan of ").Append(district).Append(" (headquarters ").Append(place).Append(") threw in its update on day ")
                 .Append(day.ToString(CultureInfo.InvariantCulture)).Append(", hour ").Append(hour.ToString("00", CultureInfo.InvariantCulture))
-                .Append(", a step of the game's hour pass that comes before its wholesale and import deliveries (at 08:00 they follow it). This mod does the update first with the error caught, so the game's own "
+                .Append(", a step of the game's hour pass that comes before its wholesale and import deliveries (at 08:00 they follow it). "
+                        + "This mod does the update first with the error caught, so the game's own "
                         + "step finds the plan done and the deliveries are not stopped by it. Shops the plan reads that this game cannot place, by a business type it does not know "
                         + "or a building the city lacks: ").Append(shops)
                 .Append(". The error follows.");
