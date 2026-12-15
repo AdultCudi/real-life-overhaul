@@ -4,6 +4,7 @@ using System.Globalization;
 using Localizor;
 using RealLifeOverhaul.Careers;
 using RealLifeOverhaul.DaySeries;
+using RealLifeOverhaul.Schools;
 using RealLifeOverhaul.Tech;
 using UI.Notification;
 
@@ -41,7 +42,9 @@ namespace RealLifeOverhaul.Ui
             get
             {
                 GameInstance save = SaveGameManager.Current;
-                return DaySeriesDirector.Generation + _local + GameUi.PhoneApp.OpenCount + (save != null ? save.Day * 24 + save.Hour : 0);   // the app opened is read afresh, not at the next hour
+                int now = save != null ? save.Day * 24 + save.Hour : 0;
+                // the app opened, a school named or sold, the option switched: read afresh, not at the next hour
+                return DaySeriesDirector.Generation + _local + GameUi.PhoneApp.OpenCount + SchoolsDirector.Revision + (Settings.Schools ? 1 : 0) + now;
             }
         }
 

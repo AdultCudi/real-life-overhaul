@@ -64,6 +64,11 @@ namespace RealLifeOverhaul.Construction
         {
             RivalFile rival = state.Rivals[r];
             box.Title(RivalName(r));
+            if (Settings.ConstructionAbsorb && Director.TalksShown() && Director.TalkNow(out _, out _, out _))
+            {
+                // The table's first builder stands beside it when none is picked, so the "pick a builder" page is never seen: every page says the talks.
+                box.Line(Director.TalkWords(), CellTone.Yellow);   // in talks to be bought, or to buy: the player has the days of the talks to buy the target first
+            }
             box.Subtitle(ConstructionText.T("reallife_bld_rival_known", "speciality", ConstructionText.T(BuildCatalogue.SpecialityKeys[(int)BuildCatalogue.RivalSpeciality[r]])));
             box.Meter("reallife_bld_row_reputation", rival.Reputation / 100f, rival.Reputation.ToString(), CellTone.Plain);
             box.RowPair("reallife_bld_row_crews_all", ConstructionText.N(BuildCatalogue.RivalCrews[r]), "reallife_bld_row_margin",
@@ -122,10 +127,6 @@ namespace RealLifeOverhaul.Construction
             if (!Settings.ConstructionAbsorb)
             {
                 return;
-            }
-            if (Director.TalksShown() && Director.TalkNow(out int buyer, out int target, out _) && (r == buyer || r == target))
-            {
-                box.Line(Director.TalkWords(), CellTone.Yellow);   // in talks to be bought, or to buy: the player has the days of the talks to buy the target first
             }
             int owner = Director.Owner(r);
             string tag = Director.OwnerTag(r);

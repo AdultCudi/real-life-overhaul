@@ -12,6 +12,7 @@ internal static partial class Program
     private static void Absorb()
     {
         Small50Absorb();
+        Small50Construction();
         AbsorbPriceChecks();
         AbsorbFieldChecks();
         AbsorbBidChecks();

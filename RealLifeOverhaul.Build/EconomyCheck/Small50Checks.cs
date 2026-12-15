@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using RealLifeOverhaul.Construction;
 using RealLifeOverhaul.Economy.PricePage;
 using RealLifeOverhaul.Ui;
 
@@ -212,6 +213,12 @@ internal static partial class Program
         string panel = ModSource(@"Core\GameUi\DoorPanel.cs"), fixture = ModSource(@"Schools\SchoolsDirector.Fixture.cs");
         Check(panel.Contains("string.IsNullOrEmpty(words) ? string.Empty : words + \": \"") && !panel.Contains("(what != null ? what() : string.Empty) + \": \""),
             "door panel: a panel shown with no words writes no doubled colon in its check line");
+        string live = ModSource(@"Ui\Work\CampusLive.cs"), director = ModSource(@"Schools\SchoolsDirector.cs");
+        Check(live.Contains("SchoolsDirector.Revision") && live.Contains("Settings.Schools ? 1 : 0") && director.Contains("public static int Revision { get; private set; }")
+              && MethodText(director, "private static void Written()").Contains("Revision++;"),
+            "campus: a school named or sold, a trust's change of the record or the option switched is read afresh, not at the next hour");
+        Check(fixture.Contains("int sp = (_testSport + 1 + k) % SportRules.SportCount;") && fixture.Contains("_testSport = (int)sport;"),
+            "schools: each press of the match test starts with the other sport, so basketball can be tried as well as soccer");
         Check(fixture.Contains("int before = _talk;") && fixture.Contains("_talk = before;   // the talk counts only for a half that is played"),
             "schools: a half-time talk is kept only when the second half can be played; when the game's panel is busy the talk is put back");
     }
@@ -222,5 +229,44 @@ internal static partial class Program
         Check(view.Contains("if (RowBox(id, box))") && view.Contains("!Settings.UtilitiesLineMarket") && view.Contains("box.Notes.Add(UtilitiesText.T(\"reallife_net_lines_box_off\"));   // old rows")
               && view.Contains("private bool RowBox(string id, LineBoxView box)") && Small50Text(en, "reallife_net_lines_box_off"),
             "net tenders: a picked row says on both interfaces that no new tender will come when the option is off, as the empty tab does");
+    }
+
+    // The land of a run says how high one may build; the Rivals tab keeps the talks where it is seen; a child's first week bills nothing; the parks wait for the records.
+    private static void Small50Construction()
+    {
+        foreach (string file in new[] { @"Construction\ConstructionApp.Land.cs", @"Construction\Live\ConstructionLive.Land.cs" })
+        {
+            string land = ModSource(file);
+            int run = land.IndexOf("void WriteRun(", StringComparison.Ordinal), note = land.IndexOf("reallife_bld_land_run_note", run, StringComparison.Ordinal);
+            Check(run > 0 && note > run && land.Substring(run, note - run).Contains("ZoneRow(box, first.Id);"),
+                "land: " + file.Substring(file.LastIndexOf('\\') + 1) + " names the height zone on the page of a run of free spaces, as an owned lot's page does");
+        }
+        string zone = ModSource(@"Construction\ConstructionDirector.Asks.cs");
+        Check(zone.Contains("!Down(\"LotZone\") && ConstructionBridges.LotZone != null"), "land: the zone words come from the same bridge, which answers none with the height limits' option off");
+        string rivals = ModSource(@"Construction\Live\ConstructionLive.Rivals.cs");
+        int page = rivals.IndexOf("private void WriteRival(", StringComparison.Ordinal), absorb = rivals.IndexOf("private void WriteAbsorb(", StringComparison.Ordinal);
+        Check(page > 0 && absorb > page && rivals.Substring(page, absorb - page).Contains("Director.TalkWords()") && !rivals.Substring(absorb).Contains("Director.TalkWords()"),
+            "rivals: the talks are said on the page of every builder shown beside the table, so the first builder's preview no longer hides them");
+        string tests = ModSource(@"Construction\ConstructionDirector.AbsorbTests.cs");
+        Check(tests.Contains("_quotes[r].Price == AbsorbRules.ArmPrice(project.Estimate, special)") && !tests.Contains("Owner(cheapest) == 0"),
+            "absorb: the buying test takes the bought builder's own quote at cost into account, so it can pass once a builder is owned");
+        bool atCost = AbsorbRules.ArmPrice(1000000L, true) <= AbsorbRules.ArmPrice(1000000L, false) && AbsorbRules.ArmPrice(1000000L, false) > 0L;
+        Check(atCost, "absorb: a firm's quote at cost is a price, and at least as cheap for its own speciality");
+    }
+
+    private static void Small50Family()
+    {
+        string kids = ModSource(@"Family\Children.cs"), calendar = ModSource(@"Wiring\Wiring.CalendarPeople.cs");
+        Check(kids.Contains("if (s.LastWeekDay <= 0)") && kids.Contains("s.LastWeekDay = day;   // no week begun yet") && kids.Contains("else if (day - s.LastWeekDay >= 7)"),
+            "children: with no week begun the first midnight with a child begins it and bills nothing; a save with a week begun bills as before");
+        Check(calendar.Contains("(s.LastWeekDay > 0 ? s.LastWeekDay : today + 1) + 7"), "children: the Planner's row for the week's bill counts from the day the week begins");
+    }
+
+    private static void Small50Amenity()
+    {
+        string director = ModSource(@"Amenities\AmenityDirector.cs");
+        Check(director.Contains("return Look(true) || ++_loadTries >= LoadTries;") && director.Contains("private bool Look(bool atLoad)") && director.Contains("return false;   // the claims cannot be read yet")
+              && director.Contains("private const int LoadTries = 4;"),
+            "amenities: the first look is not done while the building records are not read, and is asked again behind the next loading screens, four at most");
     }
 }

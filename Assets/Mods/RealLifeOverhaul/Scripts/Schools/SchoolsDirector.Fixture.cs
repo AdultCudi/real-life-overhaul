@@ -350,6 +350,8 @@ namespace RealLifeOverhaul.Schools
 
         // ---------------------------------------------------------------- the test
 
+        private static int _testSport = -1;   // the sport the last press of the test took
+
         /// <summary>
         /// "Schools: a match at the field now": today made a fixture day for soccer (or basketball) with the kick-off open, a match of one of the player's schools waiting, and the player taken
         /// to the touchline (or the court's side) so the panel can be pressed. Refused with a notice when school sport is off, or none of the player's schools has a match against another.
@@ -386,8 +388,9 @@ namespace RealLifeOverhaul.Schools
                 SportRules.Pass(_state, day, year, false, null, null);   // today is the sport's day as far as it goes, so the fixtures' record is today's
                 int waiting = 0;
                 Sport sport = Sport.Soccer;
-                for (int sp = 0; sp < SportRules.SportCount && waiting == 0; sp++)
+                for (int k = 0; k < SportRules.SportCount && waiting == 0; k++)
                 {
+                    int sp = (_testSport + 1 + k) % SportRules.SportCount;   // each press starts with the other sport, so both sides can be tried
                     sport = (Sport)sp;
                     _state.TestDay = day;
                     _state.TestSport = sp;
@@ -400,6 +403,7 @@ namespace RealLifeOverhaul.Schools
                     Done("Schools check (match): none of the player's schools has a match against another school today", false, SchoolsText.T(SchoolsText.TestMatch));
                     return;
                 }
+                _testSport = (int)sport;
                 SportAttend a = d._wait[0];
                 _matchWords = SchoolsGame.Name(a.Home) + " v " + SchoolsGame.Name(a.Away) + " (" + sport + ", " + waiting + " waiting)";
                 _takeKind = sport == Sport.Soccer ? 1 : 2;

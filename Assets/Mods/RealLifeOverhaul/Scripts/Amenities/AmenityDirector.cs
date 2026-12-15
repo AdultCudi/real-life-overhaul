@@ -26,6 +26,8 @@ namespace RealLifeOverhaul.Amenities
 
         private float _next;
         private bool[] _claimed;
+        private const int LoadTries = 4;   // the late call asks again behind this many black screens at most while the records are not read
+        private int _loadTries;
         private bool _faulted;   // a bridge threw: said once, the claims read as nobody's from then on
 
         private static bool Verbose => Meta.Dev.Verbose;
@@ -106,11 +108,12 @@ namespace RealLifeOverhaul.Amenities
         }
 
         // The game's late call, the loading screen still up: land that is somebody's already has nothing standing on it when the screen goes.
+        // Not done while the records are not read yet (the late call then asks again behind the next black screen), for LoadTries calls at most.
         private bool AtLoad()
         {
             try
             {
-                Look(true);
+                return Look(true) || ++_loadTries >= LoadTries;
             }
             catch (Exception e)
             {
@@ -121,11 +124,11 @@ namespace RealLifeOverhaul.Amenities
 
         // Once a second: the pieces over a lot somebody has go, and every piece goes the second the option is switched off. Nothing happens while nothing stands,
         // or until the claims can be read.
-        private void Look(bool atLoad)
+        private bool Look(bool atLoad)
         {
             if (AmenityGame.Standing <= 0)
             {
-                return;
+                return true;
             }
             if (!Settings.UptownAmenities)
             {
@@ -134,11 +137,11 @@ namespace RealLifeOverhaul.Amenities
                 {
                     Logger?.Info("Amenities check (option off): " + away + " piece(s) put away at once, the option being switched off: PASS.");
                 }
-                return;
+                return true;
             }
             if (!Ready())
             {
-                return;
+                return false;   // the claims cannot be read yet
             }
             ReadClaims();
             int gone = AmenityGame.Remove(_claimed);
@@ -147,6 +150,7 @@ namespace RealLifeOverhaul.Amenities
                 Logger?.Info("Amenities check (giving way): " + gone + " piece(s) put away " + (atLoad ? "behind the loading screen" : "in play") + " over land somebody has; "
                              + AmenityGame.Standing + " of " + AmenityGame.Laid + " still stand: PASS.");
             }
+            return true;
         }
 
         private static bool Ready()
