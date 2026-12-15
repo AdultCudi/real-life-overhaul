@@ -372,16 +372,18 @@ internal static partial class Program
               && dialog.Contains("TravelText.T(\"reallife_travel_agent_fare_by_day\")"),
             "flights: before a day is picked the pitch and the ways to travel quote a gated trip's lowest fare and say it follows the day, so the page shows no fare that is not taken");
         // A ticket with no flight is given one for the rise in the fare, in the agent's day and hour pages and in the charge.
-        Check(flights.Contains("public int ChooseQuote(int day)") && flights.Contains("FlightRules.FareRise(TicketFare(day), TicketFare(TravelState.TicketDay))") && flights.Contains("int rise = ChooseQuote(day);")
-              && flights.Contains("TravelEffects.Pay(rise, \"reallife_transaction_holiday_change\")") && flights.Contains("TravelState.TicketPaid += rise;   // the fare is now the dearer one")
+        string choose = FlightBody(flights, "public bool ChooseFlight(", "public bool ChangeFlight(");
+        Check(flights.Contains("public int ChooseQuote(int day)") && flights.Contains("FlightRules.FareRise(TicketFare(day), TicketFare(TravelState.TicketDay))") && choose.Contains("int rise = ChooseQuote(day);")
+              && choose.Contains("TravelEffects.Pay(rise, \"reallife_transaction_holiday_change\")") && choose.Contains("TravelState.TicketPaid += rise;")
               && pages.Contains("Host.ChooseQuote(day)") && pages.Contains("reallife_travel_agent_choose_for") && pages.Contains("reallife_travel_flight_day_choose_rise"),
             "flights: choosing a flight for a ticket with none costs the rise in the fare of the day, and the pages say and charge it");
         string travelText = ModSource(@"Travel\TravelText.cs"), travelPhone = ModSource(@"Travel\TravelPhone.cs");
-        Check(travelText.Contains("ahead >= 2") && travelText.Contains("\"reallife_travel_flight_when_far\"") && travelText.Contains("Number(ahead)"),
+        Check(Regex.IsMatch(travelText, @"return ahead >= 2\s") && travelText.Contains("\"reallife_travel_flight_when_far\"") && travelText.Contains("Number(ahead)"),
             "flights: a flight more than a day away is named with its weekday and how many days away, so one Thursday is never mistaken for the next");
         Check(travelPhone.Contains("public static bool CanRing => Agent != null && Settings.PhoneContacts && Settings.Holidays;") && travelText.Contains("TravelPhone.CanRing ? \"reallife_travel_ring_agent\" : \"reallife_travel_visit_agency\"")
               && flights.Contains("{ \"ring\", TravelText.RingMe() }") && gate.Contains("\"ring\", TravelText.Ring()") && phone.Contains("\"ring\", TravelText.Ring()") && flights.Contains("\"ring\", TravelText.Ring()"),
             "flights: the texts that send the player to the travel agent say to ring only while the agent is a phone contact, and else to visit an agency");
+        string planner = ModSource(@"Planner\Sources\LifeSources.cs");
         Check(planner.Contains("public bool Available => TravelState.HasRoom || FlightHeld;") && planner.Contains("e.JoinBy = FlightRules.ClosesAt(flight)") && planner.Contains("e.Attend = true;")
               && planner.Contains("e.IfMissed = PlannerText.T(\"reallife_planner_flight_missed\"") && planner.Contains("e.HasPlace = true;") && planner.Contains("Settings.Holidays && Settings.HolidayFlights"),
             "flights: the Planner and the Calendar list the flight at the terminal's door with its check-in window, what a miss costs, and only with the option on");

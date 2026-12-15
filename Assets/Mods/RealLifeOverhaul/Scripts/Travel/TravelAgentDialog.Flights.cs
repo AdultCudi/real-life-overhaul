@@ -87,9 +87,8 @@ namespace RealLifeOverhaul
             else
             {
                 int rise = Host.ChooseQuote(day);
-                line = rise > 0
-                    ? TravelText.T("reallife_travel_flight_day_choose_rise", "day", TravelText.DayLabel(day), "trip", TravelText.T(trip.NameKey), "fee", TravelText.Money(rise)) + SeasonWords(trip, day)
-                    : TravelText.T("reallife_travel_flight_day_choose", "day", TravelText.DayLabel(day), "trip", TravelText.T(trip.NameKey));
+                string key = rise > 0 ? "reallife_travel_flight_day_choose_rise" : "reallife_travel_flight_day_choose";
+                line = TravelText.T(key, "day", TravelText.DayLabel(day), "trip", TravelText.T(trip.NameKey), "fee", TravelText.Money(rise)) + (rise > 0 ? SeasonWords(trip, day) : string.Empty);
             }
             return new DialogEntry
             {
