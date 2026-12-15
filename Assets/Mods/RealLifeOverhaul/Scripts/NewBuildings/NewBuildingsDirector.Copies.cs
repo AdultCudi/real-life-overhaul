@@ -212,12 +212,12 @@ namespace RealLifeOverhaul.NewBuildings
             MadeBuildings.Changed();   // the minimap draws the copies too
             if (Meta.Dev.Verbose)
             {
-                bool linked = look.FadeLinked(out int parts);
+                bool linked = look.FadeLinked(out int solids);
                 string where = h.Over != null ? "over " + h.Over.name + " (its door within " + h.DoorMissed.ToString("F1", Plain) + " m of the building's"
                                                 + (h.HidOwn ? ", the building's own look hidden)" : ")")
                     : h.OverLot ? "on a plot of " + h.Lot.Width.ToString("F0", Plain) + " by " + h.Lot.Depth.ToString("F0", Plain) + " m" : "at a place";
                 Logger?.Info("Construction check (look): " + h.Wears + " for " + (h.Owner ?? "a feature") + " " + where + " at (" + h.PlannedAt.x.ToString("F1", Plain) + ", "
-                             + h.PlannedAt.z.ToString("F1", Plain) + "), " + when + ", " + parts + " part(s) the game's fade finds: " + (linked ? "PASS" : "FAIL, its fade is not linked"));
+                             + h.PlannedAt.z.ToString("F1", Plain) + "), " + when + ", " + solids + " solid(s) the game's fade finds it by: " + (linked ? "PASS" : "FAIL, its fade is not linked"));
             }
         }
     }

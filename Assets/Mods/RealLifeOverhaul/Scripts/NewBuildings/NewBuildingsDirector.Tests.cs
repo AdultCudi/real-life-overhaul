@@ -340,9 +340,9 @@ namespace RealLifeOverhaul.NewBuildings
                     return;
                 }
                 _testCopy = BuildingCopies.Stood(look, d.Name, d.Size, root, yaw, "the copy test");
-                bool linked = look.FadeLinked(out int parts);
+                bool linked = look.FadeLinked(out int solids);
                 Logger?.Info("Construction check (copy): " + d.Name + ", 0 in a static batch, fade linked" + (linked ? ": PASS" : ": FAIL, the game's fade does not find it")
-                             + " (" + parts + " parts; the original " + metres.ToString("F0", Plain) + " m from the player; the copy at (" + root.x.ToString("F1", Plain) + ", "
+                             + " (by " + solids + " solid(s); the original " + metres.ToString("F0", Plain) + " m from the player; the copy at (" + root.x.ToString("F1", Plain) + ", "
                              + root.z.ToString("F1", Plain) + ") until the next load or the next copy).");
                 MadeGame.Tell(NewBuildingsText.Copied, "design", d.Name);
             }
