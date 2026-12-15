@@ -192,12 +192,13 @@ namespace RealLifeOverhaul
             int stamp = GarageState.Version * 16 + (looks ? 1 : 0) + (handling ? 2 : 0) + (_wet ? 4 : 0) + (RoofCargoGame.On ? 8 : 0);
             int roofInstances = 0, roofCars = 0, roofSeen = 0;
             int roofStamp = RoofCargoGame.Stamp;
-            if (roofStamp != _roofStamp)
+            if (roofStamp != _roofStamp && !ModCars.Waiting)   // not in the window of a save's write, where the pass does nothing: the stamp is kept for the next second
             {
                 _roofStamp = roofStamp;
                 roofInstances = RoofCargoGame.AlignInstances(save);   // every vehicle of the save, in the world or not, the builds read
             }
             RoofCargoGame.Texts();
+            OtherCars.Follow();
             DealWorkGame.Install();   // the game's purchase panel gets its Custom work button, once per city (a few null checks each second until it is there)
 
             // With the Garage off the walk only takes builds off, and stops once every car is at the off stamp.

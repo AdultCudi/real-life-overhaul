@@ -46,8 +46,8 @@ namespace RealLifeOverhaul
         /// <summary>Copies of vehicle types made this run.</summary>
         public static int Made => Types.Count;
 
-        /// <summary>A number that changes when what is wanted of the cars' types changes: the builds, the option, a session.</summary>
-        public static int Stamp => GarageState.Version * 4 + (Settings.GarageRoofCargo ? 1 : 0) + (GoingPublic.InSession ? 2 : 0);
+        /// <summary>A number that changes when what is wanted of the cars' types changes: the builds, the option, the Garage itself, a session.</summary>
+        public static int Stamp => GarageState.Version * 8 + (Settings.GarageRoofCargo ? 1 : 0) + (GoingPublic.InSession ? 2 : 0) + (Settings.Garage ? 4 : 0);
 
         // ---------------------------------------------------------------- what is wanted
 

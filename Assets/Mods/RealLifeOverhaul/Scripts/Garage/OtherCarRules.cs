@@ -17,7 +17,8 @@ namespace RealLifeOverhaul
         WrongSize = 6,      // its body does not fit a place of the lot
         NoPaint = 7,        // its body takes none of the game's colours
         NotDrawn = 8,       // a material of it is left on a shader this graphics device does not draw
-        Capped = 9          // the market already holds the most models of other mods
+        Capped = 9,         // the market already holds the most models of other mods
+        Faulted = 10        // the reading of the cars stopped on a fault, so none is offered in this save
     }
 
     /// <summary>What is known of one car of another mod before it is judged: read from the game by <see cref="OtherCars"/>, plain here.</summary>
@@ -213,6 +214,7 @@ namespace RealLifeOverhaul
                 case OtherCarVerdict.NoPaint: return "its body takes none of the game's colours, so the car could not show the colour the market names";
                 case OtherCarVerdict.NotDrawn: return "a material of it is on a shader this graphics device does not draw and the game has none of that name to replace it";
                 case OtherCarVerdict.Capped: return "the market holds " + ModelsMost + " models of other mods at most";
+                case OtherCarVerdict.Faulted: return "the reading of the cars of other mods stopped on a fault, so none is offered in this save";
                 default: return "it passes every check";
             }
         }

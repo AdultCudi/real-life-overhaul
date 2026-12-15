@@ -120,7 +120,7 @@ namespace RealLifeOverhaul
         public static readonly GamePart ModCarPrefabs = ContractBook.Part("mod_car_prefabs", "garage",
             "the mod's own cars handed to the game under the names it looks its vehicles up by");
         public static readonly GamePart OtherCarMatch = ContractBook.Part("other_car_match", "garage",
-            "other mods' cars matched to the game's shaders and offered at the Car Showroom");
+            "other mods' cars drawn as the game's own cars are, and offered at the Car Showroom");
         public static readonly GamePart RoofCargo = ContractBook.Part("roof_cargo", "garage",
             "a car's room raised by a type of its own, found by the game under a name that ends in the roof boxes' suffix");
         public static readonly GamePart TrafficMend = ContractBook.Part("traffic_mend", "traffic", "putting the city's traffic right when it stops adding cars for good");
