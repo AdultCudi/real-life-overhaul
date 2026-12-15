@@ -76,8 +76,8 @@ internal static partial class Program
 ]*", " "), names = ModSource(@"Core\SpecialNames.cs"), floors = ModSource(@"Schools\SchoolFloors.cs");
         Check(text.Contains("CardRunPlayer = \"reallife_schools_card_run_player\"") && text.Contains("CardRunCouncil = \"reallife_schools_card_run_council\"") && text.Contains("CardRunTrust = \"reallife_schools_card_run_trust\"")
               && text.Contains("CardType = \"reallife_schools_card_type\""), "campus card: the kind and the three owner lines are texts of the schools");
-        Check(Regex.IsMatch(text, @"CardRun\(int owner\) => owner == SchoolOwner\.Player \? T\(CardRunPlayer\) : owner == SchoolOwner\.Council \? T\(CardRunCouncil\) : Fill\(CardRunTrust"),
-            "campus card: who runs it reads the school's owner: the player, the council, or a trust by name");
+        Check(Regex.IsMatch(text, @"CardRun\(int owner\) => owner == SchoolOwner\.Player && Network\.Length == 0 \? T\(CardRunPlayer\)\s+: owner == SchoolOwner\.Council \? T\(CardRunCouncil\) : Fill\(CardRunTrust"),
+            "campus card: who runs it reads the school's owner: the player (or their network's name), the council, or a trust by name");
         Check(Regex.IsMatch(campus, @"SpecialBuildings\.Set\(SchoolsGame\.MainId, main\.Controller, SpecialKind\.Campus, SchoolsText\.Campus, SchoolsText\.CardType, \(\) => Settings\.Schools\)")
               && campus.Contains("SpecialBuildings.Facts(SchoolsGame.MainId, SayCard);") && campus.Contains("FileCard(main);") && campus.Contains("SpecialBuildings.Remove(SchoolsGame.MainId);"),
             "campus card: the main school is on the game's card by the mod's one card path (name, kind, facts) at a load, and off it when the campus goes");

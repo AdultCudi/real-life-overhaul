@@ -21,6 +21,7 @@ internal static partial class Program
     {
         SchoolGroundChecks();
         SchoolMarketChecks();
+        SchoolNetworkChecks();
         SchoolParityChecks();
         SchoolDayChecks();
         SchoolLiftChecks();
@@ -148,7 +149,7 @@ internal static partial class Program
     {
         var s = new SchoolState();
         Check(SchoolRules.Count == 12 && s.Files.All(f => f != null) && s.Campus.Owner == SchoolOwner.Council && SchoolRules.Def(0).Kind == SchoolKind.Campus
-              && Enumerable.Range(1, 4).All(i => SchoolOwner.IsTrust(s.Files[i].Owner)) && Enumerable.Range(5, 7).All(i => !SchoolRules.Private(i)),
+              && Enumerable.Range(1, 4).All(i => SchoolOwner.IsTrust(s.Files[i].Owner)) && Enumerable.Range(5, 7).All(i => !SchoolRules.Private(s.Files[i])),
             "schools: twelve schools, Birchwood the council's at first, four trusts' and seven of the council's");
         var apps = new int[SchoolRules.Count];
         SchoolRules.Applications(s, apps);

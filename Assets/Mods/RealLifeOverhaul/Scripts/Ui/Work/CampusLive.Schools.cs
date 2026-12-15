@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using RealLifeOverhaul.Careers;
 using RealLifeOverhaul.Schools;
 
 namespace RealLifeOverhaul.Ui

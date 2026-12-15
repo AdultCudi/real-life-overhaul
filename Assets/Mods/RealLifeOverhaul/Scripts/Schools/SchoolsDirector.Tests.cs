@@ -434,7 +434,7 @@ namespace RealLifeOverhaul.Schools
         /// "Schools: name a school": the first school the player runs called "Test School" and the card, the map's marker, the floors' place and the paper read back,
         /// then its own name again.
         /// </summary>
-        public static void TestName()
+        public static void TestRename()
         {
             const string test = "Schools name";
             try

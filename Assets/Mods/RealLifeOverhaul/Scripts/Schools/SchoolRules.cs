@@ -268,7 +268,7 @@ namespace RealLifeOverhaul.Schools
         /// <summary>Teachers a school needs for its pupils at the ratio it teaches best at: one at least.</summary>
         public static int Need(SchoolFile f) => Math.Max(1, (Math.Max(0, f.Pupils) + RatioTarget - 1) / RatioTarget);
 
-        /// <summary>How well a school teaches, 0 to 100: its own head, staff and ratio (<see cref="OwnTeaching"/>) and the practice its owner's best school lends it (<see cref="SchoolFile.Shared"/>).</summary>
+        /// <summary>How well a school teaches, 0 to 100: <see cref="OwnTeaching"/> and the practice its owner's best school lends it (<see cref="SchoolFile.Shared"/>).</summary>
         public static int Teaching(SchoolFile f) => Clamp(OwnTeaching(f) + Clamp(f.Shared, 0, SharedMost), 0, 100);
 
         /// <summary>What a school teaches by itself, 0 to 100: the head, the staff's skill, and the pupils to a teacher against the ratio.</summary>
@@ -744,13 +744,10 @@ namespace RealLifeOverhaul.Schools
         // ---------------------------------------------------------------- a day
 
         /// <summary>
-        /// One day of the market, the same on every machine with the same state: every name drifts and every school's day of
-        /// money is kept (the player's for the week's book); a term's start admits the families and runs the pay war; the
-        /// week's end shares each owner's staff among its schools, runs every owner's levers but the player's, staffs the player's
-        /// schools, sells a trust school deep in the red, closes the council's opening sale, lets a trust buy a council school
-        /// now and then and brings a trust's offer for the player's Birchwood; results day and the
-        /// inspections come on their days. In a Going Public session nothing is bought or sold. <paramref name="council"/> is the
-        /// council's money for schools (its grants lever: +1 more, -1 less, 0 as the city came). Returns what the player hears of.
+        /// One day of the market, the same on every machine with the same state: names drift, money is kept, a term's start admits the families and
+        /// runs the pay war, the week's end shares staff in each group, runs the owners' levers and the trades, results day and inspections come on
+        /// their days. In a Going Public session nothing is bought or sold. <paramref name="council"/> is the council's money for schools
+        /// (+1 more, -1 less, 0 as the city came). Returns what the player hears of.
         /// </summary>
         public static SchoolDayFlags Day(SchoolState s, int day, int year, bool inSession, int council)
         {
@@ -1126,7 +1123,7 @@ namespace RealLifeOverhaul.Schools
             for (int i = 0; i < name.Length; i++)
             {
                 char c = name[i];
-                if (c == ';' || c == '|' || c == '^' || c == '{' || c == '}' || c == '<' || c == '>' || char.IsControl(c))
+                if (c == ';' || c == '|' || c == '^' || c == '{' || c == '}' || c == '<' || c == '>' || (char.IsControl(c) && !char.IsWhiteSpace(c)))
                 {
                     continue;
                 }

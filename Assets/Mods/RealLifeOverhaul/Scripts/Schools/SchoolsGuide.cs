@@ -62,7 +62,7 @@ namespace RealLifeOverhaul.Schools
                 .Check("reallife_schools_test_mine", SchoolsDirector.TestMine, "Schools check (make it mine)")
                 .Check("reallife_schools_test_enrol", SchoolsDirector.TestEnrol, "Schools check (enrol)")
                 .Check("reallife_schools_test_network", SchoolsDirector.TestNetwork, "Schools check (network)")
-                .Check("reallife_schools_test_name", SchoolsDirector.TestName, "Schools check (name)")
+                .Check("reallife_schools_test_name", SchoolsDirector.TestRename, "Schools check (name)")
                 .Check("reallife_schools_test_look", SchoolsDirector.TestLook, "Schools check (look)")
                 .Check("reallife_schools_test_compare", SchoolsDirector.TestCompare, "Schools check (compare)")
                 .Check("reallife_schools_test_back", SchoolsDirector.TestBack, "Schools check (back)", RunPlace.Here, RunPhase.End)

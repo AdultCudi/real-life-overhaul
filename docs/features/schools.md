@@ -2,7 +2,7 @@
 
 ## In a sentence
 
-A school for ages 5 to 17 on the west square of Cedar Heights (Uptown's west half, a district of its own since 27 Oct 2026), built of the city's own designs and the game's own pieces, and the city's twelve schools as one market: the player may buy Birchwood School and run it (its fee, classes, teachers' pay, scholarships and headteacher) against four education trusts and the council, who run theirs by the same rules, with terms, results day, inspections and a league table in the City Ledger; the player's own children can go there.
+A school for ages 5 to 17 on the west square of Cedar Heights (Uptown's west half, a district of its own since 27 Oct 2026), built of the city's own designs and the game's own pieces, and the city's twelve schools as one market: the player may buy Birchwood School and any other school that is for sale, name them, and run them as a network (each with its fee, classes, teachers' pay, scholarships and headteacher) against four education trusts and the council, who run theirs by the same rules, with terms, results day, inspections and a league table in the City Ledger; the player's own children can go there.
 
 ## Where the code is
 
@@ -29,7 +29,8 @@ SchoolsDirector      the state and its timing, the save, the district save's vie
   .Campus            the place at a load and once a second
   .Look              the models at a load (or when the bundles are read), the fallback to the copy engine's designs
   .LookTests         the look's two test entries
-  .Market            a day's pass, the week's book and the player's levers
+  .Market            a day's pass, the week's book and the player's levers (any school they run)
+  .Network           buying and selling any school (after the game's question), the player's names for a school and their network
   .Paper             the City Ledger's pieces
   .Tests             the test entries
 SchoolsPage          the Campus app's Schools tab (asked through CareersBridges.SchoolsTab)
@@ -117,14 +118,29 @@ Birchwood School's three buildings are modelled by hand in Blender (not-in-repo,
 - **Results day** at the end of the summer term (two thirds through the year): teaching, intake (scholarships and a waiting list) and the name, with a year's luck of four points; the league table in the City Ledger.
 - **Inspections** every 45 days a school: Outstanding, Good, Requires improvement or Inadequate.
 - **The pay war** at each term's start: a school short of teachers takes them from the lowest payer when it pays a tenth more.
+- **For sale:** a trust's school whose name stands under 70 (of 100), or that has lost money four weeks running; a council school whose name stands under 60; Birchwood always. At the start that is Meridian, Ashford and Northbridge and six of the council's seven (not Calder, not the Hamptons' school). A school's name over the limit takes it off the market.
 - **Money** by the day: paying pupils' fees (scholars pay none) less pay, the head, the pupils' running costs and the buildings' upkeep; a council school lives on the council's grant. The council's grants lever (Civic) lifts or lowers its schools' teachers.
 - **Worth:** 600 days of its profit, never under 12 million; its owner asks 115%; the trusts pay the player 90%, or offer 105% after the player has held it three weeks.
+
+## A network
+
+- **Buying:** the Schools tab marks a school for sale with a For sale chip; its page names the price (115% of its worth, never under the 12 million floor) and has a Buy button, which asks through the game's own question box before it takes the money. Not in a Going Public session. Any number of schools; the weekly book is one transaction for all of them.
+- **A council school bought** becomes an independent school (`SchoolRules.Convert`): a fee of 40 a pupil a day (under the fair 60), at most 600 places, no scholarships, the pupils the families choose at once (never the council's thousand free pupils at a fee), upkeep of two and a half a place. Its free places for local families end; the council's other schools take everyone as before. Sold on to a trust it stays independent.
+- **The group** (`SchoolRules.Network`, once a day, the same rules for the player and for a trust holding two schools or more): the back office takes 5 per cent off the non-teaching costs for each school after the first, 20 at most; the strongest school's own teaching lends a third of its lead to each weaker one, 6 points at most (`SchoolFile.Shared`); in the week's end a school short of teachers takes up to 4 from a sibling with spare ones (`Redeploy`), their skill blended and no pay premium; the pay war never runs inside a group. A school on its own is a group of one and nothing changes for it.
+- **The kit's Schools tab** has everything the old page has (Buy and Sell after the game's question, a trust's offer, the four levers, the head's hire, the rename buttons, Birchwood's children), each button calling the same `SchoolsDirector` method; the old page's and the kit's overview show the network.
+- **The trusts** buy too: every fourth week the richest trust that holds a school, has room (4 schools at most) and the money for the asking price buys the lowest-named council school that is for sale (`Trade`); never a school of the player's.
+
+## Names
+
+- **Rename the school** and **Name your network** use the game's own text box (`GameUi.TextBox.Ask`). A name is cleaned (no `; | ^ { } < >`, no control characters, one space between words, 28 characters at most), needs 3 characters and may not be another school's (any case). One function, `SchoolsGame.Name`, reads it: the pages, the notices, the City Ledger, the game's building card and BizMan page, the map's marker and the floors' place of Birchwood. The network's name shows as the one who runs the schools (the card's Run by line and the table's owner column).
+- **A name is the player's own label:** it is saved in the schools' line, goes with the school when they sell it, is never sent, and the trusts' names are the catalogue's.
 
 ## The owner's rule: what the NPCs do
 
 | The player | The trusts and the council |
 | --- | --- |
-| Buys Birchwood at its owner's asking price | the trusts buy at the same price: Birchwood from the council after 14 days, any school a trust keeps losing |
+| Buys a school that is for sale at its owner's asking price | the trusts buy at the same price: Birchwood from the council after 14 days, any school a trust keeps losing, now and then a council school |
+| Runs several schools: the back office saves, the best lends its practice, staff move between them | a trust with two schools or more gets the same saving, lending and sharing from the same function |
 | Sells it to the trusts, or takes their offer | the trusts offer for the player's school; it is never taken without the player |
 | Sets the fee, opens and closes classes, sets pay and scholarships, hires a head | the trusts' week pulls the same levers by the same steps (`SchoolRules.Policy`), the council keeps its staff to the ratio |
 | Pays more to take teachers | the pay war is one rule for all: a trust takes the player's teachers the same way |
@@ -133,13 +149,13 @@ Birchwood School's three buildings are modelled by hand in Blender (not-in-repo,
 ## With the rest of the mod
 
 - **Family:** a child of school age is enrolled from the Schools tab (`FamilyApi.SetSchool`: a private school to family life). The family's weekly charge takes the campus's fee instead of a private school's (none at the player's own), the reports and parents' evenings follow its results (`ISchoolBridge.StandingOf`), the school run and parents' evenings go to its main gate.
-- **The Campus app:** a sixth tab, Schools: the league table, a school's page, Birchwood's running, its sale and the children.
+- **The Campus app:** a sixth tab, Schools: the league table with a For sale and Yours filter, a school's page (buying, running, naming and selling any school), the network overview and Birchwood's children, on both interfaces (`SchoolsPage`, `Ui/Work/CampusLive.Schools.cs`).
 - **The City Ledger:** the opening, a sale, results day, an inspection of the campus or of a school rated outstanding or inadequate, the pay war when it touches the campus, an open day; a lead goes to the front page and the Ledger's Flare account.
 - **Uptown's lots:** the campus's name lifts the traffic of the lots within 160 m (2, 4 or 6 points with a name of 600, 700 or 800), chained after the landmarks' (`DistrictBuildings.TrafficLift`): more customers and the game's price per square metre with them. None in a Going Public session.
 
 ## Saves
 
-- One line, `reallife:schools` ("v=1^a:...^s:schools^c:children^n:news"), and `reallife:schools_before_tests` while a test has changed something. Fields are appended at the end of a record; a newer line is read as far as this version knows it; a line this version cannot read is kept as it was read and nothing moves. An older save has no line: the campus opens on its next day's pass.
+- One line, `reallife:schools` ("v=2^a:...^s:schools^g:network^e:network name^c:children^n:news"; version 2 added `g`, one record a school with its independence, the player's name for it, its group and the practice lent it, and `e`, the player's name for their schools together; a line of version 1 loads with no names, no independent school and every group one), and `reallife:schools_before_tests` while a test has changed something. Fields are appended at the end of a record; a newer line is read as far as this version knows it; a line this version cannot read is kept as it was read and nothing moves. An older save has no line: the campus opens on its next day's pass.
 - The main school's door is named to the district save by the made buildings, the campus's street by this feature; its ground is Uptown's. The plain game never sees the street, and a save loads without the mod.
 
 ## Going Public
@@ -167,12 +183,14 @@ Birchwood School's three buildings are modelled by hand in Blender (not-in-repo,
 | Birchwood School: a term starts now | `Schools check (term)` |
 | Birchwood School: make it mine | `Schools check (make it mine)` |
 | Birchwood School: enrol my child | `Schools check (enrol)` |
+| Schools: buy the three lowest schools for sale | `Schools check (network)` |
+| Schools: name a school | `Schools check (name)` |
 | Birchwood School: put everything back | `Schools check (back)` |
 
 ## Offline checks
 
-EconomyCheck `SchoolChecks.cs` and `CampusDressingChecks.cs` (`--schools` alone: the card's rule by the hours, the court, the layout, the people, the sources and texts) and NavCheck `GroundSurveyCheck.cs`.
+EconomyCheck `SchoolChecks.cs`, `SchoolNetworkChecks.cs` (which schools are for sale, a council school made independent, the group's saving, lending and staff, the trusts' buying, names, the line with its new parts and without them, the sources) and `CampusDressingChecks.cs` (`--schools` alone: the card's rule by the hours, the court, the layout, the people, the sources and texts) and NavCheck `GroundSurveyCheck.cs`.
 
 ## Not verified without the game
 
-How the models look in the game (the game's brick, roof, glass and chain-link at the model's UV scale, the lamps, the limestone's grime), whether the game has the four materials by those names in memory at a load, where the main school's door puts its body against the copy engine's footprint, the models' lighting and fade next to the city's own copies, the junior block's fence (single sided?) and the copy engine's designs as the fallback (the hall's and the junior block's, side by side); the pieces' heights on the block's ground (the court plane, the hoops, the benches) and the court's markings when stretched; the fence's look and its carving; the floors core's panel at the main school's door; the families at the gates; the Schools tab's look in the Campus app; the card's lines on the game's own card (the colour, the state line and the owner line beside its other lines, a second's delay after a change of hour), the court's plane at 0.09 m (its markings stretched 1.55 times), the nets on the hoops (their size on the rim), the paving over the main school's forecourt slab (its height), the table groups' and climbing frames' turn and room, whether people walk the campus (the load's reach line), M_Glass on the windows.
+How the models look in the game (the game's brick, roof, glass and chain-link at the model's UV scale, the lamps, the limestone's grime), whether the game has the four materials by those names in memory at a load, where the main school's door puts its body against the copy engine's footprint, the models' lighting and fade next to the city's own copies, the junior block's fence (single sided?) and the copy engine's designs as the fallback (the hall's and the junior block's, side by side); the pieces' heights on the block's ground (the court plane, the hoops, the benches) and the court's markings when stretched; the fence's look and its carving; the floors core's panel at the main school's door; the families at the gates; the Schools tab's look in the Campus app; the card's lines on the game's own card (the colour, the state line and the owner line beside its other lines, a second's delay after a change of hour), the court's plane at 0.09 m (its markings stretched 1.55 times), the nets on the hoops (their size on the rim), the paving over the main school's forecourt slab (its height), the table groups' and climbing frames' turn and room, whether people walk the campus (the load's reach line), M_Glass on the windows. The network's buying and selling go through the game's question box, its names through the game's text box, its figures on both interfaces' Schools tab, and the effect of a group (the back office, the lent practice) over a year of days; none of it has been run in the game yet.
