@@ -349,8 +349,8 @@ namespace RealLifeOverhaul.Schools
         /// <summary>A plan's name in the player's language, in lower case: "attack", "control", "counter".</summary>
         public static string PlanName(Plan plan) => T(PlanKeys[SchoolRules.Clamp((int)plan, 0, PlanKeys.Length - 1)]);
 
-        /// <summary>A minute of the day as a clock: "15:30".</summary>
-        public static string Clock(int minuteOfDay) => (minuteOfDay / 60).ToString("00", Plain) + ":" + (minuteOfDay % 60).ToString("00", Plain);
+        /// <summary>A minute of the day as the game's clock writes it: "15:30", or "03:30 PM" on the 12 hour clock.</summary>
+        public static string Clock(int minuteOfDay) => Ui.UiClock.AtMinute(minuteOfDay);
 
         /// <summary>
         /// The row on a school's page of a school the player runs that says where its matches are: every one at the campus (<paramref name="campus"/> is its name now), the touchline and the
