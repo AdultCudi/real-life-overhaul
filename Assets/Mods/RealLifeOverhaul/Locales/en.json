@@ -41840,7 +41840,7 @@
   "reallife_dep_form_unsigned": "never signed",
   "reallife_dep_brief_own": "{client} is your own business. It could put {tag} to work for its customers. The extra customers are real, and the fee comes out of its own takings.",
   "reallife_dep_terms_plain_only": "{client} cannot take an exclusive deal. If you ask for one at the table, it is signed plain.",
-  "reallife_dep_desk_subject_plain": "{client}: {tag}. It can only be a plain deal.",
+  "reallife_dep_desk_subject_plain": "{client}: {tag}. It cannot be an exclusive deal.",
   "reallife_dep_button_sign_flat": "Sign as a flat licence",
   "reallife_dep_button_sign_royalty": "Sign as a fee for each use",
   "reallife_dep_button_sign_share": "Sign as a share of the gain",
