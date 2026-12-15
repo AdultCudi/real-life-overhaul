@@ -40,7 +40,7 @@ namespace RealLifeOverhaul.Universities
                 case CharterNeed.Chartered: return UniversityText.WhyChartered;
                 case CharterNeed.Open: return UniversityText.WhyOpen;
                 case CharterNeed.Staff: return UniversityText.WhyStaff;
-                case CharterNeed.Desks: return UniversityText.WhyStaff;
+                case CharterNeed.Desks: return UniversityText.WhyWorkstations;
                 case CharterNeed.Degree: return UniversityText.WhyDegree;
                 case CharterNeed.Cash: return UniversityText.WhyCash;
                 default: return null;
@@ -64,8 +64,9 @@ namespace RealLifeOverhaul.Universities
             {
                 _state.Files.Add(made);
             }
-            ReadAcademy(made, a, UniversityBridges.TeachingNow());
+            ReadAcademy(made, a, UniversityBridges.TeachingNow(), UniversityBridges.FeederNow());
             Admission(made);
+            UniversityRules.AddNews(_state, day + 1, UniversityLeague.NewsChartered, a.Place, UniversityRules.PlacesOpen(made), 0, 0);
             if (_state.Opened == 0)
             {
                 _state.Opened = day;

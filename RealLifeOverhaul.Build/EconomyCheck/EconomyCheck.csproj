@@ -1585,6 +1585,7 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Schools\CampusLookRules.cs" Link="Mod\Schools\CampusLookRules.cs" />
     <!-- The player's private universities (UniversityChecks.cs): the charter, the students, results, Standing, a day's pass, the three desk sessions and the line. -->
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Universities\UniversityRules.cs" Link="Mod\Universities\UniversityRules.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Universities\UniversityLeague.cs" Link="Mod\Universities\UniversityLeague.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Universities\UniState.cs" Link="Mod\Universities\UniState.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Universities\UniversityStore.cs" Link="Mod\Universities\UniversityStore.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Universities\UniversityKinds.cs" Link="Mod\Universities\UniversityKinds.cs" />

@@ -6,11 +6,12 @@ using System.Text;
 namespace RealLifeOverhaul.Universities
 {
     /// <summary>
-    /// The universities' line in the save, game-free: one line under <see cref="Key"/>, "v=1^a:opened|last day^u:records", records divided by ';' and
+    /// The universities' line in the save, game-free: one line under <see cref="Key"/>, "v=1^a:opened|last day^u:records^l:records^n:news", records divided by ';' and
     /// fields by '|' in the order <see cref="Write"/> joins them. A newer version adds fields at the end of a record or a part with a new letter:
-    /// this reader skips what it does not know and bounds every figure. The player's universities are named by their academy's place key (street
-    /// and number), never the building object; a record whose place starts with '#' belongs to the league (a later part) and is passed over. COST: a
-    /// parse at a load, a write at a save.
+    /// this reader skips what it does not know and bounds every figure. The player's universities (part u) are named by their academy's place key (street
+    /// and number), never the building object; the city's own five (part l) by "#" and their number in the catalogue, the news the City Ledger may still print
+    /// (part n) by day, kind, place and three figures. A record of the league's among the player's is passed over. A line with no part l is an older one: the
+    /// league starts from the catalogue. COST: a parse at a load, a write at a save.
     /// </summary>
     public static class UniversityStore
     {
@@ -18,7 +19,8 @@ namespace RealLifeOverhaul.Universities
         public const string TestKey = "reallife:universities_before_tests";
         public const int Version = 1;
 
-        private const int Fields = 29;     // a university's record in version 1
+        // A university's record in version 1: the place and 28 figures (the last spare); a 30th is its account (league only), a 31st and 32nd its rank and the league's size.
+        private const int Fields = 29;
         private const int FilesMost = 24;  // the player's academies are few: a damaged line may not make thousands
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
@@ -63,11 +65,55 @@ namespace RealLifeOverhaul.Universities
                         ReadFile(record, state);
                     }
                 }
+                else if (part.StartsWith("l:", StringComparison.Ordinal) && part.Length > 2)
+                {
+                    ReadLeague(part.Substring(2), state);
+                }
+                else if (part.StartsWith("n:", StringComparison.Ordinal) && part.Length > 2)
+                {
+                    foreach (string record in part.Substring(2).Split(';'))
+                    {
+                        ReadNews(record, state);
+                    }
+                }
             }
             return state;
         }
 
-        // A university's record; a record of the league's ('#'), a short one or a repeated place is passed over.
+        // The league's records: each names its university by "#" and its number; a number repeated or out of range is passed over, one missing starts from the catalogue.
+        private static void ReadLeague(string text, UniState state)
+        {
+            var league = new UniFile[UniversityLeague.Count];
+            foreach (string record in text.Split(';'))
+            {
+                UniFile u = ReadRecord(record.Split('|'));
+                int id = u != null ? UniversityLeague.IdOf(u.Place) : -1;
+                if (id >= 0 && league[id] == null)
+                {
+                    league[id] = u;
+                }
+            }
+            for (int i = 0; i < league.Length; i++)
+            {
+                league[i] = league[i] ?? UniversityLeague.Start(i);
+            }
+            state.League = league;
+        }
+
+        // One piece of news: day, kind, place and three figures; a short or unknown one is passed over, at most as many as the paper keeps.
+        private static void ReadNews(string record, UniState state)
+        {
+            string[] f = record.Split('|');
+            int kind = Whole(f, 1, 0, 0, 100), day = Whole(f, 0, 0, 0, int.MaxValue);
+            if (f.Length < 6 || day < 1 || kind < UniversityLeague.NewsChartered || kind > UniversityLeague.NewsWithdrawn || state.News.Count >= UniversityLeague.NewsKeep)
+            {
+                return;
+            }
+            state.News.Add(new UniNews { Day = day, Kind = kind, Place = f[2], Value = Whole(f, 3, 0, -1000000, 1000000),
+                Other = Whole(f, 4, 0, -1000000, 1000000), Count = Whole(f, 5, 0, -1000000, 1000000) });
+        }
+
+        // A player's university's record; a record of the league's ('#'), a short one or a repeated place is passed over.
         private static void ReadFile(string record, UniState state)
         {
             string[] f = record.Split('|');
@@ -75,7 +121,17 @@ namespace RealLifeOverhaul.Universities
             {
                 return;
             }
-            var u = new UniFile
+            state.Files.Add(ReadRecord(f));
+        }
+
+        // A university's record as its fields: every figure bounded; null when it is too short or has no place.
+        private static UniFile ReadRecord(string[] f)
+        {
+            if (f.Length < Fields || f[0].Length == 0)
+            {
+                return null;
+            }
+            return new UniFile
             {
                 Place = f[0],
                 Chartered = Whole(f, 1, 0, 0, int.MaxValue),
@@ -104,9 +160,11 @@ namespace RealLifeOverhaul.Universities
                 Gone = Whole(f, 24, 0, 0, 100000),
                 StandNeighbourhood = Whole(f, 25, 0, -UniversityRules.FameDayMost, UniversityRules.FameDayMost),
                 StandCustomers = Whole(f, 26, 0, -UniversityRules.FameDayMost, UniversityRules.FameDayMost),
-                StandPress = Whole(f, 27, 0, -1000, 1000)
+                StandPress = Whole(f, 27, 0, -1000, 1000),
+                Cash = Money(f, 29),
+                Rank = Whole(f, 30, 0, 0, 1000),
+                Rivals = Whole(f, 31, 0, 0, 1000)
             };
-            state.Files.Add(u);
         }
 
         /// <summary>The line for the state.</summary>
@@ -120,14 +178,42 @@ namespace RealLifeOverhaul.Universities
                 t.Append("^u:");
                 for (int i = 0; i < state.Files.Count && i < FilesMost; i++)
                 {
-                    UniFile u = state.Files[i];
-                    t.Append(i > 0 ? ";" : string.Empty).Append(Clean(u.Place));
-                    Add(t, u.Chartered, u.Focus, u.Places, u.Students, u.Waiting, u.Fee, u.Staff, u.Skill, u.Head, u.Scholar, u.Marking, u.Name, u.Results, u.Earned, u.Accreditation,
-                        u.Probation, u.Lecture, u.BoardTerm, u.Term, u.Year, u.ResultsOn, u.GraduatedYear, u.Audit, u.Gone, u.StandNeighbourhood, u.StandCustomers, u.StandPress);
-                    t.Append('|').Append("0");   // field 28: spare, for the next version's first figure
+                    t.Append(i > 0 ? ";" : string.Empty);
+                    Record(t, state.Files[i]);
+                }
+            }
+            if (state.League != null)
+            {
+                t.Append("^l:");
+                for (int i = 0; i < UniversityLeague.Count; i++)
+                {
+                    t.Append(i > 0 ? ";" : string.Empty);
+                    UniFile u = state.League[i] ?? UniversityLeague.Start(i);
+                    u.Place = UniversityLeague.PlaceOf(i);
+                    Record(t, u);
+                }
+            }
+            if (state.News.Count > 0)
+            {
+                t.Append("^n:");
+                for (int i = 0; i < state.News.Count && i < UniversityLeague.NewsKeep; i++)
+                {
+                    UniNews n = state.News[i];
+                    t.Append(i > 0 ? ";" : string.Empty).Append(n.Day.ToString(Inv)).Append('|').Append(n.Kind.ToString(Inv)).Append('|').Append(Clean(n.Place)).Append('|')
+                        .Append(n.Value.ToString(Inv)).Append('|').Append(n.Other.ToString(Inv)).Append('|').Append(n.Count.ToString(Inv));
                 }
             }
             return t.ToString();
+        }
+
+        // One university's record: its place, the figures in order, the spare, and its account.
+        private static void Record(StringBuilder t, UniFile u)
+        {
+            t.Append(Clean(u.Place));
+            Add(t, u.Chartered, u.Focus, u.Places, u.Students, u.Waiting, u.Fee, u.Staff, u.Skill, u.Head, u.Scholar, u.Marking, u.Name, u.Results, u.Earned, u.Accreditation,
+                u.Probation, u.Lecture, u.BoardTerm, u.Term, u.Year, u.ResultsOn, u.GraduatedYear, u.Audit, u.Gone, u.StandNeighbourhood, u.StandCustomers, u.StandPress);
+            t.Append('|').Append("0");   // field 28: spare, for the next version's first figure
+            t.Append('|').Append(u.Cash.ToString(Inv)).Append('|').Append(u.Rank.ToString(Inv)).Append('|').Append(u.Rivals.ToString(Inv));
         }
 
         private static void Add(StringBuilder t, params int[] values)
@@ -155,6 +241,16 @@ namespace RealLifeOverhaul.Universities
                 }
             }
             return t.ToString();
+        }
+
+        // A whole account at the start's prices, bounded.
+        private static long Money(string[] f, int at)
+        {
+            if (at >= f.Length || !long.TryParse(f[at], NumberStyles.Integer, Inv, out long v))
+            {
+                return 0;
+            }
+            return v < -UniversityLeague.CashLimit ? -UniversityLeague.CashLimit : v > UniversityLeague.CashLimit ? UniversityLeague.CashLimit : v;
         }
 
         private static int Whole(string[] f, int at, int otherwise, int least, int most)

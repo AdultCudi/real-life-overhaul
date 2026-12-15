@@ -159,6 +159,7 @@ namespace RealLifeOverhaul.Universities
             if (!_running)
             {
                 _running = true;
+                UniversityLeague.Ensure(_state);   // the city's own universities, from the catalogue where the save has none
                 UniversityBridges.Kinds?.Invoke(true);
                 Logger?.Info("Universities: running" + (UniversityGame.InSession ? " in a Going Public session: only the player's own academies are chartered." : "."));
             }
@@ -210,9 +211,9 @@ namespace RealLifeOverhaul.Universities
                 {
                     return;   // a line this version could not read stays as it was read, for the version that can
                 }
-                if (_state.Files.Count == 0 && !save.modData.ContainsKey(UniversityStore.Key))
+                if (_state.Files.Count == 0 && _state.League == null && !save.modData.ContainsKey(UniversityStore.Key))
                 {
-                    return;   // nothing was ever chartered: no line is made
+                    return;   // the universities never ran in this save: no line is made
                 }
                 save.modData[UniversityStore.Key] = UniversityStore.Write(_state);
                 if (_beforeTests != null)
@@ -270,7 +271,12 @@ namespace RealLifeOverhaul.Universities
             {
                 active += _state.Files[i].Active ? 1 : 0;
             }
-            return _state.Files.Count + " file(s), " + active + " chartered, first chartered on day " + _state.Opened;
+            int league = 0;
+            for (int i = 0; _state.League != null && i < _state.League.Length; i++)
+            {
+                league += _state.League[i].Active ? 1 : 0;
+            }
+            return _state.Files.Count + " file(s), " + active + " chartered, first chartered on day " + _state.Opened + "; the league has " + league + " chartered";
         }
 
         // The line into the save in memory now, so what the game saves next carries it.
@@ -285,9 +291,9 @@ namespace RealLifeOverhaul.Universities
             {
                 save.modData = new Dictionary<string, string>();
             }
-            if (!SaveLines.IsKept(save.modData, UniversityStore.Key) && (_state.Files.Count > 0 || save.modData.ContainsKey(UniversityStore.Key)))
+            if (!SaveLines.IsKept(save.modData, UniversityStore.Key) && (_state.Files.Count > 0 || _state.League != null || save.modData.ContainsKey(UniversityStore.Key)))
             {
-                save.modData[UniversityStore.Key] = UniversityStore.Write(_state);   // no line is made before a university was ever chartered
+                save.modData[UniversityStore.Key] = UniversityStore.Write(_state);   // no line is made while the universities have never run in this save
             }
         }
     }

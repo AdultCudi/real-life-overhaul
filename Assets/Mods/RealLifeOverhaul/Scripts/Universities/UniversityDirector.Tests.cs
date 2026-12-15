@@ -6,8 +6,9 @@ using UI.Notification;
 namespace RealLifeOverhaul.Universities
 {
     /// <summary>
-    /// The universities' test entries (Options > Tests), one for each main step of the player's own: what an academy lacks for a charter, a charter now (the terms and
-    /// the fee left out for the test), a results day now, a term board and a graduation day due at the desk, and putting everything back. Each works from wherever
+    /// The universities' test entries (Options > Tests), one for each main step: what an academy lacks for a charter, a charter now (the terms and the fee left out for
+    /// the test), a results day now (the league ranked, the paper's pieces noted), a term board and a graduation day due at the desk, the league's census, Ashford
+    /// Institute chartered now, and putting everything back. Each works from wherever
     /// the player is, writes one "Universities check (...)" line with PASS or FAIL and says in a notice what it did or why not. The state before the first test is
     /// kept for "put the universities back".
     /// </summary>
@@ -150,7 +151,10 @@ namespace RealLifeOverhaul.Universities
             }
         }
 
-        /// <summary>"Universities: results day now": the first university's results worked out at once, Standing moved and the player told, as on the day itself.</summary>
+        /// <summary>
+        /// "Universities: results day now": the first university's results worked out at once, ranked against the league's last results, Standing moved and the
+        /// player told, as on the day itself.
+        /// </summary>
         public static void TestResults()
         {
             const string test = "Universities results";
@@ -163,12 +167,90 @@ namespace RealLifeOverhaul.Universities
                 BeforeTest();
                 UniFile f = FirstChartered();
                 UniAcademy a = AcademyOf(f.Place, true);
-                ReadAcademy(f, a, UniversityBridges.TeachingNow());
-                UniDayFlags flags = UniversityRules.ResultsDayFor(f, UniversityGame.Day, UniversityGame.Year);
+                ReadAcademy(f, a, UniversityBridges.TeachingNow(), UniversityBridges.FeederNow());
+                int day = UniversityGame.Day, year = UniversityGame.Year;
+                UniDayFlags flags = UniversityRules.MarkOf(f, day, year);
+                int rank = UniversityRules.RankOf(_state, f, out int count);
+                flags |= UniversityRules.Settle(f, rank, count);
+                UniversityRules.AddNews(_state, day + 1, UniversityLeague.NewsOwn, f.Place, f.Results, rank, count);
                 ResultsTold(f, a, flags);
                 Written();
-                Done("Universities check (results day): " + a.Name + ": " + f.Results + "% against " + f.Earned + " earned, " + UniversityText.Accreditation(f.Accreditation) + ", " + flags
-                     + ", Standing " + UniversityText.Move(UniversityRules.StandingOf(f)), f.Results >= 0 && f.Results <= 100, a.Name);
+                Done("Universities check (results day): " + a.Name + ": " + f.Results + "% against " + f.Earned + " earned, " + rank + " of " + count + " in the league, "
+                     + UniversityText.Accreditation(f.Accreditation) + ", " + flags + ", Standing " + UniversityText.Move(UniversityRules.StandingOf(f)),
+                    f.Results >= 0 && f.Results <= 100 && rank >= 1 && rank <= count, a.Name);
+            }
+            catch (Exception e)
+            {
+                Logger?.Error(e);
+            }
+        }
+
+        /// <summary>"Universities: the league census": every university of the city and of the player's, its students against its places, its fee, its results and its place.</summary>
+        public static void TestLeague()
+        {
+            const string test = "Universities league";
+            try
+            {
+                if (Refused(test, false, false))
+                {
+                    return;
+                }
+                var t = new StringBuilder(500);
+                int pool = UniversityRules.Pool(UniversityBridges.StudentsNow()), seated = 0, offered = 0;
+                bool pass = _state.League != null && _state.League.Length == UniversityLeague.Count;
+                for (int i = 0; pass && i < UniversityLeague.Count + _state.Files.Count; i++)
+                {
+                    UniFile f = i < UniversityLeague.Count ? _state.League[i] : _state.Files[i - UniversityLeague.Count];
+                    string name = i < UniversityLeague.Count ? UniversityText.LeagueName(i) : NameOf(f.Place);
+                    int rank = UniversityRules.RankOf(_state, f, out int count);
+                    t.Append(i > 0 ? "; " : string.Empty).Append(name).Append(' ');
+                    if (!f.Active)
+                    {
+                        t.Append("not chartered");
+                        continue;
+                    }
+                    t.Append(f.Students).Append('/').Append(UniversityRules.PlacesOpen(f)).Append(" students, fee ").Append(f.Fee).Append(", staff ").Append(f.Staff)
+                        .Append(", results ").Append(f.Results).Append(", place ").Append(rank).Append(" of ").Append(count);
+                    seated += f.Students;
+                    offered += UniversityRules.PlacesOpen(f);
+                    pass &= f.Students >= 0 && f.Students <= UniversityRules.PlacesOpen(f) && f.Name >= 0 && f.Name <= 1000;
+                }
+                Done("Universities check (league): pool " + pool + ", " + seated + " seated of " + offered + " places" + (UniversityGame.InSession ? " (a Going Public session)" : string.Empty)
+                     + ": " + t, pass, UniversityText.T(UniversityText.TestLeague));
+            }
+            catch (Exception e)
+            {
+                Logger?.Error(e);
+            }
+        }
+
+        /// <summary>"Universities: open Ashford Institute now": the trust that founds it charters it at once (its terms are the same function's), then its students are admitted.</summary>
+        public static void TestOpen()
+        {
+            const string test = "Universities open";
+            try
+            {
+                if (Refused(test, false, false))
+                {
+                    return;
+                }
+                BeforeTest();
+                UniFile f = _state.League[UniversityLeague.Ashford];
+                string name = UniversityText.LeagueName(UniversityLeague.Ashford);
+                if (f.Active)
+                {
+                    Done("Universities check (open): " + name + " is chartered already, with " + f.Students + " students", true, name);
+                    return;
+                }
+                int day = UniversityGame.Day;
+                UniversityLeague.Open(_state, UniversityLeague.Ashford, day);
+                f = _state.League[UniversityLeague.Ashford];
+                var apps = new int[UniversityLeague.Count];
+                UniversityLeague.Market(_state, UniversityRules.Pool(UniversityBridges.StudentsNow()), UniversityGame.InSession, apps, new int[_state.Files.Count]);
+                UniversityRules.Admit(f, apps[UniversityLeague.Ashford], SchoolRules.TermOf(day, UniversityGame.Year));
+                Written();
+                Done("Universities check (open): " + name + " chartered for the test with " + f.Staff + " staff, " + f.Students + " students of " + UniversityRules.PlacesOpen(f) + " places",
+                    f.Active && f.Students >= 0, name);
             }
             catch (Exception e)
             {

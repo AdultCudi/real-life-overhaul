@@ -34,7 +34,7 @@ namespace RealLifeOverhaul.Universities
     /// </summary>
     public sealed class UniFile
     {
-        public string Place = string.Empty;   // the academy's place key (PlaceRules.Key); the league's own files (a later part) are "#" and their number
+        public string Place = string.Empty;   // the academy's place key (PlaceRules.Key); the league's own files are "#" and their number (UniversityLeague.PlaceOf)
         public int Chartered;                 // the day it was chartered; 0 when it is not (a file kept after a withdrawal reads 0)
         public int Focus;                     // UniFocus
         public int Places;                    // places the owner offers (the staff's own cap is applied on top)
@@ -60,9 +60,15 @@ namespace RealLifeOverhaul.Universities
         public int Audit;                     // the year an audit of grade inflation found it out; 0 none
         public int Gone;                      // days in a row its academy was not found
         public int StandNeighbourhood, StandCustomers, StandPress;   // what the last results day moved in Standing (the figures applied)
+        public long Cash;                     // a league university's account at the start's prices (the player's is the game's own books)
+        public int Rank, Rivals;              // its place in the league on the last results day, and how many were ranked then; 0 before the first
+        public int Feed;                      // pupils of the player's own schools this day (read from the game, never saved): they lift the intake
 
         /// <summary>True while it holds a charter.</summary>
         public bool Active => Chartered > 0;
+
+        /// <summary>True for one of the city's own universities (the league's), never the player's.</summary>
+        public bool InLeague => Place.Length > 0 && Place[0] == '#';
     }
 
     /// <summary>One of the player's academies as the game shows it today, read once a day or on a click (never kept in a save).</summary>
@@ -74,16 +80,36 @@ namespace RealLifeOverhaul.Universities
         public int OpenDays;            // days since it started; 0 when not known
     }
 
-    /// <summary>The player's universities as one save keeps them: a file for each chartered academy (and the league's, a later part), and the passes' days.</summary>
+    /// <summary>One thing the City Ledger may print about the universities, kept a few days: what happened, where, and the figures that fill its piece.</summary>
+    public struct UniNews
+    {
+        public int Day;       // the morning's paper it is printed in
+        public int Kind;      // UniversityLeague.News...
+        public string Place;  // the university's place key ("#n" for the league's)
+        public int Value, Other, Count;
+    }
+
+    /// <summary>
+    /// The universities as one save keeps them: a file for each academy of the player's that was ever chartered, the city's five other universities (the
+    /// league, made from the catalogue at the first day's pass and kept after), the news for the City Ledger and the passes' days.
+    /// </summary>
     public sealed class UniState
     {
         public readonly List<UniFile> Files = new List<UniFile>(4);
+        public UniFile[] League;       // the city's universities by catalogue number; null until the first day's pass
+        public readonly List<UniNews> News = new List<UniNews>(8);
+        public readonly int[] LeagueFlags = new int[UniversityLeague.Count];   // what the last day's pass did to each league university (never saved)
         public int Opened;             // the first day any university was chartered in this save; 0 before
         public int LastDay;            // the day of the last day's pass
 
-        /// <summary>The player's file of an academy, chartered or not; null when none.</summary>
+        /// <summary>The player's file of an academy, chartered or not; null when none. A league place ("#n") finds the league's own.</summary>
         public UniFile Find(string place)
         {
+            int id = UniversityLeague.IdOf(place);
+            if (id >= 0)
+            {
+                return League != null ? League[id] : null;
+            }
             for (int i = 0; i < Files.Count; i++)
             {
                 if (string.Equals(Files[i].Place, place, System.StringComparison.Ordinal))

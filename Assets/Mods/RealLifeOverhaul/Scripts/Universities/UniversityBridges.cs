@@ -30,8 +30,11 @@ namespace RealLifeOverhaul.Universities
         /// <summary>True when the player holds a bachelor's degree or better. Default: no.</summary>
         public static Func<bool> Degree;
 
-        /// <summary>A later hook (the pupils of the player's own schools lift the intake): pupils fed to the universities. Default: none.</summary>
+        /// <summary>The pupils of the schools the player owns (the schools'): they lift the intake of the player's universities. Default: none.</summary>
         public static Func<int> Feeder;
+
+        /// <summary>The council's money for universities (Civic's grants lever, as the schools read it): +1 more, -1 less, 0 as the city came. Default: 0.</summary>
+        public static Func<int> Council;
 
         /// <summary>A part of Standing moved by points in a district (the district's own id; null for the city), the district named for the neighbourhood. Default: nothing moves.</summary>
         public static Action<UniPart, int, string> Standing;
@@ -47,6 +50,8 @@ namespace RealLifeOverhaul.Universities
         public static int TeachingNow() => Math.Max(0, Math.Min(100, Ask(TeachingPoints)));
 
         public static int FeederNow() => Math.Max(0, Ask(Feeder));
+
+        public static int CouncilNow() => Math.Max(-1, Math.Min(1, Ask(Council)));
 
         public static bool DegreeNow()
         {
@@ -79,6 +84,7 @@ namespace RealLifeOverhaul.Universities
             Taught = null;
             Degree = null;
             Feeder = null;
+            Council = null;
             Standing = null;
             Press = null;
             Kinds = null;

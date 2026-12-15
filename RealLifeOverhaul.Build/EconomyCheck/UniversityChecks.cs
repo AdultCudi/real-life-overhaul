@@ -16,6 +16,9 @@ using RealLifeOverhaul.Universities;
 // UniversityGame alone, one guarded Update, no LINQ, every bridge wired and put back, the shared lines) and the texts.
 internal static partial class Program
 {
+    // The pull of the city's other universities together as the checks of the market fix it (the league's own pulls replaced the constant the first stage had).
+    private const double CityOthers = 1.5;
+
     private static void UniversityChecks()
     {
         UniCharterChecks();
@@ -25,6 +28,7 @@ internal static partial class Program
         UniDayChecks();
         UniSessionChecks();
         UniStoreChecks();
+        UniLeagueChecks();
         UniSourceChecks();
         UniTextChecks();
     }
@@ -96,7 +100,7 @@ internal static partial class Program
         c.Scholar = 25;
         var files = new[] { a, b, c };
         var into = new int[3];
-        UniversityRules.Applications(files, 3, 1400, UniversityRules.CityPull, into);
+        UniversityRules.Applications(files, 3, 1400, CityOthers, into);
         int sum = into.Sum();
         Check(sum <= 1400 && into.All(n => n >= 0) && sum > 0, "universities market: the applications are never negative and never more than the pool (" + string.Join(", ", into) + " of 1400)");
         UniversityRules.Applications(files, 3, 1400, 0.0, into);
@@ -104,12 +108,12 @@ internal static partial class Program
         int[] one = new int[1];
         UniversityRules.Applications(new[] { a }, 1, 777, 0.0, one);
         Check(one[0] == 777, "universities market: one university alone with room takes every student (" + one[0] + ")");
-        UniversityRules.Applications(new[] { a }, 1, 777, UniversityRules.CityPull, one);
+        UniversityRules.Applications(new[] { a }, 1, 777, CityOthers, one);
         Check(one[0] > 0 && one[0] < 777, "universities market: one university among the city's takes a share (" + one[0] + " of 777)");
         UniFile shut = UniMade("4 D Street");
         shut.Places = 0;
         var two = new int[2];
-        UniversityRules.Applications(new[] { a, shut }, 2, 500, UniversityRules.CityPull, two);
+        UniversityRules.Applications(new[] { a, shut }, 2, 500, CityOthers, two);
         Check(two[1] == 0 && UniversityRules.Pull(shut) == 0.0, "universities market: a university with no places open draws nobody");
         UniFile gone = UniMade("5 E Street");
         gone.Chartered = 0;
@@ -117,10 +121,10 @@ internal static partial class Program
         gone.Chartered = 1;
         gone.Gone = 3;
         Check(UniversityRules.Pull(gone) == 0.0, "universities market: a university whose academy is missing has no pull");
-        UniversityRules.Applications(files, 3, 0, UniversityRules.CityPull, into);
+        UniversityRules.Applications(files, 3, 0, CityOthers, into);
         Check(into.All(n => n == 0), "universities market: an empty pool sends nobody");
         var untouched = new[] { 7 };
-        UniversityRules.Applications(files, 0, 100, UniversityRules.CityPull, untouched);
+        UniversityRules.Applications(files, 0, 100, CityOthers, untouched);
         Check(untouched[0] == 7, "universities market: no files at all is no work");
         // any order of the files gives each its own number
         var baseline = new Dictionary<string, int>();
@@ -136,7 +140,7 @@ internal static partial class Program
             big.Add(f);
         }
         var buffer = new int[7];
-        UniversityRules.Applications(big.ToArray(), 7, 1431, UniversityRules.CityPull, buffer);
+        UniversityRules.Applications(big.ToArray(), 7, 1431, CityOthers, buffer);
         for (int i = 0; i < 7; i++)
         {
             baseline[big[i].Place] = buffer[i];
@@ -152,7 +156,7 @@ internal static partial class Program
                 int j = (int)((seed >> 8) % (uint)(i + 1));
                 (shuffled[i], shuffled[j]) = (shuffled[j], shuffled[i]);
             }
-            UniversityRules.Applications(shuffled.ToArray(), 7, 1431, UniversityRules.CityPull, buffer);
+            UniversityRules.Applications(shuffled.ToArray(), 7, 1431, CityOthers, buffer);
             bool equal = true;
             for (int i = 0; i < 7; i++)
             {
@@ -492,7 +496,7 @@ internal static partial class Program
         var perYear = new Dictionary<int, int>();
         for (int day = 1; day <= 360 * 3; day++)
         {
-            UniversityRules.Day(state, day, 360, 1400, UniversityRules.CityPull, flags);
+            UniversityRules.Day(state, day, 360, 1400, false, 0, flags);
             for (int i = 0; i < 2; i++)
             {
                 UniFile f = state.Files[i];
@@ -525,7 +529,7 @@ internal static partial class Program
         var flags2 = new int[2];
         for (int day = 1; day <= 360 * 3; day++)
         {
-            UniversityRules.Day(again, day, 360, 1400, UniversityRules.CityPull, flags2);
+            UniversityRules.Day(again, day, 360, 1400, false, 0, flags2);
         }
         Check(UniversityStore.Write(state) == UniversityStore.Write(again), "universities day: the same days give the same universities, byte for byte (nothing left to chance)");
         // staff who left: students are held to what the staff can teach
@@ -535,19 +539,19 @@ internal static partial class Program
         l.Skill = 50;
         lean.Files.Add(l);
         var one = new int[1];
-        UniversityRules.Day(lean, 1, 360, 1400, UniversityRules.CityPull, one);
+        UniversityRules.Day(lean, 1, 360, 1400, false, 0, one);
         int joined = l.Students;
         l.Staff = 2;
-        UniversityRules.Day(lean, 2, 360, 1400, UniversityRules.CityPull, one);
+        UniversityRules.Day(lean, 2, 360, 1400, false, 0, one);
         Check(joined > UniversityRules.StaffCap(l) && l.Students == UniversityRules.StaffCap(l) && (one[0] & (int)UniDayFlags.Capped) != 0, "universities day: staff who leave cap the students at what the rest can teach (" + joined + " to " + l.Students + ")");
         // a university whose academy is missing, or not chartered, takes no part
         l.Gone = 1;
         l.Students = 500;
-        UniversityRules.Day(lean, 3, 360, 1400, UniversityRules.CityPull, one);
+        UniversityRules.Day(lean, 3, 360, 1400, false, 0, one);
         Check(l.Students == 500 && one[0] == 0, "universities day: a file whose academy is missing is left as it is");
         l.Gone = 0;
         l.Chartered = 0;
-        UniversityRules.Day(lean, 4, 360, 1400, UniversityRules.CityPull, one);
+        UniversityRules.Day(lean, 4, 360, 1400, false, 0, one);
         Check(l.Students == 500 && one[0] == 0, "universities day: a file without a charter is left as it is");
         // the board and graduation
         UniFile board = UniversityRules.Start("4 D Street", 0, 100, 360);
@@ -696,8 +700,8 @@ internal static partial class Program
     {
         string[] files =
         {
-            "UniversityRules.cs", "UniState.cs", "UniversityStore.cs", "UniversityKinds.cs", "UniversityBridges.cs", "UniversityGame.cs", "UniversityDirector.cs", "UniversityDirector.Day.cs",
-            "UniversityDirector.Market.cs", "UniversityDirector.Sessions.cs", "UniversityDirector.Tests.cs", "UniversityPage.cs", "UniversityText.cs", "UniversityGuide.cs"
+            "UniversityRules.cs", "UniversityLeague.cs", "UniState.cs", "UniversityStore.cs", "UniversityKinds.cs", "UniversityBridges.cs", "UniversityGame.cs", "UniversityDirector.cs", "UniversityDirector.Day.cs",
+            "UniversityDirector.Market.cs", "UniversityDirector.Sessions.cs", "UniversityDirector.Paper.cs", "UniversityDirector.Tests.cs", "UniversityPage.cs", "UniversityText.cs", "UniversityGuide.cs"
         };
         var code = new Dictionary<string, string>();
         foreach (string name in files)
@@ -710,7 +714,7 @@ internal static partial class Program
         Check(!Regex.IsMatch(all, @"FindObjectsOfType|FindObjectsByType|GameObject\.Find\b|OverlapSphere\(|RaycastAll\(|\bHarmony\b|\bMPClient\b|\bMPServer\b|DlcIsOwned|requiredDLC|SteamApps"),
             "universities sources: no whole-scene search, no patch, nothing sent over the network, no DLC read");
         Check(!Regex.IsMatch(all, @"\bTODO\b|\bFIXME\b|NotImplementedException"), "universities sources: no stub");
-        foreach (string name in new[] { "UniversityRules.cs", "UniState.cs", "UniversityStore.cs", "UniversityKinds.cs" })
+        foreach (string name in new[] { "UniversityRules.cs", "UniversityLeague.cs", "UniState.cs", "UniversityStore.cs", "UniversityKinds.cs" })
         {
             Check(!Regex.IsMatch(code[name], @"\bUnityEngine\b|\bRandom\.|\bnew Random\b|DateTime|TickCount|\bTime\.|GetHashCode|\bGameManager\b|SaveGameManager"),
                 "universities sources: " + name + " is game-free and leaves nothing to chance");
@@ -781,6 +785,7 @@ internal static partial class Program
     {
         var keys = new SortedSet<string>();
         foreach (string file in new[] { @"Universities\UniversityText.cs", @"Universities\UniversityGuide.cs", @"Universities\UniversityKinds.cs", @"Universities\UniversityRules.cs", @"Universities\UniversityPage.cs",
+                     @"Universities\UniversityLeague.cs", @"Universities\UniversityDirector.Paper.cs",
                      @"Universities\UniversityDirector.cs", @"Universities\UniversityDirector.Tests.cs", @"Careers\CampusApp.Universities.cs", @"Ui\Work\CampusLive.Universities.cs" })
         {
             foreach (Match m in Regex.Matches(ModSource(file), "\"(reallife_(?:university_|meta_title_universities|guide_universities|transaction_university_)[a-z0-9_]*)\""))

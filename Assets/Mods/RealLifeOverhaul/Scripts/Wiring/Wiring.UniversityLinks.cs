@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using RealLifeOverhaul.Careers;
 using RealLifeOverhaul.Fame;
+using RealLifeOverhaul.Schools;
 using RealLifeOverhaul.Sessions;
 using RealLifeOverhaul.Universities;
 
@@ -14,15 +16,21 @@ namespace RealLifeOverhaul
         ///   Students          the city's living students: the pool the universities share (Population)
         ///   TeachingPoints,   the player's Teaching and the degree they hold (Careers' study file); lecturing teaches Teaching, twice as fast as work does
         ///   Taught, Degree
+        ///   Council           the council's money for universities: Civic's grants lever, as the schools read it; it moves Hudson City University's staff and grants
+        ///   Feeder            the pupils of the schools the player owns (the schools'): they lift the intake of the player's universities
         ///   Standing, Press   the district, customers, staff and integrity parts of Standing and the papers' notice (Fame), each by its own cause
         ///   Kinds             the three desk session kinds (founding it, the term board, graduation day) put into the sessions' registry while the universities run
         ///   UniversityTab     the Campus app's Universities tab (CareersBridges.UniversityTab), written by the universities' page
         ///   Chartered         an academy that holds a charter books the university's fees, never the academy's own (CareersBridges.Chartered)
+        ///   News.Extra        the morning's City Ledger: the league table on results day, a charter, an audit, a withdrawal; the schools' pieces are chained first
         ///
         /// Asked on a day's pass, a page or a click, never per frame; a fault is said once (<see cref="Fault"/>) and the bridge's default answered.
         /// </summary>
         public static class UniversityLinks
         {
+            private static Action<int, List<NewsItem>> _paperBefore;
+            private static readonly List<UniStory> Stories = new List<UniStory>(6);
+
             internal static void Connect()
             {
                 UniversityBridges.Students = Students;
@@ -32,8 +40,12 @@ namespace RealLifeOverhaul
                 UniversityBridges.Standing = Standing;
                 UniversityBridges.Press = Press;
                 UniversityBridges.Kinds = Hold;
+                UniversityBridges.Council = () => CivicPolicy.Position(Lever.Grants);   // neutral while civic life is off
+                UniversityBridges.Feeder = Feeder;
                 CareersBridges.UniversityTab = UniversityPage.Write;
                 CareersBridges.Chartered = UniversityDirector.Chartered;
+                _paperBefore = News.Extra;
+                News.Extra = Paper;
             }
 
             internal static void Disconnect()
@@ -42,6 +54,59 @@ namespace RealLifeOverhaul
                 UniversityBridges.Reset();
                 CareersBridges.UniversityTab = null;
                 CareersBridges.Chartered = null;
+                News.Extra = _paperBefore;
+                _paperBefore = null;
+            }
+
+            // The pupils of the school the player owns (Birchwood, once bought): the schools' own count, none when the player owns none or the schools are off.
+            private static int Feeder()
+            {
+                try
+                {
+                    SchoolState schools = SchoolsDirector.Running ? SchoolsDirector.State : null;
+                    return schools != null && schools.Campus.Owner == SchoolOwner.Player ? Math.Max(0, schools.Campus.Pupils) : 0;
+                }
+                catch (Exception e)
+                {
+                    Fault("UniversityLinks.Feeder", e);
+                    return 0;
+                }
+            }
+
+            // The universities' news in the morning's City Ledger: a lead goes to the front page (so the Ledger's account on Flare posts it first), the rest after the others' pieces.
+            private static void Paper(int day, List<NewsItem> into)
+            {
+                try
+                {
+                    _paperBefore?.Invoke(day, into);
+                }
+                catch (Exception e)
+                {
+                    Fault("UniversityLinks.Paper (the pieces before)", e);
+                }
+                try
+                {
+                    UniversityDirector.Stories(day, Stories);
+                    bool led = false;
+                    for (int i = 0; i < Stories.Count; i++)
+                    {
+                        var item = new NewsItem { Key = Stories[i].Key, Data = Stories[i].Data };
+                        if (Stories[i].Lead && !led && into.Count > 0)
+                        {
+                            into.Insert(1, item);   // after the masthead
+                            led = true;
+                        }
+                        else
+                        {
+                            into.Add(item);
+                        }
+                    }
+                    Stories.Clear();
+                }
+                catch (Exception e)
+                {
+                    Fault("UniversityLinks.Paper", e);
+                }
             }
 
             private static int Students()

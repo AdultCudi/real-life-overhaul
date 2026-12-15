@@ -77,11 +77,8 @@ namespace RealLifeOverhaul.Universities
         public const int FameDayMost = 8;           // Standing's day's most for a part (Fame/FameRules.DayMost, held equal by the checks)
         public const int DatesNone = 0;
 
-        /// <summary>
-        /// The pull of the city's other universities together, in the same units as <see cref="Pull"/>: the league's weight in the pool. A constant here
-        /// (about the four universities the city starts with); the league of the NPC universities replaces it with their own pulls.
-        /// </summary>
-        public const double CityPull = 1.5;
+        public const int FeedMost = 8;              // points of intake the pupils of the player's own schools may add
+        public const int FeedPer = 25;              // pupils that make one of them
 
         public static readonly int[] LectureMinutes = { 0, 60, 120 };   // the term board's third step: none, one hour, two hours
 
@@ -257,12 +254,16 @@ namespace RealLifeOverhaul.Universities
             return SchoolRules.Clamp(q - (f.Focus == (int)UniFocus.Research ? 3 : 0), 0, 100);
         }
 
-        /// <summary>The ability its students come with, 0 to 100: scholarships lift it, and so does a waiting list to choose from.</summary>
+        /// <summary>
+        /// The ability its students come with, 0 to 100: scholarships lift it, so does a waiting list to choose from, and so do the pupils of the player's own
+        /// schools (<see cref="FeedPer"/> of them a point, <see cref="FeedMost"/> at most).
+        /// </summary>
         public static int Intake(UniFile f)
         {
             int places = PlacesOpen(f);
             int choice = places <= 0 ? 0 : (int)Math.Min(20L, 20L * Math.Max(0, f.Waiting) / places);
-            return SchoolRules.Clamp(45 + 2 * SchoolRules.Clamp(f.Scholar, 0, ScholarMost) + choice, 0, 100);
+            int feed = Math.Min(FeedMost, Math.Max(0, f.Feed) / FeedPer);
+            return SchoolRules.Clamp(45 + 2 * SchoolRules.Clamp(f.Scholar, 0, ScholarMost) + choice + feed, 0, 100);
         }
 
         /// <summary>The dean's own teaching, 0 to 100: the player's Teaching points, half of them with no lectures, all with two hours of them in the term.</summary>
@@ -361,57 +362,204 @@ namespace RealLifeOverhaul.Universities
         // ---------------------------------------------------------------- the day
 
         /// <summary>
-        /// One day's pass over the files (their staff, skill and dean read from the game beforehand): a new term admits, the students are held to
-        /// the places, results day marks, accredits and may audit, the name drifts. <paramref name="flags"/> is by file. Results day's Standing is
-        /// the director's to read from the file (<see cref="StandingOf"/>); <paramref name="rank"/> and <paramref name="count"/> place the file in a league (0 when none).
+        /// One day's pass over every university, the league's and the player's (their staff, skill and dean read from the game beforehand): the trusts charter what
+        /// they may, a new term admits the students the market gives each, the students are held to the places, the league's owners run their levers and their
+        /// accounts, results day marks and accredits every one and may audit, ranks them against each other and settles what each earned in Standing, and the
+        /// names drift. <paramref name="flags"/> is by the player's file, <see cref="UniState.LeagueFlags"/> by the league's. In a Going Public session
+        /// (<paramref name="inSession"/>) the league never reads the player's universities and the pool is the session's own, the same on every machine.
+        /// <paramref name="council"/> is the council's money for universities (its grants lever: +1 more, -1 less, 0 as the city came).
         /// </summary>
-        public static void Day(UniState s, int day, int year, int pool, double othersPull, int[] flags)
+        public static void Day(UniState s, int day, int year, int pool, bool inSession, int council, int[] flags)
         {
-            int n = s.Files.Count;
-            var files = new UniFile[n];
-            for (int i = 0; i < n; i++)
+            UniversityLeague.Ensure(s);
+            int np = s.Files.Count, nl = UniversityLeague.Count;
+            for (int i = 0; i < np; i++)
             {
-                files[i] = s.Files[i];
                 flags[i] = 0;
             }
-            int term = SchoolRules.TermOf(day, year);
-            bool admit = false;
-            for (int i = 0; i < n; i++)
+            Array.Clear(s.LeagueFlags, 0, s.LeagueFlags.Length);
+            if (inSession)
             {
-                admit |= files[i].Active && files[i].Gone == 0 && files[i].Term != term;
+                pool = UniversityLeague.PoolInSession;
             }
-            int[] applications = new int[n];
+            int term = SchoolRules.TermOf(day, year);
+            UniversityLeague.Found(s, day, year, pool);
+            bool admit = false;
+            for (int i = 0; i < nl; i++)
+            {
+                admit |= Runs(s.League[i]) && s.League[i].Term != term;
+            }
+            for (int i = 0; i < np; i++)
+            {
+                admit |= Runs(s.Files[i]) && s.Files[i].Term != term;
+            }
+            var leagueApps = new int[nl];
+            var playerApps = new int[np];
             if (admit)
             {
-                Applications(files, n, pool, othersPull, applications);
+                UniversityLeague.Market(s, pool, inSession, leagueApps, playerApps);
             }
-            for (int i = 0; i < n; i++)
+            for (int i = 0; i < nl; i++)
             {
-                UniFile f = files[i];
-                if (!f.Active || f.Gone > 0)
+                s.LeagueFlags[i] = (int)Pass(s.League[i], term, leagueApps[i]);
+            }
+            for (int i = 0; i < np; i++)
+            {
+                flags[i] = (int)Pass(s.Files[i], term, playerApps[i]);
+            }
+            UniversityLeague.Running(s, day, council);
+            if (SchoolRules.ResultsDay(day, year))
+            {
+                ResultsDay(s, day, year, flags);
+            }
+            for (int i = 0; i < nl; i++)
+            {
+                if (Runs(s.League[i]))
                 {
-                    continue;   // not a university, or its academy is not there: nothing runs
+                    Drift(s.League[i]);
                 }
-                if (f.Term != term)
+            }
+            for (int i = 0; i < np; i++)
+            {
+                if (Runs(s.Files[i]))
                 {
-                    Admit(f, applications[i], term);
-                    flags[i] |= (int)UniDayFlags.TermStarted;
+                    Drift(s.Files[i]);
                 }
-                else if (f.Students > StaffCap(f))
+            }
+            TrimNews(s, day);
+        }
+
+        /// <summary>True while a university runs: it holds a charter and its academy is there (a league university has no academy to miss).</summary>
+        public static bool Runs(UniFile f) => f != null && f.Active && f.Gone == 0;
+
+        // A term's start for one university (its applicants admitted), or the staff cap holding the students it has.
+        private static UniDayFlags Pass(UniFile f, int term, int applicants)
+        {
+            if (!Runs(f))
+            {
+                return UniDayFlags.None;   // not a university, or its academy is not there: nothing runs
+            }
+            if (f.Term != term)
+            {
+                Admit(f, applicants, term);
+                return UniDayFlags.TermStarted;
+            }
+            if (f.Students > StaffCap(f))
+            {
+                f.Students = StaffCap(f);   // staff who left can no longer teach the students they had
+                return UniDayFlags.Capped;
+            }
+            return UniDayFlags.None;
+        }
+
+        // Results day for the whole league at once: every university that runs and has not been marked this year is marked, then each is ranked against the others
+        // marked and settled, then the paper's pieces are noted.
+        private static void ResultsDay(UniState s, int day, int year, int[] flags)
+        {
+            int y = SchoolRules.YearOf(day, year), np = s.Files.Count, nl = UniversityLeague.Count;
+            for (int i = 0; i < nl; i++)
+            {
+                if (Runs(s.League[i]) && y != s.League[i].Year)
                 {
-                    f.Students = StaffCap(f);   // staff who left can no longer teach the students they had
-                    flags[i] |= (int)UniDayFlags.Capped;
+                    s.LeagueFlags[i] |= (int)MarkOf(s.League[i], day, year);
                 }
-                if (SchoolRules.ResultsDay(day, year) && SchoolRules.YearOf(day, year) != f.Year)
+            }
+            for (int i = 0; i < np; i++)
+            {
+                if (Runs(s.Files[i]) && y != s.Files[i].Year)
                 {
-                    flags[i] |= (int)ResultsDayFor(f, day, year);
+                    flags[i] |= (int)MarkOf(s.Files[i], day, year);
                 }
-                Drift(f);
+            }
+            // Every university is ranked before any is settled: a withdrawal must not move the places of those after it.
+            var ranks = new int[nl + np];
+            var counts = new int[nl + np];
+            UniFile top = null;
+            int topOf = 0;
+            for (int i = 0; i < nl + np; i++)
+            {
+                UniFile f = i < nl ? s.League[i] : s.Files[i - nl];
+                int[] mine = i < nl ? s.LeagueFlags : flags;
+                if ((mine[i < nl ? i : i - nl] & (int)UniDayFlags.Results) == 0)
+                {
+                    continue;
+                }
+                ranks[i] = RankOf(s, f, out counts[i]);
+                if (ranks[i] == 1)
+                {
+                    top = f;
+                    topOf = counts[i];
+                }
+            }
+            for (int i = 0; i < nl + np; i++)
+            {
+                UniFile f = i < nl ? s.League[i] : s.Files[i - nl];
+                int[] mine = i < nl ? s.LeagueFlags : flags;
+                int at = i < nl ? i : i - nl;
+                if ((mine[at] & (int)UniDayFlags.Results) == 0)
+                {
+                    continue;
+                }
+                mine[at] |= (int)Settle(f, ranks[i], counts[i]);
+                if (i >= nl)
+                {
+                    AddNews(s, day + 1, UniversityLeague.NewsOwn, f.Place, f.Results, ranks[i], counts[i]);
+                }
+                if ((mine[at] & (int)UniDayFlags.Audited) != 0)
+                {
+                    AddNews(s, day + 1, UniversityLeague.NewsAudit, f.Place, f.Results, f.Earned, 0);
+                }
+                else if (f.Accreditation == (int)UniAccreditation.Probation && f.Active)
+                {
+                    AddNews(s, day + 1, UniversityLeague.NewsProbation, f.Place, f.Results, f.Probation, 0);
+                }
+                if ((mine[at] & (int)UniDayFlags.Withdrawn) != 0)
+                {
+                    AddNews(s, day + 1, UniversityLeague.NewsWithdrawn, f.Place, f.Results, 0, 0);
+                }
+            }
+            if (top != null && topOf >= 2)
+            {
+                AddNews(s, day + 1, UniversityLeague.NewsResults, top.Place, top.Results, 0, topOf);
             }
         }
 
-        /// <summary>A university's results day: its mark, the verdict, a possible audit, a second probation's withdrawal; the Standing it earned kept in the file.</summary>
+        /// <summary>
+        /// A university's place in the league by its last results, best first, equals by place: 1 for the best; 0 when it has no results or no charter. <paramref name="count"/>
+        /// is how many universities have results in the league now, the player's among them.
+        /// </summary>
+        public static int RankOf(UniState s, UniFile f, out int count)
+        {
+            count = 0;
+            int rank = 1;
+            int nl = s.League != null ? UniversityLeague.Count : 0;
+            for (int i = 0; i < nl + s.Files.Count; i++)
+            {
+                UniFile g = i < nl ? s.League[i] : s.Files[i - nl];
+                if (!Runs(g) || g.Results < 0)
+                {
+                    continue;
+                }
+                count++;
+                if (!ReferenceEquals(g, f) && (g.Results > f.Results || (g.Results == f.Results && string.CompareOrdinal(g.Place, f.Place) < 0)))
+                {
+                    rank++;
+                }
+            }
+            return f != null && Runs(f) && f.Results >= 0 ? rank : 0;
+        }
+
+        /// <summary>
+        /// A university's results day in one go, with the league's place it was given: its mark and verdict (<see cref="MarkOf"/>), then what they moved in Standing and the
+        /// council's withdrawal (<see cref="Settle"/>). The day's pass marks every university first and ranks them before it settles any.
+        /// </summary>
         public static UniDayFlags ResultsDayFor(UniFile f, int day, int year, int rank = 0, int count = 0)
+        {
+            return MarkOf(f, day, year) | Settle(f, rank, count);
+        }
+
+        /// <summary>A university's mark on results day: what it earned, its results, the council's verdict, a second year's probation counted, and an audit when one is rolled.</summary>
+        public static UniDayFlags MarkOf(UniFile f, int day, int year)
         {
             int y = SchoolRules.YearOf(day, year);
             UniDayFlags flags = UniDayFlags.Results;
@@ -423,18 +571,27 @@ namespace RealLifeOverhaul.Universities
             f.ResultsOn = day;
             f.Accreditation = (int)Accredit(results, Teaching(f));
             f.Probation = f.Accreditation == (int)UniAccreditation.Probation ? f.Probation + 1 : 0;
-            StandMove move;
             if (AuditRolled(f, y, results, earned))
             {
                 f.Audit = y;
                 f.Name = Math.Max(0, f.Name - AuditName);
-                move = new StandMove { Integrity = -4, Customers = -2 };
                 flags |= UniDayFlags.Audited;
             }
-            else
-            {
-                move = StandingOn(results, rank, count, f.Focus);
-            }
+            return flags;
+        }
+
+        /// <summary>
+        /// What a marked university earned in Standing, kept in its file: an audit's scandal, or the table's move for its results and its place in the league
+        /// (<paramref name="rank"/> of <paramref name="count"/>, 0 when it has none); and the council's withdrawal of its charter at a second year on probation.
+        /// </summary>
+        public static UniDayFlags Settle(UniFile f, int rank, int count)
+        {
+            UniDayFlags flags = UniDayFlags.None;
+            f.Rank = Math.Max(0, rank);
+            f.Rivals = Math.Max(0, count);
+            StandMove move = f.Audit == f.Year && f.Audit > 0 && f.Results >= 0
+                ? new StandMove { Integrity = -4, Customers = -2 }
+                : StandingOn(f.Results, rank, count, f.Focus);
             f.StandNeighbourhood = move.Neighbourhood;
             f.StandCustomers = move.Customers;
             f.StandPress = move.PressTenths;
@@ -444,6 +601,30 @@ namespace RealLifeOverhaul.Universities
                 flags |= UniDayFlags.Withdrawn;
             }
             return flags;
+        }
+
+        // ---------------------------------------------------------------- the City Ledger's news
+
+        /// <summary>A thing the paper may print in a morning (the next, as the schools' are): kept for a few days in the state.</summary>
+        public static void AddNews(UniState s, int day, int kind, string place, int value, int other, int count)
+        {
+            s.News.Add(new UniNews { Day = day, Kind = kind, Place = place ?? string.Empty, Value = value, Other = other, Count = count });
+        }
+
+        /// <summary>The news kept: what a morning still prints, the last days' only, and at most <see cref="UniversityLeague.NewsKeep"/> of it.</summary>
+        public static void TrimNews(UniState s, int today)
+        {
+            for (int i = s.News.Count - 1; i >= 0; i--)
+            {
+                if (s.News[i].Day < today - 2)
+                {
+                    s.News.RemoveAt(i);
+                }
+            }
+            while (s.News.Count > UniversityLeague.NewsKeep)
+            {
+                s.News.RemoveAt(0);
+            }
         }
 
         // ---------------------------------------------------------------- Standing

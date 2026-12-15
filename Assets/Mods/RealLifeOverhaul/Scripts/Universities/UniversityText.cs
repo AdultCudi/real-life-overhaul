@@ -18,12 +18,12 @@ namespace RealLifeOverhaul.Universities
         public const string Tab = "reallife_university_tab";                      // the Campus app's Universities tab
         public const string ColUniversity = "reallife_university_col_university";
         public const string ColDistrict = "reallife_university_col_district";
-        public const string ColFocus = "reallife_university_col_focus";
         public const string ColFee = "reallife_university_col_fee";
         public const string ColStudents = "reallife_university_col_students";
         public const string ColResults = "reallife_university_col_results";
         public const string ColAccreditation = "reallife_university_col_accreditation";
-        public const string ColName = "reallife_university_col_name";
+        public const string ColRunBy = "reallife_university_col_runby";
+        public const string ColRank = "reallife_university_col_rank";
         public const string Empty = "reallife_university_empty";
 
         public const string BoxTitle = "reallife_university_box_title";
@@ -44,6 +44,8 @@ namespace RealLifeOverhaul.Universities
         public const string RowDean = "reallife_university_row_dean";
         public const string RowTeaching = "reallife_university_row_teaching";
         public const string RowName = "reallife_university_row_name";
+        public const string RowRunBy = "reallife_university_row_runby";
+        public const string RowRank = "reallife_university_row_rank";
         public const string RowResults = "reallife_university_row_results";
         public const string RowAccreditation = "reallife_university_row_accreditation";
         public const string RowMarking = "reallife_university_row_marking";
@@ -69,6 +71,16 @@ namespace RealLifeOverhaul.Universities
         public const string ButtonScholarUp = "reallife_university_button_scholar_up";
         public const string ButtonScholarDown = "reallife_university_button_scholar_down";
         public const string ButtonGo = "reallife_university_button_go";
+
+        public const string RunYou = "reallife_university_run_you";                // who runs a university in the tab
+        public const string NotOpen = "reallife_university_not_open";               // the league's later one before its trust charters it
+        public const string Withdrawn = "reallife_university_withdrawn";            // a league university the council withdrew
+        public const string LeagueAbout = "reallife_university_league_about";       // what the box of a league university says
+        public const string LineAuditLeague = "reallife_university_line_audit_league";
+        public const string LeagueLater = "reallife_university_league_later";
+        public const string LeagueWithdrawn = "reallife_university_league_withdrawn";
+        public const string StatRank = "reallife_university_stat_rank";
+        public const string WhyWorkstations = "reallife_university_why_workstations";
 
         public const string WhyOff = "reallife_university_why_off";               // why a university cannot be run or held now
         public const string WhyCareers = "reallife_university_why_careers";
@@ -99,6 +111,8 @@ namespace RealLifeOverhaul.Universities
         public const string TestResults = "reallife_university_test_results";
         public const string TestBoard = "reallife_university_test_board";
         public const string TestBack = "reallife_university_test_back";
+        public const string TestLeague = "reallife_university_test_league";
+        public const string TestOpen = "reallife_university_test_open";
         public const string TestDone = "reallife_university_test_done";            // the tests' notices
         public const string TestFailed = "reallife_university_test_failed";
         public const string TestUnread = "reallife_university_test_unread";
@@ -117,6 +131,19 @@ namespace RealLifeOverhaul.Universities
         };
 
         private static readonly string[] GraduationKeys = { NoticeGraduation, "reallife_university_notice_graduation_2", "reallife_university_notice_graduation_3" };
+
+        // The City Ledger's pieces: a line the paper prints each year has two or three tellings, picked by a seeded roll of the day and the place.
+        public const string PaperOpened = "reallife_university_paper_opened";
+        public const string PaperProbation = "reallife_university_paper_probation";
+        public const string PaperWithdrawn = "reallife_university_paper_withdrawn";
+        public const string PaperTheCity = "reallife_university_paper_the_city";
+        private static readonly string[] PaperCharteredKeys = { "reallife_university_paper_chartered", "reallife_university_paper_chartered_2" };
+        private static readonly string[] PaperResultsKeys = { "reallife_university_paper_results", "reallife_university_paper_results_2", "reallife_university_paper_results_3" };
+        private static readonly string[] PaperTopKeys = { "reallife_university_paper_own_top", "reallife_university_paper_own_top_2" };
+        private static readonly string[] PaperMidKeys = { "reallife_university_paper_own", "reallife_university_paper_own_2" };
+        private static readonly string[] PaperLastKeys = { "reallife_university_paper_own_last", "reallife_university_paper_own_last_2" };
+        private static readonly string[] PaperAuditKeys = { "reallife_university_paper_audit", "reallife_university_paper_audit_2" };
+        private const string PaperAuditOwn = "reallife_university_paper_audit_own";
 
         private static readonly string[] FocusKeys = { "reallife_university_focus_teaching", "reallife_university_focus_research", "reallife_university_focus_careers" };
         private static readonly string[] MarkingKeys = { "reallife_university_marking_strict", "reallife_university_marking_fair", "reallife_university_marking_generous" };
@@ -154,6 +181,31 @@ namespace RealLifeOverhaul.Universities
         {
             return (int)(RealLifeOverhaul.Schools.SchoolRules.Hash(number, UniversityRules.PlaceHash(place), salt) % (uint)count);
         }
+
+        /// <summary>The player's charter in the paper: one of two tellings.</summary>
+        public static string PaperChartered(int day, string place) => PaperCharteredKeys[Pick(PaperCharteredKeys.Length, day, place, 19)];
+
+        /// <summary>The league table on results day: one of three tellings.</summary>
+        public static string PaperResults(int day) => PaperResultsKeys[Pick(PaperResultsKeys.Length, day, string.Empty, 23)];
+
+        /// <summary>Where the player's university finished: first, last (of three or more) or between, each with two tellings.</summary>
+        public static string PaperOwn(int day, string place, int rank, int count)
+        {
+            string[] keys = rank == 1 ? PaperTopKeys : rank == count && count >= 3 ? PaperLastKeys : PaperMidKeys;
+            return keys[Pick(keys.Length, day, place, 29)];
+        }
+
+        /// <summary>An audit that found grade inflation: the player's own has its telling, the league's one of two.</summary>
+        public static string PaperAudit(int day, string place, bool mine) => mine ? PaperAuditOwn : PaperAuditKeys[Pick(PaperAuditKeys.Length, day, place, 31)];
+
+        /// <summary>A league university's name.</summary>
+        public static string LeagueName(int id) => T(UniversityLeague.Def(id).Key);
+
+        /// <summary>Who runs a university: the council, a trust, or the player.</summary>
+        public static string RunBy(UniFile f) => f.InLeague ? RealLifeOverhaul.Schools.SchoolsText.Owner(UniversityLeague.Def(UniversityLeague.IdOf(f.Place)).Owner) : T(RunYou);
+
+        /// <summary>A place in the league: "2 of 5".</summary>
+        public static string Rank(int rank, int count) => RealLifeOverhaul.Schools.SchoolsText.Rank(rank, count);
 
         public static string FocusKey(int focus) => FocusKeys[RealLifeOverhaul.Schools.SchoolRules.Clamp(focus, 0, FocusKeys.Length - 1)];
 

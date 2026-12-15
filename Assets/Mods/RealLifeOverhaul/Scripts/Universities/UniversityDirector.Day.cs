@@ -80,17 +80,14 @@ namespace RealLifeOverhaul.Universities
             }
         }
 
-        // One day: each chartered academy read, the rules' pass, the fees booked, what the player hears.
+        // One day: each chartered academy read, the rules' pass over the league and the player's universities, the fees booked, what the player hears.
         private void DayWork(int day)
         {
             _state.LastDay = day;
-            if (_state.Files.Count == 0)
-            {
-                return;
-            }
+            UniversityLeague.Ensure(_state);
             int year = UniversityGame.Year;
-            List<UniAcademy> academies = Read(true);
-            int teaching = UniversityBridges.TeachingNow();
+            List<UniAcademy> academies = _state.Files.Count > 0 ? Read(true) : null;
+            int teaching = UniversityBridges.TeachingNow(), feed = UniversityBridges.FeederNow();
             for (int i = 0; i < _state.Files.Count; i++)
             {
                 UniFile f = _state.Files[i];
@@ -111,10 +108,10 @@ namespace RealLifeOverhaul.Universities
                     continue;
                 }
                 f.Gone = 0;
-                ReadAcademy(f, a, teaching);
+                ReadAcademy(f, a, teaching, feed);
             }
             var flags = new int[_state.Files.Count];
-            UniversityRules.Day(_state, day, year, UniversityRules.Pool(UniversityBridges.StudentsNow()), OthersPull(), flags);
+            UniversityRules.Day(_state, day, year, UniversityRules.Pool(UniversityBridges.StudentsNow()), UniversityGame.InSession, UniversityBridges.CouncilNow(), flags);
             for (int i = 0; i < _state.Files.Count; i++)
             {
                 UniFile f = _state.Files[i];
@@ -142,15 +139,16 @@ namespace RealLifeOverhaul.Universities
             }
         }
 
-        // The pull of the city's other universities together: the league's weight in the pool (a fixed figure until the NPC universities are the league).
-        private static double OthersPull() => UniversityRules.CityPull;
-
-        /// <summary>An academy's staff, skill and the dean's teaching copied into its file (the dean from the player's Teaching and this term's lectures).</summary>
-        private static void ReadAcademy(UniFile f, UniAcademy a, int teaching)
+        /// <summary>
+        /// An academy's staff, skill and the dean's teaching copied into its file (the dean from the player's Teaching and this term's lectures), and the pupils of
+        /// the player's own schools that feed its intake.
+        /// </summary>
+        private static void ReadAcademy(UniFile f, UniAcademy a, int teaching, int feed)
         {
             f.Staff = a.Staff;
             f.Skill = a.Skill;
             f.Head = UniversityRules.DeanSkill(teaching, f.Lecture);
+            f.Feed = feed;
         }
 
         private static UniAcademy Find(List<UniAcademy> all, string place)
@@ -210,13 +208,15 @@ namespace RealLifeOverhaul.Universities
             else
             {
                 UniversityGame.Tell(f.Results >= 50 ? NotificationType.Success : NotificationType.Warning, UniversityText.ResultsNotice(f.Year, f.Place), "university", a.Name,
-                    "score", f.Results.ToString(Plain), "verdict", UniversityText.Accreditation(f.Accreditation), "move", UniversityText.Move(move));
+                    "score", f.Results.ToString(Plain), "verdict", UniversityText.Accreditation(f.Accreditation), "move", UniversityText.Move(move),
+                    "rank", f.Rank.ToString(Plain), "count", f.Rivals.ToString(Plain));
             }
             if ((flags & UniDayFlags.Withdrawn) != 0)
             {
                 UniversityGame.Tell(NotificationType.Error, UniversityText.NoticeWithdrawn, "university", a.Name);
             }
-            Logger?.Info("Universities: results day at " + a.Name + ": " + f.Results + "% (earned " + f.Earned + "), " + UniversityText.Accreditation(f.Accreditation)
+            Logger?.Info("Universities: results day at " + a.Name + ": " + f.Results + "% (earned " + f.Earned + "), " + f.Rank + " of " + f.Rivals + " in the league, "
+                         + UniversityText.Accreditation(f.Accreditation)
                          + (f.Probation > 0 ? " (probation " + f.Probation + ")" : string.Empty) + ", Standing " + UniversityText.Move(move) + ".");
         }
 
@@ -245,29 +245,11 @@ namespace RealLifeOverhaul.Universities
             }
         }
 
-        // A first admission for a university just chartered: its applicants shared out with every other chartered one and the city's.
+        // A first admission for a university just chartered: its share of the city's students beside the league's and every other chartered one of the player's.
         private static void Admission(UniFile file)
         {
-            var files = new List<UniFile>(_state.Files.Count);
-            int at = -1;
-            for (int i = 0; i < _state.Files.Count; i++)
-            {
-                if (_state.Files[i].Active && _state.Files[i].Gone == 0)
-                {
-                    if (ReferenceEquals(_state.Files[i], file))
-                    {
-                        at = files.Count;
-                    }
-                    files.Add(_state.Files[i]);
-                }
-            }
-            if (at < 0)
-            {
-                return;
-            }
-            var applications = new int[files.Count];
-            UniversityRules.Applications(files.ToArray(), files.Count, UniversityRules.Pool(UniversityBridges.StudentsNow()), OthersPull(), applications);
-            UniversityRules.Admit(file, applications[at], SchoolRules.TermOf(UniversityGame.Day, UniversityGame.Year));
+            int applicants = UniversityLeague.ApplicantsOf(_state, file, UniversityRules.Pool(UniversityBridges.StudentsNow()), UniversityGame.InSession);
+            UniversityRules.Admit(file, applicants, SchoolRules.TermOf(UniversityGame.Day, UniversityGame.Year));
         }
     }
 }
