@@ -21,7 +21,7 @@ namespace RealLifeOverhaul.Tech
         public static string Write(ResearchFile file)
         {
             var w = new TechWriter(Version);
-            w.Part('h').Record().Add(file.LastDay).Add(file.Started).Add(file.FirstDay);
+            w.Part('h').Record().Add(file.LastDay).Add(file.Started).Add(file.FirstDay).Add(file.LabDay);
             w.Part('f');
             foreach (LabFirm lab in file.Labs)
             {
@@ -60,6 +60,14 @@ namespace RealLifeOverhaul.Tech
                     w.Record().Place(lab.Place).Add(lab.Told).Add(lab.DueTold).Add(lab.DriftTold);
                 }
             }
+            w.Part('b');
+            foreach (LabFirm lab in file.Labs)
+            {
+                if (lab.LabOwn != 0 || lab.LabOwnBefore != 0)
+                {
+                    w.Record().Place(lab.Place).Add(lab.LabOwn).Add(lab.LabOwnBefore);
+                }
+            }
             return w.ToString();
         }
 
@@ -72,6 +80,7 @@ namespace RealLifeOverhaul.Tech
             file.LastDay = Math.Max(0, h.Int());
             file.Started = h.Bool();
             file.FirstDay = Math.Max(0, h.Int());
+            file.LabDay = Math.Max(0, h.Int());
             int records = 0;
             foreach (Fields x in r.Records('f'))
             {
@@ -134,8 +143,19 @@ namespace RealLifeOverhaul.Tech
                     lab.DriftTold = Math.Max(0, x.Int());
                 }
             }
+            foreach (Fields x in r.Records('b'))
+            {
+                LabFirm lab = file.LabAt(x.Place());
+                if (lab != null)
+                {
+                    lab.LabOwn = Math.Min(LabOwnMost, Math.Max(0L, x.Long()));
+                    lab.LabOwnBefore = Math.Min(LabOwnMost, Math.Max(0L, x.Long()));
+                }
+            }
             return file;
         }
+
+        private const long LabOwnMost = 1000000000L;   // a lab's day of points in thousandths, far past any it can earn
 
         // A project of a technology the tables know, or of a tree's generation, with levels that go up and stay inside the technology's: the rest is put right or let go.
         private static bool Known(ResearchProject p)

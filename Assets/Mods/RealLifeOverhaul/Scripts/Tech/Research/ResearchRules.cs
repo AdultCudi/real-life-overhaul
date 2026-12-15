@@ -148,6 +148,7 @@ namespace RealLifeOverhaul.Tech
             {
                 return 0;
             }
+            file.FirstDay = Later(file.FirstDay, days);   // the rival studios' research counts days the labs ran: the days it stood still are not among them
             for (int i = 0; i < file.Labs.Count; i++)
             {
                 LabFirm lab = file.Labs[i];

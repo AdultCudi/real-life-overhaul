@@ -45,6 +45,7 @@ namespace RealLifeOverhaul.Tech
             _researchOn = true;
             _sector.Research = true;
             CatchUpMoves(MoveRules.PartResearch);
+            SeedLabBase();   // the pooled lab's yesterday is in the save: the first night after a load pools as any other
             SetResearchEdges();
             TechBridges.ResearchSessionsNow(true);
             Logger?.Info("Tech: tech research " + (file == null ? "opened for this save" : "loaded (version " + version + ")") + " on day " + save.Day + ": " + _research.Labs.Count
@@ -75,6 +76,7 @@ namespace RealLifeOverhaul.Tech
         {
             if (_research != null && data != null)
             {
+                KeepLabBase();
                 data[ResearchStore.Key] = ResearchStore.Write(_research);
             }
         }
