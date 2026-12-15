@@ -155,7 +155,7 @@ namespace RealLifeOverhaul.Ui
                 EmptyTitle = w.T("reallife_party_g_none_title", "Nobody to ask yet"),
                 EmptyBody = f.PeopleOff ?? w.T("reallife_party_g_none_body", "Meet people and swap numbers. Everybody in People can be asked.")
             };
-            return new VentBlock { Kind = VentBlockKind.Table, Table = table, RowKeys = keys, RowRuns = toggles, Base = UiDataTable.First, Rows = 12 };
+            return new VentBlock { Kind = VentBlockKind.Table, Table = table, RowKeys = keys, RowRuns = toggles, RowGo = true, Base = UiDataTable.First, Rows = 12 };
         }
 
         // ------------------------------------------------------------------------------------------------- staff events

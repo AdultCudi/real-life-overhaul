@@ -51,7 +51,7 @@ Every step is written against `IPartyWorld`, so the offline checks drive the ver
 - The cost is a head for everybody who said yes and for the host, paid at once from the player's pocket (`reallife_transaction_party_host`, through `BizBooks.Book`).
 - When: the start is a whole hour from 10:00 to 22:00, at least 3 hours and at most 14 days ahead; one party a day, three planned at most.
 - Room: a guest to 8 square metres of the place's floor (`BuildingHelper.GetBuildingSquareMeters`), 4 at least, and 16 (home), 24 (restaurant) or 40 (bar) at most.
-- Guests: anybody met and in touch. What each answers is settled when the invitations go out, by the first reason that holds (`PartyRules.Answer`), from what the social life keeps of them:
+- Guests: anybody met and in touch; a press on a row, or on the plus at its end, puts them on the list or takes them off it (`VentBlock.RowGo`). What each answers is settled when the invitations go out, by the first reason that holds (`PartyRules.Answer`), from what the social life keeps of them:
 
 | answer | when |
 |---|---|

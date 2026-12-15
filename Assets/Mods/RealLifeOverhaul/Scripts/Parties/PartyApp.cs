@@ -101,6 +101,7 @@ namespace RealLifeOverhaul.Parties
             {
                 return null;
             }
+            _shell.List.gameObject.SetActive(false);   // the page is the panel at the left alone: MyEmployees' table and its column names have no place here
             UiClone.Key(_shell.TabLabels[0], "reallife_party_tab_diary");
             UiClone.Key(_shell.TabLabels[1], "reallife_party_tab_past");
             UiClone.Rewire(_shell.Tabs[0], () => UiClone.Safe(() => Show(0)));
