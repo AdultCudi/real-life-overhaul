@@ -84,7 +84,7 @@ namespace RealLifeOverhaul.Tech
         public const int ProductChannels = 15;        // the channels of the four trees of products (the first fifteen); the Game tree's ten follow them
         public const int TreeNodes = 12;              // nodes in a tree: three branches of a root, two second nodes and a third that needs two
         public const int NodesMost = 60;              // nodes a firm can own: five trees of twelve
-        public const int FirmsMost = 512;             // firms the part keeps a lab for: the firms' own most once the product limit is gone
+        public const int FirmsMost = FirmsCatalogue.FirmsMost;   // firms the part keeps a lab for: the firms' own most once the product limit is gone
         public const int GensMost = 100;              // generations a tree reaches at the most: a generation's price stops growing near the eighty-fifth, so a saved figure past this is a damaged line
 
         /// <summary>Every node of the five trees, in tree order, twelve a tree.</summary>

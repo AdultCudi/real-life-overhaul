@@ -37,7 +37,7 @@ namespace RealLifeOverhaul.Tech
                 .Fact("research_careful_debt", () => Mille(-ResearchCatalogue.HardDebt[ResearchCatalogue.HardCareful]))
                 .Fact("research_scientist", () => Mille(ResearchCatalogue.LabWeight(TalentCatalogue.ResearchScientist)))
                 .Fact("research_ml_staff", () => Mille(ResearchCatalogue.LabWeight(TalentCatalogue.MlEngineer)))
-                .Fact("research_dollars", () => Whole(ResearchCatalogue.DollarsPerRp))
+                .Fact("research_money", () => Guide.Money(Prices.At(ResearchCatalogue.DollarsPerRp)))
                 .Fact("research_bulk_off", () => Mille(ResearchCatalogue.BulkOff))
                 .Fact("research_fast_days", () => Mille(1000 - ResearchCatalogue.PaceDays[ResearchCatalogue.PaceFast]))
                 .Fact("research_fast_points", () => Mille(ResearchCatalogue.PaceRp[ResearchCatalogue.PaceFast] - 1000))
