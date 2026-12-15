@@ -50,6 +50,7 @@ namespace RealLifeOverhaul
         private Coroutine _refresh;   // looking after the shelf (making the uniformed, officers' caps, worn looks to the door); null when there is nothing to do
         private bool _uniformsDue;    // the officers and paramedics of the ready pool are still to be made
         private float _uniformsSince;
+        private bool _warmed;         // Prewarm has run for this load: before it nothing is made, and after it a raised option only asks for the officers it lacks
         private Action _onSettings;   // the options read again (a preset, an import, a reset): the caps option may have moved
 
         /// <summary>How many more people a scene could put out now; whoever is only there to be seen counts as free.</summary>
@@ -299,17 +300,19 @@ namespace RealLifeOverhaul
         /// <summary>
         /// Called once behind the loading screen: the civilians are made now, and the uniformed too if the modelled props are
         /// read by then (as a rule: they are read in the background from the main menu); else the uniformed are made in play
-        /// a look at a time once the props are there.
+        /// a look at a time once the props are there. With the people option off only the officers are made, and only when the
+        /// street police are on (Police and "Police on the streets" above 0): no civilians, no paramedics, as no scene wants them.
         /// </summary>
         public void Prewarm()
         {
-            if (!Settings.People)
+            _warmed = true;
+            if (!PatrolOptionRules.OfficersMadeAhead(Settings.People, Settings.Police, Settings.PolicePresence))
             {
                 return;   // nobody is put on the street: nothing is made until something asks after all
             }
             try
             {
-                for (int i = 0; i < ReadyCivilians && _actors.Count < MaxActors; i++)
+                for (int i = 0; PatrolOptionRules.CrowdMadeAhead(Settings.People) && i < ReadyCivilians && _actors.Count < MaxActors; i++)
                 {
                     Make(ActorLook.Civilian);
                 }
@@ -323,9 +326,10 @@ namespace RealLifeOverhaul
                     }
                     if (Meta.Dev.Verbose)
                     {
+                        int wantedParamedics = PatrolOptionRules.CrowdMadeAhead(Settings.People) ? ReadyParamedics : 0;
                         Logger?.Info("People check (the uniformed made ahead): " + Have(ActorLook.Officer) + " of " + ReadyOfficers + " officers and " + Have(ActorLook.Paramedic) + " of "
-                                     + ReadyParamedics + " paramedics made behind the loading screen, none to be made in play: "
-                                     + (Have(ActorLook.Officer) >= ReadyOfficers && Have(ActorLook.Paramedic) >= ReadyParamedics || _actors.Count >= MaxActors ? "PASS" : "FAIL"));
+                                     + wantedParamedics + " paramedics made behind the loading screen, none to be made in play: "
+                                     + (Have(ActorLook.Officer) >= ReadyOfficers && Have(ActorLook.Paramedic) >= wantedParamedics || _actors.Count >= MaxActors ? "PASS" : "FAIL"));
                     }
                 }
             }
@@ -365,6 +369,22 @@ namespace RealLifeOverhaul
         /// </summary>
         public void CapsChanged()
         {
+            StreetPoliceChanged();
+        }
+
+        /// <summary>
+        /// Police or "Police on the streets" was raised in play (or the options were read again): if the pool was warmed without officers
+        /// because the street police were off at the load, the officers it lacks are made now, one look at a time and unseen, so the first
+        /// patrol car does not dress one in play. A comparison and a count over the shelf; a coroutine only if one is due.
+        /// </summary>
+        public void StreetPoliceChanged()
+        {
+            if (!_uniformsDue && PatrolOptionRules.OfficersDueAfterLoad(_warmed, Settings.People, Settings.Police, Settings.PolicePresence, Have(ActorLook.Officer), ReadyOfficers)
+                && _actors.Count < MaxActors)
+            {
+                _uniformsDue = true;
+                _uniformsSince = Time.unscaledTime;
+            }
             Tend();
         }
 
@@ -484,7 +504,7 @@ namespace RealLifeOverhaul
                 Make(ActorLook.Officer);
                 return true;
             }
-            if (_actors.Count < MaxActors && Have(ActorLook.Paramedic) < ReadyParamedics)
+            if (PatrolOptionRules.CrowdMadeAhead(Settings.People) && _actors.Count < MaxActors && Have(ActorLook.Paramedic) < ReadyParamedics)
             {
                 Make(ActorLook.Paramedic);
                 return true;
