@@ -123,6 +123,39 @@ internal static partial class Program
             truth &= !RoofCargoRules.Wanted(off != 0, off != 1, off == 2, off != 3, off != 4, off != 5);
         }
         Check(truth, "roof cargo: the room is wanted only with the Garage and the option on, outside a Going Public session, boxes and bars both in the build and a model that takes them");
+        Check(RoofCargoRules.Wanted(true, true, false, true, true, true, false) && !RoofCargoRules.Wanted(true, true, false, true, true, true, true),
+            "roof cargo: a car held at the private driver's garage or by the tutorial's lesson is not given the room, whatever else is on");
+
+        // The game compares a type name exactly in places a copy's name is not on the list: the private driver's contracts (read from the game's
+        // privatedrivercontracts bundle) and the tutorial's warehouse lesson (the quest bundle QuestWarehouseDriver). The lists are the game's, copied here.
+        string[] driverBasic = { "vordv150", "vordtiaravic", "honzamimic" };
+        string[] driverPremium = { "vordv150", "vordtiaravic", "honzamimic", "vordpony", "petrollsfanton", "mersaidimgagt", "ferdinand112", "umcnunavut", "bima320", "anselmoaf90",
+            "missamvillian", "mersaidis500", "limo" };
+        var driverKinds = new Dictionary<string, (CarKind, int)>(StringComparer.Ordinal)
+        {
+            { "vordv150", (CarKind.Utility, 20) }, { "vordtiaravic", (CarKind.Saloon, 12) }, { "honzamimic", (CarKind.Economy, 8) }, { "vordpony", (CarKind.Sports, 5) },
+            { "petrollsfanton", (CarKind.Luxury, 8) }, { "mersaidimgagt", (CarKind.Sports, 5) }, { "ferdinand112", (CarKind.Sports, 3) }, { "umcnunavut", (CarKind.Utility, 18) },
+            { "bima320", (CarKind.Saloon, 10) }, { "anselmoaf90", (CarKind.Sports, 3) }, { "missamvillian", (CarKind.Luxury, 8) }, { "mersaidis500", (CarKind.Luxury, 8) }, { "limo", (CarKind.Luxury, 8) }
+        };
+        bool offList = true;
+        int takesBoxes = 0;
+        foreach (string id in driverPremium)
+        {
+            string gameName = "ba:vehicletype_" + id;
+            takesBoxes += RoofCargoRules.Eligible(gameName, driverKinds[id].Item1, driverKinds[id].Item2) ? 1 : 0;
+            offList &= Array.IndexOf(driverPremium, RoofCargoRules.CloneName(gameName).Replace("ba:vehicletype_", string.Empty)) < 0;   // a copy's name is on no contract's list
+        }
+        Check(offList && takesBoxes == 8 && driverBasic.Length == 3,
+            "roof cargo: eight of the private driver's thirteen cars take boxes and a copy's name is on no contract's list, so the zone must hold the model's name (" + takesBoxes + ")");
+        Check(RoofCargoRules.HeldForLesson("ba:vehicletype_umcdesert", true, false) && RoofCargoRules.HeldForLesson(RoofCargoRules.CloneName("ba:vehicletype_umcdesert"), true, false)
+              && !RoofCargoRules.HeldForLesson("ba:vehicletype_umcdesert", false, false) && !RoofCargoRules.HeldForLesson("ba:vehicletype_umcdesert", true, true)
+              && !RoofCargoRules.HeldForLesson("ba:vehicletype_honzamimic", true, false) && !RoofCargoRules.HeldForLesson(null, true, false)
+              && RoofCargoRules.LessonDone == "tutorial_quest_warehouse_driver_objective_2",
+            "roof cargo: the starter van keeps its model's name only while the tutorial is on and its warehouse lesson has not read it");
+        // The lesson names four vans: only the starter van can carry boxes, so it is the one held (a table change that frees another fails here).
+        Check(RoofCargoRules.Eligible("ba:vehicletype_umcdesert", CarKind.Van, 14) && !RoofCargoRules.Eligible("ba:vehicletype_mersaididash", CarKind.Van, 24)
+              && !RoofCargoRules.Eligible("ba:vehicletype_freighttruckt1", CarKind.Truck, 60) && !RoofCargoRules.Eligible("ba:vehicletype_deliverytruck", CarKind.Truck, 40),
+            "roof cargo: of the four vans the tutorial's warehouse lesson names, only the starter van takes boxes");
 
         // The build line: round trip, an old line, boxes without bars, and the price.
         var build = new GarageBuild { Spoiler = true, Rack = true, RoofCargo = true, Bar = false, Spent = 4200 };
@@ -199,8 +232,16 @@ internal static partial class Program
         Check(game.Contains("public static bool On => Settings.Garage && Settings.GarageRoofCargo && !GoingPublic.InSession && !_stoodDown;"),
             "roof cargo source: the room is wanted only with the Garage and the option on, outside a Going Public session, and not once stood down");
         string wants = Block(game, "public static bool Wants(string vehicleId, string typeName)");
-        Check(InOrder(wants, "if (!On)", "GarageState.Of(vehicleId)", "build.RoofCargo", "build.Rack", "RoofCargoRules.Wanted(", "Takes(ModelOf(typeName))"),
-            "roof cargo source: a car's room is asked of its build (boxes and bars) and of its model, after the option and the session");
+        Check(InOrder(wants, "if (!On)", "GarageState.Of(vehicleId)", "build.RoofCargo", "build.Rack", "RoofCargoRules.Wanted(", "Takes(ModelOf(typeName))", "AtDriversGarage(vehicleId)", "LessonHolds(typeName)"),
+            "roof cargo source: a car's room is asked of its build (boxes and bars) and of its model, after the option and the session, and never of a car held at the private driver's garage or by the lesson");
+        Check(Block(game, "public static bool AtDriversGarage(string vehicleId)").Contains("PrivateDriverGarageTrigger.IsActive")
+              && Block(game, "public static bool LessonHolds(string typeName)").Contains("TutorialHelper.IsTutorialEnabled()")
+              && Block(game, "public static bool LessonHolds(string typeName)").Contains("CompletedQuestEntries.Contains(RoofCargoRules.LessonDone)")
+              && InOrder(Block(game, "public static void Frame(GameManager gm)"), "PrivateDriverGarageTrigger.IsActive", "_atDriver = at;", "Align(seat);")
+              && Block(director, "private void OnUpdate()").Contains("RoofCargoGame.Frame(gm);"),
+            "roof cargo source: the car in the private driver's zone is given its model's name the frame the zone goes active, and the starter van is held while the tutorial's lesson is open");
+        Check(Block(ModSource(@"Garage\GarageShop.Pages.cs"), "private void RoofRow(TravelList list, string type)").Contains("RoofCargoGame.LessonHolds(type) ? \"reallife_garage_roof_lesson\""),
+            "roof cargo source: the shop's row says why the starter van takes no boxes while the lesson is open");
         string walk = Block(director, "private void Slow(GameManager gm)");
         Check(InOrder(walk, "GoingPublic.MineVehicle(vehicle)", "RoofCargoGame.Align(vehicle)", "GarageCar.Of(vehicle, build != null)")
               && InOrder(walk, "RoofCargoGame.AlignInstances(save)", "RoofCargoGame.Texts();") && walk.Contains("int roofStamp = RoofCargoGame.Stamp;"),
@@ -321,7 +362,7 @@ internal static partial class Program
         Dictionary<string, string> en = LocaleFile("en");
         string[] keys =
         {
-            "reallife_garage_body_roof", "reallife_garage_roof_detail", "reallife_garage_roof_needs_bars", "reallife_garage_roof_session", "reallife_garage_roof_off", "reallife_garage_roof_full",
+            "reallife_garage_body_roof", "reallife_garage_roof_detail", "reallife_garage_roof_needs_bars", "reallife_garage_roof_session", "reallife_garage_roof_off", "reallife_garage_roof_full", "reallife_garage_roof_lesson",
             "reallife_garage_cargo_figure", "reallife_garage_unit_stacks", "reallife_garage_roof_cargo", "reallife_opt_tip_garage_roof_cargo", "reallife_garage_test_roof",
             "reallife_garage_test_roof_save", "reallife_garage_test_roof_off", "reallife_garage_test_roof_none", "reallife_garage_test_roof_done", "reallife_garage_test_roof_fail",
             "reallife_garage_test_roof_save_none", "reallife_garage_test_roof_save_pass", "reallife_garage_test_roof_save_fail", "reallife_garage_test_roof_off_done",

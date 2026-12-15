@@ -96,6 +96,7 @@ namespace RealLifeOverhaul
             try
             {
                 _bikes.Frame(gm);
+                RoofCargoGame.Frame(gm);   // the car's type name at the private driver's garage (a flag read)
                 if (ModCars.Waiting)
                 {
                     ModCars.Frame();   // a save's written line did not come: the cars' names go back now

@@ -40,6 +40,7 @@ namespace RealLifeOverhaul
         private Wheels _wheels;                 // what the hooked vehicle is: None for a car
         private Rigidbody _hookedBody;
         private float _lastCrashTime = -100f;
+        private float _hookedAt = -100f;        // when the vehicle was taken: a bike's first seconds are the bike settling (TwoWheelerRules.MountGrace)
 
         private void Awake()
         {
@@ -85,6 +86,7 @@ namespace RealLifeOverhaul
         private void Hook(VehicleController car)
         {
             NwhVehicle physics = car is CarController drive ? drive.vehicleController : car.GetComponent<NwhVehicle>();
+            _hookedAt = car is CarController ? -100f : Time.unscaledTime;   // only a bike has a grace: a car's contacts are heard at once
             _hookedCar = car;   // taken even with nothing to listen to, so the next frame does not look again: the vehicle's crashes are simply not counted
             _wheels = CityWatch.WheelsOf(car);
             if (physics == null)
@@ -132,6 +134,10 @@ namespace RealLifeOverhaul
                 return;
             }
 
+            if (TwoWheelerRules.Settling(Time.unscaledTime - _hookedAt))
+            {
+                return;   // a bike jolted on its stand, pushed out of a rack or settling under the rider is not a crash (a rider starts from rest: 7 m/s takes longer)
+            }
             CarContact contact = CarContacts.Judge(collision, _hookedCar.transform);
             if (!contact.Counts(LiabilitySpeed))
             {

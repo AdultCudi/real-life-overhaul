@@ -43215,5 +43215,7 @@
   "reallife_dep_card_runs_rival": "{rival} runs this work at {who} today with {tool}.",
   "reallife_dep_card_runs_none": "Nobody runs this work at {who} today.",
   "reallife_dep_card_runs_trade": "Of the {total} companies of this kind, {rivals} run this work with a rival's product and {yours} with yours.",
-  "reallife_dep_card_runs_trade_none": "Of the {total} companies of this kind, none runs this work with a product today."
+  "reallife_dep_card_runs_trade_none": "Of the {total} companies of this kind, none runs this work with a product today.",
+  "reallife_garage_roof_lesson": "Not until the warehouse lesson is finished. It looks for the van as it came from the dealer.",
+  "reallife_travel_depart_car": "Your car stays where you left it. The city's parking rules go on while you are away, so a car left where parking is not allowed can still be ticketed."
 }

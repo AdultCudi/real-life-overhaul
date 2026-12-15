@@ -40,6 +40,12 @@ namespace RealLifeOverhaul
         public const int StageMissed = 3;        // check-in closed with nobody checked in
         public const int StageCheckedIn = 9;     // checked in: the trip began, nothing more is sent
 
+        /// <summary>Metres from the player at the gate within which one of their cars counts as left at the terminal (the game's car parks lie 80 to 220 m from the airport's own spot).</summary>
+        public const float CarLeftWithin = 150f;
+
+        /// <summary>True when a car of the player's standing this far from them at the gate is one the departure card says a word about.</summary>
+        public static bool CarLeft(float metres) => metres >= 0f && metres <= CarLeftWithin;
+
         /// <summary>The days from today a flight can be booked on, in the order the agent offers them.</summary>
         public static readonly int[] DayChoices = { 0, 1, 2, 3, 5, 7, 10, 14 };
 

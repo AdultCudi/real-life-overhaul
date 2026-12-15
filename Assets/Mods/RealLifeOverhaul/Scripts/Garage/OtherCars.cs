@@ -105,6 +105,13 @@ namespace RealLifeOverhaul
             {
                 return;   // the common case: no car mod is installed
             }
+            if (!early && !SceneFinds.Black)
+            {
+                // A new game reaches this in play, after its loading screen (the Garage's first walk): the matching looks through the shaders in memory, so it
+                // waits for the black screen of the first door to the street (ScenePrewarm), and the save is told apart then in case another was loaded.
+                ScenePrewarm.Again("other cars: the shaders of other mods' cars matched to the game's (behind the black screen)", () => Later(save));
+                return;
+            }
             bool failed = false;
             BundleShaders.Begin();
             try
@@ -137,6 +144,17 @@ namespace RealLifeOverhaul
             }
             _stamp++;
             Meta.Dev.Always(ModCars.Logger, OtherCarRules.Summary(names.Count, Stock.Count, failed));
+        }
+
+        // The matching put off to a black screen: for the save still being played, once; any other save has had its own call.
+        private static bool Later(GameInstance save)
+        {
+            if (ReferenceEquals(SaveGameManager.Current, save) && ReferenceEquals(_for, save))
+            {
+                _for = null;   // this call is the one its save has been waiting for
+                Ready(save, false);
+            }
+            return true;
         }
 
         /// <summary>Puts every material back as its mod made it and forgets what was found: at the head of each load, when the option goes off, and when the showroom stops.</summary>
