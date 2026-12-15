@@ -172,6 +172,7 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\Money\UtilitiesBuild.cs" Link="Mod\Money\UtilitiesBuild.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\Money\UtilitiesBuild.Internet.cs" Link="Mod\Money\UtilitiesBuild.Internet.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\Money\UtilitiesBuild.Network.cs" Link="Mod\Money\UtilitiesBuild.Network.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\Money\UtilitiesBuild.Lines.cs" Link="Mod\Money\UtilitiesBuild.Lines.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\Money\UtilitiesFace.cs" Link="Mod\Money\UtilitiesFace.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\Money\UtilitiesFace.Card.cs" Link="Mod\Money\UtilitiesFace.Card.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\Money\UtilitiesFace.Sheet.cs" Link="Mod\Money\UtilitiesFace.Sheet.cs" />
@@ -279,6 +280,11 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Utilities\LeasedLineRules.cs" Link="Mod\LeasedLineRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Utilities\Lines\LineProviderCatalogue.cs" Link="Mod\LineProviderCatalogue.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Utilities\Lines\LineProviderRules.cs" Link="Mod\LineProviderRules.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Utilities\Lines\LineMarketCatalogue.cs" Link="Mod\LineMarketCatalogue.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Utilities\Lines\LineMarketFile.cs" Link="Mod\LineMarketFile.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Utilities\Lines\LineMarketRules.cs" Link="Mod\LineMarketRules.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Utilities\Lines\LineMarketStore.cs" Link="Mod\LineMarketStore.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Utilities\Lines\LineRowView.cs" Link="Mod\LineRowView.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Core\NetSpeedRules.cs" Link="Mod\NetSpeedRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Utilities\BroadbandCatalogue.cs" Link="Mod\BroadbandCatalogue.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Utilities\BroadbandRules.cs" Link="Mod\BroadbandRules.cs" />

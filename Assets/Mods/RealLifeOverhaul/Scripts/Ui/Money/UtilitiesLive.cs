@@ -76,6 +76,7 @@ namespace RealLifeOverhaul.Ui
             ReadAccounts(f, d, state, today);
             ReadPlaces(f, d, state, today);
             ReadNetwork(f.Network, d, state, today);
+            ReadLines(f.Lines, d);
         }
 
         // ------------------------------------------------------------------------------------------------- accounts
@@ -282,6 +283,48 @@ namespace RealLifeOverhaul.Ui
         {
             Func<BuildingRegistration, int, int> shopMost = UtilitiesBridges.ShopMost;
             return Settings.UtilitiesNetSpeed && place.Kind != PlaceKind.Home && shopMost != null && shopMost(place.Reg, NetSpeedRules.Unknown) >= 0;
+        }
+
+        // ------------------------------------------------------------------------------------------------- the line tenders
+
+        // The Lines tab's rows with the words of each one's box, as the tenders' own view writes them for both interfaces.
+        private static void ReadLines(UtilityLinesFact f, UtilitiesDirector d)
+        {
+            LineMarketDirector lines = d.Lines;
+            var rows = new List<LineRowView>(24);
+            var box = new LineBoxView();
+            if (lines == null)
+            {
+                f.Headline = string.Empty;
+                f.Rows = new UtilityLineFact[0];
+                return;
+            }
+            lines.Rows(rows);
+            f.Headline = lines.Headline();
+            lines.Box(null, box);
+            f.TabTitle = box.Title;
+            f.TabIntro = box.Intro;
+            f.TabNotes = box.Notes.ToArray();
+            var list = new UtilityLineFact[rows.Count];
+            for (int i = 0; i < list.Length; i++)
+            {
+                LineRowView r = rows[i];
+                lines.Box(r.Id, box);
+                var fact = new UtilityLineFact
+                {
+                    Key = r.Id, Kind = (int)r.Kind, Buyer = r.Buyer, District = r.District, Size = r.Size, Going = r.Going, When = r.When, State = r.State, StateTone = (int)r.Tone,
+                    Mbps = r.Mbps, GoingMoney = r.GoingMoney, WhenDay = r.WhenDay, Title = box.Title, Intro = box.Intro, Chip = box.Chip, ChipTone = (int)box.ChipTone, CanGo = box.CanGo,
+                    Labels = new string[box.Lines.Count], Values = new string[box.Lines.Count], Tones = new int[box.Lines.Count], Notes = box.Notes.ToArray()
+                };
+                for (int k = 0; k < box.Lines.Count; k++)
+                {
+                    fact.Labels[k] = box.Lines[k].Label;
+                    fact.Values[k] = box.Lines[k].Value;
+                    fact.Tones[k] = (int)box.Lines[k].Tone;
+                }
+                list[i] = fact;
+            }
+            f.Rows = list;
         }
 
         // ------------------------------------------------------------------------------------------------- the broadband company
@@ -554,6 +597,9 @@ namespace RealLifeOverhaul.Ui
                     break;
                 case UtilitiesAct.Sell:
                     done = company != null && company.Sell(out why);
+                    break;
+                case UtilitiesAct.GoToDesk:
+                    done = director.Lines != null && director.Lines.GoToDesk(out why);
                     break;
                 default:
                     return false;

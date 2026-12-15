@@ -1073,6 +1073,13 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--net-tenders")
+        {
+            NetTenders();   // (the line tenders of the player's broadband company: the table, the schedule of each hall, quotes, the buyer's choice, money, the save, the desk, both interfaces and the texts: NetTenderChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+
         if (args.Length == 1 && args[0] == "--leased")
         {
             LeasedLines();   // (the data centres' leased lines alone: the table, a rack's profit at every step, who may have one, fees and waits, the line beside a plan, the limits, the save: LeasedLineChecks.cs)
@@ -2241,6 +2248,7 @@ internal static partial class Program
         LeasedLines();   // the data centres' leased lines: the table, a rack's profit, who may have one, fees and waits, the line beside a plan, the limits, the save (LeasedLineChecks.cs)
         NetDistricts();   // the player's own network in every district and its own line for a data centre (NetDistrictChecks.cs)
         NetProviders();   // the rival line providers for a data centre: the table, the order fibre is laid in, quotes, lines held, the save, both interfaces, the texts (NetProviderChecks.cs)
+        NetTenders();   // the line tenders of the player's broadband company: the table, each hall's schedule, quotes, the buyer's choice, money, the save, the desk, both interfaces, the texts (NetTenderChecks.cs)
         MarketWhySegments();   // why the market moved, the size segments and the player's statement (MarketWhyChecks.cs)
         OwnFallAll();   // a fall of the player's own company's price and why it is told (OwnFallChecks.cs)
         OwnQuarterAll();   // the own company's quarters are whole and its results never reprice it by most of its value (OwnQuarterChecks.cs)

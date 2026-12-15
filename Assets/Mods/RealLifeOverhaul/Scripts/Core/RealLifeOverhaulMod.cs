@@ -1638,6 +1638,8 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_util_test_network_month", () => Utilities.UtilitiesDirector.Instance?.TestNetworkMonth())
                 .AddButton("reallife_util_test_network_built", () => Utilities.UtilitiesDirector.Instance?.TestNetworkBuilt())
                 .AddButton("reallife_util_test_line_dig", () => Utilities.UtilitiesDirector.Instance?.TestLineDig())
+                .AddButton("reallife_util_test_tender", () => Utilities.UtilitiesDirector.Instance?.TestLineTender())
+                .AddButton("reallife_util_test_tender_close", () => Utilities.UtilitiesDirector.Instance?.TestLineClose())
                 .AddSplitter()
                 .AddHeader("reallife_family_header")
                 .AddToggle(Settings.FamilyId, "reallife_family_enabled", Settings.Family,

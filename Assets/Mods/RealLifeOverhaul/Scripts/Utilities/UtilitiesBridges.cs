@@ -33,6 +33,17 @@ namespace RealLifeOverhaul.Utilities
         /// <summary>True for a building that is a warehouse of the player's fitted out as a data centre: the only place a leased line is sold. Default: none, so none is sold.</summary>
         public static Func<BuildingRegistration, bool> LineSite;
 
+        /// <summary>Sets the game's destination at a street and a number and closes the phone (the Tech app's own Go to the desk); false if it cannot be. Default: none, so the Lines tab only
+        /// says where to go.</summary>
+        public static Func<string, int, bool> Destination;
+
+        /// <summary>The names of the city's rival tech firms, the buyers of the line tenders, in the cast's order (Tech/Hiring/HiringCatalogue.RivalFirms). Default: none, so a buyer is "A
+        /// cloud firm".</summary>
+        public static Func<string[]> RivalNames;
+
+        /// <summary>Puts the headquarters' line tender session into the desk sessions' registry (true) or takes it out (false). Default: none, so no session is held.</summary>
+        public static Action<bool> LineSessions;
+
         /// <summary>The credit grade, fair (2) while nothing says otherwise.</summary>
         public static int GradeNow
         {
@@ -67,6 +78,9 @@ namespace RealLifeOverhaul.Utilities
             ShopMost = null;
             Shops = null;
             LineSite = null;
+            Destination = null;
+            RivalNames = null;
+            LineSessions = null;
         }
     }
 }

@@ -17,6 +17,7 @@ namespace RealLifeOverhaul.Ui
         public UtilitiesAsk Sheet;
         public int District;                // the district a question is about
         public bool Picking;                // the accounts table picks bills to pay together instead of opening an account
+        public int Line;                    // the row chosen on the Lines tab
     }
 
     /// <summary>What is open over the page.</summary>
@@ -89,12 +90,13 @@ namespace RealLifeOverhaul.Ui
     {
         public static UtilitiesFaceModel Make(UtilitiesFacts f, UtilitiesView v, UtilitiesWords w)
         {
-            var m = new UtilitiesFaceModel { Title = w.T("reallife_util_app", "Utilities"), Tab = Math.Max(0, Math.Min(2, v.Tab)) };
+            var m = new UtilitiesFaceModel { Title = w.T("reallife_util_app", "Utilities"), Tab = Math.Max(0, Math.Min(3, v.Tab)) };
             m.Nav = new[]
             {
                 Tab(w, "reallife_util_tab_accounts", "Accounts", UiIcon.Lightning),
                 Tab(w, "reallife_util_tab_internet", "Internet", UiIcon.Globe),
-                Tab(w, "reallife_util_tab_network", "Your network", UiIcon.HardDrives)
+                Tab(w, "reallife_util_tab_network", "Your network", UiIcon.HardDrives),
+                Tab(w, "reallife_util_tab_lines", "Lines", UiIcon.Handshake)
             };
             m.Prompts = new[]
             {
@@ -116,9 +118,13 @@ namespace RealLifeOverhaul.Ui
             {
                 Internet(m, f, v, w);
             }
-            else
+            else if (m.Tab == 2)
             {
                 Network(m, f, v, w);
+            }
+            else
+            {
+                Lines(m, f, v, w);
             }
             Sheet(m, f, v, w);
             return m;

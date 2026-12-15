@@ -54,6 +54,7 @@ The front door's list links every folder's feature page. These folders have no f
 - `Phone`: callable contacts and their conversations.
 - `Diagnostics` and `Performance`: on [Performance](performance.md#the-measuring-folders).
 - `TestRun`: the city expansion's test run, one button that runs every automatic check of it: on [The test run](test-run.md).
+- `Utilities/Lines`: the rival line providers for a data centre and the line tenders of the player's broadband company, on [Power and water](../features/utilities.md).
 - `Tech`, `Ledger`, `Fame`, `Photos`, `Rivals`, `Street`, `Texts`, `Faults`, `FitOut`, `Offices`, `EndScale`, and in `Economy` the folders `Banking`, `Brands`, `Dealer`, `Estate`, `Online` and `Services`.
 
 ## Outside the mod's folder

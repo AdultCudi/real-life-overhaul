@@ -37,6 +37,7 @@ internal static partial class Program
             into.Accounts = _facts.Accounts;
             into.Places = _facts.Places;
             into.Network = _facts.Network;
+            into.Lines = _facts.Lines;
             into.GraceLeft = _facts.GraceLeft;
             into.GraceDays = _facts.GraceDays;
             into.GraceUntilDay = _facts.GraceUntilDay;
@@ -91,7 +92,7 @@ internal static partial class Program
     {
         stub = new UtilitiesStub(state);
         var screen = new UtilitiesScreen(stub, UiSamples.UtilitiesWordsOf((key, english) => english));
-        screen.Press(UiAppWindow.NavCommand, state.StartsWith("internet", StringComparison.Ordinal) ? 1 : state.StartsWith("network", StringComparison.Ordinal) ? 2 : 0);
+        screen.Press(UiAppWindow.NavCommand, state.StartsWith("internet", StringComparison.Ordinal) ? 1 : state.StartsWith("network", StringComparison.Ordinal) ? 2 : state.StartsWith("lines", StringComparison.Ordinal) ? 3 : 0);
         return screen;
     }
 

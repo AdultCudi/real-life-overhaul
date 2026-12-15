@@ -16,7 +16,42 @@ namespace RealLifeOverhaul.Utilities
         private readonly List<string> _lineCities = new List<string>(12);   // the loaded city's districts, the mod's seven first (UtilitiesGame.CityDistricts)
         private int _lineSeen = -1;                                         // the day the morning last looked for fibre newly laid (not saved: a load tells nothing)
 
-        private List<string> LineCities()
+        private bool _lineSession;   // the line tender session is in the desk sessions' registry (the company runs a network, the option is on)
+
+        /// <summary>
+        /// Puts the headquarters' line tender session into the desk sessions' registry while the option is on and the company runs a network, and takes it out otherwise (a switch in the options, the
+        /// company founded or sold, a save left), so the headquarters' desk offers nothing with the feature off. Looked at once a morning, an hour and on each change; nothing per frame.
+        /// </summary>
+        internal void LineSync()
+        {
+            bool want = _loaded && !_failed && _state != null && Settings.Utilities && Settings.UtilitiesLineMarket && _state.Network.Running && _lines != null && _lines.File != null;
+            UtilitiesBridges.LineSessions?.Invoke(want);   // the registry takes the same kind in its old place, or none out: asked each time, so a registry cleared and filled again is right
+            if (want != _lineSession)
+            {
+                _lineSession = want;
+                Logger?.Info("Utilities: the headquarters' line tender session is " + (want ? "held at its desk" : "taken off its desk") + ".");
+            }
+        }
+
+        /// <summary>Test: a rival firm puts a line tender out on one of the company's open districts now.</summary>
+        public void TestLineTender()
+        {
+            if (Ready())
+            {
+                _lines.TestOpen();
+            }
+        }
+
+        /// <summary>Test: every open line tender closes now and the buyers choose.</summary>
+        public void TestLineClose()
+        {
+            if (Ready())
+            {
+                _lines.TestClose();
+            }
+        }
+
+        internal List<string> LineCities()
         {
             if (_lineCities.Count == 0)
             {
