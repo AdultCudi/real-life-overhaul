@@ -7,6 +7,7 @@ using RealLifeOverhaul;
 using RealLifeOverhaul.Careers;
 using RealLifeOverhaul.Exchange;
 using RealLifeOverhaul.Markets;
+using RealLifeOverhaul.Tech;
 
 // The Exchange House (Scripts/Exchange, with Core/PaperDesk): the claimed office tower at 13 10th Street where a bank is chartered and a company
 // listed. Its permanent building and why it is sound by the game's own data, the pick that stands in when the tower cannot serve (the same on every
@@ -27,6 +28,7 @@ internal static partial class Program
         ExchangeRegisterChecks();
         ExchangeSiteChecks();
         ExchangeSourceChecks();
+        ExchangeMendChecks();
         ExchangeTextChecks();
     }
 
@@ -637,6 +639,59 @@ internal static partial class Program
             "exchange house providers: a refusal at the desk is a notification with the reason");
     }
 
+    // ---------------------------------------------------------------- the faults of the review: each rule read where it lives
+
+    private static void ExchangeMendChecks()
+    {
+        string scripts = System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, @"..\..\..\..\..\Assets\Mods\RealLifeOverhaul\Scripts"));
+        string Read(string file) => File.Exists(System.IO.Path.Combine(scripts, file)) ? File.ReadAllText(System.IO.Path.Combine(scripts, file)) : string.Empty;
+        string director = Read(@"Exchange\ExchangeDirector.cs"), desk = Read(@"Exchange\ExchangeDesk.cs"), guide = Read(@"Exchange\ExchangeGuide.cs"), tech = Read(@"Tech\TechDirector.Exchange.cs"),
+               market = Read(@"Markets\MarketDirector.Exchange.cs"), links = Read(@"Wiring\Wiring.ExchangeLinks.cs");
+
+        // the apps' buttons give way to the desk only while a desk can really be spoken to
+        int at = director.IndexOf("public bool AtDesk =>", StringComparison.Ordinal);
+        string atDesk = at >= 0 ? director.Substring(at, Math.Min(260, director.Length - at)) : string.Empty;
+        Check(atDesk.Contains("enabled") && atDesk.Contains("!FrameGuard.Off") && atDesk.Contains("!WindowFailed") && director.Contains("_window.Failed"),
+            "exchange house mend: the apps are sent to the desk only while the director runs (guard on, component on) and the game's list window for the desk could be made");
+        Check(director.Contains("!WindowFailed && ExchangeGame.MayShowPanel"), "exchange house mend: the door's panel is not offered once the desk cannot be shown");
+        Check(guide.Contains(".Cleanup(() => ExchangeDirector.Instance?.StopAll())") && director.Contains("public void StopAll()"),
+            "exchange house mend: a switch-off by the guard or the save tools puts the panel, the window and the crowd away");
+
+        // a provider's fault costs it one opening, not the session; two faults in one opening leave both out
+        Check(!desk.Contains("_failedAt") && desk.Contains("_failed = 0;   // a fault is not for the session") && desk.Contains("HasFailed(") && desk.Contains("long _failed"),
+            "exchange house mend: a provider that failed is asked again the next time the desk is spoken to, and several can be left out at once");
+        int resume = desk.IndexOf("private void Resume(", StringComparison.Ordinal);
+        Check(resume >= 0 && desk.Substring(resume, Math.Min(500, desk.Length - resume)).Contains("_failed = 0;"), "exchange house mend: the desk shown again after a signature asks every provider afresh");
+
+        // a firm's page of banks greys with the Exits page's own refusals and the cash, and is gone once the firm has engaged or listed
+        int page = tech.IndexOf("if (page > 0)", StringComparison.Ordinal), first = tech.IndexOf("for (int i = 0; i < _firms.Count; i++)", StringComparison.Ordinal);
+        string banks = page >= 0 && first > page ? tech.Substring(page, first - page) : string.Empty;
+        Check(banks.Contains("ExitBankersWhy(firm, now,") && banks.Contains("VentureGame.Cash < Level(fee)") && banks.Contains("Enabled = refusal == null") && banks.Contains("Why = refusal ?? string.Empty")
+              && banks.Contains("now.OnTheWay") && banks.Contains("now.Listed") && banks.Contains("return false;"),
+            "exchange house mend: a firm's page of banks is greyed by the Exits page's own refusals and by short cash, and a firm already on its way has no page");
+
+        // the note of a firm on its way: the stage after the roadshow has the day the book is priced, the stage before it says the roadshow is next
+        Check(tech.Contains("e.Stage == ListStage.Roadshow ? \"reallife_xh_firm_way_roadshow\" : \"reallife_xh_firm_way_bankers\""),
+            "exchange house mend: a firm in the roadshow stage (priced on a day) and a firm with its bankers engaged (roadshow next) each read their own note");
+        var firm = new FirmExit { Stage = ListStage.None };
+        ExitRules.Engage(firm, ExitCatalogue.ListMrrLeast, 0, "Bank", 0, 100000L, 10);
+        bool bankersNoDay = firm.Stage == ListStage.Bankers && firm.PriceDay == 0;
+        ExitRules.Hold(firm, 500, 10, 10, 0, 10);
+        Check(bankersNoDay && firm.Stage == ListStage.Roadshow && firm.PriceDay > 10, "exchange house mend: the pricing day exists only in the roadshow stage, after the roadshow is held");
+
+        // the register says people are outside only while a crowd stands
+        PaperDesk.Reset();
+        bool none = !PaperDesk.CrowdNow;
+        PaperDesk.Crowd = () => false;
+        bool empty = !PaperDesk.CrowdNow;
+        PaperDesk.Crowd = () => true;
+        bool full = PaperDesk.CrowdNow;
+        PaperDesk.Reset();
+        Check(none && empty && full && !PaperDesk.CrowdNow, "exchange house mend: the crowd bridge says no crowd with no house wired, none at the door, and a crowd while one stands; a reset takes it back");
+        Check(market.Contains("PaperDesk.CrowdNow ? \"reallife_xh_reg_detail_today\" : \"reallife_xh_reg_detail_quiet\"") && links.Contains("PaperDesk.Crowd = Crowd;") && links.Contains("d.CrowdSquares > 0"),
+            "exchange house mend: a listing of today is said to have people outside only while squares of them really stand at the door");
+    }
+
     // ---------------------------------------------------------------- the texts
 
     private static void ExchangeTextChecks()
@@ -709,6 +764,10 @@ internal static partial class Program
         Check(en.ContainsKey("reallife_opt_tip_exchange_house") && en.ContainsKey("reallife_opt_sec_exchange") && en.ContainsKey("reallife_xh_opt") && en.ContainsKey("reallife_meta_title_exchange_house")
               && en.ContainsKey("reallife_guide_exchange_house") && en.ContainsKey("reallife_guide_exchange_house_about"),
             "exchange house texts: the option's label and tip, its section, the feature's title and the Guide page are in en");
+        Check(en.TryGetValue("reallife_xh_go_none", out string none) && none.Contains("{address}") && !none.Contains("signed in the apps")
+              && en.TryGetValue("reallife_xh_reg_detail_quiet", out string quiet) && !quiet.Contains("outside") && en.TryGetValue("reallife_xh_reg_detail_today", out string today) && today.Contains("outside")
+              && en.TryGetValue("reallife_xh_firm_bank_nomoney", out string poor) && poor.Contains("{fee}") && poor.Contains("{cash}"),
+            "exchange house texts: a failed destination gives the address (apps are not promised), the quiet listing day does not promise a crowd, and the short-cash line shows both sums");
         string tip = en.TryGetValue("reallife_opt_tip_exchange_house", out string t) ? t : string.Empty;
         Check(tip.Length > 0 && tip.Length <= 190 && tip.Split(' ').Length <= 32, "exchange house texts: the option's tip is at most 32 words and 190 characters");
     }

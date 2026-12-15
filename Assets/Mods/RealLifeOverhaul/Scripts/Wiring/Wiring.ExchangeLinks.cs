@@ -25,6 +25,7 @@ namespace RealLifeOverhaul
                 PaperDesk.Go = Go;
                 PaperDesk.Where = Where;
                 PaperDesk.Listed = ExchangeDirector.Listed;
+                PaperDesk.Crowd = Crowd;
                 PaperDesk.Providers.Clear();
                 PaperDesk.Providers.Add(new PaperProvider
                 {
@@ -77,6 +78,12 @@ namespace RealLifeOverhaul
                     Fault("ExchangeLinks.Go", e);
                     return false;
                 }
+            }
+
+            private static bool Crowd()
+            {
+                ExchangeDirector d = ExchangeDirector.Instance;
+                return d != null && d.CrowdSquares > 0;
             }
 
             private static string Where()

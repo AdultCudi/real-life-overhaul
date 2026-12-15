@@ -28,8 +28,18 @@ namespace RealLifeOverhaul.Tech
             if (page > 0)
             {
                 FirmPlace firm = _firms[page - 1];
+                FirmExit now = _exits.Exit(firm.File.Place, false);
+                if (now != null && (now.Listed || now.OnTheWay))
+                {
+                    return false;   // the firm has engaged its bankers or listed: that page is gone, and the first page says where it stands
+                }
                 IReadOnlyList<string> banks = ExitBanks();
                 long fee = ExitRules.Retainer(ListValueOf(firm));
+                string refusal = ExitBankersWhy(firm, now, ListMonthOf(firm));   // the same refusals the Exits page's button and ExitBankers make
+                if (refusal == null && VentureGame.Cash < Level(fee))
+                {
+                    refusal = TechText.Fill("reallife_xh_firm_bank_nomoney", "fee", TechText.Cents(Level(fee)), "cash", TechText.Cents(VentureGame.Cash));
+                }
                 for (int b = 0; b < banks.Count; b++)
                 {
                     into.Add(new PaperOffer
@@ -38,6 +48,8 @@ namespace RealLifeOverhaul.Tech
                         Name = TechText.Fill("reallife_xh_firm_bank", "bank", banks[b], "firm", firm.File.Name),
                         Detail = TechText.Fill("reallife_xh_firm_bank_detail", "fee", TechText.Cents(Level(fee)), "firm", firm.File.Name),
                         Figure = TechText.Cents(Level(fee)),
+                        Enabled = refusal == null,
+                        Why = refusal ?? string.Empty,
                         ButtonKey = "reallife_xh_button_engage"
                     });
                 }

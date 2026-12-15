@@ -250,7 +250,7 @@ namespace RealLifeOverhaul.Markets
             string name = k != null ? k.Name : string.Empty, ticker = k != null ? k.Ticker : string.Empty;
             return PaperNote(PaperWaiting + index + 1,
                 MarketText.Fill(bank ? "reallife_xh_reg_bank" : "reallife_xh_reg_listed", "name", name, "ticker", ticker, "price", MarketText.Price(n.A)),
-                MarketText.Fill(today ? "reallife_xh_reg_detail_today" : "reallife_xh_reg_detail", "day", n.Day.ToString()));
+                MarketText.Fill(!today ? "reallife_xh_reg_detail" : PaperDesk.CrowdNow ? "reallife_xh_reg_detail_today" : "reallife_xh_reg_detail_quiet", "day", n.Day.ToString()));
         }
 
         private static PaperOffer PaperNote(int id, string name, string detail)

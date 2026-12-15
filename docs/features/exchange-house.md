@@ -42,7 +42,7 @@ While `PaperDesk.AtDesk` is true, each button that would sign a paper in its app
 
 The market tells the house (`PaperDesk.Listed`, called from `MarketDirector.Heard` for a priced listing, never an announcement) when any company comes to the market: the player's whole company, a firm of theirs, their bank, a city company, a city startup, a rival's bank or lab. Only listings of the day count, so a load that replays days stands no crowd. From 09:00 to 17:00 that day two squares of pavement beside the door (4.5 by 3 m, alternately either side along the wall) hold the game's own pedestrians (`PeopleGame.Zone`), one more square for each further listing, at most four. The squares are made and taken away only when the key changes (`ExchangeRules.CrowdKey`), never per frame, and are given back on every stop of the house.
 
-The register on the desk is the last eight companies that came to the market, newest first, from the market's own news (a week deep): name, ticker, first price and day, a bank marked as chartered and listed. A stock that is gone is skipped.
+The register on the desk is the last eight companies that came to the market, newest first, from the market's own news (a week deep): name, ticker, first price and day, a bank marked as chartered and listed. A stock that is gone is skipped. A listing of today's line says people are outside the door only while a crowd really stands there (`PaperDesk.CrowdNow`); at any other hour, or where no pavement could hold a square, it does not.
 
 ## Tests
 
@@ -51,6 +51,8 @@ Options > Tests, under the stock market: *Exchange House: take me there*, *open 
 ## The one decision
 
 `ExchangeRules.Way`: the desk when the option is on, the house is found with a door front, no test holds it away and nothing failed; otherwise the reason (option off, no building, no pavement at its door, held by a test, failed), with one log line, and the apps keep their buttons.
+
+`ExchangeDirector.AtDesk` adds what the rule cannot know: the director still runs (its guard is not off and the component is on, and the feature's clean-up puts the panel, the window and the crowd away when the guard switches it off) and the game's list window for the desk was made (`DeskList.Failed`, found when the desk is first spoken to: from then the apps sign their own papers again). A provider whose papers cannot be read is left out of that opening only and asked again the next time. If the game's destination cannot be set, the notice gives the address and the desk is still there. A firm's page of banks is built with the Exits page's own refusals (`ExitBankersWhy`) and the cash, and is gone (the first page shows) once the firm has engaged bankers or listed.
 
 ## Going Public
 

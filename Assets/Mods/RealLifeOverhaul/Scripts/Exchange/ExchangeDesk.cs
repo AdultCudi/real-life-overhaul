@@ -29,7 +29,7 @@ namespace RealLifeOverhaul.Exchange
         private int _provider = -1;    // -1: the first page, else the provider whose page it is
         private int _page;
         private int _signing;          // counts the signatures begun: a late answer of an older one does nothing
-        private int _failedAt = -1;    // the provider that failed (logged once, then left out)
+        private long _failed;          // the providers that failed since the desk was last spoken to (a bit each; logged once, then left out until the desk is shown anew)
 
         public ExchangeDesk(ExchangeDirector director)
         {
@@ -43,6 +43,7 @@ namespace RealLifeOverhaul.Exchange
         {
             _provider = -1;
             _page = 0;
+            _failed = 0;   // a fault is not for the session: each time the desk is spoken to, every provider is asked again
             bool shown = Show();
             string lines = Survey(out bool read);
             ExchangeDirector.Logger?.Info("Exchange check (desk): opened " + (shown ? "with" : "but not shown, with") + " lines " + lines + ": " + (shown && read ? "PASS" : "FAIL") + ".");
@@ -62,7 +63,7 @@ namespace RealLifeOverhaul.Exchange
             {
                 _offers.Clear();
                 bool filled = Ask(providers[p], p, 0);
-                read &= filled || p != _failedAt;
+                read &= filled || !HasFailed(p);
                 words.Append(p > 0 ? ", " : string.Empty).Append(providers[p].Kind).Append(' ').Append(filled ? _offers.Count : 0);
             }
             _offers.Clear();
@@ -170,10 +171,12 @@ namespace RealLifeOverhaul.Exchange
             return true;
         }
 
+        private bool HasFailed(int index) => index >= 0 && index < 63 && (_failed & (1L << index)) != 0;
+
         // The provider's lines for a page into _offers; false for a page it has none of, or a provider that failed.
         private bool Ask(PaperProvider provider, int index, int page)
         {
-            if (provider == null || provider.Fill == null || index == _failedAt)
+            if (provider == null || provider.Fill == null || HasFailed(index))
             {
                 return false;
             }
@@ -183,7 +186,7 @@ namespace RealLifeOverhaul.Exchange
             }
             catch (Exception e)
             {
-                _failedAt = index;
+                _failed |= index < 63 ? 1L << index : 0L;
                 ExchangeDirector.Logger?.Error(e);
                 ExchangeDirector.Logger?.Warn("Exchange: the '" + provider.Kind + "' papers could not be read after the error above; the desk leaves them out.");
                 _offers.Clear();
@@ -302,6 +305,7 @@ namespace RealLifeOverhaul.Exchange
                 return;
             }
             _signing++;   // once: an answer that comes twice shows the desk once
+            _failed = 0;
             if (!Show())
             {
                 ExchangeText.Toast(UI.Notification.NotificationType.Info, ExchangeText.T("reallife_xh_desk_fallback"), 8f);

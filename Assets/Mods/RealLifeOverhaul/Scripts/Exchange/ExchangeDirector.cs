@@ -45,9 +45,13 @@ namespace RealLifeOverhaul.Exchange
 
         /// <summary>
         /// True while papers are signed at the desk (<see cref="ExchangeRules.Way"/>): the option is on, the house is found with a door front, no test holds
-        /// it away and nothing failed. Every app's button is then a way to the desk; otherwise each is exactly as without the Exchange House.
+        /// it away, nothing failed, the director still runs (its guard is not off and the component is on) and the game's list window for the desk has not
+        /// failed to be made. Every app's button is then a way to the desk; otherwise each is exactly as without the Exchange House.
         /// </summary>
-        public bool AtDesk => _loaded && !_failed && _office != null && _office.Way == ExchangeWay.Desk;
+        public bool AtDesk => enabled && !FrameGuard.Off && _loaded && !_failed && !WindowFailed && _office != null && _office.Way == ExchangeWay.Desk;
+
+        // The game's list window could not be copied (latched for the session until the house stops): no desk can be shown, so the apps sign their own papers.
+        private bool WindowFailed => _window != null && _window.Failed;
 
         /// <summary>True while the desk may be shown again after a signature.</summary>
         public bool CanResume => AtDesk;
@@ -147,6 +151,19 @@ namespace RealLifeOverhaul.Exchange
             Logger?.Info("Exchange: the house is ready (" + (_office.Building != null ? _office.Name : "no building yet") + ").");
         }
 
+        /// <summary>For the guard's switch-off, the save tools and the options page: the panel, the window and the crowd put away; the house starts again on its next second if it may.</summary>
+        public void StopAll()
+        {
+            try
+            {
+                Stop("the feature was stopped");
+            }
+            catch (Exception e)
+            {
+                Logger?.Error(e);
+            }
+        }
+
         private void Stop(string why)
         {
             if (!_loaded)
@@ -211,7 +228,7 @@ namespace RealLifeOverhaul.Exchange
         private void OfficePanel()
         {
             bool have = ExchangeGame.PlayerAt(out Vector3 at);
-            bool can = have && _office != null && _office.Usable && ExchangeGame.MayShowPanel(_window.IsOpen);
+            bool can = have && _office != null && _office.Usable && !WindowFailed && ExchangeGame.MayShowPanel(_window.IsOpen);
             if (!can || !_office.InReach(at))
             {
                 _door.Hide("the player left the desk");

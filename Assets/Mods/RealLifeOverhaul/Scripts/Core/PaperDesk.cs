@@ -92,8 +92,21 @@ namespace RealLifeOverhaul
         /// </summary>
         public static Action<int, int> Listed;
 
+        /// <summary>True while people stand outside the house's door now (a listing day's crowd, made); the register's line for a listing of today says so only then.</summary>
+        public static Func<bool> Crowd;
+
         /// <summary>The providers whose papers are signed there, in the order of the desk's page.</summary>
         public static readonly List<PaperProvider> Providers = new List<PaperProvider>(4);
+
+        /// <summary>True while a crowd stands at the house's door; false with no house wired.</summary>
+        public static bool CrowdNow
+        {
+            get
+            {
+                Func<bool> crowd = Crowd;
+                return crowd != null && crowd();
+            }
+        }
 
         public static bool AtDesk
         {
@@ -111,6 +124,7 @@ namespace RealLifeOverhaul
             Go = null;
             Where = null;
             Listed = null;
+            Crowd = null;
             Providers.Clear();
         }
     }
