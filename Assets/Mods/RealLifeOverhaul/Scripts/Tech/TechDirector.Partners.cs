@@ -159,7 +159,7 @@ namespace RealLifeOverhaul.Tech
         private bool StartupRuns(RivalProduct r)
         {
             Startup s = _venture != null ? _venture.StartupOf(r.Startup) : null;
-            return s != null && s.Alive && !RivalryRules.Kept(_rival, r);
+            return s != null && s.Alive && !RivalryRules.Kept(_rival, r) && !RivalryBridges.HeldNow(s.Id);
         }
 
         private RivalProduct StartupOf(int id) => _sector != null ? _sector.StartupProduct(id) : null;

@@ -362,6 +362,40 @@ internal static partial class Program
         h.R.RecFor(soldProduct.Id).Backer = Shopfront;
         RivalryRules.Day(h.W, h.Day + 1, null);
         Check(h.R.Allies.All(a => a.Startup != sold.Id) && sold.State == (int)StartupState.Running, "partner allies: a startup another company bought ends the backing, and the first backer does not buy it too");
+        // a startup the player's group holds outright is not sold behind its back: a running backing on it ends at the purchase with no sale, and none is begun on it
+        int heldSold = 0, heldKept = 0;
+        for (int seed = 1; seed <= 300; seed++)
+        {
+            RivalSim hs = AllyNew(seed, 2);
+            Startup held = hs.V.StartupOf(hs.Rival(0).Startup);
+            hs.R.Allies.Add(new RivalryAlly { Id = 5, Kind = RivalryCatalogue.AllyBacking, Company = Signpost, Startup = held.Id, Start = hs.Day - 100, End = hs.Day + 1 });
+            hs.R.NextAlly = 6;
+            RivalryBridges.Held = id => id == held.Id;
+            try
+            {
+                RivalryRules.Day(hs.W, hs.Day + 1, null);
+            }
+            finally
+            {
+                RivalryBridges.Held = null;
+            }
+            heldSold += held.State == (int)StartupState.Acquired ? 1 : 0;
+            heldKept += held.State == (int)StartupState.Running && hs.R.Allies.All(a => a.Id != 5) ? 1 : 0;
+        }
+        Check(heldSold == 0 && heldKept == 300, "partner allies: a startup the group holds outright is never bought by its backer, and the backing ends (" + heldSold + " sold, " + heldKept + " of 300 kept)");
+        RivalSim backs = AllyNew(31, 6);
+        RivalryBridges.Held = id => true;
+        try
+        {
+            AllyYears(backs, 2000);
+        }
+        finally
+        {
+            RivalryBridges.Held = null;
+        }
+        Check(!backs.R.Allies.Any(a => a.Kind == RivalryCatalogue.AllyBacking), "partner allies: a startup the group holds outright is never chosen for a backing");
+        string partnersSrc = PartnerSource(@"Tech\TechDirector.Partners.cs");
+        Check(partnersSrc.Contains("!RivalryRules.Kept(_rival, r) && !RivalryBridges.HeldNow(s.Id)"), "partner allies: a startup the group holds outright is no partner to have, and a deal with one ends as the partner gone");
         RivalSim al = AllyNew(78, 2);
         al.R.Allies.Add(new RivalryAlly { Id = 3, Kind = RivalryCatalogue.AllyAlliance, Company = Signpost, Other = Abacus, Start = al.Day, End = al.Day + 10 });
         RivalryRules.Day(al.W, al.Day + 9, null);
