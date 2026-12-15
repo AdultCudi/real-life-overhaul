@@ -171,6 +171,12 @@ is one draw for each material it uses: the atlas, brick and glass, three at most
 | `corner_diner` | 16.1 x 10.6 x 14.4 | 2 730 | 3 | shops | the cut corner |
 | `corner_glass` | 23.3 x 70.7 x 21.3 | 5 168 | 2 | offices | the cut corner |
 
+## Props of the Garage in the second bundle
+
+| id | size (m, Blender: X across, Y along, Z up) | triangles | pivot | used by |
+|---|---|---|---|---|
+| `car_roof_box` | 0.78 x 1.60 x 0.34 | 356 | the middle of the underside, on the roof bars' feet line; the nose along +Y | `GarageCar.Fit` stands one on the roof bars of a car that has roof boxes (`RoofCargoRules.Layout` scales it across by the box's width and along by its length, never in height) |
+
 ## Adding a prop from Blender
 
 1. **Model it** in Blender, in metres at scale 1: X right, Y forward, Z up. **The prop's front looks along +Y** (in

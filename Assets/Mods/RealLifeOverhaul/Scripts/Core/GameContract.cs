@@ -121,6 +121,10 @@ namespace RealLifeOverhaul
             "stand-ins for the spray and the sound of a car that has none, so the game's car wash in a repair bay ends on it");
         public static readonly GamePart ModCarPrefabs = ContractBook.Part("mod_car_prefabs", "garage",
             "the mod's own cars handed to the game under the names it looks its vehicles up by");
+        public static readonly GamePart OtherCarMatch = ContractBook.Part("other_car_match", "garage",
+            "other mods' cars drawn as the game's own cars are, and offered at the Car Showroom");
+        public static readonly GamePart RoofCargo = ContractBook.Part("roof_cargo", "garage",
+            "a car's room raised by a type of its own, found by the game under a name that ends in the roof boxes' suffix");
         public static readonly GamePart TrafficMend = ContractBook.Part("traffic_mend", "traffic", "putting the city's traffic right when it stops adding cars for good");
         public static readonly GamePart CrossingSignals = ContractBook.Part("crossing_signals", "crossing_signals", "the red hand and the green man on the city's pedestrian signals");
         public static readonly GamePart SiteWrapFade = ContractBook.Part("site_wrap_fade", "civic",
@@ -567,6 +571,17 @@ namespace RealLifeOverhaul
         public static readonly GameMember NoticeError = Optional(StaticMethod(AppOpening, Game, "UI.Notification.Notifications", "ShowError", "Void", "String", "String", "Boolean"));
 
         // Garage/GarageWash: what the game's wash plays and shows, given a stand-in on a car that has none
+        // Garage/OtherCars: a car of another mod's prefab found by name, its body read as the game clears a place, its paint set by the game's car features
+        public static readonly GameMember CarPrefabByName = Optional(StaticMethod(OtherCarMatch, Game, "Helpers.PrefabHelper", "LoadPrefabAssetByName", "GameObject", "String"));
+        public static readonly GameMember CarBodyBounds = Optional(
+            StaticMethod(OtherCarMatch, Game, "Helpers.VehicleHelper", "TryGetBodyColliderBounds", "Boolean", "Transform", "Bounds&", "Collider&"));
+        public static readonly GameMember CarBodyMeshes = Optional(Field(OtherCarMatch, Game, "CarFeatures", "bodyMeshes", "Renderer[]"));
+        // Garage/RoofCargoGame: a copy of a vehicle type with its room raised, handed to the game by name, and the car's two ways to know its type
+        public static readonly GameMember RoofRoom = Optional(Field(RoofCargo, Game, "Vehicles.VehicleTypes.VehicleType", "maxCargoCapacity", "Int32"));
+        public static readonly GameMember RoofTypeName = Optional(Field(RoofCargo, Game, "Vehicles.VehicleTypes.VehicleType", "vehicleTypeName", "String"));
+        public static readonly GameMember RoofControllerType = Optional(Field(RoofCargo, Game, "VehicleController", "vehicleType", "VehicleType"));
+        public static readonly GameMember RoofInstanceName = Optional(Field(RoofCargo, Game, "VehicleInstance", "vehicleTypeName", "String"));
+        public static readonly GameMember RoofTypeLookup = Optional(StaticMethod(RoofCargo, Game, "Vehicles.VehicleTypes.VehicleTypeHelper", "GetVehicleType", "VehicleType", "String"));
         public static readonly GameMember PrefabCache = Optional(StaticField(ModCarPrefabs, Game, "Helpers.PrefabHelper", "PrefabCache", "Dictionary<String,Object>"));
         public static readonly GameMember WashSpray = Optional(Field(CarWash, Game, "CarController", "washVfx", "GameObject"));
         public static readonly GameMember WashSound = Optional(Field(CarWash, Game, "CarController", "washAudioSource", "AudioSource"));

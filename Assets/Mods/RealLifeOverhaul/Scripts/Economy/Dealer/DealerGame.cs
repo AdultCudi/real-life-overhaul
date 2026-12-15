@@ -17,9 +17,17 @@ namespace RealLifeOverhaul.Economy.Dealership
         /// <summary>Thousandths of the anchor day's car buyers among the city's people (the living population); 0 for none, as before. Default: none.</summary>
         public static Func<int> Buyers;
 
+        /// <summary>True when the Car Showroom may deal in a car another mod brought (the Garage's matching of its materials passed it). Default: no.</summary>
+        public static Func<string, bool> OtherCarStocked;
+
+        /// <summary>A number that moves when the cars of other mods the showroom may stock change, so it reads its models again. Default: none.</summary>
+        public static Func<int> OtherCarsStamp;
+
         public static void Reset()
         {
             Buyers = null;
+            OtherCarStocked = null;
+            OtherCarsStamp = null;
         }
     }
 
@@ -108,9 +116,11 @@ namespace RealLifeOverhaul.Economy.Dealership
         }
 
         /// <summary>
-        /// The cars a showroom deals in (the game's cars, vans and off-roaders with a price, and the mod's own cars while they are
-        /// sold) and the game's colours. Other mods' vehicles are left out: the game spawns them again without their shaders. The
-        /// mod's own are made on a game car's prefab with the game's shader, so they come back whole. Made once a city.
+        /// The cars a showroom deals in (the game's cars, vans and off-roaders with a price, the mod's own cars while they are
+        /// sold, and the cars other mods brought that the Garage matched to the game's shaders and found fit to stand and paint:
+        /// <see cref="OtherCars"/>) and the game's colours. A car another mod brought that did not pass is left out, as the game spawns
+        /// it again without its shaders. The mod's own are made on a game car's prefab with the game's shader, so they come back
+        /// whole. Made once a city, and again when the cars of other mods change (<see cref="DealerBridges.OtherCarsStamp"/>).
         /// </summary>
         public static void Models(List<MarketModel> into, List<string> colours)
         {
@@ -122,8 +132,8 @@ namespace RealLifeOverhaul.Economy.Dealership
             {
                 VehicleType t = VehicleTypeHelper.GetVehicleType(names[i]);
                 if (t == null || t.price < 1000f || !t.IsMotorVehicle || t.spawnInPlayerObject || t.usePedestrianCam
-                    || (VehicleTypeHelper.IsModVehicleType(names[i]) && !ModCars.Stocked(names[i]))
-                    || names[i].IndexOf("deliveryjob", StringComparison.Ordinal) >= 0)
+                    || (VehicleTypeHelper.IsModVehicleType(names[i]) && !(ModCarCatalogue.IsOurs(names[i]) ? ModCars.Stocked(names[i]) : OtherCarStocked(names[i])))
+                    || names[i].IndexOf("deliveryjob", StringComparison.Ordinal) >= 0 || RoofCargoRules.IsClone(names[i]))   // a roof-box copy of a type is not a model
                 {
                     continue;
                 }
@@ -148,7 +158,18 @@ namespace RealLifeOverhaul.Economy.Dealership
         /// <summary>A vehicle type's name as the game writes it.</summary>
         public static string CarName(string type)
         {
-            return string.IsNullOrEmpty(type) ? string.Empty : type.GetLocalization();
+            if (string.IsNullOrEmpty(type))
+            {
+                return string.Empty;
+            }
+            string words = type.GetLocalization();
+            return OtherCarRules.IsKey(words, type) ? OtherCarRules.Tidy(type) : words;   // a car whose mod ships no words is named plainly, never by its key
+        }
+
+        // A car another mod brought, and the Garage's word that it can be stood and painted as the game's own cars are.
+        private static bool OtherCarStocked(string type)
+        {
+            return DealerBridges.OtherCarStocked != null && DealerBridges.OtherCarStocked(type);
         }
 
         /// <summary>The class of a vehicle type as the mod reads it for its gearbox (CarCatalogue): what the showroom's pages colour a car by.</summary>
@@ -177,8 +198,10 @@ namespace RealLifeOverhaul.Economy.Dealership
         /// <summary>True when the game has this model: a listing of a car it does not have (a car mod taken out, a changed game) is refused before any money moves.</summary>
         public static bool Knows(string type)
         {
-            // a car of the mod's own is not to be had while its sale is off or in a Going Public session: no new one is made under its name then
-            return !string.IsNullOrEmpty(type) && VehicleTypeHelper.GetVehicleType(type) != null && (!ModCarCatalogue.IsOurs(type) || ModCars.Stocked(type));
+            // a car of the mod's own is not to be had while its sale is off or in a Going Public session: no new one is made under its name then;
+            // nor is a car of another mod unless the Garage matched it at this load (the option off, a session or a mod taken out refuse it before any money moves)
+            return !string.IsNullOrEmpty(type) && VehicleTypeHelper.GetVehicleType(type) != null
+                   && (ModCarCatalogue.IsOurs(type) ? ModCars.Stocked(type) : !VehicleTypeHelper.IsModVehicleType(type) || OtherCarStocked(type));
         }
 
         /// <summary>What a showroom's hour has to go on, read from the game: open, customer count, promotion, satisfaction and staff on shift.</summary>

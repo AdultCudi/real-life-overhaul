@@ -952,6 +952,8 @@ namespace RealLifeOverhaul
                     v => Settings.GarageScooterHold = v)
                 .AddToggle(Settings.GarageModCarsId, "reallife_garage_mod_cars", Settings.GarageModCars,
                     v => Settings.GarageModCars = v)
+                .AddToggle(Settings.GarageRoofCargoId, "reallife_garage_roof_cargo", Settings.GarageRoofCargo,
+                    v => Settings.GarageRoofCargo = v)
                 .AddButton("reallife_garage_test_shop", () => GarageDirector.Instance?.TestShop())
                 .AddButton("reallife_garage_test_random", () => GarageDirector.Instance?.TestRandomBuild())
                 .AddButton("reallife_garage_test_restore", () => GarageDirector.Instance?.TestStock())
@@ -959,6 +961,9 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_tuning_test_figures", () => GarageDirector.Instance?.TestFigures())
                 .AddButton("reallife_tuning_test_car", () => GarageDirector.Instance?.TestTuning())
                 .AddButton("reallife_tuning_test_sale", () => GarageDirector.Instance?.TestSale())
+                .AddButton("reallife_garage_test_roof", () => GarageDirector.Instance?.TestRoofBoxes())
+                .AddButton("reallife_garage_test_roof_save", () => GarageDirector.Instance?.TestRoofSave())
+                .AddButton("reallife_garage_test_roof_off", () => GarageDirector.Instance?.TestRoofOff())
 
                 .AddButton("reallife_garage_test_vehicles", () => { if (GarageDirector.Instance != null) { GarageSummary.Toggle(); } })
                 .AddButton("reallife_garage_test_bicycle", () => GarageDirector.Instance?.TestBike(BikeKind.CityBicycle))
@@ -1575,6 +1580,10 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_showroom_test_floor", () => Economy.Dealership.ShowroomFloor.Instance?.TestFloor())
                 .AddToggle(Settings.EconomyDealerSupplyId, "reallife_carsup_enabled", Settings.EconomyDealerSupply,
                     v => Settings.EconomyDealerSupply = v)
+                .AddToggle(Settings.EconomyDealerOtherCarsId, "reallife_dealer_other_cars", Settings.EconomyDealerOtherCars,
+                    v => { Settings.EconomyDealerOtherCars = v; if (!v) { OtherCars.Release(); } })
+                .AddButton("reallife_dealer_test_other_cars", () => Economy.Dealership.DealerDirector.Instance?.TestOtherCars())
+                .AddButton("reallife_dealer_test_other_car", () => Economy.Dealership.DealerDirector.Instance?.TestOtherCar())
                 .AddButton("reallife_carsup_test_order", () => Economy.Dealership.DealerDirector.Instance?.TestSupplyOrder())
                 .AddButton("reallife_carsup_test_manager_btn", () => Economy.Dealership.DealerDirector.Instance?.TestSupplyManager())
                 .AddButton("reallife_svc_test_round", () => Economy.ServicesDirector.Instance?.TestRound())

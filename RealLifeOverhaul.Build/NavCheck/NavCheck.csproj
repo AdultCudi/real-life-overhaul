@@ -108,6 +108,8 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Driving\Sound\CarSoundRules.cs" Link="Mod\CarSoundRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Driving\CarCatalogue.cs" Link="Mod\CarCatalogue.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Garage\GarageCatalogue.cs" Link="Mod\GarageCatalogue.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Garage\GarageFit.cs" Link="Mod\GarageFit.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Garage\RoofCargoRules.cs" Link="Mod\RoofCargoRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Garage\TuningRules.cs" Link="Mod\TuningRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Driving\CarModel.cs" Link="Mod\CarModel.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Traffic\CarContactRules.cs" Link="Mod\CarContactRules.cs" />

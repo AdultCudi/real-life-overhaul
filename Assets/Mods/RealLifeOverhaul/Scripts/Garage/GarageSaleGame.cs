@@ -89,7 +89,7 @@ namespace RealLifeOverhaul
                 last.transactionData.TryGetValue(SoldInfo, out info);
             }
             float price = instance.GetSellingPrice();
-            if (last == null || !TuningRules.IsSale(last.transactionType, info, last.amount, vehicle.vehicleType.vehicleTypeName, price))
+            if (last == null || !TuningRules.IsSale(last.transactionType, RoofCargoRules.Base(info), last.amount, RoofCargoRules.Base(vehicle.vehicleType.vehicleTypeName), price))
             {
                 return;   // a tow, a hire, a car taken back: nothing was sold
             }

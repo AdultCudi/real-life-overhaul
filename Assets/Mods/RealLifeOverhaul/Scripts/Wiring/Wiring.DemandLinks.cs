@@ -29,6 +29,8 @@ namespace RealLifeOverhaul
                 EstateBridges.HousingIn = HousingIn;
                 EstatePeopleLinks.Connect();
                 DealerBridges.Buyers = CarBuyers;
+                DealerBridges.OtherCarStocked = OtherCars.Stocked;
+                DealerBridges.OtherCarsStamp = () => OtherCars.Stamp;
                 OnlineBridges.People = Online;
                 HustleBridges.Sellers = Sellers;
                 HustleBridges.Buyers = Bargains;

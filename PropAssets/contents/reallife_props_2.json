@@ -1,14 +1,14 @@
 {
  "bundle": "reallife_props_2",
  "set": "second",
- "sha256": "acc705cebd099b1cdba44c30b937a5ddf616e01e975f9cabba2926c792d08b8d",
- "bytes": 1956592,
- "triangles": 83786,
+ "sha256": "0f08c9813bdf13ac33b38a641f1ea7138a82f8682c5c84b0928660534e8cb0fc",
+ "bytes": 1969570,
+ "triangles": 84142,
  "triangle_limit": 100000,
  "atlas": {
   "width": 512,
   "height": 512,
-  "used": 55
+  "used": 62
  },
  "textures": [
   "props_base",
@@ -104,6 +104,17 @@
      "game": "glass",
      "triangles": 1452
     }
+   ]
+  },
+  {
+   "id": "car_roof_box",
+   "mesh": "car_roof_box",
+   "triangles": 356,
+   "material": "lit",
+   "size": [
+    0.8,
+    0.352,
+    1.6
    ]
   },
   {

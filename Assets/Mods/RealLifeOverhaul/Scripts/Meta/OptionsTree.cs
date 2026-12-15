@@ -356,10 +356,11 @@ namespace RealLifeOverhaul.Meta
                     .Also("weight heavy suspension springs bounce body roll lean dive brakes abs grip slide sliding tyres tires steering")
                     .Also("car_handling_modded", "vehicle vehicles mod mods modded add-on stiff wobble wobbly"),
                 S("owning").Guide("transport").Main("car_ownership").Opts("car_easy").Also("fuel petrol service insurance breakdown wear"),
-                S("garage").For("garage").Main("garage").Opts("garage_cosmetics", "garage_tuning", "garage_underglow", "garage_police", "garage_sounds", "garage_resale", "garage_mod_cars")
+                S("garage").For("garage").Main("garage")
+                    .Opts("garage_cosmetics", "garage_tuning", "garage_underglow", "garage_police", "garage_sounds", "garage_resale", "garage_mod_cars", "garage_roof_cargo")
                     .Buttons("reallife_garage_test_vehicles")
 
-                    .Also("tuning paint parts custom dyno figures gearbox resale sell cars hatchback dealer"),
+                    .Also("tuning paint parts custom dyno figures gearbox resale sell cars hatchback dealer roof box boxes rack bars luggage trunk boot space carry"),
 
                 S("bikes").Guide("garage").Opt("two_wheelers", "garage").Opt("garage_scooter_hold", "garage")
                     .Also("bicycle bicycles motorbike motorbikes motorcycle scooter rented rental two-wheelers"),
@@ -512,8 +513,10 @@ namespace RealLifeOverhaul.Meta
                     .Also("startup startups venture capital vc angel fund pitch term sheet valuation equity round board shares options dilution"),
                 S("techsites").For("tech_sites").Opt("tech_site_rooms", "tech_sector").Opts("tech_site_hq").Opt("tech_site_cloud", "tech_sector").Opt("tech_site_offices", "tech_sector")
                     .Also("data centre data center server servers rack racks cooling headquarters hq lobby reception office cloud hyperscaler sign buildings"),
-                S("dealer").For("economy_dealer").Need("economy").Opts("economy_dealer", "economy_dealer_floor").Also("car dealership showroom auction wholesale used cars finance warranty")
-                    .Also("economy_dealer_floor", "visitors customers floor salesperson bay bays camera photo"),
+                S("dealer").For("economy_dealer").Need("economy").Opts("economy_dealer", "economy_dealer_floor").Opt("economy_dealer_other_cars", "economy_dealer")
+                    .Also("car dealership showroom auction wholesale used cars finance warranty")
+                    .Also("economy_dealer_floor", "visitors customers floor salesperson bay bays camera photo")
+                    .Also("economy_dealer_other_cars", "cars of other mods modded workshop empire motors mustang bmw add-on shaders pink"),
                 S("construction").For("construction").Opt("construction", "civic_construction").Opt("construction_developers", "construction")
                     .Opt("construction_land_tax", "construction").Opt("construction_risks", "construction")
                     .Opt("construction_show_flats", "construction").Opt("construction_renovations", "construction").Opt("construction_city", "construction")
