@@ -153,7 +153,12 @@ internal static partial class Program
         string up = MemberText(pool, "private static void CapsUpToDate(StreetActor actor)");
         Check(up.Contains("if (CapsOutOfDate(actor))") && up.Contains("Dress(actor, actor.Look);"),
             "cop caps: dressing again before a hand over happens only for an out of date officer");
-        Check(MemberText(pool, "public void CapsChanged()").Contains("Tend();"), "cop caps: a change of the option wakes the shelf's tending, which starts only if one is due");
+        // The option's change goes through StreetPoliceChanged (one wake for both the caps and the patrol slider), which ends in Tend().
+        string changed = MemberText(pool, "public void StreetPoliceChanged()");
+        Check(MemberText(pool, "public void CapsChanged()").Contains("StreetPoliceChanged();") && changed.Contains("Tend();")
+              && changed.IndexOf("Tend();", StringComparison.Ordinal) > changed.IndexOf("_uniformsDue = true;", StringComparison.Ordinal)
+              && MemberText(pool, "private void Tend()").Contains("(_uniformsDue || AnyStale())"),
+            "cop caps: a change of the option wakes the shelf's tending, which starts only if one is due");
         Check(pool.Contains("_onSettings = Guard.Wrap(CapsChanged);") && pool.Contains("Settings.Changed += _onSettings;") && pool.Contains("Settings.Changed -= _onSettings;"),
             "cop caps: a preset, an import or a reset, which read the options again without the page's switch, wake it too (one handler, made once, taken off with the pool)");
     }

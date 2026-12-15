@@ -52,7 +52,7 @@ namespace RealLifeOverhaul.Economy.PricePage
                 return;
             }
             _next = now + PricePageRules.Every;
-            if (!Settings.PricePageLive || Settings.UiInterface || !ModState.Loaded || SaveGameManager.Current == null)
+            if (!Settings.PricePageLive || Ui.UiDirector.On || !ModState.Loaded || SaveGameManager.Current == null)
             {
                 return;
             }

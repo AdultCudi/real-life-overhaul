@@ -28,7 +28,7 @@ internal static partial class Program
         {
             { "en", "Fixed: with Developer diagnostics on, taking a piece of furniture into your hands" }, { "pt", "Corrigido: com Diagnóstico de desenvolvedor ativado" },
             { "zh-cn", "已修复：开启开发者诊断后，把家具拿在手上" }, { "de", "Behoben: Bei aktivierter Entwicklerdiagnose" }, { "fr", "Corrigé : avec Diagnostics de développement activés" },
-            { "es", "Corregido: con Diagnóstico para desarrolladores activado" }, { "ru", "Исправлено: при включённой опции Диагностика для разработчиков" },
+            { "es", "Corregido: con Diagnóstico para desarrolladores activado" }, { "ru", "Исправлено: при включённой опции Запись логов взятие предмета мебели в руки" },
             { "nl", "Opgelost: met Ontwikkelaarsdiagnose aan" }, { "tr", "Düzeltildi: Geliştirici Tanılama açıkken" }
         };
         for (int l = 0; l < words.Length; l++)
