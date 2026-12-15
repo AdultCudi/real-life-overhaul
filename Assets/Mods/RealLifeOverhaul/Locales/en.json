@@ -41673,7 +41673,7 @@
   "reallife_travel_flight_day_choose_rise": "{trip}, {day}. The fare for that day is {fee} dearer than for the day you bought for, and choosing a flight for it costs that.",
   "reallife_travel_agent_choose_for": "Choose it: {price}",
   "reallife_util_line_market": "Competing line providers",
-  "reallife_opt_tip_utilities_line_market": "Rival providers sell your data centres lines, and your broadband company can win line tenders from cloud firms at its headquarters' desk. Off: only the carriers' lines and your own.",
+  "reallife_opt_tip_utilities_line_market": "Rival providers sell lines to your data centres, and your broadband company can win line tenders from cloud firms at its headquarters' desk. Off: only the carriers' lines and your own.",
   "reallife_net_provider_fibreway": "Fibreway Networks",
   "reallife_net_provider_wirecastle": "Wirecastle Broadband",
   "reallife_net_provider_signalhill": "Signalhill Telecom",
