@@ -442,7 +442,7 @@ internal static partial class Program
         Check(ModSource(@"Wiring\Wiring.cs").Contains("Step(\"the schools\", SchoolLinks.Connect);") && ModSource(@"Wiring\Wiring.cs").Contains("Step(\"the schools\", SchoolLinks.Disconnect);"),
             "schools sources: the wiring connects and disconnects the schools");
         string family = ModSource(@"Family\Children.cs");
-        Check(family.Contains("int fee = CampusFee(c);") && family.Contains("AtSchool(Errands.Add(Errands.SchoolRun") && ModSource(@"Family\Children.Growing.cs").Contains("SchoolStanding(c)")
+        Check(family.Contains("int fee = CampusFee(c);") && ModSource(@"Family\Children.Ride.cs").Contains("AtSchool(Errands.Add(Errands.SchoolRun") && ModSource(@"Family\Children.Growing.cs").Contains("SchoolStanding(c)")
               && ModSource(@"Family\FamilyBridges.cs").Contains("public interface ISchoolBridge"), "schools sources: family life charges the campus's fee, sends the school run there and reads its reports through its bridge");
         string tests = code["SchoolsDirector.Tests.cs"], guide = code["SchoolsGuide.cs"];
         foreach (string line in new[] { "census", "take me", "school run", "results day", "inspection", "term", "make it mine", "enrol", "back" })   // the look's two are in CampusLookChecks
