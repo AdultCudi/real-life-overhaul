@@ -222,6 +222,8 @@ internal static partial class Program
               && !FlightRules.ChangeIsEarly(10000, 10001, false),
             "flights: a change is early when more than six hours are left, and never after a miss");
         Check(FlightRules.ChangeEarly < FlightRules.ChangeLate && FlightRules.ChangeLateInsured < FlightRules.ChangeLate, "flights: a late change costs more than an early one, and insurance makes both cheaper");
+        Check(FlightRules.FareRise(3000, 2400) == 600 && FlightRules.FareRise(2400, 3000) == 0 && FlightRules.FareRise(2400, 2400) == 0 && FlightRules.FareRise(0, 0) == 0,
+            "flights: a dearer day adds its rise, a day of the same or a lower fare adds nothing (a fall is never refunded)");
     }
 
     private static void FlightExpiry()
@@ -326,6 +328,9 @@ internal static partial class Program
               && terminals.Contains("data.neighbourhood != TravelCatalogue.Hamptons") && terminals.Contains("b.x < a.x || (b.x == a.x && b.z < a.z)") && terminals.Contains("GetNavMeshTargetPosition(0)")
               && terminals.Contains("NavMesh.SamplePosition"),
             "flights: the terminals are found by the key of their name and their district through the game's destination data, the lowest by position when there are two, at the game's own arrival point");
+        Check(terminals.Contains("EntityController controller = data.GetComponent<EntityController>();") && !terminals.Contains("GetComponent<TaxiDestinationController>()")
+              && contract.Contains("GameMember GateController = TypeOf(AirportGate, Game, \"EntityController\")"),
+            "flights: the arrival point is read from the entity on the destination's object, the airport's controller and the yacht club's alike, so the harbour has the game's own point and not a guess in front of the building");
         Check(!terminals.Contains("FindObjectsByType") && !terminals.Contains("FindObjectOfType") && !terminals.Contains(".Find(") && terminals.Contains("static void Find()") && gate.Contains("ScenePrewarm.Add(")
               && gate.Contains("Terminals.Resolve") && director.Contains("AwakeGate();"),
             "flights: the search runs only through the scene prewarm, behind the loading screen, started in Awake");
@@ -359,7 +364,24 @@ internal static partial class Program
         Check(pages.Contains("OnConfirm = () => Say(TravelDirector.Instance != null ? TravelDirector.Instance.PointToGate()") && phone.Contains("reallife_travel_trips_gate_way") && phone.Contains("!gated;")
               && phone.Contains("flights.PointToGate()") && phone.Contains("Agent = Register("),
             "flights: the Trips contact says the flight and points the way instead of setting off, and the agent's contact is kept to text the stages from");
-        string planner = ModSource(@"Planner\Sources\LifeSources.cs");
+        // What the pages show is what is taken: a gated trip's fare is quoted as the lowest of the days on offer and says so, never as today's fare.
+        string flightPick = pages.Substring(pages.IndexOf("private static int LowestFare(", StringComparison.Ordinal));
+        Check(pages.Contains("private static int LowestFare(") && flightPick.Contains("FlightRules.Days(TimeHelper.CurrentDay, Holidays.MinuteOfDay, trip.Departures, DayList)") && flightPick.Contains("Mathf.Min(best, Host.Price(trip, DayList[i],")
+              && dialog.Contains("int price = gated ? LowestFare(trip, first, companion, insured) : Host.Price(trip, first, companion, insured, true);")
+              && dialog.Contains("int economy = gated ? LowestFare(trip, false, null, false)") && dialog.Contains("int firstClass = gated ? LowestFare(trip, true, null, false)")
+              && dialog.Contains("TravelText.T(\"reallife_travel_agent_fare_by_day\")"),
+            "flights: before a day is picked the pitch and the ways to travel quote a gated trip's lowest fare and say it follows the day, so the page shows no fare that is not taken");
+        // A ticket with no flight is given one for the rise in the fare, in the agent's day and hour pages and in the charge.
+        Check(flights.Contains("public int ChooseQuote(int day)") && flights.Contains("FlightRules.FareRise(TicketFare(day), TicketFare(TravelState.TicketDay))") && flights.Contains("int rise = ChooseQuote(day);")
+              && flights.Contains("TravelEffects.Pay(rise, \"reallife_transaction_holiday_change\")") && flights.Contains("TravelState.TicketPaid += rise;   // the fare is now the dearer one")
+              && pages.Contains("Host.ChooseQuote(day)") && pages.Contains("reallife_travel_agent_choose_for") && pages.Contains("reallife_travel_flight_day_choose_rise"),
+            "flights: choosing a flight for a ticket with none costs the rise in the fare of the day, and the pages say and charge it");
+        string travelText = ModSource(@"Travel\TravelText.cs"), travelPhone = ModSource(@"Travel\TravelPhone.cs");
+        Check(travelText.Contains("ahead >= 2") && travelText.Contains("\"reallife_travel_flight_when_far\"") && travelText.Contains("Number(ahead)"),
+            "flights: a flight more than a day away is named with its weekday and how many days away, so one Thursday is never mistaken for the next");
+        Check(travelPhone.Contains("public static bool CanRing => Agent != null && Settings.PhoneContacts && Settings.Holidays;") && travelText.Contains("TravelPhone.CanRing ? \"reallife_travel_ring_agent\" : \"reallife_travel_visit_agency\"")
+              && flights.Contains("{ \"ring\", TravelText.RingMe() }") && gate.Contains("\"ring\", TravelText.Ring()") && phone.Contains("\"ring\", TravelText.Ring()") && flights.Contains("\"ring\", TravelText.Ring()"),
+            "flights: the texts that send the player to the travel agent say to ring only while the agent is a phone contact, and else to visit an agency");
         Check(planner.Contains("public bool Available => TravelState.HasRoom || FlightHeld;") && planner.Contains("e.JoinBy = FlightRules.ClosesAt(flight)") && planner.Contains("e.Attend = true;")
               && planner.Contains("e.IfMissed = PlannerText.T(\"reallife_planner_flight_missed\"") && planner.Contains("e.HasPlace = true;") && planner.Contains("Settings.Holidays && Settings.HolidayFlights"),
             "flights: the Planner and the Calendar list the flight at the terminal's door with its check-in window, what a miss costs, and only with the option on");
@@ -418,7 +440,7 @@ internal static partial class Program
         Check(lost == null && named.Count > 60, "flights' texts: every key the travel sources name is in English (" + named.Count + " keys" + (lost != null ? ", missing " + lost : string.Empty) + ")");
 
         // The words each family of text is given.
-        var data = new[] { "trip", "gate", "when", "open", "close", "metres", "fee" };
+        var data = new[] { "trip", "gate", "when", "open", "close", "metres", "fee", "ring" };
         var carries = new List<KeyValuePair<string, string[]>>
         {
             new KeyValuePair<string, string[]>("reallife_travel_flight_head_", data), new KeyValuePair<string, string[]>("reallife_travel_flight_last_", data), new KeyValuePair<string, string[]>("reallife_travel_flight_missed_", data),
@@ -430,14 +452,16 @@ internal static partial class Program
             new KeyValuePair<string, string[]>("reallife_travel_agent_ticket_missed", new[] { "trip", "when", "fee", "days" }), new KeyValuePair<string, string[]>("reallife_travel_agent_leaves_from", new[] { "gate" }),
             new KeyValuePair<string, string[]>("reallife_travel_agent_change_for", new[] { "price" }), new KeyValuePair<string, string[]>("reallife_travel_day_in", new[] { "day", "days" }),
             new KeyValuePair<string, string[]>("reallife_travel_flight_when", new[] { "time", "day" }), new KeyValuePair<string, string[]>("reallife_travel_gate_way", new[] { "gate", "metres" }),
-            new KeyValuePair<string, string[]>("reallife_travel_door_gate_other", new[] { "trip", "gate" }), new KeyValuePair<string, string[]>("reallife_travel_door_gate_noflight", new[] { "trip" }),
+            new KeyValuePair<string, string[]>("reallife_travel_door_gate_other", new[] { "trip", "gate" }), new KeyValuePair<string, string[]>("reallife_travel_door_gate_noflight", new[] { "trip", "ring" }),
+            new KeyValuePair<string, string[]>("reallife_travel_door_gate_missed", new[] { "ring" }), new KeyValuePair<string, string[]>("reallife_travel_flight_when_far", new[] { "time", "day", "days" }),
+            new KeyValuePair<string, string[]>("reallife_travel_flight_day_choose_rise", new[] { "day", "trip", "fee" }), new KeyValuePair<string, string[]>("reallife_travel_agent_choose_for", new[] { "price" }),
             new KeyValuePair<string, string[]>("reallife_travel_door_gate_flight", new[] { "trip", "when" }), new KeyValuePair<string, string[]>("reallife_travel_door_gate_early", new[] { "time" }),
             new KeyValuePair<string, string[]>("reallife_travel_door_gate_open", new[] { "time" }), new KeyValuePair<string, string[]>("reallife_travel_checkin_early", new[] { "time" }),
-            new KeyValuePair<string, string[]>("reallife_travel_checkin_closed", new[] { "trip" }), new KeyValuePair<string, string[]>("reallife_travel_depart_at_gate", new[] { "trip", "gate" }),
-            new KeyValuePair<string, string[]>("reallife_travel_depart_no_flight", new[] { "trip", "gate" }), new KeyValuePair<string, string[]>("reallife_travel_list_wait_board", new[] { "time", "minutes" }),
-            new KeyValuePair<string, string[]>("reallife_travel_trips_flight", new[] { "when", "gate", "open", "close" }), new KeyValuePair<string, string[]>("reallife_travel_trips_flight_missed", new[] { "when", "gate" }),
-            new KeyValuePair<string, string[]>("reallife_travel_trips_flight_none", new[] { "gate" }), new KeyValuePair<string, string[]>("reallife_planner_flight_title", new[] { "trip" }),
-            new KeyValuePair<string, string[]>("reallife_planner_flight_what", new[] { "gate", "open", "close", "time" }), new KeyValuePair<string, string[]>("reallife_planner_flight_missed", new[] { "days", "fee" })
+            new KeyValuePair<string, string[]>("reallife_travel_checkin_closed", new[] { "trip", "ring" }), new KeyValuePair<string, string[]>("reallife_travel_depart_at_gate", new[] { "trip", "gate" }),
+            new KeyValuePair<string, string[]>("reallife_travel_depart_no_flight", new[] { "trip", "gate", "ring" }), new KeyValuePair<string, string[]>("reallife_travel_list_wait_board", new[] { "time", "minutes" }),
+            new KeyValuePair<string, string[]>("reallife_travel_trips_flight", new[] { "when", "gate", "open", "close" }), new KeyValuePair<string, string[]>("reallife_travel_trips_flight_missed", new[] { "when", "gate", "ring" }),
+            new KeyValuePair<string, string[]>("reallife_travel_trips_flight_none", new[] { "gate", "ring" }), new KeyValuePair<string, string[]>("reallife_planner_flight_title", new[] { "trip" }),
+            new KeyValuePair<string, string[]>("reallife_planner_flight_what", new[] { "gate", "open", "close", "time" }), new KeyValuePair<string, string[]>("reallife_planner_flight_missed", new[] { "days", "fee", "ring" })
         };
         string bad = null;
         int checkedKeys = 0;
@@ -487,6 +511,38 @@ internal static partial class Program
             }
         }
         Check(bad == null && checkedKeys > 60, "flights' texts: no dash, exclamation mark, semicolon or American spelling, none over 240 characters, and only the words each text is given (" + checkedKeys + " keys" + (bad != null ? ", " + bad : string.Empty) + ")");
+        // Nothing sends the player to ring the agent in so many words: it is {ring}, which is a visit to an agency where there is no contact to ring.
+        string ringBad = null;
+        foreach (KeyValuePair<string, string> pair in en)
+        {
+            if (pair.Key.StartsWith("reallife_travel_", StringComparison.Ordinal) || pair.Key.StartsWith("reallife_planner_flight_", StringComparison.Ordinal))
+            {
+                string v = pair.Value;
+                if (pair.Key != "reallife_travel_ring_agent" && pair.Key != "reallife_travel_ring_me" && (v.Contains("Ring the travel agent") || v.Contains("Ring me") || v.Contains("ring me") || v.Contains("Ring Getaways")
+                                                                                                            || v.Contains("ring the travel agent") || v.Contains("I will text you")))
+                {
+                    ringBad = pair.Key;
+                    break;
+                }
+            }
+        }
+        bool carriesRing = true;
+        foreach (string key in new[] { "reallife_travel_door_gate_noflight", "reallife_travel_door_gate_missed", "reallife_travel_checkin_closed", "reallife_travel_depart_no_flight", "reallife_travel_trips_flight_missed",
+                                       "reallife_travel_trips_flight_none", "reallife_planner_flight_missed", "reallife_travel_flight_missed_1", "reallife_travel_flight_missed_2", "reallife_travel_flight_missed_3",
+                                       "reallife_travel_flight_missed_4" })
+        {
+            carriesRing &= en[key].Contains("{ring}");
+        }
+        Check(ringBad == null && carriesRing && en["reallife_travel_ring_agent"] == "Ring the travel agent" && en["reallife_travel_visit_agency"].StartsWith("Visit", StringComparison.Ordinal),
+            "flights' texts: every text that sends the player to the travel agent takes the words from {ring}" + (ringBad != null ? ", " + ringBad + " says to ring in so many words" : string.Empty));
+        // The fee quoted after a miss is the fee before the rise in a dearer day's fare: each text that names it says that a dearer day adds to it.
+        bool riseSaid = true;
+        foreach (string key in new[] { "reallife_travel_flight_missed_1", "reallife_travel_flight_missed_2", "reallife_travel_flight_missed_3", "reallife_travel_flight_missed_4", "reallife_travel_agent_ticket_missed",
+                                       "reallife_planner_flight_missed" })
+        {
+            riseSaid &= en[key].Contains("{fee}") && en[key].Contains("dearer");
+        }
+        Check(riseSaid, "flights' texts: each text that quotes the fee for moving a missed flight says that a dearer day's fare is added to it");
         string label = en["reallife_travel_flights"], tip = en["reallife_opt_tip_holiday_flights"];
         Check(label.Split(' ').Length <= 9 && label.Length <= 60 && tip.Split(' ').Length <= 32 && tip.Length <= 190, "flights' texts: the option's label is at most nine words and its tip at most 32 words and 190 characters");
         Check(en.ContainsKey("reallife_transaction_holiday_change") && en.ContainsKey("reallife_transaction_holiday_change_label"), "flights' texts: the fee of a change is a bank transaction with its label");

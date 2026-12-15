@@ -66,7 +66,7 @@ namespace RealLifeOverhaul
             }
             if (!TravelState.HasFlight)
             {
-                panel.Lines(title, TravelText.T("reallife_travel_door_gate_noflight", "trip", TravelText.T(trip.NameKey)), null, WorldPanel.White());
+                panel.Lines(title, TravelText.T("reallife_travel_door_gate_noflight", "trip", TravelText.T(trip.NameKey), "ring", TravelText.Ring()), null, WorldPanel.White());
                 panel.Buttons(null, null, false, null, null, false);
                 return;
             }
@@ -77,7 +77,7 @@ namespace RealLifeOverhaul
             Color32 colour;
             if (TravelState.FlightMissed)
             {
-                status = TravelText.T("reallife_travel_door_gate_missed");
+                status = TravelText.T("reallife_travel_door_gate_missed", "ring", TravelText.Ring());
                 colour = WorldPanel.Red();
             }
             else if (window == FlightWindow.Early)

@@ -170,7 +170,8 @@ namespace RealLifeOverhaul.Planner
                 e.What = PlannerText.T("reallife_planner_flight_what", "gate", gate, "open", PlannerText.Clock(e.Start))
                     .Replace("{close}", PlannerText.Clock(e.JoinBy)).Replace("{time}", PlannerText.Clock(e.End));
                 int fee = FlightRules.ChangeFee(TravelState.TicketPaid, TravelState.TicketInsured, false, 0);
-                e.IfMissed = PlannerText.T("reallife_planner_flight_missed", "days", FlightRules.MissedGraceDays.ToString(), "fee", PlannerText.Money(fee));
+                e.IfMissed = PlannerText.T("reallife_planner_flight_missed", "days", FlightRules.MissedGraceDays.ToString(), "fee", PlannerText.Money(fee))
+                    .Replace("{ring}", TravelText.Ring());
             }
         }
     }

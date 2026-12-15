@@ -370,7 +370,7 @@ namespace RealLifeOverhaul
             {
                 // A trip that leaves from the airport or the harbour begins there, by the check-in at its door.
                 why = TravelText.T(TravelState.HasFlight ? "reallife_travel_depart_at_gate" : "reallife_travel_depart_no_flight",
-                    "trip", TravelText.T(trip.NameKey), "gate", TravelText.T(Terminals.NameKeyOf(trip.Gate)));
+                    "trip", TravelText.T(trip.NameKey), "gate", TravelText.T(Terminals.NameKeyOf(trip.Gate)), "ring", TravelText.Ring());
                 return false;
             }
             if (!_director.CanSeclude(out TestRefusal refusal))

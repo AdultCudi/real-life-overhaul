@@ -155,6 +155,9 @@ namespace RealLifeOverhaul
             return fee + Math.Max(fareRise, 0);
         }
 
+        /// <summary>What a dearer day adds: the fare of the new day less the fare of the old, never below nothing (a fall is never refunded).</summary>
+        public static int FareRise(int newFare, int oldFare) => Math.Max(newFare - oldFare, 0);
+
         /// <summary>Which of <paramref name="count"/> variants of a line a flight and stage are told in: a hash of the two, the same on every machine and every run.</summary>
         public static int Variant(int flight, int stage, int count)
         {

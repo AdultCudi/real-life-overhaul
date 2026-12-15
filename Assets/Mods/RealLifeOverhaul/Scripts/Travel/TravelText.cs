@@ -64,8 +64,23 @@ namespace RealLifeOverhaul
             return ahead <= 1 ? DayWords(day) : T("reallife_travel_day_in", "day", TravelEffects.DayName(day), "days", Number(ahead));
         }
 
-        /// <summary>A flight's moment as the player says it: "07:00 today", "10:00 tomorrow", "07:00 Saturday".</summary>
-        public static string When(int day, int minuteOfDay) => T("reallife_travel_flight_when", "time", Clock(minuteOfDay), "day", DayWords(day));
+        /// <summary>
+        /// A flight's moment as the player says it: "today at 07:00", "tomorrow at 10:00", and from the second day on the weekday with the
+        /// count, "Saturday at 07:00, in 3 days", so that two Saturdays are never mistaken for one another.
+        /// </summary>
+        public static string When(int day, int minuteOfDay)
+        {
+            int ahead = day - TimeHelper.CurrentDay;
+            return ahead >= 2
+                ? T("reallife_travel_flight_when_far", "time", Clock(minuteOfDay), "day", TravelEffects.DayName(day), "days", Number(ahead))
+                : T("reallife_travel_flight_when", "time", Clock(minuteOfDay), "day", DayWords(day));
+        }
+
+        /// <summary>How to reach the travel agent now: ring, when the agent is a phone contact; else go to an agency. "Ring the travel agent" or "Visit a travel agency".</summary>
+        public static string Ring() => T(TravelPhone.CanRing ? "reallife_travel_ring_agent" : "reallife_travel_visit_agency");
+
+        /// <summary>The same in the agent's own voice, for the agent's messages: "Ring me", or where there is no contact to ring, "Visit a travel agency".</summary>
+        public static string RingMe() => T(TravelPhone.CanRing ? "reallife_travel_ring_me" : "reallife_travel_visit_agency");
 
         public static string Pick(string[] keys) => keys[Random.Range(0, keys.Length)];
 

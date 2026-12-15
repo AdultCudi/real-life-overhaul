@@ -369,7 +369,7 @@ namespace RealLifeOverhaul
 
         // Travel/Terminals: the game's airport and harbour, taxi destinations with their data, found by the key of the name; without them no flight is sold.
         public static readonly GameMember GateData = TypeOf(AirportGate, Game, "Buildings.TaxiDestinationData");
-        public static readonly GameMember GateController = TypeOf(AirportGate, Game, "Buildings.TaxiDestinationController");
+        public static readonly GameMember GateController = TypeOf(AirportGate, Game, "EntityController");   // the airport's controller and the yacht club's ViewBlockingEntity derive from it
         public static readonly GameMember GateDataName = Field(AirportGate, Game, "Buildings.TaxiDestinationData", "nameKey", "String");
         public static readonly GameMember GateDataDistrict = Field(AirportGate, Game, "Buildings.TaxiDestinationData", "neighbourhood", "String");
 

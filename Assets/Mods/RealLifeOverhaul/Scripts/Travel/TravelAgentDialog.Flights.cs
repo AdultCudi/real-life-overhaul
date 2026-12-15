@@ -41,6 +41,19 @@ namespace RealLifeOverhaul
 
         private static string GateName(Trip trip) => TravelText.T(Terminals.NameKeyOf(trip.Gate));
 
+        // What a gated trip costs on the cheapest of the days that can be booked: its fare follows the season of the day it flies, so before a day is
+        // picked the agent quotes this and says so. With no day left to book it is today's price.
+        private static int LowestFare(Trip trip, bool first, TravelCompanion? companion, bool insured)
+        {
+            int count = FlightRules.Days(TimeHelper.CurrentDay, Holidays.MinuteOfDay, trip.Departures, DayList);
+            int best = count > 0 ? int.MaxValue : Host.Price(trip, first, companion, insured, true);
+            for (int i = 0; i < count; i++)
+            {
+                best = Mathf.Min(best, Host.Price(trip, DayList[i], first, companion, insured, true));
+            }
+            return best;
+        }
+
         // The season of a day in the agent's words, as the trips' own pitch has it.
         private static string SeasonWords(Trip trip, int day)
         {
@@ -73,7 +86,10 @@ namespace RealLifeOverhaul
             }
             else
             {
-                line = TravelText.T("reallife_travel_flight_day_choose", "day", TravelText.DayLabel(day), "trip", TravelText.T(trip.NameKey));
+                int rise = Host.ChooseQuote(day);
+                line = rise > 0
+                    ? TravelText.T("reallife_travel_flight_day_choose_rise", "day", TravelText.DayLabel(day), "trip", TravelText.T(trip.NameKey), "fee", TravelText.Money(rise)) + SeasonWords(trip, day)
+                    : TravelText.T("reallife_travel_flight_day_choose", "day", TravelText.DayLabel(day), "trip", TravelText.T(trip.NameKey));
             }
             return new DialogEntry
             {
@@ -127,9 +143,15 @@ namespace RealLifeOverhaul
                 entry.ConfirmTextOverride = "reallife_travel_agent_change_for".Localize(new { price = TravelText.Money(fee) });
                 return entry.Pays(DialogButton.Confirm, "reallife_ui_dialog_cost_now", "amount", TravelText.Money(fee));
             }
-            entry.ConfirmTextOverride = "reallife_travel_agent_that_one".Localize();
             entry.OnConfirm = () => ChooseThis(trip, day, minute);
-            return entry;
+            int dearer = Host.ChooseQuote(day);
+            if (dearer <= 0)
+            {
+                entry.ConfirmTextOverride = "reallife_travel_agent_that_one".Localize();
+                return entry;
+            }
+            entry.ConfirmTextOverride = "reallife_travel_agent_choose_for".Localize(new { price = TravelText.Money(dearer) });
+            return entry.Pays(DialogButton.Confirm, "reallife_ui_dialog_cost_now", "amount", TravelText.Money(dearer));
         }
 
         private static DialogEntry BookFlight(FlightPick pick, int day, int minute)

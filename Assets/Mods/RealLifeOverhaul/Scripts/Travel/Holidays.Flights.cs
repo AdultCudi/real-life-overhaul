@@ -98,12 +98,21 @@ namespace RealLifeOverhaul
         /// <summary>What moving the held flight to another costs: the fee, and the rise in the fare inside it.</summary>
         public int ChangeQuote(int day, int minute, out int rise)
         {
-            rise = Mathf.Max(TicketFare(day) - TicketFare(TravelState.FlightDay), 0);
+            rise = FlightRules.FareRise(TicketFare(day), TicketFare(TravelState.FlightDay));
             bool early = FlightRules.ChangeIsEarly(FlightAbs, (int)GameCalendar.Clock, TravelState.FlightMissed);
             return FlightRules.ChangeFee(TravelState.TicketPaid, TravelState.TicketInsured, early, rise);
         }
 
-        /// <summary>A ticket with no flight (bought before flights, or with them off) is given one, free and once.</summary>
+        /// <summary>
+        /// What giving a ticket with no flight one on that day costs: the rise in the fare from the day the ticket was bought for to the flight's day
+        /// (the fare is that of the season of the day), at today's prices, and nothing when the new day's fare is the same or lower: a fall is never refunded.
+        /// </summary>
+        public int ChooseQuote(int day)
+        {
+            return TravelState.TicketDay > 0 ? FlightRules.FareRise(TicketFare(day), TicketFare(TravelState.TicketDay)) : 0;
+        }
+
+        /// <summary>A ticket with no flight (bought before flights, or with them off) is given one, once, for the rise in the fare if its day is dearer.</summary>
         public bool ChooseFlight(int day, int minute, out string failKey)
         {
             failKey = null;
@@ -113,8 +122,15 @@ namespace RealLifeOverhaul
                 failKey = "reallife_travel_flight_gone";
                 return false;
             }
+            int rise = ChooseQuote(day);
+            if (rise > 0 && !TravelEffects.Pay(rise, "reallife_transaction_holiday_change"))
+            {
+                failKey = "reallife_travel_agent_no_money";
+                return false;
+            }
+            TravelState.TicketPaid += rise;   // the fare is now the dearer one: it is what a refund is a share of
             PutFlight(day, minute);
-            _director.Log("Travel: a flight was chosen for " + trip.Id + " on day " + day + " at " + TravelText.Clock(minute) + ".");
+            _director.Log("Travel: a flight was chosen for " + trip.Id + " on day " + day + " at " + TravelText.Clock(minute) + " (fare rise " + rise + ").");
             return true;
         }
 
@@ -177,7 +193,8 @@ namespace RealLifeOverhaul
                 { "open", TravelText.Clock(FlightRules.OpensAt(flight)) },
                 { "close", TravelText.Clock(FlightRules.ClosesAt(flight)) },
                 { "metres", TravelText.Number(Terminals.Metres(gate, player)) },
-                { "fee", TravelText.Money(FlightRules.ChangeFee(TravelState.TicketPaid, TravelState.TicketInsured, false, 0)) }
+                { "fee", TravelText.Money(FlightRules.ChangeFee(TravelState.TicketPaid, TravelState.TicketInsured, false, 0)) },   // before any rise in the fare of the day picked: the texts say so
+                { "ring", TravelText.RingMe() }
             };
             if (stage == FlightRules.StageHead)
             {
@@ -250,7 +267,7 @@ namespace RealLifeOverhaul
             FlightWindow window = FlightRules.Window(flight, (int)GameCalendar.Clock);
             if (TravelState.FlightMissed || window == FlightWindow.Closed)
             {
-                why = TravelText.T("reallife_travel_checkin_closed", "trip", TravelText.T(trip.NameKey));
+                why = TravelText.T("reallife_travel_checkin_closed", "trip", TravelText.T(trip.NameKey), "ring", TravelText.Ring());
                 return false;
             }
             if (window == FlightWindow.Early)

@@ -114,9 +114,15 @@ namespace RealLifeOverhaul
             }
             Trip trip = Offers[index];
             TravelSeason season = TravelCatalogue.Season(TimeHelper.CurrentDay);
-            string pitch = TravelText.T(trip.PitchKey, "days", TravelText.Number(trip.Days), "price", TravelText.Money(Host.Price(trip, false, false, false, true)),
-                "first", TravelText.Money(Host.Price(trip, true, false, false, true)));
-            if (season == trip.Peak)
+            bool gated = Host.Gated(trip);   // its fare is that of the day it flies, so the pitch quotes the lowest of the days on offer
+            int economy = gated ? LowestFare(trip, false, null, false) : Host.Price(trip, false, false, false, true);
+            int firstClass = gated ? LowestFare(trip, true, null, false) : Host.Price(trip, true, false, false, true);
+            string pitch = TravelText.T(trip.PitchKey, "days", TravelText.Number(trip.Days), "price", TravelText.Money(economy), "first", TravelText.Money(firstClass));
+            if (gated)
+            {
+                pitch += " " + TravelText.T("reallife_travel_agent_fare_by_day");
+            }
+            else if (season == trip.Peak)
             {
                 pitch += " " + TravelText.T("reallife_travel_agent_peak");
             }
@@ -148,7 +154,8 @@ namespace RealLifeOverhaul
             bool first = extras ? how >= 2 : how == 1;
             bool insured = extras && how % 2 == 1;
             TravelCompanion? companion = who > 0 ? Companions[who - 1] : (TravelCompanion?)null;
-            int price = Host.Price(trip, first, companion, insured, true);
+            bool gated = Host.Gated(trip);
+            int price = gated ? LowestFare(trip, first, companion, insured) : Host.Price(trip, first, companion, insured, true);
             string line = TravelText.T(first ? "reallife_travel_agent_option_first" : "reallife_travel_agent_option_economy",
                 "trip", TravelText.T(trip.NameKey), "price", TravelText.Money(price));
             if (companion.HasValue && companion.Value.IsFamily)
@@ -165,8 +172,12 @@ namespace RealLifeOverhaul
             {
                 line += " " + TravelText.T(insured ? "reallife_travel_agent_option_insured" : "reallife_travel_agent_option_uninsured");
             }
+            if (gated)
+            {
+                line += " " + TravelText.T("reallife_travel_agent_fare_by_day");   // the figure above is the lowest day's: the fare taken is that of the day picked
+            }
             line += " " + Host.AbsenceWarning(trip.Days);
-            if (Host.Gated(trip))
+            if (gated)
             {
                 // A trip that leaves from the airport or the harbour is paid for on the page of its day and hour, at that day's fare.
                 return new DialogEntry

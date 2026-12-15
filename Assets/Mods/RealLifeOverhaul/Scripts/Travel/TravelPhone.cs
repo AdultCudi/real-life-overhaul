@@ -18,6 +18,9 @@ namespace RealLifeOverhaul
         /// <summary>The travel agent's contact once it is registered this session, who texts the flight's messages; null before the first visit to an agency.</summary>
         public static Contact Agent { get; private set; }
 
+        /// <summary>Whether there is a contact to ring about a ticket. With phone contacts off, or no agency visited yet, the only way to move or choose a flight is the agency's door.</summary>
+        public static bool CanRing => Agent != null && Settings.PhoneContacts && Settings.Holidays;
+
         public static void Setup()
         {
             Agent = null;   // found again below: another save has its own contacts
@@ -159,12 +162,12 @@ namespace RealLifeOverhaul
             string gate = TravelText.T(Terminals.NameKeyOf(trip.Gate));
             if (!TravelState.HasFlight)
             {
-                return TravelText.T("reallife_travel_trips_flight_none", "gate", gate);
+                return TravelText.T("reallife_travel_trips_flight_none", "gate", gate, "ring", TravelText.Ring());
             }
             int flight = Holidays.FlightAbs;
             string when = TravelText.When(TravelState.FlightDay, TravelState.FlightMinute);
             return TravelState.FlightMissed
-                ? TravelText.T("reallife_travel_trips_flight_missed", "when", when, "gate", gate)
+                ? TravelText.T("reallife_travel_trips_flight_missed", "when", when, "gate", gate, "ring", TravelText.Ring())
                 : TravelText.T("reallife_travel_trips_flight", "when", when, "gate", gate, "open", TravelText.Clock(FlightRules.OpensAt(flight)),
                     "close", TravelText.Clock(FlightRules.ClosesAt(flight)));
         }

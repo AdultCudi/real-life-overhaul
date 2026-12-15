@@ -21,7 +21,8 @@ namespace RealLifeOverhaul
     /// <summary>
     /// The game's airport and harbour, found for the flights. The game has both as scenery in the Hamptons (the terminal hall and the
     /// yacht club) with a taxi destination on each (<c>Buildings.TaxiDestinationData</c>, a key for the name and a district), and
-    /// its taxi puts the rider down at <c>GetNavMeshTargetPosition()</c>: that point is where the player checks in. Found once a city
+    /// its taxi puts the rider down at <c>GetNavMeshTargetPosition()</c> of the entity on the same object (the airport's
+    /// <c>TaxiDestinationController</c>, the yacht club's <c>ViewBlockingEntity</c>): that point is where the player checks in. Found once a city
     /// load behind the loading screen (<see cref="ScenePrewarm"/>), by the key of the name and the district, the lowest by position
     /// when a game update adds a second, so every machine takes the same one (RLO-DLC-004: found again at every load). With no
     /// destination found the flights stand down and every trip sets off as before. This is the one file that reads the game's
@@ -176,7 +177,9 @@ namespace RealLifeOverhaul
         {
             fromGame = false;
             Vector3 centre = data.transform.position;
-            TaxiDestinationController controller = data.GetComponent<TaxiDestinationController>();
+            // The airport's destination carries a TaxiDestinationController, the yacht club's a ViewBlockingEntity: both are the game's EntityController,
+            // whose first navigation target is where its taxi puts the rider down (the yacht club's is its own NavMeshTarget, 22 m from the building).
+            EntityController controller = data.GetComponent<EntityController>();
             if (controller != null && Target(controller, out at) && (at - centre).sqrMagnitude < Plausible * Plausible)
             {
                 fromGame = true;
