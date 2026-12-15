@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using RealLifeOverhaul.Family;
 
 // The family's texts written at night are kept for the morning. They were kept only in memory, so a save and quit at night
@@ -83,8 +84,23 @@ internal static partial class Program
         string load = MemberText(state, "public static void Load()");
         int chore = save.IndexOf("public int ChoreAskStamp;", StringComparison.Ordinal);
         int kept = save.IndexOf("public List<HeldText> Held = new List<HeldText>();", StringComparison.Ordinal);
-        Check(chore > 0 && kept > chore && save.IndexOf("public ", kept + 10, StringComparison.Ordinal) < 0 && load.Contains("S.Held = HeldTextRules.Tidy(S.Held);"),
-            "family held texts: they are the last field of the family's save, so an older save loads, and a load sets them right");
+        // The writer keeps the fields in the order they were declared and the reader finds each by its name, so an older save loads when what was added
+        // after the held texts, the school run's last told day and the day out's last ask, each a bare whole number with no value of its own, reads 0 for
+        // the save that has none of them: the live 1.0.49 save (no held texts, no new fields), one with the held texts and none of the new fields, and one
+        // of this branch (all three). Anything else declared after them, a list or a field that starts at a figure but 0, would load an older save wrong.
+        string afterHeld = kept > 0 ? save.Substring(kept + "public List<HeldText> Held = new List<HeldText>();".Length) : string.Empty;
+        MatchCollection appended = Regex.Matches(afterHeld, @"public\s+(\S+)\s+(\w+)\s*(;|=)");
+        var appendedNames = new List<string>();
+        bool bareWholeNumbers = appended.Count > 0;
+        foreach (Match m in appended)
+        {
+            appendedNames.Add(m.Groups[2].Value);
+            bareWholeNumbers &= m.Groups[1].Value == "int" && m.Groups[3].Value == ";";
+        }
+        Check(chore > 0 && kept > chore && bareWholeNumbers && appendedNames.Contains("LastRideTold") && appendedNames.Contains("OutingNudgeDay")
+              && RealLifeOverhaul.Family.SchoolRideRules.TellToday(5, 0) && RealLifeOverhaul.Family.OutingRules.Since(0, 5) == -1 && !state.Contains("Version = 2")
+              && load.Contains("S.Held = HeldTextRules.Tidy(S.Held);"),
+            "family held texts: they are declared after the family's older fields and only bare whole numbers follow them, 0 being never for each, so an older save loads, and a load sets them right");
         string text = ModSource(@"Family\FamilyText.cs");
         string message = MemberText(text, "public static void Message(Contact contact, string key, in Args a, bool notify = true)");
         string send = MemberText(text, "public static void SendHeld()");

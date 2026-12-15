@@ -43712,5 +43712,6 @@
   "reallife_hold_ov_dissolved": "The group was dissolved because no new seat was signed in time. Your businesses are as they were and the startups you hold stay held. Meet the requirements again and sign the incorporation to bring them together.",
   "reallife_hold_sign_startup_held_plain": "You bought {name} out for {price}. You hold it outright. It pays {dividend} every {days} days. The advisers took {fee}.",
   "reallife_hold_desk_board_early_cash": "You do not have the cash for the integrate course. Choose another course, or come back with more cash.",
-  "reallife_hold_desk_sign_early_cash": "You do not have the cash for the price and the town hall together. Sign without the hall, or come back with more cash."
+  "reallife_hold_desk_sign_early_cash": "You do not have the cash for the price and the town hall together. Sign without the hall, or come back with more cash.",
+  "reallife_family_do_kids_trip": "Thinking of a family trip? The travel agency books you and the children, at a price for each, and the children come home closer to you."
 }

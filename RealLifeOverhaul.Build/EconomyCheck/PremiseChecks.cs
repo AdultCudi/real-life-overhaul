@@ -570,6 +570,8 @@ internal static partial class Program
         new[] { "reallife_family_no_lives_in", "partner", "a refusal that says the partner must live in first" },
         new[] { "reallife_family_car_released", "partner", "about a car the player gave their partner" },
         new[] { "reallife_family_car_returned", "partner", "sent when a break-up or a divorce gives back the car the player gave their partner" },
+        new[] { "reallife_family_do_trip", "partner", "the family trip's offer in the phone menu: this wording only while the player is together with a partner (FamilyState.Together, as FamilyApi.HolidayFamily gives the partner); a single parent gets reallife_family_do_kids_trip, which names none" },
+        new[] { "reallife_family_ride_no_child", "children", "the refusal of an options page school run test button when no child is at school (Children.OldestSchooled is null): it says none is, which is true of somebody with no children at all" },
         new[] { "reallife_family_page_budget_in", "partner", "the household budget's row" },
         new[] { "reallife_family_errand_adopt_meet", "children", "the adoption's errand" },
         new[] { "reallife_family_prompt_adopt_meet", "children", "the adoption's prompt" },
