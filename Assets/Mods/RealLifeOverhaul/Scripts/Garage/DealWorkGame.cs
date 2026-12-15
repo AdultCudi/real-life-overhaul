@@ -50,7 +50,7 @@ namespace RealLifeOverhaul
             {
                 return true;
             }
-            if (_failed || !DealWork.Active)
+            if (_failed || !GarageDirector.Working)   // made even with the option off, asleep: a button added after the kit has hidden the panel would stand over it
             {
                 return false;
             }
