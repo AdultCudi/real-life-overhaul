@@ -52,11 +52,18 @@ namespace RealLifeOverhaul.Exchange
             BuildingRegistration r = b.buildingRegistration;
             string filed = SpecialBuildings.FiledAt(b);
             string reserved = SpecialBuildings.ReservedFor(info.StreetName, info.StreetNumber);
-            bool other = (filed != null && filed != ExchangeCatalogue.HomeId) || (reserved != null && reserved != ExchangeCatalogue.HomeId);
+            bool other = (filed != null && filed != ExchangeCatalogue.HomeId) || (reserved != null && reserved != ExchangeCatalogue.HomeId) || IsHeadOffice(info);
             bool noBusiness = r != null && ExchangeRules.NoBusinessIn(r.businessTypeName, r.RentedByPlayer, r.BuildingOwnedByPlayer, r.businessOwnerRivalId);
             bool layout = r == null || !string.IsNullOrEmpty(r.Layout);   // a layout left behind would have the game look for it inside, and go back out
             return ExchangeRules.Serves(info.BuildingType, door, GameMembers.Fenced(info) || GameDlc.Gated(b), info.SpecialService != null || info.IsHamptonsHouse(),
                 Offices.Conversions.Holds(info), SpecialBuildings.Players(b), noBusiness, layout, other);
+        }
+
+        // A rival's head office is the rival's place (their door, their office hours): the house is never filed in it.
+        private static bool IsHeadOffice(Building info)
+        {
+            Func<string, int, bool> head = ExchangeBridges.HeadOffice;
+            return head != null && head(info.StreetName, info.StreetNumber);
         }
 
         /// <summary>What kept the building at the address from holding the house, in words for the log; null when nothing does.</summary>
@@ -74,6 +81,10 @@ namespace RealLifeOverhaul.Exchange
             if (r != null && !ExchangeRules.NoBusinessIn(r.businessTypeName, false, false, r.businessOwnerRivalId))
             {
                 return "a business has opened in it (" + (r.businessTypeName ?? "?") + ")";
+            }
+            if (IsHeadOffice(b.building))
+            {
+                return "it is a rival's head office";
             }
             return Serves(b) ? null : "it is not an office with a door for the house";
         }

@@ -604,6 +604,9 @@ internal static partial class Program
             oneGame &= !text.Contains("CityManager") && !text.Contains("PlayerHelper") && !text.Contains("SaveGameManager") && !text.Contains("JobSpots") && !text.Contains("ConstructionGame");
         }
         Check(oneGame, "exchange house layering: the city, the door's front, the player and the game's destination are read in ExchangeGame alone");
+        Check(game.Contains("|| IsHeadOffice(info);") && game.Contains("ExchangeBridges.HeadOffice") && game.Contains("IsHeadOffice(b.building)") && bridges.Contains("public static Func<string, int, bool> HeadOffice;")
+              && links.Contains("ExchangeBridges.HeadOffice =") && Read(@"RivalsSeen\SeenDirector.Head.cs").Contains("public bool IsHead(string street, int number)"),
+            "exchange house and rivals' head offices: a building that is a rival's head office never holds the house (the permanent one or a fallback), read through a bridge the Exchange folder names no rival of");
         Check(director.Contains("Guard.For(\"exchange_house\", \"ExchangeDirector\"") && director.Contains("HotSpots.Time(HotUpdate)") && director.Contains("Guard.Fail(FrameGuard, e, this)")
               && director.Contains("if (FrameGuard.Off)") && director.Contains("Time.unscaledTime >= _nextSecond"),
             "exchange house layering: the director's Update is guarded, timed, and costs one comparison of the clock a frame");

@@ -270,6 +270,8 @@ internal static partial class Program
               && !shown.Contains("FindObject"),
             "head offices: the game's own Rivals app writes the head office row for the rival already selected when its page is first shown, once an opening and on the one-second look, as well as on the event of a click");
         string game = ModSource(@"RivalsSeen\SeenGame.cs"), map = ModSource(@"RivalsSeen\SeenMap.cs"), head = ModSource(@"RivalsSeen\SeenDirector.Head.cs"), dir = ModSource(@"RivalsSeen\SeenDirector.cs");
+        Check(head.Contains("&& !HeldByMod(key)") && head.Contains("SpecialBuildings.Holds(key.Substring(0, cut), number)"),
+            "head offices: a head office whose building a feature of the mod has since filed or reserved (the Exchange House) is let go and chosen again elsewhere");
         Check(game.Contains("SpecialBuildings.Holds(c)") && game.Contains("SpecialBuildings.TakenBy(r) != null") && game.Contains("SpecialBuildings.Players(r)") && game.Contains("GoingPublic.Mine(r)") && game.Contains("GameDlc.Open("),
             "head offices: an office the mod keeps, one the player has, one of another player's in a Going Public session and one a DLC keeps are never a rival's head office");
         Check(game.Contains("(!business && !Table.IsHead(office))"), "head offices: a head office is found in the city's table with no business in it, any other office only as before");
