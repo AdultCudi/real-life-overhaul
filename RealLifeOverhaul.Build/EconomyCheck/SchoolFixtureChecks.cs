@@ -371,6 +371,8 @@ internal static partial class Program
             "schools fixture sources: the match day's notice names the ground, the campus's own name");
         Check(Regex.IsMatch(game, @"internal bool Sitting\s*\{\s*get\s*\{[\s\S]*?_skip\.Open && _skip\.Shown[\s\S]*?dropped\.Close\(true\);"),
             "schools fixture sources: a half the game's panel dropped without a word is settled and let go (Open and Shown, as the jobs' clocks ask), so the match is never held for ever");
+        Check(Regex.IsMatch(main, @"private static void Load\(\)[\s\S]*?FixtureStop\(""a save was read""\)[\s\S]*?_toldKey = -1;"),
+            "schools fixture sources: reading a save puts away the match, panel and marker of the save before, and tells the day's match notice afresh");
         Check(Regex.IsMatch(ModSource(@"World\NearbyInteraction.cs"), @"Schools\.SchoolsDirector\.TakesInteractKey") && director.Contains("public static bool TakesInteractKey"),
             "schools fixture sources: the mod's own interact key stands aside while the touchline's panel is up");
         Check(tests.Contains("\"Schools check (match)") && guide.Contains("\"Schools check (match)\"") && campus.Contains("\"Schools check (touchline)") && director.Contains("\"Schools check (match)"),

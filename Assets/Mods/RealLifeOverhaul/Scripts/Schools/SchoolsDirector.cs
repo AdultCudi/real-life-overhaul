@@ -187,6 +187,11 @@ namespace RealLifeOverhaul.Schools
             _save = save;
             _loaded = true;
             _sportKey = 0;
+            Instance?.FixtureStop("a save was read");   // a match, its panel and its marker of the save before are not this save's
+            if (Instance != null)
+            {
+                Instance._toldKey = -1;   // the day's notice of a match is told again in this save
+            }
             _state.SportOn = Settings.SchoolSport;
             Logger?.Info("Schools: " + (_unread ? "this save's line cannot be read (a later version's, or damaged): kept as it is, and nothing moves"
                 : version > 0 ? "read (line version " + version + "): " + Describe() : "a new save for the schools: Birchwood School opens on the next day's pass") + ".");
