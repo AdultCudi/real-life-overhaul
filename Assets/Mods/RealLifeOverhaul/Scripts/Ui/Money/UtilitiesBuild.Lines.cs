@@ -44,7 +44,7 @@ namespace RealLifeOverhaul.Ui
                 },
                 Rows = rows, RowCount = rows.Length, Selected = rows.Length > 0 ? Math.Max(0, Math.Min(rows.Length - 1, v.Line)) : -1,
                 EmptyTitle = w.T("reallife_net_lines_empty_title", "No line tenders yet"),
-                EmptyBody = w.T("reallife_net_lines_empty", "No line tenders yet. A cloud firm puts one out every few weeks, and they show here."),
+                EmptyBody = w.T("reallife_net_lines_empty", "No line tenders yet. They show here once a cloud firm puts one out, if Competing line providers is on."),
                 EmptyIcon = UiIcon.Handshake
             };
             m.LinesCard = LinesCard(l, rows.Length > 0 ? list[m.LinesTable.Selected] : null, w);
