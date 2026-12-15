@@ -199,8 +199,10 @@ namespace RealLifeOverhaul.Family
             Ride after = SchoolRideRules.Next(ride);
             if (!allowed)
             {
-                string why = ride == Ride.Driver ? "reallife_family_ride_offer_driver_no" : c.Age < SchoolRideRules.BusFrom ? "reallife_family_ride_offer_bus_young" : "reallife_family_ride_offer_bus_far";
-                return FamilyTalk.Either(FamilyText.Say(why, a), "reallife_family_plan_other", () => RideStep(child, after), "reallife_family_menu_back", () => FamilyPhone.FamilyMenu(0));
+                string why = ride == Ride.Driver ? "reallife_family_ride_offer_driver_no"
+                    : c.Age < SchoolRideRules.BusFrom ? "reallife_family_ride_offer_bus_young" : "reallife_family_ride_offer_bus_far";
+                return FamilyTalk.Either(FamilyText.Say(why, a), "reallife_family_plan_other", () => RideStep(child, after),
+                    "reallife_family_menu_back", () => FamilyPhone.FamilyMenu(0));
             }
             string key = ride == Ride.Driver ? "reallife_family_ride_offer_driver" : ride == Ride.Bus ? "reallife_family_ride_offer_bus" : "reallife_family_ride_offer_you";
             DialogEntry offer = FamilyTalk.Either(FamilyText.Say(key, a), "reallife_family_plan_choose", () =>
@@ -209,7 +211,9 @@ namespace RealLifeOverhaul.Family
                 return FamilyTalk.Close("reallife_family_ride_set", Args.Us.Kid(c.Name).With(FamilyText.T(RideName(ride))));
             }, "reallife_family_plan_other", () => RideStep(child, after));
             return ride == Ride.Bus
-                ? offer.Pays(DialogButton.Confirm, "reallife_ui_dialog_cost_week", "amount", FamilyText.Money(SchoolRideRules.WeekFare(FamilyBalance.BusFarePerDay, 1f)))   // the week's fares for one child
+                // the week's fares for one child
+                ? offer.Pays(DialogButton.Confirm, "reallife_ui_dialog_cost_week", "amount",
+                    FamilyText.Money(SchoolRideRules.WeekFare(FamilyBalance.BusFarePerDay, 1f)))
                 : offer;
         }
 
