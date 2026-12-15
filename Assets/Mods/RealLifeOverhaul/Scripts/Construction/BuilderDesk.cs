@@ -271,7 +271,7 @@ namespace RealLifeOverhaul.Construction
             }
             string text = ConstructionText.Fill("reallife_bld_desk_firm_hello", "builder", Builder(r), "crews", ConstructionText.N(BuildCatalogue.RivalCrews[r]), "floors",
                 ConstructionText.N(LevelRules.FloorsOf(d.RivalLevel(r))), "keep", ConstructionText.Money(AbsorbRules.KeepDay(BuildCatalogue.RivalCrews[r], ConstructionGame.Prices)));
-            if (FrontDeskRules.ArmReady(d.State.Projects, out int project) && d.HireBlock(d.State.Project(project)) == null)
+            if (FrontDeskRules.ArmReady(d.State.Projects, out int project))
             {
                 return Page(PlanningCall.Join(text, ConstructionText.T("reallife_bld_desk_arm_ready", "project", d.ProjectName(d.State.Project(project)))),
                     "reallife_bld_desk_ask_give", () => ArmQuote(project), "reallife_bld_desk_ask_about", About);
