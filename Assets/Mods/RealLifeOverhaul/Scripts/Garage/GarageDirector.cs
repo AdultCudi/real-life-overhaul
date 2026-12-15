@@ -37,6 +37,15 @@ namespace RealLifeOverhaul
 
         public GarageShop Shop => _shop;
 
+        /// <summary>Asks for the walk that puts builds on the player's cars at the next frame, not at the next second (a car just bought with work ordered).</summary>
+        public static void WalkNow()
+        {
+            if (Instance != null)
+            {
+                Instance._nextSlow = 0f;
+            }
+        }
+
         public TwoWheelers Bikes => _bikes;
 
         /// <summary>True while a bike place's panel has the interact key: the mod's own key then does nothing else.</summary>
@@ -60,6 +69,8 @@ namespace RealLifeOverhaul
             gameObject.AddComponent<GarageTuning>();
             GarageSaleGame.Logger = Logger;
             RoofCargoGame.Logger = Logger;
+            DealWork.Logger = Logger;
+            DealWorkGame.Logger = Logger;
             GarageSaleGame.Start();
         }
 
@@ -123,6 +134,7 @@ namespace RealLifeOverhaul
 
                         }
                         _shop.Tick(gm);
+                        DealWork.Tick(gm);   // one null comparison with no order; an order made at the game's dealership is followed here
                         _bikes.Quick(gm);
                         GarageSummary.Tick(gm);
                     }
@@ -186,6 +198,7 @@ namespace RealLifeOverhaul
                 roofInstances = RoofCargoGame.AlignInstances(save);   // every vehicle of the save, in the world or not, the builds read
             }
             RoofCargoGame.Texts();
+            DealWorkGame.Install();   // the game's purchase panel gets its Custom work button, once per city (a few null checks each second until it is there)
 
             // With the Garage off the walk only takes builds off, and stops once every car is at the off stamp.
             List<VehicleController> all = on || stamp != _offStamp ? VehicleHelper.AllPlayerVehicles : null;
@@ -344,6 +357,14 @@ namespace RealLifeOverhaul
             GarageDirector director = Instance;
             try
             {
+                DealWorkGame.Remove();   // an order dropped, the showcase as the game made it, the purchase panel without its button
+            }
+            catch (Exception e)
+            {
+                Logger?.Error(e);
+            }
+            try
+            {
                 if (director != null && director._shop != null && director._shop.IsOpen)
                 {
                     director._shop.Close(false);
@@ -381,6 +402,7 @@ namespace RealLifeOverhaul
         {
             try
             {
+                DealWorkGame.Remove();
                 _shop.Dispose();
                 GarageSummary.Close();
                 if (leaving)

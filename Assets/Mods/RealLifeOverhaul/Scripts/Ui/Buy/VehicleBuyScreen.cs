@@ -123,6 +123,13 @@ namespace RealLifeOverhaul.Ui
                     return Again(UiWidgets.Press(BuyKits.Get<Button>(GameContract.CarBuy, _ui)));
                 case UiVehicleBuy.CancelCommand:
                     return Again(UiWidgets.Press(BuyKits.Get<Button>(GameContract.CarCancel, _ui)));
+                case UiVehicleBuy.WorkCommand:
+                    if (!DealWork.Offering(BuyKits.Get<IPurchasableAsset>(GameContract.CarAsset, _ui)) || PurchaseVehicleUI.IsShowcaseAnimationRunning)
+                    {
+                        return false;
+                    }
+                    DealWorkGame.Clicked();   // the shop's pages for the order, as the game's own panel's button opens them
+                    return Again(true);
                 case UiVehicleBuy.LotCommand:
                     return Walk(arg);
             }
@@ -279,6 +286,11 @@ namespace RealLifeOverhaul.Ui
             _m.Cancel = cancel != null && cancel.gameObject.activeSelf ? BuyKits.Words(cancel) : null;
             _m.CancelEnabled = cancel != null && cancel.interactable;
             _sb.Append(_m.Buy).Append(_m.BuyEnabled).Append(_m.Cancel).Append(_m.CancelEnabled);
+            bool work = DealWork.Offering(asset);   // work ordered with the car (Garage/DealWork): a button and a line of what is ordered
+            _m.Work = work ? DealWork.ButtonWords() : null;
+            _m.WorkLine = work ? DealWork.LineWords() : null;
+            _m.WorkEnabled = work && !PurchaseVehicleUI.IsShowcaseAnimationRunning;
+            _sb.Append('|').Append(_m.Work).Append(_m.WorkLine).Append(_m.WorkEnabled);
             return _sb.ToString();
         }
 

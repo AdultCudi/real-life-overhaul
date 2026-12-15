@@ -25,7 +25,7 @@ namespace RealLifeOverhaul.Ui
 
     /// <summary>
     /// What the garage strip makes of a Garage list's rows: which row is the shop's one main action (Pay, or Done when the
-    /// bill is nothing), which opens a page, which is the way back, which is the option the cart holds, and which is a plain
+    /// bill is nothing, or Keep for an order made with a car), which opens a page, which is the way back, which is the option the cart holds, and which is a plain
     /// button; and the lines of the headline's band. The words are the list's own, the buttons' the keys the list gave them,
     /// so the strip says what the old window said. Game-free. Cost: a card a row, once a change.
     /// </summary>
@@ -33,6 +33,7 @@ namespace RealLifeOverhaul.Ui
     {
         public const string PayKey = "reallife_garage_list_pay";
         public const string DoneKey = "reallife_customshop_done";
+        public const string KeepKey = "reallife_dealwork_list_keep";   // an order's first row: keep what was chosen for the car being bought
         public const string BackKey = "reallife_garage_list_back";
         public const string ChosenKey = "reallife_garage_list_chosen";
         public const string ChooseKey = "reallife_garage_list_choose";
@@ -56,7 +57,7 @@ namespace RealLifeOverhaul.Ui
             string key = row.ButtonKey;
             if (kind == UiGarageKind.Shop && key != null)
             {
-                if (key == PayKey || key == DoneKey)
+                if (key == PayKey || key == DoneKey || key == KeepKey)
                 {
                     card.Main = true;
                 }

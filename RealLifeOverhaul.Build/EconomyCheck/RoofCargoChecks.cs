@@ -279,7 +279,7 @@ internal static partial class Program
         string pay = Block(shop, "private void Pay()");
         Check(InOrder(pay, "_saved.RoofCargo && !_cart.RoofCargo && !CanTakeBoxesOff(car)", "reallife_garage_roof_full", "return;", "int bill = Bill();", "Crime.Pay(bill"),
             "roof cargo source: paying refuses taking boxes off a car holding too much before anything is paid, with the notice");
-        Check(Block(shop, "public static GarageBuild RandomBuild(VehicleController car)").Contains("build.RoofCargo = build.Rack && RoofCargoGame.Offered && GarageFit.Roof(type, kind,"),
+        Check(Block(shop, "public static GarageBuild RandomBuild(string type, CarKind kind)").Contains("build.RoofCargo = build.Rack && RoofCargoGame.Offered && GarageFit.Roof(type, kind,"),
             "roof cargo source: the free test build gets boxes only where they fit");
         Check(car.Contains("bool roof = build.RoofCargo && build.Rack && RoofCargoGame.On;") && car.Contains("roof != _partRoof") && car.Contains("Modelled(\"car_roof_box\", root, new Vector3(0f, box.Y, box.Z)")
               && car.Contains("\"Roof box lid\"") && car.Contains("_partSpoiler = _partRack = _partBar = _partRoof = false;"),
@@ -292,7 +292,7 @@ internal static partial class Program
         Check(mod.Contains(".AddToggle(Settings.GarageRoofCargoId, \"reallife_garage_roof_cargo\", Settings.GarageRoofCargo,") && mod.Contains("\"reallife_garage_test_roof\", () => GarageDirector.Instance?.TestRoofBoxes()")
               && mod.Contains("\"reallife_garage_test_roof_save\", () => GarageDirector.Instance?.TestRoofSave()") && mod.Contains("\"reallife_garage_test_roof_off\", () => GarageDirector.Instance?.TestRoofOff()"),
             "roof cargo source: the option is a toggle on the options page with its three test buttons");
-        Check(ModSource(@"Meta\OptionsTree.cs").Contains("\"garage_mod_cars\", \"garage_roof_cargo\")") && ModSource(@"Meta\FeatureList.Life.cs").Contains("Settings.GarageModCarsId, Settings.GarageRoofCargoId)")
+        Check(ModSource(@"Meta\OptionsTree.cs").Contains("\"garage_mod_cars\", \"garage_roof_cargo\"") && ModSource(@"Meta\FeatureList.Life.cs").Contains("Settings.GarageModCarsId, Settings.GarageRoofCargoId")
               && ModSource(@"Meta\FeatureList.Life.cs").Contains(".Fact(\"roof_cargo_extra\"") && ModSource(@"Meta\FeatureList.Life.cs").Contains(".Fact(\"roof_cargo_price\""),
             "roof cargo source: the options tree, the feature list and the Guide's two facts name the option");
         string tests = ModSource(@"Garage\GarageDirector.Tests.cs");

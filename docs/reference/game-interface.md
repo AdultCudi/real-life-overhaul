@@ -60,6 +60,7 @@ Home, the garage and car ownership are offered the same native way (their sectio
 - the cooking list, the workshop's list, the custom shop, "My vehicles" and a stand's list in the game's list window;
 - three more bars under the game's needs (section 14);
 - a reading in the game's vehicle panel (section 15);
+- a **Custom work** button beside Cancel in the game's vehicle purchase panel, a copy of Cancel made once per city (`Garage/DealWorkGame`), and the shop's pages in the list window beside it;
 - the game's own repair-bay panel with a button more (section 16);
 - its panel over a place at a dock, a stand, a broken-down car and the doctor's desk, and its destination marker (`GameUi.GuideMark`).
 

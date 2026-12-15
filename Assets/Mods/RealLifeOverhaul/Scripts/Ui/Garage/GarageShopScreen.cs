@@ -67,6 +67,10 @@ namespace RealLifeOverhaul.Ui
             }
             _dirty = false;
             _m.Left = ClearOfHud();
+            if (GarageList.Shop != null && GarageList.Shop.IsOrder)
+            {
+                _m.Left += UiVehicleBuy.Width + UiTokens.S4;   // the pages of an order stand right of the purchase panel, which docks top left as the strip does
+            }
             UiGarageStrip.Lay(s, _m, frame, dark, keys);
         }
 

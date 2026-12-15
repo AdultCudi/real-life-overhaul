@@ -29,7 +29,7 @@ namespace RealLifeOverhaul.Ui
                     "reallife_tuning_fig_to100", "reallife_ui_buy_seconds", "reallife_ui_buy_insurance", "reallife_ui_buy_a_month", "reallife_ui_buy_lot", "reallife_ui_buy_carkind_1",
                     "reallife_ui_buy_carkind_2", "reallife_ui_buy_carkind_3", "reallife_ui_buy_carkind_4", "reallife_ui_buy_carkind_5", "reallife_ui_buy_carkind_6",
                     "reallife_ui_buy_carkind_7", "reallife_ui_buy_fuel_use", "reallife_ui_buy_l100", "reallife_ui_buy_mpg",
-                    "reallife_ui_buy_seats"
+                    "reallife_ui_buy_seats", "reallife_dealwork_button", "reallife_dealwork_button_kept", "reallife_dealwork_line_none", "reallife_dealwork_line_kept"
                 }).Switch(UiScreenSwitches.Buy),
                 new UiScreenDef("item_panel", UiTemplate.Hud, "ItemPanelScreen", new[]
                 {
@@ -73,7 +73,7 @@ namespace RealLifeOverhaul.Ui
                     "reallife_ui_prompt_back", "common_cancel", "reallife_garage_list_open", "reallife_garage_list_order", "reallife_garage_list_back", "reallife_garage_list_fit",
                     "reallife_garage_list_remove", "reallife_garage_list_next", "reallife_garage_list_bring", "reallife_garage_summary_show", "reallife_bike_button_buy",
                     "reallife_bike_button_sell", "reallife_tuning_list_read",
-                    "reallife_garage_sounds_rev"
+                    "reallife_garage_sounds_rev", "reallife_dealwork_list_keep"
                 }).Switch(UiScreenSwitches.Buy),
             });
         }

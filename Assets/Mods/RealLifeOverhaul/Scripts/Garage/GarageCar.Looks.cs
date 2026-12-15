@@ -170,7 +170,11 @@ namespace RealLifeOverhaul
             {
                 // The car's own lamps, found once; never the underglow.
                 LightScratch.Clear();
-                _vehicle.GetComponentsInChildren(true, LightScratch);
+                Transform lit = _vehicle != null ? _vehicle.transform : _features != null && _features.lights != null ? _features.lights.transform : null;   // a showcase car: its own lamps only
+                if (lit != null)
+                {
+                    lit.GetComponentsInChildren(true, LightScratch);
+                }
                 if (_glow != null)
                 {
                     LightScratch.Remove(_glow);
@@ -269,7 +273,7 @@ namespace RealLifeOverhaul
                     reach = Mathf.Max(3.5f, (fit.Front - fit.Rear) * 0.5f + 1.2f);
                 }
                 var go = new GameObject("RealLifeOverhaul Underglow");
-                go.transform.SetParent(_vehicle.transform, false);
+                go.transform.SetParent(_root, false);
                 go.transform.localPosition = new Vector3(0f, 0.14f, 0f);
                 _glow = go.AddComponent<Light>();
                 _glow.type = LightType.Point;

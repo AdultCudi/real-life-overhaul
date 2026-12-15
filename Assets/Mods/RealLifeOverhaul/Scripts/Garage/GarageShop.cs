@@ -49,6 +49,7 @@ namespace RealLifeOverhaul
         private bool _baysFound;
 
         private VehicleController _car;
+        private DealOrder _deal;           // set while the shop is open on a car not yet bought: _car stays null (see OpenOrder)
         private GarageCar _fitted;
         private GarageBuild _saved;        // what the car came in with
         private GarageBuild _cart;         // what is on it now
@@ -68,7 +69,7 @@ namespace RealLifeOverhaul
         private readonly System.Text.StringBuilder _info = new System.Text.StringBuilder(320);
         private readonly Action<int> _onPick;
         private readonly Action _onListClosed;
-        private readonly Action _toMain, _toPaint, _toFinish, _toLights, _toBody, _toParts, _toFigures, _pay, _stock, _mix;
+        private readonly Action _toMain, _toPaint, _toFinish, _toLights, _toBody, _toParts, _toFigures, _pay, _stock, _mix, _keep;
         private readonly Action<Color> _onMixing, _onMixed;
         private GameObject _dragArea;
         private string _listClosing;
@@ -94,6 +95,7 @@ namespace RealLifeOverhaul
             _pay = Pay;
             _stock = Stock;
             _mix = MixOpen;
+            _keep = Keep;
             _onMixing = Guard.Wrap<Color>(Mixing);   // the game's colour picker calls them
             _onMixed = Guard.Wrap<Color>(Mixed);
         }
@@ -101,6 +103,12 @@ namespace RealLifeOverhaul
         public bool IsOpen => _open;
 
         public VehicleController Car => _car;
+
+        /// <summary>True while the shop's pages are open for work ordered with a car at the game's dealership (<see cref="OpenOrder"/>): no car, no turntable, no payment.</summary>
+        public bool IsOrder => _deal != null;
+
+        /// <summary>What the open shop has chosen so far: for the showcase car to be shown it again after the player clicked a colour cell.</summary>
+        public GarageBuild Cart => _cart;
 
         /// <summary>What kind of car the model takes a vehicle for (Untouched: not a car the shop works on).</summary>
         public static CarKind KindOf(VehicleController vehicle)
@@ -186,7 +194,8 @@ namespace RealLifeOverhaul
                 return;
             }
             // The test button opens it on foot: the player may walk off.
-            string why = _car == null ? "the car is gone" : !Settings.Garage ? "the Garage was switched off" : _held != null && gm.selectedVehicle != _car ? "the driver left the seat"
+            string why = _deal != null ? OrderWhy()
+                : _car == null ? "the car is gone" : !Settings.Garage ? "the Garage was switched off" : _held != null && gm.selectedVehicle != _car ? "the driver left the seat"
                 : LoadScene.isLoading ? "the city is loading"
                 : _held == null && gm.playerController != null && (gm.playerController.transform.position - _car.transform.position).sqrMagnitude > 30f * 30f ? "the player walked off"
                 : GarageList.MenuUp ? "another screen came up" : null;
@@ -281,7 +290,83 @@ namespace RealLifeOverhaul
             }
         }
 
-        /// <summary>Every way out. <paramref name="keep"/>: the cart has been paid for and is the car's build now.</summary>
+        // Why an order's pages must close, or null: the panel it is for is gone, the option went off, a menu came up.
+        private string OrderWhy()
+        {
+            return !Settings.Garage ? "the Garage was switched off" : !DealWork.Active ? "the option was switched off"
+                : !ReferenceEquals(DealWork.Order, _deal) || !DealWorkGame.Showing(_deal.Asset) ? "the purchase panel was closed"
+                : LoadScene.isLoading ? "the city is loading"
+                : GarageList.MenuUp ? "another screen came up" : null;
+        }
+
+        /// <summary>
+        /// The shop's pages for work ordered with a car not yet bought, at the game's dealership: the same pages and the same prices, priced from a
+        /// stock car, with no turntable and no payment. <paramref name="look"/> is the showcase car wearing the cart (null if it has none). The first
+        /// row keeps the order, which <see cref="DealWork"/> pays once the game has made the car.
+        /// </summary>
+        public bool OpenOrder(DealOrder order, GarageCar look)
+        {
+            if (order == null || !Settings.Garage || LoadScene.isLoading)
+            {
+                return false;
+            }
+            if (_open)
+            {
+                Close(false);
+            }
+            try
+            {
+                _open = true;
+                _deal = order;
+                _car = null;
+                _kind = order.Kind;
+                _fitted = look;
+                _saved = new GarageBuild();     // a car not yet made is stock: the work is priced from there
+                _cart = order.Build.Copy();     // what was kept, so that reopening shows it
+                _cart.Spent = 0;
+                _page = Page.Main;
+                _mixing = false;
+                if (look != null)
+                {
+                    look.Forget();   // the game's colour cells write over the paint: shown again whole
+                }
+                if (GarageList.Take(this, true) == null)
+                {
+                    Logger?.Warn("Garage: the custom shop has no window this session (the game's list could not be copied; a \"Game UI:\" line above says why).");
+                    Close(false);
+                    return false;
+                }
+                Fill();
+                Preview();
+                Logger?.Info("Garage: custom work for the " + order.Type + " opened (" + _kind + ").");
+                if (Meta.Dev.Verbose)
+                {
+                    Logger?.Info("Garage check (dealership order): the shop's pages are open for " + order.Type + " with " + _acts.Count
+                                 + " entries (keep, paint, finish, lights, body, parts, figures, all stock); the showcase "
+                                 + (look == null ? "has no car to show" : DealWorkGame.Draws ? "shows paint, finish, lamps, parts and underglow" : "shows paint, finish and lamps") + ": PASS.");
+                }
+                return true;
+            }
+            catch (Exception e)
+            {
+                Logger?.Warn("Garage: the custom work could not be opened. " + e);
+                Close(false);
+                return false;
+            }
+        }
+
+        // The first row of an order: the cart becomes the order, or, with nothing in it, no order. The list closes and the panel stays.
+        private void Keep()
+        {
+            if (_deal == null)
+            {
+                return;
+            }
+            DealWork.Keep(_cart, Bill());
+            Close(true);
+        }
+
+        /// <summary>Every way out. <paramref name="keep"/>: the cart has been paid for and is the car's build now (for an order: it has been kept).</summary>
         public void Close(bool keep)
         {
             if (!_open)
@@ -289,8 +374,10 @@ namespace RealLifeOverhaul
                 return;
             }
             VehicleController car = _car;
+            DealOrder deal = _deal;
             _open = false;
             _car = null;
+            _deal = null;
             try
             {
                 if (_held != null)
@@ -321,7 +408,14 @@ namespace RealLifeOverhaul
                 _frozen = false;
                 if (!keep && _fitted != null && _saved != null)
                 {
-                    _fitted.Show(_saved, Settings.GarageCosmetics, Settings.GarageTuning, GarageBridges.Wet());   // back as it came in
+                    if (deal != null)
+                    {
+                        DealWorkGame.Show(_fitted, ReferenceEquals(DealWork.Order, deal) && deal.Kept ? deal.Build : _saved);   // the order as it was kept, or none
+                    }
+                    else
+                    {
+                        _fitted.Show(_saved, Settings.GarageCosmetics, Settings.GarageTuning, GarageBridges.Wet());   // back as it came in
+                    }
                 }
             }
             catch (Exception e)
@@ -342,7 +436,7 @@ namespace RealLifeOverhaul
                 }
                 if (GarageList.OpenFor(this))
                 {
-                    _listClosing = _listClosing ?? (keep ? "the bill was paid" : "the shop was left");
+                    _listClosing = _listClosing ?? (keep ? deal != null ? "the order was kept" : "the bill was paid" : "the shop was left");
                     GarageList.Close();
                 }
             }
@@ -362,8 +456,11 @@ namespace RealLifeOverhaul
                 _vcam.Priority = -100;
                 _vcam.gameObject.SetActive(false);   // the game's own camera has the view again
             }
-            GarageState.Touch();   // whoever shows this car looks at it again
-            Logger?.Info("Garage: custom shop closed (" + (keep ? "paid" : "no changes") + ").");
+            if (deal == null)
+            {
+                GarageState.Touch();   // whoever shows this car looks at it again
+            }
+            Logger?.Info("Garage: custom shop closed (" + (keep ? deal != null ? "order kept" : "paid" : "no changes") + ").");
         }
 
         public void Dispose()
@@ -386,8 +483,8 @@ namespace RealLifeOverhaul
             }
             _acts.Clear();
             _swatches.Clear();
-            string name = _car.vehicleType != null ? _car.vehicleType.vehicleTypeName.GetLocalization() : _car.name;
-            list.Begin(GarageText.T("reallife_customshop_title", "car", name), Info());
+            string name = _deal != null ? _deal.Name : _car.vehicleType != null ? _car.vehicleType.vehicleTypeName.GetLocalization() : _car.name;
+            list.Begin(GarageText.T(_deal != null ? "reallife_dealwork_title" : "reallife_customshop_title", "car", name), Info());
             if (_page == Page.Main)
             {
                 FillMain(list);
@@ -478,14 +575,26 @@ namespace RealLifeOverhaul
             GameInstance save = SaveGameManager.Current;
             _moneyShown = save != null ? Mathf.RoundToInt(save.Money) : 0;
             _info.Length = 0;
-            _info.Append(GarageText.T("reallife_garage_money", "amount", GarageText.Money(_moneyShown))).Append(". ")
-                .Append(GarageText.T("reallife_customshop_total", "amount", GarageText.Money(Bill()))).Append('.');
+            _info.Append(GarageText.T("reallife_garage_money", "amount", GarageText.Money(_moneyShown))).Append(". ");
+            if (_deal != null)
+            {
+                int bill = Bill();
+                _info.Append(GarageText.T("reallife_dealwork_totals", "car", GarageText.Money(_deal.CarPrice), "work", GarageText.Money(bill), "total", GarageText.Money(_deal.CarPrice + bill)));
+                if (_moneyShown < _deal.CarPrice + bill)
+                {
+                    _info.Append("\n").Append(GarageText.T("reallife_dealwork_short", "amount", GarageText.Money(_deal.CarPrice + bill - _moneyShown)));
+                }
+            }
+            else
+            {
+                _info.Append(GarageText.T("reallife_customshop_total", "amount", GarageText.Money(Bill()))).Append('.');
+            }
             string figures = Figures();
             if (figures.Length > 0)
             {
                 _info.Append("\n<size=80%>").Append(figures).Append("</size>");
             }
-            if (Settings.GarageSounds)
+            if (Settings.GarageSounds && _deal == null)
             {
                 _info.Append("\n<size=80%>").Append(GarageText.T("reallife_garage_sounds_rev")).Append("</size>");   // the turntable revs on the throttle key
             }
@@ -509,6 +618,11 @@ namespace RealLifeOverhaul
             {
                 return;
             }
+            if (_deal != null)
+            {
+                DealWorkGame.Show(_fitted, _cart);   // the showcase car: parts and underglow only where its frame was found to fit, never wheels
+                return;
+            }
             _fitted.Show(_cart, true, false, false);
             _fitted.LightGlow(true);
         }
@@ -518,11 +632,37 @@ namespace RealLifeOverhaul
             return GarageCatalogue.Price(_saved, _cart, _kind, _cart.Paint < 0 || GarageCatalogue.InPalette(_cart.Paint));
         }
 
+        // What the model gives this car with a build: the car's own figures, or, for a car not yet bought, the standard of its kind with the shop's sums.
+        private GarageFigures Figs(GarageBuild build)
+        {
+            if (_deal == null)
+            {
+                return GarageTuning.Figures(_car as CarController, build);
+            }
+            GarageFigures figures = GarageFigures.Unknown;   // power, torque, the stop, weight, ride and gear change need the car itself: read as unknown until it is owned
+            GarageModifiers m = build.Modifiers();
+            figures.Grip = m.Grip;
+            figures.WetGrip = m.WetGrip;
+            DealWorkRules.Figures(_deal.StandardSeconds, _deal.StandardTopKmh, m, out figures.To100, out figures.TopKmh);
+            return figures;
+        }
+
+        private string TypeName()
+        {
+            return _deal != null ? _deal.Type : _car != null && _car.vehicleType != null ? _car.vehicleType.vehicleTypeName : null;
+        }
+
+        private bool Paintable => _fitted != null && _fitted.Paintable;
+
+        private Color StockColour()
+        {
+            return _fitted != null ? _fitted.StockColour() : Color.grey;
+        }
+
         private string Figures()
         {
-            var car = _car as CarController;
-            GarageFigures before = GarageTuning.Figures(car, _saved);
-            GarageFigures after = GarageTuning.Figures(car, _cart);
+            GarageFigures before = Figs(_saved);
+            GarageFigures after = Figs(_cart);
             GarageModifiers m = _cart.Modifiers();
             _text.Length = 0;
             if (before.To100 > 0f && after.To100 > 0f)
@@ -559,7 +699,7 @@ namespace RealLifeOverhaul
         /// </summary>
         public string ToFigures()
         {
-            if (!_open)
+            if (!_open || _deal != null)
             {
                 return null;
             }
@@ -638,8 +778,12 @@ namespace RealLifeOverhaul
         /// <summary>The test button: a full build picked at random and put on a car, free.</summary>
         public static GarageBuild RandomBuild(VehicleController car)
         {
-            CarKind kind = KindOf(car);
-            string type = car.vehicleType != null ? car.vehicleType.vehicleTypeName : null;
+            return RandomBuild(car.vehicleType != null ? car.vehicleType.vehicleTypeName : null, KindOf(car));
+        }
+
+        /// <summary>The same for a car type that does not exist yet (the dealership test): a full build of what that body takes.</summary>
+        public static GarageBuild RandomBuild(string type, CarKind kind)
+        {
             var build = new GarageBuild
             {
                 Paint = GarageCatalogue.Palette[UnityEngine.Random.Range(0, GarageCatalogue.Palette.Length)],
