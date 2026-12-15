@@ -183,7 +183,7 @@ namespace RealLifeOverhaul.Ui
                 "reallife_rival_more", "reallife_rival_pool_about", "reallife_rival_card_firm", "reallife_rival_firm_none",
                 "reallife_rival_line_none", "reallife_rival_line_cut", "reallife_rival_line_raised", "reallife_rival_line_copying",
                 "reallife_rival_line_copied", "reallife_rival_line_chest", "reallife_rival_line_funded", "reallife_rival_line_poach",
-                "reallife_rival_line_backed", "reallife_rival_line_entered", "reallife_rival_line_bought", "reallife_rival_line_partnered", "reallife_rival_line_allied",
+                "reallife_rival_line_backed", "reallife_rival_line_entered", "reallife_rival_line_bought", "reallife_rival_line_partnered",
                 "reallife_rival_card_bake",
                 "reallife_rival_bake_none", "reallife_rival_bake_open_line", "reallife_rival_bake_entered_line",
                 "reallife_rival_bake_won_line", "reallife_rival_bake_lost_line", "reallife_rival_bake_missed_line",

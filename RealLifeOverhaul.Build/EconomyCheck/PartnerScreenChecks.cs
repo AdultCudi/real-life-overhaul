@@ -218,9 +218,8 @@ internal static partial class Program
 
     private static void PartnerAllyRuleChecks()
     {
-        Check(ReactKind.Partnered == 11 && ReactKind.Count == 12 && ReactKind.LineKeys.Length == ReactKind.Count && ReactKind.LineKey(ReactKind.Partnered) == "reallife_rival_line_partnered"
-              && ReactKind.LineKeyOf(ReactKind.Partnered, RivalryCatalogue.AllyAlliance) == ReactKind.AllianceLineKey && ReactKind.LineKeyOf(ReactKind.Partnered, RivalryCatalogue.AllyBacking) == ReactKind.LineKey(11)
-              && ReactKind.LineKeyOf(ReactKind.Bought, 1) == ReactKind.LineKey(ReactKind.Bought), "partner allies: the new kind of reaction is number 11, with a line for a backing and a line for an alliance");
+        Check(ReactKind.Partnered == 11 && ReactKind.Count == 12 && ReactKind.LineKeys.Length == ReactKind.Count && ReactKind.LineKey(ReactKind.Partnered) == "reallife_rival_line_partnered",
+            "partner allies: the new kind of reaction is number 11, with a line for the firm's page");
         RivalSim s = AllyNew(31, 6);
         int most = 0, started = 0, backings = 0, alliances = 0, selfAlly = 0, overFull = 0, twoANight = 0, told = 0, badCompany = 0, badBacking = 0, badTerm = 0;
         var seen = new HashSet<int>();
@@ -516,9 +515,9 @@ internal static partial class Program
         Check(products.Contains("_d.NewProduct(place, kind, (Segment)segment, scope, typed, turn, seek)") && pages.Contains("_director.NewProduct(place, kind, (Segment)segment, scope, typed, turn, seek)")
               && products.Contains("PartnerSeekStep(card, kind);") && pages.Contains("WritePartnerSeek(box, kind);"), "partner screens: both new product pages ask the question and pass the answer on");
         Check(kitRivals.Contains("_m.Side = PartnersCity(place);") && oldRivals.Contains("WritePartnerCity(box, m.Place);"), "partner screens: both firm pages of rivals carry Partners and allies");
-        Check(PartnerSource(@"Ui\Tech\TechLive.Rivals.cs").Contains("ReactKind.LineKeyOf(x.Kind, x.Amount)"), "partner screens: the founded firm's page says each reaction by its kind, an alliance in its own words");
+        Check(PartnerSource(@"Ui\Tech\TechLive.Rivals.cs").Contains("ReactKind.LineKey(x.Kind)"), "partner screens: the founded firm's page says each reaction by its kind, a backing included");
         string screen = PartnerSource(@"Ui\UiScreens.Tech.cs");
-        Check(screen.Contains("TechPartnerKeys()") && screen.Contains("\"reallife_rival_line_partnered\"") && screen.Contains("\"reallife_rival_line_allied\""), "partner screens: the Tech screen's keys hold the partnership texts");
+        Check(screen.Contains("TechPartnerKeys()") && screen.Contains("\"reallife_rival_line_partnered\""), "partner screens: the Tech screen's keys hold the partnership texts");
         var keys = new HashSet<string>(Regex.Matches(PartnerSource(@"Ui\UiScreens.TechPartners.cs"), "\"(reallife_[a-z0-9_]+)\"").Cast<Match>().Select(m => m.Groups[1].Value));
         var used = new HashSet<string>(Regex.Matches(views + kit, "\"(reallife_[a-z0-9_]+)\"").Cast<Match>().Select(m => m.Groups[1].Value));
         Check(used.IsSubsetOf(keys), "partner screens: every text the pages use is in the Tech screen's keys (" + string.Join(", ", used.Except(keys).Take(3)) + ")");
@@ -545,7 +544,7 @@ internal static partial class Program
         var keys = new SortedSet<string>(StringComparer.Ordinal);
         foreach (string text in new[] { views, kit, old, director, catalogue })
         {
-            foreach (Match m in Regex.Matches(text, "\"(reallife_(?:tech_partner|rival_line_partnered|rival_line_allied)[a-z0-9_]*)\""))
+            foreach (Match m in Regex.Matches(text, "\"(reallife_(?:tech_partner|rival_line_partnered)[a-z0-9_]*)\""))
             {
                 keys.Add(m.Groups[1].Value);
             }
@@ -583,7 +582,7 @@ internal static partial class Program
             { "reallife_tech_partner_fig_odds", new[] { "mood", "odds" } }, { "reallife_tech_partner_button_ask", new[] { "partner" } },
             { "reallife_tech_partner_confirm_end_", new[] { "partner", "product", "days", "owed" } }, { "reallife_tech_partner_city_", new[] { "partner", "product", "company", "other", "day" } },
             { "reallife_tech_partner_note_talks_off", new[] { "partner", "product" } }, { "reallife_tech_partner_note_seek_none", new[] { "product", "firm" } },
-            { "reallife_rival_line_partnered", new[] { "company", "rival" } }, { "reallife_rival_line_allied", new[] { "company", "rival" } },
+            { "reallife_rival_line_partnered", new[] { "company", "rival" } },
             { "reallife_rival_news_partnered", new[] { "company", "name" } }, { "reallife_rival_news_allied", new[] { "company", "name" } },
             { "reallife_rival_note_partnered", new[] { "company", "rival", "firm", "niche" } }
         };

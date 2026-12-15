@@ -13,13 +13,7 @@ namespace RealLifeOverhaul.Tech
             "reallife_rival_line_bought", "reallife_rival_line_partnered"
         };
 
-        /// <summary>The line of a city alliance (two listed companies building together): a <see cref="Partnered"/> reaction whose amount is <see cref="RivalryCatalogue.AllyAlliance"/>.</summary>
-        public const string AllianceLineKey = "reallife_rival_line_allied";
-
         public static string LineKey(int kind) => LineKeys[kind < 0 || kind >= LineKeys.Length ? 0 : kind];
-
-        /// <summary>The line of a reaction as the firm's page says it: an alliance has a line of its own, every other kind its kind's.</summary>
-        public static string LineKeyOf(int kind, long amount) => kind == Partnered && amount == RivalryCatalogue.AllyAlliance ? AllianceLineKey : LineKey(kind);
     }
 
     /// <summary>How a bake off stands, saved as a number: never renumber.</summary>

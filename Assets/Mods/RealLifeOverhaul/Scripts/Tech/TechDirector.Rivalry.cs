@@ -233,11 +233,33 @@ namespace RealLifeOverhaul.Tech
             {
                 ChangedTech();
             }
+            AlliesCheck(day);
             if (Verbose)
             {
                 Logger?.Info("Tech check (competition, day " + day + "): " + _world.Told.Count + " reaction(s), " + _world.Opened.Count + " bake off(s) opened, " + _world.Decided.Count
                              + " decided, " + _world.Sales.Count + " sale(s) of startups: PASS");
             }
+        }
+
+        // The day's self check of the city's allies, with Developer diagnostics on and partnerships running: how many there are, how many began today, and that no company is in more than its room.
+        private void AlliesCheck(int day)
+        {
+            if (!Verbose || !_partnersOn)
+            {
+                return;
+            }
+            int began = 0, over = 0;
+            for (int i = 0; i < _world.Told.Count; i++)
+            {
+                began += _world.Told[i].Kind == ReactKind.Partnered ? 1 : 0;
+            }
+            for (int c = 0; c < HiringCatalogue.RivalFirms.Length; c++)
+            {
+                over += _rival.AlliesOf(c) + _world.PartnerDeals(PartnerKind.Company, c) > PartnerCatalogue.SlotsCompany ? 1 : 0;
+            }
+            bool pass = _rival.Allies.Count <= RivalryCatalogue.AlliesMost && over == 0 && began <= 1;
+            Logger?.Info("Tech check (city alliances, day " + day + "): " + _rival.Allies.Count + " ally(ies), " + began + " began today, " + over + " company(ies) over its room: "
+                         + (pass ? "PASS" : "FAIL"));
         }
 
         // What a reaction says to the player: a notice when it is against one of their firms, the paper when a listed company moves.
