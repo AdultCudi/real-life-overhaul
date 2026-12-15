@@ -136,8 +136,9 @@ namespace RealLifeOverhaul
             TravelState.FlightDay = FlightRules.FloorDay(flight);
             TravelState.FlightMinute = flight - TravelState.FlightDay * FlightRules.DayMinutes;
             TravelState.FlightStage = FlightRules.StageAtBooking(flight, now);
-            Logger?.Info(test + " test: " + trip.Id + " on day " + TravelState.FlightDay + " at " + TravelText.Clock(TravelState.FlightMinute) + "; head at " + TravelText.Clock(FlightRules.HeadAt(flight))
-                         + ", last call at " + TravelText.Clock(flight - FlightRules.LastCall) + ", check-in " + TravelText.Clock(FlightRules.OpensAt(flight)) + " to " + TravelText.Clock(FlightRules.ClosesAt(flight)) + ".");
+            Logger?.Info(test + " test: " + trip.Id + " on day " + TravelState.FlightDay + " at " + TravelText.Clock(TravelState.FlightMinute)
+                         + "; head at " + TravelText.Clock(FlightRules.HeadAt(flight)) + ", last call at " + TravelText.Clock(flight - FlightRules.LastCall)
+                         + ", check-in " + TravelText.Clock(FlightRules.OpensAt(flight)) + " to " + TravelText.Clock(FlightRules.ClosesAt(flight)) + ".");
             TravelText.Toast(NotificationType.Info, PointToGate(), 10f);
         }
 

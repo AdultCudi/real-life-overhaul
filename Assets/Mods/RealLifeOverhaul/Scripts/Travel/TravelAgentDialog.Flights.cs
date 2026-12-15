@@ -68,7 +68,8 @@ namespace RealLifeOverhaul
             else if (pick.Mode == FlightMode.Change)
             {
                 int fee = Host.ChangeQuote(day, 0, out _);
-                line = TravelText.T("reallife_travel_flight_day_change", "day", TravelText.DayLabel(day), "trip", TravelText.T(trip.NameKey), "fee", TravelText.Money(fee)) + SeasonWords(trip, day);
+                line = TravelText.T(fee > 0 ? "reallife_travel_flight_day_change" : "reallife_travel_flight_day_change_free", "day", TravelText.DayLabel(day), "trip", TravelText.T(trip.NameKey),
+                    "fee", TravelText.Money(fee)) + SeasonWords(trip, day);
             }
             else
             {

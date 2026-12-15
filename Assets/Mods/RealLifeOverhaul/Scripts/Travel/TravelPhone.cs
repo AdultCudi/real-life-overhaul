@@ -165,7 +165,8 @@ namespace RealLifeOverhaul
             string when = TravelText.When(TravelState.FlightDay, TravelState.FlightMinute);
             return TravelState.FlightMissed
                 ? TravelText.T("reallife_travel_trips_flight_missed", "when", when, "gate", gate)
-                : TravelText.T("reallife_travel_trips_flight", "when", when, "gate", gate, "open", TravelText.Clock(FlightRules.OpensAt(flight)), "close", TravelText.Clock(FlightRules.ClosesAt(flight)));
+                : TravelText.T("reallife_travel_trips_flight", "when", when, "gate", gate, "open", TravelText.Clock(FlightRules.OpensAt(flight)),
+                    "close", TravelText.Clock(FlightRules.ClosesAt(flight)));
         }
 
         // Past trips, newest first, and the loyalty card.

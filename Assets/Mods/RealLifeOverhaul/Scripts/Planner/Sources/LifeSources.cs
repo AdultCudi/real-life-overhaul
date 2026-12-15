@@ -150,7 +150,7 @@ namespace RealLifeOverhaul.Planner
                 return;
             }
             int flight = FlightRules.Abs(TravelState.FlightDay, TravelState.FlightMinute);
-            e.Start = FlightRules.OpensAt(flight) - TravelState.FlightDay * PlannerTime.MinutesPerDay;
+            e.Start = System.Math.Max(FlightRules.OpensAt(flight) - TravelState.FlightDay * PlannerTime.MinutesPerDay, 0);   // never before midnight: no flight leaves in the small hours
             e.End = TravelState.FlightMinute;
             e.JoinBy = FlightRules.ClosesAt(flight) - TravelState.FlightDay * PlannerTime.MinutesPerDay;
             e.Attend = true;

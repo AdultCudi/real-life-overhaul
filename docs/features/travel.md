@@ -24,6 +24,11 @@ TravelText       lines from en.json with their {names} filled
 Hotels           which buildings are hotels; sign, awning, luggage cart, the one doorman, the city-map icons
 HotelStay        the room as a list, sleep through the game's time skip, checkout; HotelReception is the desk's list
 Holidays         agencies, the agent, tickets, the trip as a list, the Hamptons weekend, burnout, the trade fair
+Holidays.Flights booking and changing a flight, the clock of its messages, check-in, the marker (partial class)
+FlightRules      check-in's window, the timetable, the stages, the fees, the ticket's days (game-free)
+Terminals        the game's airport and harbour, found once a load from their taxi destinations; the one file that reads them
+TravelAgentDialog.Flights  the agent's pages for the day, the hour, the confirmation and a held flight (partial class)
+TravelDirector.Gate        the game's panel at the terminal, check-in's button and the guider's marker (partial class)
 TravelPhone      the "Trips" contact (the page) and the agency's own number
 TravelDirector   the component: save and load, ticks, the game's panel at a door, the watchdog, the test buttons
 ```
@@ -36,7 +41,7 @@ TravelDirector   the component: save and load, ticks, the game's panel at a door
   The mod's agent is met at such a building's door, whoever owns it, while it is open.
 - **The Hamptons** (`ba:neighborhood_thehamptons`) is part of the one city scene, reached by road and by its own subway station (`TheHamptonsStation`).
   Its houses are size `t` plots that rent for 4,768 a day; its shops are on its own Seventh Avenue; there is a theater at Ocean Crest Road 1 and a cinema at Harbor Street 1.
-  There is an Airport Avenue (one warehouse) but no airport building, no flights and no terminal anywhere.
+  There is an Airport Avenue (one warehouse). The airport itself is scenery in the Hamptons (`TheHamptons/Airport`, a terminal hall and a car park) with a taxi destination named "airport", and the harbour is the yacht club with one named "harbor"; neither has a door, an interior or flights, and no runway object exists. The mod's flights use the two destinations (see [Flights](#flights)).
 - **The casino boat** (`CasinoBoatManager`, the building at Pier 5) is in harbour on Fridays from 18:00 to 22:00.
   A ticket from the ticket house plays the game's own boarding sequence, skips to midnight and puts the player in the casino interior; at 05:00 on Saturday they are put ashore.
   So the player already rides it, on the game's terms and timetable only.
@@ -140,7 +145,29 @@ Before booking the agent says what is being left: how many businesses, what they
 **Family.** With "Suitcase, insurance, a companion, trade fairs" on and family life running, the agent offers the family as one more way to travel beside each companion: the partner (while the two are together) and the children at home, a price for each head (`TravelCatalogue.TripPrice(trip, day, first, adults, children, insured, coach)`: a grown person 70% more, a child 40%, the coach seat for each head). The ticket keeps them (`TravelState.KinAdults`, `KinKids`, a comma list of names, at most three), the trip's events name the partner (or the first child), and when the trip ends the family bridge (`ITravelFamily`, wired in `LifeLinks` to `FamilyApi.HolidayFamily` and `HolidayTogether`) gives time together by family life's own rules (`Family/HolidayRules`): the partner's affection and the home's harmony as after a date, more for a longer trip, and each child's closeness, those who are still family only.
 **A holiday that rests every need** ("A holiday rests every need", `holiday_rest`, off by default because free needs change the balance). A trip fills hunger and energy to the top and hygiene to full (through home life's door) as it begins, each morning (after the day the game skips) and when it ends, which for the Hamptons weekend is when the room is given up; a mood of the holiday's own (`reallife_happinessmodifier_travel_holiday`, twelve hours, enough to fill happiness, which the game sums from its moods) stands for entertainment. Stress is cleared as before and the jet lag's cost stays. Off, a day still brings three meals (hunger to 70).
 
+Trips that leave from a gate are booked for a day and an hour: see [Flights](#flights).
+
 Burnout: every day with a business to run or a job taken counts; after 18 a friend says so, after 24 a mild modifier (-6) stays until a holiday is taken (an afternoon's rest in a hotel room takes three days off the count).
+
+## Flights
+
+"Holidays leave from the airport" (`holiday_flights`, on by default). The ski trip, the Miami week, the Europe tour and the trade fair leave from the game's airport, the coast cruise from the game's harbour; the Hamptons weekend stays a drive out to the cottages. Off, or with no terminal found, or in a Going Public session that shares the clock, a trip begins where the player stands, as before (`Holidays.Gated(trip)` is the one test).
+
+**The game's airport and harbour.** Both are scenery in the Hamptons with a taxi destination each (`Buildings.TaxiDestinationData`, `nameKey` "airport" and "harbor", district `ba:neighborhood_thehamptons`) and no interior, no door and no flights of their own. `Terminals.cs` is the one file that reads them: found once a city load behind the loading screen (`ScenePrewarm`, `SceneFinds`), by the key of the name and the district, the lowest by position if a game update adds a second; the player stands where the game's taxi puts a rider down (`TaxiDestinationController.GetNavMeshTargetPosition(0)`, else the navigation mesh in front of the building). Nothing found: no flight is sold and one line says so with Developer diagnostics on. The contract part is `airport_gate`.
+
+**Booking.** After the class, insurance and who comes, the agent's page ends in the day and the hour: the days run today, tomorrow, +2, +3, +5, +7, +10 and +14 (`FlightRules.DayChoices`), a flight can be booked while its check-in still has three hours to run (`Notice`, 210 minutes), and each trip's hours are on `Trip.Departures` (ski 7, 10, 14; Miami 7, 11, 15; Europe 10, 18, 21; trade fair 7, 9, 12; cruise 11, 15). The fare is the fare of the flight's day, so a flight in the peak is dear. The ticket then holds `FlightDay`, `FlightMinute`, `FlightMissed`, `FlightStage` and `FlightChanges` in `reallife:travel` (keys `fday`, `fmin`, `fmiss`, `fstage`, `fchg`, written after the old ones and only when not zero; an old save reads as a ticket with no flight, and an old mod skips the keys).
+
+**On the phone.** A Planner entry "Flight: {trip}" at the terminal's door with the check-in window (the Calendar lists the Planner's travel source); the Trips contact says the flight and offers "Show me the way", which marks the terminal with the game's guider (`GuideMark`); Getaways Travel texts the player four hours before the flight (`HeadLead`, never between 23:00 and 06:00: then at 21:00 the evening before), and again as a last call an hour before if the player is not at the terminal. Each stage is sent once (`FlightRules.NextStage`: after a long skip only the latest due stage fires), with one of four variants picked by the flight itself. The guider leads to the terminal from the first message until check-in closes.
+
+**At the terminal.** The game's panel (`DoorPanel`, kind 4 of `TravelDirector.Door.cs`) stands at the arrival point while the player is on foot within 9 m (`Terminals.Reach`): the airport's name, the flight, and the check-in's state (opens at, open until, closed). **Check in** is on the interact key and works only while check-in is open (150 minutes before the flight to 30 before: `CheckInOpens`, `CheckInCloses`). It runs `Holidays.Depart(atGate: true)`: the refusals of setting off (trips off, Going Public, a warrant, bail or court date, not secludable) and the 6 percent fall-through are the same; then the existing trip list opens at the terminal, with the departure card in the air's own words and "Wait for boarding" when the flight is later (the game's time machine takes the clock to the flight, `BoardRoutine`). A direct "Set off now" for a gated trip is refused with the way to the gate.
+
+**The way back.** The trip ends where it began: the player has not moved, and the welcome-back line says so. The car left in the lot is where it was parked.
+
+**A missed flight.** When check-in closes with nobody checked in the agent texts "left without you", the Planner entry is marked missed and the ticket is kept three more days (`MissedGraceDays`, counted from the flight). The agent's page then offers "Change the flight" (the same day and hour pages) and "Hand it back" (all back with insurance, half without). A change more than six hours ahead costs 10 percent of the fare paid (nothing with insurance), a later one or one after a miss 25 percent (10 with insurance), plus any rise in the fare between the days, never a refund of a fall; fees round to ten dollars. After the grace days the ticket expires by the old rule. An old ticket with no flight is offered "Choose a flight", free, once.
+
+**Checks and tests.** `FlightChecks.cs`, flag `--flights` and in the default run: the windows (across midnight too), the timetable and the days offered, the stages and their once-only order, the fees, the expiry, the save with an old record, the source reads (the search only behind a loading screen, the clock without allocation, the option off) and the texts. Options > Tests: "Book a flight in four hours", "Clock to last call" and "Clock past check-in". Log lines with Developer diagnostics on: "Travel check (terminal)", "Travel check (flight)" and "Travel check (check-in)".
+
+**Risks only a game run can show.** Whether the arrival point is a good place to stand and the panel is seen from it (`Terminals.Reach` is the one number to tune); whether the harbour can be walked to (if not, `TravelCatalogue.CruiseGate = TripGate.None` keeps the cruise's old set-off, nothing else changes); the kit's dialogue with the longer flight pages. The runway and an expansion area reached by air are not built: the game has no runway object and no second area to fly to.
 
 ## Bridges
 
@@ -175,3 +202,4 @@ Plain shapes stand in until these ids are in `Bundles/reallife_props`; the code 
 - The trade fair gives a mood only (+4 for 48 h): no supplier discount or marketing boost, because no mechanism of the game's was found that could be given one safely.
 - Golf in the Hamptons and a coach there exist only through the Leisure and Transport bridges.
 - The Trips page is a phone contact with pages, not an app icon on the home screen.
+- No flight leads to a new area and there is no runway: the game's airport has no runway object, and the game's own expansion (a JFK area, a second city) is not in this build.

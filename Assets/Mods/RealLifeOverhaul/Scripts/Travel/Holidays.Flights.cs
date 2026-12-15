@@ -184,7 +184,8 @@ namespace RealLifeOverhaul
             if (Meta.Dev.Verbose)
             {
                 _director.Log("Travel check (flight): " + trip.Id + " on day " + TravelState.FlightDay + " at " + TravelText.Clock(TravelState.FlightMinute) + ", stage " + stage
-                              + " sent at " + TravelText.Clock(MinuteOfDay) + "; head " + TravelText.Clock(FlightRules.HeadAt(flight)) + ", last call " + TravelText.Clock(flight - FlightRules.LastCall)
+                              + " sent at " + TravelText.Clock(MinuteOfDay) + "; head " + TravelText.Clock(FlightRules.HeadAt(flight))
+                              + ", last call " + TravelText.Clock(flight - FlightRules.LastCall)
                               + ", check-in " + data["open"] + " to " + data["close"] + ": PASS.");
             }
         }

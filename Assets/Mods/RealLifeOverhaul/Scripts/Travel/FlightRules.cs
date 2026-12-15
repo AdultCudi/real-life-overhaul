@@ -165,7 +165,7 @@ namespace RealLifeOverhaul
             return count <= 1 ? 0 : (int)(hash % (uint)count);
         }
 
-        /// <summary>The last day a ticket is good: three days after its flight, or seven days after it was bought when it has none (<paramref name="ticketDays"/>). Expired when today is later.</summary>
+        /// <summary>The last day a ticket is good: three days after its flight, or <paramref name="ticketDays"/> after it was bought when it has none. Expired when today is later.</summary>
         public static int ExpiryDay(int ticketDay, int flightDay, int ticketDays) => flightDay > 0 ? flightDay + MissedGraceDays : ticketDay + ticketDays;
     }
 }
