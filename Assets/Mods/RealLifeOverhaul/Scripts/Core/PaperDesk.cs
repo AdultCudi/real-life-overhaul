@@ -92,6 +92,12 @@ namespace RealLifeOverhaul
         /// </summary>
         public static Action<int, int> Listed;
 
+        /// <summary>
+        /// The companies the market's own record says came to the market on a day (the stocks listed that day), or -1 while the market is not running: asked once after a load, so a save loaded
+        /// in the middle of a listing day still has its crowd. Set by Wiring/Wiring.ExchangeLinks.
+        /// </summary>
+        public static Func<int, int> ListedOn;
+
         /// <summary>True while people stand outside the house's door now (a listing day's crowd, made); the register's line for a listing of today says so only then.</summary>
         public static Func<bool> Crowd;
 
@@ -124,6 +130,7 @@ namespace RealLifeOverhaul
             Go = null;
             Where = null;
             Listed = null;
+            ListedOn = null;
             Crowd = null;
             Providers.Clear();
         }

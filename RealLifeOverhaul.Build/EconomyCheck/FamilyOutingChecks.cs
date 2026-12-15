@@ -141,6 +141,16 @@ internal static partial class Program
         Check(armSource.Contains("OutingRules.Window(kind, TimeHelper.CurrentHour, out int offset, out int from, out int to);") && armSource.Contains("OutingRules.WindowAway(Children.AwayThisWeekend, today, offset)")
               && armSource.IndexOf("OutingRules.WindowAway(", StringComparison.Ordinal) < armSource.IndexOf("Place(kind, child, today + offset, from, to, spot)", StringComparison.Ordinal),
             "outings: arming a day out asks the other parent's weekend of the day its window opens on, before the errand is made");
+        // A day out planned in the evening for tomorrow is not done by tonight's cast, selfie, film or round: only inside its window.
+        OutingRules.Window(OutingRules.Fish, 20, out int planOffset, out int planFrom, out int planTo);
+        Check(planOffset == 1 && !OutingRules.InWindow(10 + planOffset, planFrom, planTo, 10, 20) && !OutingRules.InWindow(10 + planOffset, planFrom, planTo, 10, 23)
+              && !OutingRules.InWindow(10 + planOffset, planFrom, planTo, 11, planFrom - 1) && OutingRules.InWindow(10 + planOffset, planFrom, planTo, 11, planFrom)
+              && OutingRules.InWindow(10 + planOffset, planFrom, planTo, 11, planTo - 1) && !OutingRules.InWindow(10 + planOffset, planFrom, planTo, 11, planTo) && !OutingRules.InWindow(10 + planOffset, planFrom, planTo, 12, 12),
+            "outings: a day out planned at eight in the evening for tomorrow opens at nine tomorrow and is not done tonight or the day after");
+        string doneSource = ModSource(@"Family\Outings.Done.cs"), watchSource = ModSource(@"Family\Outings.cs");
+        Check(doneSource.Contains("|| !Settings.FamilyOutings || !InWindow(e))") && watchSource.Contains("int mode = InWindow(e) ? OutingsGame.GolfRound() : 0;")
+              && watchSource.Contains("OutingRules.InWindow(e.Day, e.FromHour, e.ToHour, TimeHelper.CurrentDay, TimeHelper.CurrentHour)"),
+            "outings: a cast line, a selfie, a film and a round of golf credit the armed day out only inside its window");
         string errands = ModSource(@"Family\Errands.cs");
         Check(errands.Contains("public const string OutGolf = OutingRules.Golf;") && errands.Contains("Kind = OutGolf, Title = \"reallife_family_errand_out_golf\", Quiet = true, Missed = Outings.Lapsed")
               && errands.Contains("Kind = OutFilm, Places = FamilyPlaces.Cinema") && errands.Contains("Kind = OutTreat, Places = FamilyPlaces.Restaurant")

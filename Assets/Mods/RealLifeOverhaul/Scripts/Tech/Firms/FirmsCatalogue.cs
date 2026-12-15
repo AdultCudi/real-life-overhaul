@@ -135,6 +135,7 @@ namespace RealLifeOverhaul.Tech
         public const int SecurityMost = 950;                   // ...and the most a firm reaches
         public const int SecurityPerPoint = 3;                 // ...thousandths an analyst adds for each point of their first specialism (to SecurityEach)
         public const int SoftwarePerSeat = 300;                // tools and licences a day per professional at a tech firm, cents
+        public const int FirmsRead = 512;                      // the most firm records any save line reads back: a sane size for a damaged line, never a limit the player meets
         public const int ProductsMost = 384;                   // the bound the lists and the save are sized for: 32 firms of 12 products; never a limit the player meets
         public const int ProductsPerFirm = 12;                 // products being built or on sale at any one firm; there is no limit across the firms
         public const int WithdrawnKept = 12;                   // withdrawn products kept in the list; the oldest go when more are withdrawn

@@ -340,9 +340,9 @@ namespace RealLifeOverhaul.Family
         /// <summary>
         /// What the next week of the children costs, whole money: childcare for those under school age (a nursery's or a
         /// nanny's), private school and pocket money, the parent's share of it. Read only: the week's charge (Weekly) and the
-        /// calendar's day for it (Scripts/Wiring) both ask it.
+        /// calendar's day for it (Scripts/Wiring) both ask it. The charge passes <paramref name="ran"/>: the bus fare is then for the mornings it took the child; the forecast is a full week.
         /// </summary>
-        internal static int WeekCharges(out int care, out int school, out int pocket)
+        internal static int WeekCharges(out int care, out int school, out int pocket, bool ran = false)
         {
             FamilySave s = FamilyState.S;
             int small = 0;
@@ -374,7 +374,7 @@ namespace RealLifeOverhaul.Family
                         privateW += w;
                     }
                 }
-                fares += RideFare(c, w);   // the city bus, for a child who goes that way
+                fares += RideFare(c, w, ran);   // the city bus, for a child who goes that way: only the mornings it ran when the week is billed
                 if (c.Age >= FamilyBalance.PocketFrom && c.Pocket > 0)
                 {
                     pocketSum += FamilyBalance.PocketMoney(c.Pocket) * (c.OtherParent != null ? w : 1f);
@@ -426,7 +426,7 @@ namespace RealLifeOverhaul.Family
         {
             FamilySave s = FamilyState.S;
             int care, school, pocket;
-            WeekCharges(out care, out school, out pocket);
+            WeekCharges(out care, out school, out pocket, true);
             for (int i = 0; i < s.Children.Count; i++)
             {
                 ChildRecord c = s.Children[i];

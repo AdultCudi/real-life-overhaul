@@ -450,9 +450,12 @@ internal static partial class Program
         PocketStop();
         // the sources: the player's two scenes ask for the carried cash, the others the whole account
         string crime = ModSource(@"Crime\Crime.cs");
-        Check(Regex.Matches(ModSource(@"Crime\Scenes\PlayerMuggingScene.cs"), @"Crime\.Rob\([^;]*carried: true\);").Count == 2
-              && Regex.Matches(ModSource(@"Crime\Scenes\PlayerPickpocketScene.cs"), @"Crime\.Rob\([^;]*carried: true\);").Count == 1,
+        Check(Regex.Matches(ModSource(@"Crime\Scenes\PlayerMuggingScene.cs"), @"Crime\.Rob\([^;]*carried: true, sceneTells: true\);").Count == 2
+              && Regex.Matches(ModSource(@"Crime\Scenes\PlayerPickpocketScene.cs"), @"Crime\.Rob\([^;]*carried: true, sceneTells: true\);").Count == 1,
             "pocket: the mugging and the pickpocket take what is carried (three calls pass carried: true)");
+        Check(crime.Contains("bool carried = false, bool sceneTells = false)") && crime.Contains("if (!sceneTells)") && crime.IndexOf("if (!sceneTells)", StringComparison.Ordinal) < crime.IndexOf("Pocket.Stolen(took);", StringComparison.Ordinal)
+              && !ModSource(@"Economy\Pocket\PocketDirector.Tests.cs").Contains("sceneTells"),
+            "pocket: a scene that tells what was taken in its own line leaves the pocket's notice out, so one robbery shows one notice, and the options test still shows the pocket's");
         Check(crime.Contains("if (carried && RealLifeOverhaul.Economy.Pocket.Active)") && crime.Contains("float cash = Cash;") && crime.Contains("CrimeRules.TillTake(BusinessGame.DailyRevenue(shop), Cash, Prices.Level)")
               && ModSource(@"Crime\OffscreenCrimes.cs").Contains("Crime.Cash < ScamLeast") && !ModSource(@"Crime\OffscreenCrimes.cs").Contains("carried: true"),
             "pocket: a break-in repair, a scam call and a hold-up at the player's own till still reach the account");

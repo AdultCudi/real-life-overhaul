@@ -398,6 +398,10 @@ internal static partial class Program
         string logs = flights + terminals;
         Check(logs.Contains("Travel check (terminal):") && logs.Contains("Travel check (flight):") && logs.Contains("Travel check (check-in):") && logs.Contains("Meta.Dev.Verbose"),
             "flights: the self-check lines are written with Developer diagnostics on, one per event");
+        // The car left in the lot or at the harbour is left alone while the trip runs: the night's car break-in is not rolled against it.
+        string crime = ModSource(@"Crime\OffscreenCrimes.cs");
+        Check(crime.Contains("if (day - _carDay >= CarRestDays && !TravelState.Away && Random.value < CarChance * Frequency)"),
+            "flights: no car break-in is rolled against the player's cars while a trip is under way");
     }
 
     private static void FlightTexts()

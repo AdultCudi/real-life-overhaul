@@ -103,6 +103,12 @@ namespace RealLifeOverhaul.Family
             return (int)Math.Round(Math.Max(0, farePerDay) * (double)FareDays * Math.Max(0f, share));
         }
 
+        /// <summary>The bus fare for the school mornings the bus really took a child (<paramref name="kept"/>, at most a week's), at the parent's share: what the weekly bill takes.</summary>
+        public static int KeptFare(int farePerDay, float share, int kept)
+        {
+            return (int)Math.Round(Math.Max(0, farePerDay) * (double)Math.Max(0, Math.Min(FareDays, kept)) * Math.Max(0f, share));
+        }
+
         /// <summary>Whether this morning is the school run's: a weekday, in its hours.</summary>
         public static bool Morning(bool weekend, int hour)
         {

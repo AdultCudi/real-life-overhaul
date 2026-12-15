@@ -74,7 +74,7 @@ namespace RealLifeOverhaul
                 {
                     BreakIn(false);
                 }
-                if (day - _carDay >= CarRestDays && Random.value < CarChance * Frequency)
+                if (day - _carDay >= CarRestDays && !TravelState.Away && Random.value < CarChance * Frequency)   // a car left at the airport or the harbour is left alone while the trip runs
                 {
                     CarBreakIn();
                 }

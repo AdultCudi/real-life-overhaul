@@ -85,6 +85,9 @@ namespace RealLifeOverhaul.Construction
         // True when the builders' talks, deals and lapses are told: the player has founded the company (without one they cannot buy anything, as the tender notices go).
         private bool TalksTold() => _state.Firm.Founded > 0;
 
+        /// <summary>True when the Rivals page may say anything of the builders' talks: the same gate the notice and the paper have (a company founded), so a player without one reads none.</summary>
+        internal bool TalksShown() => _state != null && TalksTold();
+
         // The talks begin: the player is told, and has the days of the talks to buy the target first.
         private void TalksBegin(int buyer, int target, int day, bool quiet)
         {

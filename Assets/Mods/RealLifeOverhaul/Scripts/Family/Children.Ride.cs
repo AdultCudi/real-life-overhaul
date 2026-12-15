@@ -159,7 +159,7 @@ namespace RealLifeOverhaul.Family
                 {
                     bus.Add(c.Name);
                     busWhole &= SchoolRideRules.RanWholeWeek(c.RideKept);
-                    fares += RideFare(c, ShareOf(c));
+                    fares += RideFare(c, ShareOf(c), true);
                 }
             }
             if (driver.Count > 0)
@@ -173,10 +173,17 @@ namespace RealLifeOverhaul.Family
             }
         }
 
-        /// <summary>The week's bus fares for a child by the bus, at the parent's share: for the school figure of the weekly bill.</summary>
-        private static int RideFare(ChildRecord c, float share)
+        /// <summary>
+        /// The bus fares for a child by the bus, at the parent's share: for the school figure of the weekly bill. With <paramref name="ran"/> (the bill itself and the weekly word) only the
+        /// mornings the bus really took the child (RideKept), else a full week (the calendar's forecast).
+        /// </summary>
+        private static int RideFare(ChildRecord c, float share, bool ran = false)
         {
-            return c.School > 0 && EffectiveRide(c) == Ride.Bus ? SchoolRideRules.WeekFare(FamilyBalance.BusFarePerDay, share) : 0;
+            if (c.School <= 0 || EffectiveRide(c) != Ride.Bus)
+            {
+                return 0;
+            }
+            return ran ? SchoolRideRules.KeptFare(FamilyBalance.BusFarePerDay, share, c.RideKept) : SchoolRideRules.WeekFare(FamilyBalance.BusFarePerDay, share);
         }
 
         /// <summary>The Family page's line about how a child gets to school; null for a child who is not at school or with the option off.</summary>

@@ -142,7 +142,7 @@ namespace RealLifeOverhaul
             First.Quiet();
             if (_complied)
             {
-                int taken = Crime.Rob(Share, Least, Most, "reallife_transaction_mugging", carried: true);
+                int taken = Crime.Rob(Share, Least, Most, "reallife_transaction_mugging", carried: true, sceneTells: true);
                 ModState.AddModifier(ModState.Robbed);
                 ConcludeAmount("complied", taken, NotificationType.Error);
             }
@@ -154,7 +154,7 @@ namespace RealLifeOverhaul
             else
             {
                 Permadeath.Verdict fate = Permadeath.Mortality.Judge(Permadeath.DeathCause.Mugging);
-                int taken = Crime.Rob(Share * 0.5f, Least, Most / 2, "reallife_transaction_mugging", carried: true);
+                int taken = Crime.Rob(Share * 0.5f, Least, Most / 2, "reallife_transaction_mugging", carried: true, sceneTells: true);
                 First.Gesture(Punch);
                 if (fate == Permadeath.Verdict.Death && Permadeath.Mortality.Die(Permadeath.DeathCause.Mugging))
                 {

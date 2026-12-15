@@ -101,6 +101,7 @@ namespace RealLifeOverhaul.Universities
         public readonly int[] LeagueFlags = new int[UniversityLeague.Count];   // what the last day's pass did to each league university (never saved)
         public int Opened;             // the first day any university was chartered in this save; 0 before
         public int LastDay;            // the day of the last day's pass
+        public readonly Dictionary<string, int> OfferToldDay = new Dictionary<string, int>(4, System.StringComparer.Ordinal);   // an academy's place: the day it was last told it may charter
 
         /// <summary>The player's file of an academy, chartered or not; null when none. A league place ("#n") finds the league's own.</summary>
         public UniFile Find(string place)

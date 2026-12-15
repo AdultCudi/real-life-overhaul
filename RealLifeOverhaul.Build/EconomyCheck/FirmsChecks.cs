@@ -436,5 +436,14 @@ internal static partial class Program
         Check(bp != null && bp.Features == 7 && bp.Users == 12 && bp.Segment == (int)Segment.Enterprise && bp.Carry == 999999 && bp.Name.IndexOf('|') < 0, "firms: a product comes back as written");
         Contract bc = back.Contracts[0];
         Check(bc.K == WorkKind.PenTest && bc.OwnPlace == "x~1" && bc.Value == 1200000 && bc.Due == 50, "firms: a contract comes back as written");
+
+        var many = new FirmsFile { Seed = 4 };
+        for (int i = 0; i < 40; i++)
+        {
+            many.Firms.Add(new Firm { Place = "Many%20Rd~" + i, Kind = i % (int)FirmKind.Count, Reputation = 300 + i, RnD = 1000 + i });
+        }
+        FirmsFile manyBack = FirmsStore.Read(FirmsStore.Write(many), out version);
+        Firm last = manyBack.FirmAt("Many%20Rd~39");
+        Check(manyBack.Firms.Count == 40 && last != null && last.Reputation == 339 && last.RnD == 1039, "firms: forty firms all come back, none rebuilt as new from the 33rd on");
     }
 }

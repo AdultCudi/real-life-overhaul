@@ -1335,6 +1335,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--firms")
+        {
+            Firms();   // (the player's tech firms alone: the build, the sales, the contracts, the save and the forty firms of a big save: FirmsChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--universities")
         {
             UniversityChecks();   // (the player's private universities alone, while working on them: UniversityChecks.cs)

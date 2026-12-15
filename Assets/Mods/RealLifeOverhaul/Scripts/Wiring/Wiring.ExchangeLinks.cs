@@ -25,6 +25,7 @@ namespace RealLifeOverhaul
                 PaperDesk.Go = Go;
                 PaperDesk.Where = Where;
                 PaperDesk.Listed = ExchangeDirector.Listed;
+                PaperDesk.ListedOn = ListedOn;
                 PaperDesk.Crowd = Crowd;
                 PaperDesk.Providers.Clear();
                 PaperDesk.Providers.Add(new PaperProvider
@@ -78,6 +79,12 @@ namespace RealLifeOverhaul
                     Fault("ExchangeLinks.Go", e);
                     return false;
                 }
+            }
+
+            private static int ListedOn(int day)
+            {
+                MarketDirector d = MarketDirector.Instance;
+                return d != null && Settings.Markets ? d.PaperListedOn(day) : -1;
             }
 
             private static bool Crowd()

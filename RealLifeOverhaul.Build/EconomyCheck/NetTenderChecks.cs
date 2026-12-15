@@ -306,6 +306,27 @@ internal static partial class Program
         LineTender o = ChoiceTender(-1, 0, 0, 0);
         int low = LineMarketRules.Odds(o, 850, 14, 996, 1000), mid = LineMarketRules.Odds(o, 1000, 14, 996, 1000), high = LineMarketRules.Odds(o, 1150, 14, 996, 1000), lowFresh = LineMarketRules.Odds(o, 850, 14, 996, 100);
         Check(low > mid && mid > high && high > 0 && low < 1000 && lowFresh < low, "net tenders: the odds the page shows fall as the quote rises and as the district trusts the network less (" + low + ", " + mid + ", " + high + " per mille)");
+        {
+            // the crews change the odds by the wait they quote, and the box says so with the figures the draw uses
+            int crewFast = LineMarketRules.Odds(o, 1000, LineMarketRules.CompanyDays(3, 0), 996, 1000), crewUsual = LineMarketRules.Odds(o, 1000, LineMarketRules.CompanyDays(3, 1), 996, 1000),
+                crewSlow = LineMarketRules.Odds(o, 1000, LineMarketRules.CompanyDays(3, 2), 996, 1000);
+            Check(crewFast > crewUsual && crewUsual > crewSlow && crewSlow > 0, "net tenders: a faster crew wins more often, the same price (" + crewFast + ", " + crewUsual + ", " + crewSlow + " per mille)");
+            // the Lines tab keeps the live lines first by end day, and the ended ones after them, the newest first
+            var rowsHeld = new List<(bool Ended, int End)> { (true, 10), (false, 300), (true, 30), (false, 200), (false, 300) };
+            for (int i = 1; i < rowsHeld.Count; i++)
+            {
+                var r = rowsHeld[i];
+                int j = i - 1;
+                while (j >= 0 && LineMarketRules.HeldAfter(rowsHeld[j].Ended, rowsHeld[j].End, r.Ended, r.End))
+                {
+                    rowsHeld[j + 1] = rowsHeld[j];
+                    j--;
+                }
+                rowsHeld[j + 1] = r;
+            }
+            Check(rowsHeld[0] == (false, 200) && rowsHeld[1] == (false, 300) && rowsHeld[2] == (false, 300) && rowsHeld[3] == (true, 30) && rowsHeld[4] == (true, 10)
+                  && !LineMarketRules.HeldAfter(false, 300, false, 300) && LineMarketRules.HeldAfter(true, 5, false, 900) && !LineMarketRules.HeldAfter(false, 900, true, 5), "net tenders: lines held list the live ones by end day, then the ended ones newest first");
+        }
     }
 
     // One hall over ten years as the director runs it: the rules' own, a day at a time.
@@ -681,11 +702,13 @@ internal static partial class Program
             "net tenders: the line a renewal replaces ends without a notice, because the new line goes on from that day");
         Check(blocked.Contains("reallife_util_line_why_bid_in") && blocked.IndexOf("NextToBid() != null", StringComparison.Ordinal) > 0 && blocked.Contains("t.Bid != null"),
             "net tenders: the desk says a bid is in when the only open tenders have been bid on, not that none is open");
-        Check(!oldApp.Contains(".Order(4, true)") && oldApp.Contains("TableSpec Lines") && view.Contains("SortByDay(into, 0, into.Count)") && view.Contains("SortByDay(into, heldFrom, into.Count)"),
+        Check(!oldApp.Contains(".Order(4, true)") && oldApp.Contains("TableSpec Lines") && view.Contains("SortByDay(into, 0, into.Count)") && view.Contains("SortHeld(into, heldFrom, into.Count)"),
             "net tenders: the old Lines table opens as written, tenders first by closing day, then lines held, then the results");
         string costLines = MemberText(view, "private void CostLines(");
         Check(costLines.Contains("reallife_net_lines_crew_value") && costLines.Contains("LineMarketRules.FeeMoney(t.Step, level, LineMarketRules.CompanyFeeShare(crew))") && costLines.Contains("LineMarketRules.InstallCostMoney(t.Step, level)")
-              && costLines.Contains("LineMarketRules.CompanyDays(t.Step, crew)"), "net tenders: the box for a tender shows each crew's days, the fee it bills and the installation it costs, in money");
+              && costLines.Contains("LineMarketRules.CompanyDays(t.Step, crew)") && costLines.Contains("reallife_net_lines_crew_odds_note")
+              && costLines.Contains("LineMarketRules.Odds(t, match, LineMarketRules.CompanyDays(t.Step, 0), uptime, trust)"),
+            "net tenders: the box for a tender shows each crew's days, the fee it bills and the installation it costs, in money, and what each crew does to the odds");
         // a made-up wrong case: the same source checks must fail
         Check(!rules.Replace("InternetRules.Draw(", "Draw(").Contains("InternetRules.Draw(") && !links.Replace("OwnDesk = true", string.Empty).Contains("OwnDesk = true") && !morning.Replace("DropOpen(today)", string.Empty).Contains("DropOpen(today)"),
             "net tenders: the source checks fail on a made-up wrong case (a rule with no seeded draw, a session with no own desk, a morning that never drops a tender)");
@@ -731,7 +754,7 @@ internal static partial class Program
             { "reallife_net_toast_tender_live", "buyer speed fee cost" }, { "reallife_net_toast_tender_ended", "buyer speed taken" }, { "reallife_util_test_tender_done", "buyer speed district day" },
             { "reallife_util_test_tender_close_done", "count winners" }, { "reallife_util_line_subject", "buyer speed district price" }, { "reallife_net_lines_headline", "open held" },
             { "reallife_net_lines_tender_intro", "buyer speed district day" }, { "reallife_net_lines_renewal_intro", "buyer speed district day" }, { "reallife_net_lines_quote_value", "price days uptime" },
-            { "reallife_net_lines_bid_value", "price stance crew days" }, { "reallife_net_lines_odds_value", "odds" }, { "reallife_net_lines_cost_value", "price floor" }, { "reallife_net_lines_stance_value", "price kept odds" },
+            { "reallife_net_lines_bid_value", "price stance crew days" }, { "reallife_net_lines_odds_value", "odds" }, { "reallife_net_lines_cost_value", "price floor" }, { "reallife_net_lines_stance_value", "price kept odds" }, { "reallife_net_lines_crew_odds_note", "fast standard economy" },
             { "reallife_net_lines_cannot_district", "district" }, { "reallife_net_lines_result_intro", "buyer speed district winner price day" }, { "reallife_net_lines_held_intro", "buyer speed district price" },
             { "reallife_net_lines_ending_note", "day" }, { "reallife_net_lines_chosen", "provider" }, { "reallife_net_lines_state_going_live", "day" }, { "reallife_net_lines_state_lost", "winner" }, { "reallife_net_lines_state_settled", "winner" }
         };
