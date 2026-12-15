@@ -32,7 +32,7 @@ namespace RealLifeOverhaul.Utilities
         public const int OwnPull = 350;
 
         /// <summary>Per mille of the tenders by the step of the line asked for (50 racks to 1000 racks): the middle sizes the most, the mean list price about $55,000 a month. A step past the
-        /// table gets <see cref="MoreStepWeight"/>.</summary>
+        /// table (400 Gbps and 1 Tbps, for halls of 4,000 and 10,000 racks) gets <see cref="MoreStepWeight"/>: about one tender in 27 for each.</summary>
         public static readonly int[] StepWeights = { 150, 250, 350, 250 };
         public const int MoreStepWeight = 40;
 

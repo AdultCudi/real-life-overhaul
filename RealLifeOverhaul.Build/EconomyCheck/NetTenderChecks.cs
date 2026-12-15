@@ -120,9 +120,14 @@ internal static partial class Program
             seen[LineMarketRules.StepFor(5, i % 12, i, LeasedLineCatalogue.Steps)]++;
         }
         bool weighed = true;
+        int weights = 0;
         for (int i = 0; i < seen.Length; i++)
         {
-            weighed &= Math.Abs(seen[i] * 1000 / 20000 - LineMarketCatalogue.StepWeights[i]) <= 30;
+            weights += LineMarketRules.StepWeight(i);   // a step past the table (400 Gbps, 1 Tbps) has the small weight of its own
+        }
+        for (int i = 0; i < seen.Length; i++)
+        {
+            weighed &= Math.Abs(seen[i] * 1000 / 20000 - LineMarketRules.StepWeight(i) * 1000 / weights) <= 30;
         }
         var more = new int[LeasedLineCatalogue.Steps + 2];
         for (int i = 0; i < 20000; i++)

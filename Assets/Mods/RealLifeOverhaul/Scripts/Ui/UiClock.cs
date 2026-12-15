@@ -45,6 +45,21 @@ namespace RealLifeOverhaul.Ui
             return UiClockRules.Format(hour, 0, twelve);
         }
 
+        /// <summary>The same for minutes since midnight: a figure of the Guide with a half hour in it ("15:30", or "03:30 PM" on the 12 hour clock).</summary>
+        public static string MinuteFact(int minuteOfDay)
+        {
+            bool twelve;
+            try
+            {
+                twelve = TimeHelper.use12h;
+            }
+            catch (System.Exception)
+            {
+                twelve = false;
+            }
+            return UiClockRules.Format(minuteOfDay, twelve);
+        }
+
         /// <summary>An hour in the rota's narrow columns: "09", or "9a" on the 12 hour clock (UiClockRules.Short).</summary>
         public static string Short(int hour) => UiClockRules.Short(hour, TimeHelper.use12h);
 

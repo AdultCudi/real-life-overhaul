@@ -19,8 +19,8 @@ namespace RealLifeOverhaul.Exchange
                 .Fact("xh_book_days", () => ListingCatalogue.BookDays.ToString(Inv))
                 .Fact("xh_audit_days", () => ListingCatalogue.AuditDays.ToString(Inv))
                 .Fact("xh_reach", () => ExchangeCatalogue.ReachAtDoor.ToString("0.0", Inv))
-                .Fact("xh_crowd_from", () => ExchangeCatalogue.CrowdFrom.ToString("00", Inv))
-                .Fact("xh_crowd_to", () => ExchangeCatalogue.CrowdTo.ToString("00", Inv))
+                .Fact("xh_crowd_from", () => Ui.UiClock.HourFact(ExchangeCatalogue.CrowdFrom))
+                .Fact("xh_crowd_to", () => Ui.UiClock.HourFact(ExchangeCatalogue.CrowdTo))
                 .Fact("xh_register", () => ExchangeCatalogue.RegisterMost.ToString(Inv))
                 .Cleanup(() => ExchangeDirector.Instance?.StopAll());
         }

@@ -34,7 +34,7 @@ namespace RealLifeOverhaul.Ui
             "reallife_guide_tech_sector", "reallife_civic_office_rally_hours", "reallife_civic_office_race_days", "reallife_mgr_undo_locked",
             "reallife_lmk_paper_opening", "reallife_bld_track_opening_today", "reallife_bld_notice_opening_eve", "reallife_guide_trips",
             "reallife_opt_tip_living_trips", "reallife_news_paper_quiet_body", "reallife_ui_bizops_today_not_yet", "reallife_ui_shop_night",
-            "reallife_guide_rivals_seen", "reallife_seen_test_nobody"
+            "reallife_guide_rivals_seen", "reallife_seen_test_nobody", "reallife_guide_schools"
         };
 
         /// <summary>
