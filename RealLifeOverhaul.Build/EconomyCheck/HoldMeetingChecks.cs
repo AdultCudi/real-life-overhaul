@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using RealLifeOverhaul.Sessions;
 using RealLifeOverhaul.Tech;
 using RealLifeOverhaul.Flare;
+using RealLifeOverhaul.Universities;
 
 // "Hold meeting" at the owner's desk (Scripts/Sessions: a player's report of 13 Nov: no word of where the desk is or how to have one, a long
 // wait after the press, Next session ("[P]") doing nothing and the panel stuck at "5 of 16"). What it holds:
@@ -19,8 +20,14 @@ using RealLifeOverhaul.Flare;
 internal static partial class Program
 {
     // The business types a kind is held at, as flags.
-    private const int HmSoftware = 1, HmGame = 2, HmConsult = 4, HmSecurity = 8, HmLab = 16, HmAgency = 32, HmAll = 63, HmNotGame = 61;
-    private static readonly string[] HmTypeNames = { "software studio", "game studio", "IT consultancy", "cybersecurity firm", "AI lab", "web agency or design studio" };
+    // Beyond the six tech types: the businesses that hold a kind of their own (the university's academy, the headquarters, the player's marketing, recruitment and law firms).
+    private const int HmSoftware = 1, HmGame = 2, HmConsult = 4, HmSecurity = 8, HmLab = 16, HmAgency = 32, HmAll = 63, HmNotGame = 61, HmAcademy = 64, HmHq = 128, HmOffice = 256;
+    private const int HmTechTypes = 6;   // the first six names below are the tech firms' types: only they count towards the size of the panel
+    private static readonly string[] HmTypeNames =
+    {
+        "software studio", "game studio", "IT consultancy", "cybersecurity firm", "AI lab", "web agency or design studio", "university academy", "headquarters",
+        "marketing, recruitment or law firm"
+    };
 
     private sealed class HmRow
     {
@@ -67,6 +74,20 @@ internal static partial class Program
             Hm("tech_exit_offer", HmAll, 1, "an offer to buy the firm waits", d + "exit_why_none"),
             Hm("tech_exit_road", HmAll, 1, "the bankers are engaged and the roadshow is next", d + "exit_why_none"),
             Hm(FlareCityRules.SessionId, HmAll, 1, "Flare in the city runs and this week's plan is not made", "reallife_flare_session_off", "reallife_flare_session_held"),
+            // partnerships, products at work for clients, the family's day at the office, broadband tenders and the universities
+            Hm("tech_partner", HmAll, 1, "a partner asked to the table for a product of the firm, not refused lately", d + "partner_why_none", d + "partner_why_off", d + "partner_why_product", d + "partner_why_busy",
+                d + "partner_why_refused", d + "partner_why_gone", d + "partner_why_published"),
+            Hm("tech_deploy_meet", HmSoftware | HmConsult | HmSecurity | HmLab, 1, "a client's offer for a product of the firm waits", "reallife_dep_desk_why_none"),
+            Hm("tech_deploy_call", HmSoftware | HmConsult | HmSecurity | HmLab, 1, "a client hacked through a product of the firm waits for the incident call", "reallife_dep_call_why_none"),
+            Hm("family_visit", HmAll | HmHq | HmOffice, 1, "family life, the days out and children on, a child of five or over at home who is not away this weekend", "reallife_family_visit_off",
+                "reallife_family_visit_nobody", "reallife_family_visit_away"),
+            Hm("util_line_tender", HmHq, 1, "the broadband company runs a network and a line tender waits that it can bid on", "reallife_util_line_why_closed", "reallife_util_line_why_none",
+                "reallife_util_line_why_bid_in"),
+            Hm("uni_charter", HmAcademy, UniversityRules.CharterDesks, "an academy that meets the charter's terms (open long enough, staffed, a degree, the fee in hand) and is no university yet",
+                "reallife_university_why_off", "reallife_university_why_no_academy", "reallife_university_why_chartered", "reallife_university_why_open", "reallife_university_why_staff",
+                "reallife_university_why_degree", "reallife_university_why_cash"),
+            Hm("uni_term", HmAcademy, 1, "a chartered university whose board has not sat this term", "reallife_university_why_off", "reallife_university_why_none", "reallife_university_why_held"),
+            Hm("uni_graduation", HmAcademy, 1, "a chartered university in the five days after results day", "reallife_university_why_off", "reallife_university_why_none", "reallife_university_why_graduation"),
         };
         foreach (HmRow r in t)
         {
@@ -110,7 +131,7 @@ internal static partial class Program
         {
             sites += Regex.Matches(System.IO.File.ReadAllText(file), @"new SessionDef\s*\r?\n?\s*\{").Count;
         }
-        Check(sites == 8, "hold meeting: eight places in the mod make a kind of session (the meeting, the other firms', the studio's, going to market, exits, the board, the bake off, Flare's plan): found " + sites + "; a new one needs its row in the table");
+        Check(sites == 16, "hold meeting: sixteen places in the mod make a kind of session (the meeting, the other firms', the studio's, going to market, exits, the board, the bake off, Flare's plan, partnerships, the client meeting and the incident call, the family's day at the office, broadband tenders, the three of the universities): found " + sites + "; a new one needs its row in the table");
         string wiring = System.IO.Path.Combine(scripts, "Wiring");
         string all = string.Concat(System.IO.Directory.GetFiles(wiring, "*.cs").Select(System.IO.File.ReadAllText));
         bool idsKnown = all.Contains("\"tech_gtm_discovery\"") && all.Contains("\"tech_gtm_price\"") && all.Contains("\"tech_board\"") && all.Contains("\"tech_bakeoff\"")
@@ -134,7 +155,14 @@ internal static partial class Program
             {
                 Console.WriteLine("    " + HmTypeNames[t] + ": " + n + " kinds when a data centre and Flare in the city are on");
             }
-            Check(n >= 8 && n <= 17, "hold meeting: a " + HmTypeNames[t] + " holds " + n + " kinds when every part is on (the report's player saw 16)");
+            if (t < HmTechTypes)
+            {
+                Check(n >= 8 && n <= 21, "hold meeting: a " + HmTypeNames[t] + " holds " + n + " kinds when every part is on (the report's player saw 16; partnerships, the client's meeting and call and the family's day came after)");
+            }
+            else
+            {
+                Check(n >= 1 && n <= 4, "hold meeting: a " + HmTypeNames[t] + " holds " + n + " kinds when every part is on (its own few: the academy's three, the headquarters', an office's)");
+            }
         }
         if (print)
         {
@@ -219,8 +247,8 @@ internal static partial class Program
             {
                 List<HmRow> kinds = HmKinds(table, type, (world & 1) != 0, (world & 2) != 0);
                 int n = kinds.Count;
-                long masks = 1L << Math.Min(n, 20);
-                long step = n > 12 ? 7 : 1;   // every state of premises up to twelve kinds; beyond, a spread that still holds the extremes
+                long masks = 1L << Math.Min(n, 24);
+                long step = n > 17 ? (7L << (n - 17)) + 1 : n > 12 ? 7 : 1;   // every state of premises up to twelve kinds; beyond, a spread (as many states as for seventeen) that still holds the extremes
                 for (long m = 0; m < masks; m += step)
                 {
                     long mask = m;
@@ -436,6 +464,25 @@ internal static partial class Program
                 }
             }
         }
+        // Five of the partnership talks' reasons are the answer at the end of the sitting (TechDirector.PartnerSession): they go out as a notice (SessionDirector.Desk: Tell with the outcome's pairs),
+        // which fills the names, and are never the reason the panel writes for a kind that cannot be held (PartnerBlocked). Each is kept off the "shown as they are" rule only while that holds.
+        string partnerDesk = ModSource(@"Tech\TechDirector.PartnerDesk.cs"), sitting = ModSource(@"Sessions\SessionDirector.Desk.cs");
+        string blockedText = MethodText(partnerDesk, "internal string PartnerBlocked(string place)");
+        string sessionText = MethodText(partnerDesk, "internal bool PartnerSession(string place, string name, int[] choices, out string key, out string[] pairs)")
+                             + MethodText(partnerDesk, "private bool PartnerSign(PartnerApproach a, Product p, FirmPlace firm, GameDev game, string partner, in PartnerTerms terms, int odds, int law, out string key, out string[] pairs)");
+        bool noticeFills = sitting.Contains("SessionGame.Tell(NotificationType.Warning, o.Done ? \"reallife_session_refused_fault\" : o.Key ?? \"reallife_session_refused_fault\", SessionGame.Data(o.Pairs), 10f);")
+                           && sessionText.Contains("\"firm\", firm.File.Name, \"partner\", partner, \"product\", p.Name") && sessionText.Contains("\"amount\", TechText.Cents(fee)");
+        var answered = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string part in new[] { "cash", "startup_money", "game_brings", "resells", "no_takings" })
+        {
+            string partKey = "reallife_tech_desk_partner_why_" + part;
+            // only the names the pairs hold, only returned by the sitting's end, never by the test of whether it can be held
+            bool names = en.TryGetValue(partKey, out string partText) && Regex.Matches(partText, @"\{([^{}]*)\}").Cast<Match>().All(m => m.Groups[1].Value is "firm" or "partner" or "product" or "amount");
+            if (noticeFills && names && sessionText.Contains("Pd + \"why_" + part + "\"") && !blockedText.Contains("why_" + part) && blockedText.Length > 200)
+            {
+                answered.Add(partKey);
+            }
+        }
         var unfilled = new List<string>();
         var shown = new List<string>();
         int checkedKeys = 0;
@@ -459,7 +506,7 @@ internal static partial class Program
             bool plain = !kv.Key.Contains("_exit_review_done_") && Regex.IsMatch(kv.Key, @"(_title|_about|_trade|_step\d?|_cta|_mark|_enabled|_button_[a-z]+|studio_session_[a-z_]+|flare_session_(off|held)|_why_[a-z_]+)$")
                          || (kv.Key.StartsWith("reallife_session_meeting_", StringComparison.Ordinal) && !kv.Key.Contains("_done_"))
                          || (en.ContainsKey(kv.Key + "_trade"));   // a choice's name sits beside its trade
-            if (plain && kv.Value.Contains("{"))
+            if (plain && kv.Value.Contains("{") && !answered.Contains(kv.Key))
             {
                 shown.Add(kv.Key);
             }

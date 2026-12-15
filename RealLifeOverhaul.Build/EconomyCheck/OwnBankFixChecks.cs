@@ -65,8 +65,10 @@ internal static partial class Program
             Check(OwnBankRules.MostOut(b, c.Level) == 0 && b.FoundedLeast == OwnBankRules.LeastAt(0) * (1000 + closures * OwnBankCatalogue.AgainCapital) / 1000,
                 "own bank fix: on the day a bank is founded after " + closures + " closure(s) no dividend can be taken (" + OwnBankRules.MostOut(b, c.Level) + ")");
         }
-        Check(MemberText(EconomySource(@"OwnBank\OwnBankDirector.cs"), "public bool Found(").Contains("_bank.FoundedLeast = OwnBankRules.TierLeastAt(BankTiers.Community, share, _bank.Closures)"),
-            "own bank fix: the bank keeps the capital it was founded with, closures and all");
+        Check(MemberText(EconomySource(@"OwnBank\OwnBankDirector.cs"), "public bool Found(").Contains("_bank.FoundedLeast = OwnBankRules.TierLeastAt(BankTiers.Community, EndScaleRules.Buying(Settings.EndScale), _bank.Closures)")
+              && MemberText(EconomySource(@"OwnBank\OwnBankDirector.cs"), "public string FoundWhy(").Contains("share = EndScaleRules.Buying(Settings.EndScale)")
+              && MemberText(EconomySource(@"OwnBank\OwnBankDirector.cs"), "public string FoundWhy(").Contains("capital = FoundCapital(level, _bank.Closures, share)"),
+            "own bank fix: the bank keeps the capital it was founded with, closures and all (the least it was founded at is the tier's at the same scale and closures the capital asked was worked out at)");
     }
 
     private static void OwnBankFixRecovery()
@@ -98,10 +100,18 @@ internal static partial class Program
 
     private static void OwnBankFixConfirmed()
     {
-        string director = EconomySource(@"OwnBank\OwnBankDirector.cs"), app = EconomySource(@"OwnBank\OwnBankApp.cs");
+        string director = EconomySource(@"OwnBank\OwnBankDirector.cs"), app = EconomySource(@"OwnBank\OwnBankApp.cs"), asks = EconomySource(@"OwnBank\OwnBankDirector.Exchange.cs");
+        string live = ModSource(@"Ui\Money\OwnBankLive.cs");
         string found = MemberText(director, "public bool Found("), sell = MemberText(director, "public bool Sell(");
-        Check(found.Contains("licence != licenceAsked || capital != capitalAsked") && sell.Contains("OwnBankRules.SaleValue(_bank) != priceAsked")
-              && app.Contains("_director.Found(name, licence, capital, out string why)") && app.Contains("_director.Sell(value, out string why)"),
+        // The founding question is the director's one (the bank's two pages and the Exchange House's desk all ask it): it works the two sums out once, shows them in the game's question, and
+        // the yes answers Found with those same sums, which is refused when a day has changed them. No page calls Found with sums of its own.
+        string ask = MemberText(asks, "public bool AskToFound(Action after)"), askFound = MemberText(asks, "private void AskFound(string name, long licence, long capital, Action after)");
+        bool founding = found.Contains("licence != licenceAsked || capital != capitalAsked") && ask.Contains("licence = FoundLicence(level, buy), capital = FoundCapital(level, _bank.Closures, buy)")
+                        && Occurs(ask, "AskFound(") == 2 && ask.Contains("licence, capital, after)")
+                        && askFound.Contains("OwnBankText.Money(licence)") && askFound.Contains("OwnBankText.Money(capital)") && askFound.Contains("Found(name, licence, capital, out string why)")
+                        && app.Contains("_director.AskToFound(Refresh)") && live.Contains("director.AskToFound(Moved)") && asks.Contains("AskToFound(again)")
+                        && Occurs(app, ".Found(") == 0 && Occurs(live, "director.Found(") == 0;
+        Check(founding && sell.Contains("OwnBankRules.SaleValue(_bank) != priceAsked") && app.Contains("_director.Sell(value, out string why)") && live.Contains("director.Sell(value, out string why)"),
             "own bank fix: founding and selling go ahead only at the sums the player confirmed");
         int pay = found.IndexOf("OwnBankGame.Pay(capital", System.StringComparison.Ordinal);
         Check(pay > 0 && found.IndexOf("OwnBankGame.Give(licence, OwnBankCatalogue.LicenceKey, hq, named, GameBooks.Licensing)", pay, System.StringComparison.Ordinal) > pay
