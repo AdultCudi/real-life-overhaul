@@ -27,7 +27,7 @@ namespace RealLifeOverhaul.Family
             {
                 return;
             }
-            c.Closeness = Mathf.Min(100f, c.Closeness + 3f);
+            c.Closeness = Mathf.Min(100f, c.Closeness + SchoolRideRules.YouCloseness);
             ModState.AddModifier(ModState.MoodUp);
             FamilyText.Good(FamilyText.Pick(Runs, ref _lastRun), Args.Us.Kid(c.Name));
         }

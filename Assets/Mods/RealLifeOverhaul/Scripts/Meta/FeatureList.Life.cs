@@ -782,7 +782,7 @@ namespace RealLifeOverhaul.Meta
                 .Group("reallife_family_header")
                 .About("reallife_guide_family_about").Help("reallife_guide_family")
                 .Owns(Settings.FamilyId, Settings.FamilyAtHomeId, Settings.FamilyWeddingId, Settings.FamilyChildrenId, Settings.FamilyRelativesId,
-                    Settings.FamilyWorkId, Settings.FamilyWealthMoodId, Settings.FamilyExpectId, Settings.FamilyYearWeeksId, Settings.FamilyMomContactId)
+                    Settings.FamilyWorkId, Settings.FamilyWealthMoodId, Settings.FamilyExpectId, Settings.FamilyYearWeeksId, Settings.FamilyMomContactId, Settings.FamilySchoolRideId)
                 .Preset(Settings.FamilyFrictionId, 0, 1, 1)
                 .Rows("reallife_family_test_page")   // the Family page: with the phone contacts off it is the only way in, so it is the player's, not a test
                 .Data("reallife:family")
@@ -814,6 +814,12 @@ namespace RealLifeOverhaul.Meta
                 .Fact("family_nursery", () => Guide.Money(Family.FamilyBalance.NurseryPerMonth))
                 .Fact("family_nanny", () => Guide.Money(Family.FamilyBalance.NannyPerMonth))
                 .Fact("family_school", () => Guide.Money(Family.FamilyBalance.PrivateSchoolPerMonth))
+                .Fact("school_bus_fare", () => Guide.Money(Family.FamilyBalance.BusFarePerDay))
+                .Fact("school_bus_age", () => Family.SchoolRideRules.BusFrom.ToString(CultureInfo.InvariantCulture))
+                .Fact("school_bus_metres", () => Family.SchoolRideRules.NearMetres.ToString("0", CultureInfo.InvariantCulture))
+                .Fact("school_bus_close", () => Guide.Number(Family.SchoolRideRules.BusCloseness))
+                .Fact("school_driver_close", () => Guide.Number(Family.SchoolRideRules.DriverCloseness))
+                .Fact("school_you_close", () => Guide.Number(Family.SchoolRideRules.YouCloseness))
                 .Fact("family_year_weeks", () => Family.ChildYearRules.Weeks(Settings.FamilyYearWeeks).ToString(CultureInfo.InvariantCulture))
                 .Fact("family_counselling", () => Guide.Money(Family.FamilyBalance.CounsellingCost))
                 .Fact("family_settlement", () => Guide.Percent(Family.FamilyBalance.SettlementShare))

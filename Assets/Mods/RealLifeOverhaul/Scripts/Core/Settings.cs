@@ -182,6 +182,7 @@
         public const string FirstImpressionsId = "social_first_impressions";   // somebody newly met has heard of the player's name: their first trust moves with it
         public const string FamilyYearWeeksId = "family_year_weeks";
         public const string FamilyMomContactId = "family_mom_contact";
+        public const string FamilySchoolRideId = "family_school_ride";
         public const string CivicId = "civic";
         public const string CivicElectionsId = "civic_elections";
         public const string CivicConstructionId = "civic_construction";
@@ -643,6 +644,7 @@
         public static bool FriendsQuiz = true;           // hints from people, and the quiz when they introduce their friends (off: an introduction is as it was)
         public static bool FirstImpressions = true;      // the player's name goes before them: a new person's first trust is a little higher or lower for it
         public static int FamilyYearWeeks = 4;           // in-game weeks per year of a child's age
+        public static bool FamilySchoolRide = true;      // the school run can be handed to the private driver or the city bus, child by child (off: the player's own run for every child, as before)
         public static bool FamilyMomContact = true;      // Mom gets in touch by herself: texts, calls, visits, introductions (off: she is only ever called), and at most one such contact a day
         public static bool Civic = true;                 // civic life: a city government and a construction programme
         public static bool CivicElections = true;        // elections, the mayor's policies and their effects, the campaign in the street
@@ -1174,6 +1176,7 @@
             SocialRules.StagePace(RomanceStageDays);
             FamilyYearWeeks = Int(modId, FamilyYearWeeksId, FamilyYearWeeks);
             FamilyMomContact = Bool(modId, FamilyMomContactId, FamilyMomContact);
+            FamilySchoolRide = Bool(modId, FamilySchoolRideId, FamilySchoolRide);
             Civic = Bool(modId, CivicId, Civic);
             CivicElections = Bool(modId, CivicElectionsId, CivicElections);
             CivicConstruction = Bool(modId, CivicConstructionId, CivicConstruction);

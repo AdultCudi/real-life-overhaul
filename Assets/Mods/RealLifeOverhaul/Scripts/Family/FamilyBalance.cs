@@ -80,6 +80,7 @@ namespace RealLifeOverhaul.Family
         public static int NurseryPerDay => Prices.At(32);            // a child
         public static int NannyPerDay => Prices.At(79);              // the household
         public static int PrivateSchoolPerDay => Prices.At(54);      // a child
+        public static int BusFarePerDay => Prices.At(3);             // a child by the city bus, a school day (SchoolRideRules)
         public static int NurseryPerMonth => GameCalendar.Monthly(NurseryPerDay);
         public static int NannyPerMonth => GameCalendar.Monthly(NannyPerDay);
         public static int PrivateSchoolPerMonth => GameCalendar.Monthly(PrivateSchoolPerDay);

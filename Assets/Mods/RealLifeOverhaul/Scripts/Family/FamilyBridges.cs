@@ -127,6 +127,8 @@ namespace RealLifeOverhaul.Family
         public static ILeisureBridge Leisure;
         public static ILawBridge Law;
         public static ISchoolBridge School;
+        /// <summary>The metres from a place to the nearest stop of the city's bus network within a distance, or -1 for none (Wiring, from Transport); null until set.</summary>
+        public static Func<UnityEngine.Vector3, float, float> BusStopWithin;
         /// <summary>Who carries on after the player, in a sentence (the dynasty's will or the law's order); null or empty while there is none to say.</summary>
         public static Func<string> WillLine;
         /// <summary>The talk with the partner who found out about somebody else (Social/Love): opens when the player speaks to them at home; null for none.</summary>
@@ -142,6 +144,7 @@ namespace RealLifeOverhaul.Family
             Leisure = null;
             Law = null;
             School = null;
+            BusStopWithin = null;
             WillLine = null;
             LoveTalk = null;
             Wed = null;

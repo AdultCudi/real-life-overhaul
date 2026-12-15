@@ -1,0 +1,252 @@
+using System.Globalization;
+using BigAmbitions.DayNightCycle;
+using Entities;
+using Helpers;
+using RealLifeOverhaul.GameUi;
+using UnityEngine;
+using Random = UnityEngine.Random;
+
+namespace RealLifeOverhaul.Family
+{
+    /// <summary>
+    /// How each child of school age gets to school (SchoolRideRules): the player's own run, the private driver the player pays for, or
+    /// the city bus. A school morning's pass, the dialog that chooses, the bus fare for the weekly bill, the lines told. COST: none per
+    /// frame; the morning's pass runs once a game day (the hour pass), the rest when a dialog, a page or the weekly bill is built.
+    /// </summary>
+    internal static partial class Children
+    {
+        private static readonly string[] FellDriver =
+        {
+            "reallife_family_ride_fell_driver_1", "reallife_family_ride_fell_driver_2", "reallife_family_ride_fell_driver_3", "reallife_family_ride_fell_driver_4"
+        };
+        private static readonly string[] FellBus =
+        {
+            "reallife_family_ride_fell_bus_1", "reallife_family_ride_fell_bus_2", "reallife_family_ride_fell_bus_3", "reallife_family_ride_fell_bus_4"
+        };
+        private static readonly string[] WeekDriver =
+        {
+            "reallife_family_ride_week_driver_1", "reallife_family_ride_week_driver_2", "reallife_family_ride_week_driver_3", "reallife_family_ride_week_driver_4"
+        };
+        private static readonly string[] WeekBus =
+        {
+            "reallife_family_ride_week_bus_1", "reallife_family_ride_week_bus_2", "reallife_family_ride_week_bus_3", "reallife_family_ride_week_bus_4"
+        };
+        private static int _lastFellDriver = -1, _lastFellBus = -1, _lastWeekDriver = -1, _lastWeekBus = -1;
+        private static bool _lapse;   // the test that makes the driver's contract read as not running, for one morning
+
+        /// <summary>A child of school age the school run is about: at home, at school, and not yet grown.</summary>
+        internal static bool Schooled(ChildRecord c)
+        {
+            return c != null && !c.Grown && !c.Away && c.School > 0;
+        }
+
+        /// <summary>What the child goes by, the player's choice as stored.</summary>
+        internal static Ride RideOf(ChildRecord c)
+        {
+            return SchoolRideRules.Of(c.Ride);
+        }
+
+        /// <summary>What applies today: the choice, or the player's own run when the choice cannot run (no paid contract, no stop near the home, too young). Off with the option.</summary>
+        internal static Ride EffectiveRide(ChildRecord c)
+        {
+            Ride choice = RideOf(c);
+            if (!Settings.FamilySchoolRide || choice == Ride.You)
+            {
+                return Ride.You;
+            }
+            bool contract = choice == Ride.Driver && !_lapse && SchoolRideGame.DriverPaid();
+            bool stop = choice == Ride.Bus && c.Age >= SchoolRideRules.BusFrom && SchoolRideGame.StopNearHome(out float _);
+            return SchoolRideRules.Effective(choice, c.Age, contract, stop);
+        }
+
+        public static string RideName(Ride ride)
+        {
+            switch (ride)
+            {
+                case Ride.Driver: return "reallife_family_ride_driver";
+                case Ride.Bus: return "reallife_family_ride_bus";
+                default: return "reallife_family_ride_you";
+            }
+        }
+
+        /// <summary>
+        /// A weekday morning's school run, once a day from the hour pass. The player's own run is asked for as it always was (a roll,
+        /// the first child under twelve who goes that way); a child on the driver or the bus gets no errand and is a little closer to
+        /// the player for it; a choice that cannot run falls back to the player's own run, and is told once a week. With the option
+        /// off it is exactly the old run for every child.
+        /// </summary>
+        internal static void RunMorning(FamilySave s, int day, int hour)
+        {
+            bool asked = Random.value < SchoolRideRules.YouChance;
+            bool errand = false, told = false;
+            for (int i = 0; i < s.Children.Count; i++)
+            {
+                ChildRecord c = s.Children[i];
+                if (!Schooled(c))
+                {
+                    continue;
+                }
+                Ride today = EffectiveRide(c);
+                if (today != Ride.You)
+                {
+                    c.Closeness = Mathf.Min(100f, c.Closeness + SchoolRideRules.Closeness(today));
+                    continue;
+                }
+                if (Settings.FamilySchoolRide && RideOf(c) != Ride.You && !told)
+                {
+                    told = TellFell(s, c, day);
+                }
+                if (asked && !errand && c.Age < SchoolRideRules.YouRunsUntil)
+                {
+                    AtSchool(Errands.Add(Errands.SchoolRun, day, hour, 10, i), c);
+                    errand = true;
+                }
+            }
+        }
+
+        // The choice could not run today: said once, never twice in a week.
+        private static bool TellFell(FamilySave s, ChildRecord c, int day)
+        {
+            if (!SchoolRideRules.TellToday(day, s.LastRideTold))
+            {
+                return true;
+            }
+            s.LastRideTold = day;
+            bool driver = RideOf(c) == Ride.Driver;
+            string key = driver ? FamilyText.Pick(FellDriver, ref _lastFellDriver) : FamilyText.Pick(FellBus, ref _lastFellBus);
+            FamilyText.Message(FamilyPhone.FamilyContact, key, Args.Us.Kid(c.Name));
+            if (Meta.Dev.Verbose)
+            {
+                FamilyDirector.Logger?.Info("Family check (school ride): " + c.Name + " by " + (driver ? "driver" : "bus") + " fell back to the player, "
+                    + (driver ? "no paid contract" : c.Age < SchoolRideRules.BusFrom ? "too young" : "no stop near the home") + ": PASS.");
+            }
+            return true;
+        }
+
+        /// <summary>Once a week with the bill: one word about the week, from the driver or the bus (the driver first), never both.</summary>
+        private static void RideWeek(FamilySave s)
+        {
+            ChildRecord driver = null, bus = null;
+            for (int i = 0; i < s.Children.Count; i++)
+            {
+                ChildRecord c = s.Children[i];
+                if (!Schooled(c))
+                {
+                    continue;
+                }
+                Ride today = EffectiveRide(c);
+                if (today == Ride.Driver && driver == null)
+                {
+                    driver = c;
+                }
+                if (today == Ride.Bus && bus == null)
+                {
+                    bus = c;
+                }
+            }
+            if (driver != null)
+            {
+                FamilyText.Message(FamilyPhone.FamilyContact, FamilyText.Pick(WeekDriver, ref _lastWeekDriver), Args.Us.Kid(driver.Name));
+            }
+            else if (bus != null)
+            {
+                FamilyText.Message(FamilyPhone.FamilyContact, FamilyText.Pick(WeekBus, ref _lastWeekBus), Args.Us.Kid(bus.Name).Cost(SchoolRideRules.WeekFare(FamilyBalance.BusFarePerDay, 1f)));
+            }
+        }
+
+        /// <summary>The week's bus fares for a child by the bus, at the parent's share: for the school figure of the weekly bill.</summary>
+        private static int RideFare(ChildRecord c, float share)
+        {
+            return c.School > 0 && EffectiveRide(c) == Ride.Bus ? SchoolRideRules.WeekFare(FamilyBalance.BusFarePerDay, share) : 0;
+        }
+
+        /// <summary>The Family page's line about how a child gets to school; null for a child who is not at school or with the option off.</summary>
+        internal static string RideLine(ChildRecord c)
+        {
+            if (!Settings.FamilySchoolRide || !Schooled(c) || c.Age >= FamilyBalance.GrownUp)
+            {
+                return null;
+            }
+            Ride choice = RideOf(c);
+            Ride today = EffectiveRide(c);
+            Args a = Args.Us.Kid(c.Name).With(FamilyText.T(RideName(choice)));
+            return FamilyText.T(today == choice ? "reallife_family_page_ride" : "reallife_family_page_ride_fell", a);
+        }
+
+        /// <summary>One offer of the school run's choice: what it is, what it needs and costs; the player chooses it or sees the next.</summary>
+        public static DialogEntry RideStep(int child, Ride ride)
+        {
+            FamilySave s = FamilyState.S;
+            if (child < 0 || child >= s.Children.Count)
+            {
+                return FamilyTalk.Close("reallife_family_menu_nothing");
+            }
+            ChildRecord c = s.Children[child];
+            bool contract = ride == Ride.Driver && SchoolRideGame.DriverPaid();
+            bool stop = false;
+            float metres = -1f;
+            if (ride == Ride.Bus && c.Age >= SchoolRideRules.BusFrom)
+            {
+                stop = SchoolRideGame.StopNearHome(out metres);
+                if (Meta.Dev.Verbose)
+                {
+                    FamilyDirector.Logger?.Info("Family check (school ride): bus stop " + (stop ? Mathf.RoundToInt(metres).ToString(CultureInfo.InvariantCulture) + " m from the home: PASS."
+                        : "none within " + SchoolRideRules.NearMetres.ToString("0", CultureInfo.InvariantCulture) + " m of the home: not offered."));
+                }
+            }
+            bool allowed = SchoolRideRules.Allowed(ride, c.Age, contract, stop);
+            Args a = Args.Us.Kid(c.Name).Cost(FamilyBalance.BusFarePerDay).Count(SchoolRideRules.BusFrom);
+            Ride after = SchoolRideRules.Next(ride);
+            if (!allowed)
+            {
+                string why = ride == Ride.Driver ? "reallife_family_ride_offer_driver_no" : c.Age < SchoolRideRules.BusFrom ? "reallife_family_ride_offer_bus_young" : "reallife_family_ride_offer_bus_far";
+                return FamilyTalk.Either(FamilyText.Say(why, a), "reallife_family_plan_other", () => RideStep(child, after), "reallife_family_menu_back", () => FamilyPhone.FamilyMenu(0));
+            }
+            string key = ride == Ride.Driver ? "reallife_family_ride_offer_driver" : ride == Ride.Bus ? "reallife_family_ride_offer_bus" : "reallife_family_ride_offer_you";
+            DialogEntry offer = FamilyTalk.Either(FamilyText.Say(key, a), "reallife_family_plan_choose", () =>
+            {
+                c.Ride = (int)ride;
+                return FamilyTalk.Close("reallife_family_ride_set", Args.Us.Kid(c.Name).With(FamilyText.T(RideName(ride))));
+            }, "reallife_family_plan_other", () => RideStep(child, after));
+            return ride == Ride.Bus
+                ? offer.Pays(DialogButton.Confirm, "reallife_ui_dialog_cost_week", "amount", FamilyText.Money(SchoolRideRules.WeekFare(FamilyBalance.BusFarePerDay, 1f)))   // the week's fares for one child
+                : offer;
+        }
+
+        // ---------------------------------------------------------------- the tests (FamilyDirector.RideTests)
+
+        /// <summary>The oldest child the school run is about, or null.</summary>
+        internal static ChildRecord OldestSchooled()
+        {
+            ChildRecord best = null;
+            FamilySave s = FamilyState.S;
+            for (int i = 0; i < s.Children.Count; i++)
+            {
+                if (Schooled(s.Children[i]) && (best == null || s.Children[i].Age > best.Age))
+                {
+                    best = s.Children[i];
+                }
+            }
+            return best;
+        }
+
+        /// <summary>A morning's pass now, whatever the day and hour, with the driver's contract read as not running when <paramref name="lapse"/>.</summary>
+        internal static void TestMorning(bool lapse)
+        {
+            FamilySave s = FamilyState.S;
+            _lapse = lapse;
+            try
+            {
+                if (lapse)
+                {
+                    s.LastRideTold = 0;
+                }
+                RunMorning(s, TimeHelper.CurrentDay, TimeHelper.CurrentHour);
+            }
+            finally
+            {
+                _lapse = false;
+            }
+        }
+    }
+}

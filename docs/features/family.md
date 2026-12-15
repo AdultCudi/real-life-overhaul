@@ -36,6 +36,7 @@ A partner who moves in, an engagement and a wedding, children, the wider family 
 | `FamilyTalk / FamilyText / FamilyCalendar` | conversations and menus, text and its fillers, what happens by the hour and the day |
 | `HeldTextRules` | game-free (EconomyCheck, `FamilyHeldTextChecks.cs`): the family texts kept for the morning, how many, and how late one may still go out |
 | `ChildYearRules` | game-free (EconomyCheck, `ChildYearChecks.cs`): a child's year (1 to 52 weeks of seven days), a child's age counted in whole days of it, the day of the next birthday, how long a pregnancy and an adoption take and how far apart their texts fall |
+| `SchoolRideRules`, `SchoolRideGame` | game-free (EconomyCheck, `SchoolRideChecks.cs`): how a child gets to school (you, the private driver, the city bus), what applies when a choice cannot run, the bus fare and the closeness of each; and the one file that reads the driver contract and asks the bus network for a stop near the home (`Children.Ride.cs` is the dialog, the morning and the week) |
 
 ## How it talks to other features
 
@@ -271,7 +272,7 @@ A screenshot of the partner on a sofa and one of the two on a bench settle the l
   Check-ups at a quarter, one, two and four years (80); pushchair walks until three.
   Milestones kept as dated memories (first smile, sat up, first word, first steps, first sentence, out of the pushchair, first day at school, lost tooth, rode a bike, ten, thirteen, a first job).
   School from five: public (free) or private (1,500 a month, better reports).
-  The school run some weekday mornings for whoever wants it.
+  The school run some weekday mornings for whoever wants it, or the private driver or the city bus for the child the player hands it to (see **How the children get to school** below).
 
   A report every third of a year.
   Drawings on the fridge between three and nine.
@@ -283,6 +284,19 @@ A screenshot of the partner on a sofa and one of the two on a bench settle the l
   Monthly figures are charged a quarter each week.
   Up to three children.
 
+- **How the children get to school** (`SchoolRideRules`, `Children.Ride.cs`, `SchoolRideGame`; the option **How the children get to school**, `family_school_ride`, on by default, in the family section).
+  From the Family contact, each child at school and under eighteen has a line "How does {child} get to school? Just now: ..." with a **Change** button: the offers come in turn (you, your private driver, the city bus) in the same shape as the care of the under-fives, each saying what it needs and costs, and **Choose this** or **Something else**. A choice that cannot run says why (no paid driver contract, too young for the bus, no stop near the home) and does not choose.
+  - **You**: as the school run always was. On a weekday between 7 and 9, once a day, a roll at 35 percent (`SchoolRideRules.YouChance`) gives the first child under twelve who goes this way an errand to the school (the campus gate for a child at Birchwood); done, they are 3 closer and the mood lifts. Missing it costs nothing.
+  - **Driver**: needs the player's private driver contract (`PrivateDriverHelpers.GetActiveContract`, read only in `SchoolRideGame`) with its last fee paid (`activePrivateDriverContractUnpaid` false). Nothing extra to pay: the game already charges the contract each day. No errand for that child; they are 0.4 closer for each school morning. The driver's car is not summoned: the game's private driver path finder is capped and allocates, and nobody rides it.
+  - **Bus**: from nine years old (`SchoolRideRules.BusFrom`) and only with a stop of the city bus network within 350 metres of the home door (`FamilyBridges.BusStopWithin`, given by `Wiring/FamilyLinks.cs` from `TransitMap.Nearest`, nothing when the buses option is off). The fare is `Prices.At(3)` a school day for five days a week (`FamilyBalance.BusFarePerDay`), added to the school figure of the weekly bill (`Children.WeekCharges`, `RideFare`, at the parent's share) under the school transaction; 0.2 closer for each school morning. No errand.
+  - A choice that cannot run on a morning falls back to the player's own run for that morning (`SchoolRideRules.Effective`); the stored choice stays. The Family contact says so at most once a week (`FamilySave.LastRideTold`), in one of four lines for the driver or the bus. Once a week with the bill the contact says how the week went, by the driver (first) or the bus, in one of four lines.
+  - The Family page's row for each child has a second line saying how they get to school, or that it cannot run just now.
+  - A week by closeness: about 5.25 by your own run (35 percent of five mornings at 3), 2 by the driver and 1 by the bus, so taking them yourself stays the best for the child and the others buy back time.
+  - Save: `ChildRecord.Ride` (0 you, 1 driver, 2 bus) is the last field of a child's record and `FamilySave.LastRideTold` the last of the family's, under the same `reallife:family` key and version; an older save loads with 0, the player's own run. A figure outside 0 to 2 reads as the player's own run.
+  - The option off: every child is on the player's own run, exactly the old morning (one roll, the first child under twelve), no row, no line, no fare; the stored choices are kept, not erased.
+  - Not built: a yellow school bus with a route of its own (the game has no child models and the mod's buses are the game's `TransitBus`; the city bus does the job), and pupils waiting at the child's stop (later).
+  - Going Public: the household, the contract and the fares are the player's own machine's; nothing is sent and nobody else's contract or vehicle is touched. Self-check lines: `Family check (school ride): ...` with Developer diagnostics on, for the stop's distance and for each fall back.
+  - Tests: *School run: hand the oldest child to the driver* (needs a paid contract), *School run: run a school morning now*, *School run: the driver lapses* (the contract read as not running for one morning).
 - **A pushchair walk** (from the Family contact, out of doors): 220 m wherever the player likes, the pushchair in front of them, the partner alongside when they are home and free; small sights on the way; the key ends it early (half way counts).
   Good for the mood, the child and the two of you.
 - **Time scale**: one year of a child's age per four in-game weeks by default (the option "Weeks per year of a child's age": 1 to 52 weeks of seven days).
@@ -416,6 +430,7 @@ A button that does nothing says why.
 - Start a pregnancy / move it on a step (scan, scan, class, birth).
 - Start an adoption / move it on a step.
 - Add a year to the children's ages.
+- School run: hand the oldest child to the driver (needs a child at school and a paid private driver contract); run a school morning now (needs a child at school); the driver lapses (the oldest child on the driver falls back to you for a morning and it is told).
 - Pushchair walk now (needs a child under three).
 - A difficult moment from what is going on: the one that fits best now, whatever its hour and the days since the last (its cause is in Player.log); with nothing wrong between the two, a notice says so.
 - Open the Family page.

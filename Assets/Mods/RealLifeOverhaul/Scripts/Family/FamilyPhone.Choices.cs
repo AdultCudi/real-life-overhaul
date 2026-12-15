@@ -129,6 +129,10 @@ namespace RealLifeOverhaul.Family
                     Costs = e => e.Pays(DialogButton.Confirm, "reallife_ui_dialog_cost_week", "amount",
                         FamilyText.Money(FamilyBalance.PocketMoney((s().Children[child].Pocket + 1) % FamilyBalance.PocketLevels)))   // the next level's, a week
                 });
+                list.Add(new Choice(() => Settings.FamilySchoolRide && Has(child) && Children.Schooled(s().Children[child]) && s().Children[child].Age < FamilyBalance.GrownUp,
+                    () => FamilyText.Say("reallife_family_do_ride",
+                        Args.Us.Kid(s().Children[child].Name).With(FamilyText.T(Children.RideName(Children.RideOf(s().Children[child]))))),
+                    "reallife_family_ride_change", () => Children.RideStep(child, SchoolRideRules.Next(Children.RideOf(s().Children[child])))));
                 list.Add(new Choice(() => Has(child),
                     () => FamilyText.Say("reallife_family_do_fund",
                         Args.Us.Kid(s().Children[child].Name).Cost(s().Children[child].Fund).With(FamilyText.Money(FamilyBalance.FundStep))),

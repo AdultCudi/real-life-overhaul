@@ -38,6 +38,7 @@ namespace RealLifeOverhaul.Family
         public string OtherParent;   // the child's other parent, when that is not the player's partner (a child of a night, Social/Love); null for the partner's
         public int OtherIndex = -1;  // ...and their place in the social life's cast
         public bool Away;            // lives with the other parent, the player pays support: not at home, never cared for, schooled or driven by the family's routines
+        public int Ride;             // how they get to school: SchoolRideRules (0 the player, 1 the private driver, 2 the city bus); an older save has 0
     }
 
     /// <summary>One line of the memories timeline.</summary>
@@ -233,6 +234,7 @@ namespace RealLifeOverhaul.Family
         public int ChoreAskStamp;    // day * 24 + hour it was raised at home, while it waits to be talked over; 0 agreed (or texted)
 
         public List<HeldText> Held = new List<HeldText>();   // family texts written at night or in a time skip, for the morning (FamilyText.SendHeld); none in an older save
+        public int LastRideTold;     // the day the last word about a school run that fell back to the player was said (SchoolRideRules.TellToday); 0 never
     }
 
     /// <summary>Family life's per-save state, as JSON under one key of modData, so that a save made with the mod loads without it.</summary>
