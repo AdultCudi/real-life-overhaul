@@ -356,8 +356,10 @@ namespace RealLifeOverhaul.Meta
 
                 S("bikes").Guide("garage").Opt("two_wheelers", "garage").Opt("garage_scooter_hold", "garage")
                     .Also("bicycle bicycles motorbike motorbikes motorcycle scooter rented rental two-wheelers"),
-                S("traffic").For("streets").Opts("horn_reactions", "natural_accidents", "solid_streets", "city_drivers").Opt("tow_trucks", "traffic_accidents")
-                    .Also("pedestrians cars road tow truck wreck recovery braking parking park pull out drivers"),
+                S("traffic").For("streets").With("crossing_signals").Opts("horn_reactions", "natural_accidents", "solid_streets", "city_drivers", "crossing_signals")
+                    .Opt("tow_trucks", "traffic_accidents")
+                    .Also("pedestrians cars road tow truck wreck recovery braking parking park pull out drivers")
+                    .Also("crossing_signals", "crossing walk light lights green man red hand pole"),
                 S("transit").For("transport").Opts("transit_buses").Opt("transit_people", "transit_buses").Opts("transit_subway").Also("bus metro train public transport"),
                 S("taxi").For("taxi").Opts("transit_taxi_call").Also("cab cabs ride"),
                 S("nav").For("navigation").Main("nav_minimap").Opts("nav_rotate", "nav_size", "nav_zoom", "nav_base", "nav_minimap25").FreeOpts("nav_gps")

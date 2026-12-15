@@ -43,6 +43,21 @@ namespace RealLifeOverhaul
 
         public static int Count => All.Count;
 
+        /// <summary>
+        /// One of the crossings listed: its middle, the flat way people walk on it (its long side) with half its length that way,
+        /// and the cars' red lamp they wait for. False past the list's end. Call Ensure first.
+        /// </summary>
+        public static bool TryAt(int index, out Vector3 centre, out Vector3 along, out float half, out GameObject red)
+        {
+            Crossing crossing = index >= 0 && index < All.Count ? All[index] : default;
+            bool sideways = crossing.HalfRight >= crossing.HalfForward;
+            centre = crossing.Centre;
+            along = sideways ? crossing.Right : crossing.Forward;
+            half = sideways ? crossing.HalfRight : crossing.HalfForward;
+            red = crossing.Red;
+            return index >= 0 && index < All.Count;
+        }
+
         public static void Reset()
         {
             Cells.Clear();

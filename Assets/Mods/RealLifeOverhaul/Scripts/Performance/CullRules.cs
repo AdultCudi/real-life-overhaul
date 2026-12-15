@@ -81,6 +81,8 @@ namespace RealLifeOverhaul
                 "inside buildings"),
             new Thing("signs on the mod's buildings", Way.Game, Kind.Count, "Core/FrontSigns.cs",
                 "the game's own sign holders, whose lights the game puts out beyond its near band"),
+            new Thing("the red hands and green men on the signal poles", Way.Game, Kind.Count, "Traffic/Signals/PedSignalGame.cs",
+                "in the first two levels of detail of the game's own poles: not drawn beyond some 70 m"),
             new Thing("fires: flames, smoke, steam, hoses, the fire light", Way.Never, Kind.Count, "Events/FireEffects.cs Events/Hose.cs",
                 "an incident in progress"),
             new Thing("accident scenes: wrecks, tape, cones, barriers, beacons, emergency vehicles", Way.Never, Kind.Count,

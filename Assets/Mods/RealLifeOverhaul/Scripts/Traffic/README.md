@@ -1,6 +1,6 @@
 # `Scripts/Traffic`
 
-Staged traffic accidents with an ambulance and police response, the tow truck, hit-and-run chases, the player's crash consequences, the reckless drivers, the solid streets and the city's drivers (`Drivers/`: traffic that brakes in good time and leaves the player room).
+Staged traffic accidents with an ambulance and police response, the tow truck, hit-and-run chases, the player's crash consequences, the reckless drivers, the solid streets, the city's drivers (`Drivers/`: traffic that brakes in good time and leaves the player room) and the pedestrian signals (`Signals/`: the red hand and the green man on the city's signal poles).
 
 ## Read first
 
@@ -8,6 +8,7 @@ Staged traffic accidents with an ambulance and police response, the tow truck, h
 - `EmergencyDriver.cs`: drives a unit along the road points (`.Manner`: how it is told to drive; `.Sense`: its look ahead).
 - `SceneCordon.cs`: closes the road round a scene (`.Road`, `.Tape`, `.Walls`, `.CrewWay`, `.Props`).
 - `TrafficTools.cs`: what all of these need from the traffic system.
+- `Signals/PedSignals.cs`: the pedestrian signals: put up once a city, then told by the game's own junctions.
 
 ## Documentation
 

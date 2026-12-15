@@ -53,6 +53,7 @@ namespace RealLifeOverhaul.Meta
             new Line("ragdoll", CityScope.AnyCity, "people hit by cars"),
             new Line("traffic", CityScope.AnyCity, "the game's own traffic"),
             new Line("streets", CityScope.AnyCity, "the game's own drivers"),
+            new Line("crossing_signals", CityScope.AnyCity, "the signal poles and the junctions' lights of whatever city it is"),
             new Line("visuals", CityScope.AnyCity, "the picture"),
             new Line("graphics", CityScope.AnyCity, "the picture's look by the hour and the weather of whatever city it is"),
             new Line("keys", CityScope.AnyCity, "the mod's keys"),

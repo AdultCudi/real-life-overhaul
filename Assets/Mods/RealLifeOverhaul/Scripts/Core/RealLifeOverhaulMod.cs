@@ -227,6 +227,12 @@ namespace RealLifeOverhaul
                     v => Settings.SolidStreets = v)
                 .AddToggle(Settings.CityDriversId, "reallife_city_drivers", Settings.CityDrivers,
                     v => Settings.CityDrivers = v)
+                .AddToggle(Settings.CrossingSignalsId, "reallife_crossing_signals", Settings.CrossingSignals,
+                    v =>
+                    {
+                        Settings.CrossingSignals = v;
+                        Signals.PedSignals.OptionChanged();   // the figures go dark or light up at once
+                    })
                 .AddToggle(Settings.PhoneContactsId, "reallife_phone_contacts", Settings.PhoneContacts,
                     v => Settings.PhoneContacts = v)
                 .AddToggle(Settings.PhoneContactGroupsId, "reallife_phone_contact_groups", Settings.PhoneContactGroups,
@@ -2139,6 +2145,8 @@ namespace RealLifeOverhaul
             Guard.Step("the city life prewarm", () => CityLifeDirector.Instance?.Prewarm());
             Guard.Step("the street pool prewarm", () => ActorPool.Instance?.Prewarm());
             Guard.Step("the game's pictures", WantPictures);   // the helpers' names; each director named its own in its Awake
+            // The last of the late pieces: every street of the mod's own is laid by then, its signal poles and crossings among them. Nothing per frame.
+            Guard.Step("Signals.PedSignals", () => Signals.PedSignals.CityStarts(context.Logger));
             // Every whole-scene search a feature would otherwise make in play, at over 100 ms each.
             Guard.Step("the scene prewarm", () => ScenePrewarm.Begin());
             Guard.Step("the options page in the city", () => Meta.MetaCity.Begin(context, _root));   // the check for leftovers, the guide's contact, the welcome panel
@@ -2186,6 +2194,7 @@ namespace RealLifeOverhaul
             Guard.Step("the wiring", () => Wiring.Disconnect());
             Guard.Step("Uptown's pedestrians' zones", () => Uptown.GroundDirector.Unloading("the city is unloading"));   // their people back to the game's pools while the pools stand
             Guard.Step("the guide marks", () => GameUi.GuideMark.HideAll("the city is unloading"));   // while the game's destination guider is still there
+            Guard.Step("the pedestrian signals", () => Signals.PedSignals.CityEnds());   // while the game's junctions are still there: they switch their own lamps again
             Guard.Step("the culling check", SceneryCulling.WatchUnload);   // the game's culling lists counted once the menu's scene is in, the city's still there
             if (_root != null)
             {

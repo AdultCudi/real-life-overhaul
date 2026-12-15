@@ -120,6 +120,7 @@ namespace RealLifeOverhaul
         public static readonly GamePart ModCarPrefabs = ContractBook.Part("mod_car_prefabs", "garage",
             "the mod's own cars handed to the game under the names it looks its vehicles up by");
         public static readonly GamePart TrafficMend = ContractBook.Part("traffic_mend", "traffic", "putting the city's traffic right when it stops adding cars for good");
+        public static readonly GamePart CrossingSignals = ContractBook.Part("crossing_signals", "crossing_signals", "the red hand and the green man on the city's pedestrian signals");
         public static readonly GamePart SiteWrapFade = ContractBook.Part("site_wrap_fade", "civic",
             "the game's scaffolding round a building fading with it for the camera, and leaving the city map with it");
         public static readonly GamePart NewGroundWalk = ContractBook.Part("new_ground_walk", "newground", "the city's two walking meshes read for new ground and the walking tests");
@@ -470,6 +471,13 @@ namespace RealLifeOverhaul
         public static readonly GameMember DensityCount = Field(TrafficMend, Plugins, "GleyTrafficSystem.DensityManager", "currentnrOfVehicles", "Int32");
         public static readonly GameMember DensityGrid = Field(TrafficMend, Plugins, "GleyTrafficSystem.DensityManager", "gridManager", "GridManager");
         public static readonly GameMember LastTrafficDensity = Optional(Field(TrafficMend, Game, "TimeOfDayController", "_lastTrafficDensity", "Int32"));
+
+        // Traffic/Signals/PedSignalGame: being told of each junction's lights, the game's own switching of the lamps, and (for the test) a road given the green
+        public static readonly GameMember SignalsTold = StaticMethod(CrossingSignals, Plugins, "GleyTrafficSystem.Manager", "SetTrafficLightsBehaviour", "Void", "TrafficLightsBehaviour");
+        public static readonly GameMember SignalsSwitched = StaticMethod(CrossingSignals, Plugins, "GleyTrafficSystem.TrafficLightsBehaviours", "DefaultBehaviour", "Void",
+            "TrafficLightsColor", "List<GameObject>", "List<GameObject>", "List<GameObject>", "String");
+        public static readonly GameMember SignalsFavoured = StaticMethod(CrossingSignals, Plugins, "GleyTrafficSystem.Manager", "SetIntersectionRoadToGreen", "Void",
+            "String", "Int32", "Boolean");
 
         // Careers/CampusMarks: the game's icons over items, lent to the university's classroom doors
         public static readonly GameMember IconPool = Field(ClassroomMarks, Game, "Player.HUD.ItemWarningIcons.ItemWarningIconManager", "_iconPool", "ObjectPool<ItemWarningIcon>");
