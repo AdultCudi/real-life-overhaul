@@ -248,23 +248,31 @@ namespace RealLifeOverhaul
 
         /// <summary>
         /// Who a friend brings to be met, from the first <paramref name="count"/> people of the cast: the first not met yet, of the sex that is due
-        /// (<see cref="BringsWoman"/>, counted over those met who are not family), and not turned down within <see cref="TurnedAwayDays"/>. Returns their
-        /// index, or -1 when nobody of that sex is left to bring; <paramref name="other"/> is then the first of the other sex who would do, or -1.
-        /// One pass over the cast, on a press or a text, never per frame.
+        /// (<see cref="BringsWoman"/>, counted over those met who are not family and those turned down within <see cref="TurnedAwayDays"/>, so a
+        /// player who says no to a man is brought a woman next and not the same sex again; on a tie the opposite of the sex turned down last, else by
+        /// the day), and not turned down themselves. Returns their index, or -1 when nobody of that sex is left to bring;
+        /// <paramref name="other"/> is then the first of the other sex who would do, or -1. One pass over the cast, on a press or a text, never per frame.
         /// </summary>
         public static int Bring(SocialPerson[] people, int count, int day, out bool woman, out int other)
         {
-            int men = 0, women = 0;
+            int men = 0, women = 0, lastDay = 0;
+            bool lastFemale = false;
             for (int i = 0; i < count && i < people.Length; i++)
             {
                 SocialPerson p = people[i];
-                if (p != null && p.Met && !p.IsFamily)
+                if (p != null && !p.IsFamily && (p.Met || StillTurnedAway(p.TurnedAwayDay, day)))
                 {
                     men += p.Female ? 0 : 1;
                     women += p.Female ? 1 : 0;
+                    if (p.TurnedAwayDay >= lastDay && StillTurnedAway(p.TurnedAwayDay, day))
+                    {
+                        lastDay = p.TurnedAwayDay;   // the latest to be turned down, the later one of the cast on the same day
+                        lastFemale = p.Female;
+                    }
                 }
             }
-            woman = BringsWoman(men, women, day);
+            // On a tie the sex of the one turned down last is not brought again, so that a no never gets the same sex back; else it goes by the day.
+            woman = men == women && lastDay > 0 ? !lastFemale : BringsWoman(men, women, day);
             other = -1;
             for (int i = 0; i < count && i < people.Length; i++)
             {

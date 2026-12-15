@@ -658,6 +658,7 @@ namespace RealLifeOverhaul.Careers
             }
             RealLifeOverhaul.Ui.UiShell.Face(_careerApp, kitDef);   // the kit's face over the app, once its switch is on
             _careerView = view;
+            _careerApp.SetWhy(CareerWhyKeys, CareerParts);
             CareerBadge();
         }
 
@@ -676,18 +677,32 @@ namespace RealLifeOverhaul.Careers
         /// <summary>The Career app's badge: offers to answer, interviews today, a working day to start now.</summary>
         private void CareerBadge()
         {
-            WorkFile w = Work;
-            if (_careerApp == null || w == null || Save == null)
+            if (_careerApp == null || Work == null || Save == null)
             {
                 return;
             }
-            int count = 0;
+            Array.Clear(_careerParts, 0, _careerParts.Length);
+            CareerParts(_careerParts);
+            _careerApp.SetBadge(PhoneApp.Sum(_careerParts));
+        }
+
+        private static readonly string[] CareerWhyKeys = { "reallife_alert_career_offers", "reallife_alert_career_interviews" };
+        private readonly int[] _careerParts = new int[2];
+
+        /// <summary>What the Career badge is made of, for the badge and for the app button's tooltip: offers to answer and interviews today.</summary>
+        private void CareerParts(int[] n)
+        {
+            WorkFile w = Work;
+            if (w == null || Save == null)
+            {
+                return;
+            }
             for (int i = 0; i < w.Applications.Count; i++)
             {
                 Application a = w.Applications[i];
-                count += a.Stage == (int)ApplyStep.Offered || (a.Stage == (int)ApplyStep.Interview && a.InterviewDay == Save.Day) ? 1 : 0;
+                n[0] += a.Stage == (int)ApplyStep.Offered ? 1 : 0;
+                n[1] += a.Stage == (int)ApplyStep.Interview && a.InterviewDay == Save.Day ? 1 : 0;
             }
-            _careerApp.SetBadge(count);
         }
 
         /// <summary>A notification that opens the Career app on a tab with a row picked.</summary>

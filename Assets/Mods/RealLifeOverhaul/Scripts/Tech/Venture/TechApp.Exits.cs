@@ -13,6 +13,8 @@ namespace RealLifeOverhaul.Tech
     {
         private const int PageExits = RealLifeOverhaul.Ui.TechView.PageExits;
         private int _counterAt = 1, _bankAt, _roadAt;
+        private int _reviewOffer;   // the offer whose lawyer's reading is open (0 none)
+        private readonly ReviewCache _reviewRead = new ReviewCache();
         private int _termKind, _termStep, _termTarget, _termMeasure;   // the terms picked for an offer: how to be paid, its size, an earn-out's target and what it counts
 
         private void WriteExits(InfoBox box, FirmPlace firm)
@@ -94,6 +96,7 @@ namespace RealLifeOverhaul.Tech
                     // The player gave their word at a desk inside the firm, on the terms they chose there: the sale completes on them when they step outside, until then they may call it off.
                     box.Line(TechText.Fill("reallife_exit_agreed_line", "buyer", o.Name, "amount", TechText.Cents(_director.Level(e.Agreed.Price)), "firm", firm.File.Name,
                         "day", e.Agreed.Lapse.ToString(), "terms", SaleTermText.Words(e.Agreed.Terms)));
+                    ExitLawyer(box, firm, o, e.Agreed.Terms, day);
                     InfoBox.Button(box.ButtonRow(), InfoBox.Additional, "reallife_exit_button_call_off", () => Do(() => _director.ExitCallOff(place)));
                     continue;
                 }
@@ -101,6 +104,7 @@ namespace RealLifeOverhaul.Tech
                 {
                     box.Line(line);   // every figure of the terms, before the game's box
                 }
+                ExitLawyer(box, firm, o, choice, day);
                 string title = TechText.Fill("reallife_exit_confirm_accept_title", "firm", firm.File.Name);
                 string body = choice.Kind != TermKind.Cash && plan.Ok ? SaleTermText.ConfirmBody(_director, firm.File.Name, o, plan, r, day)
                     : TechText.Fill(o.Hire ? "reallife_exit_confirm_hire_body" : "reallife_exit_confirm_accept_body", "firm", firm.File.Name, "buyer", o.Name,
@@ -121,6 +125,34 @@ namespace RealLifeOverhaul.Tech
                 }
                 int at = _counterAt, offer = first.Id;
                 InfoBox.Button(box.ButtonRow(), InfoBox.Additional, "reallife_exit_button_counter", () => Do(() => _director.ExitCounter(place, offer, at)));
+            }
+        }
+
+        // The lawyer's reading of an offer: a button that opens it under the offer's lines, and its three matters when open. Read on the click and kept (ReviewCache), never per frame.
+        private void ExitLawyer(InfoBox box, FirmPlace firm, ExitOffer o, TermChoice choice, int day)
+        {
+            int id = o.Id;
+            bool open = _reviewOffer == id;
+            InfoBox.Button(box.ButtonRow(), InfoBox.Additional, open ? "reallife_exit_button_lawyer_off" : "reallife_exit_button_lawyer", () => Do(() =>
+            {
+                _reviewOffer = open ? 0 : id;
+                _reviewRead.Clear();   // each opening reads the sale again
+            }));
+            if (!open)
+            {
+                return;
+            }
+            box.Line(TechText.T("reallife_ui_tech_exit_lawyer"));
+            List<ReviewShown> lines = _reviewRead.Get(_director, firm, o, choice, day);
+            int topic = -1;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                if (lines[i].Topic != topic)
+                {
+                    topic = lines[i].Topic;
+                    box.Line(TechText.T(SaleReviewText.HeadKeys[topic]));
+                }
+                box.Line(lines[i].Words);
             }
         }
 

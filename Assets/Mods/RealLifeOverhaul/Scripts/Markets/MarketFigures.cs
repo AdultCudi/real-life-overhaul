@@ -11,16 +11,26 @@ namespace RealLifeOverhaul.Markets
 
     /// <summary>
     /// What a company's page says beyond its figures: its size segment, why it and its sector last moved, and for the player's own company its revenue by business line and its
-    /// statement for the quarter so far and the next, from the figures the engine already follows (the books' takings and profit, the founder's pay, the tax rate, the trade mix).
-    /// The page's two interfaces both write these rows. Game-free; built when a page is written, never per frame.
+    /// statement for the quarter so far and the next, from the figures the engine already follows (the books' takings and profit, the founder's pay, the tax rate, the trade mix),
+    /// and under them its takings by source and its costs by kind from the game's statements (<see cref="MarketBreakdown"/>). The page's two interfaces both write these rows.
+    /// Built when a page is written, never per frame.
     /// </summary>
     public static class MarketFigures
     {
         public const int LinesShown = 5;     // the business lines named, the most first
         public const int NewsShown = 2;      // the pieces of news the page carries
 
-        /// <summary>The page's extra rows for a company; <paramref name="mine"/> the player's own company, whose books are theirs to see.</summary>
-        public static void Rows(MarketState s, Stock k, in MarketEnv env, int day, bool mine, List<FigureRow> into)
+        private static readonly string[] CostKeys =
+        {
+            "reallife_mkt_cost_stock", "reallife_mkt_cost_wages", "reallife_mkt_cost_rent", "reallife_mkt_cost_marketing", "reallife_mkt_cost_licences", "reallife_mkt_cost_losses",
+            "reallife_mkt_cost_works", "reallife_mkt_cost_other"
+        };
+
+        /// <summary>
+        /// The page's extra rows for a company; <paramref name="mine"/> the player's own company, whose books are theirs to see. <paramref name="now"/> and <paramref name="trailing"/>
+        /// are its statements for the quarter so far and the last quarter's worth of days (<see cref="MarketBreakdown"/>); left out, the page has no breakdown.
+        /// </summary>
+        public static void Rows(MarketState s, Stock k, in MarketEnv env, int day, bool mine, List<FigureRow> into, OwnMix now = default, OwnMix trailing = default)
         {
             int year = Math.Max(8, s.YearDays);
             int quarter = MarketCatalogue.QuarterOf(day, year);
@@ -61,15 +71,19 @@ namespace RealLifeOverhaul.Markets
                         "money", MarketText.Large(o.RevQ * quarterDays * bps[i] / 10000.0))
                 });
             }
-            QuarterStatement now = MarketStatement.Now(k, env);
-            if (now.Known && (now.Revenue > 0.0 || now.Net != 0.0))
+            QuarterStatement soFar = MarketStatement.Now(k, env);
+            if (soFar.Known && (soFar.Revenue > 0.0 || soFar.Net != 0.0))
             {
-                into.Add(new FigureRow { Key = "reallife_mkt_fig_q_now", English = "This quarter so far", Value = Statement(now) });
+                into.Add(new FigureRow { Key = "reallife_mkt_fig_q_now", English = "This quarter so far", Value = Statement(soFar) });
             }
             QuarterStatement next = MarketStatement.Next(k, env, day, year, out int days);
             if (next.Known)
             {
                 into.Add(new FigureRow { Key = "reallife_mkt_fig_q_next", English = "Next quarter, projected", Value = Statement(next) });
+            }
+            if (now.Known || trailing.Known)
+            {
+                Breakdown(now, trailing, soFar, next, into);
             }
             if (o.Expect != 0.0)
             {
@@ -107,6 +121,42 @@ namespace RealLifeOverhaul.Markets
                 }
             }
             return said;
+        }
+
+        /// <summary>
+        /// Under the statement lines: the takings by source and the costs by kind, each row the quarter so far and the next quarter projected. The rows add up to the totals of the
+        /// statement lines above them, which is what the game's statements are used to share out.
+        /// </summary>
+        public static void Breakdown(in OwnMix now, in OwnMix trailing, in QuarterStatement soFar, in QuarterStatement next, List<FigureRow> into)
+        {
+            var sources = new List<SourceRow>(8);
+            MarketBreakdown.Sources(trailing, now, Money(soFar.Revenue), Money(next.Revenue), MarketBreakdown.BusinessesShown, sources);
+            for (int i = 0; i < sources.Count; i++)
+            {
+                SourceRow r = sources[i];
+                string name = r.IsWorks ? MarketText.T("reallife_mkt_fig_src_works") : r.IsOther ? MarketText.T("reallife_mkt_fig_src_other") : r.Name;
+                into.Add(new FigureRow
+                {
+                    Key = "reallife_mkt_fig_src", English = "Takings by source",
+                    Value = MarketText.Fill("reallife_mkt_fig_src_value", "name", name, "now", MarketText.Large(r.Now), "next", MarketText.Large(r.Next))
+                });
+            }
+            var costs = new List<CostRow>(8);
+            MarketBreakdown.Costs(trailing, now, Money(soFar.Costs), Money(next.Costs), costs);
+            for (int i = 0; i < costs.Count; i++)
+            {
+                CostRow r = costs[i];
+                into.Add(new FigureRow
+                {
+                    Key = "reallife_mkt_fig_cost", English = "Costs by kind",
+                    Value = MarketText.Fill("reallife_mkt_fig_cost_value", "kind", MarketText.T(CostKeys[(int)r.Kind]), "now", MarketText.Large(r.Now), "next", MarketText.Large(r.Next))
+                });
+            }
+        }
+
+        private static long Money(double amount)
+        {
+            return amount > 0.0 ? (long)Math.Round(amount) : 0L;
         }
 
         private static string Statement(in QuarterStatement q)

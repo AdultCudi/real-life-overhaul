@@ -184,7 +184,8 @@ namespace RealLifeOverhaul.Ui
             }
         }
 
-        private static int DoOfHead(int index) => index == 0 ? BizManPages.DoEconoView : -1;
+        // The head's action at this place in its row: the number its button was drawn with (Head in the page's model).
+        private int DoOfHead(int index) => _m.Head != null && index >= 0 && index < _m.Head.Actions.Length ? _m.Head.Actions[index].Arg : -1;
 
         // A toggle of the game's set the other way through itself, as a click sets it. One not there to set says which way, for the
         // page's line: the game holds it, or does not show it.
@@ -379,6 +380,7 @@ namespace RealLifeOverhaul.Ui
             BizManPresentation pres = PageOf<BizManPresentation>(b, BizManRules.Presentation);
             switch (what)
             {
+                case BizManPages.DoContact: return PlaceContactGame.Open(b.buildingRegistration);
                 case BizManPages.DoEconoView:
                 {
                     Button own = Calling(b, "OpenInEconoView");
