@@ -254,6 +254,7 @@ namespace RealLifeOverhaul.Construction
                     box.Row("reallife_bld_row_value", ConstructionText.Money(value));
                 }
             }
+            VarianceRows(box, p);
             Transform buttons = box.ButtonRow();
             if (!p.PlansDone)
             {
@@ -345,6 +346,7 @@ namespace RealLifeOverhaul.Construction
         {
             box.Section("reallife_bld_sec_planning");
             box.Row("reallife_bld_row_applied", ConstructionText.Day(p.PlanningDay));
+            VarianceRows(box, p);
             Transform buttons = box.ButtonRow();
             switch (p.Planning)
             {

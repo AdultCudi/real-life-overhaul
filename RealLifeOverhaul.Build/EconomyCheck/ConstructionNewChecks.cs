@@ -476,6 +476,9 @@ internal static partial class Program
         Check(kit.Contains("FinishDay(day);") && kit.Contains("VarianceDayPass(day);") && kit.Contains("AuctionDay(day);"), "construction wiring: the day's pass runs the finish window, the variance sittings and the auctions");
         Check(liveFinish.Contains("Director.SetFinish(p, i)") && liveFinish.Contains("Director.AskVariance(p)") && liveAuction.Contains("Director.Bid(id, amount)") && liveAuction.Contains("Director.OfferCity(spaceId, price)"),
             "construction wiring: the finish step, Ask the council, Place bid and Make the offer each reach their director call");
+        string oldPages = ModSource(@"Construction\ConstructionApp.Projects.cs"), oldVariance = ModSource(@"Construction\ConstructionApp.Variance.cs");
+        Check(oldPages.Split(new[] { "VarianceRows(box, p);" }, StringSplitOptions.None).Length == 3 && oldVariance.Contains("_director.AskVariance(p)") && oldVariance.Contains("_director.VarianceBlock(p)"),
+            "construction wiring: the game's own interface asks the council for a variance too, on a project's plans page and its permission page");
         Check(ModSource(@"Construction\ExposureRules.cs").Contains("FinishRules.CostOf(p.Finish)") && projects.Contains("FinishRules.CostOf(p.Finish)") && projects.Contains("FinishRules.Hours(hours"),
             "construction wiring: the finish changes the materials the site asks for, the estimate and the site's working hours");
         Check(projects.Contains("int limit = LimitFor(p);") && projects.Contains("p.Variance == VarianceState.Pending"), "construction wiring: the planning decision holds the plans to the floors a variance allowed, and no application waits on a pending one");
