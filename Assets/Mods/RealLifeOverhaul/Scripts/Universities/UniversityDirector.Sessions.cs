@@ -182,7 +182,7 @@ namespace RealLifeOverhaul.Universities
             Check("graduation", name + ": the address " + address + " moved Standing " + UniversityText.Move(add), f.GraduatedYear == f.Year);
             return new SessionOutcome
             {
-                Done = true, Key = UniversityText.NoticeGraduation,
+                Done = true, Key = UniversityText.GraduationNotice(f.Year, f.Place),
                 Pairs = new[] { "university", name, "move", UniversityText.Move(add), "score", f.Results.ToString(Plain) }
             };
         }

@@ -88,7 +88,6 @@ namespace RealLifeOverhaul.Universities
         public const string NoticeChartered = "reallife_university_notice_chartered";   // notices: 240 characters at most in en
         public const string NoticeTerm = "reallife_university_notice_term";
         public const string NoticeResults = "reallife_university_notice_results";
-        public const string NoticeStanding = "reallife_university_notice_standing";
         public const string NoticeAudit = "reallife_university_notice_audit";
         public const string NoticeWithdrawn = "reallife_university_notice_withdrawn";
         public const string NoticeLapsed = "reallife_university_notice_lapsed";
@@ -105,6 +104,19 @@ namespace RealLifeOverhaul.Universities
         public const string TestUnread = "reallife_university_test_unread";
         public const string TestNoAcademy = "reallife_university_test_no_academy";
         public const string TestNoCharter = "reallife_university_test_no_charter";
+
+        // A line the player meets every term or year has four tellings (three for the graduation), picked by a seeded roll of the year and the place: the same on every machine.
+        private static readonly string[] ResultsKeys =
+        {
+            NoticeResults, "reallife_university_notice_results_2", "reallife_university_notice_results_3", "reallife_university_notice_results_4"
+        };
+
+        private static readonly string[] TermKeys =
+        {
+            NoticeTerm, "reallife_university_notice_term_2", "reallife_university_notice_term_3", "reallife_university_notice_term_4"
+        };
+
+        private static readonly string[] GraduationKeys = { NoticeGraduation, "reallife_university_notice_graduation_2", "reallife_university_notice_graduation_3" };
 
         private static readonly string[] FocusKeys = { "reallife_university_focus_teaching", "reallife_university_focus_research", "reallife_university_focus_careers" };
         private static readonly string[] MarkingKeys = { "reallife_university_marking_strict", "reallife_university_marking_fair", "reallife_university_marking_generous" };
@@ -128,6 +140,20 @@ namespace RealLifeOverhaul.Universities
         public static string Marking(int marking) => T(MarkingKeys[RealLifeOverhaul.Schools.SchoolRules.Clamp(marking, 0, MarkingKeys.Length - 1)]);
 
         public static string Accreditation(int verdict) => T(AccreditationKeys[RealLifeOverhaul.Schools.SchoolRules.Clamp(verdict, 0, AccreditationKeys.Length - 1)]);
+
+        /// <summary>One of the four tellings of results day, by a seeded roll of the year and the place.</summary>
+        public static string ResultsNotice(int year, string place) => ResultsKeys[Pick(ResultsKeys.Length, year, place, 11)];
+
+        /// <summary>One of the four tellings of a new term, by a seeded roll of the term and the place.</summary>
+        public static string TermNotice(int term, string place) => TermKeys[Pick(TermKeys.Length, term, place, 13)];
+
+        /// <summary>One of the three tellings of graduation day, by a seeded roll of the year and the place.</summary>
+        public static string GraduationNotice(int year, string place) => GraduationKeys[Pick(GraduationKeys.Length, year, place, 17)];
+
+        private static int Pick(int count, int number, string place, int salt)
+        {
+            return (int)(RealLifeOverhaul.Schools.SchoolRules.Hash(number, UniversityRules.PlaceHash(place), salt) % (uint)count);
+        }
 
         public static string FocusKey(int focus) => FocusKeys[RealLifeOverhaul.Schools.SchoolRules.Clamp(focus, 0, FocusKeys.Length - 1)];
 

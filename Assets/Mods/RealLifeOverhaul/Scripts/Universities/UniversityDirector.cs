@@ -285,9 +285,9 @@ namespace RealLifeOverhaul.Universities
             {
                 save.modData = new Dictionary<string, string>();
             }
-            if (!SaveLines.IsKept(save.modData, UniversityStore.Key))
+            if (!SaveLines.IsKept(save.modData, UniversityStore.Key) && (_state.Files.Count > 0 || save.modData.ContainsKey(UniversityStore.Key)))
             {
-                save.modData[UniversityStore.Key] = UniversityStore.Write(_state);
+                save.modData[UniversityStore.Key] = UniversityStore.Write(_state);   // no line is made before a university was ever chartered
             }
         }
     }

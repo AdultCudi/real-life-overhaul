@@ -142,6 +142,10 @@ Birchwood School's three buildings are modelled by hand in Blender (not-in-repo,
 - One line, `reallife:schools` ("v=1^a:...^s:schools^c:children^n:news"), and `reallife:schools_before_tests` while a test has changed something. Fields are appended at the end of a record; a newer line is read as far as this version knows it; a line this version cannot read is kept as it was read and nothing moves. An older save has no line: the campus opens on its next day's pass.
 - The main school's door is named to the district save by the made buildings, the campus's street by this feature; its ground is Uptown's. The plain game never sees the street, and a save loads without the mod.
 
+## Universities
+
+The schools stop at 17. A university of the player's own (an academy chartered at its owner's desk) shares the schools' calendar (terms, results day, the hash for chance) and the same teaching weights; it is a separate feature with its own market, save line and option: [Private universities](universities.md).
+
 ## Going Public
 
 - **Deterministic:** the market runs from the line and the day alone; chance is FNV-1a over the year and the school.

@@ -188,7 +188,8 @@ namespace RealLifeOverhaul.Universities
         {
             if ((flags & UniDayFlags.TermStarted) != 0)
             {
-                UniversityGame.Tell(NotificationType.Info, UniversityText.NoticeTerm, "university", a.Name, "students", f.Students.ToString(Plain), "waiting", f.Waiting.ToString(Plain),
+                string term = UniversityText.TermNotice(SchoolRules.TermOf(UniversityGame.Day, UniversityGame.Year), f.Place);
+                UniversityGame.Tell(NotificationType.Info, term, "university", a.Name, "students", f.Students.ToString(Plain), "waiting", f.Waiting.ToString(Plain),
                     "places", UniversityRules.PlacesOpen(f).ToString(Plain));
             }
             if ((flags & UniDayFlags.Results) != 0)
@@ -208,7 +209,7 @@ namespace RealLifeOverhaul.Universities
             }
             else
             {
-                UniversityGame.Tell(f.Results >= 50 ? NotificationType.Success : NotificationType.Warning, UniversityText.NoticeResults, "university", a.Name,
+                UniversityGame.Tell(f.Results >= 50 ? NotificationType.Success : NotificationType.Warning, UniversityText.ResultsNotice(f.Year, f.Place), "university", a.Name,
                     "score", f.Results.ToString(Plain), "verdict", UniversityText.Accreditation(f.Accreditation), "move", UniversityText.Move(move));
             }
             if ((flags & UniDayFlags.Withdrawn) != 0)

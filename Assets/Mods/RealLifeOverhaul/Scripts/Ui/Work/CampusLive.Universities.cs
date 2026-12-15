@@ -65,7 +65,8 @@ namespace RealLifeOverhaul.Ui
             UtilitiesWords w = W;
             var t = new WorkTab { Shape = WorkShape.Table, EmptyTitle = w.T("reallife_university_box_title", "Universities"),
                 EmptyBody = w.T("reallife_university_box_none", "You have no academy yet. Start an Academy in BizMan, fit it out with computers and chairs, hire staff and let it open for a while.") };
-            t.Columns = new[] { WorkBuilder.Col(w.T("reallife_university_col_university", "University"), UiCellKind.Tile), WorkBuilder.Col(w.T("reallife_university_col_district", "District"), UiCellKind.Text, 160),
+            t.Columns = new[] { WorkBuilder.Col(w.T("reallife_university_col_university", "University"), UiCellKind.Tile),
+                WorkBuilder.Col(w.T("reallife_university_col_district", "District"), UiCellKind.Text, 160),
                 WorkBuilder.Col(w.T("reallife_university_col_students", "Students"), UiCellKind.Text, 120), WorkBuilder.Col(w.T("reallife_university_col_results", "Results"), UiCellKind.Meter, 160),
                 WorkBuilder.Col(w.T("reallife_university_col_accreditation", "Accreditation"), UiCellKind.Chip, 200) };
             string needs = UniversityDirector.Needs();
@@ -181,7 +182,8 @@ namespace RealLifeOverhaul.Ui
                 row.Sections.Add(new WorkSection { Part = WorkPart.Note, NoteIcon = UiIcon.Warning, Lead = w.T("reallife_university_grad_title", "Graduation day"),
                     Text = w.T("reallife_university_line_audit", "This year's results were found out as inflated by the council's auditors.") });
             }
-            row.Sentence = w.F("reallife_university_line_places", "No more than {per} students to a member of staff: {staff} staff teach up to {cap}.", "per", UniversityRules.PlacesPerStaff.ToString(Inv),
+            row.Sentence = w.F("reallife_university_line_places", "No more than {per} students to a member of staff: {staff} staff teach up to {cap}.",
+                "per", UniversityRules.PlacesPerStaff.ToString(Inv),
                 "staff", f.Staff.ToString(Inv), "cap", Math.Min(UniversityRules.PlacesMost, f.Staff * UniversityRules.PlacesPerStaff).ToString(Inv));
             row.Hint = w.T("reallife_university_line_desk", "The charter, the term board and graduation day are held at the owner's desk in the academy.");
             row.Acts.Add(new WorkAct { Kind = UniFeeUp, Arg = index, Label = w.T("reallife_university_button_fee_up", "Raise the fee"), Icon = UiIcon.Plus });

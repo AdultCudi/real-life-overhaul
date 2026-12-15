@@ -87,7 +87,10 @@ namespace RealLifeOverhaul.Universities
 
         // ---------------------------------------------------------------- a charter
 
-        /// <summary>The first term of a charter an academy lacks, or None when all are met. A desk count of <see cref="NoDesks"/> is not judged here (the desk's own panel counts the furniture).</summary>
+        /// <summary>
+        /// The first term of a charter an academy lacks, or None when all are met. A desk count of <see cref="NoDesks"/> is not judged here
+        /// (the desk's own panel counts the furniture).
+        /// </summary>
         public static CharterNeed CharterMet(CharterAsk a)
         {
             if (a.Chartered)
@@ -491,7 +494,10 @@ namespace RealLifeOverhaul.Universities
             return Bound(m);
         }
 
-        /// <summary>What a graduation address adds to a results day's move: 0 celebrate (the press once more), 1 thank the faculty (the staff's opinion), 2 speak for the city (the district once more, a point of integrity). Only gains double.</summary>
+        /// <summary>
+        /// What a graduation address adds to a results day's move: 0 celebrate (the press once more), 1 thank the faculty (the staff's opinion), 2 speak for
+        /// the city (the district once more, a point of integrity). Only gains double.
+        /// </summary>
         public static StandMove GraduationAdd(int address, StandMove basis)
         {
             var m = new StandMove();

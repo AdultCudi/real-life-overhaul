@@ -51,6 +51,10 @@ A manager appointed in the Company app (a place's own manager, found at work the
 
 Held every 7 days at the five tech firm types and the game's two office businesses, in an office with two computer workstations or more, with professionals working there. Its aim: lift morale (each professional gains morale and sheds burnout at once, the week's output 3% lower) or push output (the week's output up to 12% higher, burnout a day worked); half an hour does two thirds of a full hour. The week is read by the firms' work points (`TechDirector.Firms`) and the professionals' day after their own mood (`TechDirector.People`), through `TechBridges.TeamWeek`, so burnout bites through the people part's own rules: output, morale, falling ill, leaving. A manager lifts a tired team's morale (burnout averaging 45% or more) and pushes a fresh one.
 
+## Kinds the other features add
+
+The universities hold three kinds at the player's academy (its business type `reallife:businesstype_academy`), in the registry while they run: **Found the university** (once, at six computer workstations, the owner's alone), the **Term board** (once a term, which a manager may take with the sound choices) and **Graduation day** (open five days after results day, the owner's alone). See [Private universities](universities.md).
+
 ## Going Public
 
 Only the player's own firms (`GoingPublic.Mine`) and professionals are touched; the rolls are seeded from the save; nothing is sent. Going Public hides the activity panel in a session and presses the button named Start: the session then begins with the sound choices, and a notice says so.

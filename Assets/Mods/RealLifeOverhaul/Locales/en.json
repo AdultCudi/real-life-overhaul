@@ -41665,5 +41665,13 @@
   "reallife_university_grad_faculty": "Thank the faculty",
   "reallife_university_grad_faculty_trade": "Your staff think better of you.",
   "reallife_university_grad_city": "Speak for the city",
-  "reallife_university_grad_city_trade": "The district hears it twice over, and you gain a point of integrity."
+  "reallife_university_grad_city_trade": "The district hears it twice over, and you gain a point of integrity.",
+  "reallife_university_notice_results_2": "The marks are in at {university}: {score}% good degrees. The council's verdict: {verdict}. Standing: {move}.",
+  "reallife_university_notice_results_3": "{university} has published its results. {score}% of its graduates earned a good degree. Verdict: {verdict}. Standing: {move}.",
+  "reallife_university_notice_results_4": "Examiners' board at {university}: {score}% good degrees and the council's verdict is {verdict}. Standing: {move}.",
+  "reallife_university_notice_term_2": "{university} opens its doors for a new term. {students} students are in, {waiting} were turned away and {places} places are open.",
+  "reallife_university_notice_term_3": "New term at {university}: {students} students enrolled and {waiting} on the waiting list. {places} places are open.",
+  "reallife_university_notice_term_4": "The lecture halls at {university} fill up again. {students} students joined, {waiting} did not get a place, and {places} places are open.",
+  "reallife_university_notice_graduation_2": "The graduates of {university} walked out to your address after {score}% good degrees. Standing: {move}.",
+  "reallife_university_notice_graduation_3": "You spoke at {university}'s graduation day. {score}% good degrees this year. Standing: {move}."
 }

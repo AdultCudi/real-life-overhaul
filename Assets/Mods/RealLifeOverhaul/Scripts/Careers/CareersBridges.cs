@@ -338,7 +338,10 @@ namespace RealLifeOverhaul.Careers
         /// <summary>The Campus app's Universities tab, written by the universities (Wiring.UniversityLinks). Default: the tab says the universities are away.</summary>
         public static UniversityTabWriter UniversityTab;
 
-        /// <summary>True while the academy at a place key holds a university's charter (the universities, Wiring.UniversityLinks): its fees are then the university's, so the academy books none of its own. Default: no.</summary>
+        /// <summary>
+        /// True while the academy at a place key holds a university's charter (the universities, Wiring.UniversityLinks): its fees are then the university's,
+        /// so the academy books none of its own. Default: no.
+        /// </summary>
         public static Func<string, bool> Chartered;
 
         public static void Reset()

@@ -955,7 +955,7 @@
         public static bool UptownSubway = true;          // three subway stations in Uptown and Cedar Heights among the game's own; acts at once
         public static bool Landmarks = true;             // Uptown's three landmarks: announced, tendered, built, opened, and what they do for the district
         public static bool Schools = true;               // Birchwood School on Uptown's west square and the city's schools: its buildings at the next load, its market at once
-        public static bool PrivateUniversity = true;     // the player's academy chartered as a university: students, fees, results days and what they do for Standing; needs Studying, the family option, Living population and Desk sessions
+        public static bool PrivateUniversity = true;     // an academy chartered as a university: students, fees, results days, Standing; needs Studying, family, Living, Desk sessions
 
         private static string _modId;
 
