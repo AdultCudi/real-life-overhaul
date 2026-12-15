@@ -267,6 +267,7 @@ namespace RealLifeOverhaul.Hustles
             }
             RealLifeOverhaul.Ui.UiShell.Face(_app, kitDef);   // the kit's face over the app, once its switch is on
             _view = view;
+            _app.SetWhy(WhyKeys, WaitingParts);
             Badge();
         }
 
@@ -289,12 +290,26 @@ namespace RealLifeOverhaul.Hustles
             {
                 return;
             }
-            int booked = 0;
+            Array.Clear(_parts, 0, _parts.Length);
+            WaitingParts(_parts);
+            _app.SetBadge(PhoneApp.Sum(_parts));
+        }
+
+        private static readonly string[] WhyKeys = { "reallife_alert_hustle_offers", "reallife_alert_hustle_visits" };
+        private readonly int[] _parts = new int[2];
+
+        /// <summary>What the badge is made of, for the badge and for the app button's tooltip: offers waiting and visits booked or loaded.</summary>
+        private void WaitingParts(int[] n)
+        {
+            if (_state == null)
+            {
+                return;
+            }
+            n[0] = _state.Waiting;
             for (int i = 0; i < _state.Gigs.Count; i++)
             {
-                booked += _state.Gigs[i].Stage == GigStage.Booked || _state.Gigs[i].Stage == GigStage.Loaded ? 1 : 0;
+                n[1] += _state.Gigs[i].Stage == GigStage.Booked || _state.Gigs[i].Stage == GigStage.Loaded ? 1 : 0;
             }
-            _app.SetBadge(_state.Waiting + booked);
         }
 
         /// <summary>Opens the app on a tab, with a row picked.</summary>

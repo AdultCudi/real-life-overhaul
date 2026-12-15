@@ -283,7 +283,8 @@ namespace RealLifeOverhaul
             {
                 return;
             }
-            if (!SocialLife.SendText(person, def.Invite, SocialLife.Data(person)))
+            int apart = SocialDateRules.ApartDays(SocialLife.Day, person.LastContactDay, person.LastOutingDay, person.MetDay);   // read before this contact is noted
+            if (!SocialLife.SendText(person, def.InviteFor(apart), SocialLife.Data(person)))
             {
                 offer.Clear();
                 person.TourAskDay = askedBefore;   // (never heard: not an ask)

@@ -107,8 +107,6 @@ namespace RealLifeOverhaul.Hustles
                 case GigStage.Booked:
                 case GigStage.Loaded:
                 {
-                    HustlePlace where = HustleRules.Where(g);
-                    InfoBox.Button(buttons, InfoBox.Positive, "reallife_hustle_button_way", () => _director.ShowWay(where.Street, where.Number));
                     if (g.Stage == GigStage.Booked)
                     {
                         InfoBox.Button(buttons, InfoBox.Negative, "reallife_hustle_button_helper", () => SendHelper(g));
@@ -122,7 +120,13 @@ namespace RealLifeOverhaul.Hustles
                     break;
                 }
             }
-            InfoBox.Button(box.ButtonRow(), InfoBox.Additional, "common_close", ClosePick);
+            Transform last = box.ButtonRow();
+            if (HustleRules.CanShowWay(g))
+            {
+                HustlePlace where = HustleRules.Where(g);
+                InfoBox.Button(last, InfoBox.Additional, "reallife_hustle_button_map", () => _director.ShowWay(where.Street, where.Number));
+            }
+            InfoBox.Button(last, InfoBox.Additional, "common_close", ClosePick);
             Meta.Guide.Point(box, GuideTitle);
         }
 

@@ -20,7 +20,7 @@ namespace RealLifeOverhaul.Ui
                 "reallife_fin_col_points", "reallife_fin_your_rating", "reallife_fin_score_move", "reallife_econ_credit_raise",
                 "reallife_fin_col_borrower", "reallife_fin_col_amount", "reallife_econ_offer_amount", "reallife_fin_costs_term",
                 "reallife_econ_borrow_refused_title", "reallife_fin_col_account", "reallife_fin_col_next", "reallife_fin_col_state",
-                "reallife_fin_amount", "reallife_fin_col_tycoon", "reallife_fin_col_worth", "reallife_fin_col_week", "reallife_fin_col_path",
+                "reallife_fin_amount", "reallife_econ_account_draw_how_much", "reallife_fin_col_tycoon", "reallife_fin_col_worth", "reallife_fin_col_week", "reallife_fin_col_path",
                 "reallife_fin_answer", "reallife_fame_col_what", "reallife_fame_col_stands", "reallife_fame_col_heading", "reallife_fin_f_owed",
                 "reallife_fin_f_cash", "reallife_fin_f_worth"))
                 .Switch(UiScreenSwitches.Money));

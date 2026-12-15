@@ -253,6 +253,7 @@ namespace RealLifeOverhaul.Ui
         private void ReadLife(Job j, WorkFile w, int day, CareerJob cj)
         {
             UtilitiesWords words = W;
+            cj.Life.Add(new KeyValuePair<string, string>(words.T("reallife_career_col_mode", "Worked"), WorkWayWords(words, j.Work)));
             cj.Life.Add(new KeyValuePair<string, string>(words.T("reallife_ibox_next_review", "Next review"), CareersText.Day(j.ReviewDay + LifeRules.ReviewEvery(GameCalendar.DaysPerYear))));
             cj.Life.Add(new KeyValuePair<string, string>(words.T("reallife_ibox_boss", "Boss"), CareersText.Boss((BossKind)j.Boss)));
             cj.Life.Add(new KeyValuePair<string, string>(words.T("reallife_ibox_overtime", "Overtime since the review"), CareersText.Minutes(j.Overtime)));
@@ -580,6 +581,7 @@ namespace RealLifeOverhaul.Ui
                 {
                     terms.Pairs.Add(new KeyValuePair<string, string>(words.T("reallife_work_col_hours", "Hours"), CareersText.HourSpan(a.Post.Def)));
                 }
+                terms.Pairs.Add(new KeyValuePair<string, string>(words.T("reallife_career_col_mode", "Worked"), WorkWayWords(words, a.Post.Work)));
                 terms.Pairs.Add(new KeyValuePair<string, string>(words.T("reallife_work_applied", "Applied"), CareersText.Day(a.Day)));
                 if (a.Live)
                 {

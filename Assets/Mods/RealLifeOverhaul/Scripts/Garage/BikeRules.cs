@@ -250,6 +250,22 @@ namespace RealLifeOverhaul
             return speed > ToppleSpeed && upDot < ToppleUp;
         }
 
+        public const float LaunchRise = 8f;      // m/s gained upwards in one physics step: more than any crash or kerb explains (a launch to be logged)
+        public const float RestHeight = 0.05f;   // m: a bike left after a fall lies within this of the ground
+        public const float RestTilt = 20f;       // degrees: and is up within this of upright
+
+        /// <summary>Whether a step's upward speed gain is beyond what a crash explains.</summary>
+        public static bool Launched(float rise)
+        {
+            return rise > LaunchRise;
+        }
+
+        /// <summary>Whether a bike got off stands as it should: on the ground (not over it, not in it) and not on end. False: settle it.</summary>
+        public static bool AtRest(float overGround, float tiltDegrees)
+        {
+            return overGround >= -RestHeight && overGround <= RestHeight && tiltDegrees <= RestTilt;
+        }
+
         public const float LeastInertia = 0.001f;   // kg m2: a component at or under this is the engine's lock on a frozen turn, not a body's own
 
         /// <summary>True for an inertia a body turns on: every component finite and over <see cref="LeastInertia"/>.</summary>

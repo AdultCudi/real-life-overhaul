@@ -621,6 +621,15 @@ namespace RealLifeOverhaul
             return 1f - 0.08f * Clamp(level, -DepartmentMost, DepartmentMost);
         }
 
+        /// <summary>
+        /// Whether a crime or an accident told to civic life is counted: only while the city's government runs (civic life on with its elections), the one place
+        /// the counts are folded into the heat and zeroed. Counted with elections off they would pile up unseen and land as one lump when elections came on.
+        /// </summary>
+        public static bool CountsHeat(bool running, bool elections)
+        {
+            return running && elections;
+        }
+
         /// <summary>The budget, to the mayor's approval: a point a step for services people see, weighted by what matters, less a deficit (ten points at most).</summary>
         public static float BudgetApproval(int[] levels, float[] issueWeight, long reserve, int weekRevenue)
         {

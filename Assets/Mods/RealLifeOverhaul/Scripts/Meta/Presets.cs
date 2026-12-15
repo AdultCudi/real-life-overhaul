@@ -135,6 +135,7 @@ namespace RealLifeOverhaul.Meta
             UnityEngine.PlayerPrefs.Save();
             Settings.Reload();
             OptionsLayout.Refresh();
+            FirstDaysGame.PresetChosen();   // a step of "Your first days"
             MetaLog.Info("preset " + intensity + " applied, " + changed + " option(s) changed, " + reload.Count + " need a reload.");
 
             var text = new StringBuilder();

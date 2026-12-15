@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using BAModAPI;
+using RealLifeOverhaul.GameUi;
 using UI.Load;
 using UnityEngine;
 
@@ -30,6 +31,7 @@ namespace RealLifeOverhaul.Meta
                 StaffApp.Begin(_generation);
                 StaffHelpGame.Begin();
                 MetaUi.Instance.Run(Watch(_generation));
+                MetaUi.Instance.Run(HintWatch(_generation));
                 if (GameBuild.CityDue)
                 {
                     MetaUi.Instance.Run(BuildWatch(_generation));
@@ -45,6 +47,7 @@ namespace RealLifeOverhaul.Meta
         {
             _generation++;
             Root = null;
+            PhoneApp.AnyOpened = null;
             GuideApp.End();
             SettingsApp.End();
             StaffApp.End();
@@ -110,6 +113,37 @@ namespace RealLifeOverhaul.Meta
             if (generation == _generation && Welcome.Due)
             {
                 Welcome.Open(false);
+            }
+        }
+
+        // The once-only hint on the second city day: a look every half minute, a day number compared with the first days' state, until the hint has been
+        // said or settled in this save. Nothing else runs; the look reads a few list counts.
+        private static IEnumerator HintWatch(int generation)
+        {
+            var wait = new WaitForSecondsRealtime(0.5f);
+            float giveUp = Time.realtimeSinceStartup + GiveUpAfter;
+            while (generation == _generation && !Ready())
+            {
+                if (Time.realtimeSinceStartup > giveUp)
+                {
+                    yield break;
+                }
+                yield return wait;
+            }
+            if (generation != _generation)
+            {
+                yield break;
+            }
+            FirstDaysGame.Begin();
+            PhoneApp.AnyOpened = FirstDaysGame.AppOpened;
+            var look = new WaitForSecondsRealtime(30f);
+            while (generation == _generation)
+            {
+                yield return look;
+                if (generation == _generation && Ready() && FirstDaysGame.HintLook(Quiet() && !Welcome.Due))
+                {
+                    yield break;
+                }
             }
         }
 

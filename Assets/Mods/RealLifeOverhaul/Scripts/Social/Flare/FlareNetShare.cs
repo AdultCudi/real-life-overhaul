@@ -331,7 +331,7 @@ namespace RealLifeOverhaul.Flare
             var s = (FlareSource)source;
             return s == FlareSource.Report || s == FlareSource.Review || s == FlareSource.Announce || s == FlareSource.Reply || s == FlareSource.Life
                    || (s >= FlareSource.Photo && s <= FlareSource.Arrested) || s == FlareSource.Shares || s == FlareSource.Issue || s == FlareSource.Campaign
-                   || s == FlareSource.Graduated || s == FlareSource.Interior || (s >= FlareSource.Engaged && s <= FlareSource.Diploma);
+                   || s == FlareSource.Graduated || s == FlareSource.Interior || (s >= FlareSource.Engaged && s <= FlareSource.Parent);
         }
 
         public static bool BuiltOk(FlarePost p)

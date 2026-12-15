@@ -121,6 +121,10 @@ namespace RealLifeOverhaul.Ui
             }
             if (command == EstateFace.TableBase + UiDataTable.Row)
             {
+                if (_m.RowGo != null && arg >= 0 && arg < _m.RowGo.Length && _m.RowGo[arg] >= 0)
+                {
+                    return Run(_m.RowGo[arg]);   // a table whose rows are looked at on the map: the press goes there, nothing is picked
+                }
                 if (_m.Shape == EstateShape.Off || _m.Table == null || arg < 0 || arg >= _m.RowKeys.Length || string.IsNullOrEmpty(_m.RowKeys[arg]))
                 {
                     return false;

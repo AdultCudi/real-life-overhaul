@@ -84,5 +84,14 @@ internal static partial class Program
         Check(Body(hit, "private void OnHit(").Contains("CarContacts.Judge(collision, transform)") && Body(hit, "private void OnHit(").Contains("!contact.IsHit"),
             "bike fall source: a contact is kept only when it is a hit as the car's contacts are judged (not the road, a kerb, the bike's own or a trigger)");
         Check(Body(wheelers, "private void Fall(").Contains("mount.FellBy()"), "bike fall source: the log line of a throw names what was hit or that it toppled");
+        Check(BikeRules.AtRest(0.02f, 0f) && BikeRules.AtRest(0f, 20f) && !BikeRules.AtRest(0.6f, 0f) && !BikeRules.AtRest(0f, 85f) && !BikeRules.AtRest(-0.3f, 0f),
+            "bike fall: a bike got off is at rest on the ground (within " + BikeRules.RestHeight + " m, up within " + BikeRules.RestTilt + " degrees); in the air, in the ground or on end it is put down");
+        Check(BikeRules.Launched(8.5f) && !BikeRules.Launched(8f) && !BikeRules.Launched(-12f),
+            "bike fall: only an upward jump of more than " + BikeRules.LaunchRise + " m/s in a step is logged as a launch");
+        Check(Body(wheelers, "private static void Settle(").Contains("BikeRules.AtRest(") && Body(wheelers, "private static void Settle(").Contains("GoingPublic.MineVehicle(")
+              && wheelers.IndexOf("Settle(_riding);") < wheelers.IndexOf("_riding.Dismounted();"),
+            "bike fall source: every way off puts the player's own bike down on the ground before it is held and its place saved");
+        Check(Body(mount, "private void OnFixedUpdate(").Contains("BikeRules.Launched(") && Body(mount, "private void OnFixedUpdate(").Contains("_launchLogAt"),
+            "bike fall source: a launch is logged on the event only, rate limited");
     }
 }

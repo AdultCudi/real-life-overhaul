@@ -88,6 +88,9 @@ namespace RealLifeOverhaul.Ui
         public bool CanDetails;             // a place card stands behind the block's name
         public bool CanBizMan;              // the game's card offers its business manager for the building
         public string BizManLabel;
+        public bool CanContact;             // the shop has a business contact in the game's Contacts, or the game makes one on the press
+        public bool CanCall;                // and its business type has a call dialog
+        public string ContactLabel, CallLabel;
         public bool Hover;                  // the building under the pointer, not picked: its facts only, with no way to clear it and no button
     }
 
@@ -149,6 +152,9 @@ namespace RealLifeOverhaul.Ui
 
         /// <summary>Opens the picked building in BizMan, as the game's own button on its building card does.</summary>
         public const int PickedBizManCommand = 9760;
+
+        /// <summary>Opens the picked shop's contact in the game's Contacts app, and starts the call.</summary>
+        public const int PickedContactCommand = 9762, PickedCallCommand = 9763;
         public const float Width = UiInfoPanel.Width;   // px: the dock's panel is an info panel's width
         public const float Menu = 104f;                  // px: the rail, two icons across as an info view's menu
         public const float DockRight = Menu + UiTokens.S2 + Width + UiTokens.S4;   // px: past the dock with its rail, which the names over the map keep off
@@ -634,7 +640,7 @@ namespace RealLifeOverhaul.Ui
             {
                 return UiTokens.S3 + UiTokens.PairRow + UiTokens.S1 + PickedTile + chipRows + UiTokens.S3;
             }
-            float more = m.Place.CanBizMan ? UiTokens.S2 + UiTokens.Control : 0f;
+            float more = (m.Place.CanBizMan ? UiTokens.S2 + UiTokens.Control : 0f) + (m.Place.CanContact ? UiTokens.S2 + UiTokens.Control : 0f);
             return UiTokens.S3 + UiTokens.PairRow + UiTokens.S1 + PickedTile + chipRows + UiTokens.S3 + PickedRow(m, keys) + more + UiTokens.S3;
         }
 
@@ -709,10 +715,16 @@ namespace RealLifeOverhaul.Ui
             UiDraw.Button(s, at, ix, cy, half, row, UiButtonKind.Secondary, p.LocateLabel, UiIcon.Locate, UiAction.Option, keys, PickedLocateCommand, 0);
             UiDraw.Button(s, at, ix + half + UiTokens.S2, cy, iw - half - UiTokens.S2, row, UiButtonKind.Primary, p.DestinationLabel, UiIcon.Navigation, UiAction.Alt, keys,
                 PickedDestinationCommand, 0, !p.CanDestination);
+            float next = cy + row + UiTokens.S2;
             if (p.CanBizMan)
             {
-                UiDraw.Button(s, at, ix, cy + row + UiTokens.S2, iw, UiTokens.Control, UiButtonKind.Secondary, p.BizManLabel, UiIcon.Briefcase, UiAction.Count, null,
+                UiDraw.Button(s, at, ix, next, iw, UiTokens.Control, UiButtonKind.Secondary, p.BizManLabel, UiIcon.Briefcase, UiAction.Count, null,
                     PickedBizManCommand, 0);
+                next += UiTokens.Control + UiTokens.S2;
+            }
+            if (p.CanContact)
+            {
+                UiMapPlace.ContactRow(s, at, ix, next, iw, p.CanCall, p.ContactLabel, p.CallLabel, PickedContactCommand, PickedCallCommand);
             }
         }
     }
