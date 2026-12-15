@@ -89,7 +89,8 @@ internal static partial class Program
         "reallife_text_justice_suit_default", "reallife_text_justice_suit_debt", "reallife_text_justice_suit_withdrawn", "reallife_text_justice_suit_unpaid",
         "reallife_text_justice_suit_build", "reallife_text_justice_suit_investor", "reallife_text_justice_suit_restraint", "reallife_text_justice_suit_rival",
         "reallife_text_justice_suit_rival_withdrawn", "reallife_text_justice_suit_franchise", "reallife_text_justice_suit_franchise_withdrawn",
-        "reallife_text_justice_claim_filed", "reallife_text_justice_claim_won", "reallife_text_justice_claim_lost", "reallife_scheme_text_letter"
+        "reallife_text_justice_claim_filed", "reallife_text_justice_claim_won", "reallife_text_justice_claim_lost", "reallife_scheme_text_letter",
+        "reallife_text_justice_suit_client"   // a tech firm's client files a civil claim over a product that failed it (Justice/TechClaims.cs)
     };
 
     private const int NoticeMuteMasks = 1 << NoticeKinds.Count;   // every set of kinds, those without a switch among them

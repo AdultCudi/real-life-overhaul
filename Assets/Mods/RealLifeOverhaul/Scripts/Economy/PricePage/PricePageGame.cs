@@ -28,7 +28,7 @@ namespace RealLifeOverhaul.Economy.PricePage
         /// </summary>
         internal static BizManBusiness Open()
         {
-            if (!Settings.PricePageLive || Settings.UiInterface || GameContract.PricePagePart.Off)
+            if (!Settings.PricePageLive || Ui.UiDirector.On || GameContract.PricePagePart.Off)
             {
                 return null;
             }

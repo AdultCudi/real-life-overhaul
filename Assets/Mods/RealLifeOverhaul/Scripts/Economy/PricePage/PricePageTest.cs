@@ -43,7 +43,7 @@ namespace RealLifeOverhaul.Economy.PricePage
                     TestRefusals.Tell(PricePageWatch.Logger, "Lowest price", TestRefusal.FeatureOff);
                     return;
                 }
-                if (Settings.UiInterface)
+                if (Ui.UiDirector.On)
                 {
                     TestRefusals.TellKey(PricePageWatch.Logger, "Lowest price", "reallife_price_page_test_kit");
                     return;

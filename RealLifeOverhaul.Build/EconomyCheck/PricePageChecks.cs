@@ -59,7 +59,7 @@ internal static partial class Program
         Check(!live.Contains("RetailPriceReference.price =") && !live.Contains(".retailPrices") && !live.Contains("StoredRetailPriceReference"), "price page source: the look writes no price and no registration");
         Check(watch.Contains("using var hotSpot = HotSpots.Time(HotUpdate);") && watch.Contains("Guard.For(\"price_page\"") && watch.Contains("now < _next") && watch.Contains("PricePageRules.Every"),
             "price page source: the watch times itself, has its guard, and one time comparison is all a frame costs");
-        Check(watch.Contains("Settings.PricePageLive") && watch.Contains("Settings.UiInterface"), "price page source: nothing is looked at with the option off or on the RLO interface (the kit reads the game's figure itself)");
+        Check(watch.Contains("Settings.PricePageLive") && watch.Contains("Ui.UiDirector.On"), "price page source: nothing is looked at with the option off or on the RLO interface (the kit reads the game's figure itself)");
         string frame = watch.Substring(Math.Max(0, watch.IndexOf("private void OnUpdate()", StringComparison.Ordinal)));
         Check(frame.Length > 0 && !frame.Contains("new ") && !frame.Contains("ToString(") && !frame.Contains("Find"), "price page source: nothing is allocated or searched in the watch's frame");
         string mod = ModSource("Core/RealLifeOverhaulMod.cs"), settings = ModSource("Core/Settings.cs"), features = ModSource("Meta/FeatureList.Economy.cs"), cities = ModSource("Meta/FeatureCities.cs");
@@ -78,11 +78,11 @@ internal static partial class Program
               && game.Contains("app.Open(address, global::UI.Smartphone.Apps.BizMan.BizMan.InventoryPricingTab)"),
             "price page source: the test opens BizMan's Pricing tab itself and closes the menu as it found it");
         // It must refuse, with a sentence, where the watch does nothing, and the watch's own door must refuse there too.
-        Check(test.Contains("TestRefusal.FeatureOff") && test.Contains("Settings.PricePageLive") && test.Contains("Settings.UiInterface") && test.Contains("GameContract.PricePagePart.Off")
+        Check(test.Contains("TestRefusal.FeatureOff") && test.Contains("Settings.PricePageLive") && test.Contains("Ui.UiDirector.On") && test.Contains("GameContract.PricePagePart.Off")
               && test.Contains("reallife_price_page_test_kit") && test.Contains("reallife_price_page_test_build") && test.Contains("PricePageGame.Unsaved()"),
             "price page source: the test says why it was not tried with the option off, on the RLO interface, on a build lacking a member and with unsaved changes");
         string open = game.Substring(Math.Max(0, game.IndexOf("internal static BizManBusiness Open()", StringComparison.Ordinal)), 260);
-        Check(open.Contains("!Settings.PricePageLive || Settings.UiInterface || GameContract.PricePagePart.Off") && open.Contains("return null;"),
+        Check(open.Contains("!Settings.PricePageLive || Ui.UiDirector.On || GameContract.PricePagePart.Off") && open.Contains("return null;"),
             "price page source: the page is not touched, by the watch or the test, with the option off, on the RLO interface or with the contract part off");
         string contract = ModSource("Core/GameContract.cs");
         Check(contract.Contains("GameMember PriceLowestCache = StaticField(PricePagePart,") && !contract.Contains("Optional(StaticField(PricePagePart"),

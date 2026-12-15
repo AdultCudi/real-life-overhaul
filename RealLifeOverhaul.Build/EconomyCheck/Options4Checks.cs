@@ -11,6 +11,14 @@ using RealLifeOverhaul.Tech;
 // offers matched by themselves. The rules are run; the sources and the texts are read.
 internal static partial class Program
 {
+    // The family feature's own Owns(...) list in the feature list: what stands between its Add and its first Preset.
+    private static string FamilyOwns(string list)
+    {
+        int from = list.IndexOf("Features.Add(\"family\"", StringComparison.Ordinal);
+        int to = from < 0 ? -1 : list.IndexOf(".Preset(", from, StringComparison.Ordinal);
+        return to > from && from >= 0 ? list.Substring(from, to - from) : string.Empty;
+    }
+
     private static void Options4()
     {
         Options4Mom();
@@ -86,7 +94,7 @@ internal static partial class Program
         string settings = ModSource(@"Core\Settings.cs"), mod = ModSource(@"Core\RealLifeOverhaulMod.cs"), list = ModSource(@"Meta\FeatureList.Life.cs"), tree = ModSource(@"Meta\OptionsTree.cs");
         Check(settings.Contains("public const string FamilyMomContactId = \"family_mom_contact\";") && settings.Contains("public static bool FamilyMomContact = true;")
               && settings.Contains("FamilyMomContact = Bool(modId, FamilyMomContactId, FamilyMomContact);")
-              && mod.Contains(".AddToggle(Settings.FamilyMomContactId, \"reallife_family_mom_contact_opt\", Settings.FamilyMomContact,") && list.Contains("Settings.FamilyMomContactId)")
+              && mod.Contains(".AddToggle(Settings.FamilyMomContactId, \"reallife_family_mom_contact_opt\", Settings.FamilyMomContact,") && FamilyOwns(list).Contains("Settings.FamilyMomContactId")
               && tree.Contains(".FreeOpts(\"family_mom_contact\")"),
             "Mom: the option is in the family area, on by default, kept, listed and not grey with the family switch (she is the social life's too)");
         string state = ModSource(@"Core\ModState.cs");

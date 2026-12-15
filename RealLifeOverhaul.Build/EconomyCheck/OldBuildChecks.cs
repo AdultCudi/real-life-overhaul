@@ -387,9 +387,11 @@ internal static partial class Program
         // Every body of every question goes through the measure.
         string byData = MemberText(confirm, "public static bool TryShow(LanguageChangeEventDataHolder headerData"), byKey = MemberText(confirm, "public static bool TryShow(string headerKey");
         string cutOf = MemberText(confirm, "private static string CutOf(string body)");
-        Check(byData.Contains("string cut = bodyData.Key != null ? CutOf(Text(bodyData)) : null;") && byData.Contains("bodyData = new LanguageChangeEventDataHolder { Key = TextKey, Arguments = new { text = cut } };")
-              && byKey.Contains("string cut = string.IsNullOrEmpty(bodyKey) ? null : CutOf(Text(bodyKey));") && byKey.Contains("new LanguageChangeEventDataHolder { Key = TextKey, Arguments = new { text = cut } },")
-              && StatementsInOrder(cutOf, "float zoom = Zoom;", "bool menuToo = MenuBoxToo;", "if (BoxFitRules.Fits(body, zoom, menuToo))", "return null;",
+        Check(byData.Contains("string cut = bodyData.Key != null ? CutOf(toldBody ?? body) : null;") && byData.Contains("string body = bodyData.Key != null ? Text(bodyData) : null;")
+              && byData.Contains("bodyData = new LanguageChangeEventDataHolder { Key = TextKey, Arguments = new { text = cut ?? toldBody } };")
+              && byKey.Contains("string cut = string.IsNullOrEmpty(bodyKey) ? null : CutOf(toldBody ?? body);") && byKey.Contains("string body = string.IsNullOrEmpty(bodyKey) ? null : Text(bodyKey);")
+              && byKey.Contains("? new LanguageChangeEventDataHolder { Key = TextKey, Arguments = new { text = cut ?? toldBody } }")
+              && StatementsInOrder(cutOf, "if (string.IsNullOrEmpty(body) || KitCard)", "return null;", "float zoom = Zoom;", "bool menuToo = MenuBoxToo;", "if (BoxFitRules.Fits(body, zoom, menuToo))", "return null;",
                   "string cut = BoxFitRules.Cut(body, zoom, menuToo, CutKey.GetLocalization());", "return cut;")
               && cutOf.Contains("The whole text: ") && CountOfText(confirm, "HudConfirm.Show(") == 2
               && MemberText(confirm, "public static void Show(string headerKey").Contains("TryShow(") && MemberText(confirm, "public static void Show(LanguageChangeEventDataHolder headerData").Contains("TryShow("),
