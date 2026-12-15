@@ -803,7 +803,7 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Clients\TechClientRules.cs" Link="Mod\TechClientRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Clients\ClientViews.cs" Link="Mod\ClientViews.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Deploy\DeployCatalogue.cs" Link="Mod\DeployCatalogue.cs" />
-    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Deploy\DeployModel.cs" Link="Mod\DeployModel.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Deploy\Deployment.cs" Link="Mod\Deployment.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Deploy\DeployRules.cs" Link="Mod\DeployRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Deploy\DeployRules.Offers.cs" Link="Mod\DeployRules.Offers.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Deploy\DeployRules.Day.cs" Link="Mod\DeployRules.Day.cs" />

@@ -7,7 +7,8 @@ namespace RealLifeOverhaul
     public static partial class Wiring
     {
         /// <summary>
-        /// Products at work for clients (Tech/Deploy/DeployRules) with the desk sessions: the client meeting, put into the sessions' registry while the part runs and taken out when it stops. The meeting
+        /// Products at work for clients (Tech/Deploy/DeployRules) with the desk sessions: the client meeting, put into the sessions' registry while
+        /// the part runs and taken out when it stops. The meeting
         /// is held at the owner's desk of a software studio, an IT consultancy, a cybersecurity firm or an AI lab, never by a manager. Nothing per frame: a callback runs on a click.
         /// </summary>
         public static class DeployLinks

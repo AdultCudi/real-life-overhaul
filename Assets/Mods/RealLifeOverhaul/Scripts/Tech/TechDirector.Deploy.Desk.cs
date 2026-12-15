@@ -20,7 +20,8 @@ namespace RealLifeOverhaul.Tech
         }
 
         /// <summary>
-        /// The meeting held: how it opened (0 take the offer as it stands, 1 push for more, 2 pass), how the client pays (0 a flat licence, 1 a fee for each use, 2 a share of the gain) and the deal (0 plain, 1
+        /// The meeting held: how it opened (0 take the offer as it stands, 1 push for more, 2 pass), how the client pays (0 a flat licence, 1 a fee
+        /// for each use, 2 a share of the gain) and the deal (0 plain, 1
         /// exclusive, 2 a pilot month first). The notice key and its pairs say what came of it.
         /// </summary>
         internal bool DeploySession(string place, int[] choices, out string key, out string[] pairs)
@@ -32,7 +33,8 @@ namespace RealLifeOverhaul.Tech
             {
                 return false;
             }
-            int open = choices != null && choices.Length > 0 ? choices[0] : 0, form = choices != null && choices.Length > 1 ? choices[1] : 0, kind = choices != null && choices.Length > 2 ? choices[2] : 0;
+            int open = choices != null && choices.Length > 0 ? choices[0] : 0, form = choices != null && choices.Length > 1 ? choices[1] : 0;
+            int kind = choices != null && choices.Length > 2 ? choices[2] : 0;
             return DeploySign(d.Id, open, form, kind, out key, out pairs);
         }
     }

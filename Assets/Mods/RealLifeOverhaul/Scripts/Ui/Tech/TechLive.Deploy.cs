@@ -20,7 +20,7 @@ namespace RealLifeOverhaul.Ui
             private static UiIcon DealGlyph(Deployment d) => TechGlyphs.Of(TechGlyphs.Client, d.K == DeployClass.Department ? (int)ClientKind.Government : (int)ClientKind.Company);
 
             // The deals as rows of the Contracts tab, after the contracts: the same seven columns, the result as the satisfaction meter.
-            private void DealRows(List<UiDataRow> rows, List<string> keys)
+            private void UseRows(List<UiDataRow> rows, List<string> keys)
             {
                 IReadOnlyList<Deployment> deals = _d.DeployDeals;
                 var order = new List<Deployment>(deals);
@@ -36,7 +36,8 @@ namespace RealLifeOverhaul.Ui
                     FirmPlace firm = _d.FirmOf(d.Place);
                     UiDataRow row = Row(7);
                     row.Cells[0] = d.ClientName;
-                    row.Sub = TechText.Fill("reallife_dep_row_work", "tag", TechText.T(b.TagKey), "form", d.Open ? TechText.T("reallife_dep_form_none") : TechText.T(DeployViews.FormKey((DeployForm)d.Form)));
+                    row.Sub = TechText.Fill("reallife_dep_row_work", "tag", TechText.T(b.TagKey),
+                        "form", d.Open ? TechText.T("reallife_dep_form_none") : TechText.T(DeployViews.FormKey((DeployForm)d.Form)));
                     row.Values[0] = (int)DealGlyph(d);
                     row.Cells[1] = firm != null ? firm.File.Name : "-";
                     row.Cells[2] = Cents(Level(d.Value));

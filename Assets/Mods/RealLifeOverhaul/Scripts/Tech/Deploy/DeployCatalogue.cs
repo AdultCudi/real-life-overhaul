@@ -210,7 +210,10 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
-        /// <summary>Every brief: 26 for the city's companies (each trade asks for a growth product and a security product) and 14 for its departments. Numbers are saved: add at the end, never reuse one.</summary>
+        /// <summary>
+        /// Every brief: 26 for the city's companies (each trade asks for a growth product and a security product) and 14 for its departments.
+        /// Numbers are saved: add at the end, never reuse one.
+        /// </summary>
         public static readonly DeployBrief[] Briefs =
         {
             new DeployBrief(1001, DeployLane.Lift, DeployClass.Listed, ClientTrade.Retail, 700, 550, 200, 70, 1000, 0, "reallife_dep_brief_1001", "reallife_dep_tag_1001"),
@@ -241,16 +244,20 @@ namespace RealLifeOverhaul.Tech
             new DeployBrief(1026, DeployLane.Shield, DeployClass.Listed, ClientTrade.Builder, 450, 600, 500, 40, 850, 0, "reallife_dep_brief_1026", "reallife_dep_tag_1026"),
             new DeployBrief(1101, DeployLane.Lift, DeployClass.Department, ClientTrade.None, 800, 700, 400, 60, 1100, 0, "reallife_dep_brief_1101", "reallife_dep_tag_1101", "City Treasury"),
             new DeployBrief(1102, DeployLane.Lift, DeployClass.Department, ClientTrade.None, 700, 650, 300, 60, 1000, 0, "reallife_dep_brief_1102", "reallife_dep_tag_1102", "Department of Buildings"),
-            new DeployBrief(1103, DeployLane.Lift, DeployClass.Department, ClientTrade.None, 700, 700, 300, 60, 1050, 0, "reallife_dep_brief_1103", "reallife_dep_tag_1103", "Metropolitan Transit Authority"),
-            new DeployBrief(1104, DeployLane.Shield, DeployClass.Department, ClientTrade.None, 650, 750, 750, 40, 1100, 0, "reallife_dep_brief_1104", "reallife_dep_tag_1104", "Municipal Health Service"),
+            new DeployBrief(1103, DeployLane.Lift, DeployClass.Department, ClientTrade.None, 700, 700, 300, 60, 1050, 0,
+                "reallife_dep_brief_1103", "reallife_dep_tag_1103", "Metropolitan Transit Authority"),
+            new DeployBrief(1104, DeployLane.Shield, DeployClass.Department, ClientTrade.None, 650, 750, 750, 40, 1100, 0,
+                "reallife_dep_brief_1104", "reallife_dep_tag_1104", "Municipal Health Service"),
             new DeployBrief(1105, DeployLane.Lift, DeployClass.Department, ClientTrade.None, 650, 650, 300, 60, 950, 0, "reallife_dep_brief_1105", "reallife_dep_tag_1105", "Board of Education"),
             new DeployBrief(1106, DeployLane.Shield, DeployClass.Department, ClientTrade.None, 600, 750, 800, 40, 1000, 0, "reallife_dep_brief_1106", "reallife_dep_tag_1106", "Elections Office"),
             new DeployBrief(1107, DeployLane.Lift, DeployClass.Department, ClientTrade.None, 650, 600, 300, 70, 900, 0, "reallife_dep_brief_1107", "reallife_dep_tag_1107", "Parking Authority"),
             new DeployBrief(1108, DeployLane.Lift, DeployClass.Department, ClientTrade.None, 650, 650, 300, 50, 950, 0, "reallife_dep_brief_1108", "reallife_dep_tag_1108", "Housing Office"),
-            new DeployBrief(1109, DeployLane.Shield, DeployClass.Department, ClientTrade.None, 600, 700, 700, 40, 1050, 0, "reallife_dep_brief_1109", "reallife_dep_tag_1109", "Emergency Management Office"),
+            new DeployBrief(1109, DeployLane.Shield, DeployClass.Department, ClientTrade.None, 600, 700, 700, 40, 1050, 0,
+                "reallife_dep_brief_1109", "reallife_dep_tag_1109", "Emergency Management Office"),
             new DeployBrief(1110, DeployLane.Lift, DeployClass.Department, ClientTrade.None, 600, 600, 200, 50, 800, 0, "reallife_dep_brief_1110", "reallife_dep_tag_1110", "Public Library Service"),
             new DeployBrief(1111, DeployLane.Lift, DeployClass.Department, ClientTrade.None, 600, 600, 200, 60, 850, 0, "reallife_dep_brief_1111", "reallife_dep_tag_1111", "Office of Tourism"),
-            new DeployBrief(1112, DeployLane.Lift, DeployClass.Department, ClientTrade.None, 650, 650, 300, 50, 900, 0, "reallife_dep_brief_1112", "reallife_dep_tag_1112", "Department of Consumer Affairs"),
+            new DeployBrief(1112, DeployLane.Lift, DeployClass.Department, ClientTrade.None, 650, 650, 300, 50, 900, 0,
+                "reallife_dep_brief_1112", "reallife_dep_tag_1112", "Department of Consumer Affairs"),
             new DeployBrief(1113, DeployLane.Lift, DeployClass.Department, ClientTrade.None, 650, 650, 250, 60, 950, 0, "reallife_dep_brief_1113", "reallife_dep_tag_1113", "Sanitation Department"),
             new DeployBrief(1114, DeployLane.Lift, DeployClass.Department, ClientTrade.None, 600, 600, 200, 50, 800, 0, "reallife_dep_brief_1114", "reallife_dep_tag_1114", "Department of Parks"),
         };

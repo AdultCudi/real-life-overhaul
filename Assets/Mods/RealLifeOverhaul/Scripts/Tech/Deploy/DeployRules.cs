@@ -100,7 +100,10 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
-        /// <summary>The year's value of a deal when it is offered, cents: its class's base, the price tier, what the marks give (from 0.8 of it up) and the brief's scale. Held within 0.6 to 1.4 of the base by tier alone.</summary>
+        /// <summary>
+        /// The year's value of a deal when it is offered, cents: its class's base, the price tier, what the marks give (from 0.8 of it up) and the
+        /// brief's scale. Held within 0.6 to 1.4 of the base by tier alone.
+        /// </summary>
         public static long ValueOf(DeployClass cls, int size, int tier, int perf0, DeployBrief b)
         {
             long v = BaseOf(cls, size) * FirmsCatalogue.PriceTiers[Clamp(tier, 0, 2)] / 1000;
@@ -126,7 +129,10 @@ namespace RealLifeOverhaul.Tech
 
         // ---------------------------------------------------------------- the result
 
-        /// <summary>The thousandths of its result a product loses because it has stopped improving: nothing for 90 days after its last feature or the deal's start, then a little a day, a model faster.</summary>
+        /// <summary>
+        /// The thousandths of its result a product loses because it has stopped improving: nothing for 90 days after its last feature or the deal's
+        /// start, then a little a day, a model faster.
+        /// </summary>
         public static int Drift(Product p, Deployment d, int day)
         {
             int since = Math.Max(p != null ? p.LastRelease : 0, d.Start);

@@ -4,7 +4,10 @@ using UI.Notification;
 
 namespace RealLifeOverhaul.Tech
 {
-    /// <summary>The tests of products at work for clients (Options > Tests): an offer now, the first offer signed, and a month of the first deal gone by. Each works when pressed or says why not. COST: a click.</summary>
+    /// <summary>
+    /// The tests of products at work for clients (Options > Tests): an offer now, the first offer signed, and a month of the first deal gone by.
+    /// Each works when pressed or says why not. COST: a click.
+    /// </summary>
     public sealed partial class TechDirector
     {
         private bool DeployTestReady()

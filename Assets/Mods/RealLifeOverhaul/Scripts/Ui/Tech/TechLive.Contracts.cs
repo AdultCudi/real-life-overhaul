@@ -61,7 +61,7 @@ namespace RealLifeOverhaul.Ui
                     rows.Add(row);
                     keys.Add("work:" + w.Id);
                 }
-                DealRows(rows, keys);   // the products at work for clients follow the contracts
+                UseRows(rows, keys);   // the products at work for clients follow the contracts
                 _m.Shape = TechShape.Table;
                 _m.Table = new UiDataTableModel
                 {

@@ -38,6 +38,8 @@ namespace RealLifeOverhaul.Tech
                 .Fact("dep_support_large", () => Whole(DeployCatalogue.SupportListed[(int)DeploySize.Large]))
                 .Fact("dep_support_dept", () => Whole(DeployCatalogue.SupportDepartment))
                 .Fact("dep_renewal", () => Mille(DeployCatalogue.RenewalMore))
+                .Fact("dep_lag_listed", () => Whole(DeployCatalogue.Lag[(int)DeployClass.Listed]))
+                .Fact("dep_lag_dept", () => Whole(DeployCatalogue.Lag[(int)DeployClass.Department]))
                 .Fact("dep_leave", () => Whole(-DeployCatalogue.LeaveReputation / 10));
         }
 

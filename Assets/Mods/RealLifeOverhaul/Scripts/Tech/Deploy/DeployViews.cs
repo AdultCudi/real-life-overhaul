@@ -31,7 +31,7 @@ namespace RealLifeOverhaul.Tech
         /// <summary>A mark as a figure out of ten with one decimal ("6.8"): thousandths over a hundred.</summary>
         public static string Ten(int thousandths)
         {
-            int tenths = Math.Max(0, thousandths) / 100;
+            int tenths = Math.Max(0, thousandths) / 10;
             return (tenths / 10).ToString(Inv) + "." + (tenths % 10).ToString(Inv);
         }
 
@@ -65,7 +65,8 @@ namespace RealLifeOverhaul.Tech
 
         public static string FormKey(DeployForm f) => f == DeployForm.Royalty ? "reallife_dep_form_royalty" : f == DeployForm.Share ? "reallife_dep_form_share" : "reallife_dep_form_flat";
 
-        public static string FormAboutKey(DeployForm f) => f == DeployForm.Royalty ? "reallife_dep_form_royalty_about" : f == DeployForm.Share ? "reallife_dep_form_share_about" : "reallife_dep_form_flat_about";
+        public static string FormAboutKey(DeployForm f) =>
+            f == DeployForm.Royalty ? "reallife_dep_form_royalty_about" : f == DeployForm.Share ? "reallife_dep_form_share_about" : "reallife_dep_form_flat_about";
 
         public static string ClassKey(DeployClass c) => c == DeployClass.Department ? "reallife_dep_class_department" : c == DeployClass.Own ? "reallife_dep_class_own" : "reallife_dep_class_listed";
 
@@ -111,7 +112,8 @@ namespace RealLifeOverhaul.Tech
                         : Say(desks ? "reallife_dep_now_offered_desk" : "reallife_dep_now_offered_here", ViewTone.Good, "client", d.ClientName, "product", product, "firm", firm, "day", days));
                     break;
                 case DeployStage.Pilot:
-                    page.Now.Add(Say("reallife_dep_now_pilot", ViewTone.Plain, "client", d.ClientName, "day", (d.Start + FirmsCatalogue.MonthDays).ToString(Inv), "keep", Ten(DeployCatalogue.PilotKeep)));
+                    page.Now.Add(Say("reallife_dep_now_pilot", ViewTone.Plain, "client", d.ClientName, "day", (d.Start + FirmsCatalogue.MonthDays).ToString(Inv),
+                        "keep", Ten(DeployCatalogue.PilotKeep)));
                     break;
                 case DeployStage.Active:
                     page.Now.Add(Say("reallife_dep_now_active", ViewTone.Good, "product", product, "client", d.ClientName, "day", days));
@@ -173,7 +175,8 @@ namespace RealLifeOverhaul.Tech
                     "perf", Ten(d.Perf), "average", Ten(d.Average), "days", d.PerfDays.ToString(Inv)));
                 if (d.Running && d.Weak > 0)
                 {
-                    page.Result.Add(Say("reallife_dep_result_floor", ViewTone.Bad, "floor", Ten(DeployCatalogue.FloorPerf), "days", d.Weak.ToString(Inv), "limit", DeployCatalogue.FloorDays.ToString(Inv)));
+                    page.Result.Add(Say("reallife_dep_result_floor", ViewTone.Bad, "floor", Ten(DeployCatalogue.FloorPerf), "days", d.Weak.ToString(Inv),
+                            "limit", DeployCatalogue.FloorDays.ToString(Inv)));
                 }
             }
             if (d.Bills > 0 || d.Owed > 0 || d.Paid > 0)
@@ -186,7 +189,7 @@ namespace RealLifeOverhaul.Tech
             }
             if (d.Running)
             {
-                int next = d.Form == (int)DeployForm.Flat ? d.LastBilled + FirmsCatalogue.MonthDays : d.LastBilled + FirmsCatalogue.MonthDays;
+                int next = d.LastBilled + FirmsCatalogue.MonthDays;
                 page.Money.Add(Say("reallife_dep_money_next", ViewTone.Plain, "amount", t.Money(DeployRules.NextBill(d, cycle)), "day", Math.Min(next, d.End).ToString(Inv)));
             }
             return page;

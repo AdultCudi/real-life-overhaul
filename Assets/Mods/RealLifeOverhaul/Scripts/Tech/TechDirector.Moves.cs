@@ -184,7 +184,8 @@ namespace RealLifeOverhaul.Tech
             return n.Firm + " firm, " + n.Products + " product(s), " + n.Contracts + " contract(s), " + n.Clients + " contract(s) for it as a client, " + n.People + " professional(s), "
                    + n.Ads + " ad(s), " + n.Caps + " cap table(s), " + n.Managers + " manager post(s), " + n.Campaigns + " campaign(s), " + n.Exits + " way(s) to the market, " + n.Stocks
                    + " stock record(s), " + n.Gains + " tax basis line(s), " + n.Rivalry + " competition record(s), " + n.Founded + " founded startup(s), " + n.Studios + " studio record(s), "
-                   + n.Sectors + " market record(s), " + n.Deploys + " deal(s) at work for clients" + (n.Closed > 0 ? "; " + n.Closed + " firm at the new building closed, its business replaced" : string.Empty)
+                   + n.Sectors + " market record(s), " + n.Deploys + " deal(s) at work for clients"
+                   + (n.Closed > 0 ? "; " + n.Closed + " firm at the new building closed, its business replaced" : string.Empty)
                    + (n.CapsDropped > 0 ? ", " + n.CapsDropped + " cap table(s) of a replaced firm dropped" : string.Empty)
                    + (n.Dropped > 0 ? ", " + n.Dropped + " record(s) of a replaced firm dropped" : string.Empty);
         }

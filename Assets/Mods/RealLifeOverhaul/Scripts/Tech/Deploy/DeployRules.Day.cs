@@ -7,7 +7,8 @@ namespace RealLifeOverhaul.Tech
     public static partial class DeployRules
     {
         /// <summary>
-        /// One day of a deal at work: its result from the marks now, the drift and the shortfall, the floor, the pilot month's verdict, a month's bill, the term's end and the renewal offered in its last
+        /// One day of a deal at work: its result from the marks now, the drift and the shortfall, the floor, the pilot month's verdict, a month's
+        /// bill, the term's end and the renewal offered in its last
         /// month. <paramref name="input"/> is the deal's product as a client sees it today, or null when the product is gone (the deal then ends quietly).
         /// </summary>
         public static void Day(DeployFile f, Deployment d, DeployInput input, int day, int cycle, List<DeployNote> notes)
@@ -75,6 +76,10 @@ namespace RealLifeOverhaul.Tech
                 else
                 {
                     d.Told |= Deployment.ToldPilotLeft;
+                    if (d.Form != (int)DeployForm.Flat && d.Bills == 0)
+                    {
+                        Bill(d, b, cycle, day, firm);   // paid in arrears, the pilot month is still billed at its half; a flat licence was billed at the table
+                    }
                     Close(d, DeployStage.Ended, day);   // the client leaves after the month: no penalty and no claim
                     DeclineRenewals(f, d.Id, day);
                     notes?.Add(new DeployNote { Deal = d.Id, Kind = NotePilotLeft, Day = day });

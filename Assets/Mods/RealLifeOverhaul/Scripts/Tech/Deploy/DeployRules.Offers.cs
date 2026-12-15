@@ -10,7 +10,10 @@ namespace RealLifeOverhaul.Tech
         // The streams of the file's dice.
         private const int StreamChance = 91, StreamClass = 92, StreamBrief = 94, StreamClient = 95, StreamPush = 96;
 
-        /// <summary>Which class an offer comes from, by a roll (0 to 999): an own business's share when the player has one the brief fits, a department's by the firm's name unless an audit holds public work back, else a company's.</summary>
+        /// <summary>
+        /// Which class an offer comes from, by a roll (0 to 999): an own business's share when the player has one the brief fits, a department's by
+        /// the firm's name unless an audit holds public work back, else a company's.
+        /// </summary>
         public static DeployClass ClassOf(int roll, int reputation, bool audit, bool hasOwn)
         {
             int own = hasOwn ? DeployCatalogue.OwnShare : 0;
@@ -18,7 +21,10 @@ namespace RealLifeOverhaul.Tech
             return roll < own ? DeployClass.Own : roll < own + department ? DeployClass.Department : DeployClass.Listed;
         }
 
-        /// <summary>The day's chance, per mille, that an eligible product of a firm is offered to a client: its base at a reputation of 500 and no sellers, lifted by the firm's name and its sellers.</summary>
+        /// <summary>
+        /// The day's chance, per mille, that an eligible product of a firm is offered to a client: its base at a reputation of 500 and no sellers,
+        /// lifted by the firm's name and its sellers.
+        /// </summary>
         public static int OfferChance(int reputation, int selling) =>
             DeployCatalogue.OfferChance * (500 + Clamp(reputation, 0, 1000)) / 1000
             * (1000 + Math.Min(FirmsCatalogue.OfferSellingMost, Math.Max(0, selling) * FirmsCatalogue.OfferSellingPerPoint)) / 1000;
@@ -302,7 +308,8 @@ namespace RealLifeOverhaul.Tech
         // ---------------------------------------------------------------- the table
 
         /// <summary>
-        /// Pushes for more at the table, once, by the file's dice: 15 per cent of the time the client pays 15 per cent more; otherwise a quarter of the time it walks away. Returns 1 for more, -1 for a
+        /// Pushes for more at the table, once, by the file's dice: 15 per cent of the time the client pays 15 per cent more; otherwise a quarter of
+        /// the time it walks away. Returns 1 for more, -1 for a
         /// walk (the deal is declined), 0 for no change.
         /// </summary>
         public static int Push(DeployFile f, Deployment d, int day)

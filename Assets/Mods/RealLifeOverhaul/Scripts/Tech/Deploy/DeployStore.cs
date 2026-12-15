@@ -5,7 +5,8 @@ namespace RealLifeOverhaul.Tech
 {
     /// <summary>
     /// What products at work for clients keep in a save: one line under <see cref="Key"/> in <see cref="TechWriter"/>'s format, a header (h) and the deals (d). A save from before it has no line and
-    /// starts with nothing at work. New fields are appended to the end of a record, a field cut off reads as its default, and a line a newer version wrote that this cannot read is kept as it was read.
+    /// starts with nothing at work. New fields are appended to the end of a record, a field cut off reads as its default, and a line a newer version
+    /// wrote that this cannot read is kept as it was read.
     /// </summary>
     public static class DeployStore
     {

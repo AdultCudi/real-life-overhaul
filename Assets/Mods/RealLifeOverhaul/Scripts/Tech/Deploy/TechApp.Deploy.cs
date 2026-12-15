@@ -31,7 +31,8 @@ namespace RealLifeOverhaul.Tech
                 TableRow row = Row(UseRow + d.Id);
                 row.Pinned = d.Open;
                 row.Set(0, d.ClientName);
-                row.Set(1, TechText.Fill("reallife_dep_row_work", "tag", TechText.T(b.TagKey), "form", d.Open ? TechText.T("reallife_dep_form_none") : TechText.T(DeployViews.FormKey((DeployForm)d.Form))));
+                row.Set(1, TechText.Fill("reallife_dep_row_work", "tag", TechText.T(b.TagKey),
+                    "form", d.Open ? TechText.T("reallife_dep_form_none") : TechText.T(DeployViews.FormKey((DeployForm)d.Form))));
                 row.Set(2, firm != null ? firm.File.Name : "-");
                 Cents(row, 3, Level(d.Value));
                 int term = d.Running || d.Over && d.Start > 0 ? System.Math.Max(0, System.Math.Min(1000, (day - d.Start) * 1000 / System.Math.Max(1, d.End - d.Start))) : -1;

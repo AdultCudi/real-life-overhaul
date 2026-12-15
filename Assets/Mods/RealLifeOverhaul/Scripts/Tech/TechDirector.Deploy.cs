@@ -143,7 +143,10 @@ namespace RealLifeOverhaul.Tech
 
         // ---------------------------------------------------------------- the firms' day
 
-        /// <summary>The engineers' day goes first to the deals at work (before the firm's products have theirs): each takes its points, and a deal that is short of them says so in its result.</summary>
+        /// <summary>
+        /// The engineers' day goes first to the deals at work (before the firm's products have theirs): each takes its points, and a deal that is
+        /// short of them says so in its result.
+        /// </summary>
         private void DeploySupport(FirmPlace firm, ref int engineering)
         {
             if (!_deployOn)
@@ -163,7 +166,10 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
-        /// <summary>What the deals of a firm have billed and the clients owe on their day goes into the firm's takings of the day, and out of a client business's books where the client is one.</summary>
+        /// <summary>
+        /// What the deals of a firm have billed and the clients owe on their day goes into the firm's takings of the day, and out of a client
+        /// business's books where the client is one.
+        /// </summary>
         private void DeployFirmDay(FirmPlace firm, int day, int level)
         {
             if (!_deployOn)
@@ -266,7 +272,8 @@ namespace RealLifeOverhaul.Tech
                     if (Settings.TechOfferNotes && b != null)
                     {
                         TellTech(NotificationType.Info, TechBridges.DesksNow() ? "reallife_dep_note_offered" : "reallife_dep_note_offered_here", Data("client", d.ClientName, "product", product,
-                            "work", TechText.T(b.TagKey), "value", TechText.Cents(Level(d.Value)), "firm", firm != null ? firm.File.Name : string.Empty, "day", d.OfferEnd.ToString(CultureInfo.InvariantCulture)),
+                            "work", TechText.T(b.TagKey), "value", TechText.Cents(Level(d.Value)), "firm", firm != null ? firm.File.Name : string.Empty,
+                            "day", d.OfferEnd.ToString(CultureInfo.InvariantCulture)),
                             TabContracts, row);
                     }
                     break;
@@ -298,7 +305,8 @@ namespace RealLifeOverhaul.Tech
                         "firm", firm != null ? firm.File.Name : string.Empty), TabContracts, row);
                     break;
                 case DeployRules.NoteWinding:
-                    TellTech(NotificationType.Info, "reallife_dep_note_winding", Data("client", d.ClientName, "product", product, "day", d.End.ToString(CultureInfo.InvariantCulture)), TabContracts, row);
+                    TellTech(NotificationType.Info, "reallife_dep_note_winding", Data("client", d.ClientName, "product", product, "day", d.End.ToString(CultureInfo.InvariantCulture)),
+                        TabContracts, row);
                     break;
             }
         }
@@ -366,8 +374,8 @@ namespace RealLifeOverhaul.Tech
                 "form", TechText.T(DeployViews.FormKey(pay)) };
             if (Verbose)
             {
-                Logger?.Info("Tech check (deploy, day " + day + "): " + d.ClientName + " signed " + p.Name + " as " + pay + (d.Exclusive ? ", exclusive" : string.Empty) + (d.Pilot ? ", pilot" : string.Empty)
-                             + " at " + TechText.Cents(Level(d.Value)) + " a year: PASS");
+                Logger?.Info("Tech check (deploy, day " + day + "): " + d.ClientName + " signed " + p.Name + " as " + pay + (d.Exclusive ? ", exclusive" : string.Empty)
+                             + (d.Pilot ? ", pilot" : string.Empty) + " at " + TechText.Cents(Level(d.Value)) + " a year: PASS");
             }
             ChangedTech();
             return true;

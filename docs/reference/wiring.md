@@ -45,6 +45,7 @@ An adapter never throws into its caller: a fault is logged once per place (`Wiri
 | `UtilityLinks.cs` | `UtilitiesBridges`: the credit grade, the household, closures, the home's taps and screens, the Finance app |
 | `CareersLinks.cs` | `CareersBridges`: home internet, a driving refresher, Standing, the economy's vacancies, the record, the student loan, the council's grants, restraint claims, the tech labour market |
 | `TechLinks.cs` | `TechBridges`: Standing as an employer, the game's rivals, the company's own offers and notices (`TechBridges.Held`); the tech sector's own for the others (`TechLinks.Holds`) |
+| `Wiring.DeployLinks.cs` | `DeployBridges.Sessions`: the client meeting of products at work for clients, put into the desk sessions' registry while the part runs and taken out when it stops ([Products at work for clients](../features/tech-deployments.md)) |
 | `EndScaleLinks.cs` | the end game at scale's two tests, reaching the ventures it scales |
 | `DistrictLinks.cs` | `DistrictBridges`: one reading per district from the economy, Standing, Utilities and Civic |
 | `InteriorLinks.cs` | interiors and decor: footfall, cleaning, the district's income, and every reader of its scores |
