@@ -89,6 +89,7 @@ namespace RealLifeOverhaul
         public static readonly GamePart PopulationCount = ContractBook.Part("population_customers", "population", "the population's count in the game's customer calculators");
         public static readonly GamePart InteriorTabPart = ContractBook.Part("interior_tab", "interiors", "the Interior tab in BizMan");
         public static readonly GamePart LoyaltyTabPart = ContractBook.Part("loyalty_tab", "loyalty", "the Loyalty tab in BizMan");
+        public static readonly GamePart PricePagePart = ContractBook.Part("price_page", "price_page", "the lowest market price kept current on the game's own pricing page");
         public static readonly GamePart BizPacePart = ContractBook.Part("bizman_pace", "performance", "the timing of what the mod adds to BizMan's open, switch and tab change");
         public static readonly GamePart BusYield = ContractBook.Part("bus_yield", "transport", "a bus held behind a traffic car that waits for it");
         public static readonly GamePart HairLampTest = ContractBook.Part("hair_lamp_test", "character", "the hair test's street lamp as bright as the game's");
@@ -449,6 +450,14 @@ namespace RealLifeOverhaul
         public static readonly GameMember BizManTabs = Field(On(InteriorTabPart, LoyaltyTabPart), Game, "BizManBusiness", "_tabs", "List<String>");
         public static readonly GameMember BizManSetTab = Method(On(InteriorTabPart, LoyaltyTabPart), Game, "BizManBusiness", "SetTab", "Void", "String");
         public static readonly GameMember BizManDetails = Optional(Field(On(InteriorTabPart, LoyaltyTabPart), Game, "BizManBusiness", "businessInfo", "Transform"));
+
+        // Economy/PricePage/PricePageGame: the game's pricing page, its cache of lowest prices and its rows
+        public static readonly GameMember PriceLowestCache = StaticField(PricePagePart, Game, "ItemHelper", "LmpDictionary", "Dictionary<ValueTuple<String,String>,Single>");
+        public static readonly GameMember PriceLowest = StaticMethod(PricePagePart, Game, "ItemHelper", "GetLowestMarketPrice", "Single", "String", "String", "Boolean");
+        public static readonly GameMember PricePageTable = Field(PricePagePart, Game, "UI.Smartphone.Apps.BizMan.BizManInventoryPricing",
+            "inventoryProductsScrollerController", "InventoryProductsScrollerController");
+        public static readonly GameMember PriceCellSet = Method(PricePagePart, Game, "InventoryProductCellView", "SetData", "Void", "InventoryProductCellView.InventoryProductModel");
+        public static readonly GameMember PriceModelFigure = Field(PricePagePart, Game, "InventoryProductCellView+InventoryProductModel", "MarketPrice", "Single");
 
         // BizPace/BizPaceGame: the same page's tabs and their pages, for the marks that begin a step and for the test that clicks each tab
         public static readonly GameMember BizPaceMenu = Field(BizPacePart, Game, "BizManBusiness", "menu", "Transform");

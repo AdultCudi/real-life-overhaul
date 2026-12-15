@@ -434,6 +434,9 @@ namespace RealLifeOverhaul.Meta
                 .Owns(Settings.EconomySaleId)
                 .StandsAside(GoingPublic.OwnershipSentence, Settings.EconomySaleId)   // who rents what is the host's record in a session
                 .Test("reallife_svc_test_offer", "reallife_svc_test_sale_paper", "reallife_svc_test_part", "reallife_svc_test_rival_offer", "reallife_svc_test_rival_sale"));
+            Features.Add("price_page", "reallife_meta_title_price_page")
+                .Owns(Settings.PricePageLiveId)
+                .Test("reallife_price_page_test", Economy.PricePage.PricePageTest.Run);
             Features.Add("office_space", "reallife_meta_title_office_space")
                 .About("reallife_guide_office_space_about").Help("reallife_guide_office_space")
                 .Fact("offices_district", () => Guide.Number(Offices.ConversionRules.DistrictFloor))

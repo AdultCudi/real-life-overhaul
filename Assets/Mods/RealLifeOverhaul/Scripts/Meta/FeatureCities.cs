@@ -80,6 +80,7 @@ namespace RealLifeOverhaul.Meta
             new Line("economy_dealer", CityScope.AnyCity, "the player's showroom"),
             new Line("economy_cleaning", CityScope.AnyCity, "the player's cleaning service"),
             new Line("economy_sale", CityScope.AnyCity, "selling the player's business"),
+            new Line("price_page", CityScope.AnyCity, "the game's own pricing page, whatever the city"),
             new Line("office_space", CityScope.NewYork, "New York's empty shops it converts and holds"),
             new Line("economy_brands", CityScope.AnyCity, "the player's brands, by the game's own districts"),
             new Line("home", CityScope.AnyCity, "the player's home life"),
