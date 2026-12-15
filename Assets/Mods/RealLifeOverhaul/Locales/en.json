@@ -43215,5 +43215,6 @@
   "reallife_dep_card_runs_rival": "{rival} runs this work at {who} today with {tool}.",
   "reallife_dep_card_runs_none": "Nobody runs this work at {who} today.",
   "reallife_dep_card_runs_trade": "Of the {total} companies of this kind, {rivals} run this work with a rival's product and {yours} with yours.",
-  "reallife_dep_card_runs_trade_none": "Of the {total} companies of this kind, none runs this work with a product today."
+  "reallife_dep_card_runs_trade_none": "Of the {total} companies of this kind, none runs this work with a product today.",
+  "reallife_family_do_kids_trip": "Thinking of a family trip? The travel agency books you and the children, at a price for each, and the children come home closer to you."
 }

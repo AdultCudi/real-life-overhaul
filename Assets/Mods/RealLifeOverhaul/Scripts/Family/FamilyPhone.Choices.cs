@@ -147,7 +147,8 @@ namespace RealLifeOverhaul.Family
                 });
             }
             list.Add(new Choice(() => Settings.FamilyOutings && Settings.FamilyChildren && Settings.Holidays && FamilyState.AtHome() > 0,
-                () => FamilyText.Say("reallife_family_do_trip"), "reallife_family_do_show_way", () => Way(FamilyPlaces.TravelAgency, "reallife_family_way_trip")));
+                () => FamilyText.Say(FamilyState.Together ? "reallife_family_do_trip" : "reallife_family_do_kids_trip"),   // a single parent's offer names no partner
+                "reallife_family_do_show_way", () => Way(FamilyPlaces.TravelAgency, "reallife_family_way_trip")));
             list.Add(new Choice(() => ShoppingErrand() != null, () => FamilyText.Say("reallife_family_do_shopping"), "reallife_family_do_show_way", () =>
             {
                 Errand errand = ShoppingErrand();
