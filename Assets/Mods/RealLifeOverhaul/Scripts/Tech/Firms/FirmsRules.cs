@@ -90,6 +90,7 @@ namespace RealLifeOverhaul.Tech
                     else
                     {
                         c.Engineering += points;
+                        c.Lab += (long)points * ResearchCatalogue.LabWeight(r.Id);   // their product points stay in Engineering: the lab's are beside them
                         seniors += senior ? points : 0;
                         faultWeighted += (long)faults * Math.Max(1, points);
                     }
@@ -319,6 +320,7 @@ namespace RealLifeOverhaul.Tech
             c.Design = (int)((long)c.Design * net / 1000);
             c.Web = (int)((long)c.Web * net / 1000);
             c.Testing = (int)((long)c.Testing * net / 1000);
+            c.Lab = c.Lab * net / 1000;
         }
 
         /// <summary>What product people add to a feature's points, thousandths: up to 400 with one for every few engineers.</summary>
@@ -329,11 +331,11 @@ namespace RealLifeOverhaul.Tech
         /// finished. Under Living population the sector gives its own feature limit (none to speak of), product boost (its
         /// curve) and a sprint's focus; left out, the firms' own.
         /// </summary>
-        public static int Build(Firm firm, Product p, in Crew c, int points, int testing, int most = FirmsCatalogue.FeaturesMost, int boost = -1, int focus = -1)
+        public static int Build(Firm firm, Product p, in Crew c, int points, int testing, int most = FirmsCatalogue.FeaturesMost, int boost = NoBoost, int focus = -1)
         {
             points = SegmentRules.Pay(p, points);   // a model's re-launch is paid first: the work it owes comes out of the day's points before any feature
             int[] split = FirmsCatalogue.FocusSplit[TalentCatalogue.Clamp(focus >= 0 ? focus : firm.Focus, 0, (int)Focus.Count - 1)];
-            long feature = (long)points * split[0] / 1000 * (1000 + (boost >= 0 ? boost : ProductBoost(c))) / 1000 * 1000 / (1000 + firm.Debt);
+            long feature = (long)points * split[0] / 1000 * (1000 + (boost != NoBoost ? boost : ProductBoost(c))) / 1000 * 1000 / (1000 + firm.Debt);
             int fix = points * split[1] / 1000 / FirmsCatalogue.PointsPerFix + testing;   // a tester's point fixes a bug
             int debt = points * split[2] / 1000 * FirmsCatalogue.DebtPerPoint;
             int finished = 0;
@@ -362,6 +364,12 @@ namespace RealLifeOverhaul.Tech
             firm.Debt = Math.Max(0, firm.Debt - debt);
             return finished;
         }
+
+        /// <summary>
+        /// The boost a day of building is given when the caller names none: the product people's own (<see cref="ProductBoost"/>). A boost named may be below
+        /// nothing, as what a lab has learned can slow a product a little.
+        /// </summary>
+        public const int NoBoost = int.MinValue;
 
         /// <summary>True when a game's whole build is done and it can be launched.</summary>
         public static bool GameReady(Product p) =>
@@ -403,21 +411,21 @@ namespace RealLifeOverhaul.Tech
             switch (p.K)
             {
                 case ProductKind.Licence:
-                    return p.Users * FirmsCatalogue.LicenceDeal * FirmsCatalogue.LicenceMaintenance / 1000 / 12;
+                    return ResearchEffect.Scale(p.Users * FirmsCatalogue.LicenceDeal * FirmsCatalogue.LicenceMaintenance / 1000 / 12, p.Edge.Revenue);
                 case ProductKind.App:
-                    return p.Users * MonthPrice(p) * (1000 - FirmsCatalogue.AppStoreCut) / 1000
-                           + (p.Users + p.Free) * FirmsCatalogue.Price[0] * FirmsCatalogue.AppAds / 1000 / 20;
+                    return ResearchEffect.Scale(p.Users * MonthPrice(p) * (1000 - FirmsCatalogue.AppStoreCut) / 1000
+                           + ResearchEffect.Scale((p.Users + p.Free) * FirmsCatalogue.Price[0] * FirmsCatalogue.AppAds / 1000 / 20, p.Edge.Ads), p.Edge.Revenue);
                 case ProductKind.Game:
                     return 0;
                 default:
-                    return p.Users * MonthPrice(p);
+                    return ResearchEffect.Scale(p.Users * MonthPrice(p), p.Edge.Revenue);
             }
         }
 
         /// <summary>The support people a product needs: its tickets a day over what one person answers.</summary>
         public static int SupportNeeded(Product p)
         {
-            long tickets = (p.Users + p.Free / 20) * FirmsCatalogue.Tickets[TalentCatalogue.Clamp(p.Segment, 0, 2)] / 1000;
+            long tickets = ResearchEffect.Scale((p.Users + p.Free / 20) * FirmsCatalogue.Tickets[TalentCatalogue.Clamp(p.Segment, 0, 2)] / 1000, p.Edge.Tickets);
             return (int)Math.Min(1000, (tickets + FirmsCatalogue.TicketsPerPerson - 1) / FirmsCatalogue.TicketsPerPerson);
         }
 

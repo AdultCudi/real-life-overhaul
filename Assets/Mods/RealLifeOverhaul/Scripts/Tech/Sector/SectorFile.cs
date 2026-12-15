@@ -23,8 +23,10 @@ namespace RealLifeOverhaul.Tech
         public int PeakDay;                   // ...on this day
         public int LastShip, LastCut;         // days: its last feature, its last change of price
         public long Carry;                    // millionths of a customer carried from one day to the next
+        public long Lab;                      // its research, thousandths of a point earned (ResearchRules.LabDay), below nothing while its grace runs: its plan's steps are what it has learned
         // worked out each day, never saved
         public int Appeal, Awareness;
+        public ResearchEffect Edge;           // what its research does to it (ResearchRules.RivalEdge), set before its appeal is worked out; none with research off
         public long Attraction;
         // competition in niches (Tech/Rivals), set each day before its pull is worked out: the niche it sells into (-1: the whole market), the frame its appeal and awareness are weighed in,
         // the view its customers move towards, and what a war chest or a listed company behind it adds to its reach and team
@@ -152,6 +154,7 @@ namespace RealLifeOverhaul.Tech
         public int YearDays = CalendarRules.YearDefault;   // the save's year in days, set from the calendar each day: the markets' years are the save's (the one clock)
         private readonly ListIndex<SectorFirm, string> _firmAt = new ListIndex<SectorFirm, string>(f => f.Place, System.StringComparer.Ordinal);
         private readonly NumberIndex<SectorProduct> _productAt = new NumberIndex<SectorProduct>(p => p.Id);
+        public bool Research;                 // the rivals' labs run and tell on their products (the research option, set by the director): off, no lab fills and no product has an edge
 
         private static SectorMarketDay[] NewMarkets()
         {
@@ -272,6 +275,7 @@ namespace RealLifeOverhaul.Tech
     public struct RivalNote
     {
         public int Rival;                     // its index in the file's list on the day
-        public int Kind;                      // SectorRules.NoteShipped, NoteCut, NoteNew, NoteRaised
+        public int Kind;                      // SectorRules.NoteShipped, NoteCut, NoteNew, NoteRaised, NoteOutage, NoteResearched
+        public int Detail;                    // NoteResearched: the step of its plan it has just done, from 0
     }
 }

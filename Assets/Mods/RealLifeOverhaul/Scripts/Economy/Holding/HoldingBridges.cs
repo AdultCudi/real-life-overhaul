@@ -153,6 +153,12 @@ namespace RealLifeOverhaul.Economy.Holding
         /// <summary>True while the player's own cloud is open and sells to their firms: the hosting synergy has something to cheapen. Default: never.</summary>
         public static Func<bool> CloudUp;
 
+        /// <summary>
+        /// What the lab of a tech firm at a place earned in research points yesterday before any pooling, thousandths of a point; 0 for a business with no lab or while research is off. The pooled
+        /// lab gives a lab a part of what the labs linked to it earn. Default: none, so the synergy is never active.
+        /// </summary>
+        public static Func<string, long> LabIncome;
+
         /// <summary>The group's desk sessions put into the sessions' registry (true) or taken out (false) as the group starts and stops. Default: nothing.</summary>
         public static Action<bool> Sessions;
 
@@ -175,6 +181,7 @@ namespace RealLifeOverhaul.Economy.Holding
             Investors = null;
             IsTech = null;
             CloudUp = null;
+            LabIncome = null;
             RivalList = null;
             RivalNow = null;
             RivalBuy = null;

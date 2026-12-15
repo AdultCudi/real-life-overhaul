@@ -456,13 +456,16 @@ namespace RealLifeOverhaul.Economy.Holding
         private int SaveDay => Save != null ? Save.Day : 0;
 
         // What each synergy saved: counted as the other features apply them, yesterday's and since the game was loaded. Not saved.
-        private readonly long[] _savedToday = new long[4], _savedLast = new long[4], _savedTotal = new long[4];
+        private readonly long[] _savedToday = new long[HoldingCatalogue.Synergies], _savedLast = new long[HoldingCatalogue.Synergies], _savedTotal = new long[HoldingCatalogue.Synergies];
 
-        /// <summary>A synergy saved some money (whole money at today's prices): 0 hosting, 1 purchasing, 2 cross-promotion, 3 cover and licences. Counted for the Synergies tab only.</summary>
+        /// <summary>
+        /// A synergy saved some money (whole money at today's prices): 0 hosting, 1 purchasing, 2 cross-promotion, 3 cover and licences; or gave research points (4, the pooled lab, in thousandths
+        /// of a point). Counted for the Synergies tab only.
+        /// </summary>
         public static void Saved(int kind, long money)
         {
             HoldingDirector d = Instance;
-            if (d != null && ActsFor(d) && kind >= 0 && kind < 4 && money > 0)
+            if (d != null && ActsFor(d) && kind >= 0 && kind < HoldingCatalogue.Synergies && money > 0)
             {
                 d._savedToday[kind] += money;
                 d._savedTotal[kind] += money;
@@ -471,7 +474,7 @@ namespace RealLifeOverhaul.Economy.Holding
 
         private void RollSaved()
         {
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < HoldingCatalogue.Synergies; i++)
             {
                 _savedLast[i] = _savedToday[i];
                 _savedToday[i] = 0;
@@ -525,6 +528,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 Kind = 2, Active = linked > 1, Count = linked, Param = HoldingCatalogue.HaloBp * share / 10000, Last = _savedLast[2], Total = _savedTotal[2]
             });
             f.Synergies.Add(new HoldingSynergyFacts { Kind = 3, Active = merged > 0, Count = merged, Param = cut, Last = _savedLast[3], Total = _savedTotal[3] });
+            f.Synergies.Add(LabSynergy(g, day, share));
         }
 
         private static bool SafeIsTech(string place)

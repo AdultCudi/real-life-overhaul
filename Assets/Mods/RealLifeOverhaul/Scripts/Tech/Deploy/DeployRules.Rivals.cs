@@ -80,9 +80,9 @@ namespace RealLifeOverhaul.Tech
             int rep = r.Company >= 0 && r.Company < f.CompanyRep.Length ? f.CompanyRep[r.Company] : 0;
             return new DeployMarks
             {
-                Accuracy = Math.Min(DeployCatalogue.AccuracyMost, SectorRules.FeatureAppeal(r.Features, Math.Max(1, going))),
-                Reliability = SectorRules.Soundness(r.Bugs, Math.Max(1, r.Features) * DeployCatalogue.RivalRoom + DeployCatalogue.RivalRoomBase),
-                Security = r.Startups ? DeployCatalogue.RivalSecurityStartup : Clamp(DeployCatalogue.RivalSecurity + rep / 2, 0, 1000),
+                Accuracy = AccuracyWith(SectorRules.FeatureAppeal(r.Features, Math.Max(1, going)), r.Edge),
+                Reliability = ReliabilityWith(SectorRules.Soundness(r.Bugs, Math.Max(1, r.Features) * DeployCatalogue.RivalRoom + DeployCatalogue.RivalRoomBase), r.Edge),
+                Security = SecurityWith(r.Startups ? DeployCatalogue.RivalSecurityStartup : Clamp(DeployCatalogue.RivalSecurity + rep / 2, 0, 1000), r.Edge),
                 Price = SectorRules.PriceAppeal(r.Tier, md.Going)
             };
         }

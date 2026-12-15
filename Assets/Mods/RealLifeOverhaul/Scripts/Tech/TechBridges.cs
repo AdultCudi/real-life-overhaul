@@ -285,6 +285,22 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
+        /// <summary>The research review's session put in (true) or taken out of the sessions' registry as the research part starts and stops. Default: nothing.</summary>
+        public static Action<bool> ResearchSessions;
+
+        /// <summary><see cref="ResearchSessions"/> told; a fault in the sessions changes nothing here.</summary>
+        public static void ResearchSessionsNow(bool on)
+        {
+            try
+            {
+                ResearchSessions?.Invoke(on);
+            }
+            catch (Exception)
+            {
+                // the sessions' fault: the lab is then reviewed from nowhere but its own page, which holds no review
+            }
+        }
+
         /// <summary>A loss at a business the company's liability cover may meet: the business and the loss in whole money. Default: nobody is told.</summary>
         public static Action<BuildingRegistration, int> Claim;
 
@@ -598,6 +614,49 @@ namespace RealLifeOverhaul.Tech
 
         public static int ComfortAt(string place) => Ask(Comfort, place, 0, 100);
 
+        /// <summary>
+        /// The thousandths of a firm's own research points that the labs of its holding add to its day (the firm's place asked; at most <see cref="ResearchCatalogue.PoolMost"/>). A lab
+        /// asks once a day. Default: none, as with no holding.
+        /// </summary>
+        public static Func<string, int> LabPool;
+
+        public static int LabPoolAt(string place) => Ask(LabPool, place, 0, ResearchCatalogue.PoolMost);
+
+        /// <summary>
+        /// The research points (thousandths of a point) a firm's lab was given by its holding's pool today, told after the lab's day for the group's Synergies tab. Default: nothing.
+        /// </summary>
+        public static Action<string, long> LabPoolGave;
+
+        public static void LabPoolGaveAt(string place, long milli)
+        {
+            try
+            {
+                LabPoolGave?.Invoke(place, milli);
+            }
+            catch (Exception)
+            {
+                // the group's fault: the lab was given its points all the same
+            }
+        }
+
+        /// <summary>
+        /// Whether a rival product is partnered with the player's firm at a place (the rival and the firm's place asked): such a rival does not learn from that firm's lab. Default: none
+        /// is, as with no partnerships. The partnerships part sets it.
+        /// </summary>
+        public static Func<RivalProduct, string, bool> ResearchPartnered;
+
+        public static bool ResearchPartneredWith(RivalProduct rival, string place)
+        {
+            try
+            {
+                return ResearchPartnered != null && ResearchPartnered(rival, place);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
         /// <summary>The esteem candidates feel: the player's as an employer and their best office's, -10 to 10.</summary>
         public static int HiringEsteem()
         {
@@ -653,6 +712,9 @@ namespace RealLifeOverhaul.Tech
             UtilitiesByPhone = null;
             Esteem = null;
             Comfort = null;
+            LabPool = null;
+            LabPoolGave = null;
+            ResearchPartnered = null;
             Office = null;
             OfficeBid = null;
             Rival = null;
@@ -677,6 +739,7 @@ namespace RealLifeOverhaul.Tech
             Learn = null;
             BoardSessions = null;
             PartnerSessions = null;
+            ResearchSessions = null;
             Claim = null;
             Fame = null;
             Ipo = null;

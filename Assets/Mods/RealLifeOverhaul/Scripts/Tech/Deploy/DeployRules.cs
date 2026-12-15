@@ -18,17 +18,43 @@ namespace RealLifeOverhaul.Tech
 
         /// <summary>
         /// The four marks of a product, thousandths: its features against its market's going features (a model's are the generations trained), how sound it is for its bugs, the firm's
-        /// security posture, and its price against the going price. Never stored.
+        /// security posture, and its price against the going price, each carrying what the product's lab has learned (<see cref="Product.Edge"/>: none with research off, so the marks are
+        /// then as they were). Never stored.
         /// </summary>
         public static DeployMarks Marks(Product p, in Crew crew, int goingFeatures, int goingPrice)
         {
             return new DeployMarks
             {
-                Accuracy = Math.Min(DeployCatalogue.AccuracyMost, SectorRules.FeatureAppeal(p.Features, Math.Max(1, goingFeatures))),
-                Reliability = SectorRules.Soundness(p.Bugs, FirmsRules.Allowance(p)),
-                Security = Clamp(crew.Security, 0, 1000),
+                Accuracy = AccuracyWith(SectorRules.FeatureAppeal(p.Features, Math.Max(1, goingFeatures)), p.Edge),
+                Reliability = ReliabilityWith(SectorRules.Soundness(p.Bugs, FirmsRules.Allowance(p)), p.Edge),
+                Security = SecurityWith(Clamp(crew.Security, 0, 1000), p.Edge),
                 Price = SectorRules.PriceAppeal(p.Tier, goingPrice)
             };
+        }
+
+        /// <summary>
+        /// The Accuracy mark with what the lab learned: the features' appeal times one plus the lab's appeal, never past <see cref="DeployCatalogue.AccuracyMost"/>. No lab, the appeal as it was.
+        /// </summary>
+        public static int AccuracyWith(int appeal, in ResearchEffect edge)
+        {
+            long a = ResearchEffect.Scale((long)appeal, edge.Appeal);
+            return (int)Math.Min(DeployCatalogue.AccuracyMost, a);
+        }
+
+        /// <summary>The Reliability mark with what the lab learned: a quarter of its outage cut added, at most <see cref="DeployCatalogue.EdgeReliabilityMost"/>, and never past 1000.</summary>
+        public static int ReliabilityWith(int sound, in ResearchEffect edge)
+        {
+            int lift = Math.Min(DeployCatalogue.EdgeReliabilityMost, Math.Max(0, -edge.Outage) / 4);
+            return Math.Min(1000, sound + lift);
+        }
+
+        /// <summary>
+        /// The Security mark with what the lab learned: the breach cut closes that part of the gap to 1000, at most <see cref="DeployCatalogue.EdgeSecurityMost"/> thousandths of it.
+        /// </summary>
+        public static int SecurityWith(int security, in ResearchEffect edge)
+        {
+            int cut = Clamp(-edge.Breach, 0, DeployCatalogue.EdgeSecurityMost);
+            return security + (1000 - security) * cut / 1000;
         }
 
         /// <summary>How well a mark meets a need, thousandths of it: a need of nothing is met whole, and no mark gets more than 1.4 times credit.</summary>

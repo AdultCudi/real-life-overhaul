@@ -91,7 +91,7 @@ namespace RealLifeOverhaul.Ui
         public int Tab;              // 0 to 5 as the sidebar lists them: firms, products, contracts, infra, startups, funding
         public string Firm;          // the open firm's place, or null for the tabs
         public int Section;          // the open firm's section, TechSection
-        public string Pick;          // a sub page: its kind before the colon (prod:, work:, dc:, cloud, fit:, start:, cap:, newprod:, rival:, rivals:) and its id
+        public string Pick;          // a sub page: its kind before the colon (prod:, work:, dc:, cloud, fit:, start:, cap:, newprod:, rival:, rivals:, res:) and its id
         public string From;          // where Back returns to, the pick it was opened from
         public int Page;             // a funding page's sub page, one of the Page constants below
         /// <summary>The pages of a firm under Funding. Each is its own number: two sharing one lands a button on the wrong page.</summary>
@@ -159,6 +159,12 @@ namespace RealLifeOverhaul.Ui
                 Pick = pick;
                 Tab = 0;
             }
+            else if (Rest(pick, "lab:", out place))
+            {
+                Firm = place;
+                Section = TechSection.Research;
+                Tab = 0;
+            }
             else if (Rest(pick, "exits:", out place))
             {
                 Pick = "cap:" + place;   // a firm's page of exits
@@ -223,6 +229,6 @@ namespace RealLifeOverhaul.Ui
     /// <summary>A firm's sections down the sidebar while it is open.</summary>
     public static class TechSection
     {
-        public const int Overview = 0, Products = 1, Team = 2, Market = 3, Rivals = 4, Money = 5, Awards = 6, Count = 7;
+        public const int Overview = 0, Products = 1, Team = 2, Market = 3, Rivals = 4, Money = 5, Awards = 6, Research = 7, Count = 8;
     }
 }

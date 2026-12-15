@@ -30,7 +30,7 @@ namespace RealLifeOverhaul.Tech
             }
             IReadOnlyList<FirmPlace> firms = _director.FirmPlaces;
             FirmPlace picked = null;
-            string id = Picked(_picked, FirmRow), newFor = Picked(_picked, NewProductRow);
+            string id = Picked(_picked, FirmRow), newFor = Picked(_picked, NewProductRow), labFor = Picked(_picked, LabRow);
             for (int i = 0; i < firms.Count; i++)
             {
                 FirmPlace firm = firms[i];
@@ -54,13 +54,17 @@ namespace RealLifeOverhaul.Tech
                 Cents(row, 6, m.Revenue30);
                 Cents(row, 7, Level(FirmsRules.Arr(f, m.Place) / 12));
                 row.Set(8, TechText.Mille(m.Reputation), m.Reputation, m.Reputation < 350 ? TableRow.Red : TableRow.Plain);
-                picked = m.Place == id || m.Place == newFor ? firm : picked;
+                picked = m.Place == id || m.Place == newFor || m.Place == labFor ? firm : picked;
             }
             if (_rows.Count == 0)
             {
                 Say(TechText.T("reallife_tech_row_no_firm"));
             }
-            if (picked != null && newFor != null)
+            if (picked != null && labFor != null && _director.ResearchHas(picked))
+            {
+                WriteLab(box, f, picked, day);
+            }
+            else if (picked != null && newFor != null)
             {
                 WriteNewProduct(box, f, picked);
             }
@@ -605,6 +609,11 @@ namespace RealLifeOverhaul.Tech
                         box.Note(TechText.Say(training));
                     }
                 }
+            }
+            ViewLine research = _director.ResearchOnProduct(p, _studioWords);
+            if (research != null)
+            {
+                box.Line(TechText.Say(research));   // what the firm's lab gives this product
             }
             if (_director.SectorOn)
             {

@@ -14,6 +14,7 @@ namespace RealLifeOverhaul.Tech
         public SectorFile Sector;       // what the markets keep of the firm
         public PartnerFile Partners;    // the partnerships of the firm's products, the partners asked to its desk and those that refused it
         public DeployFile Deploy;       // the products it has at work for clients
+        public ResearchFile Research;   // the firm's lab: its bank, its technologies and its projects
     }
 
     /// <summary>
@@ -74,6 +75,7 @@ namespace RealLifeOverhaul.Tech
             Sector(x.Sector, from, to, whole, replaced, ref n);
             Partners(x.Partners, from, to, whole, replaced, ref n);
             Deploy(x.Deploy, from, to, whole, replaced, ref n);
+            Research(x.Research, from, to, whole, replaced, ref n);
         }
 
         // Whether the record at the new building is the replaced firm's, which the moved firm's record takes the place of.
@@ -335,6 +337,26 @@ namespace RealLifeOverhaul.Tech
             {
                 a.Place = to;
                 n.Sectors++;
+            }
+        }
+
+        public static void Research(ResearchFile f, string from, string to, bool whole, bool replaced, ref MoveCount n)
+        {
+            if (f == null)
+            {
+                return;
+            }
+            LabFirm a = f.LabAt(from), b = f.LabAt(to);
+            if (Over(b != null, a != null, whole, replaced))
+            {
+                f.Labs.Remove(b);
+                n.Dropped++;
+                b = null;
+            }
+            if (a != null && b == null)
+            {
+                a.Place = to;
+                n.Researches++;
             }
         }
 

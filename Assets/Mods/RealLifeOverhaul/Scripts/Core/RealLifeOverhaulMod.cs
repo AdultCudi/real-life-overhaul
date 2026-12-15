@@ -1405,6 +1405,12 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_tech_mkt_test_centres", () => Tech.TechDirector.Instance?.TestSectorDesks(-1))
                 .AddButton("reallife_tech_mkt_test_markets", () => Tech.TechDirector.Instance?.TestSectorMarkets())
                 .AddButton("reallife_tech_mkt_test_year", () => Tech.TechDirector.Instance?.TestSectorYear())
+                .AddToggle(Settings.TechResearchId, "reallife_research_opt", Settings.TechResearch,
+                    v => Settings.TechResearch = v)
+                .AddButton("reallife_research_test_points", () => Tech.TechDirector.Instance?.TestResearchPoints())
+                .AddButton("reallife_research_test_finish", () => Tech.TechDirector.Instance?.TestResearchFinish())
+                .AddButton("reallife_research_test_review", () => Tech.TechDirector.Instance?.TestResearchReview())
+                .AddButton("reallife_research_test_rivals", () => Tech.TechDirector.Instance?.TestResearchRivals())
                 .AddToggle(Settings.LivingSchemesId, "reallife_scheme_enabled", Settings.LivingSchemes,
                     v => Settings.LivingSchemes = v)
                 .AddButton("reallife_scheme_test_inquiry", () => Schemes.SchemeDirector.Instance?.TestInquiry())
@@ -1660,6 +1666,7 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_hold_test_buy", () => Economy.Holding.HoldingDirector.Instance?.TestBuy())
                 .AddButton("reallife_hold_test_startup", () => Economy.Holding.HoldingDirector.Instance?.TestStartup())
                 .AddButton("reallife_hold_test_dividend", () => Economy.Holding.HoldingDirector.Instance?.TestDividend())
+                .AddButton("reallife_hold_test_lab", () => Economy.Holding.HoldingDirector.Instance?.TestLab())
                 .AddButton("reallife_hold_test_back", () => Economy.Holding.HoldingDirector.Instance?.TestBack())
                 .AddSplitter()
                 .AddHeader("reallife_nav_header")

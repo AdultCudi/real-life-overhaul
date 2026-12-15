@@ -43,6 +43,8 @@ namespace RealLifeOverhaul.Economy.Holding
         public long Supply;             // a day's supply bought from suppliers
         public long Premiums;           // a day's insurance premiums
         public int CampaignPercent;     // the footfall a campaign adds here, per cent, 0 with none
+        public long LabOwn;             // a tech firm's research income a day with no pooling, thousandths of a point; 0 for a business with no lab
+        public long LabOthers;          // the research income of the other labs linked to it, thousandths of a point a day
     }
 
     /// <summary>
@@ -510,7 +512,7 @@ namespace RealLifeOverhaul.Economy.Holding
         /// linked campaigns, and a merged company's premiums cut, each by the capture; never more than <see cref="HoldingCatalogue.SynergyCapBp"/> of the takings of the linked
         /// businesses. Businesses with no link save nothing. The supply's gain is the best the larger volume tier could take off.
         /// </summary>
-        public static long Benefit(HoldingFile f, SynergyProfile[] profiles, int count, int day)
+        public static long Benefit(HoldingFile f, SynergyProfile[] profiles, int count, int day, int level = PriceRules.Start)
         {
             long takings = 0, sum = 0;
             int capture = Capture(f, day);
@@ -525,6 +527,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 sum += Math.Max(0, p.Hosting) * HostingOffAt(f, p.Place, day) / Math.Max(1, HoldingCatalogue.HostingOwn - HostingOffAt(f, p.Place, day));
                 sum += Math.Max(0, p.Supply) * HoldingCatalogue.SupplyOff * capture / 1000000;
                 sum += Math.Max(0, p.Premiums) * CoverCutAt(f, p.Place, day) / 1000;
+                sum += LabValue(LabGiveMilli(f, p.Place, day, p.LabOwn, p.LabOthers), level);   // the pooled lab counts at the wage value of the points it gives
                 for (int j = 0; j < count; j++)
                 {
                     sum += j != i && profiles[j].CampaignPercent > 0 && Linked(f, p.Place, profiles[j].Place) ? Math.Max(0, p.Takings) * HaloMille(profiles[j].CampaignPercent, capture) / 1000000 : 0;

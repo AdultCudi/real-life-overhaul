@@ -23,7 +23,10 @@ namespace RealLifeOverhaul.Economy.Holding
             "reallife_hold_log_raced", "reallife_hold_log_held_gone"
         };
 
-        public static readonly string[] SynergyKeys = { "reallife_hold_syn_hosting", "reallife_hold_syn_purchasing", "reallife_hold_syn_promotion", "reallife_hold_syn_cover" };
+        public static readonly string[] SynergyKeys =
+        {
+            "reallife_hold_syn_hosting", "reallife_hold_syn_purchasing", "reallife_hold_syn_promotion", "reallife_hold_syn_cover", "reallife_hold_syn_lab"
+        };
 
         public static readonly string[] CourseKeys = { "reallife_hold_course_steady", "reallife_hold_course_integrate", "reallife_hold_course_trim" };
         public static readonly string[] CareKeys = { "reallife_hold_care_nothing", "reallife_hold_care_note", "reallife_hold_care_hall" };
@@ -443,6 +446,8 @@ namespace RealLifeOverhaul.Economy.Holding
                     return s.Active ? w("reallife_hold_syn_purchasing_now", "percent", Percent(s.Param), "n", N(s.Count)) : w("reallife_hold_syn_purchasing_none");
                 case 2:
                     return s.Active ? w("reallife_hold_syn_promotion_now", "percent", Percent(s.Param), "n", N(s.Count)) : w("reallife_hold_syn_promotion_none");
+                case 4:
+                    return s.Active ? w("reallife_hold_syn_lab_now", "percent", Percent(s.Param), "most", Percent(HoldingCatalogue.LabPoolMost), "n", N(s.Count)) : w("reallife_hold_syn_lab_none");
                 default:
                     return s.Active ? w("reallife_hold_syn_cover_now", "percent", Percent(s.Param), "n", N(s.Count)) : w("reallife_hold_syn_cover_none");
             }
@@ -451,8 +456,15 @@ namespace RealLifeOverhaul.Economy.Holding
         /// <summary>What a synergy saved yesterday and since the game was loaded.</summary>
         public static string SynergySaved(HoldingSynergyFacts s, HoldingWords w, Func<long, string> money)
         {
+            if (s.Kind == 4)
+            {
+                return w("reallife_hold_syn_lab_saved", "last", Points(s.Last), "total", Points(s.Total));
+            }
             return s.Kind == 2 ? w("reallife_hold_syn_promotion_saved") : w("reallife_hold_syn_saved", "last", money(s.Last), "total", money(s.Total));
         }
+
+        /// <summary>Research points from thousandths of a point, to a tenth: "12.4".</summary>
+        public static string Points(long milli) => (Math.Max(0L, milli) / 100 / 10.0).ToString("0.0", Inv);
 
         /// <summary>What lowers the capture, in words: the span, a clash that runs, strain, and the board's course.</summary>
         public static string CaptureLowered(HoldingFacts f, HoldingWords w)

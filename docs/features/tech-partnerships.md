@@ -51,7 +51,7 @@ The city's listed companies take part by the same rules (`RivalryRules.Allies`, 
 - **An alliance**: two listed companies that each have room build together, at 1 in a thousand a day for each pair. Each company has a sixth of the other's team added, spread over its own rival products. Not in a market where either has a deal of the player's.
 - **At most one new ally a day.** A listed company takes part in two deals at once, the player's and the city's together; a company the player has two deals with takes no ally. A startup takes one backing or one deal of the player's. The player's page counts the city's allies when it says a partner is busy.
 - **Told** as a reaction of kind `ReactKind.Partnered` (11): a line in the City Ledger, a notice against a firm only when the backed startup sells into a niche the firm sells in, and a line on a founded firm's "Coming at you".
-- **The copy rule.** A rival whose company or startup is a partner of one of the player's firms does not copy that firm's lead while the deal runs.
+- **The copy rule.** A rival whose company or startup is a partner of one of the player's firms does not copy that firm's lead while the deal runs, and does not learn from that firm's lab either (`PartnerRules.PartneredWith`, joined through `TechBridges.ResearchPartnered`; see [Tech research](tech-research.md)).
 - With the option off the allies stand still in the save and push nothing; the pushes are never saved.
 
 ## At the desk

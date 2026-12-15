@@ -220,7 +220,7 @@ internal static partial class Program
         var old = new TalentFile();
         MoveRules.Record(old, "a~1", "b~1", 5, 5, MoveRules.PartsMain, false, false);
         TalentFile back = TalentStore.Read(TalentStore.Write(old), out _);
-        Check(MoveRules.PartsAll == 2047 && (MoveRules.PartsAll & MoveRules.PartPartners) == MoveRules.PartPartners && (back.Moves[0].Parts & MoveRules.PartPartners) == 0 && back.Moves.Count == 1 && back.Moves[0].Parts == MoveRules.PartsMain && (back.Moves[0].Parts & (MoveRules.PartExits | MoveRules.PartStudio | MoveRules.PartSector | MoveRules.PartManagers | MoveRules.PartDeploy)) == 0,
+        Check(MoveRules.PartsAll == 4095 && (MoveRules.PartsAll & MoveRules.PartResearch) == MoveRules.PartResearch && (MoveRules.PartsAll & MoveRules.PartPartners) == MoveRules.PartPartners && (back.Moves[0].Parts & MoveRules.PartPartners) == 0 && back.Moves.Count == 1 && back.Moves[0].Parts == MoveRules.PartsMain && (back.Moves[0].Parts & (MoveRules.PartExits | MoveRules.PartStudio | MoveRules.PartSector | MoveRules.PartManagers | MoveRules.PartDeploy | MoveRules.PartResearch)) == 0,
             "tech36 restore: a move an older version followed carries the four parts' bits only, so each new part follows it once when it starts");
     }
 

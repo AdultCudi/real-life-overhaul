@@ -28,16 +28,19 @@ internal static partial class Program
         public bool Conserved;                   // every day, every market's customers within its buyers
         public int Features, Lead;               // its product's features and the market's most at the end
         public long Takings;                     // cents: everything its work brought over the run
+        public long Profit;                      // cents: every day's takings less its costs, the desks' price left out
+        public long NetYear;                     // cents: the last year's takings less hosting, marketing and fines, which a lab's technologies move
+        public ulong Hash;                       // every day's customers, features, bugs and takings folded together, and the rivals' customers: a run's whole path in a number
     }
 
     // A firm making one product of a kind with a team, run for so many days in the documented city against the rivals: the
     // product built to launch and on, its marketing and price as set, an AI model trained on rented compute at a level.
     [MethodImpl(MethodImplOptions.AggressiveOptimization | MethodImplOptions.NoInlining)]
     private static SectorRun SectorProductSim(ProductKind kind, Segment segment, int engineers, int designers, int support, int sellers, int sres, int marketing, int days, int seed,
-        int tier = 1, int train = 1, Action<SectorFile, int> cityDay = null, int year = SectorYear)
+        int tier = 1, int train = 1, Action<SectorFile, int> cityDay = null, int year = SectorYear, ResearchSim research = null)
     {
         var ff = new FirmsFile { Seed = seed };
-        var f = new SectorFile { Seed = seed, YearDays = year };
+        var f = new SectorFile { Seed = seed, YearDays = year, Research = research != null && research.RivalsOn };
         var firm = new Firm { Place = "p", Kind = (int)(kind == ProductKind.Model ? FirmKind.AiLab : FirmKind.Software), Reputation = 500 };
         ff.Firms.Add(firm);
         SectorRules.Companies(f, 0, SectorRules.StartFeatures(ff));
@@ -55,10 +58,11 @@ internal static partial class Program
             Security = SectorRules.Posture(FirmsCatalogue.SecurityBase, 0, SectorCatalogue.SecurityHalf)
         };
         long cash = -people * SectorDeskCost, low = cash, lastYear = 0;
-        var run = new SectorRun { Payback = -1, Conserved = true };
+        var run = new SectorRun { Payback = -1, Conserved = true, Hash = 14695981039346656037UL };
         for (int day = 1; day <= days; day++)
         {
             cityDay?.Invoke(f, day);   // (LivingYearsChecks: the living city's figures for the day; none, the documented city)
+            research?.Morning(day, p, f);   // what the firm's lab has learned, on its product before its appeal is worked out
             SectorRules.BeginDay(f, day, 1);
             SectorRules.Count(f, p);
             SectorRules.Attract(f);
@@ -67,20 +71,25 @@ internal static partial class Program
                 SectorRules.Settle(f);
             }
             SectorMarketDay md = f.Markets[market];
-            int appeal = SectorRules.Appeal(p, firm, c, md), aware = SectorRules.Awareness(FirmsCatalogue.MarketingDay[p.Marketing], md.Buyers, SectorRules.Have(p), md.Who, 0);
+            int appeal = SectorRules.Appeal(p, firm, c, md), aware = SectorRules.Awareness(FirmsCatalogue.MarketingDay[p.Marketing], md.Buyers, SectorRules.Have(p), md.Who, p.Edge.Reach);
             if (p.Live)
             {
                 SectorRules.Join(md, SectorRules.Attraction(appeal, aware));
             }
             SectorRules.RivalDay(f, day, null);
-            long costs = people * (SectorWage + FirmsCatalogue.SoftwarePerSeat) + SectorRent, takings = 0;
+            long fixedCost = people * (SectorWage + FirmsCatalogue.SoftwarePerSeat) + SectorRent, costs = fixedCost, takings = 0;
             if (kind == ProductKind.Model)
             {
                 int want = InfraRules.TrainLevels[p.Train] + (p.Live ? InfraRules.Inference(p) : 0);
-                p.Compute += InfraRules.TrainLevels[p.Train];
+                p.Compute += ResearchEffect.Scale(InfraRules.TrainLevels[p.Train], p.Edge.Compute);
                 costs += (long)want * InfraCat.GpuUnitDay * InfraCat.RentedGpuShare / 1000;
             }
-            FirmsRules.Build(firm, p, c, c.Engineering, c.Testing, SectorCatalogue.FeaturesMost, SectorRules.ProductBoost(c));
+            int diverted = research != null ? research.Today(day, c.Engineering, firm, p, c.Seats, cash) : 0;   // the lab's share of the engineers, its day and what it buys
+            long spent = research != null ? research.TakeCost() : 0;   // what the lab's projects begun today cost: an investment, never a running cost
+            costs += spent;
+            Crew building = c;
+            building.Faults = ResearchEffect.Scale(c.Faults, p.Edge.Faults);
+            FirmsRules.Build(firm, p, building, c.Engineering - diverted, c.Testing, SectorCatalogue.FeaturesMost, SectorRules.ProductBoost(c) + p.Edge.Pace);
             if (!p.Live && FirmsRules.CanLaunch(p))
             {
                 FirmsRules.Launch(p, day);
@@ -93,6 +102,11 @@ internal static partial class Program
                 SectorRules.Reputation(firm, SectorRules.Soundness(p.Bugs, FirmsRules.Allowance(p)));
             }
             cash += takings - costs;
+            run.Profit += takings - costs;
+            if (research != null)
+            {
+                research.Takings = takings;
+            }
             low = Math.Min(low, cash);
             if (run.Payback < 0 && cash >= 0)
             {
@@ -101,6 +115,7 @@ internal static partial class Program
             if (day > days - 365)
             {
                 lastYear += takings - costs;
+                run.NetYear += takings - (costs - fixedCost - spent);
             }
             long total = SectorRules.Have(p);
             for (int i = 0; i < f.Rivals.Count; i++)
@@ -108,6 +123,7 @@ internal static partial class Program
                 total += f.Rivals[i].Market == market ? f.Rivals[i].Customers : 0;
             }
             run.Conserved &= total <= f.Markets[market].Buyers + 1;
+            run.Hash = Fold(Fold(Fold(Fold(Fold(run.Hash, p.Users), p.Features), p.Bugs), takings), total);
         }
         run.Cash = cash;
         run.Capital = Math.Max(1L, -low);
@@ -121,6 +137,9 @@ internal static partial class Program
         }
         return run;
     }
+
+    // A number folded into a run's path (FNV-1a over the whole numbers): the same path on every machine gives the same number.
+    private static ulong Fold(ulong hash, long value) => (hash ^ (ulong)value) * 1099511628211UL;
 
     // An IT firm of so many builders and sellers taking every offer it has people for and bidding at the fair price on every
     // council tender of work it takes (as the Tech app and the desk let it), working its contracts by the firms' own rules with

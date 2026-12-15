@@ -1311,6 +1311,18 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length >= 1 && args[0] == "--research-ties")
+        {
+            ResearchTieChecks();   // (the labs' ties to the marks clients rate a product by, the holding company's pooled lab and the partnerships' rivals alone, while working on them: ResearchTieChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length >= 1 && (args[0] == "--research" || args[0] == "--research-print"))
+        {
+            ResearchChecks();   // (the tech firms' labs: the technologies, the points, the projects, what they do to a product's figures, the rivals' labs, the balance, the save, the review and the time alone, while working on them: ResearchChecks.cs; "print" after it prints the balance)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--startup-founding")
         {
             StartupFoundingChecks();   // (founding a startup, its niches and going to market alone, while working on them: StartupFoundingChecks.cs)
@@ -2484,6 +2496,8 @@ internal static partial class Program
         SaleReviewChecks();   // the lawyer reads an offer for a firm: every case, a contract's loss, Law 39 against 40, nothing changed, the session and the texts (SaleReviewChecks.cs)
         StartupRivalsChecks();
         PartnerChecks();
+        ResearchChecks();   // the tech firms' labs: the technologies, the points, the projects, the rivals' labs, the balance, the save, the review and the time (ResearchChecks.cs)
+        ResearchTieChecks();   // the labs' ties to the marks of a product at work for clients, the holding company's pooled lab and the partnerships' rivals (ResearchTieChecks.cs)
         Firms();
         Competitors();
         LetGo();        // a building let go: the utilities' accounts and bills, business pressure's closures, an underground car park never supplied (LetGoChecks.cs)

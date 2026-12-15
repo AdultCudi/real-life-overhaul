@@ -916,6 +916,7 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Partners\PartnerStore.cs" Link="Mod\Partners\PartnerStore.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Partners\PartnerRules.cs" Link="Mod\Partners\PartnerRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Partners\PartnerRules.Pick.cs" Link="Mod\Partners\PartnerRules.Pick.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Partners\PartnerRules.Research.cs" Link="Mod\Partners\PartnerRules.Research.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Partners\PartnerText.cs" Link="Mod\Partners\PartnerText.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Partners\PartnerViews.cs" Link="Mod\Partners\PartnerViews.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Infra\InfraCatalogue.cs" Link="Mod\InfraCatalogue.cs" />
@@ -1783,6 +1784,7 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Holding\HoldingRules.cs" Link="Mod\HoldingRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Holding\HoldingRules.Deals.cs" Link="Mod\HoldingRules.Deals.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Holding\HoldingRules.Price.cs" Link="Mod\HoldingRules.Price.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Holding\HoldingRules.Lab.cs" Link="Mod\HoldingRules.Lab.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Holding\HoldingStore.cs" Link="Mod\HoldingStore.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Holding\HoldingFacts.cs" Link="Mod\HoldingFacts.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Holding\HoldingView.cs" Link="Mod\HoldingView.cs" />
@@ -1795,5 +1797,18 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Pocket\PocketStore.cs" Link="Mod\Pocket\PocketStore.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Pocket\Pocket.cs" Link="Mod\Pocket\Pocket.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Pocket\Atm\AtmRules.cs" Link="Mod\Pocket\AtmRules.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Research\ResearchEffect.cs" Link="Mod\Research\ResearchEffect.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Research\ResearchCatalogue.cs" Link="Mod\Research\ResearchCatalogue.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Research\ResearchTable.cs" Link="Mod\Research\ResearchTable.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Research\ResearchFile.cs" Link="Mod\Research\ResearchFile.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Research\ResearchRules.cs" Link="Mod\Research\ResearchRules.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Research\ResearchRules.Points.cs" Link="Mod\Research\ResearchRules.Points.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Research\ResearchRules.Quote.cs" Link="Mod\Research\ResearchRules.Quote.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Research\ResearchRules.Day.cs" Link="Mod\Research\ResearchRules.Day.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Research\ResearchRules.Rivals.cs" Link="Mod\Research\ResearchRules.Rivals.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Research\ResearchStore.cs" Link="Mod\Research\ResearchStore.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Research\ResearchViews.cs" Link="Mod\Research\ResearchViews.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Research\ResearchViews.Lab.cs" Link="Mod\Research\ResearchViews.Lab.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Research\ResearchRules.Desk.cs" Link="Mod\Research\ResearchRules.Desk.cs" />
   </ItemGroup>
 </Project>

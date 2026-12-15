@@ -273,6 +273,7 @@
         public const string TechInfraOfferId = "tech_infra_offer";
         public const string TechStartupsId = "tech_startups";
         public const string TechDeployId = "tech_deployments";
+        public const string TechResearchId = "tech_research";
         public const string TechSiteRoomsId = "tech_site_rooms";
         public const string TechSiteHqId = "tech_site_hq";
         public const string TechSiteCloudId = "tech_site_cloud";
@@ -767,6 +768,7 @@
         public static bool TechSiteOffices = true;       // a few tech fittings in an office a tech firm of the player's runs in, where there is room
         public static bool TechStartups = true;          // startups and venture capital (off: no startup is founded or pitches; holdings are kept)
         public static bool TechDeploy = true;            // products at work for clients (off: nothing is offered, shown or changed; deals kept in the save stay inert)
+        public static bool TechResearch = true;          // tech research: the firms' labs and the rivals' (off: nothing is earned, spent or applied and the clocks stand still)
         public static bool EconomyOnline = true;         // online shops (off: no orders come, nothing is charged or paid)
         public static bool EconomyOnlineWaitNotes = true; // ...a notification after three opening hours of orders nobody is on shift to pick
         public static bool EconomyDealer = true;         // the car dealership (off: its dealerships do not trade; their cars stay on the lots)
@@ -1322,6 +1324,7 @@
             TechInfraOffer = Bool(modId, TechInfraOfferId, TechInfraOffer);
             TechStartups = Bool(modId, TechStartupsId, TechStartups);
             TechDeploy = Bool(modId, TechDeployId, TechDeploy);
+            TechResearch = Bool(modId, TechResearchId, TechResearch);
             TechSiteRooms = Bool(modId, TechSiteRoomsId, TechSiteRooms);
             TechSiteHq = Bool(modId, TechSiteHqId, TechSiteHq);
             TechSiteCloud = Bool(modId, TechSiteCloudId, TechSiteCloud);
