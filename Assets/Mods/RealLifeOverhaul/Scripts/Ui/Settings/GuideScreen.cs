@@ -103,14 +103,15 @@ namespace RealLifeOverhaul.Ui
             UiAt at = UiAppWindow.ShellFooted(s, frame, T("reallife_guide_app"), UiIcon.Info, _nav, ShownIndex(), ref offset, null, 0, keys,
                 out float x, out float y, out float w, out float bottom);
             _navOffset = offset;
+            // The field stays while nothing is found too: it used to go with the last hit, in the middle of a word.
+            UiDraw.Search(s, at, x, y, Math.Min(UiSettingsList.SearchWidth, w), T("reallife_guide_find"), _query, null, UiSettingsList.SearchCommand);
+            float top = y + UiTokens.Control + UiTokens.S4;
             if (_shown.Count == 0)
             {
-                UiDraw.EmptyState(s, at, x, y, w, bottom - y, UiIcon.Search, T("reallife_guide_none"), T("reallife_guide_none_body"));
+                UiDraw.EmptyState(s, at, x, top, w, bottom - top, UiIcon.Search, T("reallife_guide_none"), T("reallife_guide_none_body"));
             }
             else
             {
-                UiDraw.Search(s, at, x, y, Math.Min(UiSettingsList.SearchWidth, w), T("reallife_guide_find"), _query, null, UiSettingsList.SearchCommand);
-                float top = y + UiTokens.Control + UiTokens.S4;
                 float keep = _page.Offset;
                 BuildPage();
                 if (_restore)
