@@ -750,8 +750,12 @@ internal static partial class Program
                         {
                             continue;   // a pad's glyphs are the same in every language: checked in one
                         }
+                        UiFactCard.ResetLeftOut();
                         c.Lay(s, frame, true, keys, t);
                         string where = c.Name + " in " + lang + " at " + aspect.ToString("0.00") + (keys.Pad != UiPad.None ? " with a pad" : "");
+                        Check(UiFactCard.LeftOut == 0, "ui screens: no card of facts leaves a line out for want of room (" + UiFactCard.LeftOut + " left out, " + (int)UiFactCard.LeftOutPx + " px, the first: " + UiFactCard.LeftOutFirst + "): " + where);
+                        string pane = PaneProblem(s);
+                        Check(pane == null, "ui screens: a card whose lines outgrow its room scrolls them in a pane with its thumb, and every target in it is a stop of its list (" + pane + "): " + where);
                         Check(UiCheckRules.Overlaps(s, say) == 0, "ui screens: nothing overlaps its siblings: " + where);
                         Check(UiCheckRules.Spills(s, say) == 0, "ui screens: nothing spills out of its parent: " + where);
                         Check(UiCheckRules.OffGrid(s, say) == 0, "ui screens: every box on the 4 px grid: " + where);
@@ -789,6 +793,39 @@ internal static partial class Program
                 }
             }
         }
+    }
+
+    // A pane of a card of facts (a clip that carries a pane number): it holds more than it shows, its thumb is drawn, and every target in it is a stop of its list, so the pad reaches it.
+    private static string PaneProblem(UiScene s)
+    {
+        for (int c = 0; c < s.ClipCount; c++)
+        {
+            if (s.Clips[c].Pane <= 0)
+            {
+                continue;
+            }
+            if (s.Clips[c].ContentHeight <= s.Clips[c].H + 0.5f)
+            {
+                return "pane " + s.Clips[c].Pane + " holds no more than it shows";
+            }
+            bool thumb = false;
+            for (int t = 0; t < s.ThumbCount; t++)
+            {
+                thumb |= Math.Abs(s.Thumbs[t].Content - s.Clips[c].ContentHeight) < 0.01f;
+            }
+            if (!thumb)
+            {
+                return "pane " + s.Clips[c].Pane + " has no thumb";
+            }
+            for (int n = 0; n < s.NodeCount; n++)
+            {
+                if (s.Nodes[n].Clip == c && s.Nodes[n].List < 0)
+                {
+                    return "a target of pane " + s.Clips[c].Pane + " is no stop of a list";
+                }
+            }
+        }
+        return null;
     }
 
     // A text source for one language: the mod's locale, then the game's own (its keys are the game's), then English, then the sample's words.

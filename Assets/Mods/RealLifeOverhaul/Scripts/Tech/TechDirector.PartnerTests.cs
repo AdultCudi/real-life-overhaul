@@ -57,6 +57,11 @@ namespace RealLifeOverhaul.Tech
                         var at = new PartnerApproach { Place = p.Place, ProductId = p.Id, Kind = x.Kind, Who = x.Who, Day = day };
                         PartnerTerms terms = PartnerTerms.Default;
                         bool done = PartnerSign(at, p, firm, PartnerGameOf(p), x.Name, terms, x.Odds, TechBridges.SkillNow(TalentCatalogue.Law), out string key, out string[] pairs);
+                        PartnerApproach waiting = done ? _partners.ApproachOf(p.Place) : null;
+                        if (waiting != null && waiting.ProductId == p.Id)
+                        {
+                            _partners.Approaches.Remove(waiting);   // a partner that waited at the desk for this product is answered by the deal, not left beside it
+                        }
                         Notifications.Show(done ? NotificationType.Success : NotificationType.Warning, key, Data(pairs), 10f);
                         return;
                     }

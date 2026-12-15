@@ -7,7 +7,7 @@ A software, AI or security product of the player's tech firm can be taken on by 
 ## Where the code is
 
 - Folder: [`Scripts/Tech/Deploy`](../../Assets/Mods/RealLifeOverhaul/Scripts/Tech/Deploy/); the director's part in [`TechDirector.Deploy.cs`](../../Assets/Mods/RealLifeOverhaul/Scripts/Tech/TechDirector.Deploy.cs), the desk meeting's answers in `TechDirector.Deploy.Desk.cs`, the tests in `TechDirector.Deploy.Tests.cs`, the effects on the client and the rivals' news in `TechDirector.Deploy.Effects.cs`, the notices of an attack, the incident call and the suits in `TechDirector.Deploy.Failure.cs`; a client's suit in [`Scripts/Justice/TechClaims.cs`](../../Assets/Mods/RealLifeOverhaul/Scripts/Justice/TechClaims.cs); the meeting and the call as desk sessions in [`Scripts/Wiring/Wiring.DeployLinks.cs`](../../Assets/Mods/RealLifeOverhaul/Scripts/Wiring/Wiring.DeployLinks.cs); the pages twice: in the game's frame (`Scripts/Tech/Deploy/TechApp.Deploy.cs`) and on the RLO interface (`Scripts/Ui/Tech/TechLive.Deploy.cs`).
-- Option: **Products at work for clients** (`tech_deployments`, on, under the Tech section, needs **Tech firms**). Off, nothing is offered, no row or card is shown and no meeting is held; the deals already in the save stay in it, inert, and come back with the option.
+- Option: **Products at work for clients** (`tech_deployments`, on, in its own section of the options, "Products at work for clients", beside the Tech ones; needs **Tech firms**). Off, nothing is offered, no row or card is shown and no meeting is held; the deals already in the save stay in it, inert, and come back with the option.
 
 ```
 Tech/Deploy/                    all but DeployGuide, TechApp.Deploy are game-free and compiled by EconomyCheck (TechDeployChecks.cs)

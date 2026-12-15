@@ -69,7 +69,8 @@ namespace RealLifeOverhaul.GameUi
                 _state = state;
                 if (Meta.Dev.Verbose)
                 {
-                    _logger?.Info(_check + ": " + (what != null ? what() : string.Empty) + ": "
+                    string words = what != null ? what() : null;
+                    _logger?.Info(_check + ": " + (string.IsNullOrEmpty(words) ? string.Empty : words + ": ")
                                   + (state == 1 ? "the game's own panel is up: PASS"
                                       : state == 3 ? "the game's building box leaves it no room on any side, so it waits and is tried again while the player stands here: PASS"
                                       : "FAIL (another panel has the game's box and keeps it by the rule, see the 'Panel check (who has the box)' line;"

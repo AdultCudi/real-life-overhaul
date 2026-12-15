@@ -21,6 +21,7 @@ internal static partial class Program
 
     private static void PocketChecks()
     {
+        Small50Pocket();
         PocketEffective();
         PocketWithdraw();
         PocketHook();

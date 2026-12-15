@@ -19,6 +19,7 @@ internal static partial class Program
 {
     private static void ExchangeHouseChecks()
     {
+        Small50Exchange();
         ExchangeHomeChecks();
         ExchangePickChecks();
         ExchangeWayChecks();

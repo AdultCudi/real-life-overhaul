@@ -245,10 +245,12 @@ namespace RealLifeOverhaul.Schools
             {
                 return;
             }
+            int before = _talk;
             _talk = talk;
             _phase = FixPhase.Second;
             if (!Sit(true))
             {
+                _talk = before;   // the talk counts only for a half that is played
                 _phase = FixPhase.Half;
                 Hint(SchoolsText.FxBusy);
             }

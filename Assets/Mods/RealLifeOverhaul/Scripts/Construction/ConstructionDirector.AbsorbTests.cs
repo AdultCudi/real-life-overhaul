@@ -307,7 +307,8 @@ namespace RealLifeOverhaul.Construction
             bool builds = _state.Rivals[firm].Built == was.Built[firm] + 1;
             p.DefectDay = 0;   // a test's building comes to light with no fault
             p.DefectClaim = 0L;
-            bool pass = quoted && rivalsQuote >= BuildCatalogue.RivalCount - FirmCount() - 1 && atCost && paidWhole && counted && builds;
+            bool pass = quoted && rivalsQuote == Field() &&   // every independent builder quotes; the firms and the builders another builder owns do not
+                        atCost && paidWhole && counted && builds;
             Logger?.Warn(AbsorbCheck + test + "): project " + p.Id + (made ? " (made for the test)" : string.Empty) + " given to " + BuilderName(firm)
                          + (bought ? " (bought for the test)" : string.Empty) + ", " + (quoted ? "quoted at cost " + price : "NOT quoted at cost") + " beside " + rivalsQuote + " rival quote(s), "
                          + late + " day(s) late: "

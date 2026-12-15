@@ -24,7 +24,7 @@ namespace RealLifeOverhaul.Ui
             Attend = 110, Homework = 111, Sit = 112;
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         private static readonly StudyMode[] Modes = { StudyMode.FullTime, StudyMode.PartTime, StudyMode.Distance };
-        private int _local, _wanted = -1, _readGeneration = -1, _pickId = -1, _pickTab = -1;
+        private int _local, _wanted = -1, _readGeneration = -1, _readTab = -1, _pickId = -1, _pickTab = -1;
         private WorkApp _app = new WorkApp();
 
         private CampusLive() { }
@@ -41,7 +41,7 @@ namespace RealLifeOverhaul.Ui
             get
             {
                 GameInstance save = SaveGameManager.Current;
-                return DaySeriesDirector.Generation + _local + (save != null ? save.Day * 24 + save.Hour : 0);
+                return DaySeriesDirector.Generation + _local + GameUi.PhoneApp.OpenCount + (save != null ? save.Day * 24 + save.Hour : 0);   // the app opened is read afresh, not at the next hour
             }
         }
 
@@ -98,6 +98,11 @@ namespace RealLifeOverhaul.Ui
 
         public WorkPage Page(WorkView view)
         {
+            if (view.Tab != _readTab)
+            {
+                _readTab = view.Tab;
+                _readGeneration = -1;   // a tab opened is read afresh, whatever the hour
+            }
             Read();
             CareersDirector d = CareersDirector.Instance;
             GameInstance save = SaveGameManager.Current;

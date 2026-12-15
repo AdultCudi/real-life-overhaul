@@ -293,7 +293,10 @@ namespace RealLifeOverhaul
             }
             string cost = was == on ? (was ? GarageText.T("reallife_garage_fitted") : GarageText.Money(GarageCatalogue.RoofPrice(_kind)))
                 : GarageText.Money(on ? GarageCatalogue.RoofPrice(_kind) : GarageCatalogue.RemovalPrice);
-            string detail = cost + ". " + GarageText.T("reallife_garage_roof_detail", "extra", RoofCargoRules.Extra.ToString(), "total", RoofCargoRules.Room(room, true).ToString())
+            // What the car has now, as the Figures page counts it: boxes on the car give room only while the option gives them (RoofCargoGame.On).
+            string roomWords = RoofCargoGame.On ? GarageText.T("reallife_garage_roof_detail", "extra", RoofCargoRules.Extra.ToString(), "total", RoofCargoRules.Room(room, true).ToString())
+                : GarageText.T("reallife_garage_roof_detail_off", "total", RoofCargoRules.Room(room, false).ToString());
+            string detail = cost + ". " + roomWords
                             + (!on && !_cart.Rack ? ". " + GarageText.T("reallife_garage_roof_needs_bars") : string.Empty) + HandedOver(false);
             Row(list, GarageText.T(nameKey), detail, on ? "reallife_garage_list_remove" : "reallife_garage_list_fit", true, () =>
             {

@@ -17,6 +17,7 @@ internal static partial class Program
 {
     private static void HoldingAll()
     {
+        Small50Holding();
         HoldingUnlockChecks();
         HoldingPoolChecks();
         HoldingStrainChecks();

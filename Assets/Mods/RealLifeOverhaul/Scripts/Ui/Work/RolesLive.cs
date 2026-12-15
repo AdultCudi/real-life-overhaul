@@ -26,7 +26,7 @@ namespace RealLifeOverhaul.Ui
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         private const int RoleSlot = 1;   // the amount place a person's page keeps the role chosen to move them to in
         private static readonly int[] PayBands = { 900, 1000, 1100, 1200, 1350 };   // thousandths of the going rate an ad's top pay can be set at
-        private int _local, _wanted = -1, _readGeneration = -1, _pickId = -1, _pickTab = -1;
+        private int _local, _wanted = -1, _readGeneration = -1, _readTab = -1, _pickId = -1, _pickTab = -1;
         private string _crewPlace;
         private WorkApp _app = new WorkApp();
         private readonly List<BuildingRegistration> _places = new List<BuildingRegistration>(8);
@@ -45,7 +45,7 @@ namespace RealLifeOverhaul.Ui
             get
             {
                 GameInstance save = SaveGameManager.Current;
-                return DaySeriesDirector.Generation + _local + (save != null ? save.Day * 24 + save.Hour : 0);
+                return DaySeriesDirector.Generation + _local + GameUi.PhoneApp.OpenCount + (save != null ? save.Day * 24 + save.Hour : 0);   // the app opened is read afresh, not at the next hour
             }
         }
 
@@ -127,6 +127,11 @@ namespace RealLifeOverhaul.Ui
 
         public WorkPage Page(WorkView view)
         {
+            if (view.Tab != _readTab)
+            {
+                _readTab = view.Tab;
+                _readGeneration = -1;   // a tab opened is read afresh, whatever the hour
+            }
             Read();
             TechDirector d = TechDirector.Instance;
             HiringFile h = d != null ? d.Hiring : null;

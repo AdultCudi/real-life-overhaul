@@ -148,7 +148,8 @@ Why: an arrow against its number tells the player two things at once. Checked by
 ### RLO-UI-012: One primary action, a calm screen
 
 **MUST.** Keep one primary action to a layer and at most 48 targets on a screen. Every list scrolls inside a fixed
-frame, and a screen never scrolls as a page.
+frame, and a screen never scrolls as a page. A card of facts whose lines outgrow its room scrolls them in a pane of its own
+under its title (`UiFactCard`, held by the scene: `UiPanes`) and never leaves one out (EconomyCheck, `no card of facts leaves a line out`).
 
 Why: management density without clutter. Checked by: EconomyCheck (`one primary action a layer, and no crowd`).
 

@@ -211,6 +211,7 @@ namespace RealLifeOverhaul.Economy
         /// <summary>The nearest bank's name (where its machine stands, or will when the player comes near), or null when the city has none or the list is not read yet.</summary>
         public string NearestBankName()
         {
+            _atms?.Complete();   // a press, once: the list is read to its end before it is said that there is no bank
             if (_atms == null || !_atms.Searched || _atms.Banks == 0)
             {
                 return null;
@@ -235,6 +236,7 @@ namespace RealLifeOverhaul.Economy
                 Notifications.Show(NotificationType.Warning, "reallife_pocket_find_none", null, 8f);
                 return false;
             }
+            _atms.Complete();   // a press, once: the list is read to its end before it is said that there is none
             int bank = _atms.Searched && _atms.Banks > 0 ? _atms.NearestBank(PlayerAt()) : -1;
             if (bank < 0)
             {

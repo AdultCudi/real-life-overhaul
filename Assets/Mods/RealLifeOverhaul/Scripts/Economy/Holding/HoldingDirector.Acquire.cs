@@ -419,7 +419,7 @@ namespace RealLifeOverhaul.Economy.Holding
                     blocked = facts.Joins[i].Kind == 1 && facts.Joins[i].Why != MergeWhy.Ok ? facts.Joins[i] : null;
                 }
                 HoldingGame.Tell(NotificationType.Warning, blocked != null ? MergeWhyKey(blocked.Why) : "reallife_hold_join_none",
-                    HoldingGame.Data("days", Num(0), "most", Num(HoldingCatalogue.EntityMost), "pool", Num(HoldingCatalogue.MergePooledDays)));
+                    HoldingGame.Data("days", Num(blocked != null ? blocked.Rest : 0), "most", Num(HoldingCatalogue.EntityMost), "pool", Num(HoldingCatalogue.MergePooledDays)));
                 return false;
             }
             d.A = d.Kind == DraftKind.BuyBusiness ? pick.Entity : 0;

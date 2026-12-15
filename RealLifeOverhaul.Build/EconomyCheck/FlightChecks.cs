@@ -13,6 +13,7 @@ internal static partial class Program
 {
     private static void FlightChecks()
     {
+        Small50Flights();
         int before = _run, failedBefore = _failed;
         var watch = Stopwatch.StartNew();
         FlightWindows();

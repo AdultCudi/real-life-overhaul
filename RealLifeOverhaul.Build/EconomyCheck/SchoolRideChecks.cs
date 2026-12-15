@@ -14,6 +14,7 @@ internal static partial class Program
 {
     private static void SchoolRide()
     {
+        Small50School();
         SchoolRideEffective();
         SchoolRideMoney();
         SchoolRideSave();

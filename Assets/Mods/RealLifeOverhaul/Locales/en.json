@@ -44120,5 +44120,8 @@
   "reallife_wealth_paper_rival_1": "GOSSIP: {rival} is said to have paid {amount} to keep a matter quiet. It did not stay quiet, and the city has been talking of little else.",
   "reallife_wealth_paper_rival_2": "GOSSIP: {rival} paid {amount} for somebody's silence, we hear. The silence did not last, and neither did the secret.",
   "reallife_wealth_paper_rival_3": "GOSSIP: A payment of {amount} from {rival} was meant to end a rumour. It has done the opposite.",
-  "reallife_hold_of_rota": "{have} of {need}, but all on the rota"
+  "reallife_hold_of_rota": "{have} of {need}, but all on the rota",
+  "reallife_garage_roof_detail_off": "They add no room just now, {total} stacks in all",
+  "reallife_hold_test_strained_already": "Ran {days} days of loss through the pool. It stands at {pool}. The group was strained already.",
+  "reallife_hold_test_strained_not": "Ran {days} days of loss through the pool. It stands at {pool}, but the group is not strained."
 }
