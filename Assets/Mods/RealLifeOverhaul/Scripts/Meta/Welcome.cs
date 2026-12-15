@@ -4,7 +4,7 @@ using UI.Notification;
 
 namespace RealLifeOverhaul.Meta
 {
-    /// <summary>The welcome: the game's notification on the first city load and after each new version (per install); a click opens the Guide on "What changed".</summary>
+    /// <summary>The welcome: the game's notification on the first city load and after each new version (per install); a click opens the Guide on "Getting started" or "What changed".</summary>
     public static class Welcome
     {
         private const string SeenId = "meta_seen_release";
@@ -72,7 +72,9 @@ namespace RealLifeOverhaul.Meta
                 }
                 if (welcome)
                 {
-                    Notifications.Show(NotificationType.Info, notice, data, 14f, notice, Guard.Wrap(GuideApp.OpenWhatChanged), true, false);
+                    // A first run lands on "Getting started", whose top says what to do on day one; an update or a beta on what changed.
+                    Action click = notice == "reallife_meta_welcome_note_first" ? GuideApp.OpenStart : GuideApp.OpenWhatChanged;
+                    Notifications.Show(NotificationType.Info, notice, data, 14f, notice, Guard.Wrap(click), true, false);
                     MetaLog.Info("welcome shown (" + (update ? "after " + seen : "first run") + ").");
                 }
                 if (PropsFailed)

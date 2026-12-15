@@ -292,6 +292,13 @@ namespace RealLifeOverhaul.Meta
             return row != null && row.HasNeeds ? OptionsPlan.Blocker(row.Id, AppIsOnNow) : null;
         }
 
+        /// <summary>The option that is on although this one does nothing while it is (OptionsTree's needs-off), or null. Asked when <see cref="AppBlocker"/> is null.</summary>
+        internal static string AppMustBeOff(SettingsLine line)
+        {
+            Row row = RowOf(line);
+            return row != null && row.HasNeeds ? OptionsPlan.MustBeOff(row.Id, AppIsOnNow) : null;
+        }
+
         /// <summary>Why another mod's having the same thing keeps an option from doing anything now, or null.</summary>
         internal static string AppAside(SettingsLine line)
         {

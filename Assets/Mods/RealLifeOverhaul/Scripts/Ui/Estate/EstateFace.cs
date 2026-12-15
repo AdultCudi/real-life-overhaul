@@ -116,6 +116,9 @@ namespace RealLifeOverhaul.Ui
         {
             float linkW = string.IsNullOrEmpty(m.TableLink) || m.Shape != EstateShape.Table ? 0f
                 : Math.Min(UiDraw.SnapDown(w * 0.3f), UiDraw.Snap(UiTextRules.Width(m.TableLink, UiStyle.Body) + UiTokens.Icon + UiTokens.S4));
+            float link2W = string.IsNullOrEmpty(m.TableLink2) || linkW <= 0f ? 0f   // a second link stands to the left of the first
+                : Math.Min(UiDraw.SnapDown(w * 0.2f), UiDraw.Snap(UiTextRules.Width(m.TableLink2, UiStyle.Body) + UiTokens.Icon + UiTokens.S4));
+            float links = linkW + (link2W > 0f ? link2W + UiTokens.S3 : 0f);
             int tile = UiDraw.Tile(s, at, x, y, TileBig, UiRole.None, false);
             float g = UiTokens.S8;
             UiDraw.Icon(s, at.In(tile), x + (TileBig - g) / 2f, y + (TileBig - g) / 2f, g, m.HeadIcon, UiRole.None, UiFlags.Middle | UiFlags.Centre, true);
@@ -138,12 +141,17 @@ namespace RealLifeOverhaul.Ui
                 float size = UiTokens.IconSmall, lineH = UiDraw.Snap(UiTextRules.LineHeight(UiStyle.Body));
                 subX += UiDraw.Stars(s, at, tx, subY + (lineH - size) / 2f, size, Math.Min(10, m.HeadStars)) + UiTokens.S3;
             }
-            UiDraw.Text(s, at, subX, subY, room - (subX - tx) - (linkW > 0f ? linkW + UiTokens.S3 : 0f), UiStyle.Body, UiRole.Text2, m.HeadSub, UiFlags.Truncate | UiFlags.Middle);
+            UiDraw.Text(s, at, subX, subY, room - (subX - tx) - (links > 0f ? links + UiTokens.S3 : 0f), UiStyle.Body, UiRole.Text2, m.HeadSub, UiFlags.Truncate | UiFlags.Middle);
             if (linkW > 0f)
             {
                 float sub = y + UiTokens.S1 + nh + UiTokens.S2;
                 UiDraw.LinkRow(s, at, tx + room - linkW,
                     sub - UiDraw.SnapDown((UiTokens.Control - UiDraw.Snap(UiTextRules.LineHeight(UiStyle.Body))) / 2f), linkW, UiTokens.Control, m.TableLink, ActionCommand, m.TableLinkRun);
+                if (link2W > 0f)
+                {
+                    UiDraw.LinkRow(s, at, tx + room - links,
+                        sub - UiDraw.SnapDown((UiTokens.Control - UiDraw.Snap(UiTextRules.LineHeight(UiStyle.Body))) / 2f), link2W, UiTokens.Control, m.TableLink2, ActionCommand, m.TableLink2Run);
+                }
             }
             float fx = x + w - figW;
             for (int i = 0; i < n; i++)
@@ -157,7 +165,7 @@ namespace RealLifeOverhaul.Ui
             // A line under the title ends where the tile's room does, so the band or the table under the head would touch it (the fleet's stars): such a head gives it a gap.
             float lineEnd = UiTokens.S1 + nh + UiTokens.S2 + UiDraw.Snap(UiTextRules.LineHeight(UiStyle.Body));
             bool hasLine = !string.IsNullOrEmpty(m.HeadSub) || m.HeadStars >= 0;
-            return Math.Max(TileBig + UiTokens.S3, hasLine ? lineEnd + UiTokens.S2 : 0f) + (linkW > 0f ? UiTokens.S3 : 0f);
+            return Math.Max(TileBig + UiTokens.S3, hasLine ? lineEnd + UiTokens.S2 : 0f) + (links > 0f ? UiTokens.S3 : 0f);
         }
 
         // ------------------------------------------------------------------------------------------------- the rent roll and a tab's table

@@ -24,6 +24,10 @@ namespace RealLifeOverhaul
         public MemoryCode Memory;
         public string[] After;         // what they say afterwards when it went well
         public string Invite;          // the text they send when it is their idea
+        public string InviteSoon;      // the same when they spoke less than a week ago and the Invite speaks of a time apart; null = Invite fits any gap
+
+        /// <summary>The text they send when it is their idea, for this many whole days since they last had contact: one that claims a week only once it has been one.</summary>
+        public string InviteFor(int apartDays) => InviteSoon != null && apartDays < SocialDateRules.GreetWeekDays ? InviteSoon : Invite;
     }
 
     /// <summary>
@@ -495,7 +499,8 @@ namespace RealLifeOverhaul
                 Kind = PlanKind.Drinks, Name = "reallife_social_outing_drinks", Offer = "reallife_social_offer_drinks", Match = new[] { "nightclub" },
                 BaseCost = 32, Minutes = 110, From = 19, To = 27, Energy = -6f, Familiarity = 8f, Affection = 8f, Trust = 2f, Needs = SocialStage.Friend,
                 Caption = "reallife_social_tm_drinks", Transaction = "reallife_transaction_social_drinks", Memory = MemoryCode.Drinks,
-                After = new[] { "reallife_social_after_drinks_1", "reallife_social_after_drinks_2", "reallife_social_after_drinks_3" }, Invite = "reallife_social_invite_drinks"
+                After = new[] { "reallife_social_after_drinks_1", "reallife_social_after_drinks_2", "reallife_social_after_drinks_3" }, Invite = "reallife_social_invite_drinks",
+                InviteSoon = "reallife_social_invite_drinks_soon"
             },
             new OutingDef
             {

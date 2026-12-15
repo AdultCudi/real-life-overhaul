@@ -443,7 +443,7 @@ internal static partial class Program
             }
         }
         var view = new System.Text.RegularExpressions.Regex(@"_v\.\w+\s*=|_eventYard\s*=|_eventFeature\s*=|_yardChoice\s*=|SetChoice\(|\bOpen\(|OpenWorks\(|OpenTenants\(|\bBought\(");   // Bought: the flat page's own answer to a confirmed purchase, which asks the director to buy
-        var game = new System.Text.RegularExpressions.Regex(@"EstateGame\.Locate\(|ShowroomView\.Instance\?\.(Look|Place)\(|EstateLive\.OpenPerson\(");
+        var game = new System.Text.RegularExpressions.Regex(@"EstateGame\.(Locate|ShowOnMap)\(|ShowroomView\.Instance\?\.(Look|Place)\(|EstateLive\.OpenPerson\(");
         var director = new System.Text.RegularExpressions.Regex(@"_d\.(\w+)\(");
         var kinds = new[] { "_runs.Button(", "_runs.Link(", "_runs.Switch(", "_runs.Step(", "_runs.Do(", "_runs.Add(", "Act(runs," };
         int found = 0, toDirector = 0, toView = 0, toGame = 0, bare = 0, unknown = 0, files = 0;

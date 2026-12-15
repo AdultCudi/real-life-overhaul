@@ -66,6 +66,62 @@ namespace RealLifeOverhaul.Flare
             });
         }
 
+        /// <summary>
+        /// Test: a draft of each moment of life, as if each had just happened: engaged, a new job, a new car, a diploma, a degree, the partner moving in,
+        /// a child born and a child adopted. Eight is all the drafts there are room for, so this replaces the others, as the test above does; a wedding
+        /// reads as an engagement does (one bridge, one draft text each), so it is the one left out.
+        /// </summary>
+        public void TestLifeDrafts()
+        {
+            if (!TestReady("Flare moments of life"))
+            {
+                return;
+            }
+            Guarded(() =>
+            {
+                int day = Save.Day, hour = Save.Hour;
+                string partner = FlareText.T("reallife_flare_test_partner"), child = FlareText.T("reallife_flare_test_child");
+                _file.Drafts.Clear();
+                FlareRules.Draft(_file, FlareSource.Engaged, day, hour, -1, null, partner, 0);
+                FlareRules.Draft(_file, FlareSource.NewJob, day, hour, -1, null, FlareText.T("reallife_flare_test_employer"), 0);
+                FlareRules.Draft(_file, FlareSource.NewCar, day, hour, -1, null, FlareText.T("reallife_flare_test_car"), 0);
+                FlareRules.Draft(_file, FlareSource.Diploma, day, hour, -1, null, FlareText.T("reallife_flare_test_course"), 0);
+                FlareRules.Draft(_file, FlareSource.Graduated, day, hour, -1, null, FlareText.T("reallife_flare_test_degree"), 0);
+                FlareRules.Draft(_file, FlareSource.MovedIn, day, hour, -1, null, partner, 0);
+                FlareRules.Draft(_file, FlareSource.Parent, day, hour, -1, null, child, 0);
+                FlareRules.Draft(_file, FlareSource.Parent, day, hour, -1, null, child, 1);
+                _file.PostsToday = 0;   // the test's posts are the day's first: they move the account
+                Logger?.Info("Flare: test moments of life made (" + _file.Drafts.Count + " drafts: engaged, a new job, a new car, a diploma, a degree, moved in, a child born and adopted).");
+                Changed();
+                Open(TabPost);
+            });
+        }
+
+        /// <summary>Test: a friend who follows posts a milestone of their own now (a new job, a car, a course or a flat), whatever the roll.</summary>
+        public void TestFriendMilestone()
+        {
+            if (!TestReady("Flare friend milestone"))
+            {
+                return;
+            }
+            Guarded(() =>
+            {
+                ReadPeople();
+                for (int i = 0; i < _people.Count; i++)
+                {
+                    if (_people[i].Follows)
+                    {
+                        FlareRules.FriendMilestone(_file, _people[i], Save.Day);
+                        Logger?.Info("Flare: test: " + _people[i].First + " posted a milestone of their own.");
+                        Changed();
+                        Tell(NotificationType.Info, "reallife_flare_test_friend_done", _openFeed, "name", _people[i].First);
+                        return;
+                    }
+                }
+                TestRefusals.Tell(Logger, "Flare friend milestone", TestRefusal.NothingFits);
+            });
+        }
+
         /// <summary>Test: Flare's daily round now, as at the start of a new day.</summary>
         public void TestDay()
         {
