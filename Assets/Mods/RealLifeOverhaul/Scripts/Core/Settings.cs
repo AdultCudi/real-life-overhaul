@@ -292,6 +292,7 @@
         public const string LivingSpoilagePaceId = "living_spoilage_pace";
         public const string LivingSpoilageGiveId = "living_spoilage_give";
         public const string LivingPartiesId = "living_parties";
+        public const string WealthPartyId = "wealth_party";
         public const string LivingSuppliersId = "living_suppliers";
         public const string EconomyBrandsId = "economy_brands";
         public const string EconomyBanksId = "economy_banks";
@@ -758,6 +759,7 @@
         public static bool LivingSpoilageGive = false;   // ...food that would be thrown out tomorrow is given to charity this evening (Economy/Logistics, FoodGiftRules); off by default
         public static int LivingSpoilagePace = 100;      // per cent of the usual shelf life, 25 to 400; 100 in a Going Public session (SpoilRules)
         public static bool LivingParties = true;         // ...parties with friends and company events for a business's staff, the rivals' too (Parties)
+        public static bool WealthParty = true;           // ...people paid to come to a party, a hired crowd and a VIP table, and the lavish party that buys a contact's favour (Parties, Wealth)
         public static bool LivingSuppliers = true;       // ...a choice of wholesalers, fixed price contracts under take or pay, late or short deliveries, the rivals by the same rules (Suppliers)
         public static bool EconomyBrands = true;         // brands and franchises (off: none of it runs, nothing is paid and footfall is without it)
         public static bool EconomyBanks = true;          // the Banks app
@@ -1291,6 +1293,7 @@
             LivingSpoilageGive = Bool(modId, LivingSpoilageGiveId, LivingSpoilageGive);
             global::RealLifeOverhaul.Economy.SpoilRules.PaceSource = SpoilPaceNow;
             LivingParties = Bool(modId, LivingPartiesId, LivingParties);
+            WealthParty = Bool(modId, WealthPartyId, WealthParty);
             LivingSuppliers = Bool(modId, LivingSuppliersId, LivingSuppliers);
             EconomyBrands = Bool(modId, EconomyBrandsId, EconomyBrands);
             EconomyBanks = Bool(modId, EconomyBanksId, EconomyBanks);

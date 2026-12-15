@@ -8,7 +8,8 @@ Under the living economy's master option **Living population**, the player hosts
 
 - Folder: [`Scripts/Parties`](../../Assets/Mods/RealLifeOverhaul/Scripts/Parties/); the pages in [`Scripts/Ui/Parties`](../../Assets/Mods/RealLifeOverhaul/Scripts/Ui/Parties/); the wiring in `Scripts/Wiring/Wiring.PartyLinks.cs`.
 - Option: "Parties and company events" (`living_parties`, on by default, under `living_population`). Off, nothing is booked, begun, charged, refunded or missed, the app is off the phone, and what is planned is kept (what came due meanwhile is settled when it is on again: see The save).
-- Save: one line, `reallife:parties`. Checks: `EconomyCheck --parties` (`PartyChecks.cs`).
+- Save: one line, `reallife:parties`. Checks: `EconomyCheck --parties` (`PartyChecks.cs`) and, for paid guests, a crowd and a table, `--party-paid` (`PartyChecks.Paid.cs`, which `--parties` and the whole suite run too).
+- Second option: "Paid guests and VIP tables at parties" (`wealth_party`, on by default, needs `wealth` and `living_parties`): see Paid guests, a hired crowd and a VIP table below.
 
 ```
 Parties/                       the first nine are game-free and compiled by EconomyCheck
@@ -20,12 +21,13 @@ Parties/                       the first nine are game-free and compiled by Econ
   StaffDesk                      a company event from booking to end, the lift and its fade, a manager's schedule, the rivals' outlets
   PartyStore                     the save's one line (and the open and the first write of it)
   PartyHosted                    the door for another feature: "the player hosted X with guests Y"
-  PartyKeys                      the locale keys of a place, a tier, a kind, an answer, a state, a refusal
+  PartyKeys                      the locale keys of a place, a tier, a kind, an answer, a state, a refusal, what is paid
+  PartyPayBridges                the door for paid guests, a hired crowd and a table (game-free, compiled by EconomyCheck): is it open, who takes a fee, word got out
   PartyGame                      the only file that touches the game: IPartyWorld answered from the game
   PartyDirector                  the one-second timer, the save, the option, the question box at the place, the calls the pages make
   PartyDirector.Tests            the three tests
   PartyApp                       the phone app: the kit's pages, and without the interface a page of what is coming
-  PartyBridges, PartyText, PartyGuide
+  PartyBridges, PartyPayBridges, PartyText, PartyGuide
 Ui/Parties/
   PartyFacts, PartyPages         the pages as plain data, game-free: Host a party, Staff events, Diary
   PartiesLive                    reads the facts from the director and carries every button to it
@@ -84,6 +86,23 @@ Every step is written against `IPartyWorld`, so the offline checks drive the ver
 **A place that cannot hold the party for any other reason** (`PartyDesk.Gone`): a venue of somebody else's found shut, a closure of the mod's or the city's on a venue of the player's own, or a home the host no longer holds (they moved house since the booking). The party is called off with everything back and nobody minding, found at the party's hour if the host is there (`Begin`) and at the 75 minutes after it if they are not, so a host who moved house is never counted as having stood their guests up. The home a party leaves messier, and the tidiness it is judged by, are those of the address it was booked at, not of the home the player is in.
 
 **A venue of the player's own.** The food and drink are charged at cost (the home's price, no service), and nothing is booked there as a sale: no fee of a party or an event ever comes back as takings.
+
+## Paid guests, a hired crowd and a VIP table
+
+Under the option `wealth_party` (and Wealth's `wealth`), the Host a party page on the kit has two more rows after Food and drink, and the party can be filled and made grander with money. Money moves only at the booking, in the one sum (`reallife_transaction_party_host`), and refunds and calling off use the same sum by the same notice.
+
+- **Pay people to come**: no, a little, well or a lot (`PartyCatalogue.PayFee`: 30, 90 or 250 a head at the start's prices). Somebody whose answer is a soft no (a rough day, something else on, too far, and at work from level 2) may take the fee and come: their answer becomes **Would come for a fee** (`PartyAnswer.Paid`, the number 8). Who takes it is Wealth's one table by who the person is (`WealthDesk.PaidGuest`, `WealthRules.PaidGuestTakes`: 50, 65 or 80 in 100 for an ordinary person, a proud one 20 points less, a gold digger more, a kind soul less; a fee insults nobody), drawn from the party file's seed, the party's id and the person, so the page's preview and the booking give the same answer. Never asked: somebody who does not know the host well, is still cross, or is asleep; anybody under 21, family, and anybody the player is dating (they come free or not at all).
+- **The hired crowd**: a host who pays also fills what room is left (`PartyRules.Hired`: the place's room less those coming, twelve at the most) with strangers: the city's adults, nobody named, drawn or spawned in the game. All come, each is paid the fee, and each eats (a head of food and drink for everybody in the room and the host). They count for the turnout (they always come), a room that is nearly full of them (80 per cent) is five points better, and a party of ten in the room or more is a piece of the morning's City Ledger (`Party.Crowd`).
+- **A VIP table**, at a nightclub's bar that is not the player's own (`PartyRules.CanTable`): 400 flat, eight points of quality and a fifth more to each friend who came (`PartyCatalogue.TableQuality`, `TableWorth`). The caps never move: a table gets a friend to the week's cap sooner, never past it, and the ceiling of 70 stays. The begun notice says the table is ready.
+- **What a paid guest is**: counted as coming (food, turnout, the "nobody comes" refusal) but not as a friend who minds (calling off and a missed party touch only those who said yes). At the end a guest paid to come gives and takes no warmth, leaves no memory and is nobody's evening out (`LoveLinks.PartyGuest` is not told), and `HostedParty.Guests` leaves them out; `HostedParty` carries `Table`, `Extras` and `Paid` for another feature.
+- **Word gets out**: a party with six strangers or more is found out 15 times in 100 (`PartyRules.PurposeFound`, from the save's seed): a notice, a point of customers' regard (Standing's private scandal) and three per mille of Flare's followers (`Wiring.WealthPartyLinks`).
+- **The lavish door**: a party of quality 60 or more that was a meal and drinks, or had a table, asks `SchemeDirector.Hosted` for each friend who came. A contact of the player's networking who takes gifts has their next favour bought by it (no wait, no friendship asked, no money, no trail), and the player is told who (three notices at most). The schemes' door had no caller before.
+- **The save**: a party's record gains `#extras#table` after its guests (the last field an older version reads), so an older line loads with none of either and a newer line is read as far as it goes by an older version. The paid answer is the number 8 and an older version reads it as an answer that is not yes.
+- **Option off**: the bridges answer no, the page has neither row (`PartyPayBridges.PayOn`), no answer is Paid, no crowd is hired, no table is kept and the lavish door is shut; a party already booked is held as booked.
+- **The old interface** cannot plan a party and gets no row; a booked party's line in the app says how many were paid to come and how many strangers were hired, and whether it has a table (`PartyText.Row`).
+- **NPC side**: none. The rivals' staff events are paid by their tycoon already, and no non-player hosts a party the player could hire guests for; the invitations the player is asked to have no hired guests. The city's people do not hire each other.
+- **Going Public**: a guest of a session books nothing (`PartyDesk.Stand`); the host plays as alone. Nothing new is sent.
+- **Test**: "Draw a party with paid guests and a table" draws the page's own draft at a nightclub's bar with everybody the player knows, paying a lot, with a table; it books nothing and says how many would come for a fee, how many strangers fill the room and what it would cost (`Parties check (test paid party)`).
 
 ## Other people's parties
 
@@ -151,7 +170,7 @@ The director's file belongs to the save that was open when it was read (`PartyDi
 
 ## For another feature
 
-`PartyHosted.Held` is raised once when a party the player hosted ends, with its place, tier, quality, cost and the guests who came; `PartyHosted.Since(file, day, list)` (or `PartyDirector.Hosted`) reads those still kept (the last eight). It says what happened and changes nothing.
+`PartyHosted.Held` is raised once when a party the player hosted ends, with its place, tier, quality, cost, whether it had a table, how many strangers were hired and how many guests came for a fee, and the friends who came (never somebody paid to come). Wealth's wiring listens for the lavish door (`SchemeDirector.Hosted`, in `Wiring.WealthPartyLinks`); `PartyHosted.Since(file, day, list)` (or `PartyDirector.Hosted`) reads those still kept (the last eight). It says what happened and changes nothing.
 
 ## The save
 
@@ -177,6 +196,7 @@ With Developer diagnostics on: `Parties check (host)`, `(event)`, `(begin)`, `(t
 
 - **Guests meeting one another.** The social life keeps how each person stands with the player and nothing between two of its people (`SocialModel.cs`, `SocialPerson`: no field names another person), so a party has nobody to introduce to anybody.
 - **A hall.** The game has no such business type; the venues are the two the social life already meets people at.
+- **A hired person for the evening, by name.** The hired crowd is the city's adults and is never drawn or named; paid company at a party is a person the player knows, on their say-so, or nobody.
 - **A large party on Flare.** Flare's posts are written by its own accounts from its own rules and have no door for another feature's piece, so a large party reaches the paper and not Flare.
 - **The player attending their own staff event.** It is the staff's; the owner's part is the booking.
 

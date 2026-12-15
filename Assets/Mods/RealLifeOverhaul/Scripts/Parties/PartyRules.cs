@@ -11,6 +11,7 @@ namespace RealLifeOverhaul.Parties
     public static class PartyRules
     {
         public const int PurposeAnswer = 811, PurposeFar = 812, PurposeRough = 813, PurposeShow = 814, PurposeInvite = 815, PurposeHost = 816;
+        public const int PurposeFound = 817;   // word gets out that the guests were paid
         public const int PurposeStaff = 821, PurposeRivalKind = 822, PurposeRivalWhen = 823, PurposeInvitePlace = 824;
 
         /// <summary>The game minute a day's hour starts at, as the game's own clock counts (day x 1440 + hour x 60).</summary>
@@ -141,6 +142,47 @@ namespace RealLifeOverhaul.Parties
             return HeadCost(tier, place, own, level) * (Math.Max(0, coming) + 1);
         }
 
+        // ------------------------------------------------------------------------------------------------- paying people to come (wealth_party)
+
+        /// <summary>
+        /// Whether somebody's soft no can be turned by a fee at a level of what the host pays (1 a little, 2 well, 3 a lot): a rough day, something else on or a long way to come from
+        /// level 1, a shift they would have to give up from level 2. Never somebody who does not know the host well, is still cross, or is asleep: money does not buy those.
+        /// </summary>
+        public static bool PayCan(PartyAnswer answer, int level)
+        {
+            return level >= 1 && (answer == PartyAnswer.Busy || answer == PartyAnswer.RoughDay || answer == PartyAnswer.Far
+                                  || (answer == PartyAnswer.Working && level >= PartyCatalogue.PayWorkingFrom));
+        }
+
+        /// <summary>What a head is paid to come at a level of paying, at a price level, whole money; 0 for none.</summary>
+        public static int Fee(int level, int priceLevel)
+        {
+            int at = PartyCatalogue.Clamp(level, 0, PartyCatalogue.PayLevels);
+            return at <= 0 ? 0 : Math.Max(1, PriceRules.At(PartyCatalogue.PayFee[at], priceLevel));
+        }
+
+        /// <summary>What a VIP table costs at a price level, whole money.</summary>
+        public static int TableCost(int priceLevel) => Math.Max(1, PriceRules.At(PartyCatalogue.TableFee, priceLevel));
+
+        /// <summary>A table is kept for a party at a nightclub's bar that is not the player's own: at their own there is nobody to pay.</summary>
+        public static bool CanTable(PartyPlace place, bool own) => place == PartyPlace.Bar && !own;
+
+        /// <summary>The strangers a host who pays people to come fills the room with: what room there is left after those coming, never more than <see cref="PartyCatalogue.ExtrasMost"/>.</summary>
+        public static int Hired(int level, int capacity, int coming)
+        {
+            return level <= 0 ? 0 : PartyCatalogue.Clamp(capacity - Math.Max(0, coming), 0, PartyCatalogue.ExtrasMost);
+        }
+
+        /// <summary>
+        /// What a party costs with paid guests, a hired crowd and a table: a head of food and drink for everybody in the room and the host, a fee for every paid guest and
+        /// stranger, and the table.
+        /// </summary>
+        public static int Cost(PartyTier tier, PartyPlace place, bool own, int level, int coming, int extras, int fee, int paid, bool table)
+        {
+            long cost = (long)HeadCost(tier, place, own, level) * (Math.Max(0, coming) + Math.Max(0, extras) + 1) + (long)Math.Max(0, fee) * (Math.Max(0, paid) + Math.Max(0, extras));
+            return (int)Math.Min(int.MaxValue / 2, cost + (table ? TableCost(level) : 0));
+        }
+
         /// <summary>Guests a place holds, by its floor: a guest to <see cref="PartyCatalogue.SqmPerGuest"/> square metres, within the place's bounds.</summary>
         public static int Capacity(PartyPlace place, int sqm)
         {
@@ -237,12 +279,13 @@ namespace RealLifeOverhaul.Parties
         /// A party's quality, 0 to 100: its tier, how many of those who said yes came, the home it was held in (tidiness,
         /// power, water; a venue has none of these), and a host who came late or was gone at the end.
         /// </summary>
-        public static int Quality(PartyTier tier, PartyPlace place, int came, int coming, HomeFacts home, bool late, bool left)
+        public static int Quality(PartyTier tier, PartyPlace place, int came, int coming, HomeFacts home, bool late, bool left, int extras = 0, int room = 0, bool table = false)
         {
             int q = PartyCatalogue.TierQuality[PartyCatalogue.Clamp((int)tier, 0, PartyCatalogue.TierQuality.Length - 1)];
-            if (coming > 0)
+            extras = Math.Max(0, extras);
+            if (coming + extras > 0)
             {
-                int turnout = came * 100 / coming;
+                int turnout = (came + extras) * 100 / (coming + extras);   // the hired crowd always comes
                 q += turnout >= PartyCatalogue.TurnoutGood ? PartyCatalogue.TurnoutBonus : turnout < PartyCatalogue.TurnoutPoor ? PartyCatalogue.TurnoutPenalty : 0;
             }
             if (place == PartyPlace.Home)
@@ -256,6 +299,8 @@ namespace RealLifeOverhaul.Parties
             }
             q += late ? PartyCatalogue.LatePenalty : 0;
             q += left ? PartyCatalogue.LeftPenalty : 0;
+            q += extras > 0 && room > 0 && (came + extras) * 100 >= room * PartyCatalogue.RoomShare ? PartyCatalogue.RoomBonus : 0;   // a hired crowd fills the room
+            q += table ? PartyCatalogue.TableQuality : 0;
             return PartyCatalogue.Clamp(q, 0, 100);
         }
 
@@ -263,7 +308,7 @@ namespace RealLifeOverhaul.Parties
         /// What a party is worth to one who came, per mille of the week's cap: its tier, how it went and how much it is their
         /// kind of thing (the social life's own liking, 0.7 to 1.4). A bad party is worth nothing.
         /// </summary>
-        public static int Worth(PartyTier tier, int quality, SocialPerson p, PartyPlace place)
+        public static int Worth(PartyTier tier, int quality, SocialPerson p, PartyPlace place, bool table = false)
         {
             if (quality < PartyCatalogue.BadBelow)
             {
@@ -272,6 +317,7 @@ namespace RealLifeOverhaul.Parties
             int liking = (int)Math.Round(SocialRules.Liking(p, PartyCatalogue.KindOf(place)) * 1000f);
             long worth = (long)PartyCatalogue.TierWorth[PartyCatalogue.Clamp((int)tier, 0, PartyCatalogue.TierWorth.Length - 1)] * quality / 100 * liking / 1000;
             worth = (long)Math.Round(SocialPassionRules.Party(p, worth));   // a social butterfly takes a party for half as much again (Social/SocialPassionRules)
+            worth = table ? worth * PartyCatalogue.TableWorth / 1000 : worth;   // a table: sooner at the cap, never past it (Points and the window bind)
             return (int)Math.Min(1000L, worth);
         }
 

@@ -69,6 +69,13 @@ namespace RealLifeOverhaul.Ui
                 left.Add(VentBlock.Link(w.T("reallife_party_f_other", "Another place"), runs.Add(() => { act.OtherVenue(); return true; })));
             }
             left.Add(VentBlock.Choice(w.T("reallife_party_f_tier", "Food and drink"), w.T(PartyKeys.Tier(f.Tier), TierEnglish(f.Tier)), runs.Add(() => { act.NextTier(); return true; })));
+            if (f.PayOn)
+            {
+                left.Add(VentBlock.Choice(w.T("reallife_party_f_pay", "Pay people to come"), w.T(PartyKeys.Pay(f.Pay), PayEnglish(f.Pay)), runs.Add(() => { act.NextPay(); return true; })));
+                left.Add(f.CanTable
+                    ? VentBlock.Choice(w.T("reallife_party_f_table", "A VIP table"), w.T(PartyKeys.Table(f.Table), f.Table ? "Yes" : "No"), runs.Add(() => { act.NextTable(); return true; }))
+                    : VentBlock.Row(w.T("reallife_party_f_table", "A VIP table"), w.T("reallife_party_f_table_none", "No table at this place"), UiRole.Muted));
+            }
             int day = runs.Add(() => { act.Day(-1); return true; });
             runs.Add(() => { act.Day(1); return true; });
             left.Add(VentBlock.Stepper(w.T("reallife_party_f_day", "Day"), f.DayText, day, f.CanDayLess, f.CanDayMore));
@@ -78,6 +85,16 @@ namespace RealLifeOverhaul.Ui
             left.Add(VentBlock.Row(w.T("reallife_party_f_lasts", "Lasts"), w.F("reallife_party_f_hours", "{count} hours", "count", f.Hours.ToString())));
             left.Add(VentBlock.Row(w.T("reallife_party_f_room", "Room for"), w.F("reallife_party_f_guests", "{count} guests", "count", f.Capacity.ToString())));
             left.Add(VentBlock.Row(w.T("reallife_party_f_head", "A head"), f.HeadText));
+            if (f.PayOn && f.Pay > 0)
+            {
+                left.Add(VentBlock.Row(w.T("reallife_party_f_fee", "Paid to come, a head"), f.FeeText));
+                left.Add(VentBlock.Row(w.T("reallife_party_f_paid", "Come for a fee"), w.F("reallife_party_f_paid_count", "{paid} asked, {hired} strangers", "paid", f.Paying.ToString(),
+                    "hired", f.Extras.ToString())));
+            }
+            if (f.PayOn && f.Table)
+            {
+                left.Add(VentBlock.Row(w.T("reallife_party_f_table_cost", "The table"), f.TableText));
+            }
             left.Add(VentBlock.Row(w.T("reallife_party_f_cost", "Cost"), f.CostText));
             string why = f.Stand ?? f.Why;
             if (!string.IsNullOrEmpty(why))
@@ -90,6 +107,11 @@ namespace RealLifeOverhaul.Ui
                 Disabled = !string.IsNullOrEmpty(why), Arg = runs.Add(() => { act.Host(); return true; })
             }));
             left.Add(VentBlock.Note(w.T("reallife_party_f_note", "Parties bring people closer up to a point and by so much a week, however many you give. Miss your own and every guest minds.")));
+            if (f.PayOn)
+            {
+                left.Add(VentBlock.Note(w.T("reallife_party_f_pay_note",
+                    "A fee can bring somebody with something else on, and fills the room with strangers. They give no warmth, and word can get out.")));
+            }
 
             right.Add(VentBlock.Section(w.F("reallife_party_sec_guests", "Guests: {picked} asked, {coming} would come", "picked", f.Picked.ToString(), "coming", f.Coming.ToString())));
             right.Add(Guests(f, act, w, runs));
@@ -106,7 +128,7 @@ namespace RealLifeOverhaul.Ui
             {
                 PartyPersonFact p = f.People[i];
                 int index = p.Index;
-                bool yes = p.Picked && p.Answer == PartyAnswer.Yes;
+                bool yes = p.Picked && (p.Answer == PartyAnswer.Yes || p.Answer == PartyAnswer.Paid);
                 rows[i] = new UiDataRow
                 {
                     Cells = new[]
@@ -322,10 +344,13 @@ namespace RealLifeOverhaul.Ui
 
         public static string KindEnglish(StaffEventKind kind) => kind == StaffEventKind.TeamDay ? "A team day" : kind == StaffEventKind.EveningOut ? "An evening out" : "A staff lunch";
 
+        public static string PayEnglish(int level) => level >= 3 ? "A lot" : level == 2 ? "Well" : level == 1 ? "A little" : "No";
+
         public static string AnswerEnglish(PartyAnswer answer)
         {
             switch (answer)
             {
+                case PartyAnswer.Paid: return "Would come for a fee";
                 case PartyAnswer.Yes: return "Would come";
                 case PartyAnswer.Quarrel: return "Still cross with you";
                 case PartyAnswer.Asleep: return "Asleep then";

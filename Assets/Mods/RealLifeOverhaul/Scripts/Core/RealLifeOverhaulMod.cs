@@ -1353,6 +1353,8 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_party_test_invite", () => Parties.PartyDirector.Instance?.TestInvite())
                 .AddButton("reallife_party_test_now", () => Parties.PartyDirector.Instance?.TestNow())
                 .AddButton("reallife_party_test_round", () => Parties.PartyDirector.Instance?.TestRound())
+                .AddToggle(Settings.WealthPartyId, "reallife_party_pay_enabled", Settings.WealthParty, v => Settings.WealthParty = v)
+                .AddButton("reallife_party_test_paid", () => Parties.PartyDirector.Instance?.TestPaid())
                 .AddButton("reallife_spoil_test", () => Economy.LogisticsDirector.Instance?.TestSpoilage())
                 .Guarded(o => Suppliers.SupplierOptions.AddSuppliers(o))   // suppliers and contracts, under the living economy (Scripts/Suppliers)
                 .Guarded(o => Population.PopulationOptions.AddPopulation(o))   // the population's tests (Scripts/Population)

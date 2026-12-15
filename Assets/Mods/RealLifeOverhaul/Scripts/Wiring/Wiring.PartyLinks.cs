@@ -33,10 +33,12 @@ namespace RealLifeOverhaul
                 _paperBefore = News.Extra;
                 News.Extra = Paper;
                 PlannerDirector.Instance?.AddSource(Source);
+                WealthPartyLinks.Connect();   // paying people to come, a hired crowd and a VIP table (Wiring.WealthPartyLinks)
             }
 
             internal static void Disconnect()
             {
+                WealthPartyLinks.Disconnect();
                 News.Extra = _paperBefore;
                 _paperBefore = null;
                 RivalBridges.StaffEventsPaper = null;
@@ -77,7 +79,7 @@ namespace RealLifeOverhaul
                             Key = "reallife_party_paper_host",
                             Data = new Dictionary<string, string>(2)
                             {
-                                { "place", large.Place == PartyPlace.Home ? large.Street : large.Name }, { "count", PartyText.Whole(large.Came) }
+                                { "place", large.Place == PartyPlace.Home ? large.Street : large.Name }, { "count", PartyText.Whole(large.Crowd) }
                             }
                         });
                     }
@@ -278,7 +280,7 @@ namespace RealLifeOverhaul
                         e.Number = p.Number;
                         if (into.WantText)
                         {
-                            e.Title = PlannerText.T("reallife_party_plan_host", "count", PartyText.Whole(p.Coming));
+                            e.Title = PlannerText.T("reallife_party_plan_host", "count", PartyText.Whole(p.Coming + p.Extras));
                             e.Where = p.Name;
                             e.What = PlannerText.T("reallife_party_plan_host_what");
                             e.IfMissed = PlannerText.T("reallife_party_plan_host_missed");
