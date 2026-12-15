@@ -452,7 +452,7 @@ namespace RealLifeOverhaul
         public static readonly GameMember BizManDetails = Optional(Field(On(InteriorTabPart, LoyaltyTabPart), Game, "BizManBusiness", "businessInfo", "Transform"));
 
         // Economy/PricePage/PricePageGame: the game's pricing page, its cache of lowest prices and its rows
-        public static readonly GameMember PriceLowestCache = Optional(StaticField(PricePagePart, Game, "ItemHelper", "LmpDictionary", "Dictionary<ValueTuple<String,String>,Single>"));
+        public static readonly GameMember PriceLowestCache = StaticField(PricePagePart, Game, "ItemHelper", "LmpDictionary", "Dictionary<ValueTuple<String,String>,Single>");
         public static readonly GameMember PriceLowest = StaticMethod(PricePagePart, Game, "ItemHelper", "GetLowestMarketPrice", "Single", "String", "String", "Boolean");
         public static readonly GameMember PricePageTable = Field(PricePagePart, Game, "UI.Smartphone.Apps.BizMan.BizManInventoryPricing",
             "inventoryProductsScrollerController", "InventoryProductsScrollerController");

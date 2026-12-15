@@ -30,6 +30,13 @@ internal static partial class Program
         Check(PricePageRules.Differs(13.05f, 13.05f + PricePageRules.Epsilon + 0.001f) && !PricePageRules.Differs(13.05f, 13.05f), "price page: the edge of the epsilon");
         Check(PricePageRules.Every >= 0.25f && PricePageRules.Every <= 1f && PricePageRules.LooksPerSecond <= 2f + 1e-4f, "price page: a look at most twice a second of real time");
         Check(PricePageRules.MaxPerLook >= 1 && PricePageRules.MaxPerLook <= 5, "price page: a look counts a few figures again, never all of them in one frame");
+        Check(PricePageRules.TrialPrice(13.85f) == 13.84f && PricePageRules.TrialPrice(0.02f) == 0.01f && PricePageRules.TrialPrice(100f) == 99.99f,
+            "price page: the test's price is one cent under the lowest");
+        Check(PricePageRules.TrialPrice(0.01f) == -1f && PricePageRules.TrialPrice(0f) == -1f && PricePageRules.TrialPrice(-1f) == -1f && PricePageRules.TrialPrice(float.NaN) == -1f
+              && PricePageRules.TrialPrice(float.PositiveInfinity) == -1f, "price page: a lowest of nothing, a cent or less, or not a number is not tried");
+        Check(PricePageRules.MarkCanBeJudged(9.99f, 10f) && PricePageRules.MarkCanBeJudged(10f, 10f) && !PricePageRules.MarkCanBeJudged(10.01f, 10f)
+              && !PricePageRules.MarkCanBeJudged(0f, 10f) && !PricePageRules.MarkCanBeJudged(5f, 0f) && !PricePageRules.MarkCanBeJudged(-1f, 10f),
+            "price page: the marks are judged only for a price at or under the good's usual price (above it the row is yellow whatever the lowest)");
         bool deterministic = true;
         for (int i = 0; i < 50; i++)
         {
@@ -43,7 +50,7 @@ internal static partial class Program
     {
         string game = ModSource("Economy/PricePage/PricePageGame.cs"), watch = ModSource("Economy/PricePage/PricePageWatch.cs"), test = ModSource("Economy/PricePage/PricePageTest.cs");
         Check(game.Length > 0 && watch.Length > 0 && test.Length > 0, "price page source: the three files are there");
-        string live = game.Substring(0, Math.Max(0, game.IndexOf("internal static bool Trial(", StringComparison.Ordinal)));
+        string live = game.Substring(0, Math.Max(0, game.IndexOf("/// <summary>What one try of the test found.", StringComparison.Ordinal)));
         Check(live.Length > 0 && !live.Contains("forceUpdate: true") && !live.Contains("FindObjectsByType") && !live.Contains("FindObjectOfType") && !live.Contains("Harmony"),
             "price page source: the look never forces the game's recount, never searches the scene, no Harmony");
         Check(game.Contains("ItemHelper.LmpDictionary.TryGetValue(") && game.Contains("ItemHelper.GetLowestMarketPrice(g.Item.itemName, district);") && game.Contains("cell.SetData(g);"),
@@ -66,7 +73,23 @@ internal static partial class Program
         Check(parts.Contains("ItemHelper.GetLowestMarketPrice(g.Item.itemName, district)") && page.Contains("Lowest(g, district).GetHashCode()"),
             "price page source: the RLO interface still reads the game's lowest price and lays the page out again when it moves");
         Check(test.Contains("PricePageGame.Trial(") && test.Contains("PASS.") && test.Contains("FAIL (") && test.Contains("reallife_price_page_test_none"), "price page source: the test says PASS or FAIL, or why it could not try");
-        string trial = game.Substring(Math.Max(0, game.IndexOf("internal static bool Trial(", StringComparison.Ordinal)));
+        // The test must be reachable: BizMan's Pricing tab and the options page are never on screen together, so the test opens BizMan itself (as BizPaceTest does) and closes it again.
+        Check(test.Contains("PricePageGame.OpenPricing(") && test.Contains("PricePageGame.Built(") && test.Contains("PricePageGame.CloseMenu") && test.Contains("wasOpen")
+              && game.Contains("app.Open(address, global::UI.Smartphone.Apps.BizMan.BizMan.InventoryPricingTab)"),
+            "price page source: the test opens BizMan's Pricing tab itself and closes the menu as it found it");
+        // It must refuse, with a sentence, where the watch does nothing, and the watch's own door must refuse there too.
+        Check(test.Contains("TestRefusal.FeatureOff") && test.Contains("Settings.PricePageLive") && test.Contains("Settings.UiInterface") && test.Contains("GameContract.PricePagePart.Off")
+              && test.Contains("reallife_price_page_test_kit") && test.Contains("reallife_price_page_test_build") && test.Contains("PricePageGame.Unsaved()"),
+            "price page source: the test says why it was not tried with the option off, on the RLO interface, on a build lacking a member and with unsaved changes");
+        string open = game.Substring(Math.Max(0, game.IndexOf("internal static BizManBusiness Open()", StringComparison.Ordinal)), 260);
+        Check(open.Contains("!Settings.PricePageLive || Settings.UiInterface || GameContract.PricePagePart.Off") && open.Contains("return null;"),
+            "price page source: the page is not touched, by the watch or the test, with the option off, on the RLO interface or with the contract part off");
+        string contract = ModSource("Core/GameContract.cs");
+        Check(contract.Contains("GameMember PriceLowestCache = StaticField(PricePagePart,") && !contract.Contains("Optional(StaticField(PricePagePart"),
+            "price page source: the game's cache of lowest prices is a member the part stands on, so a build without it switches the part off");
+        string trial = game.Substring(Math.Max(0, game.IndexOf("internal static TrialResult Trial(", StringComparison.Ordinal)));
+        Check(trial.Contains("cell.marketPrice.text") && trial.Contains("Colors.Yellow") && trial.Contains("Colors.Red") && trial.Contains("result.Wanted = result.Held.ToCurrencyFormat()"),
+            "price page source: the test judges the figure the cell shows and the yellow and red marks, not only the figure on the model");
         Check(trial.Contains("finally") && trial.Contains("g.RetailPriceReference.price = before;"), "price page source: the test's price is put back on every path");
     }
 
@@ -74,7 +97,7 @@ internal static partial class Program
     {
         Dictionary<string, string> en = LoadWords(System.IO.Path.Combine(DesignLocales, "en.json"));
         string[] keys = { "reallife_price_page_live", "reallife_opt_tip_price_page_live", "reallife_meta_title_price_page", "reallife_contract_part_price_page", "reallife_price_page_test",
-            "reallife_price_page_test_none", "reallife_price_page_test_pass", "reallife_price_page_test_fail" };
+            "reallife_price_page_test_none", "reallife_price_page_test_pass", "reallife_price_page_test_fail", "reallife_price_page_test_kit", "reallife_price_page_test_build" };
         bool all = en != null;
         foreach (string key in keys)
         {

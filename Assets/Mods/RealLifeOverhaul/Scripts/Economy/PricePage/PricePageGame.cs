@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Generic;
 using BigAmbitions.Tags;
+using Extensions;
 using UI;
 using UI.Smartphone.Apps.BizMan;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace RealLifeOverhaul.Economy.PricePage
 {
@@ -18,9 +21,17 @@ namespace RealLifeOverhaul.Economy.PricePage
     /// </summary>
     internal static class PricePageGame
     {
-        /// <summary>The business BizMan shows, when it is open on its Pricing tab; else null.</summary>
+        /// <summary>
+        /// The business BizMan shows, when it is open on its Pricing tab; else null. Also null with the option off, on the RLO interface
+        /// (its own page reads the game's figure) and when the game build lacks a member the watch needs (the contract part is off):
+        /// the watch and the test both start here, so none of them touches the game's page then.
+        /// </summary>
         internal static BizManBusiness Open()
         {
+            if (!Settings.PricePageLive || Settings.UiInterface || GameContract.PricePagePart.Off)
+            {
+                return null;
+            }
             UIs uis = InstanceBehavior<UIs>.Instance;
             BizManBusiness business = uis != null && uis.fullMenu != null && uis.fullMenu.bizMan != null ? uis.fullMenu.bizMan.business : null;
             BizManInventoryPricing page = business != null ? business.bizManInventoryPricing : null;
@@ -88,14 +99,84 @@ namespace RealLifeOverhaul.Economy.PricePage
         private static bool Typing(InventoryProductCellView cell) =>
             cell.retailPrice != null && cell.retailPrice.tmpInputField != null && cell.retailPrice.tmpInputField.isFocused;
 
+        /// <summary>What one try of the test found.</summary>
+        internal sealed class TrialResult
+        {
+            internal float Held;           // the game's lowest after the price was put under it
+            internal float Shown;          // the figure the row's model carried after the look
+            internal string Text;          // the figure the row's cell showed after the look
+            internal string Wanted;        // the figure the game would write there
+            internal bool MarkJudged;      // the yellow and red marks could be judged on this good (its price is not above its usual one)
+            internal bool MarkClear;       // the row showed neither mark while priced under the lowest, as the game's own page would
+            internal bool Right => !PricePageRules.Differs(Shown, Held) && Text == Wanted && (!MarkJudged || MarkClear);
+        }
+
+        /// <summary>The player's own businesses in BizMan's order, at most <paramref name="most"/>: the ones the test may open.</summary>
+        internal static void Businesses(List<Address> into, int most)
+        {
+            into.Clear();
+            List<BuildingRegistration> all = SaveGameManager.Current != null ? SaveGameManager.Current.BuildingRegistrations : null;
+            for (int i = 0; all != null && i < all.Count && into.Count < most; i++)
+            {
+                BuildingRegistration reg = all[i];
+                if (reg != null && reg.RentedByPlayer && reg.HasEstablishedBusiness && reg.HasValidAddress && GoingPublic.Mine(reg) && GameRegistrations.Found(reg))
+                {
+                    into.Add(reg.Address);
+                }
+            }
+        }
+
+        /// <summary>True when the menu is open and BizMan's business view holds changes to its settings the player has not saved.</summary>
+        internal static bool Unsaved()
+        {
+            UIs uis = InstanceBehavior<UIs>.Instance;
+            BizManBusiness business = uis != null && uis.fullMenu != null && uis.fullMenu.bizMan != null ? uis.fullMenu.bizMan.business : null;
+            return business != null && business.isActiveAndEnabled && business.bizManSettings != null && business.bizManSettings.HasUnsavedChanges;
+        }
+
+        /// <summary>True while the game's full menu (the phone's apps) is open.</summary>
+        internal static bool MenuOpen => global::UI.Smartphone.FullMenu.IsOpen;
+
+        /// <summary>The game's own BizMan opened on a business at its Pricing tab, as a click on the business in the list does.</summary>
+        internal static void OpenPricing(Address address)
+        {
+            UIs uis = InstanceBehavior<UIs>.Instance;
+            global::UI.Smartphone.Apps.BizMan.BizMan app = uis != null && uis.fullMenu != null ? uis.fullMenu.bizMan : null;
+            if (app != null && address != null)
+            {
+                app.Open(address, global::UI.Smartphone.Apps.BizMan.BizMan.InventoryPricingTab);
+            }
+        }
+
+        /// <summary>True when the Pricing tab is open on this business with its rows built (the game builds them a frame after the tab opens).</summary>
+        internal static bool Built(Address address)
+        {
+            BizManBusiness business = Open();
+            InventoryProductsScrollerController table = business != null && business.bizManInventoryPricing != null
+                ? business.bizManInventoryPricing.inventoryProductsScrollerController : null;
+            return business != null && business.address == address && table != null && table.scroller != null && table.data != null && table.data.Count > 0
+                   && table.scroller.NumberOfCells > 0 && table.scroller.GetCellViewAtDataIndex(Math.Max(0, table.scroller.StartDataIndex)) != null;
+        }
+
+        /// <summary>The menu closed, as the player would close it.</summary>
+        internal static void CloseMenu()
+        {
+            UIs uis = InstanceBehavior<UIs>.Instance;
+            if (uis != null && uis.fullMenu != null && global::UI.Smartphone.FullMenu.IsOpen)
+            {
+                uis.fullMenu.Toggle(false);
+            }
+        }
+
         /// <summary>
         /// The test: a row on view has its price put one step under the lowest for a moment, the way an edit does (the game counts the lowest
-        /// again), one look is made, and the figure on the row's model is put against the game's. The price is put back, counted again and
-        /// looked at again, so nothing is left changed. False with no row on view to try (then <paramref name="why"/> says so).
+        /// again), one look is made, and what the row then carries is put against the game's: the figure on its model, the figure its cell
+        /// shows and, where the good's usual price lets the marks be judged, that the row is not marked yellow or red. A good whose price
+        /// may be judged is taken before one whose may not. The price is put back, counted again and looked at again, so nothing is left
+        /// changed. Null with no row on view to try (then <paramref name="why"/> says so).
         /// </summary>
-        internal static bool Trial(BizManBusiness business, out float held, out float shown, out string why)
+        internal static TrialResult Trial(BizManBusiness business, out string why)
         {
-            held = shown = -1f;
             why = null;
             string district = District(business);
             BizManInventoryPricing page = business != null ? business.bizManInventoryPricing : null;
@@ -103,9 +184,9 @@ namespace RealLifeOverhaul.Economy.PricePage
             if (district == null || table == null || table.scroller == null || table.data == null || table.scroller.NumberOfCells <= 0)
             {
                 why = "the page has no rows";
-                return false;
+                return null;
             }
-            int first = Math.Max(0, table.scroller.StartDataIndex), last = Math.Min(table.data.Count - 1, table.scroller.EndDataIndex);
+            int first = Math.Max(0, table.scroller.StartDataIndex), last = Math.Min(table.data.Count - 1, table.scroller.EndDataIndex), pick = -1;
             for (int i = first; i <= last; i++)
             {
                 InventoryProductCellView.InventoryProductModel g = table.data[i];
@@ -114,27 +195,66 @@ namespace RealLifeOverhaul.Economy.PricePage
                 {
                     continue;
                 }
-                float before = g.RetailPriceReference.price;
-                try
+                float under = PricePageRules.TrialPrice(ItemHelper.GetLowestMarketPrice(g.Item.itemName, district));
+                if (under < 0f)
                 {
-                    float lowest = ItemHelper.GetLowestMarketPrice(g.Item.itemName, district);
-                    g.RetailPriceReference.price = Math.Max(0.01f, (float)Math.Round(lowest - 0.01f, 2));
-                    ItemHelper.GetLowestMarketPrice(g.Item.itemName, district, forceUpdate: true);   // what the game's own edit does
-                    g.MarketPrice = lowest;   // the figure the row carried before the edit
-                    Look(business, PricePageRules.MaxPerLook, out _);
-                    held = ItemHelper.GetLowestMarketPrice(g.Item.itemName, district);
-                    shown = g.MarketPrice;
+                    continue;
                 }
-                finally
+                if (pick < 0)
                 {
-                    g.RetailPriceReference.price = before;
-                    ItemHelper.GetLowestMarketPrice(g.Item.itemName, district, forceUpdate: true);
-                    Look(business, PricePageRules.MaxPerLook, out _);
+                    pick = i;
                 }
-                return true;
+                if (PricePageRules.MarkCanBeJudged(under, g.Item.DefaultMarketPrice))
+                {
+                    pick = i;
+                    break;
+                }
             }
-            why = "no good with a price is on view";
-            return false;
+            if (pick < 0)
+            {
+                why = "no good with a lowest price is on view";
+                return null;
+            }
+            return Try(business, table, pick, district);
         }
+
+        private static TrialResult Try(BizManBusiness business, InventoryProductsScrollerController table, int index, string district)
+        {
+            InventoryProductCellView.InventoryProductModel g = table.data[index];
+            var cell = (InventoryProductCellView)table.scroller.GetCellViewAtDataIndex(index);
+            var result = new TrialResult();
+            float before = g.RetailPriceReference.price;
+            try
+            {
+                float lowest = ItemHelper.GetLowestMarketPrice(g.Item.itemName, district);
+                float under = PricePageRules.TrialPrice(lowest);
+                g.RetailPriceReference.price = under;
+                ItemHelper.GetLowestMarketPrice(g.Item.itemName, district, forceUpdate: true);   // what the game's own edit does
+                g.MarketPrice = lowest;   // the figure the row carried before the edit
+                Look(business, PricePageRules.MaxPerLook, out _);
+                result.Held = ItemHelper.GetLowestMarketPrice(g.Item.itemName, district);
+                result.Shown = g.MarketPrice;
+                result.Text = cell.marketPrice != null ? cell.marketPrice.text : null;
+                result.Wanted = result.Held.ToCurrencyFormat();
+                result.MarkJudged = PricePageRules.MarkCanBeJudged(under, g.Item.DefaultMarketPrice) && cell.retailPrice != null;
+                if (result.MarkJudged)
+                {
+                    Image field = cell.retailPrice.GetComponent<Image>();
+                    Color32 shown = field != null ? (Color32)field.color : default;
+                    Color32 yellow = Colors.Yellow, red = Colors.Red;
+                    result.MarkJudged = field != null;
+                    result.MarkClear = field != null && !Same(shown, yellow) && !Same(shown, red);
+                }
+            }
+            finally
+            {
+                g.RetailPriceReference.price = before;
+                ItemHelper.GetLowestMarketPrice(g.Item.itemName, district, forceUpdate: true);
+                Look(business, PricePageRules.MaxPerLook, out _);
+            }
+            return result;
+        }
+
+        private static bool Same(Color32 a, Color32 b) => a.r == b.r && a.g == b.g && a.b == b.b;
     }
 }

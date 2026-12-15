@@ -8,11 +8,12 @@ namespace RealLifeOverhaul.Economy.PricePage
     /// <summary>
     /// Keeps the lowest market price and the yellow warning on your price current on the game's own pricing page (BizMan's Pricing tab on
     /// the game's interface; the RLO interface looks at the game's figure itself, Ui/BizMan/BizManScreen.Page.cs). The game counts the
-    /// figure again on every edit of a price but not when it clears its cache with the page open, and it leaves the mark of an edited row
-    /// judged against the old figure: the watch looks twice a second of real time at the rows on view (<see cref="PricePageGame"/>) and
-    /// has the game's own cell write a row again when its figure is out of date. Reads only: no price, no registration, no network. NPC
-    /// side: none, the figure is counted by the game from the rivals' and the city's own shop prices. COST: one time comparison a frame;
-    /// every 0.5 s while the page is on the Pricing tab, about ten cache reads and a row written only when its figure changed.
+    /// figure again on every edit of a price but leaves the mark of an edited row judged against the old figure, and it does not write the
+    /// figure again when its cache is cleared with the page open (the full menu pauses the game, so that is rare on one machine): the
+    /// watch looks twice a second of real time at the rows on view (<see cref="PricePageGame"/>) and has the
+    /// game's own cell write a row again when its figure is out of date. Reads only: no price, no registration, no network. NPC side: none,
+    /// the figure is counted by the game from the rivals' and the city's own shop prices. COST: one time comparison a frame; every 0.5 s
+    /// while the page is on the Pricing tab, about ten cache reads and a row written only when its figure changed.
     /// </summary>
     public sealed class PricePageWatch : MonoBehaviour
     {
