@@ -563,6 +563,8 @@ internal static partial class Program
         Check(moved >= 3 && m.Sub("New~42") != null && m.Sub("Shop~1") == null && m.HqPlace == "New~42" && m.Concerns[0].Members.Contains("New~42") && !m.Concerns[0].Members.Contains("Shop~1"),
             "holding save: a business that moves is followed by its record, the seat and its company");
         Check(m.Moved("Shop~2", "New~43", false) >= 1 && m.Draft.Target == "New~43", "holding save: the paper that names a business follows it");
+        m.Draft.TechPlace = "Lab~7";
+        Check(m.Moved("Lab~7", "Lab~8", false) == 1 && m.Draft.TechPlace == "Lab~8", "holding save: the paper that folds a startup into a tech firm follows the firm when it moves");
         Check(m.Moved("Nowhere~1", "Elsewhere~1", false) == 0 && m.Moved("", "x", false) == 0 && m.Moved("Shop~3", "Shop~3", false) == 0, "holding save: a place that is not named, or does not change, moves nothing");
     }
 

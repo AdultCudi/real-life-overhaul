@@ -592,6 +592,9 @@ internal static partial class Program
         PersonWealth r = back != null ? back.PersonOf(3, false) : null;
         same &= r != null && r.Start == 280 && r.AffDone == 60 && r.TrustDone == 20 && r.Gifts == 5 && r.LastGift == 290 && r.LastTier == 3 && r.Hints == 2 && r.HintDue == 330 && r.HintTier == 4 && r.Nos == 3;
         Check(same, "wealth save: a state with people round trips to the same line");
+        Check(WealthRules.SeedOf(0) == 0 && WealthRules.SeedOf(48048) > 0 && WealthRules.SeedOf(48048) == WealthRules.SeedOf(48048) && WealthRules.SeedOf(-7) > 0 && WealthRules.SeedOf(48048) != WealthRules.SeedOf(48049)
+              && ModSource(@"Wealth\WealthDirector.cs").Contains("WealthRules.SeedOf(SocialState.CastSeed)"),
+            "wealth save: a save with no line gets its seed from the social life's seed, so a reload before the first save gives the same temper and answers");
         Check(WealthStore.Read("not mine", out _) == null && WealthStore.Read("", out _) == null && WealthStore.Read("v=x^h:1", out _) == null, "wealth save: a line that is not this feature's is not read");
         WealthState empty = WealthStore.Read(WealthStore.Write(new WealthState()), out _);
         Check(empty != null && empty.People.Count == 0 && empty.Seed == 0, "wealth save: an empty state round trips, and a save without the line starts empty (the director makes the seed)");

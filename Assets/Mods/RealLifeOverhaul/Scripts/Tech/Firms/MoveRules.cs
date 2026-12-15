@@ -116,7 +116,7 @@ namespace RealLifeOverhaul.Tech
         /// tech firm stands, the mod's own professionals, ads and a contract's own client where no business stands. Only these
         /// are asked about moves.
         /// </summary>
-        public static void Loose(FirmsFile firms, TalentFile talent, HiringFile hiring, VentureFile venture, IReadOnlyList<BusinessNow> now, int day, List<string> into)
+        public static void Loose(FirmsFile firms, TalentFile talent, HiringFile hiring, VentureFile venture, IReadOnlyList<BusinessNow> now, int day, List<string> into, DeployFile deploy = null)
         {
             into.Clear();
             for (int i = 0; firms != null && i < firms.Firms.Count; i++)
@@ -155,6 +155,14 @@ namespace RealLifeOverhaul.Tech
                 if (KindAt(now, venture.Caps[i].Place) < 0)
                 {
                     Add(into, venture.Caps[i].Place);
+                }
+            }
+            for (int i = 0; deploy != null && i < deploy.Deals.Count; i++)
+            {
+                Deployment d = deploy.Deals[i];
+                if (!d.Over && !string.IsNullOrEmpty(d.ClientPlace) && IndexOf(now, d.ClientPlace) < 0)
+                {
+                    Add(into, d.ClientPlace);   // an own business that is a client: it follows its move too (the deal ends only when the business is gone)
                 }
             }
         }

@@ -58,7 +58,7 @@ namespace RealLifeOverhaul.Tech
             FirmsFile firms = _firmsOn ? _firmsFile : null;
             HiringFile hiring = _hiringOn ? _hiring : null;
             VentureFile venture = _ventureOn ? _venture : null;
-            MoveRules.Loose(firms, _talent, hiring, venture, _now, Save.Day, _loose);
+            MoveRules.Loose(firms, _talent, hiring, venture, _now, Save.Day, _loose, _deployOn ? _deploy : null);
             for (int i = _loose.Count - 1; i >= 0; i--)
             {
                 if (_moveAsked.Contains(_loose[i]))
