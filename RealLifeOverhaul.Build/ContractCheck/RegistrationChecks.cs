@@ -8,8 +8,13 @@ using System.Text.RegularExpressions;
 // save held one, left by another mod) each throws; the tech sector's hiring read Neighborhood directly and switched itself off
 // at every load (0.52.1). So no source reads a registration's district, building type or building but through
 // GameRegistrations, which gives nothing for such a one and names it once in the log.
+// And the game keeps two copies of each building's record: the city scene's (CityBuildingController.building, what a walk
+// through a door hands the building manager) and its own list's (BuildingHelper, what a save loaded indoors hands it). So the
+// building the player is in and a place of the mod's are never told the same by the object, only by GameRegistrations.Same.
 internal static partial class Program
 {
+    private static readonly Regex RecordCompared = new Regex(@"(ReferenceEquals\([^;]*\.Building\.building\b[^;]*\bbuilding\)|ReferenceEquals\([^;]*Instance\.building, \w+\.Building\.building\)|"
+        + @"Instance\.building [!=]= \w+\.Building\.building\b)", RegexOptions.Compiled);
     private static readonly Regex RegistrationRead = new Regex(@"\.(Neighborhood\b|GetBuildingType\s*\(|BuildingCached\b)", RegexOptions.Compiled);
     private const string RegistrationHelper = "Core/GameRegistrations.cs";
 
@@ -23,6 +28,7 @@ internal static partial class Program
         }
         int users = 0;
         var direct = new List<string>();
+        var compared = new List<string>();
         foreach (string file in Directory.EnumerateFiles(scripts, "*.cs", SearchOption.AllDirectories))
         {
             string name = Path.GetRelativePath(scripts, file).Replace('\\', '/');
@@ -44,12 +50,21 @@ internal static partial class Program
                 {
                     direct.Add(name + ":" + (n + 1));
                 }
+                if (RecordCompared.IsMatch(line))
+                {
+                    compared.Add(name + ":" + (n + 1));
+                }
             }
             users += uses ? 1 : 0;
         }
         Check(users >= 30, "fewer sources read registrations through GameRegistrations than the mod has (" + users + "): the reading is broken");
         Check(direct.Count == 0, "a source reads a registration's Neighborhood, GetBuildingType or BuildingCached itself, which throws on one whose building the city lacks: "
                                  + string.Join(", ", direct));
+        Check(compared.Count == 0, "a source tells the building the player is in from a place's by the object, which is never the same after a save loaded indoors (GameRegistrations.Same): "
+                                   + string.Join(", ", compared));
+        Check(RecordCompared.IsMatch("ReferenceEquals(_all[i].Building.building, building)") && RecordCompared.IsMatch("&& ReferenceEquals(InstanceBehavior<BuildingManager>.Instance.building, spot.Building.building);")
+              && !RecordCompared.IsMatch("GameRegistrations.Same(_all[i].Building.building, building)") && !RecordCompared.IsMatch("ReferenceEquals(manager.building, _scanned)"),
+            "the reading finds a place's building compared by the object, and not through GameRegistrations.Same nor a building kept from the same manager");
         string helper = Path.Combine(scripts, "Core", "GameRegistrations.cs");
         string text = File.Exists(helper) ? File.ReadAllText(helper) : string.Empty;
         Check(text.Contains("Building building = reg.BuildingCached;") && text.Contains("return building != null ? building.Neighbourhood : null;")

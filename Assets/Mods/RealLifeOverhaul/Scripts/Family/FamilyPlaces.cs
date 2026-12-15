@@ -193,7 +193,7 @@ namespace RealLifeOverhaul.Family
         public static bool Inside(in Venue venue)
         {
             return BuildingManager.IsInsideBuilding && venue.Building != null
-                   && ReferenceEquals(InstanceBehavior<BuildingManager>.Instance.building, venue.Building.building);
+                   && GameRegistrations.Same(InstanceBehavior<BuildingManager>.Instance.building, venue.Building.building);
         }
 
         /// <summary>True while the player is on foot outside within a few steps of its door.</summary>

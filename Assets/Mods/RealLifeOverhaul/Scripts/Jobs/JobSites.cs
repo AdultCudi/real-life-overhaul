@@ -235,7 +235,7 @@ namespace RealLifeOverhaul
         public static bool Inside(in DoorSpot spot)
         {
             return BuildingManager.IsInsideBuilding && spot.Building != null
-                   && ReferenceEquals(InstanceBehavior<BuildingManager>.Instance.building, spot.Building.building);
+                   && GameRegistrations.Same(InstanceBehavior<BuildingManager>.Instance.building, spot.Building.building);
         }
 
         /// <summary>A clear place on the floor of the building the player is in, on their storey, walkable to and <paramref name="apart"/> from those taken.</summary>

@@ -140,7 +140,7 @@ namespace RealLifeOverhaul.Law
         private bool InStation(Precinct precinct)
         {
             return precinct != null && precinct.Building != null && BuildingManager.IsInsideBuilding
-                   && ReferenceEquals(InstanceBehavior<BuildingManager>.Instance.building, precinct.Building.building);
+                   && GameRegistrations.Same(InstanceBehavior<BuildingManager>.Instance.building, precinct.Building.building);
         }
 
         private bool PutInCell()

@@ -103,7 +103,7 @@ namespace RealLifeOverhaul
 
         public override bool WorksInside(Buildings.Building building)
         {
-            return _client.Building != null && ReferenceEquals(_client.Building.building, building);
+            return _client.Building != null && GameRegistrations.Same(_client.Building.building, building);
         }
 
         private float GameShare => _start >= Spotless ? 1f : Mathf.Clamp01((_clean - _start) / (Spotless - _start));
