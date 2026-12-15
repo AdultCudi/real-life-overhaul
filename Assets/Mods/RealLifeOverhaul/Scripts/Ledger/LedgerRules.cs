@@ -299,6 +299,18 @@ namespace RealLifeOverhaul.Ledger
         }
 
         /// <summary>
+        /// True while a morning's edition is not written yet: before the round, and then for the city's own paper (the day 'paperDay' was
+        /// written for), which another part of the mod writes: through the round's hour, and where the edition first comes due after it (a
+        /// night slept past seven, when both come due in the same second) for PaperLooks looks. Until 1.0.50 such a morning's edition was
+        /// written first more often than not, without the city's news.
+        /// </summary>
+        public static bool Waits(int day, int hour, int paperDay, int looks)
+        {
+            return hour < LedgerCatalogue.DeliveryHour
+                   || (paperDay != day && (hour == LedgerCatalogue.DeliveryHour || looks < LedgerCatalogue.PaperLooks));
+        }
+
+        /// <summary>
         /// The first day of market news an edition of 'day' takes: the day of the edition it follows, at most MarketNewsDays back.
         /// An edition of the day written again takes the window its first print had ('printedFor' and 'printedSince'), as its own
         /// day would reach back to the oldest news and repeat what the earlier papers carried.
