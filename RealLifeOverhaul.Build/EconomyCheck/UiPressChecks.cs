@@ -1110,6 +1110,7 @@ internal static partial class Program
     {
         { "*:120", "UiChart.First + UiChart.Point: a chart's point is read by focus or the resting mouse (IUiPointing); nothing is pressed" },
         { "*:150", "UiTrack.First + UiTrack.Step: a track's step is read by focus; nothing is pressed" },
+        { "*:9026", "UiFactCard.PaneStop: the one stop of a card of facts that scrolls; up and down scroll it in the host, and the host answers a press itself" },
         { "gallery:2", "the kit's own gallery of parts (Options, Tests): a sample control answers nothing" },
         { "gallery:4", "the kit's own gallery of parts: a sample call's option answers nothing" },
         { "kit_parts:112", "the kit's own gallery of parts: its table's search is a sample field (the gallery types only in UiPartsGallery.Field)" },
