@@ -16,7 +16,7 @@ namespace RealLifeOverhaul
     /// rules' plain records, and the game's own steps for one record done after a stopped hour, each in a try of its own. Each step is
     /// the game's, in its order: the record's next day moves first (so a fault part way never has it delivered or charged again), then
     /// the goods come by the game's own call; on a Monday the week's counts are turned over, as the game turns them, only where they
-    /// were not. In the first look after a load an order already stuck is not brought: only given a new day, a regular order the game's
+    /// were not. An order already stuck when the save was loaded (its day before the day it was loaded on) is not brought: only given a new day, a regular order the game's
     /// next regular day (a Monday) and an urgent one the next delivery hour's (see <see cref="HourRules"/> for why the week decides it).
     /// The weekly limits the game's Monday pass resets are put right for an order that Monday never reached. The weekly limit message the
     /// game sends when a delivery was cut by it is not sent for deliveries brought here: the private statics it reads would need to be
@@ -28,17 +28,18 @@ namespace RealLifeOverhaul
     {
         private static readonly List<DeliveryRecord> Records = new List<DeliveryRecord>(32);
         private static readonly List<DeliveryAction> Steps = new List<DeliveryAction>(32);
+        private static readonly List<DeliveryAction> Later = new List<DeliveryAction>(16);   // the import plans' deliveries of orders that are not late: made after the importers' week is cleared
         private static readonly List<DeliveryContract> Contracts = new List<DeliveryContract>(32);   // the list as read: the steps' places point into it
         private static readonly List<ImportPartnership> Plans = new List<ImportPartnership>(16);
         private static readonly List<object> Tried = new List<object>(16);                            // records brought today: never brought twice in a day
         private static readonly Func<int, bool> DropContract = DropContractAt;
         private static readonly Func<int, bool, bool> BringContract = BringContractAt;
         private static readonly Func<int, bool, int> MoveContract = MoveContractAt;
-        private static readonly Func<int, int> TurnContract = TurnContractAt;
+        private static readonly Func<int, bool, int> TurnContract = TurnContractAt;
         private static readonly Func<int, bool> DropPlan = DropPlanAt;
         private static readonly Func<int, bool, bool> BringPlan = BringPlanAt;
         private static readonly Func<int, bool, int> MovePlan = MovePlanAt;
-        private static readonly Func<int, int> TurnPlan = TurnPlanAt;
+        private static readonly Func<int, bool, int> TurnPlan = TurnPlanAt;
         private static readonly List<PlanRecord> PlanRecords = new List<PlanRecord>(8);
         private static readonly List<PlanAction> PlanSteps = new List<PlanAction>(8);
         private static readonly List<PricingManagerPlan> PricePlanList = new List<PricingManagerPlan>(8);   // the plans as read: the steps' places point into it
@@ -73,11 +74,13 @@ namespace RealLifeOverhaul
 
         /// <summary>
         /// One look at the lists on the day and hour the clock shows: null or hollow entries taken out, each missed delivery brought (wholesale
-        /// first, as the game's pass runs them, then the import plans) or, with <paramref name="fromBefore"/> (the first look after a load: the
-        /// order was stuck before it), only given a new day and neither brought nor paid (see <see cref="HourRules"/>); the week's counts turned
-        /// over as the rules say. Returns the deliveries made.
+        /// first, as the game's pass runs them, then the import plans) or, when its day is before <paramref name="loadDay"/> (the day the save was loaded
+        /// on: the order was stuck before it), only given a new day and neither brought nor paid (see <see cref="HourRules"/>); the week's counts turned
+        /// over as the rules say. The import plans' deliveries go in the game's own order for a Monday that never ran: the late plans first, then the
+        /// importers' week cleared (the game does it at the end of that Monday's pass), then the plans of later days against the empty week.
+        /// Returns the deliveries made.
         /// </summary>
-        internal static int Mend(GameInstance save, int day, int hour, bool fromBefore, DeliveryRun wholesale, DeliveryRun imports, out int weekCleared)
+        internal static int Mend(GameInstance save, int day, int hour, int loadDay, DeliveryRun wholesale, DeliveryRun imports, out int weekCleared)
         {
             weekCleared = 0;
             _day = day;
@@ -87,19 +90,25 @@ namespace RealLifeOverhaul
                 Tried.Clear();
                 _triedDay = day;
             }
-            ReadContracts(save, day, hour, fromBefore);
+            ReadContracts(save, day, hour, loadDay);
             HourRules.Run(Steps, DropContract, BringContract, MoveContract, TurnContract, wholesale);
-            ReadPlans(save, day, hour, fromBefore);
+            ReadPlans(save, day, hour, loadDay);
+            HourRules.Postpone(Steps, Later);
             HourRules.Run(Steps, DropPlan, BringPlan, MovePlan, TurnPlan, imports);
-            if (imports.Brought > 0)
-            {
-                AfterImports(imports);
-            }
             Dictionary<Address, List<ItemAmountTarget>> week = save.itemsOrderedThisWeekByImporter;
             if (week != null && HourRules.ClearWeek(day, hour, week.Count, imports.Late > 0))
             {
                 weekCleared = week.Count;
                 week.Clear();   // the game clears it at the end of its Monday pass (and a plan whose Monday never ran is late): the week's limits start from nothing
+            }
+            if (Later.Count > 0)
+            {
+                HourRules.Run(Later, DropPlan, BringPlan, MovePlan, TurnPlan, imports);   // no entry to take out in these: the lists keep their places
+                Later.Clear();
+            }
+            if (imports.Brought > 0)
+            {
+                AfterImports(imports);
             }
             Contracts.Clear();
             Plans.Clear();
@@ -108,7 +117,7 @@ namespace RealLifeOverhaul
 
         // ---- the wholesale contracts
 
-        private static void ReadContracts(GameInstance save, int day, int hour, bool fromBefore)
+        private static void ReadContracts(GameInstance save, int day, int hour, int loadDay)
         {
             Contracts.Clear();
             Records.Clear();
@@ -128,7 +137,7 @@ namespace RealLifeOverhaul
                     Due = c != null ? c.nextDeliveryDay : 0
                 });
             }
-            HourRules.Plan(Records, day, hour, fromBefore, Steps);
+            HourRules.Plan(Records, day, hour, loadDay, Steps);
         }
 
         private static bool DropContractAt(int i)
@@ -149,7 +158,7 @@ namespace RealLifeOverhaul
         {
             DeliveryContract c = Contracts[i];
             Tried.Add(c);
-            c.UpdateNextDeliveryDay();   // the next day moves first: a fault part way never has this delivered again
+            c.nextDeliveryDay = NextDayAfter(c.nextDeliveryDay);   // the next day moves first (a fault part way never has this delivered again), to the one the game's 08:00 pass would have set
             c.enabled = c.repeatingOrder;
             if (!c.HasItemsToDeliver())
             {
@@ -172,6 +181,13 @@ namespace RealLifeOverhaul
             }
             c.isUrgentOrder = false;
             return true;
+        }
+
+        // The game sets an order's next regular day at the pass that delivers it, at 08:00, so never in the order lock of Sunday evening and Monday morning;
+        // brought later it is that day, not the one the lock would give now (a weekly delivery of a repeating order is not lost to it).
+        private static int NextDayAfter(int due)
+        {
+            return HourRules.RegularDayAfter(due, _day, _hour, DeliveryHelper.GetNextDeliveryDay());
         }
 
         private static int[] StandingOf(DeliveryContract c)
@@ -206,14 +222,14 @@ namespace RealLifeOverhaul
             return day;
         }
 
-        private static int TurnContractAt(int i)
+        private static int TurnContractAt(int i, bool unreached)
         {
             List<DeliveryContractItem> lines = Contracts[i].items;
             int turned = 0;
             for (int k = 0; lines != null && k < lines.Count; k++)
             {
                 DeliveryContractItem line = lines[k];
-                if (line != null && HourRules.Turned(line.amountOrderedThisWeek, line.amountOrderedLastWeek, out int last))
+                if (line != null && HourRules.Turned(line.amountOrderedThisWeek, line.amountOrderedLastWeek, unreached, out int last))
                 {
                     line.amountOrderedLastWeek = last;
                     line.amountOrderedThisWeek = 0;
@@ -244,7 +260,7 @@ namespace RealLifeOverhaul
 
         // ---- the import plans
 
-        private static void ReadPlans(GameInstance save, int day, int hour, bool fromBefore)
+        private static void ReadPlans(GameInstance save, int day, int hour, int loadDay)
         {
             Plans.Clear();
             Records.Clear();
@@ -263,7 +279,7 @@ namespace RealLifeOverhaul
                     Due = p != null ? p.nextDeliveryDay : 0
                 });
             }
-            HourRules.Plan(Records, day, hour, fromBefore, Steps);
+            HourRules.Plan(Records, day, hour, loadDay, Steps);
         }
 
         private static bool DropPlanAt(int i)
@@ -283,8 +299,20 @@ namespace RealLifeOverhaul
         {
             ImportPartnership p = Plans[i];
             Tried.Add(p);
+            int next = NextDayAfter(p.nextDeliveryDay);   // the day the game's pass at its own delivery hour would have set
+            int now = DeliveryHelper.GetNextDeliveryDay();   // what its own step sets now, in the order lock a week on
             p.nextDeliveryDay = _day;
-            return p.DoDeliveries();
+            try
+            {
+                return p.DoDeliveries();
+            }
+            finally
+            {
+                if (p.isActive && p.nextDeliveryDay == now)
+                {
+                    p.nextDeliveryDay = next;   // (a day set otherwise, the day after for an urgent plan the money did not cover, is left)
+                }
+            }
         }
 
         // An import plan stuck from before the load: only its day moves, as the contract's does.
@@ -295,14 +323,14 @@ namespace RealLifeOverhaul
             return day;
         }
 
-        private static int TurnPlanAt(int i)
+        private static int TurnPlanAt(int i, bool unreached)
         {
             List<ImportProduct> goods = Plans[i].products;
             int turned = 0;
             for (int k = 0; goods != null && k < goods.Count; k++)
             {
                 ImportProduct product = goods[k];
-                if (product != null && HourRules.Turned(product.amountOrderedThisWeek, product.amountOrderedLastWeek, out int last))
+                if (product != null && HourRules.Turned(product.amountOrderedThisWeek, product.amountOrderedLastWeek, unreached, out int last))
                 {
                     product.amountOrderedLastWeek = last;
                     product.amountOrderedThisWeek = 0;
@@ -339,10 +367,7 @@ namespace RealLifeOverhaul
             }
             catch (Exception e)
             {
-                if (imports.First == null)
-                {
-                    imports.First = e;
-                }
+                imports.After ??= e;   // the step's, not a plan's: the log says so
             }
         }
 
@@ -471,8 +496,12 @@ namespace RealLifeOverhaul
         // The player's own: its business is not another player's in a session. A business the save does not hold is the player's outside a session only.
         private static bool Mine(GameInstance save, Address place)
         {
+            if (!GoingPublic.InSession)
+            {
+                return HourRules.Owned(false, false, false);   // every record is the player's: no scan of the save's businesses for each record every hour
+            }
             BuildingRegistration reg = RegistrationAt(save, place);
-            return reg != null ? !GoingPublic.Foreign(reg) : !GoingPublic.InSession;
+            return HourRules.Owned(true, reg != null, reg != null && GoingPublic.Foreign(reg));
         }
 
         // The save's registration of a place, asked quietly: the game's own lookup makes an empty one where it finds none.

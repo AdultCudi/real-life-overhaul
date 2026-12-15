@@ -42,7 +42,8 @@ internal static partial class Program
         public readonly List<HwOrder> Wholesale = new List<HwOrder>();
         public readonly List<HwOrder> Imports = new List<HwOrder>();
         public readonly List<HwPlan> Plans = new List<HwPlan>();
-        public readonly HourMarks Marks = new HourMarks();
+        public readonly HourLook Look = new HourLook();   // the watch's own book-keeping, the real class
+        public HourMarks Marks => Look.Marks;
         public readonly List<DeliveryRecord> Records = new List<DeliveryRecord>();
         public readonly List<DeliveryAction> Steps = new List<DeliveryAction>();
         public readonly HashSet<HwOrder> Tried = new HashSet<HwOrder>();
@@ -50,8 +51,11 @@ internal static partial class Program
         public readonly DeliveryRun ImportRun = new DeliveryRun();
         public readonly DeliveryRun PricingRun = new DeliveryRun();
         public readonly Dictionary<HwPlan, int> PlanTold = new Dictionary<HwPlan, int>();
-        public bool Watch, First = true, Guest;
-        public int Day, Hour, TriedDay = -1, Scanned = -1, ToldDay = -1, HoursRun;
+        public readonly List<DeliveryAction> Later = new List<DeliveryAction>();
+        public bool Watch, Guest;
+        public int Day, Hour, TriedDay = -1, HoursRun;
+        public int ImportMax, WeekUsed;   // the importer's weekly limit (0: none modelled) and what the week's orders have used of it
+        public int Cleared, LogLines;      // the importers' orders of the week cleared by the last look; the lines the watch wrote
         public int WeekEntries, WeekClears, Notices, StuckNotices, StuckCount, Lines, Acts;
         public int PlanLines, PlanStacks, PlanDropLogs;
         public string LastLine = string.Empty, LastStopped = string.Empty, LastPlanLine = string.Empty;
@@ -71,8 +75,14 @@ internal static partial class Program
     {
         o.Delivered++;
         o.Charged++;
-        o.LastAmount = o.Standing;
-        o.ThisWeek += o.Standing;
+        int amount = o.Standing;
+        if (imports && w.ImportMax > 0)
+        {
+            amount = Math.Max(0, Math.Min(amount, w.ImportMax - w.WeekUsed));   // ImportPartnership.DoDeliveries: the week's limit is a clamp of the one delivery
+            w.WeekUsed += amount;
+        }
+        o.LastAmount = amount;
+        o.ThisWeek += amount;
         if (imports)
         {
             w.WeekEntries++;
@@ -118,6 +128,7 @@ internal static partial class Program
         if (imports && monday)
         {
             w.WeekEntries = 0;
+            w.WeekUsed = 0;
         }
     }
 
@@ -158,8 +169,10 @@ internal static partial class Program
         }
     }
 
-    // HourWatchGame's steps for one list, in the game's own order: the record's day moves first, then the goods come, the counts turn once.
-    private static void HwMend(HwWorld w, List<HwOrder> list, DeliveryRun run, bool imports, bool fromBefore)
+    // HourWatchGame's steps for one list, in the game's own order: the record's day moves first, then the goods come, the counts turn once. A
+    // contract's next day is the one the game's 08:00 pass would have set (the rules' RegularDayAfter), an import plan's the same; the plans of the
+    // import list run in two parts with the importers' week cleared between (HourWatchGame.Mend), the late ones first.
+    private static void HwMend(HwWorld w, List<HwOrder> list, DeliveryRun run, bool imports, int loadDay)
     {
         var snapshot = new List<HwOrder>(list);
         w.Records.Clear();
@@ -171,70 +184,84 @@ internal static partial class Program
                 Urgent = o != null && o.Urgent, Due = o != null ? o.Due : 0
             });
         }
-        HourRules.Plan(w.Records, w.Day, w.Hour, fromBefore, w.Steps);
-        HourRules.Run(w.Steps,
-            i =>
+        HourRules.Plan(w.Records, w.Day, w.Hour, loadDay, w.Steps);
+        if (imports)
+        {
+            HourRules.Postpone(w.Steps, w.Later);
+        }
+        Func<int, bool> drop = i =>
+        {
+            if (i >= list.Count || !ReferenceEquals(list[i], snapshot[i]))
             {
-                if (i >= list.Count || !ReferenceEquals(list[i], snapshot[i]))
-                {
-                    return false;
-                }
-                list.RemoveAt(i);
-                return true;
-            },
-            (i, hold) =>
+                return false;
+            }
+            list.RemoveAt(i);
+            return true;
+        };
+        Func<int, bool, bool> bring = (i, hold) =>
+        {
+            HwOrder o = snapshot[i];
+            w.Tried.Add(o);
+            o.Due = HourRules.RegularDayAfter(o.Due, w.Day, w.Hour, HwGameNextDelivery(w.Day, w.Hour));
+            o.On = o.Repeat;
+            if (o.Poison)
             {
-                HwOrder o = snapshot[i];
-                w.Tried.Add(o);
-                o.Due = HwGameNextDelivery(w.Day, w.Hour);
-                o.On = o.Repeat;
-                if (o.Poison)
-                {
-                    throw new InvalidOperationException("a delivery that throws after its day has moved");
-                }
-                int standing = o.Standing;
-                HwDeliver(w, o, imports);
-                o.Standing = hold ? standing : o.Standing;
-                o.Urgent = false;
-                return true;
-            },
-            (i, urgent) =>
+                throw new InvalidOperationException("a delivery that throws after its day has moved");
+            }
+            int standing = o.Standing;
+            HwDeliver(w, o, imports);
+            o.Standing = hold ? standing : o.Standing;
+            o.Urgent = false;
+            return true;
+        };
+        Func<int, bool, int> move = (i, urgent) =>
+        {
+            HwOrder o = snapshot[i];
+            o.Due = urgent ? HourRules.NextDeliveryDay(w.Day, w.Hour) : HwGameNextDelivery(w.Day, w.Hour);
+            return o.Due;
+        };
+        Func<int, bool, int> turn = (i, unreached) =>
+        {
+            HwOrder o = snapshot[i];
+            if (!HourRules.Turned(o.ThisWeek, o.LastWeek, unreached, out int last))
             {
-                HwOrder o = snapshot[i];
-                o.Due = urgent ? HourRules.NextDeliveryDay(w.Day, w.Hour) : HwGameNextDelivery(w.Day, w.Hour);
-                return o.Due;
-            },
-            i =>
-            {
-                HwOrder o = snapshot[i];
-                if (!HourRules.Turned(o.ThisWeek, o.LastWeek, out int last))
-                {
-                    return 0;
-                }
-                o.LastWeek = last;
-                o.ThisWeek = 0;
-                return 1;
-            },
-            run);
+                return 0;
+            }
+            o.LastWeek = last;
+            o.ThisWeek = 0;
+            return 1;
+        };
+        HourRules.Run(w.Steps, drop, bring, move, turn, run);
+        if (!imports)
+        {
+            return;
+        }
+        w.Cleared = 0;
+        if (HourRules.ClearWeek(w.Day, w.Hour, w.WeekEntries, run.Late > 0))
+        {
+            w.Cleared = w.WeekEntries;
+            w.WeekEntries = 0;
+            w.WeekUsed = 0;
+            w.WeekClears++;
+        }
+        if (w.Later.Count > 0)
+        {
+            HourRules.Run(w.Later, drop, bring, move, turn, run);
+        }
     }
 
-    // HourWatch.Look between frames: the hours the clock has passed are accounted for; once an hour the lists are looked at, the first look of a
-    // save (nothing of its hours seen yet) giving what is stuck a new day instead of bringing it.
+    // HourWatch.Look between frames, with the real HourLook: the hours the clock has passed are accounted for; once an hour the lists are looked at, an
+    // order due before the day the save was loaded on being given a new day instead of brought, whatever hours have passed since the load.
     private static void HwWatch(HwWorld w)
     {
         if (w.Guest)
         {
             return;
         }
-        int abs = HourRules.Abs(w.Day, w.Hour);
-        w.Marks.Look(abs);
-        if (abs == w.Scanned)
+        if (!w.Look.Arrive(w.Day, w.Hour, true))
         {
             return;
         }
-        w.Scanned = abs;
-        bool fromBefore = w.First && !w.Marks.Any;
-        w.First = false;
         if (w.Tried.Count > 0 && w.TriedDay != w.Day)
         {
             w.Tried.Clear();
@@ -242,24 +269,26 @@ internal static partial class Program
         w.TriedDay = w.Day;
         w.WholesaleRun.Clear();
         w.ImportRun.Clear();
-        HwMend(w, w.Wholesale, w.WholesaleRun, false, fromBefore);
-        HwMend(w, w.Imports, w.ImportRun, true, fromBefore);
-        int cleared = 0;
-        if (HourRules.ClearWeek(w.Day, w.Hour, w.WeekEntries, w.ImportRun.Late > 0))
+        w.Cleared = 0;
+        HwMend(w, w.Wholesale, w.WholesaleRun, false, w.Look.LoadDay);
+        HwMend(w, w.Imports, w.ImportRun, true, w.Look.LoadDay);
+        int cleared = w.Cleared;
+        bool acted = w.WholesaleRun.Acted || w.ImportRun.Acted || cleared > 0;
+        if (w.Look.ToLog(w.Day, acted, false))
         {
-            cleared = w.WeekEntries;
-            w.WeekEntries = 0;
-            w.WeekClears++;
-        }
-        if (w.WholesaleRun.Acted || w.ImportRun.Acted || cleared > 0)
-        {
-            w.Acts++;
             w.Lines++;
             w.LastStopped = HourRules.Stopped(w.Marks);
             w.LastLine = HourRules.Line(w.Day, w.Hour, w.LastStopped, w.WholesaleRun, w.ImportRun, cleared);
-            if (HourRules.Tell(w.ToldDay, w.Day, w.WholesaleRun.Brought + w.ImportRun.Brought))
+            if (acted)
             {
-                w.ToldDay = w.Day;
+                w.Acts++;
+            }
+            else
+            {
+                w.LogLines++;
+            }
+            if (w.Look.TellLate(w.Day, w.WholesaleRun.Brought + w.ImportRun.Brought))
+            {
                 w.Notices++;
             }
             int stuck = w.WholesaleRun.Moved + w.ImportRun.Moved;
@@ -269,16 +298,13 @@ internal static partial class Program
         w.Marks.Clear();
     }
 
-    // A save loaded: the watch sees it for the first time, nothing of its hours yet.
+    // A save loaded: the watch sees it for the first time, nothing of its hours yet, on the day the clock shows.
     private static void HwLoad(HwWorld w)
     {
         w.Watch = true;
-        w.First = true;
-        w.Marks.Reset();
-        w.Scanned = -1;
+        w.Look.Begin(w.Day);
         w.Tried.Clear();
         w.TriedDay = -1;
-        w.ToldDay = -1;
     }
 
     private static HwWorld HwWorldAt(int day, int hour, bool watch, Action<HwWorld> setup)
@@ -398,6 +424,7 @@ internal static partial class Program
         HwPricing();
         HwRulesEdges();
         HwMarks();
+        HwReviewed();
         HwCost();
         HwSources();
         HwWords();
@@ -421,7 +448,7 @@ internal static partial class Program
         var clock = System.Diagnostics.Stopwatch.StartNew();
         for (int n = 0; n < 2000; n++)
         {
-            HourRules.Plan(records, 226, 9, n % 2 == 0, steps);
+            HourRules.Plan(records, 226, 9, n % 2 == 0 ? 226 : 0, steps);
             HourRules.PlanPricing(plans, planSteps);
         }
         double each = clock.Elapsed.TotalMilliseconds / 2000;
@@ -479,9 +506,9 @@ internal static partial class Program
             + "(this week " + sea.ThisWeek + ": it is not late, its day is after Monday 225)");
         Check(w.Wholesale[0].Due == 232 && w.Wholesale[1].Due == 232 && w.Wholesale[0].Delivered == 0 && w.Wholesale[1].Delivered == 0,
             "hour watch: orders due on Monday 232 are not due yet and are left alone");
-        Check(w.StuckNotices == 1 && w.StuckCount == 1 && w.Notices == 1 && w.WeekClears == 1 && w.WeekEntries == 0,
-            "hour watch: one notice for the stuck order (" + w.StuckNotices + ", naming " + w.StuckCount + "), one for the brought one (" + w.Notices + "), the importers' week of a Monday that never ran cleared once after the look's "
-            + "deliveries (" + w.WeekClears + ", " + w.WeekEntries + " left)");
+        Check(w.StuckNotices == 1 && w.StuckCount == 1 && w.Notices == 1 && w.WeekClears == 1 && w.WeekEntries == 1,
+            "hour watch: one notice for the stuck order (" + w.StuckNotices + ", naming " + w.StuckCount + "), one for the brought one (" + w.Notices + "), the importers' week of a Monday that never ran cleared once before the look's "
+            + "plan of the day is delivered (" + w.WeekClears + "), the delivered plan's own entry left in it (" + w.WeekEntries + ")");
         Check(w.LastLine.Contains("1 regular on day 232") && w.LastLine.Contains("0 urgent (") && w.LastLine.Contains("not brought or paid for until then") && w.LastLine.Contains("no stopped hour was seen"),
             "hour watch: the log line says how many were given which day, and that no stopped hour was seen: " + w.LastLine);
         HwWatch(w);
@@ -638,21 +665,21 @@ internal static partial class Program
         // an order brought on the Monday itself is not held: the game does not cut there
         var plan225 = new List<DeliveryRecord> { new DeliveryRecord { Present = true, Sound = true, Mine = true, On = true, Due = 225 } };
         var steps = new List<DeliveryAction>();
-        HourRules.Plan(plan225, 225, 17, false, steps);
+        HourRules.Plan(plan225, 225, 17, 0, steps);
         Check(steps.Count == 2 && steps[0].Step == DeliveryStep.Bring && steps[0].Late && !steps[0].Hold && steps[1].Step == DeliveryStep.Turn,
             "hour watch: an order brought on its Monday is late and not held (the game does not cut on a Monday), and its counts are turned after the delivery");
-        HourRules.Plan(plan225, 226, 9, false, steps);
+        HourRules.Plan(plan225, 226, 9, 0, steps);
         Check(steps.Count == 2 && steps[0].Step == DeliveryStep.Bring && steps[0].Late && steps[0].Hold && steps[1].Step == DeliveryStep.Turn,
             "hour watch: the same order brought the day after is late and held, and turned");
         var today = new List<DeliveryRecord> { new DeliveryRecord { Present = true, Sound = true, Mine = true, On = true, Due = 227, Urgent = true } };
-        HourRules.Plan(today, 227, 9, false, steps);
+        HourRules.Plan(today, 227, 9, 0, steps);
         Check(steps.Count == 1 && steps[0].Step == DeliveryStep.Bring && !steps[0].Late && !steps[0].Hold,
             "hour watch: an urgent order due on a Wednesday and missed that morning is an ordinary delivery: not late, not held, no turn");
-        HourRules.Plan(today, 227, 9, true, steps);
+        HourRules.Plan(today, 227, 9, 227, steps);
         Check(steps.Count == 1 && steps[0].Step == DeliveryStep.Bring, "hour watch: and one due this morning is brought even in the first look after a load");
-        HourRules.Plan(today, 228, 9, true, steps);
+        HourRules.Plan(today, 228, 9, 228, steps);
         Check(steps.Count == 1 && steps[0].Step == DeliveryStep.MoveUrgent && !steps[0].Late, "hour watch: the same order a day later, in the first look after a load, is only given a new day");
-        HourRules.Plan(plan225, 226, 9, true, steps);
+        HourRules.Plan(plan225, 226, 9, 226, steps);
         Check(steps.Count == 2 && steps[0].Step == DeliveryStep.MoveRegular && steps[0].Late && !steps[0].Hold && steps[1].Step == DeliveryStep.Turn,
             "hour watch: a regular order stuck since a Monday, in the first look after a load: given the Monday, late, turned, nothing held (nothing is brought)");
 
@@ -835,7 +862,7 @@ internal static partial class Program
             w.Imports.Add(HwOrderOf("JetCargo", 225));
         });
         HwTo(hit, 227, 0, HwStoppedAt8, 1);
-        Check(hit.Wholesale[0].Due == 232 && hit.Wholesale[0].Delivered == 0 && hit.Wholesale[1].Delivered == 1 && hit.Imports[0].Delivered == 1 && hit.Lines == 1,
+        Check(hit.Wholesale[0].Due == 232 && hit.Wholesale[0].Delivered == 0 && hit.Wholesale[1].Delivered == 1 && hit.Imports[0].Delivered == 1 && hit.Acts == 1,
             "hour watch: the watch meets the poison contract itself: it moves its day as the game does and throws, nothing is delivered or charged for it, the others come (" + HwDelivered(hit)
             + " deliveries) and the log is written once");
         var steps = new List<DeliveryAction>();
@@ -845,8 +872,8 @@ internal static partial class Program
             new DeliveryRecord { Present = true, Sound = true, Mine = true, On = true, Due = 225 }, new DeliveryRecord { Present = true, Sound = true, Mine = true, On = true, Due = 225 },
             new DeliveryRecord { Present = true, Sound = true, Mine = true, On = true, Due = 225 }
         };
-        HourRules.Plan(recs, 225, 9, false, steps);
-        HourRules.Run(steps, i => true, (i, hold) => i == 1 ? throw new InvalidOperationException("the middle one") : true, (i, urgent) => 0, i => 0, run);
+        HourRules.Plan(recs, 225, 9, 0, steps);
+        HourRules.Run(steps, i => true, (i, hold) => i == 1 ? throw new InvalidOperationException("the middle one") : true, (i, urgent) => 0, (i, late) => 0, run);
         Check(run.Tried == 3 && run.Brought == 2 && run.Threw == 1 && run.ThrewAt.Count == 1 && run.ThrewAt[0] == 1 && run.First != null && run.First.Message == "the middle one" && run.Late == 2,
             "hour watch: of three due records the middle one throws: the first and the last are brought (" + run.Brought + " of " + run.Tried + "), the middle one's place and error are kept, nothing stops");
         Check(HourRules.Line(225, 9, "x", run, new DeliveryRun(), 0).Contains("threw: wholesale 1, import plans none"), "hour watch: the log line names the place of a record that threw");
@@ -860,19 +887,19 @@ internal static partial class Program
             w.Wholesale.Add(o);
         });
         HwTo(theirs, 226, 0, HwStoppedAt8, 1);
-        Check(theirs.Wholesale[0].Delivered == 0 && theirs.Wholesale[0].Due == 225 && theirs.Wholesale[0].ThisWeek == 30 && theirs.Lines == 0,
+        Check(theirs.Wholesale[0].Delivered == 0 && theirs.Wholesale[0].Due == 225 && theirs.Wholesale[0].ThisWeek == 30 && theirs.Acts == 0,
             "hour watch: another player's contract, due and missed, is left as it is: not delivered, its day and its counts kept, nothing written");
         var records = new List<DeliveryRecord> { new DeliveryRecord { Present = true, Sound = false, Mine = false, On = true, Due = 225 } };
-        HourRules.Plan(records, 225, 9, false, steps);
+        HourRules.Plan(records, 225, 9, 0, steps);
         Check(steps.Count == 0, "hour watch: another player's hollow entry is not taken out of the list either");
         records = new List<DeliveryRecord> { new DeliveryRecord { Present = true, Sound = false, Mine = true, On = true, Due = 225 } };
-        HourRules.Plan(records, 226, 9, false, steps);
+        HourRules.Plan(records, 226, 9, 0, steps);
         Check(steps.Count == 1 && steps[0].Step == DeliveryStep.Drop, "hour watch: the player's own hollow entry (no importer's address, no goods) is taken out, as the game's own pass would stop on it");
         records = new List<DeliveryRecord>
         {
             new DeliveryRecord { Present = false }, new DeliveryRecord { Present = true, Sound = true, Mine = true, On = true, Due = 225 }
         };
-        HourRules.Plan(records, 225, 9, false, steps);
+        HourRules.Plan(records, 225, 9, 0, steps);
         Check(steps.Count >= 2 && steps[0].Step == DeliveryStep.Drop && steps[0].Index == 0 && steps[1].Step == DeliveryStep.Bring && steps[1].Index == 1,
             "hour watch: the plan for a null entry first and a due record second is to take the first out and bring the second, by their places in the list");
     }
@@ -907,7 +934,7 @@ internal static partial class Program
             "hour watch: a Monday that ran: the counts are the game's own and the same, the watch touches nothing, writes nothing and clears nothing (" + healthy.Acts + " acts)");
 
         // a record the stopped pass had turned before it stopped is not turned again: the half-done pass
-        var wk = new HwWorld { Watch = true, Day = 225, Hour = 9, First = false };
+        var wk = new HwWorld { Watch = true, Day = 225, Hour = 9 };
         HwOrder done = HwOrderOf("Turned already", 232);
         done.LastWeek = 50;
         done.ThisWeek = 0;
@@ -925,7 +952,7 @@ internal static partial class Program
         Check(done.LastWeek == 50 && behind.LastWeek == 130 && behind.Delivered == 1, "hour watch: and looked at again at the next hours of that Monday, neither is turned or delivered again");
 
         // a Tuesday's counts (an urgent delivery of the day) are never turned by the watch
-        var tue = new HwWorld { Watch = true, Day = 226, Hour = 9, First = false };
+        var tue = new HwWorld { Watch = true, Day = 226, Hour = 9 };
         HwOrder urgent = HwOrderOf("Urgent", 232);
         urgent.ThisWeek = 10;
         tue.Wholesale.Add(urgent);
@@ -944,15 +971,16 @@ internal static partial class Program
         Check(HourRules.NextDeliveryDay(226, 7) == 226 && HourRules.NextDeliveryDay(226, 8) == 227 && HourRules.NextDeliveryDay(226, 0) == 226 && HourRules.NextDeliveryDay(226, 23) == 227,
             "hour watch: the next delivery hour's day is today before 08:00 and tomorrow from then on");
         int last;
-        Check(!HourRules.Turned(0, 5, out last) && last == 5 && HourRules.Turned(7, 5, out last) && last == 7 && HourRules.Turned(-2, 5, out last) && last == -2,
-            "hour watch: a count is turned only when it is not nothing, and then last week's is this week's");
+        Check(!HourRules.Turned(0, 5, false, out last) && last == 5 && HourRules.Turned(7, 5, false, out last) && last == 7 && HourRules.Turned(-2, 5, false, out last) && last == -2
+              && HourRules.Turned(0, 5, true, out last) && last == 0 && !HourRules.Turned(0, 0, true, out last) && last == 0 && HourRules.Turned(7, 5, true, out last) && last == 7,
+            "hour watch: a count is turned only when it is not nothing, and then last week's is this week's; a line of an order its Monday never reached is turned whatever its counts, a stale last week's with it");
         Check(HourRules.ClearWeek(225, 9, 3, false) && !HourRules.ClearWeek(225, 9, 0, false) && !HourRules.ClearWeek(226, 9, 3, false) && !HourRules.ClearWeek(225, 7, 3, false)
               && HourRules.ClearWeek(226, 9, 3, true) && !HourRules.ClearWeek(226, 9, 0, true),
             "hour watch: the importers' week is cleared after a Monday's delivery hour, or on any day after a late import plan was dealt with, and only when it holds something");
         Check(HourRules.Tell(-1, 225, 2) && !HourRules.Tell(225, 225, 2) && HourRules.Tell(225, 226, 1) && !HourRules.Tell(-1, 225, 0), "hour watch: the player is told once a day and only when something was brought");
         Check(HourRules.Abs(225, 8) == 5408 && HourRules.Abs(0, 0) == 0 && HourRules.Abs(1, 0) == 24, "hour watch: an hour's place on the clock's line is its day times 24 and its hour");
         var steps = new List<DeliveryAction> { new DeliveryAction() };
-        HourRules.Plan(new List<DeliveryRecord>(), 225, 9, false, steps);
+        HourRules.Plan(new List<DeliveryRecord>(), 225, 9, 0, steps);
         Check(steps.Count == 0, "hour watch: nothing to look at is nothing to do");
         // an order of the player's that is not missed is never moved, at a load or not
         var healthy = new List<DeliveryRecord>
@@ -960,7 +988,7 @@ internal static partial class Program
             new DeliveryRecord { Present = true, Sound = true, Mine = true, On = true, Due = 232 }, new DeliveryRecord { Present = true, Sound = true, Mine = true, On = true, Due = 226 },
             new DeliveryRecord { Present = true, Sound = true, Mine = true, On = false, Due = 220 }
         };
-        HourRules.Plan(healthy, 226, 7, true, steps);
+        HourRules.Plan(healthy, 226, 7, 226, steps);
         Check(steps.Count == 0, "hour watch: a healthy list at 07:00 (one due later, one due today before 08:00, one switched off) is no step at all, in the first look after a load too");
     }
 
@@ -1023,6 +1051,189 @@ internal static partial class Program
             "hour marks: the line says it was found from the orders' days alone when no hour was seen to stop, and how many more when several were");
     }
 
+    // What a review of the watch found: the load's own day decides what was stuck (not the hours that pass before the first look), a late repeating order
+    // keeps the Monday the game's 08:00 pass would have set, the importers' week is cleared between the late plans and the rest, a late order's counts are
+    // turned whatever they are, and the watch's own book-keeping, which the checks run as the watch does.
+    private static void HwReviewed()
+    {
+        // an hour opens in the seconds between the load and the first look (the game's clock runs on while the mod waits for the world): still stuck from before
+        HwOrder regular = HwOrderOf("Regular, stuck", 225);
+        HwOrder urgentOld = HwOrderOf("Urgent, stuck", 225);
+        urgentOld.Urgent = true;
+        HwOrder urgentToday = HwOrderOf("Urgent, today", 226);
+        urgentToday.Urgent = true;
+        HwWorld window = HwWorldAt(226, 16, false, x =>
+        {
+            x.Wholesale.Add(regular);
+            x.Imports.Add(urgentOld);
+            x.Imports.Add(urgentToday);
+        });
+        HwLoad(window);
+        HwTo(window, 226, 18, HwNever, 100000);   // two game hours pass, and close, before the first look is made
+        bool seen = window.Marks.Any;
+        HwWatch(window);
+        Check(seen && regular.Delivered == 0 && regular.Charged == 0 && regular.Due == 232 && urgentOld.Delivered == 0 && urgentOld.Charged == 0 && urgentOld.Due == 227 && urgentToday.Delivered == 1
+              && urgentToday.Charged == 1 && window.StuckNotices == 1 && window.StuckCount == 2,
+            "hour watch: two game hours that pass between a load and the first look do not turn what was stuck before the load into a missed order: the regular one (" + regular.Due + ") and the urgent one ("
+            + urgentOld.Due + ") get a new day, nothing of them is brought or charged, and the one due on the load's own day is brought (" + urgentToday.Delivered + ")");
+        // the same with the clock moved on past midnight in that time and the next 08:00 stopped: what was due on the load's day is brought, what was due before it is only given its new day
+        HwOrder dueOnLoad = HwOrderOf("Due on the load's day", 226);
+        HwOrder dueBefore = HwOrderOf("Due before", 225);
+        HwWorld overnight = HwWorldAt(226, 20, false, x =>
+        {
+            x.Wholesale.Add(dueOnLoad);
+            x.Wholesale.Add(dueBefore);
+        });
+        HwLoad(overnight);
+        HwTo(overnight, 227, 9, HwStoppedAt8, 100000);
+        HwWatch(overnight);
+        Check(dueBefore.Delivered == 0 && dueBefore.Due == 232 && dueOnLoad.Delivered == 1 && dueOnLoad.Charged == 1 && dueOnLoad.Due == 232,
+            "hour watch: with a night passing between a load and the first look, an order due on the load's day is brought (" + dueOnLoad.Delivered + ") and one due before it is only given its new day ("
+            + dueBefore.Due + ", " + dueBefore.Delivered + " delivered)");
+
+        // the first look of a save when nothing is stuck is a look like the rest: a Going Public guest, the hour looked at once
+        var look = new HourLook();
+        look.Begin(226);
+        Check(look.LoadDay == 226 && look.Arrive(226, 16, true) && !look.Arrive(226, 16, true) && look.Arrive(226, 17, true) && !look.Arrive(226, 18, false) && look.Arrive(226, 18, true),
+            "hour watch: the watch's own book-keeping looks at an hour once, only when the world is up, and keeps the day the save was loaded on");
+
+        // a repeating order brought late in the order lock keeps the Monday the game's 08:00 pass would have set
+        HwOrder weekly = HwOrderOf("Weekly, stopped on Sunday", 231);
+        HwWorld sunday = HwWorldAt(230, 0, true, x => x.Wholesale.Add(weekly));
+        HwTo(sunday, 232, 6, (d, h) => d == 231 && h == HourRules.DeliveryHour ? HwStop.Helper : HwStop.None, 100000);   // the first look is Monday 06:00, the order lock
+        HwWatch(sunday);
+        Check(weekly.Delivered == 1 && weekly.Charged == 1 && weekly.Due == 232,
+            "hour watch: a repeating order whose Sunday 08:00 stopped, brought at Monday 06:00 in the order lock, is put on Monday " + weekly.Due + " as the game's Sunday pass would have, not a week on (" + HwGameNextDelivery(232, 6) + ")");
+        HwTo(sunday, 232, 9, HwNever, 1);
+        Check(weekly.Delivered == 2 && weekly.Charged == 2, "hour watch: and the game's own 08:00 on Monday delivers it that morning (" + weekly.Delivered + " deliveries)");
+        HwOrder evening = HwOrderOf("Weekly, loaded on Sunday evening", 231);
+        HwWorld sundayLoad = HwWorldAt(231, 21, false, x => x.Wholesale.Add(evening));
+        HwLoad(sundayLoad);
+        HwWatch(sundayLoad);
+        Check(evening.Delivered == 1 && evening.Due == 232, "hour watch: a repeating order due on Sunday, loaded at 21:00 with 08:00 behind the clock, is brought and put on Monday (" + evening.Due + ")");
+        Check(HourRules.RegularDayAfter(231, 232, 6, 239) == 232 && HourRules.RegularDayAfter(231, 231, 21, 239) == 232 && HourRules.RegularDayAfter(226, 226, 9, 232) == 232
+              && HourRules.RegularDayAfter(225, 225, 17, 232) == 232 && HourRules.RegularDayAfter(225, 233, 9, 239) == 239 && HourRules.RegularDayAfter(225, 232, 7, 239) == 232,
+            "hour watch: the next regular day of an order brought late is the game's 08:00 day for its own day, or the game's own next regular day when that has already gone");
+        bool lockKept = true;
+        for (int due = 1; due <= 35; due++)
+        {
+            for (int hour = 0; hour < 24; hour++)
+            {
+                lockKept &= HourRules.RegularDayAfter(due, due, hour, HwGameNextDelivery(due, hour)) == HwGameNextDelivery(due, 8) || hour < HourRules.DeliveryHour;
+            }
+        }
+        Check(lockKept, "hour watch: an order brought on its own day, 08:00 behind the clock, gets the game's own 08:00 day at every hour of five weeks, the order lock never moving it");
+
+        // the importers' week is cleared between the late plans and the rest, as the game's Monday pass clears it before the Tuesday's
+        HwOrder late = HwOrderOf("Plan stuck since Monday", 225);
+        HwOrder tuesday = HwOrderOf("Urgent plan due on Tuesday", 226);
+        tuesday.Urgent = true;
+        HwWorld week = HwWorldAt(226, 12, false, x =>
+        {
+            x.Imports.Add(late);
+            x.Imports.Add(tuesday);
+            x.ImportMax = 100;
+            x.WeekUsed = 80;
+            x.WeekEntries = 1;
+        });
+        HwLoad(week);
+        HwWatch(week);
+        Check(tuesday.LastAmount == 100 && tuesday.Delivered == 1 && week.WeekUsed == 100 && week.WeekEntries == 1 && week.WeekClears == 1 && late.Due == 232 && late.Delivered == 0,
+            "hour watch: a plan stuck since Monday, only moved on a load, makes the importers' week clear before the Tuesday plan is delivered: it gets its whole " + tuesday.LastAmount
+            + " (not the 20 that last week's 80 would have left), and its own " + week.WeekUsed + " is not wiped by the clear after it");
+        HwOrder lateBrought = HwOrderOf("Plan missed on Monday", 225);
+        HwOrder tuesdayBrought = HwOrderOf("Urgent plan due on Tuesday", 226);
+        tuesdayBrought.Urgent = true;
+        HwWorld watched = HwWorldAt(224, 0, true, x =>
+        {
+            x.Imports.Add(lateBrought);
+            x.Imports.Add(tuesdayBrought);
+            x.ImportMax = 100;
+            x.WeekUsed = 80;
+            x.WeekEntries = 1;
+        });
+        HwTo(watched, 226, 12, HwStoppedAt8, 100000);
+        HwWatch(watched);
+        Check(lateBrought.LastAmount == 20 && tuesdayBrought.LastAmount == 100 && watched.WeekUsed == 100 && watched.WeekEntries == 1 && watched.WeekClears == 1 && lateBrought.Due == 232,
+            "hour watch: a plan missed on Monday and brought on Tuesday is delivered against the week it belonged to (" + lateBrought.LastAmount + " of the 20 left), the week is cleared, and the Tuesday plan after it gets its "
+            + tuesdayBrought.LastAmount + " and keeps it in the week (" + watched.WeekUsed + ")");
+
+        // a stale last week's count goes with the turn of an order its Monday never reached
+        HwOrder stale = HwOrderOf("Stuck, nothing ordered since", 225);
+        stale.LastWeek = 100;
+        HwWorld staleWorld = HwWorldAt(226, 12, false, x => x.Wholesale.Add(stale));
+        HwLoad(staleWorld);
+        HwWatch(staleWorld);
+        Check(stale.LastWeek == 0 && stale.ThisWeek == 0 && stale.Due == 232,
+            "hour watch: an order its Monday never reached and whose week had no order has last week's 100 turned to nothing, as the game's unconditional turn would (" + stale.LastWeek + ")");
+        HwOrder reached = HwOrderOf("Turned by its Monday", 232);
+        reached.LastWeek = 100;
+        HwWorld reachedWorld = HwWorldAt(226, 12, false, x => x.Wholesale.Add(reached));
+        HwLoad(reachedWorld);
+        HwWatch(reachedWorld);
+        Check(reached.LastWeek == 100, "hour watch: an order that is not stuck keeps last week's count, which its Monday's pass left");
+
+        // the postponed deliveries and the places of the entries taken out
+        var records = new List<DeliveryRecord>
+        {
+            new DeliveryRecord { Present = false },
+            new DeliveryRecord { Present = true, Sound = true, Mine = true, On = true, Due = 226 },
+            new DeliveryRecord { Present = false },
+            new DeliveryRecord { Present = true, Sound = true, Mine = true, On = true, Due = 225 }
+        };
+        var steps = new List<DeliveryAction>();
+        var later = new List<DeliveryAction>();
+        HourRules.Plan(records, 226, 9, 0, steps);
+        HourRules.Postpone(steps, later);
+        var run = new DeliveryRun();
+        Func<int, bool> drop = i => true;
+        Func<int, bool, bool> bring = (i, hold) => true;
+        Func<int, bool, int> none = (i, flag) => 0;
+        HourRules.Run(steps, drop, bring, none, none, run);
+        HourRules.Run(later, drop, bring, none, none, run);
+        Check(later.Count == 1 && later[0].Index == 1 && run.Dropped == 2 && run.DroppedAt.Count == 2 && run.DroppedAt[0] == 0 && run.DroppedAt[1] == 2 && run.Brought == 2 && run.Late == 1,
+            "hour watch: the delivery of an order that is not late is kept for after the week's clear, the places of the entries taken out are named in order, and each delivery is made once (" + run.Brought + ")");
+
+        // the log line of a fault in the step after the plans is not the line of a plan
+        var after = new DeliveryRun { After = new InvalidOperationException("the notice") };
+        after.Clear();
+        Check(after.After == null && !new DeliveryRun { After = new Exception() }.Acted, "hour watch: a fault of the step after the plans is a run's own and is cleared with it, and is no record that threw");
+
+        // whose a record is
+        Check(HourRules.Owned(false, false, false) && HourRules.Owned(false, true, false) && HourRules.Owned(true, true, false) && !HourRules.Owned(true, true, true) && !HourRules.Owned(true, false, false),
+            "hour watch: outside a session every record is the player's without looking for it, in a session one the save holds and another player does not own");
+
+        // the log writes a stopped hour once a day, and the player is told once a day
+        var book = new HourLook();
+        book.Begin(226);
+        book.Marks.Close(HourRules.Abs(226, 9));
+        book.Marks.Close(HourRules.Abs(226, 11));
+        bool first = book.ToLog(226, false, false);
+        bool again = book.ToLog(226, false, false);
+        book.Marks.Clear();
+        book.Marks.Close(HourRules.Abs(226, 14));
+        bool laterThatDay = book.ToLog(226, false, false);
+        book.Marks.Clear();
+        book.Marks.Close(HourRules.Abs(227, 5));
+        book.Marks.Close(HourRules.Abs(227, 7));
+        bool nextDay = book.ToLog(227, false, false);
+        Check(first && !again && !laterThatDay && nextDay && book.ToLog(227, true, false) && !new HourLook().ToLog(226, false, false),
+            "hour watch: a stopped hour with nothing to bring is written down once a day and not every hour, and a look that acted is always written");
+        var night = new HourLook();
+        night.Begin(226);
+        night.Marks.Close(HourRules.Abs(226, 23));
+        night.Marks.Close(HourRules.Abs(227, 1));
+        Check(!night.ToLog(227, false, false) && night.ToLog(227, false, true), "hour watch: the night's first hour alone is left to the day roll's own line, unless the developer's lines are on");
+        var told = new HourLook();
+        told.Begin(226);
+        Check(told.TellLate(226, 2) && !told.TellLate(226, 3) && !told.TellLate(227, 0) && told.TellLate(227, 1) && !told.TellLate(227, 1),
+            "hour watch: the player is told of late deliveries once a day, and only when some were brought");
+
+        // the plain words of the logs
+        string line = HourRules.PricingLine(227, 14, "Uptown", "5 High Street", "none found");
+        Check(!line.Contains("morning") && line.Contains("hour 14") && line.Contains("08:00") && line.Contains("its update"), "hour watch: a pricing plan's line does not call an update at 14:00 a morning one");
+    }
+
     private static void HwSources()
     {
         string root = System.IO.Path.GetFullPath(System.IO.Path.Combine(LocalesFolder(), "..", "..", "..", ".."));
@@ -1034,15 +1245,16 @@ internal static partial class Program
         string contract = File.ReadAllText(System.IO.Path.Combine(core, "GameContract.cs"));
         Check(watch.Contains("EventHold.Keep(ref GlobalEvents.onNewHour, _onHour, ref _hourSeen)") && watch.Contains("EventHold.Keep(ref GameEvent.onGameEventTriggered, _onGameEvent, ref _gameEventSeen)")
               && watch.Contains("Guard.Wrap(FrameGuard, OnHour)") && watch.Contains("Guard.Wrap<string>(FrameGuard, OnGameEvent)") && watch.Contains("Guard.Routine(Tick())")
-              && watch.Contains("\"ba:gameevent_newhour\"") && watch.Contains("_marks.Open(") && watch.Contains("_marks.Close(") && watch.Contains("_marks.Look(abs)"),
+              && watch.Contains("\"ba:gameevent_newhour\"") && watch.Contains("_look.Marks.Open(") && watch.Contains("_look.Marks.Close(") && rules.Contains("Marks.Look(abs)"),
             "hour watch: the watch puts a guarded handler on the hour event (opens the hour) and on the game's events (the end of the hour), kept on them each second, and looks at the hours between frames");
-        Check(watch.Contains("GoingPublic.IsGuest") && watch.Contains("HourWatchGame.Ready") && watch.Contains("HourWatchGame.Mend(save, day, hour, fromBefore, _wholesale, _imports, out int weekCleared)")
-              && watch.Contains("bool fromBefore = _first && !_marks.Any;") && watch.Contains("HourRules.Tell(_toldDay, day, brought)") && watch.Contains("reallife_hourwatch_note_late")
+        Check(watch.Contains("GoingPublic.IsGuest") && watch.Contains("HourWatchGame.Ready") && watch.Contains("HourWatchGame.Mend(save, day, hour, _look.LoadDay, _wholesale, _imports, out int weekCleared)")
+              && watch.Contains("_look.Begin(save.Day)") && watch.Contains("_look.Arrive(day, hour,") && !watch.Contains("_marks.Any") && !watch.Contains("fromBefore") && watch.Contains("_look.TellLate(day, brought)")
+              && watch.Contains("_look.ToLog(day, acted, Meta.Dev.Verbose)") && watch.Contains("reallife_hourwatch_note_late")
               && watch.Contains("reallife_hourwatch_note_stuck") && watch.Contains("Logger?.Error(run.First)"),
-            "hour watch: a Going Public guest does nothing, the lists are looked at once an hour once the game's world is up, the first look after a load (no hour seen yet) is told apart, the player is told once a day of "
+            "hour watch: a Going Public guest does nothing, the lists are looked at once an hour once the game's world is up, an order stuck before the day the save was loaded on is told apart, the player is told once a day of "
             + "late deliveries and once a load of stuck orders, and the stack of a record that threw is written");
         int wholesale = game.IndexOf("private static bool BringContractAt", StringComparison.Ordinal);
-        int moved = game.IndexOf("c.UpdateNextDeliveryDay();", wholesale, StringComparison.Ordinal);
+        int moved = game.IndexOf("c.nextDeliveryDay = NextDayAfter(c.nextDeliveryDay);", wholesale, StringComparison.Ordinal);
         int delivered = game.IndexOf("Deliver(c)", wholesale, StringComparison.Ordinal);
         int imports = game.IndexOf("private static bool BringPlanAt", StringComparison.Ordinal);
         int due = game.IndexOf("p.nextDeliveryDay = _day;", imports, StringComparison.Ordinal);
@@ -1055,9 +1267,19 @@ internal static partial class Program
         Check(game.Contains("DeliveryHelper.GetNextDeliveryDay()") && game.Contains("HourRules.NextDeliveryDay(_day, _hour)") && game.Contains("Contracts[i].nextDeliveryDay = day;") && game.Contains("Plans[i].nextDeliveryDay = day;")
               && game.Contains("Urgent = c != null && c.isUrgentOrder") && game.Contains("Urgent = p != null && p.isUrgentOrder"),
             "hour watch: a stuck order is given only a new day: an urgent one the next delivery hour's, a regular one the game's own DeliveryHelper.GetNextDeliveryDay, nothing else of it changed");
-        Check(game.Contains("HourRules.Turned(line.amountOrderedThisWeek, line.amountOrderedLastWeek, out int last)") && game.Contains("HourRules.Turned(product.amountOrderedThisWeek, product.amountOrderedLastWeek, out int last)")
+        Check(game.Contains("HourRules.Turned(line.amountOrderedThisWeek, line.amountOrderedLastWeek, unreached, out int last)") && game.Contains("HourRules.Turned(product.amountOrderedThisWeek, product.amountOrderedLastWeek, unreached, out int last)")
               && game.Contains("HourRules.ClearWeek(day, hour, week.Count, imports.Late > 0)") && game.Contains("week.Clear();"),
             "hour watch: the week's counts of contracts and of plans are turned only by the rule, and the importers' week is cleared by it, a late plan's included");
+        int firstRun = game.IndexOf("HourRules.Run(Steps, DropPlan, BringPlan, MovePlan, TurnPlan, imports);", StringComparison.Ordinal);
+        int clearing = game.IndexOf("week.Clear();", firstRun, StringComparison.Ordinal);
+        int secondRun = game.IndexOf("HourRules.Run(Later, DropPlan, BringPlan, MovePlan, TurnPlan, imports);", clearing, StringComparison.Ordinal);
+        int notice = game.IndexOf("AfterImports(imports);", secondRun, StringComparison.Ordinal);
+        Check(firstRun > 0 && game.IndexOf("HourRules.Postpone(Steps, Later);", StringComparison.Ordinal) is int post && post > 0 && post < firstRun && clearing > firstRun && secondRun > clearing && notice > secondRun,
+            "hour watch: the import plans are done in the game's order for a Monday that never ran: the late ones first, then the importers' week cleared, then the plans of later days, then the arrival notice");
+        Check(game.Contains("HourRules.RegularDayAfter(due, _day, _hour, DeliveryHelper.GetNextDeliveryDay())") && game.Contains("int next = NextDayAfter(p.nextDeliveryDay);") && game.Contains("p.nextDeliveryDay = next;")
+              && watch.Contains("Logger?.Error(run.After)") && watch.Contains("HourWatchGame.Forget();") && watch.Contains("_pricing.Clear();") && game.Contains("PlanToldDay.Clear();") && game.Contains("Tried.Clear();")
+              && game.Contains("imports.After ??= e;") && game.Contains("HourRules.Owned(true, reg != null, reg != null && GoingPublic.Foreign(reg))") && game.Contains("if (!GoingPublic.InSession)"),
+            "hour watch: a brought order's next day is the one the game's 08:00 pass would have set, a fault of the step after the plans is kept apart from the plans', and no record's owner is looked for by a scan outside a session");
         Check(game.Contains("GoingPublic.Foreign(reg)") && game.Contains("GoingPublic.InSession") && game.Contains("Mine(save, c.businessAddress)") && game.Contains("Mine(save, p.headquartersAddress)")
               && game.Contains("ReferenceEquals(all[i], Contracts[i])") && game.Contains("ReferenceEquals(all[i], Plans[i])") && game.Contains("all.RemoveAt(i);")
               && game.Contains("GameContract.WholesaleDeliver.Method") && game.Contains("GameContract.ImportNotify.Method") && game.Contains("ExceptionDispatchInfo.Capture(e.InnerException).Throw()"),
@@ -1098,6 +1320,9 @@ internal static partial class Program
             "hour watch: the two notices and the contract part's words are in English, Portuguese and Chinese, each notice keeping its {count} and no day (the days differ by order: BizMan shows each), each within 240 characters, "
             + "with no dash and no exclamation mark");
         bool en = langs[0].TryGetValue("reallife_hourwatch_note_stuck", out string stuck) && stuck.Contains("delivery day") && stuck.Contains("BizMan") && stuck.Contains("Urgent Order");
+        bool whole = !stuck.Contains("{count} orders") && stuck.Contains("{count} of your orders") && langs[1].TryGetValue("reallife_hourwatch_note_stuck", out string stuckPt)
+                     && !stuckPt.Contains("{count} encomendas") && stuckPt.Contains("{count} das suas encomendas");
+        Check(whole, "hour watch: the stuck notice reads right for one order and for many ('1 of your orders', not '1 orders'), in English and Portuguese");
         Check(en, "hour watch: the stuck notice says the orders had a delivery day that has passed, that they have a new one, that BizMan shows each, and that an Urgent Order brings one sooner");
     }
 }

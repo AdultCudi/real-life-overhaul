@@ -31,7 +31,7 @@ namespace RealLifeOverhaul
     {
         public int Index;
         public DeliveryStep Step;
-        public bool Late;   // its day is on or before the latest Monday's delivery hour: that Monday's pass never reached it, so its counts were never turned
+        public bool Late;   // its day is on or before the latest Monday's delivery hour: that Monday's pass never reached it, so its counts were never turned (a Turn of it is then not skipped for a count of nothing)
         public bool Hold;   // a Bring of a late order made after its Monday's own day: each line's standing amount is kept as that Monday's delivery would have left it
     }
 
@@ -46,6 +46,7 @@ namespace RealLifeOverhaul
         public readonly List<int> DroppedAt = new List<int>(4);
         public readonly List<int> ThrewAt = new List<int>(4);
         public Exception First;   // the first fault of the run, for the log
+        public Exception After;   // the fault of the step after the import plans (the arrival notice, the cargo event), which is no record's
 
         /// <summary>The orders put on a new day: the regular ones and the urgent ones.</summary>
         public int Moved => MovedRegular + MovedUrgent;
@@ -58,7 +59,7 @@ namespace RealLifeOverhaul
             Dropped = Tried = Brought = MovedRegular = MovedUrgent = Turned = Threw = Late = RegularDay = UrgentDay = 0;
             DroppedAt.Clear();
             ThrewAt.Clear();
-            First = null;
+            First = After = null;
         }
     }
 
@@ -75,7 +76,7 @@ namespace RealLifeOverhaul
     public enum PlanStep : byte
     {
         Drop,     // a null entry taken out of the game's list
-        Update    // its morning update, done first with the error caught: it moves its next update before it works, so the game's own step skips it
+        Update    // its update, done first with the error caught: it moves its next update before it works, so the game's own step skips it
     }
 
     /// <summary>One step on one pricing plan: the plan's place in the list as it was read.</summary>
@@ -238,6 +239,85 @@ namespace RealLifeOverhaul
     }
 
     /// <summary>
+    /// The hour watch's own book-keeping of one save, with no game type, so EconomyCheck runs the very code the watch runs: the hour marks, the hour last
+    /// looked at, the day the player was last told and the day a stopped hour was last written down, and the day the save was loaded on. That day is what
+    /// decides an order is "stuck from before" (see <see cref="HourRules"/>): it is taken when the save is first seen, so an hour that opens in the seconds
+    /// before the first look (the game's clock runs on while the mod waits for the world to be up) turns nothing into an order missed in play.
+    /// COST: a few comparisons an hour.
+    /// </summary>
+    public sealed class HourLook
+    {
+        public readonly HourMarks Marks = new HourMarks();
+        private int _scanned = -1;     // the hour (HourRules.Abs) last looked at
+        private int _toldDay = -1;     // the day the player was last told of deliveries brought
+        private int _loggedDay = -1;   // the day a stopped hour was last written down without a delivery to bring
+        private int _loadDay;          // the day the clock showed when this save was first seen: an order due before it was stuck before the load
+
+        /// <summary>The day the save was loaded on (<see cref="Begin"/>); orders due before it are not brought. 0 before any save.</summary>
+        public int LoadDay => _loadDay;
+
+        /// <summary>A save has loaded, on <paramref name="day"/>: nothing seen of it, nothing told.</summary>
+        public void Begin(int day)
+        {
+            Marks.Reset();
+            _scanned = -1;
+            _toldDay = _loggedDay = -1;
+            _loadDay = day;
+        }
+
+        /// <summary>
+        /// The clock shows (day, hour): the hours it has passed are accounted for, and true when this hour has not been looked at yet and the world is
+        /// <paramref name="ready"/> (the hour is then taken as looked at: a look that is not yet ready is made at the next hour at the latest).
+        /// </summary>
+        public bool Arrive(int day, int hour, bool ready)
+        {
+            int abs = HourRules.Abs(day, hour);
+            Marks.Look(abs);
+            if (abs == _scanned || !ready)
+            {
+                return false;
+            }
+            _scanned = abs;
+            return true;
+        }
+
+        /// <summary>True, once a day, when deliveries were brought (<see cref="HourRules.Tell"/>): the player is told.</summary>
+        public bool TellLate(int day, int brought)
+        {
+            if (!HourRules.Tell(_toldDay, day, brought))
+            {
+                return false;
+            }
+            _toldDay = day;
+            return true;
+        }
+
+        /// <summary>
+        /// True when a look is written down: always when the watch acted, and when it did not only for a stopped hour with nothing to bring, once a day
+        /// and not for the night's first hour alone (Core/DayRollGuard writes of that); with <paramref name="verbose"/> a stopped hour counts whatever
+        /// the hour.
+        /// </summary>
+        public bool ToLog(int day, bool acted, bool verbose)
+        {
+            if (acted)
+            {
+                return true;
+            }
+            if (Marks.Total == 0 || _loggedDay == day)
+            {
+                return false;
+            }
+            bool tell = Marks.Total > Marks.Count || verbose;
+            for (int i = 0; i < Marks.Count && !tell; i++)
+            {
+                tell = Marks.StoppedAt(i) % HourRules.HoursInDay != 0;
+            }
+            _loggedDay = tell ? day : _loggedDay;
+            return tell;
+        }
+    }
+
+    /// <summary>
     /// The rules Core/HourWatch brings the game's morning deliveries by when its hour did not run them. The game's wholesale pass
     /// (BusinessHelper.HandleWholesaleDeliveries) and its import pass (ImportPartnership.DoAllDeliveries) run once a day at 08:00 in
     /// the one hour pass, one record after another; each moves a record's next day and only then delivers it. So a throw anywhere
@@ -246,8 +326,8 @@ namespace RealLifeOverhaul
     /// hour is one the pass did not reach: nothing the game runs leaves one so. Game-free, checked by EconomyCheck.
     /// TWO CASES, KEPT APART ON PURPOSE (do not fold them into one "bring what is missed"). An order missed while the watch was watching
     /// (an hour seen to stop in this session, a time skip's too), and one due this morning when a save is loaded, is brought at once and
-    /// paid then. An order already stuck when the save is loaded (the first look after a load, no hour of this save seen yet, its day
-    /// before today) is NOT brought and NOT paid: the player may have bought the goods elsewhere since, and a load must not spend a seven
+    /// paid then. An order already stuck when the save is loaded (its day before the day the save was loaded on, whatever hours have
+    /// passed in the seconds before the first look) is NOT brought and NOT paid: the player may have bought the goods elsewhere since, and a load must not spend a seven
     /// figure sum before they can open BizMan. It is given a new day instead, and the player is told once.
     /// THE NEW DAY IS NOT ALWAYS TOMORROW, AND THE REASON IS THE WEEK: the weekly limits run from Monday to Monday. Every regular order
     /// comes on a Monday (DeliveryHelper.GetNextDeliveryDay). On any other day a wholesale delivery cuts each line's standing amount to what
@@ -256,8 +336,8 @@ namespace RealLifeOverhaul
     /// cleared only at the end of a Monday's pass). So a regular order goes to the game's own next regular day (<see cref="NextRegularDay"/>,
     /// a Monday), and only an urgent order, which the game itself sets for the next day, to the next 08:00 (<see cref="NextDeliveryDay"/>).
     /// An order whose day is on or before the latest Monday's delivery hour (<see cref="LatestMonday"/>) was never reached by that Monday's
-    /// pass, so its week's counts were never turned: they are turned once, a late import plan clears the importers' week once after the
-    /// look's deliveries, and a late order brought after its Monday's own day is brought with each line's standing amount kept, as that
+    /// pass, so its week's counts were never turned: they are turned once, a late import plan makes the importers' week clear once, after the
+    /// look's late plans are delivered and before its others (as the game clears it at the end of that Monday's pass), and a late order brought after its Monday's own day is brought with each line's standing amount kept, as that
     /// Monday's delivery would have left it. Nothing of this applies to a healthy game: its counts are all nothing after a Monday's pass.
     /// COST: a few integer operations a record, once a game hour.
     /// </summary>
@@ -316,6 +396,27 @@ namespace RealLifeOverhaul
         }
 
         /// <summary>
+        /// The next regular day of an order brought now that was due on <paramref name="due"/>: the day the game's pass at that day's delivery hour would
+        /// have set (<see cref="NextRegularDay"/> at 08:00, which the order lock of Sunday evening and Monday morning cannot touch), so a repeating order
+        /// brought late at Sunday 21:00 keeps its Monday. If that day is already behind the clock's next delivery hour (an order missed for more than a
+        /// week) it is the game's own next regular day, <paramref name="gameNext"/> (DeliveryHelper.GetNextDeliveryDay, read now).
+        /// </summary>
+        public static int RegularDayAfter(int due, int day, int hour, int gameNext)
+        {
+            int asOf = NextRegularDay(due, DeliveryHour);
+            return asOf >= NextDeliveryDay(day, hour) ? asOf : gameNext;
+        }
+
+        /// <summary>
+        /// True for a record that is the player's own: outside a Going Public session every one is; in one a record is the player's if its business is in
+        /// the save and not another player's (<paramref name="found"/>, <paramref name="foreign"/>). Needs no scan of the save's businesses outside a session.
+        /// </summary>
+        public static bool Owned(bool inSession, bool found, bool foreign)
+        {
+            return !inSession || (found && !foreign);
+        }
+
+        /// <summary>
         /// The latest Monday whose delivery hour is behind the clock: today when it is a Monday from 08:00, else the Monday before; 0 when there
         /// is none. Its pass turned the week's counts, so an order whose day is on or before it that was never delivered was never turned.
         /// </summary>
@@ -335,18 +436,20 @@ namespace RealLifeOverhaul
         }
 
         /// <summary>
-        /// One line of goods on a Monday after the delivery hour: true, with the week's count as last week's, when the week's count is
-        /// not nothing. The game's pass leaves every count at nothing, so a count that is not is one it did not turn: turned once.
+        /// One line of goods turned over as the game's Monday pass turns it (last week's count becomes this week's, this week's nothing): true when
+        /// something changed. A line of an order its Monday never reached (<paramref name="unreached"/>, <see cref="DeliveryAction.Late"/>) is turned
+        /// whatever its counts, so a stale last week's count goes with it, as the game's unconditional turn would have. Otherwise the game's pass leaves every
+        /// count at nothing, so a line whose week's count is nothing may be one it did turn (last week's is then what it left) and is not touched.
         /// </summary>
-        public static bool Turned(int thisWeek, int lastWeek, out int last)
+        public static bool Turned(int thisWeek, int lastWeek, bool unreached, out int last)
         {
             last = lastWeek;
-            if (thisWeek == 0)
+            if (thisWeek == 0 && !unreached)
             {
                 return false;
             }
             last = thisWeek;
-            return true;
+            return thisWeek != 0 || lastWeek != 0;
         }
 
         /// <summary>
@@ -366,12 +469,13 @@ namespace RealLifeOverhaul
 
         /// <summary>
         /// The steps a look finds, in the order of the list. A null entry, or a hollow one of the player's, is taken out (the game's own pass stops on it).
-        /// A missed order of the player's is brought; in the first look after a load (<paramref name="fromBefore"/>) one whose day is before today is only
-        /// given a new day (a regular order the game's next regular day, an urgent one the next delivery hour's): see the summary of this class. A missed
+        /// A missed order of the player's is brought; one whose day is before the day the save was loaded on (<paramref name="loadDay"/>, 0 for none) was
+        /// stuck before the load, whatever hours have passed since, and is only given a new day (a regular order the game's next regular day, an urgent one
+        /// the next delivery hour's): see the summary of this class. A missed
         /// order on or before the latest Monday's delivery hour is late: its counts are turned once, and a bring of it after that Monday holds each line's
         /// standing amount. On a Monday after 08:00 every record's counts are turned if not nothing. Another player's records are never touched.
         /// </summary>
-        public static void Plan(List<DeliveryRecord> records, int day, int hour, bool fromBefore, List<DeliveryAction> into)
+        public static void Plan(List<DeliveryRecord> records, int day, int hour, int loadDay, List<DeliveryAction> into)
         {
             into.Clear();
             bool week = WeekDue(day, hour);
@@ -392,25 +496,49 @@ namespace RealLifeOverhaul
                 bool late = missed && r.Due <= monday;
                 if (missed)
                 {
-                    DeliveryStep step = !fromBefore || r.Due >= day ? DeliveryStep.Bring : r.Urgent ? DeliveryStep.MoveUrgent : DeliveryStep.MoveRegular;
+                    DeliveryStep step = r.Due >= loadDay ? DeliveryStep.Bring : r.Urgent ? DeliveryStep.MoveUrgent : DeliveryStep.MoveRegular;
                     into.Add(new DeliveryAction { Index = i, Step = step, Late = late, Hold = late && step == DeliveryStep.Bring && !IsMonday(day) });
                 }
                 if (week || late)
                 {
-                    into.Add(new DeliveryAction { Index = i, Step = DeliveryStep.Turn });
+                    into.Add(new DeliveryAction { Index = i, Step = DeliveryStep.Turn, Late = late });
                 }
             }
+        }
+
+        /// <summary>
+        /// Takes out of <paramref name="plan"/> the deliveries of orders that are not late, into <paramref name="later"/>, in their order. A late import plan
+        /// is the Monday's: the game delivers it before it clears the importers' week at the end of that pass, and every other plan after the clear, so the
+        /// look delivers the late ones first, clears the week, and then these (the week's limit a plan of a later day meets is then the game's own).
+        /// </summary>
+        public static void Postpone(List<DeliveryAction> plan, List<DeliveryAction> later)
+        {
+            later.Clear();
+            int kept = 0;
+            for (int i = 0; i < plan.Count; i++)
+            {
+                if (plan[i].Step == DeliveryStep.Bring && !plan[i].Late)
+                {
+                    later.Add(plan[i]);
+                }
+                else
+                {
+                    plan[kept++] = plan[i];
+                }
+            }
+            plan.RemoveRange(kept, plan.Count - kept);
         }
 
         /// <summary>
         /// Does the steps, each in a try of its own so one bad record never stops the others: first the entries taken out, from the end of
         /// the list backwards (the places of the records that stay do not move), then each delivery, each order given a new day and each turn
         /// in order. <paramref name="bring"/> is told whether to hold the standing amounts; <paramref name="move"/> is told whether the order is
-        /// urgent and gives the day it put it on. A record that throws is counted and its place kept; its delivery is not tried again by this run.
+        /// urgent and gives the day it put it on; <paramref name="turn"/> is told whether the order's Monday never reached it. A record that throws is counted and its place kept; its delivery is not tried again by this run.
         /// </summary>
-        public static void Run(List<DeliveryAction> plan, Func<int, bool> drop, Func<int, bool, bool> bring, Func<int, bool, int> move, Func<int, int> turn,
+        public static void Run(List<DeliveryAction> plan, Func<int, bool> drop, Func<int, bool, bool> bring, Func<int, bool, int> move, Func<int, bool, int> turn,
             DeliveryRun into)
         {
+            int placed = into.DroppedAt.Count;   // a second run on the same count (the postponed deliveries) has no entries to take out and leaves these as they are
             for (int i = plan.Count - 1; i >= 0; i--)
             {
                 if (plan[i].Step != DeliveryStep.Drop)
@@ -430,7 +558,7 @@ namespace RealLifeOverhaul
                     Fault(into, plan[i].Index, e);
                 }
             }
-            into.DroppedAt.Reverse();
+            into.DroppedAt.Reverse(placed, into.DroppedAt.Count - placed);
             for (int i = 0; i < plan.Count; i++)
             {
                 DeliveryAction a = plan[i];
@@ -448,7 +576,7 @@ namespace RealLifeOverhaul
                             Moved(into, a, move(a.Index, a.Step == DeliveryStep.MoveUrgent));
                             break;
                         case DeliveryStep.Turn:
-                            into.Turned += turn(a.Index);
+                            into.Turned += turn(a.Index, a.Late);
                             break;
                     }
                 }
@@ -566,13 +694,13 @@ namespace RealLifeOverhaul
             return toldDay != day;
         }
 
-        /// <summary>The line of Player.log for a pricing plan whose morning update threw: which plan, when, what the mod did, and the shops found.</summary>
+        /// <summary>The line of Player.log for a pricing plan whose update threw: which plan, when, what the mod did, and the shops found.</summary>
         public static string PricingLine(int day, int hour, string district, string place, string shops)
         {
             var text = new StringBuilder(360);
-            text.Append("Hour watch: the pricing plan of ").Append(district).Append(" (headquarters ").Append(place).Append(") threw in its morning update on day ")
+            text.Append("Hour watch: the pricing plan of ").Append(district).Append(" (headquarters ").Append(place).Append(") threw in its update on day ")
                 .Append(day.ToString(CultureInfo.InvariantCulture)).Append(", hour ").Append(hour.ToString("00", CultureInfo.InvariantCulture))
-                .Append(", the step of the game's hour just before its wholesale and import deliveries. This mod does the update first with the error caught, so the game's own "
+                .Append(", a step of the game's hour pass that comes before its wholesale and import deliveries (at 08:00 they follow it). This mod does the update first with the error caught, so the game's own "
                         + "step finds the plan done and the deliveries are not stopped by it. Shops the plan reads that this game cannot place, by a business type it does not know "
                         + "or a building the city lacks: ").Append(shops)
                 .Append(". The error follows.");
