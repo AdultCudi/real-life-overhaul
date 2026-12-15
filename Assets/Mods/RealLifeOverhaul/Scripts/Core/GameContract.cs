@@ -137,6 +137,8 @@ namespace RealLifeOverhaul
         public static readonly GamePart StaffHelp = ContractBook.Part("staff_help", null, "the Staff and roles entries in the game's help: its list of categories, built again with them in");
         public static readonly GamePart PickedRaises = ContractBook.Part("picked_raises", "economy_company", "a raise for several employees picked in the game's My Employees app");
         public static readonly GamePart WagesShown = ContractBook.Part("wages_shown", null, "the wage paid (the city's prices and agreed raises) in the game's own employee screens");
+        public static readonly GamePart HourWatchPart = ContractBook.Part("hour_watch", null,
+            "the game's own arrival notice of the import deliveries the mod brings when the game's hour did not run them");
 
         // The pieces, each group under the code that reads it.
 
@@ -611,6 +613,10 @@ namespace RealLifeOverhaul
         // Uptown/LifeGame.BigPlaces, for two tests alone: the game's own delivery of one wholesale contract (BusinessHelper.cs 324, which its 8 o'clock pass
         // calls), and the filling station overlay's station and its fill-up (GasStationOverlay.cs 27, 202). Optional: without them the tests say so.
         public static readonly GameMember WholesaleDeliver = Optional(StaticMethod(UptownBigTests, Game, "Helpers.BusinessHelper", "DeliverWholesaleContract", "Boolean", "DeliveryContract"));
+        // Core/HourWatchGame: the same delivery of one wholesale contract, which the hour watch brings a missed morning's deliveries by (it refuses no hour,
+        // as the loop that calls it does), and the game's own arrival notice of the import deliveries (ImportPartnership.NotifyDeliveries, private), which
+        // also puts its count of shipments back to nothing. Optional: without the first nothing wholesale is brought, without the second the mod's notice alone shows.
+        public static readonly GameMember ImportNotify = Optional(StaticMethod(HourWatchPart, Game, "Entities.ImportPartnership", "NotifyDeliveries", "Void"));
         public static readonly GameMember StationTrigger = Optional(Field(UptownBigTests, Game, "UI.Overlays.GasStationOverlay", "_currentStationTrigger", "GasStationTrigger"));
         public static readonly GameMember StationRefuel = Optional(Method(UptownBigTests, Game, "UI.Overlays.GasStationOverlay", "Refuel", "Void"));
         // Shops/ShopsGame: the language tables the game's texts are read from, given each new kind of shop's help page
