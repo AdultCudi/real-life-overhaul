@@ -58,13 +58,19 @@ namespace RealLifeOverhaul
                 _paperBefore = null;
             }
 
-            // The pupils of the school the player owns (Birchwood, once bought): the schools' own count, none when the player owns none or the schools are off.
+            // The pupils of every school the player owns: the schools' own count, none when the player owns none or the schools are off.
             private static int Feeder()
             {
                 try
                 {
                     SchoolState schools = SchoolsDirector.Running ? SchoolsDirector.State : null;
-                    return schools != null && schools.Campus.Owner == SchoolOwner.Player ? Math.Max(0, schools.Campus.Pupils) : 0;
+                    int pupils = 0;
+                    for (int i = 0; schools != null && i < schools.Files.Length; i++)
+                    {
+                        SchoolFile f = schools.Files[i];
+                        pupils += f != null && f.Owner == SchoolOwner.Player ? Math.Max(0, f.Pupils) : 0;
+                    }
+                    return pupils;
                 }
                 catch (Exception e)
                 {
@@ -126,14 +132,30 @@ namespace RealLifeOverhaul
 
             private static int TeachingPoints()
             {
-                StudyFile f = Study;
-                return f != null ? StudyRules.Points(f, Skills.Teaching) : 0;
+                try
+                {
+                    StudyFile f = Study;
+                    return f != null ? StudyRules.Points(f, Skills.Teaching) : 0;
+                }
+                catch (Exception e)
+                {
+                    Fault("UniversityLinks.TeachingPoints", e);
+                    return 0;
+                }
             }
 
             private static bool Degree()
             {
-                StudyFile f = Study;
-                return f != null && StudyRules.School(f) >= Tech.TalentCatalogue.Bachelor;
+                try
+                {
+                    StudyFile f = Study;
+                    return f != null && StudyRules.School(f) >= Tech.TalentCatalogue.Bachelor;
+                }
+                catch (Exception e)
+                {
+                    Fault("UniversityLinks.Degree", e);
+                    return false;
+                }
             }
 
             private static void Taught(int minutes)

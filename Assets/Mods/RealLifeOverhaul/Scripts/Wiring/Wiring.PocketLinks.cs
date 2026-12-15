@@ -36,7 +36,15 @@ namespace RealLifeOverhaul
 
             private static bool Key()
             {
-                return PocketDirector.TakesInteractKey;
+                try
+                {
+                    return PocketDirector.TakesInteractKey;
+                }
+                catch (Exception e)
+                {
+                    Fault("PocketLinks.Key", e);
+                    return false;
+                }
             }
 
             private static bool Machine(Vector3 from, float within, out Vector3 front, out Vector3 outward)

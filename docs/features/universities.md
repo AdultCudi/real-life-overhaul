@@ -86,7 +86,7 @@ Standing on results day (district, customers, the press in tenths of a point of 
 
 ## With the rest of the mod
 
-- **Schools:** the calendar (`SchoolRules.TermDays`, `ResultsDay`, the hash), the trusts and `SchoolsText.Owner`; the pupils of the campus while the player owns it feed the intake (`UniversityBridges.Feeder`). The universities never name the schools' director: the wiring reads it.
+- **Schools:** the calendar (`SchoolRules.TermDays`, `ResultsDay`, the hash), the trusts and `SchoolsText.Owner`; the pupils of every school the player owns feed the intake (`UniversityBridges.Feeder`). The universities never name the schools' director: the wiring reads it.
 - **Civic life:** the grants lever moves the council's university (`UniversityBridges.Council`).
 - **The City Ledger:** the universities' pieces chained into `News.Extra` after the schools' (`UniversityLinks.Paper`).
 - **Careers:** the Teaching points, the lectures that teach Teaching, the bachelor's degree check and the Campus app's tab (`UniversityLinks`).

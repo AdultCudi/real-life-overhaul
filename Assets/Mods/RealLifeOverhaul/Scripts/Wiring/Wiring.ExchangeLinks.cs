@@ -82,14 +82,30 @@ namespace RealLifeOverhaul
 
             private static bool Crowd()
             {
-                ExchangeDirector d = ExchangeDirector.Instance;
-                return d != null && d.CrowdSquares > 0;
+                try
+                {
+                    ExchangeDirector d = ExchangeDirector.Instance;
+                    return d != null && d.CrowdSquares > 0;
+                }
+                catch (Exception e)
+                {
+                    Fault("ExchangeLinks.Crowd", e);
+                    return false;
+                }
             }
 
             private static string Where()
             {
-                ExchangeDirector d = ExchangeDirector.Instance;
-                return d != null ? d.HouseName() : string.Empty;
+                try
+                {
+                    ExchangeDirector d = ExchangeDirector.Instance;
+                    return d != null ? d.HouseName() : string.Empty;
+                }
+                catch (Exception e)
+                {
+                    Fault("ExchangeLinks.Where", e);
+                    return string.Empty;
+                }
             }
 
             private static bool BankFill(int page, System.Collections.Generic.List<PaperOffer> into)
