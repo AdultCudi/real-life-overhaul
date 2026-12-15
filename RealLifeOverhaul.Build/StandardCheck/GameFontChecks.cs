@@ -5,8 +5,9 @@ using System.Text.RegularExpressions;
 // docs/standards/performance.md, RLO-PERF-017: the game's font is never found by a scene search in play. A player's session
 // (26 Oct 2026) logged "a text of the game's interface being looked for (its font): 1 found in 97.1 ms, while the game was
 // being played: FAIL", a 139 ms frame, because GameFont.Asset searched the scene whenever the font it held had gone. The one
-// scene search lives in GameFont.FromScene; the Asset getter reaches it only behind SceneFinds.Black, after the look among
-// the assets in memory by the font's name; and no other file of Core/GameUi searches the scene for a text.
+// scene search lives in GameFont.FromScene; the Asset getter reaches it (through FromBlack) only behind SceneFinds.Black, after
+// the look off the interface and among the assets in memory by the font's name; and no other file of Core/GameUi searches the
+// scene for a text.
 internal static partial class Program
 {
     private const string FontFile = ScriptsDir + "/Core/GameUi/GameFont.cs";
@@ -50,9 +51,14 @@ internal static partial class Program
             return;
         }
         string getter = font.CodeText.Substring(open + 1, close - open - 1);
-        int call = getter.IndexOf("FromScene()", StringComparison.Ordinal);
+        Match scene = Regex.Match(getter, @"\bFrom(?:Scene|Black)\(\)");
+        int call = scene.Success ? scene.Index : -1;
         int guard = getter.IndexOf("SceneFinds.Black", StringComparison.Ordinal);
-        if (call >= 0 && (guard < 0 || guard > call))
+        if (call < 0)
+        {
+            Hit(rule, FontFile, 0, "the getter no longer reaches the scene search through FromScene or FromBlack: put this check right");
+        }
+        else if (guard < 0 || guard > call)
         {
             Hit(rule, FontFile, font.LineAt(open + 1 + call) + 1, "the getter reaches the scene search without SceneFinds.Black first");
         }

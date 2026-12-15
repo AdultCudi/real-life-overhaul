@@ -146,6 +146,14 @@ internal static partial class Program
               && Block(font, "public static bool Refind()").Contains("_none = false;")
               && Block(ModSource(@"Core\RealLifeOverhaulMod.cs"), "private static bool FindFont()").Contains("return GameUi.GameFont.Refind();"),
             "game UI fix: a look for the game's font that found no text is not made again until a load, which looks again");
+        string black = Block(font, "private static void FromBlack()"), again = Block(font, "private static void Again()");
+        int faced = black.IndexOf("_name = Face;", StringComparison.Ordinal), looked = black.IndexOf("Again();", StringComparison.Ordinal);
+        Check(Block(font, "public static bool Refind()").Contains("FromBlack();") && faced >= 0 && looked > faced && black.IndexOf("FromScene();", StringComparison.Ordinal) > looked
+              && Regex.Matches(font, @"\bFromScene\(\)").Count == 2,
+            "game UI fix: the game's font is its interface's face by name, and the font of whichever text a scene search gives only where that face is nowhere");
+        Check(again.IndexOf("FromInterface();", StringComparison.Ordinal) is int own && own > 0 && again.IndexOf("FromMemory();", StringComparison.Ordinal) > own
+              && again.Contains("if (_name == null || _lost)") && again.Contains("_lost = _font == null;") && Block(font, "public static TMP_FontAsset Asset").Contains("Again();"),
+            "game UI fix: a font that has gone is taken off the city's own interface before the assets in memory are gone through, and looked for once");
 
         // A save loaded and left paused looks unready (the mod's features start on game time): a test refused as not loaded then
         // says the game is paused, through both ways a refusal is told (the owner pressed a test on a paused save, 23 Oct 2026).
