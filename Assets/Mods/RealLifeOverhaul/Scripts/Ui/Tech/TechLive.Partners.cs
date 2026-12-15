@@ -72,11 +72,28 @@ namespace RealLifeOverhaul.Ui
                     return null;
                 }
                 var card = new TechCard(_runs, TechText.T(PartnerViews.CityTitleKey));
+                PartnerLines(card, lines);
+                return card.Build();
+            }
+
+            // The same lines as a section of another card (the Rivals page's one side card also carries the rival labs), none when the firm has no partners or allies.
+            private void PartnerLines(TechCard card, string place)
+            {
+                List<ViewLine> lines = _d.PartnerCity(place, W);
+                if (lines.Count == 0)
+                {
+                    return;
+                }
+                card.Section(TechText.T(PartnerViews.CityTitleKey));
+                PartnerLines(card, lines);
+            }
+
+            private void PartnerLines(TechCard card, List<ViewLine> lines)
+            {
                 for (int i = 0; i < lines.Count; i++)
                 {
                     card.Say(Words(lines[i]), Ink(lines[i].Tone));
                 }
-                return card.Build();
             }
         }
     }

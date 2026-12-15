@@ -59,7 +59,7 @@ namespace RealLifeOverhaul.GameUi
             // the player's businesses
             "co_", "rota_", "bld_notice_", "hold_", "biz_", "brand_", "svc_", "online_", "dealer_", "interior_", "business_", "businesstype_", "endscale_", "rival_",
             // the tech sector
-            "tech_", "dep_", "infra_", "sites_", "bb_", "hire_", "talent_", "roles_", "hq_",
+            "tech_", "dep_", "research_", "infra_", "sites_", "bb_", "hire_", "talent_", "roles_", "hq_",
             // news
             "ledger_", "news_", "civic_", "fame_", "macro_", "weather_",
             // family and friends

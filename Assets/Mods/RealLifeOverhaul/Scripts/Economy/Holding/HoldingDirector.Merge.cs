@@ -494,7 +494,7 @@ namespace RealLifeOverhaul.Economy.Holding
             return text.ToString();
         }
 
-        /// <summary>Fills the Synergies tab's four rows from the group as it stands.</summary>
+        /// <summary>Fills the Synergies tab's five rows from the group as it stands.</summary>
         private void BuildSynergies(HoldingFacts f, int day)
         {
             f.Synergies.Clear();

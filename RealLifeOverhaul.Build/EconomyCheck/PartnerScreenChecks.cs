@@ -562,6 +562,7 @@ internal static partial class Program
         Check(products.Contains("_d.NewProduct(place, kind, (Segment)segment, scope, typed, turn, seek)") && pages.Contains("_director.NewProduct(place, kind, (Segment)segment, scope, typed, turn, seek)")
               && products.Contains("PartnerSeekStep(card, kind);") && pages.Contains("WritePartnerSeek(box, kind);"), "partner screens: both new product pages ask the question and pass the answer on");
         Check(kitRivals.Contains("_m.Side = PartnersCity(place);") && oldRivals.Contains("WritePartnerCity(box, m.Place);"), "partner screens: both firm pages of rivals carry Partners and allies");
+        Check(kitRivals.Contains("PartnerLines(labs, place);") && kitRivals.IndexOf("PartnerLines(labs, place);") < kitRivals.IndexOf("_m.Side = labs.Build();"), "partner screens: a firm with a lab keeps Partners and allies on the one side card with the rival labs");
         Check(PartnerSource(@"Ui\Tech\TechLive.Rivals.cs").Contains("ReactKind.LineKey(x.Kind)"), "partner screens: the founded firm's page says each reaction by its kind, a backing included");
         string screen = PartnerSource(@"Ui\UiScreens.Tech.cs");
         Check(screen.Contains("TechPartnerKeys()") && screen.Contains("\"reallife_rival_line_partnered\""), "partner screens: the Tech screen's keys hold the partnership texts");

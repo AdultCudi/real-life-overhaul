@@ -715,7 +715,6 @@ namespace RealLifeOverhaul.Tech
             LabPool = null;
             LabPoolGave = null;
             ResearchPartnered = null;
-            ResearchPartnered = null;
             Office = null;
             OfficeBid = null;
             Rival = null;

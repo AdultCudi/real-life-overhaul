@@ -48,7 +48,7 @@ namespace RealLifeOverhaul.Economy.Holding
     }
 
     /// <summary>
-    /// Mergers, demergers, the culture clash, the integration and the four synergies (stage C of the group). A merger is organisational: the companies' buildings, staff and stock stay
+    /// Mergers, demergers, the culture clash, the integration and the five synergies (stage C of the group). A merger is organisational: the companies' buildings, staff and stock stay
     /// where they are, and what is one is the books, the head office, the purchasing and the cover. Whole numbers only. Game-free. COST: loops over at most 24 subsidiaries.
     /// </summary>
     public static partial class HoldingRules

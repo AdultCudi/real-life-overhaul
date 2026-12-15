@@ -1,6 +1,6 @@
 # `Scripts/Economy/Holding`
 
-The holding company: a group of the player's businesses under one head office at an HQ, its pool that covers a weak business, the head office's cost, the monthly board, mergers and demergers with their clash and integration, the four synergies, a rival's business or a startup bought and held or merged in, and the paper drafted in the Group app and signed at the HQ's desk.
+The holding company: a group of the player's businesses under one head office at an HQ, its pool that covers a weak business, the head office's cost, the monthly board, mergers and demergers with their clash and integration, the five synergies, a rival's business or a startup bought and held or merged in, and the paper drafted in the Group app and signed at the HQ's desk.
 
 ## Read first
 
