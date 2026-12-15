@@ -157,6 +157,40 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
+        /// <summary>Whether the hour of that day (0 Monday to 6 Sunday) is outside the window of somebody who has one: false for no window and for an hour that is not known (below 0).</summary>
+        public static bool Outside(AvailabilityWindow w, int day, int hour) => !w.None && hour >= 0 && !w.Allows(day, hour);
+
+        /// <summary>
+        /// The game's own words for a table's cell with ours after them ("Part-time, 10 to 30 hours. Student, 3 days, 4:00 PM to 10:00 PM"). Written again over a cell that already
+        /// ends with ours it changes nothing, so a table that asks for the same row twice, or reloads rows it kept, never doubles it.
+        /// </summary>
+        public static string Join(string game, string ours)
+        {
+            if (string.IsNullOrEmpty(ours))
+            {
+                return game ?? string.Empty;
+            }
+            if (string.IsNullOrEmpty(game))
+            {
+                return ours;
+            }
+            return game.EndsWith(ours, StringComparison.Ordinal) ? game : game.TrimEnd().TrimEnd('.') + ". " + ours;
+        }
+
+        /// <summary>
+        /// What the game's schedule picker is given as the demand a row breaks, for a person at the hour being filled. The game's own demand always stays; ours is set when the hour
+        /// is outside their set hours (<paramref name="outside"/>) and taken off again when it is not (a row the game keeps between two slots), and only ever our own mark is taken off.
+        /// </summary>
+        public static string PickerDemand(string current, string mark, bool outside)
+        {
+            bool ours = current == mark;
+            if (!string.IsNullOrEmpty(current) && !ours)
+            {
+                return current;
+            }
+            return outside ? mark : string.Empty;
+        }
+
         /// <summary>How many days the window has.</summary>
         public static int DayCount(AvailabilityWindow w)
         {

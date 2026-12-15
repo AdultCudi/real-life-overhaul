@@ -152,6 +152,11 @@ namespace RealLifeOverhaul
                 how += "; the words read the other way from what was typed: \"" + words + "\"";   // (whose they were stays in the line)
                 words = null;
             }
+            if (words != null && !_drifted && !SocialDateRules.WordsFit(_apartDays, words))
+            {
+                how += "; the words speak of a long time apart, " + _apartDays.ToString(CultureInfo.InvariantCulture) + " days: \"" + words + "\"";   // (the written answer claims none)
+                words = null;
+            }
             bool live = Live;
             if (live)
             {

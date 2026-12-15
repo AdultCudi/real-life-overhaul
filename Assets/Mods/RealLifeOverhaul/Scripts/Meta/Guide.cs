@@ -65,7 +65,8 @@ namespace RealLifeOverhaul.Meta
         {
             var topics = new List<GuideTopic>
             {
-                new GuideTopic("start", "reallife_guide_start_title", () => "reallife_guide_start".GetLocalization()),
+                new GuideTopic("start", "reallife_guide_start_title", () => "reallife_guide_dayone".GetLocalization() + "\n\n" + "reallife_guide_start".GetLocalization()),
+                new GuideTopic("firstdays", "reallife_guide_firstdays_title", FirstDaysGame.Page),
                 new GuideTopic("presets", "reallife_guide_presets_title", () => "reallife_guide_presets".GetLocalization() + "\n" + Presets.Table())
             };
             var pages = new List<GuideTopic>(128);

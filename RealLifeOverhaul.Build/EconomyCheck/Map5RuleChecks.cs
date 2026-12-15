@@ -21,6 +21,40 @@ internal static partial class Program
         Map5BusyChecks();
         Map5TagChecks();
         Map5PressChecks();
+        Map5ContactChecks();
+    }
+
+    // A shop's contact buttons (Ui/MapDock/PlaceContactRules): every case of the truth table, and the locale keys of the buttons and the notice.
+    private static void Map5ContactChecks()
+    {
+        var table = new (bool Special, bool Exists, bool Callable, PlaceContactOffer Want)[]
+        {
+            (true, false, true, PlaceContactOffer.OpenAndCall), (true, false, false, PlaceContactOffer.Open), (true, true, true, PlaceContactOffer.OpenAndCall),
+            (true, true, false, PlaceContactOffer.Open), (false, false, true, PlaceContactOffer.None), (false, false, false, PlaceContactOffer.None),
+            (false, true, true, PlaceContactOffer.OpenAndCall), (false, true, false, PlaceContactOffer.Open),
+        };
+        string wrong = null;
+        foreach (var t in table)
+        {
+            PlaceContactOffer got = PlaceContactRules.Offer(t.Special, t.Exists, t.Callable);
+            if (got != t.Want || PlaceContactRules.CanOpen(got) != (t.Want != PlaceContactOffer.None) || PlaceContactRules.CanCall(got) != (t.Want == PlaceContactOffer.OpenAndCall))
+            {
+                wrong = "special " + t.Special + ", contact " + t.Exists + ", callable " + t.Callable + " gave " + got;
+            }
+        }
+        Check(wrong == null,
+            "map contact: a shop offers Open contact when it has a contact or a special service to make one, and Call only with a call dialog (" + (wrong ?? table.Length + " cases") + ")");
+        string en = System.IO.File.ReadAllText(ModSourcePath(@"..\Locales\en.json"));
+        bool keys = true;
+        foreach (string key in new[] { "reallife_map_open_contact", "reallife_map_call", "reallife_map_contact_none" })
+        {
+            keys &= en.Contains("\"" + key + "\":");
+        }
+        Check(keys, "map contact: the buttons' and the notice's texts are in en.json");
+        string game = ModSource(@"Ui\MapDock\PlaceContactGame.cs");
+        Check(game.Contains("ContactsApp.OpenAndStartCall(contact)") && game.Contains("reg.GetOrAddBusinessContact()") && game.Contains("ShowApp(AppName.Contacts)")
+              && game.Contains("contactsLastName = contact.id") && game.Contains("contactsLastCategoryName = contact.category"),
+            "map contact: Call is the game's own OpenAndStartCall, Open the same without the call, and a missing contact is made by the game's GetOrAddBusinessContact on the press");
     }
 
     // ------------------------------------------------------------------------------------------------- counts
@@ -327,6 +361,8 @@ internal static partial class Program
         public bool PickedClear() => R("PickedClear");
         public bool PickedMore() => R("PickedMore");
         public bool PickedBizMan() => R("PickedBizMan");
+        public bool PickedContact() => R("PickedContact");
+        public bool PickedCall() => R("PickedCall");
         public bool PlaceTab(int index) => R("PlaceTab", index);
         public bool Directions() => R("Directions");
         public bool Save() => R("Save");
@@ -357,6 +393,8 @@ internal static partial class Program
         (UiMapFilters.LocateCommand, "Locate", true), (UiMapFilters.StationCommand, "Station", true), (UiMapFilters.ChoiceCommand, "Choice", true), (UiMapFilters.FooterCommand, "Footer", false),
         (UiMapFilters.PickedLocateCommand, "PickedLocate", false), (UiMapFilters.PickedDestinationCommand, "PickedDestination", false), (UiMapFilters.PickedClearCommand, "PickedClear", false),
         (UiMapFilters.PickedMoreCommand, "PickedMore", false), (UiMapFilters.PickedBizManCommand, "PickedBizMan", false), (UiMapPlace.BizManCommand, "PickedBizMan", false),
+        (UiMapFilters.PickedContactCommand, "PickedContact", false), (UiMapFilters.PickedCallCommand, "PickedCall", false), (UiMapPlace.ContactCommand, "PickedContact", false),
+        (UiMapPlace.CallCommand, "PickedCall", false),
         (UiMapPlace.TabCommand, "PlaceTab", true), (UiMapPlace.DirectionsCommand, "Directions", false), (UiMapPlace.SaveCommand, "Save", false),
         (UiMapPlace.DestinationCommand, "PlaceDestination", false), (UiMapPlace.RentCommand, "PlaceRent", false), (UiMapPlace.AllCommand, "PlaceAllReviews", false), (UiMapPlace.ReviewCommand, "PlaceReview", true),
         (UiMapChrome.OptionCommand, "RouteOption", true), (UiMapChrome.GoCommand, "Go", false), (UiMapChrome.NorthCommand, "North", false), (UiMapChrome.CentreCommand, "Centre", false),

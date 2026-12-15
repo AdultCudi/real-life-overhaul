@@ -45,6 +45,7 @@ namespace RealLifeOverhaul.Economy
                 return;
             }
             _view = view;
+            _app.SetWhy(WhyKeys, UnseenParts);
             RealLifeOverhaul.Ui.UiShell.Face(_app, def);   // the kit's face over the app, once its switch is on (Ui/Shell/UiShell.Tick)
             Badge();
         }
@@ -292,8 +293,25 @@ namespace RealLifeOverhaul.Economy
             CreditFile file = CreditLedger.File;
             if (_app != null && file != null)
             {
-                _app.SetBadge(_app.Showing ? 0 : file.UnseenMissed + (file.UnseenGrade ? 1 : 0));
+                Array.Clear(_parts, 0, _parts.Length);
+                UnseenParts(_parts);
+                _app.SetBadge(_app.Showing ? 0 : PhoneApp.Sum(_parts));
             }
+        }
+
+        private static readonly string[] WhyKeys = { "reallife_alert_finance_missed", "reallife_alert_finance_grade" };
+        private readonly int[] _parts = new int[2];
+
+        /// <summary>What the badge is made of, for the badge and for the app button's tooltip: payments missed and a new credit grade, neither yet seen.</summary>
+        private void UnseenParts(int[] n)
+        {
+            CreditFile file = CreditLedger.File;
+            if (file == null)
+            {
+                return;
+            }
+            n[0] = file.UnseenMissed;
+            n[1] = file.UnseenGrade ? 1 : 0;
         }
     }
 }

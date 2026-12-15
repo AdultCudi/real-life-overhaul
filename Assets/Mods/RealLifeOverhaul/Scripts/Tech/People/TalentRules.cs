@@ -300,6 +300,7 @@ namespace RealLifeOverhaul.Tech
             p.RaiseAsk = !CanRise(p, day) ? 0 : rating == 4 ? TalentCatalogue.ReviewRiseBp : rating == 5 ? TalentCatalogue.ReviewRiseBp * 2 : 0;
             p.AskEnd = p.RaiseAsk > 0 ? day + TalentCatalogue.AskDays : 0;
             p.ReviewDay = day + Math.Max(7, year / TalentCatalogue.ReviewsAYear);
+            p.PromoteEnd = 0;   // a fresh review opens a fresh window, also for one whose last promotion lapsed
             return rating;
         }
 
@@ -307,13 +308,49 @@ namespace RealLifeOverhaul.Tech
         public static bool CanPromote(Profile p, int day, int year, int mainPoints)
         {
             RoleDef r = p.Def;
-            return p.Rating >= TalentCatalogue.PromoteRating && p.Level < r.MostLevel && p.Level + 1 < TalentCatalogue.Levels && p.NoticeEnd == 0
+            return p.Rating >= TalentCatalogue.PromoteRating && p.Level < r.MostLevel && p.Level + 1 < TalentCatalogue.Levels && p.NoticeEnd == 0 && p.PromoteEnd >= 0
                    && day - p.LevelDay >= TalentCatalogue.Scaled(TalentCatalogue.PromoteDaysInLevel, year)
                    && mainPoints >= TalentCatalogue.LevelSkillLeast[p.Level + 1] - 5;
         }
 
+        /// <summary>True if somebody waits for the player's answer: a request for a rise, a rival's offer or an open promotion. What the Open Roles badge counts.</summary>
+        public static bool Waits(Profile p, int day, int year, int mainPoints)
+        {
+            return p.RaiseAsk > 0 || OfferOpen(p, day) || CanPromote(p, day, year, mainPoints);
+        }
+
+        /// <summary>
+        /// The day's clock on what waits for an answer, so that nothing waits for ever. A promotion seen open starts a window of
+        /// <see cref="TalentCatalogue.PromoteOpenDays"/> and lapses when it ends (true, once) until the next review; one that closed by itself
+        /// is forgotten. A request for a rise from a save that kept no end day gets one. A rival's offer and a request already end by their days.
+        /// </summary>
+        public static bool Clock(Profile p, int day, int year, int mainPoints)
+        {
+            if (p.RaiseAsk > 0 && p.AskEnd <= 0)
+            {
+                p.AskEnd = day + TalentCatalogue.AskDays;
+            }
+            if (!CanPromote(p, day, year, mainPoints))
+            {
+                p.PromoteEnd = p.PromoteEnd > 0 ? 0 : p.PromoteEnd;
+                return false;
+            }
+            if (p.PromoteEnd == 0)
+            {
+                p.PromoteEnd = day + TalentCatalogue.PromoteOpenDays;
+                return false;
+            }
+            if (day < p.PromoteEnd)
+            {
+                return false;
+            }
+            p.PromoteEnd = -1;
+            return true;
+        }
+
         public static void Promote(Profile p, int day)
         {
+            p.PromoteEnd = 0;
             p.Level = Math.Min(p.Level + 1, p.Def.MostLevel);
             p.LevelDay = day;
             p.RecognisedDay = day;
