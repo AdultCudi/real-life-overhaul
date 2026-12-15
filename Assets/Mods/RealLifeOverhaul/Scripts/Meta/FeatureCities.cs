@@ -149,6 +149,7 @@ namespace RealLifeOverhaul.Meta
             new Line("construction", CityScope.NewYork, "a construction company's works on the lots of the new district by New York's map, and its rebuilds at New York's buildings"),
             new Line("markets_extras", CityScope.AnyCity, "the market's own companies, the fund over them and the player's bank"),
             new Line("markets_builders", CityScope.AnyCity, "the market's builders and building materials; a project's hedge stands down with the construction game away from New York"),
+            new Line("uptown_heights", CityScope.NewYork, "the new district's height zones by block, by New York's map, over the game's own designs and the construction game's limits"),
             new Line("landmarks", CityScope.NewYork, "the new district's landmarks on blocks of its first block by New York's map, built through New York's construction programme"),
             new Line("schools", CityScope.NewYork, "a campus on the new district's west square by New York's map, and the city's schools in New York's districts"),
             new Line("economy_estate_duties", CityScope.AnyCity, "the player's buildings and their tenants"),

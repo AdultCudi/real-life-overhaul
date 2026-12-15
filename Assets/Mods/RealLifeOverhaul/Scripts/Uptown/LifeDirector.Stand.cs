@@ -181,7 +181,7 @@ namespace RealLifeOverhaul.Uptown
             MadeBuildings.Declare(spec);
             StandFills.Clear();
             // The streets' arrangement for this declaration alone, by the rules that arrange them all at a load (its look, its place side by side, its fillers).
-            FrontageRules.Plan(Plan, id => string.Equals(id, lot, StringComparison.Ordinal) ? spec : null, CopyGame.Catalogue, StandFills);
+            FrontageRules.Plan(Plan, id => string.Equals(id, lot, StringComparison.Ordinal) ? spec : null, CopyGame.Catalogue, StandFills, out _, true, Settings.UptownHeights);
             MadeBuilding made = director.MakeNow(spec, out why);
             if (made == null)
             {

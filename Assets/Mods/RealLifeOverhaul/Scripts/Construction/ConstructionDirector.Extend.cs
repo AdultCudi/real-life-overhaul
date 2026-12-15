@@ -26,6 +26,12 @@ namespace RealLifeOverhaul.Construction
             return PlansRules.HeightLimit(string.Empty, true, Permits());
         }
 
+        /// <summary>The storeys a lot of the band allows: the building code in force, or the height zone of its block where that is lower (a lot with no zone: the code's).</summary>
+        public static int StoreysOn(string lot)
+        {
+            return PlansRules.HeightLimit(string.Empty, true, Permits(), Zone(lot).Storeys);
+        }
+
         // ------------------------------------------------------------------ an extension
 
         /// <summary>Why the player's building at an address cannot be given more storeys now, as a text key; null when it can.</summary>
@@ -36,7 +42,7 @@ namespace RealLifeOverhaul.Construction
             {
                 return why;
             }
-            return RedevelopRules.ExtensionRoom(b.Storeys, UptownStoreys()) > 0 ? null : "reallife_bld_answer_extension_no_room";
+            return RedevelopRules.ExtensionRoom(b.Storeys, StoreysOn(b.Lot)) > 0 ? null : "reallife_bld_answer_extension_no_room";
         }
 
         /// <summary>An extension of the player's building in Uptown by a storey, its plans still to draw. Its id, or 0 with why not.</summary>
@@ -75,7 +81,7 @@ namespace RealLifeOverhaul.Construction
         /// <summary>Storeys an extension may put on its building now: up to the building code's limit in force; 0 for none.</summary>
         public int ExtensionRoomOf(ProjectFile p)
         {
-            return p != null && Standing(p.Street, p.Number, out StandingView b) ? RedevelopRules.ExtensionRoom(b.Storeys, UptownStoreys()) : 0;
+            return p != null && Standing(p.Street, p.Number, out StandingView b) ? RedevelopRules.ExtensionRoom(b.Storeys, StoreysOn(b.Lot)) : 0;
         }
 
         /// <summary>The storeys an extension puts on top, chosen before its plans are asked for. Returns a text key, or null when set.</summary>
@@ -89,7 +95,7 @@ namespace RealLifeOverhaul.Construction
             {
                 return "reallife_bld_answer_not_district";
             }
-            if (added < 1 || added > RedevelopRules.ExtensionRoom(b.Storeys, UptownStoreys()))
+            if (added < 1 || added > RedevelopRules.ExtensionRoom(b.Storeys, StoreysOn(b.Lot)))
             {
                 return "reallife_bld_answer_extension_no_room";
             }

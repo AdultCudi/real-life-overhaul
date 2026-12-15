@@ -16,10 +16,22 @@ namespace RealLifeOverhaul.Construction
         /// <summary>Where the building code stands: the permits policy in force, -1 (strict), 0 (as the city came) or 1 (fast-track).</summary>
         public static int Code => Permits();
 
-        /// <summary>The storeys a project's district allows under the code in force.</summary>
+        /// <summary>
+        /// The storeys a project's ground allows under the code in force: its district's, or the height zone of the block it stands in
+        /// where that is lower (Uptown's HeightRules, through the LotStoreys bridge). Plans the council has granted keep the floors they were
+        /// granted for, whatever zone or code has come since.
+        /// </summary>
         public static int HeightLimitOf(ProjectFile p)
         {
-            return PlansRules.HeightLimit(p.District, !string.IsNullOrEmpty(p.Lot), Permits());
+            bool band = !string.IsNullOrEmpty(p.Lot);
+            return PlansRules.HeightLimit(p.District, band, Permits(), band ? Zone(p.Lot).Storeys : 0, p.Planning == PlanningState.Granted, p.Storeys);
+        }
+
+        /// <summary>The words that name a lot's height zone and its limit on the Land page and the hover card, or null where the lot has no zone.</summary>
+        public static string ZoneWords(string lot)
+        {
+            ZoneView zone = Zone(lot);
+            return zone.Storeys > 0 ? ConstructionText.Fill("reallife_bld_value_zone", "tier", ConstructionText.T(zone.NameKey), "storeys", ConstructionText.N(StoreysOn(lot))) : null;
         }
 
         /// <summary>True while the player has an interest in the building code: a construction company, or land in the new district.</summary>

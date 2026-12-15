@@ -112,9 +112,10 @@ internal static partial class Program
 
     // ---------------------------------------------------------------- the real plan
 
-    private static void UptownFrontPlan(List<DesignEntry> designs)
+    // The declarations of the plan's lots built from the first day, as the load declares them: each lot's structure picked by its id, the other structures
+    // it may take, and its look as the plan's class has it (FrontageRules.Plan then gives each its design).
+    private static Dictionary<string, MadeSpec> UptownFrontSpecs(List<BuildingsLot> plan)
     {
-        List<BuildingsLot> plan = UptownRealPlan();
         List<int> built = BuildingsRules.Built(plan, LandmarkRules.OwnBlock, 0f, 1f, new List<int>());
         HashSet<string> leased = UptownIds(plan, BuildingsRules.Leased(plan, new List<int>()));
         var specs = new Dictionary<string, MadeSpec>(StringComparer.Ordinal);
@@ -141,9 +142,23 @@ internal static partial class Program
                 Lots = new[] { new MadeLot(lot.X, lot.Z, lot.Facing, lot.Width, lot.Depth) }, Others = others, Design = BuildingsRules.LookOf(lot.Class)
             };
         }
+        return specs;
+    }
+
+    private static void UptownFrontPlan(List<DesignEntry> designs)
+    {
+        UptownFrontPlan(designs, false);
+    }
+
+    // The real plan laid out; with zones on, as the load lays it with the option "Uptown building heights" on (HeightRules), every line then says so.
+    private static void UptownFrontPlan(List<DesignEntry> designs, bool zones)
+    {
+        List<BuildingsLot> plan = UptownRealPlan();
+        void Say(bool ok, string what) => Check(ok, zones ? "height zones on, " + what : what);
+        Dictionary<string, MadeSpec> specs = UptownFrontSpecs(plan);
         var fills = new List<FrontFill>();
         var watch = System.Diagnostics.Stopwatch.StartNew();
-        int placed = FrontageRules.Plan(plan, id => specs.TryGetValue(id, out MadeSpec s) ? s : null, designs, fills, out int filled);
+        int placed = FrontageRules.Plan(plan, id => specs.TryGetValue(id, out MadeSpec s) ? s : null, designs, fills, out int filled, true, zones);
         double ms = watch.Elapsed.TotalMilliseconds;
         int back = fills.FindAll(f => f.Back).Count, front = fills.Count - back;
 
@@ -180,7 +195,7 @@ internal static partial class Program
         {
             Add(BlockAt(f.Lot.X, f.Lot.Z), designs[f.Design], f.Lot, !f.Back);
         }
-        Check(placed == specs.Count && named == specs.Count && placed > 400,
+        Say(placed == specs.Count && named == specs.Count && placed > 400,
             "uptown front: all " + placed + " of the band's built lots are laid out along their streets, each with a design by name that the made buildings' engine takes ("
             + named + ")");
 
@@ -221,7 +236,7 @@ internal static partial class Program
         }
         // (A warehouse wears only a look whose garage doors a car reaches from the street, GateRules.Serves: of the real plan's 35, a dozen
         // leave 3 to 5 m of their spaces where a wider look would have filled them, so the bound is a twelfth of the buildings, not a fifteenth.)
-        Check(filled >= placed * 9 / 10 && leftOver <= placed / 12,
+        Say(filled >= placed * 9 / 10 && leftOver <= placed / 12,
             "uptown spaces: " + filled + " of the " + placed + " buildings wear a look that fills their spaces (" + lookCounts[0] + " their own size and version's, " + lookCounts[1]
             + " their size's, " + lookCounts[2] + " another size's); " + leftOver + " leave more than " + SpacesRules.FillSliver + " m of their spaces, the most "
             + worstLeft.ToString("F1") + " m (" + worstLot + ")");
@@ -242,7 +257,7 @@ internal static partial class Program
                 }
             }
         }
-        Check(overlaps == 0 && outside == 0, "uptown front: no building or filler stands over another (" + overlaps + "), none outside its block (" + outside + ")");
+        Say(overlaps == 0 && outside == 0, "uptown front: no building or filler stands over another (" + overlaps + "), none outside its block (" + outside + ")");
 
         // Along every strip: the pieces' fronts against the built lots' frontage, and every gap inside a run of built lots a sliver.
         float frontage = 0f, covered = 0f, widestGap = 0f;
@@ -278,7 +293,7 @@ internal static partial class Program
             }
         }
         // (The same dozen warehouses leave the few wider gaps there are: a ninth of the buildings at most, under a space each.)
-        Check(widestGap < SpacesRules.SpaceWidth && wideGaps <= placed / 9 && covered / frontage >= 0.95f,
+        Say(widestGap < SpacesRules.SpaceWidth && wideGaps <= placed / 9 && covered / frontage >= 0.95f,
             "uptown front: the built lots' frontage is " + (100f * covered / frontage).ToString("F0") + "% buildings and fillers side by side; along the streets " + wideGaps
             + " gaps are wider than " + SliverMost + " m (beside a building whose look leaves part of its spaces), the widest " + widestGap.ToString("F1") + " m, under a space");
 
@@ -307,14 +322,14 @@ internal static partial class Program
         }
         shares.Sort();
         float median = shares[shares.Count / 2];
-        Check(median >= ManhattanEdges, "uptown front: the band's blocks are built along " + (100f * median).ToString("F0") + "% of their edges (the median of " + shares.Count
+        Say(median >= ManhattanEdges, "uptown front: the band's blocks are built along " + (100f * median).ToString("F0") + "% of their edges (the median of " + shares.Count
               + " blocks beyond the first, its open lots among them), Manhattan's own " + (100f * ManhattanEdges).ToString("F0") + "%, the first dense plan's 62%");
-        Check(under / ground >= 0.55f, "uptown front: buildings and fillers stand on " + (100f * under / ground).ToString("F0") + "% of those blocks' ground, their interiors with them ("
+        Say(under / ground >= 0.55f, "uptown front: buildings and fillers stand on " + (100f * under / ground).ToString("F0") + "% of those blocks' ground, their interiors with them ("
               + back + " second rows behind buildings)");
 
         // What it costs at a load: the layout here, and the copies, at the 0.6 ms a made building took on the owner's load of 24 Oct.
         double load = (placed + fills.Count) * 0.6;
-        Check(ms < 200.0 && load < placed * NewBuildingsRules.MostMakeMs,
+        Say(ms < 200.0 && load < placed * NewBuildingsRules.MostMakeMs,
             "uptown front: the layout takes " + ms.ToString("F0") + " ms; " + placed + " buildings and " + front + " + " + back + " fillers are about " + (load / 1000.0).ToString("F1")
             + " s of copies behind the loading screen (wanted under " + (placed * NewBuildingsRules.MostMakeMs / 1000.0).ToString("F1") + " s)");
     }

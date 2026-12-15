@@ -31,8 +31,9 @@ namespace RealLifeOverhaul.Uptown
             {
                 SpecById[Declared[i].Id] = Declared[i];
             }
-            int placed = FrontageRules.Plan(Plan, id => SpecById.TryGetValue(id, out MadeSpec spec) ? spec : null, designs, Fills);
-            int south = SouthRules.Plan(designs, Fills);   // the row of buildings along 1st Avenue's continuations' south pavements, where the backdrop's boxes stood
+            bool zones = Settings.UptownHeights;   // each block's looks keep to its height zone (HeightRules); off, the pick as it was
+            int placed = FrontageRules.Plan(Plan, id => SpecById.TryGetValue(id, out MadeSpec spec) ? spec : null, designs, Fills, out _, true, zones);
+            int south = SouthRules.Plan(designs, Fills, zones);   // the row of buildings along 1st Avenue's continuations' south pavements, where the backdrop's boxes stood
             int back = 0;
             for (int i = 0; i < Fills.Count; i++)
             {

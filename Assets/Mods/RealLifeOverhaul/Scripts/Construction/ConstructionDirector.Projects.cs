@@ -538,7 +538,7 @@ namespace RealLifeOverhaul.Construction
             int code = Permits();   // the building code the elected government has in force
             exitsNeeded = PlansRules.ExitsNeeded(p.Storeys, p.Area);
             parkingNeeded = PlansRules.ParkingNeeded(p.Use, p.Area, code);
-            limit = PlansRules.HeightLimit(p.District, !string.IsNullOrEmpty(p.Lot), code);
+            limit = HeightLimitOf(p);   // the district's code, or the height zone of the lot's block where that is lower; plans already granted keep their floors
             if (VarianceCovers(p))
             {
                 limit = Math.Max(limit, p.Storeys);   // a variance the council granted stands for the floors it was asked for

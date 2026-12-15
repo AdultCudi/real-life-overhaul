@@ -42,11 +42,15 @@ namespace RealLifeOverhaul.Uptown
             public float Depth;     // m: the lot's depth, a design leaves a yard when it is this much shallower than BackLeast
             public bool Gates;      // a warehouse's lot: only a look whose garage doors all look out on its street (GateRules.Serves), so a vehicle drives in from it
             public ICollection<DesignEntry> Blocked;   // and not one of these, which have fewer doors than its structure has vehicle slots or whose doors would have their mouth over a bus stop
+            public float Cap;       // m: no look taller than this (its block's height zone, HeightRules); 0 for none, the pick as it was before the zones
 
-            /// <summary>True when the design may be this lot's look: any, but for a warehouse's, whose doors must lead in from the street, one for each slot, clear of a bus stop.</summary>
+            /// <summary>
+            /// True when the design may be this lot's look: none taller than the cap where there is one, and for a warehouse's any whose doors lead in from the street,
+            /// one for each slot, clear of a bus stop.
+            /// </summary>
             public bool Takes(DesignEntry d)
             {
-                return !Gates || (GateRules.Serves(d) && (Blocked == null || !Blocked.Contains(d)));
+                return (Cap <= 0f || d.Height <= Cap) && (!Gates || (GateRules.Serves(d) && (Blocked == null || !Blocked.Contains(d))));
             }
 
             /// <summary>The same wants for a piece that is no warehouse (a filler beside or behind one: its look alone, its doors shut).</summary>
@@ -85,6 +89,19 @@ namespace RealLifeOverhaul.Uptown
 
         /// <summary>As above, a design with a finished side where the lot's ends are open picked first when <paramref name="want"/> asks for it.</summary>
         public static int Choose(IList<DesignEntry> designs, string size, string type, float width, float depth, string id, Want want)
+        {
+            // Under the want's cap; where none fits, under a softer one (HeightRules.Relax), so a lot is never left unbuilt for want of a low design.
+            int pick = -1;
+            for (int pass = 0; pick < 0 && pass < HeightRules.Passes(want.Cap); pass++)
+            {
+                Want softer = want;
+                softer.Cap = HeightRules.Relax(want.Cap, pass);
+                pick = ChooseAt(designs, size, type, width, depth, id, softer);
+            }
+            return pick;
+        }
+
+        private static int ChooseAt(IList<DesignEntry> designs, string size, string type, float width, float depth, string id, Want want)
         {
             int pick = ChooseOf(designs, size, type, width, depth, id, want, want.Sides && want.Ends.Any);
             return pick >= 0 || !want.Sides || !want.Ends.Any ? pick : ChooseOf(designs, size, type, width, depth, id, want, false);
@@ -180,6 +197,18 @@ namespace RealLifeOverhaul.Uptown
         /// <summary>As above, a design with a finished side where the filler's ends are open picked first when <paramref name="want"/> asks for it.</summary>
         public static int Filler(IList<DesignEntry> designs, float most, float depth, string key, Want want)
         {
+            int pick = -1;
+            for (int pass = 0; pick < 0 && pass < HeightRules.Passes(want.Cap); pass++)
+            {
+                Want softer = want;
+                softer.Cap = HeightRules.Relax(want.Cap, pass);
+                pick = FillerAt(designs, most, depth, key, softer);
+            }
+            return pick;
+        }
+
+        private static int FillerAt(IList<DesignEntry> designs, float most, float depth, string key, Want want)
+        {
             int pick = FillerOf(designs, most, depth, key, want, want.Sides && want.Ends.Any);
             return pick >= 0 || !want.Sides || !want.Ends.Any ? pick : FillerOf(designs, most, depth, key, want, false);
         }
@@ -238,6 +267,18 @@ namespace RealLifeOverhaul.Uptown
         /// yard behind) are looked through first, tier by tier, then those that please it less.
         /// </summary>
         public static int Look(IList<DesignEntry> designs, string size, int version, string type, float width, float depth, string id, Want want)
+        {
+            int pick = -1;
+            for (int pass = 0; pick < 0 && pass < HeightRules.Passes(want.Cap); pass++)
+            {
+                Want softer = want;
+                softer.Cap = HeightRules.Relax(want.Cap, pass);
+                pick = LookAt(designs, size, version, type, width, depth, id, softer);
+            }
+            return pick;
+        }
+
+        private static int LookAt(IList<DesignEntry> designs, string size, int version, string type, float width, float depth, string id, Want want)
         {
             if (designs == null || string.IsNullOrEmpty(size))
             {
@@ -314,13 +355,13 @@ namespace RealLifeOverhaul.Uptown
         /// </summary>
         public static int Plan(IList<BuildingsLot> lots, Func<string, MadeSpec> specOf, IList<DesignEntry> designs, List<FrontFill> fills)
         {
-            return Plan(lots, specOf, designs, fills, out int _, true);
+            return Plan(lots, specOf, designs, fills, out int _, true, false);
         }
 
         /// <summary>As above, with how many buildings wear a look that fills their spaces.</summary>
         public static int Plan(IList<BuildingsLot> lots, Func<string, MadeSpec> specOf, IList<DesignEntry> designs, List<FrontFill> fills, out int filled)
         {
-            return Plan(lots, specOf, designs, fills, out filled, true);
+            return Plan(lots, specOf, designs, fills, out filled, true, false);
         }
 
         /// <summary>
@@ -328,6 +369,15 @@ namespace RealLifeOverhaul.Uptown
         /// never looks at the ends of its lot that are open or at the yard it leaves.
         /// </summary>
         public static int Plan(IList<BuildingsLot> lots, Func<string, MadeSpec> specOf, IList<DesignEntry> designs, List<FrontFill> fills, out int filled, bool sides)
+        {
+            return Plan(lots, specOf, designs, fills, out filled, sides, false);
+        }
+
+        /// <summary>
+        /// As above; with <paramref name="zones"/> on, every look and filler of a lot keeps to the height of its block's zone (HeightRules.CapOfBlock, softened
+        /// where no design is that low); off, the pick as it was before the zones (the option "Uptown building heights" off).
+        /// </summary>
+        public static int Plan(IList<BuildingsLot> lots, Func<string, MadeSpec> specOf, IList<DesignEntry> designs, List<FrontFill> fills, out int filled, bool sides, bool zones)
         {
             fills.Clear();
             filled = 0;
@@ -354,7 +404,7 @@ namespace RealLifeOverhaul.Uptown
                 var want = new Want
                 {
                     Ends = ends.TryGetValue(lot.Id, out LotEnds open) ? open : default, Facing = lot.Facing, Sides = sides, Depth = lot.Depth,
-                    Gates = spec.Type == GateRules.WarehouseType
+                    Gates = spec.Type == GateRules.WarehouseType, Cap = zones ? HeightRules.CapOfBlock(lot.Block) : 0f
                 };
                 float along = Middle(lot);
                 if (want.Gates)
@@ -383,7 +433,7 @@ namespace RealLifeOverhaul.Uptown
                 }
                 float across = Across(designs[pick]), start = along - lot.Width * 0.5f, left = lot.Width - across;
                 // The filler beside the building stands at the lot's higher end: that end is the filler's to show.
-                var beside = new Want { Ends = new LotEnds { High = want.Ends.High, HighRoad = want.Ends.HighRoad }, Facing = lot.Facing, Sides = sides, Depth = lot.Depth };
+                var beside = new Want { Ends = new LotEnds { High = want.Ends.High, HighRoad = want.Ends.HighRoad }, Facing = lot.Facing, Sides = sides, Depth = lot.Depth, Cap = want.Cap };
                 int filler = left >= SliverMost ? Filler(designs, left, lot.Depth, lot.Id + "|beside", beside) : -1;
                 float own = filler >= 0 ? lot.Width - (Across(designs[filler]) + FillerSpare) : lot.Width;   // the filler's slot, the rest the building's
                 float ownMiddle = start + own * 0.5f;
@@ -442,6 +492,18 @@ namespace RealLifeOverhaul.Uptown
         // Where no design of its own size fits its spaces: the widest of any size with as many ways in that does, one picked by
         // its id among those within FrontShare, and only one the engine takes by its name for this size.
         private static int Widest(IList<DesignEntry> designs, MadeSpec spec, BuildingsLot lot, Want want)
+        {
+            int pick = -1;
+            for (int pass = 0; pick < 0 && pass < HeightRules.Passes(want.Cap); pass++)
+            {
+                Want softer = want;
+                softer.Cap = HeightRules.Relax(want.Cap, pass);
+                pick = WidestAt(designs, spec, lot, softer);
+            }
+            return pick;
+        }
+
+        private static int WidestAt(IList<DesignEntry> designs, MadeSpec spec, BuildingsLot lot, Want want)
         {
             int pick = WidestOf(designs, spec, lot, want, want.Sides && want.Ends.Any);
             return pick >= 0 || !want.Sides || !want.Ends.Any ? pick : WidestOf(designs, spec, lot, want, false);
@@ -541,7 +603,7 @@ namespace RealLifeOverhaul.Uptown
             bool alongX = Math.Abs(Math.Cos(lot.Facing * Math.PI / 180.0)) > 0.5;
             bool toHigh = high && (!low || (NewBuildingsRules.Hash(lot.Id + "|yard") & 1u) == 0u || want.Ends.HighRoad && !want.Ends.LowRoad);
             float turned = toHigh ? (alongX ? 90f : 0f) : (alongX ? 270f : 180f);
-            var asked = new Want { Ends = default, Facing = turned, Sides = false, Depth = width };
+            var asked = new Want { Ends = default, Facing = turned, Sides = false, Depth = width, Cap = want.Cap };
             int pick = Filler(designs, behind, width, lot.Id + "|yard", asked);
             if (pick < 0)
             {

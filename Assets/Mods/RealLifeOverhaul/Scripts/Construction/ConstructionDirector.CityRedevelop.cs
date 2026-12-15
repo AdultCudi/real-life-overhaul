@@ -144,7 +144,6 @@ namespace RealLifeOverhaul.Construction
         {
             into.Clear();
             _ranked.Clear();
-            int limit = UptownStoreys();
             for (int i = 0; i < _standing.Count && i < 0xFFFF; i++)
             {
                 StandingView b = _standing[i];
@@ -161,7 +160,7 @@ namespace RealLifeOverhaul.Construction
                     case CityMove.Split when !over:
                     case CityMove.Convert when trading:
                         continue;
-                    case CityMove.Extend when RedevelopRules.ExtensionRoom(b.Storeys, limit) <= 0:
+                    case CityMove.Extend when RedevelopRules.ExtensionRoom(b.Storeys, StoreysOn(b.Lot)) <= 0:
                         continue;
                 }
                 if (move == CityMove.Convert)
@@ -226,7 +225,7 @@ namespace RealLifeOverhaul.Construction
             }
             if (move == CityMove.Extend)
             {
-                int room = RedevelopRules.ExtensionRoom(b.Storeys, UptownStoreys());
+                int room = RedevelopRules.ExtensionRoom(b.Storeys, StoreysOn(b.Lot));
                 r.Storeys = Math.Max(1, b.Storeys) + 1 + RedevelopRules.PickOf(_state.Seed, day, 0x51, Math.Min(3, room));   // one to three storeys, within the code
             }
             else if (move == CityMove.Convert)
@@ -237,7 +236,7 @@ namespace RealLifeOverhaul.Construction
             r.Rival = DevelopmentRules.Rival(b.Lot, r.Use);
             if (move == CityMove.Extend)
             {
-                CityVariance(r, UptownStoreys(), day);   // a builder at the top of the code may ask the council for a floor more
+                CityVariance(r, StoreysOn(b.Lot), day);   // a builder at the top of the code may ask the council for a floor more
             }
             Holdings(_holdings);
             if (_holdings.Count > 0 && RedevelopRules.ByHolding(_state.Seed, day))

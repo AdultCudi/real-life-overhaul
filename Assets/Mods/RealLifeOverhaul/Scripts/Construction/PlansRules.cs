@@ -312,6 +312,27 @@ namespace RealLifeOverhaul.Construction
             return Math.Max(1, limit * CivicCatalogue.HeightPermille(permits) / 1000);
         }
 
+        /// <summary>
+        /// The storeys a lot of the band allows: the district's limit under the permits policy, or the height zone of the lot's block
+        /// (<paramref name="zone"/>, the storeys HeightRules gives it, 0 for none) where that is lower. The code's own limit still wins
+        /// under strict permits, and a council's variance still lifts either.
+        /// </summary>
+        public static int HeightLimit(string district, bool uptown, int permits, int zone)
+        {
+            int limit = HeightLimit(district, uptown, permits);
+            return uptown && zone > 0 ? Math.Min(limit, zone) : limit;
+        }
+
+        /// <summary>
+        /// The storeys a project's plans are held to: <see cref="HeightLimit(string, bool, int, int)"/>, but where the council has already granted the plans
+        /// (<paramref name="granted"/>) they keep the floors they were granted for, up to what the district's code alone would have allowed, whatever zone has come since.
+        /// </summary>
+        public static int HeightLimit(string district, bool uptown, int permits, int zone, bool granted, int storeys)
+        {
+            int limit = HeightLimit(district, uptown, permits, zone);
+            return granted ? Math.Max(limit, Math.Min(storeys, HeightLimit(district, uptown, permits))) : limit;
+        }
+
         /// <summary>True when the plans need an engineer's sign off: a tall frame, or work on a standing one (a rebuild, floors put on top of it).</summary>
         public static bool NeedsEngineer(int storeys, ProjectKind kind)
         {

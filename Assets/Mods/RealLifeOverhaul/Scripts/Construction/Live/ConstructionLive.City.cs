@@ -207,6 +207,7 @@ namespace RealLifeOverhaul.Construction
             }
             box.Title(Director.LotWords(l.Id));
             box.Row("reallife_bld_row_zoned", ConstructionText.ZonesWords(Director.ZonesNow(l)));
+            ZoneRow(box, l.Id);
             box.Line(ConstructionText.T("reallife_bld_land_zone_heard", "use", ConstructionText.ZonesWords(l.ZoneAsk), "day", ConstructionText.Day(l.ZoneDay)), CellTone.Plain);
             box.Note(ConstructionText.T("reallife_bld_city_zoning_note"));
             BackButton(box);
