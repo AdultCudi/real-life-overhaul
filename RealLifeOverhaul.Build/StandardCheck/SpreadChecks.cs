@@ -142,7 +142,11 @@ internal static partial class Program
         ("Jobs/Kinds/LeadJob.cs", "PutStaff", new[] { "Ctx.Cast.ReadyAs(seed, female, false)" }, new string[0],
             "each of a lead's team is put out only when their look is on the shelf or may be built: the two were two mesh merges in the shift's first frame"),
         ("Jobs/Kinds/LeadJob.cs", "NextStaff", new[] { "PutStaff(i);" }, new string[0],
-            "whoever of the team waited for their look is put out on a later tick")
+            "whoever of the team waited for their look is put out on a later tick"),
+        ("Character/PersonDoubles.cs", "Tick", new[] { "!UI.UiFader.isFading", "!SceneFinds.Covered" }, new[] { "Step(", "Hidden" },
+            "a detailed body is copied and dressed behind a black screen at full strength, never in play, in a fade or behind a pause's menu: each takes tens of milliseconds"),
+        ("Character/PersonDoubles.cs", "Covered", new[] { "_spread.TotalMs >= PersonDoubleRules.MostBlackMs", "Step(PersonDoubleRules.MostBlackMs);" }, new[] { "while (", "for (" },
+            "one of them a frame, and a quarter of a second of them behind one black screen at most")
     };
 
     private static void SpreadChecks()

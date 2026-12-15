@@ -51,6 +51,7 @@ internal static partial class Program
         Hitch();
         Hair();
         HairWearersChecks();
+        PersonDoubles();   // the people the player knows in the detailed model up close: who, from how far, a step behind a black screen, and its sources (PersonDoubleCheck.cs)
         Solid();
         Crew(Array.IndexOf(args, "--crew") >= 0);
         CarExit();
