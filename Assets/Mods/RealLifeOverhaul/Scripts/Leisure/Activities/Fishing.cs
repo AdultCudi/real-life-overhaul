@@ -91,9 +91,9 @@ namespace RealLifeOverhaul.Leisure
                 refusalKey = "reallife_leisure_no_clips";
                 return false;
             }
-            if (!LeisureMoney.CanPay(Bait))
+            if (!LeisureMoney.CanPay(Bait, "reallife_transaction_fishing_bait"))
             {
-                refusalKey = "reallife_leisure_no_money";
+                refusalKey = RealLifeOverhaul.Economy.Pocket.Active && LeisureMoney.CanPay(Bait) ? "reallife_pocket_no_cash_on_you" : "reallife_leisure_no_money";
                 return false;
             }
             Ctx.Body.Hold();

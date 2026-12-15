@@ -66,6 +66,7 @@ namespace RealLifeOverhaul.Meta
             new Line("ventures", CityScope.AnyCity, "investors in the player's businesses"),
             new Line("markets", CityScope.AnyCity, "the mod's own stock market"),
             new Line("economy_banks", CityScope.AnyCity, "the Banks app"),
+            new Line("economy_pocket", CityScope.AnyCity, "the cash a player carries, a part of the account whatever the city"),
             new Line("economy_company", CityScope.AnyCity, "the player's businesses"),
             new Line("economy_rota", CityScope.AnyCity, "the player's staff"),
             new Line("economy_managers", CityScope.AnyCity, "the player's managers, by the game's own districts"),

@@ -123,6 +123,15 @@ namespace RealLifeOverhaul.Leisure
             return SaveGameManager.Current != null && SaveGameManager.Current.Money >= amount;
         }
 
+        /// <summary>
+        /// Whether a charge under this booking key can be paid: the wallet holds it, and for a cash-only key (a chess stake, fishing bait, with Cash and
+        /// ATMs on) the pocket does too. Silent: the caller says its own refusal.
+        /// </summary>
+        public static bool CanPay(int amount, string transactionKey)
+        {
+            return CanPay(amount) && RealLifeOverhaul.Economy.Pocket.Holds(amount, transactionKey);
+        }
+
         /// <summary>Takes the money if the player has it; false, with nothing taken, if not.</summary>
         public static bool Charge(int amount, string transactionKey)
         {

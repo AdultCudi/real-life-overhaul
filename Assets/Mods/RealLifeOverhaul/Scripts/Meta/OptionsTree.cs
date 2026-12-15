@@ -406,6 +406,7 @@ namespace RealLifeOverhaul.Meta
                     .Also("start_debt", "student loan debt degree university hard hardcore new game start owe owing repay")
                     .Also("start_debt_degree", "student loan debt diploma bachelor master mba degree study course amount"),
                 S("banks").For("economy_banks").Need("economy").Opts("economy_banks").Also("bank app current account statement card loan apply"),
+                S("pocket").For("economy_pocket").Need("economy").Opts("economy_pocket").Also("cash atm withdraw deposit pocket wallet cash machine carry carried thief mugging coffee"),
                 S("cityeco").For("economy_city").Need("economy").Main("economy_city").Opts("economy_city_level", "economy_rate_ahead").Also("prices rates boom recession inflation"),
                 S("econapp").For("economy_app").Need("economy").Main("economy_app").Opts("economy_app_look")
                     .Also("economy app dashboard dashboards chart charts trend trends insight insights advice verdict jobs districts markets finances dark light theme look"),

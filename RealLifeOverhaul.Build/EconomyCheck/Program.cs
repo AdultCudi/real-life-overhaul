@@ -1121,6 +1121,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--pocket")
+        {
+            PocketChecks();   // (cash on you: the pocket, its hook in BizBooks, the machine's rules, the thieves' take and the save's line alone, while working on them: PocketChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--startup-money")
         {
             StartupMoneyChecks();   // (the firm account, the investor floor, the board and the courts alone, while working on them: StartupMoneyChecks.cs)
@@ -2189,6 +2195,7 @@ internal static partial class Program
         Segments();   // who an AI model is sold to: the choice at the start and the re-launch's cost, work, days, save and both interfaces (SegmentChecks.cs)
         AiTraining();   // a lab's own AI racks train its models first, a cloud or not, and set how fast; rented compute tops up to 200 a day; rival labs alike (AiTrainingChecks.cs)
         Ventures2();
+        PocketChecks();   // cash on you: the pocket against the wallet, the hook around every booking, the thieves' take and the save's line (PocketChecks.cs)
         StartupMoneyChecks();
         StartupTermsChecks();
         StartupFoundingChecks();

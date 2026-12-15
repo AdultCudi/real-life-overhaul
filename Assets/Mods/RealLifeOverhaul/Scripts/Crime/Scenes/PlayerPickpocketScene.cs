@@ -12,7 +12,7 @@ namespace RealLifeOverhaul
     internal sealed class PlayerPickpocketScene : CrimeScene
     {
         private const int Approach = 0, Chase = 1, Unnoticed = 2, Caught = 3;
-        internal const float Share = 0.06f;   // of the cash carried
+        internal const float Share = 0.06f;   // of the cash carried (three times that of the pocket while Cash and ATMs is on)
         internal const int Least = 10;        // dollars at the start's prices
         internal const int Most = 250;        // dollars at the start's prices
         private const float GrabReach = 1.5f;     // metres
@@ -116,7 +116,7 @@ namespace RealLifeOverhaul
         private void Lift(float now, Vector3 player)
         {
             First.Gesture(Reach);
-            _taken = Crime.Rob(Share, Least, Most, "reallife_transaction_pickpocket");
+            _taken = Crime.Rob(Share, Least, Most, "reallife_transaction_pickpocket", carried: true);
             _liftedAt = now;
             if (_taken <= 0)
             {

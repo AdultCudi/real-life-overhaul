@@ -419,7 +419,15 @@ namespace RealLifeOverhaul.Economy
             {
                 box.Section("reallife_ibox_sec_now");
                 box.Row("reallife_bank_balance", FinanceText.Money(save.Money), save.Money < 0f ? CellTone.Red : CellTone.Plain);
-                box.Note(FinanceText.T("reallife_bank_current_here"));
+                PocketReadout pocket = Pocket.Read();
+                if (pocket.Active)
+                {
+                    PocketRows(box, pocket);
+                }
+                else
+                {
+                    box.Note(FinanceText.T("reallife_bank_current_here"));
+                }
             }
             else
             {
@@ -429,6 +437,31 @@ namespace RealLifeOverhaul.Economy
             Statement(box, save.Day);
             Meta.Guide.Point(box, GuideTitle);
         }
+
+        // Cash on you (Economy/Pocket): the account's three parts and the last cash movements, only with the layer on. The wallet is one number; these say how much of it is carried.
+        private static void PocketRows(InfoBox box, PocketReadout pocket)
+        {
+            box.Note(FinanceText.T("reallife_pocket_account_here"));
+            box.Row("reallife_pocket_row_pocket", FinanceText.Money(pocket.Pocket));
+            box.Row("reallife_pocket_row_free", FinanceText.Money(pocket.Free));
+            if (pocket.Held > 0L)
+            {
+                box.Row("reallife_pocket_row_held", FinanceText.Money(pocket.Held));
+            }
+            PocketState state = Pocket.State;
+            if (state == null || state.Moves.Count == 0)
+            {
+                return;
+            }
+            box.Headline("reallife_pocket_moves");
+            for (int i = state.Moves.Count - 1, shown = 0; i >= 0 && shown < PocketMovesShown; i--, shown++)
+            {
+                PocketMove m = state.Moves[i];
+                box.RowWords(PocketText.MoveLine(m), FinanceText.Money(m.Amount));
+            }
+        }
+
+        private const int PocketMovesShown = 6;   // the newest cash movements the page lists
 
         private void OverdraftLines(InfoBox box)
         {
