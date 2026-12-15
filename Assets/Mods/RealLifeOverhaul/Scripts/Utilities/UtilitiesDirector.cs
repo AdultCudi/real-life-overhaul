@@ -280,6 +280,11 @@ namespace RealLifeOverhaul.Utilities
             {
                 _state.Seed = UnityEngine.Random.Range(1, int.MaxValue);   // the internet's outages and prices are drawn from it, the same on every reload
             }
+            if (_state.LineSince == 0)
+            {
+                _state.LineSince = today;   // the rival line providers begin with their small footprint on the day this save first meets them, and lay more from there
+            }
+            _lineSeen = today;   // a load tells no news of fibre laid
             _loaded = true;
             _hour = save.Hour;
             _office = new UtilitiesOffice(Logger);
@@ -321,6 +326,8 @@ namespace RealLifeOverhaul.Utilities
             _save = null;
             _state = null;
             _graceSeen = -1;
+            _lineSeen = -1;
+            _lineCities.Clear();
             BroadbandRules.Apply(null, 0);   // no company of this save's is a provider of the next one
             _places.Clear();
             _toldClosed.Clear();   // told again in the next save: its places are other ones, the same addresses
@@ -473,6 +480,7 @@ namespace RealLifeOverhaul.Utilities
             int level = Prices.Level;
             Sync(today, false);
             _company.Morning(today);
+            LineDigs(today);
             int from = Math.Max(_state.LastDay + 1, today - CatchUpDays);
             int bills = 0, billed = 0;
             for (int d = from; d < today; d++)

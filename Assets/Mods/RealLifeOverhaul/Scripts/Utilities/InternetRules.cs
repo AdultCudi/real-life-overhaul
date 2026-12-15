@@ -36,6 +36,11 @@ namespace RealLifeOverhaul.Utilities
             {
                 return InternetCatalogue.OwnLine.Districts.Length > 0 ? InternetCatalogue.OwnLine : null;   // the company's own, where its network is open (not once it is sold)
             }
+            if (provider >= InternetCatalogue.ChallengerFirst && provider < InternetCatalogue.OwnLineIndex)
+            {
+                return provider == InternetCatalogue.ChallengerFirst ? InternetCatalogue.LineFibreway : provider == InternetCatalogue.ChallengerFirst + 1
+                    ? InternetCatalogue.LineWirecastle : InternetCatalogue.LineSignalhill;   // a rival line provider: where it reaches is the save's (LineProviderRules.Reaches), never this table's
+            }
             return provider == InternetCatalogue.OwnIndex && OwnReaches ? InternetCatalogue.Own : null;
         }
 
@@ -58,7 +63,10 @@ namespace RealLifeOverhaul.Utilities
             return !CityDistricts.Known(district) && InternetCatalogue.ReachesNewDistricts(p);   // a district a free update adds
         }
 
-        /// <summary>A plan's price a month now, cents: home or business, contract or not, at the provider's month and today's prices.</summary>
+        /// <summary>
+        /// A plan's price a month now, cents: home or business, contract or not, at the provider's month and today's prices. For a rival line provider the month is the quote, thousandths of
+        /// the carriers' list (<see cref="LineProviderRules.Share"/>), as a plan's is thousandths of its provider's list.
+        /// </summary>
         public static int MonthCents(int provider, int plan, bool business, bool contract, int level, int promo)
         {
             Provider p = Get(provider);
@@ -68,7 +76,7 @@ namespace RealLifeOverhaul.Utilities
             }
             if (InternetCatalogue.IsLine(provider))
             {
-                return LeasedLineRules.MonthCents(plan, level, provider == InternetCatalogue.OwnLineIndex);   // business fibre is priced as sold: no home price to scale, no contract, no promotion
+                return LeasedLineRules.MonthCents(plan, level, provider == InternetCatalogue.OwnLineIndex, LineProviderRules.IsChallenger(provider) ? promo : 0);   // business fibre is priced as sold: no home price to scale, no contract, no promotion
             }
             int k = Math.Max(0, Math.Min(p.MonthCents.Length - 1, plan));
             long cents = p.MonthCents[k];

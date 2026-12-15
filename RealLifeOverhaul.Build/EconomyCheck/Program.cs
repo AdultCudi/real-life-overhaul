@@ -1027,6 +1027,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--net-providers")
+        {
+            NetProviders();   // (the rival line providers for a data centre alone: the table and its floor, the order fibre is laid in, quotes, lines held, the save, both interfaces and the texts: NetProviderChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--leased")
         {
             LeasedLines();   // (the data centres' leased lines alone: the table, a rack's profit at every step, who may have one, fees and waits, the line beside a plan, the limits, the save: LeasedLineChecks.cs)
@@ -2181,6 +2187,7 @@ internal static partial class Program
         CloudTakings();   // a data centre's cloud takings in the company's sector, books and tape, and the centre's thirty days (CloudTakingsChecks.cs)
         LeasedLines();   // the data centres' leased lines: the table, a rack's profit, who may have one, fees and waits, the line beside a plan, the limits, the save (LeasedLineChecks.cs)
         NetDistricts();   // the player's own network in every district and its own line for a data centre (NetDistrictChecks.cs)
+        NetProviders();   // the rival line providers for a data centre: the table, the order fibre is laid in, quotes, lines held, the save, both interfaces, the texts (NetProviderChecks.cs)
         MarketWhySegments();   // why the market moved, the size segments and the player's statement (MarketWhyChecks.cs)
         OwnFallAll();   // a fall of the player's own company's price and why it is told (OwnFallChecks.cs)
         OwnQuarterAll();   // the own company's quarters are whole and its results never reprice it by most of its value (OwnQuarterChecks.cs)

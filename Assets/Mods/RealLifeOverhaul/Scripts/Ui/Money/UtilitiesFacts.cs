@@ -70,6 +70,7 @@ namespace RealLifeOverhaul.Ui
         public bool LineSite;           // a data centre: leased lines are sold here
         public bool HasLine;            // a leased line is ordered here, running or being installed
         public string LineText;         // what it is and when it goes live, or null
+        public string LineNotYet;       // the rival line providers with no fibre in this district yet, as a list of names, or null
         public UtilityOptionFact[] Options = new UtilityOptionFact[0];
     }
 
@@ -91,6 +92,9 @@ namespace RealLifeOverhaul.Ui
         public int InstallDays;         // ...and the days it takes
         public int Racks, GpuRacks;     // ...and the standard racks or the AI racks it carries
         public string Note;             // ...and what the district has (fibre, cable, nothing), or null
+        public int Maker;               // ...and whose it is: 0 the carriers' or the company's own, 1 to 3 a rival provider's
+        public string Uptime;           // ...its service level in words
+        public string About;            // ...and what the provider is, or null for the carriers' and the company's own, who say theirs in the note
     }
 
     /// <summary>One district of the broadband company's market.</summary>
