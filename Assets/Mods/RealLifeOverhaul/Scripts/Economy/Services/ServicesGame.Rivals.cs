@@ -385,6 +385,26 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
+        /// <summary>
+        /// What the game pays the player back if they end the lease of a rival's business the moment it is theirs: its layout's items, put in at the market price when the takeover is made
+        /// (BusinessLayoutSetHelper.InsertBusinessLayoutSet: priceOnPurchase is DefaultMarketPrice), sold at ItemHelper.sellingMultiplier, and the deposit the takeover sets without the player
+        /// paying it (BuildingRegistration.AddToPlayer: BuildingHelper.CalculateDeposit of the market rent), as BizManPresentation.OnTerminateContractConfirm pays them. 0 where it cannot be read.
+        /// </summary>
+        public static long LeaseBack(BuildingRegistration reg)
+        {
+            try
+            {
+                Building building = GameRegistrations.BuildingOf(reg);
+                BusinessLayoutSet set = building != null ? BusinessLayoutSetHelper.GetOrLoadBusinessLayoutSet(reg.businessTypeName, new BuildingSizeInfo(building), reg.Layout, false) : null;
+                float fixtures = set != null ? set.GetValuation() * ItemHelper.sellingMultiplier : 0f;
+                return (long)Mathf.Max(0f, Mathf.Min(fixtures + BuildingHelper.CalculateDeposit(reg), int.MaxValue / 4));
+            }
+            catch (Exception)
+            {
+                return 0;   // the price is then the game's own and the growth's, as before
+            }
+        }
+
         /// <summary>The rivals who could take over a rival's business as it trades now (the same name, so the same goods): never its seller.</summary>
         public static void RivalBuyers(BuildingRegistration reg, string seller, List<SaleBidder> into)
         {
@@ -490,6 +510,14 @@ namespace RealLifeOverhaul.Economy
             if (Save == null || Save.Money < price)
             {
                 Notifications.ShowInsufficientMoney();
+                return false;
+            }
+            CityManager city = InstanceBehavior<CityManager>.IsInitialized ? InstanceBehavior<CityManager>.Instance : null;
+            if (city != null && city.FindCityBuildingController(address) == null)
+            {
+                // The game's takeover ends in FindCityBuildingController(address).UpdatePoi() with no null check: with no scene object for the building it would throw after the money was paid and
+                // the building had become the player's. Nothing is paid then.
+                Logger?.Warn("Services: the game has no scene object for " + address.ToFormattedString() + ", so its takeover would stop half way: nothing is bought.");
                 return false;
             }
             return true;

@@ -35,6 +35,7 @@ namespace RealLifeOverhaul.Economy.Holding
         public string Place = string.Empty;
         public string Name = string.Empty;
         public int Workstations;
+        public int OnRota;              // of those, the ones somebody is rostered at in the week: the desk sessions need one that nobody is
     }
 
     /// <summary>
@@ -60,6 +61,7 @@ namespace RealLifeOverhaul.Economy.Holding
         private static readonly List<BuildingRegistration> Regs = new List<BuildingRegistration>(32);
         private static readonly Dictionary<Address, HoldingBiz> ByAddress = new Dictionary<Address, HoldingBiz>(32);
         private static readonly List<ItemInstance> Items = new List<ItemInstance>(32);
+        private static readonly HashSet<string> Rostered = new HashSet<string>(StringComparer.Ordinal);
 
         private static GameInstance Save => SaveGameManager.Current;
 
@@ -241,16 +243,33 @@ namespace RealLifeOverhaul.Economy.Holding
                 {
                     continue;
                 }
-                into.Add(new HoldingHq { Reg = reg, Place = Place(reg), Name = NameOf(reg), Workstations = Workstations(reg) });
+                into.Add(new HoldingHq { Reg = reg, Place = Place(reg), Name = NameOf(reg), Workstations = Workstations(reg, out int onRota), OnRota = onRota });
             }
         }
 
-        /// <summary>The workstations a business has that somebody could be seated at: assignable, not for cleaning, and with their chair and the rest they require.</summary>
-        public static int Workstations(BuildingRegistration reg)
+        /// <summary>
+        /// The workstations a business has that somebody could be seated at: assignable, not for cleaning, and with their chair and the rest they require. <paramref name="onRota"/> is how
+        /// many of them somebody is rostered at in the business's week, as the desk sessions' own desk is looked for (SessionGame.OwnDesk): a desk named in any shift of any day is not free.
+        /// </summary>
+        public static int Workstations(BuildingRegistration reg, out int onRota)
         {
             int n = 0;
+            onRota = 0;
             try
             {
+                Rostered.Clear();
+                List<ScheduleDay> week = reg.scheduleDays;
+                for (int d = 0; week != null && d < week.Count; d++)
+                {
+                    List<WorkShift> shifts = week[d] != null ? week[d].workShifts : null;
+                    for (int s = 0; shifts != null && s < shifts.Count; s++)
+                    {
+                        if (shifts[s] != null && !string.IsNullOrEmpty(shifts[s].employeeId) && !string.IsNullOrEmpty(shifts[s].itemInstanceId))
+                        {
+                            Rostered.Add(shifts[s].itemInstanceId);
+                        }
+                    }
+                }
                 Items.Clear();
                 reg.GetAssignableItems(Items);
                 for (int i = 0; i < Items.Count; i++)
@@ -261,6 +280,7 @@ namespace RealLifeOverhaul.Economy.Holding
                         continue;
                     }
                     n++;
+                    onRota += Rostered.Contains(Items[i].id) ? 1 : 0;
                 }
             }
             catch (Exception e)
@@ -270,6 +290,7 @@ namespace RealLifeOverhaul.Economy.Holding
             finally
             {
                 Items.Clear();
+                Rostered.Clear();
             }
             return n;
         }

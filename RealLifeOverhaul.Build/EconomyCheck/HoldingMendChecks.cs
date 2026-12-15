@@ -17,6 +17,7 @@ internal static partial class Program
         HoldingMendDissolvedChecks();
         HoldingMendSourceChecks();
         HoldingMendTextChecks();
+        HoldingMendR2All();   // the second review (HoldingMendR2Checks.cs)
     }
 
     // ------------------------------------------------------------------------------------------------- a startup held that cannot be read is not gone

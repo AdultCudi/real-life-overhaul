@@ -333,7 +333,7 @@ internal static partial class Program
 
         // The sale keeps the rules it had. The game's question runs first and the sale completes only on its answer; the refusals are the director's own.
         int confirmAt = sale.IndexOf("GameConfirm.Show(\"reallife_svc_confirm_sell_title\"", StringComparison.Ordinal);
-        int sellAt = sale.IndexOf("Sell(place, price, parts, keepsStaff, clauseDays, buyer, buyerName, rival)", StringComparison.Ordinal);
+        int sellAt = sale.IndexOf("Sell(place, price, parts, keepsStaff, clauseDays, buyer, buyerName, rival, lift)", StringComparison.Ordinal);
         Check(confirmAt > 0 && sellAt > confirmAt && sale.Contains("MaySell(reg, price, parts, out SaleMoney m)") && sale.Contains("if (!Ready(false))"),
             "services: a sale asks the game's question first and completes on its answer, and is checked again then");
         Check(sale.Contains("Settle(price, parts, b, ServicesGame.Cash)") && sale.Contains("ServicesBridges.PayInvestors") && sale.Contains("ServicesBridges.SettleLoans")

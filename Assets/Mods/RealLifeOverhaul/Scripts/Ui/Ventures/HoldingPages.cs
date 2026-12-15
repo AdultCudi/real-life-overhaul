@@ -279,7 +279,7 @@ namespace RealLifeOverhaul.Ui
                 actions.Add(Button(w, "reallife_hold_go_business", UiButtonKind.Secondary, UiIcon.MapPin, runs.Add(() => { act.Go(place, name); return true; })));
                 if (f.Signed && f.State == GroupState.Seated && !f.InSession)
                 {
-                    bool wantIn = s.Pending >= 0 ? s.Pending == 1 : !s.InPool;
+                    bool wantIn = HoldingView.PoolAsks(s.Pending, s.InPool);
                     bool cancel = s.Pending >= 0;
                     actions.Add(Button(w, cancel ? "reallife_hold_pool_cancel" : wantIn ? "reallife_hold_pool_in_button" : "reallife_hold_pool_out_button",
                         wantIn ? UiButtonKind.Primary : UiButtonKind.Secondary, wantIn ? UiIcon.Check : UiIcon.Close, runs.Add(() => { act.Pool(place, wantIn); return true; }), false, true));

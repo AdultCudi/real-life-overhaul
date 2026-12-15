@@ -495,11 +495,31 @@ namespace RealLifeOverhaul.Sessions
             }
             if (whole)
             {
+                StopFastForward();   // before the paper is signed: a takeover opens BizMan, and the game's panel would run the clock again under it
                 _director.Held(Def, _choices);
             }
             else
             {
                 _director.Stopped(Def, sat, _length);
+            }
+        }
+
+        // Fast forward off at once, as the game does when an activity ends (PlayerActivityUI.OnActivityFinished): the sitting's end may open BizMan (a business taken over), which pauses the
+        // clock, and the game's own reset a frame later would take that pause off again.
+        private static void StopFastForward()
+        {
+            try
+            {
+                UI.UIs uis = InstanceBehavior<UI.UIs>.Instance;
+                if (uis != null && uis.gameSpeed != null && uis.gameSpeed.isFastForwarding)
+                {
+                    uis.gameSpeed.isFastForwarding = false;
+                    uis.gameSpeed.Reset();
+                }
+            }
+            catch (Exception e)
+            {
+                SessionDirector.Logger?.Error(e);
             }
         }
 

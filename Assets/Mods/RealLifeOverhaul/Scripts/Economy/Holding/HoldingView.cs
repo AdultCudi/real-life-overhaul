@@ -45,7 +45,9 @@ namespace RealLifeOverhaul.Economy.Holding
             into.Add(Req(w("reallife_hold_req_shops"), w("reallife_hold_of", "have", N(f.ShopsNow), "need", N(HoldingCatalogue.UnlockShops)), u.Shops));
             into.Add(Req(w("reallife_hold_req_takings", "days", N(HoldingCatalogue.UnlockDays)), w("reallife_hold_of", "have", money(f.TakingsNow), "need", money(u.NeedTakings)), u.Takings));
             into.Add(Req(w("reallife_hold_req_hq"), f.HasHq ? f.BestHq : w("reallife_hold_none"), u.Hq));
-            into.Add(Req(w("reallife_hold_req_desks"), w("reallife_hold_of", "have", N(f.Workstations), "need", N(HoldingCatalogue.UnlockWorkstations)), u.Desks));
+            bool allOnRota = f.HasHq && !u.Desks && f.Workstations >= HoldingCatalogue.UnlockWorkstations;   // enough desks, and somebody is rostered at every one of them
+            string desks = w(allOnRota ? "reallife_hold_of_rota" : "reallife_hold_of", "have", N(f.Workstations), "need", N(HoldingCatalogue.UnlockWorkstations));
+            into.Add(Req(w("reallife_hold_req_desks"), desks, u.Desks));
             into.Add(Req(w("reallife_hold_req_diploma"), w(f.Diploma ? "reallife_hold_yes" : "reallife_hold_no"), u.Diploma));
             into.Add(Req(w("reallife_hold_req_clear"), w(u.Clear ? "reallife_hold_clear" : f.Question ? "reallife_hold_question_open" : "reallife_hold_tax_late"), u.Clear));
             into.Add(Req(w("reallife_hold_req_session"), w(u.Session ? "reallife_hold_alone" : "reallife_hold_shared"), u.Session));
@@ -134,6 +136,12 @@ namespace RealLifeOverhaul.Economy.Holding
             }
             return w(s.InPool ? "reallife_hold_pool_in" : "reallife_hold_pool_out");
         }
+
+        /// <summary>
+        /// What the pool button asks for: the other side of the pool, or, while a switch waits for the morning, the side the business is on, which takes the switch back
+        /// (<see cref="HoldingRules.RequestPool"/> answers "already" to the side that waits).
+        /// </summary>
+        public static bool PoolAsks(int pending, bool inPool) => pending >= 0 ? pending == 0 : !inPool;
 
         /// <summary>The state chip of a subsidiary: covered, strained, resting.</summary>
         public static string StatusWord(HoldingFacts f, HoldingSubFacts s, HoldingWords w)
