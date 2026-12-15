@@ -36,7 +36,8 @@ namespace RealLifeOverhaul.Uptown
                 text.Append(t > 0 ? ", " : string.Empty).Append(Names[t]).Append(' ').Append(Count[t].ToString(c)).Append(" buildings, tallest ")
                     .Append(Tallest[t].ToString("0.0", c)).Append(" against cap ").Append(HeightRules.Cap(t).ToString("0.0", c)).Append(" (").Append(Over[t].ToString(c)).Append(" over)");
             }
-            return text.Append("; ").Append(Jumps.ToString(c)).Append(" of ").Append(Pairs.ToString(c)).Append(" neighbours differ by more than ").Append(Factor.ToString("0.0", c)).Append(" times").ToString();
+            return text.Append("; ").Append(Jumps.ToString(c)).Append(" of ").Append(Pairs.ToString(c)).Append(" neighbours differ by more than ")
+                .Append(Factor.ToString("0.0", c)).Append(" times").ToString();
         }
 
         private static readonly string[] Names = { "low", "mid", "high", "tower" };

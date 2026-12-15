@@ -115,7 +115,10 @@ namespace RealLifeOverhaul.Construction
         /// <summary>Changes whenever a lot opens, closes or holds a building now. Default: never.</summary>
         public static Func<int> LotsStamp;
 
-        /// <summary>The height zone of a lot's block (Uptown's HeightRules, with its option on): the storeys it allows, the metres its looks keep to and its name; a zone of no storeys where the lot has none. Default: none.</summary>
+        /// <summary>
+        /// The height zone of a lot's block (Uptown's HeightRules, with its option on): the storeys it allows, the metres its looks keep to and its name;
+        /// a zone of no storeys where the lot has none. Default: none.
+        /// </summary>
         public static Func<string, ZoneView> LotZone;
 
         /// <summary>True while the district is a district of the game's at this load. Default: no.</summary>
