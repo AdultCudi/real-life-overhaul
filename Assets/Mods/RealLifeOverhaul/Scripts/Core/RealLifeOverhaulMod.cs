@@ -1319,6 +1319,8 @@ namespace RealLifeOverhaul
                     v => Settings.TechGamePace = v)
                 .AddToggle(Settings.LivingFirmsId, "reallife_tech_mkt_enabled", Settings.LivingFirms,
                     v => Settings.LivingFirms = v)
+                .AddToggle(Settings.TechPartnersId, "reallife_tech_partners_enabled", Settings.TechPartners,
+                    v => Settings.TechPartners = v)
                 .AddButton("reallife_tech_mkt_test_software", () => Tech.TechDirector.Instance?.TestSectorDesks((int)Tech.FirmKind.Software))
                 .AddButton("reallife_tech_mkt_test_lab", () => Tech.TechDirector.Instance?.TestSectorDesks((int)Tech.FirmKind.AiLab))
                 .AddButton("reallife_tech_mkt_test_consultancy", () => Tech.TechDirector.Instance?.TestSectorDesks((int)Tech.FirmKind.Consultancy))

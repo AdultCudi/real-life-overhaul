@@ -209,6 +209,22 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
+        /// <summary>The partnership talks session put in (true) or taken out of the sessions' registry as the partnerships part starts and stops. Default: nothing.</summary>
+        public static Action<bool> PartnerSessions;
+
+        /// <summary><see cref="PartnerSessions"/> told; a fault in the sessions changes nothing here.</summary>
+        public static void PartnerSessionsNow(bool on)
+        {
+            try
+            {
+                PartnerSessions?.Invoke(on);
+            }
+            catch (Exception)
+            {
+                // the sessions' fault: a partner is then asked for on the product's page and signed there is nothing to hold, so no deal is made
+            }
+        }
+
         /// <summary>A loss at a business the company's liability cover may meet: the business and the loss in whole money. Default: nobody is told.</summary>
         public static Action<BuildingRegistration, int> Claim;
 
@@ -593,6 +609,7 @@ namespace RealLifeOverhaul.Tech
             Skill = null;
             Learn = null;
             BoardSessions = null;
+            PartnerSessions = null;
             Claim = null;
             Fame = null;
             Ipo = null;

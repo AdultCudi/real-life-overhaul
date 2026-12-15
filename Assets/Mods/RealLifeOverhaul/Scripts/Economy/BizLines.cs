@@ -44,6 +44,7 @@ namespace RealLifeOverhaul.Economy
         public static readonly string[] TakingsKeys =
         {
             P + "tech_takings", P + "tech_cloud_takings", P + "tech_related_takings", P + "tech_bakeoff", P + "broadband_takings", P + "ownbank_takings",
+            P + "tech_partner_costs",   // the part of a product's costs a partner carries: money in at the firm
             P + "study_academy", P + "bld_contract", P + "estate_agency_fee", P + "estate_agency_letting",
             P + "ownbank_cards", P + "ownbank_desk"   // a bank's cards and its trading desk
         };
@@ -56,6 +57,7 @@ namespace RealLifeOverhaul.Economy
             P + "tech_it_services", P + "tech_data_fine", P + "tech_register_fee", P + "tech_cloud_licence_fee",
             P + "tech_colo_ended",   // what a closed data centre's clients are paid for their terms ended early
             P + "tech_game_engine", P + "tech_game_certification", P + "tech_game_contractors", P + "tech_game_pace", P + "tech_game_bonus", P + "tech_game_royalty",
+            P + "tech_partner_share", P + "tech_partner_fee",   // a partner's share of a product's takings, paid out, and the fee for signing it
             P + "tech_founding_fees", P + "tech_founding_expand", P + "tech_founding_reseller",   // a startup's incorporation, a neighbouring niche opened, a partner's cut of what it resells
             P + "tech_related_cost",   // what a firm pays another business of the player's for work, at the firm
             P + "tech_listing_bankers",   // the bankers' retainer on the way to the market, at the firm
@@ -79,6 +81,7 @@ namespace RealLifeOverhaul.Economy
             P + "tech_investment_racks_sale",   // a closed data centre's racks sold back
             P + "tech_refund",   // training paid twice after a firm was lost at a load, paid back once: no sale, so not in the statement
             P + "tech_game_advance", P + "tech_game_crowdfund",   // a publisher's advance against royalties and pledges: money in, never sales
+            P + "tech_partner_advance", P + "tech_partner_return",   // a partner's advance against its share, and what of it is given back: money in and out, never sales
             P + "tech_venture_bridge_interest", P + "tech_venture_bridge_loan", P + "tech_venture_diligence_fee", P + "tech_venture_fund",
             P + "tech_venture_fund_back", P + "tech_venture_investment", P + "tech_venture_raise", P + "tech_venture_return", P + "tech_venture_share_sale",
             P + "tech_venture_dividend", P + "tech_venture_wind_down", P + "tech_venture_exit",

@@ -1133,6 +1133,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--partners")
+        {
+            PartnerChecks();   // (partnerships between a tech firm's product and a listed company or a startup alone, while working on them: PartnerChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--startup-rivals")
         {
             StartupRivalsChecks();   // (competition in niches: the shared pool, the rivals' reactions, bake offs and incumbents alone, while working on them: StartupRivalsChecks.cs)
@@ -1885,6 +1891,7 @@ internal static partial class Program
             StaffLeaving();
             RivalOffers();
             StartupRivalsChecks();
+            PartnerChecks();
             TechMoves();
             Tech36();
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
@@ -2200,6 +2207,7 @@ internal static partial class Program
         ExitJobChecks();
         SaleTermChecks();   // the terms a firm's sale is accepted on: shares, a slice, an earn-out, a contract; never more than their rules, nothing twice, a lock that holds (SaleTermChecks.cs)
         StartupRivalsChecks();
+        PartnerChecks();
         Firms();
         Competitors();
         LetGo();        // a building let go: the utilities' accounts and bills, business pressure's closures, an underground car park never supplied (LetGoChecks.cs)
