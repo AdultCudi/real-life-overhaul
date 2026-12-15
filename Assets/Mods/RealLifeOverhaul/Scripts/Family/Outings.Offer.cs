@@ -162,7 +162,7 @@ namespace RealLifeOverhaul.Family
                 FamilyDirector.Logger?.Info("Family check (outing): " + kind + " planned for " + c.Name + " at " + spot.Name + ", window day " + e.Day + " " + from + ":00 to " + to + ":00"
                     + (kind == OutingRules.Golf ? ", offered because a Hamptons house is held" : string.Empty) + ": PASS.");
             }
-            return FamilyTalk.Close("reallife_family_outing_set", kid.At(spot.Name).With(Errands.PlannerTitle(e)).On(FamilyText.When(e.Day)).Count(to));
+            return FamilyTalk.Close("reallife_family_outing_set", kid.At(spot.Name).With(Errands.PlannerTitle(e)).On(FamilyText.When(e.Day)).Until(to));
         }
 
         // The errand of a day out, with a place of its own when the kind has a point.

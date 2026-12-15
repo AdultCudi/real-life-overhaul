@@ -42229,7 +42229,7 @@
   "reallife_family_outing_offer_sights": "Take {child} to see {place}? Walk or drive there and stop to take the picture together.",
   "reallife_family_outing_offer_film": "Take {child} to the pictures? The nearest is {place}. Go in, take a seat and sit through the show, 45 minutes at least, and the film gets its verdict. Tickets are the usual price.",
   "reallife_family_outing_offer_treat": "Take {child} out for a treat? The nearest place is {place}, an hour at the table, {amount} for the two of you. Walk up to the door and press the key.",
-  "reallife_family_outing_set": "Planned: {text}. {day}, until {n}:00. The marker on your map shows {place}.",
+  "reallife_family_outing_set": "Planned: {text}. {day}, until {n}. The marker on your map shows {place}.",
   "reallife_family_outing_nothing": "There is nothing near that suits {child} just now. Try again later.",
   "reallife_family_outing_away": "{child} is with the other parent this weekend. Plan the day out for a weekday.",
   "reallife_family_outing_off": "Days out with the children are switched off in the options.",
