@@ -1680,6 +1680,7 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_family_test_ride_lapse", () => Family.FamilyDirector.Instance?.TestRideLapse())
                 .AddButton("reallife_family_test_outing", () => Family.FamilyDirector.Instance?.TestOuting())
                 .AddButton("reallife_family_test_outing_done", () => Family.FamilyDirector.Instance?.TestOutingDone())
+                .AddButton("reallife_family_test_office", () => Sessions.SessionDirector.Instance?.TestKind(Family.OutingRules.OfficeId, "reallife_family_visit_test_no_kind"))
                 .AddButton("reallife_family_test_dinner", () => Family.FamilyDirector.Instance?.TestDinner())
                 .AddButton("reallife_family_test_argue", () => Family.FamilyDirector.Instance?.TestArgue())
                 .AddButton("reallife_family_test_page", () => Family.FamilyDirector.Instance?.TestPage())

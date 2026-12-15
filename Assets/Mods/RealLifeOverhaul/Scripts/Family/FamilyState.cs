@@ -42,6 +42,7 @@ namespace RealLifeOverhaul.Family
         public int LastOuting;       // the day of the last day out with the player (OutingRules); 0 for never
         public int Outings;          // days out so far
         public int OutingKinds;      // a bit for each kind of day out done (OutingRules.Bit), for the first of each kind's memory
+        public int Visits;           // days at the player's office with them (OutingRules.OfficeId); two or more and the first job is told as one at the office
     }
 
     /// <summary>One line of the memories timeline.</summary>
@@ -240,6 +241,7 @@ namespace RealLifeOverhaul.Family
 
         public List<HeldText> Held = new List<HeldText>();   // family texts written at night or in a time skip, for the morning (FamilyText.SendHeld); none in an older save
         public int LastRideTold;     // the day the last word about a school run that fell back to the player was said (SchoolRideRules.TellToday); 0 never
+        public int OutingNudgeDay;   // the day a child last asked for a day out (OutingRules.Nudge); 0 never
     }
 
     /// <summary>Family life's per-save state, as JSON under one key of modData, so that a save made with the mod loads without it.</summary>

@@ -37,6 +37,17 @@ namespace RealLifeOverhaul.Family
         public const int GolfTo = 20;
         public const int MorningFrom = 9;
 
+        // The office day (a desk session of the owner's, Wiring.FamilyVisitLinks): who comes, what the three ways to spend it are worth and how long they take.
+        public const string OfficeId = "family_visit";   // the session kind's id, saved in every record of it: never renamed
+        public const int OfficeAgeLeast = 5;            // years: a child this old and under eighteen comes to the office
+        public const int OfficeBase = 15;               // game minutes of arriving and leaving, before the way chosen
+        public const int OfficeRound = 0, OfficeLunch = 1, OfficeDesk = 2;   // the choices of the one step, in the panel's order
+        public const int LunchPerHead = 14;             // at the start's prices; each child and the player
+        public const int NudgeCloseness = 55;           // a child closer than this to the player may be the one who asks
+        public const int NudgeAfter = 8;                // days since their last day out before they ask
+        public const int NudgeEvery = 7;                // days between two asks, whichever child
+        public const int OfficeBit = 1 << 5;            // the office day's bit in a child's record of the kinds done (the five kinds of Kinds have bits 0 to 4)
+
         private static readonly int[] Least = { 8, 6, 3, 4, 3 };
         private static readonly float[] Gain = { 7f, 6f, 4f, 5f, 4f };
 
@@ -139,6 +150,54 @@ namespace RealLifeOverhaul.Family
         public static bool GolfCounts(float realSeconds, float gameMinutes, bool passTime)
         {
             return passTime ? gameMinutes >= GolfMinutes : realSeconds >= GolfSeconds;
+        }
+
+        private static readonly float[] OfficeGains = { 6f, 8f, 4f };
+        private static readonly int[] OfficeExtra = { 30, 60, 15 };
+
+        /// <summary>Whether a child of this age (years) comes to the office: five and over, and under eighteen.</summary>
+        public static bool OfficeEligible(float age)
+        {
+            return age >= OfficeAgeLeast && age < AgeMost + 1;
+        }
+
+        /// <summary>The whole gain of closeness of a way to spend the office day (0 show them round, 1 lunch, 2 their own seat); a choice out of range reads as the first.</summary>
+        public static float OfficeGain(int choice)
+        {
+            return OfficeGains[OfficeChoice(choice)];
+        }
+
+        /// <summary>The game minutes the way adds to <see cref="OfficeBase"/>: the session's choice.</summary>
+        public static int OfficeExtraMinutes(int choice)
+        {
+            return OfficeExtra[OfficeChoice(choice)];
+        }
+
+        /// <summary>The game minutes the whole office day takes with this way.</summary>
+        public static int OfficeMinutes(int choice)
+        {
+            return OfficeBase + OfficeExtraMinutes(choice);
+        }
+
+        private static int OfficeChoice(int choice)
+        {
+            return choice >= 0 && choice < OfficeGains.Length ? choice : 0;
+        }
+
+        /// <summary>The lunch's bill: <paramref name="unit"/> the price of one head at today's prices, for every child who comes and the player.</summary>
+        public static int LunchBill(int unit, int children)
+        {
+            return Math.Max(0, unit) * (Math.Max(0, children) + 1);
+        }
+
+        /// <summary>
+        /// Whether a child asks for a day out today: three or over and under eighteen, not as close as <see cref="NudgeCloseness"/>, no day out with them for
+        /// <see cref="NudgeAfter"/> days (or ever), and nobody asked for <see cref="NudgeEvery"/> days (or ever). Days since: -1 for never.
+        /// </summary>
+        public static bool Nudge(float closeness, int sinceOuting, int sinceNudge, float age)
+        {
+            return age >= AgeLeast && age < AgeMost + 1 && closeness < NudgeCloseness && (sinceOuting < 0 || sinceOuting >= NudgeAfter)
+                && (sinceNudge < 0 || sinceNudge >= NudgeEvery);
         }
 
         /// <summary>The kind's bit in a child's record of the kinds done.</summary>

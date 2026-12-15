@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using OutingRules = RealLifeOverhaul.Family.OutingRules;
+using RealLifeOverhaul.Sessions;
 
 // Days out with the children (Scripts/Family/OutingRules.cs, Outings*.cs, OutingsGame.cs, Wiring/Wiring.FamilyOutingLinks.cs). The rules at every age and hour and gap
 // (who may be offered what, what a day out is worth inside and outside the three days, the hours an armed one may be done in, when a round of golf counts, which landmark is
@@ -17,7 +18,11 @@ internal static partial class Program
         OutingGolf();
         OutingLandmarks();
         OutingSave();
+        OutingOffice();
+        OutingNudge();
+        OutingOfficeWired();
         OutingWired();
+        OutingOfficeTexts();
         OutingTexts();
     }
 
@@ -193,6 +198,209 @@ internal static partial class Program
         Check(done.Contains("FamilyTalk.Pay(FamilyBalance.OutingTreat, \"reallife_transaction_family_party\")") && ModSource(@"Family\FamilyBalance.cs").Contains("OutingRules.TreatBill(Prices.At(OutingRules.TreatPerHead))")
               && !outings.Contains("FamilyTalk.Pay") && !offer.Contains("FamilyTalk.Pay"),
             "outings: the only money the mod takes is the treat's, at the restaurant's door at the start's prices, through the party's own transaction; the course and the casting take theirs themselves");
+    }
+
+    // The day at the office with the children: who comes, the three ways to spend it, the lunch, and that it is the session framework's own kind.
+    private static void OutingOffice()
+    {
+        bool ages = true;
+        for (int age = 0; age <= 19; age++)
+        {
+            ages &= OutingRules.OfficeEligible(age) == (age >= 5 && age <= 17);
+        }
+        Check(ages && !OutingRules.OfficeEligible(4.99f) && OutingRules.OfficeEligible(5f) && OutingRules.OfficeEligible(17.99f) && !OutingRules.OfficeEligible(18f) && !OutingRules.OfficeEligible(float.NaN),
+            "office: a child of five up to seventeen comes to the office, at every age from 0 to 19, and the limits are exact");
+        Check(OutingRules.OfficeGain(OutingRules.OfficeRound) == 6f && OutingRules.OfficeGain(OutingRules.OfficeLunch) == 8f && OutingRules.OfficeGain(OutingRules.OfficeDesk) == 4f
+              && OutingRules.OfficeGain(-1) == 6f && OutingRules.OfficeGain(3) == 6f && OutingRules.OfficeGain(OutingRules.OfficeLunch) <= 8f && OutingRules.OfficeGain(OutingRules.OfficeDesk) >= 4f,
+            "office: showing them round is 6 points, lunch 8 and their own seat 4, never over the party's 8 or under 4, and a choice out of range reads as the first");
+        Check(OutingRules.OfficeMinutes(OutingRules.OfficeRound) == 45 && OutingRules.OfficeMinutes(OutingRules.OfficeLunch) == 75 && OutingRules.OfficeMinutes(OutingRules.OfficeDesk) == 30
+              && OutingRules.OfficeMinutes(9) == 45 && OutingRules.OfficeExtraMinutes(OutingRules.OfficeLunch) == 60,
+            "office: the three ways take 45, 75 and 30 game minutes with the arriving and leaving, the longest the one that is paid for and worth most");
+        // The same minutes through the sessions' own rule, from a kind built as the wiring builds it.
+        SessionDef kind = new SessionDef
+        {
+            Id = OutingRules.OfficeId, Types = new[] { "t" }, Apply = (ask, c) => new SessionOutcome { Done = true, Key = "k" }, EveryDays = 1, BaseMinutes = OutingRules.OfficeBase, Quiet = true, Delegable = false,
+            Steps = new[]
+            {
+                new SessionStep
+                {
+                    TitleKey = "s",
+                    Choices = new[]
+                    {
+                        new SessionChoice { NameKey = "a", Minutes = OutingRules.OfficeExtraMinutes(OutingRules.OfficeRound) },
+                        new SessionChoice { NameKey = "b", Minutes = OutingRules.OfficeExtraMinutes(OutingRules.OfficeLunch) },
+                        new SessionChoice { NameKey = "c", Minutes = OutingRules.OfficeExtraMinutes(OutingRules.OfficeDesk) }
+                    }
+                }
+            }
+        };
+        bool minutes = SessionRules.Whole(kind) && !SessionRules.Waits(kind, true);
+        for (int way = 0; way < 3; way++)
+        {
+            minutes &= SessionRules.Minutes(kind, new[] { way }) == OutingRules.OfficeMinutes(way);
+        }
+        Check(minutes && OutingRules.OfficeId == "family_visit", "office: the session's minutes are the rules' own for each way, the kind is whole and quiet, and its saved id is kept");
+        Check(OutingRules.LunchBill(14, 1) == 28 && OutingRules.LunchBill(14, 2) == 42 && OutingRules.LunchBill(14, 3) == 56 && OutingRules.LunchBill(14, 0) == 14 && OutingRules.LunchBill(-5, 2) == 0
+              && OutingRules.LunchBill(28, 2) == 84 && OutingRules.LunchBill(42, 3) == 168 && OutingRules.LunchBill(14, -1) == 14,
+            "office: lunch is a price a head for every child who comes and the player, at three price levels, and costs nothing at a price of nothing");
+        // The gap rule is the other days out's: the office day after a golf day is a third.
+        float whole = OutingRules.Worth(OutingRules.OfficeGain(OutingRules.OfficeLunch), 0, 100, out bool mood0);
+        float inside = OutingRules.Worth(OutingRules.OfficeGain(OutingRules.OfficeLunch), 99, 100, out bool mood1);
+        float floor = OutingRules.Worth(OutingRules.OfficeGain(OutingRules.OfficeDesk), 100, 100, out bool mood2);
+        Check(whole == 8f && mood0 && Math.Abs(inside - 8f / 3f) < 0.0001f && !mood1 && floor >= OutingRules.MinGain && floor < 4f && !mood2,
+            "office: the office day is worth the whole gain and the mood after three days or more, a third (never under 1) and no mood inside them, like every other day out");
+        Check(OutingRules.OfficeBit == 32 && OutingRules.Kinds.Length == 5 && (OutingRules.OfficeBit & (OutingRules.Bit(OutingRules.Golf) | OutingRules.Bit(OutingRules.Fish) | OutingRules.Bit(OutingRules.Sights)
+              | OutingRules.Bit(OutingRules.Film) | OutingRules.Bit(OutingRules.Treat))) == 0 && OutingRules.First(OutingRules.Bit(OutingRules.Treat), OutingRules.Film),
+            "office: its record bit is the sixth, apart from the five kinds', so the first office day is told once");
+        // Two children at once, as the director credits them: a day apart in the record, each their own gap.
+        int[] last = { 0, 99 };
+        float[] gain = new float[2];
+        for (int i = 0; i < 2; i++)
+        {
+            gain[i] = OutingRules.Worth(OutingRules.OfficeGain(OutingRules.OfficeRound), last[i], 100, out _);
+        }
+        Check(gain[0] == 6f && Math.Abs(gain[1] - 2f) < 0.0001f, "office: with two children who come, each is credited by their own last day out: a whole gain for one and a third for the other");
+    }
+
+    // The child's ask.
+    private static void OutingNudge()
+    {
+        Check(OutingRules.Nudge(20f, -1, -1, 3f) && !OutingRules.Nudge(20f, -1, -1, 2.99f) && !OutingRules.Nudge(20f, -1, -1, 18f) && OutingRules.Nudge(20f, -1, -1, 17.9f),
+            "nudge: a child asks from three years old and not at eighteen");
+        Check(OutingRules.Nudge(54.9f, -1, -1, 9f) && !OutingRules.Nudge(55f, -1, -1, 9f) && !OutingRules.Nudge(100f, -1, -1, 9f) && OutingRules.Nudge(0f, -1, -1, 9f),
+            "nudge: only a child under 55 points close asks, and the line is exact");
+        Check(!OutingRules.Nudge(20f, 7, -1, 9f) && OutingRules.Nudge(20f, 8, -1, 9f) && OutingRules.Nudge(20f, 80, -1, 9f) && OutingRules.Nudge(20f, -1, -1, 9f) && !OutingRules.Nudge(20f, 0, -1, 9f),
+            "nudge: a child asks once eight days have gone since their last day out, or when they have never had one, never the day after one");
+        Check(!OutingRules.Nudge(20f, -1, 6, 9f) && OutingRules.Nudge(20f, -1, 7, 9f) && !OutingRules.Nudge(20f, -1, 0, 9f) && OutingRules.Nudge(20f, -1, -1, 9f),
+            "nudge: nobody asks twice inside a week, whichever child, and the first ask is free");
+        int asks = 0, nudged = 0, lastAsk = 0;
+        bool spaced = true;
+        for (int day = 1; day <= 60; day++)
+        {
+            if (OutingRules.Nudge(20f, OutingRules.Since(0, day), OutingRules.Since(nudged, day), 9f))
+            {
+                spaced &= asks == 0 || day - lastAsk >= OutingRules.NudgeEvery;
+                nudged = day;
+                lastAsk = day;
+                asks++;
+            }
+        }
+        Check(asks == 9 && spaced && lastAsk == 57, "nudge: a child nobody takes out asks every seven days and no oftener, nine times in sixty days");
+        string days = string.Empty;
+        for (int day = 1; day <= 60; day++)
+        {
+            bool a = OutingRules.Nudge(40f, OutingRules.Since(day > 20 ? 20 : 0, day), OutingRules.Since(0, day), 12f);
+            days += a ? "1" : "0";
+        }
+        Check(days.IndexOf('1', 20) == -1 || days.IndexOf('1', 20) >= 27, "nudge: after a day out the child does not ask again for eight days");
+        string nudge = ModSource(@"Family\Outings.Nudge.cs"), calendar = ModSource(@"Family\FamilyCalendar.cs");
+        Check(nudge.Contains("public static void Daily(int day)") && nudge.Contains("if (!Settings.FamilyOutings || !Settings.FamilyChildren)") && nudge.Contains("Children.AwayThisWeekend(day)")
+              && nudge.Contains("armed != null && armed.Child == i") && nudge.Contains("s.OutingNudgeDay = day;") && nudge.Contains("FamilyText.Message(FamilyPhone.FamilyContact, Asks[(day + i) % Asks.Length]")
+              && calendar.Contains("Outings.Daily(day);") && calendar.IndexOf("Outings.Daily(day);", StringComparison.Ordinal) > calendar.IndexOf("Children.Daily(day, elapsed);", StringComparison.Ordinal),
+            "nudge: once a game day the family's calendar asks whether a child asks; not with the option off, on a custody weekend or for a child with a day out armed, and the day is kept");
+    }
+
+    // The office day and the ask are wired end to end, and Family does not reach into Sessions.
+    private static void OutingOfficeWired()
+    {
+        string links = ModSource(@"Wiring\Wiring.FamilyVisitLinks.cs"), wiring = ModSource(@"Wiring\Wiring.cs"), office = ModSource(@"Family\Outings.Office.cs"), bridges = ModSource(@"Family\FamilyBridges.cs");
+        string director = ModSource(@"Family\FamilyDirector.cs"), mod = ModSource(@"Core\RealLifeOverhaulMod.cs"), tests = ModSource(@"Sessions\SessionDirector.Tests.cs"), growing = ModSource(@"Family\Children.Growing.cs");
+        string state = ModSource(@"Family\FamilyState.cs");
+        Check(links.Contains("Id = OutingRules.OfficeId,") && links.Contains("Quiet = true,") && links.Contains("Delegable = false,") && links.Contains("OwnDesk = true,") && links.Contains("EveryDays = 1,")
+              && links.Contains("BaseMinutes = OutingRules.OfficeBase,") && links.Contains("Minutes = OutingRules.OfficeExtraMinutes(way)") && links.Contains("Blocked = ask => FamilyApi.OfficeBlock(),")
+              && links.Contains("Subject = ask => FamilyApi.OfficeNames(),") && links.Contains("Pick = (ask, step) => OutingRules.OfficeRound,") && links.Contains("FamilyApi.OfficeDay(way, ask.Name, ask.Day)"),
+            "office wired: a quiet kind no manager takes, once a day, at the owner's own desk, whose minutes are the rules', whose page names the children and says why it cannot be held, and whose sound choice is the tour");
+        Check(links.Contains("\"ba:businesstype_headquarters\"") && links.Contains("\"ba:businesstype_lawfirm\"") && links.Contains("TechTypes.SoftwareStudio") && links.Contains("FirmsGame.GraphicDesigner")
+              && links.Contains("FamilyBridges.OfficeVisit = Hold;") && links.Contains("FamilyBridges.OfficeVisit = null;") && links.Contains("SessionRegistry.Add(_kind);") && links.Contains("SessionRegistry.Remove(OutingRules.OfficeId);"),
+            "office wired: the kind is held at the tech firms' offices and the player's headquarters, agencies and law firm, put on the list and taken off through the bridge only");
+        Check(wiring.Contains("Step(\"a day at the office with the children\", FamilyVisitLinks.Connect);") && wiring.Contains("Step(\"a day at the office with the children\", FamilyVisitLinks.Disconnect);")
+              && wiring.IndexOf("FamilyVisitLinks.Connect", StringComparison.Ordinal) > wiring.IndexOf("SessionLinks.Connect", StringComparison.Ordinal)
+              && wiring.IndexOf("FamilyVisitLinks.Disconnect", StringComparison.Ordinal) < wiring.IndexOf("SessionLinks.Disconnect", StringComparison.Ordinal),
+            "office wired: the kind is connected after the desk sessions and disconnected before them");
+        Check(bridges.Contains("public static System.Action<bool> OfficeVisit") && bridges.Contains("Family.Outings.Forget();") && bridges.Contains("public static string OfficeBlock() => Outings.OfficeBlock();")
+              && bridges.Contains("public static OfficeResult OfficeDay(int choice, string business, int day)") && bridges.Contains("OfficeVisit = null;")
+              && director.Contains("Outings.Hold(true);") && director.Contains("Outings.Hold(false);") && office.Contains("bool want = run && Settings.FamilyOutings && Settings.FamilyChildren && FamilyState.Loaded;")
+              && office.Contains("if (want == _visitHeld)"),
+            "office wired: family life puts the kind on the list while its option runs and takes it off when it stops, telling Wiring only when that changes, so with the option off no desk offers it");
+        Check(office.Contains("string block = OfficeBlock();") && office.Contains("Children.AwayThisWeekend(TimeHelper.CurrentDay)") && office.Contains("\"reallife_family_visit_nobody\"") && office.Contains("\"reallife_family_visit_away\"")
+              && office.Contains("\"reallife_family_visit_off\"") && office.Contains("SaveGameManager.Current.Money < lunch") && office.Contains("FamilyTalk.Pay(lunch, \"reallife_transaction_family_party\")")
+              && office.Contains("OutingRules.Worth(full, c.LastOuting, day, out bool mood)") && office.Contains("c.Visits++;") && office.Contains("c.Outings++;") && office.Contains("c.LastOuting = day;")
+              && office.Contains("Mathf.Min(100f, c.Closeness + gain)") && office.Contains("FamilyModifiers.Add(FamilyModifiers.Joy);") && office.Contains("Sessions check (family visit): "),
+            "office wired: nothing is changed when it cannot be held or lunch cannot be paid; otherwise each child comes by their own gap, closeness stays at 100 or under, the counts and the day are kept and one diagnostics line says so");
+        Check(office.IndexOf("FamilyTalk.Pay(lunch", StringComparison.Ordinal) < office.IndexOf("c.Closeness = Mathf.Min", StringComparison.Ordinal) && !office.Contains("Sessions."),
+            "office wired: lunch is paid before anything moves, so a lunch that cannot be paid changes nothing, and Family never names the Sessions folder");
+        bool apart = true;
+        foreach (string file in System.IO.Directory.GetFiles(System.IO.Path.GetDirectoryName(ModPath(@"Family\Outings.cs")), "*.cs"))
+        {
+            string text = System.IO.File.ReadAllText(file);
+            apart &= !text.Contains("SessionRegistry") && !text.Contains("SessionDef") && !text.Contains("using RealLifeOverhaul.Sessions");
+        }
+        Check(apart, "office wired: no file of the Family folder names the sessions' registry or kinds: the two meet only in Wiring");
+        Check(tests.Contains("public void TestKind(string id, string noKind)") && tests.Contains("TestKind(MeetingRules.Id, \"reallife_session_test_no_kind\");")
+              && mod.Contains("\"reallife_family_test_office\", () => Sessions.SessionDirector.Instance?.TestKind(Family.OutingRules.OfficeId, \"reallife_family_visit_test_no_kind\")"),
+            "office wired: the test on the options page makes the day at the office due at the desk you are at, or marks the nearest office, and says why in a notice when it cannot");
+        Check(growing.Contains("c.Visits >= 2 ? FirstJobOffice : Milestones[m].Memory") && growing.Contains("\"reallife_family_memory_first_job_office\"") && growing.Contains("new Milestone(16f, 10, FirstJob)"),
+            "office wired: a child who has been to the office twice or more has the first job told as one at the office, the same milestone and the same bit");
+        int kinds = state.IndexOf("public int OutingKinds;", StringComparison.Ordinal), visits = state.IndexOf("public int Visits;", StringComparison.Ordinal), endChild = state.IndexOf("/// <summary>One line of the memories timeline.", StringComparison.Ordinal);
+        int ride = state.IndexOf("public int LastRideTold;", StringComparison.Ordinal), nudge = state.IndexOf("public int OutingNudgeDay;", StringComparison.Ordinal), endSave = state.IndexOf("/// <summary>Family life's per-save state", StringComparison.Ordinal);
+        Check(kinds > 0 && visits > kinds && visits < endChild && ride > 0 && nudge > ride && nudge < endSave && !state.Contains("Version = 2"),
+            "office wired: the visits are the child's last field and the day of the ask the save's last, in the same save and version, so an older save reads 0 and none");
+        string list = ModSource(@"Meta\FeatureList.Life.cs");
+        Check(list.Contains(".Fact(\"family_office_age\"") && list.Contains(".Fact(\"family_office_round\"") && list.Contains(".Fact(\"family_office_lunch\"") && list.Contains(".Fact(\"family_office_desk\"")
+              && list.Contains(".Fact(\"family_office_bill\"") && list.Contains(".Fact(\"family_nudge_days\""),
+            "office wired: the Guide's figures for the office day and the ask are filled from the code");
+    }
+
+    // The office day's and the ask's texts.
+    private static void OutingOfficeTexts()
+    {
+        Dictionary<string, string> en = LocaleFile("en");
+        string code = ModSource(@"Wiring\Wiring.FamilyVisitLinks.cs") + ModSource(@"Family\Outings.Office.cs") + ModSource(@"Family\Outings.Nudge.cs") + ModSource(@"Family\Children.Growing.cs");
+        var keys = new SortedSet<string>();
+        foreach (Match m in Regex.Matches(code, "\"(reallife_family_(?:visit|memory_out_office|memory_first_job_office|outing_nudge)[a-z0-9_]*)\"")) { keys.Add(m.Groups[1].Value); }
+        foreach (string k in new[] { "reallife_family_visit_title", "reallife_family_visit_about", "reallife_family_visit_step", "reallife_family_test_office", "reallife_family_visit_test_no_kind", "reallife_session_status_next_one" }) { keys.Add(k); }
+        foreach (string way in new[] { "round", "lunch", "desk" })
+        {
+            keys.Add("reallife_family_visit_" + way);
+            keys.Add("reallife_family_visit_" + way + "_trade");
+            for (int i = 1; i <= 3; i++) { keys.Add("reallife_family_visit_done_" + way + "_" + i); }
+        }
+        for (int i = 1; i <= 5; i++) { keys.Add("reallife_family_outing_nudge_" + i); }
+        var missing = new List<string>();
+        foreach (string key in keys) { if (!en.ContainsKey(key)) { missing.Add(key); } }
+        Check(keys.Count >= 33 && missing.Count == 0, "office texts: every text the office day and the ask name is in en.json (" + keys.Count + " keys)" + (missing.Count > 0 ? ", missing " + string.Join(", ", missing) : string.Empty));
+        bool plain = true, filled = true, lunchSaid = true, asks = true;
+        string bad = string.Empty;
+        foreach (string key in keys)
+        {
+            if (!en.TryGetValue(key, out string text)) { continue; }
+            bool notice = key.Contains("_done_") || key.Contains("_nudge_") || key.EndsWith("_off") || key.EndsWith("_away") || key.EndsWith("_nobody") || key.EndsWith("_poor") || key.Contains("test");
+            if (text.Contains("\u2014") || text.Contains("\u2013") || text.Contains(" - ") || text.Contains("!") || text.Contains(";") || (notice && text.Length > 240)) { plain = false; bad = key; }
+            if (key.Contains("_visit_done_") && !(text.Contains("{children}") && text.Contains("{figures}"))) { filled = false; bad = key; }
+            if (key.Contains("_visit_done_lunch_") && !text.Contains("{lunch}")) { lunchSaid = false; bad = key; }
+            if (key.Contains("_nudge_") && !text.Contains("{child}")) { asks = false; bad = key; }
+        }
+        Check(plain, "office texts: no dash, exclamation mark or semicolon, and no notice over 240 characters" + (bad.Length > 0 ? " (" + bad + ")" : string.Empty));
+        Check(filled && lunchSaid && asks, "office texts: every notice of the day names the children and the points that moved, the lunch ones what it cost, and every ask names the child" + (bad.Length > 0 ? " (" + bad + ")" : string.Empty));
+        // The trade-off lines carry their numbers: they must be the rules'.
+        Check(en["reallife_family_visit_round_trade"].Contains("45 minutes") && en["reallife_family_visit_round_trade"].Contains("by " + (int)OutingRules.OfficeGain(OutingRules.OfficeRound))
+              && en["reallife_family_visit_lunch_trade"].Contains("75 minutes") && en["reallife_family_visit_lunch_trade"].Contains("by " + (int)OutingRules.OfficeGain(OutingRules.OfficeLunch))
+              && en["reallife_family_visit_desk_trade"].Contains("30 minutes") && en["reallife_family_visit_desk_trade"].Contains("by " + (int)OutingRules.OfficeGain(OutingRules.OfficeDesk)),
+            "office texts: each way says its minutes and its points, and they are the rules' own");
+        string guide = en.TryGetValue("reallife_guide_family", out string g) ? g : string.Empty;
+        Check(guide.Contains("A day at the office is a desk session") && guide.Contains("<b>A day at the office with the children</b>") && guide.Contains("<b>Show them round</b>") && guide.Contains("<b>Lunch with the team</b>")
+              && guide.Contains("<b>Let them sit at your desk</b>") && guide.Contains("{family_office_age}") && guide.Contains("{family_office_bill}") && guide.Contains("{family_nudge_days}") && guide.Contains("<b>Desk sessions</b>"),
+            "office texts: the Guide's family page explains the office day, its three ways with their points and lunch, that it needs Desk sessions, and the child's ask");
+        foreach (string choice in new[] { "reallife_family_visit_round", "reallife_family_visit_lunch", "reallife_family_visit_desk" })
+        {
+            Check(en.ContainsKey(choice) && guide.Contains("<b>" + en[choice] + "</b>"), "office texts: the Guide's bold name " + choice + " is a text of the mod");
+        }
+        string docs = System.IO.File.Exists(DocsPath(@"features\family.md")) ? System.IO.File.ReadAllText(DocsPath(@"features\family.md")) : string.Empty;
+        string sessions = System.IO.File.Exists(DocsPath(@"features\desk-sessions.md")) ? System.IO.File.ReadAllText(DocsPath(@"features\desk-sessions.md")) : string.Empty;
+        string wiringDocs = System.IO.File.Exists(DocsPath(@"reference\wiring.md")) ? System.IO.File.ReadAllText(DocsPath(@"reference\wiring.md")) : string.Empty;
+        Check(docs.Contains("A day at the office") && docs.Contains("family_visit") && docs.Contains("OutingNudgeDay") && docs.Contains("Visits") && sessions.Contains("Quiet kinds") && sessions.Contains("`Quiet`"),
+            "office texts: the Family page tells the office day, the ask and the first job's variant, and the desk sessions page the quiet kinds");
+        Check(wiringDocs.Contains("FamilyBridges.OfficeVisit") && wiringDocs.Contains("Wiring.FamilyVisitLinks"), "office texts: the wiring page tells the new bridge");
     }
 
     // Wired end to end.

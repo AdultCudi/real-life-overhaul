@@ -194,6 +194,7 @@ namespace RealLifeOverhaul.Family
             _promptWanted = false;
             _objectiveWanted = false;
             FamilySms.Tick();
+            Outings.Hold(true);   // the office day on the desks' list while days out are on
 
             if (!Busy && _questions.Count > 0 && LifeEvents.IsSafeForEvent() && !HudConfirm.isOpen)
             {
@@ -254,6 +255,7 @@ namespace RealLifeOverhaul.Family
                 Props.ReturnAll();
                 Body.Release();
                 FamilyPlaces.Unguide();
+                Outings.Hold(false);
                 FamilySms.Reset();
                 _questions.Clear();
                 ClearPrompt();

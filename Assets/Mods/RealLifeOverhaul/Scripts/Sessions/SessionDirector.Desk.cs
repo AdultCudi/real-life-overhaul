@@ -87,9 +87,9 @@ namespace RealLifeOverhaul.Sessions
             for (int i = 0; i < _hereKinds.Count; i++)
             {
                 SessionDef def = _hereKinds[i];
-                if (Blocked(def, Ask(_here, SessionGame.Day, SessionGame.Hour, false, null, 100)) != null)
+                if (!SessionRules.Waits(def, true) || Blocked(def, Ask(_here, SessionGame.Day, SessionGame.Hour, false, null, 100)) != null)
                 {
-                    continue;
+                    continue;   // a quiet kind is never told: it is begun from the desk's panel, when the player chooses
                 }
                 met++;
                 if (!Due(def))
@@ -330,7 +330,7 @@ namespace RealLifeOverhaul.Sessions
                 int days = SessionRules.DaysToDue(rec.Held, SessionGame.Day, def.EveryDays);
                 return delegated && there
                     ? SessionText.Fill("reallife_session_status_manager_next", "manager", manager, "days", SessionText.Whole(days))
-                    : SessionText.Fill("reallife_session_status_next", "days", SessionText.Whole(days));
+                    : days == 1 ? SessionText.T("reallife_session_status_next_one") : SessionText.Fill("reallife_session_status_next", "days", SessionText.Whole(days));
             }
             can = true;
             colour = 1;

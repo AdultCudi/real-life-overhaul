@@ -40,9 +40,9 @@ namespace RealLifeOverhaul.Sessions
                     SessionDef def = _kinds[k];
                     SessionRecord rec = _file.Find(firm.Place, def.Id);
                     int last = rec != null ? rec.Held : SessionRules.Never;
-                    if (!SessionRules.Due(last, day, def.EveryDays) || SatAt(firm, def))
+                    if (!SessionRules.Waits(def, SessionRules.Due(last, day, def.EveryDays)) || SatAt(firm, def))
                     {
-                        continue;   // not due, or the player is sitting at it: their sitting is the one holding, not the manager under their hands
+                        continue;   // not due, quiet (held only by the player's own sitting), or the player is sitting at it: their sitting is the one holding, not the manager under their hands
                     }
                     SessionAsk ask = Ask(firm, day, hour, false, null, 100);
                     if (Blocked(def, ask) != null)

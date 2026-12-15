@@ -147,6 +147,18 @@ namespace RealLifeOverhaul.Family
         public static ILawBridge Law;
         public static ISchoolBridge School;
         public static IOutingsBridge Outings;
+        /// <summary>Told true while the office day (a desk session at the player's own office) should be on the sessions' list, false when it should not (Wiring); null until set.</summary>
+        public static System.Action<bool> OfficeVisit
+        {
+            get => _officeVisit;
+            set
+            {
+                _officeVisit = value;
+                global::RealLifeOverhaul.Family.Outings.Forget();   // a new door is told again at the next tick
+            }
+        }
+
+        private static System.Action<bool> _officeVisit;
         /// <summary>The metres from a place to the nearest stop of the city's bus network within a distance, or -1 for none (Wiring, from Transport); null until set.</summary>
         public static Func<UnityEngine.Vector3, float, float> BusStopWithin;
         /// <summary>Who carries on after the player, in a sentence (the dynasty's will or the law's order); null or empty while there is none to say.</summary>
@@ -166,6 +178,7 @@ namespace RealLifeOverhaul.Family
             Leisure = null;
             Law = null;
             School = null;
+            OfficeVisit = null;
             Outings = null;
             BusStopWithin = null;
             WillLine = null;
@@ -340,6 +353,21 @@ namespace RealLifeOverhaul.Family
             {
                 FamilyDirector.Instance.Guarded(() => Outings.Heard(kind, score, played));
             }
+        }
+
+        /// <summary>Why a day at the player's office with the children cannot be held now (a text key), or null: the option or family life is off, no child old enough is at home.</summary>
+        public static string OfficeBlock() => Outings.OfficeBlock();
+
+        /// <summary>The children who would come to the office, named for the desk's page: "Mia and Leo"; empty for none.</summary>
+        public static string OfficeNames() => Active ? Outings.OfficeNames() : string.Empty;
+
+        /// <summary>
+        /// The session at the player's own office was sat whole: every child at home of five or over comes, grows closer by the way chosen (0 show them round, 1 lunch
+        /// with the team, 2 their own seat), and the lunch is paid. Nothing is changed when it cannot be held; <see cref="OfficeResult.Refusal"/> says why.
+        /// </summary>
+        public static OfficeResult OfficeDay(int choice, string business, int day)
+        {
+            return Active ? Outings.OfficeDay(choice, business, day) : new OfficeResult { Refusal = "reallife_family_visit_off" };
         }
 
         /// <summary>Social or Leisure: time well spent with the partner that Family did not start itself.</summary>
