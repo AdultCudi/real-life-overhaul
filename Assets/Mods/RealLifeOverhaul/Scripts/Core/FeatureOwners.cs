@@ -16,7 +16,8 @@ namespace RealLifeOverhaul
         {
             { "CityEconomyDirector", "economy_city" }, { "CompanyDirector", "economy_company" }, { "EstateDirector", "economy_estate" },
             { "OnlineDirector", "economy_online" }, { "OwnBankDirector", "economy_ownbank" }, { "ServicesDirector", "economy_cleaning" },
-            { "BanksDirector", "economy_banks" }, { "PocketDirector", "economy_pocket" }, { "BrandsDirector", "economy_brands" }, { "HoldingDirector", "economy_holding" }, { "DealerDirector", "economy_dealer" },
+            { "BanksDirector", "economy_banks" }, { "PocketDirector", "economy_pocket" }, { "BrandsDirector", "economy_brands" }, { "HoldingDirector", "economy_holding" },
+            { "DealerDirector", "economy_dealer" },
             { "EconomyDirector", "economy" }, { "VenturesDirector", "ventures" }, { "ListingDirector", "markets_listing" },
             { "DistrictView", "districtview" }, { "MapPlaces", "navigation" }, { "HomeDirector", "home" }, { "CleanerJob", "jobs" },
             { "JobDirector", "jobs" }, { "BusinessDirector", "business" }, { "CivicDirector", "civic" }, { "EventDirector", "events" },
