@@ -101,7 +101,7 @@ The command-line build and checks.
 | `ContractCheck/` | checks the mod against a version of the game on disk: the game contract, the compiled references, the game's keys (see [After a game update](../contributing/after-a-game-update.md)) |
 | `StandardCheck/` | the rules of the engineering standard (`docs/standards`) that a program can check, against its `baseline.txt` (see [Checks](../contributing/checks.md)) |
 | `Shared/ModLanguages.cs` | the mod's languages by the game's codes (en, pt, zh-cn, de, fr, es, ru, nl, tr, then pl and ko, which are listed in `FirstBatch` until their translation is merged), linked into the checkers; every language but en, pt and zh-cn may lack keys, which the game reads in English (its fallback language) |
-| `Shared/SecondLook.cs` | how EconomyCheck and NavCheck count a failed check, and the second look a timing or allocation check gets before it counts (see [Checks](../contributing/checks.md)) |
+| `Shared/SecondLook.cs` | how EconomyCheck, NavCheck and ContractCheck count a failed check, and the second look a timing or allocation check gets before it counts (see [Checks](../contributing/checks.md)) |
 | `Workshop/locales.py` | the locale check of every language that is there (the gate's "LOCALES OK") |
 | `Workshop/` | the Workshop page's texts, [the style sheet](../../RealLifeOverhaul.Build/Workshop/STYLE.md), `check.pl` and the upload steps (`UPLOAD.md`) |
 | `Installer/` | the installer for players without the Workshop: `build-installer.ps1` and `RealLifeOverhaul.iss` |

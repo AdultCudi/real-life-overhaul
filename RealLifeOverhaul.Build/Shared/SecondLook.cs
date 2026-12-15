@@ -10,7 +10,7 @@ using System.Threading;
 // the same time, so a single measurement can come out slow, or with a few bytes of the runtime's own in it, through no fault
 // of the code. Such a check that failed waits: when the count is read, the part of the run it stands in is run again, up to
 // five times, and it counts as failed unless it passes in one of them. Code that costs too much fails every look. A check of
-// a rule, a text or a save has no second look and counts at once. Linked into EconomyCheck and NavCheck.
+// a rule, a text or a save has no second look and counts at once. Linked into EconomyCheck, NavCheck and ContractCheck.
 internal static partial class Program
 {
     private const int LooksMost = 5;          // of the innermost part that holds the check, then of the part round it
