@@ -9,7 +9,7 @@ internal static partial class UiSamples
 {
     public static readonly string[] HoldingStates =
     {
-        "requirements", "ready", "drafted", "group", "group_strained", "unseated", "companies", "companies_pick", "companies_resting", "companies_merge", "companies_merged", "deals_empty", "deals_offers", "deals_merge", "deals_buy", "deals_buy_merged", "deals_startup", "deals_held", "synergies", "synergies_off", "log", "session", "off"
+        "requirements", "ready", "drafted", "group", "group_strained", "unseated", "companies", "companies_pick", "companies_resting", "companies_merge", "companies_merged", "deals_empty", "deals_offers", "deals_merge", "deals_buy", "deals_buy_apart", "deals_buy_merged", "deals_startup", "deals_startup_firm", "deals_held", "synergies", "synergies_off", "log", "session", "off"
     };
 
     /// <summary>A recording stand-in for the director: each press says which action it was.</summary>
@@ -154,7 +154,7 @@ internal static partial class UiSamples
             f.Targets.Add(new HoldingTarget { Kind = HoldingCatalogue.ExtraKind, Key = "a", Name = "Bayside Bagels", Detail = "A rival's business, 3,900 a day", Price = 148000, Where = "Bay%20Road~4" });
             f.Targets.Add(new HoldingTarget { Kind = HoldingCatalogue.ExtraKind, Key = "b", Name = "North Wharf Deli", Detail = "A rival's business, 2,100 a day", Price = 92000, Blocked = true, Why = "You do not hold the diploma its business needs." });
         }
-        if (state == "deals_buy" || state == "deals_buy_merged" || state == "deals_startup" || state == "deals_held")
+        if (state == "deals_buy" || state == "deals_buy_apart" || state == "deals_buy_merged" || state == "deals_startup" || state == "deals_startup_firm" || state == "deals_held")
         {
             f.WantDeals = true;
             f.Targets.Add(new HoldingTarget
@@ -173,26 +173,30 @@ internal static partial class UiSamples
                 Extra = "Series A, business software", Detail = "Series A, business software. 21,000 a month, 64,000 in the bank."
             });
             f.HeldList.Add(new HoldingHeldFacts { Id = 3, Name = "Tallow Labs", Paid = 210000, Monthly = 26000, Dividend = 6500, In = 12 });
+            f.HeldList.Add(new HoldingHeldFacts { Id = 4, Name = "Quartz Mail", Paid = 90000, Gone = true });
+            f.Held = f.HeldList.Count;
         }
-        if (state == "deals_buy_merged" || state == "deals_startup")
+        if (state == "deals_buy_merged" || state == "deals_buy_apart" || state == "deals_startup" || state == "deals_startup_firm")
         {
-            bool business = state == "deals_buy_merged";
+            bool business = state == "deals_buy_merged" || state == "deals_buy_apart";
+            bool apart = state == "deals_buy_apart" || state == "deals_startup";
             f.DraftKind = business ? DraftKind.BuyBusiness : DraftKind.BuyStartup;
             f.DraftLabel = business ? "Bayside Bagels, bought from Harlow Foods" : "Brightline, founded by Mara Quill";
-            f.DraftPrice = business ? 165000 : 334950;
+            f.DraftPrice = business ? (apart ? 150220 : 165000) : 334950;
             f.DraftPriceNow = f.DraftPrice;
             f.QuoteLeft = 10;
             f.DraftWhy = Refuse.None;
-            f.Purchase = business ? new PurchaseQuote { Base = 148000, Fee = 2220, Merge = 14780, Integration = 5920, Daily = 99, Total = 165000 } : new PurchaseQuote { Base = 330000, Fee = 4950, Total = 334950 };
-            f.Joins.Add(new HoldingJoin { Kind = 0, Label = business ? "Kept apart, a company of its own" : "Held outright", Chosen = !business });
+            f.Purchase = business ? new PurchaseQuote { Base = 148000, Fee = 2220, Merge = apart ? 0 : 14780, Integration = apart ? 0 : 5920, Daily = apart ? 0 : 99, Total = f.DraftPrice }
+                : new PurchaseQuote { Base = 330000, Fee = 4950, Total = 334950 };
+            f.Joins.Add(new HoldingJoin { Kind = 0, Label = business ? "Kept apart, a company of its own" : "Held outright", Chosen = apart });
             if (business)
             {
-                f.Joins.Add(new HoldingJoin { Kind = 1, Entity = 1, Label = "Corner Cafe", Merge = 14780, Daily = 99, Distance = 1, Why = MergeWhy.Ok, Chosen = true });
+                f.Joins.Add(new HoldingJoin { Kind = 1, Entity = 1, Label = "Corner Cafe", Merge = 14780, Daily = 99, Distance = 1, Why = MergeWhy.Ok, Chosen = !apart });
                 f.Joins.Add(new HoldingJoin { Kind = 1, Entity = 2, Label = "Harbour Bakery", Merge = 15100, Daily = 101, Distance = 1, Why = MergeWhy.Rest, Rest = 17 });
             }
             else
             {
-                f.Joins.Add(new HoldingJoin { Kind = 2, Place = "Main%20Street~4", Label = "Lantern Studio" });
+                f.Joins.Add(new HoldingJoin { Kind = 2, Place = "Main%20Street~4", Label = "Lantern Studio", Chosen = !apart });
             }
         }
         if (state == "deals_offers" || state == "group")
@@ -259,8 +263,10 @@ internal static partial class UiSamples
             case "deals_offers":
             case "deals_merge":
             case "deals_buy":
+            case "deals_buy_apart":
             case "deals_buy_merged":
             case "deals_startup":
+            case "deals_startup_firm":
             case "deals_held":
                 view.Tab = HoldingPages.TabDeals;
                 if (state == "deals_buy" || state == "deals_held")

@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
+using BigAmbitions.Rivals;
 using Entities;
 using RealLifeOverhaul.Economy;
 using RealLifeOverhaul.Economy.Holding;
 using RealLifeOverhaul.Economy.Ventures;
 using RealLifeOverhaul.Tech;
-using BigAmbitions.Rivals;
 using UnityEngine;
 
 namespace RealLifeOverhaul
@@ -164,7 +164,8 @@ namespace RealLifeOverhaul
                 return new HoldingStartup
                 {
                     Id = o.Id, Name = o.Name, Founder = o.Founder, Market = o.Market, Multiple = o.Multiple, Customers = o.Customers, Mrr = o.Mrr, Cash = o.Cash, Price = o.Price, Back = o.Back,
-                    Stage = TechText.RoundName((RoundStage)Math.Max(0, Math.Min((int)RoundStage.Count - 1, o.Stage))), Field = TechText.VentureName((RealLifeOverhaul.Tech.Venture)Math.Max(0, o.Sector))
+                    Stage = TechText.RoundName((RoundStage)Math.Max(0, Math.Min((int)RoundStage.Count - 1, o.Stage))),
+                    Field = TechText.VentureName((RealLifeOverhaul.Tech.Venture)Math.Max(0, o.Sector))
                 };
             }
 

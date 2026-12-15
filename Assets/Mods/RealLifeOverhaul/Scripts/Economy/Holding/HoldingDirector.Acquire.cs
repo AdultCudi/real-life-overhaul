@@ -105,7 +105,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 PurchaseQuote q = HoldingRules.Quote(s.Price, false, 0, HoldingGame.Level);
                 _offers.Add(new HoldingTarget
                 {
-                    Kind = (int)DraftKind.BuyStartup, Key = "s:" + s.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), Name = s.Name, Ref = s.Id.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    Kind = (int)DraftKind.BuyStartup, Key = "s:" + Num(s.Id), Name = s.Name, Ref = Num(s.Id),
                     Seller = s.Founder, Daily = s.Mrr, Assets = s.Cash, Base = q.Base, Fee = q.Fee, Back = s.Back, Multiple = s.Multiple, Extra = s.Stage + ", " + s.Field, Price = q.Total,
                     Blocked = held != PurchaseWhy.Ok && held != PurchaseWhy.HeldFull, Why = held != PurchaseWhy.Ok && held != PurchaseWhy.HeldFull ? HoldingText.T(BuyWhyKey(held)) : string.Empty,
                     Detail = HoldingText.T("reallife_hold_target_startup", "stage", s.Stage, "field", s.Field, "mrr", HoldingGame.Money(s.Mrr), "cash", HoldingGame.Money(s.Cash))
@@ -230,7 +230,9 @@ namespace RealLifeOverhaul.Economy.Holding
 
         private static bool IsPurchase(HoldingDraft d) => d.Kind == DraftKind.BuyBusiness || d.Kind == DraftKind.BuyStartup;
 
-        /// <summary>True while the rules still allow the purchase on the paper: the group seated and not strained, a place for the business or the startup, and the merger rules for one merged straight in.</summary>
+        /// <summary>
+        /// True while the rules still allow the purchase on the paper: the group seated and not strained, a place for the business or the startup, and the merger rules for one merged straight in.
+        /// </summary>
         private bool PurchaseAllowed(HoldingDraft d)
         {
             if (_file == null || Save == null)
@@ -261,10 +263,14 @@ namespace RealLifeOverhaul.Economy.Holding
             }
             PurchaseNow(d, out f.Purchase);
             bool business = d.Kind == DraftKind.BuyBusiness;
-            f.Joins.Add(new HoldingJoin { Kind = 0, Label = HoldingText.T(business ? "reallife_hold_join_apart_business" : "reallife_hold_join_apart_startup"), Chosen = business ? d.A == 0 : d.TechPlace.Length == 0 });
+            f.Joins.Add(new HoldingJoin
+            {
+                Kind = 0, Label = HoldingText.T(business ? "reallife_hold_join_apart_business" : "reallife_hold_join_apart_startup"), Chosen = business ? d.A == 0 : d.TechPlace.Length == 0
+            });
             if (business)
             {
                 long price = f.Purchase.Base;
+                int culture = HoldingBizCulture(d.Target);
                 for (int i = 0; i < _file.Concerns.Count; i++)
                 {
                     HoldingEntity e = _file.Concerns[i];
@@ -275,7 +281,7 @@ namespace RealLifeOverhaul.Economy.Holding
                     f.Joins.Add(new HoldingJoin
                     {
                         Kind = 1, Entity = e.Id, Label = EntityName(e.Id), Why = why, Merge = HoldingRules.MergeFee(value, price, HoldingGame.Level), Daily = HoldingRules.IntegrationDaily(total),
-                        Distance = HoldingRules.DistanceTo(_file, e.Id, HoldingBizCulture(d.Target)), Rest = HoldingRules.RestLeft(_file, e.Id, Save.Day), Chosen = d.A == e.Id
+                        Distance = HoldingRules.DistanceTo(_file, e.Id, culture), Rest = HoldingRules.RestLeft(_file, e.Id, Save.Day), Chosen = d.A == e.Id
                     });
                 }
             }
@@ -337,8 +343,8 @@ namespace RealLifeOverhaul.Economy.Holding
                 {
                     blocked = facts.Joins[i].Kind == 1 && facts.Joins[i].Why != MergeWhy.Ok ? facts.Joins[i] : null;
                 }
-                HoldingGame.Tell(NotificationType.Warning, blocked != null ? MergeWhyKey(blocked.Why) : "reallife_hold_join_none", HoldingGame.Data("days", Num(0), "most", Num(HoldingCatalogue.EntityMost),
-                    "pool", Num(HoldingCatalogue.MergePooledDays)));
+                HoldingGame.Tell(NotificationType.Warning, blocked != null ? MergeWhyKey(blocked.Why) : "reallife_hold_join_none",
+                    HoldingGame.Data("days", Num(0), "most", Num(HoldingCatalogue.EntityMost), "pool", Num(HoldingCatalogue.MergePooledDays)));
                 return false;
             }
             d.A = d.Kind == DraftKind.BuyBusiness ? pick.Entity : 0;

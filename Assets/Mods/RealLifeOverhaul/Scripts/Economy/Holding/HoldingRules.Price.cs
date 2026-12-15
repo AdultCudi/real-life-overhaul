@@ -39,7 +39,10 @@ namespace RealLifeOverhaul.Economy.Holding
             return (int)Math.Max(-10000, Math.Min(100000, bp));
         }
 
-        /// <summary>A business's price against the game's own, per mille: 1,000 at no growth, a falling one cheaper down to <see cref="HoldingCatalogue.GrowthLeast"/>, a growing one dearer up to <see cref="HoldingCatalogue.GrowthMost"/>.</summary>
+        /// <summary>
+        /// A business's price against the game's own, per mille: 1,000 at no growth, a falling one cheaper down to <see cref="HoldingCatalogue.GrowthLeast"/>, a growing one dearer up to
+        /// <see cref="HoldingCatalogue.GrowthMost"/>.
+        /// </summary>
         public static int GrowthMille(int growthBp)
         {
             return HoldingCatalogue.Clamp(1000 + growthBp / HoldingCatalogue.GrowthDivisor, HoldingCatalogue.GrowthLeast, HoldingCatalogue.GrowthMost);

@@ -93,6 +93,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 BuildAlerts(Save.Day);
             }
             _revision++;
+            _offersStale = true;   // what the Deals page offers is read again when it is next written
             Badge();
             if (_view != null)
             {

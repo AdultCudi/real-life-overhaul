@@ -168,7 +168,7 @@ namespace RealLifeOverhaul.Economy.Holding
         public const int TargetsMost = 12;          // rival businesses and startups each listed on the Deals tab, the nearest and the cheapest
         public const int HeldMarginMille = 250;     // per mille of a held startup's monthly revenue paid to the player every HeldDividendDays: the slice's own margin (SaleTermCatalogue)
         public const int HeldDividendDays = 30;     // a month between a held startup's dividends
-        public const int BoughtKeepMille = 600;     // per mille of a bought startup's customers who come over to the product of the firm it is folded into (Tech's VentureCatalogue.BoughtKeep; a check holds the two equal)
+        public const int BoughtKeepMille = 600;     // per mille of a bought startup's customers who come over to a firm's product (Tech's VentureCatalogue.BoughtKeep; a check holds them equal)
 
         public static int Clamp(int v, int least, int most) => v < least ? least : v > most ? most : v;
 

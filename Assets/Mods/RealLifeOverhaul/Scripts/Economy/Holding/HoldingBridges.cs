@@ -98,7 +98,9 @@ namespace RealLifeOverhaul.Economy.Holding
         /// <summary>The rivals' businesses the group may buy, the nearest to the HQ first, at most <see cref="HoldingCatalogue.TargetsMost"/>: appended to the list. Default: none.</summary>
         public static Action<string, List<HoldingRival>> RivalList;
 
-        /// <summary>One rival's business as it stands now, or null when it is no longer that rival's (sold, closed, taken over). Takes the place, the rival's id and the business's name. Default: none.</summary>
+        /// <summary>
+        /// One rival's business as it stands now, or null when it is no longer that rival's (sold, closed, taken over). Takes the place, the rival's id and the business's name. Default: none.
+        /// </summary>
         public static Func<string, string, string, HoldingRival> RivalNow;
 
         /// <summary>

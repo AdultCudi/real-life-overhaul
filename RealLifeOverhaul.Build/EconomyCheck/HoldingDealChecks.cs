@@ -363,7 +363,7 @@ internal static partial class Program
         string link = ModSource(@"Wiring\Wiring.HoldingDeals.cs"), tech = ModSource(@"Tech\TechDirector.Holding.cs"), venture = ModSource(@"Tech\TechDirector.Venture.cs");
         Check(acquire.Length > 0 && link.Length > 0 && tech.Length > 0, "holding deals source: the acquisitions' files are found");
         Check(!Regex.IsMatch(acquire + link + tech, @"\b(void|IEnumerator)\s+(Update|LateUpdate|FixedUpdate|OnGUI)\s*\("), "holding deals source: nothing of the acquisitions runs each frame");
-        Check(acquire.Contains("private void RaceDay(int day)") && day.Contains("RaceDay(day)") && day.Contains("HeldDay(day)") && acquire.Contains("who = HoldingBridges.StartupBuyer"),
+        Check(acquire.Contains("private void RaceDay(int day)") && Regex.IsMatch(day, @"^\s*RaceDay\(day\);", RegexOptions.Multiline) && Regex.IsMatch(day, @"^\s*HeldDay\(day\);", RegexOptions.Multiline) && acquire.Contains("who = HoldingBridges.StartupBuyer"),
             "holding deals source: each day a paper whose target has gone is dropped with the buyer named, and the held startups pay");
         Check(deals.Contains("case DraftKind.BuyBusiness:") && deals.Contains("SignBuyBusiness(") && deals.Contains("SignBuyStartup(") && deals.Contains("PurchaseAllowed(f.Draft)"),
             "holding deals source: the desk signs both purchases and asks the rules again at the signing");

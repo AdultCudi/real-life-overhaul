@@ -458,7 +458,7 @@ namespace RealLifeOverhaul.Ui
                     }
                     if (f.Joins.Count > 1)
                     {
-                        left.Add(VentBlock.Buttons(Button(w, "reallife_hold_join_change", UiButtonKind.Secondary, UiIcon.Handshake, runs.Add(() => { act.CycleJoin(); return true; }), f.InSession, true)));
+                        left.Add(VentBlock.Buttons(Button(w, "reallife_hold_join_change", UiButtonKind.Secondary, UiIcon.Handshake, runs.Add(() => { act.CycleJoin(); return true; }), f.InSession)));
                     }
                 }
                 else
