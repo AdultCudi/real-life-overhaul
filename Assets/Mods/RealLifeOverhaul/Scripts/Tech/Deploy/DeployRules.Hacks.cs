@@ -130,6 +130,22 @@ namespace RealLifeOverhaul.Tech
         /// <summary>The incident the client waits for a call about, if the day is not past its last: the call the player may hold at the desk.</summary>
         public static bool CallOpen(Deployment d, int day) => d.CallBy > 0 && day <= d.CallBy;
 
+        /// <summary>
+        /// Travel: how many incident calls still open on <paramref name="today"/> have their last day in the days of a trip
+        /// that sets off on <paramref name="fromDay"/> and lasts <paramref name="days"/> (the day it sets off to the day before it is back):
+        /// the client would stand unanswered, with the whole claim chance, unless the firm calls before the player goes.
+        /// </summary>
+        public static int CallsFalling(DeployFile f, int today, int fromDay, int days)
+        {
+            int count = 0;
+            for (int i = 0; f != null && days > 0 && i < f.Deals.Count; i++)
+            {
+                Deployment d = f.Deals[i];
+                count += CallOpen(d, today) && d.CallBy >= fromDay && d.CallBy < fromDay + days ? 1 : 0;
+            }
+            return count;
+        }
+
         // The one roll after an incident: the call is over (answered or let go), the client sues or does not. The roll is the incident's own (seeded by the count of incidents), so
         // answering later or sooner never re-draws it. Returns the sum claimed, cents, or 0.
         private static long CallOver(DeployFile f, Deployment d, int relief)

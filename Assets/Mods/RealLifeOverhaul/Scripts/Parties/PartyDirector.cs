@@ -422,6 +422,13 @@ namespace RealLifeOverhaul.Parties
             return paid;
         }
 
+        /// <summary>Travel's door: how many booked parties fall in a trip's days and what they cost so far (see <see cref="PartyRules.BookedBetween"/>); nothing with parties off.</summary>
+        public int BookedBetween(int fromDay, int days, out int paid)
+        {
+            paid = 0;
+            return On && Mine ? PartyRules.BookedBetween(_file, fromDay, days, out paid) : 0;
+        }
+
         /// <summary>The parties the player hosted on or after a day that are still kept: the door for another feature (PartyHosted).</summary>
         public int Hosted(int fromDay, List<HostedParty> into)
         {

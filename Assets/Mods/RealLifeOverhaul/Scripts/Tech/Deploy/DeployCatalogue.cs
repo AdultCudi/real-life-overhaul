@@ -103,7 +103,9 @@ namespace RealLifeOverhaul.Tech
         // Which products and how many deals.
         public const int AllKinds = (1 << (int)ProductKind.Saas) | (1 << (int)ProductKind.Licence) | (1 << (int)ProductKind.Model);   // the kinds a client can run
         public const int MinFeatures = 4;           // features a product has before a client looks at it
-        public const int Most = 64;                 // deals kept in a save, closed ones included
+        public const int Most = 64;                 // deals kept in a save, closed ones included: the file the day's pass is sized for
+        // The day's offers fill the file to this many records; the rest is kept for renewals (the file holds twice Most), so a few busy firms never shut the others out.
+        public const int OffersRoom = Most * 2 - Most / 4;
         public const int OpenOffersMost = 3;        // offers waiting at one firm
         public const int PerProductLeast = 3, PerProductMost = 8, FeaturesPerExtra = 6;   // deals a product may hold: 3 and one more for each 6 features, at most 8
         public const int PerFirmMost = 16;          // deals at work at one firm

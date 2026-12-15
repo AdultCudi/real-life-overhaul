@@ -123,9 +123,10 @@ namespace RealLifeOverhaul.Tech
         public static int Offers(DeployFile f, IList<DeployInput> inputs, IList<DeployOwn> own, int day, int govHold, List<DeployNote> notes, SectorFile world = null)
         {
             int made = 0;
-            for (int i = 0; i < inputs.Count && f.Deals.Count < DeployCatalogue.Most; i++)
+            int shift = inputs.Count > 0 ? Math.Abs(day) % inputs.Count : 0;   // the day's roll starts at a place that moves with the day, so no firm is always first at what room is left
+            for (int n = 0; n < inputs.Count && f.Deals.Count < DeployCatalogue.OffersRoom; n++)
             {
-                DeployInput input = inputs[i];
+                DeployInput input = inputs[(n + shift) % inputs.Count];
                 Product p = input.P;
                 if (!Eligible(p, day) || input.Firm == null || input.Moving || Lanes(input.Firm) == 0)
                 {
@@ -158,7 +159,7 @@ namespace RealLifeOverhaul.Tech
         public static Deployment OfferNow(DeployFile f, DeployInput input, IList<DeployOwn> own, int day, int govHold)
         {
             Product p = input != null ? input.P : null;
-            if (!Eligible(p, day) || input.Firm == null || input.Moving || Lanes(input.Firm) == 0 || f.Deals.Count >= DeployCatalogue.Most || Open(f, p.Place) >= DeployCatalogue.OpenOffersMost)
+            if (!Eligible(p, day) || input.Firm == null || input.Moving || Lanes(input.Firm) == 0 || f.Deals.Count >= DeployCatalogue.OffersRoom || Open(f, p.Place) >= DeployCatalogue.OpenOffersMost)
             {
                 return null;
             }
