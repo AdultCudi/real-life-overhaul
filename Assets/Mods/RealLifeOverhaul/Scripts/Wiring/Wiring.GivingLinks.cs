@@ -57,7 +57,7 @@ namespace RealLifeOverhaul
                 _paperBefore = null;
             }
 
-            private static long Reserved()
+            internal static long Reserved()
             {
                 try
                 {

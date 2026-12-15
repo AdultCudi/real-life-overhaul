@@ -493,6 +493,16 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Giving\GivingMonth.cs" Link="Mod\Giving\GivingMonth.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Giving\GivingLoans.cs" Link="Mod\Giving\GivingLoans.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\Ventures\GivePages.cs" Link="Mod\Ventures\GivePages.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Wealth\WealthCatalogue.cs" Link="Mod\Wealth\WealthCatalogue.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Wealth\WealthRules.cs" Link="Mod\Wealth\WealthRules.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Wealth\WealthRules.Gift.cs" Link="Mod\Wealth\WealthRules.Gift.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Wealth\WealthState.cs" Link="Mod\Wealth\WealthState.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Wealth\WealthStore.cs" Link="Mod\Wealth\WealthStore.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Wealth\IWealthWorld.cs" Link="Mod\Wealth\IWealthWorld.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Wealth\WealthDesk.cs" Link="Mod\Wealth\WealthDesk.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Wealth\WealthDesk.Gift.cs" Link="Mod\Wealth\WealthDesk.Gift.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Wealth\WealthDesk.Day.cs" Link="Mod\Wealth\WealthDesk.Day.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Wealth\WealthKeys.cs" Link="Mod\Wealth\WealthKeys.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Health\HealthCatalogue.cs" Link="Mod\Health\HealthCatalogue.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Health\HealthState.cs" Link="Mod\Health\HealthState.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Health\HealthStore.cs" Link="Mod\Health\HealthStore.cs" />

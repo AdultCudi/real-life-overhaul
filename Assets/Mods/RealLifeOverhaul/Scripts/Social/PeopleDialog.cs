@@ -5,6 +5,7 @@ using Dialogs;
 using Entities;
 using Localizor;
 using RealLifeOverhaul.Giving;
+using RealLifeOverhaul.Wealth;
 using UnityEngine;
 
 namespace RealLifeOverhaul
@@ -185,9 +186,9 @@ namespace RealLifeOverhaul
                 : p.Loan > 0 ? SocialLife.T("reallife_social_people_owes_you").Replace("{amount}", SocialLife.Money(p.Loan))
                 : string.Empty;
             var entry = new DialogEntry { messageData = "reallife_social_people_history".Localize(data), OnCancel = PhoneContacts.HangUp };
-            if (GivingTalk.Offered)
+            if (GivingTalk.Offered || WealthTalk.Offered(p))
             {
-                entry.ConfirmTextOverride = "reallife_giving_btn_money".Localize();   // their money page: what they are short of, and the ways to help (Giving)
+                entry.ConfirmTextOverride = "reallife_giving_btn_money".Localize();   // their money page: what they are short of and the ways to help (Giving), and a gift (Wealth)
                 entry.OnConfirm = () => MoneyPage(at);
             }
             else
@@ -200,15 +201,24 @@ namespace RealLifeOverhaul
             return entry;
         }
 
-        // Their money page (Giving): what they are short of, what the player has given or lent them, how they lean on it, and the ways to help, offered as on a call.
-        private DialogEntry MoneyPage(int at)
+        // Their money page, one thing at a time as a call's menu is: what they are short of, what the player has given or lent them, how they lean on it, and the ways to help
+        // (Giving); a gift (Wealth); and last the way to the next person. "Something else" shows the next of them.
+        private DialogEntry MoneyPage(int at, int step = 0)
         {
             SocialPerson p = _known[at % _known.Count];
             var fact = new GivePersonFact();
             GivingDirector giver = GivingDirector.Instance;
-            if (giver == null || !giver.MoneyOf(p, fact))
+            bool help = GivingTalk.Offered && giver != null && giver.MoneyOf(p, fact);
+            bool gift = WealthTalk.Offered(p);
+            int steps = (help ? 1 : 0) + (gift ? 1 : 0);
+            if (steps == 0)
             {
                 return Page(at + 1);
+            }
+            int shown = step % steps;
+            if (gift && (!help || shown == 1))
+            {
+                return GiftPage(at, p, step, steps);
             }
             var lines = new StringBuilder(160);
             lines.Append(SocialLife.T(fact.Need == GivingNeed.Work ? "reallife_giving_need_work" : fact.Need == GivingNeed.Debt ? "reallife_giving_need_debt" : fact.Need == GivingNeed.Rent
@@ -228,8 +238,27 @@ namespace RealLifeOverhaul
             var entry = new DialogEntry { messageData = "reallife_giving_people_page".Localize(data), OnCancel = PhoneContacts.HangUp };
             entry.ConfirmTextOverride = "reallife_giving_btn_help".Localize();
             entry.OnConfirm = () => new GivingTalk(new MoneyHost(p)).Menu(0);
-            entry.SecondOptionTextOverride = "reallife_social_btn_next";
-            entry.OnSecondOption = () => Page(at + 1);
+            More(entry, at, step, steps);
+            return entry;
+        }
+
+        // The second button of a money page: the next thing, or after the last one the next person.
+        private void More(DialogEntry entry, int at, int step, int steps)
+        {
+            bool last = step % steps == steps - 1;
+            entry.SecondOptionTextOverride = last ? "reallife_social_btn_next" : "reallife_social_btn_else";
+            entry.OnSecondOption = last ? (Func<DialogEntry>)(() => Page(at + 1)) : () => MoneyPage(at, step + 1);
+        }
+
+        // The page of a gift (Wealth): what the player has given them, and the gifts one at a time as on a call.
+        private DialogEntry GiftPage(int at, SocialPerson p, int step, int steps)
+        {
+            Dictionary<string, string> data = SocialLife.Data(p);
+            data["gifts"] = WealthTalk.PageLines(p);
+            var entry = new DialogEntry { messageData = "reallife_wealth_people_page".Localize(data), OnCancel = PhoneContacts.HangUp };
+            entry.ConfirmTextOverride = "reallife_wealth_btn_gift".Localize();
+            entry.OnConfirm = () => new WealthTalk(new MoneyHost(p)).Menu(0);
+            More(entry, at, step, steps);
             return entry;
         }
 

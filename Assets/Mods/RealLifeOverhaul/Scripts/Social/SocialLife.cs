@@ -357,6 +357,22 @@ namespace RealLifeOverhaul
             person.Remember(code, Day);
         }
 
+        /// <summary>
+        /// A quarrel mended: the stood-up, rude or unrepaid-loan memories of the last <paramref name="days"/> days are taken off, so the person no longer keeps away for them (a
+        /// party's quarrel check reads the same memories). A break-up is not a quarrel a gift mends and stays.
+        /// </summary>
+        public static void Forgive(SocialPerson person, int day, int days)
+        {
+            for (int i = person.Memories.Count - 1; i >= 0; i--)
+            {
+                MemoryCode code = person.Memories[i].Code;
+                if ((code == MemoryCode.StoodUp || code == MemoryCode.Rude || code == MemoryCode.NotRepaid) && day - person.Memories[i].Day <= days)
+                {
+                    person.Memories.RemoveAt(i);
+                }
+            }
+        }
+
         public static void Restage(SocialPerson person)
         {
             if (!person.Met)

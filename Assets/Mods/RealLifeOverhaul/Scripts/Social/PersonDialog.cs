@@ -5,6 +5,7 @@ using Entities;
 using Localizor;
 using RealLifeOverhaul.GameUi;
 using RealLifeOverhaul.Giving;
+using RealLifeOverhaul.Wealth;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -232,6 +233,10 @@ namespace RealLifeOverhaul
             {
                 _actions.Add("birthday");
             }
+            if (WealthTalk.Offered(_p))
+            {
+                _actions.Add("gift");   // Wealth: flowers, a present or something grander, each by how well they know the player and what the wallet holds
+            }
             if (_p.Debt > 0)
             {
                 _actions.Add("repay");
@@ -281,6 +286,10 @@ namespace RealLifeOverhaul
                 case "birthday":
                     entry.ConfirmTextOverride = "reallife_social_btn_birthday".Localize();
                     entry.OnConfirm = Birthday;
+                    break;
+                case "gift":
+                    entry.ConfirmTextOverride = "reallife_wealth_btn_gift".Localize();
+                    entry.OnConfirm = () => Gifts().Menu(0);
                     break;
                 case "repay":
                     entry.ConfirmTextOverride = "reallife_social_btn_repay".Localize(SocialLife.Data(_p, "amount", SocialLife.Money(_p.Debt)));
@@ -497,6 +506,10 @@ namespace RealLifeOverhaul
             {
                 return Plea();   // a plea for money (Giving): PersonDialog.Giving
             }
+            if (kindId == SocialOffer.Wealth)
+            {
+                return WealthAsked();   // a hint at a gift (Wealth): PersonDialog.Wealth
+            }
             if (kindId == SocialOffer.Loan)
             {
                 DialogEntry loan = Line(SocialLines.Pick(SocialCatalogue.LoanAsk), SocialLife.Data(_p, "amount", SocialLife.Money(amount)));
@@ -665,6 +678,7 @@ namespace RealLifeOverhaul
             };
             entry.SecondOptionTextOverride = "reallife_social_btn_bye";
             entry.OnSecondOption = () => Close(SocialLines.Pick(_p.IsFamily ? SocialCatalogue.ChatByeMom : SocialCatalogue.ChatByeBy[(int)_apart]));
+            BirthdayGifts(entry);   // Wealth: the present is the second gift of its list, and the rest are one press away
             return entry;
         }
 

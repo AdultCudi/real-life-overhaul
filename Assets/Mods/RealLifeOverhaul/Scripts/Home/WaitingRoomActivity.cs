@@ -12,6 +12,9 @@ namespace RealLifeOverhaul
             Total = DoctorVisit.Wait != null ? DoctorVisit.Wait(Total) : Total;   // Health: an appointment kept on its hour is seen within minutes
         }
 
+        /// <summary>The minutes this wait takes, as it was made: an appointment kept is a few, an ordinary wait twenty to thirty-five. Read only; it never asks Health again.</summary>
+        public int Minutes => Total;
+
         public override Doing Kind => Doing.Resting;
         protected override string Title => "reallife_doctor_wait_title";
         protected override string StartKey => "reallife_doctor_wait_start";

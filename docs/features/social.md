@@ -301,7 +301,7 @@ Late is counted from the game minute the player first stood at the place or with
 Not turning up within 75 minutes -12 trust, -10 affection and a text; when the player was at the place in time and the other never appeared, nobody is stood up and the plan is off with "could not make it" (`SocialDateRules.StoodUpByPlayer`).
 Calling a plan off -1 / -1, at under an hour's notice -4 / -3.
 A favour done +8 trust, +4 affection.
-A birthday remembered +8 affection, +3 trust, forgotten -4.
+A birthday remembered +8 affection, +3 trust, forgotten -4. The present on the day is the second of [Wealth](wealth.md)'s five gifts (60 at the start's prices, +4 affection and +1 trust before who they are), and "Something else" shows the others; a gift is "A gift" in the call's menu, and a greedy person's hint at one waits in the one place for an ask (`SocialOffer.Wealth`, 102) and costs nothing if it is never answered.
 Being arrested -4 trust with everybody (family -2, the supportive -1).
 
 A favour asked -2 trust, a third within a week -5 and a refusal.

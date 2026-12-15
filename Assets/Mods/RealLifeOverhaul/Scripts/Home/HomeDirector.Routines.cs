@@ -278,9 +278,40 @@ namespace RealLifeOverhaul
                     else
                     {
                         DoctorVisit.Free = false;
-                        Show(new WaitingRoomActivity(this));
+                        WaitOrPay(new WaitingRoomActivity(this));
                     }
                     return;
+            }
+        }
+
+        // The doctor's desk: the wait is built first (its constructor is the one place Health is asked about an appointment, so it is asked once), then Wealth may put the way past
+        // it to the player, for a fee, in the game's own question box. With no offer (the option off, an appointment kept, a strict desk, too little money) the waiting room opens
+        // as it always did. Pay and go in now opens the doctor's conversation once the box has closed; Wait my turn, or closing the box, opens the waiting room.
+        private void WaitOrPay(WaitingRoomActivity wait)
+        {
+            int price = DoctorFast.Offer != null ? DoctorFast.Offer(wait.Minutes, HomeBalance.ConsultationFee) : 0;
+            if (price <= 0 || DoctorFast.Pay == null)
+            {
+                Show(wait);
+                return;
+            }
+            var header = new Localizor.LanguageChangeEvent.LanguageChangeEventDataHolder { Key = "reallife_wealth_fast_header" };
+            var body = Localizor.LanguageChangeEvent.LanguageChangeEventDataHolder.Create("reallife_wealth_fast_body",
+                new { minutes = wait.Minutes, price = JobText.Money(price) });
+            bool asked = GameConfirm.TryShow(header, body, () =>
+            {
+                if (DoctorFast.Pay(price))
+                {
+                    Later(DoctorVisit.Open, 3);
+                }
+                else
+                {
+                    Show(wait);   // the wallet could not hold it by now: the wait is as it was
+                }
+            }, () => Show(wait), "reallife_wealth_fast_yes", "reallife_wealth_fast_no", false, false);
+            if (!asked)
+            {
+                Show(wait);   // no question box on this game: the waiting room, as ever
             }
         }
 

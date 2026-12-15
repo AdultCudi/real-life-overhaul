@@ -51,6 +51,7 @@ namespace RealLifeOverhaul
             { "RealLifeOverhaul.Household", "home_household" },
             { "RealLifeOverhaul.Loyalty", "loyalty" },
             { "RealLifeOverhaul.Giving", "giving" },
+            { "RealLifeOverhaul.Wealth", "wealth" },
             { "RealLifeOverhaul.Insurance", "insurance" },
             { "RealLifeOverhaul.Health", "health" },
             { "RealLifeOverhaul.ParkSpaces", "parking_spaces" },
