@@ -41515,6 +41515,6 @@
   "reallife_price_page_test_pass": "Lowest price check passed. After a price one step under the lowest, the row showed {shown}, which is the game's figure {held}. Your price was put back.",
   "reallife_price_page_test_fail": "Lowest price check failed. The row showed {shown} where the game's lowest is {held}, or its yellow warning was not put right. Your price was put back. The details are in Player.log.",
   "reallife_opt_sec_pricepage": "Pricing page",
-  "reallife_price_page_test_kit": "Not tried: the RLO interface is on, and its own pricing page reads the game's figure itself. Switch to the game's interface to test the watch.",
-  "reallife_price_page_test_build": "Not tried: this game build lacks something the watch needs, so the watch is switched off. The details are in Player.log."
+  "reallife_price_page_test_kit": "Not tried: the RLO interface is on, and its own pricing page reads the game's figure itself. Switch to the game's interface to run this test.",
+  "reallife_price_page_test_build": "Not tried: this game build lacks something this feature needs, so it is switched off. The details are in Player.log."
 }
