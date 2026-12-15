@@ -153,6 +153,18 @@ namespace RealLifeOverhaul.Meta
             Open("whatsnew");
         }
 
+        /// <summary>The first-run welcome's click: the Guide on "Getting started", whose top is the day-one list.</summary>
+        public static void OpenStart()
+        {
+            Open("start");
+        }
+
+        /// <summary>The second-day hint's click: the Guide on "Your first days".</summary>
+        public static void OpenFirstDays()
+        {
+            Open("firstdays");
+        }
+
         private static IEnumerator WaitForMenus(int generation)
         {
             var wait = new WaitForSecondsRealtime(0.25f);

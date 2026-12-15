@@ -193,23 +193,35 @@ namespace RealLifeOverhaul.Family
             Args fill = Args.Us.Kid(child.Name);
             if (hasName)
             {
+                Announce(child);
                 director.WhenFree(() => FamilyText.Good("reallife_family_adopt_home", fill.With(FamilyText.Age(child.Age))));
                 return;
             }
             director.Ask(child.Adopted ? "reallife_family_name_header_adopted" : "reallife_family_name_header", child.Girl ? "reallife_family_name_body_girl" : "reallife_family_name_body_boy", fill,
                 "reallife_family_name_yes", "reallife_family_name_other",
-                () => FamilyText.Good(child.Adopted ? "reallife_family_adopt_home" : "reallife_family_born", Args.Us.Kid(child.Name).With(FamilyText.Age(child.Age))),
+                () =>
+                {
+                    Announce(child);
+                    FamilyText.Good(child.Adopted ? "reallife_family_adopt_home" : "reallife_family_born", Args.Us.Kid(child.Name).With(FamilyText.Age(child.Age)));
+                },
                 () =>
                 {
                     _nameTries++;
                     child.Name = PickName(child.Girl);
                     if (_nameTries >= 8)
                     {
+                        Announce(child);
                         FamilyText.Good(child.Adopted ? "reallife_family_adopt_home" : "reallife_family_born", Args.Us.Kid(child.Name).With(FamilyText.Age(child.Age)));
                         return;
                     }
                     Naming(child, false);
                 });
+        }
+
+        // The child's name is final: a moment of the player's to post about (a birth the player missed is not one).
+        private static void Announce(ChildRecord child)
+        {
+            FamilyBridges.Moment?.Invoke(child.Adopted ? 2 : 1, child.Name);
         }
 
         private static string PickName(bool girl)

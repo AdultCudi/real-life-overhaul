@@ -29,6 +29,8 @@ namespace RealLifeOverhaul
         public static int ShiftsThisWeek { get; private set; }
         /// <summary>The last day the police pulled the player over while on a job; 0 if never.</summary>
         public static int LastPoliceStopDay { get; private set; }
+        /// <summary>The last day a shift was worked, paid or ended; 0 if never, or in a save from before this was kept: the grind counts from the next shift.</summary>
+        public static int LastShiftDay { get; private set; }
 
         private static Record[] NewRecords()
         {
@@ -108,6 +110,17 @@ namespace RealLifeOverhaul
             return shifts;
         }
 
+        /// <summary>Whether a shift was worked within the days up to and including this one: a recent day of work, which <see cref="ShiftsWorked"/>, a lifetime count, is not.</summary>
+        public static bool WorkedWithin(int day, int days) => LastShiftDay > 0 && day - LastShiftDay <= days;
+
+        private static void Mark(int day)
+        {
+            if (day > LastShiftDay)
+            {
+                LastShiftDay = day;
+            }
+        }
+
         /// <summary>What a freelance gig's pay is multiplied by now for today's tiredness and for being new to gigs; 1 for a rested hand of a week's standing.</summary>
         public static float Strain() => GigPayRules.Strain(ShiftsToday(), ShiftsWorked());
 
@@ -124,7 +137,7 @@ namespace RealLifeOverhaul
                 Record record = Records[i];
                 record.Units = record.Shifts = record.Strikes = record.SackedUntil = record.Today = 0;
             }
-            Day = EarnedToday = Week = EarnedThisWeek = ShiftsThisWeek = LastPoliceStopDay = 0;
+            Day = EarnedToday = Week = EarnedThisWeek = ShiftsThisWeek = LastPoliceStopDay = LastShiftDay = 0;
         }
 
         /// <summary>Moves on to a new day. True when a week in which something was earned has ended: its totals are in the out values, and reset.</summary>
@@ -162,6 +175,7 @@ namespace RealLifeOverhaul
             int before = JobCatalogue.LevelFor(def, record.Units);
             record.Units += units;
             record.Today += units;
+            Mark(Day);
             EarnedToday += paid;
             EarnedThisWeek += paid;
             return JobCatalogue.LevelFor(def, record.Units) > before;
@@ -172,12 +186,14 @@ namespace RealLifeOverhaul
         {
             Of(def).Shifts++;
             ShiftsThisWeek++;
+            Mark(Day);
         }
 
         /// <summary>A shift came to its end. A good one takes a strike off; a failed one adds one. Returns true if that got the player sacked.</summary>
         public static bool ShiftEnded(JobDef def, bool failed, int day)
         {
             Record record = Of(def);
+            Mark(day);
             if (!failed)
             {
                 record.Shifts++;
@@ -241,6 +257,7 @@ namespace RealLifeOverhaul
             var text = new StringBuilder(96);
             text.Append(Version).Append('|');
             Join(text, Day, EarnedToday, Week, EarnedThisWeek, ShiftsThisWeek, LastPoliceStopDay);
+            text.Append(',').Append(LastShiftDay.ToString(CultureInfo.InvariantCulture));   // appended to the head: a build before it reads the first six and ignores it
             for (int i = 0; i < Records.Length; i++)
             {
                 Record record = Records[i];
@@ -280,6 +297,7 @@ namespace RealLifeOverhaul
             EarnedThisWeek = head[3];
             ShiftsThisWeek = head[4];
             LastPoliceStopDay = head[5];
+            LastShiftDay = Optional(parts[1], 6);
             bool whole = true;
             for (int i = 2; i < parts.Length; i++)
             {
@@ -306,6 +324,13 @@ namespace RealLifeOverhaul
                 record.Today = values[4];
             }
             return whole;
+        }
+
+        // A number a head may carry past its six, 0 when it is not there (a save from before it) or not a number.
+        private static int Optional(string text, int index)
+        {
+            string[] fields = text.Split(',');
+            return index < fields.Length && int.TryParse(fields[index], NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) && value > 0 ? value : 0;
         }
 
         private static int[] Numbers(string text)

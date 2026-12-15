@@ -512,8 +512,9 @@ internal static partial class Program
         int beyondReply;
         Check(travels && moments && !FlareNetShare.ReadPost(beyond.ToString().Split('|'), out beyondBack, out beyondReply) && !FlareNetShare.GuestSource((int)FlareRules.LastSource + 1)
               && FlareNetShare.GuestSource((int)FlareSource.Engaged) && FlareNetShare.GuestSource((int)FlareSource.Married) && FlareNetShare.GuestSource((int)FlareSource.NewJob)
-              && FlareNetShare.GuestSource((int)FlareSource.NewCar) && FlareNetShare.GuestSource((int)FlareSource.Diploma),
-            "Flare live: every kind of post up to the highest (" + FlareRules.LastSource + ") is read at a guest, the player's moments of life (engaged, married, new job, new car, diploma) are taken at the host, and a kind past it is left out");
+              && FlareNetShare.GuestSource((int)FlareSource.NewCar) && FlareNetShare.GuestSource((int)FlareSource.Diploma)
+              && FlareNetShare.GuestSource((int)FlareSource.MovedIn) && FlareNetShare.GuestSource((int)FlareSource.Parent),
+            "Flare live: every kind of post up to the highest (" + FlareRules.LastSource + ") is read at a guest, the player's moments of life (engaged, married, new job, new car, diploma, moved in, a child) are taken at the host, and a kind past it is left out");
         string longText = FlareNetShare.AskPost(new FlarePost { Source = FlareSource.Life, Text = new string('w', 900) }, -1, "Gus");
         Check(FlareNetShare.ReadAsk(longText, out a) && a.Post.Text.Length == FlareLiveRules.TextMost, "Flare live: typed text is clipped to its length at the host");
         Check(FlareNetShare.ReadAsk(FlareNetShare.AskLike(12, true), out a) && a.Kind == 'L' && a.On && a.NetId == 12 && FlareNetShare.ReadAsk(FlareNetShare.AskDm("Hana", "hi | there"), out a) && a.To == "Hana"

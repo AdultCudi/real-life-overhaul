@@ -769,7 +769,8 @@ namespace RealLifeOverhaul.Tech
 
         // ---------------------------------------------------------------- the desk sessions
 
-        /// <summary>Why a session of exits cannot be held at a firm now (a key), or null: 0 an offer waits, 1 the bankers are engaged and the roadshow is next.</summary>
+        /// <summary>Why a session of exits cannot be held at a firm now (a key), or null: 0 an offer waits, 1 the bankers are engaged and the roadshow is next,
+        /// 2 an offer waits to be read by the lawyer.</summary>
         internal string ExitBlocked(string place, int which)
         {
             FirmExit e = _ventureOn && _exits != null ? _exits.Exit(place, false) : null;
@@ -781,7 +782,7 @@ namespace RealLifeOverhaul.Tech
             {
                 return "reallife_terms_why_contract_desk";   // a firm a contract holds has no offer to hear and no listing to hold
             }
-            return which == 0 ? (e.Offers.Count > 0 ? null : "reallife_tech_desk_exit_why_none") : (e.Stage == ListStage.Bankers ? null : "reallife_tech_desk_exit_why_none");
+            return which != 1 ? (e.Offers.Count > 0 ? null : "reallife_tech_desk_exit_why_none") : (e.Stage == ListStage.Bankers ? null : "reallife_tech_desk_exit_why_none");
         }
 
         /// <summary>

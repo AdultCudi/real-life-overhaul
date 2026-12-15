@@ -363,7 +363,7 @@ namespace RealLifeOverhaul
             var named = new Dictionary<string, string[]>
             {
                 { "reallife_set_count", new[] { "{on}", "{total}" } }, { "reallife_set_tools", new[] { "{count}" } }, { "reallife_set_headline_differ", new[] { "{preset}", "{count}" } },
-                { "reallife_set_headline_in_use", new[] { "{preset}" } }, { "reallife_set_box_needs_line", new[] { "{option}" } }, { "reallife_set_headline_found", new[] { "{count}", "{query}" } },
+                { "reallife_set_headline_in_use", new[] { "{preset}" } }, { "reallife_set_box_needs_line", new[] { "{option}" } }, { "reallife_set_box_needs_off_line", new[] { "{option}" } }, { "reallife_set_headline_found", new[] { "{count}", "{query}" } },
                 { "reallife_set_default_is", new[] { "{value}" } }, { "reallife_set_preset_sets", new[] { "{preset}", "{value}" } }, { "reallife_set_differ_elsewhere", new[] { "{option}", "{now}" } },
                 { "reallife_set_differ_note", new[] { "{preset}" } }, { "reallife_set_found_more", new[] { "{count}" } }, { "reallife_set_apply_preset", new[] { "{preset}" } },
                 { "reallife_set_box_same", new[] { "{preset}" } }, { "reallife_set_box_differ", new[] { "{preset}", "{count}" } }, { "reallife_set_in_use", new string[0] },

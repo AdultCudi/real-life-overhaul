@@ -126,6 +126,10 @@ namespace RealLifeOverhaul.Tech
                 case StudioRules.SessionPitch:
                     GameDraft d = _studio.DraftAt(place);
                     bool big = d != null && StudioRules.ScopeOf(StudioRules.BudgetAt(d.Budget)) == (int)Scope.Big;
+                    if (step == 3)
+                    {
+                        return StudioNeedsVendors(d, place) ? 1 : 0;
+                    }
                     return step == 0 ? StudioRules.AsPlanned : step == 1 ? (big ? StudioRules.Publisher : StudioRules.SelfPublish) : StudioRules.NoDrm;   // a big game's risk shared
                 case StudioRules.SessionMilestone:
                     GameDev m = MilestoneGame(place);
@@ -137,6 +141,25 @@ namespace RealLifeOverhaul.Tech
                     GameDev l = LiveGame(place);
                     return l != null ? StudioRules.PickPostLaunch(l, step, Save.Day) : 0;
             }
+        }
+
+        /// <summary>A manager outsources when the scope has work to buy and the studio's points a day could not build its own part inside the scope's ordinary days.
+        /// A big team keeps its work, a small one buys.</summary>
+        private bool StudioNeedsVendors(GameDraft d, string place)
+        {
+            if (d == null)
+            {
+                return false;
+            }
+            long budget = StudioRules.BudgetAt(d.Budget);
+            int scope = StudioRules.ScopeOf(budget);
+            if (StudioRules.OutsourceOf(scope) <= 0)
+            {
+                return false;
+            }
+            StudioEngine e = _studio.EngineAt(place);
+            long mine = StudioRules.WorkFor(budget, StudioRules.AsPlanned, d.Engine == (int)GameEngine.Own && e != null && e.Ready);
+            return StudioRules.DaysLeft(mine, StudioPace.Points(StudioPointsAt(place), GamePace)) > ScaleCatalogue.DevDays[scope];
         }
 
         /// <summary>

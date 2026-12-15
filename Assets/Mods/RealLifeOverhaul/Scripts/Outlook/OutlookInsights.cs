@@ -18,7 +18,7 @@ namespace RealLifeOverhaul.Outlook
         public int Rule;
         public OutlookInsightKind Kind;
         public int Score;          // higher first
-        public int Variant;        // which of the rule's two meanings: 0 or 1
+        public int Variant;        // which of the rule's meanings: 0 or 1, and for the deficit 2 (the week takes in just what it spends)
         public int A, B, C, D;     // the figures, as each rule says
         public string Name;        // a district's id, where the rule is about one
         public int Tab;            // the tab that shows the figures
@@ -84,6 +84,12 @@ namespace RealLifeOverhaul.Outlook
             null, null, null,
             "reallife_econapp_ins_deficit_mean2", null
         };
+
+        /// <summary>The deficit's third variant: the week's books balance exactly and the reserve below zero is not moving.</summary>
+        public const int DeficitFlat = 2;
+
+        /// <summary>The second sentence of the flat deficit: no mending and no drain, so neither of the two other meanings fits.</summary>
+        public const string DeficitFlatMeanKey = "reallife_econapp_ins_deficit_mean_flat";
 
         /// <summary>
         /// The rules that have a second meaning, for a player it does not touch in the same way; for the deficit, a reserve below zero
@@ -234,7 +240,8 @@ namespace RealLifeOverhaul.Outlook
             if (r.CouncilOn && r.Revenue > 0 && (r.Spending > r.Revenue || r.Reserve < 0))
             {
                 long reserve = Math.Max(int.MinValue + 1L, Math.Min(int.MaxValue, r.Reserve));
-                int mending = r.Spending > r.Revenue ? 0 : 1;   // the week takes in what it spends and the reserve is still below zero: the sentence must not call it a shortfall
+                // Only a week that takes in more than it spends mends the reserve; one that takes in exactly what it spends leaves it where it is.
+                int mending = r.Spending > r.Revenue ? 0 : r.Revenue > r.Spending ? 1 : OutlookInsights.DeficitFlat;
                 Add(into, Deficit, OutlookInsightKind.Warning, 0, Magnitude(r.Spending - r.Revenue, Math.Max(1, r.Revenue / 20), 6), mending,
                     r.Revenue - r.Spending, (int)reserve);
             }

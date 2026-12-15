@@ -68,6 +68,9 @@ namespace RealLifeOverhaul
 
         private bool Elections => Settings.Civic && Settings.CivicElections;
 
+        /// <summary>True while crimes and accidents told to civic life are kept: only where the government's day folds them into the heat and zeroes them.</summary>
+        public bool Counting => OfficeRules.CountsHeat(Running, Settings.CivicElections);
+
         // Behind the loading screen, a person a step: none of the five is made in play, where each was a prefab and a mesh
         // merge of 2 to 4 ms with its garbage, two seconds apart, as a site or a rally first wanted them.
         private bool PrewarmCast()
@@ -303,6 +306,10 @@ namespace RealLifeOverhaul
                 }
             }
 
+            if (!Elections)
+            {
+                CivicBridges.Crimes = CivicBridges.Accidents = 0;   // nothing folds them into the heat while elections are off: none waits for the day they come on
+            }
             if (!Settings.Civic)
             {
                 if (_effectsOn || _worldOut)
