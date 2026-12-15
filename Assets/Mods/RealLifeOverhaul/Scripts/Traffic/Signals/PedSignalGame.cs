@@ -18,6 +18,8 @@ namespace RealLifeOverhaul.Signals
         public int Roads;            // how many roads the junction has
         public GameObject Red;       // the lamp its cars stop for: lit, people may walk
         public bool Walk;            // what its figures show now
+        public int Told;             // changes of its junction's lights the game has told of
+        public int MoveFrom;         // of them, how many there must be before the test moves the lights on again
         public readonly List<MeshFilter> Filters = new List<MeshFilter>(4);
         public readonly List<MeshRenderer> Renderers = new List<MeshRenderer>(4);
     }

@@ -126,8 +126,9 @@ All share two meshes and two materials, which are copies of the car lamps' own w
 ### What it costs
 
 - **Per frame, nothing.** No component, no `Update`, no coroutine and no place in another class's frame: the checks read the sources for it.
-- **A light that changes:** one look in a table a road and two references written for each of its figures, four at the most. It happens at the junctions near the player alone, every few seconds each.
-- **Drawn:** a figure is in the first two of its pole's own levels of detail, so the engine does not draw it beyond 70 m or so. From the end of every lane at lights, sixteen ways round, there is 1 in view on average, 4 or fewer in 95 views of 100, and 13 at the most (47 with the detail distance, `visuals_detail`, at its 300%). Each is two small draws of 24 or 26 triangles, with no shadow.
+- **A light that changes:** one look in a table and a count a road, and two references written for each of its figures, four at the most. It happens at the junctions near the player alone, every few seconds each.
+- **Drawn:** a figure is in the first two of its pole's own levels of detail, so the engine does not draw it beyond 70 m or so. From the end of every lane at lights, sixteen ways round, there is 1 in view on average, 4 or fewer in 95 views of 100, and 13 at the most. Each is two small draws of 24 or 26 triangles, with no shadow.
+- **Nearer with fewer details:** **Detailed models distance** (`render_lod_reach`, 25% to 100% of the game's) shortens the poles' levels of detail, and the figures' reach with them: 17 to 19 m at 25%, less than the width of the widest crossings (some 21 m). The Guide page says so and gives the distance at the player's own setting (`PedSignalRules.SeenAt`). The Visuals section's `visuals_detail` changes nothing here: the render pipeline [does not go by it](../reference/performance.md).
 - **Put up:** once a city, behind the loading screen. Where that could not be, or the option is switched on in play, at most a millisecond a frame (`DaySpread`).
 
 ### When it stands down
@@ -135,12 +136,13 @@ All share two meshes and two materials, which are copies of the car lamps' own w
 - The pole's second level of detail is a mesh that can be read, and the eight corners of its two faces must be where they were measured, to a centimetre (`PedSignalRules.FaceCorners`). In a game update that moved them no figure is put up, and the log says so once.
 - The contract's part `crossing_signals` holds the three things of the game's it stands on.
 - With the option off the figures are hidden and the junctions have the game's own function back, exactly as without the mod.
+- "Reset the mod's data in this save" runs every feature's clean-up, which does the same, and then goes on with the mod: the figures light again at the end of it (`ResetData` in `FeatureList`), if the option is on.
 
 ### In the log, and the tests
 
 One line a city says how many signals show their light, on how many poles, and what putting them up took (`Signals: ...`).
 With Developer diagnostics on there are two `Signals check (...)` lines: as they are put up, every face accounted for, and at the first light that changes, the figures against their lamp.
-**Change the nearest junction's lights** gives the green to the road whose turn is next (refused in a Going Public session, whose lights are the other players' too). **Pedestrian signals near me** compares every figure within 60 m with its lamp, and its log line says how many of the city's are being drawn.
+**Change the nearest junction's lights** gives the green to the road whose turn is next at the junction of the nearest figure (refused in a Going Public session, whose lights are the other players' too). The game goes on from the road it had itself reached, so a junction of three roads or more must change twice by itself before the test moves it again; a second press before that would leave two roads green, and is refused with that reason. **Pedestrian signals near me** compares every figure within 60 m with its lamp, and its log line says how many of the city's are being drawn.
 
 ## Rules the street scenes keep
 

@@ -18,7 +18,8 @@ namespace RealLifeOverhaul.Signals
 
         /// <summary>
         /// The lights of the nearest junction with a lit figure move on: the road whose turn is next has the green now. The
-        /// junction goes on by itself from there. Refused in a Going Public session, whose lights are the other players' too.
+        /// junction goes on by itself from there; one of three roads or more has to, before it can be moved on again. Refused in
+        /// a Going Public session, whose lights are the other players' too.
         /// </summary>
         public static void TestChange()
         {
@@ -33,11 +34,16 @@ namespace RealLifeOverhaul.Signals
                 {
                     return;
                 }
-                // A junction of two roads if one is near (most are): asked twice in one phase, another could have two roads green for one.
-                SignalRoad near = Nearest(true) ?? Nearest(false);
+                SignalRoad near = Nearest();
                 if (near == null)
                 {
                     TestRefusals.TellKey(Logger, TestName, "reallife_signals_notice_none", "no figure within " + TestWithin + " m at a junction whose lights can be moved on");
+                    return;
+                }
+                if (!PedSignalRules.MayMoveAgain(near.Roads, near.Told, near.MoveFrom))
+                {
+                    TestRefusals.TellKey(Logger, TestName, "reallife_signals_notice_again",
+                        near.Junction + " has " + near.Roads + " roads and has not gone on by itself since the last press: another now would leave two of them green");
                     return;
                 }
                 int now = PedSignalRules.NoRoad;
@@ -55,7 +61,12 @@ namespace RealLifeOverhaul.Signals
                 for (int i = 0; i < Roads.Count; i++)
                 {
                     SignalRoad road = Roads[i];
-                    for (int f = 0; road.Place == near.Place && f < road.Renderers.Count; f++)
+                    if (road.Place != near.Place)
+                    {
+                        continue;
+                    }
+                    road.MoveFrom = road.Told + PedSignalRules.OwnChanges;   // the move itself has been told by now
+                    for (int f = 0; f < road.Renderers.Count; f++)
                     {
                         men += road.Walk ? 1 : 0;
                         hands += road.Walk ? 0 : 1;
@@ -160,8 +171,8 @@ namespace RealLifeOverhaul.Signals
             return false;
         }
 
-        // The road of the nearest figure within reach, at a junction of two roads or else of more whose lights the test may change.
-        private static SignalRoad Nearest(bool two)
+        // The road of the nearest figure within reach, at a junction whose lights the test may change: every one with a figure, in the game's own city.
+        private static SignalRoad Nearest()
         {
             Vector3 player = PlayerHelper.GetPosition();
             SignalRoad best = null;
@@ -169,7 +180,7 @@ namespace RealLifeOverhaul.Signals
             for (int i = 0; i < Roads.Count; i++)
             {
                 SignalRoad road = Roads[i];
-                if ((road.Roads == 2) != two || !PedSignalRules.MayChange(road.Roads, NameShared(road)))
+                if (!PedSignalRules.MayChange(road.Roads, NameShared(road)))
                 {
                     continue;
                 }

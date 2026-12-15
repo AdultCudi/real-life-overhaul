@@ -192,6 +192,9 @@ namespace RealLifeOverhaul.Signals
         /// <summary>Metres off where the third starts at the game's own detail: 69 at a view of 60 degrees, 77 at the game's 55. For the Guide.</summary>
         public const float SeenFrom = 70f;
 
+        /// <summary>The same with the detailed models distance at <paramref name="detail"/> per cent of the game's, to a metre: a pole's levels of detail all go with it.</summary>
+        public static float SeenAt(int detail) => (float)Math.Round(SeenFrom * detail / 100f);
+
         /// <summary>The corners of both faces (x, y, z and the way they look), as the pole's second level of detail has them.</summary>
         public static readonly float[] FaceCorners =
         {
@@ -481,6 +484,22 @@ namespace RealLifeOverhaul.Signals
         public static bool MayChange(int roads, bool nameShared)
         {
             return roads == 2 || (roads > 2 && !nameShared);
+        }
+
+        /// <summary>
+        /// Changes of the game's own, at a junction whose lights the test has moved on, until the game's turn has surely come to
+        /// the road the test favoured: the amber of the road it had reached, and that road's red.
+        /// </summary>
+        public const int OwnChanges = 2;
+
+        /// <summary>
+        /// True if the test may move the lights on again: <paramref name="told"/> changes have come, and the last move asked for
+        /// <paramref name="from"/>. Before that the game still goes by the road it had reached, so at a junction of three roads
+        /// or more a second move would leave two of them green at once. With two roads the turn only goes to and fro.
+        /// </summary>
+        public static bool MayMoveAgain(int roads, int told, int from)
+        {
+            return roads <= 2 || told >= from;
         }
 
         // ---------------------------------------------------------------- what the log says

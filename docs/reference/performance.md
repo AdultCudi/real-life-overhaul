@@ -112,7 +112,7 @@ Every kind of thing the mod puts in the world, and how each is kept from costing
 | the mod's street people (crowds, staff, officers, crews) | out of view | `CityPeople` and `ActorPool` stop drawing whoever is out of view |
 | interiors (stations, offices, server rooms, the showroom, the garage, campus rooms, home life) | indoors | drawn only while the player is in the building |
 | signs on the mod's buildings (`FrontSigns`) | the game's | the game's own sign holders, culled by the game |
-| the red hands and green men on the signal poles (`Traffic/Signals`) | the game's | in the first two levels of detail of the game's own poles, so not drawn beyond some 70 m; what is in view at once, and the rest of their cost, is in [Street scenes](../features/street-scenes.md#pedestrian-signals) |
+| the red hands and green men on the signal poles (`Traffic/Signals`) | the game's | in the first two levels of detail of the game's own poles, so not drawn beyond some 70 m (17 to 19 m with **Detailed models distance** at 25%); what is in view at once, and the rest of their cost, is in [Street scenes](../features/street-scenes.md#pedestrian-signals) |
 | logos of businesses the game has none for (`NameLogos`) | the game's | a pass over the city's registrations every ten seconds that reads each distinct name once, and one logo drawn at a time by the game's logo maker; the pictures are the game's own, on its billboards and signs |
 | fires, accident scenes, emergency vehicles and their beacons | never | an incident in progress |
 | police pursuits and reckless drivers | never | a car the player chases or is chased by |

@@ -21,6 +21,7 @@ internal static partial class Program
         SignalCrossings();
         SignalWalkways();
         SignalSmallRules();
+        SignalTurns();
         SignalLines();
         SignalCity();
         SignalSources();
@@ -259,6 +260,101 @@ internal static partial class Program
         Check(picker.Count.Faces == 0 && picker.Crossings.Count == 0 && picker.Pick(SignalNorth) == PedSignalRules.NoRoad, "signals: a picker cleared knows nothing of the last city");
     }
 
+    // A junction as the game runs it (GleyTrafficSystem.TrafficLightsIntersection): the green, the amber, then the next road. A road
+    // given the green out of turn is green at once, and the game still goes on from the road it had itself reached.
+    private sealed class SignalJunction
+    {
+        private readonly char[] _roads;
+        private int _turn, _told, _from;
+        private bool _amber;
+
+        public SignalJunction(int roads)
+        {
+            _roads = new string('R', roads).ToCharArray();
+            _roads[0] = 'G';
+        }
+
+        public int Green => _roads.Count(r => r == 'G');
+
+        public void GoOn()
+        {
+            if (_amber)
+            {
+                _roads[_turn] = 'R';
+                _turn = (_turn + 1) % _roads.Length;
+            }
+            _roads[_turn] = _amber ? 'G' : 'Y';
+            _amber = !_amber;
+            _told++;
+        }
+
+        // One press of the test: false if it is refused.
+        public bool Press(bool ruled)
+        {
+            if (ruled && !PedSignalRules.MayMoveAgain(_roads.Length, _told, _from))
+            {
+                return false;
+            }
+            int next = PedSignalRules.NextRoad(Array.FindIndex(_roads, r => r != 'R'), _roads.Length);
+            for (int i = 0; i < _roads.Length; i++)
+            {
+                _roads[i] = i == next ? 'G' : 'R';
+            }
+            _told++;
+            _from = _told + PedSignalRules.OwnChanges;
+            return true;
+        }
+    }
+
+    // The test's button pressed at any moment, as often as anybody likes: the times two roads were green at once, and the presses taken.
+    private static int SignalPresses(int roads, bool ruled, out int taken)
+    {
+        var random = new Random(48 + roads);
+        int both = 0;
+        taken = 0;
+        for (int run = 0; run < 200; run++)
+        {
+            var junction = new SignalJunction(roads);
+            for (int i = 0; i < 60; i++)
+            {
+                if (random.Next(2) == 0)
+                {
+                    junction.GoOn();
+                }
+                else
+                {
+                    taken += junction.Press(ruled) ? 1 : 0;
+                }
+                both += junction.Green > 1 ? 1 : 0;
+            }
+        }
+        return both;
+    }
+
+    private static void SignalTurns()
+    {
+        foreach (int roads in new[] { 2, 3, 4 })
+        {
+            int both = SignalPresses(roads, true, out int taken);
+            Check(both == 0 && taken > 500, "signals test: pressed at any moment at a junction of " + roads + " roads it never leaves two of them green ("
+                + both + " times, " + taken + " presses taken)");
+        }
+        Check(SignalPresses(3, false, out _) > 0 && SignalPresses(4, false, out _) > 0 && SignalPresses(2, false, out _) == 0,
+            "signals test: without its wait three roads or four would have two green, two roads never: the wait is needed and no wider than needed");
+        var three = new SignalJunction(3);
+        bool first = three.Press(true), again = three.Press(true);
+        three.GoOn();
+        bool amber = three.Press(true);
+        three.GoOn();
+        Check(first && !again && !amber && three.Press(true), "signals test: at three roads a second press waits for the game's own amber and its next green, and no longer");
+        var two = new SignalJunction(2);
+        Check(two.Press(true) && two.Press(true) && two.Press(true), "signals test: at two roads every press is taken");
+
+        // The distance the Guide gives goes with the option that shortens the poles' levels of detail.
+        Check(PedSignalRules.SeenAt(100) == PedSignalRules.SeenFrom && PedSignalRules.SeenAt(50) == 35f && PedSignalRules.SeenAt(25) >= 17f && PedSignalRules.SeenAt(25) <= 19f,
+            "signals guide: the distance goes with the detailed models distance, 17 to 19 m at its least (" + PedSignalRules.SeenAt(25).ToString(CultureInfo.InvariantCulture) + ")");
+    }
+
     private static void SignalLines()
     {
         var count = new SignalCount { Poles = 314, Dressed = 264, Crossings = 338, Walkways = 100, DeadLamps = 60, Nothing = 124, Twins = 6, Asked = 2440 };
@@ -454,7 +550,7 @@ internal static partial class Program
                 lit.Add(town.Faces[i]);
             }
         }
-        foreach ((double fov, double detail, int most) in new[] { (55.0, 1.0, 13), (60.0, 1.0, 13), (55.0, 3.0, 47) })
+        foreach ((double fov, double detail, int most) in new[] { (55.0, 1.0, 13), (60.0, 1.0, 13), (55.0, 0.25, 4) })
         {
             double reach = detail * 20.0 / (2.0 * 0.25 * Math.Tan(fov * Math.PI / 360.0)), half = Math.Atan(Math.Tan(fov * Math.PI / 360.0) * 16.0 / 9.0);
             int worst = 0;
@@ -514,7 +610,8 @@ internal static partial class Program
         Check(SignalRuns.IsMatch("private void Update()") && SignalRuns.IsMatch("class A : MonoBehaviour") && !SignalRuns.IsMatch("OptionChanged()"),
             "signals cost: the look for what runs per frame finds it");
 
-        // Who calls in: the mod's start and end of a city, the option's row, and the options page's tests and clean-up. No other class's frame does.
+        // Who calls in: the mod's start and end of a city, the option's row, the options page's tests and clean-up, and the end of the
+        // save tools' reset. No other class's frame does.
         var callers = new SortedSet<string>(StringComparer.Ordinal);
         foreach (string file in Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories))
         {
@@ -531,10 +628,10 @@ internal static partial class Program
         string[] wanted =
         {
             "Core/RealLifeOverhaulMod.cs CityEnds", "Core/RealLifeOverhaulMod.cs CityStarts", "Core/RealLifeOverhaulMod.cs OptionChanged",
-            "Meta/FeatureList.cs CleanUp", "Meta/FeatureList.cs TestChange", "Meta/FeatureList.cs TestNear"
+            "Meta/FeatureList.cs CleanUp", "Meta/FeatureList.cs OptionChanged", "Meta/FeatureList.cs TestChange", "Meta/FeatureList.cs TestNear"
         };
         Check(callers.SequenceEqual(wanted),
-            "signals cost: it is called at a city's start and end, by its option, its tests and the clean-up, and by nothing else (" + string.Join("; ", callers) + ")");
+            "signals cost: it is called at a city's start and end, by its option, its tests, the clean-up and the reset after it, and by nothing else (" + string.Join("; ", callers) + ")");
 
         string signals = SignalCode(ModSource(@"Traffic\Signals\PedSignals.cs")), game = SignalCode(ModSource(@"Traffic\Signals\PedSignalGame.cs"));
         Check(signals.Contains("public static partial class PedSignals") && game.Contains("internal static class PedSignalGame"), "signals cost: both are static classes, on no object");
@@ -588,6 +685,15 @@ internal static partial class Program
         int dark = down.IndexOf("PedSignalGame.Light(Roads[i], false);", StringComparison.Ordinal), back = down.IndexOf("PedSignalGame.GiveBack();", StringComparison.Ordinal);
         Check(down.Contains("_standing = false;") && dark > down.IndexOf("_standing = false;", StringComparison.Ordinal) && back > dark && down.Contains("DaySpread.Shared.Drop(Owner);"),
             "signals off: the figures go dark, the rest of the work is dropped and the game's junctions get their own switching back");
+        // The save tools' reset runs every clean-up and goes on with the mod: what lights them again comes after it, in a later frame.
+        string reset = SignalCode(ModSource(@"Meta\SaveTools.Reset.cs")), feature = SignalCode(ModSource(@"Meta\FeatureList.cs"));
+        int at = feature.IndexOf("Features.Add(\"crossing_signals\"", StringComparison.Ordinal), ends = at < 0 ? -1 : feature.IndexOf(';', at);
+        string entry = ends < 0 ? string.Empty : feature.Substring(at, ends - at);
+        int cleaned = reset.IndexOf("RunCleanups(report);", StringComparison.Ordinal);
+        Check(MemberText(signals, "public static void CleanUp()").Contains("StandDown();") && entry.Contains(".Cleanup(Signals.PedSignals.CleanUp)")
+            && entry.Contains(".ResetData(Signals.PedSignals.OptionChanged)") && cleaned > 0 && reset.IndexOf("feature.ResetAction();", StringComparison.Ordinal) > cleaned
+            && Regex.IsMatch(option, @"else if \(_work == Work\.Done\)\s*\{\s*Stand\(\);") && Regex.IsMatch(option, @"else if \(_work != Work\.Never && !_queued\)\s*\{\s*Spread\(\);"),
+            "signals: after the mod's data in a save is reset, whose clean-up darkens them, they light again, or go on being put up");
         int read = stand.IndexOf("PedSignalRules.Walk(road.Red.activeSelf)", StringComparison.Ordinal), take = stand.IndexOf("PedSignalGame.Take();", StringComparison.Ordinal);
         Check(read > 0 && take > read, "signals on: every figure is set by its lamp as it is now, before the game tells of the next change");
         Check(end.Contains("Settings.Changed -= OnSettings;") && end.Contains("StandDown();") && end.Contains("LetGo();")
@@ -619,6 +725,15 @@ internal static partial class Program
             "signals test: no light is changed in a Going Public session, whose lights are the other players' too");
         Check(Regex.Matches(tests, @"PedSignalGame\.Favour\(").Count == 1 && !nearTest.Contains("Favour(") && !signals.Contains("Favour("),
             "signals test: and nothing but that one test ever changes a light");
+        string nearest = MemberText(tests, "private static SignalRoad Nearest()");
+        Check(change.Contains("SignalRoad near = Nearest();") && Regex.Matches(tests, @"\bNearest\(").Count == 2
+            && Regex.IsMatch(nearest, @"if \(!PedSignalRules\.MayChange\(road\.Roads, NameShared\(road\)\)\)\s*\{\s*continue;") && Regex.Matches(nearest, @"\bcontinue;").Count == 1,
+            "signals test: the junction changed is the one of the nearest figure, as its notice says, however many roads it has");
+        int waits = change.IndexOf("!PedSignalRules.MayMoveAgain(near.Roads, near.Told, near.MoveFrom)", StringComparison.Ordinal);
+        int moves = change.IndexOf("PedSignalGame.Favour(", StringComparison.Ordinal);
+        Check(waits > 0 && moves > waits && change.IndexOf("road.MoveFrom = road.Told + PedSignalRules.OwnChanges;", StringComparison.Ordinal) > moves
+            && MemberText(signals, "internal static void Changed(List<GameObject> red)").Contains("road.Told++;"),
+            "signals test: it waits for the game to have gone on from its last move, counted from the game's own word");
     }
 
     private static void SignalTexts()
@@ -633,7 +748,7 @@ internal static partial class Program
         {
             "reallife_crossing_signals", "reallife_opt_tip_crossing_signals", "reallife_meta_title_crossing_signals", "reallife_guide_crossing_signals_about", "reallife_guide_crossing_signals",
             "reallife_contract_part_crossing_signals", "reallife_test_signals_change", "reallife_test_signals_near", "reallife_signals_notice_change", "reallife_signals_notice_near",
-            "reallife_signals_notice_none", "reallife_signals_notice_session"
+            "reallife_signals_notice_none", "reallife_signals_notice_session", "reallife_signals_notice_again"
         };
         string[] missing = keys.Where(k => !en.ContainsKey(k) || en[k].Length == 0).ToArray();
         Check(missing.Length == 0, "signals texts: every key is in en.json (missing: " + string.Join(", ", missing) + ")");
@@ -653,8 +768,12 @@ internal static partial class Program
             "signals texts: the notices' numbers are the ones the tests give");
 
         string page = en["reallife_guide_crossing_signals"], list = ModSource(@"Meta\FeatureList.cs");
-        Check(page.Contains("{signals_seen}") && page.Contains("{signals_stuck}") && list.Contains(".Fact(\"signals_seen\", () => Guide.Number(Signals.PedSignalRules.SeenFrom))")
+        Check(page.Contains("{signals_seen}") && page.Contains("{signals_stuck}") && list.Contains(".Fact(\"signals_seen\", () => Guide.Number(Signals.PedSignalRules.SeenAt(Settings.LodReach)))")
               && list.Contains(".Fact(\"signals_stuck\", () => Guide.Number(LampLedger.StuckAfter))"), "signals guide: its two numbers come from the rules themselves");
+        Check(page.Contains("<b>" + en["reallife_render_lod_reach"] + "</b>") && page.Contains("{signals_seen_full}") && page.Contains("{signals_seen_least}") && page.Contains("{render_least}")
+              && list.Contains(".Fact(\"signals_seen_full\", () => Guide.Number(Signals.PedSignalRules.SeenAt(RenderLevelRules.Game)))")
+              && list.Contains(".Fact(\"signals_seen_least\", () => Guide.Number(Signals.PedSignalRules.SeenAt(RenderLevelRules.Least)))"),
+            "signals guide: it names the option that brings the distance nearer, and how near");
         string crime = en["reallife_guide_crime"];
         int foot = crime.IndexOf("- On foot, crossing on red", StringComparison.Ordinal), fines = crime.IndexOf("\n- Fines are charged in full", StringComparison.Ordinal);
         int lit = crime.IndexOf("\n- With <b>" + en["reallife_crossing_signals"]

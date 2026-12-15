@@ -15,12 +15,13 @@ namespace RealLifeOverhaul.Signals
     ///
     /// COST. Per frame: nothing. A static class with no component, no Update, no coroutine and no place in another class's
     /// frame (EconomyCheck/SignalChecks.cs holds it to that). A light that changes, at the junctions near the player, every few
-    /// seconds each: one look in a table a road, and two references written for each figure whose light turned, four a road at
-    /// most. Memory: two meshes, two materials and an object a figure.
+    /// seconds each: one look in a table and a count a road, and two references written for each figure whose light turned, four
+    /// a road at most. Memory: two meshes, two materials and an object a figure.
     /// DRAWN (measured over the game's own city, Build 3682): 438 figures on 264 of its 314 standing poles, and some 450 more
     /// with Uptown's; but each goes with its pole's own levels of detail, so out to 70 or 77 m only, and what is in view at
-    /// once is 1 on average, 4 or fewer in 95 views of 100, 13 at the very most (47 with the mod's detail option at its
-    /// highest). A figure is two small draws of 24 or 26 triangles, batched with the game's: 26 more at the most, no shadow.
+    /// once is 1 on average, 4 or fewer in 95 views of 100, 13 at the very most. The mod's detailed models distance
+    /// (Settings.LodReach) shortens that with the poles' own: 17 to 19 m at its least. A figure is two small draws of 24 or 26
+    /// triangles, batched with the game's: 26 more at the most, no shadow.
     /// PUT UP: once a city behind the loading screen; where that could not be, or the option is switched on in play, at most a
     /// millisecond a frame (Core/DaySpread), the figures dark until all are there. Switched off, they are hidden and the game's
     /// junctions told to switch their own lamps alone, as without the mod.
@@ -117,7 +118,10 @@ namespace RealLifeOverhaul.Signals
             _next = 0;
         }
 
-        /// <summary>The option, from its row, a preset, an import or a reset: the figures go dark or light up at once.</summary>
+        /// <summary>
+        /// The option, from its row, a preset, an import or a reset of the options: the figures go dark or light up at once. And
+        /// as the mod goes on after its data in a save was reset, whose clean-up had put them out: lit again if the option is on.
+        /// </summary>
         public static void OptionChanged()
         {
             if (!_city || GameContract.CrossingSignals.Off || SignalGuard.Off)
@@ -145,7 +149,8 @@ namespace RealLifeOverhaul.Signals
             }
         }
 
-        /// <summary>The options page's clean-up, and the end of it when its faults have switched it off: dark faces, the game's own lights. Another city has it back.</summary>
+        /// <summary>The options page's clean-up, and the end of it when its faults have switched it off: dark faces, the game's own lights.
+        /// Back with <see cref="OptionChanged"/>, or in another city.</summary>
         public static void CleanUp()
         {
             if (_city && !GameContract.CrossingSignals.Off)
@@ -451,6 +456,7 @@ namespace RealLifeOverhaul.Signals
                 }
                 if (ByLamp.TryGetValue(lamp.GetInstanceID(), out SignalRoad road))
                 {
+                    road.Told++;
                     bool walk = PedSignalRules.Walk(lamp.activeSelf);
                     if (walk != road.Walk)
                     {
