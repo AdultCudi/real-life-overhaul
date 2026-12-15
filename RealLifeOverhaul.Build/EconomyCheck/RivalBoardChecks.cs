@@ -131,10 +131,11 @@ internal static partial class Program
               && RivalRules.BoardWhy(h, 7, 900, true, 5, true) == RivalWhy.Out && RivalBoardDay(h, 9, 1L, 5) == BoardEvent.None,
             "rivals board: no run while their holding is off the market or the option is off, and a tycoon who is out or unknown has no seat to ask for");
 
-        // The draw: a seated tycoon starts no move, the others go on; all three seated: nothing, and tomorrow is asked again.
-        string seated = RivalBoardMoves(1 << 1, true, out int[] one);
-        Check(one[1] == 0 && one[0] > 3 && one[2] > 3, "rivals board: four hundred days with the second tycoon seated: none of their moves, the others' go on (" + one[0] + ", " + one[1] + ", " + one[2] + ")");
-        RivalBoardMoves(7, true, out int[] all);
+        // The draw: a seated tycoon starts no move against the player but goes on with their own loans and blocks; the others go on whole; all three seated: nothing against the player, and tomorrow is asked again.
+        string seated = RivalBoardMoves(1 << 1, true, out int[] one, out int[] oneOwn);
+        Check(one[1] == 0 && oneOwn[1] > 3 && one[0] > 3 && one[2] > 3,
+            "rivals board: four hundred days with the second tycoon seated: no move against the player, their own loans and blocks go on, the others' go on (" + one[0] + ", " + one[1] + ", " + one[2] + "; own " + oneOwn[1] + ")");
+        RivalBoardMoves(7, true, out int[] all, out int[] allOwn);
         var k = RivalRules.Open(6, 1, 1000);
         RivalRules.Activate(k, 3, 1, 1000);
         for (int i = 0; i < 3; i++)
@@ -145,17 +146,29 @@ internal static partial class Program
         w.Board = true;
         k.NextMoveDay = 100;
         RivalMove none3 = RivalRules.Announce(k, w, 100, RivalCatalogue.Hard, false);
-        Check(all[0] == 0 && all[1] == 0 && all[2] == 0 && none3 == null && k.NextMoveDay == 101 && k.Moves.Count == 0,
-            "rivals board: with all three seated nothing is announced, and the next day is asked again");
-        string noSeats = RivalBoardMoves(0, true, out int[] free);
-        string optionOff = RivalBoardMoves(7, false, out int[] _);
-        string again = RivalBoardMoves(1 << 1, true, out int[] _);
+        bool noneHostile = true;
+        bool someOwn = false;
+        for (int i = 0; i < k.Tycoons.Length; i++)
+        {
+            for (int kind = 0; kind < (int)RivalMoveKind.Count; kind++)
+            {
+                bool can = RivalRules.Available(k, k.Tycoons[i], (RivalMoveKind)kind, w, 100, 3);
+                noneHostile &= !(can && RivalCatalogue.Hostile[kind]);
+                someOwn |= can && !RivalCatalogue.Hostile[kind];
+            }
+        }
+        Check(all[0] == 0 && all[1] == 0 && all[2] == 0 && allOwn[0] > 3 && allOwn[1] > 3 && allOwn[2] > 3 && noneHostile && someOwn && none3 != null && !RivalCatalogue.Hostile[(int)none3.Kind] && k.Moves.Count == 1,
+            "rivals board: with all three seated no move against the player is announced or available, and their own loans and blocks go on (" + allOwn[0] + ", " + allOwn[1] + ", " + allOwn[2] + ", " + noneHostile + ", " + someOwn + ")");
+        string noSeats = RivalBoardMoves(0, true, out int[] free, out int[] _);
+        string optionOff = RivalBoardMoves(7, false, out int[] _, out int[] _);
+        string again = RivalBoardMoves(1 << 1, true, out int[] _, out int[] _);
         Check(optionOff == noSeats && again == seated && seated != noSeats && free[1] > 3,
             "rivals board: with the option off seats change nothing (the same moves as with none, line for line), and the same seats give the same moves every time");
     }
 
     // Four hundred days of a rich player's rivals with the seats in the mask held from the start; the moves announced as one line, and how many each tycoon made.
-    private static string RivalBoardMoves(int mask, bool on, out int[] byTycoon)
+    // byTycoon counts the moves against the player, own the tycoon's own loans and blocks of listed companies.
+    private static string RivalBoardMoves(int mask, bool on, out int[] byTycoon, out int[] own)
     {
         var f = RivalRules.Open(4242, 1, 1000);
         RivalRules.Activate(f, 3, 1, 1000);
@@ -170,6 +183,7 @@ internal static partial class Program
         RivalWorld w = RivalWorldOf(4000000000L);
         w.Board = on;
         byTycoon = new int[3];
+        own = new int[3];
         var b = new StringBuilder();
         var land = new List<RivalMove>();
         var end = new List<RivalMove>();
@@ -180,7 +194,7 @@ internal static partial class Program
             RivalMove made = r.Announced > 0 ? f.Move(r.Announced) : null;
             if (made != null)
             {
-                byTycoon[made.Tycoon]++;
+                (RivalCatalogue.Hostile[(int)made.Kind] ? byTycoon : own)[made.Tycoon]++;
                 b.Append(day).Append(':').Append(made.Id).Append(':').Append(made.Tycoon).Append(':').Append((int)made.Kind).Append(';');
             }
             RivalRules.Due(f, day, land, end);
@@ -513,8 +527,8 @@ internal static partial class Program
             "rivals board sources: a seat lost because the holding left the market is told in words that name no closing of the board");
         int holdings = director.IndexOf("            Holdings();\n            BoardPass(day);", StringComparison.Ordinal);
         Check(holdings > 0 && director.IndexOf("RivalRules.Day(_file, _world, day, Strength)", holdings, StringComparison.Ordinal) > holdings && Read(@"Scripts\Rivals\RivalGame.cs").Contains("into.Board = Settings.RivalsBoard;")
-              && Read(@"Scripts\Rivals\RivalRules.Moves.cs").Contains("|| Seated(f, t, w)"),
-            "rivals board sources: the day's watch runs after the holdings are read and before the rules announce a move, the world carries the option, and the draw skips a seated tycoon");
+              && Read(@"Scripts\Rivals\RivalRules.Moves.cs").Contains("if (Seated(f, t, w) && RivalCatalogue.Hostile[(int)kind])") && !Read(@"Scripts\Rivals\RivalRules.Moves.cs").Contains("|| Seated(f, t, w)"),
+            "rivals board sources: the day's watch runs after the holdings are read and before the rules announce a move, the world carries the option, and a seated tycoon is drawn for the moves that are not against the player only");
         int take = counters.IndexOf("return TakeBoard(tycoon, day);", StringComparison.Ordinal);
         Check(counters.Contains("kind == RivalCounter.Board") && take > 0 && take < counters.IndexOf("RivalGame.Take(cost", StringComparison.Ordinal)
               && board.Contains("_resting") && board.Contains("Settings.RivalsBoard") && board.Contains("Per frame: nothing"),
