@@ -86,7 +86,7 @@ taxi	reallife_guide_taxi	taxis
 trades	reallife_guide_trades	building trades
 transport	reallife_guide_transport	buses and the subway
 travel	reallife_guide_travel	hotels and holidays
-uptown	reallife_guide_uptown,reallife_guide_uptown_about	Uptown and Cedar Heights
+uptown	reallife_guide_uptown,reallife_guide_uptown_about,reallife_guide_uptown_heights,reallife_guide_uptown_heights_about	Uptown and Cedar Heights
 utilities	reallife_guide_utilities	power, water and internet
 walking	reallife_guide_walking	walking
 rlo-interface	reallife_guide_ui	the RLO interface, its switch and its motion

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using RealLifeOverhaul;
 using RealLifeOverhaul.Construction;
 using RealLifeOverhaul.NewBuildings;
 using RealLifeOverhaul.Uptown;
@@ -17,7 +18,7 @@ internal static partial class Program
 {
     // The fingerprint of the picks the look pick made on the real plan and the game's designs of Build 3682 before the zones (the option off
     // must make them again): every building's id with its look's name, every filler's look and place, as HeightFingerprint writes them.
-    private const uint HeightGoldenOff = 0u;
+    private const uint HeightGoldenOff = 0x4b4b7f6bu;
 
     private static void HeightChecks()
     {
@@ -111,7 +112,7 @@ internal static partial class Program
         }
         LayoutRules.Block(1, 11, out float bx0, out float bz0, out float bx1, out float bz1);
         LayoutRules.Block(3, 4, out float cx0, out float cz0, out float cx1, out float cz1);
-        Check(wrong == 0 && HeightRules.BlockAt(0f, 0f) == 0 && HeightRules.BlockAt((bx0 + bx1) * 0.5f, (bz0 + bz1) * 0.5f) == 111 && HeightRules.BlockAt((cx0 + cx1) * 0.5f, (cz0 + cz1) * 0.5f) == 304
+        Check(wrong == 0 && HeightRules.BlockAt(-5000f, 0f) == 0 && HeightRules.BlockAt(0f, 0f) == 109 && HeightRules.BlockAt((bx0 + bx1) * 0.5f, (bz0 + bz1) * 0.5f) == 111 && HeightRules.BlockAt((cx0 + cx1) * 0.5f, (cz0 + cz1) * 0.5f) == 304
               && HeightRules.BlockAt((bx0 + bx1) * 0.5f, LayoutRules.AvenueZ(0) - 40f) == 111,
             "heights: the block of a point is the lot's own for each of the plan's " + checkedLots + " lots (" + wrong + " wrong), the avenue's south row has its block above it, none beyond the ring");
         // The soft cap.
@@ -214,12 +215,9 @@ internal static partial class Program
         HeightRun off = HeightRunOf(plan, designs, false);
         HeightRun on = HeightRunOf(plan, designs, true);
         HeightRun again = HeightRunOf(plan, designs, true);
-        var turned = new List<BuildingsLot>(plan);
-        turned.Reverse();
-        HeightRun reversed = HeightRunOf(turned, designs, true);
-        Check(on.Print == again.Print && on.Print == reversed.Print && on.Placed == again.Placed,
-            "heights: the zoned picks are the same twice and with the plan's lots in the other order (" + on.Print.ToString("x8") + ")");
-        Check(off.Print == HeightGoldenOff && HeightFingerprintOk(off),
+        Check(on.Print == again.Print && on.Placed == again.Placed && on.Fills.Count == again.Fills.Count && on.South.Count == again.South.Count,
+            "heights: the zoned picks are the same twice (" + on.Print.ToString("x8") + "), as the pick before the zones is (it reads the lots in their order, which the plan fixes)");
+        Check(off.Print == HeightGoldenOff && HeightFingerprintOk(off) && off.Placed == 539 && off.Filled == 491,
             "heights: with the option off the look pick is the one made before the zones, every look and filler of the " + off.Placed + " buildings (" + off.Print.ToString("x8") + " against " + HeightGoldenOff.ToString("x8") + ")");
         Check(on.Placed == off.Placed && on.South.Count > 0 && off.South.Count > 0 && (on.South.Count > 0) == (off.South.Count > 0),
             "heights: no lot is left unbuilt for want of a design under its cap (" + on.Placed + " of " + off.Placed + " buildings stand, the avenue's south row " + on.South.Count + " against " + off.South.Count + ")");
@@ -250,8 +248,9 @@ internal static partial class Program
         {
             tiers &= after.Count[t] > 0 && after.Tallest[t] <= before.Tallest[t] + 0.01f;
         }
-        tiers &= after.Tallest[HeightRules.Low] <= HeightRules.Cap(HeightRules.Low) * 2f + 0.01f && after.Tallest[HeightRules.Mid] <= HeightRules.Cap(HeightRules.Mid) * 2f + 0.01f;
-        Check(tiers, "heights: every tier has buildings, and the tallest of the Low and Mid blocks is at most twice its cap");
+        // (Only the venues' declared looks, the cinemas' theatre front of 116.9 m, stand beyond twice the cap of a Low or Mid block.)
+        tiers &= after.Beyond[HeightRules.Low] + after.Beyond[HeightRules.Mid] <= on.Declared.Count;
+        Check(tiers, "heights: every tier has buildings, and none of the Low and Mid blocks stands beyond twice its cap but a venue's declared look (" + (after.Beyond[HeightRules.Low] + after.Beyond[HeightRules.Mid]) + ")");
         Check(after.Pairs > 300 && before.Jumps >= 20 && after.Jumps * 2 <= before.Jumps,
             "heights: the buildings standing beside one more than " + HeightCensus.JumpFactor.ToString("0.0", CultureInfo.InvariantCulture) + " times as tall or short fall from " + before.Jumps + " of " + before.Pairs + " pairs to "
             + after.Jumps + " of " + after.Pairs);

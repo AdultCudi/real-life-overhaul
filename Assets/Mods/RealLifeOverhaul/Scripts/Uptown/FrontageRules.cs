@@ -90,19 +90,6 @@ namespace RealLifeOverhaul.Uptown
         /// <summary>As above, a design with a finished side where the lot's ends are open picked first when <paramref name="want"/> asks for it.</summary>
         public static int Choose(IList<DesignEntry> designs, string size, string type, float width, float depth, string id, Want want)
         {
-            // Under the want's cap; where none fits, under a softer one (HeightRules.Relax), so a lot is never left unbuilt for want of a low design.
-            int pick = -1;
-            for (int pass = 0; pick < 0 && pass < HeightRules.Passes(want.Cap); pass++)
-            {
-                Want softer = want;
-                softer.Cap = HeightRules.Relax(want.Cap, pass);
-                pick = ChooseAt(designs, size, type, width, depth, id, softer);
-            }
-            return pick;
-        }
-
-        private static int ChooseAt(IList<DesignEntry> designs, string size, string type, float width, float depth, string id, Want want)
-        {
             int pick = ChooseOf(designs, size, type, width, depth, id, want, want.Sides && want.Ends.Any);
             return pick >= 0 || !want.Sides || !want.Ends.Any ? pick : ChooseOf(designs, size, type, width, depth, id, want, false);
         }
@@ -268,18 +255,6 @@ namespace RealLifeOverhaul.Uptown
         /// </summary>
         public static int Look(IList<DesignEntry> designs, string size, int version, string type, float width, float depth, string id, Want want)
         {
-            int pick = -1;
-            for (int pass = 0; pick < 0 && pass < HeightRules.Passes(want.Cap); pass++)
-            {
-                Want softer = want;
-                softer.Cap = HeightRules.Relax(want.Cap, pass);
-                pick = LookAt(designs, size, version, type, width, depth, id, softer);
-            }
-            return pick;
-        }
-
-        private static int LookAt(IList<DesignEntry> designs, string size, int version, string type, float width, float depth, string id, Want want)
-        {
             if (designs == null || string.IsNullOrEmpty(size))
             {
                 return -1;
@@ -411,11 +386,24 @@ namespace RealLifeOverhaul.Uptown
                 {
                     want.Blocked = StopBlocked(designs, Ground(lot, along, lot.Width + 0.01f, lot.Depth, 0f), GateRules.Bays(spec.Size), ref poleX, ref poleZ);
                 }
-                int look = string.IsNullOrEmpty(spec.Design) ? Look(designs, spec.Size, spec.Version, spec.Type, lot.Width, lot.Depth, spec.Id, want) : -1;
-                if (look < 0 && !string.IsNullOrEmpty(spec.Design))
+                // The look that fills the lot's spaces, else its size's that fits best, else the widest of any size: all three under the block's cap, and only where none
+                // is to be had under it, all three again under a softer one (HeightRules.Relax), so a lot is never left unbuilt for want of a low design.
+                int look = -1, pick = -1;
+                bool declared = !string.IsNullOrEmpty(spec.Design);
+                for (int pass = 0; !declared && look < 0 && pick < 0 && pass < HeightRules.Passes(want.Cap); pass++)
+                {
+                    Want softer = want;
+                    softer.Cap = HeightRules.Relax(want.Cap, pass);
+                    look = Look(designs, spec.Size, spec.Version, spec.Type, lot.Width, lot.Depth, spec.Id, softer);
+                    pick = look >= 0 ? -1 : DesignOf(spec, lot, designs, softer);
+                    pick = look >= 0 || pick >= 0 ? pick : Widest(designs, spec, lot, softer);
+                }
+                if (declared)
                 {
                     // A look declared by name (a cinema's theatre front) fills its spaces as it can: in their middle.
                     look = NewBuildingsRules.Pick(designs, spec.Size, spec.Type, spec.Design, lot.Width, lot.Depth, spec.Id);
+                    pick = look >= 0 ? -1 : DesignOf(spec, lot, designs, want);
+                    pick = look >= 0 || pick >= 0 ? pick : Widest(designs, spec, lot, want);
                 }
                 if (look >= 0)
                 {
@@ -425,8 +413,6 @@ namespace RealLifeOverhaul.Uptown
                     placed++;
                     continue;
                 }
-                int pick = DesignOf(spec, lot, designs, want);
-                pick = pick >= 0 ? pick : Widest(designs, spec, lot, want);
                 if (pick < 0)
                 {
                     continue;
@@ -492,18 +478,6 @@ namespace RealLifeOverhaul.Uptown
         // Where no design of its own size fits its spaces: the widest of any size with as many ways in that does, one picked by
         // its id among those within FrontShare, and only one the engine takes by its name for this size.
         private static int Widest(IList<DesignEntry> designs, MadeSpec spec, BuildingsLot lot, Want want)
-        {
-            int pick = -1;
-            for (int pass = 0; pick < 0 && pass < HeightRules.Passes(want.Cap); pass++)
-            {
-                Want softer = want;
-                softer.Cap = HeightRules.Relax(want.Cap, pass);
-                pick = WidestAt(designs, spec, lot, softer);
-            }
-            return pick;
-        }
-
-        private static int WidestAt(IList<DesignEntry> designs, MadeSpec spec, BuildingsLot lot, Want want)
         {
             int pick = WidestOf(designs, spec, lot, want, want.Sides && want.Ends.Any);
             return pick >= 0 || !want.Sides || !want.Ends.Any ? pick : WidestOf(designs, spec, lot, want, false);
