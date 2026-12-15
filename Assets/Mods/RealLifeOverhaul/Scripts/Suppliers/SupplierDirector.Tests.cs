@@ -243,6 +243,8 @@ namespace RealLifeOverhaul.Suppliers
             public int FarDays(int supplier, string place) => _w.FarDays(supplier, place);
             public void OwnerGain(int tycoon, long cents) => _w.OwnerGain(tycoon, cents);
             public void RivalMoved(int tycoon, long cents) => _w.RivalMoved(tycoon, cents);
+            public int GroupShare(string place, string other) => _w.GroupShare(place, other);
+            public void GroupSaved(string place, long cents) => _w.GroupSaved(place, cents);
         }
     }
 }

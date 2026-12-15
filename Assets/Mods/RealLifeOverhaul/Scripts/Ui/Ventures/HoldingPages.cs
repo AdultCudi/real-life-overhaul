@@ -27,6 +27,12 @@ namespace RealLifeOverhaul.Ui
 
         /// <summary>Drafts a deal another feature listed on the Deals page.</summary>
         void DraftTarget(HoldingTarget target);
+
+        /// <summary>Drafts the merger of two companies (asks first when a paper is in the tray).</summary>
+        void DraftMerge(int a, int b);
+
+        /// <summary>Drafts the demerger of a merged company (asks first when a paper is in the tray).</summary>
+        void DraftDemerge(int entity);
     }
 
     /// <summary>
@@ -36,8 +42,30 @@ namespace RealLifeOverhaul.Ui
     /// </summary>
     public static class HoldingPages
     {
-        public const int TabOverview = 0, TabCompanies = 1, TabDeals = 2, TabLog = 3;
+        public const int TabOverview = 0, TabCompanies = 1, TabDeals = 2, TabSynergies = 3, TabLog = 4;
         public const string SubKey = "s:", DealKey = "d:";
+
+        /// <summary>The key of the company page of a picked business and, after a bar, of the partner picked on it: the partner list is asked for while the first part is picked.</summary>
+        public static int PartnerEntity(VentView v, HoldingFacts f)
+        {
+            if (v == null || f == null || !f.Signed || (v.Pick != null && !v.Pick.StartsWith(SubKey, StringComparison.Ordinal)))
+            {
+                return 0;
+            }
+            if (v.Pick == null)
+            {
+                return f.SubList.Count > 0 ? f.SubList[0].Entity : 0;   // the page shows the first business when none is picked
+            }
+            string place = v.Pick.Substring(SubKey.Length);
+            for (int i = 0; i < f.SubList.Count; i++)
+            {
+                if (f.SubList[i].Place == place)
+                {
+                    return f.SubList[i].Entity;
+                }
+            }
+            return 0;
+        }
 
         public static void Fill(VentModel m, VentView v, HoldingFacts f, IHoldingActions act, VentWords w)
         {
@@ -51,9 +79,10 @@ namespace RealLifeOverhaul.Ui
                 new UiNavEntry { Icon = UiIcon.Grid, Label = T(w, "reallife_hold_tab_overview"), Count = f.Ready && f.Signed && f.BoardDue ? "1" : null },
                 new UiNavEntry { Icon = UiIcon.Building, Label = T(w, "reallife_hold_tab_companies"), Count = f.SubList.Count > 0 ? f.SubList.Count.ToString() : null },
                 new UiNavEntry { Icon = UiIcon.Handshake, Label = T(w, "reallife_hold_tab_deals"), Count = f.Ready && f.HasDraft ? "1" : null },
+                new UiNavEntry { Icon = UiIcon.Percent, Label = T(w, "reallife_hold_tab_synergies") },
                 new UiNavEntry { Icon = UiIcon.Receipt, Label = T(w, "reallife_hold_tab_log") }
             };
-            m.Tab = Math.Max(0, Math.Min(3, v.Tab));
+            m.Tab = Math.Max(0, Math.Min(4, v.Tab));
             if (!f.Ready)
             {
                 m.Shape = VentShape.Off;
@@ -83,6 +112,7 @@ namespace RealLifeOverhaul.Ui
             {
                 case TabCompanies: Companies(m, v, f, act, w, hw, runs); break;
                 case TabDeals: Deals(m, v, f, act, w, hw, runs); break;
+                case TabSynergies: Synergies(m, f, w, hw); break;
                 case TabLog: Log(m, f, w, hw); break;
                 default: Overview(m, f, act, w, hw, runs); break;
             }
@@ -236,6 +266,7 @@ namespace RealLifeOverhaul.Ui
                     right.Add(VentBlock.Row(T(w, "reallife_hold_sub_rest"), w.F("reallife_hold_days_left", "reallife_hold_days_left", "days", s.RestLeft.ToString())));
                 }
                 right.Add(VentBlock.Note(HoldingView.PoolAbout(f, s, hw)));
+                Company(right, v, f, s, act, w, hw, runs);
                 var actions = new List<UiActionModel>(2);
                 string place = s.Place, name = s.Name;
                 actions.Add(Button(w, "reallife_hold_go_business", UiButtonKind.Secondary, UiIcon.MapPin, runs.Add(() => { act.Go(place, name); return true; })));
@@ -248,6 +279,116 @@ namespace RealLifeOverhaul.Ui
                 }
                 right.Add(VentBlock.Buttons(actions.ToArray()));
             }
+            m.Left = left.ToArray();
+            m.Right = right.ToArray();
+        }
+
+        // The company of the business picked: its members, its value, what a merger has set running and the partners it could merge with. The partner picked is kept in the view's S1.
+        private static void Company(List<VentBlock> right, VentView v, HoldingFacts f, HoldingSubFacts s, IHoldingActions act, VentWords w, HoldingWords hw, VentRuns runs)
+        {
+            if (!f.Signed)
+            {
+                return;
+            }
+            right.Add(VentBlock.Section(T(w, "reallife_hold_sec_company")));
+            right.Add(VentBlock.Row(T(w, "reallife_hold_company_value"), w.Money(s.CompanyValue)));
+            if (s.Members > 1)
+            {
+                right.Add(VentBlock.Row(T(w, "reallife_hold_company_members"), s.MembersText));
+                string clash = HoldingView.ClashWord(s, hw);
+                if (clash != null)
+                {
+                    right.Add(VentBlock.Row(T(w, "reallife_hold_company_clash"), clash, UiRole.Warn));
+                }
+                if (s.IntegrationLeft > 0)
+                {
+                    string running = w.F("reallife_hold_company_integration_value", "reallife_hold_company_integration_value", "daily", w.Money(s.IntegrationDay), "days",
+                        s.IntegrationLeft.ToString());
+                    right.Add(VentBlock.Row(T(w, "reallife_hold_company_integration"), running));
+                }
+                string why = HoldingView.DemergeWhyWord(s, hw);
+                right.Add(VentBlock.Note(why ?? w.F("reallife_hold_demerge_about", "reallife_hold_demerge_about", "fee", w.Money(s.DemergeFee), "rest", HoldingCatalogue.DemergeRestDays.ToString()),
+                    why != null ? UiRole.Warn : UiRole.None));
+            }
+            if (s.Rest > 0)
+            {
+                right.Add(VentBlock.Row(T(w, "reallife_hold_company_rest"), w.F("reallife_hold_days_left", "reallife_hold_days_left", "days", s.Rest.ToString())));
+            }
+            if (f.State != GroupState.Seated || f.InSession)
+            {
+                return;
+            }
+            right.Add(VentBlock.Note(w.F("reallife_hold_merge_about", "reallife_hold_merge_about", "most", HoldingCatalogue.EntityMost.ToString())));
+            right.Add(VentBlock.Section(T(w, "reallife_hold_merge_list_title")));
+            string bar = SubKey + s.Place + "|";
+            string chosen = v.S1 != null && v.S1.StartsWith(bar, StringComparison.Ordinal) ? v.S1.Substring(bar.Length) : null;
+            if (f.Partners.Count == 0)
+            {
+                right.Add(VentBlock.Note(T(w, "reallife_hold_empty_partners")));
+            }
+            else
+            {
+                var items = new VentItem[f.Partners.Count];
+                HoldingPartner picked = null;
+                for (int i = 0; i < items.Length; i++)
+                {
+                    HoldingPartner p = f.Partners[i];
+                    string key = p.Entity.ToString();
+                    picked = chosen == key ? p : picked;
+                    items[i] = new VentItem
+                    {
+                        Icon = UiIcon.Building, Title = p.Name, Sub = w.F("reallife_hold_partner_sub", "reallife_hold_partner_sub", "culture", p.Culture, "distance", p.Distance.ToString()),
+                        Amount = w.Money(p.Fee), Chip = T(w, p.Why == MergeWhy.Ok ? "reallife_hold_partner_ok" : "reallife_hold_partner_no"), ChipTone = p.Why == MergeWhy.Ok ? UiRole.Ok : UiRole.Warn,
+                        Run = runs.Add(() => { v.S1 = bar + key; return true; })
+                    };
+                }
+                right.Add(new VentBlock { Kind = VentBlockKind.Items, Items = items });
+                if (picked != null)
+                {
+                    HoldingPartner p = picked;
+                    right.Add(VentBlock.Note(HoldingView.PartnerLine(p, hw, w.Money)));
+                    right.Add(VentBlock.Row(T(w, "reallife_hold_price_merge"), w.Money(p.Fee)));
+                    string over = w.F("reallife_hold_price_integration_value", "reallife_hold_price_integration_value", "total", w.Money(p.Integration), "daily", w.Money(p.Daily), "days",
+                        HoldingCatalogue.IntegrationDays.ToString());
+                    right.Add(VentBlock.Row(T(w, "reallife_hold_price_integration"), over));
+                    right.Add(VentBlock.Row(T(w, "reallife_hold_price_saving"), w.Money(p.Saved)));
+                    string no = HoldingView.MergeWhyWord(p, hw);
+                    right.Add(VentBlock.Note(no ?? T(w, "reallife_hold_merge_ready"), no != null ? UiRole.Warn : UiRole.Ok));
+                    int a = s.Entity, b = p.Entity;
+                    int draft = runs.Add(() => { act.DraftMerge(a, b); return true; });
+                    right.Add(VentBlock.Buttons(Button(w, "reallife_hold_merge_draft", UiButtonKind.Primary, UiIcon.Receipt, draft, p.Why != MergeWhy.Ok)));
+                }
+            }
+            var actions = new List<UiActionModel>(2);
+            int entity = s.Entity;
+            int split = runs.Add(() => { act.DraftDemerge(entity); return true; });
+            actions.Add(Button(w, "reallife_hold_demerge_button", UiButtonKind.Secondary, UiIcon.Close, split, s.DemergeWhy != DemergeWhy.Ok));
+            right.Add(VentBlock.Buttons(actions.ToArray()));
+        }
+
+        // ------------------------------------------------------------------------------------------------- Synergies
+
+        private static void Synergies(VentModel m, HoldingFacts f, VentWords w, HoldingWords hw)
+        {
+            var left = new List<VentBlock>(8);
+            var right = new List<VentBlock>(6);
+            left.Add(VentBlock.Section(T(w, "reallife_hold_tab_synergies")));
+            if (f.Synergies.Count == 0)
+            {
+                left.Add(VentBlock.Note(T(w, f.Signed ? "reallife_hold_syn_not_seated" : "reallife_hold_syn_unsigned")));
+            }
+            for (int i = 0; i < f.Synergies.Count; i++)
+            {
+                HoldingSynergyFacts s = f.Synergies[i];
+                string name = T(w, HoldingView.SynergyKeys[Math.Max(0, Math.Min(HoldingView.SynergyKeys.Length - 1, s.Kind))]);
+                left.Add(VentBlock.Row(name, T(w, s.Active ? "reallife_hold_syn_on_short" : "reallife_hold_syn_off"), s.Active ? UiRole.Ok : UiRole.Text));
+                left.Add(VentBlock.Note(HoldingView.SynergyNow(s, hw)));
+                left.Add(VentBlock.Note(HoldingView.SynergySaved(s, hw, w.Money)));
+            }
+            right.Add(VentBlock.Section(T(w, "reallife_hold_sec_how")));
+            right.Add(VentBlock.Note(T(w, "reallife_hold_syn_intro")));
+            right.Add(VentBlock.Note(HoldingView.CaptureLowered(f, hw), f.Capture < 1000 ? UiRole.Warn : UiRole.None));
+            right.Add(VentBlock.Note(w.F("reallife_hold_syn_linked", "reallife_hold_syn_linked", "n", f.Linked.ToString())));
             m.Left = left.ToArray();
             m.Right = right.ToArray();
         }
@@ -280,6 +421,19 @@ namespace RealLifeOverhaul.Ui
                 {
                     left.Add(VentBlock.Row(T(w, "reallife_hold_price_reseat"), w.Money(f.DraftPrice)));
                     left.Add(VentBlock.Row(T(w, "reallife_hold_price_hall"), w.Money(HoldingRules.TownHallFee(f.Fee))));
+                }
+                else if (f.DraftKind == DraftKind.Merge)
+                {
+                    left.Add(VentBlock.Row(T(w, "reallife_hold_price_merge"), w.Money(f.DraftPrice)));
+                    left.Add(VentBlock.Row(T(w, "reallife_hold_price_hall"), w.Money(HoldingRules.TownHallFee(f.DraftPrice))));
+                    left.Add(VentBlock.Note(w.F("reallife_hold_merge_clash_note", "reallife_hold_merge_clash_note", "sign", HoldingCatalogue.ClashSign.ToString(), "monday",
+                        HoldingCatalogue.ClashMonday.ToString())));
+                }
+                else if (f.DraftKind == DraftKind.Demerge)
+                {
+                    left.Add(VentBlock.Row(T(w, "reallife_hold_price_demerge"), w.Money(f.DraftPrice)));
+                    left.Add(VentBlock.Row(T(w, "reallife_hold_price_hall"), w.Money(HoldingRules.TownHallFee(f.DraftPrice))));
+                    left.Add(VentBlock.Note(w.F("reallife_hold_demerge_about", "reallife_hold_demerge_about", "fee", w.Money(f.DraftPrice), "rest", HoldingCatalogue.DemergeRestDays.ToString())));
                 }
                 else
                 {

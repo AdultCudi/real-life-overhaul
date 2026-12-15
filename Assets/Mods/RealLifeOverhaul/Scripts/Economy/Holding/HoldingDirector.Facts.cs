@@ -51,6 +51,11 @@ namespace RealLifeOverhaul.Economy.Holding
             f.SubList.Clear();
             f.LogList.Clear();
             f.Targets.Clear();
+            f.Partners.Clear();
+            f.Synergies.Clear();
+            f.Linked = 0;
+            f.CompanyNow = 0;
+            f.MergeSaving = 0;
             f.Ready = false;
             f.OffKey = string.Empty;
             if (!_running || _broken || Save == null)
@@ -144,8 +149,19 @@ namespace RealLifeOverhaul.Economy.Holding
                     Place = s.Place, Name = string.IsNullOrEmpty(s.Name) ? HoldingGame.AddressWords(s.Place) : s.Name, Type = b != null ? b.Type : string.Empty,
                     Company = e != null && e.Name.Length > 0 ? e.Name : s.Name, Members = g.MembersOf(s.Entity), Joined = s.Joined, Culture = s.Culture, InPool = s.InPool,
                     Covered = HoldingRules.Covered(g, s.Place), HasBooks = b != null && b.HasBooks, Pending = s.Pending, RestLeft = HoldingRules.RestLeft(s, day), Takings30 = s.Takings30,
-                    Profit30 = profit30, Result = s.Result
+                    Profit30 = profit30, Result = s.Result, Entity = s.Entity, MembersText = g.MembersOf(s.Entity) > 1 ? MembersText(s.Entity) : string.Empty,
+                    CompanyValue = CompanyValue(s.Entity), Rest = HoldingRules.RestLeft(g, s.Entity, day), ClashLeft = e != null && day < e.ClashUntil && e.ClashSteps < HoldingCatalogue.ClashMondays
+                        ? e.ClashUntil - day : 0,
+                    IntegrationLeft = HoldingRules.IntegrationLeft(g, s.Entity, day), IntegrationDay = e != null ? e.IntegrationDay : 0,
+                    DemergeWhy = HoldingRules.DemergeCheck(g, s.Entity, day, f.InSession), DemergeWait = HoldingRules.DemergeWait(g, s.Entity, day),
+                    DemergeFee = HoldingRules.DemergeFee(CompanyValue(s.Entity), f.Level)
                 });
+            }
+            f.MergeSaving = HoldingRules.MergeSaving(f.Level);
+            if (g.Seated)
+            {
+                BuildSynergies(f, day);
+                BuildPartners(f, f.PartnersFor);
             }
             for (int i = g.Log.Count - 1; i >= 0; i--)
             {

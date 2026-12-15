@@ -26,6 +26,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 }
                 float started = UnityEngine.Time.realtimeSinceStartup;
                 _dayDone = day;
+                RollSaved();
                 ReadGame(day);
                 if (_file != null && HoldingGame.InSession)
                 {
@@ -82,6 +83,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 return;
             }
             Sync(day, true);
+            int prev = f.LastDay;
             int elapsed = HoldingCatalogue.Clamp(day - f.LastDay, 1, 30);
             f.LastDay = day;
             if (f.State == GroupState.Unseated)
@@ -97,6 +99,8 @@ namespace RealLifeOverhaul.Economy.Holding
             // The head office is paid for the days since the last day; what cannot be paid counts against the group.
             long cost = HoldingRules.HeadCost(f, day, HoldingGame.Level) * elapsed;
             bool paid = HoldingGame.Take(cost, HoldingGame.HeadKey, HeadName(f), f.HqPlace, false);
+            ClashDays(prev, day);
+            paid &= IntegrationDay(prev, day);
             if (paid)
             {
                 f.HeadUnpaid = 0;

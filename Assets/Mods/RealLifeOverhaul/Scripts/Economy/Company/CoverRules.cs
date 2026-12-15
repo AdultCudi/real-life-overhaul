@@ -20,7 +20,7 @@ namespace RealLifeOverhaul.Economy
         /// A day's premium: a base and a share of an average day's takings, by insurer, district, the last term's
         /// claims and today's prices. One at least.
         /// </summary>
-        public static int Premium(int kind, int insurer, int takings, int income, int claims, int index, bool certified = false)
+        public static int Premium(int kind, int insurer, int takings, int income, int claims, int index, bool certified = false, int groupCut = 0)
         {
             // Thousandths of money. Only the base is put at today's prices: the game's takings already are.
             long list = (long)CompanyCatalogue.CoverBase[kind] * CompanyCatalogue.Clamp(index, 500, 4000)
@@ -31,6 +31,10 @@ namespace RealLifeOverhaul.Economy
             if (certified && kind == (int)CoverKind.Fire)
             {
                 list = list * (1000 - CompanyCatalogue.FireCoverCut) / 1000;   // a fire safety certificate in force
+            }
+            if (groupCut > 0)
+            {
+                list = list * (1000 - CompanyCatalogue.Clamp(groupCut, 0, 500)) / 1000;   // the holding company's merged company: a cut on every premium
             }
             return (int)Math.Max(1, Math.Min(int.MaxValue / 4, (list + 500) / 1000));
         }
@@ -119,7 +123,7 @@ namespace RealLifeOverhaul.Economy
         }
 
         /// <summary>Term over: renewed counting its claims (true), or declined for good by the insurer.</summary>
-        public static bool Renew(Policy p, int kind, int takings, int income, int index, int day, int termDays, bool certified = false)
+        public static bool Renew(Policy p, int kind, int takings, int income, int index, int day, int termDays, bool certified = false, int groupCut = 0)
         {
             int insurer = p.Insurer;
             if (!Renews(insurer, p.Claims))
@@ -128,7 +132,7 @@ namespace RealLifeOverhaul.Economy
                 End(p);
                 return false;
             }
-            Buy(p, insurer, Premium(kind, insurer, takings, income, p.Claims, index, certified), day, termDays);
+            Buy(p, insurer, Premium(kind, insurer, takings, income, p.Claims, index, certified, groupCut), day, termDays);
             return true;
         }
 

@@ -125,6 +125,9 @@ namespace RealLifeOverhaul.Economy.Holding
                     return HoldingRules.IncorporateFee(HoldingGame.Level);
                 case DraftKind.Reseat:
                     return 0;
+                case DraftKind.Merge:
+                case DraftKind.Demerge:
+                    return DealPriceNow(d);
                 default:
                     try
                     {
@@ -152,6 +155,10 @@ namespace RealLifeOverhaul.Economy.Holding
             bool seat = f.Draft.Kind == DraftKind.Incorporate || f.Draft.Kind == DraftKind.Reseat;
             bool there = priceNow >= 0 && (!seat || BestHq() != null);
             Refuse r = HoldingRules.CanSign(f, Math.Max(0, priceNow), HoldingGame.Cash, unlock, there, Save.Day, HoldingGame.InSession);
+            if (r == Refuse.None && (f.Draft.Kind == DraftKind.Merge || f.Draft.Kind == DraftKind.Demerge) && !DealAllowed(f.Draft))
+            {
+                return Refuse.Ineligible;   // a rest, the pool or the size of the company has changed since the paper was drafted
+            }
             return r;
         }
 
@@ -202,6 +209,8 @@ namespace RealLifeOverhaul.Economy.Holding
                     return "reallife_hold_desk_sign_why_session";
                 case Refuse.NotSeated:
                     return "reallife_hold_desk_sign_why_seat";
+                case Refuse.Ineligible:
+                    return "reallife_hold_desk_sign_why_ineligible";
                 default:
                     return "reallife_hold_desk_sign_why_none";
             }
@@ -251,7 +260,8 @@ namespace RealLifeOverhaul.Economy.Holding
                 return false;
             }
             bool hall = choice == 1;
-            long hallFee = hall ? HoldingRules.TownHallFee(Math.Max(d.Price, HoldingRules.IncorporateFee(HoldingGame.Level))) : 0;
+            bool own = d.Kind == DraftKind.Incorporate || d.Kind == DraftKind.Reseat;
+            long hallFee = hall ? HoldingRules.TownHallFee(own ? Math.Max(d.Price, HoldingRules.IncorporateFee(HoldingGame.Level)) : d.Price) : 0;
             if (HoldingGame.Cash < now + hallFee)
             {
                 key = "reallife_hold_desk_sign_why_cash";
@@ -265,6 +275,12 @@ namespace RealLifeOverhaul.Economy.Holding
                     break;
                 case DraftKind.Reseat:
                     signed = SignReseat(place, hallFee, hall, day, out pairs);
+                    break;
+                case DraftKind.Merge:
+                    signed = SignMerge(d, now, hallFee, hall, day, out pairs);
+                    break;
+                case DraftKind.Demerge:
+                    signed = SignDemerge(d, now, hallFee, hall, day, out pairs);
                     break;
                 default:
                     signed = SignOther(d, hall, day);

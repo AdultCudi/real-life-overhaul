@@ -7,8 +7,8 @@ namespace RealLifeOverhaul.Economy.Holding
     public enum LogKind
     {
         Incorporated = 0, Joined = 1, Left = 2, PoolIn = 3, PoolOut = 4, Strained = 5, Recovered = 6, Board = 7, BoardLapsed = 8, Unseated = 9, Reseated = 10, Dissolved = 11,
-        DraftMade = 12, DraftLapsed = 13, DraftSigned = 14, HeadUnpaid = 15, Cover = 16,
-        Count = 17
+        DraftMade = 12, DraftLapsed = 13, DraftSigned = 14, HeadUnpaid = 15, Cover = 16, Merged = 17, Demerged = 18, Clash = 19,
+        Count = 20
     }
 
     /// <summary>A business of the player's that the group holds. A company (entity) is made of one or more of them.</summary>
@@ -47,6 +47,7 @@ namespace RealLifeOverhaul.Economy.Holding
         public int DemergeRest;         // its members may not be merged or bought in before this day
         public bool TownHall;           // a town hall was held at the signing
         public int ClashDistance;       // the culture distance of the clash that is running, 0 to 2
+        public long IntegrationDay;     // what the integration costs a day, whole money at the prices of the merger, until IntegrationEnd
     }
 
     /// <summary>The group's one draft: a paper prepared in the app and signed at the HQ's desk.</summary>

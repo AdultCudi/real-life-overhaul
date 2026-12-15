@@ -5,6 +5,7 @@ using RealLifeOverhaul.Economy;
 using RealLifeOverhaul.Economy.Holding;
 using RealLifeOverhaul.Planner;
 using RealLifeOverhaul.Sessions;
+using RealLifeOverhaul.Suppliers;
 using RealLifeOverhaul.Tech;
 
 namespace RealLifeOverhaul
@@ -12,8 +13,10 @@ namespace RealLifeOverhaul
     public static partial class Wiring
     {
         /// <summary>
-        /// The holding company (HoldingBridges) with the company (a covered business's loss row is quiet and its manager's top-up is a step higher), the tech sector (a covered
-        /// firm's account leans on the pool), business pressure (the staff's mood), the desk sessions (the paper signed and the board held at the HQ's desk) and the Planner. Connected
+        /// The holding company (HoldingBridges) with the company (a covered business's loss row is quiet and its manager's top-up is a step higher; a linked business's campaign
+        /// lifts its neighbours; a merged company's premiums and licences), the tech sector (a covered firm's account leans on the pool; a linked firm's hosting is cheaper; a firm with
+        /// investors is not merged), the suppliers (a linked business's orders count toward the volume tiers), business pressure (the staff's mood), the desk sessions (the paper
+        /// signed and the board held at the HQ's desk) and the Planner. Connected
         /// after the company and the tech sector and disconnected before them. Nothing per frame; nothing allocated.
         /// </summary>
         public static class HoldingLinks
@@ -55,8 +58,19 @@ namespace RealLifeOverhaul
                 HoldingBridges.Question = Question;
                 HoldingBridges.TaxLate = TaxLate;
                 HoldingBridges.Sessions = Hold;
+                HoldingBridges.Investors = Investors;
+                HoldingBridges.IsTech = IsTech;
+                HoldingBridges.CloudUp = CloudUp;
                 CompanyBridges.Covered = HoldingDirector.CoveredAt;
+                CompanyBridges.LinkShare = HoldingDirector.LinkShare;
+                CompanyBridges.CoverCut = HoldingDirector.CoverCut;
+                CompanyBridges.LicenceLead = HoldingDirector.LicenceLead;
+                CompanyBridges.GroupSaved = HoldingDirector.Saved;
                 TechBridges.GroupCover = HoldingDirector.CoverCents;
+                TechBridges.GroupHosting = HoldingDirector.HostingOff;
+                TechBridges.GroupSaved = (place, cents) => HoldingDirector.Saved(0, cents / 100);
+                SupplierBridges.GroupShare = HoldingDirector.LinkShare;
+                SupplierBridges.GroupSaved = (place, cents) => HoldingDirector.Saved(1, cents / 100);
                 PlannerDirector.Instance?.AddSource(Source);
             }
 
@@ -65,7 +79,15 @@ namespace RealLifeOverhaul
                 Hold(false);
                 HoldingBridges.Reset();
                 CompanyBridges.Covered = null;
+                CompanyBridges.LinkShare = null;
+                CompanyBridges.CoverCut = null;
+                CompanyBridges.LicenceLead = null;
+                CompanyBridges.GroupSaved = null;
                 TechBridges.GroupCover = null;
+                TechBridges.GroupHosting = null;
+                TechBridges.GroupSaved = null;
+                SupplierBridges.GroupShare = null;
+                SupplierBridges.GroupSaved = null;
             }
 
             // The staff of a business feel their mood move by points, the game's own way (business pressure's).
@@ -89,6 +111,46 @@ namespace RealLifeOverhaul
                 {
                     Fault("HoldingLinks.Mood", e);
                     return 0;
+                }
+            }
+
+            // A firm with outside investors is not merged: its cap table is a board matter.
+            private static bool Investors(string place)
+            {
+                try
+                {
+                    return TechDirector.Instance != null && TechDirector.Instance.HasInvestors(place);
+                }
+                catch (Exception e)
+                {
+                    Fault("HoldingLinks.Investors", e);
+                    return true;
+                }
+            }
+
+            private static bool IsTech(string place)
+            {
+                try
+                {
+                    return TechDirector.Instance != null && TechDirector.Instance.IsFirm(place);
+                }
+                catch (Exception e)
+                {
+                    Fault("HoldingLinks.IsTech", e);
+                    return false;
+                }
+            }
+
+            private static bool CloudUp()
+            {
+                try
+                {
+                    return TechDirector.Instance != null && TechDirector.Instance.CloudUp();
+                }
+                catch (Exception e)
+                {
+                    Fault("HoldingLinks.CloudUp", e);
+                    return false;
                 }
             }
 

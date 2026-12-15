@@ -27,6 +27,7 @@ internal static partial class Program
         HoldingSeatChecks();
         HoldingDraftChecks();
         HoldingSaveChecks();
+        HoldingMergeAll();
         HoldingSourceChecks();
         HoldingTextChecks();
         HoldingTimingChecks();

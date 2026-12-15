@@ -61,7 +61,7 @@ namespace RealLifeOverhaul.Ui
             {
                 return;
             }
-            view.Tab = Math.Max(0, Math.Min(3, _wantTab));
+            view.Tab = Math.Max(0, Math.Min(4, _wantTab));
             view.Pick = _wantPick;
             view.From = null;
             view.Page = 0;
@@ -75,12 +75,15 @@ namespace RealLifeOverhaul.Ui
         {
             TakeWant(v);
             HoldingDirector d = HoldingDirector.Instance;
+            _facts.PartnersFor = v.Tab == HoldingPages.TabCompanies ? HoldingPages.PartnerEntity(v, _facts) : 0;
             if (d == null || !d.Facts(_facts) || SaveGameManager.Current == null)
             {
                 _facts.Ready = false;
                 _facts.SubList.Clear();
                 _facts.LogList.Clear();
                 _facts.Targets.Clear();
+                _facts.Partners.Clear();
+                _facts.Synergies.Clear();
             }
             HoldingPages.Fill(m, v, _facts, this, _words);
         }
@@ -119,6 +122,18 @@ namespace RealLifeOverhaul.Ui
         public void GoHq()
         {
             HoldingActions.GoHq();
+        }
+
+        public void DraftMerge(int a, int b)
+        {
+            HoldingActions.DraftMerge(a, b);
+            _local++;
+        }
+
+        public void DraftDemerge(int entity)
+        {
+            HoldingActions.DraftDemerge(entity);
+            _local++;
         }
 
         public void DraftTarget(HoldingTarget target)

@@ -94,6 +94,71 @@ namespace RealLifeOverhaul.Economy
         /// <summary>True while the holding company's pool covers the business at a place (the loss row stays quiet, its manager's budget is topped up a step higher). Null: never.</summary>
         public static Func<string, bool> Covered;
 
+        /// <summary>
+        /// The share of a synergy that passes from one business to another, thousandths: the holding company's capture while the two are linked, else 0 (Wiring/HoldingLinks).
+        /// Null: 0.
+        /// </summary>
+        public static Func<string, string, int> LinkShare;
+
+        /// <summary>What a merged company takes off every premium of the business at a place, thousandths; 0 for one in no merged company. Null: 0.</summary>
+        public static Func<string, int> CoverCut;
+
+        /// <summary>The place whose licence stands for the business at a place's in a merged company (the first business of it); null for none. Null: none.</summary>
+        public static Func<string, string> LicenceLead;
+
+        /// <summary>
+        /// What a synergy of the group saved (0 hosting, 1 purchasing, 2 cross-promotion, 3 cover and licences), whole money at today's prices, for the group's own tab. Null: nothing.
+        /// </summary>
+        public static Action<int, long> GroupSaved;
+
+        internal static int LinkShareAt(string a, string b)
+        {
+            try
+            {
+                return LinkShare != null && !string.IsNullOrEmpty(a) && !string.IsNullOrEmpty(b) ? Math.Max(0, LinkShare(a, b)) : 0;
+            }
+            catch (Exception)
+            {
+                return 0;
+            }
+        }
+
+        internal static int CoverCutAt(string place)
+        {
+            try
+            {
+                return CoverCut != null && !string.IsNullOrEmpty(place) ? Math.Max(0, CoverCut(place)) : 0;
+            }
+            catch (Exception)
+            {
+                return 0;
+            }
+        }
+
+        internal static string LicenceLeadAt(string place)
+        {
+            try
+            {
+                return LicenceLead != null && !string.IsNullOrEmpty(place) ? LicenceLead(place) : null;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        internal static void GroupSavedAt(int kind, long money)
+        {
+            try
+            {
+                GroupSaved?.Invoke(kind, money);
+            }
+            catch (Exception)
+            {
+                // the group's count only
+            }
+        }
+
         internal static bool CoveredAt(string place)
         {
             try

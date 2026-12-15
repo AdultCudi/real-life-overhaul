@@ -9,7 +9,7 @@ internal static partial class UiSamples
 {
     public static readonly string[] HoldingStates =
     {
-        "requirements", "ready", "drafted", "group", "group_strained", "unseated", "companies", "companies_pick", "companies_resting", "deals_empty", "deals_offers", "log", "session", "off"
+        "requirements", "ready", "drafted", "group", "group_strained", "unseated", "companies", "companies_pick", "companies_resting", "companies_merge", "companies_merged", "deals_empty", "deals_offers", "deals_merge", "synergies", "synergies_off", "log", "session", "off"
     };
 
     /// <summary>A recording stand-in for the director: each press says which action it was.</summary>
@@ -31,6 +31,8 @@ internal static partial class UiSamples
         public void Go(string place, string name) => Did("go");
         public void GoHq() => Did("go_hq");
         public void DraftTarget(HoldingTarget target) => Did("draft_target");
+        public void DraftMerge(int a, int b) => Did("draft_merge");
+        public void DraftDemerge(int entity) => Did("draft_demerge");
     }
 
     public static HoldingFacts HoldingFactsOf(string state)
@@ -95,8 +97,56 @@ internal static partial class UiSamples
             {
                 Place = "Main%20Street~" + (i + 1), Name = names[i], Type = "ba:businesstype_coffeeshop", Company = names[i], Members = 1, Joined = 100 + i, Culture = i % 5, InPool = i != 3,
                 Covered = f.Covered && i != 3, HasBooks = true, Pending = resting ? 0 : -1, RestLeft = resting ? 17 : 0, Takings30 = 42000 - i * 6000, Profit30 = (i == 2 && f.Strained ? -3500 : 4600 - i * 900),
-                Result = i == 2 && f.Strained ? -180 : 150 - i * 20
+                Result = i == 2 && f.Strained ? -180 : 150 - i * 20, Entity = i + 1, CompanyValue = 54000 - i * 6000, DemergeFee = 25000, DemergeWhy = DemergeWhy.NotMerged
             });
+        }
+        if (state == "companies_merged")
+        {
+            HoldingSubFacts first = f.SubList[0], second = f.SubList[1];
+            second.Entity = first.Entity;
+            first.Members = second.Members = 2;
+            second.Company = first.Company;
+            first.MembersText = second.MembersText = first.Name + ", " + second.Name;
+            first.CompanyValue = second.CompanyValue = 102000;
+            first.ClashLeft = second.ClashLeft = 12;
+            first.IntegrationLeft = second.IntegrationLeft = 41;
+            first.IntegrationDay = second.IntegrationDay = 340;
+            first.DemergeWhy = second.DemergeWhy = DemergeWhy.TooSoon;
+            first.DemergeWait = second.DemergeWait = 9;
+            f.Companies = 4;
+        }
+        if (state == "companies_merge" || state == "companies_merged")
+        {
+            string[] kinds = { "Retail", "Food", "Office", "Leisure" };
+            for (int i = 1; i < 4; i++)
+            {
+                f.Partners.Add(new HoldingPartner
+                {
+                    Entity = i + 1, Name = names[i], Place = "Main%20Street~" + (i + 1), Culture = kinds[i], Members = 1, Distance = i == 2 ? 2 : 1, Fee = 15000 + i * 900, Integration = 4000 + i * 200, Daily = 70 + i,
+                    Saved = 24, Why = i == 3 ? MergeWhy.Rest : MergeWhy.Ok, Rest = i == 3 ? 17 : 0
+                });
+            }
+            f.CompanyNow = 54000;
+        }
+        if (state == "deals_merge")
+        {
+            f.DraftKind = DraftKind.Merge;
+            f.DraftLabel = names[0] + " and " + names[1];
+            f.DraftPrice = 15900;
+            f.DraftPriceNow = 15900;
+            f.QuoteLeft = 11;
+            f.DraftWhy = Refuse.None;
+        }
+        if (state == "synergies" || state == "synergies_off")
+        {
+            bool on = state == "synergies";
+            f.Linked = on ? 4 : 0;
+            f.Synergies.Add(new HoldingSynergyFacts { Kind = 0, Active = on, Count = 2, Param = 550, Last = 380, Total = 11800 });
+            f.Synergies.Add(new HoldingSynergyFacts { Kind = 1, Active = on, Count = 4, Param = 20, Last = 0, Total = 740 });
+            f.Synergies.Add(new HoldingSynergyFacts { Kind = 2, Active = on, Count = 4, Param = 50 });
+            f.Synergies.Add(new HoldingSynergyFacts { Kind = 3, Active = false, Count = 0, Param = 0 });
+            f.Capture = on ? 940 : 1000;
+            f.SpanLoss = on ? 60 : 0;
         }
         if (state == "deals_offers")
         {
@@ -148,6 +198,16 @@ internal static partial class UiSamples
             case "companies":
                 view.Tab = HoldingPages.TabCompanies;
                 break;
+            case "companies_merge":
+            case "companies_merged":
+                view.Tab = HoldingPages.TabCompanies;
+                view.Pick = HoldingPages.SubKey + "Main%20Street~1";
+                view.S1 = HoldingPages.SubKey + "Main%20Street~1|2";
+                break;
+            case "synergies":
+            case "synergies_off":
+                view.Tab = HoldingPages.TabSynergies;
+                break;
             case "companies_pick":
             case "companies_resting":
                 view.Tab = HoldingPages.TabCompanies;
@@ -155,6 +215,7 @@ internal static partial class UiSamples
                 break;
             case "deals_empty":
             case "deals_offers":
+            case "deals_merge":
                 view.Tab = HoldingPages.TabDeals;
                 break;
             case "log":

@@ -86,6 +86,10 @@ namespace RealLifeOverhaul.Economy.Holding
         private TableSpec Companies(InfoBox box, ref string selected)
         {
             HoldingFacts f = _facts;
+            if (f.PartnersFor > 0)
+            {
+                return Partners(box, ref selected);
+            }
             HoldingSubFacts picked = null;
             for (int i = 0; i < f.SubList.Count; i++)
             {
@@ -139,6 +143,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 box.RowWords(HoldingText.T("reallife_hold_sub_rest"), HoldingText.T("reallife_hold_days_left", "days", s.RestLeft.ToString()));
             }
             box.Note(HoldingView.PoolAbout(f, s, HoldingText.Words));
+            WriteCompany(box, f, s);
             Transform buttons = box.ButtonRow();
             string place = s.Place, name = s.Name;
             if (f.Signed && f.State == GroupState.Seated && !f.InSession)
@@ -147,9 +152,131 @@ namespace RealLifeOverhaul.Economy.Holding
                 bool cancel = s.Pending >= 0;
                 InfoBox.Button(buttons, wantIn ? InfoBox.Positive : InfoBox.Negative, cancel ? "reallife_hold_pool_cancel" : wantIn ? "reallife_hold_pool_in_button" : "reallife_hold_pool_out_button",
                     () => HoldingActions.Pool(place, wantIn));
+                int entity = s.Entity;
+                InfoBox.Button(buttons, InfoBox.Additional, "reallife_hold_merge_button", () => StartPartners(entity));
+                if (s.Members > 1)
+                {
+                    InfoBox.Button(buttons, InfoBox.Negative, "reallife_hold_demerge_button", () => HoldingActions.DraftDemerge(entity));
+                }
             }
             InfoBox.Button(buttons, InfoBox.Additional, "reallife_hold_go_business", () => HoldingActions.Go(place, name));
             InfoBox.Button(buttons, InfoBox.Additional, "reallife_hold_back", ClosePick);
+        }
+
+        // What a business's company is: its members, its value, what a merger has set running, and what splitting it would cost.
+        private void WriteCompany(InfoBox box, HoldingFacts f, HoldingSubFacts s)
+        {
+            if (!f.Signed)
+            {
+                return;
+            }
+            box.Section("reallife_hold_sec_company");
+            box.RowWords(HoldingText.T("reallife_hold_col_company"), s.Company);
+            box.RowWords(HoldingText.T("reallife_hold_company_value"), Money(s.CompanyValue));
+            if (s.Members > 1)
+            {
+                box.RowWords(HoldingText.T("reallife_hold_company_members"), s.MembersText);
+                string clash = HoldingView.ClashWord(s, HoldingText.Words);
+                if (clash != null)
+                {
+                    box.RowWords(HoldingText.T("reallife_hold_company_clash"), clash, CellTone.Yellow);
+                }
+                if (s.IntegrationLeft > 0)
+                {
+                    box.RowWords(HoldingText.T("reallife_hold_company_integration"),
+                        HoldingText.T("reallife_hold_company_integration_value", "daily", Money(s.IntegrationDay), "days", s.IntegrationLeft.ToString()));
+                }
+                string why = HoldingView.DemergeWhyWord(s, HoldingText.Words);
+                box.Note(why ?? HoldingText.T("reallife_hold_demerge_about", "fee", Money(s.DemergeFee), "rest", HoldingCatalogue.DemergeRestDays.ToString()));
+            }
+            if (s.Rest > 0)
+            {
+                box.RowWords(HoldingText.T("reallife_hold_company_rest"), HoldingText.T("reallife_hold_days_left", "days", s.Rest.ToString()));
+            }
+            box.Note(HoldingText.T("reallife_hold_merge_about", "most", HoldingCatalogue.EntityMost.ToString()));
+        }
+
+        // The companies a chosen company could merge with, and the page of the one picked.
+        private TableSpec Partners(InfoBox box, ref string selected)
+        {
+            HoldingFacts f = _facts;
+            HoldingPartner picked = null;
+            for (int i = 0; i < f.Partners.Count; i++)
+            {
+                HoldingPartner p = f.Partners[i];
+                TableRow row = Row("p:" + p.Entity, true);
+                row.Set(0, p.Name);
+                row.Set(1, p.Culture);
+                row.Set(2, p.Distance.ToString(), p.Distance);
+                row.Set(3, Money(p.Fee), p.Fee);
+                row.Set(4, p.Why == MergeWhy.Ok ? HoldingText.T("reallife_hold_partner_ok") : HoldingText.T("reallife_hold_partner_no"), p.Why == MergeWhy.Ok ? CellTone.Green : CellTone.Yellow);
+                if (row.Id == _pick)
+                {
+                    selected = row.Id;
+                    picked = p;
+                }
+            }
+            if (f.Partners.Count == 0)
+            {
+                Say("none", HoldingText.T("reallife_hold_empty_partners"));
+            }
+            if (picked != null)
+            {
+                box.Title(HoldingText.T("reallife_hold_merge_title", "name", picked.Name));
+                box.Line(HoldingView.PartnerLine(picked, HoldingText.Words, Money), CellTone.Plain);
+                box.Section("reallife_hold_sec_price");
+                box.RowWords(HoldingText.T("reallife_hold_price_merge"), Money(picked.Fee));
+                box.RowWords(HoldingText.T("reallife_hold_price_integration"), HoldingText.T("reallife_hold_price_integration_value", "total", Money(picked.Integration),
+                    "daily", Money(picked.Daily), "days", HoldingCatalogue.IntegrationDays.ToString()));
+                box.RowWords(HoldingText.T("reallife_hold_price_hall"), Money(HoldingRules.TownHallFee(picked.Fee)));
+                box.RowWords(HoldingText.T("reallife_hold_price_saving"), Money(picked.Saved));
+                string why = HoldingView.MergeWhyWord(picked, HoldingText.Words);
+                box.Line(why ?? HoldingText.T("reallife_hold_merge_ready"), why != null ? CellTone.Yellow : CellTone.Green);
+                box.Note(HoldingText.T("reallife_hold_merge_clash_note", "sign", HoldingCatalogue.ClashSign.ToString(), "monday", HoldingCatalogue.ClashMonday.ToString()));
+                Transform buttons = box.ButtonRow();
+                int a = f.PartnersFor, b = picked.Entity;
+                if (picked.Why == MergeWhy.Ok)
+                {
+                    InfoBox.Button(buttons, InfoBox.Positive, "reallife_hold_merge_draft", () => HoldingActions.DraftMerge(a, b));
+                }
+                if (picked.Place.Length > 0)
+                {
+                    string where = picked.Place, name = picked.Name;
+                    InfoBox.Button(buttons, InfoBox.Additional, "reallife_hold_go_business", () => HoldingActions.Go(where, name));
+                }
+                InfoBox.Button(buttons, InfoBox.Additional, "reallife_hold_back", ClosePick);
+            }
+            else
+            {
+                box.Title(HoldingText.T("reallife_hold_merge_list_title"));
+                box.Note(HoldingText.T("reallife_hold_merge_list_intro", "value", Money(f.CompanyNow)));
+                InfoBox.Button(box.ButtonRow(), InfoBox.Additional, "reallife_hold_back", StopPartners);
+            }
+            return HoldingTables.Partners;
+        }
+
+        // ------------------------------------------------------------------------------------------------- Synergies
+
+        private TableSpec Synergies(InfoBox box)
+        {
+            HoldingFacts f = _facts;
+            for (int i = 0; i < f.Synergies.Count; i++)
+            {
+                HoldingSynergyFacts s = f.Synergies[i];
+                TableRow row = Row("syn" + i, false);
+                row.Set(0, HoldingText.T(HoldingView.SynergyKeys[Math.Max(0, Math.Min(HoldingView.SynergyKeys.Length - 1, s.Kind))]), s.Active ? CellTone.Green : CellTone.Plain);
+                row.Set(1, HoldingView.SynergyNow(s, HoldingText.Words));
+                row.Set(2, HoldingView.SynergySaved(s, HoldingText.Words, Money));
+            }
+            if (f.Synergies.Count == 0)
+            {
+                Say("none", HoldingText.T(f.Signed ? "reallife_hold_syn_not_seated" : "reallife_hold_syn_unsigned"));
+            }
+            box.Title(HoldingText.T("reallife_hold_tab_synergies"));
+            box.Note(HoldingText.T("reallife_hold_syn_intro"));
+            box.Line(HoldingView.CaptureLowered(f, HoldingText.Words), f.Capture < 1000 ? CellTone.Yellow : CellTone.Plain);
+            box.Note(HoldingText.T("reallife_hold_syn_linked", "n", f.Linked.ToString()));
+            return HoldingTables.Synergies;
         }
 
         // ------------------------------------------------------------------------------------------------- Deals
@@ -226,6 +353,18 @@ namespace RealLifeOverhaul.Economy.Holding
             {
                 box.RowWords(HoldingText.T("reallife_hold_price_reseat"), Money(f.DraftPrice));
                 box.RowWords(HoldingText.T("reallife_hold_price_hall"), Money(HoldingRules.TownHallFee(f.Fee)));
+            }
+            else if (f.DraftKind == DraftKind.Merge)
+            {
+                box.RowWords(HoldingText.T("reallife_hold_price_merge"), Money(f.DraftPrice));
+                box.RowWords(HoldingText.T("reallife_hold_price_hall"), Money(HoldingRules.TownHallFee(f.DraftPrice)));
+                box.Note(HoldingText.T("reallife_hold_merge_clash_note", "sign", HoldingCatalogue.ClashSign.ToString(), "monday", HoldingCatalogue.ClashMonday.ToString()));
+            }
+            else if (f.DraftKind == DraftKind.Demerge)
+            {
+                box.RowWords(HoldingText.T("reallife_hold_price_demerge"), Money(f.DraftPrice));
+                box.RowWords(HoldingText.T("reallife_hold_price_hall"), Money(HoldingRules.TownHallFee(f.DraftPrice)));
+                box.Note(HoldingText.T("reallife_hold_demerge_about", "fee", Money(f.DraftPrice), "rest", HoldingCatalogue.DemergeRestDays.ToString()));
             }
             else
             {

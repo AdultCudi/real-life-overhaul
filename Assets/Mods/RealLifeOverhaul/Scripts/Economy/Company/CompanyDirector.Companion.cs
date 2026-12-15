@@ -73,7 +73,7 @@ namespace RealLifeOverhaul.Economy
                         quotes.Add(CompanionSnapshot.Row("insurer", insurer,
                             "eligible", CoverRules.WillWrite(policy, insurer),
                             "dayCents", (long)CoverRules.Premium(kind, insurer, shop.Average, shop.Income,
-                                CoverRules.Carried(policy), _index, Certified(shop, Today)) * 100));
+                                CoverRules.Carried(policy), _index, Certified(shop, Today), CompanyBridges.CoverCutAt(file.Place)) * 100));
                     }
                     policies.Add(CompanionSnapshot.Row("kind", kind, "insurer", policy.Insurer,
                         "active", CoverRules.Covers(policy, Today), "dailyCents", (long)policy.Premium * 100,

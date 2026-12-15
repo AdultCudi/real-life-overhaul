@@ -44,7 +44,7 @@ namespace RealLifeOverhaul.Economy.Holding
     /// The group's rules: who may incorporate, who joins, the pool and its cover, strain, the head office's cost, span, what is captured of the synergies, the board and the seat. Whole
     /// numbers only, so every machine decides the same. Game-free: EconomyCheck's holding checks hold it. COST: a few comparisons and a loop over at most 24 subsidiaries.
     /// </summary>
-    public static class HoldingRules
+    public static partial class HoldingRules
     {
         // ------------------------------------------------------------------------------------------------- the requirements
 

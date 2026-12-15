@@ -37,8 +37,19 @@ namespace RealLifeOverhaul.Suppliers
         /// <summary>The rival tycoons' outlets: whose each is, its key and the game's business type it trades as. Null: none.</summary>
         public static Action<List<RivalOutletRef>, List<string>> Outlets;
 
+        /// <summary>
+        /// The share of another business's supply that counts toward a business's volume tiers, thousandths: the holding company's capture while they are linked
+        /// (Wiring/HoldingLinks), else 0. Null: 0.
+        /// </summary>
+        public static Func<string, string, int> GroupShare;
+
+        /// <summary>What the holding company's link took off a contract signed at a place, cents (counted for its Synergies tab). Null: nothing.</summary>
+        public static Action<string, long> GroupSaved;
+
         public static void Reset()
         {
+            GroupShare = null;
+            GroupSaved = null;
             KindOf = null;
             Day = null;
             Credit = null;

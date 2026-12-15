@@ -52,6 +52,18 @@ namespace RealLifeOverhaul.Economy.Holding
         /// </summary>
         public static Func<HoldingDraft, long> Requote;
 
+        /// <summary>
+        /// True while one of the player's tech firms at a place has outside investors (a cap table with a venture firm or the public on it): such a firm is not merged.
+        /// Default: never.
+        /// </summary>
+        public static Func<string, bool> Investors;
+
+        /// <summary>True while a business at a place is one of the player's tech firms. Default: never.</summary>
+        public static Func<string, bool> IsTech;
+
+        /// <summary>True while the player's own cloud is open and sells to their firms: the hosting synergy has something to cheapen. Default: never.</summary>
+        public static Func<bool> CloudUp;
+
         /// <summary>The group's desk sessions put into the sessions' registry (true) or taken out (false) as the group starts and stops. Default: nothing.</summary>
         public static Action<bool> Sessions;
 
@@ -71,6 +83,9 @@ namespace RealLifeOverhaul.Economy.Holding
             Requote = null;
             Sessions = null;
             Left = null;
+            Investors = null;
+            IsTech = null;
+            CloudUp = null;
         }
     }
 

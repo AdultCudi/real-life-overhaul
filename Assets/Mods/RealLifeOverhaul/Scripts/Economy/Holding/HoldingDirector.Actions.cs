@@ -133,6 +133,39 @@ namespace RealLifeOverhaul.Economy.Holding
             make();
         }
 
+        /// <summary>Drafts the merger of two companies (asks first when a paper is in the tray).</summary>
+        public static void DraftMerge(int a, int b)
+        {
+            HoldingDirector d = HoldingDirector.Instance;
+            if (d == null)
+            {
+                return;
+            }
+            if (d.File != null && d.File.Draft.Any)
+            {
+                Ask("reallife_hold_confirm_draft_title", "reallife_hold_confirm_draft", new { what = HoldingView.DraftWhat(d.FactsOf(), HoldingText.Words) }, () => d.DraftMerge(a, b, out _), false);
+                return;
+            }
+            d.DraftMerge(a, b, out _);
+        }
+
+        /// <summary>Drafts the demerger of a merged company (asks first when a paper is in the tray).</summary>
+        public static void DraftDemerge(int entity)
+        {
+            HoldingDirector d = HoldingDirector.Instance;
+            if (d == null)
+            {
+                return;
+            }
+            if (d.File != null && d.File.Draft.Any)
+            {
+                object what = new { what = HoldingView.DraftWhat(d.FactsOf(), HoldingText.Words) };
+                Ask("reallife_hold_confirm_draft_title", "reallife_hold_confirm_draft", what, () => d.DraftDemerge(entity, out _), false);
+                return;
+            }
+            d.DraftDemerge(entity, out _);
+        }
+
         public static void Pool(string place, bool on)
         {
             HoldingDirector d = HoldingDirector.Instance;

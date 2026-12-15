@@ -82,13 +82,13 @@ internal static partial class Program
                 users.Add(rel);
             }
         }
-        Check(names.Count == 6 && names.Distinct().Count() == 6, "old windows: six scene windows, each with a name of its own (" + string.Join(", ", users) + ")");
+        Check(names.Count == 7 && names.Distinct().Count() == 7, "old windows: seven scene windows, each with a name of its own (" + string.Join(", ", users) + ")");
         string[] expected =
         {
-            "Civic/OfficePanel.cs", "Economy/Ventures/PitchMeeting.cs", "Fame/FamePanel.cs", "Justice/JusticePanel.cs", "Tech/Hiring/InterviewMeeting.cs",
+            "Civic/OfficePanel.cs", "Economy/Ventures/PitchMeeting.cs", "Fame/FamePanel.cs", "Justice/JusticePanel.cs", "Schemes/SchemePanel.cs", "Tech/Hiring/InterviewMeeting.cs",
             "Tech/Venture/VentureMeeting.cs"
         };
-        Check(expected.All(users.Contains), "old windows: the scene users are the court, the show, the office door, the investor's meeting, the interview and the founders' pitch");
+        Check(expected.All(users.Contains), "old windows: the scene users are the court, the show, the office door, the schemes' card, the investor's meeting, the interview and the founders' pitch");
         // The scene's own page goes through its list in one way: Begin, Talk or Moment, Add, Open.
         bool opens = true;
         foreach (string u in users)

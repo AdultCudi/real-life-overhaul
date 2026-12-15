@@ -58,7 +58,8 @@ namespace RealLifeOverhaul.Economy.Holding
         NotMet = 6,         // the requirements are no longer met
         Gone = 7,           // the thing it was about is no longer there
         NotSeated = 8,      // the group has no seat
-        InSession = 9       // a Going Public session: the group stands down
+        InSession = 9,      // a Going Public session: the group stands down
+        Ineligible = 10     // a merger or demerger the rules no longer allow (a rest, the pool, the size of the company)
     }
 
     /// <summary>
@@ -128,6 +129,35 @@ namespace RealLifeOverhaul.Economy.Holding
         public const int EntityMost = 4;            // businesses in one company (stage C)
         public const int LogMost = 30;              // the log's events
         public const int HeldMost = 12;             // startups held outright (stage B)
+
+        // Mergers and demergers. A merger is organisational: the buildings, staff and stock stay where they are; the books, the head office, the purchasing and the cover are one.
+        public const int MergeFeeBp = 300;          // the merger fee: 3% of the two companies' combined value (60 days of profit each)
+        public const int MergeFeeLeast = 15000;     // never under this, at the start's prices
+        public const int IntegrationBp = 200;       // the integration: a further 2% of that value, booked over IntegrationDays at the HQ
+        public const int IntegrationDays = 60;
+        public const int MergeRestDays = 30;        // a company that has merged waits this long before it merges again
+        public const int MergePooledDays = 30;      // both companies must have been in the pool this long
+        public const int DemergeAfterDays = 30;     // a merged company may be split once this long after its merger
+        public const int DemergeFeeBp = 500;        // the demerger fee: 5% of the company's value, all at once and never refunded
+        public const int DemergeFeeLeast = 25000;
+        public const int DemergeRestDays = 90;      // the cooldown: its members cannot be merged or bought in for a quarter
+        public const int DemergeClashBp = 5000;     // a demerger's clash is half a merger's signing clash, once
+        public const int ClashSign = 3;             // mood points lost for each point of culture distance at a merger's signing
+        public const int ClashMonday = 2;           // ... and on each of the next four Mondays
+        public const int ClashMondays = 4;
+        public const int ClashDays = 29;            // the clash runs this long from the signing: four Mondays always fall inside
+        public const int TownHallBp = 5000;         // a town hall at the signing, or at a board while the clash runs, takes this much off each point lost
+        public const int NoteBp = 2500;             // a written note at a board takes this much off
+
+        // The synergies, each between linked businesses (both in the pool, or members of one company) and each multiplied by the capture.
+        public const int HostingOwn = 650;          // thousandths of the list price the player's own cloud charges their firms (Tech's InfraCatalogue.OwnHostingShare; a check holds the two equal)
+        public const int SupplyOff = 20;            // the most pooled purchasing can take off a supplier's price: the larger volume tier (SupplierCatalogue.VolumeOff2; a check holds the two equal)
+        public const int HostingLeast = 450;        // ...and never under this (Tech's InfraCatalogue.GroupHostingLeast; a check holds the two equal)
+        public const int HostingOff = 100;          // thousandths of the list price a linked tech firm's hosting falls by at full capture: 650 becomes 550
+        public const int HaloBp = 500;              // a campaign's footfall at one business gives its linked businesses of the district this share of its percent
+        public const int CoverGroupMille = 80;      // thousandths off every premium for each further member of a merged company
+        public const int CoverGroupMost = 250;      // at most a quarter
+        public const int SynergyCapBp = 600;        // the synergies of a day never add up to more than this share of the pooled takings: no money printer
 
         public static int Clamp(int v, int least, int most) => v < least ? least : v > most ? most : v;
 

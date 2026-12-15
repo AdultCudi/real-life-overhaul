@@ -68,7 +68,7 @@ namespace RealLifeOverhaul.Economy
                 : l.Pending ? CompanyText.T("reallife_co_lic_pending", "day", l.Decide.ToString()) : CompanyText.T("reallife_co_lic_missing"), valid ? CellTone.Plain : l.Pending ? CellTone.Yellow
                     : CellTone.Red);
             box.Section("reallife_ibox_sec_terms");
-            box.Row("reallife_co_lic_fee", CompanyText.Money(LicenceRules.Fee(kind, _director.Index)));
+            box.Row("reallife_co_lic_fee", CompanyText.Money(_director.LicenceFeeFor(place, kind, day, valid, false)));
             box.Row("reallife_co_lic_term", CompanyText.T("reallife_co_lic_term_value", "days", CompanyCatalogue.LicenceTerm[kind].ToString()));
             box.Line(CompanyText.T(LicenceRules.Shuts(kind) ? "reallife_co_lic_fine_shut" : "reallife_co_lic_fine", "amount", CompanyText.Money(LicenceRules.Fine(kind, _director.Index)),
                 "hours", CompanyCatalogue.LicenceClosedHours.ToString()), CellTone.Yellow);

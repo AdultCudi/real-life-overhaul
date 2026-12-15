@@ -256,7 +256,7 @@ namespace RealLifeOverhaul.Tech
                             continue;
                         }
                         ProductDay r = SectorRules.SellDay(_firmsFile, firm.File, p, firm.Crew, firm.Crew.Support, day + k, _sector.Markets[SectorRules.MarketOf(p)],
-                            _appeals[i], _aware[i], HostingRate());
+                            _appeals[i], _aware[i], HostingRate(p.Place));
                         takings.TryGetValue(p.Place, out long t);
                         takings[p.Place] = t + r.Takings - r.Hosting - r.Marketing;
                         sold += r.Won;

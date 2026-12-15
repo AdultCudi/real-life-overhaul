@@ -18,8 +18,10 @@ namespace RealLifeOverhaul.Economy.Holding
             "reallife_hold_log_incorporated", "reallife_hold_log_joined", "reallife_hold_log_left", "reallife_hold_log_pool_in", "reallife_hold_log_pool_out",
             "reallife_hold_log_strained", "reallife_hold_log_recovered", "reallife_hold_log_board", "reallife_hold_log_board_lapsed", "reallife_hold_log_unseated",
             "reallife_hold_log_reseated", "reallife_hold_log_dissolved", "reallife_hold_log_draft", "reallife_hold_log_draft_lapsed", "reallife_hold_log_signed",
-            "reallife_hold_log_head_unpaid", "reallife_hold_log_cover"
+            "reallife_hold_log_head_unpaid", "reallife_hold_log_cover", "reallife_hold_log_merged", "reallife_hold_log_demerged", "reallife_hold_log_clash"
         };
+
+        public static readonly string[] SynergyKeys = { "reallife_hold_syn_hosting", "reallife_hold_syn_purchasing", "reallife_hold_syn_promotion", "reallife_hold_syn_cover" };
 
         public static readonly string[] CourseKeys = { "reallife_hold_course_steady", "reallife_hold_course_integrate", "reallife_hold_course_trim" };
         public static readonly string[] CareKeys = { "reallife_hold_care_nothing", "reallife_hold_care_note", "reallife_hold_care_hall" };
@@ -146,6 +148,10 @@ namespace RealLifeOverhaul.Economy.Holding
                     return w("reallife_hold_draft_incorporate", "hq", f.DraftLabel);
                 case DraftKind.Reseat:
                     return w("reallife_hold_draft_reseat", "hq", f.DraftLabel);
+                case DraftKind.Merge:
+                    return w("reallife_hold_draft_merge", "what", f.DraftLabel);
+                case DraftKind.Demerge:
+                    return w("reallife_hold_draft_demerge", "name", f.DraftLabel);
                 case DraftKind.None:
                     return w("reallife_hold_tray_empty");
                 default:
@@ -182,6 +188,8 @@ namespace RealLifeOverhaul.Economy.Holding
                     return w("reallife_hold_why_seat");
                 case Refuse.InSession:
                     return w("reallife_hold_why_session");
+                case Refuse.Ineligible:
+                    return w("reallife_hold_why_ineligible");
                 default:
                     return w("reallife_hold_why_none");
             }
@@ -202,6 +210,101 @@ namespace RealLifeOverhaul.Economy.Holding
                 return w("reallife_hold_pool_about_unsigned");
             }
             return s.InPool ? w("reallife_hold_pool_about_in") : w("reallife_hold_pool_about_out", "rest", N(HoldingCatalogue.PoolRestDays));
+        }
+
+        // ------------------------------------------------------------------------------------------------- mergers and synergies (stage C)
+
+        /// <summary>Why two companies cannot be merged, in words; null when they can.</summary>
+        public static string MergeWhyWord(HoldingPartner p, HoldingWords w)
+        {
+            switch (p.Why)
+            {
+                case MergeWhy.Ok:
+                    return null;
+                case MergeWhy.NotPooled:
+                    return w("reallife_hold_merge_why_pool", "pool", N(HoldingCatalogue.MergePooledDays));
+                case MergeWhy.Rest:
+                    return w("reallife_hold_merge_why_rest", "days", N(p.Rest));
+                case MergeWhy.TooBig:
+                    return w("reallife_hold_merge_why_big", "most", N(HoldingCatalogue.EntityMost));
+                case MergeWhy.Investors:
+                    return w("reallife_hold_merge_why_investors");
+                case MergeWhy.Strained:
+                    return w("reallife_hold_why_strained");
+                case MergeWhy.NotSeated:
+                    return w("reallife_hold_why_seat");
+                case MergeWhy.InSession:
+                    return w("reallife_hold_why_session");
+                case MergeWhy.Same:
+                    return w("reallife_hold_merge_why_same");
+                default:
+                    return w("reallife_hold_why_gone");
+            }
+        }
+
+        /// <summary>Why a company cannot be split now, in words; null when it can.</summary>
+        public static string DemergeWhyWord(HoldingSubFacts s, HoldingWords w)
+        {
+            switch (s.DemergeWhy)
+            {
+                case DemergeWhy.Ok:
+                    return null;
+                case DemergeWhy.NotMerged:
+                    return w("reallife_hold_demerge_why_one");
+                case DemergeWhy.TooSoon:
+                    return w("reallife_hold_demerge_why_soon", "days", N(s.DemergeWait), "after", N(HoldingCatalogue.DemergeAfterDays));
+                case DemergeWhy.Strained:
+                    return w("reallife_hold_why_strained");
+                case DemergeWhy.NotSeated:
+                    return w("reallife_hold_why_seat");
+                case DemergeWhy.InSession:
+                    return w("reallife_hold_why_session");
+                default:
+                    return w("reallife_hold_why_gone");
+            }
+        }
+
+        /// <summary>A partner's line on the Companies page: its kind, how far apart the two are, what the merger costs and what it saves.</summary>
+        public static string PartnerLine(HoldingPartner p, HoldingWords w, Func<long, string> money)
+        {
+            return w("reallife_hold_partner_line", "culture", p.Culture, "distance", N(p.Distance), "fee", money(p.Fee), "daily", money(p.Daily), "days", N(HoldingCatalogue.IntegrationDays),
+                "saved", money(p.Saved), "n", N(p.Members));
+        }
+
+        /// <summary>What the words say of a clash that a company's businesses are going through, or null when there is none.</summary>
+        public static string ClashWord(HoldingSubFacts s, HoldingWords w)
+        {
+            return s.ClashLeft > 0 ? w("reallife_hold_clash_left", "days", N(s.ClashLeft)) : null;
+        }
+
+        /// <summary>One synergy in words: what it does now, with its figure.</summary>
+        public static string SynergyNow(HoldingSynergyFacts s, HoldingWords w)
+        {
+            switch (s.Kind)
+            {
+                case 0:
+                    return s.Active ? w("reallife_hold_syn_hosting_now", "rate", Percent(s.Param), "own", Percent(HoldingCatalogue.HostingOwn), "n", N(s.Count)) : w("reallife_hold_syn_hosting_none");
+                case 1:
+                    return s.Active ? w("reallife_hold_syn_purchasing_now", "percent", Percent(s.Param), "n", N(s.Count)) : w("reallife_hold_syn_purchasing_none");
+                case 2:
+                    return s.Active ? w("reallife_hold_syn_promotion_now", "percent", Percent(s.Param), "n", N(s.Count)) : w("reallife_hold_syn_promotion_none");
+                default:
+                    return s.Active ? w("reallife_hold_syn_cover_now", "percent", Percent(s.Param), "n", N(s.Count)) : w("reallife_hold_syn_cover_none");
+            }
+        }
+
+        /// <summary>What a synergy saved yesterday and since the game was loaded.</summary>
+        public static string SynergySaved(HoldingSynergyFacts s, HoldingWords w, Func<long, string> money)
+        {
+            return s.Kind == 2 ? w("reallife_hold_syn_promotion_saved") : w("reallife_hold_syn_saved", "last", money(s.Last), "total", money(s.Total));
+        }
+
+        /// <summary>What lowers the capture, in words: the span, a clash that runs, strain, and the board's course.</summary>
+        public static string CaptureLowered(HoldingFacts f, HoldingWords w)
+        {
+            string text = CaptureNote(f, w);
+            text += f.Strained ? " " + w("reallife_hold_ov_capture_strain", "n", N(HoldingCatalogue.StrainCapture)) : string.Empty;
+            return text;
         }
     }
 }

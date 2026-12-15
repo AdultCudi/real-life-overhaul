@@ -1697,6 +1697,7 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Holding\HoldingCatalogue.cs" Link="Mod\HoldingCatalogue.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Holding\HoldingFile.cs" Link="Mod\HoldingFile.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Holding\HoldingRules.cs" Link="Mod\HoldingRules.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Holding\HoldingRules.Deals.cs" Link="Mod\HoldingRules.Deals.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Holding\HoldingStore.cs" Link="Mod\HoldingStore.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Holding\HoldingFacts.cs" Link="Mod\HoldingFacts.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Holding\HoldingView.cs" Link="Mod\HoldingView.cs" />

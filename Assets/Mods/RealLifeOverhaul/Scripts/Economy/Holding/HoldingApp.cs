@@ -13,7 +13,7 @@ namespace RealLifeOverhaul.Economy.Holding
     /// </summary>
     public sealed partial class HoldingApp
     {
-        private static readonly string[] TabKeys = { "reallife_hold_tab_overview", "reallife_hold_tab_companies", "reallife_hold_tab_deals", "reallife_hold_tab_log" };
+        private static readonly string[] TabKeys = { "reallife_hold_tab_overview", "reallife_hold_tab_companies", "reallife_hold_tab_deals", "reallife_hold_tab_synergies", "reallife_hold_tab_log" };
 
         private readonly HoldingDirector _director;
         private readonly HoldingFacts _facts = new HoldingFacts();
@@ -24,7 +24,8 @@ namespace RealLifeOverhaul.Economy.Holding
         private AppShell _shell;
         private DataTable _table;
         private int _tab, _wanted = -1;
-        private string _pick;           // a row's id: a business's place, or "t:" and a deal's key
+        private string _pick;           // a row's id: a business's place, "t:" and a deal's key, or "p:" and a company's number
+        private int _partnersFor;       // the company whose merger partners the Companies tab lists; 0 for the businesses
         private bool _ready;            // the director has read the game for this opening
         private bool _writing;          // a page is being written: a change it causes does not write it again
 
@@ -109,6 +110,7 @@ namespace RealLifeOverhaul.Economy.Holding
             {
                 _tab = tab;
                 _pick = null;
+                _partnersFor = 0;
                 Refresh();
             }
         }
@@ -152,6 +154,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 box.Clear();
                 string selected = null;
                 TableSpec spec = HoldingTables.Lines;
+                _facts.PartnersFor = _tab == HoldingDirector.TabCompanies ? _partnersFor : 0;
                 bool ready = _ready && _director.Facts(_facts) && SaveGameManager.Current != null;
                 if (!ready)
                 {
@@ -170,6 +173,9 @@ namespace RealLifeOverhaul.Economy.Holding
                             break;
                         case HoldingDirector.TabDeals:
                             spec = Deals(box, ref selected);
+                            break;
+                        case HoldingDirector.TabSynergies:
+                            spec = Synergies(box);
                             break;
                         case HoldingDirector.TabLog:
                             spec = Log(box);
@@ -229,6 +235,24 @@ namespace RealLifeOverhaul.Economy.Holding
                 row.Set(0, lines[i].Label);
                 row.Set(1, lines[i].Value, lines[i].Check && !lines[i].Met ? CellTone.Yellow : Tone(lines[i].Tone));
             }
+        }
+
+        /// <summary>Leaves the list of merger partners for the businesses.</summary>
+        private void StopPartners()
+        {
+            _partnersFor = 0;
+            _pick = null;
+            _table.ClearSelection();
+            Refresh();
+        }
+
+        /// <summary>Lists the merger partners of a company on the Companies tab.</summary>
+        private void StartPartners(int entity)
+        {
+            _partnersFor = entity;
+            _pick = null;
+            _table.ClearSelection();
+            Refresh();
         }
 
         private void BackButton(InfoBox box)

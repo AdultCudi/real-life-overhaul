@@ -14,7 +14,7 @@ namespace RealLifeOverhaul.Economy.Holding
     ///   h  the header: seed|HQ place|day signed (-1 a draft only)|state|unseated from|course|course until|next board|last board|days under zero|days at or over zero|
     ///      days the head cost was unpaid|pool total|next number|strained|care|care until|last day run|day the head cost was last settled
     ///   s  the subsidiaries: place|company|in the pool|since|rest until|culture|joined|value at joining|how it came|switch asked for
-    ///   e  the companies: id|name|created|members (places, divided by ',')|clash until|clash steps|integration ends|last merger|demerger rest|town hall|clash distance
+    ///   e  the companies: id|name|created|members (places, divided by ',')|clash until|clash steps|integration ends|last merger|demerger rest|town hall|clash distance|integration a day
     ///   d  the draft: kind|a|b|target|price|quote day|expires|straight in|tech firm|startup|rival|label|extra
     ///   p  the pool's ring: index of today|thirty daily results divided by ','
     ///   k  the startups held outright: id|paid|day|last dividend|name
@@ -71,6 +71,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 }
                 t.Append('|');
                 Join(t, e.ClashUntil, e.ClashSteps, e.IntegrationEnd, e.LastMerge, e.DemergeRest, e.TownHall ? 1 : 0, e.ClashDistance);
+                t.Append('|').Append(e.IntegrationDay.ToString(Inv));
             }
             t.Append("^d:");
             HoldingDraft d = f.Draft;
@@ -253,7 +254,8 @@ namespace RealLifeOverhaul.Economy.Holding
             var e = new HoldingEntity
             {
                 Id = id, Name = c[1], Created = Math.Max(0, I(c, 2)), ClashUntil = Math.Max(0, I(c, 4)), ClashSteps = Math.Max(0, I(c, 5)), IntegrationEnd = Math.Max(0, I(c, 6)),
-                LastMerge = Math.Max(0, I(c, 7)), DemergeRest = Math.Max(0, I(c, 8)), TownHall = I(c, 9) != 0, ClashDistance = HoldingCatalogue.Clamp(I(c, 10), 0, 2)
+                LastMerge = Math.Max(0, I(c, 7)), DemergeRest = Math.Max(0, I(c, 8)), TownHall = I(c, 9) != 0, ClashDistance = HoldingCatalogue.Clamp(I(c, 10), 0, 2),
+                IntegrationDay = Math.Max(0, L(c, 11))
             };
             string[] members = c[3].Length == 0 ? Array.Empty<string>() : c[3].Split(',');
             for (int i = 0; i < members.Length && e.Members.Count < HoldingCatalogue.EntityMost; i++)
@@ -324,6 +326,23 @@ namespace RealLifeOverhaul.Economy.Holding
                 if (f.MembersOf(f.Concerns[i].Id) == 0)
                 {
                     f.Concerns.RemoveAt(i);
+                    continue;
+                }
+                HoldingEntity e = f.Concerns[i];
+                for (int m = e.Members.Count - 1; m >= 0; m--)
+                {
+                    HoldingSub s = f.Sub(e.Members[m]);
+                    if (s == null || s.Entity != e.Id)
+                    {
+                        e.Members.RemoveAt(m);   // a member the subsidiaries do not agree with is let go: the subsidiaries are the truth
+                    }
+                }
+                for (int k = 0; k < f.Subs.Count; k++)
+                {
+                    if (f.Subs[k].Entity == e.Id && !e.Members.Contains(f.Subs[k].Place))
+                    {
+                        e.Members.Add(f.Subs[k].Place);
+                    }
                 }
             }
         }

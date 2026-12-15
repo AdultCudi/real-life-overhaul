@@ -2,7 +2,7 @@
 
 ## In a sentence
 
-The **Group** app: a player with four businesses with a month of books, an HQ and its diploma puts them under one head office. The group pools their daily results in a ledger that covers a weak business, charges a head office that grows with the number of companies, and meets once a month in a board. Every paper is drafted in the app and signed at the owner's desk at the HQ.
+The **Group** app: a player with four businesses with a month of books, an HQ and its diploma puts them under one head office. The group pools their daily results in a ledger that covers a weak business, charges a head office that grows with the number of companies, and meets once a month in a board. Two companies can be merged into one and split again, and businesses that are linked save on hosting, supply, promotion, insurance and licences. Every paper is drafted in the app and signed at the owner's desk at the HQ.
 
 ## Where the code is
 
@@ -12,8 +12,9 @@ The **Group** app: a player with four businesses with a month of books, an HQ an
 ## How it talks to other features
 
 - It follows the credit side's second and the game's day event (`EconomyDirector.AfterDay`) like Brands. It has no Update.
-- **The Company layer** asks `CompanyBridges.Covered`: a covered business raises no loss row in the Planner, and its manager's finance top-up is read one step higher (`PolicyCatalogue.CoveredStep`).
-- **The tech sector** asks `TechBridges.GroupCover`: a funded firm's days of cash left count the group's cover, so a firm the pool stands behind is not offered the soft landing of a team sale (`ExitRules.Failing`, `ExitRules.Hire`).
+- **The Company layer** asks `CompanyBridges.Covered`: a covered business raises no loss row in the Planner, and its manager's finance top-up is read one step higher (`PolicyCatalogue.CoveredStep`). It also asks `CompanyBridges.LinkShare` (the cross-promotion: `CompanyDirector.Halo` adds a share of a linked campaign's percent in the same district to a business's footfall), `CompanyBridges.CoverCut` (a merged company's premiums, in `CoverRules.Premium`'s `groupCut`) and `CompanyBridges.LicenceLead` (`CompanyDirector.LicenceFeeFor`: a renewal is free while the company's first business holds a valid licence of that kind).
+- **The suppliers** ask `SupplierBridges.GroupShare` through `ISupplierWorld.GroupShare`: `SupplierEngine.GroupValue` adds the market value of the same supplier's running contracts at linked businesses to a quote's value for the volume tiers, by the capture.
+- **The tech sector** asks `TechBridges.GroupCover`: a funded firm's days of cash left count the group's cover, so a firm the pool stands behind is not offered the soft landing of a team sale (`ExitRules.Failing`, `ExitRules.Hire`). It asks `TechBridges.GroupHosting` too: `TechDirector.HostingRate(place)` takes the group's link off a firm's hosting while the player's own cloud is up, never to under 45% of the list price. A firm with outside investors (`TechDirector.HasInvestors`) is never merged.
 - **The desk sessions** get two kinds while the group runs, "The paper in the tray" and "The board's monthly meeting", both held at the owner's desk at an HQ and never taken by a manager (`Wiring.HoldingLinks.cs`).
 - **Business pressure's mood move** (`BusinessGame.Mood`) lifts the staff after a town hall or a written note.
 - **The Planner** gets rows for a paper in the tray, a board that is due, a strained group, a lost seat and an unpaid head office.
@@ -33,6 +34,10 @@ Option "Holding company", id `economy_holding`, under Running a business, on by 
 - **Capture** is the share of every synergy the group keeps: 100 per cent less the span (3 per cent for each company beyond six), a culture clash and strain, plus or minus the board's course, between 40 and 110 per cent.
 - **The board** meets every 30 days at the owner's desk once there are two companies: the course (integrate, steady or trim) and what the staff are told (town hall, note, nothing). A board not held in 45 days counts as steady with nothing said.
 - **The seat**: if the HQ is closed, sold or moved over, the group has 30 days to draft a free new seat at another HQ, or it is dissolved with no cost.
+- **A merger** (`HoldingRules.Merge`) is organisational: two companies of the group become one, at most four businesses in all. The buildings, the staff, the stock and the names stay where they are; the books, the head office, the purchasing and the cover are one. It needs both companies in the pool for 30 days, neither resting, the group seated and not strained, and no tech firm with outside investors. The fee is 3 per cent of the two companies' value (60 days of profit, never under 15,000) and the integration a further 2 per cent paid over 60 days at the HQ, both deductible. The merged company's first business keeps the company and its name; a further member costs the head office 40 per cent of a company. A company that has merged waits 30 days before it merges again.
+- **The clash** (`HoldingRules.ClashStep`): every employee of both companies loses 3 mood points for each step of culture distance at the signing and 2 on each of the next four Mondays, through `BusinessGame.Mood`. Retail, food and leisure are one step apart and every other pair two. A town hall at the signing halves it; at the board a town hall in force halves a Monday and a written note takes a quarter off. While it runs the capture falls 10 per cent for each step, at most 20.
+- **A demerger** (`HoldingRules.Demerge`) splits a merged company 30 days or more after its merger: 5 per cent of its value (never under 25,000), not refunded. Each business comes back as a company of its own, out of the pool and resting 90 days from any merger or purchase (`HoldingRules.RestLeft` is the number stage B asks), and its staff lose half a merger's signing clash once.
+- **The synergies**, each between linked businesses (both in the pool, or members of one company) and multiplied by the capture, together never more than 6 per cent of the linked businesses' takings (`HoldingRules.Benefit`): *cloud hosting* (a linked tech firm of the player's own cloud pays 10 points less than the 65 per cent its firms already pay at full capture, never under 45), *pooled purchasing* (see above), *cross-promotion* (a campaign gives the linked businesses of its district 5 per cent of its percent) and *group cover and licences* (a merged company's premiums fall 8 per cent for each further business, at most a quarter, and the first business's valid licence stands for the others' renewals). The data centres are warehouses and no subsidiaries, so the cloud counts as the player's own: a tech firm is linked when it has a link to another business. The Synergies tab shows each synergy, what it does now and what it has saved since the game was loaded (counted, never saved).
 - **Drafts**: one slot (`HoldingDraft`). Kinds 1 to 6 are the group's own (incorporate, merge, demerge, buy a business, buy a startup, reseat); a feature outside the group adds its own from `HoldingCatalogue.ExtraKind`.
 
 ```
@@ -40,6 +45,7 @@ Economy/Holding/        the first six are game-free and compiled by EconomyCheck
   HoldingCatalogue      every number, with its unit and reason; the enums that are saved
   HoldingFile           the group, its companies, businesses, draft, ring, held startups and log
   HoldingRules          requirements, joining, the pool, cover, strain, the head office, capture, the board, the seat, the draft
+  HoldingRules.Deals    mergers, demergers, the clash, the integration, the synergies and their cap
   HoldingStore          the save's line
   HoldingFacts          what the pages show, filled by the director
   HoldingView           what the pages say, once for both interfaces
@@ -56,4 +62,4 @@ Ui/Ventures/Holding*    the kit's pages
 
 ## Tests
 
-Options, Tests: make the group now, draft the incorporation now, run a day of the pool, run fourteen days of loss, hold the board now, put the group back, and open the Group app on the kit. `EconomyCheck --holding` holds the rules, the save and the texts.
+Options, Tests: make the group now, draft the incorporation now, run a day of the pool, run fourteen days of loss, hold the board now, merge the first two companies now, split the first merged company now, put the group back, and open the Group app on the kit. `EconomyCheck --holding` holds the rules, the mergers, the clash, the synergies, the cap, the save and the texts.

@@ -1569,6 +1569,8 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_hold_test_pool", () => Economy.Holding.HoldingDirector.Instance?.TestPool())
                 .AddButton("reallife_hold_test_strain", () => Economy.Holding.HoldingDirector.Instance?.TestStrain())
                 .AddButton("reallife_hold_test_board", () => Economy.Holding.HoldingDirector.Instance?.TestBoard())
+                .AddButton("reallife_hold_test_merge", () => Economy.Holding.HoldingDirector.Instance?.TestMerge())
+                .AddButton("reallife_hold_test_demerge", () => Economy.Holding.HoldingDirector.Instance?.TestDemerge())
                 .AddButton("reallife_hold_test_back", () => Economy.Holding.HoldingDirector.Instance?.TestBack())
                 .AddSplitter()
                 .AddHeader("reallife_nav_header")

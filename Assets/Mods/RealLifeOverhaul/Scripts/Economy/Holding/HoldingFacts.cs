@@ -27,6 +27,37 @@ namespace RealLifeOverhaul.Economy.Holding
         public int Pending = -1;        // a switch asked for: 1 in, 0 out, -1 none
         public int RestLeft;            // days before it may switch
         public long Takings30, Profit30, Result;
+
+        // The company it belongs to (stage C).
+        public int Entity;
+        public string MembersText = string.Empty;       // the names of the businesses of its company, when it holds more than one
+        public long CompanyValue;                       // the company's value: 60 days of profit of its businesses
+        public int Rest;                                // days the company rests from a merger or a demerger
+        public int ClashLeft, IntegrationLeft;          // days a clash and an integration still run
+        public long IntegrationDay;                     // what the integration costs a day
+        public DemergeWhy DemergeWhy;                   // whether the company may be split now
+        public int DemergeWait;                         // days before a merged company may be split
+        public long DemergeFee;
+    }
+
+    /// <summary>A company a chosen company could merge with, as the pages show it: what it would cost and why it cannot be, if it cannot.</summary>
+    public sealed class HoldingPartner
+    {
+        public int Entity;
+        public string Name = string.Empty, Place = string.Empty, Culture = string.Empty;
+        public int Members, Distance, Rest;
+        public long Fee, Integration, Daily, Saved;
+        public MergeWhy Why;
+    }
+
+    /// <summary>One of the four synergies as the Synergies tab shows it.</summary>
+    public sealed class HoldingSynergyFacts
+    {
+        public int Kind;                // 0 hosting, 1 purchasing, 2 cross-promotion, 3 cover and licences
+        public bool Active;             // at least one business is in it now
+        public int Count;               // businesses (companies, for cover) it reaches
+        public int Param;               // hosting: the rate a linked firm pays; purchasing: the most it takes off; promotion: the share of a campaign's lift; cover: the greatest cut (thousandths)
+        public long Last, Total;        // what it saved yesterday and since the game was loaded, whole money (promotion counts nothing in money)
     }
 
     /// <summary>A line of the log as the pages show it.</summary>
@@ -84,6 +115,14 @@ namespace RealLifeOverhaul.Economy.Holding
         public int QuoteLeft;
         public Refuse DraftWhy;
         public bool CanDraft;                   // the incorporation can be drafted now
+
+        // What the Companies page asks for: the company whose merger partners are listed (0 for none). Set by the page before the facts are filled; the facts leave it as it is.
+        public int PartnersFor;
+        public long CompanyNow;                 // the value of the company asked for
+        public readonly List<HoldingPartner> Partners = new List<HoldingPartner>(8);
+        public readonly List<HoldingSynergyFacts> Synergies = new List<HoldingSynergyFacts>(4);
+        public int Linked;                      // businesses with a link to another
+        public long MergeSaving;                // what a merger saves a day on the head office
 
         public readonly List<HoldingSubFacts> SubList = new List<HoldingSubFacts>(12);
         public readonly List<HoldingLogFacts> LogList = new List<HoldingLogFacts>(HoldingCatalogue.LogMost);

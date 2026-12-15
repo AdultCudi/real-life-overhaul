@@ -22,6 +22,22 @@ namespace RealLifeOverhaul.Economy.Holding
             .Order(0, true)
             .Empty("reallife_hold_empty_companies");
 
+        /// <summary>The companies a chosen company could merge with: its name, its kind, how far apart, the fee, and whether it may be.</summary>
+        public static readonly TableSpec Partners = new TableSpec("Holding", "Partners")
+            .Column("reallife_hold_col_company", 440f, TableSort.Text, flexible: true)
+            .Column("reallife_hold_col_culture", 240f, TableSort.Text)
+            .Column("reallife_hold_col_distance", 200f, TableSort.Number)
+            .Column("reallife_hold_col_fee", 240f, TableSort.Money)
+            .Column("reallife_hold_col_status", 300f, TableSort.Text, right: true)
+            .Order(0, true)
+            .Empty("reallife_hold_empty_partners");
+
+        /// <summary>The Synergies tab: each synergy, what it does now and what it has saved.</summary>
+        public static readonly TableSpec Synergies = new TableSpec("Holding", "Synergies")
+            .Column("reallife_hold_col_synergy", 420f, TableSort.None, flexible: true)
+            .Column("reallife_hold_col_now", 620f, TableSort.None)
+            .Column("reallife_hold_col_saved", 320f, TableSort.None, right: true);
+
         /// <summary>The Deals tab: the paper in the tray and the deals other features list.</summary>
         public static readonly TableSpec Deals = new TableSpec("Holding", "Deals")
             .Column("reallife_hold_col_deal", 520f, TableSort.None, flexible: true)

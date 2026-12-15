@@ -25,7 +25,7 @@ namespace RealLifeOverhaul.Economy.Holding
     public sealed partial class HoldingDirector : MonoBehaviour
     {
         public const string AppId = "RealLifeHolding";
-        public const int TabOverview = 0, TabCompanies = 1, TabDeals = 2, TabLog = 3;
+        public const int TabOverview = 0, TabCompanies = 1, TabDeals = 2, TabSynergies = 3, TabLog = 4;
 
         private static readonly string[] AppGlyphs = { "Icon-Building", "Icon-Neighborhood", "Icon-Shop" };
         private static readonly int HotSecond = HotSpots.Slot("Economy: HoldingDirector.Second");
