@@ -16,7 +16,8 @@ namespace RealLifeOverhaul.Tech
         {
             Deployment d = DeployLead(place);
             DeployBrief b = d != null ? DeployCatalogue.BriefOf(d.Brief) : null;
-            return b == null ? string.Empty : TechText.Fill("reallife_dep_desk_subject", "client", d.ClientName, "tag", TechText.T(b.TagKey));
+            return b == null ? string.Empty
+                : TechText.Fill(DeployPlainOnly(d, b) ? "reallife_dep_desk_subject_plain" : "reallife_dep_desk_subject", "client", d.ClientName, "tag", TechText.T(b.TagKey));
         }
 
         /// <summary>

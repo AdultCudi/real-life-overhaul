@@ -38,13 +38,13 @@ namespace RealLifeOverhaul.Ui
                     UiDataRow row = Row(7);
                     row.Cells[0] = d.ClientName;
                     row.Sub = TechText.Fill("reallife_dep_row_work", "tag", TechText.T(b.TagKey),
-                        "form", d.Open ? TechText.T("reallife_dep_form_none") : TechText.T(DeployViews.FormKey((DeployForm)d.Form)));
+                        "form", d.Signed ? TechText.T(DeployViews.FormKey((DeployForm)d.Form)) : TechText.T(d.Open ? "reallife_dep_form_none" : "reallife_dep_form_unsigned"));
                     row.Values[0] = (int)DealGlyph(d);
                     row.Cells[1] = firm != null ? firm.File.Name : "-";
                     row.Cells[2] = Cents(Level(d.Value));
-                    int term = d.Running || d.Over && d.Start > 0 ? Math.Max(0, Math.Min(100, (_day - d.Start) * 100 / Math.Max(1, d.End - d.Start))) : -1;
+                    int term = d.Signed ? Math.Max(0, Math.Min(100, (_day - d.Start) * 100 / Math.Max(1, d.End - d.Start))) : -1;
                     row.Cells[3] = term < 0 ? "-" : term.ToString(Inv) + "%";
-                    row.Cells[4] = d.Open ? TechText.T("reallife_hire_row_day", "day", d.OfferEnd.ToString(Inv)) : TechText.Day(d.End);
+                    row.Cells[4] = d.Open ? TechText.T("reallife_hire_row_day", "day", d.OfferEnd.ToString(Inv)) : d.Signed ? TechText.Day(d.End) : "-";
                     row.Cells[5] = d.Running ? DeployViews.Ten(d.Perf) : "-";
                     row.Values[5] = d.Running ? d.Perf / 10 : 0;
                     row.Cells[6] = TechText.T(DeployViews.StageKey(d.At));
@@ -99,7 +99,11 @@ namespace RealLifeOverhaul.Ui
                     if (TechBridges.DesksNow())
                     {
                         string place = d.Place;
-                        actions.Add(Button(TechText.T("reallife_tech_mkt_button_desk"), UiButtonKind.Primary, UiAction.Alt, Do(() => _d.SectorDo(SectorAct.Desk, place, 0))));   // the way to the desk
+                        actions.Add(Button(TechText.T("reallife_tech_mkt_button_desk"), UiButtonKind.Primary, UiAction.Alt, Do(() =>
+                        {
+                            _d.DeployFocusOn(id);   // the meeting at the desk is about this offer
+                            _d.SectorDo(SectorAct.Desk, place, 0);   // the way to the desk
+                        })));
                     }
                     else
                     {

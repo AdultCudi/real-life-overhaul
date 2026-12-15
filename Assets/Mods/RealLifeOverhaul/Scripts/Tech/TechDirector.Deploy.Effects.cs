@@ -208,7 +208,7 @@ namespace RealLifeOverhaul.Tech
         private void DeployRivalDay(int day)
         {
             SectorFile world = DeployWorld;
-            if (world != null && DeployRules.RivalNews(world, _deploy, day, out DeployRivalNews news))
+            if (world != null && DeployRules.RivalNews(world, day, out DeployRivalNews news))
             {
                 DeployRivalTell(world, news, day);
             }
@@ -237,6 +237,9 @@ namespace RealLifeOverhaul.Tech
             return r;
         }
 
+        // An offer that cannot be exclusive, whatever is chosen at the table: it would be signed plain.
+        private bool DeployPlainOnly(Deployment d, DeployBrief b) => d.Open && b != null && (DeployRules.ExclusiveWhy(d) != 0 || DeployRules.Barred(_deploy, d.ProductId, b));
+
         /// <summary>What the page needs of the world outside a deal: the base the product reaches, an own business's customers and the rivals at the client.</summary>
         private DeployOutside DeployOutsideOf(Deployment d, DeployBrief b)
         {
@@ -246,7 +249,7 @@ namespace RealLifeOverhaul.Tech
             return new DeployOutside
             {
                 Covered = DeployRules.CoveredYear(d.K, d.Size, d.Client, d.K == DeployClass.Own ? DeployOwnYear(d.ClientPlace) : 0), Footfall = foot, FootfallOn = DeployBridges.FootfallNow(),
-                RivalsOn = world != null, Card = DeployRules.CardFor(world, d, b, day), Day = day
+                RivalsOn = world != null, Card = DeployRules.CardFor(world, d, b, day), Day = day, PlainOnly = DeployPlainOnly(d, b)
             };
         }
     }

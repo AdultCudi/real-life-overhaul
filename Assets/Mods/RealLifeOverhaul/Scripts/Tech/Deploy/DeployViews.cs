@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using RealLifeOverhaul.Markets;
 
 namespace RealLifeOverhaul.Tech
 {
@@ -36,6 +37,7 @@ namespace RealLifeOverhaul.Tech
         public bool RivalsOn;           // the tech markets run, so there are rival products
         public RivalCard Card;          // the rivals at this client, or null for an own business or with the rival side off
         public int Day;                 // today
+        public bool PlainOnly;          // an offer that cannot be exclusive: its client is the player's own, a small company, or the product already holds the trade exclusively
     }
 
     /// <summary>
@@ -155,7 +157,7 @@ namespace RealLifeOverhaul.Tech
             DeployOutside outside = null)
         {
             var page = new DeployPage { Client = d.ClientName, TagKey = b.TagKey, StageKey = StageKey(d.At), StageTone = StageToneOf(d.At) };
-            page.Brief = Say(b.Key, ViewTone.Plain);
+            page.Brief = d.K == DeployClass.Own ? Say("reallife_dep_brief_own", ViewTone.Plain, "client", d.ClientName, "tag", t.Text(b.TagKey)) : Say(b.Key, ViewTone.Plain);
             string days = (d.Open ? d.OfferEnd : d.End).ToString(Inv);
             switch (d.At)
             {
@@ -211,7 +213,11 @@ namespace RealLifeOverhaul.Tech
                 Forms(page.Forms, d, b, DeployRules.Perf0(marks, b), cycle, t);
             }
             page.Terms.Add(Say("reallife_dep_terms_value", ViewTone.Plain, "value", t.Money(d.Value), "months", DeployCatalogue.TermMonths.ToString(Inv), "class", t.Text(ClassKey(d.K))));
-            if (!d.Open)
+            if (d.Open && outside != null && outside.PlainOnly)
+            {
+                page.Terms.Add(Say("reallife_dep_terms_plain_only", ViewTone.Plain, "client", d.ClientName));
+            }
+            if (d.Signed)
             {
                 page.Terms.Add(Say("reallife_dep_terms_form", ViewTone.Plain, "form", t.Text(FormKey((DeployForm)d.Form)), "about", t.Text(FormAboutKey((DeployForm)d.Form))));
                 page.Terms.Add(Say("reallife_dep_terms_term", ViewTone.Plain, "start", d.Start.ToString(Inv), "end", d.End.ToString(Inv)));
@@ -254,7 +260,10 @@ namespace RealLifeOverhaul.Tech
             if (d.Running)
             {
                 int next = d.LastBilled + FirmsCatalogue.MonthDays;
-                page.Money.Add(Say("reallife_dep_money_next", ViewTone.Plain, "amount", t.Money(DeployRules.NextBill(d, cycle)), "day", Math.Min(next, d.End).ToString(Inv)));
+                if (d.Form != (int)DeployForm.Flat || next < d.End)   // a flat licence is billed in advance: its last month was billed a month before the end, and nothing falls on the end day
+                {
+                    page.Money.Add(Say("reallife_dep_money_next", ViewTone.Plain, "amount", t.Money(DeployRules.NextBill(d, cycle)), "day", Math.Min(next, d.End).ToString(Inv)));
+                }
             }
             return page;
         }
@@ -415,7 +424,7 @@ namespace RealLifeOverhaul.Tech
         /// "What clients see" on a product's page: why it is not offered at all (a game, an app, a consumer product, too few features), or its four marks, up to three clients that would take it or
         /// come near (with the mark that falls short) and how many deals it has at work.
         /// </summary>
-        public static void Card(List<ViewLine> into, Product p, Firm firm, in DeployMarks m, DeployFile f, int day, IStudioFormat t)
+        public static void Card(List<ViewLine> into, Product p, Firm firm, in DeployMarks m, DeployFile f, int day, IStudioFormat t, SectorFile world = null)
         {
             bool kind = (DeployCatalogue.AllKinds & (1 << p.Kind)) != 0 && (p.Segment == (int)Segment.Business || p.Segment == (int)Segment.Enterprise);
             if (!kind || DeployRules.Lanes(firm) == 0)
@@ -434,14 +443,14 @@ namespace RealLifeOverhaul.Tech
             }
             else
             {
-                Candidates(into, p, firm, m, t);
+                Candidates(into, p, firm, m, f, world, day, t);
             }
             int work = f != null ? f.AtWork(p.Id) : 0;
             into.Add(work > 0 ? Say("reallife_dep_card_work", ViewTone.Good, "count", work.ToString(Inv)) : Say("reallife_dep_card_work_none", ViewTone.Plain));
         }
 
         // Up to three clients the product would be offered to (a brief it meets on every mark), the best fit first; with none, the nearest it comes with the mark that falls short.
-        private static void Candidates(List<ViewLine> into, Product p, Firm firm, in DeployMarks m, IStudioFormat t)
+        private static void Candidates(List<ViewLine> into, Product p, Firm firm, in DeployMarks m, DeployFile mine, SectorFile world, int day, IStudioFormat t)
         {
             int lanes = DeployRules.Lanes(firm);
             var best = new DeployBrief[3];
@@ -479,6 +488,7 @@ namespace RealLifeOverhaul.Tech
                 {
                     into.Add(Say("reallife_dep_card_takes", ViewTone.Good, "who", who, "tag", t.Text(b.TagKey)));
                     any = true;
+                    Runs(into, b, who, mine, world, day, t);
                 }
                 else
                 {
@@ -489,6 +499,56 @@ namespace RealLifeOverhaul.Tech
             if (!any)
             {
                 into.Add(Say("reallife_dep_card_none", ViewTone.Warn));
+            }
+        }
+
+        // Who runs the work a client of the brief would give the product today: for a department the one client's answer (nobody, a rival's product, or the player's own deal), for a trade how
+        // many of its companies are served by a rival's product and how many by the player's. Said only with the rival side on (a world to read), where a client may already be served.
+        private static void Runs(List<ViewLine> into, DeployBrief b, string who, DeployFile mine, SectorFile world, int day, IStudioFormat t)
+        {
+            if (world == null)
+            {
+                return;
+            }
+            if (b.Class == DeployClass.Department)
+            {
+                RivalProduct r = DeployRules.Incumbent(world, DeployClass.Department, b.Id, b, day);
+                if (mine != null && DeployRules.Held(mine, DeployClass.Department, b.Id, string.Empty, b.Lane, day, 0))
+                {
+                    into.Add(Say("reallife_dep_card_runs_mine", ViewTone.Plain, "who", who));
+                }
+                else if (r != null)
+                {
+                    into.Add(Say("reallife_dep_card_runs_rival", ViewTone.Plain, "who", who, "rival", r.Name, "tool", r.Title));
+                }
+                else
+                {
+                    into.Add(Say("reallife_dep_card_runs_none", ViewTone.Plain, "who", who));
+                }
+                return;
+            }
+            CompanyDef[] pool = ClientFilter.Pool(b.Trade);
+            int total = 0, rivals = 0, yours = 0;
+            for (int i = 0; i < pool.Length; i++)
+            {
+                if ((int)DeployCatalogue.SizeOf(pool[i].Size) < b.SizeLeast)
+                {
+                    continue;
+                }
+                total++;
+                if (mine != null && DeployRules.Held(mine, DeployClass.Listed, pool[i].Id, string.Empty, b.Lane, day, 0))
+                {
+                    yours++;
+                }
+                else if (DeployRules.Incumbent(world, DeployClass.Listed, pool[i].Id, b, day) != null)
+                {
+                    rivals++;
+                }
+            }
+            if (total > 0)
+            {
+                into.Add(rivals + yours == 0 ? Say("reallife_dep_card_runs_trade_none", ViewTone.Plain, "who", who, "total", total.ToString(Inv))
+                    : Say("reallife_dep_card_runs_trade", ViewTone.Plain, "who", who, "total", total.ToString(Inv), "rivals", rivals.ToString(Inv), "yours", yours.ToString(Inv)));
             }
         }
     }

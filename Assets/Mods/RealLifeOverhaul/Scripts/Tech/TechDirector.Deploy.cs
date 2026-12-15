@@ -17,6 +17,8 @@ namespace RealLifeOverhaul.Tech
 
         private DeployFile _deploy;
         private bool _deployOn;
+        private bool _deployTestTell;   // a test is telling its own offer, whatever the offer notices option says
+        private int _deployFocus;   // the offer the player said the next meeting is about (Go to the desk on its page); 0 none. Not saved.
         private readonly List<DeployInput> _deployInputs = new List<DeployInput>(24);
         private int _deployInputsUsed;
         private readonly List<DeployNote> _deployNotes = new List<DeployNote>(8);
@@ -39,6 +41,9 @@ namespace RealLifeOverhaul.Tech
             }
             _deploy = file;
             _deployOn = true;
+            _deployFocus = 0;
+            _deployTestSuit = 0;   // nothing of another save's is kept: a test suit's number means nothing in this one
+            _deployTestDeal = 0;
             CatchUpMoves(MoveRules.PartDeploy);
             int mended = DeployRules.Mend(_deploy, _firmsFile, Save.Day);
             DeployFootfallSync();   // the customers of the deals at work show again from the first figure written after a load
@@ -74,6 +79,9 @@ namespace RealLifeOverhaul.Tech
             }
             _deployOn = false;
             _deploy = null;
+            _deployFocus = 0;
+            _deployTestSuit = 0;
+            _deployTestDeal = 0;
             DeployFootfallSync();   // with the part off no business has a figure of ours: each that had one is written again once
         }
 
@@ -291,7 +299,7 @@ namespace RealLifeOverhaul.Tech
             switch (n.Kind)
             {
                 case DeployRules.NoteOffered:
-                    if (Settings.TechOfferNotes && b != null)
+                    if ((Settings.TechOfferNotes || _deployTestTell) && b != null)
                     {
                         TellTech(NotificationType.Info, TechBridges.DesksNow() ? "reallife_dep_note_offered" : "reallife_dep_note_offered_here", Data("client", d.ClientName, "product", product,
                             "work", TechText.T(b.TagKey), "value", TechText.Cents(Level(d.Value)), "firm", firm != null ? firm.File.Name : string.Empty,
@@ -346,19 +354,36 @@ namespace RealLifeOverhaul.Tech
 
         // ---------------------------------------------------------------- the player's answers
 
-        /// <summary>The offer waiting longest at a firm (the one the desk meeting is about), or null.</summary>
+        /// <summary>
+        /// The offer the desk meeting at a firm is about, or null: the one the player went to the desk for from its page while it still waits there, else the offer waiting longest.
+        /// </summary>
         internal Deployment DeployLead(string place)
         {
             Deployment lead = null;
             for (int i = 0; _deployOn && i < _deploy.Deals.Count; i++)
             {
                 Deployment d = _deploy.Deals[i];
-                if (d.Open && d.Place == place && Save != null && Save.Day <= d.OfferEnd && (lead == null || d.OfferEnd < lead.OfferEnd))
+                if (!d.Open || d.Place != place || Save == null || Save.Day > d.OfferEnd)
+                {
+                    continue;
+                }
+                if (d.Id == _deployFocus)
+                {
+                    return d;
+                }
+                if (lead == null || d.OfferEnd < lead.OfferEnd)
                 {
                     lead = d;
                 }
             }
             return lead;
+        }
+
+        /// <summary>The player goes to the desk from an offer's page: the meeting held there is about that offer.</summary>
+        internal void DeployFocusOn(int id)
+        {
+            Deployment d = _deployOn ? _deploy.DealOf(id) : null;
+            _deployFocus = d != null && d.Open ? id : 0;
         }
 
         /// <summary>
@@ -463,7 +488,7 @@ namespace RealLifeOverhaul.Tech
             FirmPlace firm = _deployOn && p != null ? FirmOf(p.Place) : null;
             if (firm != null && p.K != ProductKind.Game)
             {
-                DeployViews.Card(into, p, firm.File, DeployMarksOf(p), _deploy, Save != null ? Save.Day : 0, words);
+                DeployViews.Card(into, p, firm.File, DeployMarksOf(p), _deploy, Save != null ? Save.Day : 0, words, DeployWorld);
             }
         }
 

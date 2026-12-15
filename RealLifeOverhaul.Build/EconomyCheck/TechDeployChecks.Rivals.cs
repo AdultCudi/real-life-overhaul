@@ -144,7 +144,7 @@ internal static partial class Program
         var dealListed = new Deployment { Class = (int)DeployClass.Listed, Brief = lift.Id, Client = ClientFilter.Pool(lift.Trade)[0].Id, ClientName = "x" };
         Check(DeployRules.Incumbent(a, DeployClass.Own, 0, lift, 100) == null && DeployRules.CardFor(a, dealOwn, lift, 100) == null && DeployRules.Incumbent(null, DeployClass.Listed, dealListed.Client, lift, 100) == null
               && DeployRules.OpenTo(null, DeployClass.Listed, dealListed.Client, lift, 100) && DeployRules.Taker(null, DeployClass.Listed, dealListed.Client, lift, 100) == null
-              && DeployRules.CardFor(null, dealListed, lift, 100) == null && !DeployRules.RivalNews(null, null, 100, out DeployRivalNews none) && none.Brief == null,
+              && DeployRules.CardFor(null, dealListed, lift, 100) == null && !DeployRules.RivalNews(null, 100, out DeployRivalNews none) && none.Brief == null,
             "deploy rivals: an own business has no rival, and with the tech markets off nobody serves a client, takes an offer or makes news");
         // OpenTo: open in the window, closed outside it to a healthy incumbent, open to a weak one
         bool gate = true;
@@ -296,9 +296,9 @@ internal static partial class Program
         var byDay = new Dictionary<int, DeployRivalNews>();
         for (int day = 100; day < 100 + days; day++)
         {
-            bool ok = DeployRules.RivalNews(world, mine, day, out DeployRivalNews n);
-            bool again = DeployRules.RivalNews(world, mine, day, out DeployRivalNews m);
-            bool two = DeployRules.RivalNews(other, null, day, out DeployRivalNews o);
+            bool ok = DeployRules.RivalNews(world, day, out DeployRivalNews n);
+            bool again = DeployRules.RivalNews(world, day, out DeployRivalNews m);
+            bool two = DeployRules.RivalNews(other, day, out DeployRivalNews o);
             repeat += ok == again && (!ok || (n.Rival == m.Rival && n.Kind == m.Kind && n.Client == m.Client && n.Variant == m.Variant)) ? 1 : 0;
             second += ok == two && (!ok || (n.Rival == o.Rival && n.Kind == o.Kind && n.Client == o.Client && n.Variant == o.Variant)) ? 1 : 0;
             if (!ok)
@@ -329,7 +329,7 @@ internal static partial class Program
         var watch = System.Diagnostics.Stopwatch.StartNew();
         for (int day = 0; day < 3650; day++)
         {
-            DeployRules.RivalNews(world, mine, day, out DeployRivalNews _);
+            DeployRules.RivalNews(world, day, out DeployRivalNews _);
         }
         double perDay = watch.Elapsed.TotalMilliseconds / 3650;
         watch.Restart();
@@ -341,18 +341,11 @@ internal static partial class Program
         }
         double perLook = watch.Elapsed.TotalMilliseconds / 3650;
         Check(perDay < 0.25 && perLook < 0.5, "deploy rivals: the rival news costs " + perDay.ToString("0.000") + " ms a day and a look at a client " + perLook.ToString("0.000") + " ms (under 0.25 and 0.5)");
-        // the player's own deal at a client keeps the rival from making news there
-        int skipped = 0, tried = 0;
-        foreach (KeyValuePair<int, DeployRivalNews> kv in byDay.Take(40))
-        {
-            var held = new DeployFile { Seed = 77 };
-            var d = new Deployment { Id = 1, Class = (int)kv.Value.Class, Client = kv.Value.Client, Brief = kv.Value.Brief.Id, Stage = (int)DeployStage.Active, Start = kv.Key - 5, End = kv.Key + 300 };
-            held.Deals.Add(d);
-            tried++;
-            bool ok = DeployRules.RivalNews(world, held, kv.Key, out DeployRivalNews n);
-            skipped += !ok || n.Client != kv.Value.Client || n.Brief.Lane != kv.Value.Brief.Lane ? 1 : 0;
-        }
-        Check(tried > 10 && skipped == tried, "deploy rivals: a rival makes no news at a client the player holds in that lane");
+        // nothing of the player's is read: the news is a function of the world and the day alone, so two machines with different deals tell the same story (a rival may sign a client the player serves too)
+        string source = ModSource(@"Tech\Deploy\DeployRules.Rivals.cs");
+        string newsText = MethodText(source, "public static bool RivalNews(") + MethodText(source, "private static bool RivalClient(") + MethodText(source, "private static bool RivalFits(");
+        Check(newsText.Length > 400 && !newsText.Contains("DeployFile") && !newsText.Contains("Held(") && !newsText.Contains(".Deals"),
+            "deploy rivals: the rival news reads no deal of the player's, so it is the same on every machine of a session");
         // the market mood a piece brings is the player's own figures, far inside what the tape bounds
         Check(DeployRules.NewsMood(DeployRules.NewsSigned) == DeployCatalogue.MoodSigned && DeployRules.NewsMood(DeployRules.NewsGood) == DeployCatalogue.MoodGood && DeployRules.NewsMood(DeployRules.NewsHack) == DeployCatalogue.MoodHack
               && DeployCatalogue.MoodMost * 100 <= MarketInputs.CompanyMicrosMost && Math.Abs(DeployCatalogue.MoodHack) * 100 <= MarketInputs.CompanyMicrosMost,
@@ -501,7 +494,7 @@ internal static partial class Program
                 if (d.K == DeployClass.Own)
                 {
                     ownOffers++;
-                    wrong += d.ClientPlace != "shop~1" || b.Trade != ClientTrade.Grocer || d.Client != 0 || d.Lag != 0 ? 1 : 0;
+                    wrong += d.ClientPlace != "shop~1" || b.Trade != ClientTrade.Grocer || b.Lane != DeployLane.Lift || d.Client != 0 || d.Lag != 0 ? 1 : 0;
                     quietOffers += d.ClientPlace == "shop~2" ? 1 : 0;
                 }
                 else

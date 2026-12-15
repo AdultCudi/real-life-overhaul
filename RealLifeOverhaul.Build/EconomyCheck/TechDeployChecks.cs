@@ -25,6 +25,7 @@ internal static partial class Program
         DepSources();
         DepStage2();   // the effects on the client and the rival side (TechDeployChecks.Rivals.cs)
         DepStage3();   // failure: the attacks, the call, the suits and the month list (TechDeployChecks.Failure.cs)
+        DepMend();     // what the review found: money across a renewal, never-signed offers, the desk's offer, the tests (TechDeployChecks.Mend.cs)
     }
 
     // ---------------------------------------------------------------- the parts the checks build

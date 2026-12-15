@@ -30,7 +30,7 @@ namespace RealLifeOverhaul.Tech
             }
             int day = Save.Day;
             DeployInputsFor(day);
-            Product weak = null;
+            Product weak = null, strong = null;
             for (int i = 0; i < _deployInputs.Count; i++)
             {
                 DeployInput input = _deployInputs[i];
@@ -42,17 +42,25 @@ namespace RealLifeOverhaul.Tech
                 if (d != null)
                 {
                     _deployNotes.Add(new DeployNote { Deal = d.Id, Kind = DeployRules.NoteOffered, Day = day });
+                    _deployTestTell = true;   // the test says what it did even with the offer notices off
                     for (int k = 0; k < _deployNotes.Count; k++)
                     {
                         DeployTell(_deployNotes[k]);
                     }
+                    _deployTestTell = false;
                     _deployNotes.Clear();
                     ChangedTech();
                     return;
                 }
+                if (DeployRules.MeetsAny(input))
+                {
+                    strong = strong ?? input.P;   // its marks are enough: the open offers, the deals it holds or the clients already served are in the way
+                }
                 weak = weak ?? input.P;
             }
-            Notifications.Show(NotificationType.Warning, weak != null ? "reallife_dep_test_weak" : "reallife_dep_test_none", Data("product", weak != null ? weak.Name : string.Empty,
+            string why = strong != null ? "reallife_dep_test_full" : weak != null ? "reallife_dep_test_weak" : "reallife_dep_test_none";
+            Product named = strong ?? weak;
+            Notifications.Show(NotificationType.Warning, why, Data("product", named != null ? named.Name : string.Empty,
                 "features", DeployCatalogue.MinFeatures.ToString(CultureInfo.InvariantCulture)), 10f);
         }
 
@@ -90,7 +98,7 @@ namespace RealLifeOverhaul.Tech
             }
             for (int k = 0; k < 800; k++)
             {
-                if (DeployRules.RivalNews(world, _deploy, Save.Day + k, out DeployRivalNews news))
+                if (DeployRules.RivalNews(world, Save.Day + k, out DeployRivalNews news))
                 {
                     RivalProduct r = DeployRivalTell(world, news, Save.Day);
                     Notifications.Show(NotificationType.Info, "reallife_dep_test_rival_done", Data("client", news.ClientName, "rival", r != null ? r.Called : string.Empty), 10f);
@@ -99,6 +107,25 @@ namespace RealLifeOverhaul.Tech
                 }
             }
             Notifications.Show(NotificationType.Warning, "reallife_dep_test_rival_none", Data(), 10f);
+        }
+
+        // The deal's own day, as the game day would run it, for this one deal only: the day's attacks, offers and other deals are not run a second time on a day they have been.
+        private void DeployMonthOf(Deployment d, int day)
+        {
+            DeployInputsFor(day);
+            DeployInput input = DeployInputOf(d.ProductId);
+            if (input != null || _firmsFile.ProductOf(d.ProductId) == null)
+            {
+                DeployRules.Day(_deploy, d, input, day, HiringGame.Cycle, _deployNotes);
+            }
+            for (int i = 0; i < _deployNotes.Count; i++)
+            {
+                DeployEffect(_deployNotes[i]);
+                DeployTell(_deployNotes[i]);
+            }
+            _deployNotes.Clear();
+            DeployFootfallSync();
+            ChangedTech();
         }
 
         /// <summary>A month of the first deal at work goes by: it is billed and judged as a month's end would.</summary>
@@ -120,7 +147,7 @@ namespace RealLifeOverhaul.Tech
                 d.End -= month;
                 d.LastBilled -= month;
                 d.PayDay -= month;
-                DeployRun(Save.Day);
+                DeployMonthOf(d, Save.Day);
                 Product p = _firmsFile.ProductOf(d.ProductId);
                 Notifications.Show(NotificationType.Info, "reallife_dep_test_month_done", Data("client", d.ClientName, "product", p != null ? p.Name : string.Empty,
                     "amount", TechText.Cents(Level(d.Owed)), "day", d.PayDay.ToString(CultureInfo.InvariantCulture), "perf", DeployViews.Ten(d.Perf)), 10f);

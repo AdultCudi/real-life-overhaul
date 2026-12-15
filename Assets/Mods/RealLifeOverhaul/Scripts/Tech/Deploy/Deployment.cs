@@ -65,6 +65,9 @@ namespace RealLifeOverhaul.Tech
         public bool Running => Stage == (int)DeployStage.Pilot || Stage == (int)DeployStage.Active;
         public bool Over => Stage >= (int)DeployStage.Ended;
 
+        /// <summary>Signed at some time: at work, or over after it was at work. An offer declined, lapsed or lost to a rival has no form, no term and no end of its own.</summary>
+        public bool Signed => Running || Stage == (int)DeployStage.Ended || Stage == (int)DeployStage.Cancelled;
+
         /// <summary>The average result of the deal so far (thousandths); its marks' result with none yet.</summary>
         public int Average => PerfDays > 0 ? (int)(PerfSum / PerfDays) : Perf0;
 

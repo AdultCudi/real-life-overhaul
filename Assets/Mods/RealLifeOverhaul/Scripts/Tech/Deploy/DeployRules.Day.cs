@@ -111,10 +111,15 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
-        // A bill: a month's pay by the form (half in the pilot month), owed from the day it is sent for the client's lag; the month's result moves the firm's name.
-        internal static void Bill(Deployment d, DeployBrief b, int cycle, int day, Firm firm, List<DeployNote> notes = null)
+        // A bill: a month's pay by the form (half in the pilot month), owed from the day it is sent for the client's lag; the month's result moves the firm's name. With days given
+        // (0 to a month) it is the pay for that many days of the month only: the last days of a deal a renewal replaces, or the part of a new licence its predecessor has paid for.
+        internal static void Bill(Deployment d, DeployBrief b, int cycle, int day, Firm firm, List<DeployNote> notes = null, int days = -1)
         {
             long pay = NextBill(d, cycle);
+            if (days >= 0 && days < FirmsCatalogue.MonthDays)
+            {
+                pay = pay * days / FirmsCatalogue.MonthDays;
+            }
             d.Owed += pay;
             d.PayDay = day + d.Lag;
             d.LastBilled = day;

@@ -32,12 +32,12 @@ namespace RealLifeOverhaul.Tech
                 row.Pinned = d.Open;
                 row.Set(0, d.ClientName);
                 row.Set(1, TechText.Fill("reallife_dep_row_work", "tag", TechText.T(b.TagKey),
-                    "form", d.Open ? TechText.T("reallife_dep_form_none") : TechText.T(DeployViews.FormKey((DeployForm)d.Form))));
+                    "form", d.Signed ? TechText.T(DeployViews.FormKey((DeployForm)d.Form)) : TechText.T(d.Open ? "reallife_dep_form_none" : "reallife_dep_form_unsigned")));
                 row.Set(2, firm != null ? firm.File.Name : "-");
                 Cents(row, 3, Level(d.Value));
-                int term = d.Running || d.Over && d.Start > 0 ? System.Math.Max(0, System.Math.Min(1000, (day - d.Start) * 1000 / System.Math.Max(1, d.End - d.Start))) : -1;
+                int term = d.Signed ? System.Math.Max(0, System.Math.Min(1000, (day - d.Start) * 1000 / System.Math.Max(1, d.End - d.Start))) : -1;
                 row.Set(4, term < 0 ? "-" : TechText.Mille(term), term);
-                row.Set(5, d.Open ? TechText.T("reallife_hire_row_day", "day", d.OfferEnd.ToString()) : d.End.ToString(), d.Open ? d.OfferEnd : d.End);
+                row.Set(5, d.Open ? TechText.T("reallife_hire_row_day", "day", d.OfferEnd.ToString()) : d.Signed ? d.End.ToString() : "-", d.Open ? d.OfferEnd : d.Signed ? d.End : 0);
                 row.Set(6, d.Running ? DeployViews.Ten(d.Perf) : "-", d.Running ? d.Perf : 0, d.Running && d.Perf < DeployCatalogue.FloorPerf ? TableRow.Red : TableRow.Plain);
                 row.Set(7, TechText.T(DeployViews.StageKey(d.At)), d.Open ? TableRow.Yellow : TableRow.Plain);
                 row.Kind = d.Open ? TechColumns.Waiting : d.Running ? TechColumns.UnderWay : TechColumns.Finished;
@@ -119,13 +119,24 @@ namespace RealLifeOverhaul.Tech
             }
             if (d.Open)
             {
-                if (answerHere)
+                if (answerHere && box.HasSelector)
                 {
                     InfoBox.Button(buttons, InfoBox.Positive, "reallife_dep_button_sign", () => Do(() => Answer(id)));
                 }
+                else if (answerHere)
+                {
+                    // the game's selector could not be built: each way of being paid is a button of its own, and the deal is signed as the client offers it, plain
+                    InfoBox.Button(buttons, InfoBox.Positive, "reallife_dep_button_sign_flat", () => Do(() => AnswerPaid(id, 0)));
+                    InfoBox.Button(buttons, InfoBox.Positive, "reallife_dep_button_sign_royalty", () => Do(() => AnswerPaid(id, 1)));
+                    InfoBox.Button(buttons, InfoBox.Positive, "reallife_dep_button_sign_share", () => Do(() => AnswerPaid(id, 2)));
+                }
                 else
                 {
-                    InfoBox.Button(buttons, InfoBox.Positive, "reallife_tech_mkt_button_desk", () => Do(() => _director.SectorDo(SectorAct.Desk, d.Place, 0)));   // the way to the desk
+                    InfoBox.Button(buttons, InfoBox.Positive, "reallife_tech_mkt_button_desk", () => Do(() =>
+                    {
+                        _director.DeployFocusOn(id);   // the meeting at the desk is about this offer
+                        _director.SectorDo(SectorAct.Desk, d.Place, 0);   // the way to the desk
+                    }));
                 }
                 InfoBox.Button(buttons, InfoBox.Negative, "reallife_tech_button_decline", () => Do(() => _director.DeployDecline(id)));
             }
@@ -158,6 +169,15 @@ namespace RealLifeOverhaul.Tech
         private void Answer(int id)
         {
             if (_director.DeploySign(id, _useOpen, _useForm, _useKind, out string key, out string[] pairs))
+            {
+                UI.Notification.Notifications.Show(UI.Notification.NotificationType.Info, key, TechDirector.Data(pairs), 10f);
+            }
+        }
+
+        // With no selector: the way to be paid is the button pressed, and the deal is signed as the client offers it, plain.
+        private void AnswerPaid(int id, int pay)
+        {
+            if (_director.DeploySign(id, 0, pay, 0, out string key, out string[] pairs))
             {
                 UI.Notification.Notifications.Show(UI.Notification.NotificationType.Info, key, TechDirector.Data(pairs), 10f);
             }

@@ -517,7 +517,7 @@ internal static partial class Program
                 DeployRules.Calls(f, day + pass * 365, notes);
                 DeployRules.Offers(f, inputs, own, day + pass * 365, 0, notes, world);
                 DeployRules.Lapse(f, day + pass * 365, notes, world);
-                DeployRules.RivalNews(world, f, day + pass * 365, out DeployRivalNews _);
+                DeployRules.RivalNews(world, day + pass * 365, out DeployRivalNews _);
                 notes.Clear();
             }
             double perDay = watch.Elapsed.TotalMilliseconds / 365;

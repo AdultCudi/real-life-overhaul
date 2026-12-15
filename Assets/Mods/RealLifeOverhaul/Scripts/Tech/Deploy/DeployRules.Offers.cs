@@ -163,14 +163,48 @@ namespace RealLifeOverhaul.Tech
                 return null;
             }
             int product = Held(f, p.Place, p.Id, out int firm);
-            return product >= PerProduct(p.Features) || firm >= DeployCatalogue.PerFirmMost ? null : MakeOffer(f, input, own, day, govHold, null);
+            if (product >= PerProduct(p.Features) || firm >= DeployCatalogue.PerFirmMost)
+            {
+                return null;
+            }
+            // the day's roll says the class first; a test wants an offer wherever one is to be had, so the other classes follow
+            int first = (int)ClassOf(TechRandom.Mille(f.Seed, day, StreamClass, p.Id), input.Firm.Reputation, govHold > day, HasOwn(own));
+            for (int k = 0; k < (int)DeployClass.Count; k++)
+            {
+                int cls = (first + k) % (int)DeployClass.Count;
+                Deployment made = MakeOffer(f, input, own, day, govHold, null, cls);
+                if (made != null)
+                {
+                    return made;
+                }
+            }
+            return null;
         }
 
-        private static Deployment MakeOffer(DeployFile f, DeployInput input, IList<DeployOwn> own, int day, int govHold, SectorFile world)
+        /// <summary>Whether the product meets the line of any brief its firm's lanes and its kind could take it to: what is left to say when no offer can be made is then not the marks.</summary>
+        public static bool MeetsAny(DeployInput input)
+        {
+            int lanes = Lanes(input.Firm);
+            for (int i = 0; i < DeployCatalogue.Briefs.Length; i++)
+            {
+                DeployBrief b = DeployCatalogue.Briefs[i];
+                if ((lanes & (1 << (int)b.Lane)) != 0 && (b.Kinds & (1 << input.P.Kind)) != 0 && Meets(input.Marks, b))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static Deployment MakeOffer(DeployFile f, DeployInput input, IList<DeployOwn> own, int day, int govHold, SectorFile world, int only = -1)
         {
             Product p = input.P;
             int lanes = Lanes(input.Firm);
-            DeployClass cls = ClassOf(TechRandom.Mille(f.Seed, day, StreamClass, p.Id), input.Firm.Reputation, govHold > day, HasOwn(own));
+            DeployClass cls = only >= 0 ? (DeployClass)only : ClassOf(TechRandom.Mille(f.Seed, day, StreamClass, p.Id), input.Firm.Reputation, govHold > day, HasOwn(own));
+            if (only == (int)DeployClass.Department && govHold > day)
+            {
+                return null;
+            }
             int count = 0;
             for (int i = 0; i < DeployCatalogue.Briefs.Length; i++)
             {
@@ -229,6 +263,10 @@ namespace RealLifeOverhaul.Tech
             if (cls != DeployClass.Own)
             {
                 return true;
+            }
+            if (b.Lane == DeployLane.Shield)
+            {
+                return false;   // nothing attacks a business of the player's that has no deal, so a security deal there could only cost it: an own business is offered growth products
             }
             for (int i = 0; own != null && i < own.Count; i++)
             {
@@ -353,11 +391,13 @@ namespace RealLifeOverhaul.Tech
             {
                 return false;
             }
+            int prepaid = 0;
             if (d.Renews > 0)
             {
                 Deployment old = f.DealOf(d.Renews);
                 if (old != null && old.Running)
                 {
+                    prepaid = Settle(old, cycle, day, firm);
                     Close(old, DeployStage.Ended, day);
                 }
             }
@@ -375,7 +415,7 @@ namespace RealLifeOverhaul.Tech
             d.Gave = -1;
             if (form == DeployForm.Flat)
             {
-                Bill(d, b, cycle, day, firm);   // paid in advance: the first month is billed at the table
+                Bill(d, b, cycle, day, firm, null, FirmsCatalogue.MonthDays - prepaid);   // paid in advance: the first month is billed at the table, less what the licence it renews paid for
             }
             if (d.Exclusive)
             {
@@ -389,6 +429,27 @@ namespace RealLifeOverhaul.Tech
                 }
             }
             return true;
+        }
+
+        // What a renewal owes the deal it replaces when it ends it at the table. A fee for each use and a share are paid in arrears, so the days since the last bill are billed now (their last
+        // month would otherwise never be paid); a flat licence was paid in advance, and the days it has paid for beyond today are returned as the number the new licence's first bill is less by.
+        private static int Settle(Deployment old, int cycle, int day, Firm firm)
+        {
+            DeployBrief ob = DeployCatalogue.BriefOf(old.Brief);
+            if (ob == null)
+            {
+                return 0;
+            }
+            if (old.Form == (int)DeployForm.Flat)
+            {
+                return Clamp(old.LastBilled + FirmsCatalogue.MonthDays - day, 0, FirmsCatalogue.MonthDays);
+            }
+            int served = Clamp(day - old.LastBilled, 0, FirmsCatalogue.MonthDays);
+            if (served > 0)
+            {
+                Bill(old, ob, cycle, day, firm, null, served);
+            }
+            return 0;
         }
 
         /// <summary>The player declines an offer.</summary>

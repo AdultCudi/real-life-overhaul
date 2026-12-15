@@ -254,9 +254,10 @@ namespace RealLifeOverhaul.Tech
         /// The day's rival news, at most one: each rival product (at most 32, from a start that moves by a hash so none always goes first) draws 6 per mille, and
         /// one that comes up signs a client (60 per
         /// cent of the time), has a good month (25) or has an incident its product did not contain (15). A good month needs its result at 7 or better by the player's rule, an incident only when its
-        /// reliability fails to contain it. The client is a department or a listed company that is not one of the player's deals. False with no news today or with the rival side off.
+        /// reliability fails to contain it. The client is a department or a listed company. Nothing of the player's is read, so the news is the same on every machine that shares the rivals:
+        /// a client the player also serves is told of like any other. False with no news today or with the rival side off.
         /// </summary>
-        public static bool RivalNews(SectorFile f, DeployFile mine, int day, out DeployRivalNews news)
+        public static bool RivalNews(SectorFile f, int day, out DeployRivalNews news)
         {
             news = default(DeployRivalNews);
             int n = f != null ? Math.Min(f.Rivals.Count, DeployCatalogue.RivalStoryMost) : 0;
@@ -290,7 +291,7 @@ namespace RealLifeOverhaul.Tech
                 {
                     b = RivalMeets(r, f, DeployCatalogue.Briefs[i]) && pick-- == 0 ? DeployCatalogue.Briefs[i] : null;
                 }
-                if (b == null || !RivalClient(f, mine, r, b, day, out int client, out string name))
+                if (b == null || !RivalClient(r, b, day, out int client, out string name))
                 {
                     continue;
                 }
@@ -316,8 +317,8 @@ namespace RealLifeOverhaul.Tech
         /// <summary>The chance, per mille, that an incident at a client is contained: 400 and the reliability's 60 per cent, 150 more for a Shield product, at most 950.</summary>
         public static int Contained(int reliability, DeployLane lane) => Math.Min(950, 400 + Clamp(reliability, 0, 1000) * 600 / 1000 + (lane == DeployLane.Shield ? 150 : 0));
 
-        // A client for a rival's news: the brief's department, or a company of its trade picked by hash; not one the player has a deal with.
-        private static bool RivalClient(SectorFile f, DeployFile mine, RivalProduct r, DeployBrief b, int day, out int client, out string name)
+        // A client for a rival's news: the brief's department, or a company of its trade picked by hash, big enough for the brief.
+        private static bool RivalClient(RivalProduct r, DeployBrief b, int day, out int client, out string name)
         {
             client = 0;
             name = string.Empty;
@@ -325,13 +326,13 @@ namespace RealLifeOverhaul.Tech
             {
                 client = b.Id;
                 name = b.Name;
-                return mine == null || !Held(mine, DeployClass.Department, client, string.Empty, b.Lane, day, 0);
+                return true;
             }
             CompanyDef[] pool = ClientFilter.Pool(b.Trade);
             int n = 0;
             for (int i = 0; i < pool.Length; i++)
             {
-                n += RivalFits(mine, pool[i], b, day) ? 1 : 0;
+                n += RivalFits(pool[i], b) ? 1 : 0;
             }
             if (n == 0)
             {
@@ -340,7 +341,7 @@ namespace RealLifeOverhaul.Tech
             int at = TechRandom.Range(DeployCatalogue.WorldSeed, r.Id, day, StreamClientPick, 0, n - 1);
             for (int i = 0; i < pool.Length; i++)
             {
-                if (RivalFits(mine, pool[i], b, day) && at-- == 0)
+                if (RivalFits(pool[i], b) && at-- == 0)
                 {
                     client = pool[i].Id;
                     name = pool[i].Name;
@@ -350,8 +351,7 @@ namespace RealLifeOverhaul.Tech
             return false;
         }
 
-        private static bool RivalFits(DeployFile mine, CompanyDef c, DeployBrief b, int day) =>
-            (int)DeployCatalogue.SizeOf(c.Size) >= b.SizeLeast && (mine == null || !Held(mine, DeployClass.Listed, c.Id, string.Empty, b.Lane, day, 0));
+        private static bool RivalFits(CompanyDef c, DeployBrief b) => (int)DeployCatalogue.SizeOf(c.Size) >= b.SizeLeast;
 
         /// <summary>The share price move a piece of rival news brings a listed client, basis points: the same figures as the player's own deals.</summary>
         public static int NewsMood(int kind) => kind == NewsSigned ? DeployCatalogue.MoodSigned : kind == NewsGood ? DeployCatalogue.MoodGood : DeployCatalogue.MoodHack;
