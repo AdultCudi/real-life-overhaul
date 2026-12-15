@@ -72,6 +72,7 @@ namespace RealLifeOverhaul
         public static readonly GamePart StreetLamps = ContractBook.Part("street_lamps", "performance", "the savings on street lamps");
         public static readonly GamePart LampsOut = ContractBook.Part("street_lamps_out", "faults", "street lights gone dark among the city's faults");
         public static readonly GamePart FarDistricts = ContractBook.Part("far_districts", "performance", "the far districts trial of the performance benchmark");
+        public static readonly GamePart AirportGate = ContractBook.Part("airport_gate", "travel", "the game's airport and harbour destinations, found for the flights that leave from them");
         public static readonly GamePart UiProbe = ContractBook.Part("ui_probe", "diagnostics", "the interface part of the performance probe");
         public static readonly GamePart HudKit = ContractBook.Part("hud_kit", "ui", "the RLO interface's status bar and the pieces over the running game");
         public static readonly GamePart BodyFade = ContractBook.Part("body_fade", "ragdoll", "showing a body the game faded beside a car");
@@ -365,6 +366,12 @@ namespace RealLifeOverhaul
         public static readonly GameMember SceneryNavModifier = Optional(TypeOf(BusStops, "Unity.AI.Navigation", "Unity.AI.Navigation.NavMeshModifier"));
         public static readonly GameMember SceneryNavObstacle = Optional(TypeOf(BusStops, "UnityEngine.AIModule", "UnityEngine.AI.NavMeshObstacle"));
         public static readonly GameMember SceneryLight = Optional(TypeOf(BusStops, "Unity.RenderPipelines.HighDefinition.Runtime", "UnityEngine.Rendering.HighDefinition.HDAdditionalLightData"));
+
+        // Travel/Terminals: the game's airport and harbour, taxi destinations with their data, found by the key of the name; without them no flight is sold.
+        public static readonly GameMember GateData = TypeOf(AirportGate, Game, "Buildings.TaxiDestinationData");
+        public static readonly GameMember GateController = TypeOf(AirportGate, Game, "Buildings.TaxiDestinationController");
+        public static readonly GameMember GateDataName = Field(AirportGate, Game, "Buildings.TaxiDestinationData", "nameKey", "String");
+        public static readonly GameMember GateDataDistrict = Field(AirportGate, Game, "Buildings.TaxiDestinationData", "neighbourhood", "String");
 
         // Performance/Tweaks/FarDistricts: the game's components whose code switches renderers (where, in the game's
         // code); without every one the benchmark trial is not safe and stays off.

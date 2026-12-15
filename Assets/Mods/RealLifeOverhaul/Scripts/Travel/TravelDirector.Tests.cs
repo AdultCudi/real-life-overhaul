@@ -1,3 +1,4 @@
+using BigAmbitions.DayNightCycle;
 using Helpers;
 using UI.Notification;
 using UnityEngine;
@@ -105,6 +106,62 @@ namespace RealLifeOverhaul
                 Logger?.Info(test + " test: not started (" + why + ").");
                 TravelText.Toast(NotificationType.Warning, why ?? TravelText.T("reallife_travel_depart_busy"), 8f);
             }
+        }
+
+        /// <summary>Gives a free economy Miami ticket with its flight at the next whole hour at least four hours away, says when each message is due, and marks the terminal.</summary>
+        public void TestFlight()
+        {
+            const string test = "Book a flight in four hours";
+            if (!TestReady(test, Settings.Holidays && Settings.HolidayFlights))
+            {
+                return;
+            }
+            Trip trip = TravelCatalogue.TripById("miami");
+            Terminal gate = Terminals.Of(trip.Gate);
+            if (GoingPublic.ClockShared || gate == null)
+            {
+                Refuse(test, "reallife_travel_test_no_gate", GoingPublic.ClockShared ? "a Going Public session shares the clock" : "the game's airport was not found in this city");
+                return;
+            }
+            if (TravelState.Away || TravelState.Package)
+            {
+                Refuse(test, "reallife_travel_test_away", "a trip is already under way");
+                return;
+            }
+            int now = (int)GameCalendar.Clock;
+            int flight = (now + FlightRules.HeadLead + 59) / 60 * 60;   // the next whole hour at least four hours off
+            TravelState.ClearTicket();
+            TravelState.TicketId = trip.Id;
+            TravelState.TicketDay = TimeHelper.CurrentDay;
+            TravelState.FlightDay = FlightRules.FloorDay(flight);
+            TravelState.FlightMinute = flight - TravelState.FlightDay * FlightRules.DayMinutes;
+            TravelState.FlightStage = FlightRules.StageAtBooking(flight, now);
+            Logger?.Info(test + " test: " + trip.Id + " on day " + TravelState.FlightDay + " at " + TravelText.Clock(TravelState.FlightMinute) + "; head at " + TravelText.Clock(FlightRules.HeadAt(flight))
+                         + ", last call at " + TravelText.Clock(flight - FlightRules.LastCall) + ", check-in " + TravelText.Clock(FlightRules.OpensAt(flight)) + " to " + TravelText.Clock(FlightRules.ClosesAt(flight)) + ".");
+            TravelText.Toast(NotificationType.Info, PointToGate(), 10f);
+        }
+
+        /// <summary>Takes the game's clock to a number of minutes before the held flight leaves, so that the stage that falls there is sent.</summary>
+        public void TestFlightClock(int minutesBefore)
+        {
+            const string test = "Clock to a flight";
+            if (!TestReady(test, Settings.Holidays && Settings.HolidayFlights))
+            {
+                return;
+            }
+            if (!TravelState.HasFlight || TravelState.Away)
+            {
+                Refuse(test, "reallife_travel_test_no_flight", "no flight is held, so use the button that books one first");
+                return;
+            }
+            float goal = FlightRules.Abs(TravelState.FlightDay, TravelState.FlightMinute) - minutesBefore;
+            if (goal - GameCalendar.Clock <= 1f)
+            {
+                Refuse(test, "reallife_travel_test_flight_past", "the clock is already past " + minutesBefore + " minutes before the flight");
+                return;
+            }
+            Logger?.Info(test + " test: the clock goes to " + minutesBefore + " minutes before the flight.");
+            Run(Skip(new Timestamp(goal), "reallife_travel_tm_flight_test"));
         }
 
         public void TestReturn()

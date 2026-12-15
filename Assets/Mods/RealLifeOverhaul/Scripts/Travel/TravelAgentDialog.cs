@@ -9,7 +9,7 @@ using UnityEngine;
 namespace RealLifeOverhaul
 {
     /// <summary>The travel agent, by phone or at an agency's door: trips, ways to travel, then the ticket.</summary>
-    public sealed class TravelAgentDialog : Dialog
+    public sealed partial class TravelAgentDialog : Dialog
     {
         internal static Holidays Host;
 
@@ -61,7 +61,11 @@ namespace RealLifeOverhaul
             {
                 return Say(TravelText.T("reallife_travel_agent_weekend_on"));
             }
-            int left = Mathf.Max(TravelCatalogue.TicketDays - (TimeHelper.CurrentDay - TravelState.TicketDay), 0);
+            if (Host.Gated(trip))
+            {
+                return GateTicket(trip);   // it leaves from the airport or the harbour: the flight, or the way to choose one
+            }
+            int left = Mathf.Max(FlightRules.ExpiryDay(TravelState.TicketDay, TravelState.FlightDay, TravelCatalogue.TicketDays) - TimeHelper.CurrentDay, 0);
             int refund = Mathf.RoundToInt(TravelState.TicketPaid * (TravelState.TicketInsured ? 1f : TravelCatalogue.ExpiredRefund));
             return new DialogEntry
             {
@@ -162,6 +166,19 @@ namespace RealLifeOverhaul
                 line += " " + TravelText.T(insured ? "reallife_travel_agent_option_insured" : "reallife_travel_agent_option_uninsured");
             }
             line += " " + Host.AbsenceWarning(trip.Days);
+            if (Host.Gated(trip))
+            {
+                // A trip that leaves from the airport or the harbour is paid for on the page of its day and hour, at that day's fare.
+                return new DialogEntry
+                {
+                    messageData = "reallife_travel_say".Localize(new { text = line + " " + TravelText.T("reallife_travel_agent_leaves_from", "gate", TravelText.T(Terminals.NameKeyOf(trip.Gate))) }),
+                    ConfirmTextOverride = "reallife_travel_agent_pick_day".Localize(),
+                    OnConfirm = () => DayPage(new FlightPick(trip, first, companion, insured, FlightMode.Book), 0),
+                    SecondOptionTextOverride = "reallife_travel_agent_other_way",
+                    OnSecondOption = () => Options(trip, combination + 1),
+                    OnCancel = Leave
+                };
+            }
             return new DialogEntry
             {
                 messageData = "reallife_travel_say".Localize(new { text = line }),

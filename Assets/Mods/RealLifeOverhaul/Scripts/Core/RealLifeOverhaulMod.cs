@@ -888,6 +888,8 @@ namespace RealLifeOverhaul
                     v => Settings.TravelExtras = v)
                 .AddToggle(Settings.HolidayRestId, "reallife_travel_rest", Settings.HolidayRest,
                     v => Settings.HolidayRest = v)
+                .AddToggle(Settings.HolidayFlightsId, "reallife_travel_flights", Settings.HolidayFlights,
+                    v => Settings.HolidayFlights = v)
                 .AddButton("reallife_travel_test_checkin_budget", () => TravelDirector.Instance?.TestCheckIn(HotelTier.Budget))
                 .AddButton("reallife_travel_test_checkin_mid", () => TravelDirector.Instance?.TestCheckIn(HotelTier.MidRange))
                 .AddButton("reallife_travel_test_checkin_luxury", () => TravelDirector.Instance?.TestCheckIn(HotelTier.Luxury))
@@ -899,6 +901,9 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_travel_test_trip_europe", () => TravelDirector.Instance?.TestTrip("europe"))
                 .AddButton("reallife_travel_test_trip_tradefair", () => TravelDirector.Instance?.TestTrip("tradefair"))
                 .AddButton("reallife_travel_test_return", () => TravelDirector.Instance?.TestReturn())
+                .AddButton("reallife_travel_test_flight", () => TravelDirector.Instance?.TestFlight())
+                .AddButton("reallife_travel_test_flight_last", () => TravelDirector.Instance?.TestFlightClock(FlightRules.LastCall))
+                .AddButton("reallife_travel_test_flight_missed", () => TravelDirector.Instance?.TestFlightClock(FlightRules.CheckInCloses - 10))
                 .AddButton("reallife_travel_test_clear", () => TravelDirector.Instance?.TestClear())
                 .AddSplitter()
                 .AddHeader("reallife_garage_header")

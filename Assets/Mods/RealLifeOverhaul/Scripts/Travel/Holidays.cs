@@ -167,13 +167,19 @@ namespace RealLifeOverhaul
         /// <summary>The ticket's price for the player alone or with one companion, or with a family a head at a time (see <see cref="TravelCatalogue"/>).</summary>
         public int Price(Trip trip, bool first, TravelCompanion? who, bool insured, bool coach)
         {
+            return Price(trip, TimeHelper.CurrentDay, first, who, insured, coach);
+        }
+
+        /// <summary>The same for a trip that leaves on another day: the season of that day sets the fare, so a flight booked into the peak is dear.</summary>
+        public int Price(Trip trip, int day, bool first, TravelCompanion? who, bool insured, bool coach)
+        {
             int seat = 0;
             if (coach && trip.Kind == TripKind.Real && CottagesUsable)   // the coach goes to the cottages: with no room to use, the card trip has no seat to sell
             {
                 TravelBridges.Transport.CoachToHamptons(out seat);
             }
             int adults = who.HasValue ? (who.Value.IsFamily ? who.Value.Adults : 1) : 0, kids = who.HasValue ? who.Value.Kids : 0;
-            return TravelCatalogue.TripPrice(trip, TimeHelper.CurrentDay, first, adults, kids, insured, seat);
+            return TravelCatalogue.TripPrice(trip, day, first, adults, kids, insured, seat);
         }
 
         /// <summary>What leaving the player's businesses would mean, from the game's accounts: the agent warns, never refuses.</summary>
@@ -217,7 +223,9 @@ namespace RealLifeOverhaul
             }
         }
 
-        public bool Buy(Trip trip, bool first, TravelCompanion? companion, bool insured, out string failKey)
+        /// <param name="flightDay">The day of the flight booked with the ticket, or 0 for a ticket with none (priced at today's season).</param>
+        /// <param name="flightMinute">The minute of that day it leaves.</param>
+        public bool Buy(Trip trip, bool first, TravelCompanion? companion, bool insured, out string failKey, int flightDay = 0, int flightMinute = 0)
         {
             failKey = null;
             if (TravelState.HasTicket || TravelState.Away)
@@ -230,8 +238,13 @@ namespace RealLifeOverhaul
                 failKey = reason ?? "reallife_travel_agent_may_not_leave";
                 return false;
             }
+            if (flightDay > 0 && (!Gated(trip) || !FlightRules.Bookable(flightDay, flightMinute, TimeHelper.CurrentDay, MinuteOfDay)))
+            {
+                failKey = "reallife_travel_flight_gone";   // the clock moved on while the page was open, or the flights were switched off
+                return false;
+            }
             bool coach = trip.Kind == TripKind.Real && CottagesUsable && TravelBridges.Transport.CoachToHamptons(out _);
-            int price = Price(trip, first, companion, insured, coach);
+            int price = Price(trip, flightDay > 0 ? flightDay : TimeHelper.CurrentDay, first, companion, insured, coach);
             if (!TravelEffects.Pay(price, "reallife_transaction_holiday"))
             {
                 failKey = "reallife_travel_agent_no_money";
@@ -244,6 +257,10 @@ namespace RealLifeOverhaul
             TravelState.TicketCoach = coach;
             TravelState.TicketPaid = price;
             TravelState.TicketDay = TimeHelper.CurrentDay;
+            if (flightDay > 0)
+            {
+                PutFlight(flightDay, flightMinute);
+            }
             if (companion.HasValue)
             {
                 TravelState.CompanionId = companion.Value.Id;
@@ -256,7 +273,7 @@ namespace RealLifeOverhaul
                 TravelState.FairOpen = false;
             }
             _director.Log("Travel: bought " + trip.Id + (first ? " first class" : " economy") + (insured ? ", insured" : "")
-                          + WithWords(companion) + " for " + price + ".");
+                          + WithWords(companion) + " for " + price + (flightDay > 0 ? ", flight on day " + flightDay + " at " + TravelText.Clock(flightMinute) : "") + ".");
             return true;
         }
 
@@ -320,7 +337,7 @@ namespace RealLifeOverhaul
 
         /// <summary>Sets off on the held ticket. Unless <paramref name="sure"/>, the justice rule asked at
         /// purchase is asked again: a warrant, bail or court date can come within the ticket's days.</summary>
-        public bool Depart(out string why, bool sure = false)
+        public bool Depart(out string why, bool sure = false, bool atGate = false)
         {
             why = null;
             Trip trip = TravelState.HasTicket ? TravelCatalogue.TripById(TravelState.TicketId) : null;
@@ -349,6 +366,13 @@ namespace RealLifeOverhaul
             {
                 return DepartForHamptons(trip, cottages, out why);
             }
+            if (!sure && !atGate && Gated(trip))
+            {
+                // A trip that leaves from the airport or the harbour begins there, by the check-in at its door.
+                why = TravelText.T(TravelState.HasFlight ? "reallife_travel_depart_at_gate" : "reallife_travel_depart_no_flight",
+                    "trip", TravelText.T(trip.NameKey), "gate", TravelText.T(Terminals.NameKeyOf(trip.Gate)));
+                return false;
+            }
             if (!_director.CanSeclude(out TestRefusal refusal))
             {
                 why = TravelText.T(refusal == TestRefusal.Indoors ? "reallife_travel_depart_indoors" : "reallife_travel_depart_busy");
@@ -366,6 +390,10 @@ namespace RealLifeOverhaul
                 return true;
             }
             TravelState.Away = true;
+            if (atGate)
+            {
+                TravelState.FlightStage = FlightRules.StageCheckedIn;   // checked in: nothing more is sent, and no flight is missed
+            }
             TravelState.AwayStep = 0;
             TravelState.AwayStartDay = TimeHelper.CurrentDay;
             TravelState.AwayMoneyAtStart = WholeMoney.Round(SaveGameManager.Current.Money);   // saturating: a purse past an int is not a cast (Core/WholeMoney)
@@ -375,7 +403,7 @@ namespace RealLifeOverhaul
             {
                 TravelEffects.RestNeeds();   // the holiday begins rested, washed and fed
             }
-            _director.Log("Travel: set off on " + trip.Id + " (" + trip.Days + " days).");
+            _director.Log("Travel: set off on " + trip.Id + " (" + trip.Days + " days)" + (atGate ? " from the " + trip.Gate + ", checked in" : "") + ".");
             ShowStep();
             return true;
         }
@@ -429,7 +457,8 @@ namespace RealLifeOverhaul
         /// <summary>Once a game day: the ticket's date, the trade fair's invitation, and how long it has been since a break.</summary>
         public void DayTick(int day)
         {
-            if (TravelState.HasTicket && !TravelState.Away && !TravelState.Package && day - TravelState.TicketDay > TravelCatalogue.TicketDays)
+            if (TravelState.HasTicket && !TravelState.Away && !TravelState.Package
+                && day > FlightRules.ExpiryDay(TravelState.TicketDay, TravelState.FlightDay, TravelCatalogue.TicketDays))
             {
                 Trip expired = TravelCatalogue.TripById(TravelState.TicketId);
                 int refund = CancelTicket(TravelCatalogue.ExpiredRefund);
