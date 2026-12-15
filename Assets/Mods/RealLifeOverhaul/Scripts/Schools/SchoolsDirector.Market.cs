@@ -81,7 +81,7 @@ namespace RealLifeOverhaul.Schools
                 return;
             }
             SchoolsGame.Book(week, SchoolsText.Transaction);
-            NotificationType type = week >= 0 ? NotificationType.Info : NotificationType.Warning;
+            NotificationType type = NotificationType.Info;
             if (count == 1)
             {
                 SchoolsGame.Tell(type, SchoolsText.NoticeWeekSchool, "school", SchoolsGame.Name(only), "money", SchoolsText.Money(Signed(week)));
@@ -97,6 +97,25 @@ namespace RealLifeOverhaul.Schools
         {
             int[] order = SchoolRules.League(_state);
             bool family = _state.Children.Count > 0;
+            int told = 0, best = int.MaxValue, worst = 0;
+            for (int i = 0; i < SchoolRules.Count; i++)
+            {
+                SchoolFile f = _state.Files[i];
+                if (f.Owner == SchoolOwner.Player || (i == SchoolRules.CampusId && family))
+                {
+                    int place = Array.IndexOf(order, i) + 1;
+                    told++;
+                    best = Math.Min(best, place);
+                    worst = Math.Max(worst, place);
+                }
+            }
+            if (told > SchoolRules.ResultsNamed)
+            {
+                // As the matches are: up to two schools named, then one line for all, so the day with most news is not the day with most toasts.
+                SchoolsGame.Tell(NotificationType.Info, SchoolsText.NoticeResultsMany, "count", told.ToString(Plain), "best", best.ToString(Plain), "worst", worst.ToString(Plain),
+                    "league", order.Length.ToString(Plain));
+                return;
+            }
             for (int i = 0; i < SchoolRules.Count; i++)
             {
                 SchoolFile f = _state.Files[i];
@@ -137,7 +156,7 @@ namespace RealLifeOverhaul.Schools
                 {
                     continue;
                 }
-                SchoolsGame.Tell(took ? NotificationType.Info : NotificationType.Warning, took ? SchoolsText.NoticePoachedBySchool : SchoolsText.NoticePoachedFromSchool,
+                SchoolsGame.Tell(NotificationType.Info, took ? SchoolsText.NoticePoachedBySchool : SchoolsText.NoticePoachedFromSchool,
                     "school", SchoolsGame.Name(took ? n.School : n.Other), "other", SchoolsGame.Name(took ? n.Other : n.School), "count", n.Value.ToString(Plain));
             }
         }

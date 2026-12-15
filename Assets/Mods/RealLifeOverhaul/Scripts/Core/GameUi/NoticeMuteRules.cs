@@ -59,6 +59,7 @@ namespace RealLifeOverhaul.GameUi
             "perf_",                     // the performance tools: the benchmark and the probe, started, armed, refused, done
             "texts_",                    // the texts service: its state, its model and its tests
             "textsai_",                  // the texts' AI services: a key kept, a sign-in, a model, a test, a limit reached
+            "xh_go_",                    // the Exchange House: "Show me the way" at the press of a button of an app (the destination set, or why not)
             "gp_",                       // Going Public: what it changes in this session, whose city it is and what of it is shared, and why
                                          // something the player asked for waits while a session is on
             "camera_other_toast",        // which other mod has the camera, when the camera's key does nothing

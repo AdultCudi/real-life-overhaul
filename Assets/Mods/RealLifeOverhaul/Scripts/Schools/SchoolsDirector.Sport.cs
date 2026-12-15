@@ -135,7 +135,7 @@ namespace RealLifeOverhaul.Schools
             string[] keys = outcome > 0 ? SchoolsText.MatchWin : outcome == 0 ? SchoolsText.MatchDraw : SchoolsText.MatchLoss;
             string key = keys[(int)(SchoolRules.Hash(r.Day, mine.Id, 17 + (int)r.Sport) % (uint)keys.Length)];
             int si = (int)r.Sport;
-            SchoolsGame.Tell(outcome > 0 ? NotificationType.Success : outcome == 0 ? NotificationType.Info : NotificationType.Warning, key, "school", SchoolsGame.Name(mine.Id),
+            SchoolsGame.Tell(outcome > 0 ? NotificationType.Success : NotificationType.Info, key, "school", SchoolsGame.Name(mine.Id),
                 "other", SchoolsGame.Name(other.Id), "sport", SchoolsText.SportName(r.Sport), "goals", goals.ToString(Plain), "theirs", theirs.ToString(Plain),
                 "name", mine.Sport.Name.ToString(Plain), "change", SchoolsText.Signed(change), "rank", SportRules.Position(_state, mine.Id, r.Sport).ToString(Plain),
                 "count", SchoolRules.Count.ToString(Plain), "points", mine.Sport.Points[si].ToString(Plain));

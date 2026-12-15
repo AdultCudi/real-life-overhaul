@@ -228,6 +228,12 @@ namespace RealLifeOverhaul.Utilities
         public const string PhoneKey = "_app";   // the ending of a text's twin that sends the player to the app instead of the office
 
         /// <summary>
+        /// The key of the network news (a line tender, a line live or ended, a provider laying fibre): a kind of its own, "net_", which the Money switch can quiet.
+        /// "util_toast" is kept for what is owed.
+        /// </summary>
+        public const string NewsKey = "reallife_net_toast";
+
+        /// <summary>
         /// A text that sends the player to the office, or its twin that sends them to the app while there is no office to
         /// go to: the player is never told to visit a place that is not there.
         /// </summary>

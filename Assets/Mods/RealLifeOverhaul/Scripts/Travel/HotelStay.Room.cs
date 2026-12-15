@@ -401,6 +401,20 @@ namespace RealLifeOverhaul
             }
         }
 
+        // The sleep entry's line: with a flight held whose check-in closes before the wake-up call, it says so (the call is the player's to set; nothing is changed for them).
+        private static string SleepDetail()
+        {
+            Trip trip = TravelState.HasFlight && !TravelState.Away && !TravelState.FlightMissed && TravelState.FlightStage != FlightRules.StageCheckedIn
+                        && Settings.Holidays && Settings.HolidayFlights ? TravelCatalogue.TripById(TravelState.TicketId) : null;
+            int flight = Holidays.FlightAbs;
+            if (trip == null || !FlightRules.CallTooLate(flight, TimeHelper.CurrentDay * FlightRules.DayMinutes + Holidays.MinuteOfDay, TravelState.WakeHour))
+            {
+                return TravelText.T("reallife_travel_list_sleep");
+            }
+            return TravelText.T("reallife_travel_list_sleep_late", "trip", TravelText.T(trip.NameKey), "close", TravelText.Clock(FlightRules.ClosesAt(flight)),
+                "time", TravelText.Hour(TravelState.WakeHour));
+        }
+
         // The main page. Each entry says what it costs or does; one that cannot be used now is off, and its line says why.
         private int Choices(TravelList list, HotelSlot hotel, RoomType room)
         {
@@ -416,7 +430,7 @@ namespace RealLifeOverhaul
             }
 
             string wake = TravelText.Hour(TravelState.WakeHour);
-            Add(Sleep, TravelText.T("reallife_travel_btn_sleep", "time", wake), TravelText.T("reallife_travel_list_sleep"), ButtonDo, true);
+            Add(Sleep, TravelText.T("reallife_travel_btn_sleep", "time", wake), SleepDetail(), ButtonDo, true);
             Add(Nap, TravelText.T("reallife_travel_btn_nap"), TravelText.T("reallife_travel_list_nap"), ButtonDo, true);
             Add(Wake, TravelText.T("reallife_travel_btn_wake", "time", wake), TravelText.T("reallife_travel_list_wake"), ButtonChange, true);
             Add(Freshen, TravelText.T(room.Quality == 0 ? "reallife_travel_btn_freshen_shared" : "reallife_travel_btn_freshen"),

@@ -50,6 +50,15 @@ namespace RealLifeOverhaul.Utilities
             Notifications.Show(type, "reallife_util_toast", new Dictionary<string, string>(1) { { "text", text } }, seconds);
         }
 
+        /// <summary>
+        /// News of the networks, which the Money switch may keep back: the line tenders, a line live or ended, a provider laying fibre.
+        /// The bills and cut-offs go through <see cref="Toast"/>.
+        /// </summary>
+        public static void News(NotificationType type, string text, float seconds = 8f)
+        {
+            Notifications.Show(type, UtilitiesRules.NewsKey, new Dictionary<string, string>(1) { { "text", text } }, seconds);
+        }
+
         public static string Service(Service service)
         {
             return T(service == Utilities.Service.Power ? "reallife_util_power" : service == Utilities.Service.Water ? "reallife_util_water" : "reallife_util_internet");

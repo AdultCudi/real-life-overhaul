@@ -89,6 +89,16 @@ namespace RealLifeOverhaul.Schools
 
         internal static bool Outdoors => PlayerHelper.PlayerController != null && !BuildingManager.IsInsideBuilding;
 
+        /// <summary>True while the game's time machine skips time (a trip's day, a night's sleep): nothing that sends the player somewhere is said or marked then, it waits for the return.</summary>
+        internal static bool Skipping
+        {
+            get
+            {
+                global::UI.UIs uis = InstanceBehavior<global::UI.UIs>.IsInitialized ? InstanceBehavior<global::UI.UIs>.Instance : null;
+                return uis != null && uis.timeMachine != null && uis.timeMachine.isRunning;
+            }
+        }
+
         // ------------------------------------------------------------------ words the game knows
 
         /// <summary>A district's name in the player's language (Uptown's id is its name's key, as the game's own are).</summary>

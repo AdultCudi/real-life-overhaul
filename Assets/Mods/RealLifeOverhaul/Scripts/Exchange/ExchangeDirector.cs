@@ -250,7 +250,7 @@ namespace RealLifeOverhaul.Exchange
             _door.Hide("the desk was spoken to");
             if (!OpenDesk())
             {
-                ExchangeText.Toast(NotificationType.Info, ExchangeText.T("reallife_xh_desk_fallback"), 8f);
+                ExchangeText.Toast(NotificationType.Warning, ExchangeText.T("reallife_xh_desk_fallback"), 8f);
             }
         }
 

@@ -594,6 +594,10 @@ internal static partial class Program
         string oldApp = ModSource(@"Utilities\UtilitiesApp.cs"), oldLines = ModSource(@"Utilities\Lines\UtilitiesApp.Lines.cs"), kitLive = ModSource(@"Ui\Money\UtilitiesLive.cs");
         string kitBuild = ModSource(@"Ui\Money\UtilitiesBuild.Lines.cs"), kitMake = ModSource(@"Ui\Money\UtilitiesBuild.cs"), kitFace = ModSource(@"Ui\Money\UtilitiesFace.cs");
         string kitScreen = ModSource(@"Ui\Money\UtilitiesScreen.cs"), features = ModSource(@"Meta\FeatureList.Life.cs"), economy = ModSource(@"Wiring\EconomyLinks.cs");
+        // the news of the tenders goes under its own key (which the Money switch keeps back), and a lost bid is news, not a warning (cross review, life-2 and life-3)
+        Check(CodeAt(game, "UtilitiesText.News(type, text, seconds)") > 0 && CodeAt(ulines, "UtilitiesText.News(NotificationType.Info, UtilitiesText.T(voices[voice]") > 0
+              && !director.Contains("UtilitiesText.Toast(") && !Regex.IsMatch(director, @"Tell\(NotificationType\.Warning, UtilitiesText\.T\(""reallife_net_toast_tender_lost"""),
+            "net tenders: a tender won, lost, live or ended, and a provider laying fibre, go under the network news key, a lost bid as an information");
         // the day: lines bill with the option off, take nothing on a day the network failed and still pay their cost, and book through the headquarters
         string day = MemberText(director, "public void Day(");
         Func<string, bool> bills = t => t.Contains("outage ? 0 :") && t.Contains("LineMarketGame.Book(-cost, BroadbandCatalogue.NetworkKey, hq)") && t.Contains("LineMarketGame.Book(take, LineMarketCatalogue.LinesKey, hq)")

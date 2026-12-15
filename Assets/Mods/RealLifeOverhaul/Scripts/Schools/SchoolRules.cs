@@ -668,6 +668,9 @@ namespace RealLifeOverhaul.Schools
         /// <summary>The year a day is in, from 1.</summary>
         public static int YearOf(int day, int year) => (Math.Max(1, day) - 1) / Math.Max(1, year) + 1;
 
+        /// <summary>How many results are told one by one on results day; past it the player is told in one line for all (the schools, and the academies of the universities).</summary>
+        public const int ResultsNamed = 2;
+
         /// <summary>Results day: the end of the summer term, two thirds through the game's year.</summary>
         public static bool ResultsDay(int day, int year)
         {

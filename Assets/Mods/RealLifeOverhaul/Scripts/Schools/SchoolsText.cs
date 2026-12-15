@@ -153,6 +153,7 @@ namespace RealLifeOverhaul.Schools
         public const string NoticeOfferSchool = "reallife_schools_notice_offer_school";
         public const string NoticeOfferGoneSchool = "reallife_schools_notice_offer_gone_school";
         public const string NoticeResultsSchool = "reallife_schools_notice_results_school";
+        public const string NoticeResultsMany = "reallife_schools_notice_results_many";
         public const string NoticeInspectedSchool = "reallife_schools_notice_inspected_school";
         public const string NoticePoachedFromSchool = "reallife_schools_notice_poached_from_school";
         public const string NoticePoachedBySchool = "reallife_schools_notice_poached_by_school";

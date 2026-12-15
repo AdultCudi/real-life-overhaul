@@ -43218,5 +43218,11 @@
   "reallife_dep_card_runs_trade_none": "Of the {total} companies of this kind, none runs this work with a product today.",
   "reallife_net_lines_crew_odds_note": "The crew changes the odds, because the buyer weighs the wait. At the lowest rival's price you win about {fast}% with Fast crews, {standard}% with Standard and {economy}% with Economy.",
   "reallife_tech_partner_why_desks": "Desk sessions are off in the options, so {product} cannot be talked over at your desk. Switch them on under Living population.",
-  "reallife_net_lines_cannot_desks": "Bids are made at your headquarters' desk, and Desk sessions are off in the options. The rivals decide this one among themselves."
+  "reallife_net_lines_cannot_desks": "Bids are made at your headquarters' desk, and Desk sessions are off in the options. The rivals decide this one among themselves.",
+  "reallife_schools_notice_results_many": "Results day: your {count} schools are in the city's league table of {league}. The best is {best}, the lowest {worst}.",
+  "reallife_family_outing_lapsed": "The day out with {child} did not happen: its day went by. Nothing is owed, and you can plan another.",
+  "reallife_university_notice_results_many": "Results day: your {count} universities are in the league tables. The best is {best} of {league}, the weakest {worst} of {league}. Standing is updated.",
+  "reallife_travel_absence_family": "Mind the family: {count} of your dated plans (a wedding, a dinner out, an appointment) fall in those days. One missed while you are away counts as a promise broken.",
+  "reallife_travel_list_sleep_late": "Twelve hours at most, and never past checkout. Time skips ahead. Mind your {trip} flight: check-in closes at {close}, before the call at {time}.",
+  "reallife_net_toast": "{text}"
 }

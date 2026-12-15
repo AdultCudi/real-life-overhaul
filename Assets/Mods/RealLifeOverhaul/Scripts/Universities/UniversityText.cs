@@ -117,6 +117,7 @@ namespace RealLifeOverhaul.Universities
         public const string NoticeWithdrawn = "reallife_university_notice_withdrawn";
         public const string NoticeLapsed = "reallife_university_notice_lapsed";
         public const string NoticeOffer = "reallife_university_notice_offer";
+        public const string NoticeResultsMany = "reallife_university_notice_results_many";
         public const string NoticeBoard = "reallife_university_notice_board";
         public const string NoticeGraduation = "reallife_university_notice_graduation";
 

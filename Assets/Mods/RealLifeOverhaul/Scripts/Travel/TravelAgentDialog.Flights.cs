@@ -90,6 +90,7 @@ namespace RealLifeOverhaul
                 string key = rise > 0 ? "reallife_travel_flight_day_choose_rise" : "reallife_travel_flight_day_choose";
                 line = TravelText.T(key, "day", TravelText.DayLabel(day), "trip", TravelText.T(trip.NameKey), "fee", TravelText.Money(rise)) + (rise > 0 ? SeasonWords(trip, day) : string.Empty);
             }
+            line += Host.PlansWarning(day, trip.Days);   // the days the trip would keep the player away, against the family's dated promises
             return new DialogEntry
             {
                 messageData = "reallife_travel_say".Localize(new { text = line }),

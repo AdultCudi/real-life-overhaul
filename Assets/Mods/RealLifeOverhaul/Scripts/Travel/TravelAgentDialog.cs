@@ -177,6 +177,10 @@ namespace RealLifeOverhaul
                 line += " " + TravelText.T("reallife_travel_agent_fare_by_day");   // the figure above is the lowest day's: the fare taken is that of the day picked
             }
             line += " " + Host.AbsenceWarning(trip.Days);
+            if (!gated)
+            {
+                line += Host.PlansWarning(TimeHelper.CurrentDay, trip.Days);   // a gated trip's day is not picked yet: its day page says so
+            }
             if (gated)
             {
                 // A trip that leaves from the airport or the harbour is paid for on the page of its day and hour, at that day's fare.

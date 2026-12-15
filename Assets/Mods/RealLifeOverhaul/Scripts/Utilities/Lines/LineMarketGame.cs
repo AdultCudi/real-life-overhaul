@@ -22,7 +22,7 @@ namespace RealLifeOverhaul.Utilities
         /// <summary>Takings and costs at the headquarters as the company books its own: a cost is a running cost, deductible and taken whatever the cash.</summary>
         public static bool Book(long amount, string key, BuildingRegistration hq) => UtilitiesGame.Book(amount, key, hq, null);
 
-        public static void Tell(NotificationType type, string text, float seconds = 12f) => UtilitiesText.Toast(type, text, seconds);
+        public static void Tell(NotificationType type, string text, float seconds = 12f) => UtilitiesText.News(type, text, seconds);
 
         /// <summary>Sets the game's destination at the headquarters and closes the phone, as the Tech app's Go to the desk does; false if it cannot be.</summary>
         public static bool GoToDesk(BuildingRegistration hq)
