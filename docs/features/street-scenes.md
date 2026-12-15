@@ -109,7 +109,7 @@ It goes by the very lamp those people wait for, the cars' red: lit, they may wal
 
 A face stays dark, as the game made it, where nobody crosses in front of it, where the crossing's lamp is one that no junction ever switches (its people never get a light either), and where another face in the same place is lit already (two poles of the city's stand in one spot).
 Measured in the game's own scene file (Build 3682): 438 of the 628 faces of 314 standing poles light, 338 by a crossing and 100 by a walkway, at 83 of the 92 junctions with lights; 60 are dark for a lamp never switched, 124 for nobody crossing, 6 for a twin.
-`EconomyCheck/SignalCity.txt` holds those poles, junctions, crossings and lane ends, and the checks run the rules over the whole of it. Uptown's copied crossings add up to 458 more.
+`EconomyCheck/SignalCity.txt` holds those poles, junctions, crossings and lane ends, and the checks run the rules over the whole of it (`EconomyCheck --signals` runs them alone). Uptown's copied crossings add up to 458 more.
 
 ### How a figure is told
 
