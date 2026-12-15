@@ -38,12 +38,12 @@ Character quality: detailed player in the city, the people they know in the same
 The option **Detailed people you know** (`character_high_detail_people`, off to begin with, no reload needed) draws the people the player knows with the game's own detailed character while they are close, as the player's own figure is drawn. No body, face or garment of it is the mod's: each is a copy of the character the game photographs contacts with, dressed by the game's own code. Their hair gets the finish the player's has (`HairLook`).
 
 - **Who.** The partner, Mom at the wedding, a friend or a date the player has met, and the roommate. Never a stranger, an official, a wedding guest or staff. Three at most (`PersonDoubleRules.Most`): three can be waiting at once, and no scene puts more than two of them close together.
-- **When they are made ready.** Behind the loading screen and behind the game's black screens (a door, a journey, a night, the wedding), one step a frame: their light body on its shelf, a copy, a dressing. A copy or a dressing takes tens of milliseconds and cannot be cut finer, so none is ever made in play, and one black screen holds a quarter of a second of them. What is left waits for the next one, and whoever is not ready is in the simple model, as everybody was before.
+- **When they are made ready.** Behind the loading screen and behind the game's black screens (a door, a journey, a night, the wedding), one step a frame: their light body on its shelf, a copy, a dressing. A copy or a dressing takes tens of milliseconds and cannot be cut finer, so none is ever made in play, and one black screen holds a quarter of a second of them. The engine has work of its own the first time a mesh is drawn, so whoever has just been dressed stands before the camera for that one covered frame and is taken back as the next one begins: they are not drawn for the first time as they come near. What is left waits for the next black screen, and whoever is not ready is in the simple model, as everybody was before.
 - **From how far away.** From 9% of the picture's height until they fall under 7%: 18.7 m and 24.0 m at the 55 degrees of the on-foot camera. Not from 1.5 m behind the camera.
 - **The light body stays the person.** It walks, holds things, is talked to and casts the shadow. Of its renderers only the merged mesh is kept off the picture, and only while the detailed one is on it, posed from the light one's skeleton in the same frame.
 - **The face** is the one on their contact picture, rolled from the same seed on the same character. Somebody whose look was kept from the street (`PersonLooks`) has the game's plain face, as on their picture. Eyes that no look gives a colour are dark brown.
-- **Who stays in the simple model.** Somebody met by chance, and somebody in other clothes since (the partner when the wedding is over), until the next black screen. Somebody wearing a piece the detailed set does not have, or whose two skeletons do not line up within 0.25 m, as long as they wear that look.
-- **A fault** switches this off alone for the session, with everybody in the simple model in the same frame: the player's own figure and the hair go on. A fault while a light body is made ahead switches none of the three casts off.
+- **Who stays in the simple model.** Somebody met by chance, and somebody in other clothes since (the partner when the wedding is over), until the next black screen. Somebody whom no camera has drawn behind a screen yet, until one has. Everybody, while the hair finish is still to come: nobody is dressed before it, as they would get it later, in play. Somebody wearing a piece the detailed set does not have, or whose two skeletons do not line up within 0.25 m, as long as they wear that look.
+- **A fault** switches this off alone for the session, with everybody in the simple model in the same frame and every copy switched off, one left half dressed too: the player's own figure and the hair go on. A fault while a light body is made ahead switches none of the three casts off.
 - **Saved and sent: nothing.** It is how this computer draws them, in a Going Public session too. What the features keep of these people says who they are and what they wear.
 
 `PersonDouble` has a pairing of the two skeletons and a pose copy of its own, written as `PlayerDouble`'s are. What is put right in one belongs in the other too.
@@ -59,7 +59,7 @@ The first of each kind in a session is always written, with Developer diagnostic
 | `Detailed people check (made)` | a body was copied, and how long that took (no verdict) |
 | `Detailed people check (dressed)` | whose it is now, how long it took, and what it comes to: renderers, draws, triangles, bones. FAIL with a piece missing, under 24 bones, over 16 renderers or over 100,000 triangles |
 | `Detailed people check (pose)` | the largest distance between a joint of the one skeleton and of the other. FAIL over 0.25 m, for somebody of ordinary size |
-| `Detailed people check (loading screen)`, `(black screen)` | the steps taken behind one screen and the slowest. FAIL if one was taken in play, if a frame with more than one step went over 2 ms, or over 250 ms behind one black screen |
+| `Detailed people check (loading screen)`, `(black screen)` | the steps taken behind one screen and the slowest, how many people were drawn for the first time behind it, and the longest frame of those, with the game's own work in it. FAIL if a step was taken in play, if a frame with more than one step went over 2 ms, over 250 ms behind one black screen, or if no camera draws anybody behind a black screen: they would stay in the simple model |
 | `Detailed people check (drawn)` | as the last of them goes: the most at once, and the mod's own work a frame. FAIL over 0.1 ms on average |
 | `Detailed people check (cost)` | the answer of the measuring test |
 
@@ -69,7 +69,8 @@ On the options page under Troubleshooting, Test tools (there with **Show test to
 
 ### Not yet seen in the game
 
-- What a copy and a dressing take, and so how much longer the first door is; what a person costs on a real graphics card.
+- What a copy, a dressing and a first draw take, and so how much longer the first door is; what a person costs on a real graphics card.
+- Whether the camera draws behind the loading screen. Where it does not, the line of the loading screen says so, and the first door does the first draws.
 - The face of somebody met in the street beside another such friend: both have the game's plain face.
 - Whether the change of model at 18.7 m catches the eye.
 - Hands with a cup or a bouquet, a sofa, a table, a bed, the proposal, the wedding, a kiss, somebody knocked down, somebody getting into the car.
