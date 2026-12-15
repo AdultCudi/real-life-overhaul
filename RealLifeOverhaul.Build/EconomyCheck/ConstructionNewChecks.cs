@@ -456,7 +456,7 @@ internal static partial class Program
         Check(back != null && BuildStore.Write(back) == line, "construction save: a line read and written again is the same");
         var plain = new BuildState { Seed = 99 };
         plain.Firm.Founded = 5;
-        plain.Projects.Add(new ProjectFile { Id = 1, Kind = ProjectKind.Plot, Stage = ProjectStage.Design });
+        plain.Projects.Add(new ProjectFile { Id = 1, Kind = ProjectKind.Plot, Stage = ProjectStage.Design, BeforeZones = true });   // (every project of a line from before the height zones is one of them)
         string old = BuildStore.Write(plain);
         BuildState oldBack = BuildStore.Read(old, out _);
         Check(old.IndexOf("^n:", StringComparison.Ordinal) < 0 && old.IndexOf("^e:", StringComparison.Ordinal) < 0 && old.IndexOf("^i:", StringComparison.Ordinal) < 0 && oldBack != null
@@ -481,7 +481,7 @@ internal static partial class Program
         Check(projects.Contains("int limit = LimitFor(p);") && projects.Contains("p.Variance == VarianceState.Pending"), "construction wiring: the planning decision holds the plans to the floors a variance allowed, and no application waits on a pending one");
         Check(variance.Contains("VarianceHearing(VarianceRules.Matter(place, p.VarianceFloors)") && variance.Contains("VarianceHearing(matter, 0, r.Use") && variance.Contains("CouncilVote(matter"),
             "construction wiring: the player's variance and a city builder's are heard by the one method, which asks the mod's one council");
-        Check(ModSource(@"Construction\ConstructionDirector.CityRedevelop.cs").Contains("CityVariance(r, UptownStoreys(), day);"), "construction wiring: a city builder extending to the top of the code may ask the council for a floor more");
+        Check(ModSource(@"Construction\ConstructionDirector.CityRedevelop.cs").Contains("CityVariance(r, StoreysOn(b.Lot), day);"), "construction wiring: a city builder extending to the top of the code may ask the council for a floor more");
         Check(ModSource(@"Construction\ConstructionDirector.Grow.cs").Contains("g.Tier = BuilderFinish(g.Rival") && ModSource(@"Construction\ConstructionDirector.Grow.cs").Contains("FinishRules.Gain(g.Price"),
             "construction wiring: a city builder picks its finish by its means and clears that finish's gain when it has built");
         Check(auction.Contains("Open(TabLand, pick)") && auction.Contains("AuctionPickBase + a.Id") && ModSource(@"Construction\Live\ConstructionLive.cs").Contains("\"auc:\" + (_wantPick - ConstructionDirector.AuctionPickBase)"),

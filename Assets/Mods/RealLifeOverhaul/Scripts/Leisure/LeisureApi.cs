@@ -13,7 +13,8 @@ namespace RealLifeOverhaul.Leisure
         Dance,
         Drinks,
         Sightseeing,
-        Rack           // the mod's rack in a clothing store: the game's clothes screen as a shop
+        Rack,          // the mod's rack in a clothing store: the game's clothes screen as a shop
+        Hoops = 17     // free throws at a basketball hoop of a court (a value clear of the neighbours' new kinds: the records are saved by id, never by number)
     }
 
     /// <summary>The ids leisure's records are kept under in the save.</summary>
@@ -29,6 +30,7 @@ namespace RealLifeOverhaul.Leisure
                 case LeisureKind.Drinks: return "drinks";
                 case LeisureKind.Sightseeing: return "sights";
                 case LeisureKind.Rack: return "rack";
+                case LeisureKind.Hoops: return "hoops";
                 default: return "none";
             }
         }

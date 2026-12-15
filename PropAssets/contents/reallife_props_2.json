@@ -27,6 +27,17 @@
    ]
   },
   {
+   "id": "basketball",
+   "mesh": "basketball",
+   "triangles": 320,
+   "material": "lit",
+   "size": [
+    0.2395,
+    0.24,
+    0.2395
+   ]
+  },
+  {
    "id": "birchwood_hall",
    "mesh": "birchwood_hall",
    "triangles": 2756,

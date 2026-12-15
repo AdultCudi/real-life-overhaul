@@ -361,6 +361,7 @@
         public const string LeisureId = "leisure";
         public const string LeisureChessId = "leisure_chess";
         public const string LeisureFishingId = "leisure_fishing";
+        public const string LeisureHoopsId = "leisure_hoops";
         public const string LeisureNightOutId = "leisure_night_out";
         public const string LeisureSightsId = "leisure_sights";
         public const string LeisureCinemaId = "leisure_cinema";
@@ -494,6 +495,8 @@
         public const string SchoolsId = "uptown_campus";        // Birchwood School's campus on Uptown's west square and the city's schools (Scripts/Schools)
         public const string SchoolSportId = "schools_sport";    // ...and the schools' sport: matches, funding, sports scholarships and the sport's name
         public const string PrivateUniversityId = "private_university";   // an academy of the player's chartered as a university (Scripts/Universities)
+        public const string UptownHeightsId = "uptown_heights"; // Uptown's and Cedar Heights' height zones: the look pick and the construction game's limits by block (Scripts/Uptown/HeightRules)
+        public const string UptownAmenitiesId = "uptown_amenities"; // green squares, pocket greens, courts and playgrounds on the district's empty land (Scripts/Amenities)
 
         public static bool CameraEnabled = true;
         public static bool CameraIndoors = false;
@@ -867,6 +870,7 @@
         public static bool Leisure = true;               // everything under Scripts/Leisure
         public static bool LeisureChess = true;          // a chess player sets up on the pavement by day; the player can sit down to a game
         public static bool LeisureFishing = true;        // a line in the water at the waterfront
+        public static bool LeisureHoops = true;          // ten free throws at the hoop of any court of the city
         public static bool LeisureNightOut = true;       // the dance floor and the bar of a nightclub; drink makes the car wander
         public static bool LeisureSights = true;         // landmarks to take in and tick off
         public static bool LeisureCinema = true;         // cinemas and theatres name what is on, and a show watched is remembered
@@ -992,6 +996,8 @@
         public static bool Schools = true;               // Birchwood School on Uptown's west square and the city's schools: its buildings at the next load, its market at once
         public static bool SchoolSport = true;           // the schools' sport: a league in soccer and basketball, funding, sports scholarships; off, the sport's terms count for nothing
         public static bool PrivateUniversity = true;     // an academy chartered as a university: students, fees, results days, Standing; needs Studying, family, Living, Desk sessions
+        public static bool UptownHeights = true;         // each block of Uptown and Cedar Heights keeps to its height zone: the look pick at the next load, the building limits at once
+        public static bool UptownAmenities = true;       // parks, courts and playgrounds on the district's empty land: laid at the next load, giving way as land is claimed
 
         private static string _modId;
 
@@ -1398,6 +1404,7 @@
             Leisure = Bool(modId, LeisureId, Leisure);
             LeisureChess = Bool(modId, LeisureChessId, LeisureChess);
             LeisureFishing = Bool(modId, LeisureFishingId, LeisureFishing);
+            LeisureHoops = Bool(modId, LeisureHoopsId, LeisureHoops);
             LeisureNightOut = Bool(modId, LeisureNightOutId, LeisureNightOut);
             LeisureSights = Bool(modId, LeisureSightsId, LeisureSights);
             LeisureCinema = Bool(modId, LeisureCinemaId, LeisureCinema);
@@ -1522,6 +1529,8 @@
             Schools = Bool(modId, SchoolsId, Schools);
             SchoolSport = Bool(modId, SchoolSportId, SchoolSport);
             PrivateUniversity = Bool(modId, PrivateUniversityId, PrivateUniversity);
+            UptownHeights = Bool(modId, UptownHeightsId, UptownHeights);
+            UptownAmenities = Bool(modId, UptownAmenitiesId, UptownAmenities);
             NewShops = Bool(modId, NewShopsId, NewShops);
             Loyalty = Bool(modId, LoyaltyId, Loyalty);
         }

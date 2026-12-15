@@ -370,7 +370,7 @@ internal static partial class Program
     {
         string ext = ModSource(@"Construction\ConstructionDirector.Extend.cs"), life = ModSource(@"Uptown\LifeDirector.Extend.cs"), projects = ModSource(@"Construction\ConstructionDirector.Projects.cs");
         string works = ModSource(@"Civic\CivicWorks.cs"), wiring = ModSource(@"Wiring\Wiring.ConstructionLinks.cs"), guide = ModSource(@"Construction\ConstructionGuide.cs");
-        Check(MethodText(ext, "public string ExtendBlock(").Contains("RedevelopRefusal(street, number, out StandingView b)") && MethodText(ext, "public string ExtendBlock(").Contains("RedevelopRules.ExtensionRoom(b.Storeys, UptownStoreys())")
+        Check(MethodText(ext, "public string ExtendBlock(").Contains("RedevelopRefusal(street, number, out StandingView b)") && MethodText(ext, "public string ExtendBlock(").Contains("RedevelopRules.ExtensionRoom(b.Storeys, StoreysOn(b.Lot))")
               && MethodText(ext, "public string ConvertBlock(").Contains("RedevelopRefusal(street, number, out StandingView b)") && MethodText(ext, "public string ConvertBlock(").Contains("ConstructionGame.Occupied(street, number)"),
             "extension sources: only a building of the player's in Uptown outside a session, an extension up to the code's height, a change of use empty of their own things");
         Check(MethodText(ext, "public void ConversionUses(").Contains("ConstructionGame.Takes(size, version, _takes)") && MethodText(ext, "public void ConversionUses(").Contains("!string.Equals(use, type, StringComparison.Ordinal)"),

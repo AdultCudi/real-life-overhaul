@@ -80,6 +80,8 @@ namespace RealLifeOverhaul
 
                 ConstructionBridges.Lots = UptownLotsInto;
                 ConstructionBridges.LotsStamp = () => UptownLots.Stamp * 397 + DistrictBuildings.Stamp;
+                ConstructionBridges.LotZone = LotZone;
+                ConstructionBridges.TierStoreys = TierStoreys;
                 ConstructionBridges.DistrictLives = () => DistrictBuildings.Lives;
                 ConstructionBridges.LotTaken = LotTaken;
                 ConstructionBridges.LotBuilt = LotBuilt;
@@ -214,6 +216,8 @@ namespace RealLifeOverhaul
                 ConstructionBridges.RivalNearest = null;
                 ConstructionBridges.Lots = null;
                 ConstructionBridges.LotsStamp = null;
+                ConstructionBridges.LotZone = null;
+                ConstructionBridges.TierStoreys = null;
                 ConstructionBridges.DistrictLives = null;
                 ConstructionBridges.LotTaken = null;
                 ConstructionBridges.LotBuilt = null;
@@ -574,6 +578,36 @@ namespace RealLifeOverhaul
                 {
                     Fault("ConstructionLinks.Lots", e);
                     into.Clear();
+                }
+            }
+
+            // The height zone of a lot's block (Uptown's HeightRules), with the option on: what the construction game holds the plans of the block's lots to, and its offered designs.
+            private static ZoneView LotZone(string lot)
+            {
+                try
+                {
+                    Lot l = Settings.UptownHeights ? UptownLots.Get(lot) : null;
+                    int storeys = l != null ? HeightRules.StoreysOfBlock(l.Block) : 0;
+                    return storeys > 0 ? new ZoneView { Storeys = storeys, Cap = HeightRules.CapOfBlock(l.Block), NameKey = HeightRules.NameKey(HeightRules.TierOfBlock(l.Block)) } : default(ZoneView);
+                }
+                catch (Exception e)
+                {
+                    Fault("ConstructionLinks.LotZone", e);
+                    return default(ZoneView);   // no zone when it cannot be told: the building code alone
+                }
+            }
+
+            // The storeys a tier of the height zones allows, for the council page's words; 0 with the option off or on a fault.
+            private static int TierStoreys(int tier)
+            {
+                try
+                {
+                    return Settings.UptownHeights ? HeightRules.Storeys(tier) : 0;
+                }
+                catch (Exception e)
+                {
+                    Fault("ConstructionLinks.TierStoreys", e);
+                    return 0;
                 }
             }
 

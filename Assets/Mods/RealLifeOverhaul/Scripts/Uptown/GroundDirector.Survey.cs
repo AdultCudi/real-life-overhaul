@@ -73,16 +73,23 @@ namespace RealLifeOverhaul.Uptown
                     state = DistrictBuildings.Finished(a.Lot) ? "the place stands" : "the place does not stand at this load";
                     return Fill(GroundText.WhatBigPlace, "block", block, "address", Address(a));
                 case GroundKind.LandmarkSite:
-                    state = a.Lot != null && DistrictBuildings.Occupied(a.Lot) ? "built" : "held";
+                    state = (a.Lot != null && DistrictBuildings.Occupied(a.Lot) ? "built" : "held") + AmenityWords(a.Lot);
                     return Fill(GroundText.WhatLandmark, "block", block);
                 case GroundKind.OpenRun:
                 case GroundKind.Lot:
                     bool built = a.Lot != null && DistrictBuildings.Occupied(a.Lot);
-                    state = built ? "built" : a.Lot != null && DistrictBuildings.Taken(a.Lot) ? "taken" : "open";
+                    state = (built ? "built" : a.Lot != null && DistrictBuildings.Taken(a.Lot) ? "taken" : "open") + AmenityWords(a.Lot);
                     string key = built ? GroundText.WhatLotBuilt : a.Kind == GroundKind.OpenRun ? GroundText.WhatOpenRun : GroundText.WhatLotOpen;
                     return Fill(key, "block", block, "address", Address(a));
                 default: return GroundText.WhatGame.GetLocalization();
             }
+        }
+
+        // What stands on a lot of the amenities' (a park, court or playground), for the log: nothing for a lot with none.
+        private static string AmenityWords(string lot)
+        {
+            int pieces = lot != null && AmenitiesOn != null ? AmenitiesOn(lot) : 0;
+            return pieces > 0 ? ", " + pieces.ToString(Inv) + " pieces of a park, court or playground stand on it" : string.Empty;
         }
 
         private static string Fill(string key, params string[] pairs)

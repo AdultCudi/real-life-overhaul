@@ -13,7 +13,14 @@ namespace RealLifeOverhaul.Construction
     {
         private static void WriteNew(StringBuilder t, BuildState s)
         {
-            bool any = false;
+            // A project that is not one of those from before the height zones needs the "z" record (below) to be read as such: a line with none of them, and a line with no projects, has
+            // no record and reads as before.
+            bool zones = false;
+            for (int i = 0; i < s.Projects.Count && i < BuildCatalogue.ProjectsMost && !zones; i++)
+            {
+                zones = !s.Projects[i].BeforeZones;
+            }
+            bool any = zones;
             for (int i = 0; i < s.Projects.Count && !any; i++)
             {
                 any = ProjectHasNew(s.Projects[i]);
@@ -52,6 +59,19 @@ namespace RealLifeOverhaul.Construction
                 }
                 WriteOwners(t, s, ref first);   // the builders the player owns, or that are part of another's group (BuildStore.Absorb)
                 WriteTalks(t, s, ref first);    // the builders' deals with each other: the next look, the deals struck, the talks under way
+                if (zones)
+                {
+                    // The projects whose plans were drawn before the height zones, by number: they keep their floors (HeightLimitOf). A line with no "z" record is from before the
+                    // zones, or has none that is not one of them: every project in it is one of them.
+                    t.Append(first ? string.Empty : ";").Append('z');
+                    for (int i = 0; i < s.Projects.Count && i < BuildCatalogue.ProjectsMost; i++)
+                    {
+                        if (s.Projects[i].BeforeZones)
+                        {
+                            t.Append('|').Append(s.Projects[i].Id.ToString(Inv));
+                        }
+                    }
+                }
             }
             if (s.Auctions.Count > 0 || s.NextAuctionDay > 0)
             {
@@ -85,6 +105,19 @@ namespace RealLifeOverhaul.Construction
         private static bool ProjectHasNew(ProjectFile p) => p.Finish > 0 || p.FinishBy > 0 || p.FinishFixed || p.Variance != VarianceState.None || p.Arm;
 
         private static bool RivalHasNew(RivalFile r) => r.Gained != 0L || r.VarianceAsked > 0 || r.VarianceGranted > 0;
+
+        // A line from before the height zones has no "z" record: all its projects had their plans drawn, or were asked for, before the zones.
+        private static void BeforeTheZones(BuildState s)
+        {
+            if (s.ZonesRead)
+            {
+                return;
+            }
+            for (int i = 0; i < s.Projects.Count; i++)
+            {
+                s.Projects[i].BeforeZones = true;
+            }
+        }
 
         // The later features' parts; false for a part of another's.
         private static bool ReadNew(char part, string body, BuildState s)
@@ -121,6 +154,18 @@ namespace RealLifeOverhaul.Construction
                         else if (kind == "g")
                         {
                             ReadTalks(r, s);
+                        }
+                        else if (kind == "z")
+                        {
+                            s.ZonesRead = true;
+                            while (r.More)
+                            {
+                                ProjectFile before = s.Project(r.I(0));
+                                if (before != null)
+                                {
+                                    before.BeforeZones = true;
+                                }
+                            }
                         }
                         else if (kind == "r")
                         {

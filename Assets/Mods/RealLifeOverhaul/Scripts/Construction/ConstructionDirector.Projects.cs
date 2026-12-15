@@ -440,6 +440,7 @@ namespace RealLifeOverhaul.Construction
                 p.Area = Math.Max(1, d.TotalSqm);
             }
             p.PlansDone = false;
+            p.BeforeZones = false;   // another design is another set of plans: the height zones bind it
             if (p.PlansDay == int.MaxValue)
             {
                 WithdrawBrief(CommissionId(p));   // the brief at the practice was for the old design
@@ -538,7 +539,7 @@ namespace RealLifeOverhaul.Construction
             int code = Permits();   // the building code the elected government has in force
             exitsNeeded = PlansRules.ExitsNeeded(p.Storeys, p.Area);
             parkingNeeded = PlansRules.ParkingNeeded(p.Use, p.Area, code);
-            limit = PlansRules.HeightLimit(p.District, !string.IsNullOrEmpty(p.Lot), code);
+            limit = HeightLimitOf(p);   // the district's code, or the height zone of the lot's block where that is lower; plans already granted keep their floors
             if (VarianceCovers(p))
             {
                 limit = Math.Max(limit, p.Storeys);   // a variance the council granted stands for the floors it was asked for
@@ -602,6 +603,7 @@ namespace RealLifeOverhaul.Construction
                 return "reallife_bld_answer_no_money";
             }
             Spend(p, fee);
+            p.BeforeZones = false;   // plans asked for now are drawn for the height zones: the block's limit binds them
             if (p.Architect == ArchitectKind.Player)
             {
                 CostSheet sheet = Preview(p, out _, out _, out _, out _);

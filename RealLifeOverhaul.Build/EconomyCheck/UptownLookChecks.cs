@@ -531,7 +531,7 @@ internal static partial class Program
             "uptown look: the windows are laid at the load after the buildings and the fillers stand, a fault leaving the buildings as the game has them");
         Check(walls.Contains("Guard.Wrap<bool>(OnMap)") && walls.Contains("SceneFinds.InMemory<Material>") && walls.Contains("go.transform.SetParent(root, false)") && !walls.Contains("Update(") && !walls.Contains("LateUpdate("),
             "uptown look: the overlays are children of their building (they stand, hide and go with it), the materials found once behind the loading screen, the map's toggle through the guard, nothing a frame");
-        Check(frontage.Contains("SouthRules.Plan(designs, Fills)") && groundDirector.Contains("SouthRules.Hides(_rects)"),
+        Check(frontage.Contains("SouthRules.Plan(designs, Fills, zones)") && groundDirector.Contains("SouthRules.Hides(_rects)"),
             "uptown look: the south row is planned with the other fillers and the backdrop's boxes there are put away with the rest of the backdrop's");
         Check(guide.Contains("reallife_uptown_test_look") && guide.Contains("LifeDirector.TestLook") && test.Contains("Uptown check (look census)") && test.Contains("LookWhy") && test.Contains("NearMetres"),
             "uptown look: Options > Tests has the look census, its line is 'Uptown check (look census)' with the faults near the player named first, PASS when none");

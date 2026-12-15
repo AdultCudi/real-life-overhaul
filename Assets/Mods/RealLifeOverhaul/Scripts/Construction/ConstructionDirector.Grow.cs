@@ -149,13 +149,12 @@ namespace RealLifeOverhaul.Construction
                 }
             }
             ReadStanding();
-            int limit = UptownStoreys();
             for (int i = 0; i < _standing.Count; i++)
             {
                 StandingView b = _standing[i];
                 if (BuildCatalogue.UseOf(b.Type) == (int)BuildUse.Homes && DistrictOfLot(b.Lot) == district && CityTakes(b))
                 {
-                    sqm += (long)RedevelopRules.ExtensionRoom(b.Storeys, limit) * Math.Max(0, b.SizeSqm);
+                    sqm += (long)RedevelopRules.ExtensionRoom(b.Storeys, StoreysOn(b.Lot)) * Math.Max(0, b.SizeSqm);
                 }
             }
             return (int)Math.Min(int.MaxValue / 4, sqm);

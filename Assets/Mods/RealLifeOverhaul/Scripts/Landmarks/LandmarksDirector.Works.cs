@@ -126,6 +126,27 @@ namespace RealLifeOverhaul.Landmarks
         }
 
         /// <summary>
+        /// True for a lot of a landmark's site whose works have begun (its tender won, a rival's or the city's works on it) or are done: the ground is a
+        /// building site from then on, so a green square laid over it gives way. False before, while the landmark waits. COST: three sites' lots, asked once a second.
+        /// </summary>
+        public static bool WorksOn(string lot)
+        {
+            if (!_loaded || string.IsNullOrEmpty(lot))
+            {
+                return false;
+            }
+            SitesToday();
+            for (int k = 0; k < Sites.Length; k++)
+            {
+                if (SiteKnown[k] && _state.Files[k].Stage >= LandmarkStage.Building && Sites[k].Lots.Contains(lot))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
         /// The site id of the landmark whose site holds the lot ("landmark:tower"), or null for a lot no landmark holds: what build mode
         /// names a held square by. COST: three sites' lots, asked once for each held square when build mode colours and on a hover.
         /// </summary>

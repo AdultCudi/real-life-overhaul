@@ -45,6 +45,9 @@ namespace RealLifeOverhaul.Uptown
         public const string MixDone = "reallife_uptown_test_mix_done";
         public const string SplitDone = "reallife_uptown_test_split_done";
         public const string LookDone = "reallife_uptown_test_look_done";
+        public const string HeightsDone = "reallife_uptown_heights_test_done";     // the height zones' test and its notices
+        public const string HeightsWrong = "reallife_uptown_heights_test_wrong";
+        public const string HeightsOff = "reallife_uptown_heights_test_off";
         public const string TestSpecials = "reallife_uptown_test_specials";        // the special places' tests and their notices
         public const string TestSpecialGo = "reallife_uptown_test_special_go";
         public const string SpecialsDone = "reallife_uptown_test_specials_done";

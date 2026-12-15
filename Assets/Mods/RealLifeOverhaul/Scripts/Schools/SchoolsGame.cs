@@ -30,7 +30,7 @@ namespace RealLifeOverhaul.Schools
     internal static partial class SchoolsGame
     {
         public const string MainId = "schools_birchwood";    // the main school's id among the made buildings, and its claim in the book
-        private const string RootName = "RealLifeOverhaul Schools campus";
+        internal const string RootName = "RealLifeOverhaul Schools campus";   // the campus pieces' names start with it (SchoolsDirector.Court finds the hoops by it)
         private const string Owner = "schools";              // the copy engine's log names the feature that asked
         private const float CutInset = 0.5f;                 // m inside a footprint each side: a carve reaches the walker's radius past its box
 

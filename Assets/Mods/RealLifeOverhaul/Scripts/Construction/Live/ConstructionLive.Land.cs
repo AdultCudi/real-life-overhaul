@@ -233,6 +233,16 @@ namespace RealLifeOverhaul.Construction
             Guide(box);
         }
 
+        // The lot's height zone (Uptown's HeightRules: "Low rise block, up to 5 storeys") as a row, where its block has one.
+        private static void ZoneRow(KitBox box, string lotId)
+        {
+            string zone = ConstructionDirector.ZoneWords(lotId);
+            if (zone != null)
+            {
+                box.Row("reallife_bld_row_zone", zone);
+            }
+        }
+
         private void WriteLot(KitBox box, BuildState state, LotView lot)
         {
             LotFile owned = state.Lot(lot.Id);
@@ -250,7 +260,8 @@ namespace RealLifeOverhaul.Construction
             int zones = owned != null ? Director.ZonesNow(owned) : Director.ClassZones(lot.Class);
             box.Row("reallife_bld_row_zoned", ConstructionText.ZonesWords(zones));
             box.Row("reallife_bld_row_usual", ConstructionText.T("reallife_bld_value_area", "area", ConstructionText.N(LandRules.UsualArea(lot.Width, lot.Depth, lot.Class))));
-            int rises = Math.Min(PlansRules.HeightLimit(lot.DistrictKey, true, ConstructionDirector.Permits()), Director.FloorsLicensed);
+            ZoneRow(box, lot.Id);
+            int rises = Math.Min(ConstructionDirector.StoreysOn(lot.Id), Director.FloorsLicensed);
             box.RowPair("reallife_ui_cons_row_floors", ConstructionText.T("reallife_ui_cons_floors_n", "count", rises.ToString()), "reallife_ui_cons_row_cash",
                 ConstructionText.Money((long)ConstructionGame.Cash));
             if (owned == null)

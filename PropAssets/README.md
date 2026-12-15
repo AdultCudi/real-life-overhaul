@@ -776,6 +776,12 @@ Scenes: `scene_server_room`, `scene_hq_lobby`, `scene_tech_office`, `scene_dc_fr
 |---|---|---|---|---|---|
 | `atm` | 0.90 x 1.90 x 0.48 | 290 | glow | ground centre of the footprint; **the screen, keypad, card reader and cash drawer face +Z**, the back is a plain panel | a cash machine beside every bank's door (`Scripts\Economy\Pocket\Atm\AtmPoints`, the prop id `atm`): the plinth 0.10 m, the steel cabinet to 1.72 m, a blue header over the whole width to 1.90 m; a lit screen 0.44 x 0.40 m with three keys each side at 1.16 to 1.56 m, a keypad of twelve keys on a slanted shelf at 1.0 m, the card reader beside it, the cash drawer with its green light at 0.70 to 0.88 m. Plain finishes only (swatches `steel_dark`, `paint_blue`, `gloss_black`, `glass`, `aluminium`, `plastic_green`, `lens_amber`, `rubber_black`). The model script is kept outside the repository; the budget is 600. While the bundle lacks it `Jobs\JobProps` draws a box stand-in of the same size |
 
+### Single props of the second bundle (Blender exports, one folder each in `models\`)
+
+| id | size (m) | triangles | pivot and facing | use |
+|---|---|---|---|---|
+| `basketball` | 0.24 x 0.24 x 0.24 | 320 | the middle of the ball | Shoot hoops (`Scripts\Leisure\Activities\Hoops.cs`): in the player's right hand from the start of the throw to the release of `throw_ball`, then flown to the rim and let fall; its plain stand-in (`LeisureProps`) is an orange drum with a black band, of the same size |
+
 ## Fit to the character
 
 `CharacterAssets\scripts\extract_reference.py <game data> PropAssets\_reference PropAssets\_tools\pylib` (needs

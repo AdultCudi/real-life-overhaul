@@ -36,6 +36,14 @@ namespace RealLifeOverhaul.Construction
         public float Height;         // m: its body's height, the storeys the plans count
     }
 
+    /// <summary>A lot's height zone as the construction game reads it (Scripts/Uptown/HeightRules): none while Storeys is 0.</summary>
+    public struct ZoneView
+    {
+        public int Storeys;     // the storeys the construction game allows on the lot's block, before the permits policy
+        public float Cap;       // m: the height the looks of its block's buildings keep to
+        public string NameKey;  // the tier's name, a text key ("Low rise block")
+    }
+
     /// <summary>What a site of the city's programme is, for a tender: its kind, address, hours and place.</summary>
     public struct SiteFacts
     {
@@ -106,6 +114,15 @@ namespace RealLifeOverhaul.Construction
 
         /// <summary>Changes whenever a lot opens, closes or holds a building now. Default: never.</summary>
         public static Func<int> LotsStamp;
+
+        /// <summary>
+        /// The height zone of a lot's block (Uptown's HeightRules, with its option on): the storeys it allows, the metres its looks keep to and its name;
+        /// a zone of no storeys where the lot has none. Default: none.
+        /// </summary>
+        public static Func<string, ZoneView> LotZone;
+
+        /// <summary>The storeys a height tier allows (0 Low, 1 Mid), with the zones' option on; 0 with it off. Only for the council page's words. Default: 0.</summary>
+        public static Func<int, int> TierStoreys;
 
         /// <summary>True while the district is a district of the game's at this load. Default: no.</summary>
         public static Func<bool> DistrictLives;
@@ -497,6 +514,8 @@ namespace RealLifeOverhaul.Construction
             People = null;
             Lots = null;
             LotsStamp = null;
+            LotZone = null;
+            TierStoreys = null;
             DistrictLives = null;
             CornerOffers = null;
             CornerName = null;

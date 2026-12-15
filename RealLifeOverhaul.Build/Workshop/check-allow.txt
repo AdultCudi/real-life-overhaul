@@ -132,7 +132,7 @@
 12 reallife_transaction_licence_fee_label
 12 reallife_travel_ev_explore_12
 
-# 13: Not about guns, or the game's own gun shop and licence: a film shoot, a photo shoot.
+# 13: Not about guns, or the game's own gun shop and licence: a film shoot, a photo shoot, shooting a basketball at a hoop.
 13 reallife-firearms-unit
 13 reallife-gunshop
 13 reallife_changes_027_0
@@ -144,6 +144,20 @@
 13 reallife_events_test_film
 13 reallife_flare_dm_invite_maybe_influencer
 13 reallife_guide_events
+13 reallife_guide_leisure
+13 reallife_guide_uptown_amenities
+13 reallife_leisure_hoops_meter
+13 reallife_leisure_hoops_no_court
+13 reallife_leisure_hoops_prompt
+13 reallife_leisure_hoops_ready
+13 reallife_leisure_hoops_title
+13 reallife_leisure_hoops_too_close
+13 reallife_leisure_hoops_too_far
+13 reallife_leisure_offer_hoops
+13 reallife_leisure_opt_hoops
+13 reallife_leisure_records_hoops
+13 reallife_leisure_test_hoops
+13 reallife_opt_tip_leisure_hoops
 13 reallife_opt_tip_phone_camera_grid
 13 reallife_opt_tip_street_events
 13 reallife_transaction_gun_licence

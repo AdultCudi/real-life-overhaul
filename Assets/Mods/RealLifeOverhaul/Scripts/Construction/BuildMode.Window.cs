@@ -272,7 +272,8 @@ namespace RealLifeOverhaul.Construction
             s.Fact(T("reallife_bld_sheet_price"), price > 0L ? ConstructionText.Money(price) : "-", BuildModeBar.Text);
             s.Fact(T("reallife_bld_sheet_tax"), ConstructionText.Money(tax), BuildModeBar.Text);
             s.Fact(T("reallife_bld_sheet_zoned"), ConstructionDirector.UsesWords(zones), ZonedColour(zones));
-            s.Fact(T("reallife_bld_sheet_limit"), ConstructionText.Fill("reallife_bld_sheet_storeys", "storeys", ConstructionText.N(_d.UptownStoreys())), BuildModeBar.Text);
+            s.Fact(T("reallife_bld_sheet_limit"), ConstructionText.Fill("reallife_bld_sheet_storeys", "storeys", ConstructionText.N(ConstructionDirector.StoreysOn(first.Id))), BuildModeBar.Text);
+            ZoneFact(s, first.Id);
             s.Fact(T("reallife_bld_sheet_corner"), T(corner ? "reallife_bld_sheet_corner_yes" : "reallife_bld_sheet_corner_no"), BuildModeBar.Text);
             if (_state.ViewOnly)
             {
@@ -310,7 +311,18 @@ namespace RealLifeOverhaul.Construction
             s.Line(Where(lot, false), BuildModeBar.Soft);
             int zones = column < _facts.Length ? _facts[column].Zones : 0;
             s.Fact(T("reallife_bld_sheet_zoned"), ConstructionDirector.UsesWords(zones), ZonedColour(zones));
-            s.Fact(T("reallife_bld_sheet_limit"), ConstructionText.Fill("reallife_bld_sheet_storeys", "storeys", ConstructionText.N(_d.UptownStoreys())), BuildModeBar.Text);
+            s.Fact(T("reallife_bld_sheet_limit"), ConstructionText.Fill("reallife_bld_sheet_storeys", "storeys", ConstructionText.N(ConstructionDirector.StoreysOn(lot.Id))), BuildModeBar.Text);
+            ZoneFact(s, lot.Id);
+        }
+
+        // The height zone of a block (Uptown's HeightRules) as a fact of the sheet, where it has one.
+        private void ZoneFact(IBuildSheet s, string lotId)
+        {
+            ZoneView zone = ConstructionDirector.Zone(lotId);
+            if (zone.Storeys > 0)
+            {
+                s.Fact(T("reallife_bld_sheet_zone"), T(zone.NameKey), BuildModeBar.Text);
+            }
         }
 
         // Where the squares picked are: their street, and whether they hold its corner.
@@ -695,7 +707,7 @@ namespace RealLifeOverhaul.Construction
             string street = StreetOf(first);
             _catalogue.Uses(_useCount, (int)_use);
             _catalogue.Begin(ConstructionText.Fill(corner ? "reallife_bld_cat_context_corner" : "reallife_bld_cat_context", "cells", ConstructionText.N(PickedCells), "street", street, "use",
-                T(BuildCatalogue.UseKeys[(int)_use]), "storeys", ConstructionText.N(_d.UptownStoreys())), _filterNames, _filter);
+                T(BuildCatalogue.UseKeys[(int)_use]), "storeys", ConstructionText.N(ConstructionDirector.StoreysOn(first.Id))), _filterNames, _filter);
             string use = T(BuildCatalogue.UseKeys[(int)_use]);
             Sprite picture = _kit != null ? _kit.Icon(BuildModeCatalogue.Picture((int)_use), "Icon-Building") : null;
             bool wanted = BuildModeCatalogue.Wanted(_demandNow, _demandNow.Length) == (int)_use;

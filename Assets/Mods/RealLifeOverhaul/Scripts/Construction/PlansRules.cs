@@ -312,6 +312,38 @@ namespace RealLifeOverhaul.Construction
             return Math.Max(1, limit * CivicCatalogue.HeightPermille(permits) / 1000);
         }
 
+        /// <summary>
+        /// The storeys a lot of the band allows: the district's limit under the permits policy, or the height zone of the lot's block
+        /// (<paramref name="zone"/>, the storeys HeightRules gives it, 0 for none) where that is lower. The code's own limit still wins
+        /// under strict permits, and a council's variance still lifts either.
+        /// </summary>
+        public static int HeightLimit(string district, bool uptown, int permits, int zone)
+        {
+            int limit = HeightLimit(district, uptown, permits);
+            return uptown && zone > 0 ? Math.Min(limit, zone) : limit;
+        }
+
+        /// <summary>
+        /// The storeys a project's plans are held to: <see cref="HeightLimit(string, bool, int, int)"/>, but where the plans keep their floors (<paramref name="keeps"/>: the
+        /// council has granted them, or they were asked for, drawn or applied for before the height zones) they keep the floors they were drawn for, up to what the
+        /// district's code alone would have allowed, whatever zone has come since.
+        /// </summary>
+        public static int HeightLimit(string district, bool uptown, int permits, int zone, bool keeps, int storeys)
+        {
+            int limit = HeightLimit(district, uptown, permits, zone);
+            return keeps ? Math.Max(limit, Math.Min(storeys, HeightLimit(district, uptown, permits))) : limit;
+        }
+
+        /// <summary>
+        /// True when a project's plans keep the floors they were drawn for whatever block zone there is: the council has granted them, or they were asked for, drawn or
+        /// applied for before the height zones (<paramref name="beforeZones"/>, a save from before them) and are still as they were (drawn, being drawn or in the council's
+        /// hands). Plans asked for since, and a design that has no plans yet, are held to the zone.
+        /// </summary>
+        public static bool KeepsFloors(PlanningState planning, bool beforeZones, bool plansDone, int plansDay)
+        {
+            return planning == PlanningState.Granted || (beforeZones && (plansDone || plansDay > 0 || planning != PlanningState.None));
+        }
+
         /// <summary>True when the plans need an engineer's sign off: a tall frame, or work on a standing one (a rebuild, floors put on top of it).</summary>
         public static bool NeedsEngineer(int storeys, ProjectKind kind)
         {

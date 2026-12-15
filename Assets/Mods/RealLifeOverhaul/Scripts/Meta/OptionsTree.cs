@@ -288,7 +288,7 @@ namespace RealLifeOverhaul.Meta
                     .Also("standing_request_notes", "fundraiser fundraising donation sponsor request requests"),
                 S("ledger").For("ledger").Main("social_newspaper").Opts("ledger_kiosks", "ledger_online").Opt("ledger_online_notes", "ledger_online").Opts("ledger_stories")
                     .Also("newspaper paper news kiosk subscription delivery online newsstand internet phone milestone billion valuable takeover rival"),
-                S("leisure").For("leisure").Main("leisure").Opt("leisure_chess", "city_life").Opts("leisure_fishing", "leisure_night_out", "leisure_sights", "leisure_cinema")
+                S("leisure").For("leisure").Main("leisure").Opt("leisure_chess", "city_life").Opts("leisure_fishing", "leisure_hoops", "leisure_night_out", "leisure_sights", "leisure_cinema")
                     .Opt("night_life", "city_life").Opts("photo_mode").Buttons("reallife_leisure_test_records").Also("fun hobby nightclub bar"),
                 S("lifeevents").For("life").Main("life_events").Opts("life_frequency").Also("random luck surprise"),
                 S("permadeath").For("permadeath").Opts("permadeath").Also("death die dead obituary ending hardcore funeral"),
@@ -309,6 +309,8 @@ namespace RealLifeOverhaul.Meta
                 S("uptown").For("uptown").Main("uptown").Also("uptown district north manhattan new streets block lots avenue map expansion"),
                 S("uptown_subway").For("uptown_subway").Opts("uptown_subway").Also("subway metro underground station train line uptown cedar heights birchwood summit park"),
                 S("landmarks").For("landmarks").Main("uptown_landmarks").Also("landmark landmarks skyscraper tower mall galleria stadium football match megaproject uptown"),
+                S("uptown_heights").For("uptown_heights").Main("uptown_heights").Also("height tall skyline skyscraper high low rise storeys floors zone limit block uptown cedar heights tower"),
+                S("uptown_amenities").For("uptown_amenities").Main("uptown_amenities").Also("park parks court basketball playground green square bench lawn trees empty land uptown cedar heights"),
                 S("schools").For("schools").Main("uptown_campus").Opts("schools_sport")
                     .Also("schools_sport", "soccer basketball sport match matches scholarship scholarships funding league table")
                     .Also("school schools campus birchwood education pupils teachers fees league table inspection results children uptown"),
