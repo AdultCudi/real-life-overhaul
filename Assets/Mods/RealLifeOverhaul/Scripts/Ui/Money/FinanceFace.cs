@@ -174,6 +174,12 @@ namespace RealLifeOverhaul.Ui
             return UiDraw.Snap(s.Items[id].Y + s.Items[id].H) + UiTokens.S2;
         }
 
+        /// <summary>How much room <see cref="Sentence"/> takes for these words, the gap under them with it; nothing for none.</summary>
+        private static float SentenceHeight(string words, float w, int lines = 3)
+        {
+            return string.IsNullOrEmpty(words) ? 0f : UiDraw.Snap(UiTextRules.WrappedHeight(words, UiStyle.Body, w, lines)) + UiTokens.S2;
+        }
+
         /// <summary>A line with words at the left and others at the right, each in a box of its own so they never overlap.</summary>
         private static void Pair(UiScene s, UiAt at, float x, float y, float h, float w, UiStyle leftStyle, UiRole leftInk, string left, UiStyle rightStyle, UiRole rightInk, string right)
         {

@@ -209,6 +209,71 @@ internal static partial class Program
             }
         }
 
+        // However many answers there are, however long their words and whatever the rival did lately, every one of them is on the page. The last was left out without a word when the
+        // column was just full: a seat on the board could not be taken while a move of the rival's had four answers of its own.
+        {
+            string[] hints = { "Costs $100.", "You hire away their best people: their next move waits, and their fortune grows at half the pace for a while. Costs $26,130.",
+                string.Join(" ", System.Linq.Enumerable.Repeat("A move they have announced never comes and their worth falls.", 5)) };
+            string[] titles = { "Outbid them", "Hire away their people", "A piece in the paper", "Lobby the council", "Take a seat on the board", "Buy the company from its other holders",
+                "Cut your prices 5% for 14 days", "Run a Flare campaign at the Corner Store on 5th Avenue" };
+            int laid = 0, missing = 0, crossing = 0, below = 0;
+            string first = "none";
+            for (int mix = 0; mix < 9 * 5 * 3 * 2 * 4; mix++)
+            {
+                int answers = mix % 9, moves = mix / 9 % 5, words = mix / 45 % 3, reading = mix / 135 % 2, shape = mix / 270;
+                FinanceFacts facts = UiSamples.FinanceFactsOf((key, english) => english, "rivals_move");
+                FinanceRivalsFacts r = facts.Rivals;
+                r.Answers = new FinanceAnswer[answers];
+                for (int i = 0; i < answers; i++)
+                {
+                    r.Answers[i] = new FinanceAnswer { Title = titles[(i + mix) % titles.Length], Hint = hints[(words + i % 2) % 3], Act = FinanceAct.Counter, Arg = i, On = true };
+                }
+                r.Moves = new FinanceRivalMove[moves];
+                for (int i = 0; i < moves; i++)
+                {
+                    r.Moves[i] = new FinanceRivalMove { Day = "Day " + (61 - i), What = "buying up buildings in Garment District", Live = i == 0 };
+                }
+                r.Reading = reading == 0 ? hints[1] : hints[2];
+                var screen = new FinanceScreen(new FinanceSampleStub(facts), UiSamples.FinanceWordsOf((key, english) => english));
+                screen.Press(UiAppWindow.NavCommand, FinanceFace.Rivals);
+                var page = new UiScene();
+                screen.Lay(page, UiFrame.FullMenu(shape == 0 ? 16f / 9f : shape == 1 ? 16f / 10f : shape == 2 ? 4f / 3f : 21f / 9f, "Finance"), true, UiDefaultKeys.Keyboard);
+                int found = 0, ways = 0, over = 0;
+                float foot = float.MaxValue, last = 0f;
+                for (int i = 0; i < page.NodeCount; i++)
+                {
+                    ref UiNode a = ref page.Nodes[i];
+                    if (a.Command == FinanceFace.CardAct)
+                    {
+                        ways++;
+                        foot = Math.Min(foot, a.Y);
+                    }
+                    if (a.Command != FinanceFace.Answer)
+                    {
+                        continue;
+                    }
+                    found++;
+                    last = Math.Max(last, a.Y + a.H);
+                    for (int j = 0; j < page.NodeCount; j++)
+                    {
+                        ref UiNode b = ref page.Nodes[j];
+                        over += j != i && (b.Command == FinanceFace.CardAct || b.Command == FinanceFace.Answer) && a.X < b.X + b.W && b.X < a.X + a.W && a.Y < b.Y + b.H && b.Y < a.Y + a.H ? 1 : 0;
+                    }
+                }
+                laid++;
+                bool short_ = found != answers || ways != 3;
+                missing += short_ ? 1 : 0;
+                crossing += over > 0 ? 1 : 0;
+                below += last > foot ? 1 : 0;
+                if (first == "none" && (short_ || over > 0 || last > foot))
+                {
+                    first = answers + " answers, " + moves + " moves, words " + words + ", reading " + reading + ", shape " + shape + ": " + found + " drawn, " + ways + " ways on, " + over + " crossing";
+                }
+            }
+            Check(laid == 1080 && missing == 0 && crossing == 0 && below == 0, "finance: every answer to a rival is on the page, whatever else stands in its column (" + laid + " pages, " + missing
+                + " with one missing, " + crossing + " with two crossing, " + below + " into the ways on; the first: " + first + ")");
+        }
+
         // The charts: a day before the save began is not a zero.
         {
             var book = new DaySeriesBook();
@@ -355,6 +420,11 @@ internal static partial class Program
         public FinanceSampleStub(string sample)
         {
             _facts = UiSamples.FinanceFactsOf((key, english) => english, sample);
+        }
+
+        public FinanceSampleStub(FinanceFacts facts)
+        {
+            _facts = facts;
         }
 
         public int Generation => 0;
