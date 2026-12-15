@@ -1895,6 +1895,8 @@ namespace RealLifeOverhaul
             Guard.Step("PricePageWatch", () => Guard.Add<Economy.PricePage.PricePageWatch>(_root));   // one time comparison a frame; a look twice a second while BizMan's Pricing tab is open
             Guard.Step("DayRollGuard", () => DayRollGuard.Logger = context.Logger);
             Guard.Step("DayRollGuard", () => Guard.Add<DayRollGuard>(_root));   // no Update, one comparison a game hour
+            Guard.Step("HourWatch", () => HourWatch.Logger = context.Logger);
+            Guard.Step("HourWatch", () => Guard.Add<HourWatch>(_root));   // no Update; a one-second timer, a pass over the delivery lists once a game hour
             Guard.Step("FoundingWatch", () => FoundingWatch.Logger = context.Logger);
             Guard.Step("FoundingWatch", () => Guard.Add<FoundingWatch>(_root));   // no Update; a one-second timer, a pass over the buildings once a game hour
             Guard.Step("RivalOfferGuard", () => RivalOfferGuard.Logger = context.Logger);
