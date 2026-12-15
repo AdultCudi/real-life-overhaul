@@ -21,13 +21,12 @@ namespace RealLifeOverhaul
     /// </summary>
     public static class RealNamesTables
     {
-        /// <summary>Registers every table once (a book that holds names already is left as it is); the tower and builder names come from the game-bound features.</summary>
+        /// <summary>
+        /// Registers every table; a name known already is left as it is, so it may be called again to add what was not there before.
+        /// The tower and builder names come from the game-bound features.
+        /// </summary>
         public static void Register(IList<string> towerNames, IList<string> builderNames)
         {
-            if (RealNamesBook.Origins.Count > 0)
-            {
-                return;
-            }
             Markets();
             Others();
             Places(towerNames, builderNames);

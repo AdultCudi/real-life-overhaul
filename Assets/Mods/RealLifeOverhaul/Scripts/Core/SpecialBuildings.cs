@@ -27,7 +27,7 @@ namespace RealLifeOverhaul
         public static int Count => Book.Count;
 
         /// <summary>Changes whenever the book or its names do, or the names the player's names file gives (<see cref="RealNamesBook"/>).</summary>
-        public static int Stamp => unchecked(((Book.Stamp * 31 + FindableTypes.Count) * 31 + _aliasStamp) * 31 + RealNamesBook.Stamp);
+        public static int Stamp => unchecked((Book.Stamp * 31 + FindableTypes.Count) * 31 + _aliasStamp) + RealNamesBook.Stamp;
 
         /// <summary>True while names are given at all: the option is on and some building is in the book.</summary>
         public static bool Active => Settings.SpecialNames && Book.Count > 0;

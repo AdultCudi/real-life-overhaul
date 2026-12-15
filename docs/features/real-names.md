@@ -9,7 +9,7 @@ An option that tells the mod's made up companies by names the player writes in a
 - `Scripts/Core/RealNamesRules.cs`: game-free. `RealNamesRules` reads the file and writes the one the options page makes. `RealNamesBook` holds the maps and answers `Shown`, `ShownTicker` and `Text`.
 - `Scripts/Core/RealNamesGame.cs`: the one place that touches the disc (`persistentDataPath/RealLifeOverhaul/RealNames/RealNames.txt`), Explorer and the notices.
 - `Scripts/Wiring/RealNamesTables.cs`: game-free. Reads every table of company names of the mod's features into the book, once. The offline checks run this very registration.
-- `Scripts/Wiring/Wiring.RealNamesLinks.cs`: at each load adds the two tables that need the game's side (the tech towers and the rival builders), registers, and starts the game file.
+- `Scripts/Wiring/Wiring.RealNamesLinks.cs`: adds the two tables that need the game's side (the tech towers and the rival builders) and registers. The mod's start (`RealLifeOverhaulMod`) and each load call it, so the options page can make the file in the main menu too.
 - The sinks, where a text on its way to the screen is told: `Core/GameUi/InfoBox.Parts.cs`, `UiClone.cs`, `DataTable.cs`, `Ui/UiView.Slots.cs`, `Outlook/OutlookKit.cs`, `Planner/PlannerTable.cs` and `PlannerWeek.cs`, `Tech/Sites/SiteProps.cs` (lettering on a wall), `Networking/NetworkDirector.cs` (a contact's organisation in a dialogue), and the mod's notices through a handler first on the game's notification event (`RealNamesGame.Hook`). Buildings: `SpecialNameBook.NameAt` and `SpecialBuildings.TenantsOf` tell the names the card, plates, map list and signs read.
 - Checks: `RealLifeOverhaul.Build/EconomyCheck/RealNamesChecks.cs`, run in the default pass and by `--real-names`.
 
@@ -22,7 +22,7 @@ The mod writes every company's name as it always did: in every model, save, key,
 - A line is left out, and counted, when its name is empty, longer than 40 characters, holds `<`, `>`, `{`, `}`, `|` or a control character, is already another company's name, is or holds the original name of any company or ticker of the mod (so telling a name twice changes nothing), or its ticker is not 1 to 6 letters, digits or dots, or is taken. A pair whose left side is no company counts as unknown, and a list line beyond the companies there are is extra.
 - Limits: 128 KB and 2,000 lines are read, the rest is ignored and said once.
 - The button "Your company names file" makes the folder and, when there is none, the file: a note, the three parts, and `[Names]` with every original name by group, largest first, and nothing on the right. It never overwrites a file. A made file read back gives nothing taken and nothing left out.
-- The file is read at each load (behind the loading screen, in `RealNamesLinks.Connect`), when the option is switched on and on the button "Read the names file again". It is never polled or watched.
+- The file is read when the game starts, at each load (behind the loading screen, in `RealNamesLinks.Connect`), when the option is switched on and on the button "Read the names file again". It is never polled or watched.
 - A change calls `RealNamesBook.Changed`, which has the special buildings' card, plates and search list written again. Pages open already are told when they are rebuilt (reopen them). Lettering made on a wall changes at the next load.
 
 ## What it does not change

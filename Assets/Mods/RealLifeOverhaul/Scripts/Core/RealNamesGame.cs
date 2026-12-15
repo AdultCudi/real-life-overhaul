@@ -30,6 +30,7 @@ namespace RealLifeOverhaul
         private static bool _emptySaid;    // said this session that there is no file
         private static bool _sample;       // the test's sample stands in place of the file
         private static bool _hooked;
+        private static Action _register;   // Wiring.RealNamesLinks.Register: Core names no feature's table
         private static int _readers;       // times the file was read (the checks and the log)
         private static readonly List<string> NoticeKeys = new List<string>(8);
         private static Action<NotificationType, string, Dictionary<string, string>, float, string, Action, bool, bool> _onNotice;   // made once: it is put on and taken off the game's event
@@ -44,7 +45,14 @@ namespace RealLifeOverhaul
         /// <summary>The file's size in kilobytes for the Guide's fact: the most it is read to.</summary>
         public static int MostKilobytes => RealNamesRules.MostBytes / 1024;
 
-        /// <summary>At each city load, behind the loading screen: the companies of the mod made known, and the file read.</summary>
+        /// <summary>When the game starts, in its main menu: the options page can make the file there, so the companies are made known now, and the file read.</summary>
+        internal static void Start(IModLogger logger, Action register)
+        {
+            _register = register;
+            Connect(logger);
+        }
+
+        /// <summary>At each city load, behind the loading screen: the companies of the mod made known again (the texts are there now), and the file read.</summary>
         internal static void Connect(IModLogger logger)
         {
             Logger = logger;
@@ -53,7 +61,21 @@ namespace RealLifeOverhaul
                 _hooked = true;
                 RealNamesBook.Changed = Told;
             }
+            Register();
             Load(false);
+        }
+
+        // The companies' names handed to the book by the one place that names the features' tables (Wiring.RealNamesLinks): a name known already is left as it is.
+        private static void Register()
+        {
+            try
+            {
+                _register?.Invoke();
+            }
+            catch (Exception e)
+            {
+                Meta.MetaLog.Error(e);
+            }
         }
 
         /// <summary>The mod lets go of the city: the names are put away and the hook taken off.</summary>
@@ -223,6 +245,12 @@ namespace RealLifeOverhaul
             {
                 Logger?.Info("Real names: " + r.Log[i]);
             }
+            if (Meta.Dev.Verbose)
+            {
+                bool adds = r.Taken == r.Ranked + r.Named && r.Names.Count <= r.Taken && r.Tickers.Count <= r.Taken;
+                Logger?.Info("Real names check (read " + from + "): " + r.Taken + " taken, " + r.Ranked + " from the lists and " + r.Named + " from pairs, " + r.Names.Count + " names and "
+                             + r.Tickers.Count + " tickers told, " + r.LeftOut + " lines left out: " + (adds ? "PASS" : "FAIL, the counts do not add up") + ".");
+            }
             if (!say)
             {
                 return;
@@ -288,6 +316,7 @@ namespace RealLifeOverhaul
             string path = Path.Combine(folder, FileName);
             if (!File.Exists(path))
             {
+                Register();   // the texts of the tables that are texts are there by now
                 string text = RealNamesRules.Template(RealNamesBook.Origins, Note(), "reallife_real_names_head_tech".GetLocalization(),
                     "reallife_real_names_head_listed".GetLocalization(), "reallife_real_names_head_names".GetLocalization(), GroupHead);
                 File.WriteAllText(path, text, new UTF8Encoding(true));

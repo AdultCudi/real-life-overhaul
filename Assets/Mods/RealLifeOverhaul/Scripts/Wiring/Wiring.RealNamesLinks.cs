@@ -17,8 +17,13 @@ namespace RealLifeOverhaul
         {
             internal static void Connect()
             {
-                RealNamesTables.Register(Headquarters.TowerNames, BuilderNames());
                 RealNamesGame.Connect(Logger);
+            }
+
+            /// <summary>Every company name of the mod made known to the book: the tables, the tech towers and the rival builders' offices. Again adds only what is new.</summary>
+            internal static void Register()
+            {
+                RealNamesTables.Register(Headquarters.TowerNames, BuilderNames());
             }
 
             internal static void Disconnect()
