@@ -1036,12 +1036,12 @@ namespace RealLifeOverhaul
                 }
             }
 
-            private static bool Footprint(string street, int number, out float width, out float depth)
+            private static bool Footprint(string street, int number, out float width, out float depth, out float height)
             {
-                width = depth = 0f;
+                width = depth = height = 0f;
                 try
                 {
-                    return BuildingCopies.Footprint(CivicCity.Find(street, number), out width, out depth);
+                    return BuildingCopies.Footprint(CivicCity.Find(street, number), out width, out depth, out height);
                 }
                 catch (Exception e)
                 {

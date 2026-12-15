@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using RealLifeOverhaul.Construction;
 
 // The Construction app's new rules (Scripts/Construction: LevelRules, AskRules, QuoteRules, BuildState.Kit, BuildStore.Kit): the builder's licence by floors and the city's builders
@@ -15,6 +16,42 @@ internal static partial class Program
         KitRunChecks();
     }
 
+    // The top licence covers whatever there is to build in the city. It ended at twelve floors, Uptown's own limit, while the building code allows forty in Midtown and 67 of the
+    // city's 536 designs are taller than twelve storeys: no builder could ever rebuild one, bid for one or build the landmark tower, whatever it had earned.
+    private static void LevelReachChecks()
+    {
+        int allowed = 0;
+        var districts = new List<string>(BuildCatalogue.HeightDistricts) { "ba:neighborhood_nowhere" };
+        foreach (string district in districts)
+        {
+            for (int permits = -1; permits <= 1; permits++)
+            {
+                allowed = Math.Max(allowed, PlansRules.HeightLimit(district, false, permits));
+            }
+        }
+        Check(allowed >= 40 && allowed + VarianceRules.OverMost <= LevelRules.MostFloors,
+            "construction kit: the top licence covers the most storeys the building code can allow anywhere, " + allowed + " and a variance's " + VarianceRules.OverMost + " over them (it covers "
+            + LevelRules.MostFloors + ")");
+        List<FrontDesign> designs = UptownPlaceFixture();
+        int tall = 0, most = 0, uncovered = 0;
+        for (int i = 0; designs != null && i < designs.Count; i++)
+        {
+            int storeys = PlansRules.Storeys(designs[i].Now.Height);
+            tall += storeys > 12 ? 1 : 0;
+            most = Math.Max(most, storeys);
+            uncovered += LevelRules.Allows(LevelRules.LevelFor(storeys), storeys) ? 0 : 1;
+        }
+        Check(designs != null && tall >= 40 && uncovered == 0,
+            "construction kit: every one of the city's " + (designs != null ? designs.Count : 0) + " designs has a licence that covers it (" + tall + " are over twelve storeys, the tallest "
+            + most + "; " + uncovered + " no licence covers)");
+        string kit = ModSource(@"Construction\ConstructionDirector.Kit.cs"), market = ModSource(@"Construction\ConstructionDirector.Market.cs");
+        Check(kit.Contains("t.Source == TenderSource.Client ? StandingFloors(t.Street, t.Number, t.Area) : AreaFloors(t.Area)") && kit.Contains("PlansRules.Storeys(height)")
+              && kit.Contains("Math.Min(LevelRules.MostFloors, area / 300)") && market.Contains("int storeys = StandingFloors(t.Street, t.Number, t.Area);")
+              && market.Contains("Storeys = Math.Max(1, TenderFloors(t))") && !market.Contains("t.Area / 300"),
+            "construction kit source: a client's job has the floors of its building as it stands, the same for the bid, its value and the project, and the area's rule never goes over the top licence");
+        Check(ModSource(@"Construction\ConstructionDirector.cs").Contains("_standingFloors.Clear();"), "construction kit source: the clients' floors are measured again after a load");
+    }
+
     private static void LevelChecks()
     {
         Check(LevelRules.For(0, 100) == 0 && LevelRules.For(100, 0) == 0, "construction kit: builds alone or standing alone earn no level above the first");
@@ -29,8 +66,10 @@ internal static partial class Program
             }
         }
         Check(monotone, "construction kit: more builds or more standing never lowers the level");
-        Check(LevelRules.FloorsOf(0) == 6 && LevelRules.FloorsOf(LevelRules.Levels - 1) == BuildCatalogue.UptownHeightLimit && LevelRules.FloorsOf(-3) == 6 && LevelRules.FloorsOf(99) == 12,
-            "construction kit: the first level covers six floors, the last the district's twelve, and a level out of range is the nearest");
+        Check(LevelRules.FloorsOf(0) == 6 && LevelRules.FloorsOf(LevelRules.Levels - 1) == LevelRules.MostFloors && LevelRules.FloorsOf(-3) == 6
+              && LevelRules.FloorsOf(99) == LevelRules.MostFloors,
+            "construction kit: the first level covers six floors, the last the tallest building there can be, and a level out of range is the nearest");
+        LevelReachChecks();
         Check(LevelRules.Allows(1, 8) && !LevelRules.Allows(1, 9) && LevelRules.Allows(3, 12), "construction kit: a building is allowed up to its level's floors and not past them");
         bool hasNext = LevelRules.Next(0, out int builds, out int standing, out int floors);
         Check(hasNext && builds == 2 && standing == 30 && floors == 8 && !LevelRules.Next(LevelRules.Levels - 1, out _, out _, out _),

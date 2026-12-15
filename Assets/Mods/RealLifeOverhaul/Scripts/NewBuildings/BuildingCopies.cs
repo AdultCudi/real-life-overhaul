@@ -183,9 +183,9 @@ namespace RealLifeOverhaul.NewBuildings
         /// door's side and back from it, with the room a bigger look is given round it. False if it cannot be measured.
         /// Measured now: asked on a page, never per frame.
         /// </summary>
-        public static bool Footprint(CityBuildingController building, out float width, out float depth)
+        public static bool Footprint(CityBuildingController building, out float width, out float depth, out float height)
         {
-            width = depth = 0f;
+            width = depth = height = 0f;
             DesignEntry own = Available && building != null ? CopyGame.DescribeOne(building, out _) : null;
             if (own == null)
             {
@@ -194,6 +194,7 @@ namespace RealLifeOverhaul.NewBuildings
             NewBuildingsRules.DoorFrame(own, out float uMin, out float uMax, out float vMin, out float vMax);
             width = uMax - uMin + NewBuildingsRules.Gap * 2f;
             depth = vMax - vMin + NewBuildingsRules.Gap * 2f;
+            height = own.Height;
             return width > 0f && depth > 0f;
         }
 
