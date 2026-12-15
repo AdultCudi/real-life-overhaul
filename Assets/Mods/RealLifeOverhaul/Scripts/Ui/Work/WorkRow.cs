@@ -81,6 +81,7 @@ namespace RealLifeOverhaul.Ui
     public sealed class WorkScroll
     {
         public float Offset;               // px the sections are scrolled up; written back clamped by the layout
+        public int Place;                  // the page's tab and the row's place in it: two things of one name keep a scroll of their own
         public short Clip = -1;            // written by the layout: the scroll region, or -1 where every section fits
         public float Content, View;        // written by the layout: the sections' height and the room they have
     }

@@ -59,6 +59,7 @@ namespace RealLifeOverhaul.Ui
             tm.Selected = at;
             tm.Offset = v.Offset;
             m.Scroll.Offset = v.DetailOffset;
+            m.Scroll.Place = v.Tab * 1000 + at;
             b.Page.Scroll = m.Scroll;
             tm.Reveal = v.Reveal;
             tm.EmptyIcon = t.EmptyIcon;
@@ -307,6 +308,7 @@ namespace RealLifeOverhaul.Ui
             m.Chips = Chips(b, t, v, w, out m.ChosenChip);
             m.Below = BelowOf(t, shown);
             m.Scroll.Offset = v.DetailOffset;
+            m.Scroll.Place = v.Tab * 1000 + at;
             b.Page.Scroll = m.Scroll;
             var panelActs = new List<UiActionModel>(4);
             if (chosen != null)

@@ -66,7 +66,7 @@ namespace RealLifeOverhaul.Ui
                 else
                 {
                     float view = UiDraw.SnapDown(limit - iy), offset = scroll.Offset;
-                    int pane = Controls(r, hold) ? s.Panes.Lay("work " + (string.IsNullOrEmpty(r.Title) ? r.Name : r.Title), out offset) : 0;
+                    int pane = Controls(r, hold) ? s.Panes.Lay("work " + scroll.Place + " " + (string.IsNullOrEmpty(r.Title) ? r.Name : r.Title), out offset) : 0;
                     offset = Math.Max(0f, Math.Min(offset, Math.Max(0f, content - view)));
                     scroll.Offset = offset;
                     short clip = s.AddClip(ix - UiTokens.S2, iy, iw + UiTokens.S4, view, offset);
