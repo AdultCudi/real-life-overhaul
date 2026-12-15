@@ -205,6 +205,10 @@ internal static partial class Program
         public int FarDays(int supplier, string place) => Far;
         public void OwnerGain(int tycoon, long cents) => OwnerGains += cents;
         public void RivalMoved(int tycoon, long cents) => Tycoons[tycoon] -= cents;
+        public int GroupShare(string place, string other) => GroupShares != null && GroupShares.TryGetValue(place + ">" + other, out int share) ? share : 0;
+        public long GroupSavedCents;
+        public void GroupSaved(string place, long cents) => GroupSavedCents += cents;
+        public Dictionary<string, int> GroupShares;                                  // the holding company's links: "place>other" to the share, thousandths
         public int StockOf(string place, string item) => Stock.TryGetValue(place + "|" + item, out int s) ? s : 0;
         public long Out(string key) => -Book.Where(b => b.Key == key).Sum(b => b.Value);
     }
@@ -459,6 +463,8 @@ internal static partial class Program
         public int FarDays(int supplier, string place) => 0;
         public void OwnerGain(int tycoon, long cents) { }
         public void RivalMoved(int tycoon, long cents) { }
+        public int GroupShare(string place, string other) => 0;
+        public void GroupSaved(string place, long cents) { }
     }
 
     // ---- deliveries: the week, the hour, take or pay

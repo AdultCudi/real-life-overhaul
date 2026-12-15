@@ -16,7 +16,7 @@ namespace RealLifeOverhaul
         {
             { "CityEconomyDirector", "economy_city" }, { "CompanyDirector", "economy_company" }, { "EstateDirector", "economy_estate" },
             { "OnlineDirector", "economy_online" }, { "OwnBankDirector", "economy_ownbank" }, { "ServicesDirector", "economy_cleaning" },
-            { "BanksDirector", "economy_banks" }, { "PocketDirector", "economy_pocket" }, { "BrandsDirector", "economy_brands" }, { "DealerDirector", "economy_dealer" },
+            { "BanksDirector", "economy_banks" }, { "PocketDirector", "economy_pocket" }, { "BrandsDirector", "economy_brands" }, { "HoldingDirector", "economy_holding" }, { "DealerDirector", "economy_dealer" },
             { "EconomyDirector", "economy" }, { "VenturesDirector", "ventures" }, { "ListingDirector", "markets_listing" },
             { "DistrictView", "districtview" }, { "MapPlaces", "navigation" }, { "HomeDirector", "home" }, { "CleanerJob", "jobs" },
             { "JobDirector", "jobs" }, { "BusinessDirector", "business" }, { "CivicDirector", "civic" }, { "EventDirector", "events" },
@@ -30,6 +30,7 @@ namespace RealLifeOverhaul
         private static readonly Dictionary<string, string> ByNamespace = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             { "RealLifeOverhaul.Economy", "economy" }, { "RealLifeOverhaul.Economy.Ventures", "ventures" }, { "RealLifeOverhaul.Economy.Brands", "economy_brands" },
+            { "RealLifeOverhaul.Economy.Holding", "economy_holding" },
             { "RealLifeOverhaul.Economy.Dealership", "economy_dealer" }, { "RealLifeOverhaul.Tech", "tech_sector" }, { "RealLifeOverhaul.Markets", "markets" },
             { "RealLifeOverhaul.Ledger", "ledger" }, { "RealLifeOverhaul.Family", "family" }, { "RealLifeOverhaul.Leisure", "leisure" },
             { "RealLifeOverhaul.Utilities", "utilities" }, { "RealLifeOverhaul.Exchange", "exchange_house" }, { "RealLifeOverhaul.Flare", "flare" }, { "RealLifeOverhaul.Fame", "standing" },

@@ -33,7 +33,7 @@ namespace RealLifeOverhaul.Economy
                     string pick = "lic:" + file.Place + ":" + k;
                     if (note == LicenceNote.Renew)
                     {
-                        int fee = LicenceRules.Fee(k, _index);
+                        int fee = LicenceFeeFor(file.Place, k, day, true);
                         if (Cost(fee, CompanyGame.LicenceKey, shop, shop.Name, CostKind.Licences, null,
                                 CompanyText.Licence(k) + " renewed by itself for " + CompanyCatalogue.LicenceTerm[k] + " days at today's prices (" + _index + ")"))
                         {
@@ -124,7 +124,7 @@ namespace RealLifeOverhaul.Economy
                 }, 8f);
                 return;   // one application at a time: nothing is taken twice
             }
-            int fee = LicenceRules.Fee(kind, _index);
+            int fee = LicenceFeeFor(place, kind, Save.Day, LicenceRules.Valid(permit, Save.Day));
             if (!Cost(fee, CompanyGame.LicenceKey, shop, shop.Name, CostKind.Licences, null,
                     CompanyText.Licence(kind) + " for " + CompanyCatalogue.LicenceTerm[kind] + " days at today's prices (" + _index + ")"))
             {
@@ -147,6 +147,30 @@ namespace RealLifeOverhaul.Economy
                 { "licence", CompanyText.Licence(kind) }, { "business", shop.Name }, { "day", permit.Until.ToString() }
             }, 8f);
             Changed();
+        }
+
+        /// <summary>
+        /// What a licence costs a business today: the fee, or nothing for a renewal in a company the holding company's group merged when the company's first business holds a valid
+        /// licence of the same kind (its licence stands for the others'). Counted for the group's Synergies tab when it is waived.
+        /// </summary>
+        internal int LicenceFeeFor(string place, int kind, int day, bool renewal, bool count = true)
+        {
+            int fee = LicenceRules.Fee(kind, _index);
+            if (!renewal)
+            {
+                return fee;
+            }
+            string lead = CompanyBridges.LicenceLeadAt(place);
+            CompanyShop head = lead != null ? ShopAt(lead) : null;
+            if (head == null || !LicenceRules.Valid(head.File.Permits[kind], day))
+            {
+                return fee;
+            }
+            if (count)
+            {
+                CompanyBridges.GroupSavedAt(3, fee);
+            }
+            return 0;
         }
 
         public void SetAutoRenew(string place, int kind, bool on)
@@ -178,7 +202,7 @@ namespace RealLifeOverhaul.Economy
                     {
                         Alert(3, number % 100000000 * CompanyCatalogue.LicenceKinds + k, l.Until,
                             CompanyText.T("reallife_co_plan_licence_title", "licence", CompanyText.Capital(CompanyText.Licence(k)), "business", _shops[i].Name),
-                            CompanyText.T("reallife_co_plan_licence_what"), CompanyText.T("reallife_planner_costs", "amount", CompanyText.Money(LicenceRules.Fee(k, _index))),
+                            CompanyText.T("reallife_co_plan_licence_what"), CompanyText.T("reallife_planner_costs", "amount", CompanyText.Money(LicenceFeeFor(file.Place, k, day, true, false))),
                             CompanyText.T("reallife_co_plan_missing_missed"));
                     }
                 }

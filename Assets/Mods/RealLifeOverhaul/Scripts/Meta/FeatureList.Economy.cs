@@ -459,6 +459,13 @@ namespace RealLifeOverhaul.Meta
                 .Data(Economy.Brands.BrandStore.Key, Economy.Brands.BrandStore.TestKey)
                 .Cleanup(() => Economy.Brands.BrandsDirector.Instance?.StopAll(), -3)
                 .ResetData(() => Economy.Brands.BrandsDirector.Instance?.Forget()));   // the director opens the feature afresh from the (now empty) save on its next second
+            Economy.Holding.HoldingGuide.AddFacts(Features.Add("economy_holding", "reallife_meta_title_economy_holding")
+                .Group("reallife_hold_header")
+                .About("reallife_guide_economy_holding_about").Help("reallife_guide_economy_holding")
+                .Owns(Settings.EconomyHoldingId)
+                .Data(Economy.Holding.HoldingCatalogue.Key, Economy.Holding.HoldingCatalogue.TestKey)
+                .Cleanup(() => Economy.Holding.HoldingDirector.Instance?.StopAll(), -3)
+                .ResetData(() => Economy.Holding.HoldingDirector.Instance?.Forget()));   // the director opens the feature afresh from the (now empty) save on its next second
         }
 
         // The companies listed when a market opens.

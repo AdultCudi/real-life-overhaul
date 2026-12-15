@@ -145,8 +145,8 @@ internal static partial class Program
               && director.Contains("WriteSector(Save.modData);") && sector.Contains("Settings.LivingPopulation && Settings.LivingFirms"),
             "sector sources: the markets run while Living population and Tech firms rebuilt are on, and are saved with the firms");
         Check(firms.Contains("SectorRules.Offers(_firmsFile, _sector, day, cycle, _crews, _clients, _work);") && firms.Contains("FirmsRules.Offers(_firmsFile, day, _crews, _clients, _work);")
-              && firms.Contains("SectorRules.Decide(") && firms.Contains(": FirmsRules.Decide(") && firms.Contains("FirmsRules.Sell(_firmsFile, file, p, c, c.Support, day, cycle, HostingRate())")
-              && CodeAt(firms, "SectorDayBegin(day, cycle);") > 0 && CodeAt(firms, "SectorDayBegin(day, cycle);") < CodeAt(firms, "SectorProductDay(firm, p, i, points, testing, day, HostingRate(), out _)"),
+              && firms.Contains("SectorRules.Decide(") && firms.Contains(": FirmsRules.Decide(") && firms.Contains("FirmsRules.Sell(_firmsFile, file, p, c, c.Support, day, cycle, HostingRate(file.Place))")
+              && CodeAt(firms, "SectorDayBegin(day, cycle);") > 0 && CodeAt(firms, "SectorDayBegin(day, cycle);") < CodeAt(firms, "SectorProductDay(firm, p, i, points, testing, day, HostingRate(file.Place), out _)"),
             "sector sources: under the option the firms' day begins the markets before any product sells, offers and tenders are the city's; off, the firms' own rules stand as before");
         Check(infra.Contains("SectorRules.RacksToLet(_sector, _infra, cycle, share) : InfraRules.ColoWanted(cycle, share)") && infra.Contains("SectorRules.CloudDemand(c, market,")
               && infra.Contains(": InfraRules.CityDemand(c, cycle, Math.Max(0, capacity - ownUnits), false, share, regions)") && infra.Contains("SectorRules.PowerFactor(_sector, day)"),

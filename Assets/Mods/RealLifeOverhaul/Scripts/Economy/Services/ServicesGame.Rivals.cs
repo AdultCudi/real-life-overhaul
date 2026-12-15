@@ -430,6 +430,36 @@ namespace RealLifeOverhaul.Economy
             return true;
         }
 
+        // An office business needs the Office Businesses diploma to be taken over.
+        private static bool OfficeDiplomaMissing(BuildingRegistration reg)
+        {
+            return GameRegistrations.BuildingType(reg) == "ba:buildingtype_office" && !EducationHelper.HasCompletedDiploma(DiplomaName.OfficeBusinesses);
+        }
+
+        // The special rival who owns the building and is active: a business in its building cannot be taken over. Null when there is none.
+        private static SpecialRival ActiveLandlord(BuildingRegistration reg)
+        {
+            SpecialRival landlord = RivalsOn ? RivalsHelper.GetSpecialRival(reg.buildingOwnerRivalId) : null;
+            SpecialRivalState state = landlord != null && landlord.rivalData != null ? RivalsHelper.GetSpecialRivalState(landlord.rivalData.id) : null;
+            return state != null && state.isActive ? landlord : null;
+        }
+
+        /// <summary>
+        /// True when the game's own takeover would refuse a rival's business for a reason that does not change by the hour: an office business without the Office Businesses diploma, or a building
+        /// of an active special rival. Quiet (no notification): the group asks it when a paper is drafted and read, so that the refusal is known before the time is spent.
+        /// </summary>
+        public static bool TakeoverRefused(BuildingRegistration reg)
+        {
+            try
+            {
+                return reg != null && (OfficeDiplomaMissing(reg) || ActiveLandlord(reg) != null);
+            }
+            catch (Exception)
+            {
+                return false;   // the game's own takeover is asked at the signing and says so itself
+            }
+        }
+
         /// <summary>Why the player cannot take a rival's business over now, as the game's own BizMan refuses it, with the game's own notification; true if nothing is in the way.</summary>
         public static bool MayBuy(BuildingRegistration reg, int price)
         {
@@ -445,15 +475,14 @@ namespace RealLifeOverhaul.Economy
                     new Dictionary<string, string>(1) { { "name", DiplomaName.Headquarters.GetLocalization() } });
                 return false;
             }
-            if (GameRegistrations.BuildingType(reg) == "ba:buildingtype_office" && !EducationHelper.HasCompletedDiploma(DiplomaName.OfficeBusinesses))
+            if (OfficeDiplomaMissing(reg))
             {
                 Notifications.Show(NotificationType.Error, "notification_missing_diploma_overtake_business_office",
                     new Dictionary<string, string>(1) { { "name", DiplomaName.OfficeBusinesses.GetLocalization() } });
                 return false;
             }
-            SpecialRival landlord = RivalsOn ? RivalsHelper.GetSpecialRival(reg.buildingOwnerRivalId) : null;
-            SpecialRivalState state = landlord != null && landlord.rivalData != null ? RivalsHelper.GetSpecialRivalState(landlord.rivalData.id) : null;
-            if (state != null && state.isActive)
+            SpecialRival landlord = ActiveLandlord(reg);
+            if (landlord != null)
             {
                 Notifications.Show(NotificationType.Error, "notification_cannot_rent_building_owned_by_rival", new Dictionary<string, string>(1) { { "name", landlord.rivalData.rivalName } });
                 return false;

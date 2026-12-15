@@ -109,6 +109,60 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
+        /// <summary>
+        /// What the holding company's pool lets a firm's account lean on (Wiring/HoldingLinks), in cents at today's prices (the firm's own money is turned to the start's prices by it),
+        /// by the firm's place; 0 for a firm the pool does not cover.
+        /// Default: none.
+        /// </summary>
+        public static Func<string, long> GroupCover;
+
+        /// <summary><see cref="GroupCover"/> asked: nothing with no answer, or if the group faults.</summary>
+        public static long GroupCoverAt(string place)
+        {
+            try
+            {
+                return GroupCover != null && !string.IsNullOrEmpty(place) ? Math.Max(0L, GroupCover(place)) : 0L;
+            }
+            catch (Exception)
+            {
+                return 0L;
+            }
+        }
+
+        /// <summary>
+        /// What the holding company's group takes off a linked firm's hosting at a place (Wiring/HoldingLinks), thousandths of the list price; 0 for a firm with no link. Default: none.
+        /// </summary>
+        public static Func<string, int> GroupHosting;
+
+        /// <summary>What a firm's hosting fell by through the group's link, in cents at today's prices, counted for the group's Synergies tab. Default: nothing.</summary>
+        public static Action<string, long> GroupSaved;
+
+        /// <summary><see cref="GroupHosting"/> asked: nothing with no answer, or if the group faults.</summary>
+        public static int GroupHostingAt(string place)
+        {
+            try
+            {
+                return GroupHosting != null && !string.IsNullOrEmpty(place) ? Math.Max(0, GroupHosting(place)) : 0;
+            }
+            catch (Exception)
+            {
+                return 0;
+            }
+        }
+
+        /// <summary><see cref="GroupSaved"/> told; a fault in the group changes nothing here.</summary>
+        public static void GroupSavedAt(string place, long cents)
+        {
+            try
+            {
+                GroupSaved?.Invoke(place, cents);
+            }
+            catch (Exception)
+            {
+                // the group's count only
+            }
+        }
+
         /// <summary>A desk session's record at a business: the day last held (-1 never) and whether a manager takes it; false while sessions are off.</summary>
         public delegate bool DeskAsk(string place, string session, out int held, out bool delegated);
 
@@ -614,6 +668,8 @@ namespace RealLifeOverhaul.Tech
             ClientClaim = null;
             ClientWithdraw = null;
             InvestorFraud = null;
+            GroupHosting = null;
+            GroupSaved = null;
             Skill = null;
             Learn = null;
             BoardSessions = null;

@@ -86,6 +86,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--holding")
+        {
+            HoldingAll();   // the holding company's group, pool and head office alone (HoldingChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--hour-watch")
         {
             HourWatchChecks();   // the game's morning deliveries kept whole, alone (HourWatchChecks.cs)
@@ -2298,6 +2304,7 @@ internal static partial class Program
         Parties();   // parties and company events: the caps, each refusal before any money, the exploits, the option, the saves, the managers, the rivals, the pages (PartyChecks.cs)
         Services();
         Brands();
+        HoldingAll();
         Tables();
         Roommates();
         Banks();

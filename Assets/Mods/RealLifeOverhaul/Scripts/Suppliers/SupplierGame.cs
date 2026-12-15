@@ -575,6 +575,30 @@ namespace RealLifeOverhaul.Suppliers
             }
         }
 
+        public int GroupShare(string place, string other)
+        {
+            try
+            {
+                return SupplierBridges.GroupShare != null && !GoingPublic.InSession ? Math.Max(0, SupplierBridges.GroupShare(place, other)) : 0;
+            }
+            catch (Exception)
+            {
+                return 0;   // the group's fault: the supplier's own tiers
+            }
+        }
+
+        public void GroupSaved(string place, long cents)
+        {
+            try
+            {
+                SupplierBridges.GroupSaved?.Invoke(place, cents);
+            }
+            catch (Exception)
+            {
+                // the group's count only
+            }
+        }
+
         public void RivalMoved(int tycoon, long cents)
         {
             Action<int, long> move = SupplierBridges.RivalMove;

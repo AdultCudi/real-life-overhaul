@@ -415,7 +415,11 @@ namespace RealLifeOverhaul.Sessions
             {
                 return blocked;
             }
-            return Due(def) ? null : "reallife_session_refused_not_due";
+            if (!Due(def))
+            {
+                return "reallife_session_refused_not_due";
+            }
+            return null;
         }
 
         /// <summary>

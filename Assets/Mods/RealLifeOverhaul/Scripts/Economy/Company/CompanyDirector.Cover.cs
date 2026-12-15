@@ -32,7 +32,12 @@ namespace RealLifeOverhaul.Economy
                     if (CoverRules.TermOver(p, day))
                     {
                         int insurer = p.Insurer, claims = p.Claims, before = p.Premium;
-                        bool renewed = CoverRules.Renew(p, k, shop.Average, shop.Income, _index, day, term, Certified(shop, day));
+                        int cut = CompanyBridges.CoverCutAt(shop.File.Place);
+                        bool renewed = CoverRules.Renew(p, k, shop.Average, shop.Income, _index, day, term, Certified(shop, day), cut);
+                        if (renewed && cut > 0)
+                        {
+                            CompanyBridges.GroupSavedAt(3, (long)(CoverRules.Premium(k, insurer, shop.Average, shop.Income, claims, _index, Certified(shop, day)) - p.Premium) * term);
+                        }
                         Tell(renewed ? NotificationType.Info : NotificationType.Warning, renewed ? "reallife_co_note_cover_renewed" : "reallife_co_note_cover_declined",
                             CoverData(shop, k, insurer, p.Premium), TabCover, "pol:" + shop.File.Place + ":" + k);
                         if (Verbose)
@@ -150,7 +155,7 @@ namespace RealLifeOverhaul.Economy
         /// <summary>What an insurer would charge a day for a kind of cover today, the last term's claims here counted.</summary>
         public int Quote(CompanyShop shop, int kind, int insurer)
         {
-            return CoverRules.Premium(kind, insurer, shop.Average, shop.Income, CoverRules.Carried(shop.File.Cover[kind]), _index, Certified(shop, Today));
+            return CoverRules.Premium(kind, insurer, shop.Average, shop.Income, CoverRules.Carried(shop.File.Cover[kind]), _index, Certified(shop, Today), CompanyBridges.CoverCutAt(shop.File.Place));
         }
 
         /// <summary>Whether the business holds a fire safety certificate in force, which takes a share off its fire premium when a policy is bought or renewed.</summary>
@@ -172,7 +177,12 @@ namespace RealLifeOverhaul.Economy
                 return;
             }
             int premium = Quote(shop, kind, insurer), carried = CoverRules.Carried(p);
-            CoverRules.Buy(p, insurer, premium, Save.Day, CompanyCatalogue.TermDays(CompanyGame.DaysPerYear));
+            int termDays = CompanyCatalogue.TermDays(CompanyGame.DaysPerYear);
+            CoverRules.Buy(p, insurer, premium, Save.Day, termDays);
+            if (CompanyBridges.CoverCutAt(shop.File.Place) > 0)
+            {
+                CompanyBridges.GroupSavedAt(3, (long)(CoverRules.Premium(kind, insurer, shop.Average, shop.Income, carried, _index, Certified(shop, Today)) - premium) * termDays);
+            }
             Logger?.Info("Company: " + CompanyText.Cover(kind) + " cover bought for " + shop.Name + " from insurer " + insurer + ": " + premium
                          + " a day (an average day's takings " + shop.Average + ", district income " + shop.Income + ", prices " + _index + ", " + carried
                          + " claim(s) of the last term here), to day " + p.Until + ".");

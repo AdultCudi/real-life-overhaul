@@ -68,7 +68,7 @@ namespace RealLifeOverhaul.Ui
                 .Test("reallife_ui_test_build_catalogue", "reallife_ui_test_build_switch")
                 .Test("reallife_ui_test_designer_state", "reallife_ui_test_designer_switch")
                 .Test("reallife_ui_test_tech", "reallife_ui_test_tech_game", "reallife_ui_test_tech_centre", "reallife_ui_test_tech_switch")
-                .Test("reallife_ui_test_ventures", "reallife_ui_test_brands", "reallife_ui_test_webshop", "reallife_ui_test_ventures_switch")
+                .Test("reallife_ui_test_ventures", "reallife_ui_test_brands", "reallife_ui_test_holding", "reallife_ui_test_webshop", "reallife_ui_test_ventures_switch")
                 .Data(PlayTimeStore.Key)   // the time played in the city, for the pause menu's card (Ui/Pause/PlayTime)
                 .ResetData(PlayTime.Forget)
                 .Data(Economy.WorthStore.Key)   // the days of net worth, the player's and the rivals', for the money pill's card (Economy/Finance/WorthWatch)

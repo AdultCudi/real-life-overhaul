@@ -65,6 +65,15 @@ public static partial class UiPreviewRunner
                 Walk = Moves("DDR"), Lay = (s, f, d, k) => VentFace.Lay(s, UiSamples.Giving(ModEnglish, st), f, d, k)
             });
         }
+        for (int i = 0; i < UiSamples.HoldingStates.Length; i++)
+        {
+            string st = UiSamples.HoldingStates[i];
+            screens.Add(new Screen
+            {
+                Name = "holding_" + st, AppName = "Group", Icon = UiIcon.Layout, Backdrop = i % 2 == 0 ? "13.jpg" : "02.jpg", HoverCommand = UiAppWindow.NavCommand, HoverArg = 1,
+                Walk = Moves("DDR"), Lay = (s, f, d, k) => VentFace.Lay(s, UiSamples.Holding(ModEnglish, st), f, d, k)
+            });
+        }
         for (int i = 0; i < UiSamples.InsuranceStates.Length; i++)
         {
             string st = UiSamples.InsuranceStates[i];

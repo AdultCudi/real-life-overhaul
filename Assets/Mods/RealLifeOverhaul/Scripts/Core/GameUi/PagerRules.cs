@@ -79,7 +79,7 @@ namespace RealLifeOverhaul.GameUi
             "RealLifeFinance", "RealLifeBanks", "RealLifeGiving", "RealLifeOwnBank", "RealLifeStocks", "RealLifeEconomy",
             "RealLifeCompany", "RealLifeBrands", "RealLifeServices", "RealLifeVentures", "RealLifeOnline", "RealLifeEstate", "RealLifeDealer",
             "RealLifeBuilders",
-            "RealLifeTechSector", "RealLifeSuppliers", "RealLifeOverhaulUtilities", "RealLifeInsurance",
+            "RealLifeTechSector", "RealLifeSuppliers", "RealLifeHolding", "RealLifeOverhaulUtilities", "RealLifeInsurance",
             "RealLifeGuide", "RealLifeSettings", "RealLifeStaff",
             "RealLifeParties"
         };

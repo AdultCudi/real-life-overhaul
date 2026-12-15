@@ -52,6 +52,7 @@ namespace RealLifeOverhaul
                         + Follow("sessions", () => Sessions.SessionDirector.Instance?.BusinessMoved(from, to, replaced) ?? 0)
                         + Follow("parties", () => Parties.PartyDirector.Instance?.BusinessMoved(from, to, replaced) ?? 0)
                         + Follow("brands", () => Economy.Brands.BrandsDirector.Instance?.BusinessMoved(from, to, replaced) ?? 0)
+                        + Follow("holding", () => Economy.Holding.HoldingDirector.Instance?.BusinessMoved(from, to, replaced) ?? 0)
                         + Follow("suppliers", () => Suppliers.SupplierDirector.Instance?.BusinessMoved(from, to, replaced) ?? 0)
                         + Follow("schemes", () => Schemes.SchemeDirector.Instance?.BusinessMoved(from, to, replaced) ?? 0)
                         + Follow("universities", () => Universities.UniversityDirector.Instance?.BusinessMoved(from, to, replaced) ?? 0)

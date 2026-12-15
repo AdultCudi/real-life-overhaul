@@ -305,6 +305,7 @@
         public const string LivingPartiesId = "living_parties";
         public const string LivingSuppliersId = "living_suppliers";
         public const string EconomyBrandsId = "economy_brands";
+        public const string EconomyHoldingId = "economy_holding";
         public const string EconomyBanksId = "economy_banks";
         public const string EconomyPocketId = "economy_pocket";
         public const string MinimapId = "nav_minimap";
@@ -788,6 +789,7 @@
         public static bool LivingParties = true;         // ...parties with friends and company events for a business's staff, the rivals' too (Parties)
         public static bool LivingSuppliers = true;       // ...a choice of wholesalers, fixed price contracts under take or pay, late or short deliveries, the rivals by the same rules (Suppliers)
         public static bool EconomyBrands = true;         // brands and franchises (off: none of it runs, nothing is paid and footfall is without it)
+        public static bool EconomyHolding = true;        // the holding company: the group, its pool and its head office (off: none of it runs, nothing is charged and no hook changes a number)
         public static bool EconomyBanks = true;          // the Banks app
         public static bool EconomyPocket = false;        // cash on you: part of the account is carried, street stalls take only that, thieves take only that (off: the game as it is)
         public static bool Minimap = true;               // the minimap on the HUD while out in the city
@@ -1339,6 +1341,7 @@
             LivingParties = Bool(modId, LivingPartiesId, LivingParties);
             LivingSuppliers = Bool(modId, LivingSuppliersId, LivingSuppliers);
             EconomyBrands = Bool(modId, EconomyBrandsId, EconomyBrands);
+            EconomyHolding = Bool(modId, EconomyHoldingId, EconomyHolding);
             EconomyBanks = Bool(modId, EconomyBanksId, EconomyBanks);
             EconomyPocket = Bool(modId, EconomyPocketId, EconomyPocket);
             Minimap = Bool(modId, MinimapId, Minimap);

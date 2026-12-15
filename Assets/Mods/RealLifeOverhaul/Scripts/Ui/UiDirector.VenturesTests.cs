@@ -7,7 +7,7 @@ namespace RealLifeOverhaul.Ui
     /// <summary>Options, Tests: Brands, Ventures and the Web shop on the kit, and each switch flipped back to the page as it was. A notice says why one cannot open.</summary>
     public sealed partial class UiDirector
     {
-        private static readonly string[] VenturesSwitchIds = { "ventures", "brands", "webshop" };
+        private static readonly string[] VenturesSwitchIds = { "ventures", "brands", "holding", "webshop" };
 
         /// <summary>Options, Tests: Ventures on the kit.</summary>
         public void TestVentures()
@@ -41,6 +41,27 @@ namespace RealLifeOverhaul.Ui
                 }
                 BrandsLive.Want(BraPages.TabBrands, null);
                 if (!PhoneApp.OpenById(RealLifeOverhaul.Economy.Brands.BrandsDirector.AppId))
+                {
+                    Notifications.Show(NotificationType.Warning, "reallife_ui_test_phone", null, 8f);
+                }
+            }
+            catch (System.Exception e)
+            {
+                Guard.Fail(FrameGuard, e, this);
+            }
+        }
+
+        /// <summary>Options, Tests: the Group app on the kit.</summary>
+        public void TestHolding()
+        {
+            try
+            {
+                if (!Ready())
+                {
+                    return;
+                }
+                HoldingLive.Want(HoldingPages.TabOverview, null);
+                if (!PhoneApp.OpenById(RealLifeOverhaul.Economy.Holding.HoldingDirector.AppId))
                 {
                     Notifications.Show(NotificationType.Warning, "reallife_ui_test_phone", null, 8f);
                 }

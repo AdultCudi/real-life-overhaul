@@ -518,7 +518,7 @@ namespace RealLifeOverhaul.Tech
                     int before = p.Features;
                     if (_sectorOn && SectorRules.MarketOf(p) >= 0)
                     {
-                        ProductDay sold = SectorProductDay(firm, p, i, points, testing, day, HostingRate(), out _);
+                        ProductDay sold = SectorProductDay(firm, p, i, points, testing, day, HostingRate(file.Place), out _);
                         if (p.Live && p.Features > before)
                         {
                             p.LastRelease = day;
@@ -545,7 +545,7 @@ namespace RealLifeOverhaul.Tech
                         marketing += p.K == ProductKind.Game ? FirmsCatalogue.MarketingDay[TalentCatalogue.Clamp(p.Marketing, 0, 4)] : 0;
                         continue;
                     }
-                    ProductDay r = SegmentRules.Moving(p, day) ? default(ProductDay) : FirmsRules.Sell(_firmsFile, file, p, c, c.Support, day, cycle, HostingRate());
+                    ProductDay r = SegmentRules.Moving(p, day) ? default(ProductDay) : FirmsRules.Sell(_firmsFile, file, p, c, c.Support, day, cycle, HostingRate(file.Place));
                     firm.Today += r.Takings * level / 1000;
                     hosting += r.Hosting * level / 1000;
                     marketing += r.Marketing;
@@ -612,9 +612,14 @@ namespace RealLifeOverhaul.Tech
                 int dated = day - 1;   // the day's money is booked on the day that ended
                 FirmsGame.Takings(firm.Today, firm.Reg, file.Name, dated);
                 FirmsGame.Cost(hosting, FirmsGame.HostingKey, firm.Reg, file.Name, dated);
-                if (HostingRate() < 1000)
+                int hostingRate = HostingRate(file.Place);
+                if (hostingRate < 1000)
                 {
                     _ownHosting += hosting;   // the player's own cloud's takings, booked on the infrastructure's day
+                    if (hostingRate < InfraCatalogue.OwnHostingShare && hosting > 0)
+                    {
+                        TechBridges.GroupSavedAt(file.Place, hosting * (InfraCatalogue.OwnHostingShare - hostingRate) / hostingRate);   // what the group's link took off, for its tab
+                    }
                 }
                 FirmsGame.Cost((long)c.Seats * FirmsCatalogue.SoftwarePerSeat * level / 1000, FirmsGame.SoftwareKey, firm.Reg, file.Name, dated);
                 FirmsGame.Cost(marketing * level / 1000, FirmsGame.MarketingKey, firm.Reg, file.Name, dated);
@@ -680,10 +685,36 @@ namespace RealLifeOverhaul.Tech
         // True while desk sessions run: an outage's notice then points to its response at the desk.
         private static bool SessionsRun => TechBridges.DesksNow();
 
-        // Hosting, thousandths of the list price: the rival clouds' price until the player runs a cloud of their own.
-        private int HostingRate()
+        // Hosting, thousandths of the list price: the rival clouds' price until the player runs a cloud of their own, and below that for a firm the holding company's group links to
+        // another (TechBridges.GroupHosting: what its cloud takes off, never to under InfraCatalogue.GroupHostingLeast).
+        private int HostingRate(string place)
         {
-            return Save != null && OwnCloud(Save.Day) ? InfraCatalogue.OwnHostingShare : 1000;
+            if (Save == null || !OwnCloud(Save.Day))
+            {
+                return 1000;
+            }
+            int off = TechBridges.GroupHostingAt(place);
+            return off > 0 ? Math.Max(InfraCatalogue.GroupHostingLeast, InfraCatalogue.OwnHostingShare - off) : InfraCatalogue.OwnHostingShare;
+        }
+
+        /// <summary>True while the player's own cloud is open, licensed and has a data centre up: the group's hosting synergy has something to cheapen.</summary>
+        internal bool CloudUp() => Save != null && OwnCloud(Save.Day);
+
+        /// <summary>True if the business at a place is one of the player's tech firms.</summary>
+        internal bool IsFirm(string place) => _firmsOn && FirmOf(place) != null;
+
+        /// <summary>True if the firm at a place has outside investors: a venture firm or the public on its cap table. Such a firm cannot be merged into another company.</summary>
+        internal bool HasInvestors(string place)
+        {
+            Cap c = _ventureOn ? _venture.CapOf(place) : null;
+            for (int i = 0; c != null && i < c.Holders.Count; i++)
+            {
+                if (StartupMoney.IsInvestor(c.Holders[i].Kind))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         // A contract has paid the firm; a client of the player's own pays it from that business.

@@ -270,17 +270,7 @@ namespace RealLifeOverhaul.Tech
             }
             int mood = Mood(cycle);
             int growth = Growth(s, mood, hype);
-            double daily = Math.Pow(1.0 + growth / 1000.0, 1.0 / 30.0) - 1.0;
-            if (s.Mrr == 0)
-            {
-                s.Mrr = 10000L * s.Quality / 1000;   // first customers come
-            }
-            double grown = s.Mrr * daily;
-            long whole = (long)grown;
-            s.Carry += (long)((grown - whole) * 1e6);
-            whole += s.Carry / 1000000;
-            s.Carry %= 1000000;
-            s.Mrr += whole;
+            Grow(s, growth);
             s.Cash += s.Mrr / 30 - s.Burn;
             int runway = Runway(s.Cash, s.Burn, s.Mrr);
             if (s.State == (int)StartupState.Running && runway < VentureCatalogue.RaiseWhenMonths * 30 && s.Stage < (int)RoundStage.Growth)
@@ -315,14 +305,29 @@ namespace RealLifeOverhaul.Tech
             }
             if (s.Alive && s.Stage >= (int)RoundStage.Seed && TechRandom.Mille(f.Seed, s.Id, day, 43) < VentureCatalogue.AcquireChance * Math.Min(3, s.Stage) * mood / 3000)
             {
-                long price = s.Mrr * 12 * TechRandom.Range(f.Seed, s.Id, day, 44, VentureCatalogue.AcquireMultipleLeast, VentureCatalogue.AcquireMultipleMost);
-                Sell(f, s, Math.Max(price, s.Post / 2), NoteAcquired, notes);
+                Sell(f, s, AcquirePrice(s.Mrr, s.Post, TechRandom.Range(f.Seed, s.Id, day, 44, VentureCatalogue.AcquireMultipleLeast, VentureCatalogue.AcquireMultipleMost)), NoteAcquired, notes);
                 return;
             }
             if (s.Alive && s.Stage == (int)RoundStage.Growth && s.Mrr * 12 >= VentureCatalogue.ListingArr && TechRandom.Mille(f.Seed, s.Id, day, 45) < 20)
             {
                 List(f, s, notes);
             }
+        }
+
+        /// <summary>A day of a startup's revenue growing by a month's growth in thousandths: a startup with no revenue has its first customers, the part of a cent a day is carried.</summary>
+        private static void Grow(Startup s, int growth)
+        {
+            double daily = Math.Pow(1.0 + growth / 1000.0, 1.0 / 30.0) - 1.0;
+            if (s.Mrr == 0)
+            {
+                s.Mrr = 10000L * s.Quality / 1000;   // first customers come
+            }
+            double grown = s.Mrr * daily;
+            long whole = (long)grown;
+            s.Carry += (long)((grown - whole) * 1e6);
+            whole += s.Carry / 1000000;
+            s.Carry %= 1000000;
+            s.Mrr += whole;
         }
 
         // The round closes with a lead if the bar is met and a firm comes; else perhaps a down round, else a failed raise.

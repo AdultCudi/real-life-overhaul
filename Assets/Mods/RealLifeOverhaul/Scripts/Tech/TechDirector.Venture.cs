@@ -133,6 +133,11 @@ namespace RealLifeOverhaul.Tech
             bool canPay = VentureGame.Cash >= Level(VentureCatalogue.TicketLeast) || FundCash >= Level(VentureCatalogue.TicketLeast);
             for (int i = 0; i < _venture.Startups.Count; i++)
             {
+                if (RivalryBridges.HeldNow(_venture.Startups[i].Id) && VentureRules.HeldWhole(_venture.Startups[i]))
+                {
+                    VentureRules.HeldDay(_venture.Startups[i], cycle, hype);   // the player's own: it grows and is never raised for, sold, listed or failed
+                    continue;
+                }
                 VentureRules.Day(_venture, _venture.Startups[i], day, cycle, hype, canPay, _ventureNotes);
             }
             for (int i = 0; i < _ventureNotes.Count; i++)
@@ -254,17 +259,23 @@ namespace RealLifeOverhaul.Tech
         // A sale's money to the player: an angel's line to their cash, the fund's to the fund.
         private void PayOut(Startup s)
         {
-            for (int i = 0; i < s.Holders.Count; i++)
+            PayOutLines(s.Holders, s.Name);
+        }
+
+        // The lines of a cap table that were paid by a sale or a buy-out: an angel's to their cash, the fund's to the fund.
+        private void PayOutLines(IList<Holder> holders, string name)
+        {
+            for (int i = 0; i < holders.Count; i++)
             {
-                Holder h = s.Holders[i];
+                Holder h = holders[i];
                 if (h.Paid <= 0)
                 {
                     continue;
                 }
-                if (h.Kind == (int)HolderKind.Angel)
+                if (h.Kind == (int)HolderKind.Angel || h.Kind == (int)HolderKind.Player)
                 {
-                    VentureGame.Give(Level(h.Paid), VentureGame.ReturnKey, s.Name);
-                    GainNotice(s.Name, ExitGains.ForStake(_gains, s.Name, h.Paid, h.Invested, Save.Day, Prices.Level));
+                    VentureGame.Give(Level(h.Paid), VentureGame.ReturnKey, name);
+                    GainNotice(name, ExitGains.ForStake(_gains, name, h.Paid, h.Invested, Save.Day, Prices.Level));
                 }
                 else if (h.Kind == (int)HolderKind.Fund)
                 {

@@ -1281,6 +1281,7 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_ui_test_tech_switch", () => Ui.UiDirector.Instance?.TestTechSwitch())
                 .AddButton("reallife_ui_test_ventures", () => Ui.UiDirector.Instance?.TestVentures())
                 .AddButton("reallife_ui_test_brands", () => Ui.UiDirector.Instance?.TestBrands())
+                .AddButton("reallife_ui_test_holding", () => Ui.UiDirector.Instance?.TestHolding())
                 .AddButton("reallife_ui_test_webshop", () => Ui.UiDirector.Instance?.TestWebShop())
                 .AddButton("reallife_ui_test_ventures_switch", () => Ui.UiDirector.Instance?.TestVenturesSwitch())
                 .AddButton("reallife_ui_test_population", () => Ui.UiDirector.Instance?.TestPopulation())
@@ -1631,6 +1632,20 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_brand_test_scandal", () => Economy.Brands.BrandsDirector.Instance?.TestScandal())
                 .AddButton("reallife_brand_test_year", () => Economy.Brands.BrandsDirector.Instance?.TestYear())
                 .AddButton("reallife_brand_test_back", () => Economy.Brands.BrandsDirector.Instance?.TestBack())
+                .AddHeader("reallife_hold_header")
+                .AddToggle(Settings.EconomyHoldingId, "reallife_hold_enabled", Settings.EconomyHolding,
+                    v => Settings.EconomyHolding = v)
+                .AddButton("reallife_hold_test_make", () => Economy.Holding.HoldingDirector.Instance?.TestMake())
+                .AddButton("reallife_hold_test_draft", () => Economy.Holding.HoldingDirector.Instance?.TestDraft())
+                .AddButton("reallife_hold_test_pool", () => Economy.Holding.HoldingDirector.Instance?.TestPool())
+                .AddButton("reallife_hold_test_strain", () => Economy.Holding.HoldingDirector.Instance?.TestStrain())
+                .AddButton("reallife_hold_test_board", () => Economy.Holding.HoldingDirector.Instance?.TestBoard())
+                .AddButton("reallife_hold_test_merge", () => Economy.Holding.HoldingDirector.Instance?.TestMerge())
+                .AddButton("reallife_hold_test_demerge", () => Economy.Holding.HoldingDirector.Instance?.TestDemerge())
+                .AddButton("reallife_hold_test_buy", () => Economy.Holding.HoldingDirector.Instance?.TestBuy())
+                .AddButton("reallife_hold_test_startup", () => Economy.Holding.HoldingDirector.Instance?.TestStartup())
+                .AddButton("reallife_hold_test_dividend", () => Economy.Holding.HoldingDirector.Instance?.TestDividend())
+                .AddButton("reallife_hold_test_back", () => Economy.Holding.HoldingDirector.Instance?.TestBack())
                 .AddSplitter()
                 .AddHeader("reallife_nav_header")
                 .AddToggle(Settings.MinimapId, "reallife_nav_minimap", Settings.Minimap,
@@ -2120,6 +2135,8 @@ namespace RealLifeOverhaul
             Guard.Step("Economy.Brands.BrandsDirector", () => Economy.Brands.BrandsDirector.Logger = context.Logger);
             Guard.Step("Economy.Brands.BrandsApp", () => Economy.Brands.BrandsApp.Logger = context.Logger);
             Guard.Step("Economy.Brands.BrandsDirector", () => Guard.Add<Economy.Brands.BrandsDirector>(_root));   // after the company: its day follows the company's
+            Guard.Step("Economy.Holding.HoldingDirector", () => Economy.Holding.HoldingGame.Logger = context.Logger);
+            Guard.Step("Economy.Holding.HoldingDirector", () => Economy.Holding.HoldingDirector.Attach(_root, context.Logger));   // after the company: its day follows the company's
             Guard.Step("Nav.NavGraph", () => Nav.NavGraph.Logger = context.Logger);
             Guard.Step("Nav.NavMarks", () => Nav.NavMarks.Logger = context.Logger);
             Guard.Step("Nav.NavHud", () => Nav.NavHud.Logger = context.Logger);

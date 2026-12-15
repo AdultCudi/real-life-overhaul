@@ -1,6 +1,6 @@
 # `Scripts/Economy`
 
-The economy: the player's money and borrowing (the credit rating, lending, credit products, debt and the bank apps, all in `Banking`), the city's economy, investors, running a business and the rota, property, brands, online shops, the Car Showroom and the cleaning service, each part in a folder of its own.
+The economy: the player's money and borrowing (the credit rating, lending, credit products, debt and the bank apps, all in `Banking`), the city's economy, investors, running a business and the rota, property, brands, the holding company, online shops, the Car Showroom and the cleaning service, each part in a folder of its own.
 
 ## Read first
 

@@ -68,6 +68,7 @@ namespace RealLifeOverhaul
             Step("networking", NetworkLinks.Connect);   // after the careers and the investors: the favours are theirs
             Step("the cleaning service and selling a business", ServicesLinks.Connect);
             Step("brands and franchises", BrandLinks.Connect);
+            Step("the holding company", HoldingLinks.Connect);   // after the company, the tech sector and the desk sessions: it hands them what covers a business
             Step("the roommate", RoommateLinks.Connect);
             Step("household staff", HouseholdLinks.Connect);
             Step("meals and music", MealsLinks.Connect);
@@ -195,6 +196,7 @@ namespace RealLifeOverhaul
             Step("the taxi by phone", TaxiLinks.Disconnect);
             Step("property", EstateLinks.Disconnect);
             Step("the cleaning service and selling a business", ServicesLinks.Disconnect);
+            Step("the holding company", HoldingLinks.Disconnect);
             Step("brands and franchises", BrandLinks.Disconnect);
             Step("power and water", UtilityLinks.Disconnect);
             Step("meals and music", MealsLinks.Disconnect);

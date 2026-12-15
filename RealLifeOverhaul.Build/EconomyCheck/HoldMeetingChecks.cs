@@ -7,6 +7,7 @@ using RealLifeOverhaul.Sessions;
 using RealLifeOverhaul.Tech;
 using RealLifeOverhaul.Flare;
 using RealLifeOverhaul.Universities;
+using RealLifeOverhaul.Economy.Holding;
 
 // "Hold meeting" at the owner's desk (Scripts/Sessions: a player's report of 13 Nov: no word of where the desk is or how to have one, a long
 // wait after the press, Next session ("[P]") doing nothing and the panel stuck at "5 of 16"). What it holds:
@@ -74,7 +75,7 @@ internal static partial class Program
             Hm("tech_exit_offer", HmAll, 1, "an offer to buy the firm waits", d + "exit_why_none"),
             Hm("tech_exit_road", HmAll, 1, "the bankers are engaged and the roadshow is next", d + "exit_why_none"),
             Hm(FlareCityRules.SessionId, HmAll, 1, "Flare in the city runs and this week's plan is not made", "reallife_flare_session_off", "reallife_flare_session_held"),
-            // partnerships, products at work for clients, the family's day at the office, broadband tenders and the universities
+            // partnerships, products at work for clients, the family's day at the office, broadband tenders, the holding company and the universities
             Hm("tech_partner", HmAll, 1, "a partner asked to the table for a product of the firm, not refused lately", d + "partner_why_none", d + "partner_why_off", d + "partner_why_product", d + "partner_why_busy",
                 d + "partner_why_refused", d + "partner_why_gone", d + "partner_why_published"),
             Hm("tech_deploy_meet", HmSoftware | HmConsult | HmSecurity | HmLab, 1, "a client's offer for a product of the firm waits", "reallife_dep_desk_why_none"),
@@ -83,6 +84,10 @@ internal static partial class Program
                 "reallife_family_visit_nobody", "reallife_family_visit_away"),
             Hm("util_line_tender", HmHq, 1, "the broadband company runs a network and a line tender waits that it can bid on", "reallife_util_line_why_closed", "reallife_util_line_why_none",
                 "reallife_util_line_why_bid_in"),
+            Hm("holding_sign", HmHq, HoldingCatalogue.UnlockWorkstations, "a paper of the holding company drafted, and the owner's seat at that headquarters", "reallife_hold_desk_sign_why_none",
+                "reallife_hold_desk_sign_why_seat"),
+            Hm("holding_board", HmHq, HoldingCatalogue.UnlockWorkstations, "a holding company with two businesses or more whose board is due at its headquarters", "reallife_hold_desk_board_why_none",
+                "reallife_hold_desk_board_why_session", "reallife_hold_desk_board_why_seat", "reallife_hold_desk_board_why_one", "reallife_hold_desk_board_why_early"),
             Hm("uni_charter", HmAcademy, UniversityRules.CharterDesks, "an academy that meets the charter's terms (open long enough, staffed, a degree, the fee in hand) and is no university yet",
                 "reallife_university_why_off", "reallife_university_why_no_academy", "reallife_university_why_chartered", "reallife_university_why_open", "reallife_university_why_staff",
                 "reallife_university_why_degree", "reallife_university_why_cash"),
@@ -131,7 +136,7 @@ internal static partial class Program
         {
             sites += Regex.Matches(System.IO.File.ReadAllText(file), @"new SessionDef\s*\r?\n?\s*\{").Count;
         }
-        Check(sites == 16, "hold meeting: sixteen places in the mod make a kind of session (the meeting, the other firms', the studio's, going to market, exits, the board, the bake off, Flare's plan, partnerships, the client meeting and the incident call, the family's day at the office, broadband tenders, the three of the universities): found " + sites + "; a new one needs its row in the table");
+        Check(sites == 18, "hold meeting: eighteen places in the mod make a kind of session (the meeting, the other firms', the studio's, going to market, exits, the board, the bake off, Flare's plan, partnerships, the client meeting and the incident call, the family's day at the office, broadband tenders, the three of the universities, the holding company's paper and board): found " + sites + "; a new one needs its row in the table");
         string wiring = System.IO.Path.Combine(scripts, "Wiring");
         string all = string.Concat(System.IO.Directory.GetFiles(wiring, "*.cs").Select(System.IO.File.ReadAllText));
         bool idsKnown = all.Contains("\"tech_gtm_discovery\"") && all.Contains("\"tech_gtm_price\"") && all.Contains("\"tech_board\"") && all.Contains("\"tech_bakeoff\"")

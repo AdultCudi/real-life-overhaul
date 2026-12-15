@@ -32,6 +32,7 @@ namespace RealLifeOverhaul.Tech
         public const int CloudDemand = 3000;          // units the city's companies buy at the list price in a steady economy
         public const int GpuDemand = 200;             // units of AI compute
         public const int OwnHostingShare = 650;       // thousandths of the rivals' list price the player's own firms pay their own cloud
+        public const int GroupHostingLeast = 450;     // thousandths of the list price a linked firm of the holding company's group pays at the least (Wiring/HoldingLinks)
         public const int LicenceFee = 5000000;        // a cloud services licence a year, cents
         public const int CloudRacksLeast = 20;        // racks across the data centres a cloud needs to open
         public const int CloudTierLeast = 1;          // ...at tier II or better (0-based)
