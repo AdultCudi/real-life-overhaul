@@ -127,8 +127,35 @@ internal static partial class Program
 
     // ------------------------------------------------------------------------------------------------- the sources
 
+    // A session's Blocked hands back no reason (null) when it can be held. Behind a ?? that answer turned into "there is nothing to sign": in every release up to 1.0.50 no group's
+    // paper could be signed at the desk and no board could sit.
+    private static void HoldingMendBlockedChecks()
+    {
+        string links = ModSource(@"Wiring\Wiring.HoldingLinks.cs");
+        Check(links.Contains("HoldingDirector.Instance != null ? HoldingDirector.Instance.SignBlocked(ask.Place) :") && links.Contains("HoldingDirector.Instance != null ? HoldingDirector.Instance.BoardBlocked(ask.Place) :"),
+            "holding mend source: the desk hears the director's own answer on the signing and the board");
+        string scripts = System.IO.Path.GetFullPath(System.IO.Path.Combine(LocalesFolder(), "..", "Scripts"));
+        int asks = 0;
+        var hidden = new List<string>();
+        foreach (string file in System.IO.Directory.GetFiles(scripts, "*.cs", System.IO.SearchOption.AllDirectories))
+        {
+            string text = System.IO.File.ReadAllText(file);
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(text, @"\bBlocked\s*=\s*\(?\w+\)?\s*=>[^;]*;"))
+            {
+                asks++;
+                if (m.Value.Contains("??"))
+                {
+                    hidden.Add(System.IO.Path.GetFileName(file));
+                }
+            }
+        }
+        Check(asks >= 4 && hidden.Count == 0, "holding mend source: no kind of session's reason stands behind a ??, which would hide the answer that it can be held (" + asks + " read"
+            + (hidden.Count > 0 ? "; hidden in " + string.Join(", ", hidden) : string.Empty) + ")");
+    }
+
     private static void HoldingMendSourceChecks()
     {
+        HoldingMendBlockedChecks();
         string acquire = ModSource(@"Economy\Holding\HoldingDirector.Acquire.cs"), deals = ModSource(@"Economy\Holding\HoldingDirector.Deals.cs"), board = ModSource(@"Economy\Holding\HoldingDirector.Board.cs");
         string links = ModSource(@"Wiring\Wiring.HoldingLinks.cs"), sessions = ModSource(@"Sessions\SessionRules.cs"), desk = ModSource(@"Sessions\SessionDirector.Desk.cs");
         string pages = ModSource(@"Economy\Holding\HoldingApp.Pages.cs"), kit = ModSource(@"Ui\Ventures\HoldingPages.cs"), live = ModSource(@"Ui\Ventures\HoldingLive.cs"), facts = ModSource(@"Economy\Holding\HoldingDirector.Facts.cs");
