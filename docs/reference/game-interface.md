@@ -3,6 +3,7 @@
 The mod draws no canvas, panel, control or prompt of its own. Everything the player sees is the game's own interface, copied or driven through `Scripts/Core/GameUi`, so the mod looks like part of the game.
 
 Before you build anything on screen, read [`RealLifeOverhaul.Build/docs/game-ui.md`](../../RealLifeOverhaul.Build/docs/game-ui.md): how the game's phone, tables, dialogs and click actions are built, which objects are copied, and what is proven and what inferred. The sections named below (7, 9, 10 and so on) are that file's.
+A part-timer's set hours are written on two of the game's tables with no patch: `Core/HoursShown` runs from the `note` hook of `Core/WageShown` as the scroller binds a row, giving the candidates table's Schedule cell the hours and the schedule picker's row the game's own warning field (`violatedDemandName`, marked `AvailabilityGame.PickerMark`). Nothing is written with the option off or on the RLO interface.
 
 ## The rule
 

@@ -58,7 +58,7 @@ namespace RealLifeOverhaul.Tech
                 row.Set(5, TechText.Mille(p.Morale), p.Morale, p.Morale < 400 ? TableRow.Red : p.Morale < 550 ? TableRow.Yellow : TableRow.Plain);
                 row.Set(6, TechText.Mille(p.Burnout), p.Burnout, p.Burnout >= TalentCatalogue.BurnoutSick ? TableRow.Red : p.Burnout >= 500 ? TableRow.Yellow : TableRow.Plain);
                 row.Set(7, person.Business.Length > 0 ? person.Business : TechText.T("reallife_roles_row_unassigned"));
-                bool waits = p.RaiseAsk > 0 || TalentRules.OfferOpen(p, day) || TalentRules.CanPromote(p, day, year, person.MainPoints);
+                bool waits = TalentRules.Waits(p, day, year, person.MainPoints);
                 Seat seat = SeatOf(person);
                 row.Set(8, State(person, day, year, seat), waits || p.NoticeEnd > 0 || seat != Seat.Fine ? TableRow.Yellow : TableRow.Plain);
                 row.Kind = KindOf(businesses, person.Business);
@@ -96,6 +96,10 @@ namespace RealLifeOverhaul.Tech
             box.Row("reallife_roles_sum_leaving", leaving.ToString());
             box.Row("reallife_roles_sum_morale", people.Count > 0 ? TechText.Mille(morale / people.Count) : "-");
             box.Note(TechText.T("reallife_roles_team_about"));
+            if (waiting > 0)
+            {
+                box.Note(TechText.T("reallife_roles_badge_about"));   // what the number on the phone's app is, and where each is answered
+            }
             WriteRaiseAll(box);
             WriteMoveRoles(box);   // roles changed together (Moves.cs)
             WriteManagers(box);    // the firms' named managers

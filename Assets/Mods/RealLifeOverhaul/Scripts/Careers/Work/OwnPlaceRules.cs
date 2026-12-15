@@ -157,7 +157,7 @@ namespace RealLifeOverhaul.Careers
                 return false;
             }
             Profession p = c.Def;
-            return p != null && !OwnRules.IsTrade(p);
+            return p != null && !OwnRules.IsOnSite(p);
         }
     }
 }

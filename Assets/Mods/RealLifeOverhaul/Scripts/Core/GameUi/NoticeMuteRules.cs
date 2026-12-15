@@ -74,7 +74,8 @@ namespace RealLifeOverhaul.GameUi
             "lic_car_",                  // the test car: the drive is over, or it is not the player's
             "lic_fee_returned",          // a test's fee given back
             "planner_reminder",          // a reminder the player set in the Planner, which has its own switch for them
-            "planner_welcome"            // the Planner's own word, once, that it is on the phone, which opens it
+            "planner_welcome",           // the Planner's own word, once, that it is on the phone, which opens it
+            "firstdays_hint"             // the one hint, once a save, that opens the Guide's page Your first days (it has its own switch, Settings.FirstDaysHints)
         };
 
         /// <summary>A kind's bit in a mask of the kinds switched off.</summary>

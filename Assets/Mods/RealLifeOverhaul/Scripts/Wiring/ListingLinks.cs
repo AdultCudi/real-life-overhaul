@@ -88,6 +88,9 @@ namespace RealLifeOverhaul
             private static readonly List<BuildingRegistration> Businesses = new List<BuildingRegistration>(16);
             private static readonly List<int> FirstDays = new List<int>(16);
             private static readonly List<string> Keys = new List<string>(16);
+            private static readonly List<string> KeyNames = new List<string>(16);   // what the player calls each of Keys' businesses
+            private static double[] _mixTakings = new double[16];                   // the breakdown's scratch: each business's takings, and each kind's costs
+            private static readonly double[] MixKinds = new double[(int)BookKind.Count];
             private static readonly List<int> KeyTrades = new List<int>(16);
 
             // The causes of a reputation move that came from what the press made of the player.
@@ -96,6 +99,7 @@ namespace RealLifeOverhaul
             internal static void Connect()
             {
                 MarketBridges.Books = Statements;
+                MarketBridges.Mix = Mix;
                 MarketBridges.Facts = Facts;
                 MarketBridges.Businesses = Places;
                 MarketBridges.HandOver = HandOver;
@@ -110,6 +114,7 @@ namespace RealLifeOverhaul
             internal static void Disconnect()
             {
                 MarketBridges.Books = null;
+                MarketBridges.Mix = null;
                 MarketBridges.Facts = null;
                 MarketBridges.Businesses = null;
                 MarketBridges.HandOver = null;
@@ -160,13 +165,103 @@ namespace RealLifeOverhaul
                 CompanyBooks.Businesses(Businesses);
                 ExitStockLinks.Remember();
                 Keys.Clear();
+                KeyNames.Clear();
                 for (int i = 0; i < Businesses.Count; i++)
                 {
                     if (Businesses[i] != null && Businesses[i].Address != null && !Apart(Businesses[i]))
                     {
                         Keys.Add(Books.Key(Businesses[i].Address));
+                        KeyNames.Add(NameOf(Businesses[i]));
                     }
                 }
+            }
+
+            private static string NameOf(BuildingRegistration reg)
+            {
+                try
+                {
+                    return ServicesGame.Name(reg) ?? string.Empty;
+                }
+                catch (Exception)
+                {
+                    return string.Empty;
+                }
+            }
+
+            // The one pass over the statements of the player's businesses from one day up to another, which the books the price is made from (Statements) and the company page's
+            // breakdown (Mix) both read, so the two never count different days or businesses. With <mix> it also keeps each business's takings and each kind of cost, in the scratch
+            // above. False when the game has no statements, the days are none, or the player has no business of the company's.
+            private static bool Pass(int from, int to, bool mix, out double revenue, out double profit, out int days)
+            {
+                revenue = profit = 0.0;
+                days = 0;
+                GameInstance save = SaveGameManager.Current;
+                if (save == null || save.financialSummaries == null || to <= from)
+                {
+                    return false;
+                }
+                Mine();
+                if (Keys.Count == 0)
+                {
+                    return false;
+                }
+                if (mix)
+                {
+                    if (_mixTakings.Length < Keys.Count)
+                    {
+                        _mixTakings = new double[Keys.Count];
+                    }
+                    Array.Clear(_mixTakings, 0, _mixTakings.Length);
+                    Array.Clear(MixKinds, 0, MixKinds.Length);
+                }
+                List<FinancialSummary> all = save.financialSummaries;
+                for (int i = all.Count - 1; i >= 0; i--)
+                {
+                    FinancialSummary day = all[i];
+                    if (day == null || day.businessIncomeStatements == null)
+                    {
+                        continue;
+                    }
+                    if (day.dayNumber < from - 7)
+                    {
+                        break;   // the statements are in order of days: none older is wanted
+                    }
+                    if (day.dayNumber < from || day.dayNumber >= to)
+                    {
+                        continue;
+                    }
+                    bool counted = false;
+                    for (int k = 0; k < day.businessIncomeStatements.Count; k++)
+                    {
+                        FinancialSummary.BusinessIncomeStatement s = day.businessIncomeStatements[k];
+                        int at = s != null && s.Address != null ? Keys.IndexOf(Books.Key(s.Address)) : -1;
+                        if (at < 0)
+                        {
+                            continue;
+                        }
+                        revenue += Math.Max(0f, s.TotalSales);
+                        profit += s.TotalProfit;
+                        counted = true;
+                        if (mix)
+                        {
+                            Kinds(s, at);
+                        }
+                    }
+                    days += counted ? 1 : 0;
+                }
+                return true;
+            }
+
+            // One statement's takings and costs by kind, as the game's own statement splits them (FinancialSummaryHelper: the kinds add to takings less profit).
+            private static void Kinds(FinancialSummary.BusinessIncomeStatement s, int at)
+            {
+                _mixTakings[at] += Math.Max(0f, s.TotalSales);
+                MixKinds[(int)BookKind.Stock] += s.TotalResources;
+                MixKinds[(int)BookKind.Wages] += s.SalaryExpenses;
+                MixKinds[(int)BookKind.Rent] += s.RentExpenses;
+                MixKinds[(int)BookKind.Marketing] += s.MarketingExpenses;
+                MixKinds[(int)BookKind.Licences] += s.LicensingFees;
+                MixKinds[(int)BookKind.Losses] += s.Theft;
             }
 
             private static OwnBooks Statements(int from, int to)
@@ -174,46 +269,11 @@ namespace RealLifeOverhaul
                 var b = new OwnBooks();
                 try
                 {
-                    GameInstance save = SaveGameManager.Current;
-                    if (save == null || save.financialSummaries == null || to <= from)
+                    if (!Pass(from, to, false, out double revenue, out double profit, out int days))
                     {
                         return b;
                     }
-                    Mine();
-                    if (Keys.Count == 0)
-                    {
-                        return b;
-                    }
-                    List<FinancialSummary> all = save.financialSummaries;
-                    double revenue = 0.0, profit = 0.0;
-                    for (int i = all.Count - 1; i >= 0; i--)
-                    {
-                        FinancialSummary day = all[i];
-                        if (day == null || day.businessIncomeStatements == null)
-                        {
-                            continue;
-                        }
-                        if (day.dayNumber < from - 7)
-                        {
-                            break;   // the statements are in order of days: none older is wanted
-                        }
-                        if (day.dayNumber < from || day.dayNumber >= to)
-                        {
-                            continue;
-                        }
-                        bool counted = false;
-                        for (int k = 0; k < day.businessIncomeStatements.Count; k++)
-                        {
-                            FinancialSummary.BusinessIncomeStatement s = day.businessIncomeStatements[k];
-                            if (s != null && s.Address != null && Keys.Contains(Books.Key(s.Address)))
-                            {
-                                revenue += Math.Max(0f, s.TotalSales);
-                                profit += s.TotalProfit;
-                                counted = true;
-                            }
-                        }
-                        b.Days += counted ? 1 : 0;
-                    }
+                    b.Days = days;
                     MarketsBuildLinks.ConstructionBooks(Businesses, from, to, ref revenue, ref profit);   // a construction company's works are not in its office's statement
                     b.Revenue = (long)Math.Round(revenue);
                     b.Profit = (long)Math.Round(profit);
@@ -223,6 +283,44 @@ namespace RealLifeOverhaul
                     Fault("ListingLinks.Statements", e);
                 }
                 return b;
+            }
+
+            // The same days by business and by kind of cost (MarketBridges.Mix): the takings of each business, the building works' takings and spending, and what the statements'
+            // costs add up to, which the page shares out under the totals of its own statement lines.
+            private static OwnMix Mix(int from, int to)
+            {
+                try
+                {
+                    if (!Pass(from, to, true, out double revenue, out double profit, out int _))
+                    {
+                        return default;
+                    }
+                    double earned = 0.0, net = 0.0;
+                    MarketsBuildLinks.ConstructionBooks(Businesses, from, to, ref earned, ref net);
+                    var m = new OwnMix
+                    {
+                        Known = true, Keys = Keys.ToArray(), Names = KeyNames.ToArray(), Takings = new long[Keys.Count], Kinds = new long[(int)BookKind.Count],
+                        Works = (long)Math.Round(Math.Max(0.0, earned))
+                    };
+                    m.Sales = m.Works;
+                    for (int i = 0; i < Keys.Count; i++)
+                    {
+                        m.Takings[i] = (long)Math.Round(_mixTakings[i]);
+                        m.Sales += m.Takings[i];
+                    }
+                    for (int i = 0; i < (int)BookKind.Other; i++)
+                    {
+                        m.Kinds[i] = (long)Math.Round(MixKinds[i]);
+                    }
+                    m.Kinds[(int)BookKind.Works] = (long)Math.Round(Math.Max(0.0, earned - net));
+                    m.Costs = Math.Max(0L, (long)Math.Round(revenue + earned - (profit + net)));
+                    return m;
+                }
+                catch (Exception e)
+                {
+                    Fault("ListingLinks.Mix", e);
+                    return default;
+                }
             }
 
             private static ListingFacts Facts()

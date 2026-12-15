@@ -44,9 +44,9 @@ namespace RealLifeOverhaul
                 FlareBridges.PublicStanding = () => LawState.Loaded ? Standing.Public : FlareRules.ReputationStart;
                 FlareBridges.Civic = Civic;
                 FlareBridges.Career = Career;
-                FlareBridges.Graduated = () => Careers.CareersDirector.Instance != null ? Careers.CareersDirector.Instance.GraduatedToday() : null;
-                FlareBridges.Diploma = () => Careers.CareersDirector.Instance != null ? Careers.CareersDirector.Instance.DiplomaToday() : null;
+                Careers.CareersBridges.Finished = Finished;
                 RealLifeOverhaul.Family.FamilyBridges.Wed = Wed;
+                RealLifeOverhaul.Family.FamilyBridges.Moment = Moment;
                 PhotoMode.Saved += PictureSaved;
                 SocialLinks.OutingDone = OutingDone;
                 SocialLinks.OnFlare = OnFlare;
@@ -105,7 +105,9 @@ namespace RealLifeOverhaul
             {
                 FlareBrand.FollowersOf = null;
                 FlareBridges.Reset();
+                Careers.CareersBridges.Finished = null;
                 RealLifeOverhaul.Family.FamilyBridges.Wed = null;
+                RealLifeOverhaul.Family.FamilyBridges.Moment = null;
                 PhotoMode.Saved -= PictureSaved;
                 SocialLinks.OutingDone = null;
                 SocialLinks.OnFlare = null;
@@ -813,6 +815,32 @@ namespace RealLifeOverhaul
                 catch (Exception e)
                 {
                     Fault("FlareLinks.Wed", e);
+                }
+            }
+
+            // The player finished a diploma or a certificate (0) or graduated (1): a moment to post, with its name, the instant it happens.
+            private static void Finished(int kind, string name)
+            {
+                try
+                {
+                    FlareDirector.Instance?.Finished(kind, name);
+                }
+                catch (Exception e)
+                {
+                    Fault("FlareLinks.Finished", e);
+                }
+            }
+
+            // A family event the player lived (0 the partner moved in, 1 a child was born, 2 a child was adopted): a moment to post, with the name.
+            private static void Moment(int kind, string name)
+            {
+                try
+                {
+                    FlareDirector.Instance?.Happened(kind == 0 ? FlareSource.MovedIn : FlareSource.Parent, -1, null, name, kind == 2 ? 1 : 0);
+                }
+                catch (Exception e)
+                {
+                    Fault("FlareLinks.Moment", e);
                 }
             }
 

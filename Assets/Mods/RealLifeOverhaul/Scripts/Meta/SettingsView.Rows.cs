@@ -277,9 +277,10 @@ namespace RealLifeOverhaul.Meta
                 SetText(slot.Row.Name, OptionsLayout.AppLabel(line));
                 string aside = line.Kind == LineKind.Option ? OptionsLayout.AppAside(line) : null;
                 string blocker = line.Kind == LineKind.Option && aside == null ? OptionsLayout.AppBlocker(line) : null;
+                string offBy = line.Kind == LineKind.Option && aside == null && blocker == null ? OptionsLayout.AppMustBeOff(line) : null;
                 FillControl(slot);
-                SetNote(slot.Row, Describe(slot, aside, blocker));
-                slot.Row.SetUsable(aside == null && blocker == null);
+                SetNote(slot.Row, Describe(slot, aside, blocker, offBy));
+                slot.Row.SetUsable(aside == null && blocker == null && offBy == null);
             }
             finally
             {
@@ -326,7 +327,7 @@ namespace RealLifeOverhaul.Meta
 
         // The short description under a row's name: the option's own sentence, then what keeps it from working, when it takes
         // effect and its default when it is not at it; a preset's sentence and how far the choices are from it; who else uses a key.
-        private string Describe(Slot slot, string aside, string blocker)
+        private string Describe(Slot slot, string aside, string blocker, string offBy)
         {
             SettingsLine line = slot.Line;
             _note.Length = 0;
@@ -341,6 +342,10 @@ namespace RealLifeOverhaul.Meta
                     else if (blocker != null)
                     {
                         Add(T("reallife_set_box_needs_line", "option", OptionsLayout.AppLabelOf(blocker)), WarnHex);
+                    }
+                    else if (offBy != null)
+                    {
+                        Add(T("reallife_set_box_needs_off_line", "option", OptionsLayout.AppLabelOf(offBy)), WarnHex);
                     }
                     if (OptionsLayout.AppNeedsReload(line))
                     {
@@ -437,7 +442,7 @@ namespace RealLifeOverhaul.Meta
             try
             {
                 SetText(slot.Row.Value, OptionsLayout.AppValueText(slot.Line, OptionsLayout.AppValue(slot.Line)));
-                SetNote(slot.Row, Describe(slot, null, null));
+                SetNote(slot.Row, Describe(slot, null, null, null));
             }
             finally
             {
@@ -543,7 +548,7 @@ namespace RealLifeOverhaul.Meta
                 if (slot.Kind == ControlKind.Key && slot.Line != null && OptionsLayout.AppKeyAction(slot.Line) == (int)action)
                 {
                     SetText(slot.Row.Caption, waiting ? "reallife_keys_press".GetLocalization() : Keys.Label(action));
-                    SetNote(slot.Row, waiting ? null : Describe(slot, null, null));
+                    SetNote(slot.Row, waiting ? null : Describe(slot, null, null, null));
                 }
             }
         }

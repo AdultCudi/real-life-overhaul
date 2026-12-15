@@ -88,6 +88,11 @@ namespace RealLifeOverhaul.Meta
                     {
                         text.Append(" needs ").Append(string.Join(", ", needs));
                     }
+                    string[] off = OptionsPlan.NeedsOffOf(row.Id);
+                    if (off.Length > 0)
+                    {
+                        text.Append(" needs off ").Append(string.Join(", ", off));
+                    }
                 }
                 text.Append('\n');
             }

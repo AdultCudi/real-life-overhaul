@@ -19,7 +19,7 @@ namespace RealLifeOverhaul
         /// </summary>
         public static class ExitLinks
         {
-            public const string OfferId = "tech_exit_offer", RoadId = "tech_exit_road";
+            public const string OfferId = "tech_exit_offer", RoadId = "tech_exit_road", ReviewId = "tech_exit_review";
             private const string Mod = "reallife", D = Mod + "_tech_desk_exit_";   // the keys' start, written so the source holds no key prefix as a literal
             private const int BanksMost = 3;
             private static readonly string[] Listers = { "Software", "Hardware", "Telecoms", "Media" };
@@ -298,11 +298,13 @@ namespace RealLifeOverhaul
                     {
                         SessionRegistry.Add(Offer());
                         SessionRegistry.Add(Road());
+                        SessionRegistry.Add(Review());
                     }
                     else
                     {
                         SessionRegistry.Remove(OfferId);
                         SessionRegistry.Remove(RoadId);
+                        SessionRegistry.Remove(ReviewId);
                     }
                 }
                 catch (Exception e)
@@ -349,6 +351,18 @@ namespace RealLifeOverhaul
                 return def;
             }
 
+            /// <summary>The lawyer's reading of the offer standing for the firm: one step of three matters, twenty minutes each, no money (TechDirector.ExitReview).</summary>
+            internal static SessionDef Review()
+            {
+                SessionDef def = Make(ReviewId, "review", new[]
+                {
+                    Step("review_step", C("read_title", SaleReviewRules.Minutes), C("read_sign", SaleReviewRules.Minutes), C("read_leave", SaleReviewRules.Minutes))
+                }, SaleReviewRules.Minutes);
+                def.Blocked = ask => Blocked(ask, 2);
+                def.Apply = (ask, choices) => Read(ask, choices != null && choices.Length > 0 ? choices[0] : 0);
+                return def;
+            }
+
             private static string Blocked(SessionAsk ask, int which)
             {
                 try
@@ -361,6 +375,17 @@ namespace RealLifeOverhaul
                     Fault("ExitLinks.Blocked", e);
                     return D + "why_none";
                 }
+            }
+
+            private static SessionOutcome Read(SessionAsk ask, int topic)
+            {
+                TechDirector tech = TechDirector.Instance;
+                if (tech == null)
+                {
+                    return new SessionOutcome { Done = false, Key = D + "why_none" };
+                }
+                bool done = tech.ExitReview(ask.Place, ask.Name, topic, out string key, out string[] pairs);
+                return new SessionOutcome { Done = done, Key = key, Pairs = pairs };
             }
 
             private static SessionOutcome Apply(SessionAsk ask, int choice, int which)

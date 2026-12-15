@@ -64,6 +64,12 @@ namespace RealLifeOverhaul
             return false;
         }
 
+        /// <summary>
+        /// Whether words written by the model fit a gap of this many days: ones of a long time apart do not for a gap of under a week
+        /// (<see cref="GreetWeekDays"/>), the model never being told the days. Used on a call's reply to what the player typed.
+        /// </summary>
+        public static bool WordsFit(int apartDays, string text) => apartDays >= GreetWeekDays || !SpeaksOfTimeApart(text);
+
         private static readonly string[] TimeApart =
         {
             "too long", "so long", "been a while", "been ages", "in ages", "for ages", "in forever", "for forever", "long time", "been so long", "a while since",

@@ -336,6 +336,11 @@ namespace RealLifeOverhaul.Ui
                 BuildNews();
                 return;
             }
+            FirstDaysGame.PageRead(topic.Id);   // a step of "Your first days"
+            if (topic.Id == "firstdays")
+            {
+                _body[_pageAt] = null;   // its ticks are as they are now, not as the search first read them
+            }
             _page.Title = topic.Title ?? T(topic.TitleKey);
             _page.Blocks = UiReaderRules.Parse(BodyOf(_pageAt));
             _page.Picture = IconOf(topic);

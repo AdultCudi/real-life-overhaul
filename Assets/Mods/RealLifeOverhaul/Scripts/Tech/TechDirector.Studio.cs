@@ -442,6 +442,17 @@ namespace RealLifeOverhaul.Tech
                         g.Spent += extra;
                     }
                 }
+                if (g.Building && g.Outsourced > 0)
+                {
+                    // the vendors' share of the day's progress, paid at the studio's own point cost and the premium: the game costs about its budget (StudioRules.OutsourceDay)
+                    long vend = StudioRules.OutsourceDay(g, built);
+                    if (vend > 0)
+                    {
+                        FirmsGame.Cost(vend * level / 1000, StudioGame.OutsourceKey, firm.Reg, file.Name, dated);
+                        g.Spent += vend;
+                        g.OutsourcedPaid += vend;
+                    }
+                }
                 rndPoints += built;
                 long campaign = StudioRules.HypeDay(g, day, StudioRules.LaunchIn(g, day, StudioPace.Points(points * share / 1000, pace)));
                 marketing += campaign;
