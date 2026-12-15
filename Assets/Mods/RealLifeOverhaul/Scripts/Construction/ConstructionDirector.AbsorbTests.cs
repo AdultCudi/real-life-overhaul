@@ -292,13 +292,13 @@ namespace RealLifeOverhaul.Construction
             }
             int day = ConstructionGame.Day, site = p.SiteId, before = _state.Firm.Finished, lateBefore = _state.Firm.Late;
             long price = p.ContractorPrice;
+            p.DueDay = day - late;   // its day gone by before the works: the firm is late, also when a small site hands itself over with its last inspection
             for (int k = 0; k < (int)Inspection.Count; k++)
             {
                 AdvanceSiteNow(site);
                 HiredStage(p, (WorkStage)Math.Min(k + 1, (int)WorkStage.Envelope));
                 Passed(p, k, true, day);
             }
-            p.DueDay = day - late;   // its day gone by: the firm is late
             if (!FinishSite(site) && p.Stage == ProjectStage.Building)
             {
                 Handover(p, day);
