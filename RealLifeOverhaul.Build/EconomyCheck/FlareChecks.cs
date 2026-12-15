@@ -40,6 +40,7 @@ internal static partial class Program
         FlarePlayChecks();
         FlarePeopleChecks();   // Flare's people: a fresh city's first morning and day 5, Stories, Who to follow, Explore, the cost of a day, a save from before growing (FlarePeopleChecks.cs)
         FlareAuditChecks();   // the audit fix: presses, notices, tiers, hires and the city, the day's work, the words and ages, the pad's order (FlareAuditChecks.cs, FlareRoundChecks.cs, FlareOrderChecks.cs)
+        FlareLifeChecks();   // the moments of life, the second round: the game's diplomas, moving in, a child, the friends' milestones (FlareLifeChecks.cs)
     }
 
     private static List<FlarePerson> FlarePeople()
@@ -63,7 +64,7 @@ internal static partial class Program
         FlareFile f = FlareRules.Open(7, 10, 3, 55);
         Check(f.Followers == 3 + FlareRules.StartExtra && f.Reputation == 55 && f.StartDay == 10 && f.History[0] == f.Followers && f.Tier == FlareTier.Newcomer,
             "Flare: a new account has the people met and a few dozen more (" + f.Followers + ")");
-        Check(FlareRules.SourceQuality.Length == (int)FlareSource.Diploma + 1, "Flare: a quality for every source");
+        Check(FlareRules.SourceQuality.Length == (int)FlareSource.Parent + 1, "Flare: a quality for every source");
         Check((int)FlareSource.Arrested == 10 && (int)FlareSource.Life == 11 && (int)FlareTone.Cheeky == 3 && (int)FlareAuthor.Friend == 1, "Flare: the kinds keep their numbers (they are in saves)");
     }
 
@@ -93,7 +94,7 @@ internal static partial class Program
         Check(FlareRules.OwnCarBuy(-25000f, false) && !FlareRules.OwnCarBuy(-25000f, true) && !FlareRules.OwnCarBuy(18000f, false) && !FlareRules.OwnCarBuy(0f, false),
             "Flare: a car is the player's own when the money went out and no business was billed, not a dealership's stock buy, trade-in or refund");
         bool plain = true;
-        for (int s = 1; s <= (int)FlareSource.Diploma; s++)
+        for (int s = 1; s <= (int)FlareSource.Parent; s++)
         {
             FlareSource source = (FlareSource)s;
             plain &= FlareRules.DefaultTone(source) == (source == FlareSource.Reply || source == FlareSource.Report ? FlareTone.Honest : FlareRules.BestTone(source));

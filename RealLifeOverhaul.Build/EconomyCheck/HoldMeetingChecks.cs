@@ -455,7 +455,8 @@ internal static partial class Program
                     unfilled.Add(kv.Key + " {" + name + "}");
                 }
             }
-            bool plain = Regex.IsMatch(kv.Key, @"(_title|_about|_trade|_step\d?|_cta|_mark|_enabled|_button_[a-z]+|studio_session_[a-z_]+|flare_session_(off|held)|_why_[a-z_]+)$")
+            // The lawyer's reading of a sale offer (SaleReviewText) is written by the code around its firm and its reading: its "_title" is a line with placeholders it fills, not a panel title.
+            bool plain = !kv.Key.Contains("_exit_review_done_") && Regex.IsMatch(kv.Key, @"(_title|_about|_trade|_step\d?|_cta|_mark|_enabled|_button_[a-z]+|studio_session_[a-z_]+|flare_session_(off|held)|_why_[a-z_]+)$")
                          || (kv.Key.StartsWith("reallife_session_meeting_", StringComparison.Ordinal) && !kv.Key.Contains("_done_"))
                          || (en.ContainsKey(kv.Key + "_trade"));   // a choice's name sits beside its trade
             if (plain && kv.Value.Contains("{"))

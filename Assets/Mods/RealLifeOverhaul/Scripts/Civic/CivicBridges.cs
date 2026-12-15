@@ -195,13 +195,14 @@ namespace RealLifeOverhaul
         }
 
         /// <summary>Crimes and accidents other features have told civic life about since it last looked: only counted while civic
-        /// life runs on a loaded save, and zeroed where a city starts and ends, so none carries into another save.</summary>
+        /// life and its elections run on a loaded save (the government's day is what folds them into the heat), zeroed while elections are off,
+        /// and where a city starts and ends, so none carries into another save or lands as a lump when elections come on.</summary>
         internal static int Crimes, Accidents;
 
         public static void NoteCrime()
         {
             CivicDirector director = CivicDirector.Instance;
-            if (director != null && director.Running)
+            if (director != null && director.Counting)
             {
                 Crimes++;
             }
@@ -210,7 +211,7 @@ namespace RealLifeOverhaul
         public static void NoteAccident()
         {
             CivicDirector director = CivicDirector.Instance;
-            if (director != null && director.Running)
+            if (director != null && director.Counting)
             {
                 Accidents++;
             }

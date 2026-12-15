@@ -133,6 +133,8 @@ namespace RealLifeOverhaul.Family
         public static Func<DialogEntry> LoveTalk;
         /// <summary>The player got engaged (false) or married (true) to the partner, by name; told once as it happens, for Flare's moments.</summary>
         public static Action<bool, string> Wed;
+        /// <summary>A family event the player lived: 0 the partner moved in, 1 a child was born, 2 a child was adopted; the name. Told once as it happens, for Flare's moments.</summary>
+        public static Action<int, string> Moment;
 
         public static void Reset()
         {
@@ -145,6 +147,7 @@ namespace RealLifeOverhaul.Family
             WillLine = null;
             LoveTalk = null;
             Wed = null;
+            Moment = null;
         }
     }
 

@@ -74,7 +74,9 @@ namespace RealLifeOverhaul.Ui
             });
 
             var more = new System.Collections.Generic.List<FigureRow>(10);
-            MarketFigures.Rows(state, k, state.Env, state.Day, k.Own != null && MarketBots.Mine(state, k), more);   // the segment, why it moved, the player's own statements
+            bool mine = k.Own != null && MarketBots.Mine(state, k);
+            MarketDirector.BooksOf(state, mine, out OwnMix booksNow, out OwnMix booksLast);
+            MarketFigures.Rows(state, k, state.Env, state.Day, mine, more, booksNow, booksLast);   // the segment, why it moved, the player's own statements and their breakdown
             for (int i = 0; i < more.Count; i++)
             {
                 right.Add(Row(words(more[i].Key, more[i].English), more[i].Value));

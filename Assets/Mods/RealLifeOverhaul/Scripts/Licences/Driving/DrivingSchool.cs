@@ -333,7 +333,6 @@ namespace RealLifeOverhaul
         private const string SchoolType = "ba:businesstype_school";
         internal const int Steps = 4;            // places tried along each side of the door, the first at Aside and each next this far on
         internal const float StepAlong = 1.2f;   // metres
-        internal const int Retries = 5;          // later passes over the schools that got no board: a street's tree, lights or a stall may stand where it was wanted at the load
 
         private readonly Transform _parent;
         private readonly IModLogger _logger;
@@ -344,7 +343,9 @@ namespace RealLifeOverhaul
         private readonly List<CityBuildingController> _buildings = new List<CityBuildingController>(Most);
         private readonly List<CityBuildingController> _missed = new List<CityBuildingController>(Most);   // schools no place was found at, tried again by Again
         private int _next;
-        private int _again;
+        private int _again;             // quick asks made with the player near (SchoolRetryRules.QuickLooks of them)
+        private float _retryAt;          // when the next slow ask may be made (unscaled seconds)
+        private bool _warned;
         private bool _searched;
         private bool _failed;
 
@@ -404,9 +405,9 @@ namespace RealLifeOverhaul
                 {
                     Search();
                 }
-                else if (_missed.Count > 0 && _again < Retries && _fronts.Count < Most)
+                else if (_missed.Count > 0 && _fronts.Count < Most)
                 {
-                    Again();
+                    Retry(player);
                 }
                 int at = -1;
                 for (int i = 0; i < _fronts.Count && at < 0; i++)
@@ -449,6 +450,8 @@ namespace RealLifeOverhaul
             _missed.Clear();
             _next = 0;       // searched afresh at the next Tick: Reset data stops the feature but the session goes on
             _again = 0;
+            _retryAt = 0f;
+            _warned = false;
             _searched = false;
             At = -1;
         }
@@ -481,29 +484,68 @@ namespace RealLifeOverhaul
             }
         }
 
-        // A second look, once a second, at each school that got no board: the pavement is asked afresh (a stall, a tree or a string of
-        // lights the game puts out for a season may have stood there, or a ray of the first look may have missed), up to Retries times.
-        private void Again()
+        // Once a second while a school has no board: asked again, never given up, but only while the player is within reach of it. What
+        // kept the board off (a car parked at the door, people on the pavement, a street not yet streamed in) is real only near the player,
+        // and is gone in a while; so the first few asks come at each tick, the rest every RetryEvery seconds (the job boards' rule).
+        private void Retry(Vector3 player)
         {
-            _again++;
+            bool near = false;
+            for (int i = 0; i < _missed.Count && !near; i++)
+            {
+                near = Near(_missed[i], player);
+            }
+            float now = Time.unscaledTime;
+            if (!SchoolRetryRules.Due(_missed.Count, _fronts.Count, Most, near, _again, now, _retryAt))
+            {
+                return;
+            }
+            _again = SchoolRetryRules.Counted(_again, near);
+            _retryAt = now + SchoolRetryRules.RetryEvery;
+            Again(player);
+        }
+
+        private static bool Near(CityBuildingController building, Vector3 player)
+        {
+            return JobSpots.DoorOf(building, out Vector3 door) && SchoolRetryRules.Near(JobSpots.Flat(door, player));
+        }
+
+        // A fresh look at each school that got no board and is near the player: the pavement is asked afresh (a stall, a tree or a string
+        // of lights the game puts out for a season may have stood there, a vehicle or a passer-by may have moved on, or a ray of the first
+        // look may have missed).
+        private void Again(Vector3 player)
+        {
             for (int i = _missed.Count - 1; i >= 0 && _fronts.Count < Most; i--)
             {
-                if (_missed[i] == null || Place(_missed[i]))
+                if (_missed[i] == null)
                 {
                     _missed.RemoveAt(i);
                 }
+                else if (Near(_missed[i], player) && Place(_missed[i]))
+                {
+                    _missed.RemoveAt(i);
+                    _logger?.Info("Licences: the driving school board at " + _addresses[_addresses.Count - 1] + " is up, put there on a later look.");
+                }
             }
-            if (_again >= Retries && _missed.Count > 0)
+            if (_again >= SchoolRetryRules.QuickLooks && _missed.Count > 0 && !_warned)
             {
-                _logger?.Warn("Licences: " + _missed.Count + " school building(s) have no board or desk this session: no clear place by the door in " + (Retries + 1) + " looks.");
+                _warned = true;
+                _logger?.Warn("Licences: " + _missed.Count + " school building(s) have no board or desk yet: no clear place by the door in "
+                              + (SchoolRetryRules.QuickLooks + 1) + " looks; asked again every " + SchoolRetryRules.RetryEvery + " s while the player is near.");
             }
+        }
+
+        // Where the school's door is stood in front of: the pavement there out of any vehicle, else the pavement by the door itself, since a
+        // car or scooter parked at the door must not keep off a board that stands 4 m or more along the wall.
+        private static bool DoorFront(CityBuildingController building, out Vector3 front)
+        {
+            return JobSpots.Front(building, out front) || (JobSpots.DoorOf(building, out Vector3 door) && StreetSpots.OnPavement(door, 6f, out front));
         }
 
         // On the pavement to one side of the school's door, a step out from the wall, where nothing else stands; a place further along
         // the wall when the nearest is taken. True when a board stands.
         private bool Place(CityBuildingController building)
         {
-            if (!JobSpots.Front(building, out Vector3 front) || !CitySpots.Along(front, out Vector3 along))
+            if (!DoorFront(building, out Vector3 front) || !CitySpots.Along(front, out Vector3 along))
             {
                 return false;
             }

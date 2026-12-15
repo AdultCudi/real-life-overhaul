@@ -385,7 +385,7 @@ namespace RealLifeOverhaul.Careers
                 return null;
             }
             int pick = TechRandom.Range(StudySeed, 8703, day, salt, 0, _employers.Count - 1);
-            if (OwnRules.IsTrade(p))   // a trade is worked at the client's building: the one picked is a place the player can walk to, else none is offered
+            if (OwnRules.IsOnSite(p))   // on-site work is done at the client's building: the one picked is a place the player can walk to, else none is offered
             {
                 pick = OwnPlaceRules.ClientPick(pick, _employers.Count, n => WorkGame.Reachable(_employers[n].Street, _employers[n].Number));
                 if (pick < 0)
@@ -395,7 +395,7 @@ namespace RealLifeOverhaul.Careers
             }
             EmployerRef client = _employers[pick];
             int hours = OwnRules.HoursOf[TechRandom.Range(StudySeed, 8704, day, salt, 0, OwnRules.HoursOf.Length - 1)];
-            bool office = OwnOffice(p) != null;
+            bool office = !OwnRules.IsOnSite(p) && OwnOffice(p) != null;   // (work at the client's building is done at no office of the player's: no office premium)
             var c2 = new Contract
             {
                 Id = w.Next(), Prof = prof, Rank = rank, Client = client.Name, Street = client.Street, Number = client.Number, Hours = hours,
@@ -493,7 +493,7 @@ namespace RealLifeOverhaul.Careers
                 return "reallife_own_why_no_contract";
             }
             Profession p = c.Def;
-            bool trade = OwnRules.IsTrade(p);
+            bool trade = OwnRules.IsOnSite(p);
             if (trade)
             {
                 var post = new Opening { Prof = p.Id, Street = c.Street, Number = c.Number };

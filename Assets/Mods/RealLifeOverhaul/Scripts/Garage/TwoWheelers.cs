@@ -120,6 +120,7 @@ namespace RealLifeOverhaul
                 _selected = selected;
                 if (_riding != null)
                 {
+                    Settle(_riding);   // before the exit's hold keeps it where it is
                     _riding.Dismounted();
                     Unpin(_riding, gm, "left");   // every way off (the game's own, a fall, the dock's return) comes through here
                 }
@@ -189,6 +190,39 @@ namespace RealLifeOverhaul
             Physics.SyncTransforms();
             scooter.SavePosition();
             scooter.UpdateNavMeshTargets();
+        }
+
+        // A bike got off (a fall, a jump, any way off) is put down on the ground, upright, heading kept, before it is held: else it stays where it was.
+        private static void Settle(BikeMount mount)
+        {
+            try
+            {
+                ScooterController scooter = mount.Scooter;
+                if (scooter == null || mount.Record == null || GarageState.Bike(mount.Record.Id) != mount.Record || !GoingPublic.MineVehicle(scooter))
+                {
+                    return;
+                }
+                Vector3 at = mount.transform.position;
+                if (!BikePlaces.StandHeight(at, out float ground, out _))
+                {
+                    return;
+                }
+                float tilt = Vector3.Angle(mount.transform.up, Vector3.up);
+                if (BikeRules.AtRest(at.y - ground, tilt))
+                {
+                    return;
+                }
+                Vector3 spot = new Vector3(at.x, ground + 0.02f, at.z);
+                float heading = Quaternion.LookRotation(Vector3.ProjectOnPlane(mount.transform.forward, Vector3.up).sqrMagnitude > 0.01f
+                    ? Vector3.ProjectOnPlane(mount.transform.forward, Vector3.up) : Vector3.forward).eulerAngles.y;
+                Place(scooter, spot, Quaternion.Euler(0f, heading, 0f));
+                Logger?.Info("Two-wheelers: got off at " + (at.y - ground).ToString("F2", CultureInfo.InvariantCulture) + " m over the ground, tilted "
+                             + tilt.ToString("F0", CultureInfo.InvariantCulture) + " degrees; put down on the ground.");
+            }
+            catch (Exception e)
+            {
+                Logger?.Warn("Two-wheelers: the bike could not be put down. " + e.Message);
+            }
         }
 
         // As high as it stood over the ground (at rest it does not settle), or just off it if it was lying down.

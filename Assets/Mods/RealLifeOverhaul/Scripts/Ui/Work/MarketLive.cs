@@ -22,7 +22,7 @@ namespace RealLifeOverhaul.Ui
         // the actions of this app, from 100 (the screen's own are 1 to 3)
         private const int Buy = 100, Haggle = 101, Accept = 102, Counter = 103, Decline = 104, Unlist = 105, Book = 106, Cancel = 107, Send = 108,
             List = 109, FixHome = 110, CleanHome = 111, ToShop = 112, CancelPlan = 113, WayItem = 114, BuyDeliver = 120, WayListing = 121,
-                MakeOffer = 122, Reprice = 123, SendHelper = 124, OpenSeller = 125;
+                MakeOffer = 122, Reprice = 123, SendHelper = 124, OpenSeller = 125, WayGig = 126;
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         private int _local, _wanted = -1, _readGeneration = -1;
         private WorkApp _app = new WorkApp();
@@ -814,7 +814,7 @@ namespace RealLifeOverhaul.Ui
                     : g.Stage == GigStage.Loaded ? HustleText.T("reallife_hustle_state_loaded") : HustleText.T("reallife_hustle_state_asked");
                 UiRole tone = g.Stage == GigStage.Offered ? UiRole.Accent : UiRole.Ok;
                 string when = FinanceText.Day(g.From / 24) + " " + HustleText.Clock(g.From);
-                var r = new WorkRow { Id = g.Id, Person = g.Client, Name = g.Client, Sub = HustleText.Place(g.Street, g.Number), Ring = UiRole.Ok,
+                var r = new WorkRow { Id = g.Id, Person = g.Client, Name = g.Client, Sub = HustleText.Place(HustleRules.Where(g).Street, HustleRules.Where(g).Number), Ring = UiRole.Ok,
                     Cells = new[] { null, HustleText.Gig(g.Kind), when, HustleText.Money(g.Pay), state }, Status = state, Tone = tone,
                         Tones = new[] { UiRole.None, UiRole.None, UiRole.None, UiRole.None, tone } };
                 r.Figures.Add(new KeyValuePair<string, string>(w.T("reallife_work_col_pay", "Pay"), HustleText.Money(g.Pay)));
@@ -851,6 +851,10 @@ namespace RealLifeOverhaul.Ui
                 if (g.Stage == GigStage.Offered || g.Stage == GigStage.Booked)
                 {
                     r.Acts.Add(Act(Send, g.Id, w.T("reallife_hustle_button_helper", "Send a helper"), UiButtonKind.Secondary, UiIcon.People));
+                }
+                if (HustleRules.CanShowWay(g))
+                {
+                    r.Acts.Add(Act(WayGig, g.Id, w.T("reallife_hustle_button_map", "Show on map"), UiButtonKind.Secondary, UiIcon.Locate, true));
                 }
                 if (g.Stage == GigStage.Booked)
                 {
@@ -1022,6 +1026,17 @@ namespace RealLifeOverhaul.Ui
                         return false;
                     }
                     d.ShowWay(way.Street, way.Number);
+                    return true;
+                }
+                case WayGig:
+                {
+                    Gig wg = s.GigOf(act.Arg);
+                    if (wg == null || !HustleRules.CanShowWay(wg))
+                    {
+                        return false;
+                    }
+                    HustlePlace at = HustleRules.Where(wg);
+                    d.ShowWay(at.Street, at.Number);
                     return true;
                 }
                 case Send:

@@ -153,6 +153,22 @@ namespace RealLifeOverhaul.Flare
             return before >= 0 && key >= 0 && key / 100 == before / 100 && key % 100 > before % 100;
         }
 
+        /// <summary>
+        /// The game's own diplomas finished now (a mask, bit 1 &lt;&lt; DiplomaName) against the bits seen: the bits that are new, which are then seen. An account that has
+        /// not read them yet (-1: new, or from before this) takes what is done as known and has no news; a bit that is lost is not seen again.
+        /// </summary>
+        public static int DiplomasNew(FlareFile f, int mask)
+        {
+            if (f.DiplomaSeen < 0)
+            {
+                f.DiplomaSeen = mask & 0xFF;
+                return 0;
+            }
+            int fresh = mask & ~f.DiplomaSeen & 0xFF;
+            f.DiplomaSeen |= mask & 0xFF;
+            return fresh;
+        }
+
         /// <summary>A job now against the last seen (employer * 100 + rank, -1 out of work, -2 not known yet): true if the player took up a different job, or one after none.</summary>
         public static bool NewJob(int before, int key)
         {
@@ -242,7 +258,7 @@ namespace RealLifeOverhaul.Flare
                     int chance = (p.Taste & FlareTaste.Flaky) != 0 ? FlakyPostChance : FriendPostChance;
                     if (Roll(f.Seed, day, 300 + p.Index) < chance)
                     {
-                        FriendPost(f, p, day);
+                        FriendPost(f, p, day, false);
                         r.FriendPosts++;
                     }
                 }
@@ -267,12 +283,19 @@ namespace RealLifeOverhaul.Flare
         }
 
         /// <summary>The topics a friend's own post can be about (FlareText words them).</summary>
-        public enum LifeTopic { Work = 0, District = 1, Sport = 2, Food = 3, Night = 4, Shops = 5, Plain = 6 }
+        public enum LifeTopic { Work = 0, District = 1, Sport = 2, Food = 3, Night = 4, Shops = 5, Plain = 6, Milestone = 7 }
 
         public const int LifeVariants = 2;
 
-        // A friend posts something of their own: a topic by what they like, a variant by the day.
-        private static void FriendPost(FlareFile f, in FlarePerson p, int day)
+        /// <summary>A friend's own milestone post now, whatever the roll (the test tool's): a new job, a car, a course or a flat, by the account's own seed.</summary>
+        public static void FriendMilestone(FlareFile f, in FlarePerson p, int day)
+        {
+            FriendPost(f, p, day, true);
+        }
+
+        // A friend posts something of their own: a topic by what they like, a variant by the day. Now and then (MilestoneChance, on rolls of its
+        // own, so the topic of the other posts is the one it always was) the post is a milestone: which one is the account's seed and the day.
+        private static void FriendPost(FlareFile f, in FlarePerson p, int day, bool milestone)
         {
             int roll = Roll(f.Seed, day, 400 + p.Index);
             LifeTopic topic = roll < 250 ? LifeTopic.Work : roll < 450 ? LifeTopic.District : LifeTopic.Plain;
@@ -281,11 +304,17 @@ namespace RealLifeOverhaul.Flare
                 topic = (p.Taste & FlareTaste.Sport) != 0 ? LifeTopic.Sport : (p.Taste & FlareTaste.Food) != 0 ? LifeTopic.Food
                     : (p.Taste & FlareTaste.Night) != 0 ? LifeTopic.Night : (p.Taste & FlareTaste.Shops) != 0 ? LifeTopic.Shops : LifeTopic.Plain;
             }
+            int variant = roll % LifeVariants;
+            if (milestone || Roll(f.Seed, day, 640 + p.Index) < MilestoneChance)
+            {
+                topic = LifeTopic.Milestone;
+                variant = Roll(f.Seed, day, 680 + p.Index) % MilestoneKinds;
+            }
             int id = f.NextId++;
             int reach = 40 + Roll(f.Seed, id, 5) / 4;
             f.Posts.Add(new FlarePost
             {
-                Id = id, Day = day, Hour = 9 + roll % 12, Author = FlareAuthor.Friend, Who = p.Index, Source = FlareSource.Life, Arg = (int)topic * 10 + roll % LifeVariants,
+                Id = id, Day = day, Hour = 9 + roll % 12, Author = FlareAuthor.Friend, Who = p.Index, Source = FlareSource.Life, Arg = (int)topic * 10 + variant,
                 Seed = Roll(f.Seed, id, 17) * 1000 + Roll(f.Seed, id, 29), Reach = reach, Likes = reach / 6, Replies = reach / 40
             });
         }
