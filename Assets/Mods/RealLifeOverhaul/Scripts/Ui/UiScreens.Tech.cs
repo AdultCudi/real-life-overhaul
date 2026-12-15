@@ -73,7 +73,7 @@ namespace RealLifeOverhaul.Ui
                 "reallife_tech_contract_ask", "reallife_tech_contract_ask_got", "reallife_tech_contract_ask_managed", "reallife_tech_contract_ask_managed_got",
                 "reallife_tech_contracts_about", "reallife_tech_contracts_title", "reallife_tech_firm_focus", "reallife_tech_firm_registered",
                 "reallife_tech_firm_unregistered", "reallife_tech_mkt_product_build", "reallife_tech_mkt_product_quality", "reallife_tech_needs_app",
-                "reallife_tech_needs_game", "reallife_tech_needs_licence", "reallife_tech_needs_model", "reallife_tech_needs_saas", "reallife_tech_new_full_all",
+                "reallife_tech_needs_game", "reallife_tech_needs_licence", "reallife_tech_needs_model", "reallife_tech_needs_saas",
                 "reallife_tech_new_full_firm", "reallife_tech_new_niche_made", "reallife_tech_mkt_product_niche_off",
                 "reallife_tech_mkt_product_points", "reallife_tech_mkt_product_points_none", "reallife_tech_mkt_product_former",
                 "reallife_tech_new_segment_model", "reallife_tech_segment_means_consumer", "reallife_tech_segment_means_business", "reallife_tech_segment_means_enterprise",

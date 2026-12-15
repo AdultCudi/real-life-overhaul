@@ -467,8 +467,8 @@ namespace RealLifeOverhaul.Ui
                     int room = FirmsRules.Room(_f, place, _d.SectorOn);
                     _m.Next = room == FirmsRules.RoomYes ? TechText.Fill("reallife_tech_products_room", "firm", FirmsRules.LiveCount(_f, place).ToString(Inv), "firm_most",
                         ProductsPerFirm.ToString(Inv),
-                        "all", FirmsRules.LiveCount(_f, null).ToString(Inv), "all_most", ProductsMost.ToString(Inv))
-                        : TechText.T(room == FirmsRules.RoomFirmFull ? "reallife_tech_new_full_firm" : "reallife_tech_new_full_all");
+                        "all", FirmsRules.LiveCount(_f, null).ToString(Inv))
+                        : TechText.T("reallife_tech_new_full_firm");
                     _m.Actions = new[] { Button(TechText.T("reallife_tech_button_new_product"), UiButtonKind.Primary, UiAction.Alt, Go(v => v.Open("newprod:" + place)), room != FirmsRules.RoomYes) };
                 }
                 else
@@ -478,8 +478,6 @@ namespace RealLifeOverhaul.Ui
             }
 
             private int ProductsPerFirm => _d.SectorOn ? SectorCatalogue.ProductsPerFirm : FirmsCatalogue.ProductsPerFirm;
-
-            private int ProductsMost => _d.SectorOn ? SectorCatalogue.ProductsMost : FirmsCatalogue.ProductsMost;
 
             private void Team()
             {

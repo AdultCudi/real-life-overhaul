@@ -97,9 +97,13 @@ Only the player's own firms, products and professionals are touched. Every roll 
 
 A firm's page (the Tech app and the RLO interface draw the same sections, `SectorViews.Team`) puts a line under each team line saying what the role can give and how many people it takes (`TeamNeedRules`, game-free). Every figure a team gives grows by a curve that never quite reaches its top, so there is no head count for exactly 100%: the line gives the people for half and for nine tenths of the most, how many more than you have that is, and what one more person adds now. Support and testers have ceilings and are exact; builders have none and say what each adds. The way up (`TechPathViews`) explains each of its seven steps, lists what is met and what is not with the figures, and says what a finished step gave. Checks: `--techplan29`.
 
+## Limits
+
+Products being built or on sale are limited for each firm, not across the firms: 16 at a firm with Living population's Tech firms rebuilt on, 12 without it (`SectorCatalogue.ProductsPerFirm`, `FirmsCatalogue.ProductsPerFirm`, read only by `FirmsRules.Room`). There is no limit across the player's firms. `ProductsMost` (512, or 384 without the rebuild: 32 firms of the per-firm limit) is the bound the lists and the save are sized for, which the player never meets; `ProductsStored` adds the 12 withdrawn products kept, and the studio's `GamesStored` follows it, so a game the firms hold is never dropped from the save.
+
 ## Cost
 
-Nothing per frame. The markets run inside the firms' day: a pass over the eight markets and the rival products, and a product's day each (EconomyCheck: 48 products and the rivals under 0.5 ms a day; the save's line written and read in under 2 ms). The city is read once a game day. A page builds its screen when drawn.
+Nothing per frame. The markets run inside the firms' day: a pass over the eight markets and the rival products, and a product's day each (EconomyCheck: 512 products and the rivals under 3 ms a day, `--sector`; the save's line written and read in under 2 ms). The city is read once a game day. A page builds its screen when drawn.
 
 ## Tests
 

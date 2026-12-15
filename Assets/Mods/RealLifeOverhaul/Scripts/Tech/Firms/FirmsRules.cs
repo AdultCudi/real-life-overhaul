@@ -687,11 +687,11 @@ namespace RealLifeOverhaul.Tech
             return n;
         }
 
-        public const int RoomYes = 0, RoomFirmFull = 1, RoomAllFull = 2;
+        public const int RoomYes = 0, RoomFirmFull = 1;
 
         /// <summary>
-        /// Whether a firm can start another product: RoomYes, or which limit stops it (the firm's own first); under
-        /// Living population (<paramref name="living"/>) the sector's higher limits.
+        /// Whether a firm can start another product: RoomYes, or RoomFirmFull when this firm has as many being built or
+        /// on sale as it may; under Living population (<paramref name="living"/>) the sector's higher limit. There is no limit across the firms.
         /// </summary>
         public static int Room(FirmsFile f, string place, bool living = false)
         {
@@ -699,7 +699,7 @@ namespace RealLifeOverhaul.Tech
             {
                 return RoomFirmFull;
             }
-            return LiveCount(f, null) >= (living ? SectorCatalogue.ProductsMost : FirmsCatalogue.ProductsMost) ? RoomAllFull : RoomYes;
+            return RoomYes;
         }
 
         /// <summary>

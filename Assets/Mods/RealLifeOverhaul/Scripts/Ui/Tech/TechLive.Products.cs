@@ -56,7 +56,7 @@ namespace RealLifeOverhaul.Ui
                 if (makers.Count > 0)
                 {
                     string place = makers[0].File.Place;
-                    _m.Next = TechText.Fill("reallife_tech_products_room_all", "all", FirmsRules.LiveCount(_f, null).ToString(Inv), "all_most", ProductsMost.ToString(Inv),
+                    _m.Next = TechText.Fill("reallife_tech_products_room_all", "all", FirmsRules.LiveCount(_f, null).ToString(Inv),
                         "firm_most", ProductsPerFirm.ToString(Inv), "kept", FirmsCatalogue.WithdrawnKept.ToString());
                     _m.Actions = new[] { Button(TechText.T("reallife_tech_button_new_product"), UiButtonKind.Primary, UiAction.Alt, Go(v => v.Open("newprod:" + place))) };
                     _newKind = -1;
@@ -409,10 +409,10 @@ namespace RealLifeOverhaul.Ui
                 int room = FirmsRules.Room(_f, place, _d.SectorOn);
                 var card = new TechCard(_runs, TechText.T("reallife_ui_tech_new_product"));
                 card.Say(TechText.Fill("reallife_tech_products_room", "firm", FirmsRules.LiveCount(_f, place).ToString(Inv), "firm_most", ProductsPerFirm.ToString(Inv),
-                    "all", FirmsRules.LiveCount(_f, null).ToString(Inv), "all_most", ProductsMost.ToString(Inv)), room == FirmsRules.RoomYes ? UiRole.None : UiRole.WarnText);
+                    "all", FirmsRules.LiveCount(_f, null).ToString(Inv)), room == FirmsRules.RoomYes ? UiRole.None : UiRole.WarnText);
                 if (room != FirmsRules.RoomYes)
                 {
-                    card.Say(TechText.T(room == FirmsRules.RoomFirmFull ? "reallife_tech_new_full_firm" : "reallife_tech_new_full_all"), UiRole.WarnText);
+                    card.Say(TechText.T("reallife_tech_new_full_firm"), UiRole.WarnText);
                 }
                 var makers = Makers();
                 int maker = makers.IndexOf(firm);

@@ -340,7 +340,7 @@ namespace RealLifeOverhaul.Tech
         private string RoomLine(FirmsFile f, string place)
         {
             return TechText.Fill("reallife_tech_products_room", "firm", FirmsRules.LiveCount(f, place).ToString(), "firm_most", ProductsPerFirmNow.ToString(),
-                "all", FirmsRules.LiveCount(f, null).ToString(), "all_most", ProductsMostNow.ToString());
+                "all", FirmsRules.LiveCount(f, null).ToString());
         }
 
         private void WriteNewProduct(InfoBox box, FirmsFile f, FirmPlace firm)
@@ -364,7 +364,7 @@ namespace RealLifeOverhaul.Tech
             box.Line(RoomLine(f, place), room == FirmsRules.RoomYes ? CellTone.Plain : CellTone.Yellow);
             if (room != FirmsRules.RoomYes)
             {
-                box.Line(TechText.T(room == FirmsRules.RoomFirmFull ? "reallife_tech_new_full_firm" : "reallife_tech_new_full_all"));
+                box.Line(TechText.T("reallife_tech_new_full_firm"));
             }
             Makers(_makers);
             int maker = _makers.IndexOf(firm);
@@ -508,7 +508,7 @@ namespace RealLifeOverhaul.Tech
                         Refresh();
                     });
                     box.Line(TechText.T(f.Products.Count == 0 ? "reallife_tech_products_none" : "reallife_tech_products_start"));
-                    box.Line(TechText.Fill("reallife_tech_products_room_all", "all", FirmsRules.LiveCount(f, null).ToString(), "all_most", ProductsMostNow.ToString(),
+                    box.Line(TechText.Fill("reallife_tech_products_room_all", "all", FirmsRules.LiveCount(f, null).ToString(),
                         "firm_most", ProductsPerFirmNow.ToString(), "kept", FirmsCatalogue.WithdrawnKept.ToString()));
                 }
                 else

@@ -116,7 +116,5 @@ namespace RealLifeOverhaul.Tech
 
         // The products' limits as they stand: the sector's while it runs, else the firms' own.
         private int ProductsPerFirmNow => _director.SectorOn ? SectorCatalogue.ProductsPerFirm : FirmsCatalogue.ProductsPerFirm;
-
-        private int ProductsMostNow => _director.SectorOn ? SectorCatalogue.ProductsMost : FirmsCatalogue.ProductsMost;
     }
 }
