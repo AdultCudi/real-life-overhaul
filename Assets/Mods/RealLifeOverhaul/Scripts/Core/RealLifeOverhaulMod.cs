@@ -1659,6 +1659,8 @@ namespace RealLifeOverhaul
                     v => Settings.FamilyExpect = v)
                 .AddToggle(Settings.FamilySchoolRideId, "reallife_family_school_ride_opt", Settings.FamilySchoolRide,
                     v => Settings.FamilySchoolRide = v)
+                .AddToggle(Settings.FamilyOutingsId, "reallife_family_outings_opt", Settings.FamilyOutings,
+                    v => Settings.FamilyOutings = v)
                 .AddSlider(Settings.FamilyYearWeeksId, "reallife_family_year_weeks", Family.ChildYearRules.WeeksLeast, Family.ChildYearRules.WeeksMost, Settings.FamilyYearWeeks,
                     v => Settings.FamilyYearWeeks = v, Meta.SettingsTable.SliderValue)
                 .AddButton("reallife_family_test_move_in", () => Family.FamilyDirector.Instance?.TestMoveIn())
@@ -1676,6 +1678,8 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_family_test_ride_driver", () => Family.FamilyDirector.Instance?.TestRideDriver())
                 .AddButton("reallife_family_test_ride_morning", () => Family.FamilyDirector.Instance?.TestRideMorning())
                 .AddButton("reallife_family_test_ride_lapse", () => Family.FamilyDirector.Instance?.TestRideLapse())
+                .AddButton("reallife_family_test_outing", () => Family.FamilyDirector.Instance?.TestOuting())
+                .AddButton("reallife_family_test_outing_done", () => Family.FamilyDirector.Instance?.TestOutingDone())
                 .AddButton("reallife_family_test_dinner", () => Family.FamilyDirector.Instance?.TestDinner())
                 .AddButton("reallife_family_test_argue", () => Family.FamilyDirector.Instance?.TestArgue())
                 .AddButton("reallife_family_test_page", () => Family.FamilyDirector.Instance?.TestPage())

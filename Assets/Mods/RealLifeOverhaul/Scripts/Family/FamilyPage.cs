@@ -103,6 +103,11 @@ namespace RealLifeOverhaul.Family
                 {
                     text.Append('\n').Append(ride);
                 }
+                string outings = Outings.PageLine(c);
+                if (outings != null)
+                {
+                    text.Append('\n').Append(outings);
+                }
                 if (c.OtherParent != null)
                 {
                     text.Append('\n').Append(FamilyText.T(c.Away ? "reallife_love_family_with_away" : "reallife_love_family_with_shared", new Args { Child = c.Name, Name = c.OtherParent }));

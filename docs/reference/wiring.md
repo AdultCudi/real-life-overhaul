@@ -160,6 +160,7 @@ The one theoretical overlap left is `SceneCordon.Recheck`, which looks at its ow
 | `CareerLinks.Social` | nobody | the social cast is a fixed eight: there is no way to add a colleague to it |
 | `FamilyBridges.Social`, `Home`, `Law`; `SocialLinks.PartnerChanged` | `Wiring.FamilyLinks` | the partner is Social's person; sleep debt and illness; whether the player is locked up; a break-up in Social reaches Family at once (`Wiring.Arrests.FamilyHears` tells it of arrests) |
 | `FamilyBridges.Wed`, `Moment`; `CareersBridges.Finished` | `Wiring.FlareLinks` | an engagement, a wedding, the partner moving in, a child born or adopted, and a diploma, certificate or degree finished: each one draft of Flare's moments, told as it happens (null while Flare is off) |
+| `FamilyBridges.Outings`; `Activities.Finished`, `Watched` | `Wiring.FamilyOutingLinks` | where golf, fishing and a landmark are (Leisure's landmarks and the course's fee), and Leisure's endings (a line cast, a selfie, a show watched) told to the armed day out with a child; the two subscriptions are made once and taken off at Disconnect |
 | `FamilyBridges.Travel`, `Leisure` | nobody | a trip is bought at the travel agent's desk, and a leisure activity is the player's own at a venue; neither can be run for a named partner |
 | `TravelBridges.Justice` | `Wiring.LifeLinks` | no trip with a warrant out, an undecided bail or a court date inside it |
 | `TravelBridges.Home` | `Wiring.LifeLinks` | a hotel shower is hygiene, rest and holidays take stress off (`Laundry`: nothing to act on) |

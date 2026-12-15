@@ -118,6 +118,7 @@ namespace RealLifeOverhaul
             Step("the living population", PopulationLinks.Connect);   // after the business features: their levers become what people hear of a business
             Step("Flare in the city", FlareCityLinks.Connect);   // after the living population: its residents follow, hear and go where they heard good things
             Step("Flare's desk session", FlareSessionLinks.Connect);   // after the desk sessions: its kind joins theirs while Flare in the city runs
+            Step("days out with the children", FamilyOutingLinks.Connect);   // after family life's and Leisure's: it gives Family the landmarks and hears Leisure's endings
             Step("the mod's own businesses and the city's people", DemandLinks.Connect);   // wraps nothing: each business's bridge reads the population's demand
             Step("the Economy app", OutlookLinks.Connect);   // wraps nothing: it only reads the economy, the market, the council and the districts
             Step("the schemes", SchemeLinks.Connect);   // last: its pieces of the paper and its sale follow the others'
@@ -134,6 +135,7 @@ namespace RealLifeOverhaul
             Step("the schemes", SchemeLinks.Disconnect);   // first: what it wrapped goes back before the others take theirs off
             Step("the Economy app", OutlookLinks.Disconnect);
             Step("the mod's own businesses and the city's people", DemandLinks.Disconnect);
+            Step("days out with the children", FamilyOutingLinks.Disconnect);   // before family life's: its bridge is taken off first
             Step("Flare's desk session", FlareSessionLinks.Disconnect);
             Step("Flare in the city", FlareCityLinks.Disconnect);
             Step("the living population", PopulationLinks.Disconnect);

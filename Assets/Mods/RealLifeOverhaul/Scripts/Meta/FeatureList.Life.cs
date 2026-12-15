@@ -782,7 +782,8 @@ namespace RealLifeOverhaul.Meta
                 .Group("reallife_family_header")
                 .About("reallife_guide_family_about").Help("reallife_guide_family")
                 .Owns(Settings.FamilyId, Settings.FamilyAtHomeId, Settings.FamilyWeddingId, Settings.FamilyChildrenId, Settings.FamilyRelativesId,
-                    Settings.FamilyWorkId, Settings.FamilyWealthMoodId, Settings.FamilyExpectId, Settings.FamilyYearWeeksId, Settings.FamilyMomContactId, Settings.FamilySchoolRideId)
+                    Settings.FamilyWorkId, Settings.FamilyWealthMoodId, Settings.FamilyExpectId, Settings.FamilyYearWeeksId, Settings.FamilyMomContactId,
+                    Settings.FamilyOutingsId, Settings.FamilySchoolRideId)
                 .Preset(Settings.FamilyFrictionId, 0, 1, 1)
                 .Rows("reallife_family_test_page")   // the Family page: with the phone contacts off it is the only way in, so it is the player's, not a test
                 .Data("reallife:family")
@@ -820,6 +821,15 @@ namespace RealLifeOverhaul.Meta
                 .Fact("school_bus_close", () => Guide.Number(Family.SchoolRideRules.BusCloseness))
                 .Fact("school_driver_close", () => Guide.Number(Family.SchoolRideRules.DriverCloseness))
                 .Fact("school_you_close", () => Guide.Number(Family.SchoolRideRules.YouCloseness))
+                .Fact("family_outing_gap", () => Family.OutingRules.GapDays.ToString(CultureInfo.InvariantCulture))
+                .Fact("family_outing_treat", () => Guide.Money(Family.FamilyBalance.OutingTreat))
+                .Fact("family_golf_age", () => Family.OutingRules.AgeFor(Family.OutingRules.Golf).ToString(CultureInfo.InvariantCulture))
+                .Fact("family_fish_age", () => Family.OutingRules.AgeFor(Family.OutingRules.Fish).ToString(CultureInfo.InvariantCulture))
+                .Fact("family_outing_golf", () => Guide.Number(Family.OutingRules.FullGain(Family.OutingRules.Golf)))
+                .Fact("family_outing_fish", () => Guide.Number(Family.OutingRules.FullGain(Family.OutingRules.Fish)))
+                .Fact("family_outing_sights", () => Guide.Number(Family.OutingRules.FullGain(Family.OutingRules.Sights)))
+                .Fact("family_outing_film", () => Guide.Number(Family.OutingRules.FullGain(Family.OutingRules.Film)))
+                .Fact("family_outing_treat_close", () => Guide.Number(Family.OutingRules.FullGain(Family.OutingRules.Treat)))
                 .Fact("family_year_weeks", () => Family.ChildYearRules.Weeks(Settings.FamilyYearWeeks).ToString(CultureInfo.InvariantCulture))
                 .Fact("family_counselling", () => Guide.Money(Family.FamilyBalance.CounsellingCost))
                 .Fact("family_settlement", () => Guide.Percent(Family.FamilyBalance.SettlementShare))

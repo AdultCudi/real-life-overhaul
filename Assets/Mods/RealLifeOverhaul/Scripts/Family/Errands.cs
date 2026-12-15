@@ -28,6 +28,11 @@ namespace RealLifeOverhaul.Family
         public const string Holiday = "holiday";
         public const string Wedding = "wedding";
         public const string Flowers = "flowers";
+        public const string OutGolf = OutingRules.Golf;
+        public const string OutFish = OutingRules.Fish;
+        public const string OutSights = OutingRules.Sights;
+        public const string OutFilm = OutingRules.Film;
+        public const string OutTreat = OutingRules.Treat;
 
         private sealed class Spec
         {
@@ -37,6 +42,7 @@ namespace RealLifeOverhaul.Family
             public string Title;         // the line under the top bar: {place} is the venue's name, {text} the last hour
             public string Prompt;        // at the door: {name} is the child or the partner
             public Func<int> Cost;       // what it costs, at today's prices, where the prompt names it ({amount})
+            public bool Quiet;           // done by something else's event or watch, not by a key here: the objective and the marker, never a prompt
             public Action<Errand> Do;
             public Action<Errand> Missed;
         }
@@ -69,6 +75,12 @@ namespace RealLifeOverhaul.Family
                 Do = Children.SchoolPlay, Missed = Children.SchoolEventMissed },
             new Spec { Kind = Party, Places = FamilyPlaces.Restaurant, Title = "reallife_family_errand_party", Prompt = "reallife_family_prompt_party",
                 Do = Children.VenueParty, Missed = Children.PartyMissed },
+            new Spec { Kind = OutGolf, Title = "reallife_family_errand_out_golf", Quiet = true, Missed = Outings.Lapsed },
+            new Spec { Kind = OutFish, Title = "reallife_family_errand_out_fish", Quiet = true, Missed = Outings.Lapsed },
+            new Spec { Kind = OutSights, Title = "reallife_family_errand_out_sights", Quiet = true, Missed = Outings.Lapsed },
+            new Spec { Kind = OutFilm, Places = FamilyPlaces.Cinema, Title = "reallife_family_errand_out_film", Quiet = true, Missed = Outings.Lapsed },
+            new Spec { Kind = OutTreat, Places = FamilyPlaces.Restaurant, Title = "reallife_family_errand_out_treat", Prompt = "reallife_family_prompt_treat",
+                Cost = () => FamilyBalance.OutingTreat, Do = Outings.Treat, Missed = Outings.Lapsed },
             new Spec { Kind = Counselling, Places = FamilyPlaces.Hospital, Title = "reallife_family_errand_counselling", Prompt = "reallife_family_prompt_counselling",
                 Do = HardTimes.Session, Missed = HardTimes.SessionMissed },
             new Spec { Kind = Holiday, AtHome = true, Title = "reallife_family_errand_holiday", Prompt = "reallife_family_prompt_holiday", Cost = () => Relatives.HostCost,
@@ -235,7 +247,7 @@ namespace RealLifeOverhaul.Family
                     _lastHour = null;
                 }
                 director.Objective("reallife_family_objective_title", spec.Title, Where(due, spec), Who(due));
-                if (Reached(due, spec, player))
+                if (!spec.Quiet && Reached(due, spec, player))
                 {
                     director.Prompt(spec.Prompt, Who(due), At(due, spec), null, spec.Cost != null ? spec.Cost() : 0);
                     return;
@@ -334,6 +346,12 @@ namespace RealLifeOverhaul.Family
             {
                 return;
             }
+            if (!string.IsNullOrEmpty(e.Tag))
+            {
+                // A day out at a point (the golf course, the water, a landmark): the marker goes to the point.
+                FamilyPlaces.Guide(new Vector3(e.X, e.Y, e.Z), FamilyText.T(e.Tag));
+                return;
+            }
             if (e.Kind == Wedding)
             {
                 WeddingPlan plan = FamilyState.S.Wedding;
@@ -389,6 +407,7 @@ namespace RealLifeOverhaul.Family
             if (_lastHour == null)
             {
                 string place = spec.AtHome ? FamilyText.T("reallife_family_place_home")
+                    : !string.IsNullOrEmpty(e.Tag) ? FamilyText.T(e.Tag)
                     : e.Kind == Wedding && FamilyState.S.Wedding.Venue == 1 ? FamilyText.T("reallife_family_venue_outdoors")
                     : _venueFound ? _venue.Name : FamilyText.T(e.Kind == Wedding ? "reallife_family_place_anywhere" : "reallife_family_place_home");
                 _lastHour = FamilyText.T("reallife_family_objective_where", new Args { Place = place, N = e.ToHour.ToString() });
@@ -454,6 +473,10 @@ namespace RealLifeOverhaul.Family
             if (spec.AtHome)
             {
                 return FamilyText.T("reallife_family_place_home");
+            }
+            if (!string.IsNullOrEmpty(e.Tag))
+            {
+                return FamilyText.T(e.Tag);
             }
             string street = e.Street;
             int number = e.Number;

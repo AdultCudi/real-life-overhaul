@@ -39,6 +39,9 @@ namespace RealLifeOverhaul.Family
         public int OtherIndex = -1;  // ...and their place in the social life's cast
         public bool Away;            // lives with the other parent, the player pays support: not at home, never cared for, schooled or driven by the family's routines
         public int Ride;             // how they get to school: SchoolRideRules (0 the player, 1 the private driver, 2 the city bus); an older save has 0
+        public int LastOuting;       // the day of the last day out with the player (OutingRules); 0 for never
+        public int Outings;          // days out so far
+        public int OutingKinds;      // a bit for each kind of day out done (OutingRules.Bit), for the first of each kind's memory
     }
 
     /// <summary>One line of the memories timeline.</summary>
@@ -60,6 +63,8 @@ namespace RealLifeOverhaul.Family
         public bool Told;
         public string Street;        // a booked place (a restaurant for dinner), or null for the nearest of its kind
         public int Number;
+        public float X, Y, Z;        // a place by position (a day out at a landmark), with Tag
+        public string Tag;           // the text key of that place's name; null for an errand with no place of its own
     }
 
     /// <summary>A wedding booked: where, how grand, what was paid for, and what has happened since.</summary>

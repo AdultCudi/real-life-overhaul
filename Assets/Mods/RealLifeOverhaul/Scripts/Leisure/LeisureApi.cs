@@ -43,6 +43,9 @@ namespace RealLifeOverhaul.Leisure
         /// <summary>An activity ended: its kind, its score (0 if abandoned) and whether it was played out.</summary>
         public static event Action<LeisureKind, int, bool> Finished;
 
+        /// <summary>A show was watched long enough to be given its verdict: the cinema's or theatre's business type, the film's stars (0 a dud, 2 great) and the game minutes watched.</summary>
+        public static event Action<string, int, float> Watched;
+
         public static LeisureKind Current => LeisureDirector.Instance != null ? LeisureDirector.Instance.CurrentKind : LeisureKind.None;
 
         public static bool Start(LeisureKind kind, Vector3? place = null, ThirdPersonCharacter companion = null)
@@ -64,6 +67,18 @@ namespace RealLifeOverhaul.Leisure
         public static void Stop()
         {
             LeisureDirector.Instance?.Quit();
+        }
+
+        internal static void RaiseWatched(string business, int stars, float minutes)
+        {
+            try
+            {
+                Watched?.Invoke(business, stars, minutes);
+            }
+            catch (Exception e)
+            {
+                LeisureDirector.Logger?.Error(e);
+            }
         }
 
         internal static void Raise(LeisureKind kind, int score, bool played)

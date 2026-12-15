@@ -105,6 +105,7 @@ If any of it fails, or the player does not step up, the drink is drunk where the
 ```csharp
 bool started = Leisure.Activities.Start(Leisure.LeisureKind.Chess, null, friend);       // or with: out string refusalKey
 Leisure.Activities.Finished += (kind, score, played) => { ... };                         // once per activity
+Leisure.Activities.Watched += (business, stars, minutes) => { ... };                     // a show watched 45 game minutes or more, when its verdict is given
 Leisure.LeisureKind now = Leisure.Activities.Current;  bool tipsy = Leisure.LeisureDirector.Tipsy;
 ```
 

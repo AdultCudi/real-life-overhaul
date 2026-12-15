@@ -213,6 +213,7 @@ namespace RealLifeOverhaul.Family
             else if (!Busy)
             {
                 HomeLife.Tick(now);
+                Outings.Tick(now);   // before the errands: a day out the option no longer allows is dropped before it is shown
                 Errands.Tick(now);
                 Errands.Counters(this);
             }

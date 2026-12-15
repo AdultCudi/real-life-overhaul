@@ -118,6 +118,25 @@ namespace RealLifeOverhaul.Family
         bool AddressFor(string child, out string street, out int number);
     }
 
+    /// <summary>
+    /// What gives a day out with a child its places (Wiring, from Leisure's landmarks and the game's golf course): where a kind is done, whether its owner's
+    /// option is on, and the course's fee. Null until set: with no answer no day out that needs a place is offered. A treat needs none and is always there.
+    /// </summary>
+    public interface IOutingsBridge
+    {
+        /// <summary>
+        /// Where a kind of day out is done: golf at the course, fishing at the nearest water's edge landmark, sights at the next landmark the player has not
+        /// seen and that is a walk away (skip steps on to the next nearest). False for a kind with no such place, or when its owner has none.
+        /// </summary>
+        bool Place(string kind, UnityEngine.Vector3 from, int skip, out UnityEngine.Vector3 at, out string nameKey);
+
+        /// <summary>Whether the feature the kind is done in is on (golf and fishing and the sights are Leisure's, so is the film programme).</summary>
+        bool Allowed(string kind);
+
+        /// <summary>The course's fee for a round, or 0.</summary>
+        int GolfFee { get; }
+    }
+
     /// <summary>The doors to the features family life leans on: each is null until its owner sets it, and Family uses its own default.</summary>
     public static class FamilyBridges
     {
@@ -127,6 +146,7 @@ namespace RealLifeOverhaul.Family
         public static ILeisureBridge Leisure;
         public static ILawBridge Law;
         public static ISchoolBridge School;
+        public static IOutingsBridge Outings;
         /// <summary>The metres from a place to the nearest stop of the city's bus network within a distance, or -1 for none (Wiring, from Transport); null until set.</summary>
         public static Func<UnityEngine.Vector3, float, float> BusStopWithin;
         /// <summary>Who carries on after the player, in a sentence (the dynasty's will or the law's order); null or empty while there is none to say.</summary>
@@ -146,6 +166,7 @@ namespace RealLifeOverhaul.Family
             Leisure = null;
             Law = null;
             School = null;
+            Outings = null;
             BusStopWithin = null;
             WillLine = null;
             LoveTalk = null;
@@ -307,6 +328,18 @@ namespace RealLifeOverhaul.Family
                     }
                 }
             });
+        }
+
+        /// <summary>
+        /// Leisure ended something a day out may be waiting for: kind is the day out's own id (OutingRules.Fish, Sights, Film), played whether it was played out and
+        /// score the activity's score. Does nothing with no day out armed for that kind, or with family life or the option off.
+        /// </summary>
+        public static void OutingDone(string kind, int score, bool played)
+        {
+            if (Active && Settings.FamilyOutings)
+            {
+                FamilyDirector.Instance.Guarded(() => Outings.Heard(kind, score, played));
+            }
         }
 
         /// <summary>Social or Leisure: time well spent with the partner that Family did not start itself.</summary>

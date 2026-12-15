@@ -15,13 +15,14 @@ namespace RealLifeOverhaul
     /// </summary>
     public static class GameMembers
     {
-        private static bool _noFuneral, _noFence, _noTarget, _noNameKey, _noStationName;
+        private static bool _noFuneral, _noFence, _noUnlocks, _noTarget, _noNameKey, _noStationName;
 
         /// <summary>From Core/Guard once the contract is resolved, so nothing here is compiled against a missing member.</summary>
         public static void Known()
         {
             _noFuneral = GameContract.PlayerDead.Missing || GameContract.FuneralActive.Missing;
             _noFence = GameContract.FenceIndex.Missing;
+            _noUnlocks = GameContract.UnlocksFence.Missing;
             _noTarget = GameContract.ResumeTarget.Missing;
             _noNameKey = GameContract.StationNameKey.Missing;
             _noStationName = GameContract.StationName.Missing;
@@ -131,6 +132,31 @@ namespace RealLifeOverhaul
         private static int FenceIndex(Building building)
         {
             return building.locatedInsidePrivateFenceIndex;
+        }
+
+        /// <summary>True when the building is one whose rent or ownership opens the Hamptons private fence (the game's own rule for the golf course); false on a game without it.</summary>
+        public static bool UnlocksFence(Building building)
+        {
+            if (_noUnlocks || building == null)
+            {
+                return false;
+            }
+            try
+            {
+                return Unlocks(building);
+            }
+            catch (Exception e) when (Guard.Missing(e))
+            {
+                _noUnlocks = true;
+                Guard.DoesWithout(e, "a building that opens the Hamptons private fence", "no building is taken to open it, and golf is not offered with a child");
+                return false;
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool Unlocks(Building building)
+        {
+            return building.unlocksHamptonsPrivateFence;
         }
 
         /// <summary>What the game's building card is about (BuildingResume.TargetController); null on a game without it.</summary>

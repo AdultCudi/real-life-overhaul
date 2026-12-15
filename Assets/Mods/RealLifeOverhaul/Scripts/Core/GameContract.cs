@@ -509,6 +509,7 @@ namespace RealLifeOverhaul
         public static readonly GameMember PlayerDead = Optional(NeedsSetter(Prop(PlayerDeath, Game, "Helpers.FuneralHelper", "PlayerDead", "Boolean", true)));
         public static readonly GameMember FuneralActive = Optional(Prop(PlayerDeath, Game, "Helpers.FuneralHelper", "IsFuneralActive", "Boolean", true));
         public static readonly GameMember FenceIndex = Optional(Field(PrivateFences, Game, "Buildings.Building", "locatedInsidePrivateFenceIndex", "Int32"));
+        public static readonly GameMember UnlocksFence = Optional(Field(PrivateFences, Game, "Buildings.Building", "unlocksHamptonsPrivateFence", "Boolean"));
         public static readonly GameMember ResumeTarget = Prop(CardTarget, Game, "UI.InGameUI.BuildingResume", "TargetController", "EntityController", false);
         public static readonly GameMember StationNameKey = Optional(Method(StationNames, Game, "SubwayStation", "GetNameKey", "String"));
         public static readonly GameMember StationName = Optional(Field(StationNames, Game, "SubwayStation", "stationName", "SubwayStationName"));
