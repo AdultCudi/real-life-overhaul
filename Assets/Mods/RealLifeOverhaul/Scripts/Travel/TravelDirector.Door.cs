@@ -14,7 +14,7 @@ namespace RealLifeOverhaul
         private const string ButtonAgent = "reallife_travel_button_agent";
         private const float DoorReachUp = 2.2f;     // metres over the door the game's panel stands
 
-        private int _doorKind;              // what the panel says: 1 reception, 2 reception and the room, 3 the agent
+        private int _doorKind;              // what the panel says: 1 reception, 2 reception and the room, 3 the agent, 4 the airport's or the harbour's check-in
         private HotelSite _doorSite;
         private int _doorDay = -1;
         private bool _doorRoom;
@@ -41,6 +41,11 @@ namespace RealLifeOverhaul
                     kind = 3;
                     site = null;
                 }
+                else if (Terminals.InReach != null && Settings.Holidays && Settings.HolidayFlights && !GoingPublic.ClockShared)
+                {
+                    kind = 4;
+                    site = null;
+                }
             }
             if (kind == 0)
             {
@@ -49,16 +54,18 @@ namespace RealLifeOverhaul
             }
             int day = TimeHelper.CurrentDay;
             bool room = TravelState.HasRoom;
-            if (kind != _doorKind || !ReferenceEquals(site, _doorSite) || day != _doorDay || room != _doorRoom)
+            int gate = kind == 4 ? GateKey() : 0;
+            if (kind != _doorKind || !ReferenceEquals(site, _doorSite) || day != _doorDay || room != _doorRoom || gate != _doorGate)
             {
                 _doorKind = kind;
                 _doorSite = site;
                 _doorDay = day;
                 _doorRoom = room;
+                _doorGate = gate;
                 WriteDoor(site, kind);
             }
             Vector3 at = gm.playerController.transform.position;
-            Vector3 place = kind == 3 ? Holidays.AgencyDoor : site.Desk;
+            Vector3 place = kind == 4 ? Terminals.InReach.Door : kind == 3 ? Holidays.AgencyDoor : site.Desk;
             _door.Show(place, at, DoorReachUp, _doorWhat);
         }
 
@@ -69,6 +76,10 @@ namespace RealLifeOverhaul
             {
                 return "at a travel agency's door";
             }
+            if (_doorKind == 4)
+            {
+                return "at the " + (Terminals.InReach != null ? Terminals.InReach.Gate.ToString().ToLowerInvariant() : "airport") + "'s check-in";
+            }
             return "at " + (_doorSite != null ? _doorSite.Name : "a hotel") + " ("
                    + (_doorKind == 2 ? "a room is booked here" : _doorRoom ? "a room is booked elsewhere" : "no room booked") + ")";
         }
@@ -77,6 +88,11 @@ namespace RealLifeOverhaul
         private void WriteDoor(HotelSite site, int kind)
         {
             WorldPanel panel = _door.Panel;
+            if (kind == 4)
+            {
+                WriteGate();
+                return;
+            }
             if (kind == 3)
             {
                 panel.Lines(TravelText.T("reallife_travel_door_agency"), TravelText.T("reallife_travel_door_agency_line"), null, WorldPanel.White());

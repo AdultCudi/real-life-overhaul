@@ -374,7 +374,8 @@ namespace RealLifeOverhaul.Meta
                         + "internet competition council"),
                 S("licences").For("licences").Main("driving_licence").Opts("licence_start_with", "driving_school", "licence_points", "roadside_checks", "heavy_licence")
                     .Also("driving test theory examiner points heavy goods truck lorry cdl hgv"),
-                S("travel").For("travel").Opts("travel_hotels", "travel_holidays", "travel_extras", "holiday_rest").Also("holiday trip hotel stay")),
+                S("travel").For("travel").Opts("travel_hotels", "travel_holidays", "travel_extras", "holiday_rest", "holiday_flights")
+                    .Also("holiday trip hotel stay airport flight harbour terminal check in")),
 
             G("work",
                 S("jobs").For("jobs").Main("jobs").Opts("job_pay", "job_taxi_easy", "job_cart_sounds", "gig_music").Opt("gig_music_order", "gig_music").Buttons("reallife_gig_music_folder")

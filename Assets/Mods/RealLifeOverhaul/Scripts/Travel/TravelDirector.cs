@@ -69,6 +69,7 @@ namespace RealLifeOverhaul
             _onReception = _door.Press(ReceptionClicked);
             _onRoom = _door.Press(RoomClicked);
             _onAgent = _door.Press(AgentClicked);
+            AwakeGate();
             _doorWhat = DoorWhat;
             TravelState.Reset();
             TravelEffects.Register(Logger);   // before ModState reads the save
@@ -97,6 +98,7 @@ namespace RealLifeOverhaul
             }
             _door?.Hide("the director went with the city");
             _mark?.Hide();
+            GateEnds();
             Window.Destroy(e => Logger?.Error(e));
             TravelBridges.Reset();
             TravelState.Reset();
@@ -193,6 +195,7 @@ namespace RealLifeOverhaul
                 _nextQuarter = now + 0.25f;
                 Watch();
                 Holidays.TickPending();
+                Holidays.FlightTick();
             }
 
             bool street = !BuildingManager.IsInsideBuilding && !_secluded;
@@ -213,13 +216,23 @@ namespace RealLifeOverhaul
                     {
                         Holidays.Away();
                     }
+                    if (onFoot && Settings.Holidays && Settings.HolidayFlights)
+                    {
+                        Terminals.Tick(player);
+                    }
+                    else
+                    {
+                        Terminals.Away();
+                    }
                 }
                 else
                 {
                     Hotels.Away();
                     Holidays.Away();
+                    Terminals.Away();
                 }
                 UpdatePrompt(gm);
+                GateMarkTick(street);
                 if (_marked != null)
                 {
                     if (now > _markUntil || !street || CitySpots.Flat(_marked.Desk - gm.playerController.transform.position) < 12f * 12f)
@@ -358,6 +371,7 @@ namespace RealLifeOverhaul
                 player.SetNavigationBlocker(Block);
                 HidePrompt("the player is held in a room or on a trip");
                 Unmark();
+                _gateMark?.Hide();
             }
             else
             {

@@ -117,6 +117,7 @@ namespace RealLifeOverhaul.RivalsSeen
         {
             _dueHour = hour;
             _dueDay = day;
+            _file.Airport = SeenGame.ReadGate(SeenGame.City.Table);   // (the airport is asked again as the hour turns, as the option may have been switched)
             SeenGame.City.Table.Places(_file, _subjects, day, hour, _due);
         }
 
@@ -153,7 +154,7 @@ namespace RealLifeOverhaul.RivalsSeen
                 return;
             }
             SeenDue d = _due[pick];
-            bool meal = d.Where.Spot != SeenSpot.Office && d.Where.Spot != SeenSpot.Late;
+            bool meal = d.Where.Spot != SeenSpot.Office && d.Where.Spot != SeenSpot.Late && d.Where.Spot != SeenSpot.Airport;
             int put = meal && !SeenGame.OpenNow(d.Building) ? 0 : Put(city, d, origin);
             if (put == 0)
             {
@@ -165,7 +166,9 @@ namespace RealLifeOverhaul.RivalsSeen
         // hour), -1 nobody of the living city's pool dressed and free this look (the next look may try again).
         private int Put(CityLifeDirector city, SeenDue d, Vector3 origin)
         {
-            if (!SeenGame.DoorStand(d.Building, false, out Vector3 at, out Vector3 front, out Vector3 face))
+            bool gate = d.Where.Spot == SeenSpot.Airport;
+            Vector3 at, front, face;
+            if (!(gate ? SeenGame.GateStand(d.Building, false, out at, out front, out face) : SeenGame.DoorStand(d.Building, false, out at, out front, out face)))
             {
                 return 0;
             }

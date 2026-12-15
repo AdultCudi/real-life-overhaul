@@ -306,6 +306,7 @@ namespace RealLifeOverhaul.RivalsSeen
             _readDay = day;
             _readRivals = rivals;
             _file.Coast = SeenGame.HasCoast();
+            _file.Airport = SeenGame.ReadGate(SeenGame.City.Table);
             bool fresh = day != _file.Day;
             int made = SeenDay.Run(_file, _subjects, day, SeenGame.Level, SeenGame.City.Table);
             _dueHour = -1;   // (the world looks again with the day's rivals)
@@ -345,6 +346,7 @@ namespace RealLifeOverhaul.RivalsSeen
                 _dueHour = -1;   // (who is somewhere is worked out again without them)
                 Logger?.Info("Rivals seen: " + went + " rival(s) gone since the morning: nothing more of them is written or shown today.");
             }
+            _file.Airport = SeenGame.ReadGate(SeenGame.City.Table);   // (the option may have been switched since the morning: a sighting at the airport goes unsent then)
             int sent = SeenDay.Hour(_file, _subjects, day, hour, _post);
             SeenNote mine = null;
             try

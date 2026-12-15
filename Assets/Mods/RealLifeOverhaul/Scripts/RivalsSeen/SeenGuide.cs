@@ -19,7 +19,8 @@ namespace RealLifeOverhaul.RivalsSeen
                 .About("reallife_guide_rivals_seen_about").Help("reallife_guide_rivals_seen")
                 .Owns(Settings.LivingRivalsSeenId)
                 .Data(SeenStore.Key, SeenStore.TestKey)
-                .Test("reallife_seen_test_btn_where", "reallife_seen_test_btn_here", "reallife_seen_test_btn_sighting", "reallife_seen_test_btn_head", "reallife_seen_test_btn_back")
+                .Test("reallife_seen_test_btn_where", "reallife_seen_test_btn_here", "reallife_seen_test_btn_sighting", "reallife_seen_test_btn_head", "reallife_seen_test_btn_back",
+                    "reallife_seen_test_btn_airport")
                 .Fact("seen_world_most", () => SeenCatalogue.WorldMost.ToString(Inv))
                 .Fact("seen_head_from", () => Ui.UiClock.HourFact(SeenCatalogue.WorkFrom))
                 .Fact("seen_head_to", () => Ui.UiClock.HourFact(SeenCatalogue.WorkTo))
@@ -27,6 +28,8 @@ namespace RealLifeOverhaul.RivalsSeen
                 .Fact("seen_car_hold", () => SeenCatalogue.CarHoldDays.ToString(Inv))
                 .Fact("seen_day_most", () => SeenCatalogue.PostsMost.ToString(Inv))
                 .Fact("seen_player_gap", () => SeenCatalogue.PlayerGapDays.ToString(Inv))
+                .Fact("seen_trip_least", () => SeenCatalogue.TripDaysLeast.ToString(Inv))
+                .Fact("seen_trip_most", () => SeenCatalogue.TripDaysMost.ToString(Inv))
                 .Fact("seen_known", () => (SeenRules.KnowsFrom / 10).ToString(Inv))
                 .Fact("seen_gain", () => (SocialRules.Chat(true, true, false, true, true).Familiarity).ToString("0.#", Inv))
                 .ResetData(() => SeenDirector.Instance?.Forget());
@@ -46,6 +49,7 @@ namespace RealLifeOverhaul.RivalsSeen
                 .AddButton("reallife_seen_test_btn_sighting", () => SeenDirector.Instance?.TestSighting())
                 .AddButton("reallife_seen_test_btn_head", () => SeenDirector.Instance?.TestHead())
                 .AddButton("reallife_seen_test_btn_back", () => SeenDirector.Instance?.TestBack())
+                .AddButton("reallife_seen_test_btn_airport", () => SeenDirector.Instance?.TestAirport())
                 .AddSplitter();
         }
     }

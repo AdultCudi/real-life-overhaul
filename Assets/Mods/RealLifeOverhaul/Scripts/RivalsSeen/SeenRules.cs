@@ -15,6 +15,7 @@ namespace RealLifeOverhaul.RivalsSeen
         public const int Saturday = 5, Sunday = 6;   // a week starts on Monday, as the game's does (TimeHelper.GetDayOfWeek)
 
         private const int PurposeLunch = 1, PurposeDinner = 2, PurposeBeach = 3, PurposeVenue = 4, PurposeOrder = 5, PurposeCar = 6, PurposeHello = 7, PurposeDistrict = 8;
+        private const int PurposeTrip = 11, PurposeTripDay = 12, PurposeTripLength = 13;
         internal const int PurposeNote = 9, PurposePlayer = 10;
 
         /// <summary>True while the feature does anything at all: its option, the living economy's master option, and no Going Public session (the city's people are the host's).</summary>
@@ -296,6 +297,59 @@ namespace RealLifeOverhaul.RivalsSeen
         }
 
         /// <summary>
+        /// The per mille chance of a week with a trip by air in it: a thriving rival with a house in the Hamptons or the means for one (the weekend's own test) goes on one
+        /// in about 18 weeks, a steady rival of tier <see cref="SeenCatalogue.SteadyTripTier"/> or more in about 52, one in trouble never. 0 for no trip.
+        /// </summary>
+        public static int TripChance(SeenForm form, int tier, bool hamptons)
+        {
+            if (form == SeenForm.Thriving && (hamptons || tier >= SeenCatalogue.HamptonsTier))
+            {
+                return SeenCatalogue.ThrivingTrip;
+            }
+            return form == SeenForm.Steady && tier >= SeenCatalogue.SteadyTripTier ? SeenCatalogue.SteadyTrip : 0;
+        }
+
+        // A trip begins in the week that starts on a Monday: this week's draw comes up and last week's did not (a trip of up to six days that begins on a Friday ends
+        // on the Thursday after, so two weeks in a row never both hold one and two trips never meet).
+        private static bool TripBegins(int seed, int who, int chance, int weekStart)
+        {
+            return Roll(seed, who, weekStart, PurposeTrip) < chance && Roll(seed, who, weekStart - WeekDays, PurposeTrip) >= chance;
+        }
+
+        /// <summary>
+        /// The trip by air a rival is on at a day, if any: the first and the last day of it (the first morning and the last evening are spent at the terminal, the days
+        /// between away). A trip begins on a working day of its week and lasts <see cref="SeenCatalogue.TripDaysLeast"/> to <see cref="SeenCatalogue.TripDaysMost"/> days,
+        /// both drawn from the save's seed, so every machine and every load gives the same trip. False for a rival with no chance of one.
+        /// </summary>
+        public static bool Trip(int seed, int who, SeenForm form, int tier, bool hamptons, int day, out int first, out int last)
+        {
+            first = last = 0;
+            int chance = TripChance(form, tier, hamptons);
+            if (chance <= 0)
+            {
+                return false;
+            }
+            int thisWeek = day - Weekday(day);
+            for (int back = 0; back < 2; back++)
+            {
+                int start = thisWeek - back * WeekDays;
+                if (!TripBegins(seed, who, chance, start))
+                {
+                    continue;
+                }
+                int begins = start + Roll(seed, who, start, PurposeTripDay) * Saturday / 1000;
+                int days = SeenCatalogue.TripDaysLeast + Roll(seed, who, start, PurposeTripLength) * (SeenCatalogue.TripDaysMost - SeenCatalogue.TripDaysLeast + 1) / 1000;
+                if (day >= begins && day < begins + days)
+                {
+                    first = begins;
+                    last = begins + days - 1;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
         /// Where a rival is at an hour of a day. A working day: the office, lunch out by a roll that follows how the business is doing, the office again (a thriving
         /// rival leaves an hour early, one in trouble stays late), dinner out by another roll. A Saturday: the Hamptons for a thriving rival with a house there or the
         /// means for it, an afternoon on the beach for a steady one by a roll, the office for one in trouble. A Sunday: the beach and the Hamptons for the same
@@ -303,11 +357,20 @@ namespace RealLifeOverhaul.RivalsSeen
         /// Somebody gone by their source's rules is nowhere, and somebody in the Hamptons is not at lunch in town. In a city without the Hamptons (<paramref name="coast"/>
         /// false) nobody goes there: a weekend is spent in town.
         /// </summary>
-        public static SeenWhere Where(int seed, int who, SeenForm form, int tier, bool hamptons, bool gone, int day, int hour, bool coast = true)
+        public static SeenWhere Where(int seed, int who, SeenForm form, int tier, bool hamptons, bool gone, int day, int hour, bool coast = true, bool airport = false)
         {
             var w = new SeenWhere { Spot = SeenSpot.Nowhere };
             if (gone || hour < 0 || hour > 23)
             {
+                return w;
+            }
+            // With the airport wanted (the option is on, the city has the terminal and the Hamptons) a rival's trip by air comes first: at the terminal on its first morning
+            // and its last evening, nowhere in between.
+            if (airport && coast && Trip(seed, who, form, tier, hamptons, day, out int first, out int last))
+            {
+                bool leaving = day == first && hour >= SeenCatalogue.TripOutFrom && hour < SeenCatalogue.TripOutTo;
+                bool back = day == last && hour >= SeenCatalogue.TripBackFrom && hour < SeenCatalogue.TripBackTo;
+                w.Spot = leaving || back ? SeenSpot.Airport : SeenSpot.Nowhere;
                 return w;
             }
             int f = SeenCatalogue.Clamp((int)form, 0, (int)SeenForm.Count - 1);
@@ -378,7 +441,7 @@ namespace RealLifeOverhaul.RivalsSeen
             {
                 return new SeenWhere { Spot = SeenSpot.Nowhere };
             }
-            return Where(f.Seed, Who(s.Key), r.Form, r.Tier, s.Hamptons, s.Gone, day, hour, f.Coast);
+            return Where(f.Seed, Who(s.Key), r.Form, r.Tier, s.Hamptons, s.Gone, day, hour, f.Coast, f.Airport);
         }
 
         /// <summary>The next place a rival is at today from an hour on, and when; Nowhere if the day holds nothing more.</summary>

@@ -425,6 +425,7 @@
         public const string HolidaysId = "travel_holidays";
         public const string TravelExtrasId = "travel_extras";
         public const string HolidayRestId = "holiday_rest";
+        public const string HolidayFlightsId = "holiday_flights";
         public const string CareersId = "careers";
         public const string SideJobsId = "side_jobs";
         public const string CareersStudyId = "careers_study";
@@ -915,6 +916,7 @@
         public static bool Holidays = true;              // trips bought at the game's travel agencies; burnout after weeks without a break
         public static bool TravelExtras = true;          // suitcase, travel insurance, a companion, the family, trade fair invitations
         public static bool HolidayRest = false;          // a holiday fills every need, each day and on the way home (off: three meals a day, as before)
+        public static bool HolidayFlights = true;        // a holiday is booked for a day and an hour and begins at the airport or the harbour (off: set off from wherever you stand, as before)
         public static bool Careers = true;               // employers behind the help-wanted boards: rota, reviews, ranks
         public static bool SideJobs = true;              // taxi and delivery shifts in the player's own vehicle, signed on for at the cab office's and the depot's desks (off: no desk stands)
         public static bool CareersStudy = true;          // the city's courses (off: the game's own courses alone; records are kept)
@@ -1430,6 +1432,7 @@
             Holidays = Bool(modId, HolidaysId, Holidays);
             TravelExtras = Bool(modId, TravelExtrasId, TravelExtras);
             HolidayRest = Bool(modId, HolidayRestId, HolidayRest);
+            HolidayFlights = Bool(modId, HolidayFlightsId, HolidayFlights);
             Careers = Bool(modId, CareersId, Careers);
             SideJobs = Bool(modId, SideJobsId, SideJobs);
             CareersStudy = Bool(modId, CareersStudyId, CareersStudy);

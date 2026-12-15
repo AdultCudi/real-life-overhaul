@@ -55,6 +55,13 @@ namespace RealLifeOverhaul
         public static int TicketPaid;
         public static int TicketDay;
 
+        // The flight on the ticket (Travel/FlightRules): the day and the minute of the day it leaves; none (0) for a ticket with no flight.
+        public static int FlightDay;
+        public static int FlightMinute;
+        public static bool FlightMissed;       // check-in closed and nobody checked in: the ticket is kept three more days, to be changed
+        public static int FlightStage;         // the last message sent (FlightRules.StageHead and on); 9: checked in
+        public static int FlightChanges;       // how many times the flight was moved, for the log and the guide
+
         // The trip under way.
         public static bool Away;
         public static int AwayStep;            // 0 departure; two cards a day (the choice, its outcome); then the return
@@ -85,6 +92,7 @@ namespace RealLifeOverhaul
 
         public static bool HasRoom => HotelId != null;
         public static bool HasTicket => TicketId != null;
+        public static bool HasFlight => TicketId != null && FlightDay > 0;
 
         /// <summary>The children of a family trip, by name; the list is the caller's and is cleared first.</summary>
         public static int KidList(List<string> into)
@@ -138,6 +146,8 @@ namespace RealLifeOverhaul
             KinAdults = 0;
             TicketFirst = TicketInsured = TicketCoach = false;
             TicketPaid = TicketDay = 0;
+            FlightDay = FlightMinute = FlightStage = FlightChanges = 0;
+            FlightMissed = false;
         }
 
         public static void ClearAway()
@@ -225,6 +235,11 @@ namespace RealLifeOverhaul
                 seen.Add(key.StartsWith(EventPrefix, StringComparison.Ordinal) ? key.Substring(EventPrefix.Length) : key);
             }
             Put(text, "seen", string.Join(",", seen));
+            Put(text, "fday", FlightDay);
+            Put(text, "fmin", FlightMinute);
+            Put(text, "fmiss", FlightMissed);
+            Put(text, "fstage", FlightStage);
+            Put(text, "fchg", FlightChanges);
             return text.ToString();
         }
 
@@ -311,6 +326,11 @@ namespace RealLifeOverhaul
                     }
                 }
             }
+            FlightDay = Math.Max(Int(data, "fday"), 0);
+            FlightMinute = Math.Min(Math.Max(Int(data, "fmin"), 0), 1439);
+            FlightMissed = Bool(data, "fmiss");
+            FlightStage = Math.Max(Int(data, "fstage"), 0);
+            FlightChanges = Math.Max(Int(data, "fchg"), 0);
             string seen = Text(data, "seen");
             if (seen != null)
             {
@@ -336,6 +356,11 @@ namespace RealLifeOverhaul
             if (Away && TicketId == null)
             {
                 ClearAway();
+            }
+            if (TicketId == null)
+            {
+                FlightDay = FlightMinute = FlightStage = FlightChanges = 0;   // a flight is the ticket's: none without one
+                FlightMissed = false;
             }
         }
 

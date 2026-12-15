@@ -55,6 +55,9 @@ namespace RealLifeOverhaul
         public string ReturnKey;
         public string[] DayKeys;     // one opening line per day; the last repeats if the trip is longer
         public string[] Events;      // keys into PlaceEvents
+        public TripGate Gate;        // where it leaves from: the airport or the harbour, or none (by road); with the option off every trip leaves from where the player stands
+        public int[] Departures;     // the hours of the day it leaves from its gate (7, 10, 14), in order; none for a trip with no gate
+        public string DepartGateKey; // the departure card's text when the player has checked in at the gate
     }
 
     /// <summary>How a day of a trip is spent.</summary>
@@ -103,7 +106,8 @@ namespace RealLifeOverhaul
         public const float ChildShare = 0.4f;            // and each child of the family this much more
         public const float CancelChance = 0.06f;         // a trip falls through at the gate
         public const float UninsuredRefund = 0.4f;
-        public const int TicketDays = 7;                 // a ticket must be used within this many days
+        public const int TicketDays = 7;                 // a ticket must be used within this many days (a ticket with a flight: see FlightRules.ExpiryDay)
+        public const TripGate CruiseGate = TripGate.Harbour;   // the one switch: if the yacht club cannot be walked to, TripGate.None and the cruise keeps its old agency set-off
         public const float ExpiredRefund = 0.5f;
         public const int BurnoutWarnDays = 18;           // days without a break before a friend says something
         public const int BurnoutDays = 24;               // days without a break before work suffers
@@ -175,21 +179,24 @@ namespace RealLifeOverhaul
                 Id = "cruise", NameKey = "reallife_travel_trip_cruise", PitchKey = "reallife_travel_pitch_cruise", Kind = TripKind.Abstract, Days = 3, Price = 1500, FirstClass = 1.9f,
                 Peak = TravelSeason.Summer, Low = TravelSeason.Autumn, Splurge = 160, DepartKey = "reallife_travel_depart_cruise", ReturnKey = "reallife_travel_return_cruise",
                 DayKeys = new[] { "reallife_travel_day_cruise_1", "reallife_travel_day_cruise_2", "reallife_travel_day_cruise_3" },
-                Events = new[] { "reallife_travel_ev_cruise_1", "reallife_travel_ev_cruise_2", "reallife_travel_ev_cruise_3", "reallife_travel_ev_cruise_4" }
+                Events = new[] { "reallife_travel_ev_cruise_1", "reallife_travel_ev_cruise_2", "reallife_travel_ev_cruise_3", "reallife_travel_ev_cruise_4" },
+                Gate = CruiseGate, Departures = new[] { 11, 15 }, DepartGateKey = "reallife_travel_depart_gate_cruise"
             },
             new Trip
             {
                 Id = "ski", NameKey = "reallife_travel_trip_ski", PitchKey = "reallife_travel_pitch_ski", Kind = TripKind.Abstract, Days = 4, Price = 2900, FirstClass = 1.8f,
                 Peak = TravelSeason.Winter, Low = TravelSeason.Summer, Splurge = 220, DepartKey = "reallife_travel_depart_ski", ReturnKey = "reallife_travel_return_ski",
                 DayKeys = new[] { "reallife_travel_day_ski_1", "reallife_travel_day_ski_2", "reallife_travel_day_ski_3", "reallife_travel_day_ski_4" },
-                Events = new[] { "reallife_travel_ev_ski_1", "reallife_travel_ev_ski_2", "reallife_travel_ev_ski_3", "reallife_travel_ev_ski_4" }
+                Events = new[] { "reallife_travel_ev_ski_1", "reallife_travel_ev_ski_2", "reallife_travel_ev_ski_3", "reallife_travel_ev_ski_4" },
+                Gate = TripGate.Airport, Departures = new[] { 7, 10, 14 }, DepartGateKey = "reallife_travel_depart_gate_ski"
             },
             new Trip
             {
                 Id = "miami", NameKey = "reallife_travel_trip_miami", PitchKey = "reallife_travel_pitch_miami", Kind = TripKind.Abstract, Days = 5, Price = 2400, FirstClass = 1.8f,
                 Peak = TravelSeason.Winter, Low = TravelSeason.Summer, Splurge = 180, DepartKey = "reallife_travel_depart_miami", ReturnKey = "reallife_travel_return_miami",
                 DayKeys = new[] { "reallife_travel_day_miami_1", "reallife_travel_day_miami_2", "reallife_travel_day_miami_3", "reallife_travel_day_miami_4", "reallife_travel_day_miami_5" },
-                Events = new[] { "reallife_travel_ev_miami_1", "reallife_travel_ev_miami_2", "reallife_travel_ev_miami_3", "reallife_travel_ev_miami_4" }
+                Events = new[] { "reallife_travel_ev_miami_1", "reallife_travel_ev_miami_2", "reallife_travel_ev_miami_3", "reallife_travel_ev_miami_4" },
+                Gate = TripGate.Airport, Departures = new[] { 7, 11, 15 }, DepartGateKey = "reallife_travel_depart_gate_miami"
             },
             new Trip
             {
@@ -200,14 +207,16 @@ namespace RealLifeOverhaul
                     "reallife_travel_day_europe_1", "reallife_travel_day_europe_2", "reallife_travel_day_europe_3", "reallife_travel_day_europe_4", "reallife_travel_day_europe_5",
                     "reallife_travel_day_europe_6", "reallife_travel_day_europe_7"
                 },
-                Events = new[] { "reallife_travel_ev_europe_1", "reallife_travel_ev_europe_2", "reallife_travel_ev_europe_3", "reallife_travel_ev_europe_4" }
+                Events = new[] { "reallife_travel_ev_europe_1", "reallife_travel_ev_europe_2", "reallife_travel_ev_europe_3", "reallife_travel_ev_europe_4" },
+                Gate = TripGate.Airport, Departures = new[] { 10, 18, 21 }, DepartGateKey = "reallife_travel_depart_gate_europe"
             },
             new Trip
             {
                 Id = "tradefair", NameKey = "reallife_travel_trip_tradefair", PitchKey = "reallife_travel_pitch_tradefair", Kind = TripKind.Business, Days = 2, Price = 900, FirstClass = 1.6f,
                 Peak = TravelSeason.Autumn, Low = TravelSeason.Summer, Splurge = 140, DepartKey = "reallife_travel_depart_tradefair", ReturnKey = "reallife_travel_return_tradefair",
                 DayKeys = new[] { "reallife_travel_day_tradefair_1", "reallife_travel_day_tradefair_2" },
-                Events = new[] { "reallife_travel_ev_tradefair_1", "reallife_travel_ev_tradefair_2", "reallife_travel_ev_tradefair_3", "reallife_travel_ev_tradefair_4" }
+                Events = new[] { "reallife_travel_ev_tradefair_1", "reallife_travel_ev_tradefair_2", "reallife_travel_ev_tradefair_3", "reallife_travel_ev_tradefair_4" },
+                Gate = TripGate.Airport, Departures = new[] { 7, 9, 12 }, DepartGateKey = "reallife_travel_depart_gate_tradefair"
             }
         };
 

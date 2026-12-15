@@ -955,6 +955,30 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--travel")
+        {
+            FlightChecks();   // (travel as a whole: the flights, the family holidays' sources, the prices, the fixes, the moods, the home's and the guider's checks that read travel's files)
+            Life24HolidaySources();
+            TravelPrices();
+            TravelFixes();
+            HomeFixes();
+            GuideMarks();
+            VehicleCosts();
+            MoodBuffs();
+            FamilyBugs();
+            FamilyBugContact();
+            CityReserveChecks();
+            CityReady();
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--flights")
+        {
+            FlightChecks();   // (holidays that leave from the airport alone, while working on them: FlightChecks.cs)
+            SeenAirportChecks();   // (and the rivals' trips from it: RivalSeenAirportChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--life24")
         {
             Life24Checks();   // (part-timers with set hours, family holidays that rest every need and the Black card tier alone, while working on them: Life24Checks.cs)
@@ -2348,6 +2372,7 @@ internal static partial class Program
         BankDividendChecks();   // the own bank's automatic dividends: the times, the share to the cent, what holds one back, off as before, the save, the page, the texts (BankDividendChecks.cs)
         BankRiskChecks();   // the own bank's risk, credit cards and trading desk: the levels, credit risk by the cycle, a run and its tools, the waterfall, the card book, the owner's card, the desk, the lines, the save, the texts (BankRiskChecks.cs)
         Life24Checks(); // part-timers with set hours, family holidays that rest every need and the Black card tier: the tables, the rota, the books, the saves, the places that carry each, the texts (Life24Checks.cs)
+        FlightChecks(); // holidays that leave from the airport: check-in's window, the timetable, the messages, a change's fee, the ticket's days, the save, the places that carry it, the texts (FlightChecks.cs)
         BankPayFixes(); // the own bank's name on its lines and a fixed pay paid in full: the report's national bank reproduced, what holds it back, the save, the texts (BankPayFixChecks.cs)
         Office();
         CivicFixes();   // the player's own canvasser's leaflet, the bridges to Standing and the court, the donation cap (CivicFixChecks.cs)

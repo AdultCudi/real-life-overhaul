@@ -15,8 +15,15 @@ namespace RealLifeOverhaul
         public const string TripsId = "reallife-trips";
         public const string AgentId = "reallife-travel";
 
+        /// <summary>The travel agent's contact once it is registered this session, who texts the flight's messages; null before the first visit to an agency.</summary>
+        public static Contact Agent { get; private set; }
+
+        /// <summary>Whether there is a contact to ring about a ticket. With phone contacts off, or no agency visited yet, the only way to move or choose a flight is the agency's door.</summary>
+        public static bool CanRing => Agent != null && Settings.PhoneContacts && Settings.Holidays;
+
         public static void Setup()
         {
+            Agent = null;   // found again below: another save has its own contacts
             if (!Settings.PhoneContacts || (!Settings.Hotels && !Settings.Holidays))
             {
                 return;
@@ -31,7 +38,7 @@ namespace RealLifeOverhaul
                 {
                     ContactPictures.Add(AgentId);
                     TravelAgentDialog.Host = director != null ? director.Holidays : null;
-                    Register(AgentId, "reallife_contact_travel_desc", "reallife_travelagent_calldialogtype", () => new TravelAgentDialog(), "reallife_text_travel_welcome");
+                    Agent = Register(AgentId, "reallife_contact_travel_desc", "reallife_travelagent_calldialogtype", () => new TravelAgentDialog(), "reallife_text_travel_welcome");
                 }
             }
             catch (Exception e)
@@ -41,7 +48,7 @@ namespace RealLifeOverhaul
             }
         }
 
-        private static void Register(string id, string descriptionKey, string dialogTypeName, Func<Dialog> dialog, string welcomeKey)
+        private static Contact Register(string id, string descriptionKey, string dialogTypeName, Func<Dialog> dialog, string welcomeKey)
         {
             Contact contact = Contact.GetContact(id, ContactCategoryName.General, descriptionKey, null, false, true);
             var dialogType = (CallDialogType)ModEnumHash.GetSafeHash(dialogTypeName);
@@ -51,6 +58,7 @@ namespace RealLifeOverhaul
             {
                 contact.SendMessage(new TextMessage(welcomeKey), notify: false);
             }
+            return contact;
         }
     }
 
@@ -88,13 +96,20 @@ namespace RealLifeOverhaul
             }
             text.Append(' ');
             Trip trip = TravelState.HasTicket ? TravelCatalogue.TripById(TravelState.TicketId) : null;
-            bool usable = trip != null && !TravelState.Away && !TravelState.Package && Settings.Holidays;   // Depart refuses with trips off: a held ticket is only handed back
+            TravelDirector flights = TravelDirector.Instance;
+            bool gated = trip != null && flights != null && !TravelState.Away && flights.Holidays.Gated(trip);   // it leaves from the airport or the harbour, not from where the player stands
+            bool usable = trip != null && !TravelState.Away && !TravelState.Package && Settings.Holidays && !gated;   // Depart refuses with trips off: a held ticket is only handed back
+            bool way = gated && TravelState.HasFlight && !TravelState.FlightMissed;
             if (trip != null)
             {
-                int left = Mathf.Max(TravelCatalogue.TicketDays - (TimeHelper.CurrentDay - TravelState.TicketDay), 0);
+                int left = Mathf.Max(FlightRules.ExpiryDay(TravelState.TicketDay, TravelState.FlightDay, TravelCatalogue.TicketDays) - TimeHelper.CurrentDay, 0);
                 text.Append(TravelState.Package
                     ? TravelText.T("reallife_travel_trips_weekend")
                     : TravelText.T("reallife_travel_trips_ticket", "trip", TravelText.T(trip.NameKey), "days", TravelText.Number(left)));
+                if (gated)
+                {
+                    text.Append(' ').Append(FlightLine(trip));
+                }
                 if (TravelState.CompanionName != null)
                 {
                     text.Append(' ').Append(TravelText.T(Holidays.SideKey(), "name", TravelState.CompanionName));
@@ -124,6 +139,13 @@ namespace RealLifeOverhaul
                 entry.SecondOptionTextOverride = "reallife_travel_trips_more";
                 entry.OnSecondOption = Record;
             }
+            else if (way)
+            {
+                entry.ConfirmTextOverride = "reallife_travel_trips_gate_way".Localize();
+                entry.OnConfirm = () => Say(flights.PointToGate());
+                entry.SecondOptionTextOverride = "reallife_travel_trips_more";
+                entry.OnSecondOption = Record;
+            }
             else
             {
                 entry.ConfirmTextOverride = "reallife_travel_trips_more".Localize();
@@ -132,6 +154,22 @@ namespace RealLifeOverhaul
                 entry.OnSecondOption = Nearest;
             }
             return entry;
+        }
+
+        // The flight on the held ticket, or the word that it needs one.
+        private static string FlightLine(Trip trip)
+        {
+            string gate = TravelText.T(Terminals.NameKeyOf(trip.Gate));
+            if (!TravelState.HasFlight)
+            {
+                return TravelText.T("reallife_travel_trips_flight_none", "gate", gate, "ring", TravelText.Ring());
+            }
+            int flight = Holidays.FlightAbs;
+            string when = TravelText.When(TravelState.FlightDay, TravelState.FlightMinute);
+            return TravelState.FlightMissed
+                ? TravelText.T("reallife_travel_trips_flight_missed", "when", when, "gate", gate, "ring", TravelText.Ring())
+                : TravelText.T("reallife_travel_trips_flight", "when", when, "gate", gate, "open", TravelText.Clock(FlightRules.OpensAt(flight)),
+                    "close", TravelText.Clock(FlightRules.ClosesAt(flight)));
         }
 
         // Past trips, newest first, and the loyalty card.

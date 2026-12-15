@@ -47,6 +47,7 @@ internal static partial class Program
         SeenSourceChecks();
         SeenTextChecks();
         SeenHeadChecks();   // the rivals' head offices: a real office building each, kept, marked, the talk at it (SeenHeadChecks.cs)
+        SeenAirportChecks();   // the rivals' trips by air from the holidays' airport: the week, the sightings, the terminal, the save (RivalSeenAirportChecks.cs)
     }
 
     // ---- a small city to be seen in
@@ -949,8 +950,9 @@ internal static partial class Program
         Check(officeSaturday && SeenDay.Writes(SeenSpot.Office, SeenForm.Trouble, 6) && !SeenDay.Writes(SeenSpot.Office, SeenForm.Trouble, 3) && !SeenDay.Writes(SeenSpot.Office, SeenForm.Trouble, 7)
               && SeenDay.Writes(SeenSpot.Late, SeenForm.Trouble, 3), "rivals seen: the office's line (there all Saturday) is written on a Saturday only, and working late on a working day");
         Check(total > 300 && daysWith > 250, "rivals seen: the city does talk: " + total + " sightings on " + daysWith + " of 400 days");
-        Check(SeenDay.HourCount == 4 && SeenDay.HourAt(0) == 12 && SeenDay.HourAt(1) == 19 && SeenDay.HourAt(2) == 17 && SeenDay.HourAt(3) == 11 && SeenDay.HourAt(4) == -1 && SeenDay.HourAt(-1) == -1,
-            "rivals seen: the hours a sighting may be written at are 12:00, 19:00, 17:00 and 11:00, each once");
+        Check(SeenDay.HourCount == 5 && SeenDay.HourAt(0) == 12 && SeenDay.HourAt(1) == 19 && SeenDay.HourAt(2) == 17 && SeenDay.HourAt(3) == 11 && SeenDay.HourAt(4) == 8 && SeenDay.HourAt(5) == -1
+              && SeenDay.HourAt(-1) == -1,
+            "rivals seen: the hours a sighting may be written at are 12:00, 19:00, 17:00 and 11:00, each once, and the airport's first morning, 08:00, last");
         // the chance is rolled at each of those hours where the week has them at a place with a line, the first that comes up kept: thriving rivals, out more, are seen more
         double expected = 0.0, spread = 0.0, once = 0.0;
         int seenDays = 0;
@@ -1046,6 +1048,14 @@ internal static partial class Program
                         Day = 6, Hour = 12, Kind = SeenNoteKind.Place, Spot = (SeenSpot)spot, Form = (SeenForm)form, Key = "ga", Name = "Avery Stone", Firm = "Stone and Lane",
                         Place = "The Harbour Room", District = "ba:neighborhood_midtown", Car = "ba:vehicletype_bimmer"
                     });
+                    if ((SeenSpot)spot == SeenSpot.Airport)
+                    {
+                        all.Add(new SeenNote   // (a sighting at the airport has two lines: the evening's above at 12:00 and after, the morning's here)
+                        {
+                            Day = 6, Hour = 8, Kind = SeenNoteKind.Place, Spot = SeenSpot.Airport, Form = (SeenForm)form, Key = "ga", Name = "Avery Stone", Firm = "Stone and Lane",
+                            Place = "The Harbour Room", District = "ba:neighborhood_midtown", Car = "ba:vehicletype_bimmer"
+                        });
+                    }
                 }
             }
         }
