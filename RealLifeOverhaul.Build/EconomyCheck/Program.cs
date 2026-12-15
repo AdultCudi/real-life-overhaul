@@ -1875,7 +1875,7 @@ internal static partial class Program
         }
         if (args.Length == 1 && args[0] == "--techdeploy")
         {
-            TechDeploy();   // (products at work for clients, stage 1: the offers, signing and pay: TechDeployChecks.cs)
+            TechDeploy();   // (products at work for clients: the offers, signing and pay, the effects on the client and the rival side: TechDeployChecks.cs and TechDeployChecks.Rivals.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }

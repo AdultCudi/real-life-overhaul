@@ -54,6 +54,7 @@ namespace RealLifeOverhaul.Economy
             P + "tech_hosting", P + "tech_software", P + "tech_compute", P + "tech_util_power", P + "tech_util_water", P + "tech_marketing",
             P + "tech_wages", P + "tech_severance_wage", P + "tech_training", P + "tech_bonus_clause", P + "tech_crew_wages", P + "tech_upkeep",
             P + "tech_it_services", P + "tech_data_fine", P + "tech_register_fee", P + "tech_cloud_licence_fee",
+            P + "tech_deploy_loss",   // what an own business loses to an incident through a product of the player's at work for it, at that business
             P + "tech_colo_ended",   // what a closed data centre's clients are paid for their terms ended early
             P + "tech_game_engine", P + "tech_game_certification", P + "tech_game_contractors", P + "tech_game_pace", P + "tech_game_outsource", P + "tech_game_bonus", P + "tech_game_royalty",
             P + "tech_founding_fees", P + "tech_founding_expand", P + "tech_founding_reseller",   // a startup's incorporation, a neighbouring niche opened, a partner's cut of what it resells

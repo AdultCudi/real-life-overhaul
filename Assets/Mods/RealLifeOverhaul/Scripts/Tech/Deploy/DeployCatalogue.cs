@@ -163,6 +163,36 @@ namespace RealLifeOverhaul.Tech
         public const int PushWalk = 250;            // of the pushes that do not, per mille that walk away
         public const int PushDays = 7;              // the client waits no longer than this after a push
 
+        // What a deal does to the client (stage 2). A Lift deal lifts the client's takings by the deal's lift; a Shield deal keeps its attacks off (stage 3 draws them).
+        public const int OwnFootfallMost = 6;       // per cent more customers a product brings an own business at most (the Ambient chain's own part is bounded again by business pressure)
+        public static readonly int[] Coverage = { 200, 100, 30 };   // ten-thousandths of a listed company's turnover the product reaches, Small, Mid and Large: a division, not the whole firm
+        public const long TurnoverUnit = 100000000; // cents in the million a listed company's turnover is counted in (CompanyDef.RevenueM)
+        public const long DepartmentCovered = 1200000000;   // cents a year of a department's work the product reaches
+        public const int YearDays = CalendarRules.MoneyYearDays;   // the money year the covered base is spread over
+
+        // What the market and the public make of it (stage 2). Basis points on the listed client's share price; far inside what the market's tape bounds (MarketInputs.CompanyMicrosMost).
+        public const int MoodSigned = 15;           // a deal signed with a listed company
+        public const int MoodGood = 8, MoodBad = -8;   // a month's result of GoodPerf or more, and under BadPerf
+        public const int MoodCancelled = -25;       // the client cancelled
+        public const int MoodHack = -35;            // an incident the product did not contain (stage 3 draws it)
+        public const int GoodPerf = 700, BadPerf = 400;
+        public const int StoryPerf = 900;           // a month at this result or better is a story for the paper
+        public const int FameGood = 1, FameHack = -2;   // standing with the public (integrity) at a department: a good month, an incident
+        public const int FamePart = 3;              // the part of the public's standing a department's trust moves (the same as a breach)
+        public const int MoodMost = 400;            // basis points a deal ever moves its client's price in all, either way, so a long deal never runs the price away
+
+        // The rival side (stage 2): pure of these and the shared rivals. A rival's incumbency at a client is a hash, so every machine says the same.
+        public const int WorldSeed = 48048;
+        public const int IncumbentChance = 400;     // per mille of (client, lane) pairs a rival already serves
+        public const int IncumbentAccuracy = 600;   // a rival product serves a brief when its accuracy mark is this per mille of what the brief asks, and in a market for businesses
+        public const int IncumbentWeak = 600;       // a rival's result under this opens its client to the player's offer
+        public const int WindowDays = 14;           // the days of each term a client looks at other products, staggered by hash
+        public const int RivalSecurity = 300, RivalSecurityStartup = 450;   // the security mark of a company's product (plus half its reputation) and of a startup's
+        public const int RivalRoom = 12, RivalRoomBase = 10;   // the bugs a rival product can hold: its features times 12, and 10 (the player's allowance)
+        public const int RivalStoryChance = 6;      // per mille a day for each rival product that it makes news at a client
+        public const int RivalStorySign = 600, RivalStoryGood = 250;   // per mille of those that are a signing and a good month; the rest an incident
+        public const int RivalStoryMost = 32;       // rival products that are asked each day
+
         public static readonly int[][] Weights =
         {
             new[] { 400, 300, 150, 150 },   // Lift: it sells more when it is right and does not break

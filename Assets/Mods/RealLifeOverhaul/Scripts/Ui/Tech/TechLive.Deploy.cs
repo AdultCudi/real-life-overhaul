@@ -116,6 +116,12 @@ namespace RealLifeOverhaul.Ui
                     right.Add(result.Build());
                 }
                 right.Add(money.Build());
+                if (page.Rivals.Count > 0)
+                {
+                    var rivals = new TechCard(_runs, TechText.T("reallife_dep_sec_rivals"));
+                    Say(rivals, page.Rivals);
+                    right.Add(rivals.Build());
+                }
                 _m.Right = right.ToArray();
             }
 

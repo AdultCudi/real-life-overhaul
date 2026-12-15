@@ -78,7 +78,7 @@ namespace RealLifeOverhaul.Tech
                     d.Told |= Deployment.ToldPilotLeft;
                     if (d.Form != (int)DeployForm.Flat && d.Bills == 0)
                     {
-                        Bill(d, b, cycle, day, firm);   // paid in arrears, the pilot month is still billed at its half; a flat licence was billed at the table
+                        Bill(d, b, cycle, day, firm, notes);   // paid in arrears, the pilot month is still billed at its half; a flat licence was billed at the table
                     }
                     Close(d, DeployStage.Ended, day);   // the client leaves after the month: no penalty and no claim
                     DeclineRenewals(f, d.Id, day);
@@ -89,7 +89,7 @@ namespace RealLifeOverhaul.Tech
             bool flat = d.Form == (int)DeployForm.Flat;
             if (day - d.LastBilled >= FirmsCatalogue.MonthDays && (!flat || day < d.End))
             {
-                Bill(d, b, cycle, day, firm);
+                Bill(d, b, cycle, day, firm, notes);
             }
             if (day >= d.End)
             {
@@ -107,7 +107,7 @@ namespace RealLifeOverhaul.Tech
         }
 
         // A bill: a month's pay by the form (half in the pilot month), owed from the day it is sent for the client's lag; the month's result moves the firm's name.
-        internal static void Bill(Deployment d, DeployBrief b, int cycle, int day, Firm firm)
+        internal static void Bill(Deployment d, DeployBrief b, int cycle, int day, Firm firm, List<DeployNote> notes = null)
         {
             long pay = NextBill(d, cycle);
             d.Owed += pay;
@@ -116,7 +116,9 @@ namespace RealLifeOverhaul.Tech
             d.Bills++;
             if (d.MonthDays > 0 && firm != null)
             {
-                firm.Reputation = Clamp(firm.Reputation + DeployCatalogue.MonthReputation((int)(d.MonthSum / d.MonthDays)), 0, 1000);
+                int average = (int)(d.MonthSum / d.MonthDays);
+                firm.Reputation = Clamp(firm.Reputation + DeployCatalogue.MonthReputation(average), 0, 1000);
+                notes?.Add(new DeployNote { Deal = d.Id, Kind = NoteMonth, Amount = average, Day = day });   // the client's side of the month: its share price, the public's trust, the paper
             }
             d.MonthSum = 0;
             d.MonthDays = 0;

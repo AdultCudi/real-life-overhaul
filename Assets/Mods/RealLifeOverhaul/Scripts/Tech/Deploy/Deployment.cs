@@ -43,6 +43,9 @@ namespace RealLifeOverhaul.Tech
         public int Bills;                         // bills sent
         public int Closed;                        // the day it ended, lapsed or was declined; 0 while open
         public int Perf0;                         // the result the marks give with no drift or shortfall (the page's), thousandths
+        public long Gain;                         // what the client has gained of the product so far at its covered base, cents (modelled; an own business's customers are real)
+        public int Mood;                          // basis points the deal has moved a listed client's share price in all
+        public int Fame;                          // points of the public's trust a department's deal has moved in all
 
         public const int ToldPaid = 1;            // the first payment was told
         public const int ToldRenewal = 2;         // a renewal was offered
@@ -87,6 +90,7 @@ namespace RealLifeOverhaul.Tech
         public string Place = string.Empty;
         public string Name = string.Empty;
         public ClientTrade Trade;
+        public long Year;                         // what it took yesterday over a money year, cents at the start's prices (the base a deal reaches; none: nothing to lift)
     }
 
     /// <summary>Everything the deployments keep in a save.</summary>

@@ -23,6 +23,7 @@ internal static partial class Program
         DepPages();
         DepSave();
         DepSources();
+        DepStage2();   // the effects on the client and the rival side (TechDeployChecks.Rivals.cs)
     }
 
     // ---------------------------------------------------------------- the parts the checks build
@@ -898,7 +899,7 @@ internal static partial class Program
                 Form = i % 3, Exclusive = i == 2, Pilot = i == 3, Offered = 10 * i, OfferEnd = 10 * i + 7, Start = 11 * i, End = 400 + i, LastBilled = 12 * i, Value = 12345678901L + i, Paid = 5000000000L + i,
                 Owed = 77 + i, PayDay = 99 + i, Lag = 14 + i, Perf = 650 + i, PerfSum = 650000L + i, PerfDays = 1000 + i, Uplift = 40 + i, Marks0 = DepMarks(700 + i, 800 + i, 400 + i, 900 + i),
                 Attempts = 3 + i, Repelled = 2 + i, Incidents = 1 + i, Contained = i, Loss = 123456789L + i, Claims = i, Short = i, Weak = 2 * i, CallBy = 5 * i, Claim = 6 * i, LostTo = i == 1 ? -1 : 50 + i,
-                Told = 31, Renews = 2 * i, MonthSum = 20000L + i, MonthDays = 20 + i, Bills = 4 + i, Closed = i == 3 ? 400 : 0, Perf0 = 900 + i
+                Told = 31, Renews = 2 * i, MonthSum = 20000L + i, MonthDays = 20 + i, Bills = 4 + i, Closed = i == 3 ? 400 : 0, Perf0 = 900 + i, Gain = 98765432101L + i, Mood = 30 - 25 * i, Fame = i - 2
             });
         }
         string text = DeployStore.Write(f);
@@ -966,7 +967,7 @@ internal static partial class Program
 
     private static void DepSources()
     {
-        string rules = string.Concat(DepSourceFiles(@"Tech\Deploy").Where(s => !s.Contains("class TechApp") && !s.Contains("class DeployGuide")));
+        string rules = string.Concat(DepSourceFiles(@"Tech\Deploy").Where(s => !s.Contains("class TechApp") && !s.Contains("class DeployGuide") && !s.Contains("class DeployGame")));
         Check(!Regex.IsMatch(string.Concat(DepSourceFiles(@"Tech\Deploy")), @"\b(void|IEnumerator)\s+(Update|LateUpdate|FixedUpdate)\s*\("), "deploy sources: nothing of the feature has an Update, so nothing runs a frame");
         Check(!rules.Contains("UnityEngine") && !rules.Contains("BuildingRegistration") && !rules.Contains("using UI.") && !rules.Contains("Settings."),
             "deploy sources: the rules, the catalogue, the store and the views know no Unity or game type and read no option");

@@ -9,7 +9,9 @@ namespace RealLifeOverhaul
         /// <summary>
         /// Products at work for clients (Tech/Deploy/DeployRules) with the desk sessions: the client meeting, put into the sessions' registry while
         /// the part runs and taken out when it stops. The meeting
-        /// is held at the owner's desk of a software studio, an IT consultancy, a cybersecurity firm or an AI lab, never by a manager. Nothing per frame: a callback runs on a click.
+        /// is held at the owner's desk of a software studio, an IT consultancy, a cybersecurity firm or an AI lab, never by a manager. The customers a product brings an own business join business
+        /// pressure's chain of ambient figures (wrapping what is there, taken off first on disconnect) and the figure is written again when a deal changes it. Nothing per frame: a callback runs on
+        /// a click, and the chain's link is a dictionary look-up when business pressure writes a figure.
         /// </summary>
         public static class DeployLinks
         {
@@ -17,15 +19,60 @@ namespace RealLifeOverhaul
 
             private static readonly string[] Types = { TechTypes.SoftwareStudio, TechTypes.Consultancy, TechTypes.Security, TechTypes.AiLab };
 
+            private static Func<BuildingRegistration, int> _ambientBefore;
+
             internal static void Connect()
             {
                 DeployBridges.Sessions = Hold;
+                DeployBridges.Footfall = Footfall;
+                DeployBridges.FootfallOn = () => Settings.Business && BusinessDirector.Instance != null;
+                _ambientBefore = BusinessGame.Ambient;
+                BusinessGame.Ambient = Ambient;
             }
 
             internal static void Disconnect()
             {
                 Hold(false);
+                BusinessGame.Ambient = _ambientBefore;   // the rival tycoons', the loyalty cards' and the others' links after ours have taken theirs off already
+                _ambientBefore = null;
                 DeployBridges.Reset();
+            }
+
+            // An own client's promotion figure written again as it should stand now, through business pressure's own call.
+            private static bool Footfall(string place)
+            {
+                try
+                {
+                    BuildingRegistration reg = BusinessGame.Find(place);
+                    return reg != null && BusinessDirector.Footfall(reg, true, false, out int _, out int _);
+                }
+                catch (Exception e)
+                {
+                    Fault("DeployLinks.Footfall", e);
+                    return false;
+                }
+            }
+
+            private static int Ambient(BuildingRegistration reg)
+            {
+                int before = 0;
+                try
+                {
+                    before = _ambientBefore != null ? _ambientBefore(reg) : 0;
+                }
+                catch (Exception e)
+                {
+                    Fault("DeployLinks.Ambient (the pairings before)", e);
+                }
+                try
+                {
+                    return before + TechDirector.DeployFootfallOf(reg);
+                }
+                catch (Exception e)
+                {
+                    Fault("DeployLinks.Ambient", e);
+                    return before;
+                }
             }
 
             private static void Hold(bool on)

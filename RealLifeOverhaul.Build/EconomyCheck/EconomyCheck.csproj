@@ -807,6 +807,8 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Deploy\DeployRules.cs" Link="Mod\DeployRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Deploy\DeployRules.Offers.cs" Link="Mod\DeployRules.Offers.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Deploy\DeployRules.Day.cs" Link="Mod\DeployRules.Day.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Deploy\DeployRules.Effects.cs" Link="Mod\DeployRules.Effects.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Deploy\DeployRules.Rivals.cs" Link="Mod\DeployRules.Rivals.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Deploy\DeployStore.cs" Link="Mod\DeployStore.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Deploy\DeployViews.cs" Link="Mod\DeployViews.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Firms\ProductViews.cs" Link="Mod\ProductViews.cs" />

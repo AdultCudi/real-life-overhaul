@@ -78,6 +78,11 @@ namespace RealLifeOverhaul.Tech
             }
             box.Section("reallife_dep_sec_money");
             Lines(box, page.Money);
+            if (page.Rivals.Count > 0)
+            {
+                box.Section("reallife_dep_sec_rivals");
+                Lines(box, page.Rivals);
+            }
             if (_useFor != id)
             {
                 _useFor = id;

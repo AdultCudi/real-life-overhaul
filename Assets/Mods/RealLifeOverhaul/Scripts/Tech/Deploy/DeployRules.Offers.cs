@@ -117,9 +117,10 @@ namespace RealLifeOverhaul.Tech
 
         /// <summary>
         /// The day's offers for the firms' products: each eligible product, by the firm's name and sellers, may be put to a client whose brief it meets on every mark. Returns how many were made.
-        /// The roll is the file's own: the same seed and day give the same offers.
+        /// The roll is the file's own: the same seed and day give the same offers. <paramref name="world"/> is the shared market the rivals sell in: a client one of them already serves is not offered
+        /// the product outside its shopping window (null: the rival side is off and every client is open).
         /// </summary>
-        public static int Offers(DeployFile f, IList<DeployInput> inputs, IList<DeployOwn> own, int day, int govHold, List<DeployNote> notes)
+        public static int Offers(DeployFile f, IList<DeployInput> inputs, IList<DeployOwn> own, int day, int govHold, List<DeployNote> notes, SectorFile world = null)
         {
             int made = 0;
             for (int i = 0; i < inputs.Count && f.Deals.Count < DeployCatalogue.Most; i++)
@@ -143,7 +144,7 @@ namespace RealLifeOverhaul.Tech
                 {
                     continue;
                 }
-                Deployment deal = MakeOffer(f, input, own, day, govHold);
+                Deployment deal = MakeOffer(f, input, own, day, govHold, world);
                 if (deal != null)
                 {
                     made++;
@@ -162,14 +163,14 @@ namespace RealLifeOverhaul.Tech
                 return null;
             }
             int product = Held(f, p.Place, p.Id, out int firm);
-            return product >= PerProduct(p.Features) || firm >= DeployCatalogue.PerFirmMost ? null : MakeOffer(f, input, own, day, govHold);
+            return product >= PerProduct(p.Features) || firm >= DeployCatalogue.PerFirmMost ? null : MakeOffer(f, input, own, day, govHold, null);
         }
 
-        private static Deployment MakeOffer(DeployFile f, DeployInput input, IList<DeployOwn> own, int day, int govHold)
+        private static Deployment MakeOffer(DeployFile f, DeployInput input, IList<DeployOwn> own, int day, int govHold, SectorFile world)
         {
             Product p = input.P;
             int lanes = Lanes(input.Firm);
-            DeployClass cls = ClassOf(TechRandom.Mille(f.Seed, day, StreamClass, p.Id), input.Firm.Reputation, govHold > day, own != null && own.Count > 0);
+            DeployClass cls = ClassOf(TechRandom.Mille(f.Seed, day, StreamClass, p.Id), input.Firm.Reputation, govHold > day, HasOwn(own));
             int count = 0;
             for (int i = 0; i < DeployCatalogue.Briefs.Length; i++)
             {
@@ -196,13 +197,26 @@ namespace RealLifeOverhaul.Tech
                 {
                     continue;
                 }
-                Deployment d = Client(f, input, b, cls, own, day);
+                Deployment d = Client(f, input, b, cls, own, day, world);
                 if (d != null)
                 {
                     return d;
                 }
             }
             return null;
+        }
+
+        // Whether the player has a business that sold something yesterday (the others have nothing a product could lift).
+        private static bool HasOwn(IList<DeployOwn> own)
+        {
+            for (int i = 0; own != null && i < own.Count; i++)
+            {
+                if (own[i].Year > 0)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         // A brief the product could be offered under for a class: its lane served by the firm, its kind taken, every mark at the offer line, and (an own client) a business of its trade.
@@ -218,7 +232,7 @@ namespace RealLifeOverhaul.Tech
             }
             for (int i = 0; own != null && i < own.Count; i++)
             {
-                if (own[i].Trade == b.Trade)
+                if (own[i].Trade == b.Trade && own[i].Year > 0)
                 {
                     return true;
                 }
@@ -227,13 +241,13 @@ namespace RealLifeOverhaul.Tech
         }
 
         // The client for a brief: a department is the brief's own; a listed company is picked from the trade's pool, not too small for the brief and not already held; an own business of the trade.
-        private static Deployment Client(DeployFile f, DeployInput input, DeployBrief b, DeployClass cls, IList<DeployOwn> own, int day)
+        private static Deployment Client(DeployFile f, DeployInput input, DeployBrief b, DeployClass cls, IList<DeployOwn> own, int day, SectorFile world)
         {
             Product p = input.P;
             var d = new Deployment { Class = (int)cls, Brief = b.Id };
             if (cls == DeployClass.Department)
             {
-                if (Held(f, cls, b.Id, string.Empty, b.Lane, day, 0))
+                if (Held(f, cls, b.Id, string.Empty, b.Lane, day, 0) || !OpenTo(world, cls, b.Id, b, day))
                 {
                     return null;
                 }
@@ -245,7 +259,7 @@ namespace RealLifeOverhaul.Tech
                 int n = 0;
                 for (int i = 0; i < own.Count; i++)
                 {
-                    n += own[i].Trade == b.Trade && !Held(f, cls, 0, own[i].Place, b.Lane, day, 0) ? 1 : 0;
+                    n += own[i].Trade == b.Trade && own[i].Year > 0 && !Held(f, cls, 0, own[i].Place, b.Lane, day, 0) ? 1 : 0;
                 }
                 if (n == 0)
                 {
@@ -254,7 +268,7 @@ namespace RealLifeOverhaul.Tech
                 int at = TechRandom.Range(f.Seed, day, StreamClient, p.Id, 0, n - 1);
                 for (int i = 0; i < own.Count; i++)
                 {
-                    if (own[i].Trade == b.Trade && !Held(f, cls, 0, own[i].Place, b.Lane, day, 0) && at-- == 0)
+                    if (own[i].Trade == b.Trade && own[i].Year > 0 && !Held(f, cls, 0, own[i].Place, b.Lane, day, 0) && at-- == 0)
                     {
                         d.ClientPlace = own[i].Place;
                         d.ClientName = own[i].Name;
@@ -268,7 +282,7 @@ namespace RealLifeOverhaul.Tech
                 int n = 0;
                 for (int i = 0; i < pool.Length; i++)
                 {
-                    n += Fits(f, pool[i], b, day) ? 1 : 0;
+                    n += Fits(f, pool[i], b, day, world) ? 1 : 0;
                 }
                 if (n == 0)
                 {
@@ -277,7 +291,7 @@ namespace RealLifeOverhaul.Tech
                 int at = TechRandom.Range(f.Seed, day, StreamClient, p.Id, 0, n - 1);
                 for (int i = 0; i < pool.Length; i++)
                 {
-                    if (Fits(f, pool[i], b, day) && at-- == 0)
+                    if (Fits(f, pool[i], b, day, world) && at-- == 0)
                     {
                         d.Client = pool[i].Id;
                         d.ClientName = pool[i].Name;
@@ -302,8 +316,8 @@ namespace RealLifeOverhaul.Tech
             return d;
         }
 
-        private static bool Fits(DeployFile f, CompanyDef c, DeployBrief b, int day) =>
-            (int)DeployCatalogue.SizeOf(c.Size) >= b.SizeLeast && !Held(f, DeployClass.Listed, c.Id, string.Empty, b.Lane, day, 0);
+        private static bool Fits(DeployFile f, CompanyDef c, DeployBrief b, int day, SectorFile world) =>
+            (int)DeployCatalogue.SizeOf(c.Size) >= b.SizeLeast && !Held(f, DeployClass.Listed, c.Id, string.Empty, b.Lane, day, 0) && OpenTo(world, DeployClass.Listed, c.Id, b, day);
 
         // ---------------------------------------------------------------- the table
 
@@ -430,16 +444,30 @@ namespace RealLifeOverhaul.Tech
 
         // ---------------------------------------------------------------- keeping the file
 
-        /// <summary>Offers past their last day lapse, and closed deals are dropped a month after they closed, once nothing is owed on them.</summary>
-        public static void Lapse(DeployFile f, int day, List<DeployNote> notes)
+        /// <summary>
+        /// Offers past their last day lapse, and closed deals are dropped a month after they closed, once nothing is owed on them. With the rival side on, a company's or a department's offer that
+        /// nobody answered goes to the rival that serves its work, or the best that meets its brief (the offer is Lost to it, and says which); a renewal, an own business's offer and an offer with no
+        /// such rival simply lapse.
+        /// </summary>
+        public static void Lapse(DeployFile f, int day, List<DeployNote> notes, SectorFile world = null)
         {
             for (int i = f.Deals.Count - 1; i >= 0; i--)
             {
                 Deployment d = f.Deals[i];
                 if (d.Open && day > d.OfferEnd)
                 {
-                    Close(d, DeployStage.Lapsed, day);
-                    notes?.Add(new DeployNote { Deal = d.Id, Kind = NoteLapsed, Day = day });
+                    RivalProduct taker = d.Renews == 0 && d.K != DeployClass.Own ? Taker(world, d.K, d.Client, DeployCatalogue.BriefOf(d.Brief), d.OfferEnd) : null;
+                    if (taker != null)
+                    {
+                        d.LostTo = taker.Id;
+                        Close(d, DeployStage.Lost, day);
+                        notes?.Add(new DeployNote { Deal = d.Id, Kind = NoteLost, Day = day });
+                    }
+                    else
+                    {
+                        Close(d, DeployStage.Lapsed, day);
+                        notes?.Add(new DeployNote { Deal = d.Id, Kind = NoteLapsed, Day = day });
+                    }
                 }
                 else if (d.Over && d.Owed <= 0 && d.Closed > 0 && day - d.Closed > DeployCatalogue.KeepDays)
                 {

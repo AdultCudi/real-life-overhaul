@@ -16,7 +16,7 @@ namespace RealLifeOverhaul.Tech
             Features.Add("tech_deploy", "reallife_meta_title_tech_deploy")
                 .About("reallife_guide_tech_deploy_about").Help("reallife_guide_tech_deploy")
                 .Owns(Settings.TechDeployId)
-                .Test("reallife_dep_test_offer", "reallife_dep_test_sign", "reallife_dep_test_month")
+                .Test("reallife_dep_test_offer", "reallife_dep_test_sign", "reallife_dep_test_month", "reallife_dep_test_rival")
                 .Data(DeployStore.Key)
                 .Cleanup(() => TechDirector.Instance?.StopAll(), -2)
                 .ResetData(() => TechDirector.Instance?.Forget())
@@ -40,7 +40,11 @@ namespace RealLifeOverhaul.Tech
                 .Fact("dep_renewal", () => Mille(DeployCatalogue.RenewalMore))
                 .Fact("dep_lag_listed", () => Whole(DeployCatalogue.Lag[(int)DeployClass.Listed]))
                 .Fact("dep_lag_dept", () => Whole(DeployCatalogue.Lag[(int)DeployClass.Department]))
-                .Fact("dep_leave", () => Whole(-DeployCatalogue.LeaveReputation / 10));
+                .Fact("dep_leave", () => Whole(-DeployCatalogue.LeaveReputation / 10))
+                .Fact("dep_footfall_most", () => Whole(DeployCatalogue.OwnFootfallMost))
+                .Fact("dep_window", () => Whole(DeployCatalogue.WindowDays))
+                .Fact("dep_weak", () => DeployViews.Ten(DeployCatalogue.IncumbentWeak))
+                .Fact("dep_story", () => DeployViews.Ten(DeployCatalogue.StoryPerf));
         }
 
         private static string Whole(int value) => value.ToString(Inv);

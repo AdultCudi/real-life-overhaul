@@ -41,6 +41,7 @@ namespace RealLifeOverhaul.Tech
             _deployOn = true;
             CatchUpMoves(MoveRules.PartDeploy);
             int mended = DeployRules.Mend(_deploy, _firmsFile, Save.Day);
+            DeployFootfallSync();   // the customers of the deals at work show again from the first figure written after a load
             try
             {
                 DeployBridges.Sessions?.Invoke(true);
@@ -73,6 +74,7 @@ namespace RealLifeOverhaul.Tech
             }
             _deployOn = false;
             _deploy = null;
+            DeployFootfallSync();   // with the part off no business has a figure of ours: each that had one is written again once
         }
 
         private void WriteDeploy(Dictionary<string, string> data)
@@ -229,6 +231,11 @@ namespace RealLifeOverhaul.Tech
         {
             DeployRules.Mend(_deploy, _firmsFile, day);
             DeployInputsFor(day);
+            bool own = DeployOwnRead();
+            if (own)
+            {
+                DeployRules.OwnGone(_deploy, DeployGame.Stands, day);
+            }
             int cycle = HiringGame.Cycle;
             for (int i = 0; i < _deploy.Deals.Count; i++)
             {
@@ -242,14 +249,23 @@ namespace RealLifeOverhaul.Tech
                 {
                     DeployRules.Day(_deploy, d, input, day, cycle, _deployNotes);   // a product that is gone ends the deal quietly; a firm not read today waits for tomorrow
                 }
+                if (d.Running)
+                {
+                    DeployBrief brief = DeployCatalogue.BriefOf(d.Brief);
+                    d.Gain += DeployRules.GainDay(DeployRules.CoveredYear(d.K, d.Size, d.Client, d.K == DeployClass.Own ? DeployOwnYear(d.ClientPlace) : 0), DeployRules.LiftOf(d, brief));
+                }
             }
-            DeployRules.Offers(_deploy, _deployInputs, _deployOwn, day, _firmsFile.GovHold, _deployNotes);
-            DeployRules.Lapse(_deploy, day, _deployNotes);
+            SectorFile world = DeployWorld;
+            DeployRules.Offers(_deploy, _deployInputs, own && DeployBridges.FootfallNow() ? _deployOwn : NoOwn, day, _firmsFile.GovHold, _deployNotes, world);
+            DeployRules.Lapse(_deploy, day, _deployNotes, world);
             for (int i = 0; i < _deployNotes.Count; i++)
             {
+                DeployEffect(_deployNotes[i]);
                 DeployTell(_deployNotes[i]);
             }
             _deployNotes.Clear();
+            DeployRivalDay(day);
+            DeployFootfallSync();
             ChangedTech();
         }
 
@@ -283,6 +299,11 @@ namespace RealLifeOverhaul.Tech
                     break;
                 case DeployRules.NoteLapsed:
                     TellTech(NotificationType.Info, "reallife_dep_note_lapsed", Data("client", d.ClientName, "product", product), TabContracts, row);
+                    break;
+                case DeployRules.NoteLost:
+                    RivalProduct took = DeployRules.RivalById(DeployWorld, d.LostTo);
+                    TellTech(NotificationType.Warning, took != null ? "reallife_dep_note_lost" : "reallife_dep_note_lapsed", Data("client", d.ClientName, "product", product,
+                        "tool", took != null ? took.Title : string.Empty, "rival", took != null ? took.Name : string.Empty), TabContracts, row);
                     break;
                 case DeployRules.NoteCancelled:
                     TellTech(NotificationType.Warning, "reallife_dep_note_cancelled", Data("client", d.ClientName, "product", product, "average", DeployViews.Ten(d.Average)), TabContracts, row);
@@ -377,6 +398,7 @@ namespace RealLifeOverhaul.Tech
                 Logger?.Info("Tech check (deploy, day " + day + "): " + d.ClientName + " signed " + p.Name + " as " + pay + (d.Exclusive ? ", exclusive" : string.Empty)
                              + (d.Pilot ? ", pilot" : string.Empty) + " at " + TechText.Cents(Level(d.Value)) + " a year: PASS");
             }
+            DeploySigned(d, day);
             ChangedTech();
             return true;
         }
@@ -403,6 +425,7 @@ namespace RealLifeOverhaul.Tech
             Product p = _firmsFile.ProductOf(d.ProductId);
             TellTech(NotificationType.Info, "reallife_dep_note_left", Data("client", d.ClientName, "product", p != null ? p.Name : string.Empty,
                 "reputation", Math.Abs(DeployCatalogue.LeaveReputation / 10).ToString(CultureInfo.InvariantCulture)), TabContracts, TechApp.UseRow + d.Id);
+            DeployFootfallSync();
             ChangedTech();
         }
 
@@ -419,7 +442,7 @@ namespace RealLifeOverhaul.Tech
             DeployMarks marks = p != null && !d.Over ? DeployMarksOf(p) : d.Marks0;
             int drift = p != null && d.Running && Save != null ? DeployRules.Drift(p, d, Save.Day) : 0;
             return DeployViews.Page(d, b, marks, firm != null ? firm.File.Name : string.Empty, p != null ? p.Name : string.Empty, Save != null ? Save.Day : 0, HiringGame.Cycle, drift,
-                TechBridges.DesksNow(), words);
+                TechBridges.DesksNow(), words, DeployOutsideOf(d, b));
         }
 
         /// <summary>The lines of a product's "what clients see" card; empty while the part is off.</summary>

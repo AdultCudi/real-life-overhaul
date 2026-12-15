@@ -10,6 +10,7 @@ namespace RealLifeOverhaul.Tech
     {
         // What happened to a deal, for the notices.
         public const int NoteOffered = 0, NoteRenewal = 1, NoteLapsed = 2, NoteCancelled = 3, NoteEnded = 4, NotePilotKept = 5, NotePilotLeft = 6, NotePaid = 7, NoteShort = 8, NoteWinding = 9;
+        public const int NoteMonth = 10, NoteLost = 11;   // a month's end (its average result is the note's amount), and an offer that went to a rival
 
         private static int Clamp(int v, int least, int most) => v < least ? least : v > most ? most : v;
 

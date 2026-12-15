@@ -18,6 +18,21 @@ namespace RealLifeOverhaul.Tech
         public readonly List<ViewLine> Marks = new List<ViewLine>(6);
         public readonly List<ViewLine> Result = new List<ViewLine>(4);
         public readonly List<ViewLine> Money = new List<ViewLine>(4);
+        public readonly List<ViewLine> Rivals = new List<ViewLine>(4);
+    }
+
+    /// <summary>
+    /// What a deal's page needs of the world outside the deal: what the product reaches at the client, what an own business has been given, and the rivals at
+    /// the client. Built by the director.
+    /// </summary>
+    public sealed class DeployOutside
+    {
+        public long Covered;            // cents a year of the client's business the product reaches
+        public int Footfall;            // per cent more customers written at an own business now
+        public bool FootfallOn;         // business pressure runs, so an own business's customers are really written
+        public bool RivalsOn;           // the tech markets run, so there are rival products
+        public RivalCard Card;          // the rivals at this client, or null for an own business or with the rival side off
+        public int Day;                 // today
     }
 
     /// <summary>
@@ -63,6 +78,40 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
+        /// <summary>A share in thousandths as a per cent with a decimal ("5.6%").</summary>
+        public static string Pct(int thousandths)
+        {
+            int abs = Math.Abs(thousandths);
+            return (thousandths < 0 ? "-" : string.Empty) + (abs / 10).ToString(Inv) + "." + (abs % 10).ToString(Inv) + "%";
+        }
+
+        /// <summary>Basis points as a signed per cent with two decimals ("+0.15%", "-0.35%").</summary>
+        public static string Bp(int bp)
+        {
+            int abs = Math.Abs(bp);
+            return (bp < 0 ? "-" : "+") + (abs / 100).ToString(Inv) + "." + (abs % 100).ToString("00", Inv) + "%";
+        }
+
+        /// <summary>The key of a department's own words for what a Lift product does for it, or the general one for a company.</summary>
+        public static string EffectKey(DeployBrief b)
+        {
+            switch (b.Id)
+            {
+                case 1101: return "reallife_dep_effect_1101";
+                case 1102: return "reallife_dep_effect_1102";
+                case 1103: return "reallife_dep_effect_1103";
+                case 1105: return "reallife_dep_effect_1105";
+                case 1107: return "reallife_dep_effect_1107";
+                case 1108: return "reallife_dep_effect_1108";
+                case 1110: return "reallife_dep_effect_1110";
+                case 1111: return "reallife_dep_effect_1111";
+                case 1112: return "reallife_dep_effect_1112";
+                case 1113: return "reallife_dep_effect_1113";
+                case 1114: return "reallife_dep_effect_1114";
+                default: return "reallife_dep_effect_lift_listed";
+            }
+        }
+
         public static string FormKey(DeployForm f) => f == DeployForm.Royalty ? "reallife_dep_form_royalty" : f == DeployForm.Share ? "reallife_dep_form_share" : "reallife_dep_form_flat";
 
         public static string FormAboutKey(DeployForm f) =>
@@ -99,7 +148,8 @@ namespace RealLifeOverhaul.Tech
         /// A deal's whole page. <paramref name="marks"/> are the product's marks today (the figures it was signed at, for a deal that is over); <paramref name="desks"/> says whether the offer is
         /// answered at the desk; <paramref name="drift"/> and <paramref name="supportHave"/> are what the product and the engineers give it now.
         /// </summary>
-        public static DeployPage Page(Deployment d, DeployBrief b, in DeployMarks marks, string firm, string product, int day, int cycle, int drift, bool desks, IStudioFormat t)
+        public static DeployPage Page(Deployment d, DeployBrief b, in DeployMarks marks, string firm, string product, int day, int cycle, int drift, bool desks, IStudioFormat t,
+            DeployOutside outside = null)
         {
             var page = new DeployPage { Client = d.ClientName, TagKey = b.TagKey, StageKey = StageKey(d.At), StageTone = StageToneOf(d.At) };
             page.Brief = Say(b.Key, ViewTone.Plain);
@@ -179,6 +229,8 @@ namespace RealLifeOverhaul.Tech
                             "limit", DeployCatalogue.FloorDays.ToString(Inv)));
                 }
             }
+            Effects(page.Result, d, b, marks, product, outside, t);
+            Rivals(page.Rivals, d, b, marks, outside, t);
             if (d.Bills > 0 || d.Owed > 0 || d.Paid > 0)
             {
                 page.Money.Add(Say("reallife_dep_money_paid", ViewTone.Plain, "paid", t.Money(d.Paid), "owed", t.Money(d.Owed), "day", d.PayDay.ToString(Inv)));
@@ -193,6 +245,118 @@ namespace RealLifeOverhaul.Tech
                 page.Money.Add(Say("reallife_dep_money_next", ViewTone.Plain, "amount", t.Money(DeployRules.NextBill(d, cycle)), "day", Math.Min(next, d.End).ToString(Inv)));
             }
             return page;
+        }
+
+        // ---------------------------------------------------------------- what the deal does to the client
+
+        /// <summary>
+        /// What the product does for the client, in the figures that moved: an offer says what it would lift; a deal at work says what the client gains
+        /// (customers at an own business, the lift on the covered
+        /// base for a company or a department in the department's own words), what a Shield product has kept off, what it has gained in all, how the market and the public took it.
+        /// </summary>
+        public static void Effects(List<ViewLine> into, Deployment d, DeployBrief b, in DeployMarks marks, string product, DeployOutside o, IStudioFormat t)
+        {
+            long covered = o != null ? o.Covered : 0;
+            string client = d.ClientName;
+            if (d.Open)
+            {
+                int lift = b.Lane == DeployLane.Lift ? UpliftPreview(d, b, marks) : 0;
+                if (lift > 0 && covered > 0)
+                {
+                    into.Add(Say("reallife_dep_effect_preview", ViewTone.Plain, "client", client, "pct", Pct(lift), "amount", t.Money(DeployRules.GainMonth(covered, lift))));
+                }
+                return;
+            }
+            if (d.Running)
+            {
+                int lift = DeployRules.LiftOf(d, b);
+                if (b.Lane == DeployLane.Shield)
+                {
+                    into.Add(d.Attempts > 0
+                        ? Say("reallife_dep_effect_shield", ViewTone.Plain, "client", client, "attempts", d.Attempts.ToString(Inv), "repelled", d.Repelled.ToString(Inv),
+                            "incidents", d.Incidents.ToString(Inv))
+                        : Say("reallife_dep_effect_shield_quiet", ViewTone.Plain, "client", client));
+                }
+                else if (d.K == DeployClass.Own)
+                {
+                    into.Add(o != null && o.FootfallOn
+                        ? Say("reallife_dep_effect_lift_own", ViewTone.Good, "client", client, "pct", (o.Footfall).ToString(Inv), "product", product)
+                        : Say("reallife_dep_effect_own_off", ViewTone.Warn, "client", client));
+                }
+                else
+                {
+                    into.Add(Say(d.K == DeployClass.Department ? EffectKey(b) : "reallife_dep_effect_lift_listed", ViewTone.Good, "client", client, "product", product, "pct", Pct(lift),
+                        "amount", t.Money(DeployRules.GainMonth(covered, lift))));
+                }
+            }
+            if (d.Gain > 0 && (d.Running || d.Over))
+            {
+                into.Add(Say("reallife_dep_effect_gain", ViewTone.Plain, "client", client, "gain", t.Money(d.Gain)));
+            }
+            if (d.Mood != 0)
+            {
+                into.Add(Say("reallife_dep_effect_mood", d.Mood > 0 ? ViewTone.Good : ViewTone.Warn, "client", client, "move", Bp(d.Mood)));
+            }
+            if (d.Fame != 0)
+            {
+                into.Add(Say("reallife_dep_effect_fame", d.Fame > 0 ? ViewTone.Good : ViewTone.Warn, "client", client, "points", (d.Fame > 0 ? "+" : string.Empty) + d.Fame.ToString(Inv)));
+            }
+        }
+
+        // The lift an offer would give at the marks it is made at: the brief's most in proportion to the result of those marks, held at an own business to what its customers can rise by.
+        private static int UpliftPreview(Deployment d, DeployBrief b, in DeployMarks marks)
+        {
+            int up = DeployRules.UpliftOf(b, DeployRules.Perf0(marks, b));
+            return d.K == DeployClass.Own ? DeployRules.OwnLift(up) : up;
+        }
+
+        /// <summary>
+        /// What the rivals do at this client: who runs the work now and how it rates against the product, when the client looks around, the best rival product
+        /// for the work, who took a lapsed offer.
+        /// </summary>
+        public static void Rivals(List<ViewLine> into, Deployment d, DeployBrief b, in DeployMarks marks, DeployOutside o, IStudioFormat t)
+        {
+            if (d.K == DeployClass.Own)
+            {
+                return;
+            }
+            if (o == null || !o.RivalsOn || o.Card == null)
+            {
+                into.Add(Say("reallife_dep_rival_off", ViewTone.Plain));
+                return;
+            }
+            RivalCard c = o.Card;
+            string client = d.ClientName;
+            string mine = Ten(d.Open || d.Running ? DeployRules.Perf0(marks, b) : d.Perf0);
+            if (d.At == DeployStage.Lost && c.Took != null)
+            {
+                into.Add(Say("reallife_dep_rival_took", ViewTone.Warn, "client", client, "tool", c.Took.Title, "rival", c.Took.Name, "perf", Ten(c.TookPerf), "mine", mine));
+            }
+            else if (d.At == DeployStage.Lost)
+            {
+                into.Add(Say("reallife_dep_rival_took_gone", ViewTone.Warn, "client", client));
+            }
+            if (c.Incumbent != null && d.At != DeployStage.Lost)
+            {
+                into.Add(d.Running
+                    ? Say("reallife_dep_rival_before", ViewTone.Plain, "client", client, "tool", c.Incumbent.Title, "rival", c.Incumbent.Name, "perf", Ten(c.IncumbentPerf))
+                    : Say("reallife_dep_rival_runs", c.IncumbentPerf >= DeployCatalogue.IncumbentWeak ? ViewTone.Warn : ViewTone.Good, "client", client, "tool", c.Incumbent.Title,
+                        "rival", c.Incumbent.Name, "perf", Ten(c.IncumbentPerf), "mine", mine));
+                if (d.Open)
+                {
+                    into.Add(c.InWindow
+                        ? Say("reallife_dep_rival_window_now", ViewTone.Good, "client", client, "day", c.WindowTo.ToString(Inv))
+                        : Say("reallife_dep_rival_window", ViewTone.Plain, "client", client, "from", c.WindowFrom.ToString(Inv), "weak", Ten(DeployCatalogue.IncumbentWeak)));
+                }
+            }
+            else if (c.Incumbent == null && d.At != DeployStage.Lost)
+            {
+                into.Add(Say("reallife_dep_rival_none", ViewTone.Plain, "client", client));
+            }
+            if (c.Best != null)
+            {
+                into.Add(Say("reallife_dep_rival_best", ViewTone.Plain, "tool", c.Best.Title, "rival", c.Best.Name, "perf", Ten(c.BestPerf), "mine", mine));
+            }
         }
 
         // ---------------------------------------------------------------- a product's card

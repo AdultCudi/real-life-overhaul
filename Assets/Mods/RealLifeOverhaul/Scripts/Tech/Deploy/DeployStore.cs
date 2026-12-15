@@ -26,7 +26,7 @@ namespace RealLifeOverhaul.Tech
                     .Add(d.Exclusive).Add(d.Pilot).Add(d.Offered).Add(d.OfferEnd).Add(d.Start).Add(d.End).Add(d.LastBilled).Add(d.Value).Add(d.Paid).Add(d.Owed).Add(d.PayDay).Add(d.Lag)
                     .Add(d.Perf).Add(d.PerfSum).Add(d.PerfDays).Add(d.Uplift).Add(d.Marks0.Accuracy).Add(d.Marks0.Reliability).Add(d.Marks0.Security).Add(d.Marks0.Price)
                     .Add(d.Attempts).Add(d.Repelled).Add(d.Incidents).Add(d.Contained).Add(d.Loss).Add(d.Claims).Add(d.Short).Add(d.Weak).Add(d.CallBy).Add(d.Claim).Add(d.LostTo).Add(d.Told)
-                    .Add(d.Renews).Add(d.MonthSum).Add(d.MonthDays).Add(d.Bills).Add(d.Closed).Add(d.Perf0);
+                    .Add(d.Renews).Add(d.MonthSum).Add(d.MonthDays).Add(d.Bills).Add(d.Closed).Add(d.Perf0).Add(d.Gain).Add(d.Mood).Add(d.Fame);
             }
             return w.ToString();
         }
@@ -75,6 +75,9 @@ namespace RealLifeOverhaul.Tech
                 d.Bills = Math.Max(0, x.Int());
                 d.Closed = Math.Max(0, x.Int());
                 d.Perf0 = TalentCatalogue.Clamp(x.Int(), 0, 2000);
+                d.Gain = Math.Max(0L, x.Long());
+                d.Mood = TalentCatalogue.Clamp(x.Int(), -DeployCatalogue.MoodMost, DeployCatalogue.MoodMost);
+                d.Fame = TalentCatalogue.Clamp(x.Int(), -1000, 1000);
                 if (d.Id > 0 && f.DealOf(d.Id) == null)
                 {
                     f.Deals.Add(d);

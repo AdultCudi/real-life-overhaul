@@ -75,6 +75,32 @@ namespace RealLifeOverhaul.Tech
             Notifications.Show(NotificationType.Warning, "reallife_dep_test_no_offer", Data(), 10f);
         }
 
+        /// <summary>The next piece of rival news the markets hold for a client is told now: the paper's story for tomorrow and a listed client's share price.</summary>
+        public void TestDeployRival()
+        {
+            if (!DeployTestReady())
+            {
+                return;
+            }
+            SectorFile world = DeployWorld;
+            if (world == null)
+            {
+                Notifications.ShowError("reallife_dep_test_rival_off");
+                return;
+            }
+            for (int k = 0; k < 800; k++)
+            {
+                if (DeployRules.RivalNews(world, _deploy, Save.Day + k, out DeployRivalNews news))
+                {
+                    RivalProduct r = DeployRivalTell(world, news, Save.Day);
+                    Notifications.Show(NotificationType.Info, "reallife_dep_test_rival_done", Data("client", news.ClientName, "rival", r != null ? r.Called : string.Empty), 10f);
+                    ChangedTech();
+                    return;
+                }
+            }
+            Notifications.Show(NotificationType.Warning, "reallife_dep_test_rival_none", Data(), 10f);
+        }
+
         /// <summary>A month of the first deal at work goes by: it is billed and judged as a month's end would.</summary>
         public void TestDeployMonth()
         {
