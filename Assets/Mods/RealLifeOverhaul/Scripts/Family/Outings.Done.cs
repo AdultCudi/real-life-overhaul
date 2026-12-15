@@ -62,10 +62,12 @@ namespace RealLifeOverhaul.Family
                 FamilyPlaces.Unguide();
                 return;
             }
-            if (!FamilyTalk.Pay(FamilyBalance.OutingTreat, "reallife_transaction_family_party"))
+            int bill = FamilyBalance.OutingTreat;
+            if (!FamilyTalk.Pay(bill, "reallife_transaction_family_outing"))
             {
                 return;   // the game's own notice says so; the day out stays armed for when the player can
             }
+            FamilyState.MoneyOut(bill, 4);
             FamilyState.S.Errands.Remove(errand);
             FamilyPlaces.Unguide();
             director.Pass("reallife_family_passage_treat", OutingRules.TreatHours, OutingsGame.Fed, () => Finish(c, OutingRules.Treat, 0));

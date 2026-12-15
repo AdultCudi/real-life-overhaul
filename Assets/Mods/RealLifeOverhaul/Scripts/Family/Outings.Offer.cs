@@ -75,14 +75,15 @@ namespace RealLifeOverhaul.Family
             return false;
         }
 
-        // The kinds this child's age allows and the city has a place for, in the offer's order.
+        // The kinds this child's age allows and the city has a place for, in the offer's order. Golf only for a player with a house in the Hamptons
+        // (the course is behind the gate): without one it is not a page at all, and the Guide tells why.
         private static List<string> Pages(ChildRecord c)
         {
             var kinds = new List<string>(OutingRules.Kinds.Length);
             for (int i = 0; i < OutingRules.Kinds.Length; i++)
             {
                 string kind = OutingRules.Kinds[i];
-                if (OutingRules.Eligible(kind, c.Age) && Resolve(kind, 0, out _))
+                if (OutingRules.Eligible(kind, c.Age) && (kind != OutingRules.Golf || OutingsGame.HamptonsHouse()) && Resolve(kind, 0, out _))
                 {
                     kinds.Add(kind);
                 }
@@ -121,11 +122,6 @@ namespace RealLifeOverhaul.Family
             bool more = n > 1 || kind == OutingRules.Sights;
             Func<DialogEntry> other = more ? (Func<DialogEntry>)(() => Offer(child, p + 1)) : () => FamilyPhone.FamilyMenu(0);
             string otherKey = more ? "reallife_family_plan_other" : "reallife_family_menu_back";
-            if (kind == OutingRules.Golf && !OutingsGame.HamptonsHouse())
-            {
-                return n > 1 ? FamilyTalk.Either(FamilyText.Say("reallife_family_outing_golf_house", a), "reallife_family_plan_other", () => Offer(child, p + 1),
-                    "reallife_family_menu_back", () => FamilyPhone.FamilyMenu(0)) : FamilyTalk.Close("reallife_family_outing_golf_house", a);
-            }
             DialogEntry offer = FamilyTalk.Either(FamilyText.Say(OfferKey(kind), a), "reallife_family_outing_go", () => Arm(child, kind, round), otherKey, other);
             return kind == OutingRules.Treat
                 ? offer.Pays(DialogButton.Confirm, "reallife_ui_dialog_cost_on_the_day", "amount", FamilyText.Money(spot.Cost))   // paid at the door
@@ -218,7 +214,9 @@ namespace RealLifeOverhaul.Family
             a.N = c.Outings.ToString(System.Globalization.CultureInfo.InvariantCulture);
             a.Text = since < 0 ? string.Empty : since == 0 ? FamilyText.T("reallife_family_page_outings_today") : since == 1 ? FamilyText.T("reallife_family_page_outings_yesterday")
                 : FamilyText.T("reallife_family_page_outings_ago", new Args { N = since.ToString(System.Globalization.CultureInfo.InvariantCulture) });
-            return FamilyText.T(since < 0 ? "reallife_family_page_outings_count" : "reallife_family_page_outings", a);
+            bool one = c.Outings == 1;   // "1 day", never "1 days"
+            return FamilyText.T(since < 0 ? (one ? "reallife_family_page_outings_count_one" : "reallife_family_page_outings_count")
+                : one ? "reallife_family_page_outings_one" : "reallife_family_page_outings", a);
         }
 
         private static string OfferKey(string kind)

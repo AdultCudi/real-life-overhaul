@@ -821,6 +821,7 @@ namespace RealLifeOverhaul.Meta
                 .Fact("school_bus_close", () => Guide.Number(Family.SchoolRideRules.BusCloseness))
                 .Fact("school_driver_close", () => Guide.Number(Family.SchoolRideRules.DriverCloseness))
                 .Fact("school_you_close", () => Guide.Number(Family.SchoolRideRules.YouCloseness))
+                .Fact("school_you_until", () => Family.SchoolRideRules.RunYears.ToString(CultureInfo.InvariantCulture))
                 .Fact("family_outing_gap", () => Family.OutingRules.GapDays.ToString(CultureInfo.InvariantCulture))
                 .Fact("family_outing_treat", () => Guide.Money(Family.FamilyBalance.OutingTreat))
                 .Fact("family_golf_age", () => Family.OutingRules.AgeFor(Family.OutingRules.Golf).ToString(CultureInfo.InvariantCulture))

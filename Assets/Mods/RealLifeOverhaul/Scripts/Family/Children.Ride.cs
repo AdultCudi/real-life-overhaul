@@ -99,7 +99,7 @@ namespace RealLifeOverhaul.Family
                 {
                     told = TellFell(s, c, day);
                 }
-                if (asked && !errand && c.Age < SchoolRideRules.YouRunsUntil)
+                if (asked && !errand && !SchoolRideRules.GoesAlone(c.Age))
                 {
                     AtSchool(Errands.Add(Errands.SchoolRun, day, hour, 10, i), c);
                     errand = true;
@@ -120,12 +120,14 @@ namespace RealLifeOverhaul.Family
                 return false;   // the bus network's stops are not laid out yet: that is no reason to say there is no stop
             }
             s.LastRideTold = day;
-            string key = driver ? FamilyText.Pick(FellDriver, ref _lastFellDriver) : FamilyText.Pick(FellBus, ref _lastFellBus);
+            string key = SchoolRideRules.GoesAlone(c.Age) ? (driver ? "reallife_family_ride_fell_old_driver" : "reallife_family_ride_fell_old_bus")   // no run is asked of the player at this age
+                : driver ? FamilyText.Pick(FellDriver, ref _lastFellDriver)
+                : !Settings.Buses ? "reallife_family_ride_fell_bus_off" : FamilyText.Pick(FellBus, ref _lastFellBus);
             FamilyText.Message(FamilyPhone.FamilyContact, key, Args.Us.Kid(c.Name));
             if (Meta.Dev.Verbose)
             {
                 FamilyDirector.Logger?.Info("Family check (school ride): " + c.Name + " by " + (driver ? "driver" : "bus") + " fell back to the player, "
-                    + (driver ? "no paid contract" : c.Age < SchoolRideRules.BusFrom ? "too young" : "no stop near the home") + ": PASS.");
+                    + (driver ? "no paid contract" : !Settings.Buses ? "city buses switched off" : c.Age < SchoolRideRules.BusFrom ? "too young" : "no stop near the home") + ": PASS.");
             }
             return true;
         }
@@ -186,8 +188,13 @@ namespace RealLifeOverhaul.Family
             }
             Ride choice = RideOf(c);
             Ride today = EffectiveRide(c);
-            Args a = Args.Us.Kid(c.Name).With(FamilyText.T(RideName(choice)));
-            return FamilyText.T(today == choice ? "reallife_family_page_ride" : "reallife_family_page_ride_fell", a);
+            Args a = Args.Us.Kid(c.Name).With(FamilyText.T(RideName(choice))).Count(SchoolRideRules.RunYears);
+            bool alone = SchoolRideRules.GoesAlone(c.Age);   // from twelve there is no school run for the player to take
+            if (today == choice)
+            {
+                return FamilyText.T(alone && choice == Ride.You ? "reallife_family_page_ride_old" : "reallife_family_page_ride", a);
+            }
+            return FamilyText.T(alone ? "reallife_family_page_ride_fell_old" : "reallife_family_page_ride_fell", a);
         }
 
         /// <summary>One offer of the school run's choice: what it is, what it needs and costs; the player chooses it or sees the next.</summary>
@@ -212,16 +219,18 @@ namespace RealLifeOverhaul.Family
                 }
             }
             bool allowed = SchoolRideRules.Allowed(ride, c.Age, contract, stop);
-            Args a = Args.Us.Kid(c.Name).Cost(FamilyBalance.BusFarePerDay).Count(SchoolRideRules.BusFrom);
+            Args a = Args.Us.Kid(c.Name).Cost(FamilyBalance.BusFarePerDay).Count(ride == Ride.You ? SchoolRideRules.RunYears : SchoolRideRules.BusFrom);
             Ride after = SchoolRideRules.Next(ride);
             if (!allowed)
             {
                 string why = ride == Ride.Driver ? "reallife_family_ride_offer_driver_no"
-                    : c.Age < SchoolRideRules.BusFrom ? "reallife_family_ride_offer_bus_young" : "reallife_family_ride_offer_bus_far";
+                    : SchoolRideRules.BusRefusalKey(c.Age, Settings.Buses, SchoolRideGame.Pending);
                 return FamilyTalk.Either(FamilyText.Say(why, a), "reallife_family_plan_other", () => RideStep(child, after),
                     "reallife_family_menu_back", () => FamilyPhone.FamilyMenu(0));
             }
-            string key = ride == Ride.Driver ? "reallife_family_ride_offer_driver" : ride == Ride.Bus ? "reallife_family_ride_offer_bus" : "reallife_family_ride_offer_you";
+            string key = ride == Ride.Driver ? "reallife_family_ride_offer_driver"
+                : ride == Ride.Bus ? (ShareOf(c) < 1f ? "reallife_family_ride_offer_bus_shared" : "reallife_family_ride_offer_bus")   // a shared child: the fare is not all the player's
+                : SchoolRideRules.GoesAlone(c.Age) ? "reallife_family_ride_offer_you_old" : "reallife_family_ride_offer_you";
             DialogEntry offer = FamilyTalk.Either(FamilyText.Say(key, a), "reallife_family_plan_choose", () =>
             {
                 c.Ride = (int)ride;

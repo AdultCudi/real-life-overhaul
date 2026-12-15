@@ -220,7 +220,7 @@ internal static partial class Program
         Check(done.Contains("c.Closeness = Mathf.Min(100f, c.Closeness + gain);") && done.Contains("FamilyState.Remember(Memories[index], c.Name);") && done.Contains("FamilyModifiers.Add(FamilyModifiers.Joy);")
               && done.Contains("Family check (outing):") && done.Contains("Meta.Dev.Verbose") && done.Contains("director.Pass(\"reallife_family_passage_treat\""),
             "outings: a day out done adds closeness (to 100 at most), the mood on a whole gain, the memory of the first, one diagnostics line with PASS and the treat's passage of an hour");
-        Check(done.Contains("FamilyTalk.Pay(FamilyBalance.OutingTreat, \"reallife_transaction_family_party\")") && ModSource(@"Family\FamilyBalance.cs").Contains("OutingRules.TreatBill(Prices.At(OutingRules.TreatPerHead))")
+        Check(done.Contains("FamilyTalk.Pay(bill, \"reallife_transaction_family_outing\")") && done.Contains("FamilyBalance.OutingTreat;") && ModSource(@"Family\FamilyBalance.cs").Contains("OutingRules.TreatBill(Prices.At(OutingRules.TreatPerHead))")
               && !outings.Contains("FamilyTalk.Pay") && !offer.Contains("FamilyTalk.Pay"),
             "outings: the only money the mod takes is the treat's, at the restaurant's door at the start's prices, through the party's own transaction; the course and the casting take theirs themselves");
     }
@@ -348,7 +348,7 @@ internal static partial class Program
               && office.Contains("if (want == _visitHeld)"),
             "office wired: family life puts the kind on the list while its option runs and takes it off when it stops, telling Wiring only when that changes, so with the option off no desk offers it");
         Check(office.Contains("string block = OfficeBlock();") && office.Contains("Children.AwayThisWeekend(TimeHelper.CurrentDay)") && office.Contains("\"reallife_family_visit_nobody\"") && office.Contains("\"reallife_family_visit_away\"")
-              && office.Contains("\"reallife_family_visit_off\"") && office.Contains("SaveGameManager.Current.Money < lunch") && office.Contains("FamilyTalk.Pay(lunch, \"reallife_transaction_family_party\")")
+              && office.Contains("\"reallife_family_visit_off\"") && office.Contains("SaveGameManager.Current.Money < lunch") && office.Contains("FamilyTalk.Pay(lunch, \"reallife_transaction_family_outing\")")
               && office.Contains("OutingRules.Worth(full, c.LastOuting, day, out bool mood)") && office.Contains("c.Visits++;") && office.Contains("c.Outings++;") && office.Contains("c.LastOuting = day;")
               && office.Contains("Mathf.Min(100f, c.Closeness + gain)") && office.Contains("FamilyModifiers.Add(FamilyModifiers.Joy);") && office.Contains("Sessions check (family visit): "),
             "office wired: nothing is changed when it cannot be held or lunch cannot be paid; otherwise each child comes by their own gap, closeness stays at 100 or under, the counts and the day are kept and one diagnostics line says so");
@@ -417,9 +417,9 @@ internal static partial class Program
         Check(en.TryGetValue("reallife_family_visit_poor_begin", out string poorBegin) && !poorBegin.Contains("{") && poorBegin.Length <= 240 && en["reallife_family_visit_poor"].Contains("{amount}"),
             "office texts: the refusal when Begin is pressed has no placeholder (the desk shows it with no figures), the one at the end of the sitting keeps its amount");
         // The trade-off lines carry their numbers: they must be the rules'.
-        Check(en["reallife_family_visit_round_trade"].Contains("45 minutes") && en["reallife_family_visit_round_trade"].Contains("by " + (int)OutingRules.OfficeGain(OutingRules.OfficeRound))
-              && en["reallife_family_visit_lunch_trade"].Contains("75 minutes") && en["reallife_family_visit_lunch_trade"].Contains("by " + (int)OutingRules.OfficeGain(OutingRules.OfficeLunch))
-              && en["reallife_family_visit_desk_trade"].Contains("30 minutes") && en["reallife_family_visit_desk_trade"].Contains("by " + (int)OutingRules.OfficeGain(OutingRules.OfficeDesk)),
+        Check(en["reallife_family_visit_round_trade"].Contains("45 minutes") && en["reallife_family_visit_round_trade"].Contains("by up to " + (int)OutingRules.OfficeGain(OutingRules.OfficeRound)) && en["reallife_family_visit_round_trade"].Contains("a third of that inside three days")
+              && en["reallife_family_visit_lunch_trade"].Contains("75 minutes") && en["reallife_family_visit_lunch_trade"].Contains("by up to " + (int)OutingRules.OfficeGain(OutingRules.OfficeLunch)) && en["reallife_family_visit_lunch_trade"].Contains("a third of that inside three days")
+              && en["reallife_family_visit_desk_trade"].Contains("30 minutes") && en["reallife_family_visit_desk_trade"].Contains("by up to " + (int)OutingRules.OfficeGain(OutingRules.OfficeDesk)) && en["reallife_family_visit_desk_trade"].Contains("a third of that inside three days"),
             "office texts: each way says its minutes and its points, and they are the rules' own");
         string guide = en.TryGetValue("reallife_guide_family", out string g) ? g : string.Empty;
         Check(guide.Contains("A day at the office is a desk session") && guide.Contains("<b>A day at the office with the children</b>") && guide.Contains("<b>Show them round</b>") && guide.Contains("<b>Lunch with the team</b>")
@@ -545,5 +545,17 @@ internal static partial class Program
         string leisure = System.IO.File.Exists(DocsPath(@"features\leisure.md")) ? System.IO.File.ReadAllText(DocsPath(@"features\leisure.md")) : string.Empty;
         string wiringDocs = System.IO.File.Exists(DocsPath(@"reference\wiring.md")) ? System.IO.File.ReadAllText(DocsPath(@"reference\wiring.md")) : string.Empty;
         Check(leisure.Contains("Watched") && wiringDocs.Contains("FamilyBridges.Outings"), "outings: the Leisure page tells the Watched event and the wiring page the new bridge");
+        // What the review of 15 Dec found: the words read, the treat and the lunch are the family's own money, and golf is only a page for a house in the Hamptons.
+        string offerCode = ModSource(@"Family\Outings.Offer.cs"), doneCode = ModSource(@"Family\Outings.Done.cs"), officeCode = ModSource(@"Family\Outings.Office.cs");
+        Check(OutingRules.GapDays == 3 && en["reallife_family_page_outings"].Contains("the last was {text}") && en["reallife_family_page_outings_one"].StartsWith("{child}: 1 day out")
+              && en["reallife_family_page_outings_count_one"].StartsWith("{child}: 1 day out") && offerCode.Contains("one ? \"reallife_family_page_outings_count_one\"")
+              && offerCode.Contains("one ? \"reallife_family_page_outings_one\"") && !en["reallife_family_outing_set"].Contains(". {day}") && en["reallife_family_outing_set"].Contains("for {day}"),
+            "outings: the Family page says 1 day and then days, the last day out reads as a sentence, and the planned notice never starts a sentence with the day's word");
+        Check(doneCode.Contains("FamilyState.MoneyOut(bill, 4);") && officeCode.Contains("FamilyState.MoneyOut(lunch, 4);") && !doneCode.Contains("transaction_family_party") && !officeCode.Contains("transaction_family_party")
+              && en.ContainsKey("reallife_transaction_family_outing") && en.ContainsKey("reallife_transaction_family_outing_label"),
+            "outings: the treat and the office lunch are on the bank statement as a day out, not a birthday party, and count in the Family page's budget");
+        Check(offerCode.Contains("(kind != OutingRules.Golf || OutingsGame.HamptonsHouse())")
+              && !offerCode.Substring(0, offerCode.IndexOf("private static DialogEntry Arm(", StringComparison.Ordinal)).Contains("reallife_family_outing_golf_house") && offerCode.Contains("reallife_family_outing_golf_house"),
+            "outings: golf is not a page of the offer without a house in the Hamptons (a closing page with no way on is never shown), and the refusal remains where a plan is armed");
     }
 }

@@ -155,11 +155,15 @@ namespace RealLifeOverhaul.Family
                 result.Lunch = lunch;
                 return result;
             }
-            if (lunch > 0 && !FamilyTalk.Pay(lunch, "reallife_transaction_family_party"))
+            if (lunch > 0 && !FamilyTalk.Pay(lunch, "reallife_transaction_family_outing"))
             {
                 result.Refusal = "reallife_family_visit_poor";
                 result.Lunch = lunch;
                 return result;
+            }
+            if (lunch > 0)
+            {
+                FamilyState.MoneyOut(lunch, 4);
             }
             float full = OutingRules.OfficeGain(choice);
             var names = new List<string>(count);
