@@ -347,7 +347,7 @@ namespace RealLifeOverhaul.Economy
                     OwnBankText.Rate(OwnBankRules.RivalLoanBp(c, b, OwnBankCatalogue.Good))));
                 if (hq != null)
                 {
-                    InfoBox.Button(box.ButtonRow(), InfoBox.Positive, "reallife_ob_box_found", () => AskName(hq, licence, capital));
+                    InfoBox.Button(box.ButtonRow(), InfoBox.Positive, "reallife_ob_box_found", () => _director.AskToFound(Refresh));
                 }
                 Meta.Guide.Point(box, GuideTitle);
                 return;
@@ -621,27 +621,6 @@ namespace RealLifeOverhaul.Economy
             box.Note(OwnBankText.Fill("reallife_ob_box_fund_rules", "companies", OwnBankCatalogue.FundCompanies[Math.Max(1, b.Strategy)].ToString(), "weight",
                 OwnBankText.Ratio(OwnBankCatalogue.FundWeight)));
             Meta.Guide.Point(box, GuideTitle);
-        }
-
-        // The bank's name typed into the game's text box (empty: the headquarters' name and "Bank"), then the game's question.
-        private void AskName(BuildingRegistration hq, long licence, long capital)
-        {
-            UIs uis = InstanceBehavior<UIs>.Instance;
-            string suggested = OwnBankDirector.Named(null, hq);
-            if (uis == null || uis.textInputUi == null)
-            {
-                AskFound(suggested, licence, capital);
-                return;
-            }
-            GameUi.TextBox.Ask("reallife_ob_ask_name", "common_confirm", text => UiClone.Safe(() => AskFound(OwnBankDirector.Named(text, hq), licence, capital)), null, suggested, true,
-                OwnBankDirector.NameMost);
-        }
-
-        private void AskFound(string name, long licence, long capital)
-        {
-            Ask("reallife_ob_confirm_found_title".Localize(new { bank = name }),
-                "reallife_ob_confirm_found_body".Localize(new { licence = OwnBankText.Money(licence), capital = OwnBankText.Money(capital) }),
-                "reallife_ob_box_found", false, () => _director.Found(name, licence, capital, out string why) ? null : why);
         }
 
         // An amount in whole money typed into the game's text box; the action it is for checks it.

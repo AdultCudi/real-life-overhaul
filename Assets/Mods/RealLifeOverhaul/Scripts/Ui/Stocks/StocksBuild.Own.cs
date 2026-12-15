@@ -220,12 +220,7 @@ namespace RealLifeOverhaul.Ui
             int floatBp = ListingCatalogue.FloatSteps[Idx(st.V[StocksSheets.Float], ListingCatalogue.FloatSteps.Length)];
             int walkAt = Idx(st.V[StocksSheets.Walk], 3);
             string name = string.IsNullOrEmpty(p.Name) ? f.Name : p.Name;
-            double worth = d.Worth();
-            long founder = ListingBook.FounderShares(worth, Prices.Level / 1000.0);
-            long offered = ListingBook.NewShares(founder, floatBp);
-            double each = founder + offered > 0 ? worth / (founder + offered) : 0.0;
-            int mid = (int)Math.Round(each * 100.0 * (1.0 - ListingCatalogue.IpoDiscount));
-            int low = ListingBook.Step(mid * (1.0 - ListingCatalogue.RangeSpread), false), high = ListingBook.Step(mid * (1.0 + ListingCatalogue.RangeSpread), true);
+            ListingBook.OfferRange(d.Worth(), floatBp, Prices.Level / 1000.0, out long founder, out long offered, out int low, out int high);
             long raised = MarketTrading.Value(offered, (low + high) / 2, false);
             m.SideLabels = new[]
             {

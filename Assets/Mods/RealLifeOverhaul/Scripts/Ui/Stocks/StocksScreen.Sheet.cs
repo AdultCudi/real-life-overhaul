@@ -30,6 +30,13 @@ namespace RealLifeOverhaul.Ui
                 _sheet.Close();
                 return null;
             }
+            if (_sheet.Kind == StocksSheets.Own && _sheet.Key == StocksBuild.OwnPublish)
+            {
+                ListingDraft draft = _market.Draft;   // the prospectus being written is the director's, so the old page and the Exchange House's desk read what is chosen here
+                draft.SetFloatAt((int)_sheet.V[StocksSheets.Float]);
+                draft.SetWalk((int)_sheet.V[StocksSheets.Walk]);
+                draft.SetName(_parts.Name);
+            }
             _sheetModel = StocksBuild.SheetOf(_market, _sheet, _parts, Words);
             if (_sheetModel == null)
             {
@@ -144,7 +151,9 @@ namespace RealLifeOverhaul.Ui
                     v[StocksSheets.Sum] = key == 1 ? Math.Max(1, _market.MostWithdrawable()) : Math.Max(1, s.Account.Margin ? 1000 : Prices.At(MarketCatalogue.MarginOpenLeastAtStart));
                     break;
                 case StocksSheets.Own:
-                    v[StocksSheets.Float] = Math.Max(0, Array.IndexOf(ListingCatalogue.FloatSteps, ListingCatalogue.FloatDefault));
+                    v[StocksSheets.Float] = _market.Draft.FloatAt;
+                    v[StocksSheets.Walk] = _market.Draft.Walk;
+                    _parts.Name = _market.Draft.Name;
                     break;
                 case StocksSheets.Founder:
                     FounderDefaults(s, key);

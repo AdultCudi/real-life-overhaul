@@ -84,6 +84,7 @@ namespace RealLifeOverhaul
             Step("the district view", DistrictLinks.Connect);
             Step("the city map's place card", MapLinks.Connect);
             Step("empty shops as offices", OfficeLinks.Connect);
+            Step("the Exchange House", ExchangeLinks.Connect);   // after the player's bank, the market and the tech sector: it takes their papers; after the offices' choice, which it waits for
             Step("the player's bank", OwnBankLinks.Connect);   // after running a business: its pieces of the paper follow the company's
             Step("the end game at scale", EndScaleLinks.Connect);
             Step("the desk sessions", SessionLinks.Connect);   // after running a business and the tech sector: it reads their managers and people
@@ -168,6 +169,7 @@ namespace RealLifeOverhaul
             Step("the end game at scale", EndScaleLinks.Disconnect);
             Step("the city map's place card", MapLinks.Disconnect);
             Step("the district view", DistrictLinks.Disconnect);
+            Step("the Exchange House", ExchangeLinks.Disconnect);
             Step("empty shops as offices", OfficeLinks.Disconnect);
             Step("permadeath", PermadeathLinks.Disconnect);
             Step("RLO Texts", TextsLinks.Disconnect);

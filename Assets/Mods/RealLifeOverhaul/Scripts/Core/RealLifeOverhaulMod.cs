@@ -1069,6 +1069,8 @@ namespace RealLifeOverhaul
                     v => Settings.MarketsMargin = v)
                 .AddToggle(Settings.MarketsListingId, "reallife_lst_opt", Settings.MarketsListing,
                     v => Settings.MarketsListing = v)
+                .AddToggle(Settings.ExchangeHouseId, "reallife_xh_opt", Settings.ExchangeHouse,
+                    v => Settings.ExchangeHouse = v)
                 .AddToggle(Settings.MarketsBotsId, "reallife_mkt_bot_opt", Settings.MarketsBots,
                     v => Settings.MarketsBots = v)
                 .AddToggle(Settings.MarketsDividendNotesId, "reallife_mkt_opt_dividend_notes", Settings.MarketsDividendNotes,
@@ -1824,6 +1826,7 @@ namespace RealLifeOverhaul
             Guard.Step("SocialDirector", () => SocialDirector.Logger = context.Logger);
             Guard.Step("BusinessDirector", () => BusinessDirector.Logger = context.Logger);
             Guard.Step("JusticeDirector", () => JusticeDirector.Logger = context.Logger);
+            Guard.Step("Exchange.ExchangeDirector", () => Exchange.ExchangeDirector.Logger = context.Logger);
             Guard.Step("Licences", () => Licences.Logger = context.Logger);
             Guard.Step("LicenceDirector", () => LicenceDirector.Logger = context.Logger);
             Guard.Step("CivicDirector", () => CivicDirector.Logger = context.Logger);
@@ -1931,6 +1934,7 @@ namespace RealLifeOverhaul
             Guard.Step("TravelDirector", () => Guard.Add<TravelDirector>(_root));
             Guard.Step("BusinessDirector", () => Guard.Add<BusinessDirector>(_root));
             Guard.Step("JusticeDirector", () => Guard.Add<JusticeDirector>(_root));
+            Guard.Step("Exchange.ExchangeDirector", () => Guard.Add<Exchange.ExchangeDirector>(_root));
             Guard.Step("LicenceDirector", () => Guard.Add<LicenceDirector>(_root));
             Guard.Step("GameUi.UiClone", () => GameUi.UiClone.Logger = context.Logger);
             Guard.Step("GameUi.GameSprites", () => GameUi.GameSprites.Logger = context.Logger);

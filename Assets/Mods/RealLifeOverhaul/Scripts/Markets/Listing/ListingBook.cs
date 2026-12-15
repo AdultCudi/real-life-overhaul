@@ -223,6 +223,20 @@ namespace RealLifeOverhaul.Markets
             return (long)Math.Round(founder * (double)f / (10000.0 - f));
         }
 
+        /// <summary>
+        /// What a prospectus would say of an offer: the founder's shares, the new shares and the price range per share in cents, from the company's
+        /// worth and the share offered. The one calculation the old Stocks page, the RLO interface's sheet and the Exchange House's desk read.
+        /// </summary>
+        public static void OfferRange(double worth, int floatBp, double level, out long founder, out long offered, out int low, out int high)
+        {
+            founder = FounderShares(worth, level);
+            offered = NewShares(founder, floatBp);
+            double each = founder + offered > 0 ? worth / (founder + offered) : 0.0;
+            int mid = (int)Math.Round(each * 100.0 * (1.0 - ListingCatalogue.IpoDiscount));
+            low = Step(mid * (1.0 - ListingCatalogue.RangeSpread), false);
+            high = Step(mid * (1.0 + ListingCatalogue.RangeSpread), true);
+        }
+
         public static int FloatStep(int bp)
         {
             int best = ListingCatalogue.FloatSteps[0];

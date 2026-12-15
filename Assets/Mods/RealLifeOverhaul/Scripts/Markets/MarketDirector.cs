@@ -427,6 +427,7 @@ namespace RealLifeOverhaul.Markets
             _running = false;
             _engine = null;
             _save = null;
+            Draft.Reset();   // the prospectus being written is this save's: the next one starts from the defaults
             _notes.Clear();
             Behind = false;
             _following = false;

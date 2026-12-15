@@ -37,6 +37,7 @@ namespace RealLifeOverhaul.Meta
             Districts.DistrictGuide.Register();
             Economy.OwnBankGuide.Register();
             Economy.BranchGuide.Register();
+            Exchange.ExchangeGuide.Register();
             Economy.BankGrowthGuide.Register();
             EndScaleGuide.Register();
             Rivals.RivalGuide.Register();

@@ -122,24 +122,31 @@ namespace RealLifeOverhaul.Markets
             return OwnWhy.None;
         }
 
-        /// <summary>The advisers taken on: every requirement but the audit met, their retainer paid now.</summary>
-        public OwnWhy Engage()
+        /// <summary>Why the advisers cannot be taken on now but for the money (None: they can): the one list <see cref="Engage"/> and the Exchange House's desk read.</summary>
+        public OwnWhy EngageWhy()
         {
-            FinishMoment();
             OwnWhy why = WayBlocked();
-            ListingFile f = Listing;
             if (why != OwnWhy.None)
             {
                 return why;
             }
-            if (f.Stage != ListingStage.None || _engine.MineListed() != null)
+            if (Listing.Stage != ListingStage.None || _engine.MineListed() != null)
             {
                 return OwnWhy.TooMuch;
             }
             Requirements(out Requirement[] r);
-            if (!ListingBook.ReadyForAdvisers(r))
+            return ListingBook.ReadyForAdvisers(r) ? OwnWhy.None : OwnWhy.NotReady;
+        }
+
+        /// <summary>The advisers taken on: every requirement but the audit met, their retainer paid now.</summary>
+        public OwnWhy Engage()
+        {
+            FinishMoment();
+            OwnWhy why = EngageWhy();
+            ListingFile f = Listing;
+            if (why != OwnWhy.None)
             {
-                return OwnWhy.NotReady;
+                return why;
             }
             long fee = Retainer();
             Named(f);
@@ -155,19 +162,27 @@ namespace RealLifeOverhaul.Markets
             return OwnWhy.None;
         }
 
-        /// <summary>The audit ordered: its fee now, signed some days on.</summary>
-        public OwnWhy OrderAudit()
+        /// <summary>Why the audit cannot be ordered now but for the money (None: it can).</summary>
+        public OwnWhy AuditWhy()
         {
-            FinishMoment();
             OwnWhy why = WayBlocked();
-            ListingFile f = Listing;
             if (why != OwnWhy.None)
             {
                 return why;
             }
-            if (f.Stage != ListingStage.Advised && f.Stage != ListingStage.Audited)
+            ListingStage stage = Listing.Stage;
+            return stage == ListingStage.Advised || stage == ListingStage.Audited ? OwnWhy.None : OwnWhy.NotReady;
+        }
+
+        /// <summary>The audit ordered: its fee now, signed some days on.</summary>
+        public OwnWhy OrderAudit()
+        {
+            FinishMoment();
+            OwnWhy why = AuditWhy();
+            ListingFile f = Listing;
+            if (why != OwnWhy.None)
             {
-                return OwnWhy.NotReady;
+                return why;
             }
             long fee = AuditFee();
             if (!_engine.Wallet.Take(fee, ListingMoney.Audit, f.Name))
@@ -183,19 +198,26 @@ namespace RealLifeOverhaul.Markets
             return OwnWhy.None;
         }
 
-        /// <summary>The prospectus published with every requirement met: the book is open from today and priced after its last day.</summary>
-        public OwnWhy Publish(string name, int floatBp, int walkCents)
+        /// <summary>Why the prospectus cannot be published now (None: it can).</summary>
+        public OwnWhy PublishWhy()
         {
-            FinishMoment();
             OwnWhy why = WayBlocked();
-            ListingFile f = Listing;
             if (why != OwnWhy.None)
             {
                 return why;
             }
-            if (f.Stage != ListingStage.Audited || !Requirements(out Requirement[] _))
+            return Listing.Stage == ListingStage.Audited && Requirements(out Requirement[] _) ? OwnWhy.None : OwnWhy.NotReady;
+        }
+
+        /// <summary>The prospectus published with every requirement met: the book is open from today and priced after its last day.</summary>
+        public OwnWhy Publish(string name, int floatBp, int walkCents)
+        {
+            FinishMoment();
+            OwnWhy why = PublishWhy();
+            ListingFile f = Listing;
+            if (why != OwnWhy.None)
             {
-                return OwnWhy.NotReady;
+                return why;
             }
             Named(f);
             if (!string.IsNullOrEmpty(name))
@@ -218,6 +240,7 @@ namespace RealLifeOverhaul.Markets
             Logger?.Info("Listing: the prospectus of " + f.Name + " (" + f.Ticker + ") on day " + day + ": " + f.NewShares + " new shares (" + f.FloatBp + " bp) beside the founder's "
                          + f.OldShares + ", a share worth " + f.FairCents + " cents by the books, the range " + f.LowCents + " to " + f.HighCents + ", the least taken " + f.WalkCents
                          + "; the book is priced at the open of day " + f.BookEnd + ".");
+            Draft.Reset();   // written down and filed: the next prospectus starts from the defaults
             Moved();
             return OwnWhy.None;
         }
