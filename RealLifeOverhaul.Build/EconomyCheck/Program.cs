@@ -1749,6 +1749,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--wealth-give")
+        {
+            WealthGive();   // (the Flare giveaway alone, while working on it: WealthChecks.Give.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--wealth")
         {
             Wealth();   // (wealth alone, while working on it: WealthChecks.cs)
@@ -2533,6 +2539,7 @@ internal static partial class Program
         Suppliers();    // suppliers and contracts: prices and terms, take or pay, the judging of a delivery, the remedy, what is owed, the suppliers' own books, the rivals, the buyer's rules, the save, the pages, the sources, the texts (SupplierChecks.cs)
         Insurance();    // insurance: a car's tier and the driver's record on the Garage's premium, a home's premium, what a claim pays and never pays, the first days, the year's limits, the days of grace, the rivals' cover, the save, the pages, the sources, the texts (InsuranceChecks.cs)
         Giving();       // giving: the steps and caps, the charities' months on a city, the deduction, standing and warmth by the sum given, loans, asks, the rivals, the save, the pages, the sources, the texts (GivingChecks.cs)
+        WealthGive();   // the Flare giveaway: its sizes, what the entrants do to the account, the draw, the rivals' giveaway, the replies, the save, the sources, the texts (WealthChecks.Give.cs)
         Wealth();       // wealth: the temper and the one answer to money, gifts and their window, a quarrel mended, leaning for more, the hospital desk's fast lane, the save, the sources, the texts (WealthChecks.cs)
         Police();       // the police career: who may join, the outcome table across ranks and dangers, injury and death only where the switches allow, the rating, pay, dismissal, the file, the sources and the texts (PoliceChecks.cs)
         Fitness29();    // the fitness meter: diet and the idle days against exercise, the morning's one move, the jobs' minimums and the warning, the history, the save, the page, the options and the texts (Fitness29Checks.cs)

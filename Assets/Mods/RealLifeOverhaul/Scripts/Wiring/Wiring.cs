@@ -105,6 +105,7 @@ namespace RealLifeOverhaul
             Step("the schools", SchoolLinks.Connect);   // after the landmarks': its piece of the paper goes on top of theirs
             Step("giving", GivingLinks.Connect);   // after the schools' and the rivals': its piece of the paper goes on top of theirs
             Step("wealth", WealthLinks.Connect);   // after giving's: it reads giving's floor of the investors' money
+            Step("the Flare giveaway", WealthFlareLinks.Connect);   // after giving's and Flare's: it reads giving's floor and its rival pay
             Step("health", HealthLinks.Connect);   // after giving's, the careers', the economy's and Home's: it wraps their doors
             Step("the police career", PoliceLinks.Connect);   // after the careers', law's, health's and permadeath's: it wraps nothing
             Step("the fitness meter", FitnessLinks.Connect);   // wraps nothing: Home's one reading of fitness for Health, the careers and the bar's drinks
@@ -147,6 +148,7 @@ namespace RealLifeOverhaul
             Step("suppliers", SupplierLinks.Disconnect);   // before giving's: what it wrapped of the paper goes back first
             Step("rivals seen", SeenLinks.Disconnect);   // before giving's: what it wrapped of the paper goes back first
             Step("the dynasty", DynastyLinks.Disconnect);   // before giving's: what it wrapped of the paper and the debts goes back first
+            Step("the Flare giveaway", WealthFlareLinks.Disconnect);   // before giving's: what it read of giving's goes back first
             Step("wealth", WealthLinks.Disconnect);   // before giving's: what it read of giving's goes back first
             Step("giving", GivingLinks.Disconnect);   // before the schools': what it wrapped of the paper goes back first
             Step("the schools", SchoolLinks.Disconnect);   // first: what it wrapped of the paper goes back before the landmarks'

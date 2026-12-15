@@ -155,6 +155,7 @@ namespace RealLifeOverhaul.Flare
             Issue = null;
             Campaign = null;
             ResetLive();
+            ResetGive();
         }
 
         internal static T Ask<T>(Func<T> bridge, T otherwise)
@@ -189,6 +190,37 @@ namespace RealLifeOverhaul.Flare
         public static int PlayerHappiness() => Mathf.Clamp(Mathf.RoundToInt(HappinessHelper.Happiness), 0, 100);
 
         private static readonly List<BuildingRegistration> Regs = new List<BuildingRegistration>(16);
+
+        public const string GiveawayKey = "reallife_transaction_wealth_giveaway";   // a giveaway's prizes, taken from the player's own account when the post goes up
+
+        /// <summary>The player's cash in whole money, never under nothing.</summary>
+        public static long Cash => SaveGameManager.Current != null ? (long)Math.Floor(Mathf.Max(0f, Mathf.Min(SaveGameManager.Current.Money, 1e12f))) : 0L;
+
+        /// <summary>The cash that may be given away: over what the investors of the player's firms are owed (Tech's firm account counts it as misuse otherwise).</summary>
+        public static long Spare => Math.Max(0L, Cash - Math.Max(0L, FlareBridges.Ask(FlareBridges.Reserved, 0L)));
+
+        /// <summary>A giveaway's pool out of the player's cash, whole money, through the mod's one money call; false, nothing taken, if the spare cash does not cover it.</summary>
+        public static bool PayGiveaway(long amount)
+        {
+            if (amount <= 0)
+            {
+                return true;
+            }
+            if (amount > Spare || amount > int.MaxValue / 2)
+            {
+                return false;
+            }
+            return BizBooks.Book(-(float)amount, new TransactionInfo(GiveawayKey), null, null, force: false, showNotification: false);
+        }
+
+        /// <summary>A giveaway's pool put back: the post did not go up after the pool was taken.</summary>
+        public static void RefundGiveaway(long amount)
+        {
+            if (amount > 0)
+            {
+                BizBooks.Book((float)amount, new TransactionInfo(GiveawayKey), null, null, force: true, showNotification: false);
+            }
+        }
 
         public static int Day => SaveGameManager.Current != null ? SaveGameManager.Current.Day : 0;
         public static int Hour => SaveGameManager.Current != null ? SaveGameManager.Current.Hour : 0;

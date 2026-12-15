@@ -132,6 +132,7 @@ namespace RealLifeOverhaul.Meta
             new Line("firms", CityScope.AnyCity, "the player's tech firms and the shared markets, sized from whatever city the population measures"),
             new Line("population", CityScope.NewYork, "the city's people in New York's buildings, measured and kept by its districts"),
             new Line("flare_city", CityScope.NewYork, "the population's residents as Flare's followers, reviewers and the voices of its feed"),
+            new Line("wealth_giveaway", CityScope.NewYork, "the population's residents as the entrants and the voices of a giveaway's replies, and the rival tycoons"),
             new Line("population_demand", CityScope.NewYork, "the mod's own businesses' customers from New York's people, by its districts"),
             new Line("faults", CityScope.NewYork, "faults kept in New York's streets and districts"),
             new Line("home_roommates", CityScope.AnyCity, "the player's home"),

@@ -167,7 +167,7 @@ namespace RealLifeOverhaul.Flare
         public static int CityReplies(FlareFile f, FlarePost p, List<FlarePost> made)
         {
             int count = p.Bad && p.Reach >= PileOnFrom ? FlareRules.Clamp(PileOnLeast + p.Reach / 2000, PileOnLeast, PileOnMost)
-                : FlareRules.Clamp(p.Reach / 500 + (p.Viral ? 3 : 0), 0, 5);
+                : FlareGiveRules.IsGiveaway(p) ? FlareGiveRules.Replies(p.Reach) : FlareRules.Clamp(p.Reach / 500 + (p.Viral ? 3 : 0), 0, 5);
             for (int i = 0; i < count; i++)
             {
                 int id = f.NextId++;
@@ -195,6 +195,12 @@ namespace RealLifeOverhaul.Flare
             if (p.Source == FlareSource.Arrested || p.Source == FlareSource.Scandal)
             {
                 return p.Tone == FlareTone.Honest ? FlareReplyKind.Kind : FlareReplyKind.Doubt;
+            }
+            if (FlareGiveRules.IsGiveaway(p))
+            {
+                // A giveaway: people chase it, and a small prize in front of a wide reach is doubted by most.
+                bool stingy = FlareGiveRules.PresetOf(p.Arg) == FlareGiveRules.StingyPreset && p.Reach >= FlareGiveRules.StingyEntrants;
+                return stingy && roll < 700 ? FlareReplyKind.Doubt : roll < 800 ? FlareReplyKind.Chase : roll < 900 ? FlareReplyKind.Love : FlareReplyKind.Question;
             }
             if (p.Source == FlareSource.Report)
             {
