@@ -73,7 +73,7 @@ namespace RealLifeOverhaul.Universities
             }
             else
             {
-                _state.Files.Add(made);
+                _state.AddFile(made);
             }
             ReadAcademy(made, a, UniversityBridges.TeachingNow(), UniversityBridges.FeederNow());
             Admission(made);

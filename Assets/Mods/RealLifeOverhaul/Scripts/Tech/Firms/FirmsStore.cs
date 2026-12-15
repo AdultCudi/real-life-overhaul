@@ -100,7 +100,7 @@ namespace RealLifeOverhaul.Tech
                 m.Assign = x.Bool();   // appended last: a save from before it has no firm assigned by its manager
                 m.Prev60 = Math.Max(0, x.Long());   // the third month, appended last: a save from before it has none, and counts no growth until a month of it has gathered
                 m.Prev60Days = Math.Max(0, Math.Min(TechStatusRules.ThirdFromDays, x.Int()));
-                if (f.Firms.Count < 32)
+                if (f.Firms.Count < FirmsCatalogue.FirmsMost)
                 {
                     f.Firms.Add(m);
                 }

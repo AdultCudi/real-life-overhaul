@@ -120,6 +120,23 @@ namespace RealLifeOverhaul.Universities
             return null;
         }
 
+        /// <summary>
+        /// A new place's file added. The line keeps <see cref="UniversityStore.FilesMost"/> files, so past it the oldest file that holds no charter gives its room:
+        /// no charter is lost at a save for being the one after the last.
+        /// </summary>
+        public void AddFile(UniFile made)
+        {
+            for (int i = 0; Files.Count >= UniversityStore.FilesMost && i < Files.Count; i++)
+            {
+                if (!Files[i].Active)
+                {
+                    Files.RemoveAt(i);
+                    break;
+                }
+            }
+            Files.Add(made);
+        }
+
         /// <summary>The chartered file of an academy; null when it holds no charter.</summary>
         public UniFile Charter(string place)
         {

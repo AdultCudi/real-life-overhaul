@@ -22,7 +22,7 @@ namespace RealLifeOverhaul.Universities
         // A university's record in version 1: the place and 28 figures (the last is what the last results day moved of integrity);
         // a 30th is its account (league only), a 31st and 32nd its rank and the league's size.
         private const int Fields = 29;
-        private const int FilesMost = 24;  // the player's academies are few: a damaged line may not make thousands
+        internal const int FilesMost = 64;  // a damaged line may not make thousands; UniState.AddFile drops the oldest withdrawn file first, so every charter is kept
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
         /// <summary>The state of this save; a new one when it has none; null when its line cannot be read (it is then kept as it is).</summary>

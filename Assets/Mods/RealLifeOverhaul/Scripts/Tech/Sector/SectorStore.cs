@@ -146,7 +146,7 @@ namespace RealLifeOverhaul.Tech
                     PortfolioUntil = x.Int(), PitchTender = x.Int(), PitchWeight = x.Int(), SprintUntil = x.Int(), Sprint = SectorRules.Clamp(x.Int(1), 0, 2),
                     Release = SectorRules.Clamp(x.Int(1), 0, 1), DivertUntil = x.Int(), ReliableUntil = x.Int(), IncidentFrom = x.Int()
                 };
-                if (s.Place.Length > 0 && f.Firms.Count < 64)
+                if (s.Place.Length > 0 && f.Firms.Count < FirmsCatalogue.FirmsMost)
                 {
                     f.Firms.Add(s);
                 }
