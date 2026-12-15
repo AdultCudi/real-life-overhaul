@@ -321,6 +321,11 @@ internal static partial class Program
         string take = MethodText(market, "public bool TakeOverBuilder(");
         Check(take.Contains("OwnMarket()") && take.Contains("BuilderMarket.OwnRow(s.Id)") && take.Contains("_engine.Delist(s.Id, GoneReason.TakenOver, s.MidCents)") && take.Contains("Moved();"),
             "absorb sources: a listed builder on a row of its own leaves the market at its last price, the shares anyone holds paid in full, only where the market runs here on its own");
+        string sweep = MethodText(market, "private void BuildersSecond(");
+        Check(sweep.Contains("MarketBridges.BuilderOwned") && sweep.Contains("BuilderMarket.OwnRow(BuilderMarket.StockOf(r)) && owned(r)") && sweep.Contains("TakeOverBuilder(r);")
+              && ModSource(@"Wiring\MarketLinks.cs").Contains("MarketBridges.BuilderOwned = MarketsBuildLinks.BuilderOwned;") && mlinks.Contains("director.Owner(rival) != AbsorbRules.Free")
+              && ModSource(@"Markets\MarketBridges.cs").Contains("BuilderOwned = null;"),
+            "absorb sources: a builder bought while the market was off, or an NPC builder's purchase, is delisted once the market runs: each second the owned builders' own rows are looked at");
         string award = MethodText(ModSource(@"Construction\ConstructionDirector.Market.cs"), "private void Award(");
         string auction = ModSource(@"Construction\ConstructionDirector.Auction.cs"), landNpc = ModSource(@"Construction\ConstructionDirector.LandMarketNpc.cs");
         Check(award.Contains("if (Owner(r) == AbsorbRules.Free)") && auction.Contains("if (Owner(r) != AbsorbRules.Free)") && landNpc.Contains("Owner(r) == AbsorbRules.Free")
