@@ -100,6 +100,24 @@ internal static partial class Program
         HoldingRules.Merge(big, c0, c4, 200, false, 10);
         Check(big.MembersOf(c0) == 3 && HoldingRules.MergeCheck(big, c0, c2, 240, false, false) == MergeWhy.TooBig, "holding merger: a company of three and one of two would make five, which is a chain");
         Check(HoldingRules.MergeCheck(big, c0, big.Subs[5].Entity, 240, false, false) == MergeWhy.Ok, "holding merger: a company of three and one of one make four");
+        // A business bought merged straight in (stage B): room for one more, no rest, a seated group that is not strained; no month in the pool is asked.
+        HoldingFile into = HoldingMerged(0, 0, 0, 0);
+        int i0 = into.Subs[0].Entity;
+        Check(HoldingRules.MergeInCheck(into, i0, 100, false) == MergeWhy.Ok && HoldingRules.MergeInCheck(into, 999, 100, false) == MergeWhy.NoSuch && HoldingRules.MergeInCheck(null, i0, 100, false) == MergeWhy.NoSuch
+              && HoldingRules.MergeInCheck(into, i0, 100, true) == MergeWhy.InSession, "holding merger: a business bought may be merged straight into a company that is there, outside a shared game");
+        MergeDone straight = HoldingRules.MergeIn(into, i0, "Bought~1", "Bought 1", 2, 100, 40000, false, 55);
+        Check(straight.Members == 2 && into.Sub("Bought~1").Entity == i0 && into.Sub("Bought~1").Came == HowCame.BoughtMerged && into.Sub("Bought~1").InPool && into.Entity(i0).Members.Count == 2 && into.Companies() == 4
+              && straight.Distance == 2 && straight.Points == 6 && into.Entity(i0).IntegrationDay == 55, "holding merger: a business bought and merged straight in joins the company with the clash and the integration of a merger");
+        Check(HoldingRules.MergeIn(into, i0, "Bought~1", "again", 2, 100, 1, false, 5).Members == 0 && into.Subs.Count == 5, "holding merger: the same business is not merged in twice");
+        HoldingRules.MergeIn(into, i0, "Bought~2", "Bought 2", 2, 101, 40000, false, 55);
+        HoldingRules.MergeIn(into, i0, "Bought~3", "Bought 3", 2, 101, 40000, false, 55);
+        Check(into.MembersOf(i0) == 4 && HoldingRules.MergeInCheck(into, i0, 101, false) == MergeWhy.TooBig, "holding merger: a company of four has no room for a business bought");
+        into.Strained = true;
+        Check(HoldingRules.MergeInCheck(into, into.Subs[1].Entity, 101, false) == MergeWhy.Strained, "holding merger: a strained group merges nothing in");
+        HoldingFile restful = HoldingMerged(0, 0);
+        restful.Entity(restful.Subs[0].Entity).DemergeRest = 150;
+        Check(HoldingRules.MergeInCheck(restful, restful.Subs[0].Entity, 120, false) == MergeWhy.Rest && HoldingRules.MergeInCheck(restful, restful.Subs[0].Entity, 150, false) == MergeWhy.Ok,
+            "holding merger: a company resting from a demerger takes no business in until its quarter is over");
         // The rest after a merger: thirty days.
         HoldingFile r = HoldingMerged(0, 1, 2);
         int ra = r.Subs[0].Entity, rb = r.Subs[1].Entity, rc = r.Subs[2].Entity;

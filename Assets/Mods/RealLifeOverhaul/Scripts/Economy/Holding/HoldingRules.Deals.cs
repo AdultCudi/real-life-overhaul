@@ -271,6 +271,45 @@ namespace RealLifeOverhaul.Economy.Holding
             return new MergeDone { Distance = distance, Points = points, Daily = ea.IntegrationDay, Members = ea.Members.Count };
         }
 
+        /// <summary>
+        /// Whether a business bought may be merged straight into a company: the company there, the group seated and not strained, the company not resting from a merger or a demerger, and
+        /// room in it for one more. A business bought has no month in the pool to show, so that rule is not asked.
+        /// </summary>
+        public static MergeWhy MergeInCheck(HoldingFile f, int entity, int day, bool inSession)
+        {
+            if (inSession)
+            {
+                return MergeWhy.InSession;
+            }
+            if (f == null || f.Entity(entity) == null)
+            {
+                return MergeWhy.NoSuch;
+            }
+            if (!f.Seated)
+            {
+                return MergeWhy.NotSeated;
+            }
+            if (f.Strained)
+            {
+                return MergeWhy.Strained;
+            }
+            if (f.MembersOf(entity) + 1 > HoldingCatalogue.EntityMost)
+            {
+                return MergeWhy.TooBig;
+            }
+            return RestLeft(f, entity, day) > 0 ? MergeWhy.Rest : MergeWhy.Ok;
+        }
+
+        /// <summary>
+        /// A business bought is merged straight into a company: it joins the group as a company of its own, in the pool, and merges into the chosen one with the clash and the integration of
+        /// any merger (a town hall at the signing halves the clash). Nothing is done, and the default is returned, if the group already holds the place or is full.
+        /// </summary>
+        public static MergeDone MergeIn(HoldingFile f, int entity, string place, string name, int culture, int day, long value, bool hall, long dailyIntegration)
+        {
+            HoldingSub s = Register(f, place, name, culture, day, value, HowCame.BoughtMerged, true);
+            return s == null ? default(MergeDone) : Merge(f, entity, s.Entity, day, hall, dailyIntegration);
+        }
+
         /// <summary>A number of points taken down to a share in basis points, rounded to the nearest.</summary>
         public static int Scale(int points, int bp) => (int)(((long)Math.Max(0, points) * Math.Max(0, bp) + 5000) / 10000);
 
