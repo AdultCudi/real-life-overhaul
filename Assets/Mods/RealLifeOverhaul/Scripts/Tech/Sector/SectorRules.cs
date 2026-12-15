@@ -362,7 +362,7 @@ namespace RealLifeOverhaul.Tech
             }
             int year = Math.Max(1, yearDays);
             long served = 0;
-            for (int i = 0; i < f.Products.Count; i++)
+            for (int i = f.FirstAt(p.Place); i >= 0; i = f.NextAt(i))
             {
                 Product o = f.Products[i];
                 if (ReferenceEquals(o, p) || o.Place != p.Place || o.K != ProductKind.Licence || o.Stage < 2 || o.Ended <= 0 || MarketOf(o) != MarketOf(p))

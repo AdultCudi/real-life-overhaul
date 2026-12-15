@@ -34,8 +34,9 @@ namespace RealLifeOverhaul.Tech
                     return false;   // the firm has engaged its bankers or listed: that page is gone, and the first page says where it stands
                 }
                 IReadOnlyList<string> banks = ExitBanks();
-                long fee = ExitRules.Retainer(ListValueOf(firm));
-                string refusal = ExitBankersWhy(firm, now, ListMonthOf(firm));   // the same refusals the Exits page's button and ExitBankers make
+                long worth = ListValueOf(firm), fee = ExitRules.Retainer(worth);   // asked once, for the fee and the last refusal: it walks a year of statements
+                string refusal = ExitBankersWhy(firm, now, ListMonthOf(firm))   // the same refusals the Exits page's button and ExitBankers make
+                                 ?? (worth <= 0 ? TechText.T("reallife_exit_refuse_not_ready") : null);
                 if (refusal == null && VentureGame.Cash < Level(fee))
                 {
                     refusal = TechText.Fill("reallife_xh_firm_bank_nomoney", "fee", TechText.Cents(Level(fee)), "cash", TechText.Cents(VentureGame.Cash));
@@ -90,7 +91,8 @@ namespace RealLifeOverhaul.Tech
             return true;
         }
 
-        // Why a firm cannot start the way to the market, in words; null when it can. The tests ExitBankers makes before it takes the retainer, without its notices.
+        // Why a firm cannot start the way to the market, in words; null when it can. The tests ExitBankers makes before it takes the retainer, without its notices, but for
+        // the firm's worth: that walks the year's statements of every business, so it is asked on the one firm's own page and at its signature, never for every firm in a list.
         private string ExitBankersWhy(FirmPlace firm, FirmExit e, long mrr)
         {
             string place = firm.File.Place;
@@ -114,7 +116,7 @@ namespace RealLifeOverhaul.Tech
             {
                 return TechText.Fill("reallife_exit_market_not_ready", "least", TechText.Cents(Level(ExitCatalogue.ListMrrLeast)), "now", TechText.Cents(Level(mrr)), "firm", firm.File.Name);
             }
-            return ListValueOf(firm) <= 0 ? TechText.T("reallife_exit_refuse_not_ready") : null;
+            return null;
         }
 
         /// <summary>A line pressed (page n, a bank): the game's question with the firm's retainer, then what the Exits page's button does; <paramref name="again"/> when it is over.</summary>

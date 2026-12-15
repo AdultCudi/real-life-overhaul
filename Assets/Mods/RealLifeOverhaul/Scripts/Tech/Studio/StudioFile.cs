@@ -167,18 +167,10 @@ namespace RealLifeOverhaul.Tech
         public readonly List<RivalGame> Rivals = new List<RivalGame>(StudioCatalogue.RivalGamesKept);
         public readonly Dictionary<string, int> SnubUntil = new Dictionary<string, int>(2);   // a studio whose hit paid no bonus, and the day rivals stop pulling at its people
         public int YearDays = CalendarRules.YearDefault;   // the save's year in days, set from the calendar each day and never saved: the market's years are the save's (the one clock)
+        private readonly NumberIndex<GameDev> _gameOf = new NumberIndex<GameDev>(g => g.Id);
 
-        public GameDev GameOf(int id)
-        {
-            for (int i = 0; i < Games.Count; i++)
-            {
-                if (Games[i].Id == id)
-                {
-                    return Games[i];
-                }
-            }
-            return null;
-        }
+        /// <summary>The game a product is; null if none. COST: one look-up, never a walk: the day asks for each game.</summary>
+        public GameDev GameOf(int id) => _gameOf.Of(Games, id);
 
         public GameDraft DraftAt(string place)
         {

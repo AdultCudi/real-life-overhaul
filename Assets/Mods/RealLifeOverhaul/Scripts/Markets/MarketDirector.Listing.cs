@@ -24,8 +24,13 @@ namespace RealLifeOverhaul.Markets
             {
                 return 0.0;
             }
+            return Worth(f, Facts().Debt);
+        }
+
+        private double Worth(ListingFile f, long debt)
+        {
             Named(f);
-            return ListingBook.Worth(f, _engine.State.Me, Save.Day, Year, _engine.State.Env, Facts().Debt);
+            return ListingBook.Worth(f, _engine.State.Me, Save.Day, Year, _engine.State.Env, debt);
         }
 
         private readonly long[] _takings = new long[MarketInputs.Trades.Length];   // the player's takings by trade over the last quarter (Takings)
@@ -122,8 +127,11 @@ namespace RealLifeOverhaul.Markets
             return OwnWhy.None;
         }
 
-        /// <summary>Why the advisers cannot be taken on now but for the money (None: they can): the one list <see cref="Engage"/> and the Exchange House's desk read.</summary>
-        public OwnWhy EngageWhy()
+        /// <summary>
+        /// Why the advisers cannot be taken on now but for the money (None: they can): the one list <see cref="Engage"/> and the Exchange House's desk read.
+        /// <paramref name="asked"/>: the requirements when the caller has just read them, so the facts of every registration are not walked again.
+        /// </summary>
+        public OwnWhy EngageWhy(Requirement[] asked = null)
         {
             OwnWhy why = WayBlocked();
             if (why != OwnWhy.None)
@@ -134,8 +142,11 @@ namespace RealLifeOverhaul.Markets
             {
                 return OwnWhy.TooMuch;
             }
-            Requirements(out Requirement[] r);
-            return ListingBook.ReadyForAdvisers(r) ? OwnWhy.None : OwnWhy.NotReady;
+            if (asked == null)
+            {
+                Requirements(out asked);
+            }
+            return ListingBook.ReadyForAdvisers(asked) ? OwnWhy.None : OwnWhy.NotReady;
         }
 
         /// <summary>The advisers taken on: every requirement but the audit met, their retainer paid now.</summary>

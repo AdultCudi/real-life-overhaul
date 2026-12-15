@@ -33,6 +33,7 @@ namespace RealLifeOverhaul.Tech
         private const int QuarterDays = 90;   // days between research and development reliefs
 
         private readonly List<FirmPlace> _firms = new List<FirmPlace>(8);
+        private readonly ListIndex<FirmPlace, string> _firmOf = new ListIndex<FirmPlace, string>(f => f.File.Place, StringComparer.Ordinal);   // FirmOf: asked for each product of a day
         private readonly List<BuildingRegistration> _firmRegs = new List<BuildingRegistration>(8);
         private readonly List<KeyValuePair<string, string>> _clients = new List<KeyValuePair<string, string>>(16);
         private readonly List<Crew> _crews = new List<Crew>(8);
@@ -291,17 +292,7 @@ namespace RealLifeOverhaul.Tech
             return _running;
         }
 
-        internal FirmPlace FirmOf(string place)
-        {
-            for (int i = 0; i < _firms.Count; i++)
-            {
-                if (_firms[i].File.Place == place)
-                {
-                    return _firms[i];
-                }
-            }
-            return null;
-        }
+        internal FirmPlace FirmOf(string place) => _firmOf.First(_firms, place, Firm.Given);
 
         /// <summary>What each firm's people can do on the day, counted from their files.</summary>
         private void Crews()
@@ -496,7 +487,7 @@ namespace RealLifeOverhaul.Tech
                 firm.Contracted = c.Engineering - engineering;
                 ClientsPaid(firm, day, level);   // what delivered contracts are owed, on their day
                 int shares = 0;
-                for (int i = 0; i < _firmsFile.Products.Count; i++)
+                for (int i = _firmsFile.FirstAt(file.Place); i >= 0; i = _firmsFile.NextAt(i))   // the firm's own products only, in the list's order
                 {
                     Product p = _firmsFile.Products[i];
                     shares += p.Place == file.Place && p.Stage < 2 ? Math.Max(0, p.Share) : 0;
@@ -504,7 +495,7 @@ namespace RealLifeOverhaul.Tech
                 int quality = 0, rated = 0;
                 long hosting = 0, marketing = 0;
                 long rndPoints = 0;
-                for (int i = 0; i < _firmsFile.Products.Count; i++)
+                for (int i = _firmsFile.FirstAt(file.Place); i >= 0; i = _firmsFile.NextAt(i))
                 {
                     Product p = _firmsFile.Products[i];
                     if (p.Place != file.Place || p.Stage >= 2 || StudioRuns(file.K) && p.K == ProductKind.Game)

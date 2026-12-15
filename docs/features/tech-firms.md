@@ -103,7 +103,7 @@ Products being built or on sale are limited for each firm, not across the firms:
 
 ## Cost
 
-Nothing per frame. The markets run inside the firms' day: a pass over the eight markets and the rival products, and a product's day each (EconomyCheck: 512 products and the rivals under 3 ms a day, `--sector`; the save's line written and read in under 2 ms). The city is read once a game day. A page builds its screen when drawn.
+Nothing per frame. The markets run inside the firms' day: a pass over the eight markets and the rival products, and a product's day each (EconomyCheck: 512 products and the rivals under 3 ms a day, `--sector`; the save's line written and read in under 2 ms). The day finds a product's records by its number and goes along a firm's own products (`FirmsFile.FirstAt` and `NextAt`, the look-ups of `Core/LookupRules.cs`), never through every firm's for each: with no limit across the firms it grows with the products, not with the products times the firms (`--day-cost`, 40 firms of 16 products). A record kept under a firm's building is a `PlaceRecord`, which tells the look-ups when a firm moves. The city is read once a game day. A page builds its screen when drawn.
 
 ## Tests
 

@@ -62,9 +62,8 @@ namespace RealLifeOverhaul.Tech
     /// What the sector keeps of one of the player's firms under Living population, beside the firms' own record: the events
     /// its desk sessions answer, the offers its share of the city's IT market has earned, a portfolio piece's run. Game-free.
     /// </summary>
-    public sealed class SectorFirm
+    public sealed class SectorFirm : PlaceRecord<SectorFirm>
     {
-        public string Place = string.Empty;
         public int LastOutage = -1000;        // the day one of its products last went down
         public long LostToOutage;             // ...and the customers it lost then (what a roll back brings back)
         public int LastBigAsk = -1000;        // the day a big customer last asked for something
@@ -151,6 +150,8 @@ namespace RealLifeOverhaul.Tech
         public readonly SectorMarketDay[] Markets = NewMarkets();
         public long Hosting, Training;        // the compute the rivals' software customers and labs take a day: the cloud's market beyond the firms
         public int YearDays = CalendarRules.YearDefault;   // the save's year in days, set from the calendar each day: the markets' years are the save's (the one clock)
+        private readonly ListIndex<SectorFirm, string> _firmAt = new ListIndex<SectorFirm, string>(f => f.Place, System.StringComparer.Ordinal);
+        private readonly NumberIndex<SectorProduct> _productAt = new NumberIndex<SectorProduct>(p => p.Id);
 
         private static SectorMarketDay[] NewMarkets()
         {
@@ -162,17 +163,8 @@ namespace RealLifeOverhaul.Tech
             return m;
         }
 
-        public SectorFirm FirmAt(string place)
-        {
-            for (int i = 0; i < Firms.Count; i++)
-            {
-                if (Firms[i].Place == place)
-                {
-                    return Firms[i];
-                }
-            }
-            return null;
-        }
+        /// <summary>The firm's record; null if none. COST: one look-up, never a walk: the day asks for each product.</summary>
+        public SectorFirm FirmAt(string place) => _firmAt.First(Firms, place, SectorFirm.Given);
 
         /// <summary>The firm's record, made when there is none yet.</summary>
         public SectorFirm FirmFor(string place)
@@ -186,17 +178,8 @@ namespace RealLifeOverhaul.Tech
             return f;
         }
 
-        public SectorProduct ProductAt(int id)
-        {
-            for (int i = 0; i < Products.Count; i++)
-            {
-                if (Products[i].Id == id)
-                {
-                    return Products[i];
-                }
-            }
-            return null;
-        }
+        /// <summary>The product's record; null if none. COST: one look-up, never a walk: the day asks for each product.</summary>
+        public SectorProduct ProductAt(int id) => _productAt.Of(Products, id);
 
         /// <summary>The product's record, made when there is none yet.</summary>
         public SectorProduct ProductFor(int id)
