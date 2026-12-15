@@ -72,6 +72,29 @@ internal static partial class Program
         Check(whole && six && said == 6 && one && foot && none,
             "money cards: a card that fits has no region, one that does not scrolls all it holds between its title and its buttons and leaves no line out, the keys reach every control of it, and one with "
             + "no room at all is counted (whole " + whole + ", six " + six + " with " + said + " said, one stop " + one + ", foot " + foot + ", none " + none + ")");
+        // A value too long for the right of its label (a leased line with the one that follows it) stands whole under the label, the next line clear below it.
+        var lease = new UtilitiesCard
+        {
+            Title = "Selftest Datacentre",
+            Lines = new[]
+            {
+                new UtilitiesLine { Label = "Leased line", Value = "5 Gbps, $10,000 a month. 400 Gbit, live on day 55, $400,000 a month" },
+                new UtilitiesLine { Label = "A month", Value = "$12,345" }
+            }
+        };
+        PaneLay(s, lease, 400f);
+        int named = -1, told = -1, next = -1;
+        for (int i = 0; i < s.ItemCount; i++)
+        {
+            string text = s.Items[i].Text;
+            named = text == "Leased line" ? i : named;
+            told = text == lease.Lines[0].Value ? i : told;
+            next = text == "$12,345" ? i : next;
+        }
+        bool wraps = named >= 0 && told >= 0 && next >= 0 && (s.Items[told].Flags & UiFlags.Wrap) != 0 && (s.Items[told].Flags & UiFlags.Truncate) == 0
+                     && s.Items[told].Y >= s.Items[named].Y + UiTokens.S4 && s.Items[next].Y >= s.Items[told].Y + UiTextRules.WrappedHeight(lease.Lines[0].Value, UiStyle.Body, 328f, 3) - 0.5f
+                     && (s.Items[next].Flags & UiFlags.Right) != 0;
+        Check(wraps, "money cards: a value longer than the right of its row stands under its label, wrapped and whole, and a short one stays beside its own");
         // The place the screens check reads: the Banks page with cash on, whose movements stood cut.
         Check(ModSource(@"Ui\Money\UtilitiesFace.Card.cs").Contains("UiPaneRows.Open(s, on, c.Title") && !ModSource(@"Ui\Money\UtilitiesFace.Card.cs").Contains("if (cy + h > foot)"),
             "money cards: no line of a card is dropped where it stops fitting");

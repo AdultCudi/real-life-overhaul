@@ -158,12 +158,17 @@ namespace RealLifeOverhaul.Ui
 
         internal static float ChipWidth(string words) => UiDraw.Snap(UiTokens.S2 * 3f + UiTokens.StatusDot + UiTextRules.Width(words, UiStyle.SmallStrong) + UiTokens.S1);
 
+        // Whether a value is too long for its place at the right of its label (a leased line with the one that follows it, a carrier's quote): it stands under the label then,
+        // wrapped, where the row cut its end off.
+        private static bool Under(UtilitiesLine l, float w) =>
+            !string.IsNullOrEmpty(l.Value) && UiTextRules.Width(l.Value, UiStyle.Body) + UiTokens.S1 > UiDraw.SnapDown(w * UiDraw.ValuePart);
+
         // A line's height: a row of a label and its value, or a sentence wrapped to four lines at most.
         private static float LineHeight(UtilitiesLine l, float w)
         {
             if (l.Label != null)
             {
-                return UiTokens.PairRow;
+                return UiTokens.PairRow + (Under(l, w) ? UiDraw.Snap(UiTextRules.WrappedHeight(l.Value, UiStyle.Body, w, 3)) + UiTokens.S1 : 0f);
             }
             float room = w - (l.Check ? UiTokens.Icon + UiTokens.S2 : 0f);
             return UiDraw.Snap(UiTextRules.WrappedHeight(l.Value ?? string.Empty, UiStyle.Body, room, 4)) + UiTokens.S1;
@@ -173,7 +178,13 @@ namespace RealLifeOverhaul.Ui
         {
             if (l.Label != null)
             {
-                UiDraw.InfoRow(s, at, x, y, w, l.Label, l.Value, false, -1, 0, l.Ink == UiRole.None ? UiRole.Text : l.Ink);
+                UiRole ink = l.Ink == UiRole.None ? UiRole.Text : l.Ink;
+                bool under = Under(l, w);
+                UiDraw.InfoRow(s, at, x, y, w, l.Label, under ? null : l.Value, false, -1, 0, ink);
+                if (under)
+                {
+                    UiDraw.Text(s, at, x, y + UiTokens.PairRow, w, UiStyle.Body, ink, l.Value, UiFlags.Wrap | UiFlags.Label, 3);
+                }
                 return;
             }
             float tx = x;
