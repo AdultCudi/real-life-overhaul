@@ -345,6 +345,9 @@ internal static partial class Program
               && game.Contains("SideJobRules.Condition(car.vehicleInstance.damage)"), "side jobs: the desk reads the vehicle's licence class, seats, room, condition and tank and asks the rules");
         Check(desks.Contains("ModCulling.Add(CullRules.Kind.JobBoard") && desks.Contains("ModCulling.Remove(") && desks.Contains("): PASS") && desks.Contains(": FAIL")
               && ModSource(@"Performance\CullRules.cs").Contains("SideJobs/SideJobDesks.cs"), "side jobs: each desk is checked as it is stood, drawn no further than the far band, and taken in again");
+        Check(desks.Contains("Follow(SideKind.Cab, player);") && desks.Contains("Follow(SideKind.Parcels, player);") && desks.Contains("if (stands && place.Building == _home[k])")
+              && desks.Contains("SideJobBridges.OnDeskShift() || !BoardHomeRules.MayMove(") && desks.Contains("if (place.Building != _asked[k])"),
+            "side jobs: a desk follows its firm's office: one that comes late gets its desk then, and one that moved is followed out of the player's sight and never in a shift");
         Check(!rules.Contains("Random") && !rules.Contains("DateTime") && !rules.Contains("UnityEngine") && rules.Contains("private static uint Next(ref uint state)"),
             "side jobs: the rules draw nothing but the firms' books, from the save's seed and the day: the same on every machine");
         Check(side.Contains("SideJobRules.Books(_state.Seed, day, kind, Prices.Level, def.UnitPay, def.PayPerMetre, JobCatalogue.LevelBonus)"),
