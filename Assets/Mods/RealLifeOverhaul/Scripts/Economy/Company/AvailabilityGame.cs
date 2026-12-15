@@ -9,6 +9,8 @@ using Entities.Employee.JobDemands.Requirements;
 using Helpers;
 using Localizor;
 using Streets;
+using UI;
+using UI.Smartphone.Apps.BizMan.Schedule;
 using UnityEngine;
 
 namespace RealLifeOverhaul.Economy
@@ -104,6 +106,79 @@ namespace RealLifeOverhaul.Economy
                 return string.Empty;
             }
             return Say("reallife_avail_words", "kind", LocalizorManager.GetLocalization(key), "days", DaysWords(w), "from", Hour(w.From), "to", Hour(w.To));
+        }
+
+        /// <summary>The mark the game's schedule picker is given for an hour outside a person's set hours: a key of the mod's, which the game's row turns into its words.</summary>
+        public const string PickerMark = "reallife_avail_picker_off";
+
+        /// <summary>
+        /// Whether the game's own screens are to carry the set hours: the option is on and the RLO interface is not drawing them (it shows them on its own screens, and reads the
+        /// game's rows for its own lists).
+        /// </summary>
+        private static bool OnGameScreens => Settings.StaffAvailability && !Ui.UiDirector.On;
+
+        /// <summary>The window in a few words for a table's cell: "Student, 3 days, 4:00 PM to 10:00 PM"; empty for none.</summary>
+        public static string ShortWords(AvailabilityWindow w)
+        {
+            string key = AvailabilityRules.KindKey(w.Kind);
+            if (key == null)
+            {
+                return string.Empty;
+            }
+            return Say("reallife_avail_short", "kind", LocalizorManager.GetLocalization(key), "days", AvailabilityRules.DayCount(w).ToString(CultureInfo.InvariantCulture),
+                "from", Hour(w.From), "to", Hour(w.To));
+        }
+
+        /// <summary>
+        /// A candidate's Schedule cell as the game's own table draws it, with their set hours after the game's words ("Part-time, 10 to 30 hours. Student, 3 days, 4:00 PM to 10:00 PM").
+        /// The game's text is returned as it was for anybody with no set hours and while the option is off or the RLO interface is on, and a cell already written is not written twice.
+        /// </summary>
+        public static string ScheduleLine(string game, EmployeeInstance e)
+        {
+            if (!OnGameScreens)
+            {
+                return game;
+            }
+            AvailabilityWindow w = Of(e);
+            return w.None ? game : AvailabilityRules.Join(game, ShortWords(w));
+        }
+
+        /// <summary>
+        /// What the game's schedule picker is given as the demand a person's row breaks, for the hour being filled on the day shown (the picker's own hour and the board's day): the game's
+        /// own demand when it has one, our mark (<see cref="PickerMark"/>) when the hour is outside their set hours, nothing otherwise. A warning only: the row still can be chosen.
+        /// </summary>
+        public static string PickerDemand(string current, EmployeeInstance e, bool listing, bool available)
+        {
+            if (!OnGameScreens || listing)
+            {
+                return current;
+            }
+            bool outside = false;
+            AvailabilityWindow w = Of(e);
+            ScheduleDay day = ScheduleHelper.CurrentScheduleDay;
+            if (!w.None && available && day != null && PickedHour(out int hour))
+            {
+                outside = AvailabilityRules.Outside(w, (int)day.day - 1, hour);
+            }
+            return AvailabilityRules.PickerDemand(current, PickerMark, outside);
+        }
+
+        // The hour the game's picker is open for, on a station; false while it is closed, lists everybody for no station, or this build keeps its hour elsewhere.
+        private static bool PickedHour(out int hour)
+        {
+            hour = -1;
+            UIs uis = InstanceBehavior<UIs>.Instance;
+            ScheduleEmployeeSelection pick = uis != null ? uis.scheduleEmployeeSelection : null;
+            if (pick == null || GameContract.SchedPickHour.Field == null || GameContract.SchedPickLane.Field == null || !pick.IsOpen)
+            {
+                return false;
+            }
+            if (string.IsNullOrEmpty(GameContract.SchedPickLane.Field.GetValue(pick) as string))
+            {
+                return false;
+            }
+            hour = GameContract.SchedPickHour.Field.GetValue(pick) is int h ? h : -1;
+            return hour >= 0;
         }
 
         /// <summary>What a planner demand of the window is called when a rota leaves it unmet: "Student hours".</summary>

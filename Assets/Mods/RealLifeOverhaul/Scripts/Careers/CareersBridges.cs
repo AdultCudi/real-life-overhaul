@@ -326,8 +326,15 @@ namespace RealLifeOverhaul.Careers
             }
         }
 
+        /// <summary>
+        /// The player finished a diploma or a certificate (0) or graduated (1), by its name in words; told once as it happens, for Flare's moments.
+        /// Default: nothing.
+        /// </summary>
+        public static Action<int, string> Finished;
+
         public static void Reset()
         {
+            Finished = null;
             Precincts = null;
             Conduct = null;
             Fitness = null;

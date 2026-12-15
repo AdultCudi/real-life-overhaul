@@ -14,6 +14,22 @@ internal static partial class Program
         CivicBridgesGuarded();
         CivicDonationCap();
         CivicScaffoldPassable();
+        CivicHeatCounting();
+    }
+
+    // A crime or an accident told to civic life is kept only while its elections run: with them off nothing drains the count, and it would land as one
+    // lump on the first midnight after they come on. Slow zeroes what is left whenever elections are off.
+    private static void CivicHeatCounting()
+    {
+        Check(OfficeRules.CountsHeat(true, true) && !OfficeRules.CountsHeat(true, false) && !OfficeRules.CountsHeat(false, true) && !OfficeRules.CountsHeat(false, false),
+            "civic heat: a crime or an accident is counted only while civic life runs with its elections");
+        string bridges = CivicSource("CivicBridges.cs");
+        string director = CivicSource("CivicDirector.cs");
+        string slow = MemberText(director, "private void Slow(float now)");
+        Check(MemberText(bridges, "public static void NoteCrime()").Contains("director.Counting") && MemberText(bridges, "public static void NoteAccident()").Contains("director.Counting")
+              && director.Contains("OfficeRules.CountsHeat(Running, Settings.CivicElections)") && slow.Contains("if (!Elections)")
+              && slow.IndexOf("CivicBridges.Crimes = CivicBridges.Accidents = 0;", StringComparison.Ordinal) > slow.IndexOf("if (!Elections)", StringComparison.Ordinal),
+            "civic heat sources: the notes count only while elections run, and the day's pass zeroes what is left while they are off");
     }
 
     // The game's scaffold copied into a site is never solid: the player's walker is led by the walking mesh, which has no hole at

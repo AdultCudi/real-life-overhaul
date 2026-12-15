@@ -231,8 +231,13 @@ namespace RealLifeOverhaul.Tech
                 c.Options.Add(fmt.Money(StudioCatalogue.Budgets[b]) + ", " + fmt.Text(ScopeKey(StudioRules.ScopeOf(StudioCatalogue.Budgets[b]))));
             }
             long work = StudioRules.WorkFor(budget, StudioRules.AsPlanned, d.Engine == (int)GameEngine.Own && s.OwnEngine);
-            int days = StudioRules.DaysLeft(work, s.PointsADay);
-            c.Trade = days > 0
+            int vendors = StudioRules.OutsourceOf(scope);
+            long mine = StudioRules.InHouse(work, vendors);   // what the studio's own people build when the pitch outsources the rest
+            int days = StudioRules.DaysLeft(mine, s.PointsADay);
+            c.Trade = vendors > 0 && days > 0
+                ? Words(P + "budget_trade_out", ViewTone.Plain, "points", fmt.Whole(work), "out", fmt.Whole(work - mine), "inhouse", fmt.Whole(mine), "days", fmt.Whole(days),
+                    "people", fmt.Whole(StudioRules.PeopleFor(mine, year)), "have", fmt.Whole(s.People), "usual", fmt.Money(ScaleCatalogue.BudgetTypical[StudioCatalogue.UsualScope[genre]]))
+                : days > 0
                 ? Words(P + "budget_trade", ViewTone.Plain, "points", fmt.Whole(work), "days", fmt.Whole(days), "usual", fmt.Money(ScaleCatalogue.BudgetTypical[StudioCatalogue.UsualScope[genre]]),
                     "people", fmt.Whole(StudioRules.PeopleFor(work, year)), "have", fmt.Whole(s.People))
                 : Words(P + "budget_trade_nobody", ViewTone.Warn, "points", fmt.Whole(work), "usual", fmt.Money(ScaleCatalogue.BudgetTypical[StudioCatalogue.UsualScope[genre]]));
@@ -479,6 +484,10 @@ namespace RealLifeOverhaul.Tech
             int days = StudioRules.DaysLeft(g.Work - g.Done, points);
             Line(b, days > 0 ? P + "build_progress" : P + "build_progress_still", ViewTone.Plain, "phase", fmt.Text(PhaseKey(g.Phase)), "done", fmt.Mille(StudioRules.Progress(g)),
                 "days", fmt.Whole(days));
+            if (g.Outsourced > 0)
+            {
+                Line(b, P + "build_out", ViewTone.Plain, "share", fmt.Mille(g.Outsourced), "paid", fmt.Money(g.OutsourcedPaid));
+            }
             Makers(v.Section(P + "sec_makers"), g, s, fmt);   // which roles make each part, and what the team lacks, in a section of its own
             if (days > 0)
             {
