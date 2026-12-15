@@ -351,6 +351,10 @@ namespace RealLifeOverhaul.Ui
         // The bank's name typed into the game's text box (empty: the headquarters' name and "Bank"), then the game's question.
         private bool Found(OwnBankDirector director)
         {
+            if (PaperDesk.AtDesk)
+            {
+                return PaperDeskUi.Go();   // the charter is signed at the Exchange House's desk
+            }
             return director.AskToFound(Moved);   // the director owns the question (the desk at the Exchange House asks the same)
         }
 
@@ -374,6 +378,10 @@ namespace RealLifeOverhaul.Ui
             {
                 Warn(director.MoveUpWhy());
                 return false;
+            }
+            if (PaperDesk.AtDesk)
+            {
+                return PaperDeskUi.Go();   // the licence is signed at the Exchange House's desk
             }
             return director.AskToMoveUp(Moved);
         }

@@ -185,22 +185,29 @@ namespace RealLifeOverhaul.Ui
                     }
                     facts.Add(Fact(w("reallife_stk_sh_fee", "Commission"), Money(d.Retainer())));
                     facts.Add(Note(Plain(MarketText.T("reallife_lst_box_steps"))));
+                    bool desk = ready && PaperDesk.AtDesk;   // the advisers are engaged at the Exchange House's desk: the button sends the player there
+                    if (desk)
+                    {
+                        facts.Add(Note(DeskWhere(w)));
+                    }
                     m.Fields = facts.ToArray();
-                    m.Confirm = w("reallife_lst_engage", "Engage advisers");
+                    m.Confirm = desk ? w(PaperDesk.GoKey, "Go to the Exchange House") : w("reallife_lst_engage", "Engage advisers");
                     m.ConfirmOff = !ready;
                     m.Reason = ready ? null : Plain(MarketText.Fill("reallife_lst_box_not_ready", "amount", Money(d.Retainer())));
                     return m;
                 }
                 case OwnAudit:
                     m.Title = w("reallife_lst_audit", "Order the audit");
+                    bool deskAudit = PaperDesk.AtDesk;   // the audit is ordered at the Exchange House's desk
                     m.Fields = new[]
                     {
                         Fact(w("reallife_stk_sh_fee", "Commission"), Money(d.AuditFee())),
                         Fact(w("reallife_stk_sh_days", "Days it takes"), ListingCatalogue.AuditDays.ToString()),
                         Note(f.AuditDay > 0 && (f.Findings & ListingBook.Qualifying) != 0 ? Plain(MarketText.Fill("reallife_lst_box_qualified",
-                            "found", ListingText.Findings(f.Findings))) : string.Empty)
+                            "found", ListingText.Findings(f.Findings))) : string.Empty),
+                        Note(deskAudit ? DeskWhere(w) : string.Empty)
                     };
-                    m.Confirm = w("reallife_lst_audit", "Order the audit");
+                    m.Confirm = deskAudit ? w(PaperDesk.GoKey, "Go to the Exchange House") : w("reallife_lst_audit", "Order the audit");
                     return m;
                 case OwnWithdraw:
                     m.Title = w("reallife_lst_withdraw", "Withdraw");
@@ -245,12 +252,24 @@ namespace RealLifeOverhaul.Ui
             string least = walkAt == 0 ? MarketText.Price(low) : walkAt == 1 ? MarketText.Price(ListingBook.Step((low + high) * 0.5, false)) : MarketText.T("reallife_lst_walk_any");
             fields.Add(Note(Asked(MarketText.Fill("reallife_lst_confirm_publish", "name", name), MarketText.Fill("reallife_lst_confirm_publish_body", "name", name,
                 "share", MarketText.Percent(floatBp), "days", ListingCatalogue.BookDays.ToString(), "least", least))));
+            bool desk = PaperDesk.AtDesk;   // the prospectus is filed at the Exchange House's desk, with the offer chosen here (the director keeps the draft)
+            if (desk)
+            {
+                fields.Add(Note(DeskWhere(w)));
+            }
             m.Fields = fields.ToArray();
-            m.Confirm = w("reallife_lst_publish", "Open the book");
+            m.Confirm = desk ? w(PaperDesk.DraftKey, "Save the draft and go to the Exchange House") : w("reallife_lst_publish", "Open the book");
             m.ConfirmOff = !all || name.Length < 2;
             m.Reason = all ? (name.Length < 2 ? MarketText.T("reallife_lst_note_name_short") : null) : Plain(MarketText.Fill("reallife_lst_box_met",
                 "met", "-", "count", r.Length.ToString()));
             return m;
+        }
+
+        // The line that says where a paper is signed while the Exchange House's desk takes it.
+        internal static string DeskWhere(UiWords w)
+        {
+            string address = PaperDesk.Where != null ? PaperDesk.Where() ?? string.Empty : string.Empty;
+            return Plain(w("reallife_xh_where", "Sign this at the Exchange House, {address}.").Replace("{address}", address));
         }
 
         public static readonly string[] WalkKeys = { "reallife_lst_walk_low", "reallife_lst_walk_mid", "reallife_lst_walk_any" };

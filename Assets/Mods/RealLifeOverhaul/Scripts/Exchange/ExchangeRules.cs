@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace RealLifeOverhaul.Exchange
 {
@@ -132,6 +133,93 @@ namespace RealLifeOverhaul.Exchange
                 return "BizMan's page has no owner for it";
             }
             return occupantsFound < occupantsWanted ? "its occupants are not in the map's search" : null;
+        }
+
+        // ---- listing day: the crowd at the door
+
+        /// <summary>
+        /// The key of the crowd the door should hold: 0 outside the market's hours or with no listing today, else the day times eight plus the
+        /// listings of the day (at most 3, which the squares read). A new key means the squares are made again; the same key leaves them be.
+        /// </summary>
+        public static long CrowdKey(int day, int hour, int listingsToday)
+        {
+            if (listingsToday <= 0 || day < 0 || hour < ExchangeCatalogue.CrowdFrom || hour >= ExchangeCatalogue.CrowdTo)
+            {
+                return 0;
+            }
+            return (long)day * 8 + Math.Min(listingsToday, 3);
+        }
+
+        /// <summary>How many squares a key stands: two for the first listing, one more for each further, at most four; 0 for no key.</summary>
+        public static int CrowdSquareCount(long key)
+        {
+            if (key <= 0)
+            {
+                return 0;
+            }
+            int listings = (int)(key & 7);
+            return Math.Min(ExchangeCatalogue.CrowdSquaresMost, ExchangeCatalogue.CrowdSquaresBase + Math.Max(0, listings - 1));
+        }
+
+        /// <summary>The day a key is for; -1 for none.</summary>
+        public static int CrowdDay(long key) => key <= 0 ? -1 : (int)(key >> 3);
+
+        /// <summary>
+        /// The middles of the squares beside the door's front, alternately either side along the wall (the first pair four metres off, the next pair a square and a half further),
+        /// as points on the ground; <paramref name="alongX"/> and <paramref name="alongZ"/> are the pavement's direction (any length; a zero one gives none).
+        /// Into the caller's list (cleared); nothing allocated.
+        /// </summary>
+        public static void CrowdSpots(float frontX, float frontZ, float alongX, float alongZ, int count, List<float> into)
+        {
+            into.Clear();
+            float length = (float)Math.Sqrt(alongX * alongX + alongZ * alongZ);
+            if (length < 0.0001f || count <= 0)
+            {
+                return;
+            }
+            alongX /= length;
+            alongZ /= length;
+            for (int i = 0; i < count && i < ExchangeCatalogue.CrowdSquaresMost; i++)
+            {
+                float step = (ExchangeCatalogue.CrowdAside + (i / 2) * (ExchangeCatalogue.CrowdWidth + 0.5f)) * (i % 2 == 0 ? 1f : -1f);
+                into.Add(frontX + alongX * step);
+                into.Add(frontZ + alongZ * step);
+            }
+        }
+
+        /// <summary>The turn, in degrees about the up axis, that lays a square's width along the pavement's direction (as Quaternion.Euler(0, yaw, 0) turns +X).</summary>
+        public static float CrowdYaw(float alongX, float alongZ)
+        {
+            return (float)(Math.Atan2(-alongZ, alongX) * 180.0 / Math.PI);
+        }
+
+        /// <summary>Which of <paramref name="count"/> variants of a line a day and an hour choose: the same all that hour, another the next day.</summary>
+        public static int Variant(int count, int day, int hour)
+        {
+            if (count <= 1)
+            {
+                return 0;
+            }
+            long mix = (long)day * 31 + hour * 7 + 3;
+            return (int)(((mix % count) + count) % count);
+        }
+
+        // ---- the register on the desk
+
+        /// <summary>
+        /// Which of the market's news make the register: the lines the caller says are a company's coming to the market, newest first (the news is oldest
+        /// first), at most <paramref name="most"/>. Into the caller's list of indices (cleared).
+        /// </summary>
+        public static void Register(int count, Func<int, bool> isListing, int most, List<int> into)
+        {
+            into.Clear();
+            for (int i = count - 1; i >= 0 && into.Count < most; i--)
+            {
+                if (isListing(i))
+                {
+                    into.Add(i);
+                }
+            }
         }
 
         // ---- the number an entry of the desk carries: provider (6 bits), page (8 bits), the feature's own number (12 bits)

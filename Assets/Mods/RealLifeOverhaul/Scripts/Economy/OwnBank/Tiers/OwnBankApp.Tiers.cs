@@ -119,8 +119,17 @@ namespace RealLifeOverhaul.Economy
             box.Check(OwnBankText.T("reallife_ob_check_regulator"), b.Stage == Regulator.Clear && !b.Run);
             box.Row("reallife_ob_box_up_fee", OwnBankText.Money(fee));
             box.Row("reallife_ob_box_up_holds", Holds(next, after));
+            bool movable = _director.MoveUpWhy() == null, atDesk = movable && PaperDesk.AtDesk;
+            if (atDesk)
+            {
+                box.Note(PaperDeskUi.Where());   // the licence of the next level is signed at the Exchange House's desk
+            }
             Transform buttons = box.ButtonRow();
-            if (_director.MoveUpWhy() == null)
+            if (atDesk)
+            {
+                InfoBox.Button(buttons, InfoBox.Positive, PaperDesk.GoKey, () => PaperDeskUi.Go());
+            }
+            else if (movable)
             {
                 InfoBox.Button(buttons, InfoBox.Positive, "reallife_ob_box_up_button", () => _director.AskToMoveUp(Refresh));
             }

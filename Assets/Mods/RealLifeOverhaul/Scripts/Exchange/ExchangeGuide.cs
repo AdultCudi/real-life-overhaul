@@ -18,7 +18,10 @@ namespace RealLifeOverhaul.Exchange
                 .Fact("xh_address", () => ExchangeDirector.Instance != null ? ExchangeDirector.Instance.HouseName() : ExchangeRules.HomeAddress(null))
                 .Fact("xh_book_days", () => ListingCatalogue.BookDays.ToString(Inv))
                 .Fact("xh_audit_days", () => ListingCatalogue.AuditDays.ToString(Inv))
-                .Fact("xh_reach", () => ExchangeCatalogue.ReachAtDoor.ToString("0.0", Inv));
+                .Fact("xh_reach", () => ExchangeCatalogue.ReachAtDoor.ToString("0.0", Inv))
+                .Fact("xh_crowd_from", () => ExchangeCatalogue.CrowdFrom.ToString("00", Inv))
+                .Fact("xh_crowd_to", () => ExchangeCatalogue.CrowdTo.ToString("00", Inv))
+                .Fact("xh_register", () => ExchangeCatalogue.RegisterMost.ToString(Inv));
         }
     }
 }

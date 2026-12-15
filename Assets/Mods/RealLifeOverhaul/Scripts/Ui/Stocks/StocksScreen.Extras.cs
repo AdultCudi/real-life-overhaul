@@ -114,6 +114,10 @@ namespace RealLifeOverhaul.Ui
                 _sheet.Close();
                 return gone;
             }
+            if (PaperDesk.AtDesk && _market.BankWhyNow(out double _) == BankWhy.None)
+            {
+                return GoToDesk();   // the bank's offer is chosen and signed at the Exchange House's desk
+            }
             int floatBp = ExtrasCatalogue.BankFloatSteps[(int)Math.Max(0, Math.Min(ExtrasCatalogue.BankFloatSteps.Length - 1, _sheet.V[StocksSheets.BankFloatAt]))];
             BankWhy why = _market.BankEngage(floatBp);
             if (why != BankWhy.None)

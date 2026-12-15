@@ -207,14 +207,16 @@ namespace RealLifeOverhaul.Ui
             BankWhy why = d.BankWhyNow(out double worth);
             m.Big = Money((long)worth);
             m.Sub = w("reallife_stx_bank_worth", "Worth on its own books");
+            bool desk = why == BankWhy.None && PaperDesk.AtDesk;   // the offer is chosen and signed at the Exchange House's desk: its six steps are there
             m.Fields = new[]
             {
-                PickField(StocksSheets.BankFloatAt, w("reallife_stx_bank_float", "Part of the bank offered"), MarketText.Percent(floatBp), ExtrasCatalogue.BankFloatSteps.Length),
+                desk ? Note(DeskWhere(w)) : PickField(StocksSheets.BankFloatAt, w("reallife_stx_bank_float", "Part of the bank offered"), MarketText.Percent(floatBp),
+                    ExtrasCatalogue.BankFloatSteps.Length),
                 Fact(w("reallife_stx_bank_retainer", "The advisers' retainer"), Money(d.BankRetainer(worth))),
                 Fact(w("reallife_stx_bank_days", "Market days to the pricing"), ListingCatalogue.BookDays.ToString()),
                 Note(w("reallife_stx_bank_about", "The offer's money goes into the bank's capital, not your cash. Savers' deposits are no part of its worth."))
             };
-            m.Confirm = w("reallife_lst_engage", "Engage advisers");
+            m.Confirm = desk ? w(PaperDesk.GoKey, "Go to the Exchange House") : w("reallife_lst_engage", "Engage advisers");
             m.ConfirmOff = why != BankWhy.None;
             m.Reason = why != BankWhy.None ? ExtrasText.Why(why) : null;
             return m;

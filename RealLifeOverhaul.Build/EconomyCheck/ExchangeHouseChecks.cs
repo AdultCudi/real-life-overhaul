@@ -12,8 +12,8 @@ using RealLifeOverhaul.Markets;
 // listed. Its permanent building and why it is sound by the game's own data, the pick that stands in when the tower cannot serve (the same on every
 // machine, however the list is ordered), the one decision whether papers are signed at the desk or in the apps, the number each desk line carries,
 // what a building must have to be registered whole, the prospectus draft the old page, the kit's sheet and the desk all read, and, read as text, that
-// the layering holds (one game file, a guarded Update, no feature names the folder) and that every text is there. Stage 2 adds the buttons, the crowd
-// and the tests.
+// the layering holds (one game file, a guarded Update, no feature names the folder) and that every text is there; the listing day's crowd (its key, its
+// squares, where they lie), the register, and every app's button site that sends the player to the desk, read as text on both interfaces.
 internal static partial class Program
 {
     private static void ExchangeHouseChecks()
@@ -23,6 +23,9 @@ internal static partial class Program
         ExchangeWayChecks();
         ExchangeIdChecks();
         ExchangeDraftChecks();
+        ExchangeCrowdChecks();
+        ExchangeRegisterChecks();
+        ExchangeSiteChecks();
         ExchangeSourceChecks();
         ExchangeTextChecks();
     }
@@ -377,6 +380,198 @@ internal static partial class Program
             "listing draft: the old Stocks page, the kit's sheet and the desk read the one draft, and the page keeps no copy of its own");
     }
 
+    // ---------------------------------------------------------------- listing day: the crowd at the door
+
+    private static void ExchangeCrowdChecks()
+    {
+        int from = ExchangeCatalogue.CrowdFrom, to = ExchangeCatalogue.CrowdTo;
+        Check(ExchangeRules.CrowdKey(100, from, 0) == 0 && ExchangeRules.CrowdKey(100, from, -1) == 0, "exchange house crowd: no listing today, no crowd, at any hour");
+        Check(ExchangeRules.CrowdKey(100, from - 1, 1) == 0 && ExchangeRules.CrowdKey(100, to, 1) == 0 && ExchangeRules.CrowdKey(100, 0, 1) == 0 && ExchangeRules.CrowdKey(100, 23, 1) == 0,
+            "exchange house crowd: none before 09:00 or from 17:00, the market's hours");
+        Check(ExchangeRules.CrowdKey(100, from, 1) > 0 && ExchangeRules.CrowdKey(100, to - 1, 1) > 0 && ExchangeRules.CrowdKey(100, 12, 1) == ExchangeRules.CrowdKey(100, 15, 1),
+            "exchange house crowd: from 09:00 to 16:59 the key stands, the same all day, so the squares are not made again within the hours");
+        Check(ExchangeRules.CrowdKey(100, 12, 1) != ExchangeRules.CrowdKey(101, 12, 1) && ExchangeRules.CrowdKey(100, 12, 1) != ExchangeRules.CrowdKey(100, 12, 2)
+              && ExchangeRules.CrowdKey(100, 12, 3) == ExchangeRules.CrowdKey(100, 12, 9) && ExchangeRules.CrowdKey(-1, 12, 1) == 0,
+            "exchange house crowd: another day or one more listing is a new key, from three listings on it stays, and a day before the game's is none");
+        Check(ExchangeRules.CrowdSquareCount(0) == 0 && ExchangeRules.CrowdSquareCount(ExchangeRules.CrowdKey(5, 10, 1)) == 2 && ExchangeRules.CrowdSquareCount(ExchangeRules.CrowdKey(5, 10, 2)) == 3
+              && ExchangeRules.CrowdSquareCount(ExchangeRules.CrowdKey(5, 10, 3)) == 4 && ExchangeRules.CrowdSquareCount(ExchangeRules.CrowdKey(5, 10, 50)) == ExchangeCatalogue.CrowdSquaresMost
+              && ExchangeRules.CrowdDay(ExchangeRules.CrowdKey(5, 10, 1)) == 5 && ExchangeRules.CrowdDay(0) == -1,
+            "exchange house crowd: two squares for the first listing, one more for each further, at most four, and the key remembers its day");
+
+        // The squares: alternately either side of the door's front along the wall, inside the catalogue's size, never on top of one another.
+        var spots = new List<float>();
+        bool ok = true;
+        for (int count = 0; count <= 6; count++)
+        {
+            ExchangeRules.CrowdSpots(10f, 20f, 0f, 2f, count, spots);   // a wall along +Z, of any length
+            int want = Math.Min(count, ExchangeCatalogue.CrowdSquaresMost);
+            ok &= spots.Count == want * 2;
+            for (int i = 0; i < want && ok; i++)
+            {
+                float x = spots[2 * i], z = spots[2 * i + 1];
+                ok &= Math.Abs(x - 10f) < 0.001f && Math.Abs(Math.Abs(z - 20f) - (ExchangeCatalogue.CrowdAside + (i / 2) * (ExchangeCatalogue.CrowdWidth + 0.5f))) < 0.001f && ((z > 20f) == (i % 2 == 0));
+                for (int j = 0; j < i && ok; j++)
+                {
+                    ok &= Math.Abs(spots[2 * j + 1] - z) >= ExchangeCatalogue.CrowdWidth;   // no two squares overlap along the wall
+                }
+            }
+        }
+        Check(ok, "exchange house crowd: the squares lie on the door's two sides along the wall, a first pair four metres off and the next pair beyond, none overlapping, none beyond four");
+        ExchangeRules.CrowdSpots(0f, 0f, 0f, 0f, 3, spots);
+        bool none = spots.Count == 0;
+        ExchangeRules.CrowdSpots(0f, 0f, 3f, 4f, 2, spots);
+        Check(none && spots.Count == 4 && Math.Abs(spots[0] - 0.6f * ExchangeCatalogue.CrowdAside) < 0.001f && Math.Abs(spots[1] - 0.8f * ExchangeCatalogue.CrowdAside) < 0.001f,
+            "exchange house crowd: no pavement direction gives no square, and a direction of any length is read as a direction");
+        // The yaw lays a square's width (its local +X) along the wall: Quaternion.Euler(0, yaw, 0) turns +X to (cos yaw, 0, -sin yaw).
+        bool yawOk = true;
+        foreach (float[] a in new[] { new[] { 1f, 0f }, new[] { 0f, 1f }, new[] { -1f, 0f }, new[] { 0f, -1f }, new[] { 0.6f, 0.8f }, new[] { -0.28f, 0.96f } })
+        {
+            float yaw = ExchangeRules.CrowdYaw(a[0], a[1]) * (float)Math.PI / 180f;
+            yawOk &= Math.Abs((float)Math.Cos(yaw) - a[0]) < 0.001f && Math.Abs(-(float)Math.Sin(yaw) - a[1]) < 0.001f;
+        }
+        Check(yawOk, "exchange house crowd: a square's width lies along the pavement whichever way the wall runs");
+
+        // Nothing allocated and cheap: the key and the squares for a hundred thousand days.
+        var sw = Stopwatch.StartNew();
+        long sum = 0;
+        for (int i = 0; i < 100000; i++)
+        {
+            sum += ExchangeRules.CrowdKey(i, 9 + i % 8, i % 5);
+            ExchangeRules.CrowdSpots(1f, 2f, 1f, 1f, 1 + i % 4, spots);
+        }
+        sw.Stop();
+        Check(sw.ElapsedMilliseconds < 400 && sum != 0, "exchange house crowd: the key and the squares cost next to nothing (" + sw.ElapsedMilliseconds + " ms for 100,000)");
+
+        // The clerk's greeting varies with the day and the hour, the same within an hour.
+        var seen = new HashSet<int>();
+        bool stable = true;
+        for (int day = 0; day < 40; day++)
+        {
+            for (int hour = 0; hour < 24; hour += 5)
+            {
+                int v = ExchangeRules.Variant(4, day, hour);
+                seen.Add(v);
+                stable &= v >= 0 && v < 4 && v == ExchangeRules.Variant(4, day, hour);
+            }
+        }
+        Check(stable && seen.Count == 4 && ExchangeRules.Variant(1, 5, 5) == 0 && ExchangeRules.Variant(0, 5, 5) == 0 && ExchangeRules.Variant(3, -7, 3) >= 0 && ExchangeRules.Variant(3, -7, 3) < 3,
+            "exchange house crowd: the clerk's greeting is one of four by the day and the hour, the same within an hour, and every one is told in a month");
+
+        // The market's word reaches the house without either naming the other: the listing day's door is PaperDesk.Listed.
+        int heard = 0;
+        PaperDesk.Reset();
+        PaperDesk.Listed = (day, stock) => heard += day + stock;
+        PaperDesk.Listed?.Invoke(7, 3);
+        PaperDesk.Reset();
+        PaperDesk.Listed?.Invoke(7, 3);
+        Check(heard == 10 && PaperDesk.Listed == null, "exchange house crowd: the market's word of a listing reaches the house through PaperDesk, and Reset takes it back");
+
+        string scripts = System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, @"..\..\..\..\..\Assets\Mods\RealLifeOverhaul\Scripts"));
+        string Read(string file) => File.Exists(System.IO.Path.Combine(scripts, file)) ? File.ReadAllText(System.IO.Path.Combine(scripts, file)) : string.Empty;
+        string crowd = Read(@"Exchange\ExchangeDirector.Crowd.cs"), news = Read(@"Markets\MarketDirector.News.cs"), links = Read(@"Wiring\Wiring.ExchangeLinks.cs"), game = Read(@"Exchange\ExchangeGame.cs");
+        Check(news.Contains("PaperDesk.Listed?.Invoke(news.Day, news.Stock)") && news.Contains("news.Kind == MarketNewsKind.Listing && news.A > 0") && links.Contains("PaperDesk.Listed = ExchangeDirector.Listed"),
+            "exchange house crowd: the market tells of a priced listing (not of an announcement) before its early returns, and the wiring hands the word to the house");
+        Check(crowd.Contains("day != ExchangeGame.Today") && crowd.Contains("ExchangeRules.CrowdKey(day, hour, listings)") && crowd.Contains("if (key != _crowdKey)") && crowd.Contains("ClearCrowd();")
+              && crowd.Contains("_office.Usable && AtDesk") && Read(@"Exchange\ExchangeDirector.cs").Contains("ClearCrowd();") && Read(@"Exchange\ExchangeDirector.cs").Contains("Crowds();"),
+            "exchange house crowd: only the day's own listings count (a load that replays days stands none), the squares change only when the key does, and every stop takes them away");
+        Check(!crowd.Contains("Update()") && !crowd.Contains("FindObjectsOfType") && !crowd.Contains("GameObject.Find") && game.Contains("PeopleGame.Zone(") && game.Contains("PeopleGame.Unzone(ref zone)"),
+            "exchange house crowd: nothing per frame and no search, and the zones are the game's own people's, made and given back through PeopleGame");
+    }
+
+    // ---------------------------------------------------------------- the register
+
+    private static void ExchangeRegisterChecks()
+    {
+        var into = new List<int> { 99 };
+        ExchangeRules.Register(0, i => true, ExchangeCatalogue.RegisterMost, into);
+        Check(into.Count == 0, "exchange house register: no news, no lines (the list is cleared first)");
+        bool[] listing = { true, false, true, true, false, true, false, false, true, true, true, true, true, true, false, true };
+        ExchangeRules.Register(listing.Length, i => listing[i], ExchangeCatalogue.RegisterMost, into);
+        bool newest = into.Count == ExchangeCatalogue.RegisterMost && into[0] == 15;
+        for (int i = 0; i < into.Count; i++)
+        {
+            newest &= listing[into[i]] && (i == 0 || into[i] < into[i - 1]);
+        }
+        Check(newest, "exchange house register: only listings, newest first, at most " + ExchangeCatalogue.RegisterMost + " (" + string.Join(",", into) + ")");
+        ExchangeRules.Register(listing.Length, i => false, ExchangeCatalogue.RegisterMost, into);
+        Check(into.Count == 0, "exchange house register: news that is no listing makes no line");
+        ExchangeRules.Register(listing.Length, i => listing[i] && i != 15 && i != 13, 3, into);
+        Check(into.Count == 3 && into[0] == 12 && into[1] == 11 && into[2] == 10, "exchange house register: a stock gone from the market is skipped, the next newest takes its place");
+        ExchangeRules.Register(3, i => true, 0, into);
+        Check(into.Count == 0, "exchange house register: a limit of none gives none");
+        string scripts = System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, @"..\..\..\..\..\Assets\Mods\RealLifeOverhaul\Scripts"));
+        string Read(string file) => File.Exists(System.IO.Path.Combine(scripts, file)) ? File.ReadAllText(System.IO.Path.Combine(scripts, file)) : string.Empty;
+        string market = Read(@"Markets\MarketDirector.Exchange.cs"), links = Read(@"Wiring\Wiring.ExchangeLinks.cs"), desk = Read(@"Exchange\ExchangeDesk.cs");
+        Check(market.Contains("n.Kind == MarketNewsKind.Listing && n.A > 0 && s.Stock(n.Stock) != null") && market.Contains("k.Sector == MarketSector.Banks") && market.Contains("reallife_xh_reg_bank")
+              && links.Contains("ExchangeRules.Register(d.PaperNewsCount, d.PaperIsListing, ExchangeCatalogue.RegisterMost, RegisterPicks)") && links.Contains("ReadOnly = true"),
+            "exchange house register: read from the market's own news (a priced listing whose stock still stands), a bank marked as chartered, picked by the house's rule and read only");
+        Check(desk.Contains("Providers(list, true)") && desk.Contains("Providers(list, false)") && desk.Contains("provider.ReadOnly != readOnly"),
+            "exchange house register: the desk reads it under the papers that can be signed, after its note that there is nothing to sign");
+    }
+
+    // ---------------------------------------------------------------- the button sites of both interfaces
+
+    private static void ExchangeSiteChecks()
+    {
+        string scripts = System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, @"..\..\..\..\..\Assets\Mods\RealLifeOverhaul\Scripts"));
+        string Read(string file) => File.Exists(System.IO.Path.Combine(scripts, file)) ? File.ReadAllText(System.IO.Path.Combine(scripts, file)) : string.Empty;
+        // Each site: its file, the director's act that signs the paper in the app, and what the desk's branch says. The act must stay in the else-branch of the guard.
+        string[][] sites =
+        {
+            new[] { @"Economy\OwnBank\OwnBankApp.cs", "_director.AskToFound(Refresh)", "old interface: Found a bank" },
+            new[] { @"Economy\OwnBank\Tiers\OwnBankApp.Tiers.cs", "_director.AskToMoveUp(Refresh)", "old interface: Move up a level" },
+            new[] { @"Markets\MarketApp.Own.cs", "_director.Engage()", "old interface: Engage advisers" },
+            new[] { @"Markets\MarketApp.Own.cs", "_director.OrderAudit()", "old interface: Order the audit" },
+            new[] { @"Markets\MarketApp.Own.cs", "Publish(name, draft.WalkValue, least)", "old interface: Publish the prospectus" },
+            new[] { @"Tech\Venture\TechApp.Exits.cs", "_director.ExitBankers(place, at)", "old interface: Engage the bankers" },
+            new[] { @"Ui\Tech\TechLive.Exits.cs", "_d.ExitBankers(place, at)", "RLO interface: Engage the bankers" },
+            new[] { @"Ui\Stocks\StocksScreen.Sheet.cs", "_market.Engage()", "RLO interface: the Own sheets" },
+            new[] { @"Ui\Stocks\StocksScreen.Extras.cs", "_market.BankEngage(floatBp)", "RLO interface: List your bank" },
+            new[] { @"Ui\Money\OwnBankLive.cs", "director.AskToFound(Moved)", "RLO interface: Found a bank" },
+            new[] { @"Ui\Money\OwnBankLive.cs", "director.AskToMoveUp(Moved)", "RLO interface: Move up a level" },
+        };
+        var broken = new List<string>();
+        foreach (string[] site in sites)
+        {
+            string text = Read(site[0]);
+            int act = text.IndexOf(site[1], StringComparison.Ordinal), guard = text.LastIndexOf("PaperDesk.AtDesk", act < 0 ? 0 : act, StringComparison.Ordinal);
+            // the guard comes before the act in the same method, within a short distance, and the branch it opens sends the player (Go) while the act is outside it
+            bool before = act > 0 && guard >= 0 && act - guard < 3200;
+            string between = before ? text.Substring(guard, act - guard) : string.Empty;
+            bool sends = between.Contains("PaperDeskUi.Go()") || between.Contains("GoToDesk()");
+            bool apart = between.Contains("else") || between.Contains("return PaperDeskUi.Go()") || between.Contains("return GoToDesk()");
+            if (!before || !sends || !apart)
+            {
+                broken.Add(site[2]);
+            }
+        }
+        Check(broken.Count == 0, "exchange house sites: each button that signs a paper in its app is guarded by PaperDesk.AtDesk, which sends the player to the desk instead, on both interfaces (" + sites.Length + " sites)"
+              + (broken.Count > 0 ? ": " + string.Join(", ", broken) : string.Empty));
+        string build = Read(@"Ui\Money\OwnBankBuild.cs"), stocksOwn = Read(@"Ui\Stocks\StocksBuild.Own.cs"), stocksExtras = Read(@"Ui\Stocks\StocksBuild.Extras.cs"), paper = Read(@"Core\PaperDesk.cs");
+        Check(build.Contains("PaperDesk.GoKey") && build.Contains("DeskWhere(w)") && stocksOwn.Contains("PaperDesk.GoKey") && stocksOwn.Contains("PaperDesk.DraftKey") && stocksOwn.Contains("DeskWhere(w)")
+              && stocksExtras.Contains("PaperDesk.GoKey") && paper.Contains("\"reallife_xh_go\"") && paper.Contains("\"reallife_xh_draft_save\""),
+            "exchange house sites: the kit's cards and sheets label the button 'Go to the Exchange House' (the prospectus's 'Save the draft and go') and say where the paper is signed");
+        string app = Read(@"Economy\OwnBank\OwnBankApp.cs") + Read(@"Economy\OwnBank\Tiers\OwnBankApp.Tiers.cs") + Read(@"Markets\MarketApp.Own.cs") + Read(@"Tech\Venture\TechApp.Exits.cs");
+        Check(ExchangeCount(app, "PaperDeskUi.Where()") >= 6 && ExchangeCount(app, "PaperDeskUi.Go()") >= 6 && app.Contains("PaperDesk.DraftKey"),
+            "exchange house sites: the old interface says where beside each of its six buttons that send the player to the desk");
+        string withdraw = Read(@"Markets\MarketApp.Own.cs");
+        Check(withdraw.Contains("\"reallife_lst_withdraw\", () => UiClone.Safe(Withdraw)") && !withdraw.Contains("PaperDesk.AtDesk && _director.Withdraw"),
+            "exchange house sites: withdrawing an offer stays in the app, an abort is not a signature");
+        string paperUi = Read(@"Core\PaperDeskUi.cs");
+        Check(paperUi.Contains("PaperDesk.Go != null && PaperDesk.Go()") && paperUi.Contains("reallife_xh_go_set") && paperUi.Contains("reallife_xh_go_none") && !paperUi.Contains("RealLifeOverhaul.Exchange"),
+            "exchange house sites: the press sets the game's destination through the PaperDesk, tells the player and names nothing of the Exchange folder");
+    }
+
+    private static int ExchangeCount(string text, string part)
+    {
+        int n = 0;
+        for (int at = text.IndexOf(part, StringComparison.Ordinal); at >= 0; at = text.IndexOf(part, at + part.Length, StringComparison.Ordinal))
+        {
+            n++;
+        }
+        return n;
+    }
+
     // ---------------------------------------------------------------- the layering, read as text
 
     private static void ExchangeSourceChecks()
@@ -500,9 +695,12 @@ internal static partial class Program
         }
         Check(style.Count == 0, "exchange house texts: no dash as punctuation, no exclamation mark, no semicolon" + (style.Count > 0 ? ": " + string.Join(", ", style) : string.Empty));
         var long240 = new List<string>();
-        foreach (string key in new[] { "reallife_xh_note_moved", "reallife_xh_toast_back", "reallife_xh_toast_none", "reallife_xh_desk_fallback", "reallife_xh_note_not_done" })
+        foreach (string key in new[] { "reallife_xh_note_moved", "reallife_xh_toast_back", "reallife_xh_toast_none", "reallife_xh_desk_fallback", "reallife_xh_note_not_done", "reallife_xh_go_set",
+                               "reallife_xh_go_none", "reallife_xh_test_none", "reallife_xh_test_not_running", "reallife_xh_test_held", "reallife_xh_test_given_back", "reallife_xh_test_day_on",
+                               "reallife_xh_test_day_off", "reallife_xh_test_check_pass", "reallife_xh_test_check_fail" })
         {
-            if (!en.TryGetValue(key, out string v) || v.Replace("{house}", "13 10th Street").Replace("{why}", new string('x', 120)).Replace("{address}", "13 10th Street").Length > 240)
+            if (!en.TryGetValue(key, out string v) || v.Replace("{house}", "13 10th Street").Replace("{why}", new string('x', 120)).Replace("{address}", "13 10th Street").Replace("{lines}", new string('x', 60))
+                .Replace("{way}", new string('x', 30)).Replace("{made}", "4").Replace("{asked}", "4").Length > 240)
             {
                 long240.Add(key);
             }

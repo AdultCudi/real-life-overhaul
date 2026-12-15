@@ -24,6 +24,7 @@ The code is in `Assets/Mods/RealLifeOverhaul/Scripts`, one folder per feature. E
 | [`Economy`](../Assets/Mods/RealLifeOverhaul/Scripts/Economy/) | Credit, banks, the city's economy, investors, running a business, property, brands | [Economy pages](../docs/features/README.md#economy) |
 | [`EndScale`](../Assets/Mods/RealLifeOverhaul/Scripts/EndScale/) | The end game at scale: data centres, cloud, broadband and a bank at real costs | |
 | [`Events`](../Assets/Mods/RealLifeOverhaul/Scripts/Events/) | Fires, weather that matters, street events | [City events](../docs/features/city-events.md) |
+| [`Exchange`](../Assets/Mods/RealLifeOverhaul/Scripts/Exchange/) | The Exchange House: where a bank is chartered and a company listed | [The Exchange House](../docs/features/exchange-house.md) |
 | [`Fame`](../Assets/Mods/RealLifeOverhaul/Scripts/Fame/) | Standing: how well the city knows the player and what it thinks of them | |
 | [`Family`](../Assets/Mods/RealLifeOverhaul/Scripts/Family/) | A partner, a wedding, children, the wider family | [Family](../docs/features/family.md) |
 | [`Faults`](../Assets/Mods/RealLifeOverhaul/Scripts/Faults/) | Real faults in the city worth reporting: dark lamps, potholes, litter | |

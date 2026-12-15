@@ -24,6 +24,7 @@ namespace RealLifeOverhaul
                 PaperDesk.Open = Open;
                 PaperDesk.Go = Go;
                 PaperDesk.Where = Where;
+                PaperDesk.Listed = ExchangeDirector.Listed;
                 PaperDesk.Providers.Clear();
                 PaperDesk.Providers.Add(new PaperProvider
                 {
@@ -36,6 +37,10 @@ namespace RealLifeOverhaul
                 PaperDesk.Providers.Add(new PaperProvider
                 {
                     Kind = "firms", HeadingKey = "reallife_xh_head_firms", NothingKey = "reallife_xh_none_firms", Fill = FirmsFill, Sign = FirmsSign
+                });
+                PaperDesk.Providers.Add(new PaperProvider
+                {
+                    Kind = "register", ReadOnly = true, HeadingKey = "reallife_xh_head_register", NothingKey = "reallife_xh_none_register", Fill = RegisterFill, Sign = RegisterSign
                 });
             }
 
@@ -116,6 +121,33 @@ namespace RealLifeOverhaul
                 {
                     again?.Invoke();
                 }
+            }
+
+            // The register is read only: the market's own news of the companies that came to the market, newest first, picked by the house's rule.
+            private static readonly System.Collections.Generic.List<int> RegisterPicks = new System.Collections.Generic.List<int>(ExchangeCatalogue.RegisterMost);
+
+            private static bool RegisterFill(int page, System.Collections.Generic.List<PaperOffer> into)
+            {
+                MarketDirector d = MarketDirector.Instance;
+                if (page != 0)
+                {
+                    return false;
+                }
+                if (d == null || !Settings.Markets)
+                {
+                    return true;
+                }
+                ExchangeRules.Register(d.PaperNewsCount, d.PaperIsListing, ExchangeCatalogue.RegisterMost, RegisterPicks);
+                for (int i = 0; i < RegisterPicks.Count; i++)
+                {
+                    into.Add(d.PaperRegisterLine(RegisterPicks[i]));
+                }
+                return true;
+            }
+
+            private static void RegisterSign(int page, int id, Action again)
+            {
+                again?.Invoke();   // a line of the register has no button
             }
 
             private static bool FirmsFill(int page, System.Collections.Generic.List<PaperOffer> into)

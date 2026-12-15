@@ -345,7 +345,12 @@ namespace RealLifeOverhaul.Economy
                 box.RowPair("reallife_ibox_licence", OwnBankText.Money(licence), "reallife_ibox_capital", OwnBankText.Money(capital));
                 box.Note(OwnBankText.Fill("reallife_ob_box_rivals", "savers", OwnBankText.Rate(OwnBankRules.RivalSaverBp(c, b, 0)), "loans",
                     OwnBankText.Rate(OwnBankRules.RivalLoanBp(c, b, OwnBankCatalogue.Good))));
-                if (hq != null)
+                if (hq != null && PaperDesk.AtDesk)
+                {
+                    box.Note(PaperDeskUi.Where());   // the charter is signed at the Exchange House's desk
+                    InfoBox.Button(box.ButtonRow(), InfoBox.Positive, PaperDesk.GoKey, () => PaperDeskUi.Go());
+                }
+                else if (hq != null)
                 {
                     InfoBox.Button(box.ButtonRow(), InfoBox.Positive, "reallife_ob_box_found", () => _director.AskToFound(Refresh));
                 }

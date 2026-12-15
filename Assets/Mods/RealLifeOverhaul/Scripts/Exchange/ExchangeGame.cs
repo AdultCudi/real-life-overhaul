@@ -2,6 +2,7 @@ using System;
 using BAModAPI;
 using Buildings;
 using Helpers;
+using RealLifeOverhaul.NewGround;
 using Streets;
 using UnityEngine;
 
@@ -16,6 +17,7 @@ namespace RealLifeOverhaul.Exchange
     {
         public static GameInstance Save => SaveGameManager.Current;
         public static int Today => Save != null ? Save.Day : 0;
+        public static int Hour => Save != null ? Save.Hour : 0;
 
         /// <summary>The city's buildings (the open ones: nothing a DLC keeps); null while the city is not there.</summary>
         public static CityBuildingController[] City()
@@ -98,6 +100,30 @@ namespace RealLifeOverhaul.Exchange
         public static bool Destination(string street, int number, string name)
         {
             return Construction.ConstructionGame.Destination(street, number, Vector3.zero, name, true);
+        }
+
+        /// <summary>The direction the pavement runs at the door's front, as a flat vector; false with no pavement edge near enough.</summary>
+        public static bool Along(Vector3 front, out float x, out float z)
+        {
+            bool found = CitySpots.Along(front, out Vector3 direction);
+            x = found ? direction.x : 0f;
+            z = found ? direction.z : 0f;
+            return found && x * x + z * z > 0.0001f;
+        }
+
+        /// <summary>A point of pavement with room round it at (or near) a place; false when there is none (a square of people is left out).</summary>
+        public static bool Stand(Vector3 place, out Vector3 spot) => CitySpots.Stand(place, ExchangeCatalogue.CrowdRoom, out spot);
+
+        /// <summary>A square of pavement the game's own pedestrians come to and stand in (a crowd), or null with why.</summary>
+        public static StationaryAiSpawner Crowd(Vector3 at, float yaw, out string why)
+        {
+            return PeopleGame.Zone(at, yaw, new Vector3(ExchangeCatalogue.CrowdWidth, PeopleGame.ZoneHeight, ExchangeCatalogue.CrowdDepth), out why);
+        }
+
+        /// <summary>A crowd's square taken away, its people back to the game's pools. Safe on null.</summary>
+        public static void NoCrowd(ref StationaryAiSpawner zone)
+        {
+            PeopleGame.Unzone(ref zone);
         }
 
         /// <summary>The player's wallet in whole money, for the figure a desk line shows next to what is asked.</summary>

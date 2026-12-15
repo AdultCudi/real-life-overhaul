@@ -21,6 +21,16 @@ namespace RealLifeOverhaul.Exchange
         public const int LookAgainSeconds = 30;    // seconds between searches while no building can hold the house: one walk over the city each
         public const int WaitForOthers = 30;       // seconds the choice waits for the utilities office, the courthouse and the police stations to choose theirs
 
+        public const int CrowdFrom = 9;            // game hour the listing day's crowd comes to the door (the market's trading hours)
+        public const int CrowdTo = 17;             // game hour it goes home
+        public const int CrowdSquaresBase = 2;     // squares of pavement beside the door for the first listing of the day
+        public const int CrowdSquaresMost = 4;     // and at most, one more for each further listing
+        public const float CrowdWidth = 4.5f;      // m of a square along the front
+        public const float CrowdDepth = 3.0f;      // m of a square across the pavement
+        public const float CrowdAside = 4.0f;      // m from the door's front to the first square along the wall; the next pair a further step on
+        public const float CrowdRoom = 1.0f;       // m of clear pavement a square's middle asks for (CitySpots.Stand)
+        public const int RegisterMost = 8;         // lines of the register on the desk
+
         public const float DeskWidth = 1100f;      // the desk window's width in the HUD's units (the game's own list is 775)
         public const float DeskEntry = 120f;       // an entry's height; its lines under the name wrap
         public const float NoteHeight = 90f;       // a note's height

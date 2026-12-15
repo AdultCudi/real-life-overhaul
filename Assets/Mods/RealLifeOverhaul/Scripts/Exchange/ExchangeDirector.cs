@@ -9,10 +9,12 @@ namespace RealLifeOverhaul.Exchange
 {
     /// <summary>
     /// The Exchange House: the claimed office tower where companies are listed and banks are chartered. It keeps the building (<see cref="ExchangeOffice"/>),
-    /// the game's panel over its door while the player stands there, and the desk (<see cref="ExchangeDesk"/>) where each provider's papers are signed.
+    /// the game's panel over its door while the player stands there, the desk (<see cref="ExchangeDesk"/>) where each provider's papers are signed, and the crowd at
+    /// its door on a listing day (ExchangeDirector.Crowd.cs).
     /// The decision whether papers are signed here or in the apps is <see cref="AtDesk"/>. Stands down cleanly with the option off, in another save and when
     /// the mod unloads. Cost a frame: one comparison of the clock against the next second; once a second a counter, a few reads every fifth second and,
-    /// near the door, a distance test; the desk's list is built when it is spoken to.
+    /// near the door, a distance test and the crowd's key (three integer operations); the crowd's squares are made and taken away only when the key changes (a listing
+    /// day's start and end); the desk's list is built when it is spoken to.
     /// </summary>
     public sealed partial class ExchangeDirector : MonoBehaviour
     {
@@ -153,6 +155,10 @@ namespace RealLifeOverhaul.Exchange
             }
             _door.Hide(why);
             _window.Destroy(e => Logger?.Error(e));
+            ClearCrowd();
+            _listDay = -1;
+            _listings = 0;
+            _testDay = false;
             _office?.Dispose();
             _office = null;
             _desk = null;
@@ -167,6 +173,7 @@ namespace RealLifeOverhaul.Exchange
             _office?.Tick();
             WayWatch();
             OfficePanel();
+            Crowds();
         }
 
         // The desk opening again after a spell with none, or closing to the apps, told once and logged with its reason.

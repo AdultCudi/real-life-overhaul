@@ -10,6 +10,10 @@ namespace RealLifeOverhaul.Markets
         /// <summary>A piece of market news: the player hears of what touches what they hold or watch.</summary>
         internal void Heard(in MarketNews news)
         {
+            if (news.Kind == MarketNewsKind.Listing && news.A > 0)
+            {
+                PaperDesk.Listed?.Invoke(news.Day, news.Stock);   // a company has come to the market: the Exchange House stands a crowd at its door that day
+            }
             MarketState s = _engine != null ? _engine.State : null;
             if (s == null || news.Kind == MarketNewsKind.Paid || OwnHeard(news))
             {

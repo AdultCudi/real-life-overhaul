@@ -19,6 +19,8 @@ The city's stock market in the **Stocks** app: the player's own businesses liste
 
 ## Your company on the market (`Scripts/Markets/Listing`)
 
+Where the steps are signed: with the Exchange House open (`PaperDesk.AtDesk`, [The Exchange House](exchange-house.md)) Engage advisers, Order the audit and Publish are signed at its desk, and a bank's listing too (its six offers are a page of the desk); the buttons on the old page and the kit's sheets read *Go to the Exchange House* (the prospectus's, *Save the draft and go to the Exchange House*). The prospectus being written is one `ListingDraft` held by the market director (`MarketDirector.Draft`) that the old page, the kit's sheet and the desk all read, never saved. The refusals are the director's own (`EngageWhy`, `AuditWhy`, `PublishWhy`, `BankWhyNow`), read by the page, the sheets and the desk's grey reasons. With the option off every step is signed on the page as before. Withdrawing stays on the page.
+
 The company's name on the listing page is the largest business's, read again once a day until the prospectus (`MarketDirector.Named`), so a business sold stops being the company. The kit's Engage advisers sheet lists the six requirements with what is held against what is asked, as the old page's table does.
 
 The player's businesses together come to the city's stock market (Scripts/Markets) as a company with shareholders (option "Listing your own company", id `markets_listing`, under the stock market's header, on by default).

@@ -110,8 +110,16 @@ namespace RealLifeOverhaul.Markets
                     bool ready = ListingBook.ReadyForAdvisers(r);
                     long fee = _director.Retainer();
                     box.Line(MarketText.Fill(ready ? "reallife_lst_box_advisers" : "reallife_lst_box_not_ready", "amount", MarketText.Money(fee)));
+                    if (ready && PaperDesk.AtDesk)
+                    {
+                        box.Note(PaperDeskUi.Where());   // the advisers are engaged at the Exchange House's desk
+                    }
                     Transform row = box.ButtonRow();
-                    if (ready)
+                    if (ready && PaperDesk.AtDesk)
+                    {
+                        InfoBox.Button(row, InfoBox.Positive, PaperDesk.GoKey, () => UiClone.Safe(() => PaperDeskUi.Go()));
+                    }
+                    else if (ready)
                     {
                         InfoBox.Button(row, InfoBox.Positive, "reallife_lst_engage", () => UiClone.Safe(() => Step(_director.Engage())));
                     }
@@ -126,8 +134,19 @@ namespace RealLifeOverhaul.Markets
                         box.Line(MarketText.Fill("reallife_lst_box_qualified", "found", ListingText.Findings(f.Findings)));
                     }
                     box.Line(MarketText.Fill("reallife_lst_box_audit_fee", "amount", MarketText.Money(_director.AuditFee()), "days", ListingCatalogue.AuditDays.ToString()));
+                    if (PaperDesk.AtDesk)
+                    {
+                        box.Note(PaperDeskUi.Where());   // the audit is ordered at the Exchange House's desk
+                    }
                     Transform row = box.ButtonRow();
-                    InfoBox.Button(row, InfoBox.Positive, "reallife_lst_audit", () => UiClone.Safe(() => Step(_director.OrderAudit())));
+                    if (PaperDesk.AtDesk)
+                    {
+                        InfoBox.Button(row, InfoBox.Positive, PaperDesk.GoKey, () => UiClone.Safe(() => PaperDeskUi.Go()));
+                    }
+                    else
+                    {
+                        InfoBox.Button(row, InfoBox.Positive, "reallife_lst_audit", () => UiClone.Safe(() => Step(_director.OrderAudit())));
+                    }
                     InfoBox.Button(row, InfoBox.Additional, "reallife_lst_withdraw", () => UiClone.Safe(Withdraw));
                     InfoBox.Button(row, InfoBox.Negative, "reallife_mkt_back", () => UiClone.Safe(ClosePage));
                     break;
@@ -208,8 +227,16 @@ namespace RealLifeOverhaul.Markets
             {
                 box.Line(MarketText.Fill("reallife_lst_box_control", "threshold", MarketText.Percent(ListingCatalogue.TakeoverThresholdBp)));
             }
+            if (all && PaperDesk.AtDesk)
+            {
+                box.Note(PaperDeskUi.Where());   // the prospectus is filed at the Exchange House's desk, with the offer chosen here
+            }
             Transform row = box.ButtonRow();
-            if (all)
+            if (all && PaperDesk.AtDesk)
+            {
+                InfoBox.Button(row, InfoBox.Positive, PaperDesk.DraftKey, () => UiClone.Safe(() => PaperDeskUi.Go()));   // the draft is the director's, kept as it changes
+            }
+            else if (all)
             {
                 string least = draft.Walk == 0 ? MarketText.Price(low)
                     : draft.Walk == 1 ? MarketText.Price(ListingBook.Step((low + high) * 0.5, false)) : MarketText.T("reallife_lst_walk_any");

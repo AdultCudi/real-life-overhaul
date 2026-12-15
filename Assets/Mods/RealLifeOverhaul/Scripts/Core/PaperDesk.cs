@@ -49,6 +49,9 @@ namespace RealLifeOverhaul
         /// <summary>The locale key of the line under the heading when the provider has nothing to offer now.</summary>
         public string NothingKey = string.Empty;
 
+        /// <summary>True for papers that are only read (the register): the desk puts them under the lines that can be signed, after its "nothing to sign" note.</summary>
+        public bool ReadOnly;
+
         /// <summary>Fills a page (0 is the first) with its lines; false when the page does not exist now. Called when the desk opens and after each signature.</summary>
         public Func<int, List<PaperOffer>, bool> Fill;
 
@@ -68,6 +71,12 @@ namespace RealLifeOverhaul
     /// </summary>
     public static class PaperDesk
     {
+        /// <summary>The key of the button that sends the player to the house, in place of the one that would sign the paper in its app.</summary>
+        public const string GoKey = "reallife_xh_go";
+
+        /// <summary>The key of that button on the prospectus's page: the draft chosen there is kept as it changes, and the player is sent to the house to file it.</summary>
+        public const string DraftKey = "reallife_xh_draft_save";
+
         /// <summary>True while a desk can be visited (the option is on, the building is found and has a door front, nothing holds it away).</summary>
         public static Func<bool> Open;
 
@@ -76,6 +85,12 @@ namespace RealLifeOverhaul
 
         /// <summary>The house's address as the game writes it, for the line that says where; empty with no building.</summary>
         public static Func<string> Where;
+
+        /// <summary>
+        /// Told by the market when a company comes to the market (its day and its stock's number): the house stands a crowd at its door that day.
+        /// Set by Wiring/Wiring.ExchangeLinks; the market calls it with no thought of who listens.
+        /// </summary>
+        public static Action<int, int> Listed;
 
         /// <summary>The providers whose papers are signed there, in the order of the desk's page.</summary>
         public static readonly List<PaperProvider> Providers = new List<PaperProvider>(4);
@@ -95,6 +110,7 @@ namespace RealLifeOverhaul
             Open = null;
             Go = null;
             Where = null;
+            Listed = null;
             Providers.Clear();
         }
     }

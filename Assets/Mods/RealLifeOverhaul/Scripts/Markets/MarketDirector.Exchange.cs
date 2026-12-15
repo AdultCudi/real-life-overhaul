@@ -223,6 +223,36 @@ namespace RealLifeOverhaul.Markets
             }
         }
 
+        // ---- the register: the companies that came to the market, as the market's own news keeps them (a week deep, never saved)
+
+        /// <summary>How many pieces of news the market holds (oldest first); 0 while it is not running.</summary>
+        public int PaperNewsCount => Running && _engine.State != null ? _engine.State.News.Count : 0;
+
+        /// <summary>True when news number <paramref name="index"/> is a company coming to the market whose stock is still listed (an announcement of a later day is not).</summary>
+        public bool PaperIsListing(int index)
+        {
+            MarketState s = _engine != null ? _engine.State : null;
+            if (s == null || index < 0 || index >= s.News.Count)
+            {
+                return false;
+            }
+            MarketNews n = s.News[index];
+            return n.Kind == MarketNewsKind.Listing && n.A > 0 && s.Stock(n.Stock) != null;
+        }
+
+        /// <summary>The register's line for news number <paramref name="index"/>: its name, ticker and price, and the day; a bank says it was chartered and listed.</summary>
+        public PaperOffer PaperRegisterLine(int index)
+        {
+            MarketNews n = _engine.State.News[index];
+            Stock k = _engine.State.Stock(n.Stock);
+            bool bank = k != null && k.Sector == MarketSector.Banks;
+            bool today = Save != null && n.Day == Save.Day;
+            string name = k != null ? k.Name : string.Empty, ticker = k != null ? k.Ticker : string.Empty;
+            return PaperNote(PaperWaiting + index + 1,
+                MarketText.Fill(bank ? "reallife_xh_reg_bank" : "reallife_xh_reg_listed", "name", name, "ticker", ticker, "price", MarketText.Price(n.A)),
+                MarketText.Fill(today ? "reallife_xh_reg_detail_today" : "reallife_xh_reg_detail", "day", n.Day.ToString()));
+        }
+
         private static PaperOffer PaperNote(int id, string name, string detail)
         {
             return new PaperOffer { Id = id, Note = true, Name = name, Detail = detail };

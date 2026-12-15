@@ -43,7 +43,30 @@ namespace RealLifeOverhaul.Exchange
         {
             _provider = -1;
             _page = 0;
-            return Show();
+            bool shown = Show();
+            string lines = Survey(out bool read);
+            ExchangeDirector.Logger?.Info("Exchange check (desk): opened " + (shown ? "with" : "but not shown, with") + " lines " + lines + ": " + (shown && read ? "PASS" : "FAIL") + ".");
+            return shown;
+        }
+
+        /// <summary>
+        /// The count of lines each provider has on the first page, in words for the log and the test ("bank 1, market 2, firms 0, register 4"); <paramref name="read"/> is
+        /// false when a provider failed to fill its page. Asked when the desk opens and by the test, never per frame.
+        /// </summary>
+        public string Survey(out bool read)
+        {
+            read = true;
+            var words = new System.Text.StringBuilder(48);
+            List<PaperProvider> providers = PaperDesk.Providers;
+            for (int p = 0; p < providers.Count && p < ExchangeCatalogue.ProvidersMost; p++)
+            {
+                _offers.Clear();
+                bool filled = Ask(providers[p], p, 0);
+                read &= filled || p != _failedAt;
+                words.Append(p > 0 ? ", " : string.Empty).Append(providers[p].Kind).Append(' ').Append(filled ? _offers.Count : 0);
+            }
+            _offers.Clear();
+            return words.ToString();
         }
 
         // The window filled with the page the desk is at and opened (in place when it is open).
@@ -77,12 +100,27 @@ namespace RealLifeOverhaul.Exchange
 
         private void FirstPage(TravelList list)
         {
-            list.Begin(ExchangeText.T("reallife_xh_desk_title"), ExchangeText.T("reallife_xh_desk_greeting", "house", _director.HouseName()));
+            list.Begin(ExchangeText.T("reallife_xh_desk_title"), ExchangeText.T(Greeting(), "house", _director.HouseName()));
+            int shown = Providers(list, false);
+            if (shown == 0)
+            {
+                list.AddNote(ExchangeText.T("reallife_xh_desk_nothing"), ExchangeText.T("reallife_xh_desk_nothing_detail"), ExchangeCatalogue.NoteHeight);
+            }
+            Providers(list, true);   // the register is read under the lines that can be signed
+        }
+
+        // The providers of one kind (papers to sign, or papers only read) as a heading and their lines; how many lines with a button.
+        private int Providers(TravelList list, bool readOnly)
+        {
             List<PaperProvider> providers = PaperDesk.Providers;
             int shown = 0;
             for (int p = 0; p < providers.Count && p < ExchangeCatalogue.ProvidersMost; p++)
             {
                 PaperProvider provider = providers[p];
+                if (provider == null || provider.ReadOnly != readOnly)
+                {
+                    continue;
+                }
                 _offers.Clear();
                 if (!Ask(provider, p, 0))
                 {
@@ -96,10 +134,21 @@ namespace RealLifeOverhaul.Exchange
                 }
                 shown += Put(list, p, 0);
             }
-            if (shown == 0)
-            {
-                list.AddNote(ExchangeText.T("reallife_xh_desk_nothing"), ExchangeText.T("reallife_xh_desk_nothing_detail"), ExchangeCatalogue.NoteHeight);
-            }
+            return shown;
+        }
+
+        // The clerk's greeting: one of four by the day and the hour, or one of three on a listing day, so a visit does not read the same each time.
+        private static readonly string[] Greetings =
+        {
+            "reallife_xh_desk_greeting", "reallife_xh_desk_greeting_2", "reallife_xh_desk_greeting_3", "reallife_xh_desk_greeting_4"
+        };
+
+        private static readonly string[] DayGreetings = { "reallife_xh_desk_greeting_day", "reallife_xh_desk_greeting_day_2", "reallife_xh_desk_greeting_day_3" };
+
+        private string Greeting()
+        {
+            string[] set = _director.ListingDay ? DayGreetings : Greetings;
+            return set[ExchangeRules.Variant(set.Length, ExchangeGame.Today, ExchangeGame.Hour)];
         }
 
         // A provider's own page: its lines and a Back.

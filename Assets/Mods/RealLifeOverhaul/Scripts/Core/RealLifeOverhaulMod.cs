@@ -1122,6 +1122,11 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_lst_test_off", () => Markets.MarketDirector.Instance?.TestOwnOff())
                 .AddButton("reallife_lst_test_sector", () => Markets.MarketDirector.Instance?.TestSector())
                 .AddButton("reallife_lst_test_books", () => Markets.MarketDirector.Instance?.TestBooks())
+                .AddButton("reallife_xh_test_go", () => Exchange.ExchangeDirector.Instance?.TestGo())
+                .AddButton("reallife_xh_test_desk", () => Exchange.ExchangeDirector.Instance?.TestDesk())
+                .AddButton("reallife_xh_test_hold", () => Exchange.ExchangeDirector.Instance?.TestHold())
+                .AddButton("reallife_xh_test_day", () => Exchange.ExchangeDirector.Instance?.TestListingDay())
+                .AddButton("reallife_xh_test_check", () => Exchange.ExchangeDirector.Instance?.TestCheck())
                 .AddHeader("reallife_co_header")
                 .AddToggle(Settings.EconomyCompanyId, "reallife_co_enabled", Settings.EconomyCompany,
                     v => Settings.EconomyCompany = v)

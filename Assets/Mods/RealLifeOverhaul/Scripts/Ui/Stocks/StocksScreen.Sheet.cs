@@ -1135,6 +1135,10 @@ namespace RealLifeOverhaul.Ui
 
         private bool OwnStep()
         {
+            if (PaperDesk.AtDesk && _sheet.Key != StocksBuild.OwnWithdraw)
+            {
+                return GoToDesk();   // the advisers, the audit and the prospectus are signed at the Exchange House's desk
+            }
             OwnWhy why;
             switch (_sheet.Key)
             {
@@ -1159,6 +1163,17 @@ namespace RealLifeOverhaul.Ui
                 }
             }
             return Own(why);
+        }
+
+        // The game's destination set at the Exchange House; the sheet closes when it is.
+        private bool GoToDesk()
+        {
+            bool went = PaperDeskUi.Go();
+            if (went)
+            {
+                _sheet.Close();
+            }
+            return went;
         }
 
         private bool FounderStep()
