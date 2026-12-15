@@ -182,6 +182,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--exchange-house")
+        {
+            ExchangeHouseChecks();   // the Exchange House: its tower, the pick, the one decision, the desk's numbers, the prospectus draft, the layering and the texts (ExchangeHouseChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--campus-card")
         {
             CampusPageChecks();   // the university's card: the hours alone on its state line, and the run-by line (CampusPageChecks.cs)
@@ -2150,6 +2156,7 @@ internal static partial class Program
         ClassPlay();    // classes as the game's own studying: the computer's buttons at home, the minutes counted once (ClassPlayChecks.cs)
         CampusHome();
         CityReserveChecks();   // the two largest offices kept for the player, the courthouse at the moving company, the moves told once (CityReserveChecks.cs)   // the university's permanent building, its reservation, the older game's rule and the fallback (CampusHomeChecks.cs)
+        ExchangeHouseChecks();   // the Exchange House at 13 10th Street: its pick, its desk and the draft the apps share (ExchangeHouseChecks.cs)
         Internet();
         Broadband();
         NetSpeed();     // internet speed: the one curve, a tech firm's work and an online shop's orders a day by the line (NetSpeedChecks.cs)

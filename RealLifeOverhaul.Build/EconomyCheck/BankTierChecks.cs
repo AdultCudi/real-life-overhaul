@@ -122,7 +122,8 @@ internal static partial class Program
         string director = System.IO.File.ReadAllText(System.IO.Path.Combine(DesignScripts, "Economy", "OwnBank", "OwnBankDirector.cs"));
         string tiers = System.IO.File.ReadAllText(System.IO.Path.Combine(DesignScripts, "Economy", "OwnBank", "Tiers", "OwnBankDirector.Tiers.cs"));
         string found = MemberText(director, "public bool Found(");
-        Check(found.Contains("FoundLicence(level, share)") && found.Contains("FoundCapital(level, _bank.Closures, share)") && found.Contains("BankTiers.Community)")
+        Check(found.Contains("FoundWhy(out long licence, out long capital") && MemberText(director, "public string FoundWhy(").Contains("FoundLicence(level, share)")
+              && MemberText(director, "public string FoundWhy(").Contains("FoundCapital(level, _bank.Closures, share)") && found.Contains("BankTiers.Community)")
               && tiers.Contains("OwnBankRules.TierLicence(BankTiers.Community, level, share)") && tiers.Contains("OwnBankRules.TierCapital(BankTiers.Community, level, closures, share)")
               && MemberText(director, "private void StartUp()").Contains("Fit(bank);"),
             "bank levels: the director founds a community bank at its licence and capital, and fits an older save's bank as it reads it");

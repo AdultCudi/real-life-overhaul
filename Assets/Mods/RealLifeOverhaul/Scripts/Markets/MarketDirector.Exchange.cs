@@ -15,7 +15,8 @@ namespace RealLifeOverhaul.Markets
     /// </summary>
     public sealed partial class MarketDirector
     {
-        private const int PaperEngage = 1, PaperAudit = 2, PaperProspectus = 3, PaperBankOpen = 4, PaperWaiting = 5, PaperBankFloat = 100;   // the desk's numbers; a float step adds its place to the last
+        // The desk's numbers; a float step adds its place to the last.
+        private const int PaperEngage = 1, PaperAudit = 2, PaperProspectus = 3, PaperBankOpen = 4, PaperWaiting = 5, PaperBankFloat = 100;
         private const int PaperBankPage = 1;                                                                                              // the page of the bank's six offers
 
         /// <summary>The prospectus being written: the share offered, the least price and the name, kept for the session (never saved).</summary>
@@ -53,12 +54,12 @@ namespace RealLifeOverhaul.Markets
             }
             if (own != null)
             {
-                into.Add(Note(PaperWaiting, MarketText.Fill("reallife_xh_co_listed", "name", own.Name, "price", MarketText.Price(own.Last)), MarketText.T("reallife_xh_co_listed_detail")));
+                into.Add(PaperNote(PaperWaiting, MarketText.Fill("reallife_xh_co_listed", "name", own.Name, "price", MarketText.Price(own.Last)), MarketText.T("reallife_xh_co_listed_detail")));
                 return;
             }
             if (CompanyAside)
             {
-                into.Add(Note(PaperWaiting, MarketText.T("reallife_xh_co_aside"), MarketText.T("reallife_xh_co_aside_detail")));
+                into.Add(PaperNote(PaperWaiting, MarketText.T("reallife_xh_co_aside"), MarketText.T("reallife_xh_co_aside_detail")));
                 return;
             }
             switch (f.Stage)
@@ -71,17 +72,17 @@ namespace RealLifeOverhaul.Markets
                     AddProspectus(into, f, OwnWhy.NotReady);
                     break;
                 case ListingStage.Auditing:
-                    into.Add(Note(PaperWaiting, MarketText.Fill("reallife_xh_co_auditing", "day", f.AuditDone.ToString()), MarketText.T("reallife_xh_co_auditing_detail")));
+                    into.Add(PaperNote(PaperWaiting, MarketText.Fill("reallife_xh_co_auditing", "day", f.AuditDone.ToString()), MarketText.T("reallife_xh_co_auditing_detail")));
                     break;
                 case ListingStage.Audited:
                     AddProspectus(into, f, PublishWhy());
                     break;
                 case ListingStage.Building:
-                    into.Add(Note(PaperWaiting, MarketText.Fill("reallife_xh_co_book", "name", f.Name, "day", f.BookEnd.ToString()),
+                    into.Add(PaperNote(PaperWaiting, MarketText.Fill("reallife_xh_co_book", "name", f.Name, "day", f.BookEnd.ToString()),
                         MarketText.Fill("reallife_xh_co_book_detail", "share", MarketText.Percent(f.FloatBp), "low", MarketText.Price(f.LowCents), "high", MarketText.Price(f.HighCents))));
                     break;
                 case ListingStage.Priced:
-                    into.Add(Note(PaperWaiting, MarketText.Fill("reallife_xh_co_priced", "name", f.Name, "price", MarketText.Price(f.PriceCents)),
+                    into.Add(PaperNote(PaperWaiting, MarketText.Fill("reallife_xh_co_priced", "name", f.Name, "price", MarketText.Price(f.PriceCents)),
                         MarketText.Fill("reallife_xh_co_priced_detail", "day", f.ListDay.ToString())));
                     break;
             }
@@ -168,13 +169,13 @@ namespace RealLifeOverhaul.Markets
             }
             if (b.Stage == BankStage.Advised)
             {
-                into.Add(Note(PaperWaiting, MarketText.Fill("reallife_xh_bank_book", "bank", facts.Name, "day", b.PriceDay.ToString()),
+                into.Add(PaperNote(PaperWaiting, MarketText.Fill("reallife_xh_bank_book", "bank", facts.Name, "day", b.PriceDay.ToString()),
                     MarketText.Fill("reallife_xh_bank_book_detail", "share", MarketText.Percent(b.FloatBp), "low", MarketText.Price(b.LowCents), "high", MarketText.Price(b.HighCents))));
                 return;
             }
             if (b.Stage == BankStage.Listed && BankStock != null)
             {
-                into.Add(Note(PaperWaiting, MarketText.Fill("reallife_xh_bank_listed", "bank", facts.Name, "price", MarketText.Price(BankStock.Last)),
+                into.Add(PaperNote(PaperWaiting, MarketText.Fill("reallife_xh_bank_listed", "bank", facts.Name, "price", MarketText.Price(BankStock.Last)),
                     MarketText.T("reallife_xh_bank_listed_detail")));
                 return;
             }
@@ -222,7 +223,7 @@ namespace RealLifeOverhaul.Markets
             }
         }
 
-        private static PaperOffer Note(int id, string name, string detail)
+        private static PaperOffer PaperNote(int id, string name, string detail)
         {
             return new PaperOffer { Id = id, Note = true, Name = name, Detail = detail };
         }
@@ -245,7 +246,8 @@ namespace RealLifeOverhaul.Markets
             switch (id)
             {
                 case PaperEngage:
-                    Sign("reallife_xh_confirm_engage_title".Localize(new { fee = MarketText.Money(Retainer()) }), "reallife_xh_confirm_engage_body".Localize(new { fee = MarketText.Money(Retainer()) }),
+                    Sign("reallife_xh_confirm_engage_title".Localize(new { fee = MarketText.Money(Retainer()) }),
+                        "reallife_xh_confirm_engage_body".Localize(new { fee = MarketText.Money(Retainer()) }),
                         "reallife_xh_button_engage", () => Refused(Engage()), done);
                     break;
                 case PaperAudit:
@@ -313,7 +315,8 @@ namespace RealLifeOverhaul.Markets
         }
 
         // The game's own question; on yes the act runs; then the desk shows the new state, whatever the answer.
-        private void Sign(LanguageChangeEvent.LanguageChangeEventDataHolder title, LanguageChangeEvent.LanguageChangeEventDataHolder body, string confirmKey, Action act, Action done)
+        private void Sign(Localizor.LanguageChangeEvent.LanguageChangeEventDataHolder title, Localizor.LanguageChangeEvent.LanguageChangeEventDataHolder body, string confirmKey,
+            Action act, Action done)
         {
             GameConfirm.Show(title, body, () =>
             {

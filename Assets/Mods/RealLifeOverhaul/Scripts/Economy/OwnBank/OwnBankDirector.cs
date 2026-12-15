@@ -498,7 +498,7 @@ namespace RealLifeOverhaul.Economy
             }
             int today = Save.Day;
             OwnBankRules.Found(_bank, today, new System.Random().Next(1, int.MaxValue), capital, named, BankTiers.Community);
-            _bank.FoundedLeast = OwnBankRules.TierLeastAt(BankTiers.Community, share, _bank.Closures);
+            _bank.FoundedLeast = OwnBankRules.TierLeastAt(BankTiers.Community, EndScaleRules.Buying(Settings.EndScale), _bank.Closures);
             JoinCard();   // the first draw on the owner's card, before the next second, finds the bank
             Tell(NotificationType.Success, "reallife_ob_toast_founded", TabBank, "bank", _bank.Name, "capital", OwnBankText.Money(capital));
             Print("reallife_ob_news_founded", "bank", _bank.Name, "place", OwnBankGame.Name(hq));

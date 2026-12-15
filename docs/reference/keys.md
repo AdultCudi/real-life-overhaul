@@ -107,6 +107,7 @@ Each feature keeps its state in the save's `modData` under keys that start `real
 | `reallife:permadeath_record` | `Permadeath/PermadeathState.cs` |
 | `reallife:permadeath_seen` | `Permadeath/PermadeathState.cs` |
 | `reallife:permadeath_state` | `Permadeath/PermadeathState.cs` |
+| `reallife:place_exchange` | `Exchange/ExchangeCatalogue.cs`, `Exchange/ExchangeOffice.cs` |
 | `reallife:place_utilities` | `Core/CityReserves.cs` |
 | `reallife:planner` | `Planner/PlannerStore.cs` |
 | `reallife:planner_notes` | `Planner/PlannerStore.cs` |
