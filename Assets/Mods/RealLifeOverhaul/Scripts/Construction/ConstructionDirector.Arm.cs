@@ -16,6 +16,9 @@ namespace RealLifeOverhaul.Construction
         /// <summary>The refusal for a building taller than the licence covers when one of the player's firms is licensed for it.</summary>
         public const string FloorsFirmKey = "reallife_ui_cons_answer_floors_firm";
 
+        /// <summary>The refusal for a building taller than the licence covers when a firm of the player's is licensed for it but firms are out of play (the option off, a session).</summary>
+        public const string FloorsFirmOffKey = "reallife_ui_cons_answer_floors_firm_off";
+
         /// <summary>The note on a tender above the company's licence that one of its firms is licensed for.</summary>
         public const string TenderFirmKey = "reallife_bld_tender_firm_note";
 
@@ -107,10 +110,24 @@ namespace RealLifeOverhaul.Construction
             return firm >= 0;
         }
 
-        /// <summary>True for either refusal of a building's floors: the licence's, or the one that names a firm.</summary>
+        // True when a firm the player bought is licensed for this many floors but cannot be used now: buying rival builders is off, or a Going Public session runs.
+        private bool FirmHeldOff(int floors)
+        {
+            for (int r = 0; _state != null && !AbsorbOn() && r < BuildCatalogue.RivalCount; r++)
+            {
+                if (_state.Rivals[r].Owner == AbsorbRules.Player && LevelRules.Allows(RivalLevel(r), floors))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>True for any refusal of a building's floors: the licence's, the one that names a firm, or the one that says the firms are out of play.</summary>
         internal static bool IsFloorsKey(string key)
         {
-            return string.Equals(key, FloorsKey, StringComparison.Ordinal) || string.Equals(key, FloorsFirmKey, StringComparison.Ordinal);
+            return string.Equals(key, FloorsKey, StringComparison.Ordinal) || string.Equals(key, FloorsFirmKey, StringComparison.Ordinal)
+                   || string.Equals(key, FloorsFirmOffKey, StringComparison.Ordinal);
         }
 
         // The work a project asks of a builder: a tender's contract by its source, any other project as the quotes always read it.

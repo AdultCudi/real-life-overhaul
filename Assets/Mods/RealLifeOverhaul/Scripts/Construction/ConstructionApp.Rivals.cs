@@ -128,6 +128,12 @@ namespace RealLifeOverhaul.Construction
                 box.RowPair("reallife_bld_row_absorb_price", ConstructionText.Money(price), "reallife_bld_row_absorb_keep", ConstructionText.Money(keep));
                 box.Row("reallife_bld_row_absorb_sites", ConstructionText.N(ConstructionDirector.FirmSites(r)));
                 string block = _director.AbsorbBlock(r);
+                string comes = _director.AbsorbComes(r);
+                if (comes.Length > 0)
+                {
+                    // it owns others: they come with it, in the price and the keep
+                    box.Line(ConstructionText.T("reallife_bld_absorb_with", "builder", RivalName(r), "others", comes), CellTone.Yellow);
+                }
                 box.Note(ConstructionText.T("reallife_bld_absorb_note"));
                 if (block != null)
                 {

@@ -39,7 +39,7 @@ namespace RealLifeOverhaul.Construction
             for (int i = 0; i < count; i++)
             {
                 _quoteShown[shown] = i;
-                shown += assign && TenderRules.IsNoBid(_shownQuotes[i]) ? 0 : 1;
+                shown += TenderRules.IsNoBid(_shownQuotes[i]) ? 0 : 1;   // a bought builder quotes no more: it is no pick
             }
             if (assign)
             {
@@ -64,7 +64,7 @@ namespace RealLifeOverhaul.Construction
                 box.Line(ConstructionText.T("reallife_bld_quote_line", "builder", RivalName(i), "amount", ConstructionText.Money(CommissionRules.Price(_shownQuotes[i])), "days",
                     ConstructionText.N(_shownQuotes[i].Days)), i == _quotePick ? CellTone.Green : CellTone.Plain);
             }
-            if (count == 0)
+            if (count == 0 || shown == 0)
             {
                 BackButton(box);
                 return;

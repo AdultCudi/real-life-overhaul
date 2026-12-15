@@ -100,8 +100,16 @@ namespace RealLifeOverhaul.Construction
         /// <summary>What the keep comes to on a day it is paid: a week of days.</summary>
         public static long KeepPaid(int crews, int prices) => KeepDay(crews, prices) * KeepEvery;
 
-        /// <summary>True on a day the keep is paid.</summary>
-        public static bool KeepDue(int day) => day > 0 && day % KeepEvery == 0;
+        /// <summary>
+        /// The days of keep a firm bought on <paramref name="ownerDay"/> owes on the pass of <paramref name="day"/>, the last pass having run for <paramref name="before"/>:
+        /// the days it was the player's inside the weeks that ended on a multiple of <see cref="KeepEvery"/> since then. A firm bought just before a week's end owes
+        /// the days it was held, never the week; a pass that lands after a gap owes every week it passed, once; a pass inside a week owes nothing.
+        /// </summary>
+        public static int KeepDaysOwed(int ownerDay, int before, int day)
+        {
+            int end = Math.Max(0, day) / KeepEvery * KeepEvery, begin = Math.Max(0, before) / KeepEvery * KeepEvery;
+            return Math.Max(0, end - Math.Max(begin, Math.Max(0, ownerDay)));
+        }
 
         /// <summary>The sites a firm of so many crews can run at once.</summary>
         public static int ArmSites(int crews) => Math.Max(1, Math.Max(0, crews) / CrewsPerSite);

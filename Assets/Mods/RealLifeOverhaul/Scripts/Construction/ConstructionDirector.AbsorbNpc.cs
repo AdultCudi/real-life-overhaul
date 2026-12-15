@@ -82,6 +82,9 @@ namespace RealLifeOverhaul.Construction
             return true;
         }
 
+        // True when the builders' talks, deals and lapses are told: the player has founded the company (without one they cannot buy anything, as the tender notices go).
+        private bool TalksTold() => _state.Firm.Founded > 0;
+
         // The talks begin: the player is told, and has the days of the talks to buy the target first.
         private void TalksBegin(int buyer, int target, int day, bool quiet)
         {
@@ -89,7 +92,7 @@ namespace RealLifeOverhaul.Construction
             _state.TalkTarget = target;
             _state.TalkCloses = day + AbsorbRules.NpcTalksDays;
             string who = BuilderName(buyer);
-            if (!quiet)
+            if (!quiet && TalksTold())   // the word of talks says "buy it first": it is for a player who has a company to buy with
             {
                 Tell(NotificationType.Info, "reallife_bld_notice_npc_talks", who, BuildCatalogue.RivalKeys[target], TabRivals, target + 1, AbsorbRules.NpcTalksDays);
                 Paper("reallife_bld_paper_npc_talks", who, AbsorbRules.NpcTalksDays, BuilderName(target));
@@ -133,8 +136,11 @@ namespace RealLifeOverhaul.Construction
             if (!quiet)
             {
                 BuilderTaken(target);   // the stock market hears of it: a listed builder of its own leaves at its last price
-                Tell(NotificationType.Info, "reallife_bld_notice_npc_done", who, BuildCatalogue.RivalKeys[target], TabRivals, target + 1);
-                Paper("reallife_bld_paper_npc_done", who, 0, what);
+                if (TalksTold())
+                {
+                    Tell(NotificationType.Info, "reallife_bld_notice_npc_done", who, BuildCatalogue.RivalKeys[target], TabRivals, target + 1);
+                    Paper("reallife_bld_paper_npc_done", who, 0, what);
+                }
             }
             Logger?.Info("Construction: " + who + " bought " + what + " on day " + day + "; " + Field() + " builder(s) stay independent; the next look on day " + _state.NextAbsorbDay + ".");
             if (Verbose)
@@ -151,9 +157,11 @@ namespace RealLifeOverhaul.Construction
             string who = BuilderName(buyer), what = BuilderName(target);
             _state.EndTalk();
             _state.NextAbsorbDay = AbsorbRules.NpcNextLook(day);
-            if (!quiet && AbsorbOn())
+            if (!quiet && AbsorbOn() && TalksTold())
             {
-                Tell(NotificationType.Info, "reallife_bld_notice_npc_lapsed", who, BuildCatalogue.RivalKeys[target], TabRivals, target + 1);
+                // one of the two bought by the player in the talks' days is the player's now: the notice says so and never that neither is bought
+                bool yours = _state.Rivals[buyer].Owner == AbsorbRules.Player || _state.Rivals[target].Owner == AbsorbRules.Player;
+                Tell(NotificationType.Info, yours ? "reallife_bld_notice_npc_lapsed_yours" : "reallife_bld_notice_npc_lapsed", who, BuildCatalogue.RivalKeys[target], TabRivals, target + 1);
             }
             Logger?.Info("Construction: the talks of " + who + " to buy " + what + " fell through on day " + day + ".");
             if (Verbose)

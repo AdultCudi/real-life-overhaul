@@ -64,14 +64,26 @@ internal static partial class Program
               && AbsorbRules.GroupPrice(null, 3) == 0 && AbsorbRules.GroupPrice(new long[] { 5 }, 9) == 5, "absorb: one price for a builder and the firms it owns, each firm's own summed");
         Check(AbsorbRules.KeepPaid(3, 1000) == 570 * 7 && AbsorbRules.KeepDay(0, 1000) == 0 && AbsorbRules.KeepDay(-2, 1000) == 0 && AbsorbRules.KeepDay(4, 2000) == 1520
               && AbsorbRules.KeepDay(4, 0) == AbsorbRules.KeepDay(4, 1), "absorb: the keep is a week of a day's at once, nothing for no crews, and follows the price level");
-        bool sevens = !AbsorbRules.KeepDue(0) && !AbsorbRules.KeepDue(-7);
-        int due = 0;
+        bool sevens = AbsorbRules.KeepDaysOwed(0, 0, 0) == 0 && AbsorbRules.KeepDaysOwed(0, -7, -7) == 0 && AbsorbRules.KeepDaysOwed(-9, 0, 7) == 7;
+        int owed = 0;
         for (int day = 1; day <= 70; day++)
         {
-            due += AbsorbRules.KeepDue(day) ? 1 : 0;
-            sevens &= AbsorbRules.KeepDue(day) == (day % 7 == 0);
+            int today = AbsorbRules.KeepDaysOwed(0, day - 1, day);
+            owed += today;
+            sevens &= today == (day % 7 == 0 ? 7 : 0);
         }
-        Check(sevens && due == 10, "absorb: the keep falls due every seventh day, ten times in seventy days");
+        Check(sevens && owed == 70, "absorb: a firm held from the start owes a week of keep on every seventh day, seventy days in seventy days");
+        Check(AbsorbRules.KeepDaysOwed(20, 20, 21) == 1 && AbsorbRules.KeepDaysOwed(21, 27, 28) == 7 && AbsorbRules.KeepDaysOwed(21, 21, 27) == 0 && AbsorbRules.KeepDaysOwed(27, 27, 28) == 1,
+            "absorb: a firm bought on day 20 owes one day on day 21, not the week; a firm bought on a week's last day owes it fully from the next");
+        Check(AbsorbRules.KeepDaysOwed(0, 10, 13) == 0 && AbsorbRules.KeepDaysOwed(0, 10, 20) == 7 && AbsorbRules.KeepDaysOwed(0, 10, 50) == 42 && AbsorbRules.KeepDaysOwed(30, 10, 50) == 19
+              && AbsorbRules.KeepDaysOwed(60, 10, 50) == 0, "absorb: a pass that lands after a gap books the weeks it passed once, and never the days before the firm was bought");
+        int booked = 0, ownedFrom = 23, last = 21;
+        for (int before = 20, day = 21; day <= 140; before = day, day += day % 4 == 0 ? 5 : 1)
+        {
+            booked += AbsorbRules.KeepDaysOwed(ownedFrom, before, day);
+            last = day;
+        }
+        Check(booked == last / 7 * 7 - ownedFrom, "absorb: every day a firm was held up to the last week's end is paid for once, whatever gaps the day's passes had (" + booked + " days)");
         Check(AbsorbRules.ArmSites(3) == 1 && AbsorbRules.ArmSites(4) == 2 && AbsorbRules.ArmSites(5) == 2 && AbsorbRules.ArmSites(6) == 3 && AbsorbRules.ArmSites(7) == 3 && AbsorbRules.ArmSites(0) == 1
               && AbsorbRules.ArmSites(-3) == 1, "absorb: a firm runs one site for each two crews, one at the least");
         var timer = System.Diagnostics.Stopwatch.StartNew();
@@ -294,8 +306,9 @@ internal static partial class Program
         Check(absorb.Contains("WhyNot(rival, free)") && absorb.Contains("ConstructionGame.Take(price, AbsorbKey, name, false)") && absorb.Contains("BuilderTaken(_groupOf[i])") && absorb.Contains("Changed();")
               && absorb.IndexOf("ConstructionGame.Take(", StringComparison.Ordinal) < absorb.IndexOf("f.Owner = AbsorbRules.Player;", StringComparison.Ordinal),
             "absorb sources: the price is taken before anything changes hands, the market is told, and the save is marked changed");
-        Check(MethodText(dir, "private void FirmsKeepDay(").Contains("!AbsorbOn() || !AbsorbRules.KeepDue(day)") && MethodText(dir, "private void FirmsKeepDay(").Contains("ConstructionGame.Force(keep, KeepKey, BuilderName(r), true)")
-              && ModSource(@"Construction\ConstructionDirector.Kit.cs").Contains("FirmsKeepDay(day);"), "absorb sources: the keep is taken on the day's pass every seventh day, only with the option on");
+        Check(MethodText(dir, "private void FirmsKeepDay(").Contains("!AbsorbOn()") && MethodText(dir, "private void FirmsKeepDay(").Contains("AbsorbRules.KeepDaysOwed(_state.Rivals[r].OwnerDay, before, day)")
+              && MethodText(dir, "private void FirmsKeepDay(").Contains("ConstructionGame.Force(keep, KeepKey, BuilderName(r), true)")
+              && ModSource(@"Construction\ConstructionDirector.Kit.cs").Contains("FirmsKeepDay(day, before);"), "absorb sources: the keep is taken on the day's pass for the days a firm was held, only with the option on");
         string all = dir + tests + rules + state + store;
         Check(!Regex.IsMatch(all, @"void (Update|FixedUpdate|LateUpdate)\(|FindObjectsOfType|FindObjectsByType|GameObject\.Find|using System\.Linq|\.Where\(|\.Select\(|\.ToList\(|\bforeach\b"),
             "absorb sources: no Update, no scene search, no LINQ and no enumerator in the feature's files");

@@ -179,6 +179,7 @@ namespace RealLifeOverhaul.Construction
             _testLots.Clear();
             _testOpening = false;
             _downLooks.Clear();   // a new load makes every building with its look
+            _wornFloors.Clear();  // ... and no tender has its design read yet
             _growDropsDue = true;   // ... and every record at its own traffic: each grown building's drop asked again
             _growChanged++;
             ParkWorldsDown();   // a new load: the old save's car parks come away, this save's are stood by the second's look

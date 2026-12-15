@@ -141,6 +141,25 @@ namespace RealLifeOverhaul.Construction
             return true;
         }
 
+        /// <summary>
+        /// The firms that come with a builder when it is bought, because it owns them (their names, "A" or "A, B"); empty for none. The price and the keep
+        /// <see cref="AbsorbQuote"/> gives are for them all together.
+        /// </summary>
+        public string AbsorbComes(int rival)
+        {
+            if (_state == null || rival < 0 || rival >= BuildCatalogue.RivalCount)
+            {
+                return string.Empty;
+            }
+            int n = GroupOf(rival);
+            string names = string.Empty;
+            for (int i = 1; i < n; i++)
+            {
+                names += (i > 1 ? ", " : string.Empty) + BuilderName(_groupOf[i]);
+            }
+            return names;
+        }
+
         /// <summary>The sites a builder's crews can run at once as a firm (the Rivals page says it).</summary>
         public static int FirmSites(int rival) => AbsorbRules.ArmSites(BuildCatalogue.RivalCrews[BuildCatalogue.Clamp(rival, 0, BuildCatalogue.RivalCount - 1)]);
 
@@ -222,13 +241,14 @@ namespace RealLifeOverhaul.Construction
             }
         }
 
-        /// <summary>The keep of one firm this week's day: its crews' share of the yard, office and cover, a week of it at once.</summary>
+        /// <summary>The keep of one firm for a whole week: its crews' share of the yard, office and cover, seven days of it.</summary>
         public long KeepOf(int rival) => AbsorbRules.KeepPaid(BuildCatalogue.RivalCrews[BuildCatalogue.Clamp(rival, 0, BuildCatalogue.RivalCount - 1)], ConstructionGame.Prices);
 
-        // The day's pass: every seventh day each firm of the player's costs its keep, a running cost the game's loan interest way (it goes on whether or not the cash is there).
-        private void FirmsKeepDay(int day)
+        // The day's pass: at the end of each week (a day that is a multiple of seven) each firm of the player's costs its keep for the days it was theirs in it, a running
+        // cost the game's loan interest way (it goes on whether or not the cash is there). A pass that lands after a gap books the weeks it passed, once; one inside a week none.
+        private void FirmsKeepDay(int day, int before)
         {
-            if (!AbsorbOn() || !AbsorbRules.KeepDue(day) || _state.Firm.Founded <= 0)
+            if (!AbsorbOn() || _state.Firm.Founded <= 0)
             {
                 return;
             }
@@ -238,11 +258,16 @@ namespace RealLifeOverhaul.Construction
                 {
                     continue;
                 }
-                long keep = KeepOf(r);
+                int days = AbsorbRules.KeepDaysOwed(_state.Rivals[r].OwnerDay, before, day);
+                if (days <= 0)
+                {
+                    continue;
+                }
+                long keep = AbsorbRules.KeepDay(BuildCatalogue.RivalCrews[r], ConstructionGame.Prices) * days;
                 ConstructionGame.Force(keep, KeepKey, BuilderName(r), true);
                 if (Verbose)
                 {
-                    Logger?.Info("Construction check (firm's keep): " + BuilderName(r) + " cost " + keep.ToString(CultureInfo.InvariantCulture) + " for the week to day " + day + ": PASS.");
+                    Logger?.Info("Construction check (firm's keep): " + BuilderName(r) + " cost " + keep.ToString(CultureInfo.InvariantCulture) + " for " + days + " day(s) to day " + day + ": PASS.");
                 }
             }
         }

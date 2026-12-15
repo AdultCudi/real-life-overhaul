@@ -953,7 +953,7 @@ namespace RealLifeOverhaul.Construction
             if (p.Storeys > FloorsLicensed)
             {
                 // the licence covers fewer floors: hire a builder (or give it to a firm) licensed for them, or earn the next level
-                return AssignKind(p) && FirmFor(p.Storeys) >= 0 ? FloorsFirmKey : FloorsKey;
+                return AssignKind(p) ? (FirmFor(p.Storeys) >= 0 ? FloorsFirmKey : FirmHeldOff(p.Storeys) ? FloorsFirmOffKey : FloorsKey) : FloorsKey;
             }
             if (_state.CrewsOn(p.Id) == 0)
             {

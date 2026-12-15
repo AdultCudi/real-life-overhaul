@@ -16,6 +16,65 @@ internal static partial class Program
         AbsorbArmStoreChecks();
         AbsorbArmSourceChecks();
         AbsorbArmTextChecks();
+        AbsorbMendChecks();
+    }
+
+    // What the review of 15 Dec 2026 mended: the keep for the days a firm was held, the floors a won tender really has, a ring that loses a builder, the talks told only to a player with a
+    // company and truthfully, the quotes' selector, the firms that come with a builder, the desk's job a firm can take, and the refusal when the firms are out of play.
+    private static void AbsorbMendChecks()
+    {
+        var jobs = new List<ProjectFile>
+        {
+            new ProjectFile { Id = 1, Kind = ProjectKind.Plot, Stage = ProjectStage.Ready, Estimate = 5, Storeys = 8 },
+            new ProjectFile { Id = 2, Kind = ProjectKind.Plot, Stage = ProjectStage.Ready, Estimate = 5, Storeys = 3 }
+        };
+        bool second = FrontDeskRules.ArmReady(jobs, p => p.Storeys <= 6, out int took);
+        bool none = FrontDeskRules.ArmReady(jobs, p => false, out int fallback);
+        bool all = FrontDeskRules.ArmReady(jobs, null, out int plain);
+        Check(second && took == 2 && none && fallback == 1 && all && plain == 1 && !FrontDeskRules.ArmReady(new List<ProjectFile>(), p => true, out int nothing) && nothing == 0,
+            "absorb mend: a firm's desk offers the first job the firm can take, else the first one (so that the refusal is said), and nothing with none ready");
+        string kit = ModSource(@"Construction\ConstructionDirector.Kit.cs"), market = ModSource(@"Construction\ConstructionDirector.Market.cs"), rings = ModSource(@"Construction\ConstructionDirector.Rings.cs");
+        string npc = ModSource(@"Construction\ConstructionDirector.AbsorbNpc.cs"), arm = ModSource(@"Construction\ConstructionDirector.Arm.cs"), proj = ModSource(@"Construction\ConstructionDirector.Projects.cs");
+        string fromTender = MethodText(market, "private void FromTender(");
+        Check(MethodText(kit, "public int TenderFloors(").Contains("WornFloors(t, out int worn)") && MethodText(kit, "private bool WornFloors(").Contains("DevDesign(lot, BuildUse.Offices, dev)")
+              && MethodText(kit, "private bool WornFloors(").Contains("DesignOf(lot, BuildUse.Offices, dev.Design, out design)") && MethodText(kit, "private bool WornFloors(").Contains("PlansRules.Storeys(design.Height)")
+              && fromTender.Contains("DevDesign(lot, BuildUse.Offices, dev)") && fromTender.Contains("Wear(p, design)") && ModSource(@"Construction\ConstructionDirector.cs").Contains("_wornFloors.Clear();"),
+            "absorb mend: the floors a public or landmark tender is checked for are those of the design its won project wears, read as FromTender reads it and forgotten at a load");
+        Check(MethodText(market, "private bool PlayerBidValid(").Contains("TenderFloors(t) <= FloorsLicensed || TenderNeedsFirm(t, out _)") && MethodText(market, "private void Award(").Contains("reallife_bld_notice_bid_void"),
+            "absorb mend: a bid above every licence is void at the award and the player is told");
+        string award = MethodText(market, "private void Award(");
+        Check(award.IndexOf("RingTidy(", StringComparison.Ordinal) > 0 && award.IndexOf("RingTidy(", StringComparison.Ordinal) < award.IndexOf("RingBids(t, days, need, count)", StringComparison.Ordinal)
+              && MethodText(rings, "private void RingTidy(").Contains("Owner(r) != AbsorbRules.Free") && MethodText(rings, "private void RingTidy(").Contains("g.Answer = RingFile.Refused;")
+              && MethodText(rings, "private void RingsDay(").Contains("g.Members != 0") && MethodText(rings, "private void RingAwarded(").Contains("g.Members == 0"),
+            "absorb mend: a builder bought after a ring formed leaves it at the award, a broken ring pays no cut, brings no case and is never found out");
+        Check(MethodText(npc, "private void TalksBegin(").Contains("TalksTold()") && MethodText(npc, "private void TalksClose(").Contains("TalksTold()") && MethodText(npc, "private void TalksLapse(").Contains("TalksTold()")
+              && MethodText(npc, "private void TalksLapse(").Contains("reallife_bld_notice_npc_lapsed_yours") && npc.Contains("private bool TalksTold() => _state.Firm.Founded > 0;"),
+            "absorb mend: the builders' talks, deals and lapses are told only to a player with a company, and a lapse after the player's own purchase says so");
+        string a = ModSource(@"Construction\ConstructionApp.Hire.cs");
+        Check(a.Contains("shown += TenderRules.IsNoBid(_shownQuotes[i]) ? 0 : 1;") && !a.Contains("shown += assign && "), "absorb mend: the game's frame lists no bought builder in its quotes' selector");
+        string ra = ModSource(@"Construction\ConstructionApp.Rivals.cs"), rk = ModSource(@"Construction\Live\ConstructionLive.Rivals.cs"), desk = ModSource(@"Construction\BuilderDesk.cs");
+        Check(ra.Contains("_director.AbsorbComes(r)") && rk.Contains("Director.AbsorbComes(r)") && desk.Contains("d.AbsorbComes(r)") && desk.Contains("d.AbsorbComes(rival)") && desk.Contains("reallife_bld_confirm_absorb_with_body")
+              && MethodText(ModSource(@"Construction\ConstructionDirector.Absorb.cs"), "public string AbsorbComes(").Contains("GroupOf(rival)"),
+            "absorb mend: the Rivals page on both interfaces, the desk's offer and the question box name the firms that come with a builder");
+        Check(desk.Contains("FrontDeskRules.ArmReady(d.State.Projects, p => d.HireBlock(p) == null && d.ArmBlock(p, r) == null, out int project)"), "absorb mend: a firm's desk looks for a job that firm can take");
+        Check(proj.Contains("FirmHeldOff(p.Storeys) ? FloorsFirmOffKey : FloorsKey") && arm.Contains("FloorsFirmOffKey = \"reallife_ui_cons_answer_floors_firm_off\"") && arm.Contains("string.Equals(key, FloorsFirmOffKey, StringComparison.Ordinal)")
+              && MethodText(arm, "private bool FirmHeldOff(").Contains("!AbsorbOn()"), "absorb mend: a won building above the licence says why when the firm that could build it is out of play");
+        Dictionary<string, string>[] words = LanguageWords(out string[] codes);
+        if (!LanguagesRead("absorb mend texts", words, codes))
+        {
+            return;
+        }
+        string missing = null;
+        foreach (string key in new[] { "reallife_bld_notice_npc_lapsed_yours", "reallife_bld_absorb_with", "reallife_bld_desk_offer_with", "reallife_bld_confirm_absorb_with_body", "reallife_ui_cons_answer_floors_firm_off",
+                     "reallife_bld_notice_bid_void" })
+        {
+            if (!words[0].TryGetValue(key, out string value) || value.Length == 0 || value.Contains('!') || value.Contains(';') || value.Contains((char)0x2014) || value.Contains((char)0x2013) || value.Contains(" - ")
+                || (key.StartsWith("reallife_bld_notice_", StringComparison.Ordinal) && value.Length + 90 > 240))
+            {
+                missing = missing ?? key;
+            }
+        }
+        Check(missing == null, "absorb mend texts: every new text is in en.json, in the style, and a notification fits 240 characters (" + (missing ?? "all") + ")");
     }
 
     // A firm's price at cost: the estimate and its overhead, a little less on its speciality, the usual days, no luck, and it beats any rival's quote for the same works.

@@ -430,8 +430,14 @@ namespace RealLifeOverhaul.Construction
                     _bids[count++] = TenderRules.RivalBid(_state.Seed, t.Id, r, t.Value, days, need, Busy(r), Also(r));   // a builder that bought another is known for its work too
                 }
             }
+            RingTidy(_state.Ring(t.Id));   // a builder bought since the ring formed is out of it
             count = RingBids(t, days, need, count);   // a ring's bids are its own, or struck out when it was reported
             bool bid = PlayerBidValid(t);   // a bid above the licence and above every firm's (made before bids were refused for it) is no bid: its win could never be started
+            if (!bid && t.BidPermille > 0 && Licensed && TenderFloors(t) > FloorsLicensed)
+            {
+                // the bid was made while a firm of the player's covered the floors, and none does now (the option went off, a session began, a firm was lost): said, not lost silently
+                Tell(NotificationType.Warning, "reallife_bld_notice_bid_void", TenderName(t), null, TabTenders, t.Id);
+            }
             RingCovered(t, bid);   // the cut is for a cover bid that is opened
             if (bid)
             {

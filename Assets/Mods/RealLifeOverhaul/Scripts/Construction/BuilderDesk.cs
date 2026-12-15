@@ -204,9 +204,13 @@ namespace RealLifeOverhaul.Construction
                 return null;
             }
             RivalFile rival = d.State.Rivals[r];
-            return ConstructionText.Fill("reallife_bld_desk_offer", "builder", Builder(r), "speciality", ConstructionText.T(BuildCatalogue.SpecialityKeys[(int)BuildCatalogue.RivalSpeciality[r]]),
+            string speciality = ConstructionText.T(BuildCatalogue.SpecialityKeys[(int)BuildCatalogue.RivalSpeciality[r]]);
+            string offer = ConstructionText.Fill("reallife_bld_desk_offer", "builder", Builder(r), "speciality", speciality,
                 "crews", ConstructionText.N(BuildCatalogue.RivalCrews[r]), "floors", ConstructionText.N(LevelRules.FloorsOf(d.RivalLevel(r))), "reputation", ConstructionText.N(rival.Reputation),
                 "price", ConstructionText.Money(price), "keep", ConstructionText.Money(keep));
+            string comes = d.AbsorbComes(r);
+            // a builder that owns others brings them
+            return comes.Length > 0 ? PlanningCall.Join(offer, ConstructionText.Fill("reallife_bld_desk_offer_with", "others", comes)) : offer;
         }
 
         // The offer: what the firm is, what it costs and what it keeps costing; the button signs, as the quote's does, through the game's question box.
@@ -238,8 +242,10 @@ namespace RealLifeOverhaul.Construction
                 return Closing(ConstructionText.T("reallife_bld_desk_closed"));
             }
             DialogController.current?.FinishDialog();
-            var body = new Dictionary<string, string> { { "name", Builder(rival) }, { "amount", ConstructionText.Money(price) }, { "keep", ConstructionText.Money(keep) } };
-            GameConfirm.Show("reallife_bld_confirm_absorb".Localize(), "reallife_bld_confirm_absorb_body".Localize(body), () => Bought(rival), null, null, null, true, false);
+            string comes = d.AbsorbComes(rival);
+            var body = new Dictionary<string, string> { { "name", Builder(rival) }, { "amount", ConstructionText.Money(price) }, { "keep", ConstructionText.Money(keep) }, { "others", comes } };
+            GameConfirm.Show("reallife_bld_confirm_absorb".Localize(), (comes.Length > 0 ? "reallife_bld_confirm_absorb_with_body" : "reallife_bld_confirm_absorb_body").Localize(body),
+                () => Bought(rival), null, null, null, true, false);
             return null;
         }
 
@@ -271,7 +277,7 @@ namespace RealLifeOverhaul.Construction
             }
             string text = ConstructionText.Fill("reallife_bld_desk_firm_hello", "builder", Builder(r), "crews", ConstructionText.N(BuildCatalogue.RivalCrews[r]), "floors",
                 ConstructionText.N(LevelRules.FloorsOf(d.RivalLevel(r))), "keep", ConstructionText.Money(AbsorbRules.KeepDay(BuildCatalogue.RivalCrews[r], ConstructionGame.Prices)));
-            if (FrontDeskRules.ArmReady(d.State.Projects, out int project))
+            if (FrontDeskRules.ArmReady(d.State.Projects, p => d.HireBlock(p) == null && d.ArmBlock(p, r) == null, out int project))   // a job this firm can take, else the first (and why not)
             {
                 return Page(PlanningCall.Join(text, ConstructionText.T("reallife_bld_desk_arm_ready", "project", d.ProjectName(d.State.Project(project)))),
                     "reallife_bld_desk_ask_give", () => ArmQuote(project), "reallife_bld_desk_ask_about", About);

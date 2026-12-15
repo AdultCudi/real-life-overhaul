@@ -41587,5 +41587,11 @@
   "reallife_bld_value_firm_sites": "{busy} of {sites}",
   "reallife_bld_value_penalty_none": "None, it is your own firm",
   "reallife_ui_cons_answer_floors_firm": "This building has {floors} floors and your licence covers {have}. Give it to {firm}, one of your own firms, whose licence covers them. Or earn a licence for {floors} floors: it needs {builds} builds finished (you have {done}) and standing {standing} (you have {rep}).",
-  "reallife_ui_cons_risk_full": "Full"
+  "reallife_ui_cons_risk_full": "Full",
+  "reallife_bld_notice_npc_lapsed_yours": "The talks between {name} and {what} have ended, because one of them is yours now.",
+  "reallife_bld_absorb_with": "{builder} owns {others}. Buying {builder} takes {others} with it, and the price and the keep are for them together.",
+  "reallife_bld_desk_offer_with": "We own {others}, and it comes with us. The price and the keep are for the lot.",
+  "reallife_bld_confirm_absorb_with_body": "Buy {name} and {others} for {amount}? They stop bidding against you and cost {keep} a day to keep together. Their land and developments stay with their development arms.",
+  "reallife_ui_cons_answer_floors_firm_off": "This building has {floors} floors and your licence covers {have}. One of your own firms is licensed for it, but your firms are out of play while Buy rival builders is off or a Going Public session runs. Switch the option back on, or earn a licence for {floors} floors: it needs {builds} builds finished (you have {done}) and standing {standing} (you have {rep}).",
+  "reallife_bld_notice_bid_void": "Your bid on {name} was not opened. It is for more floors than your licence covers, and none of your firms can build it now."
 }
