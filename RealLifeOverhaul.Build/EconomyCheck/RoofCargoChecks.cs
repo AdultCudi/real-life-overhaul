@@ -205,6 +205,8 @@ internal static partial class Program
         Check(InOrder(walk, "GoingPublic.MineVehicle(vehicle)", "RoofCargoGame.Align(vehicle)", "GarageCar.Of(vehicle, build != null)")
               && InOrder(walk, "RoofCargoGame.AlignInstances(save)", "RoofCargoGame.Texts();") && walk.Contains("int roofStamp = RoofCargoGame.Stamp;"),
             "roof cargo source: the walk gives the player's own cars their type once a second, the save's vehicles theirs when the builds, the option or a session change, and the texts follow the language");
+        Check(game.Contains("(Settings.GarageRoofCargo ? 1 : 0) + (GoingPublic.InSession ? 2 : 0) + (Settings.Garage ? 4 : 0);"),
+            "roof cargo source: the Garage switched off and on again moves the stamp, so the vehicles of the save that no car in the world stands for are given their room again");
         Check(InOrder(walk, "if (roofStamp != _roofStamp && !ModCars.Waiting)", "_roofStamp = roofStamp;", "RoofCargoGame.AlignInstances(save)"),
             "roof cargo source: the stamp of the instance pass is taken only when the pass can run, not in the window of a save's write where it does nothing");
         Check(Block(director, "public static void LetGo()").Contains("RoofCargoGame.RevertAll(SaveGameManager.Current);")
