@@ -40,6 +40,11 @@ namespace RealLifeOverhaul.Construction
             {
                 box.Title(ConstructionText.T("reallife_bld_tab_rivals"));
                 box.Note(ConstructionText.T("reallife_bld_rivals_pick"));
+                string talks = _director.TalkWords();
+                if (talks.Length > 0)
+                {
+                    box.Line(talks, CellTone.Yellow);   // two builders in talks: the player may buy the target first
+                }
                 Guide(box);
                 return;
             }
@@ -103,6 +108,10 @@ namespace RealLifeOverhaul.Construction
             if (!Settings.ConstructionAbsorb)
             {
                 return;
+            }
+            if (_director.TalkNow(out int buyer, out int target, out _) && (r == buyer || r == target))
+            {
+                box.Line(_director.TalkWords(), CellTone.Yellow);   // in talks to be bought, or to buy: the player has the days of the talks to buy the target first
             }
             int owner = _director.Owner(r);
             string tag = _director.OwnerTag(r);

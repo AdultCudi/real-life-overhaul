@@ -17,6 +17,7 @@ internal static partial class Program
         AbsorbStoreChecks();
         AbsorbSourceChecks();
         AbsorbTextChecks();
+        AbsorbArm();   // the second part: a contract given to a firm, the builders buying each other (AbsorbArmChecks.cs)
     }
 
     // What a builder is worth at the start of a game, its record's means (the construction game's own figure), no land held.
@@ -283,7 +284,7 @@ internal static partial class Program
               && guide.Contains(".Fact(\"bld_absorb_premium\"") && guide.Contains(".Fact(\"bld_arm_keep\"") && guide.Contains(".Fact(\"bld_field_least\"") && guide.Contains(".Fact(\"bld_arm_keep_every\""),
             "absorb sources: the option is the feature's, in the Guide's page and the options tree, with the figures the Guide's words quote");
         Check(guide.Contains("() => ConstructionDirector.TestAbsorbNow(), \"Construction check (absorb: builders bought now)\"") && tests.Contains("\"builders bought now\"")
-              && Regex.Matches(tests, @"\(pass \? "": PASS\."" : "": FAIL\.""\)").Count == 1, "absorb sources: the test is a button of the feature and a check of the run, and its line ends PASS or FAIL");
+              && Regex.Matches(tests, @"\(pass \? "": PASS\."" : "": FAIL\.""\)").Count == 4, "absorb sources: the test is a button of the feature and a check of the run, and its line ends PASS or FAIL");
         string owner = MethodText(dir, "public int Owner(");
         Check(owner.Contains("!AbsorbOn()") && owner.Contains("return AbsorbRules.Free;") && dir.Contains("internal static bool AbsorbOn() => Settings.ConstructionAbsorb && !GoingPublic.InSession;"),
             "absorb sources: ownership reads as nobody's with the option off and in a Going Public session, so every machine bids and quotes from the same eight builders");
@@ -310,7 +311,7 @@ internal static partial class Program
         string award = MethodText(ModSource(@"Construction\ConstructionDirector.Market.cs"), "private void Award(");
         string auction = ModSource(@"Construction\ConstructionDirector.Auction.cs"), landNpc = ModSource(@"Construction\ConstructionDirector.LandMarketNpc.cs");
         Check(award.Contains("if (Owner(r) == AbsorbRules.Free)") && auction.Contains("if (Owner(r) != AbsorbRules.Free)") && landNpc.Contains("Owner(r) == AbsorbRules.Free")
-              && ModSource(@"Construction\ConstructionDirector.Hire.cs").Contains("OutMask());") && ModSource(@"Construction\ConstructionDirector.Rings.cs").Contains("RingRules.Ring(_state.Seed, t.Id, out g.Leader, OutMask())")
+              && ModSource(@"Construction\ConstructionDirector.Hire.cs").Contains("int mask = OutMask()") && ModSource(@"Construction\ConstructionDirector.Rings.cs").Contains("RingRules.Ring(_state.Seed, t.Id, out g.Leader, OutMask())")
               && ModSource(@"Construction\ConstructionDirector.Refits.cs").Contains("OutMask()") && ModSource(@"Construction\ConstructionDirector.Demolish.cs").Contains("OutMask()"),
             "absorb sources: a bought builder is out of the tenders' award, the land auctions, the land trades, the quotes, the refits, the demolitions and the rings");
         Check(ModSource(@"Construction\ConstructionDirector.Kit.cs").Contains("return worth + FirmsWorth();") && ModSource(@"Construction\ConstructionDirector.Hedge.cs").Contains("Instance.Owner(rival) != AbsorbRules.Free"),

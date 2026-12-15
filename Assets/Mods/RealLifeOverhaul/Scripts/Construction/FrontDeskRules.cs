@@ -61,6 +61,32 @@ namespace RealLifeOverhaul.Construction
             return best;
         }
 
+        /// <summary>
+        /// The first project at Ready that a firm of the player's can be given at its desk: one of theirs a builder can be hired for (a plot, a rebuild, an extension or a
+        /// car park, no builder yet) or a contract won from a tender (a public building, a client's rebuild or a refit), with its plans priced. <paramref name="project"/> is
+        /// its number, 0 and false for none.
+        /// </summary>
+        public static bool ArmReady(IList<ProjectFile> projects, out int project)
+        {
+            project = 0;
+            for (int i = 0; projects != null && i < projects.Count; i++)
+            {
+                ProjectFile p = projects[i];
+                if (p == null || p.Stage != ProjectStage.Ready || p.Estimate <= 0 || p.Contractor >= 0)
+                {
+                    continue;
+                }
+                bool own = p.Kind == ProjectKind.Plot || p.Kind == ProjectKind.Rebuild || p.Kind == ProjectKind.Extension || p.Kind == ProjectKind.Parking;
+                bool won = p.Kind == ProjectKind.Contract && (p.Source == TenderSource.Public || p.Source == TenderSource.Client || p.Source == TenderSource.Refit);
+                if (own || won)
+                {
+                    project = p.Id;
+                    return true;
+                }
+            }
+            return false;
+        }
+
         // One project's step; Land for one past being built for (the company's own works, finished or given up).
         private static DeskStep Of(ProjectFile p)
         {

@@ -54,7 +54,7 @@ namespace RealLifeOverhaul.Markets
                 return false;
             }
             _engine.Delist(s.Id, GoneReason.TakenOver, s.MidCents);
-            Logger?.Info("Markets: the player bought the builder behind " + s.Name + "; it left the market at " + s.GoneCents + " cents a share.");
+            Logger?.Info("Markets: the builder behind " + s.Name + " was bought; it left the market at " + s.GoneCents + " cents a share.");
             Moved();
             return true;
         }

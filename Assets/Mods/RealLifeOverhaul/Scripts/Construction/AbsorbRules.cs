@@ -15,6 +15,14 @@ namespace RealLifeOverhaul.Construction
         Cash = 7        // not enough cash for the price
     }
 
+    /// <summary>How the talks of two builders stand on a day.</summary>
+    public enum NpcEnd
+    {
+        Waiting = 0,   // the talks go on
+        Closes = 1,    // the deal is done today
+        Lapses = 2     // the talks fall through
+    }
+
     /// <summary>
     /// Buying one of the city's eight builders whole (docs/features/construction.md, "Buying a rival builder"), game-free and checked offline
     /// (EconomyCheck/AbsorbChecks.cs): the price (its worth in the construction game less the land it holds, a quarter over), the keep a firm of
@@ -31,6 +39,18 @@ namespace RealLifeOverhaul.Construction
         public const int CrewsPerSite = 2;        // a firm runs one site for each two crews, one at the least
         public const int FieldLeast = 4;          // builders that stay independent at the least, so every quote and tender has a winner
         public const int PriceRound = 1000;       // the price is rounded down to a thousand
+        public const int MarkupPermille = 60;     // a firm's price: the plans' estimate and this much for its overhead (less SpecialCostPermille on its speciality's work)
+
+        // Builders buying builders (the city's side of the deal, never in a session): the first look, the days between looks, the days to the next deal, the talks, the most deals, the cash asked.
+        public const int NpcFirstDay = 120;       // no deal is struck before this day of the game
+        public const int NpcLookEvery = 30;       // days between two looks at whether a deal is struck
+        public const int NpcDealLeast = 180;      // days after a deal before the next look, at the least
+        public const int NpcDealMost = 300;       // days after a deal before the next look, at the most
+        public const int NpcTalksDays = 7;        // days between the word of the talks and the deal closing
+        public const int NpcMost = 2;             // deals in a save, at the most
+        public const int NpcCashPermille = 1500; // the buyer's cash against the target's price: one and a half times
+        public const int NpcChancePermille = 350; // a look with a buyer and a target to hand strikes a deal in this many in 1000
+        public const int NpcStanding = 2;         // the standing a builder gains for each builder it owns
 
         // Who owns a builder, as the save keeps it (RivalFile.Owner).
         public const int Free = 0;                // independent
@@ -120,6 +140,126 @@ namespace RealLifeOverhaul.Construction
                 return AbsorbWhy.Field;
             }
             return cash < price ? AbsorbWhy.Cash : AbsorbWhy.None;
+        }
+
+        /// <summary>
+        /// What a firm of the player's asks for a contract: the plans' estimate and <see cref="MarkupPermille"/> for its overhead, a little less (the speciality's
+        /// saving, <see cref="BuildCatalogue.SpecialCostPermille"/>) on the work it is known for, never under ten. At cost: no client's margin and no builder's.
+        /// </summary>
+        public static long ArmPrice(long estimate, bool special)
+        {
+            long permille = 1000L + MarkupPermille - (special ? BuildCatalogue.SpecialCostPermille : 0);
+            return Math.Max(10L, Math.Max(0L, estimate) * permille / 1000L);
+        }
+
+        /// <summary>
+        /// A firm's bid for a contract of the player's, as the quotes read it: its price at cost (<see cref="ArmPrice"/>), the usual days of the site's hours (a firm
+        /// has no fast option and draws no luck: the same bid every look), the client's score of it (<paramref name="value"/> what the work is worth to a client).
+        /// </summary>
+        public static TenderBid ArmBid(int rival, long estimate, long value, int usualDays, bool special, int reputation)
+        {
+            long price = ArmPrice(estimate, special);
+            int days = Math.Max(1, usualDays);
+            return new TenderBid { Bidder = rival, Price = price, Days = days, Score = TenderRules.Score(price, value, days, days, reputation, special) };
+        }
+
+        /// <summary>The floors the company can bid for and give out: its own licence's, or the best licence among its firms' when that is more.</summary>
+        public static int FloorsReach(int own, int bestFirm) => Math.Max(own, bestFirm);
+
+        /// <summary>The standing a builder wanders towards that its group adds: so much for each builder it owns.</summary>
+        public static int StandingOf(int owned) => Math.Max(0, owned) * NpcStanding;
+
+        /// <summary>The day the next look at a deal falls, after a look that struck none.</summary>
+        public static int NpcNextLook(int day) => day + NpcLookEvery;
+
+        /// <summary>The day the next look at a deal falls after a deal closed: a gap of <see cref="NpcDealLeast"/> to <see cref="NpcDealMost"/> days, drawn from the save's seed and the day.</summary>
+        public static int NpcNextDeal(int seed, int day)
+        {
+            return day + BuildRandom.Of(seed, day, 311).Range(NpcDealLeast, NpcDealMost + 1);
+        }
+
+        /// <summary>True when the day's pass should look at whether two builders strike a deal: no talks under way, deals left, past the first day, the look's day come.</summary>
+        public static bool NpcLook(int day, int nextLook, int deals, bool talking)
+        {
+            return !talking && deals < NpcMost && day >= NpcFirstDay && day >= nextLook;
+        }
+
+        /// <summary>The cash a buyer must have to buy a builder at this price: one and a half times it.</summary>
+        public static long NpcCashAsked(long price) => Math.Max(0L, price) * NpcCashPermille / 1000L;
+
+        /// <summary>
+        /// The draw of the day's look: whether a builder buys another, and which. Buyers and targets are independent builders (<paramref name="owners"/> 0) that own
+        /// none (no builder's number is anyone's owner), the buyer with cash at least <see cref="NpcCashAsked"/> of the target's price, and the field must stay at
+        /// <see cref="FieldLeast"/> or more. From the save's seed and the day alone, the same on every machine and every run. False for no deal.
+        /// </summary>
+        public static bool NpcDraw(int seed, int day, int[] owners, long[] cash, long[] price, out int buyer, out int target)
+        {
+            buyer = -1;
+            target = -1;
+            int n = owners != null ? Math.Min(BuildCatalogue.RivalCount, Math.Min(owners.Length, Math.Min(cash != null ? cash.Length : 0, price != null ? price.Length : 0))) : 0;
+            int free = 0;
+            for (int i = 0; i < n; i++)
+            {
+                free += owners[i] == Free ? 1 : 0;
+            }
+            if (FieldAfter(free, 1) < FieldLeast)
+            {
+                return false;
+            }
+            int pairs = 0;
+            for (int b = 0; b < n; b++)
+            {
+                for (int t = 0; t < n; t++)
+                {
+                    pairs += NpcPair(owners, cash, price, n, b, t) ? 1 : 0;
+                }
+            }
+            BuildRandom random = BuildRandom.Of(seed, day, 307);
+            if (pairs == 0 || !random.Chance(NpcChancePermille))
+            {
+                return false;
+            }
+            int pick = random.Range(0, pairs);
+            for (int b = 0; b < n; b++)
+            {
+                for (int t = 0; t < n; t++)
+                {
+                    if (NpcPair(owners, cash, price, n, b, t) && pick-- == 0)
+                    {
+                        buyer = b;
+                        target = t;
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        // A builder b that may buy a builder t: both independent, the two different, neither owning any builder, the buyer's cash enough for the target's price.
+        private static bool NpcPair(int[] owners, long[] cash, long[] price, int n, int b, int t)
+        {
+            if (b == t || owners[b] != Free || owners[t] != Free)
+            {
+                return false;
+            }
+            for (int i = 0; i < n; i++)
+            {
+                if (owners[i] == OwnerOfBuilder(b) || owners[i] == OwnerOfBuilder(t))
+                {
+                    return false;
+                }
+            }
+            return cash[b] >= NpcCashAsked(price[t]);
+        }
+
+        /// <summary>How the talks of two builders stand on a day: still on, to close, or fallen through (the player bought one of them, the option went off, the field would be too small).</summary>
+        public static NpcEnd NpcEnds(int day, int closes, bool optionOn, int buyerOwner, int targetOwner, int free)
+        {
+            if (!optionOn || buyerOwner != Free || targetOwner != Free || FieldAfter(free, 1) < FieldLeast)
+            {
+                return NpcEnd.Lapses;
+            }
+            return day >= closes ? NpcEnd.Closes : NpcEnd.Waiting;
         }
 
         /// <summary>The text key of a refusal's words (the answers); null for none.</summary>

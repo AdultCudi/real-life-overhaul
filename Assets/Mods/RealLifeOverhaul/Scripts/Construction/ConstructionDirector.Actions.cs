@@ -12,6 +12,7 @@ namespace RealLifeOverhaul.Construction
         public string Key;
         public string Name;
         public int Count;
+        public string Other;   // a second name for a story of two builders ({other} in its text); null for none
     }
 
     /// <summary>
@@ -39,14 +40,14 @@ namespace RealLifeOverhaul.Construction
 
         private const int PaperHour = 6;   // the City Ledger is out from six (Social/News): what happens later is the next morning's
 
-        private void Paper(string key, string name, int count)
+        private void Paper(string key, string name, int count, string other = null)
         {
             if (_stories.Count >= StoriesKept)
             {
                 _stories.RemoveAt(0);
             }
             int day = ConstructionGame.Day;
-            _stories.Add(new BuildStory { Day = ConstructionGame.Hour < PaperHour ? day : day + 1, Key = key, Name = name, Count = count });
+            _stories.Add(new BuildStory { Day = ConstructionGame.Hour < PaperHour ? day : day + 1, Key = key, Name = name, Count = count, Other = other });
         }
 
         // ------------------------------------------------------------------ the company
@@ -594,9 +595,9 @@ namespace RealLifeOverhaul.Construction
             }
             if (ribbon)
             {
-                if (!p.Hired)
+                if (!p.Hired || p.Arm)
                 {
-                    _state.Firm.Reputation = FirmRules.Moved(_state.Firm.Reputation, 1);   // a hired builder's work lifts the client's standing, not the company's
+                    _state.Firm.Reputation = FirmRules.Moved(_state.Firm.Reputation, 1);   // a hired builder's work lifts the client's standing, not the company's (a firm's is)
                 }
                 FlareOpened(PlaceWords(p), ProjectName(p));
                 Paper("reallife_bld_paper_opening", ProjectName(p), 0);

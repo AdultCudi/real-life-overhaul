@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using RealLifeOverhaul.GameUi;
 using UnityEngine;
 
@@ -12,6 +13,7 @@ namespace RealLifeOverhaul.Construction
     public sealed partial class ConstructionApp
     {
         private readonly TenderBid[] _shownQuotes = new TenderBid[BuildCatalogue.RivalCount];
+        private readonly int[] _quoteShown = new int[BuildCatalogue.RivalCount];
         private int _quoteFor, _quotePick = -1;
 
         /// <summary>Opens the app on a ready project's quotes.</summary>
@@ -32,11 +34,31 @@ namespace RealLifeOverhaul.Construction
                 _quotePick = Math.Max(0, TenderRules.Winner(_shownQuotes, count));   // the builder a client would pick on price, time and standing
             }
             box.Note(ConstructionText.T("reallife_bld_quotes_note", "day", ConstructionText.Day(CommissionRules.StandUntil(ConstructionGame.Day))));
+            bool assign = ConstructionDirector.AssignKind(p);   // a contract won: only the firms of the player's build it
+            int shown = 0;
+            for (int i = 0; i < count; i++)
+            {
+                _quoteShown[shown] = i;
+                shown += assign && TenderRules.IsNoBid(_shownQuotes[i]) ? 0 : 1;
+            }
+            if (assign)
+            {
+                box.Note(ConstructionText.T("reallife_bld_quotes_contract_note"));
+            }
             for (int i = 0; i < count; i++)
             {
                 if (TenderRules.IsNoBid(_shownQuotes[i]))
                 {
-                    box.Line(ConstructionText.T("reallife_bld_quote_owned", "builder", RivalName(i)), CellTone.Plain);   // bought: it quotes no more
+                    if (!assign)
+                    {
+                        box.Line(ConstructionText.T("reallife_bld_quote_owned", "builder", RivalName(i)), CellTone.Plain);   // bought: it quotes no more
+                    }
+                    continue;
+                }
+                if (_director.IsFirm(i))
+                {
+                    box.Line(ConstructionText.T("reallife_bld_quote_firm", "builder", RivalName(i), "amount", ConstructionText.Money(CommissionRules.Price(_shownQuotes[i])), "days",
+                        ConstructionText.N(_shownQuotes[i].Days)), i == _quotePick ? CellTone.Green : CellTone.Plain);   // the player's own: at cost
                     continue;
                 }
                 box.Line(ConstructionText.T("reallife_bld_quote_line", "builder", RivalName(i), "amount", ConstructionText.Money(CommissionRules.Price(_shownQuotes[i])), "days",
@@ -47,8 +69,10 @@ namespace RealLifeOverhaul.Construction
                 BackButton(box);
                 return;
             }
-            box.Selector(count, _quotePick, i => ConstructionText.T("reallife_bld_sel_builder", "builder", RivalName(i)), i => { _quotePick = i; Refresh(); });
+            box.Selector(shown, Math.Max(0, Array.IndexOf(_quoteShown, _quotePick, 0, shown)), i => ConstructionText.T("reallife_bld_sel_builder", "builder", RivalName(_quoteShown[i])),
+                i => { _quotePick = _quoteShown[i]; Refresh(); });
             int r = _quotePick;
+            bool firm = _director.IsFirm(r) && !TenderRules.IsNoBid(_shownQuotes[r]);
             TenderBid bid = _shownQuotes[r];
             long price = CommissionRules.Price(bid);
             box.RowPair("reallife_bld_row_quote", ConstructionText.Money(price), "reallife_bld_row_quote_days", ConstructionText.N(bid.Days));
@@ -57,22 +81,42 @@ namespace RealLifeOverhaul.Construction
             box.RowPair("reallife_bld_row_deposit", ConstructionText.Money(CommissionRules.Deposit(price)), "reallife_bld_row_retention", ConstructionText.Money(CommissionRules.Retention(price)));
             box.Row("reallife_bld_row_stages", ConstructionText.T("reallife_bld_value_stages", "first", ConstructionText.Money(CommissionRules.StagePay(price, 0)), "second",
                 ConstructionText.Money(CommissionRules.StagePay(price, 1)), "third", ConstructionText.Money(CommissionRules.StagePay(price, 2))));
-            box.Row("reallife_bld_row_penalty", ConstructionText.T("reallife_bld_value_penalty", "amount", ConstructionText.Money(CommissionRules.Penalty(price, 1)), "most",
-                ConstructionText.Money(CommissionRules.Penalty(price, 1000))));
-            string block = _director.HireBlock(p);
+            if (firm)
+            {
+                box.Row("reallife_bld_row_penalty", ConstructionText.T("reallife_bld_value_penalty_none"));
+                box.Row("reallife_bld_row_firm_sites", ConstructionText.T("reallife_bld_value_firm_sites", "busy", ConstructionText.N(_director.FirmBusy(r)), "sites",
+                    ConstructionText.N(ConstructionDirector.FirmSites(r))));
+            }
+            else
+            {
+                box.Row("reallife_bld_row_penalty", ConstructionText.T("reallife_bld_value_penalty", "amount", ConstructionText.Money(CommissionRules.Penalty(price, 1)), "most",
+                    ConstructionText.Money(CommissionRules.Penalty(price, 1000))));
+            }
+            string block = _director.HireBlock(p) ?? (firm ? _director.ArmBlock(p, r) : null);
             if (block != null)
             {
                 box.Line(_director.BlockWords(p, block), CellTone.Yellow);
             }
-            if (block == null)
+            if (block == null && firm)
+            {
+                InfoBox.Button(box.ButtonRow(), InfoBox.Positive, "reallife_bld_button_give_firm", () =>
+                    Confirm("reallife_bld_confirm_give", "reallife_bld_confirm_give_body", new Dictionary<string, string>
+                    {
+                        { "name", RivalName(r) }, { "amount", ConstructionText.Money(CommissionRules.Deposit(price)) }, { "project", _director.ProjectName(p) }
+                    }, () => Hired(_director.HireBuilder(p, r, false)), false));
+            }
+            else if (block == null)
             {
                 InfoBox.Button(box.ButtonRow(), InfoBox.Positive, "reallife_bld_button_hire_this", () =>
                     Confirm("reallife_bld_confirm_hire", "reallife_bld_confirm_hire_body", RivalName(r), CommissionRules.Deposit(price), () => Hired(_director.HireBuilder(p, r, false)), false));
             }
             Transform picks = box.ButtonRow();
             int cheapest = CommissionRules.Cheapest(_shownQuotes, count), fastest = CommissionRules.Fastest(_shownQuotes, count);
-            InfoBox.Button(picks, InfoBox.Negative, "reallife_bld_button_cheapest", () => { _quotePick = cheapest; Refresh(); });
-            InfoBox.Button(picks, InfoBox.Negative, "reallife_bld_button_fastest", () => { _quotePick = fastest; Refresh(); });
+            if (!assign)
+            {
+                InfoBox.Button(picks, InfoBox.Negative, "reallife_bld_button_cheapest", () => { _quotePick = cheapest; Refresh(); });
+                InfoBox.Button(picks, InfoBox.Negative, "reallife_bld_button_fastest", () => { _quotePick = fastest; Refresh(); });
+            }
             InfoBox.Button(picks, InfoBox.Additional, "reallife_bld_button_site", () => { _page = 0; Refresh(); });
             Guide(box);
         }
@@ -80,7 +124,7 @@ namespace RealLifeOverhaul.Construction
         // The answer to a hire: the project's own page again once the builder is at work.
         private string Hired(string answer)
         {
-            if (answer == "reallife_bld_answer_hired_builder")
+            if (answer == "reallife_bld_answer_hired_builder" || answer == "reallife_bld_answer_given_firm")
             {
                 _page = 0;
             }
@@ -114,9 +158,10 @@ namespace RealLifeOverhaul.Construction
             int late = ConstructionGame.Day - p.DueDay;
             if (late > 0)
             {
-                box.Line(ConstructionText.T("reallife_bld_hire_late_now", "amount", ConstructionText.Money(CommissionRules.Penalty(p.ContractorPrice, late))), CellTone.Yellow);
+                box.Line(p.Arm ? ConstructionText.T("reallife_bld_hire_late_arm", "days", ConstructionText.N(late))
+                    : ConstructionText.T("reallife_bld_hire_late_now", "amount", ConstructionText.Money(CommissionRules.Penalty(p.ContractorPrice, late))), CellTone.Yellow);
             }
-            box.Note(ConstructionText.T("reallife_bld_hire_site_note"));
+            box.Note(ConstructionText.T(p.Arm ? "reallife_bld_hire_arm_note" : "reallife_bld_hire_site_note"));
             Transform buttons = box.ButtonRow();
             InfoBox.Button(buttons, InfoBox.Negative, "reallife_bld_button_money", () => { _page = 1; Refresh(); });
             InfoBox.Button(buttons, InfoBox.Additional, "reallife_bld_back", Back);

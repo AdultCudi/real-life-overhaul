@@ -74,8 +74,8 @@ namespace RealLifeOverhaul.Construction
                 case ProjectStage.Ready when ConstructionDirector.FinishOpen(p) && p.Finish == 0 && p.FinishBy > 0:
                     return ConstructionText.T("reallife_ui_cons_next_finish", "day", ConstructionText.Day(p.FinishBy));
                 case ProjectStage.Ready:
-                    return ConstructionText.T(Director.StartBlock(p) == null ? "reallife_bld_next_start" : ConstructionDirector.HireKind(p) && Director.HireBlock(p) == null
-                        ? "reallife_bld_next_hire" : "reallife_bld_next_prepare");
+                    return ConstructionText.T(Director.StartBlock(p) == null ? "reallife_bld_next_start" : Director.HireOn(p) && Director.HireBlock(p) == null
+                        ? ConstructionDirector.AssignKind(p) ? "reallife_bld_next_give" : "reallife_bld_next_hire" : "reallife_bld_next_prepare");
                 case ProjectStage.Building when p.Hired:
                     return ConstructionText.T("reallife_bld_next_builder");
                 case ProjectStage.Building:
@@ -123,7 +123,7 @@ namespace RealLifeOverhaul.Construction
                 WriteVacant(box, state, p);   // ConstructionApp.Redevelop.cs: the notice, the permission, who does the works
                 return;
             }
-            if (_page == 3 && p.Stage == ProjectStage.Ready && ConstructionDirector.HireKind(p))
+            if (_page == 3 && p.Stage == ProjectStage.Ready && Director.HireOn(p))
             {
                 WriteQuotes(box, p);   // ConstructionApp.Hire.cs
                 return;
@@ -400,7 +400,7 @@ namespace RealLifeOverhaul.Construction
                 box.Row("reallife_bld_row_contract", ConstructionText.Money(p.ClientValue));
             }
             bool company = state.Firm.Founded > 0;
-            bool hire = ConstructionDirector.HireKind(p);
+            bool hire = Director.HireOn(p), give = ConstructionDirector.AssignKind(p);
             if (company)
             {
                 box.Row("reallife_bld_row_crews", state.CrewsOn(p.Id).ToString());
@@ -428,12 +428,12 @@ namespace RealLifeOverhaul.Construction
             if (hire)
             {
                 // build it yourself, or put it out to the city's builders
-                box.Note(ConstructionText.T(company ? "reallife_bld_hire_or_build_note" : "reallife_bld_hire_ready_note"));
+                box.Note(ConstructionText.T(give ? "reallife_bld_give_or_build_note" : company ? "reallife_bld_hire_or_build_note" : "reallife_bld_hire_ready_note"));
             }
             if (hire)
             {
                 // a row of its own: the client's way, company or not
-                KitBox.Button(box.ButtonRow(), KitBox.Positive, "reallife_bld_button_hire_builder", () => { _page = 3; Refresh(); });
+                KitBox.Button(box.ButtonRow(), KitBox.Positive, give ? "reallife_bld_button_give_builder" : "reallife_bld_button_hire_builder", () => { _page = 3; Refresh(); });
             }
             KitRow buttons = box.ButtonRow();
             if (block == null)

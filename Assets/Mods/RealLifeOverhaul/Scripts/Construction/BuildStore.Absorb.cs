@@ -29,6 +29,30 @@ namespace RealLifeOverhaul.Construction
             }
         }
 
+        private static bool TalksHaveNew(BuildState s) => s.NextAbsorbDay > 0 || s.AbsorbDeals > 0 || s.Talking;
+
+        // "g": the next day a deal is looked at, the deals struck, and the talks under way (the builder that would buy, the builder it would buy, the day the deal closes; -1 for none).
+        private static void WriteTalks(StringBuilder t, BuildState s, ref bool first)
+        {
+            if (!TalksHaveNew(s))
+            {
+                return;
+            }
+            t.Append(first ? string.Empty : ";").Append("g|");
+            first = false;
+            Join(t, s.NextAbsorbDay, s.AbsorbDeals, s.Talking ? s.TalkBuyer : -1, s.Talking ? s.TalkTarget : -1, s.Talking ? s.TalkCloses : 0);
+        }
+
+        private static void ReadTalks(Fields r, BuildState s)
+        {
+            int next = r.I(0), deals = r.I(0), buyer = r.I(-1), target = r.I(-1), closes = r.I(0);
+            s.NextAbsorbDay = Math.Max(0, next);
+            s.AbsorbDeals = Math.Max(0, Math.Min(AbsorbRules.NpcMost, deals));
+            s.TalkBuyer = buyer;
+            s.TalkTarget = target;
+            s.TalkCloses = closes;   // BuildState.MendOwners drops talks that name nobody, a builder twice or a builder that is owned
+        }
+
         private static void ReadOwner(Fields r, BuildState s)
         {
             int at = r.I(-1), owner = r.I(0), day = r.I(0);

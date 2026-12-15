@@ -45,7 +45,8 @@ namespace RealLifeOverhaul.Construction
             {
                 "floors", floors.ToString(CultureInfo.InvariantCulture), "have", FloorsLicensed.ToString(CultureInfo.InvariantCulture),
                 "builds", LevelRules.BuildsFrom[level].ToString(CultureInfo.InvariantCulture), "done", f.Finished.ToString(CultureInfo.InvariantCulture),
-                "standing", LevelRules.StandingFrom[level].ToString(CultureInfo.InvariantCulture), "rep", f.Reputation.ToString(CultureInfo.InvariantCulture)
+                "standing", LevelRules.StandingFrom[level].ToString(CultureInfo.InvariantCulture), "rep", f.Reputation.ToString(CultureInfo.InvariantCulture),
+                "firm", FirmFor(floors) >= 0 ? BuilderName(FirmFor(floors)) : string.Empty
             };
         }
 
@@ -96,6 +97,7 @@ namespace RealLifeOverhaul.Construction
             FinishDay(day);
             VarianceDayPass(day);
             AuctionDay(day);
+            AbsorbDay(day);      // the city's builders buying each other: the talks and the deals (ConstructionDirector.AbsorbNpc.cs)
             FirmsKeepDay(day);   // a firm of the player's costs its keep each seventh day (ConstructionDirector.Absorb.cs)
         }
 

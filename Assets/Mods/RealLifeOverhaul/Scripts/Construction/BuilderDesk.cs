@@ -178,6 +178,10 @@ namespace RealLifeOverhaul.Construction
                 "reputation", ConstructionText.N(rival.Reputation), "crews", ConstructionText.N(BuildCatalogue.RivalCrews[r]), "won", ConstructionText.N(rival.Won),
                 "built", ConstructionText.N(rival.Built), "yours", ConstructionText.N(d.HiredBy(r)));
             bool independent = d.Owner(r) == AbsorbRules.Free;
+            if (d.IsFirm(r))
+            {
+                text = PlanningCall.Join(text, ArmAbout(d, r));
+            }
             if (independent && ConstructionDirector.AbsorbOn())
             {
                 return Page(text, "reallife_bld_desk_ask_buy", Offer, "reallife_bld_desk_open_app", () => App(ConstructionDirector.TabRivals, r + 1));   // the quote is the welcome page's
@@ -267,7 +271,64 @@ namespace RealLifeOverhaul.Construction
             }
             string text = ConstructionText.Fill("reallife_bld_desk_firm_hello", "builder", Builder(r), "crews", ConstructionText.N(BuildCatalogue.RivalCrews[r]), "floors",
                 ConstructionText.N(LevelRules.FloorsOf(d.RivalLevel(r))), "keep", ConstructionText.Money(AbsorbRules.KeepDay(BuildCatalogue.RivalCrews[r], ConstructionGame.Prices)));
-            return Page(text, "reallife_bld_desk_open_app", () => App(ConstructionDirector.TabRivals, r + 1), "reallife_bld_desk_ask_about", About);
+            if (FrontDeskRules.ArmReady(d.State.Projects, out int project) && d.HireBlock(d.State.Project(project)) == null)
+            {
+                return Page(PlanningCall.Join(text, ConstructionText.T("reallife_bld_desk_arm_ready", "project", d.ProjectName(d.State.Project(project)))),
+                    "reallife_bld_desk_ask_give", () => ArmQuote(project), "reallife_bld_desk_ask_about", About);
+            }
+            return Page(PlanningCall.Join(text, ConstructionText.T("reallife_bld_desk_arm_none")), "reallife_bld_desk_open_app", () => App(ConstructionDirector.TabRivals, r + 1),
+                "reallife_bld_desk_ask_about", About);
+        }
+
+        // ------------------------------------------------------------------ a firm of the player's
+
+        // The firm's price for a project at cost, its days and the deposit, as the app's quotes page has it; the button signs through the game's question box.
+        private static DialogEntry ArmQuote(int project)
+        {
+            ConstructionDirector d = Director;
+            ProjectFile p = d != null ? d.State.Project(project) : null;
+            if (p == null || !d.HireOn(p))
+            {
+                return d == null ? Closing(ConstructionText.T("reallife_bld_desk_closed")) : Hello();
+            }
+            int r = Rival;
+            if (!d.DeskQuote(p, r, out TenderBid bid) || TenderRules.IsNoBid(bid))
+            {
+                return Closing(ConstructionText.T("reallife_bld_desk_closed"));
+            }
+            long price = CommissionRules.Price(bid);
+            string text = ConstructionText.Fill("reallife_bld_desk_arm_quote", "project", d.ProjectName(p), "amount", ConstructionText.Money(price), "days", ConstructionText.N(bid.Days),
+                "deposit", ConstructionText.Money(CommissionRules.Deposit(price)), "builder", Builder(r));
+            string block = d.HireBlock(p) ?? d.ArmBlock(p, r);
+            if (block != null)
+            {
+                return Page(PlanningCall.Join(text, d.BlockWords(p, block)), null, null, "reallife_bld_desk_open_app", () => Quotes(project));
+            }
+            return Page(text, "reallife_bld_desk_arm_give", () => ArmSign(project, r), "reallife_bld_desk_open_app", () => Quotes(project))
+                .Pays(DialogButton.Confirm, "reallife_ui_dialog_cost_deposit_sign", "amount", ConstructionText.Money(CommissionRules.Deposit(price)));
+        }
+
+        // The project given to the firm as the app's Give it to this firm gives it: the dialogue closed, the game's question box, then the hire at cost.
+        private static DialogEntry ArmSign(int project, int rival)
+        {
+            ConstructionDirector d = Director;
+            ProjectFile p = d != null ? d.State.Project(project) : null;
+            if (p == null || !d.DeskQuote(p, rival, out TenderBid bid) || TenderRules.IsNoBid(bid))
+            {
+                return Closing(ConstructionText.T("reallife_bld_desk_closed"));
+            }
+            long deposit = CommissionRules.Deposit(CommissionRules.Price(bid));
+            DialogController.current?.FinishDialog();
+            var body = new Dictionary<string, string> { { "name", Builder(rival) }, { "amount", ConstructionText.Money(deposit) }, { "project", d.ProjectName(p) } };
+            GameConfirm.Show("reallife_bld_confirm_give".Localize(), "reallife_bld_confirm_give_body".Localize(body), () => Hired(project, rival), null, null, null, true, false);
+            return null;
+        }
+
+        // What a firm says of itself: its crews, the sites it runs and has going, its keep.
+        private static string ArmAbout(ConstructionDirector d, int r)
+        {
+            return ConstructionText.T("reallife_bld_desk_arm_about", "sites", ConstructionText.N(ConstructionDirector.FirmSites(r)), "busy", ConstructionText.N(d.FirmBusy(r)),
+                "keep", ConstructionText.Money(AbsorbRules.KeepDay(BuildCatalogue.RivalCrews[r], ConstructionGame.Prices)));
         }
 
         private static DialogEntry Quotes(int project)
@@ -371,7 +432,9 @@ namespace RealLifeOverhaul.Construction
                     "yours", ConstructionText.N(d.HiredBy(rival)));
                 ProjectFile p = d.State.Project(project);
                 quoted = step == DeskStep.Ready && p != null && d.Owner(rival) == AbsorbRules.Free && d.DeskQuote(p, rival, out _);
-                return PlanningCall.Join(hello, need, about, d.Owner(rival) == AbsorbRules.Free ? OfferWords(d, rival) : null);
+                return PlanningCall.Join(hello, need, about, d.Owner(rival) == AbsorbRules.Free ? OfferWords(d, rival) : null, d.IsFirm(rival) ? ArmAbout(d, rival) : null,
+                    ConstructionText.T("reallife_bld_desk_arm_none"),
+                    ConstructionText.Fill("reallife_bld_desk_arm_quote", "project", "x", "amount", "1", "days", "1", "deposit", "1", "builder", Builder(rival)));
             }
             finally
             {

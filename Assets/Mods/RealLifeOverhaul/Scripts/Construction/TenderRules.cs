@@ -62,14 +62,15 @@ namespace RealLifeOverhaul.Construction
 
         /// <summary>
         /// A rival's bid: the value with their margin, more when busy (sites going), less on their speciality, and their own
-        /// luck of a few per cent; their days a little either way of the usual.
+        /// luck of a few per cent; their days a little either way of the usual. A builder that has bought another is known for that one's work too
+        /// (<paramref name="also"/>): the work it needs is its speciality as well. With none (the default) every bid is the one it always was.
         /// </summary>
-        public static TenderBid RivalBid(int seed, int tender, int rival, long value, int days, Speciality need, int busy)
+        public static TenderBid RivalBid(int seed, int tender, int rival, long value, int days, Speciality need, int busy, Speciality also = Speciality.None)
         {
             int r = BuildCatalogue.Clamp(rival, 0, BuildCatalogue.RivalCount - 1);
             BuildRandom random = BuildRandom.Of(seed, tender, 83 + r);
             long permille = 920 + BuildCatalogue.RivalMarginPermille[r] + Math.Min(4, Math.Max(0, busy)) * 15 + random.Range(-30, 31);
-            bool special = BuildCatalogue.RivalSpeciality[r] == need;
+            bool special = BuildCatalogue.RivalSpeciality[r] == need || (also != Speciality.None && also == need);
             permille = permille * (special ? 960 : 1030) / 1000;
             int d = Math.Max(1, days * random.Range(900, 1151) / 1000);
             long price = value * permille / 1000L;

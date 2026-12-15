@@ -60,6 +60,18 @@ namespace RealLifeOverhaul.Construction
             return free;
         }
 
+        /// <summary>How many builders a builder owns (the ones bought by it, in a game that reads ownership: the option on, no session).</summary>
+        internal int OwnedByBuilder(int buyer)
+        {
+            return _state != null && AbsorbOn() && buyer >= 0 && buyer < BuildCatalogue.RivalCount ? _state.OwnedBy(buyer) : 0;
+        }
+
+        /// <summary>The second speciality a builder has from the one it bought, None for none (and with the option off or in a session).</summary>
+        internal Speciality Also(int buyer)
+        {
+            return _state != null && AbsorbOn() && buyer >= 0 && buyer < BuildCatalogue.RivalCount ? _state.AlsoOf(buyer) : Speciality.None;
+        }
+
         /// <summary>The builders that put in no bid (a bit for each): those owned by anyone. Nought when none is.</summary>
         internal int OutMask()
         {

@@ -1405,8 +1405,8 @@ namespace RealLifeOverhaul
                         BuildStory s = Stories[i];
                         into.Add(new NewsItem
                         {
-                            Key = s.Key, Data = new Dictionary<string, string>(2) { { "name", s.Name ?? string.Empty }, { "count",
-                                s.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) } }
+                            Key = s.Key, Data = new Dictionary<string, string>(3) { { "name", s.Name ?? string.Empty }, { "count",
+                                s.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) }, { "other", s.Other ?? string.Empty } }
                         });
                     }
                     Stories.Clear();
