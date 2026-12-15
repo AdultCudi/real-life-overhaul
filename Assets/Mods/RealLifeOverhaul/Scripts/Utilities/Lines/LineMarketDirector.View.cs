@@ -32,6 +32,7 @@ namespace RealLifeOverhaul.Utilities
             {
                 return;
             }
+            int heldFrom = 0;
             int today = LineMarketGame.Today, level = LineMarketGame.Level;
             for (int i = 0; i < _file.Tenders.Count; i++)
             {
@@ -49,6 +50,8 @@ namespace RealLifeOverhaul.Utilities
                 row.Tone = t.Bid != null ? LineTone.Green : CompanyHere(t.District, today) ? LineTone.Yellow : LineTone.Plain;
                 into.Add(row);
             }
+            SortByDay(into, 0, into.Count);
+            heldFrom = into.Count;
             for (int i = 0; i < _file.Lines.Count; i++)
             {
                 LineHeld l = _file.Lines[i];
@@ -66,6 +69,7 @@ namespace RealLifeOverhaul.Utilities
                 row.Tone = l.Ended ? LineTone.Plain : today < l.LiveDay ? LineTone.Yellow : LineTone.Green;
                 into.Add(row);
             }
+            SortByDay(into, heldFrom, into.Count);
             int shown = 0;
             for (int i = _file.Tenders.Count - 1; i >= 0 && shown < LineMarketCatalogue.ResultsShown; i--)
             {
@@ -82,6 +86,22 @@ namespace RealLifeOverhaul.Utilities
                 row.Tone = t.Bid != null ? LineTone.Red : LineTone.Plain;
                 into.Add(row);
                 shown++;
+            }
+        }
+
+        // A stable insertion sort of a block of rows by their day, the nearest first (a block is a dozen rows at most).
+        private static void SortByDay(List<LineRowView> rows, int from, int to)
+        {
+            for (int i = from + 1; i < to; i++)
+            {
+                LineRowView r = rows[i];
+                int j = i - 1;
+                while (j >= from && rows[j].WhenDay > r.WhenDay)
+                {
+                    rows[j + 1] = rows[j];
+                    j--;
+                }
+                rows[j + 1] = r;
             }
         }
 
@@ -223,6 +243,16 @@ namespace RealLifeOverhaul.Utilities
                 box.Add(LineMarketText.StanceName(stance), UtilitiesText.T("reallife_net_lines_stance_value", "price", LineMarketText.Price(t.Step, share, level), "kept",
                     UtilitiesText.Money((float)kept),
                     "odds", LineMarketText.Whole(LineMarketRules.Odds(t, share, days, uptime, trust) / 10)));
+            }
+            if (t.Holder == LineMarketCatalogue.Company)
+            {
+                return;   // a renewal is already installed: no fee and no crews
+            }
+            for (int crew = 0; crew < 3; crew++)
+            {
+                box.Add(LineMarketText.CrewName(crew), UtilitiesText.T("reallife_net_lines_crew_value", "days", LineMarketText.Whole(LineMarketRules.CompanyDays(t.Step, crew)),
+                    "fee", UtilitiesText.Money(LineMarketRules.FeeMoney(t.Step, level, LineMarketRules.CompanyFeeShare(crew))),
+                    "cost", UtilitiesText.Money(LineMarketRules.InstallCostMoney(t.Step, level))));
             }
         }
 

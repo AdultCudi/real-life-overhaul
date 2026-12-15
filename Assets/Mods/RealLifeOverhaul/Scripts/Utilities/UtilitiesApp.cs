@@ -55,7 +55,7 @@ namespace RealLifeOverhaul.Utilities
 
         private static readonly string[] LineKinds = { "reallife_net_lines_kind_tender", "reallife_net_lines_kind_held", "reallife_net_lines_kind_result" };
 
-        /// <summary>0 buyer, 1 district, 2 size, 3 price a month, 4 closes or ends, 5 state. Opens by when it closes or ends, the nearest first.</summary>
+        /// <summary>0 buyer, 1 district, 2 size, 3 price a month, 4 closes or ends, 5 state. Opens as the rows are written: tenders by closing day, lines held, then results.</summary>
         public static readonly TableSpec Lines = new TableSpec("Utilities", "Lines")
             .Column("reallife_net_lines_col_buyer", 380f, TableSort.Text, flexible: true)
             .Column("reallife_net_lines_col_district", 330f, TableSort.Text)
@@ -64,7 +64,6 @@ namespace RealLifeOverhaul.Utilities
             .Column("reallife_net_lines_col_when", 200f, TableSort.Date)
             .Column("reallife_net_lines_col_state", 330f, TableSort.Text, right: true)
             .Filter("reallife_net_lines_kind_all", LineKinds)
-            .Order(4, true)
             .Empty("reallife_net_lines_empty");
     }
 

@@ -184,7 +184,7 @@ namespace RealLifeOverhaul.Utilities
             }
             _file.Tenders.Add(t);
             bool could = CompanyHere(t.District, openDay);
-            if (could)
+            if (could && t.CloseDay > today)   // a tender a long absence carried past its closing is settled this same morning: nobody is told of one they could never bid on
             {
                 t.Told = true;
                 string key = t.Holder == LineMarketCatalogue.Company ? "reallife_net_toast_tender_renewal" : "reallife_net_toast_tender_open";
@@ -312,9 +312,32 @@ namespace RealLifeOverhaul.Utilities
             }
         }
 
+        // A renewal the company won goes live on the day the old line ends, so the line goes on without a gap: that ending is not announced as a loss.
+        private bool Renewed(LineHeld l)
+        {
+            for (int i = 0; i < _file.Lines.Count; i++)
+            {
+                LineHeld m = _file.Lines[i];
+                if (m != l && m.Renewal && !m.Ended && m.Hall == l.Hall && m.District == l.District && m.LiveDay <= l.EndDay && m.EndDay > l.EndDay)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private void EndLine(LineHeld l)
         {
             l.Ended = true;
+            if (Renewed(l))
+            {
+                if (Meta.Dev.Verbose)
+                {
+                    Logger?.Info("Line market check (line ended): " + LineMarketText.Buyer(l.Hall) + "'s line ended on day " + l.EndDay + " and its renewal carries on, no notice: PASS");
+                }
+                _owner.Changed();
+                return;
+            }
             LineMarketGame.Tell(NotificationType.Info, UtilitiesText.T("reallife_net_toast_tender_ended", "buyer", LineMarketText.Buyer(l.Hall), "speed", LineMarketText.Size(l.Step),
                 "taken", UtilitiesText.Money((float)l.Taken)), 14f);
             if (Meta.Dev.Verbose)
@@ -395,7 +418,20 @@ namespace RealLifeOverhaul.Utilities
             {
                 return "reallife_util_line_why_closed";
             }
-            return NextToBid() == null ? "reallife_util_line_why_none" : null;
+            if (NextToBid() != null)
+            {
+                return null;
+            }
+            int today = LineMarketGame.Today;
+            for (int i = 0; i < _file.Tenders.Count; i++)
+            {
+                LineTender t = _file.Tenders[i];
+                if (t.OpenOn(today) && t.Bid != null && CompanyHere(t.District, today))
+                {
+                    return "reallife_util_line_why_bid_in";   // a tender is open and the company has bid on it: not "none is open"
+                }
+            }
+            return "reallife_util_line_why_none";
         }
 
         /// <summary>What the desk's panel names the session after: the next tender's buyer, size, district and going price; empty with none.</summary>

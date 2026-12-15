@@ -497,7 +497,7 @@ namespace RealLifeOverhaul.Ui
             {
                 return;
             }
-            _view.Tab = (_view.Tab + step + 3) % 3;
+            _view.Tab = (_view.Tab + step + 4) % 4;
             if (_view.Picking)
             {
                 EndPicking();
@@ -521,6 +521,13 @@ namespace RealLifeOverhaul.Ui
             else if (_view.Tab == 1)
             {
                 done = action == UiAction.Alt && Connection(0);
+            }
+            else if (_view.Tab == 3)
+            {
+                // the Lines tab: Alt is its Go to the desk button, offered only for a row that can go
+                UtilityLineFact[] rows = _facts.Lines.Rows;
+                done = action == UiAction.Alt && _view.Line >= 0 && _view.Line < rows.Length && rows[_view.Line].CanGo
+                    && _source != null && _source.Do(UtilitiesAct.GoToDesk, 0, 0, 0, 0);
             }
             else
             {

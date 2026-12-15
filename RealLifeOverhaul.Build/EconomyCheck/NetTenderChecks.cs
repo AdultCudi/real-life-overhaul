@@ -660,6 +660,27 @@ internal static partial class Program
         Check(rules.Contains("InternetRules.Draw(") && !rules.Contains("string.GetHashCode") && director.Contains("State.Seed") && !director.Contains("UnityEngine.Random") && !director.Contains("GoingPublic")
               && !director.Contains("SaveGameManager"),
             "net tenders: every draw is the internet's seeded one on the save's seed, nothing is read of another player and nothing is sent: the market is the player's own save's");
+        // the reviewer's mends: the kit's keys reach the Lines tab, a tender nobody could bid on is not announced, a renewal's old line ends quietly, the desk says a bid is in, the old table opens in the
+        // order written, and the desk's choices show their money
+        string act = MemberText(kitScreen, "public bool Act(UiAction action)"), tab = MemberText(kitScreen, "public void Tab(int step)");
+        Func<string, bool> keyed = t => t.Contains("_view.Tab == 3") && t.Contains("rows[_view.Line].CanGo") && t.Contains("UtilitiesAct.GoToDesk");
+        Check(keyed(act) && !keyed(act.Replace("_view.Tab == 3", "_view.Tab == 9")) && tab.Contains("+ 4) % 4") && !tab.Contains("% 3"),
+            "net tenders: on the kit the Alt key runs the Lines tab's Go to the desk (and nothing hidden), and Tab cycles all four tabs");
+        string openTender = MemberText(director, "private LineTender OpenTender(");
+        Func<string, bool> quiet2 = t => t.Contains("could && t.CloseDay > today") && t.IndexOf("t.Told = true", StringComparison.Ordinal) > t.IndexOf("could && t.CloseDay > today", StringComparison.Ordinal);
+        Check(quiet2(openTender) && !quiet2(openTender.Replace("could && t.CloseDay > today", "could")), "net tenders: a tender a long absence carried past its closing is not announced");
+        string endLine = MemberText(director, "private void EndLine(");
+        string renewed = MemberText(director, "private bool Renewed(");
+        Func<string, bool> carries = t => t.IndexOf("Renewed(l)", StringComparison.Ordinal) > 0 && t.IndexOf("return;", StringComparison.Ordinal) < t.IndexOf("reallife_net_toast_tender_ended", StringComparison.Ordinal);
+        Check(carries(endLine) && !carries(endLine.Replace("Renewed(l)", "false")) && renewed.Contains("m.Renewal") && renewed.Contains("m.EndDay > l.EndDay") && renewed.Contains("m.LiveDay <= l.EndDay"),
+            "net tenders: the line a renewal replaces ends without a notice, because the new line goes on from that day");
+        Check(blocked.Contains("reallife_util_line_why_bid_in") && blocked.IndexOf("NextToBid() != null", StringComparison.Ordinal) > 0 && blocked.Contains("t.Bid != null"),
+            "net tenders: the desk says a bid is in when the only open tenders have been bid on, not that none is open");
+        Check(!oldApp.Contains(".Order(4, true)") && oldApp.Contains("TableSpec Lines") && view.Contains("SortByDay(into, 0, into.Count)") && view.Contains("SortByDay(into, heldFrom, into.Count)"),
+            "net tenders: the old Lines table opens as written, tenders first by closing day, then lines held, then the results");
+        string costLines = MemberText(view, "private void CostLines(");
+        Check(costLines.Contains("reallife_net_lines_crew_value") && costLines.Contains("LineMarketRules.FeeMoney(t.Step, level, LineMarketRules.CompanyFeeShare(crew))") && costLines.Contains("LineMarketRules.InstallCostMoney(t.Step, level)")
+              && costLines.Contains("LineMarketRules.CompanyDays(t.Step, crew)"), "net tenders: the box for a tender shows each crew's days, the fee it bills and the installation it costs, in money");
         // a made-up wrong case: the same source checks must fail
         Check(!rules.Replace("InternetRules.Draw(", "Draw(").Contains("InternetRules.Draw(") && !links.Replace("OwnDesk = true", string.Empty).Contains("OwnDesk = true") && !morning.Replace("DropOpen(today)", string.Empty).Contains("DropOpen(today)"),
             "net tenders: the source checks fail on a made-up wrong case (a rule with no seeded draw, a session with no own desk, a morning that never drops a tender)");

@@ -41550,7 +41550,7 @@
   "reallife_net_lines_kind_tender": "Tenders open",
   "reallife_net_lines_kind_held": "Lines held",
   "reallife_net_lines_kind_result": "Results",
-  "reallife_net_lines_empty": "No line tenders yet. A cloud firm puts one out every few weeks, and they show here.",
+  "reallife_net_lines_empty": "No line tenders yet. They show here once a cloud firm puts one out, if Competing line providers is on.",
   "reallife_net_lines_empty_title": "No line tenders yet",
   "reallife_net_lines_buyer_unknown": "A cloud firm",
   "reallife_net_lines_carriers": "The carriers",
@@ -41631,5 +41631,7 @@
   "reallife_util_test_tender_off": "Switch on Competing line providers in the options first.",
   "reallife_util_test_tender_close": "Line tenders: close every open tender now",
   "reallife_util_test_tender_close_done": "{count} tender(s) closed. {winners}.",
-  "reallife_util_test_tender_close_none": "No line tender is open."
+  "reallife_util_test_tender_close_none": "No line tender is open.",
+  "reallife_util_line_why_bid_in": "Your bid is in on every tender your company can bid on. The buyers choose when they close.",
+  "reallife_net_lines_crew_value": "{days} days, a fee of {fee}, the crews cost {cost}"
 }
