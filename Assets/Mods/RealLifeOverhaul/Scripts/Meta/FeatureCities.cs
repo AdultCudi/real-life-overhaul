@@ -106,6 +106,7 @@ namespace RealLifeOverhaul.Meta
             new Line("licences", CityScope.AnyCity, "the driving school picked at each load"),
             new Line("planner", CityScope.AnyCity, "the Planner app"),
             new Line("navigation", CityScope.NewYork, "the minimap's base measured from New York and kept on file"),
+            new Line("real_names", CityScope.AnyCity, "the mod's own company names, told from the player's file: it stands on no city's data and stands down nowhere"),
             new Line("civic", CityScope.NewYork, "wards of New York's districts and City Utilities' building"),
             new Line("utilities", CityScope.NewYork, "broadband and internet by New York's districts, the Utilities office"),
             new Line("family", CityScope.AnyCity, "the player's family"),

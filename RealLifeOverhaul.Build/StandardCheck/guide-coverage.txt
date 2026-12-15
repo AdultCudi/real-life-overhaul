@@ -69,6 +69,7 @@ leisure	reallife_guide_leisure	leisure
 licences	reallife_guide_licences	driving licences
 meta	reallife_guide_start	the Guide, presets and options
 navigation	reallife_guide_nav	the minimap and GPS
+real-names	reallife_guide_real_names,reallife_guide_real_names_about	the option that tells the mod's company names from the player's own file
 networking	reallife_guide_networking	networking
 new-buildings	reallife_guide_tech_sites	the mod's own buildings (the page for the tech buildings; the rest is internal)
 new-ground	reallife_guide_newground_about	new ground

@@ -13,6 +13,7 @@ The mod's part about itself: the feature registry, the in-game **Guide** app and
 
 - It names no feature outside `FeatureList.cs` and its parts: everything else reads the registry, so a feature that registers appears in the Guide, the presets, the options page and the save tools. How to register one is in [Adding a feature](../contributing/adding-things.md#adding-a-feature-with-its-guide-page-and-presets).
 - `Meta.Dev` is the **Developer diagnostics** switch every logger in the mod goes through; see [Logs and debugging](../reference/logs-and-debugging.md).
+- The option "Real company names" is its own feature in the registry (`real_names`, in `FeatureList.Life.cs`); how it works is in [Real company names](real-names.md).
 
 `Scripts/Meta` is the mod's part about itself.
 It names no feature outside `FeatureList.cs` and its parts: everything else reads the registry they fill, so a feature that registers appears in all of it.

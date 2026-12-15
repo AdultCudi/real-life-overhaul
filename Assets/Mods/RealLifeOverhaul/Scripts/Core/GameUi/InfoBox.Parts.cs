@@ -101,7 +101,7 @@ namespace RealLifeOverhaul.GameUi
             GameObject header = Add(_headerT, Head());
             header.transform.Find("Accent").GetComponent<Image>().color = _accent;   // by name: a text grows children of its own when it draws
             var title = header.transform.Find("Title").GetComponent<TMP_Text>();
-            title.text = words ?? string.Empty;
+            title.text = RealNamesBook.Text(words ?? string.Empty);   // the names a player's names file changes are told as it gives them (every text of the box)
             if (_pageKey == null)
             {
                 _pageKey = title.text;   // the same title is the same page written again: its scroll is kept
@@ -149,7 +149,7 @@ namespace RealLifeOverhaul.GameUi
             chip.GetComponent<Image>().color = new Color(paint.r, paint.g, paint.b, 0.16f);
             var text = chip.transform.Find("Text").GetComponent<TMP_Text>();
             text.color = tone == CellTone.Plain ? _accent : Ink(tone);
-            text.text = words;
+            text.text = RealNamesBook.Text(words);
             if (!_chipsBelow)
             {
                 _chipsWidth += text.preferredWidth + 36f + (_chipsWidth > 0f ? 10f : 0f);   // the word, the pill's padding, the gap
@@ -246,8 +246,8 @@ namespace RealLifeOverhaul.GameUi
             var figure = row.GetChild(1).GetComponent<TMP_Text>();
             bool named = label.Length > 0;
             name.gameObject.SetActive(named);   // no label, no gap before the value
-            name.text = label;
-            figure.text = value;
+            name.text = RealNamesBook.Text(label);
+            figure.text = RealNamesBook.Text(value);
             figure.color = Ink(tone);
             labelWidth = named ? name.preferredWidth + LeftPaneRules.Slack : 0f;
             valueWidth = value.Length > 0 ? figure.preferredWidth + LeftPaneRules.Slack : 0f;
@@ -314,7 +314,7 @@ namespace RealLifeOverhaul.GameUi
             note.gameObject.SetActive(asks);
             if (asks)
             {
-                note.text = detail;
+                note.text = RealNamesBook.Text(detail);
             }
             entry.GetComponent<Image>().color = current ? new Color(_accent.r, _accent.g, _accent.b, 0.12f) : Color.clear;
             entry.transform.GetChild(2).gameObject.SetActive(current);
@@ -352,7 +352,7 @@ namespace RealLifeOverhaul.GameUi
             using var own = Timed();
             GameObject check = Add(_checkT);
             var text = check.transform.Find("Text").GetComponent<TMP_Text>();
-            text.text = words ?? string.Empty;
+            text.text = RealNamesBook.Text(words ?? string.Empty);
             var mark = check.transform.Find("Mark").GetComponent<Image>();
             _headerText = null;
             if (met && _tick != null)
@@ -415,7 +415,7 @@ namespace RealLifeOverhaul.GameUi
             }
             GameObject made = Add(template, parent);
             var text = made.GetComponent<TMP_Text>();
-            text.text = words ?? string.Empty;
+            text.text = RealNamesBook.Text(words ?? string.Empty);
             return text;
         }
     }

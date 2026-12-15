@@ -686,6 +686,17 @@ namespace RealLifeOverhaul.Meta
                 .Fact("nav_view", () => Nav.NavView.BaseMetres.ToString("F0", CultureInfo.InvariantCulture))
                 .Cleanup(() => Nav.NavDirector.Instance?.StopAll());
 
+            // The names are told on screen only: nothing of them is in the save or on the network, so there is nothing to clean up or reset.
+            Features.Add("real_names", "reallife_meta_title_real_names")
+                .About("reallife_guide_real_names_about").Help("reallife_guide_real_names")
+                .Owns(Settings.RealNamesId)
+                .Rows("reallife_real_names_file", "reallife_real_names_reload")   // the player's own file: not a test
+                .Fact("real_names_file_kb", () => Guide.Number(RealNamesGame.MostKilobytes))
+                .Fact("real_names_lines", () => Guide.Number(RealNamesRules.MostLines))
+                .Fact("real_names_longest", () => Guide.Number(RealNamesRules.MostName))
+                .Fact("real_names_ticker", () => Guide.Number(RealNamesRules.MostTicker))
+                .Test("reallife_real_names_test_say", RealNamesGame.TestSwap);
+
             // Its state is its director's, which puts its policies back itself when switched off or unloaded.
             Features.Add("civic", "reallife_meta_title_civic")
                 .Cleanup(() => CivicDirector.Instance?.StopAll())

@@ -148,6 +148,10 @@ namespace RealLifeOverhaul
                     v => Settings.MapPlacesShown = v)
                 .AddToggle(Settings.SpecialNamesId, "reallife_special_names", Settings.SpecialNames,
                     v => { Settings.SpecialNames = v; SpecialNames.Changed(); })
+                .AddToggle(Settings.RealNamesId, "reallife_real_names_enabled", Settings.RealNames,
+                    v => { Settings.RealNames = v; RealNamesGame.OptionChanged(v); })
+                .AddButton("reallife_real_names_file", RealNamesGame.OpenFolder)
+                .AddButton("reallife_real_names_reload", RealNamesGame.Reload)
                 .AddSplitter()
                 .AddHeader("reallife_visuals_header")
                 .AddToggle(Settings.VisualsEnabledId, "reallife_visuals_enabled", Settings.VisualsEnabled,

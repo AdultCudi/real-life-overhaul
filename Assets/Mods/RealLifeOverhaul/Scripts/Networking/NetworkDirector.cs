@@ -397,7 +397,8 @@ namespace RealLifeOverhaul.Networking
             {
                 return string.Empty;
             }
-            return c.Org.StartsWith("reallife_", System.StringComparison.Ordinal) ? NetworkGame.T(c.Org) : c.Org;
+            // the contact keeps the mod's name: the words say the player's file's
+            return c.Org.StartsWith("reallife_", System.StringComparison.Ordinal) ? NetworkGame.T(c.Org) : RealNamesBook.Shown(c.Org);
         }
 
         // With Developer diagnostics on, or for a test button, one line an event: what happened against what was wanted, then PASS or FAIL.

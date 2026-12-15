@@ -13,6 +13,7 @@
         public const string CameraFollowId = "camera_follow";
         public const string MapPlacesShownId = "map_places_shown";
         public const string SpecialNamesId = "special_names";
+        public const string RealNamesId = "real_names";
         public const string DistrictViewId = "district_view";
         public const string CityFaultsId = "city_faults";
         public const string CityFaultsCountId = "city_faults_count";
@@ -500,6 +501,7 @@
         public static bool PhoneCameraGrid = true;  // ...the viewfinder opens with the rule of thirds' grid showing
         public static bool MapPlacesShown = true;   // the mod's places on the city map: their markers and their rows in the map's filter list
         public static bool SpecialNames = true;     // the mod's special buildings carry their own names wherever the game names a building
+        public static bool RealNames = false;       // the mod's company names are told as the player's own names file gives them; off, no file is read and nothing changes
         public static bool MouseLook = true;     // GTA-style: mouse steers the camera, cursor locked
         public static int MouseSensitivity = 6;
         public static bool EnterWithKey = true;  // E/F near a door enters the building
@@ -1008,6 +1010,7 @@
             CameraFollow = Int(modId, CameraFollowId, CameraFollow);
             MapPlacesShown = Bool(modId, MapPlacesShownId, MapPlacesShown);
             SpecialNames = Bool(modId, SpecialNamesId, SpecialNames);
+            RealNames = Bool(modId, RealNamesId, RealNames);
             DistrictView = Bool(modId, DistrictViewId, DistrictView);
             CityFaults = Bool(modId, CityFaultsId, CityFaults);
             CityFaultsCount = Int(modId, CityFaultsCountId, CityFaultsCount);

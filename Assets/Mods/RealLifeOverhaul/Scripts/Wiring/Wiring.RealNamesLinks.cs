@@ -1,0 +1,45 @@
+using System;
+using System.Collections.Generic;
+using RealLifeOverhaul.Construction;
+using RealLifeOverhaul.Tech;
+
+namespace RealLifeOverhaul
+{
+    public static partial class Wiring
+    {
+        /// <summary>
+        /// The company names the mod writes, handed to the player's names file (<see cref="RealNamesBook"/>) once at each load, and the file
+        /// read. The tables are read in <see cref="RealNamesTables"/>; this adds the two that need the game's side: the tech towers' names and
+        /// the rival builders' offices, whose names are texts. Nothing is renamed, saved or sent. COST: nothing per frame; a few hundred
+        /// strings read once a load.
+        /// </summary>
+        public static class RealNamesLinks
+        {
+            internal static void Connect()
+            {
+                RealNamesTables.Register(Headquarters.TowerNames, BuilderNames());
+                RealNamesGame.Connect(Logger);
+            }
+
+            internal static void Disconnect()
+            {
+                RealNamesGame.Disconnect();
+            }
+
+            // The rival builders' names are the mod's texts (a proper name, the same in every language): read once they are loaded.
+            private static string[] BuilderNames()
+            {
+                var names = new List<string>(BuildCatalogue.RivalKeys.Length);
+                for (int i = 0; i < BuildCatalogue.RivalKeys.Length; i++)
+                {
+                    string name = ConstructionText.T(BuildCatalogue.RivalKeys[i]);
+                    if (!string.IsNullOrEmpty(name) && !name.StartsWith("reallife_", StringComparison.Ordinal))
+                    {
+                        names.Add(name);
+                    }
+                }
+                return names.ToArray();
+            }
+        }
+    }
+}

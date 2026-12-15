@@ -139,7 +139,7 @@ namespace RealLifeOverhaul.Outlook
         /// <summary>A text set only when it changes, as TextMeshPro builds its mesh again on every set.</summary>
         public static void Set(TMP_Text t, string text)
         {
-            text = text ?? string.Empty;
+            text = RealNamesBook.Text(text ?? string.Empty);   // the player's names file's names (nothing when off)
             if (!string.Equals(t.text, text, StringComparison.Ordinal))
             {
                 t.text = text;
