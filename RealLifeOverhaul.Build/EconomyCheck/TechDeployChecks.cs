@@ -17,6 +17,7 @@ internal static partial class Program
         DepCatalogue();
         DepMarksAndFit();
         DepOffers();
+        DepOfferRoom();
         DepPay();
         DepDay();
         DepIncome();
@@ -291,6 +292,53 @@ internal static partial class Program
         return s.ToString();
     }
 
+    // The file's room is shared among the firms (cross review round 2, life-4): the day's offers fill it to OffersRoom, never past, and with room for one record a day no firm is always the one who gets it.
+    private static void DepOfferRoom()
+    {
+        var list = new List<DeployInput>();
+        for (int i = 1; i <= 6; i++)
+        {
+            Firm firm = DepFirm(FirmKind.Consultancy, 1000, "f~" + i);
+            list.Add(DepInput(DepProduct(100 + i, ProductKind.Saas, Segment.Enterprise, 18, 1, "f~" + i), firm, DepStrong(), 4));
+        }
+        var brief = DeployCatalogue.Briefs.First(b => b.Class == DeployClass.Listed);
+        var g = new DeployFile { Seed = 91 };
+        for (int i = 1; i < DeployCatalogue.OffersRoom; i++)
+        {
+            Deployment filler = DepAtWork(g.Next(), brief, DeployClass.Listed);
+            filler.Place = "f~0";
+            filler.ProductId = 1;
+            g.Deals.Add(filler);
+        }
+        var got = new int[7];
+        var notes = new List<DeployNote>();
+        for (int day = 1; day <= 4000; day++)
+        {
+            DeployRules.Offers(g, list, null, day, 0, notes);
+            while (g.Deals.Count > DeployCatalogue.OffersRoom - 1)
+            {
+                Deployment offered = g.Deals[g.Deals.Count - 1];
+                got[int.Parse(offered.Place.Substring(2))]++;
+                g.Deals.RemoveAt(g.Deals.Count - 1);
+            }
+        }
+        int most = 0, least = int.MaxValue;
+        for (int i = 1; i <= 6; i++)
+        {
+            most = Math.Max(most, got[i]);
+            least = Math.Min(least, got[i]);
+        }
+        Check(least > 0 && most * 10 <= least * 13, "deploy: with room for one record a day the file's room is shared, the first firm of the file is not always the one to get it (offers for the six firms: " + string.Join(", ", got.Skip(1)) + ")");
+        g.Deals.Add(DepAtWork(g.Next(), brief, DeployClass.Listed));
+        int before = g.Deals.Count;
+        for (int day = 5000; day < 5400; day++)
+        {
+            DeployRules.Offers(g, list, null, day, 0, notes);
+        }
+        Check(before == DeployCatalogue.OffersRoom && g.Deals.Count == before && DeployCatalogue.OffersRoom > DeployCatalogue.Most && DeployCatalogue.OffersRoom < DeployCatalogue.Most * 2,
+            "deploy: a file full to " + DeployCatalogue.OffersRoom + " records takes no more offers, and the room kept back for renewals is between " + DeployCatalogue.Most + " and twice that");
+    }
+
     private static void DepOffers()
     {
         Firm firm = DepFirm(FirmKind.Consultancy, 700);
@@ -319,7 +367,7 @@ internal static partial class Program
             int openNow = g.Deals.Count(d => d.Open && d.Place == p.Place), held = g.Deals.Count(d => !d.Over && d.ProductId == p.Id);
             open &= openNow <= DeployCatalogue.OpenOffersMost;
             product &= held <= DeployRules.PerProduct(p.Features);
-            file &= g.Deals.Count <= DeployCatalogue.Most;
+            file &= g.Deals.Count <= DeployCatalogue.OffersRoom;
             if (day % 25 == 0)
             {
                 Deployment first = g.Deals.FirstOrDefault(d => d.Open && day <= d.OfferEnd);

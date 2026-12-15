@@ -54,7 +54,10 @@ namespace RealLifeOverhaul
                 ("reallife_planner_reminder", NoticeKind.Other), ("reallife_gp_city_left", NoticeKind.Other),
                 // study and the schools are Work, the builders' deals are Business (cross review: they had fallen under "anything else", whose one switch quiets unrelated news)
                 ("reallife_schools_notice_results_school", NoticeKind.Work), ("reallife_university_notice_results", NoticeKind.Work), ("reallife_bld_notice_absorbed", NoticeKind.Business),
-                ("reallife_bld_mode_confirm_demolish", NoticeKind.Other), ("reallife_net_toast", NoticeKind.Money)
+                ("reallife_bld_mode_confirm_demolish", NoticeKind.Other), ("reallife_net_toast", NoticeKind.Money),
+                // the group, the deals, the money's reach and the car shop's work each sit in their kind (cross review round 2: they had fallen under "anything else")
+                ("reallife_hold_note_dividend", NoticeKind.Business), ("reallife_hold_note_pool_in", NoticeKind.Business), ("reallife_dep_note_offered", NoticeKind.Tech),
+                ("reallife_dep_note_hack", NoticeKind.Tech), ("reallife_wealth_hush_notice", NoticeKind.People), ("reallife_dealwork_done", NoticeKind.Road)
             };
             foreach (var c in cases)
                 Check(NoticeKinds.Of(c.Key) == c.Kind, $"{c.Key} is {NoticeKinds.Of(c.Key)}, wanted {c.Kind}");

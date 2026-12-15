@@ -46,6 +46,12 @@ namespace RealLifeOverhaul
         /// the agent says so before the ticket is paid.
         /// </summary>
         int PlansBetween(int fromDay, int days);
+
+        /// <summary>How many parties the player has booked (and not held) in those days, and the money paid for them, which a party missed loses.</summary>
+        int PartiesBetween(int fromDay, int days, out int paid);
+
+        /// <summary>How many calls a client waits for after a hack at the firm's desk have their last day in those days: unanswered, the client's claim chance stays whole.</summary>
+        int CallsBetween(int fromDay, int days);
     }
 
     /// <summary>Friends and partner.</summary>
@@ -199,6 +205,14 @@ namespace RealLifeOverhaul
             }
 
             public int PlansBetween(int fromDay, int days) => 0;
+
+            public int PartiesBetween(int fromDay, int days, out int paid)
+            {
+                paid = 0;
+                return 0;
+            }
+
+            public int CallsBetween(int fromDay, int days) => 0;
         }
     }
 }

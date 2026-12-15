@@ -28,6 +28,26 @@ namespace RealLifeOverhaul.Parties
             return now - hour < PartyCatalogue.EventLateMinutes - PartyCatalogue.EventTestMargin ? hour : hour + 60;
         }
 
+        /// <summary>
+        /// Travel: how many of the host's parties that are booked and not yet begun start in the days of a trip that sets off on <paramref name="fromDay"/> and lasts <paramref name="days"/>
+        /// (the day it sets off to the day before it is back), and the money paid for them that a miss would keep. A party missed gives nothing back; called off in time it gives part.
+        /// </summary>
+        public static int BookedBetween(PartyFile f, int fromDay, int days, out int paid)
+        {
+            paid = 0;
+            int count = 0;
+            for (int i = 0; f != null && days > 0 && i < f.Parties.Count; i++)
+            {
+                Party p = f.Parties[i];
+                if (p != null && p.State == PartyState.Planned && p.Day >= fromDay && p.Day < fromDay + days)
+                {
+                    count++;
+                    paid += Math.Max(0, p.Paid);
+                }
+            }
+            return count;
+        }
+
         /// <summary>Saturday or Sunday, as the game names its days: day 1 is a Monday.</summary>
         public static bool Weekend(int day) => day >= 1 && (day - 1) % 7 >= 5;
 

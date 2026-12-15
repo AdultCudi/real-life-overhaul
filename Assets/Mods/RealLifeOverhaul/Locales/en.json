@@ -43223,6 +43223,8 @@
   "reallife_family_outing_lapsed": "The day out with {child} did not happen: its day went by. Nothing is owed, and you can plan another.",
   "reallife_university_notice_results_many": "Results day: your {count} universities are in the league tables. The best is {best} of {league}, the weakest {worst} of {league}. Standing is updated.",
   "reallife_travel_absence_family": "Mind the family: {count} of your dated plans (a wedding, a dinner out, an appointment) fall in those days. One missed while you are away counts as a promise broken.",
+  "reallife_travel_absence_party": "Mind your parties: {count} of the ones you have booked fall in those days, with {paid} paid so far. A party you miss is lost with its money, and the guests who said yes mind. Call it off first and part of it comes back.",
+  "reallife_travel_absence_calls": "Mind your calls: {count} of your clients are waiting to hear from you about a hack, and the last day for the call falls in those days. Call them before you go, or they will be left unanswered and are likelier to sue.",
   "reallife_travel_list_sleep_late": "Twelve hours at most, and never past checkout. Time skips ahead. Mind your {trip} flight: check-in closes at {close}, before the call at {time}.",
   "reallife_net_toast": "{text}",
   "reallife_hold_header": "Holding company",

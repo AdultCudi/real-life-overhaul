@@ -232,7 +232,11 @@ namespace RealLifeOverhaul
             try
             {
                 int count = TravelBridges.Family.PlansBetween(fromDay, days);
-                return count > 0 ? " " + TravelText.T("reallife_travel_absence_family", "count", TravelText.Number(count)) : string.Empty;
+                string line = count > 0 ? " " + TravelText.T("reallife_travel_absence_family", "count", TravelText.Number(count)) : string.Empty;
+                int parties = TravelBridges.Family.PartiesBetween(fromDay, days, out int paid);
+                line = parties > 0 ? line + " " + TravelText.T("reallife_travel_absence_party", "count", TravelText.Number(parties), "paid", TravelText.Money(paid)) : line;
+                int calls = TravelBridges.Family.CallsBetween(fromDay, days);
+                return calls > 0 ? line + " " + TravelText.T("reallife_travel_absence_calls", "count", TravelText.Number(calls)) : line;
             }
             catch (Exception e)
             {

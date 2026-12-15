@@ -106,6 +106,12 @@ namespace RealLifeOverhaul.Tech
             return lead;
         }
 
+        /// <summary>
+        /// Travel's door: how many incident calls waiting at the desk have their last day in a trip's days (<see cref="DeployRules.CallsFalling"/>).
+        /// 0 when the call is answered from the deal's page, which a trip does not stop.
+        /// </summary>
+        internal int DeployCallsBetween(int fromDay, int days) => _deployOn && Save != null && TechBridges.DesksNow() ? DeployRules.CallsFalling(_deploy, Save.Day, fromDay, days) : 0;
+
         /// <summary>Why the incident call cannot be held at a firm now (a text key), or null when a client waits for one there.</summary>
         internal string DeployCallBlocked(string place) => DeployCallLead(place) != null ? null : "reallife_dep_call_why_none";
 

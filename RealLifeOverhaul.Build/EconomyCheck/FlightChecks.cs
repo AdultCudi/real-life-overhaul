@@ -46,6 +46,36 @@ internal static partial class Program
               && en.TryGetValue("reallife_travel_absence_family", out string plans) && plans.Contains("{count}")
               && CodeAt(outings, "\"reallife_family_outing_lapsed\"") > 0 && en.TryGetValue("reallife_family_outing_lapsed", out string lapsed) && lapsed.Contains("{child}"),
             "flights: the agent's page of a trip that leaves today, and the day page of each flight, say how many dated promises of the family the days away would miss, and a day out that lapses says so");
+        // A party booked and paid for that falls in the days away is lost with its money (cross review round 2, life-1): the same sentence says so.
+        var file = new RealLifeOverhaul.Parties.PartyFile();
+        file.Parties.Add(new RealLifeOverhaul.Parties.Party { Id = 1, Day = 10, State = RealLifeOverhaul.Parties.PartyState.Planned, Paid = 1200 });
+        file.Parties.Add(new RealLifeOverhaul.Parties.Party { Id = 2, Day = 14, State = RealLifeOverhaul.Parties.PartyState.Planned, Paid = 300 });
+        file.Parties.Add(new RealLifeOverhaul.Parties.Party { Id = 3, Day = 15, State = RealLifeOverhaul.Parties.PartyState.Planned, Paid = 900 });
+        file.Parties.Add(new RealLifeOverhaul.Parties.Party { Id = 4, Day = 12, State = RealLifeOverhaul.Parties.PartyState.Held, Paid = 500 });
+        file.Parties.Add(new RealLifeOverhaul.Parties.Party { Id = 5, Day = 11, State = RealLifeOverhaul.Parties.PartyState.Cancelled, Paid = 80 });
+        int inTrip = RealLifeOverhaul.Parties.PartyRules.BookedBetween(file, 10, 5, out int paid);
+        Check(inTrip == 2 && paid == 1500 && RealLifeOverhaul.Parties.PartyRules.BookedBetween(file, 10, 0, out int none) == 0 && none == 0
+              && RealLifeOverhaul.Parties.PartyRules.BookedBetween(null, 10, 5, out int nobody) == 0 && nobody == 0 && RealLifeOverhaul.Parties.PartyRules.BookedBetween(file, 16, 3, out int later) == 0,
+            "flights: a booked party that falls from the day a trip sets off to the day before it is back counts with the money paid; a party held, called off, on the day it is back, or a trip of no days does not");
+        string holidays = ModSource(@"Travel\Holidays.cs");
+        Check(CodeAt(holidays, "TravelBridges.Family.PartiesBetween(fromDay, days, out int paid)") > 0 && CodeAt(links, "parties.BookedBetween(fromDay, days, out paid)") > 0
+              && en.TryGetValue("reallife_travel_absence_party", out string party) && party.Contains("{count}") && party.Contains("{paid}"),
+            "flights: the agent's sentence on the days away names the parties booked in them and the money paid");
+        // A client waiting for a call about a hack whose last day falls in the days away would be left unanswered with the whole claim chance (cross review round 2, life-2).
+        var deals = new RealLifeOverhaul.Tech.DeployFile();
+        deals.Deals.Add(new RealLifeOverhaul.Tech.Deployment { Id = 1, CallBy = 12 });   // open today (day 10) and ends inside a trip of days 11 to 14
+        deals.Deals.Add(new RealLifeOverhaul.Tech.Deployment { Id = 2, CallBy = 10 });   // ends today: answered before leaving, not in the trip
+        deals.Deals.Add(new RealLifeOverhaul.Tech.Deployment { Id = 3, CallBy = 15 });   // ends the day the trip is back
+        deals.Deals.Add(new RealLifeOverhaul.Tech.Deployment { Id = 4, CallBy = 0 });    // no call
+        deals.Deals.Add(new RealLifeOverhaul.Tech.Deployment { Id = 5, CallBy = 9 });    // already past
+        Check(RealLifeOverhaul.Tech.DeployRules.CallsFalling(deals, 10, 11, 4) == 1 && RealLifeOverhaul.Tech.DeployRules.CallsFalling(deals, 10, 10, 6) == 3
+              && RealLifeOverhaul.Tech.DeployRules.CallsFalling(deals, 10, 11, 0) == 0 && RealLifeOverhaul.Tech.DeployRules.CallsFalling(null, 10, 11, 4) == 0
+              && RealLifeOverhaul.Tech.DeployRules.CallsFalling(deals, 10, 13, 4) == 1,
+            "flights: a call a client waits for that still has its last day inside the days away counts, one that ends before the trip or the day it is back, none and a past one do not");
+        string tech = ModSource(@"Tech\TechDirector.Deploy.Failure.cs");
+        Check(CodeAt(holidays, "TravelBridges.Family.CallsBetween(fromDay, days)") > 0 && CodeAt(links, "tech.DeployCallsBetween(fromDay, days)") > 0 && CodeAt(tech, "TechBridges.DesksNow() ? DeployRules.CallsFalling(") > 0
+              && en.TryGetValue("reallife_travel_absence_calls", out string callsText) && callsText.Contains("{count}"),
+            "flights: the agent's sentence on the days away names the hack calls that would go unanswered, when the call is held at the desk");
     }
 
     // The hotel room's sleep entry says when the wake-up call would ring after check-in for a held flight has closed (cross review, life-7).
