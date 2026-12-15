@@ -62,7 +62,9 @@ Every feature runs in the New York the mod knows, a New York with districts a fr
 - [Jobs](jobs.md): gigs from the Gig Line and the help-wanted boards.
 - [Taxi and delivery shifts](side-jobs.md): metered fares and timed delivery runs in the player's own car, signed on for at the cab office's and the parcel depot's desks.
 - [Careers](careers.md): the employers' ranks, and education and the professions.
+- [The police career](careers-police.md): the academy, the station's front desk, a patrol in uniform, incidents near you with their danger and odds, and ranks from cadet to lieutenant.
 - [Products at work for clients](tech-deployments.md): a software, AI or security product taken on by a city company or department: four marks, offers, the meeting at the desk, three ways to be paid, the engineers it takes, the result, and what happens when it is hacked: an incident call at the desk and a suit in the Legal file.
+- [Desk sessions](desk-sessions.md): management work held at the owner's own desk on the game's activity panel, or by a manager the player hired.
 - [Hiring professionals](tech-hiring.md): the jobs board, applicants and offers in Open Roles, a search firm's search for senior people and for a data centre's crew, and paying to bring a hire's start forward: a search rushed, a notice bought out.
 - [Building trades](trades.md): the trades at the city's works sites, each with a game of its own, the architects' practice on a floor (the floor plan, the facade and the frame), the trades' courses and three ladders.
 - [Legal hustles](hustles.md): the Marketplace, used goods and cars to fix up and sell on, and freelance visits for clients.
@@ -75,6 +77,8 @@ Every feature runs in the New York the mod knows, a New York with districts a fr
 - [The Exchange House](exchange-house.md).
 - [Cash on you and the cash machines: a carried part of the account, taken out at a machine beside every bank](economy-pocket.md).
 - [The city's economy](economy-city.md), with the game's daily statement.
+- [The city's population](population.md): a household in every home that works, pays rent and tax, and shops at the businesses within reach.
+- [Flare in the city](flare-city.md): followers who are the city's residents, posts that bring real visits, ratings and reviews by people who shopped there.
 - [The Economy app](economy-app.md): the city's economy as dashboards, with a daily history, a verdict and advice.
 - [Investors](economy-investors.md): investors, pitches and the lettings page.
 - [The stock market, your listed company and trading bots](economy-markets.md).
@@ -83,6 +87,11 @@ Every feature runs in the New York the mod knows, a New York with districts a fr
 - [The game studio](game-studio.md): games from a concept pitched at your desk to a life after launch, sold to a real audience with no cap, against rival studios.
 - [The tech firms' markets](tech-firms.md): software, AI, consultancy, security, web, design and data centres in markets sized from the city, against rivals by the same rules, with desk sessions for each kind.
 - [Partnerships between tech firms](tech-partnerships.md): a product of a tech firm takes a listed company or a startup as a partner at the firm's desk, which puts work points on it, may bring money and sales, takes a share of the takings by the work each side puts in, and carries the costs you agree.
+- [Startup money](startup-money.md): the account of a firm with investors, the board's monthly pack, and winding down.
+- [Startup terms](startup-terms.md): the terms each round of money comes with, and what the player's skills do for them.
+- [Founding a startup](startup-founding.md): the idea, its niche and the first money.
+- [Competition in niches](startup-rivals.md): the city's startups sell to the same buyers and react to the player.
+- [Startup exits](startup-exits.md): an offer for the firm, the way to the market through bankers, and the owner's shares sold at a later round.
 - [Parties and company events](parties.md): host the people you know at home or in the city, hold a lunch, an evening out or a team day for a business's staff, and be asked to a friend's party, with gains capped by the week and the month, and rival shops holding theirs by the same rule.
 - [Delivery trips and food spoilage](delivery-trips.md): logistics routes run as delivery trips with departure times, vehicles, drivers, drive time and fuel, and fresh food spoils by its kind, longer in a fridge or a freezer.
 - [Morning deliveries kept whole](hour-watch.md): the game's 08:00 wholesale and import deliveries watched, what a stopped hour missed brought the same morning, orders stuck when a save loads given a new day without being brought or charged, and the pricing plans done first so one bad plan no longer ends the hour.
@@ -98,6 +107,8 @@ Every feature runs in the New York the mod knows, a New York with districts a fr
 - [A landlord's duties](landlord.md): tenants' satisfaction, repair calls, the city's inspections, rent owed, lettings agencies and property managers, for the buildings you let.
 - [Parking spaces](parking-spaces.md): a single space bought or rented in a building's car park, the hourly charge paid back, the tycoons' and the city's spaces.
 - [Flats and studios](flats.md): a single flat or studio of a residential building bought as a home on cash or a mortgage, with a service charge and its share of the property tax, let, sold, or folded into the building when it is bought whole.
+- [The estate agency's book of blocks](estate-agency.md): other owners' blocks of flats managed for a share of the rent, against rival agencies.
+- [Power and water](utilities.md): the bills of every place, home internet and the player's own broadband company.
 - [Loyalty cards](loyalty.md): a loyalty scheme for each of the player's shops from a Loyalty tab in BizMan, members who come back more often, the rewards given back, and the other owners' cards in the district.
 
 `Scripts/Economy` also has `Brands`, `Dealer` (the Car Showroom), `Estate` (property), `Online` and `Services`, each with a `README.md` in its folder.
@@ -108,6 +119,7 @@ Every feature runs in the New York the mod knows, a New York with districts a fr
 - [The Planner](planner.md): the phone's agenda.
 - [The Calendar](calendar.md): the month on the phone, as the year you chose divides it.
 - [The phone](phone.md): folders on the home screen, a dock, moving apps, the Banks app, and the groups of the Contacts app.
+- [RLO interface](rlo-interface.md): the mod's own design for its screens and the game's, each with its switch.
 - [Floors](floors.md): the mod's places on floors of the buildings it holds: the university's classrooms, the tech companies' towers, places to come.
 - [The district save](district-save.md): the records of the mod's own places kept in the mod's part of the save, so a save loads without the mod.
 - [Cinematic shots](cinematic-shots.md): a developer's tool that takes the mod's own pictures: a list of composed shots in the loaded city, in four lights, saved at 3840 by 2160 with everything put back.
