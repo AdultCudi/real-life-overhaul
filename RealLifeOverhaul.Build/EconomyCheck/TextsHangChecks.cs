@@ -31,6 +31,7 @@ internal static partial class Program
         TextsHangPretend("slow", "a slow reply on a well server (its slot free once the request is given up) restarts nothing");
         TextsHangPretend("hang-always", "a server that hangs after every start, answering nothing at all, is started again three times, then the written lines stay");
         TextsHangPretend("exits", "a server that stops by itself is started again and the next request is answered");
+        TextsAheadPretend();
     }
 
     private static TextSpeedResult HangSpeed(double promptMs, double tokensPerSecond, bool capped = false)
@@ -99,8 +100,52 @@ internal static partial class Program
             "texts, a hang: the worker probes after a reply that did not come and starts a hung server again, and a server that stopped by itself too");
         Check(server.Contains("Get(\"/slots\"") && server.Contains("TextHang.ProbeSeconds(Speed)") && server.Contains("TextHang.MayRestart(_restarts)"),
             "texts, a hang: the probe asks llama.cpp for its slot within the time the speed gives, and the restarts are counted against the most");
-        Check(server.Contains("&& (!first || Stage(TextStartStage.Speed"), "texts, a hang: a restart runs the start's stages, its watchdog with them, but not the speed test");
+        Check(server.Contains("bool ready = _read && (!first || (InPlay() && Stage(TextStartStage.Speed"), "texts, a hang: a restart runs the start's stages, its watchdog with them, but not the speed test");
         Check(!director.Contains("Recover(") && !director.Contains("Restarts"), "texts, a hang: nothing of the restart is on the game's thread (the director never starts the server again for it)");
+    }
+
+    // The runner started ahead of play on a pretend server: the model is read, then the speed test waits for play; a speed known from before waits for nothing, and a stop ends the wait.
+    private static void TextsAheadPretend()
+    {
+        string exe = System.IO.Path.Combine(AppContext.BaseDirectory, "EconomyCheck.exe");
+        if (!File.Exists(exe) || Blocked(exe))
+        {
+            Console.WriteLine("  SKIPPED texts, the start ahead of play on a pretend server: the checker cannot be started as a program on this PC; the rest of the checks run");
+            return;
+        }
+        string model = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "rlo-pretend-ahead-" + Process.GetCurrentProcess().Id + ".gguf");
+        File.WriteAllText(model, "well");
+        var log = new List<string>();
+        TextServer Started(TextSpeedResult known) => new TextServer(new TextQueue(), new TextServerStart { Exe = exe, Model = model, Threads = 2, LoadSeconds = 5, WarmSeconds = 5, SpeedFor = "check", Known = known },
+            l => { lock (log) { log.Add(l); } }) { Ahead = true };
+        using (TextServer server = Started(null))
+        {
+            server.Start();
+            bool read = HangWait(() => server.ModelRead, 15);
+            Thread.Sleep(TextServer.WakeMs * 3);
+            Check(read && server.State == TextServerState.Loading && server.Speed == null,
+                "texts, the start ahead of play: the model is read behind the loading screen and its speed not measured there (" + server.State + "; " + HangLines(log) + ")");
+            server.Ahead = false;
+            Check(HangWait(() => server.State == TextServerState.Ready, 15) && server.Speed != null, "texts, the start ahead of play: the speed is measured once the city is there (" + server.State + ")");
+        }
+        using (TextServer server = Started(new TextSpeedResult { For = "check" }))
+        {
+            server.Start();
+            Check(HangWait(() => server.State == TextServerState.Ready, 15), "texts, the start ahead of play: with the speed known from before the model is ready behind the loading screen (" + server.State + ")");
+        }
+        TextServer stopped = Started(null);
+        stopped.Start();
+        bool waits = HangWait(() => stopped.ModelRead, 15);
+        var sw = Stopwatch.StartNew();
+        stopped.Dispose();
+        Check(waits && sw.Elapsed.TotalSeconds < 1.4 && !HangLines(log).Contains("the worker did not end"), "texts, the start ahead of play: a stop ends the wait for play (" + sw.ElapsedMilliseconds + " ms)");
+        try
+        {
+            File.Delete(model);
+        }
+        catch (IOException)
+        {
+        }
     }
 
     // The real runner on this checker as a pretend llama-server in one of the modes below.

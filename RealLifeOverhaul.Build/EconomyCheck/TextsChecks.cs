@@ -970,6 +970,11 @@ internal static partial class Program
         Check(director.Contains("ThreadPool.QueueUserWorkItem(_ => server.Dispose());") && Regex.IsMatch(director, @"if \(_server != null && _runDevice == Settings\.TextsDevice && _runThreads == Settings\.TextsThreads\)\s*\{\s*return;"),
             "texts, the game's thread: the server is ended on the thread pool, and an idle look builds nothing");
         Check(Regex.IsMatch(director, @"if \(!_loaded\)\s*\{\s*return;[^\n]*\s*\}\s*Run\(\);"), "texts: the model is started only once a save is loaded, never in the main menu");
+        string step = MemberText(director, "private static bool ReadStep()"), ahead = MemberText(director, "private void Awake()");
+        int look = ahead.IndexOf("if (Settings.Texts && !_found)", StringComparison.Ordinal), hold = ahead.IndexOf("LoadHold.Add(\"RLO Texts: the model read\", ReadStep, ReadEnd);", StringComparison.Ordinal);
+        Check(look >= 0 && hold > look && step.Contains("if (!Settings.Texts || _aside)") && step.Contains("return _server == null || _device == null || _server.ModelRead;")
+              && Regex.IsMatch(director, @"_server\.Ahead = LoadScene\.isLoading;\s*_server\.Start\(\);") && Regex.IsMatch(director, @"_server\.Quiet = quiet;\s*_server\.Ahead = false;"),
+            "texts: behind a save's loading screen the packs are looked for at once and a graphics card's model is read before the city is seen; the processor's is not waited for");
         Dictionary<string, string>[] words = LanguageWords(out string[] codes);
         int longest = 0;
         foreach (string key in new[] { "reallife_texts_status_failed", "reallife_texts_status_none", "reallife_texts_status_ready", "reallife_texts_note_lite" })

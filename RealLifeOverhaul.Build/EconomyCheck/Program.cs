@@ -1972,6 +1972,16 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--texts-server")
+        {
+            Texts();       // (RLO Texts with its server's start, hangs, speed and shader cache alone, while working on them: TextsChecks.cs and the files named below)
+            TextsStart();
+            TextsHang();
+            TextsSpeedFix();
+            TextsCacheFix();
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--texts-history")
         {
             CallBack();       // (a call back's and RLO Texts' shared history's checks alone, while working on them: CallBackChecks.cs, TextsHistoryChecks.cs)
