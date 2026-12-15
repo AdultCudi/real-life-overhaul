@@ -41520,7 +41520,7 @@
   "reallife_dealer_test_other_report": "{offered} car(s) of other mods are in the market and {left} are left out. The log says which, and why.",
   "reallife_dealer_test_other_made": "The {car} stands on the lot of {name}. Walk out and in again to see it made anew from the save.",
   "reallife_dealer_test_other_not": "The {car} could not be put on the lot of {name}. The log says why.",
-  "reallife_contract_part_other_car_match": "other mods' cars matched to the game's shaders and offered at the Car Showroom",
+  "reallife_contract_part_other_car_match": "other mods' cars drawn as the game's own cars are, and offered at the Car Showroom",
   "reallife_garage_body_roof": "Roof boxes",
   "reallife_garage_roof_detail": "{extra} more stacks of room, {total} in all",
   "reallife_garage_roof_needs_bars": "Roof bars are fitted with them",
