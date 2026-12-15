@@ -19,8 +19,9 @@ namespace RealLifeOverhaul.Economy
     /// route is the player's own to run so; the kit's route page (Ui/BizMan/Ops/BizManScreen.Trips.cs) has the same settings and both read and write
     /// the director's own (LogisticsDirector.Times, SetTimes, SendNowOnce). The button is made once BizMan's page is there and looked at once a second
     /// from the director; nothing runs a frame. It is put in place, and put again where the page's buttons moved, only while the page is on screen
-    /// (the game's page lays its buttons out when it opens, so a place worked out earlier can lie across Add new destination). A page the game does
-    /// not build as expected is left as it is, with one line in Player.log.
+    /// (the game's page lays its buttons out when it opens, so a place worked out earlier can lie across Add new destination). The list window stands on
+    /// the phone's full menu while that is open, since the HUD it is made on is hidden then, and closes with the menu, with the page, or when another
+    /// route is picked. A page the game does not build as expected is left as it is, with one line in Player.log.
     /// </summary>
     internal static class TripsPage
     {
@@ -45,6 +46,8 @@ namespace RealLifeOverhaul.Economy
         private static bool _failed;
         private static string _route;     // the route whose list is open
         private static int _page;
+        private static Action<bool> _menuToggled;
+        private static bool _heard;       // the menu's opening and closing is listened to, only while the window stands on it
 
         /// <summary>A city loaded: the button may be made again.</summary>
         public static void Begin()
@@ -60,6 +63,7 @@ namespace RealLifeOverhaul.Economy
         /// <summary>The city is unloading: the window and the button go with it.</summary>
         public static void End()
         {
+            Hear(false);
             Window.Destroy(e => LogisticsDirector.Logger?.Error(e));
             _ui = null;
             _button = null;
@@ -94,9 +98,9 @@ namespace RealLifeOverhaul.Economy
                 {
                     _button.SetActive(show);
                 }
-                if (!show && Window.IsOpen && _route != null)
+                if (Window.IsOpen && _route != null && (!show || Chosen().id != _route))
                 {
-                    Window.Close();
+                    Window.Close();   // the page is gone, or it shows another route than the one the window sets
                 }
             }
             catch (Exception e)
@@ -213,6 +217,7 @@ namespace RealLifeOverhaul.Economy
 
         private static void Remove()
         {
+            Window.Close();   // nothing looks at it after this
             if (_button != null)
             {
                 UnityEngine.Object.Destroy(_button);
@@ -286,10 +291,13 @@ namespace RealLifeOverhaul.Economy
                 }
                 list.ScrollToTop();
             }
+            Stand();
             list.Open(OnPick, OnClosed);
             if (Meta.Dev.Verbose)
             {
-                LogisticsDirector.Logger?.Info("Trips check (the old page's list): page " + page + " of a route's departures is open, " + list.Count + " entries: PASS.");
+                Transform on = list.Window != null ? list.Window.parent : null;
+                LogisticsDirector.Logger?.Info("Trips check (the old page's list): page " + page + " of a route's departures is open, " + list.Count + " entries, on "
+                    + (on != null ? on.name + (on == list.Home ? " (the HUD)" : " (the full menu)") : "nothing") + ": PASS.");
             }
         }
 
@@ -341,6 +349,47 @@ namespace RealLifeOverhaul.Economy
         private static void Closed()
         {
             _route = null;
+            Hear(false);
+            Window.Home();
+        }
+
+        // The game's page is in the phone's full menu, which hides the HUD (its canvas group goes to no alpha), and the list window is made on the HUD:
+        // opened there it is on screen to nobody and still takes the clicks. So while the menu is open the window stands on the menu's own canvas, in the
+        // size it has on the HUD's, and goes back to the HUD when it closes.
+        private static void Stand()
+        {
+            UIs uis = InstanceBehavior<UIs>.Instance;
+            Transform menu = uis != null && uis.fullMenu != null && uis.fullMenu.canvasGroup != null && UI.Smartphone.FullMenu.IsOpen ? uis.fullMenu.canvasGroup.transform : null;
+            Window.Stand(menu);
+            Hear(menu != null);
+        }
+
+        // The menu switches its canvas off when it has faded, and a window left open on it would still count as open and not hear the cancel key: it closes
+        // the moment the menu does, not at the next look at the page a second later.
+        private static void Hear(bool on)
+        {
+            if (on == _heard)
+            {
+                return;
+            }
+            _heard = on;
+            _menuToggled ??= Guard.Wrap<bool>(MenuToggled);
+            if (on)
+            {
+                GlobalEvents.onFullMenuToggle += _menuToggled;
+            }
+            else
+            {
+                GlobalEvents.onFullMenuToggle -= _menuToggled;
+            }
+        }
+
+        private static void MenuToggled(bool open)
+        {
+            if (!open)
+            {
+                Window.Close();
+            }
         }
 
         // Send now as trips: the game's question box first, then every free vehicle of the route leaves at once, and the answer is a notice.
