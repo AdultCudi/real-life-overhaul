@@ -106,8 +106,8 @@ namespace RealLifeOverhaul.Economy.Holding
         public static string CaptureNote(HoldingFacts f, HoldingWords w)
         {
             string text = w("reallife_hold_ov_capture", "percent", Percent(f.Capture));
-            text += f.SpanLoss > 0 ? " " + w("reallife_hold_ov_capture_span", "n", N(f.SpanLoss)) : string.Empty;
-            text += f.ClashLoss > 0 ? " " + w("reallife_hold_ov_capture_clash", "n", N(f.ClashLoss)) : string.Empty;
+            text += f.SpanLoss > 0 ? " " + w("reallife_hold_ov_capture_span", "n", Percent(f.SpanLoss)) : string.Empty;
+            text += f.ClashLoss > 0 ? " " + w("reallife_hold_ov_capture_clash", "n", Percent(f.ClashLoss)) : string.Empty;
             return text;
         }
 
@@ -448,7 +448,7 @@ namespace RealLifeOverhaul.Economy.Holding
         public static string CaptureLowered(HoldingFacts f, HoldingWords w)
         {
             string text = CaptureNote(f, w);
-            text += f.Strained ? " " + w("reallife_hold_ov_capture_strain", "n", N(HoldingCatalogue.StrainCapture)) : string.Empty;
+            text += f.Strained ? " " + w("reallife_hold_ov_capture_strain", "n", Percent(HoldingCatalogue.StrainCapture)) : string.Empty;
             return text;
         }
     }
