@@ -85,25 +85,6 @@ internal static partial class Program
               && !RoofCargoRules.Eligible("ba:vehicletype_electricscooter", CarKind.Untouched, 3) && !RoofCargoRules.Eligible("ba:vehicletype_mersaididash", CarKind.Van, 24)
               && !RoofCargoRules.Eligible(null, CarKind.Saloon, 8) && !RoofCargoRules.Eligible("empiremustanggt:vehicletype_mustanggt", CarKind.Sports, 4),
             "roof cargo: the delivery job's van, the limousine, a scooter, the van the table does not know, nothing and another mod's coupe are refused");
-        // A model a private driver contract of the game names is kept from boxes: the driver dialog and the garage drop-off compare the type's name exactly, so a copy would be refused there.
-        string named = null;
-        foreach (string one in expected)
-        {
-            named = one;
-            break;
-        }
-        CarKind namedKind = CarCatalogue.For(named, new CarTraits(true, false, 70, 8, false, 1400f)).Kind;
-        bool before = RoofCargoRules.Eligible(named, namedKind, 8);
-        RoofCargoRules.NameByContract(RoofCargoRules.CloneName(named));
-        bool after = RoofCargoRules.Eligible(named, namedKind, 8) || RoofCargoRules.Eligible(RoofCargoRules.CloneName(named), namedKind, 8);
-        RoofCargoRules.ForgetContracts();
-        Check(before && !after && RoofCargoRules.Eligible(named, namedKind, 8) && !RoofCargoRules.IsNamedByContract(named) && !RoofCargoRules.IsNamedByContract(null),
-            "roof cargo: a model a private driver contract names is never given boxes (a copy would be refused where the game compares the name), and nothing is kept once forgotten");
-        string roofGame = ModSource(@"Garage\RoofCargoGame.cs");
-        Check(roofGame.Contains("PrivateDriverHelpers.GetContracts().Values") && roofGame.Contains("RoofCargoRules.NameByContract(usable[i])") && roofGame.Contains("ReadContracts();")
-              && roofGame.IndexOf("ReadContracts();", StringComparison.Ordinal) < roofGame.IndexOf("string model = RoofCargoRules.Base(typeName);", StringComparison.Ordinal),
-            "roof cargo: the contracts' lists are read once before any model is asked about, so the shop's row and the walk agree");
-
         // Where a box stands: on the level roof, over both bars, no wider than the roof, on the bars' feet line.
         bool placed = true, covers = true, wide = true, high = true, inside = true;
         foreach (string name in expected)

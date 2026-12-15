@@ -32,7 +32,6 @@ namespace RealLifeOverhaul
         private static readonly Dictionary<string, VehicleType> Types = new Dictionary<string, VehicleType>(8, StringComparer.Ordinal);   // by the copy's name
         private static readonly Dictionary<string, bool> TakesBy = new Dictionary<string, bool>(16, StringComparer.Ordinal);   // by the model's name: what Eligible said, asked once
         private static bool _stoodDown;
-        private static bool _contractsRead;
         private static bool _atDriver;   // the private driver's garage zone was active at the last frame
         private static object _tablesSeen;
         private static string _localeSeen;
@@ -59,36 +58,8 @@ namespace RealLifeOverhaul
         /// </summary>
         public static VehicleType ModelOf(string typeName)
         {
-            ReadContracts();
             string model = RoofCargoRules.Base(typeName);
             return model != null ? VehicleTypeHelper.GetVehicleType(model) : null;
-        }
-
-        // The private driver contracts' lists of usable types, read once through the game's own cached loader: the game's driver dialog and garage drop-off compare a car's type name
-        // with them exactly, so a model a contract names is never given a copy (RoofCargoRules.Eligible). A game that cannot give them leaves the rule of the limousine alone.
-        private static void ReadContracts()
-        {
-            if (_contractsRead)
-            {
-                return;
-            }
-            _contractsRead = true;
-            try
-            {
-                foreach (PrivateDriverContract contract in PrivateDriverHelpers.GetContracts().Values)
-                {
-                    List<string> usable = contract != null ? contract.usableVehicleTypes : null;
-                    for (int i = 0; usable != null && i < usable.Count; i++)
-                    {
-                        RoofCargoRules.NameByContract(usable[i]);
-                    }
-                }
-                TakesBy.Clear();
-            }
-            catch (Exception e)
-            {
-                Logger?.Warn("RoofCargo: the private driver contracts could not be read (" + e.GetType().Name + ": " + e.Message + "), so only the limousine is kept from roof boxes.");
-            }
         }
 
         /// <summary>What kind of car a type is, from the table and the type's own figures (a car with no body in the world has no mass to ask).</summary>
