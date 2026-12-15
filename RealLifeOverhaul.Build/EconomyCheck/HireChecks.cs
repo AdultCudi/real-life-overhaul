@@ -196,7 +196,7 @@ internal static partial class Program
               && start.Contains("if (!GoingPublic.InSession)"), "hire sources: one site starter for the company and a builder; the deposit through the game's money call; nothing sent in a session");
         Check(!start.Contains("Licensed") && !MethodText(hire, "public string HireBlock(").Contains("Founded") && MethodText(hire, "private void HireStagePaid(").Contains("ConstructionGame.Force(pay,")
               && MethodText(hire, "private void HireSettled(").Contains("CommissionRules.Penalty(p.ContractorPrice, late)"), "hire sources: no company or licence is asked; the stages and the penalty are the rules'");
-        Check(refits.Contains("CommissionRules.Bids(seed, day * 31 + 7, value, days, Speciality.Renovation, null, bids)"), "hire sources: the refit's contractor quotes through the one bid loop");
+        Check(refits.Contains("CommissionRules.Bids(seed, day * 31 + 7, value, days, Speciality.Renovation, null, bids, outMask)"), "hire sources: the refit's contractor quotes through the one bid loop");
         string ready = MethodText(appProjects, "private void WriteReady(");
         Check(ready.Contains("bool hire = ConstructionDirector.HireKind(p);") && ready.Contains("\"reallife_bld_button_hire_builder\"") && !Regex.IsMatch(ready, @"if \(company\)\s*\{\s*[^}]*reallife_bld_button_hire_builder")
               && MethodText(appProjects, "private void WriteProject(").Contains("WriteQuotes(box, p);"), "hire sources: a ready project offers Hire a builder with or without a company, and its quotes page");

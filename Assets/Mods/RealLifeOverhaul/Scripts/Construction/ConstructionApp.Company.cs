@@ -287,7 +287,7 @@ namespace RealLifeOverhaul.Construction
             {
                 if (_director.IsFirm(r))
                 {
-                    box.Line(ConstructionText.T("reallife_bld_firm_line", "builder", RivalName(r), "crews", ConstructionText.N(BuildCatalogue.RivalCrews[r]),
+                    box.Line(ConstructionText.Fill("reallife_bld_firm_line", "builder", RivalName(r), "crews", ConstructionText.N(BuildCatalogue.RivalCrews[r]),
                         "sites", ConstructionText.N(ConstructionDirector.FirmSites(r)), "keep", ConstructionText.Money(_director.KeepOf(r) / AbsorbRules.KeepEvery)), CellTone.Plain);
                 }
             }

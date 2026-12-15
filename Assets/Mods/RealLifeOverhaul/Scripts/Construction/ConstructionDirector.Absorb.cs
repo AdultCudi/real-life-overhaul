@@ -145,9 +145,10 @@ namespace RealLifeOverhaul.Construction
             {
                 return AbsorbWhy.Option;
             }
-            int removed = GroupOf(rival);
             long cash = free ? long.MaxValue : (long)Math.Floor(ConstructionGame.Cash);
-            return AbsorbRules.Why(Settings.ConstructionAbsorb, GoingPublic.InSession, _state.Firm.Founded > 0 || free, Owner(rival), Field(), removed, cash, AbsorbRules.GroupPrice(_groupPrices, removed));
+            long price = AbsorbRules.GroupPrice(_groupPrices, GroupOf(rival));
+            // only the builder itself is independent now: the firms it owns are out of the field already, so the deal takes one builder out of it
+            return AbsorbRules.Why(Settings.ConstructionAbsorb, GoingPublic.InSession, _state.Firm.Founded > 0 || free, Owner(rival), Field(), 1, cash, price);
         }
 
         /// <summary>

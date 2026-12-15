@@ -95,7 +95,8 @@ namespace RealLifeOverhaul.Construction
             keep &= FirmsKeepDay() == keepSum && FirmCount() == bought;
             string line = bought + " builder(s) bought free of charge from the " + free + " independent, the field left at " + Field() + ", " + (refusal ? "the next refused for the field"
                 : "the next not refused for the field (" + (refused ?? "none") + ")") + ", " + (ownersRight ? "owners" : "wrong owners") + ", " + (tags ? "tags and prices" : "wrong tags or prices")
-                + ", " + (quotes ? "gone from a project's quotes" : "still in a project's quotes") + ", " + (keep ? "the keep " + keepSum.ToString(CultureInfo.InvariantCulture) + " a day" : "wrong keep");
+                + ", " + (quotes ? "gone from a project's quotes" : "still in a project's quotes")
+                + ", " + (keep ? "the keep " + keepSum.ToString(CultureInfo.InvariantCulture) + " a day" : "wrong keep");
             bool pass = bought > 0 && refusal && ownersRight && tags && quotes && keep;
             for (int r = 0; r < builders; r++)
             {

@@ -124,6 +124,8 @@ ConstructionDirector  the state and its timing: a second's look, the hour's and 
   .Hire               a builder of the city's hired for the player's building: the quotes, the contract, its stages and
                       inspections, the stage payments and the settling up at the handover
   .HireTests          the hired builder's tests, each a public static method
+  .Absorb             a rival builder bought whole: who owns each of the eight, the price and the keep, the purchase, the firms' keep each seventh day
+  .AbsorbTests        the purchase's test, a public static method
   .Desk               the front desks: the building the player is in, its desk kept up, a click, what the desk talks about
   .DeskTests          the front desks' tests, each a public static method
   .Screens            the viewing panel on the show flat's floor, the way there, a renovation from the Interior tab
@@ -137,6 +139,8 @@ ConstructionType      the Construction Company business type (ModdingAPI.Registe
 ConstructionApp (.*)  the app in the game's own frame (GameUi.AppShell): Overview, Land, Projects, Tenders, Crews, Company, Rivals;
                       .ShowFlat a block's show flat on its money page, .Refit the businesses and their refits
 PlanningCall          City Hall's planning and building control pages, its call's sixth topic and the same pages from the app
+AbsorbRules          buying a rival builder: the price, the keep, the sites, the field that stays independent, who owns whom (game-free)
+BuildState.Absorb    who owns each of the eight builders, the free ones and the firms (the owners are part of the save's "^n:" records, BuildStore.Absorb)
 FrontDeskRules        what a front desk talks about first, the front desk by the door, the office manager's counts (game-free)
 BuilderDesk           the front desk's conversation in the game's dialogue panel: the quote, the hire, the builder, the app
 BuilderDeskGame       the front desk on the game's side: the office, its staff by the door, the click, the walk up, the time held
@@ -246,6 +250,7 @@ MaterialFactor   a material's move on the exchange against its own price at the 
 RivalNews        a rival's tender won (or the player's), its works handed over on time or late against the days it bid, a
                  development finished, a tender ring found out (each member), the building of the year's builder: the market's
                  builder news list (Markets/BuilderMarket), by its kinds' numbers
+BuilderTaken     a rival builder the player bought: its own listing leaves the market at its last price (MarketDirector.TakeOverBuilder)
 HedgePlan, Hedge   a project's purchases to come (ExposureRules) as futures, planned or bought (MarketDirector.HedgePlan, Hedge)
 Contract         a hedge's future on the exchange's book; SettleTest, UndoTests: the test tools'
 ```
@@ -264,6 +269,23 @@ The owner's ask (24 Oct 2026): build anything without a company, and hire the ri
 6. **The app without a company:** the Overview says how to build without one and opens Land and Rivals; Land, Projects, the quotes and Rivals all work; Tenders and Crews say how to found the company. The Rivals tab counts what each builder has built for the player.
 
 Going Public: the quotes are drawn from the save, the project and the week alone; the site is the player's own (a rebuild only of a building they own, under the programme's own-id rule; a guest starts no plot, as before); nothing is sent; the builder's news reaches the stock market only outside a session. A save with a contract read by an older RLO passes its new fields over; without the mod the line is kept as it was.
+
+### Buying a rival builder
+
+A player asked (23 Nov 2026) to acquire a rival construction company whole. The player buys one of the city's eight builders at its own front desk and it becomes a firm of theirs. This is the first part: the purchase, what a bought builder stops doing, the keep it costs and the page that says all of it. Giving a firm a contract and rivals buying each other are the second part, below under the limits.
+
+1. **Where:** the Construction app, **Rivals** tab, a builder's page. It shows **Its price**, **Its keep a day** and **Sites it can run**, a note that says to sign at its front desk in Uptown or Cedar Heights, and why it cannot be done now where that is so (no company, not enough cash, too few independent builders, a Going Public session, the option off, the builder already owned). **Show me the way** sets the game's destination at the office, as before. On both interfaces, the kit and the game's own frame.
+2. **At the desk:** click the receptionist as for a quote. **What do you build?** now leads with **Talk about buying you**; its page names what the firm is known for, its crews, its licence in floors, its standing, the price and the keep a day, and says that its land and developments stay with its development arm. **Buy the firm** closes the dialogue and asks in the game's own question box; yes takes the price through `ConstructionGame.Take` (refused without the cash) and the builder is yours. Where the purchase is refused the page says why and offers only **Open the app**.
+3. **The price** (`AbsorbRules`, game-free): the builder's worth in the construction game (`LandMarketRules.Means` and what it made on land, the figure the Rivals tab already shows), less the land and developments it holds, never under its crews' worth (200 days of the office value of each crew, `BuildCatalogue.OfficeDayPerCrew`), and a quarter over (`PremiumBp` 2500, the premium a rival tycoon's takeover asks); rounded down to a thousand. At the start of a game the eight cost 5.6, 5.25, 5.0, 5.8, 5.4, 5.5, 6.0 and 5.7 million at the start's prices, and the price follows the price level and rises with what a builder has built and won. Buying a builder that owns others takes the whole group for the sum of each one's own price. A builder listed on the stock market is priced the same way, not at its share price.
+4. **What a bought builder stops doing** (`ConstructionDirector.Owner`, read by every place that used to ask all eight): it puts in no bid on a tender (`TenderRules.NoBid`; `CommissionRules.Bids` takes an `outMask`, and `Winner`, `Cheapest` and `Fastest` skip a place with no bid); it is never in a tender ring (`RingRules.Ring`'s mask); it quotes no more for a client's refit, demolition or change of use, a hired project or the Rivals page's quotes (the next best quote stands); it bids on no land at auction and buys none from other builders; it makes no more builder news for the stock market; a rival's offer to the player's best crew is never from it. Its development arm is not in the deal: the lots the city's developers pick, the buildings that grow, the car parks and the redevelopments that name the builder go on as the city's, with the same draws.
+5. **The keep:** every seventh day each firm costs 190 a crew a day for the week as one line, **Firm's keep**, a running cost of the company through `ConstructionGame.Force` (it goes on whether or not the cash is there, as the game's loan interest does). The firms are worth what was paid for them in the company's books (`Worth`). The **Company** tab gets a **Your firms** row (how many, the keep a day) and a page listing each firm with its crews, the sites it could run (a site for each two crews) and its keep; the Overview's and the kit's figures say how many firms. The standing's rank counts the independent builders and the player only.
+6. **The competition rule:** the city keeps at least four builders independent (`AbsorbRules.FieldLeast`), so every tender, refit and quote has a winner. The fifth independent builder can be bought and the fourth never, so the player can own four of the eight at most; a builder that owns others is bought with them, and the deal takes only the builder itself out of the field, the firms it owns being out of it already.
+7. **The stock market:** a builder listed on a row of its own (Hartwell Groundworks, Ostrander Building Co., Tri-Street Utilities and Dunmore and Pike, while the Builders on the market option is on) leaves the market at its last price, every share anyone holds, the player's too, paid in full as a takeover pays (`MarketDirector.TakeOverBuilder`, reached through `ConstructionBridges.BuilderTaken`, set in `Wiring.ConstructionLinks` and put back when the features disconnect). Ironbridge Contracting's parent stays listed and the private firms have no listing. Where the market is not running on its own on this machine nothing changes.
+8. **The notices:** the game's notification when the deal is done (it opens the Rivals tab on the firm), a line in the City Ledger the next morning, and a builder that is owned reads **Yours** (or **Part of** another builder) on its row and page and has its own welcome at its desk.
+
+**Off, and the Going Public rules.** With the option **Buy rival builders** (`construction_absorb`, on by default) off, or in a Going Public session, `Owner` reads nobody for every builder: all eight bid, quote and trade as before, nothing is bought, the keep stops, and a builder bought already is a free builder again until the option is turned on. Nothing is sent; every machine draws the same eight builders' bids from the same seeds. The owners are saved in the line's `^n:` part, one record `a|builder|owner|day|paid` for each builder with an owner (owner 0 independent, 1 the player's, 2 and over another builder's group, never both a buyer and bought); a save with none reads every builder free, an owner out of range or owned by an owned builder reads as none, and an older RLO skips the records.
+
+**Not in this part:** giving the player's Ready projects and the tenders won to a firm at cost, a firm's licence reaching taller buildings, the arm page at the firm's own desk, and the rivals buying each other. The office keeps its leased lot and name and does not join the player's property list. A bought firm cannot be sold back or closed.
 
 ### Land too small for a site
 
@@ -419,6 +441,7 @@ Seven buildings made for a block's corner (`Scripts/Corners`; PropAssets/README.
 
 ### Going Public
 
+- **Rival builders bought.** Ownership reads as nobody's for everyone in a session and with the option off: every machine bids, quotes and awards from the same eight builders and the same seeded draws as before, nothing is bought in a session and nothing is sent. The owners are in the player's own line only.
 - **Deterministic.** The city's developers are drawn from the lot plan and the day alone (`DevelopmentRules`: whose lots, in what order, their uses, builders, designs and days, never a save's seed): every machine finishes the same lots on the same days (`DistrictBuildings.Finish` with `FinishOwner.City`), and only the host sets their sites out. Rival builders are the same eight with the same figures everywhere, their offices on the same lots, set up by the game's own start of a business with the engine's chance seeded from the save, never in a unit the player or another player rents or owns.
 - **The player's company is theirs alone.** Its line is in their save; its offices are theirs (`GoingPublic.Mine`); its money moves through the game's own call. No land is sold in a session; a public building's tender is never put out in one, a business's only by the host; the city's works go to tender on the host. A guest's rebuild is a site of the guest's own (the programme's own-id rule); a guest starts no plot.
 - **Show flats and refits.** A show flat is the player's own: its floor is on their machine only (its place asks after every shared place, so no shared floor moves), and its viewings draw from the save's seed. A refit is only of a business that is the player's (`GoingPublic.Mine`); its closure is business pressure's own, and its site is the programme's own-id rule's, as a rebuild's. A guest puts out no refit tender.
@@ -443,6 +466,7 @@ Seven buildings made for a block's corner (`Scripts/Corners`; PropAssets/README.
 - **Rigged tenders, unpaid bills in court and the building of the year** (on): off, no ring forms, clients and buyers pay on the day, an unpaid crew only loses heart, no merchant gives an account, no award.
 - **Construction objectives on screen** (on): off, no group in the game's objectives window.
 - **Car parks** (`construction_parking`, on): off, no car park is built, stood or run, and the Car park button is not there; the ones in a save wait, put away (Parking lots, below).
+- **Buy rival builders** (`construction_absorb`, on): off, no builder is bought, a builder bought already bids, quotes and trades again, the keep stops (Buying a rival builder, above).
 
 ### Self-check lines (Developer diagnostics)
 
@@ -500,6 +524,12 @@ Each writes one `Construction check (...)` line ending PASS or FAIL and is a pub
 - **Construction: talk to the builder at the desk now** (`TestDeskTalkNow`): the conversation opened from anywhere, at the office the player is in (facing its receptionist) or the nearest's; its line names the page it opens on and, for a ready building, that its quote is the app's own. A button only: it waits on the player's choice.
 - **Construction: every builder's desk pages written out** (`TestDeskPagesNow`): every builder's welcome, what to do first and its record, each quote the app's own. In the city expansion's test run.
 
+### Buying a rival builder's test
+
+Writes one `Construction check (absorb: builders bought now)` line ending PASS or FAIL, works from anywhere with or without a company, moves no money and tells the stock market nothing, and is a public static method of `ConstructionDirector` (`TestAbsorbNow`) that joins the city expansion's test run with one `.Check(...)` in `ConstructionGuide` (its button too):
+
+- **Construction: buy a builder now** (`TestAbsorbNow`): the independent builders bought for nothing one after another through the real code until the field rule refuses the next, then who owns whom, the field left, the Rivals page's tags and prices, the keep and that every builder bought is gone from a project's quotes are checked, and every owner is put back as it was.
+
 ### Show on map's and the objectives' tests
 
 Each writes one `Construction check (...)` line ending PASS or FAIL and a notice, is a public static method of `ConstructionDirector`, and joins the city expansion's test run with one `.Check(...)` in `ConstructionGuide` (its button too):
@@ -514,6 +544,8 @@ Each writes one `Construction check (...)` line ending PASS or FAIL and a notice
 `RealLifeOverhaul.Build/EconomyCheck/HireChecks.cs`: the eight quotes, their week and a busy builder, the refit's quote unchanged through the one loop, the contract's money to the last unit, the penalty and its cap, the settling up, the builder's pace and quality, the save's fields read back and passed over, the sources (the client's path through the company's own site, inspections and handover; no company or licence asked; the app without one; the tests and their lines) and the texts in every language.
 
 `RealLifeOverhaul.Build/EconomyCheck/HireStuckChecks.cs` (run with `--hire`): the owner's hired build that stood still at 40% (25 Oct 2026; Warehouses on a 36 by 35 m lot, 1513 m2 over 4 storeys, 49 working hours, builder 1 at 1208, hired on day 26, asleep 24 hours at a time): a stage's end goes on into the next unless its inspection holds it, the build run from the hire to its keys with the programme catching each sleep up at once and the director's clock going on (every stage, booking, visit and payment once), the save as it stood picking up from 40% (each stage paid once, the penalty of its days late), a failed inspection put right and booked again over 60 seeds, the quote's days and due day from the site's own schedule over 1512 sites and every building code, and the sources. Each check fails on the old rules.
+
+`RealLifeOverhaul.Build/EconomyCheck/AbsorbChecks.cs` (`dotnet EconomyCheck.dll --absorb`, and in the whole run): the eight prices at the start and the rules behind them (the premium, the land taken out, the crews' floor, the price level, rounding, the group's sum), the keep and the sites, the reasons a deal is refused in their order, the field that stays at four, the bids left out of a tender, a quote and a ring while every other builder's draw is bit for bit what it was, the owners in the save (the records, an old line, a newer one, mended owners), and over the sources the option, Going Public, nothing per frame, the bridge to the stock market, both interfaces' pages and the desk, and the texts.
 
 `RealLifeOverhaul.Build/EconomyCheck/BuilderDeskChecks.cs` (`dotnet EconomyCheck.dll --desk`): what the desk talks about first for every way the player's building can stand, the front desk by the door, the office manager's counts, an office receiving nobody in a unit anybody rents or owns; the sources (the one quote and hire the app has, the game's question box with the app's words, the game's own call to talk first in its list, the panel facing the person, the time held never in a session, the pointer standing aside while furniture is placed, the director's second and stand-down, no frame method or scene search, the tests and their lines) and the texts in every language.
 

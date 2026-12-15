@@ -261,10 +261,11 @@ namespace RealLifeOverhaul.Construction
             int buyer = AbsorbRules.BuilderOf(owner);
             if (buyer >= 0)
             {
-                return Page(ConstructionText.T("reallife_bld_desk_part_of", "builder", Builder(r), "owner", Builder(buyer)), "reallife_bld_desk_open_app", () => App(ConstructionDirector.TabRivals, r + 1),
+                string partOf = ConstructionText.T("reallife_bld_desk_part_of", "builder", Builder(r), "owner", Builder(buyer));
+                return Page(partOf, "reallife_bld_desk_open_app", () => App(ConstructionDirector.TabRivals, r + 1),
                     null, null);
             }
-            string text = ConstructionText.T("reallife_bld_desk_firm_hello", "builder", Builder(r), "crews", ConstructionText.N(BuildCatalogue.RivalCrews[r]), "floors",
+            string text = ConstructionText.Fill("reallife_bld_desk_firm_hello", "builder", Builder(r), "crews", ConstructionText.N(BuildCatalogue.RivalCrews[r]), "floors",
                 ConstructionText.N(LevelRules.FloorsOf(d.RivalLevel(r))), "keep", ConstructionText.Money(AbsorbRules.KeepDay(BuildCatalogue.RivalCrews[r], ConstructionGame.Prices)));
             return Page(text, "reallife_bld_desk_open_app", () => App(ConstructionDirector.TabRivals, r + 1), "reallife_bld_desk_ask_about", About);
         }
