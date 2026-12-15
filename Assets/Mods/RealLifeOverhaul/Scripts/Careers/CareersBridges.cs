@@ -10,6 +10,9 @@ namespace RealLifeOverhaul.Careers
     /// </summary>
     public delegate TableSpec SchoolsTabWriter(InfoBox box, Func<string, TableRow> row, string picked, Action<Func<string>> act);
 
+    /// <summary>The Campus app's Universities tab as the universities write it (Scripts/Universities): the same shape as the schools' tab.</summary>
+    public delegate TableSpec UniversityTabWriter(InfoBox box, Func<string, TableRow> row, string picked, Action<Func<string>> act);
+
     /// <summary>What careers ask of the rest of the mod; each optional with a default, filled in by Wiring/CareersLinks.cs.</summary>
     public static class CareersBridges
     {
@@ -332,9 +335,20 @@ namespace RealLifeOverhaul.Careers
         /// </summary>
         public static Action<int, string> Finished;
 
+        /// <summary>The Campus app's Universities tab, written by the universities (Wiring.UniversityLinks). Default: the tab says the universities are away.</summary>
+        public static UniversityTabWriter UniversityTab;
+
+        /// <summary>
+        /// True while the academy at a place key holds a university's charter (the universities, Wiring.UniversityLinks): its fees are then the university's,
+        /// so the academy books none of its own. Default: no.
+        /// </summary>
+        public static Func<string, bool> Chartered;
+
         public static void Reset()
         {
             Finished = null;
+            UniversityTab = null;
+            Chartered = null;
             Precincts = null;
             Conduct = null;
             Fitness = null;

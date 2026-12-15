@@ -37,6 +37,7 @@ A feature makes a `SessionDef` and adds it to `SessionRegistry` in its wiring:
 - `Types`: the business types it is held at; `EveryDays`: due again so many days after it was held; `Hour`: when a manager holds it.
 - `Reminds`: whether the daily reminder counts it while it waits (true; the line tenders' session is false: the reminder names the Tech app's page, and a headquarters has none, so the tender's own notice and the Utilities app's Lines tab say where to go).
 - `OwnDesk` and `DesksLeast`: the furniture. The office must have so many computer workstations with chairs (the game's `DesktopWorkstationController`, or a `WorkstationController` with a chair, as the ready-made designs and the player's own fit-out give), one of them nobody is rostered at in the business's week: the owner's desk. Without them the panel says what is missing.
+- `Offer`: an offer, not a duty (the university's charter): it can be held whenever it is not blocked, but the one daily reminder and the desk's marker leave it out, and the feature tells of it itself.
 - `Steps`: one to three choices each (the game's panel has three keys besides Cancel), each with its name, a line of what it gives and costs, and the minutes it adds.
 - `Blocked(ask)`: why it cannot be held now, or null. `Refuses(ask, choices)`: why the choices made cannot begin, or null (a cost the choice carries, refused when Begin is pressed before any time is sat; the key takes no placeholder). `Pick(ask, step)`: the sound choice, which a manager makes and a Going Public session takes. `Apply(ask, choices)`: the feature's callback, returning the notice's words and an effect (two figures and days) kept with the record and read back by `SessionDirector.Effect`.
 
@@ -55,6 +56,10 @@ Held every 7 days at the five tech firm types and the game's two office business
 ## Quiet kinds
 
 A kind with `Quiet` set is held only by the player's own sitting: no manager takes it, no desk is marked for it, nobody is reminded of it and it is not counted as waiting (`SessionRules.Waits`, read by the hour's turn and by the desk's first words). Its page is on the panel like any other, with the day it is due and why it cannot be held, and the player begins it when they choose. The day at the office with the children (`family_visit`, every day, at the five tech firm types, a web agency, a graphic designer, a headquarters, a marketing agency, a recruitment agency and a law firm) is the first; see [Family](family.md), days out. The wiring (`Wiring/Wiring.FamilyVisitLinks.cs`) puts it on the sessions' list while family life and its days out run and takes it off when they stop, so with the option off no desk offers it. The panel's line for a kind held today and due tomorrow reads "Held. Due again tomorrow."
+
+## Kinds the other features add
+
+The universities hold three kinds at the player's academy (its business type `reallife:businesstype_academy`), in the registry while they run: **Found the university** (once, at six computer workstations, the owner's alone), the **Term board** (once a term, which a manager may take with the sound choices) and **Graduation day** (open five days after results day, the owner's alone). See [Private universities](universities.md).
 
 ## Going Public
 

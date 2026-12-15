@@ -92,9 +92,9 @@ namespace RealLifeOverhaul.Sessions
                     continue;   // a quiet kind is never told: it is begun from the desk's panel, when the player chooses
                 }
                 met++;
-                if (!Due(def))
+                if (!Due(def) || def.Offer)
                 {
-                    continue;
+                    continue;   // an offer is taken up when the owner wants it: it never marks the desk or counts among the sessions waiting
                 }
                 due++;
                 first = first ?? SessionText.T(def.TitleKey);

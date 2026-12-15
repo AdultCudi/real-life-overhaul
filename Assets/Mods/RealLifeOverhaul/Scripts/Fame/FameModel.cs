@@ -47,7 +47,8 @@ namespace RealLifeOverhaul.Fame
         Partnership = 27,
         Forgotten = 28,
         Press = 29,
-        Office = 30          // standing for office and holding it (Civic)
+        Office = 30,         // standing for office and holding it (Civic)
+        University = 31      // a private university's results day and graduation address (Universities)
     }
 
     /// <summary>How well the city knows the player, by their recognition.</summary>

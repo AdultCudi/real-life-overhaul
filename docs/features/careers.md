@@ -9,7 +9,7 @@ Two things share the name: the six employers behind the help-wanted boards, whos
 - The employers and ranks: the `Career*.cs` files and `DispatchList.cs` in [`Scripts/Jobs`](../../Assets/Mods/RealLifeOverhaul/Scripts/Jobs/), with the jobs they grow out of ([Jobs](jobs.md)). Read `CareerCatalogue.cs` (every figure of the ladder) and `CareerDirector.cs` first.
 - Education and the professions: [`Scripts/Careers`](../../Assets/Mods/RealLifeOverhaul/Scripts/Careers/), with `Study/` and `Work/`. Read `CareersDirector.cs` (the one component, in partial files) and `Study/StudyCatalogue.cs` first.
 
-What `Scripts/Careers` holds: education and careers: the city's courses and the player's own skills, the professions at the city's employers, working life, working for oneself, the university, the family's schooling and an academy of the player's own.
+What `Scripts/Careers` holds: education and careers: the city's courses and the player's own skills, the professions at the city's employers, working life, working for oneself, the university, the family's schooling and an academy of the player's own. An academy can be chartered as a university at its owner's desk: [Private universities](universities.md).
 
 | File | What it is |
 | --- | --- |

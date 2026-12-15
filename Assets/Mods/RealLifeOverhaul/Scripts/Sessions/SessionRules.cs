@@ -61,6 +61,7 @@ namespace RealLifeOverhaul.Sessions
         public bool Delegable = true;       // a manager the player hires can take it
         public bool OwnDesk = true;         // needs a desk of the owner's own: a computer workstation nobody is rostered at
         public bool Reminds = true;         // the daily reminder counts it when it waits (false: the feature tells the player where to go in its own words, as the line tenders do)
+        public bool Offer;                  // an offer, not a duty: held when the owner chooses to, never in the daily reminder and never marking the desk (the feature tells of it itself)
         public int DesksLeast = 1;          // computer workstations the office must have, the owner's among them
         public bool Quiet;                  // never reminded, never marks the desk, never counted as waiting: held only by the player's own sitting (a day with the children)
         public SessionStep[] Steps = new SessionStep[0];

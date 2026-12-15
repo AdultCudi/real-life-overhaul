@@ -2183,6 +2183,8 @@ namespace RealLifeOverhaul
             Guard.Step("Schools.SchoolsDirector", () => Schools.SchoolsDirector.Logger = context.Logger);
             // Birchwood School: its main school declared for the made buildings below, its other buildings asked of the copy engine.
             Guard.Step("Schools.SchoolsDirector", () => Guard.Add<Schools.SchoolsDirector>(_root));
+            Guard.Step("Universities.UniversityDirector", () => Universities.UniversityDirector.Logger = context.Logger);
+            Guard.Step("Universities.UniversityDirector", () => Guard.Add<Universities.UniversityDirector>(_root));   // the player's academies chartered as universities: no scene, one timer
             Guard.Step("Outlook.OutlookDirector", () => Outlook.OutlookDirector.Logger = context.Logger);
             Guard.Step("Outlook.OutlookApp", () => Outlook.OutlookApp.Logger = context.Logger);
             // The Economy app: after the city's economy, the market and the council, whose figures it reads; its day follows the city's. No Update.

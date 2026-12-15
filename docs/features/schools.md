@@ -194,6 +194,10 @@ A match of a school the player runs is theirs to go to (`SchoolsDirector.Fixture
 - One line, `reallife:schools` ("v=2^a:...^s:schools^g:network^p:sport^e:network name|season|fixture day|fixture mask|plan soccer|plan basketball^c:children^n:news"; version 2 added `g`, one record a school with its independence, the player's name for it, its group and the practice lent it, `p`, one record a school with its sport (funding, sports scholarships, the sport's name, points and games in each sport, titles, the last match packed), and `e`, the player's name for their schools together followed by the sport's season, which of the last fixture day's matches are played and the plan the player last chose at the touchline for each sport (-1 for none); a line of version 1 loads with no names, no independent school, every group one and the sport at its start, the first season beginning at the next fixture day; whether the sport option is on is never saved), and `reallife:schools_before_tests` while a test has changed something. Fields are appended at the end of a record; a newer line is read as far as this version knows it; a line this version cannot read is kept as it was read and nothing moves. An older save has no line: the campus opens on its next day's pass.
 - The main school's door is named to the district save by the made buildings, the campus's street by this feature; its ground is Uptown's. The plain game never sees the street, and a save loads without the mod.
 
+## Universities
+
+The schools stop at 17. A university of the player's own (an academy chartered at its owner's desk) shares the schools' calendar (terms, results day, the hash for chance) and the same teaching weights; it is a separate feature with its own market, save line and option: [Private universities](universities.md).
+
 ## Going Public
 
 - **Deterministic:** the market runs from the line and the day alone; chance is FNV-1a over the year and the school.

@@ -312,6 +312,8 @@ namespace RealLifeOverhaul.Meta
                 S("schools").For("schools").Main("uptown_campus").Opts("schools_sport")
                     .Also("schools_sport", "soccer basketball sport match matches scholarship scholarships funding league table")
                     .Also("school schools campus birchwood education pupils teachers fees league table inspection results children uptown"),
+                S("universities").For("universities").Main("private_university")
+                    .Also("university universities college academy charter students fees places scholarships dean lectures term board graduation results accreditation standing reputation"),
                 S("events").For("events").Opts("city_fires").Opt("fire_frequency", "city_fires").Opts("weather_matters").Opt("weather_frequency", "weather_matters")
                     .Opts("street_events").Opt("street_event_frequency", "street_events").Opt("street_protest_notes", "street_events")
                     .Also("rain storm market parade protest").Also("street_protest_notes", "demonstration demonstrations notification notifications"),

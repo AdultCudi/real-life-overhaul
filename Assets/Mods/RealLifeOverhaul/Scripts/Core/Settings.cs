@@ -489,6 +489,7 @@
         public const string LandmarksId = "uptown_landmarks";   // Uptown's landmarks: the tower, the mall and the stadium (Scripts/Landmarks)
         public const string SchoolsId = "uptown_campus";        // Birchwood School's campus on Uptown's west square and the city's schools (Scripts/Schools)
         public const string SchoolSportId = "schools_sport";    // ...and the schools' sport: matches, funding, sports scholarships and the sport's name
+        public const string PrivateUniversityId = "private_university";   // an academy of the player's chartered as a university (Scripts/Universities)
 
         public static bool CameraEnabled = true;
         public static bool CameraIndoors = false;
@@ -982,6 +983,7 @@
         public static bool Landmarks = true;             // Uptown's three landmarks: announced, tendered, built, opened, and what they do for the district
         public static bool Schools = true;               // Birchwood School on Uptown's west square and the city's schools: its buildings at the next load, its market at once
         public static bool SchoolSport = true;           // the schools' sport: a league in soccer and basketball, funding, sports scholarships; off, the sport's terms count for nothing
+        public static bool PrivateUniversity = true;     // an academy chartered as a university: students, fees, results days, Standing; needs Studying, family, Living, Desk sessions
 
         private static string _modId;
 
@@ -1507,6 +1509,7 @@
             Landmarks = Bool(modId, LandmarksId, Landmarks);
             Schools = Bool(modId, SchoolsId, Schools);
             SchoolSport = Bool(modId, SchoolSportId, SchoolSport);
+            PrivateUniversity = Bool(modId, PrivateUniversityId, PrivateUniversity);
             NewShops = Bool(modId, NewShopsId, NewShops);
             Loyalty = Bool(modId, LoyaltyId, Loyalty);
         }

@@ -49,6 +49,10 @@ namespace RealLifeOverhaul.Sessions
                     {
                         continue;   // nothing to hold it for yet (no staff): no manager holds it and nobody is reminded
                     }
+                    if (def.Offer)
+                    {
+                        continue;   // an offer waits for the owner to take it up: no reminder every morning for something they may never want
+                    }
                     bool there = SessionBridges.ManagerAt(firm.Place, out string manager, out int skill);
                     if (SessionRules.ManagerHolds(rec != null && rec.Delegated && def.Delegable, there, true, hour, def.Hour))
                     {

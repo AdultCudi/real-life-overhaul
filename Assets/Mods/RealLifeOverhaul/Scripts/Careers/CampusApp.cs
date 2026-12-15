@@ -16,7 +16,7 @@ namespace RealLifeOverhaul.Careers
         private static readonly string[] TabKeys =
         {
             "reallife_campus_tab_courses", "reallife_campus_tab_studying", "reallife_campus_tab_results", "reallife_campus_tab_skills", "reallife_campus_tab_family",
-            "reallife_schools_tab"
+            "reallife_schools_tab", "reallife_university_tab"
         };
 
         private readonly CareersDirector _director;
@@ -150,6 +150,7 @@ namespace RealLifeOverhaul.Careers
                         case CareersDirector.TabSkills: table = WriteSkills(box, f, day); break;
                         case CareersDirector.TabFamily: table = WriteFamily(box); break;
                         case TabSchools: table = WriteSchools(box); break;
+                        case TabUniversities: table = WriteUniversities(box); break;
                         default: table = WriteCourses(box, f); break;
                     }
                 }

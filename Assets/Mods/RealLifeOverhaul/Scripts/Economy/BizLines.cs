@@ -37,7 +37,8 @@ namespace RealLifeOverhaul.Economy
         // The features whose keys this table keeps: a key of theirs in no list is a mistake.
         private static readonly string[] Domain =
         {
-            P + "tech_", P + "broadband_", P + "ownbank_", P + "bld_", P + "study_academy", P + "fire_repair", P + "holdup_till", P + "trips_", P + "parties_", P + "estate_agency_", P + "love_"
+            P + "tech_", P + "broadband_", P + "ownbank_", P + "bld_", P + "study_academy", P + "fire_repair", P + "holdup_till", P + "trips_", P + "parties_", P + "estate_agency_", P + "love_",
+            P + "university_"
         };
 
         /// <summary>Takings: the sales of the business (a refund is the same key, negative).</summary>
@@ -46,7 +47,8 @@ namespace RealLifeOverhaul.Economy
             P + "tech_takings", P + "tech_cloud_takings", P + "tech_related_takings", P + "tech_bakeoff", P + "broadband_takings", P + "ownbank_takings",
             P + "study_academy", P + "bld_contract", P + "estate_agency_fee", P + "estate_agency_letting",
             P + "ownbank_cards", P + "ownbank_desk",   // a bank's cards and its trading desk
-            P + "broadband_lines", P + "broadband_lines_install"   // the lines the broadband company sells the cloud firms, and their installations
+            P + "broadband_lines", P + "broadband_lines_install",   // the lines the broadband company sells the cloud firms, and their installations
+            P + "university_fees", P + "university_grants"   // a chartered academy's students' fees and its research grants
         };
 
         /// <summary>Running costs.</summary>
@@ -94,7 +96,8 @@ namespace RealLifeOverhaul.Economy
             P + "bld_land", P + "bld_land_auction", P + "bld_land_back", P + "bld_land_rival", P + "bld_land_rival_sold", P + "bld_land_sold", P + "bld_loan",
             P + "bld_materials", P + "bld_plant_buy", P + "bld_plant_sale", P + "bld_refit", P + "bld_refit_back", P + "bld_repay",
             P + "bld_ring_cut", P + "bld_sales", P + "bld_show", P + "bld_show_fit", P + "bld_test_furnish", P + "bld_test_land",
-            P + "love_support", P + "love_mishap"   // a child's monthly support and a night's small mishap: the player's own money, never a business's
+            P + "love_support", P + "love_mishap",   // a child's monthly support and a night's small mishap: the player's own money, never a business's
+            P + "university_charter"   // the fee for chartering an academy as a university, paid once: capital at the academy
         };
 
         private static readonly Dictionary<string, BizLine> Lines = Build();
