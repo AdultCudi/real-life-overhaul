@@ -797,7 +797,7 @@ internal static partial class Program
         LayUtilities(second);
         bool chose = PressUtilities(second, UtilitiesFace.LinesBase + UiDataTable.Row, 2, out UiScene after);
         string heldText = TextsOf(after);
-        Check(chose && heldText.Contains("Taken so far") && !heldText.Contains("Go to the desk") && stub2.Acts.Count == 0, "net tenders: choosing a line held shows what it has taken and no way to the desk, and does nothing else");
+        Check(chose && heldText.Contains("Takings so far") && !heldText.Contains("Go to the desk") && stub2.Acts.Count == 0, "net tenders: choosing a line held shows what it has taken and no way to the desk, and does nothing else");
         UtilitiesScreen none = NewUtilities("lines_none", out _);
         string empty = TextsOf(LayUtilities(none));
         Check(empty.Contains("No line tenders yet") && empty.Contains("Tenders open: 0. Lines held: 0.") && empty.Contains("A bid is made at your headquarters' desk"), "net tenders: with no tender the tab says so and where a bid will be made");

@@ -1,14 +1,14 @@
 {
  "bundle": "reallife_props_2",
  "set": "second",
- "sha256": "0f08c9813bdf13ac33b38a641f1ea7138a82f8682c5c84b0928660534e8cb0fc",
- "bytes": 1969570,
- "triangles": 84142,
+ "sha256": "c7694053dc610cbeed57b8eadad4e68b19f363ff5d4f6718a688433700a36067",
+ "bytes": 2026698,
+ "triangles": 84432,
  "triangle_limit": 100000,
  "atlas": {
   "width": 512,
   "height": 512,
-  "used": 62
+  "used": 74
  },
  "textures": [
   "props_base",

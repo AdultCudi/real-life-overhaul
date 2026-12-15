@@ -97,7 +97,7 @@ internal static partial class UiSamples
             Line("t|27", 0, "Skyvault Systems", "Hell's Kitchen", "10 Gbps", "$14,100", "day 134", "Open, the rivals bid", 0, 10000, 14100, 134,
                 new[] { "The carriers", "Signalhill Telecom" }, new[] { "$16,000 a month, 17 days, 99.5% service", "$16,960 a month, 14 days, 99.9% service" }, new[] { 0, 0 }, false),
             Line("l|9", 1, "Tallyrow Analytics", "Murray Hill", "5 Gbps", "$8,300", "day 552", "Live", 1, 5000, 8300, 552,
-                new[] { "Live from", "Runs to", "Taken so far", "Cost to carry a month", "Kept a month" }, new[] { "day 112", "day 552", "$127,400", "$6,500", "$1,800" }, new[] { 0, 0, 0, 0, 1 }, false),
+                new[] { "Live from", "Runs to", "Takings so far", "Cost to carry a month", "Kept a month" }, new[] { "day 112", "day 552", "$127,400", "$6,500", "$1,800" }, new[] { 0, 0, 0, 0, 1 }, false),
             Line("r|3", 2, "Shopfront Online", "Midtown", "100 Gbps", "$109,000", "day 96", "Lost to Wirecastle Broadband", 3, 100000, 109000, 96,
                 new[] { "The carriers", "Wirecastle Broadband", "Your bid" }, new[] { "$120,000 a month, 28 days, 99.5% service", "$109,000 a month, 23 days, 99% service", "$114,000 a month. Match, Standard, live 21 days after you win." },
                 new[] { 0, 0, 1 }, false),
