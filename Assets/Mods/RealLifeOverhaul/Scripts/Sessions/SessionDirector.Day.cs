@@ -106,6 +106,24 @@ namespace RealLifeOverhaul.Sessions
             }
         }
 
+        // Why the choices made cannot begin (a key), or null; a fault in the feature's own test counts as refused.
+        private static string Refused(SessionDef def, SessionAsk ask, int[] choices)
+        {
+            if (def.Refuses == null)
+            {
+                return null;
+            }
+            try
+            {
+                return def.Refuses(ask, choices);
+            }
+            catch (Exception e)
+            {
+                Logger?.Error(e);
+                return "reallife_session_refused_fault";
+            }
+        }
+
         // The player is sitting at this kind in this firm now (its record is written only when the time is sat whole, so it still reads as due).
         private bool SatAt(SessionFirm firm, SessionDef def)
         {

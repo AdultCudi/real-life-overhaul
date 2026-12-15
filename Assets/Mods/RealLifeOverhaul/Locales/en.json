@@ -41541,7 +41541,7 @@
   "reallife_family_ride_week_driver_4": "The driver has had {child} at the school gate every school day this week.",
   "reallife_family_ride_week_bus_1": "{child} took the city bus to school all week. The fares came to {amount}.",
   "reallife_family_ride_week_bus_2": "A week of buses for {child}, {amount} in fares. You had your mornings to yourself.",
-  "reallife_family_ride_week_bus_3": "{child} has got the hang of the bus. This week's fares were {amount}.",
+  "reallife_family_ride_week_bus_3": "The bus is old news to {child} by now. This week's fares were {amount}.",
   "reallife_family_ride_week_bus_4": "{amount} went on {child}'s bus fares this week. Cheaper than most things at school.",
   "reallife_family_test_ride_driver": "School run: hand the oldest child to the driver",
   "reallife_family_test_ride_morning": "School run: run a school morning now",
@@ -41649,5 +41649,8 @@
   "reallife_family_outing_nudge_2": "{child} asked again this morning whether you can do something together soon. A day out, perhaps?",
   "reallife_family_outing_nudge_3": "{child} said you never do anything together any more. Maybe a day out would help.",
   "reallife_family_outing_nudge_4": "{child} wants to know if you have a free day. They would like to go somewhere with you.",
-  "reallife_family_outing_nudge_5": "{child} keeps looking at the door when you come in. A day out with them would mean a lot."
+  "reallife_family_outing_nudge_5": "{child} keeps looking at the door when you come in. A day out with them would mean a lot.",
+  "reallife_family_ride_week_driver_part": "Your driver had {child} for part of the school week. The other mornings were yours.",
+  "reallife_family_ride_week_bus_part": "{child} went by the city bus for part of the school week. The fares came to {amount}.",
+  "reallife_family_visit_poor_begin": "Lunch for you and the children costs more than you have on you. Choose another way, or come back with the money. No time was spent."
 }

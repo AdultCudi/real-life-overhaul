@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 using BigAmbitions.DayNightCycle;
 using Entities;
@@ -31,6 +32,7 @@ namespace RealLifeOverhaul.Family
         {
             "reallife_family_ride_week_bus_1", "reallife_family_ride_week_bus_2", "reallife_family_ride_week_bus_3", "reallife_family_ride_week_bus_4"
         };
+        private const string WeekDriverPart = "reallife_family_ride_week_driver_part", WeekBusPart = "reallife_family_ride_week_bus_part";
         private static int _lastFellDriver = -1, _lastFellBus = -1, _lastWeekDriver = -1, _lastWeekBus = -1;
         private static bool _lapse;   // the test that makes the driver's contract read as not running, for one morning
 
@@ -90,6 +92,7 @@ namespace RealLifeOverhaul.Family
                 if (today != Ride.You)
                 {
                     c.Closeness = Mathf.Min(100f, c.Closeness + SchoolRideRules.Closeness(today));
+                    c.RideKept++;
                     continue;
                 }
                 if (Settings.FamilySchoolRide && RideOf(c) != Ride.You && !told)
@@ -111,8 +114,12 @@ namespace RealLifeOverhaul.Family
             {
                 return true;
             }
-            s.LastRideTold = day;
             bool driver = RideOf(c) == Ride.Driver;
+            if (!driver && c.Age >= SchoolRideRules.BusFrom && SchoolRideGame.Pending)
+            {
+                return false;   // the bus network's stops are not laid out yet: that is no reason to say there is no stop
+            }
+            s.LastRideTold = day;
             string key = driver ? FamilyText.Pick(FellDriver, ref _lastFellDriver) : FamilyText.Pick(FellBus, ref _lastFellBus);
             FamilyText.Message(FamilyPhone.FamilyContact, key, Args.Us.Kid(c.Name));
             if (Meta.Dev.Verbose)
@@ -123,10 +130,16 @@ namespace RealLifeOverhaul.Family
             return true;
         }
 
-        /// <summary>Once a week with the bill: one word about the week, from the driver or the bus (the driver first), never both.</summary>
+        /// <summary>
+        /// Once a week with the bill: a word about the week from the driver and one from the bus, each naming every child who went that way. It says "all week" only
+        /// when each of them was taken every school morning of it (RideKept); else it says part of the week. The bus word's figure is what the bill took.
+        /// </summary>
         private static void RideWeek(FamilySave s)
         {
-            ChildRecord driver = null, bus = null;
+            var driver = new List<string>(FamilyBalance.MaxChildren);
+            var bus = new List<string>(FamilyBalance.MaxChildren);
+            bool driverWhole = true, busWhole = true;
+            int fares = 0;
             for (int i = 0; i < s.Children.Count; i++)
             {
                 ChildRecord c = s.Children[i];
@@ -135,22 +148,26 @@ namespace RealLifeOverhaul.Family
                     continue;
                 }
                 Ride today = EffectiveRide(c);
-                if (today == Ride.Driver && driver == null)
+                if (today == Ride.Driver)
                 {
-                    driver = c;
+                    driver.Add(c.Name);
+                    driverWhole &= SchoolRideRules.RanWholeWeek(c.RideKept);
                 }
-                if (today == Ride.Bus && bus == null)
+                if (today == Ride.Bus)
                 {
-                    bus = c;
+                    bus.Add(c.Name);
+                    busWhole &= SchoolRideRules.RanWholeWeek(c.RideKept);
+                    fares += RideFare(c, ShareOf(c));
                 }
             }
-            if (driver != null)
+            if (driver.Count > 0)
             {
-                FamilyText.Message(FamilyPhone.FamilyContact, FamilyText.Pick(WeekDriver, ref _lastWeekDriver), Args.Us.Kid(driver.Name));
+                FamilyText.Message(FamilyPhone.FamilyContact, driverWhole ? FamilyText.Pick(WeekDriver, ref _lastWeekDriver) : WeekDriverPart,
+                    Args.Us.Kid(Outings.Listed(driver)));
             }
-            else if (bus != null)
+            if (bus.Count > 0)
             {
-                FamilyText.Message(FamilyPhone.FamilyContact, FamilyText.Pick(WeekBus, ref _lastWeekBus), Args.Us.Kid(bus.Name).Cost(SchoolRideRules.WeekFare(FamilyBalance.BusFarePerDay, 1f)));
+                FamilyText.Message(FamilyPhone.FamilyContact, busWhole ? FamilyText.Pick(WeekBus, ref _lastWeekBus) : WeekBusPart, Args.Us.Kid(Outings.Listed(bus)).Cost(fares));
             }
         }
 
@@ -208,12 +225,13 @@ namespace RealLifeOverhaul.Family
             DialogEntry offer = FamilyTalk.Either(FamilyText.Say(key, a), "reallife_family_plan_choose", () =>
             {
                 c.Ride = (int)ride;
+                c.RideKept = 0;   // the mornings so far were another way
                 return FamilyTalk.Close("reallife_family_ride_set", Args.Us.Kid(c.Name).With(FamilyText.T(RideName(ride))));
             }, "reallife_family_plan_other", () => RideStep(child, after));
             return ride == Ride.Bus
-                // the week's fares for one child
+                // the week's fares for one child, at the part of them the player pays (what the weekly bill takes)
                 ? offer.Pays(DialogButton.Confirm, "reallife_ui_dialog_cost_week", "amount",
-                    FamilyText.Money(SchoolRideRules.WeekFare(FamilyBalance.BusFarePerDay, 1f)))
+                    FamilyText.Money(SchoolRideRules.WeekFare(FamilyBalance.BusFarePerDay, ShareOf(c))))
                 : offer;
         }
 

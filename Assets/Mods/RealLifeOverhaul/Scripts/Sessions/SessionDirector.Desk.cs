@@ -409,7 +409,8 @@ namespace RealLifeOverhaul.Sessions
             {
                 return need == SessionNeed.Desks ? "reallife_session_refused_desks" : "reallife_session_status_own_desk";
             }
-            string blocked = Blocked(def, Ask(_here, SessionGame.Day, SessionGame.Hour, false, null, 100));
+            SessionAsk ask = Ask(_here, SessionGame.Day, SessionGame.Hour, false, null, 100);
+            string blocked = Blocked(def, ask) ?? Refused(def, ask, choices);
             if (blocked != null)
             {
                 return blocked;

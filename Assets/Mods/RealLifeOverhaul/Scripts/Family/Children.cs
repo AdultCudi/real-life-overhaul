@@ -27,6 +27,12 @@ namespace RealLifeOverhaul.Family
 
         private static float Share => FamilyState.Bond == Bond.Divorced ? 1f - FamilyBalance.SupportShare : 1f;
 
+        /// <summary>The part of a child's weekly costs the player pays: half for a child of another parent (as after a divorce), else by the bond.</summary>
+        internal static float ShareOf(ChildRecord c)
+        {
+            return c.OtherParent != null ? 1f - FamilyBalance.SupportShare : Share;
+        }
+
         /// <summary>
         /// Whether the family can take another child: the same rule the arrival, a child of a night and the save's trim keep, by every record
         /// (a grown child or one living with the other parent still holds a record). The start gate used the children at home, so a family could
@@ -328,11 +334,7 @@ namespace RealLifeOverhaul.Family
                 return false;
             }
             DayOfWeekOrdered weekday = TimeHelper.GetDayOfWeek(day);
-            if (weekday != DayOfWeekOrdered.Saturday && weekday != DayOfWeekOrdered.Sunday)
-            {
-                return false;
-            }
-            return s.Custody >= 2 || ((day - 1) / 7) % 2 == 0;
+            return OutingRules.WithOtherParent(true, s.Custody, weekday == DayOfWeekOrdered.Saturday || weekday == DayOfWeekOrdered.Sunday, day);
         }
 
         /// <summary>
@@ -354,7 +356,7 @@ namespace RealLifeOverhaul.Family
                     continue;   // a child with the other parent costs support, not care
                 }
                 // The other parent of a child of a night (Social/Love) pays half of what the child costs, as after a divorce; a partner's child goes by the bond.
-                float w = c.OtherParent != null ? 1f - FamilyBalance.SupportShare : Share;
+                float w = ShareOf(c);
                 if (c.Age < FamilyBalance.SchoolFrom)
                 {
                     small++;
@@ -449,6 +451,10 @@ namespace RealLifeOverhaul.Family
                 FamilyState.MoneyOut(pocket, 2);
             }
             RideWeek(s);
+            for (int i = 0; i < s.Children.Count; i++)
+            {
+                s.Children[i].RideKept = 0;   // a new week of mornings
+            }
             for (int i = 0; i < s.Children.Count; i++)
             {
                 if (s.Children[i].Grown && Random.value < 0.25f)

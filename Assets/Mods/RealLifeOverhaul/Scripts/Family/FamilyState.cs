@@ -43,6 +43,7 @@ namespace RealLifeOverhaul.Family
         public int Outings;          // days out so far
         public int OutingKinds;      // a bit for each kind of day out done (OutingRules.Bit), for the first of each kind's memory
         public int Visits;           // days at the player's office with them (OutingRules.OfficeId); two or more and the first job is told as one at the office
+        public int RideKept;         // school mornings of the week so far that their driver or bus ran (SchoolRideRules.RanWholeWeek); 0 again each week and when the choice changes
     }
 
     /// <summary>One line of the memories timeline.</summary>
@@ -283,12 +284,14 @@ namespace RealLifeOverhaul.Family
             S = new FamilySave();
             Loaded = false;
             WeddingDay.ResetStaging();
+            SchoolRideGame.Forget();   // the home's bus stop belongs to the save and city it was asked in
         }
 
         public static void Load()
         {
             S = new FamilySave();
             WeddingDay.ResetStaging();
+            SchoolRideGame.Forget();
             try
             {
                 var save = SaveGameManager.Current;

@@ -89,6 +89,22 @@ namespace RealLifeOverhaul.Family
             return Children.AwayThisWeekend(TimeHelper.CurrentDay) ? "reallife_family_visit_away" : null;
         }
 
+        /// <summary>
+        /// Why the way chosen cannot begin now (a text key), or null: the lunch costs more than the player has on them. Asked when Begin is pressed, so that no time is
+        /// sat for a day that cannot be paid at its end.
+        /// </summary>
+        public static string OfficeCannotPay(int choice)
+        {
+            int lunch = choice == OutingRules.OfficeLunch ? FamilyBalance.OfficeLunch(OfficeCount()) : 0;
+            return Short(lunch) ? "reallife_family_visit_poor_begin" : null;
+        }
+
+        // Whether the money in hand falls short of a lunch's bill.
+        private static bool Short(int lunch)
+        {
+            return lunch > 0 && (SaveGameManager.Current == null || SaveGameManager.Current.Money < lunch);
+        }
+
         /// <summary>The children who would come, named for a page or a notice: "Mia", "Mia and Leo", "Mia, Leo and Zoe"; empty for none.</summary>
         public static string OfficeNames()
         {
@@ -104,7 +120,7 @@ namespace RealLifeOverhaul.Family
             return Listed(names);
         }
 
-        private static string Listed(List<string> names)
+        internal static string Listed(List<string> names)
         {
             if (names.Count == 0)
             {
@@ -133,7 +149,7 @@ namespace RealLifeOverhaul.Family
             List<ChildRecord> kids = FamilyState.S.Children;
             int count = OfficeCount();
             int lunch = choice == OutingRules.OfficeLunch ? FamilyBalance.OfficeLunch(count) : 0;
-            if (lunch > 0 && (SaveGameManager.Current == null || SaveGameManager.Current.Money < lunch))
+            if (Short(lunch))
             {
                 result.Refusal = "reallife_family_visit_poor";
                 result.Lunch = lunch;

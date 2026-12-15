@@ -18,6 +18,13 @@ namespace RealLifeOverhaul.Family
         private static string _street;
         private static int _number;
         private static float _metres = -1f;
+        private static bool _buses;
+
+        /// <summary>
+        /// The last <see cref="StopNearHome"/> could not tell yet (the bus network's stops are still being laid out): the answer was not kept,
+        /// and a fallback because of it is not told.
+        /// </summary>
+        public static bool Pending { get; private set; }
 
         /// <summary>The player has a private driver contract and the last day's fee was paid.</summary>
         public static bool DriverPaid()
@@ -43,23 +50,37 @@ namespace RealLifeOverhaul.Family
         {
             FamilySave s = FamilyState.S;
             int day = TimeHelper.CurrentDay;
-            if (_day != day || _street != s.HomeStreet || _number != s.HomeNumber)
+            bool buses = Settings.Buses;
+            if (_day != day || _buses != buses || _street != s.HomeStreet || _number != s.HomeNumber)
             {
+                float measured = Measure(s.HomeStreet, s.HomeNumber);
+                if (!SchoolRideRules.Remember(measured))
+                {
+                    Forget();   // the stops are not laid out yet: no answer to keep, ask again next time
+                    Pending = true;
+                    metres = -1f;
+                    return false;
+                }
                 _day = day;
+                _buses = buses;
                 _street = s.HomeStreet;
                 _number = s.HomeNumber;
-                _metres = Measure(s.HomeStreet, s.HomeNumber);
+                _metres = measured;
             }
+            Pending = false;
             metres = _metres;
             return _metres >= 0f;
         }
 
-        /// <summary>Forgets the day's answer (a new save, or the player asking for a fresh look).</summary>
+        /// <summary>Forgets the day's answer: a save was loaded or left (FamilyState), a layout was not finished, or the buses were switched.</summary>
         public static void Forget()
         {
             _day = -1;
             _metres = -1f;
             _street = null;
+            _number = 0;
+            _buses = false;
+            Pending = false;
         }
 
         private static float Measure(string street, int number)

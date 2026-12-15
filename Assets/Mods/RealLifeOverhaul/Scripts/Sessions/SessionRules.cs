@@ -67,6 +67,12 @@ namespace RealLifeOverhaul.Sessions
         /// <summary>Why it cannot be held at a business now (a key), or null. Null itself: never refused.</summary>
         public Func<SessionAsk, string> Blocked;
 
+        /// <summary>
+        /// Why the choices made cannot begin now (a key with no placeholder), or null: what the kind's choices cost is refused before any time is spent,
+        /// not when the time is sat. Null itself: never refused.
+        /// </summary>
+        public Func<SessionAsk, int[], string> Refuses;
+
         /// <summary>The feature's callback: the choices made, one a step, applied to the business. Must be given.</summary>
         public Func<SessionAsk, int[], SessionOutcome> Apply;
 

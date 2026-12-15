@@ -8,6 +8,7 @@ using FamilyEvent = RealLifeOverhaul.Family.FamilyEvent;
 using FamilyHomeBridge = RealLifeOverhaul.Family.IHomeBridge;
 using FamilyLawBridge = RealLifeOverhaul.Family.ILawBridge;
 using FamilyPhone = RealLifeOverhaul.Family.FamilyPhone;
+using SchoolRideRules = RealLifeOverhaul.Family.SchoolRideRules;
 using FamilySocialBridge = RealLifeOverhaul.Family.ISocialBridge;
 using PersonInfo = RealLifeOverhaul.Family.PersonInfo;
 
@@ -81,11 +82,16 @@ namespace RealLifeOverhaul
                 }
             }
 
-            // The city's bus network for the school run: the metres from a place to the nearest stop within a distance, -1 for none (a day's question, never per frame).
+            // The city's bus network for the school run: the metres from a place to the nearest stop within a distance, -1 for none,
+            // SchoolRideRules.UnknownMetres while the stops are not laid out (a day's question, never per frame).
             private static float BusStopWithin(UnityEngine.Vector3 place, float metres)
             {
                 try
                 {
+                    if (Settings.Buses && !TransitMap.Ready)
+                    {
+                        return SchoolRideRules.UnknownMetres;   // the stops are laid out in slices after a load: not an answer yet, so family life keeps none
+                    }
                     TransitStop stop = Settings.Buses ? TransitMap.Nearest(place, metres) : null;
                     if (stop == null)
                     {

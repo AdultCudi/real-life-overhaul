@@ -116,6 +116,31 @@ internal static partial class Program
         bool golfLate = g15 == 0 && gt15 == 20 && g16 == 1 && gf16 == 9 && gt16 == 20;
         Check(order && morning, "outings: at every hour a window has its start before its end, ends at 22:00 (golf at 20:00), and starts now today or at nine tomorrow");
         Check(late && golfLate, "outings: armed from 19:00 a near day out waits for tomorrow nine to ten at night, golf from 16:00 for tomorrow nine to eight");
+        // The other parent's weekends: a window that opens tomorrow is judged by tomorrow, not only by today.
+        bool custody = true;
+        for (int custodyKind = 1; custodyKind <= 2; custodyKind++)
+        {
+            for (int day = 1; day <= 56; day++)
+            {
+                bool weekend = day % 7 == 6 || day % 7 == 0;   // the 6th and 7th day of each week stand for its weekend
+                bool away = OutingRules.WithOtherParent(true, custodyKind, weekend, day);
+                custody &= (away == (weekend && (custodyKind == 2 || ((day - 1) / 7) % 2 == 0))) && !OutingRules.WithOtherParent(false, custodyKind, weekend, day)
+                    && !OutingRules.WithOtherParent(true, 0, weekend, day) && !OutingRules.WithOtherParent(true, custodyKind, false, day);
+            }
+        }
+        Func<int, bool> theirs = d => OutingRules.WithOtherParent(true, 1, d % 7 == 6 || d % 7 == 0, d);   // every other weekend: days 6 and 7 are theirs, 13 and 14 are not, 20 and 21 are
+        OutingRules.Window(OutingRules.Sights, 20, out int fridayOffset, out _, out _);
+        OutingRules.Window(OutingRules.Sights, 10, out int morningOffset, out _, out _);
+        Check(custody && theirs(6) && theirs(7) && !theirs(13) && !theirs(14) && theirs(21) && theirs(34) && !theirs(5),
+            "outings: the children are with the other parent on the alternate weekends of custody 1 and every weekend of custody 2, never on a weekday, with no divorce or no custody");
+        Check(fridayOffset == 1 && morningOffset == 0 && OutingRules.WindowAway(theirs, 5, fridayOffset) && !OutingRules.WindowAway(theirs, 5, morningOffset)
+              && OutingRules.WindowAway(theirs, 6, morningOffset) && OutingRules.WindowAway(theirs, 7, 0) && !OutingRules.WindowAway(theirs, 12, 1) && !OutingRules.WindowAway(theirs, 4, 1)
+              && OutingRules.WindowAway(theirs, 33, 1),
+            "outings: armed on the Friday evening for a Saturday of the other parent's, the day out is refused; armed on the Friday morning (today's window) or before a weekend that is theirs to give it is not");
+        string armSource = ModSource(@"Family\Outings.Offer.cs");
+        Check(armSource.Contains("OutingRules.Window(kind, TimeHelper.CurrentHour, out int offset, out int from, out int to);") && armSource.Contains("OutingRules.WindowAway(Children.AwayThisWeekend, today, offset)")
+              && armSource.IndexOf("OutingRules.WindowAway(", StringComparison.Ordinal) < armSource.IndexOf("Place(kind, child, today + offset, from, to, spot)", StringComparison.Ordinal),
+            "outings: arming a day out asks the other parent's weekend of the day its window opens on, before the errand is made");
         string errands = ModSource(@"Family\Errands.cs");
         Check(errands.Contains("public const string OutGolf = OutingRules.Golf;") && errands.Contains("Kind = OutGolf, Title = \"reallife_family_errand_out_golf\", Quiet = true, Missed = Outings.Lapsed")
               && errands.Contains("Kind = OutFilm, Places = FamilyPlaces.Cinema") && errands.Contains("Kind = OutTreat, Places = FamilyPlaces.Restaurant")
@@ -327,6 +352,12 @@ internal static partial class Program
               && office.Contains("OutingRules.Worth(full, c.LastOuting, day, out bool mood)") && office.Contains("c.Visits++;") && office.Contains("c.Outings++;") && office.Contains("c.LastOuting = day;")
               && office.Contains("Mathf.Min(100f, c.Closeness + gain)") && office.Contains("FamilyModifiers.Add(FamilyModifiers.Joy);") && office.Contains("Sessions check (family visit): "),
             "office wired: nothing is changed when it cannot be held or lunch cannot be paid; otherwise each child comes by their own gap, closeness stays at 100 or under, the counts and the day are kept and one diagnostics line says so");
+        string sessionsDesk = ModSource(@"Sessions\SessionDirector.Desk.cs"), sessionsDay = ModSource(@"Sessions\SessionDirector.Day.cs"), sessionRules = ModSource(@"Sessions\SessionRules.cs");
+        Check(links.Contains("Refuses = (ask, choices) => FamilyApi.OfficeCannotPay(") && bridges.Contains("public static string OfficeCannotPay(int choice) => Active ? Outings.OfficeCannotPay(choice) : null;")
+              && sessionRules.Contains("public Func<SessionAsk, int[], string> Refuses;") && sessionsDesk.Contains("Blocked(def, ask) ?? Refused(def, ask, choices)")
+              && sessionsDay.Contains("def.Refuses(ask, choices)") && office.Contains("public static string OfficeCannotPay(int choice)") && office.Contains("\"reallife_family_visit_poor_begin\"")
+              && office.Contains("if (Short(lunch))"),
+            "office wired: what the lunch costs is refused when Begin is pressed (the kind's Refuses, asked by the desk's Begins before any time is sat), by the same test the end of the sitting makes");
         Check(office.IndexOf("FamilyTalk.Pay(lunch", StringComparison.Ordinal) < office.IndexOf("c.Closeness = Mathf.Min", StringComparison.Ordinal) && !office.Contains("Sessions."),
             "office wired: lunch is paid before anything moves, so a lunch that cannot be paid changes nothing, and Family never names the Sessions folder");
         bool apart = true;
@@ -343,8 +374,9 @@ internal static partial class Program
             "office wired: a child who has been to the office twice or more has the first job told as one at the office, the same milestone and the same bit");
         int kinds = state.IndexOf("public int OutingKinds;", StringComparison.Ordinal), visits = state.IndexOf("public int Visits;", StringComparison.Ordinal), endChild = state.IndexOf("/// <summary>One line of the memories timeline.", StringComparison.Ordinal);
         int ride = state.IndexOf("public int LastRideTold;", StringComparison.Ordinal), nudge = state.IndexOf("public int OutingNudgeDay;", StringComparison.Ordinal), endSave = state.IndexOf("/// <summary>Family life's per-save state", StringComparison.Ordinal);
-        Check(kinds > 0 && visits > kinds && visits < endChild && ride > 0 && nudge > ride && nudge < endSave && !state.Contains("Version = 2"),
-            "office wired: the visits are the child's last field and the day of the ask the save's last, in the same save and version, so an older save reads 0 and none");
+        int kept = state.IndexOf("public int RideKept;", StringComparison.Ordinal);
+        Check(kinds > 0 && visits > kinds && visits < endChild && kept > visits && kept < endChild && ride > 0 && nudge > ride && nudge < endSave && !state.Contains("Version = 2"),
+            "office wired: the visits and then the week's kept mornings are the child's last fields and the day of the ask the save's last, in the same save and version, so an older save reads 0 and none");
         string list = ModSource(@"Meta\FeatureList.Life.cs");
         Check(list.Contains(".Fact(\"family_office_age\"") && list.Contains(".Fact(\"family_office_round\"") && list.Contains(".Fact(\"family_office_lunch\"") && list.Contains(".Fact(\"family_office_desk\"")
               && list.Contains(".Fact(\"family_office_bill\"") && list.Contains(".Fact(\"family_nudge_days\""),
@@ -374,7 +406,7 @@ internal static partial class Program
         foreach (string key in keys)
         {
             if (!en.TryGetValue(key, out string text)) { continue; }
-            bool notice = key.Contains("_done_") || key.Contains("_nudge_") || key.EndsWith("_off") || key.EndsWith("_away") || key.EndsWith("_nobody") || key.EndsWith("_poor") || key.Contains("test");
+            bool notice = key.Contains("_done_") || key.Contains("_nudge_") || key.EndsWith("_off") || key.EndsWith("_away") || key.EndsWith("_nobody") || key.Contains("_poor") || key.Contains("test");
             if (text.Contains("\u2014") || text.Contains("\u2013") || text.Contains(" - ") || text.Contains("!") || text.Contains(";") || (notice && text.Length > 240)) { plain = false; bad = key; }
             if (key.Contains("_visit_done_") && !(text.Contains("{children}") && text.Contains("{figures}"))) { filled = false; bad = key; }
             if (key.Contains("_visit_done_lunch_") && !text.Contains("{lunch}")) { lunchSaid = false; bad = key; }
@@ -382,6 +414,8 @@ internal static partial class Program
         }
         Check(plain, "office texts: no dash, exclamation mark or semicolon, and no notice over 240 characters" + (bad.Length > 0 ? " (" + bad + ")" : string.Empty));
         Check(filled && lunchSaid && asks, "office texts: every notice of the day names the children and the points that moved, the lunch ones what it cost, and every ask names the child" + (bad.Length > 0 ? " (" + bad + ")" : string.Empty));
+        Check(en.TryGetValue("reallife_family_visit_poor_begin", out string poorBegin) && !poorBegin.Contains("{") && poorBegin.Length <= 240 && en["reallife_family_visit_poor"].Contains("{amount}"),
+            "office texts: the refusal when Begin is pressed has no placeholder (the desk shows it with no figures), the one at the end of the sitting keeps its amount");
         // The trade-off lines carry their numbers: they must be the rules'.
         Check(en["reallife_family_visit_round_trade"].Contains("45 minutes") && en["reallife_family_visit_round_trade"].Contains("by " + (int)OutingRules.OfficeGain(OutingRules.OfficeRound))
               && en["reallife_family_visit_lunch_trade"].Contains("75 minutes") && en["reallife_family_visit_lunch_trade"].Contains("by " + (int)OutingRules.OfficeGain(OutingRules.OfficeLunch))

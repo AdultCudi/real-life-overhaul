@@ -358,6 +358,9 @@ namespace RealLifeOverhaul.Family
         /// <summary>Why a day at the player's office with the children cannot be held now (a text key), or null: the option or family life is off, no child old enough is at home.</summary>
         public static string OfficeBlock() => Outings.OfficeBlock();
 
+        /// <summary>Why the way chosen for the office day cannot begin (a text key), or null: the lunch costs more than the player has. Asked at Begin, before any time is sat.</summary>
+        public static string OfficeCannotPay(int choice) => Active ? Outings.OfficeCannotPay(choice) : null;
+
         /// <summary>The children who would come to the office, named for the desk's page: "Mia and Leo"; empty for none.</summary>
         public static string OfficeNames() => Active ? Outings.OfficeNames() : string.Empty;
 

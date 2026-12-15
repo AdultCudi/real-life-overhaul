@@ -24,6 +24,19 @@ namespace RealLifeOverhaul.Family
         public const int MorningFrom = 7;           // hours: the school run's morning
         public const int MorningTo = 9;
         public const int Choices = 3;
+        public const float UnknownMetres = -2f;     // the bus network's answer while its stops are not laid out yet: not an answer, never kept
+
+        /// <summary>Whether the distance the bus network gave is an answer to keep for the day: none (-1) and a metre figure are; the network not being laid out yet is not.</summary>
+        public static bool Remember(float metres)
+        {
+            return metres > UnknownMetres + 0.5f;
+        }
+
+        /// <summary>Whether a choice ran every school morning of the week it is told for (the weekly word says "all week" only then).</summary>
+        public static bool RanWholeWeek(int kept)
+        {
+            return kept >= FareDays;
+        }
 
         /// <summary>The choice as stored, kept inside the three; an old save's missing figure, or an edited one, is the player's own run.</summary>
         public static Ride Of(int stored)

@@ -142,9 +142,10 @@ namespace RealLifeOverhaul.Family
             ChildRecord c = s.Children[child];
             Args kid = Args.Us.Kid(c.Name);
             int today = TimeHelper.CurrentDay;
-            if (Children.AwayThisWeekend(today))
+            OutingRules.Window(kind, TimeHelper.CurrentHour, out int offset, out int from, out int to);
+            if (OutingRules.WindowAway(Children.AwayThisWeekend, today, offset))
             {
-                return FamilyTalk.Close("reallife_family_outing_away", kid);
+                return FamilyTalk.Close("reallife_family_outing_away", kid);   // the day itself, or the day the window opens on, is a weekend with the other parent
             }
             if (!Resolve(kind, round, out Spot spot))
             {
@@ -154,7 +155,6 @@ namespace RealLifeOverhaul.Family
             {
                 return FamilyTalk.Close("reallife_family_outing_golf_house", kid.At(spot.Name).Cost(spot.Cost));
             }
-            OutingRules.Window(kind, TimeHelper.CurrentHour, out int offset, out int from, out int to);
             Errand e = Place(kind, child, today + offset, from, to, spot);
             FamilyDirector.Logger?.Info("Family: a day out is planned (" + kind + ") for " + c.Name + ".");
             if (Meta.Dev.Verbose)

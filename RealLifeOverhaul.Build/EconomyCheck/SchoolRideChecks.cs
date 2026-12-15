@@ -65,6 +65,12 @@ internal static partial class Program
         Check(SchoolRideRules.Morning(false, 7) && SchoolRideRules.Morning(false, 8) && !SchoolRideRules.Morning(false, 6) && !SchoolRideRules.Morning(false, 9)
               && !SchoolRideRules.Morning(true, 7) && !SchoolRideRules.Morning(true, 8),
             "school ride: the morning is 7 and 8 o'clock on a weekday, never on a Saturday or a Sunday");
+        Check(SchoolRideRules.Remember(-1f) && SchoolRideRules.Remember(0f) && SchoolRideRules.Remember(212.5f) && !SchoolRideRules.Remember(SchoolRideRules.UnknownMetres)
+              && SchoolRideRules.UnknownMetres < -1f,
+            "school ride: no stop (-1) and a distance are answers to keep for the day, but the stops not being laid out yet is not, so it is asked again");
+        Check(!SchoolRideRules.RanWholeWeek(0) && !SchoolRideRules.RanWholeWeek(SchoolRideRules.FareDays - 1) && SchoolRideRules.RanWholeWeek(SchoolRideRules.FareDays)
+              && SchoolRideRules.RanWholeWeek(SchoolRideRules.FareDays + 2),
+            "school ride: the weekly word says all week only when the driver or the bus ran every school morning of it");
         Check(SchoolRideRules.TellToday(40, 0) && !SchoolRideRules.TellToday(40, 39) && !SchoolRideRules.TellToday(46, 40) && SchoolRideRules.TellToday(47, 40),
             "school ride: a fallback is told the first time and then at most once in seven days");
     }
@@ -90,6 +96,18 @@ internal static partial class Program
         Check(children.Contains("fares += RideFare(c, w);") && children.Contains("* 7) + fares;") && ride.Contains("SchoolRideRules.WeekFare(FamilyBalance.BusFarePerDay, share)")
               && ride.Contains("EffectiveRide(c) == Ride.Bus") && done.Contains("c.Closeness + SchoolRideRules.YouCloseness"),
             "school ride: the weekly bill's school figure carries the bus fare of a child who goes that way, at the parent's share, and the transaction is the school's own");
+        // The figures told are the figures taken: the dialog's week and the weekly word use the parent's share each child's bill uses, and the word adds every bus child.
+        int weekAt = ride.IndexOf("private static void RideWeek(", StringComparison.Ordinal), fareAt = ride.IndexOf("private static int RideFare(", StringComparison.Ordinal);
+        string week = weekAt > 0 && fareAt > weekAt ? ride.Substring(weekAt, fareAt - weekAt) : string.Empty;
+        Check(children.Contains("float w = ShareOf(c);") && children.Contains("return c.OtherParent != null ? 1f - FamilyBalance.SupportShare : Share;") && week.Contains("fares += RideFare(c, ShareOf(c));")
+              && week.Contains(".Cost(fares)") && week.Contains("Outings.Listed(bus)") && week.Contains("Outings.Listed(driver)") && !week.Contains("WeekFare(FamilyBalance.BusFarePerDay, 1f)")
+              && ride.Contains("SchoolRideRules.WeekFare(FamilyBalance.BusFarePerDay, ShareOf(c))") && !ride.Contains("BusFarePerDay, 1f)")
+              && !week.Contains("else if") && week.Contains("if (driver.Count > 0)") && week.Contains("if (bus.Count > 0)"),
+            "school ride: the week's bus figure in the dialog and in the weekly word is the bill's own (every bus child at the parent's share), and a family with a child on each way hears both");
+        Check(week.Contains("busWhole ? FamilyText.Pick(WeekBus, ref _lastWeekBus) : WeekBusPart") && week.Contains("driverWhole ? FamilyText.Pick(WeekDriver, ref _lastWeekDriver) : WeekDriverPart")
+              && week.Contains("SchoolRideRules.RanWholeWeek(c.RideKept)") && ride.Contains("c.RideKept++;") && ride.Contains("c.RideKept = 0;")
+              && children.Contains("s.Children[i].RideKept = 0;") && children.IndexOf("RideWeek(s);", StringComparison.Ordinal) < children.IndexOf("s.Children[i].RideKept = 0;", StringComparison.Ordinal),
+            "school ride: the weekly word counts the mornings the choice really ran, says part of the week when it did not run them all, and a new week and a changed choice start the count again");
         Check(!ride.Contains("FamilyTalk.Move") && !ride.Contains("MoneyOut") && children.Contains("FamilyTalk.Move(-school, \"reallife_transaction_family_school\");"),
             "school ride: nothing is charged for the driver or on a morning: the only money is the bus fare inside the week's school figure");
     }
@@ -144,6 +162,13 @@ internal static partial class Program
               && links.Contains("FamilyBridges.BusStopWithin = BusStopWithin;") && links.Contains("Settings.Buses ? TransitMap.Nearest(place, metres) : null")
               && links.Contains("FamilyBridges.Reset();"),
             "school ride: Wiring gives family life the bus network's nearest stop, as nothing when the buses are off, and takes it back with the rest of the bridges");
+        string state = ModSource(@"Family\FamilyState.cs"), rideSource = ModSource(@"Family\Children.Ride.cs");
+        int resetAt = state.IndexOf("public static void Reset()", StringComparison.Ordinal), loadAt = state.IndexOf("public static void Load()", StringComparison.Ordinal);
+        string reset = resetAt > 0 && loadAt > resetAt ? state.Substring(resetAt, loadAt - resetAt) : string.Empty, load = loadAt > 0 ? state.Substring(loadAt, Math.Min(600, state.Length - loadAt)) : string.Empty;
+        Check(reset.Contains("SchoolRideGame.Forget();") && load.Contains("SchoolRideGame.Forget();") && game.Contains("if (!SchoolRideRules.Remember(measured))") && game.Contains("_buses != buses")
+              && game.Contains("public static bool Pending") && links.Contains("if (Settings.Buses && !TransitMap.Ready)") && links.Contains("return SchoolRideRules.UnknownMetres;")
+              && rideSource.Contains("SchoolRideGame.Pending"),
+            "school ride: the home's bus stop is forgotten when a save is loaded or left and when the buses are switched, is not kept while the stops are not laid out, and a fallback is not told for it");
         Check(settings.Contains("public const string FamilySchoolRideId = \"family_school_ride\";") && settings.Contains("public static bool FamilySchoolRide = true;")
               && settings.Contains("FamilySchoolRide = Bool(modId, FamilySchoolRideId, FamilySchoolRide);")
               && mod.Contains(".AddToggle(Settings.FamilySchoolRideId, \"reallife_family_school_ride_opt\", Settings.FamilySchoolRide,") && list.Contains("Settings.FamilySchoolRideId)")

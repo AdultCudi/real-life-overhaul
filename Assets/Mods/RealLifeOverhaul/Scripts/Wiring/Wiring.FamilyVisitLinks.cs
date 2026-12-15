@@ -91,6 +91,7 @@ namespace RealLifeOverhaul
                         }
                     },
                     Blocked = ask => FamilyApi.OfficeBlock(),
+                    Refuses = (ask, choices) => FamilyApi.OfficeCannotPay(choices != null && choices.Length > 0 ? choices[0] : OutingRules.OfficeRound),
                     Pick = (ask, step) => OutingRules.OfficeRound,
                     Subject = ask => FamilyApi.OfficeNames(),
                     Apply = Apply

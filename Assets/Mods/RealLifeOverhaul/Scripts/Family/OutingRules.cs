@@ -144,6 +144,24 @@ namespace RealLifeOverhaul.Family
         }
 
         /// <summary>
+        /// Whether the children are with the other parent on a day: after a divorce with custody agreed (1 alternate weekends, 2 every weekend), on a weekend day, and on the
+        /// alternate weekends of the one they have. Days count from 1 and a week is seven.
+        /// </summary>
+        public static bool WithOtherParent(bool divorced, int custody, bool weekend, int day)
+        {
+            return divorced && custody > 0 && weekend && (custody >= 2 || ((day - 1) / 7) % 2 == 0);
+        }
+
+        /// <summary>
+        /// Whether a day out armed today cannot be done because of the other parent: today is theirs, or the window opens tomorrow (<paramref name="dayOffset"/> 1, see
+        /// <see cref="Window"/>) and tomorrow is. <paramref name="away"/> says for a day whether the children are away.
+        /// </summary>
+        public static bool WindowAway(Func<int, bool> away, int today, int dayOffset)
+        {
+            return away(today) || (dayOffset > 0 && away(today + dayOffset));
+        }
+
+        /// <summary>
         /// Whether a round of golf counts as played: a minigame is judged in real seconds under way, a pass the time in game minutes (the game runs it on its
         /// own clock), so a player who steps up, sees the aiming and leaves has not played.
         /// </summary>
