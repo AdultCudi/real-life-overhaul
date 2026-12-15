@@ -428,6 +428,15 @@ namespace RealLifeOverhaul.Economy.Holding
             return d != null && ActsFor(d) ? HoldingRules.LinkShare(d._file, a, b, d.SaveDay) : 0;
         }
 
+        /// <summary>
+        /// The places of the businesses linked to one, put into the caller's list, and the share of a synergy that passes between them and it, per mille; 0 when none is or the group does not act.
+        /// </summary>
+        public static int LinkedPlaces(string place, List<string> into)
+        {
+            HoldingDirector d = Instance;
+            return d != null && ActsFor(d) ? HoldingRules.LinkedPlaces(d._file, place, d.SaveDay, into) : 0;
+        }
+
         /// <summary>What a merged company's premiums fall by at a business, thousandths; 0 for one in no merged company.</summary>
         public static int CoverCut(string place)
         {

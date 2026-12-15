@@ -62,7 +62,7 @@ namespace RealLifeOverhaul
                 HoldingBridges.IsTech = IsTech;
                 HoldingBridges.CloudUp = CloudUp;
                 CompanyBridges.Covered = HoldingDirector.CoveredAt;
-                CompanyBridges.LinkShare = HoldingDirector.LinkShare;
+                CompanyBridges.LinkedPlaces = HoldingDirector.LinkedPlaces;
                 CompanyBridges.CoverCut = HoldingDirector.CoverCut;
                 CompanyBridges.LicenceLead = HoldingDirector.LicenceLead;
                 CompanyBridges.GroupSaved = HoldingDirector.Saved;
@@ -80,7 +80,7 @@ namespace RealLifeOverhaul
                 Hold(false);
                 HoldingBridges.Reset();
                 CompanyBridges.Covered = null;
-                CompanyBridges.LinkShare = null;
+                CompanyBridges.LinkedPlaces = null;
                 CompanyBridges.CoverCut = null;
                 CompanyBridges.LicenceLead = null;
                 CompanyBridges.GroupSaved = null;
