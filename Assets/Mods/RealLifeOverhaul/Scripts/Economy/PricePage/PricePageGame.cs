@@ -111,7 +111,7 @@ namespace RealLifeOverhaul.Economy.PricePage
             internal bool Right => !PricePageRules.Differs(Shown, Held) && Text == Wanted && (!MarkJudged || MarkClear);
         }
 
-        /// <summary>The player's own businesses in BizMan's order, at most <paramref name="most"/>: the ones the test may open.</summary>
+        /// <summary>The player's own businesses with goods on their shelves, in BizMan's order, at most <paramref name="most"/>: the ones the test may open.</summary>
         internal static void Businesses(List<Address> into, int most)
         {
             into.Clear();
@@ -119,7 +119,8 @@ namespace RealLifeOverhaul.Economy.PricePage
             for (int i = 0; all != null && i < all.Count && into.Count < most; i++)
             {
                 BuildingRegistration reg = all[i];
-                if (reg != null && reg.RentedByPlayer && reg.HasEstablishedBusiness && reg.HasValidAddress && GoingPublic.Mine(reg) && GameRegistrations.Found(reg))
+                if (reg != null && reg.RentedByPlayer && reg.HasEstablishedBusiness && reg.HasValidAddress && GoingPublic.Mine(reg) && GameRegistrations.Found(reg)
+                    && reg.cachedAvailableProducts != null && reg.cachedAvailableProducts.Count > 0)
                 {
                     into.Add(reg.Address);
                 }
