@@ -213,7 +213,7 @@ namespace RealLifeOverhaul
                 case OtherCarVerdict.NoPaint: return "its body takes none of the game's colours, so the car could not show the colour the market names";
                 case OtherCarVerdict.NotDrawn: return "a material of it is on a shader this graphics device does not draw and the game has none of that name to replace it";
                 case OtherCarVerdict.Capped: return "the market holds " + ModelsMost + " models of other mods at most";
-                default: return "it passes";
+                default: return "it passes every check";
             }
         }
 

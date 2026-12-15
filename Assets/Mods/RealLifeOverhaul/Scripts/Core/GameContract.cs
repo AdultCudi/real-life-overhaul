@@ -119,6 +119,8 @@ namespace RealLifeOverhaul
             "stand-ins for the spray and the sound of a car that has none, so the game's car wash in a repair bay ends on it");
         public static readonly GamePart ModCarPrefabs = ContractBook.Part("mod_car_prefabs", "garage",
             "the mod's own cars handed to the game under the names it looks its vehicles up by");
+        public static readonly GamePart OtherCarMatch = ContractBook.Part("other_car_match", "garage",
+            "other mods' cars matched to the game's shaders and offered at the Car Showroom");
         public static readonly GamePart TrafficMend = ContractBook.Part("traffic_mend", "traffic", "putting the city's traffic right when it stops adding cars for good");
         public static readonly GamePart SiteWrapFade = ContractBook.Part("site_wrap_fade", "civic",
             "the game's scaffolding round a building fading with it for the camera, and leaving the city map with it");
@@ -540,6 +542,11 @@ namespace RealLifeOverhaul
         public static readonly GameMember NoticeError = Optional(StaticMethod(AppOpening, Game, "UI.Notification.Notifications", "ShowError", "Void", "String", "String", "Boolean"));
 
         // Garage/GarageWash: what the game's wash plays and shows, given a stand-in on a car that has none
+        // Garage/OtherCars: a car of another mod's prefab found by name, its body read as the game clears a place, its paint set by the game's car features
+        public static readonly GameMember CarPrefabByName = Optional(StaticMethod(OtherCarMatch, Game, "Helpers.PrefabHelper", "LoadPrefabAssetByName", "GameObject", "String"));
+        public static readonly GameMember CarBodyBounds = Optional(
+            StaticMethod(OtherCarMatch, Game, "Helpers.VehicleHelper", "TryGetBodyColliderBounds", "Boolean", "Transform", "Bounds&", "Collider&"));
+        public static readonly GameMember CarBodyMeshes = Optional(Field(OtherCarMatch, Game, "CarFeatures", "bodyMeshes", "Renderer[]"));
         public static readonly GameMember PrefabCache = Optional(StaticField(ModCarPrefabs, Game, "Helpers.PrefabHelper", "PrefabCache", "Dictionary<String,Object>"));
         public static readonly GameMember WashSpray = Optional(Field(CarWash, Game, "CarController", "washVfx", "GameObject"));
         public static readonly GameMember WashSound = Optional(Field(CarWash, Game, "CarController", "washAudioSource", "AudioSource"));

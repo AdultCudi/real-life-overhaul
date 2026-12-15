@@ -85,6 +85,11 @@ namespace RealLifeOverhaul
             {
                 return;
             }
+            if (GameContract.OtherCarMatch.Off)
+            {
+                StandDown("this build of the game lacks " + GameContract.OtherCarMatch.Why);
+                return;
+            }
             List<string> names = Foreign();
             if (names.Count == 0)
             {
