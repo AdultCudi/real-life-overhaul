@@ -318,6 +318,7 @@ Each feature describes its own lines where it describes the work that writes the
 | `Civic check (...)` | civic life | [Civic life](../features/civic.md) |
 | `City life:`, `City life check (...)`, `Clips:` | the living city | [The living city](../features/city-life.md#clips-nothing-played) |
 | `Meta check (...)`, `Meta:` | the Guide, the options page, the save tools | [Meta](../features/meta.md) |
+| `Detailed people:`, `Detailed people check (...)` | the people the player knows, drawn in the game's detailed model | [Character quality](../features/character.md#log-lines) |
 | `Navigation:` | the minimap and the GPS | [Minimap and GPS](../features/navigation.md#log-lines-with-developer-diagnostics-on) |
 | `Economy:`, `Economy check (...)` | credit and lending | [Credit rating](../features/economy-credit.md#log-lines-with-developer-diagnostics-on), [credit products](../features/economy-credit-products.md#log-lines-with-developer-diagnostics-on) |
 | `Ventures:`, `Ventures check (...)` | investors | [Investors](../features/economy-investors.md#log-lines-with-developer-diagnostics-on) |
