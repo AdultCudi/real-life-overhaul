@@ -120,14 +120,14 @@ internal static partial class Program
         Check(PedSignalRules.FigureSide < PedSignalRules.FaceSide - 0.02f && PedSignalRules.Proud > 0.002f && PedSignalRules.Proud < 0.036f,
             "signals: a figure is smaller than its face, off it and inside the visor");
 
-        Check(SignalFaces(0f, 0f, 1f, 8), "signals: a pole with its eight corners where they were measured is known");
-        Check(!SignalFaces(0.02f, 0f, 1f, 8) && !SignalFaces(0f, -0.02f, 1f, 8), "signals: a pole whose faces moved by 2 cm is not, and stays dark");
-        Check(!SignalFaces(0f, 0f, -1f, 8), "signals: nor one whose faces look the other way");
-        Check(!SignalFaces(0f, 0f, 1f, 7), "signals: nor one with a corner missing");
+        Check(SignalFaces(0f, 0f, 1f, 8, out int met) && met == 8, "signals: a pole with its eight corners where they were measured is known");
+        Check(!SignalFaces(0.02f, 0f, 1f, 8, out _) && !SignalFaces(0f, -0.02f, 1f, 8, out _), "signals: a pole whose faces moved by 2 cm is not, and stays dark");
+        Check(!SignalFaces(0f, 0f, -1f, 8, out _), "signals: nor one whose faces look the other way");
+        Check(!SignalFaces(0f, 0f, 1f, 7, out met) && met == 7, "signals: nor one with a corner missing");
     }
 
     // A pole's mesh of the corners given, moved and turned, among other corners and each twice over (two triangles share a corner's point).
-    private static bool SignalFaces(float aside, float up, float turned, int corners)
+    private static bool SignalFaces(float aside, float up, float turned, int corners, out int met)
     {
         var look = new FaceLook();
         float[] c = PedSignalRules.FaceCorners;
@@ -138,7 +138,8 @@ internal static partial class Program
             look.See(c[at], c[at + 1] + 1f, c[at + 2], 0f, 1f, 0f);   // the visor's
             look.See(c[at], c[at + 1], c[at + 2], 0f, 1f, 0f);        // the box's own side at the same place
         }
-        return look.Holds && look.Met == 8;
+        met = look.Met;
+        return look.Holds;
     }
 
     // ---------------------------------------------------------------- whose light a face shows
