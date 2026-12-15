@@ -299,17 +299,18 @@ namespace RealLifeOverhaul
         /// <summary>
         /// Called once behind the loading screen: the civilians are made now, and the uniformed too if the modelled props are
         /// read by then (as a rule: they are read in the background from the main menu); else the uniformed are made in play
-        /// a look at a time once the props are there.
+        /// a look at a time once the props are there. With the people option off only the officers are made, and only when the
+        /// street police are on (Police and "Police on the streets" above 0): no civilians, no paramedics, as no scene wants them.
         /// </summary>
         public void Prewarm()
         {
-            if (!Settings.People)
+            if (!PatrolOptionRules.OfficersMadeAhead(Settings.People, Settings.Police, Settings.PolicePresence))
             {
                 return;   // nobody is put on the street: nothing is made until something asks after all
             }
             try
             {
-                for (int i = 0; i < ReadyCivilians && _actors.Count < MaxActors; i++)
+                for (int i = 0; PatrolOptionRules.CrowdMadeAhead(Settings.People) && i < ReadyCivilians && _actors.Count < MaxActors; i++)
                 {
                     Make(ActorLook.Civilian);
                 }
@@ -323,9 +324,10 @@ namespace RealLifeOverhaul
                     }
                     if (Meta.Dev.Verbose)
                     {
+                        int wantedParamedics = PatrolOptionRules.CrowdMadeAhead(Settings.People) ? ReadyParamedics : 0;
                         Logger?.Info("People check (the uniformed made ahead): " + Have(ActorLook.Officer) + " of " + ReadyOfficers + " officers and " + Have(ActorLook.Paramedic) + " of "
-                                     + ReadyParamedics + " paramedics made behind the loading screen, none to be made in play: "
-                                     + (Have(ActorLook.Officer) >= ReadyOfficers && Have(ActorLook.Paramedic) >= ReadyParamedics || _actors.Count >= MaxActors ? "PASS" : "FAIL"));
+                                     + wantedParamedics + " paramedics made behind the loading screen, none to be made in play: "
+                                     + (Have(ActorLook.Officer) >= ReadyOfficers && Have(ActorLook.Paramedic) >= wantedParamedics || _actors.Count >= MaxActors ? "PASS" : "FAIL"));
                     }
                 }
             }
@@ -484,7 +486,7 @@ namespace RealLifeOverhaul
                 Make(ActorLook.Officer);
                 return true;
             }
-            if (_actors.Count < MaxActors && Have(ActorLook.Paramedic) < ReadyParamedics)
+            if (PatrolOptionRules.CrowdMadeAhead(Settings.People) && _actors.Count < MaxActors && Have(ActorLook.Paramedic) < ReadyParamedics)
             {
                 Make(ActorLook.Paramedic);
                 return true;

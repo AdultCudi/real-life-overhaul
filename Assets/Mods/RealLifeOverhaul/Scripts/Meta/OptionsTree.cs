@@ -319,8 +319,9 @@ namespace RealLifeOverhaul.Meta
                     .Opt("accident_notices", "traffic_accidents").Opt("accident_marker", "traffic_accidents").Opts("siren", "people",
                     "crash_consequences", "ragdolls").Opt("player_knockdown", "ragdolls").Opt("ped_incidents", "ragdolls")
                     .Also("crash collision ambulance paramedics fire service notification notifications sound waypoint marker pin"),
-                S("police").Guide("crime").Main("police").Opt("police_presence", "people").Opt("patrol_officers", "people").Opt("patrol_frequency", "patrol_officers")
+                S("police").Guide("crime").Main("police").Opts("police_presence", "patrol_frequency")
                     .Opts("police_pursuit").FreeOpts("police_caps").Also("cop cops officers chase")
+                    .Also("patrol_frequency", "foot walking beat patrol officers off none")
                     .Also("police_caps", "hat hats cap caps headwear bareheaded hide"),
                 S("offences").Guide("crime").Need("police")
                     .Opts("offence_red_light", "offence_speeding", "offence_pavement", "offence_wrong_way", "offence_drink", "offence_jaywalk", "offence_cross_red", "offence_horn")

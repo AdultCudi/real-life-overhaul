@@ -169,7 +169,7 @@ internal static partial class Program
         Check(mod.Contains("AddToggle(Settings.PoliceCapsId, \"reallife_police_caps\", Settings.PoliceCaps,") && mod.Contains("Settings.PoliceCaps = v;")
               && mod.Contains("ActorPool.Instance?.CapsChanged();"),
             "cop caps: the options page has the switch, and it tells the pool at once");
-        Check(list.Contains(".Owns(Settings.PeopleId, Settings.OfficersOnPatrolId, Settings.PoliceCapsId)") && !list.Contains("Preset(Settings.PoliceCapsId"),
+        Check(list.Contains(".Owns(Settings.PeopleId, Settings.PoliceCapsId)") && !list.Contains("Preset(Settings.PoliceCapsId"),
             "cop caps: the people's page owns the option, and no preset touches it (a look, not a difficulty)");
 
         TreeSection section = OptionsTree.SectionOf("police_caps");

@@ -152,6 +152,7 @@ Today:
 
 A preset writes the PlayerPrefs keys the options page writes, calls `Settings.Reload()` (which is `Load` and then the `Settings.Changed` event) and has the page drawn again.
 The settings as they were go to `<persistentDataPath>/RealLifeOverhaul/settings_before_preset.txt` first; "Export" writes `settings.txt` there and "Import" reads it (`id=value` lines, key bindings included). A file an older version wrote has one `player_offences` line for the traffic offences, which Import reads as that value for each of the eight `offence_*` options (see [Crime](crime.md)).
+A `patrol_officers=0` line of an older file sets `patrol_frequency` to 0 (the switch was merged into the slider; `PatrolOptionRules`, `Settings.MovePatrol` for the saved key; see [Street scenes](street-scenes.md)).
 
 ## Save tools: what is removed, and how that was checked against the game
 

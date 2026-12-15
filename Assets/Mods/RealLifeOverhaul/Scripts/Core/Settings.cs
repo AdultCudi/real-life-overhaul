@@ -76,7 +76,6 @@
         public const string PolicePursuitId = "police_pursuit";
         public const string PoliceCapsId = "police_caps";
         public const string PeopleId = "people";
-        public const string OfficersOnPatrolId = "patrol_officers";
         public const string PatrolFrequencyId = "patrol_frequency";
         public const string StreetCrimeId = "street_crime";
         public const string CrimeFrequencyId = "crime_frequency";
@@ -542,8 +541,7 @@
         public static bool PolicePursuit = true;     // the player is chased after hitting a car and driving off
         public static bool PoliceCaps = true;        // officers wear a cap; off, every officer goes bare headed (People/OfficerCapRules)
         public static bool People = true;            // drivers, paramedics and officers on foot at accidents and traffic stops
-        public static bool OfficersOnPatrol = true;  // one or two officers walking a beat near the player now and then
-        public static int PatrolFrequency = 3;       // 1 = rare, 10 = nearly always one about
+        public static int PatrolFrequency = 3;       // 0 = no foot patrols near the player, 1 = rare, 10 = nearly always one about
         public static bool StreetCrime = true;       // foot chases, stops and disturbances on the pavement
         public static int CrimeFrequency = 2;        // 1 = rare, 10 = constant
         public static bool Ragdolls = true;          // people hit by a car fall as ragdolls and can be hurt or killed
@@ -1071,7 +1069,7 @@
             PolicePursuit = Bool(modId, PolicePursuitId, PolicePursuit);
             PoliceCaps = Bool(modId, PoliceCapsId, PoliceCaps);
             People = Bool(modId, PeopleId, People);
-            OfficersOnPatrol = Bool(modId, OfficersOnPatrolId, OfficersOnPatrol);
+            MovePatrol(modId);   // before the slider is read: the older patrol switch's off is the slider's 0
             PatrolFrequency = Int(modId, PatrolFrequencyId, PatrolFrequency);
             StreetCrime = Bool(modId, StreetCrimeId, StreetCrime);
             CrimeFrequency = Int(modId, CrimeFrequencyId, CrimeFrequency);
@@ -1549,6 +1547,53 @@
         private static void MoveOffences(string modId)
         {
             OffenceRules.TakeOlderSwitch(new OffencePrefs(modId), OffencesOlderSwitch, OffenceIds);
+        }
+
+        /// <summary>
+        /// Once: the patrol switch an older version kept beside the patrol slider is taken in (PatrolOptionRules.TakeOlderSwitch): a
+        /// player who had it off now has the slider at 0, written because the options page shows an option with no saved value as its
+        /// default, and the switch's key is deleted. Nothing is written for a new player, or at any start after the first. With
+        /// Developer diagnostics on, the first start's result is written as one self-check line by the beat patrol's first look.
+        /// </summary>
+        private static void MovePatrol(string modId)
+        {
+            var store = new PatrolPrefs(modId);
+            bool had = store.Has(PatrolOptionRules.OlderSwitch);
+            bool wasOff = had && store.Get(PatrolOptionRules.OlderSwitch) == 0;
+            bool moved = PatrolOptionRules.TakeOlderSwitch(store);
+            if (!_patrolNoted)
+            {
+                _patrolNoted = true;
+                bool right = !store.Has(PatrolOptionRules.OlderSwitch) && moved == wasOff && (!moved || store.Get(PatrolOptionRules.Frequency, -1) == 0);
+                PatrolMoveNote = (had ? (moved ? "the switch was off, so how often officers patrol is now 0" : "the switch was on, nothing changed") : "no older switch saved")
+                                 + ": " + (right ? "PASS" : "FAIL");
+            }
+        }
+
+        private static bool _patrolNoted;
+
+        /// <summary>The first start's line about the older patrol switch, until the beat patrol writes it (or not, without diagnostics) and takes it.</summary>
+        internal static string PatrolMoveNote;
+
+        // The patrol option in PlayerPrefs, under the key the game's own controls use.
+        private readonly struct PatrolPrefs : IPatrolStore
+        {
+            private readonly string _modId;
+
+            public PatrolPrefs(string modId)
+            {
+                _modId = modId;
+            }
+
+            public bool Has(string id) => UnityEngine.PlayerPrefs.HasKey(Key(_modId, id));
+
+            public int Get(string id) => UnityEngine.PlayerPrefs.GetInt(Key(_modId, id), 0);
+
+            public int Get(string id, int fallback) => UnityEngine.PlayerPrefs.GetInt(Key(_modId, id), fallback);
+
+            public void Set(string id, int value) => UnityEngine.PlayerPrefs.SetInt(Key(_modId, id), value);
+
+            public void Clear(string id) => UnityEngine.PlayerPrefs.DeleteKey(Key(_modId, id));
         }
 
         // The offence options in PlayerPrefs, under the key the game's own controls use.

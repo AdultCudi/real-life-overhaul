@@ -209,9 +209,7 @@ namespace RealLifeOverhaul
                     v => Settings.Siren = v)
                 .AddToggle(Settings.PeopleId, "reallife_people", Settings.People,
                     v => Settings.People = v)
-                .AddToggle(Settings.OfficersOnPatrolId, "reallife_patrol_officers", Settings.OfficersOnPatrol,
-                    v => Settings.OfficersOnPatrol = v)
-                .AddSlider(Settings.PatrolFrequencyId, "reallife_patrol_frequency", 1, 10, Settings.PatrolFrequency,
+                .AddSlider(Settings.PatrolFrequencyId, "reallife_patrol_frequency", 0, 10, Settings.PatrolFrequency,
                     v => Settings.PatrolFrequency = v, Meta.SettingsTable.SliderValue)
                 .AddToggle(Settings.RagdollsId, "reallife_ragdolls", Settings.Ragdolls,
                     v => Settings.Ragdolls = v)

@@ -303,6 +303,7 @@ namespace RealLifeOverhaul.Meta
                 keyIds.Add(Keys.PrefsId((KeyAction)i));
             }
             bool keysGiven = false;
+            bool patrolOff = false;
             foreach (string raw in lines)
             {
                 string line = raw.Trim();
@@ -338,6 +339,13 @@ namespace RealLifeOverhaul.Meta
                     }
                     continue;
                 }
+                if (id == PatrolOptionRules.OlderSwitch)
+                {
+                    // A file an older version wrote: its switch for the foot patrols is the slider's 0 now, whichever line for the slider the file has.
+                    patrolOff |= PatrolOptionRules.FileSwitchedOff(value);
+                    applied++;
+                    continue;
+                }
                 OptionInfo info = SettingsTable.Get(id);
                 if (info == null)
                 {
@@ -346,6 +354,11 @@ namespace RealLifeOverhaul.Meta
                 }
                 Put(info, value, reload);
                 applied++;
+            }
+            OptionInfo patrol = patrolOff ? SettingsTable.Get(PatrolOptionRules.Frequency) : null;
+            if (patrol != null)
+            {
+                Put(patrol, 0, reload);
             }
             UnityEngine.PlayerPrefs.Save();
             Settings.Reload();
