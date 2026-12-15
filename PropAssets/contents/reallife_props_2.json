@@ -1,20 +1,31 @@
 {
  "bundle": "reallife_props_2",
  "set": "second",
- "sha256": "acc705cebd099b1cdba44c30b937a5ddf616e01e975f9cabba2926c792d08b8d",
- "bytes": 1956592,
- "triangles": 83786,
+ "sha256": "4c97ccfe243fba34c70870077567d3f5524141651284e8fa51e6ea2076b55060",
+ "bytes": 2021900,
+ "triangles": 84076,
  "triangle_limit": 100000,
  "atlas": {
   "width": 512,
   "height": 512,
-  "used": 55
+  "used": 72
  },
  "textures": [
   "props_base",
   "props_mask"
  ],
  "props": [
+  {
+   "id": "atm",
+   "mesh": "atm",
+   "triangles": 290,
+   "material": "glow",
+   "size": [
+    0.9,
+    1.9,
+    0.484
+   ]
+  },
   {
    "id": "birchwood_hall",
    "mesh": "birchwood_hall",
