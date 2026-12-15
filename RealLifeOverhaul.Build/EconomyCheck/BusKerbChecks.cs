@@ -460,13 +460,21 @@ internal static partial class Program
             layers += puts && !path.EndsWith("ParkedCarPools.cs", StringComparison.Ordinal) ? " " + System.IO.Path.GetFileName(path) : string.Empty;
         }
         Check(layers.Length == 0, "parked patrol cars: nothing but ParkedCarPools puts an object on the game's layer of parked vehicles (" + (layers.Length == 0 ? "none" : layers.Trim()) + ")");
-        Check(pools.IndexOf("_pools.Count == 0", StringComparison.Ordinal) is int none && none > 0 && none < pools.IndexOf("_pools.Add(", StringComparison.Ordinal)
+        Check(pools.Contains("public static bool Open => !Parked() || _pools.Count > 0;")
+              && pools.IndexOf("if (!Open)", StringComparison.Ordinal) is int none && none > 0 && none < pools.IndexOf("_pools.Add(", StringComparison.Ordinal)
               && pools.Contains("car.gameObject.SetActive(false);") && KerbSource("Core/GameContract.Parking.cs").Contains("\"ParkedVehiclePools\""),
             "parked patrol cars: a pool goes in beside the game's own and never into an empty book (the game fills that one only while it is empty), and gives nothing but puts the car away");
         Check(KerbBetweenText(street, "private bool Park(", "private static bool IsPlainLane(").Contains("if (!ParkedCarPools.Stand(_car))")
               && KerbBetweenText(front, "private bool Park(", "private static bool IsPlainLane(").Contains("if (!ParkedCarPools.Stand(car))")
               && street.Contains("if (far || !_car.activeSelf ||") && KerbBetweenText(front, "private void ClearCrowded(", "private void TryCar(").Contains("bool away = !_cars[i].activeSelf;"),
             "parked patrol cars: the street's and the stations' are stood through the pools, and one the game has put away takes its officers and its mark in the row with it");
+        // A station looks for places eight times a visit, six seconds apart: tries made before the game had parked a car of its own were lost, and the station stood without its cars.
+        Check(KerbBetweenText(whole, "private void Dress(", "public void Undress(").IndexOf("ParkedCarPools.Open)", StringComparison.Ordinal) is int open && open > 0
+              && open < whole.IndexOf("_carSearches++;", StringComparison.Ordinal),
+            "parked patrol cars: a station counts no search for its cars before the game has parked one of its own");
+        Check(KerbSource("NewGround/ParkingGame.cs").Contains("|| ParkingRows.IsMark(Children[i].gameObject))") && KerbSource("Construction/CarParkGame.cs").Contains(
+                "|| ParkingRows.IsMark(Children[i].gameObject))"),
+            "parked patrol cars: a row copied for a new street or a car park leaves the mark of a car that stood in it behind, as it does the game's own cars");
         // The pull ins.
         bool pulls = KerbSource("Transport/Taxi/TaxiCab.cs").Contains("SceneParking.KerbRoom(") && KerbSource("Events/FireScene.cs").Contains("SceneParking.KerbRoom(")
                      && KerbSource("Crime/Scenes/CarPursuitScene.cs").Contains("SceneParking.KerbRoom(");

@@ -190,7 +190,8 @@ namespace RealLifeOverhaul.Construction
             {
                 // The scene lane's cars and spots came along as children: copies the game's pool never handed out, so they go.
                 int layer = Children[i].gameObject.layer;
-                if (layer == LayerHelper.ParkedVehiclesLayerIndex || layer == LayerHelper.AutoParkSpotsLayerIndex || Children[i].name == ReservedName)
+                if (layer == LayerHelper.ParkedVehiclesLayerIndex || layer == LayerHelper.AutoParkSpotsLayerIndex || Children[i].name == ReservedName
+                    || ParkingRows.IsMark(Children[i].gameObject))
                 {
                     SceneryTrees.DestroyNow(Children[i].gameObject);
                 }

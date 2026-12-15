@@ -100,6 +100,9 @@ namespace RealLifeOverhaul
             return mark;
         }
 
+        /// <summary>That object is such a mark: a row copied while a car of the mod's stood in it has one along, and no car (the copy drops it, as it drops the game's own cars).</summary>
+        public static bool IsMark(GameObject inRow) => inRow.name == MarkName;
+
         /// <summary>The car has left its row: the game's parking help is laid there again. Safe on null.</summary>
         public static void Leave(ref GameObject mark)
         {

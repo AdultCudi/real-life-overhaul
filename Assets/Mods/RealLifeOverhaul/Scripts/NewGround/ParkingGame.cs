@@ -170,7 +170,8 @@ namespace RealLifeOverhaul.NewGround
             for (int i = 0; i < Children.Count; i++)
             {
                 int layer = Children[i].gameObject.layer;
-                if (layer == LayerHelper.ParkedVehiclesLayerIndex || layer == LayerHelper.AutoParkSpotsLayerIndex || Children[i].name == ReservedName)
+                if (layer == LayerHelper.ParkedVehiclesLayerIndex || layer == LayerHelper.AutoParkSpotsLayerIndex || Children[i].name == ReservedName
+                    || ParkingRows.IsMark(Children[i].gameObject))
                 {
                     SceneryTrees.DestroyNow(Children[i].gameObject);
                 }

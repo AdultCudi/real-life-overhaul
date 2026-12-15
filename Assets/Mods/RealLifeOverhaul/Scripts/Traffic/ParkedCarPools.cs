@@ -18,20 +18,32 @@ namespace RealLifeOverhaul
         private static readonly List<Collider> Shapes = new List<Collider>(4);
 
         /// <summary>
-        /// Puts a car on that layer, before it is switched on in its place. False while the game has no pools yet (it makes them as it parks its first car, and only into an empty
-        /// book): the car waits for its next try. Where a game update has moved the pools it stands as street furniture does, solid and never cleared.
+        /// A car can be stood now. Not while the game has no pools yet: it makes them as it parks its first car of a city, and only into an empty book. Ask before a search for a
+        /// place that counts its tries.
         /// </summary>
-        public static bool Stand(GameObject car)
+        public static bool Open => !Parked() || _pools.Count > 0;
+
+        // The pools were found where this build of the game keeps them, and so was the layer.
+        private static bool Parked()
         {
             if (_pools == null)
             {
                 _pools = GameContract.ParkedPools.Field?.GetValue(null) as Dictionary<string, ObjectPool<GameObject>>;
             }
-            bool parked = _pools != null && LayerHelper.ParkedVehiclesLayerIndex >= 0;
-            if (parked && _pools.Count == 0)
+            return _pools != null && LayerHelper.ParkedVehiclesLayerIndex >= 0;
+        }
+
+        /// <summary>
+        /// Puts a car on that layer, before it is switched on in its place. False while the game has no pools yet (<see cref="Open"/>): the car waits for its next try. Where a game
+        /// update has moved the pools it stands as street furniture does, solid and never cleared.
+        /// </summary>
+        public static bool Stand(GameObject car)
+        {
+            if (!Open)
             {
                 return false;
             }
+            bool parked = Parked();
             int layer = parked ? LayerHelper.ParkedVehiclesLayerIndex : Mathf.Max(0, LayerMask.NameToLayer("StreetProps"));
             car.layer = layer;
             car.GetComponentsInChildren(true, Shapes);

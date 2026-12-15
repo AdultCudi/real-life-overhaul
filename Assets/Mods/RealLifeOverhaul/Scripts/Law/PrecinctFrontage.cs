@@ -213,7 +213,7 @@ namespace RealLifeOverhaul.Law
                 _nextCrowd = now + 4f;
                 ClearCrowded();
             }
-            if (now >= _nextCars && !_carsFailed && _carSearches < CarSearches && TrafficTools.Ready && CarsOut() < Cars)
+            if (now >= _nextCars && !_carsFailed && _carSearches < CarSearches && TrafficTools.Ready && CarsOut() < Cars && ParkedCarPools.Open)
             {
                 _nextCars = now + 6f;
                 _carSearches++;
