@@ -16,8 +16,8 @@ namespace RealLifeOverhaul
     /// never closed was stopped, also in a time skip, and also when another mod's handler threw before this mod's), and once an
     /// hour looks at the player's orders: one that is on with its delivery hour behind it was not reached, and is brought by the
     /// game's own steps, each record in a try of its own, never twice. Logged each time with what is known of the stop, and told
-    /// to the player once a day. The first look after a load is different on purpose (see <see cref="HourRules"/>): an order already
-    /// stuck is not brought and not paid, it is given a new day (a regular one the next Monday) and the player is told once. A game whose passes run is
+    /// to the player once a day. An order already stuck when a save is loaded (its day before the day the save was loaded on) is different on
+    /// purpose (see <see cref="HourRules"/>): it is not brought and not paid, it is given a new day (a regular one the next Monday) and the player is told once. A game whose passes run is
     /// never touched. The game's pricing plans are updated in the hour event, before the game's own step, each in a try of its own, so
     /// a fault in one (a shop of a business type the game does not know) no longer ends the hour before its deliveries. A regular order
     /// that comes on another day than its Monday (a late lorry's) keeps its standing amounts, held from the hour event to the end of the
@@ -38,7 +38,7 @@ namespace RealLifeOverhaul
         private static readonly int HotScan = HotSpots.Slot("Core: HourWatch, the hour's look at the deliveries");
         private static readonly int HotPricing = HotSpots.Slot("Core: HourWatch, the game's pricing plans updated in the hour event (the game's own work, done earlier)");
 
-        private readonly HourMarks _marks = new HourMarks();
+        private readonly HourLook _look = new HourLook();   // the marks, the hour last looked at, what was told, the day the save was loaded on
         private readonly DeliveryRun _wholesale = new DeliveryRun();
         private readonly DeliveryRun _imports = new DeliveryRun();
         private readonly DeliveryRun _pricing = new DeliveryRun();
@@ -46,10 +46,6 @@ namespace RealLifeOverhaul
         private Action<string> _onGameEvent, _gameEventSeen;
         private GameInstance _of;      // the save the marks and the records tried belong to
         private float _readyAt;        // real time before which nothing is done in that save
-        private int _scanned = -1;     // the hour (HourRules.Abs) last looked at
-        private int _toldDay = -1;     // the day the player was last told
-        private int _loggedDay = -1;   // the day a stopped hour was last written down without a delivery to bring
-        private bool _first = true;    // the next look is the first of this save: an order already stuck is put on its day, not brought
         private bool _pricingOff;      // the pricing step broke in reading the plans: off for this session; the delivery watch goes on
         private bool _holdOff;         // keeping the amounts of an order that comes on another day broke: off for this session, the same way
 
@@ -100,7 +96,7 @@ namespace RealLifeOverhaul
             {
                 return;
             }
-            _marks.Open(HourRules.Abs(save.Day, save.Hour));
+            _look.Marks.Open(HourRules.Abs(save.Day, save.Hour));
             if (GoingPublic.IsGuest)
             {
                 return;
@@ -173,7 +169,7 @@ namespace RealLifeOverhaul
             GameInstance save = Save;
             if (save != null)
             {
-                _marks.Close(HourRules.Abs(save.Day, save.Hour));
+                _look.Marks.Close(HourRules.Abs(save.Day, save.Hour));
                 Amounts(null);
             }
         }
@@ -182,13 +178,10 @@ namespace RealLifeOverhaul
         private void Begin(GameInstance save)
         {
             _of = save;
-            _marks.Reset();
+            _look.Begin(save.Day);   // the day the clock shows now: an order due before it was stuck before this load, whenever the first look is made
             _wholesale.Clear();
             _imports.Clear();
             HourWatchGame.Forget();
-            _scanned = -1;
-            _toldDay = _loggedDay = -1;
-            _first = true;
             _pricing.Clear();
             _readyAt = Time.unscaledTime + ReadyAfter;
         }
@@ -203,72 +196,46 @@ namespace RealLifeOverhaul
             }
             if (GoingPublic.IsGuest)
             {
-                _marks.Clear();   // the host's game runs the deliveries and the clock is the host's
+                _look.Marks.Clear();   // the host's game runs the deliveries and the clock is the host's
                 return;
             }
             Amounts(null);   // a pass that stopped after a delivery never closed its hour
-            int day = save.Day, hour = save.Hour, abs = HourRules.Abs(day, hour);
-            _marks.Look(abs);
-            if (abs == _scanned || Time.unscaledTime < _readyAt || !HourWatchGame.Ready)
+            int day = save.Day, hour = save.Hour;
+            if (!_look.Arrive(day, hour, Time.unscaledTime >= _readyAt && HourWatchGame.Ready))
             {
                 return;
             }
-            _scanned = abs;
-            bool fromBefore = _first && !_marks.Any;   // the first look after a load, no hour of this save seen yet: what is stuck was stuck before
             using var hotSpot = HotSpots.Time(HotScan);
             _wholesale.Clear();
             _imports.Clear();
-            int brought = HourWatchGame.Mend(save, day, hour, fromBefore, _wholesale, _imports, out int weekCleared);
-            _first = false;   // only once the look has been made: a fault in it leaves the next look the first
+            int brought = HourWatchGame.Mend(save, day, hour, _look.LoadDay, _wholesale, _imports, out int weekCleared);   // what is due before the load's day was stuck before it
             bool acted = _wholesale.Acted || _imports.Acted || weekCleared > 0;
             Report(day, hour, brought, weekCleared, acted);
-            _marks.Clear();
+            _look.Marks.Clear();
         }
 
         // The line for the log and, once a day, the notice.
         private void Report(int day, int hour, int brought, int weekCleared, bool acted)
         {
-            if (!acted && !StoppedToTell(day))
+            if (!_look.ToLog(day, acted, Meta.Dev.Verbose))
             {
                 return;
             }
-            if (!acted)
-            {
-                _loggedDay = day;
-            }
-            Logger?.Warn(HourRules.Line(day, hour, HourRules.Stopped(_marks), _wholesale, _imports, weekCleared));
+            Logger?.Warn(HourRules.Line(day, hour, HourRules.Stopped(_look.Marks), _wholesale, _imports, weekCleared));
             LogFault("wholesale", _wholesale);
             LogFault("import", _imports);
-            if (HourRules.Tell(_toldDay, day, brought))
+            if (_look.TellLate(day, brought))
             {
-                _toldDay = day;
                 var data = new Dictionary<string, string>(1) { { "count", brought.ToString() } };
                 Notifications.Show(NotificationType.Warning, "reallife_hourwatch_note_late", data, 14f, null, null, true, false);
             }
             int stuck = _wholesale.Moved + _imports.Moved;
             if (stuck > 0)
             {
-                // Once a load: only the first look of a save gives orders a new day. Brought orders in the same look are told by the notice above.
+                // Once a load: only an order stuck before the load is given a new day, so it is told as it is moved. Brought orders in the same look are told by the notice above.
                 var data = new Dictionary<string, string>(1) { { "count", stuck.ToString() } };
                 Notifications.Show(NotificationType.Warning, "reallife_hourwatch_note_stuck", data, 14f, null, null, true, false);
             }
-        }
-
-        // A stopped hour with nothing to bring is written down once a day, but not the night's first hour alone: Core/DayRollGuard writes of that.
-        private bool StoppedToTell(int day)
-        {
-            if (_marks.Total == 0 || _loggedDay == day)
-            {
-                return false;
-            }
-            for (int i = 0; i < _marks.Count; i++)
-            {
-                if (_marks.StoppedAt(i) % HourRules.HoursInDay != 0)
-                {
-                    return true;
-                }
-            }
-            return _marks.Total > _marks.Count || Meta.Dev.Verbose;
         }
 
         // The stack of the first record of a run that threw: what will settle the cause.
@@ -278,6 +245,11 @@ namespace RealLifeOverhaul
             {
                 Logger?.Warn("Hour watch: the first " + what + " record that threw (" + run.Threw + " in all, at " + HourRules.Places(run.ThrewAt) + ") threw this:");
                 Logger?.Error(run.First);
+            }
+            if (run.After != null)
+            {
+                Logger?.Warn("Hour watch: the step after the " + what + " records (the game's arrival notice and its cargo event), which belongs to none of them, threw this:");
+                Logger?.Error(run.After);
             }
         }
     }
