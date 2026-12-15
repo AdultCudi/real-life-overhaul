@@ -84,6 +84,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 Join(t, d.StartupId, d.RivalId);
                 t.Append('|').Append(Clean(d.Label)).Append('|');
                 Join(t, d.Extra);
+                t.Append('|').Append(Clean(d.Seller)).Append('|').Append(Clean(d.Business));
             }
             t.Append("^p:").Append(f.RingAt.ToString(Inv)).Append('|');
             for (int i = 0; i < f.Ring.Length; i++)
@@ -288,6 +289,8 @@ namespace RealLifeOverhaul.Economy.Holding
             d.RivalId = Math.Max(0, I(c, 10));
             d.Label = c.Length > 11 ? c[11] : string.Empty;
             d.Extra = I(c, 12);
+            d.Seller = c.Length > 13 ? c[13] : string.Empty;
+            d.Business = c.Length > 14 ? c[14] : string.Empty;
         }
 
         private static void ReadRing(HoldingFile f, string body)

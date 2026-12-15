@@ -411,11 +411,12 @@ namespace RealLifeOverhaul.Tech
                     RivalProduct r = w.Sector.Rivals[i];
                     Startup s = r.Niche == n && r.Startups ? w.Venture.StartupOf(r.Startup) : null;
                     RivalryRec rec = s != null ? w.Rec.RecOf(r.Id) : null;
-                    if (s == null || !s.Alive || s.Stage < (int)RoundStage.Seed || (rec != null && rec.Backer >= 0) || TechRandom.Mille(w.Seed, s.Id, day, 96) >= RivalryCatalogue.BuyChance)
+                    if (s == null || !s.Alive || s.Stage < (int)RoundStage.Seed || (rec != null && rec.Backer >= 0) || RivalryBridges.HeldNow(s.Id)
+                        || TechRandom.Mille(w.Seed, s.Id, day, 96) >= RivalryCatalogue.BuyChance)
                     {
-                        continue;
+                        continue;   // a startup the player holds outright is not sold behind their back
                     }
-                    long price = Math.Max(s.Mrr * 12 * TechRandom.Range(w.Seed, s.Id, day, 44, VentureCatalogue.AcquireMultipleLeast, VentureCatalogue.AcquireMultipleMost), s.Post / 2);
+                    long price = VentureRules.AcquirePrice(s.Mrr, s.Post, TechRandom.Range(w.Seed, s.Id, day, 44, VentureCatalogue.AcquireMultipleLeast, VentureCatalogue.AcquireMultipleMost));
                     VentureRules.Sell(w.Venture, s, price, VentureRules.NoteAcquired, w.Sales);
                     Back(w, r, day, Buyer(w, r.Market, day, s.Id), true);
                     break;

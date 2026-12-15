@@ -14,6 +14,49 @@ namespace RealLifeOverhaul.Economy.Holding
         public string Where = string.Empty;     // the place to show on the map or to walk to, or empty
         public bool Blocked;            // it cannot be drafted now
         public string Why = string.Empty;
+
+        // What the group's own purchases (a rival's business, a startup of the city) show on the Deals page; a feature outside the group leaves them empty.
+        public string Seller = string.Empty;    // a rival's name, or the founder of a startup
+        public long Daily;              // a business: its takings a day. A startup: its recurring revenue a month
+        public int GrowthBp;            // a business: its takings this week against last week, basis points
+        public long Assets;             // a business: the game's own price for taking it over. A startup: the cash it holds
+        public long Base;               // the price of what is bought, before the advisers' fee
+        public long Fee;                // the advisers' fee
+        public long Back;               // what the player's own lines in a startup are paid back of the price
+        public string Extra = string.Empty;     // a startup: its round and its field
+        public int Multiple;            // a startup: times a year's revenue the price is read at
+        public string Ref = string.Empty;       // a business: its rival's id of the game's, which it must still belong to at the signing
+    }
+
+    /// <summary>A rival's business as the game's own takeover prices it, read by the wiring from the rivals' lists (whole money at today's prices).</summary>
+    public sealed class HoldingRival
+    {
+        public string Place = string.Empty, Business = string.Empty, Rival = string.Empty, RivalName = string.Empty;
+        public long Daily;              // its mean takings a day over the game's last week of them
+        public int GrowthBp;            // that week against the week before, basis points; 0 with under two weeks of figures
+        public long Takeover;           // the game's own price for taking it over (revenue and assets)
+        public int Culture;             // the Ventures sector of its type, as a subsidiary's culture
+    }
+
+    /// <summary>A startup of the city as the Deals page offers it, read by the wiring from the venture part (whole money at today's prices).</summary>
+    public sealed class HoldingStartup
+    {
+        public int Id, Market, Multiple, Customers;
+        public string Name = string.Empty, Founder = string.Empty, Stage = string.Empty, Field = string.Empty;
+        public long Mrr, Cash, Price, Back;
+    }
+
+    /// <summary>One of the player's tech firms a startup can be folded into: it has a live product in the startup's market.</summary>
+    public sealed class HoldingFirm
+    {
+        public string Place = string.Empty, Name = string.Empty;
+    }
+
+    /// <summary>What buying a startup out did, as the venture part tells it: the player's own lines paid back, the customers that came over to a firm's product, and its name.</summary>
+    public sealed class HoldingBought
+    {
+        public long Back, Moved;
+        public string Product = string.Empty;
     }
 
     /// <summary>What the group asks of the rest of the mod, filled in by Wiring/HoldingLinks; each has a default, so the group works alone.</summary>
@@ -52,6 +95,42 @@ namespace RealLifeOverhaul.Economy.Holding
         /// </summary>
         public static Func<HoldingDraft, long> Requote;
 
+        /// <summary>The rivals' businesses the group may buy, the nearest to the HQ first, at most <see cref="HoldingCatalogue.TargetsMost"/>: appended to the list. Default: none.</summary>
+        public static Action<string, List<HoldingRival>> RivalList;
+
+        /// <summary>One rival's business as it stands now, or null when it is no longer that rival's (sold, closed, taken over). Takes the place, the rival's id and the business's name. Default: none.</summary>
+        public static Func<string, string, string, HoldingRival> RivalNow;
+
+        /// <summary>
+        /// The game's own takeover of a rival's business at a price (whole money): its own checks and its own notice when it refuses, then the payment and BizMan's takeover. False when it was
+        /// refused or could not be paid; nothing is changed then. Default: refused.
+        /// </summary>
+        public static Func<string, long, bool> RivalBuy;
+
+        /// <summary>The startups of the city the group may buy out, the cheapest first, at most <see cref="HoldingCatalogue.TargetsMost"/>: appended to the list. Default: none.</summary>
+        public static Action<List<HoldingStartup>> StartupList;
+
+        /// <summary>One startup as it stands now, or null when it is gone (sold to a listed company, failed, listed) or held already. Default: none.</summary>
+        public static Func<int, HoldingStartup> StartupNow;
+
+        /// <summary>The company that bought a startup the city sold, or empty when it is not known. Default: empty.</summary>
+        public static Func<int, string> StartupBuyer;
+
+        /// <summary>The player's tech firms with a live product in a market, for a startup of that market to be folded into: appended to the list. Default: none.</summary>
+        public static Action<int, List<HoldingFirm>> StartupFirms;
+
+        /// <summary>
+        /// Buys a startup out at a price (whole money, already taken from the player's cash): held as it was when the place is empty, or folded into the firm at the place. Null when it could not
+        /// be done; the group gives the money back. Default: null.
+        /// </summary>
+        public static Func<int, long, string, HoldingBought> StartupBuy;
+
+        /// <summary>A held startup's recurring revenue a month, whole money at today's prices; -1 when it is gone or no longer held outright. Default: -1.</summary>
+        public static Func<int, long> HeldMonthly;
+
+        /// <summary>A held startup's dividend paid to the player (its name, whole money), taxed as a dividend. Default: nothing.</summary>
+        public static Action<string, long> Dividend;
+
         /// <summary>
         /// True while one of the player's tech firms at a place has outside investors (a cap table with a venture firm or the public on it): such a firm is not merged.
         /// Default: never.
@@ -86,6 +165,16 @@ namespace RealLifeOverhaul.Economy.Holding
             Investors = null;
             IsTech = null;
             CloudUp = null;
+            RivalList = null;
+            RivalNow = null;
+            RivalBuy = null;
+            StartupList = null;
+            StartupNow = null;
+            StartupBuyer = null;
+            StartupFirms = null;
+            StartupBuy = null;
+            HeldMonthly = null;
+            Dividend = null;
         }
     }
 

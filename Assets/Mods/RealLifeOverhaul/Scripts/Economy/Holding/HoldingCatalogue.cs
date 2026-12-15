@@ -159,6 +159,17 @@ namespace RealLifeOverhaul.Economy.Holding
         public const int CoverGroupMost = 250;      // at most a quarter
         public const int SynergyCapBp = 600;        // the synergies of a day never add up to more than this share of the pooled takings: no money printer
 
+        // Acquisitions: a rival's business through the game's own takeover, a startup of the city bought out whole.
+        public const int DealFeeBp = 150;           // the advisers' fee on a purchase: 1.5% of its price, a deductible cost at the HQ
+        public const int GrowthDivisor = 8;         // a business's week on week growth in basis points over this is what its price rises by, per mille: 2,000 basis points is 250
+        public const int GrowthLeast = 900;         // per mille of the game's own takeover price, never under: a business that is falling is cheaper
+        public const int GrowthMost = 1300;         // ...and never over
+        public const int GrowthDays = 7;            // days of takings read on each side of the growth, as the game's own Rivals app sums a week
+        public const int TargetsMost = 12;          // rival businesses and startups each listed on the Deals tab, the nearest and the cheapest
+        public const int HeldMarginMille = 250;     // per mille of a held startup's monthly revenue paid to the player every HeldDividendDays: the slice's own margin (SaleTermCatalogue)
+        public const int HeldDividendDays = 30;     // a month between a held startup's dividends
+        public const int BoughtKeepMille = 600;     // per mille of a bought startup's customers who come over to the product of the firm it is folded into (Tech's VentureCatalogue.BoughtKeep; a check holds the two equal)
+
         public static int Clamp(int v, int least, int most) => v < least ? least : v > most ? most : v;
 
         public static long Clamp(long v, long least, long most) => v < least ? least : v > most ? most : v;

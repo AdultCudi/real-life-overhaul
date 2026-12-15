@@ -76,6 +76,7 @@ namespace RealLifeOverhaul.Ui
             TakeWant(v);
             HoldingDirector d = HoldingDirector.Instance;
             _facts.PartnersFor = v.Tab == HoldingPages.TabCompanies ? HoldingPages.PartnerEntity(v, _facts) : 0;
+            _facts.WantDeals = v.Tab == HoldingPages.TabDeals;
             if (d == null || !d.Facts(_facts) || SaveGameManager.Current == null)
             {
                 _facts.Ready = false;
@@ -122,6 +123,12 @@ namespace RealLifeOverhaul.Ui
         public void GoHq()
         {
             HoldingActions.GoHq();
+        }
+
+        public void CycleJoin()
+        {
+            HoldingActions.CycleJoin();
+            _local++;
         }
 
         public void DraftMerge(int a, int b)

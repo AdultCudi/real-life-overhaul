@@ -26,6 +26,7 @@ namespace RealLifeOverhaul.Economy.Holding
             {
                 ReadGame(Save.Day);
                 Sync(Save.Day, false);
+                OffersStale();
                 UnlockWatchQuiet();
                 Badge();
                 return true;
@@ -51,6 +52,9 @@ namespace RealLifeOverhaul.Economy.Holding
             f.SubList.Clear();
             f.LogList.Clear();
             f.Targets.Clear();
+            f.Joins.Clear();
+            f.HeldList.Clear();
+            f.Purchase = default(PurchaseQuote);
             f.Partners.Clear();
             f.Synergies.Clear();
             f.Linked = 0;
@@ -84,7 +88,7 @@ namespace RealLifeOverhaul.Economy.Holding
             f.HqName = g != null && g.Signed ? HqNameOf(g.HqPlace) : string.Empty;
             f.UnseatLeft = HoldingRules.UnseatLeft(g, day);
             f.CanDraft = !f.Signed && f.Unlock.All && (g == null || !g.Draft.Any);
-            f.Companies = f.Subs = 0;
+            f.Companies = f.Subs = f.Held = 0;
             f.Pool30 = 0;
             f.Covered = f.Strained = false;
             f.HeadDay = 0;
@@ -119,6 +123,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 return true;
             }
             f.Companies = g.Companies();
+            f.Held = g.Held.Count;
             f.Subs = g.Subs.Count;
             f.Pool30 = g.Pool30();
             f.Strained = g.Strained;
@@ -167,6 +172,18 @@ namespace RealLifeOverhaul.Economy.Holding
             {
                 LogRow r = g.Log[i];
                 f.LogList.Add(new HoldingLogFacts { Day = r.Day, Kind = r.Kind, Name = r.Name, A = r.A, B = r.B });
+            }
+            if (f.WantDeals && g.Seated)
+            {
+                BuildOffers(f, day);
+            }
+            if (f.WantDeals && g.Signed)
+            {
+                BuildHeld(f, day);
+                if (g.Draft.Any && IsPurchase(g.Draft))
+                {
+                    BuildJoins(f, g.Draft);
+                }
             }
             try
             {

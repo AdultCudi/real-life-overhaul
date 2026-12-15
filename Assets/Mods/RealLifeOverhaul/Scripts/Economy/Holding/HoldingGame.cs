@@ -50,6 +50,8 @@ namespace RealLifeOverhaul.Economy.Holding
         public const string MergeKey = "reallife_transaction_holding_merge";
         public const string IntegrationKey = "reallife_transaction_holding_integration";
         public const string DemergeKey = "reallife_transaction_holding_demerge";
+        public const string DealKey = "reallife_transaction_holding_deal";
+        public const string StartupKey = "reallife_transaction_holding_startup";
         private const string DeductibleKey = "reallife_hold_deduct";
         private const string HqType = "ba:businesstype_headquarters", EmptyType = "ba:businesstype_empty", Cleaning = "ba:skill_cleaning";
 
@@ -292,7 +294,7 @@ namespace RealLifeOverhaul.Economy.Holding
         /// A cost of the group, taken from the player's cash through the mod's one call, at the HQ's address and marked deductible. Unless <paramref name="force"/>, false and nothing taken
         /// if the cash does not cover it.
         /// </summary>
-        public static bool Take(long amount, string key, string name, string hqPlace, bool force)
+        public static bool Take(long amount, string key, string name, string hqPlace, bool force, bool deductible = true)
         {
             if (amount <= 0)
             {
@@ -303,8 +305,21 @@ namespace RealLifeOverhaul.Economy.Holding
                 return false;
             }
             var info = new TransactionInfo(key, new Dictionary<string, string>(2) { { "name", name ?? string.Empty } });
-            info.SetTaxDeductibleName(DeductibleKey.GetLocalization());
+            if (deductible)
+            {
+                info.SetTaxDeductibleName(DeductibleKey.GetLocalization());
+            }
             return BizBooks.Book(-(float)amount, info, null, AddressOf(hqPlace), force, false);
+        }
+
+        /// <summary>Money paid back to the player's cash under a key of the group's, the line a purchase that could not be completed is undone with.</summary>
+        public static void Give(long amount, string key, string name, string hqPlace)
+        {
+            if (amount > 0 && Save != null && amount <= int.MaxValue / 2)
+            {
+                var info = new TransactionInfo(key, new Dictionary<string, string>(2) { { "name", name ?? string.Empty } });
+                BizBooks.Book((float)amount, info, null, AddressOf(hqPlace), true, false);
+            }
         }
 
         // ------------------------------------------------------------------------------------------------- notices

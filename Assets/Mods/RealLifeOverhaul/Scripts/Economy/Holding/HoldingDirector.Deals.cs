@@ -128,6 +128,9 @@ namespace RealLifeOverhaul.Economy.Holding
                 case DraftKind.Merge:
                 case DraftKind.Demerge:
                     return DealPriceNow(d);
+                case DraftKind.BuyBusiness:
+                case DraftKind.BuyStartup:
+                    return PurchaseNow(d, out PurchaseQuote q) ? q.Total : -1;
                 default:
                     try
                     {
@@ -158,6 +161,10 @@ namespace RealLifeOverhaul.Economy.Holding
             if (r == Refuse.None && (f.Draft.Kind == DraftKind.Merge || f.Draft.Kind == DraftKind.Demerge) && !DealAllowed(f.Draft))
             {
                 return Refuse.Ineligible;   // a rest, the pool or the size of the company has changed since the paper was drafted
+            }
+            if (r == Refuse.None && IsPurchase(f.Draft) && !PurchaseAllowed(f.Draft))
+            {
+                return Refuse.Ineligible;   // no room for it, or the company it was to be merged into has gone into a rest or is full
             }
             return r;
         }
@@ -259,7 +266,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 key = "reallife_hold_sign_refused";
                 return false;
             }
-            bool hall = choice == 1;
+            bool hall = choice == 1 && !(d.Kind == DraftKind.BuyStartup && !d.Straight);   // a startup held has no staff to tell: nothing to hold a town hall for
             bool own = d.Kind == DraftKind.Incorporate || d.Kind == DraftKind.Reseat;
             long hallFee = hall ? HoldingRules.TownHallFee(own ? Math.Max(d.Price, HoldingRules.IncorporateFee(HoldingGame.Level)) : d.Price) : 0;
             if (HoldingGame.Cash < now + hallFee)
@@ -281,6 +288,12 @@ namespace RealLifeOverhaul.Economy.Holding
                     break;
                 case DraftKind.Demerge:
                     signed = SignDemerge(d, now, hallFee, hall, day, out pairs);
+                    break;
+                case DraftKind.BuyBusiness:
+                    signed = SignBuyBusiness(d, hallFee, hall, day, out pairs);
+                    break;
+                case DraftKind.BuyStartup:
+                    signed = SignBuyStartup(d, hallFee, hall, day, out pairs);
                     break;
                 default:
                     signed = SignOther(d, hall, day);

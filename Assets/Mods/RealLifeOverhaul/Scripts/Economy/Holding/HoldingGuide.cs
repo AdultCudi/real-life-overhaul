@@ -66,7 +66,16 @@ namespace RealLifeOverhaul.Economy.Holding
                 .Fact("hold_supply_off", () => Tenths(HoldingCatalogue.SupplyOff))
                 .Fact("hold_halo", () => Percent(HoldingCatalogue.HaloBp))
                 .Fact("hold_cover_member", () => Tenths(HoldingCatalogue.CoverGroupMille))
-                .Fact("hold_cover_most", () => Tenths(HoldingCatalogue.CoverGroupMost));
+                .Fact("hold_cover_most", () => Tenths(HoldingCatalogue.CoverGroupMost))
+                .Fact("hold_deal_fee", () => Percent(HoldingCatalogue.DealFeeBp))
+                .Fact("hold_growth_step", () => (10f / HoldingCatalogue.GrowthDivisor).ToString("0.##", Inv))
+                .Fact("hold_growth_least", () => Tenths(HoldingCatalogue.GrowthLeast))
+                .Fact("hold_growth_most", () => Tenths(HoldingCatalogue.GrowthMost))
+                .Fact("hold_targets_most", () => Whole(HoldingCatalogue.TargetsMost))
+                .Fact("hold_held_margin", () => Tenths(HoldingCatalogue.HeldMarginMille))
+                .Fact("hold_held_days", () => Whole(HoldingCatalogue.HeldDividendDays))
+                .Fact("hold_held_most", () => Whole(HoldingCatalogue.HeldMost))
+                .Fact("hold_keep", () => Tenths(HoldingCatalogue.BoughtKeepMille));
         }
 
         private static string Whole(int value)

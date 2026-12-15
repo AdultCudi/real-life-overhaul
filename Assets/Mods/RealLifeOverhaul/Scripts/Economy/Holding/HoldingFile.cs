@@ -8,7 +8,8 @@ namespace RealLifeOverhaul.Economy.Holding
     {
         Incorporated = 0, Joined = 1, Left = 2, PoolIn = 3, PoolOut = 4, Strained = 5, Recovered = 6, Board = 7, BoardLapsed = 8, Unseated = 9, Reseated = 10, Dissolved = 11,
         DraftMade = 12, DraftLapsed = 13, DraftSigned = 14, HeadUnpaid = 15, Cover = 16, Merged = 17, Demerged = 18, Clash = 19,
-        Count = 20
+        Bought = 20, BoughtMerged = 21, StartupHeld = 22, StartupMerged = 23, Dividend = 24, DraftRaced = 25, HeldGone = 26,
+        Count = 27
     }
 
     /// <summary>A business of the player's that the group holds. A company (entity) is made of one or more of them.</summary>
@@ -62,6 +63,8 @@ namespace RealLifeOverhaul.Economy.Holding
         public bool Straight;           // a purchase merged straight in
         public string TechPlace = string.Empty;
         public int StartupId, RivalId;
+        public string Seller = string.Empty;    // the rival's id of the game's, for a business bought: it must still be theirs at the signing
+        public string Business = string.Empty;  // its name as the game has it, so that a business that closed and was replaced is not taken for it
         public string Label = string.Empty;   // what the paper names, for the page
         public int Extra;               // a number a feature outside the group keeps with its draft
 

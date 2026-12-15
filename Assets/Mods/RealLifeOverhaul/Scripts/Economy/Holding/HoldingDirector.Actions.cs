@@ -120,17 +120,28 @@ namespace RealLifeOverhaul.Economy.Holding
         public static void DraftTarget(HoldingTarget target)
         {
             HoldingDirector d = HoldingDirector.Instance;
-            if (d == null || target == null || HoldingBridges.Draft == null)
+            bool own = target != null && (target.Kind == (int)DraftKind.BuyBusiness || target.Kind == (int)DraftKind.BuyStartup);   // the group's own purchases: a rival's business, a startup
+            if (d == null || target == null || (!own && HoldingBridges.Draft == null))
             {
                 return;
             }
-            Func<bool> make = () => HoldingBridges.Draft(target);
+            Func<bool> make = own ? (Func<bool>)(() => d.DraftPurchase(target)) : () => HoldingBridges.Draft(target);
             if (d.File != null && d.File.Draft.Any)
             {
                 Ask("reallife_hold_confirm_draft_title", "reallife_hold_confirm_draft", new { what = HoldingView.DraftWhat(d.FactsOf(), HoldingText.Words) }, () => make(), false);
                 return;
             }
             make();
+        }
+
+        /// <summary>Changes how the purchase on the paper joins the group: kept apart, or merged straight into the next company or firm that can take it.</summary>
+        public static void CycleJoin()
+        {
+            HoldingDirector d = HoldingDirector.Instance;
+            if (d != null)
+            {
+                d.CycleJoin();
+            }
         }
 
         /// <summary>Drafts the merger of two companies (asks first when a paper is in the tray).</summary>

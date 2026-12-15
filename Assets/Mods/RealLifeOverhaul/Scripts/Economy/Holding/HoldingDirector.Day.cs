@@ -26,6 +26,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 }
                 float started = UnityEngine.Time.realtimeSinceStartup;
                 _dayDone = day;
+                OffersStale();
                 RollSaved();
                 ReadGame(day);
                 if (_file != null && HoldingGame.InSession)
@@ -76,6 +77,14 @@ namespace RealLifeOverhaul.Economy.Holding
                 f.Add(LogKind.DraftLapsed, day, label);
                 HoldingRules.Discard(f.Draft);
                 HoldingGame.Tell(NotificationType.Warning, "reallife_hold_note_draft_lapsed", HoldingGame.Data("name", label), () => Open(TabDeals));
+            }
+            if (f.Draft.Any && IsPurchase(f.Draft))
+            {
+                RaceDay(day);   // a startup the city bought, or a business another rival took, before the paper was signed
+            }
+            if (f.Held.Count > 0)
+            {
+                HeldDay(day);
             }
             if (!f.Signed || f.State == GroupState.Dissolved)
             {

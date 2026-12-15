@@ -89,6 +89,7 @@ namespace RealLifeOverhaul.Tech
         public const int FailedRaisesToDie = 2;         // failed raises before a startup out of money goes
         public const int AcquireChance = 4;             // per mille a day for a company at series B or later (a third of it at seed, two thirds at series A)
         public const int AcquireMultipleLeast = 3, AcquireMultipleMost = 9;   // times a year's recurring revenue a buyer pays
+        public const int BoughtKeep = 600;              // per mille of a bought startup's customers who move to the player's matching product when it is folded into one of their firms; the rest leave in the migration
         public const int AcquihireShare = 300;          // thousandths of what was put in that an acqui-hire pays
         public const long ListingArr = 3000000000;      // cents of recurring revenue a year at which a growth company could list
         public const int ListingMultiple = 10;          // ...and the times its recurring revenue a year the market values it at

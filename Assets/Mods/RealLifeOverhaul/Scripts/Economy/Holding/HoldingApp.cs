@@ -155,6 +155,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 string selected = null;
                 TableSpec spec = HoldingTables.Lines;
                 _facts.PartnersFor = _tab == HoldingDirector.TabCompanies ? _partnersFor : 0;
+                _facts.WantDeals = _tab == HoldingDirector.TabDeals;
                 bool ready = _ready && _director.Facts(_facts) && SaveGameManager.Current != null;
                 if (!ready)
                 {

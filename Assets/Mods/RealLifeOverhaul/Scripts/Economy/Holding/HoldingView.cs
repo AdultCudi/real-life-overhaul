@@ -18,7 +18,9 @@ namespace RealLifeOverhaul.Economy.Holding
             "reallife_hold_log_incorporated", "reallife_hold_log_joined", "reallife_hold_log_left", "reallife_hold_log_pool_in", "reallife_hold_log_pool_out",
             "reallife_hold_log_strained", "reallife_hold_log_recovered", "reallife_hold_log_board", "reallife_hold_log_board_lapsed", "reallife_hold_log_unseated",
             "reallife_hold_log_reseated", "reallife_hold_log_dissolved", "reallife_hold_log_draft", "reallife_hold_log_draft_lapsed", "reallife_hold_log_signed",
-            "reallife_hold_log_head_unpaid", "reallife_hold_log_cover", "reallife_hold_log_merged", "reallife_hold_log_demerged", "reallife_hold_log_clash"
+            "reallife_hold_log_head_unpaid", "reallife_hold_log_cover", "reallife_hold_log_merged", "reallife_hold_log_demerged", "reallife_hold_log_clash",
+            "reallife_hold_log_bought", "reallife_hold_log_bought_merged", "reallife_hold_log_startup_held", "reallife_hold_log_startup_merged", "reallife_hold_log_dividend",
+            "reallife_hold_log_raced", "reallife_hold_log_held_gone"
         };
 
         public static readonly string[] SynergyKeys = { "reallife_hold_syn_hosting", "reallife_hold_syn_purchasing", "reallife_hold_syn_promotion", "reallife_hold_syn_cover" };
@@ -73,6 +75,10 @@ namespace RealLifeOverhaul.Economy.Holding
             into.Add(Row(w("reallife_hold_row_course"), CourseWord(f, w), HoldingTone.Plain));
             into.Add(Row(w("reallife_hold_row_takings", "days", N(HoldingCatalogue.PoolWindow)), money(f.Takings30), HoldingTone.Plain));
             into.Add(Row(w("reallife_hold_row_result", "days", N(HoldingCatalogue.PoolWindow)), money(f.Profit30), f.Profit30 < 0 ? HoldingTone.Bad : HoldingTone.Plain));
+            if (f.Held > 0)
+            {
+                into.Add(Row(w("reallife_hold_row_held"), w("reallife_hold_held_value", "n", N(f.Held), "most", N(HoldingCatalogue.HeldMost)), HoldingTone.Plain));
+            }
             into.Add(Row(w("reallife_hold_row_tray"), f.HasDraft ? DraftWhat(f, w) : w("reallife_hold_tray_empty"), f.HasDraft ? HoldingTone.Warn : HoldingTone.Plain));
         }
 
@@ -103,6 +109,12 @@ namespace RealLifeOverhaul.Economy.Holding
             text += f.SpanLoss > 0 ? " " + w("reallife_hold_ov_capture_span", "n", N(f.SpanLoss)) : string.Empty;
             text += f.ClashLoss > 0 ? " " + w("reallife_hold_ov_capture_clash", "n", N(f.ClashLoss)) : string.Empty;
             return text;
+        }
+
+        /// <summary>Basis points as a signed per cent: 2,000 is +20%, -450 is -4.5%.</summary>
+        public static string Signed(int bp)
+        {
+            return (bp > 0 ? "+" : string.Empty) + (bp / 100f).ToString("0.#", Inv) + "%";
         }
 
         public static string CareWord(HoldingFacts f, HoldingWords w) => w(CareKeys[(int)f.Care]);
@@ -210,6 +222,135 @@ namespace RealLifeOverhaul.Economy.Holding
                 return w("reallife_hold_pool_about_unsigned");
             }
             return s.InPool ? w("reallife_hold_pool_about_in") : w("reallife_hold_pool_about_out", "rest", N(HoldingCatalogue.PoolRestDays));
+        }
+
+        // ------------------------------------------------------------------------------------------------- acquisitions (stage B)
+
+        /// <summary>
+        /// What a rival's business or a startup on offer is, line by line: who sells it, what it takes or earns, how fast it is growing, what the game itself would take for it, and the
+        /// price with the advisers' fee. Written once for both interfaces.
+        /// </summary>
+        public static void TargetLines(HoldingTarget t, HoldingWords w, Func<long, string> money, List<HoldingLine> into)
+        {
+            if (t.Kind == (int)DraftKind.BuyBusiness)
+            {
+                into.Add(Row(w("reallife_hold_tl_seller"), t.Seller, HoldingTone.Plain));
+                into.Add(Row(w("reallife_hold_tl_daily"), money(t.Daily), HoldingTone.Plain));
+                into.Add(Row(w("reallife_hold_tl_growth"), Signed(t.GrowthBp), t.GrowthBp > 0 ? HoldingTone.Good : t.GrowthBp < 0 ? HoldingTone.Warn : HoldingTone.Plain));
+                into.Add(Row(w("reallife_hold_tl_assets"), money(t.Assets), HoldingTone.Plain));
+                into.Add(Row(w("reallife_hold_tl_price"), money(t.Base), HoldingTone.Plain));
+            }
+            else if (t.Kind == (int)DraftKind.BuyStartup)
+            {
+                into.Add(Row(w("reallife_hold_tl_founder"), t.Seller, HoldingTone.Plain));
+                into.Add(Row(w("reallife_hold_tl_round"), t.Extra, HoldingTone.Plain));
+                into.Add(Row(w("reallife_hold_tl_mrr"), money(t.Daily), HoldingTone.Plain));
+                into.Add(Row(w("reallife_hold_tl_cash"), money(t.Assets), HoldingTone.Plain));
+                into.Add(Row(w("reallife_hold_tl_multiple"), w("reallife_hold_tl_times", "n", N(t.Multiple)), HoldingTone.Plain));
+                into.Add(Row(w("reallife_hold_tl_price"), money(t.Base), HoldingTone.Plain));
+                if (t.Back > 0)
+                {
+                    into.Add(Row(w("reallife_hold_tl_back"), money(t.Back), HoldingTone.Good));
+                }
+                into.Add(Row(w("reallife_hold_tl_dividend"), w("reallife_hold_tl_per_month", "amount", money(HoldingRules.HeldDividend(t.Daily))), HoldingTone.Plain));
+            }
+            else
+            {
+                return;
+            }
+            into.Add(Row(w("reallife_hold_tl_fee"), money(t.Fee), HoldingTone.Plain));
+            into.Add(Row(w("reallife_hold_tl_total"), money(t.Price), HoldingTone.Plain));
+        }
+
+        /// <summary>The price of the purchase on the paper, line by line: the price, the advisers' fee, the merger fee of a business merged straight in, and the town hall if one is held.</summary>
+        public static void PurchaseLines(HoldingFacts f, HoldingWords w, Func<long, string> money, List<HoldingLine> into)
+        {
+            PurchaseQuote q = f.Purchase;
+            if (q.Total <= 0 && f.DraftPrice > 0)
+            {
+                q = new PurchaseQuote { Total = f.DraftPrice, Base = f.DraftPrice };
+            }
+            into.Add(Row(w("reallife_hold_tl_price"), money(q.Base), HoldingTone.Plain));
+            into.Add(Row(w("reallife_hold_tl_fee"), money(q.Fee), HoldingTone.Plain));
+            if (q.Merge > 0)
+            {
+                into.Add(Row(w("reallife_hold_price_merge"), money(q.Merge), HoldingTone.Plain));
+            }
+            into.Add(Row(w("reallife_hold_tl_total"), money(q.Total), HoldingTone.Plain));
+            if (f.DraftKind == DraftKind.BuyBusiness || HoldingChosen(f) != null && HoldingChosen(f).Kind == 2)
+            {
+                into.Add(Row(w("reallife_hold_price_hall"), money(HoldingRules.TownHallFee(q.Total)), HoldingTone.Plain));
+            }
+        }
+
+        private static HoldingJoin HoldingChosen(HoldingFacts f)
+        {
+            for (int i = 0; i < f.Joins.Count; i++)
+            {
+                if (f.Joins[i].Chosen)
+                {
+                    return f.Joins[i];
+                }
+            }
+            return null;
+        }
+
+        /// <summary>How the purchase on the paper joins the group now, in words: apart, merged into a company, or folded into a firm.</summary>
+        public static string JoinWord(HoldingFacts f, HoldingWords w)
+        {
+            HoldingJoin j = HoldingChosen(f);
+            if (j == null || j.Kind == 0)
+            {
+                return w(f.DraftKind == DraftKind.BuyBusiness ? "reallife_hold_join_apart_business" : "reallife_hold_join_apart_startup");
+            }
+            return w(j.Kind == 1 ? "reallife_hold_join_company" : "reallife_hold_join_firm", "name", j.Label);
+        }
+
+        /// <summary>What the chosen joining does, in a few plain sentences: where the business goes, what a merger costs and does, what a held startup pays, what a folded one brings over.</summary>
+        public static string JoinNote(HoldingFacts f, HoldingWords w, Func<long, string> money)
+        {
+            HoldingJoin j = HoldingChosen(f);
+            if (f.DraftKind == DraftKind.BuyBusiness)
+            {
+                if (j == null || j.Kind == 0)
+                {
+                    return w("reallife_hold_join_note_apart");
+                }
+                return w("reallife_hold_join_note_merged", "company", j.Label, "fee", money(f.Purchase.Merge), "daily", money(f.Purchase.Daily), "days", N(HoldingCatalogue.IntegrationDays),
+                    "distance", N(j.Distance), "sign", N(HoldingCatalogue.ClashSign * j.Distance));
+            }
+            if (j == null || j.Kind == 0)
+            {
+                return w("reallife_hold_join_note_held", "days", N(HoldingCatalogue.HeldDividendDays), "percent", Percent(HoldingCatalogue.HeldMarginMille));
+            }
+            return w("reallife_hold_join_note_firm", "firm", j.Label, "keep", Percent(HoldingCatalogue.BoughtKeepMille));
+        }
+
+        /// <summary>One company a business could be merged into, with what it costs or why it cannot be: the line under the paper's choices.</summary>
+        public static string JoinChoiceWord(HoldingJoin j, HoldingWords w, Func<long, string> money)
+        {
+            if (j.Kind != 1)
+            {
+                return j.Label;
+            }
+            string why = JoinWhyWord(j, w);
+            return why != null ? w("reallife_hold_join_choice_no", "name", j.Label, "why", why) : w("reallife_hold_join_choice", "name", j.Label, "fee", money(j.Merge), "distance", N(j.Distance));
+        }
+
+        /// <summary>Why a business cannot be merged straight into a company, in words; null when it can.</summary>
+        public static string JoinWhyWord(HoldingJoin j, HoldingWords w)
+        {
+            return MergeWhyWord(new HoldingPartner { Why = j.Why, Rest = j.Rest }, w);
+        }
+
+        /// <summary>A startup held outright, in one line: what was paid, what it pays and when the next dividend is due.</summary>
+        public static string HeldLine(HoldingHeldFacts h, HoldingWords w, Func<long, string> money)
+        {
+            if (h.Gone)
+            {
+                return w("reallife_hold_held_gone");
+            }
+            return w("reallife_hold_held_line", "dividend", money(h.Dividend), "monthly", money(h.Monthly), "days", N(h.In), "paid", money(h.Paid));
         }
 
         // ------------------------------------------------------------------------------------------------- mergers and synergies (stage C)

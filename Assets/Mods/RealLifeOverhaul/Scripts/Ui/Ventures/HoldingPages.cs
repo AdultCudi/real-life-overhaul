@@ -28,6 +28,9 @@ namespace RealLifeOverhaul.Ui
         /// <summary>Drafts a deal another feature listed on the Deals page.</summary>
         void DraftTarget(HoldingTarget target);
 
+        /// <summary>Changes how the purchase on the paper joins the group: kept apart, or merged straight into the next company or firm that can take it.</summary>
+        void CycleJoin();
+
         /// <summary>Drafts the merger of two companies (asks first when a paper is in the tray).</summary>
         void DraftMerge(int a, int b);
 
@@ -435,6 +438,29 @@ namespace RealLifeOverhaul.Ui
                     left.Add(VentBlock.Row(T(w, "reallife_hold_price_hall"), w.Money(HoldingRules.TownHallFee(f.DraftPrice))));
                     left.Add(VentBlock.Note(w.F("reallife_hold_demerge_about", "reallife_hold_demerge_about", "fee", w.Money(f.DraftPrice), "rest", HoldingCatalogue.DemergeRestDays.ToString())));
                 }
+                else if (f.DraftKind == DraftKind.BuyBusiness || f.DraftKind == DraftKind.BuyStartup)
+                {
+                    var lines = new List<HoldingLine>(6);
+                    HoldingView.PurchaseLines(f, hw, x => w.Money(x), lines);
+                    for (int i = 0; i < lines.Count; i++)
+                    {
+                        left.Add(VentBlock.Row(lines[i].Label, lines[i].Value));
+                    }
+                    left.Add(VentBlock.Section(T(w, "reallife_hold_sec_join")));
+                    left.Add(VentBlock.Row(T(w, "reallife_hold_join_row"), HoldingView.JoinWord(f, hw)));
+                    left.Add(VentBlock.Note(HoldingView.JoinNote(f, hw, x => w.Money(x))));
+                    for (int i = 0; i < f.Joins.Count; i++)
+                    {
+                        if (f.Joins[i].Kind == 1)
+                        {
+                            left.Add(VentBlock.Note(HoldingView.JoinChoiceWord(f.Joins[i], hw, x => w.Money(x)), f.Joins[i].Why == MergeWhy.Ok ? UiRole.None : UiRole.Warn));
+                        }
+                    }
+                    if (f.Joins.Count > 1)
+                    {
+                        left.Add(VentBlock.Buttons(Button(w, "reallife_hold_join_change", UiButtonKind.Secondary, UiIcon.Handshake, runs.Add(() => { act.CycleJoin(); return true; }), f.InSession, true)));
+                    }
+                }
                 else
                 {
                     left.Add(VentBlock.Row(T(w, "reallife_hold_price_deal"), w.Money(f.DraftPrice)));
@@ -447,31 +473,78 @@ namespace RealLifeOverhaul.Ui
                     Button(w, "reallife_hold_discard", UiButtonKind.Secondary, UiIcon.Close, runs.Add(() => { act.Discard(); return true; })),
                     Button(w, "reallife_hold_go_hq", UiButtonKind.Primary, UiIcon.MapPin, runs.Add(() => { act.GoHq(); return true; }), false, true)));
             }
-            right.Add(VentBlock.Section(T(w, "reallife_hold_sec_on_offer")));
+            if (f.HeldList.Count > 0)
+            {
+                left.Add(VentBlock.Section(T(w, "reallife_hold_sec_held")));
+                var held = new VentItem[f.HeldList.Count];
+                for (int i = 0; i < held.Length; i++)
+                {
+                    HoldingHeldFacts h = f.HeldList[i];
+                    held[i] = new VentItem
+                    {
+                        Icon = UiIcon.Building, Title = h.Name, Sub = HoldingView.HeldLine(h, hw, x => w.Money(x)), Amount = w.Money(h.Paid), Run = -1,
+                        Chip = h.Gone ? T(w, "reallife_hold_offer_blocked") : null, ChipTone = UiRole.Warn
+                    };
+                }
+                left.Add(new VentBlock { Kind = VentBlockKind.Items, Items = held });
+                left.Add(VentBlock.Note(w.F("reallife_hold_held_note", "reallife_hold_held_note", "days", HoldingCatalogue.HeldDividendDays.ToString(), "percent",
+                    HoldingView.Percent(HoldingCatalogue.HeldMarginMille))));
+            }
+            HoldingTarget picked = null;
             if (f.Targets.Count == 0)
             {
+                right.Add(VentBlock.Section(T(w, "reallife_hold_sec_on_offer")));
                 right.Add(VentBlock.Note(T(w, "reallife_hold_offer_none")));
             }
             else
             {
-                var items = new VentItem[f.Targets.Count];
-                HoldingTarget picked = null;
-                for (int i = 0; i < items.Length; i++)
+                // the rivals' businesses first, then the startups, then what other features list
+                for (int group = 0; group < 3; group++)
                 {
-                    HoldingTarget t = f.Targets[i];
-                    string key = DealKey + t.Key;
-                    picked = v.Pick == key ? t : picked;
-                    items[i] = new VentItem
+                    int count = 0;
+                    for (int i = 0; i < f.Targets.Count; i++)
                     {
-                        Icon = UiIcon.Handshake, Title = t.Name, Sub = t.Detail, Amount = w.Money(t.Price), Chip = t.Blocked ? T(w, "reallife_hold_offer_blocked") : null,
-                        ChipTone = UiRole.Warn, Run = runs.Add(() => { v.Pick = key; return true; })
-                    };
+                        count += OfferGroup(f.Targets[i]) == group ? 1 : 0;
+                    }
+                    if (count == 0)
+                    {
+                        continue;
+                    }
+                    right.Add(VentBlock.Section(T(w, group == 0 ? "reallife_hold_sec_rivals" : group == 1 ? "reallife_hold_sec_startups" : "reallife_hold_sec_on_offer")));
+                    var items = new VentItem[count];
+                    int at = 0;
+                    for (int i = 0; i < f.Targets.Count; i++)
+                    {
+                        HoldingTarget t = f.Targets[i];
+                        if (OfferGroup(t) != group)
+                        {
+                            continue;
+                        }
+                        string key = DealKey + t.Key;
+                        picked = v.Pick == key ? t : picked;
+                        items[at++] = new VentItem
+                        {
+                            Icon = UiIcon.Handshake, Title = t.Name, Sub = t.Detail, Amount = w.Money(t.Price), Chip = t.Blocked ? T(w, "reallife_hold_offer_blocked") : null,
+                            ChipTone = UiRole.Warn, Run = runs.Add(() => { v.Pick = key; return true; })
+                        };
+                    }
+                    right.Add(new VentBlock { Kind = VentBlockKind.Items, Items = items });
                 }
-                right.Add(new VentBlock { Kind = VentBlockKind.Items, Items = items });
                 if (picked != null)
                 {
                     HoldingTarget t = picked;
+                    right.Add(VentBlock.Section(t.Name));
                     right.Add(VentBlock.Note(t.Blocked && t.Why.Length > 0 ? t.Why : t.Detail, t.Blocked ? UiRole.Warn : UiRole.None));
+                    if (t.Kind == (int)DraftKind.BuyBusiness || t.Kind == (int)DraftKind.BuyStartup)
+                    {
+                        var lines = new List<HoldingLine>(10);
+                        HoldingView.TargetLines(t, hw, x => w.Money(x), lines);
+                        for (int i = 0; i < lines.Count; i++)
+                        {
+                            right.Add(VentBlock.Row(lines[i].Label, lines[i].Value));
+                        }
+                        right.Add(VentBlock.Note(T(w, t.Kind == (int)DraftKind.BuyBusiness ? "reallife_hold_target_note_business" : "reallife_hold_target_note_startup")));
+                    }
                     var actions = new List<UiActionModel>(2);
                     if (t.Where.Length > 0)
                     {
@@ -485,6 +558,9 @@ namespace RealLifeOverhaul.Ui
             m.Left = left.ToArray();
             m.Right = right.ToArray();
         }
+
+        // Which list an offer is in: a rival's business 0, a startup 1, anything another feature lists 2.
+        private static int OfferGroup(HoldingTarget t) => t.Kind == (int)DraftKind.BuyBusiness ? 0 : t.Kind == (int)DraftKind.BuyStartup ? 1 : 2;
 
         // ------------------------------------------------------------------------------------------------- Log
 

@@ -28,6 +28,7 @@ internal static partial class Program
         HoldingDraftChecks();
         HoldingSaveChecks();
         HoldingMergeAll();
+        HoldingDealAll();
         HoldingSourceChecks();
         HoldingTextChecks();
         HoldingTimingChecks();
@@ -574,7 +575,7 @@ internal static partial class Program
     private static List<string> HoldingEveryFile()
     {
         var all = new List<string>(HoldingSources());
-        foreach (string relative in new[] { @"Wiring\Wiring.HoldingLinks.cs", @"Ui\Ventures\HoldingLive.cs", @"Ui\Ventures\HoldingPages.cs" })
+        foreach (string relative in new[] { @"Wiring\Wiring.HoldingLinks.cs", @"Wiring\Wiring.HoldingDeals.cs", @"Ui\Ventures\HoldingLive.cs", @"Ui\Ventures\HoldingPages.cs" })
         {
             string path = System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, @"..\..\..\..\..\Assets\Mods\RealLifeOverhaul\Scripts", relative));
             if (File.Exists(path))

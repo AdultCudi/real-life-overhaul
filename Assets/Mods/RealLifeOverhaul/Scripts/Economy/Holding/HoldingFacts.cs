@@ -60,6 +60,28 @@ namespace RealLifeOverhaul.Economy.Holding
         public long Last, Total;        // what it saved yesterday and since the game was loaded, whole money (promotion counts nothing in money)
     }
 
+    /// <summary>One way a purchase on the paper can join the group: kept apart, or folded into a company or a tech firm. What it costs more and why it cannot be, if it cannot.</summary>
+    public sealed class HoldingJoin
+    {
+        public int Kind;                // 0 kept apart (a business a company of its own, a startup held), 1 merged into a company, 2 folded into a tech firm
+        public int Entity;              // the company, for kind 1
+        public string Place = string.Empty, Label = string.Empty;
+        public long Merge, Daily;       // the merger fee more, and the integration a day (kind 1)
+        public int Distance;            // the culture distance of the clash (kind 1)
+        public int Rest;                // days the company still rests from a merger or a demerger (kind 1)
+        public MergeWhy Why;            // why it cannot be chosen (kind 1)
+        public bool Chosen;
+    }
+
+    /// <summary>A startup the group holds outright, as the Deals page shows it.</summary>
+    public sealed class HoldingHeldFacts
+    {
+        public int Id, In;              // In: days before its next dividend
+        public string Name = string.Empty;
+        public long Paid, Monthly, Dividend;
+        public bool Gone;               // it is no longer there or no longer held outright
+    }
+
     /// <summary>A line of the log as the pages show it.</summary>
     public struct HoldingLogFacts
     {
@@ -106,6 +128,7 @@ namespace RealLifeOverhaul.Economy.Holding
         public int NextBoardIn;
         public long Takings30, Profit30;
         public int NegDays, CalmDays, HeadUnpaid;
+        public int Held;                        // startups the group holds outright
         public long Fee;                        // the incorporation fee at today's prices
 
         // The draft.
@@ -127,6 +150,12 @@ namespace RealLifeOverhaul.Economy.Holding
         public readonly List<HoldingSubFacts> SubList = new List<HoldingSubFacts>(12);
         public readonly List<HoldingLogFacts> LogList = new List<HoldingLogFacts>(HoldingCatalogue.LogMost);
         public readonly List<HoldingTarget> Targets = new List<HoldingTarget>(8);
+
+        // Acquisitions (stage B). WantDeals is set by the Deals page: the rivals' businesses and the startups are read only then.
+        public bool WantDeals;
+        public readonly List<HoldingJoin> Joins = new List<HoldingJoin>(6);
+        public PurchaseQuote Purchase;          // the lines of the purchase on the paper
+        public readonly List<HoldingHeldFacts> HeldList = new List<HoldingHeldFacts>(4);
 
         public bool HasDraft => DraftKind != DraftKind.None;
     }

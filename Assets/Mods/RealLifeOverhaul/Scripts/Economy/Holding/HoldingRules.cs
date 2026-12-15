@@ -407,7 +407,7 @@ namespace RealLifeOverhaul.Economy.Holding
             d.A = d.B = d.StartupId = d.RivalId = d.Extra = 0;
             d.Target = target ?? string.Empty;
             d.Label = label ?? string.Empty;
-            d.TechPlace = string.Empty;
+            d.TechPlace = d.Seller = d.Business = string.Empty;
             d.Straight = false;
             d.Price = Math.Max(0, price);
             d.QuoteDay = day;
@@ -417,7 +417,7 @@ namespace RealLifeOverhaul.Economy.Holding
         public static void Discard(HoldingDraft d)
         {
             d.Kind = DraftKind.None;
-            d.Target = d.Label = d.TechPlace = string.Empty;
+            d.Target = d.Label = d.TechPlace = d.Seller = d.Business = string.Empty;
             d.Price = 0;
             d.A = d.B = d.StartupId = d.RivalId = d.Extra = 0;
             d.Straight = false;

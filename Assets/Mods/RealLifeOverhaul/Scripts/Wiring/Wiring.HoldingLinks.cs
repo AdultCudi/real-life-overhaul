@@ -19,7 +19,7 @@ namespace RealLifeOverhaul
         /// signed and the board held at the HQ's desk) and the Planner. Connected
         /// after the company and the tech sector and disconnected before them. Nothing per frame; nothing allocated.
         /// </summary>
-        public static class HoldingLinks
+        public static partial class HoldingLinks
         {
             private const string HeadquartersType = "ba:businesstype_headquarters";
             public const string SignId = "holding_sign", BoardId = "holding_board";
@@ -72,6 +72,7 @@ namespace RealLifeOverhaul
                 SupplierBridges.GroupShare = HoldingDirector.LinkShare;
                 SupplierBridges.GroupSaved = (place, cents) => HoldingDirector.Saved(1, cents / 100);
                 PlannerDirector.Instance?.AddSource(Source);
+                ConnectDeals();
             }
 
             internal static void Disconnect()
@@ -88,6 +89,7 @@ namespace RealLifeOverhaul
                 TechBridges.GroupSaved = null;
                 SupplierBridges.GroupShare = null;
                 SupplierBridges.GroupSaved = null;
+                RivalryBridges.Held = null;
             }
 
             // The staff of a business feel their mood move by points, the game's own way (business pressure's).

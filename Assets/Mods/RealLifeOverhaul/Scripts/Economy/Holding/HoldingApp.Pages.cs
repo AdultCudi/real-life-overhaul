@@ -316,7 +316,27 @@ namespace RealLifeOverhaul.Economy.Holding
                     slotPicked = false;
                 }
             }
-            if (picked != null)
+            HoldingHeldFacts heldPick = null;
+            for (int i = 0; i < f.HeldList.Count; i++)
+            {
+                HoldingHeldFacts h = f.HeldList[i];
+                TableRow row = Row("h:" + h.Id, true);
+                row.Set(0, h.Name);
+                row.Set(1, HoldingText.T("reallife_hold_held_row"));
+                row.Set(2, Money(h.Paid));
+                if (row.Id == _pick)
+                {
+                    selected = row.Id;
+                    heldPick = h;
+                    slotPicked = false;
+                    picked = null;
+                }
+            }
+            if (heldPick != null)
+            {
+                WriteHeld(box, heldPick);
+            }
+            else if (picked != null)
             {
                 WriteTarget(box, f, picked);
             }
@@ -366,6 +386,16 @@ namespace RealLifeOverhaul.Economy.Holding
                 box.RowWords(HoldingText.T("reallife_hold_price_hall"), Money(HoldingRules.TownHallFee(f.DraftPrice)));
                 box.Note(HoldingText.T("reallife_hold_demerge_about", "fee", Money(f.DraftPrice), "rest", HoldingCatalogue.DemergeRestDays.ToString()));
             }
+            else if (f.DraftKind == DraftKind.BuyBusiness || f.DraftKind == DraftKind.BuyStartup)
+            {
+                var lines = new List<HoldingLine>(6);
+                HoldingView.PurchaseLines(f, HoldingText.Words, Money, lines);
+                for (int i = 0; i < lines.Count; i++)
+                {
+                    box.RowWords(lines[i].Label, lines[i].Value);
+                }
+                WriteJoin(box, f);
+            }
             else
             {
                 box.RowWords(HoldingText.T("reallife_hold_price_deal"), Money(f.DraftPrice));
@@ -390,7 +420,20 @@ namespace RealLifeOverhaul.Economy.Holding
         {
             box.Title(t.Name);
             box.Line(t.Detail, CellTone.Plain);
-            box.RowWords(HoldingText.T("reallife_hold_price_deal"), Money(t.Price));
+            if (t.Kind == (int)DraftKind.BuyBusiness || t.Kind == (int)DraftKind.BuyStartup)
+            {
+                var lines = new List<HoldingLine>(10);
+                HoldingView.TargetLines(t, HoldingText.Words, Money, lines);
+                for (int i = 0; i < lines.Count; i++)
+                {
+                    box.RowWords(lines[i].Label, lines[i].Value);
+                }
+                box.Note(HoldingText.T(t.Kind == (int)DraftKind.BuyBusiness ? "reallife_hold_target_note_business" : "reallife_hold_target_note_startup"));
+            }
+            else
+            {
+                box.RowWords(HoldingText.T("reallife_hold_price_deal"), Money(t.Price));
+            }
             if (t.Blocked && t.Why.Length > 0)
             {
                 box.Line(t.Why, CellTone.Yellow);
@@ -407,6 +450,33 @@ namespace RealLifeOverhaul.Economy.Holding
                 InfoBox.Button(buttons, InfoBox.Additional, "reallife_hold_go_business", () => HoldingActions.Go(where, name));
             }
             InfoBox.Button(buttons, InfoBox.Additional, "reallife_hold_back", ClosePick);
+        }
+
+        // How the purchase on the paper joins the group: the choice now, what it does, the companies it could be merged into, and the button that changes it.
+        private void WriteJoin(InfoBox box, HoldingFacts f)
+        {
+            box.Section("reallife_hold_sec_join");
+            box.RowWords(HoldingText.T("reallife_hold_join_row"), HoldingView.JoinWord(f, HoldingText.Words));
+            box.Note(HoldingView.JoinNote(f, HoldingText.Words, Money));
+            for (int i = 0; i < f.Joins.Count; i++)
+            {
+                if (f.Joins[i].Kind == 1)
+                {
+                    box.Line(HoldingView.JoinChoiceWord(f.Joins[i], HoldingText.Words, Money), f.Joins[i].Why == MergeWhy.Ok ? CellTone.Plain : CellTone.Yellow);
+                }
+            }
+            if (f.Joins.Count > 1 && !f.InSession)
+            {
+                InfoBox.Button(box.ButtonRow(), InfoBox.Additional, "reallife_hold_join_change", HoldingActions.CycleJoin);
+            }
+        }
+
+        private void WriteHeld(InfoBox box, HoldingHeldFacts h)
+        {
+            box.Title(h.Name);
+            box.Line(HoldingView.HeldLine(h, HoldingText.Words, Money), h.Gone ? CellTone.Yellow : CellTone.Plain);
+            box.Note(HoldingText.T("reallife_hold_held_note", "days", HoldingCatalogue.HeldDividendDays.ToString(), "percent", HoldingView.Percent(HoldingCatalogue.HeldMarginMille)));
+            InfoBox.Button(box.ButtonRow(), InfoBox.Additional, "reallife_hold_back", ClosePick);
         }
 
         // ------------------------------------------------------------------------------------------------- Log
