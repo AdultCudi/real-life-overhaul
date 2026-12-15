@@ -143,7 +143,8 @@ internal static partial class Program
                 Console.WriteLine("  " + who[k] + " (" + perDay / 1000.0 + " points a day): appeal after 1, 2, 5 and 10 years +" + table[k][0] / 10.0 + ", +" + table[k][1] / 10.0 + ", +" + table[k][2] / 10.0 + ", +" + table[k][3] / 10.0 + " per cent");
             }
         }
-        Check(grows && bounded && nearDesign, "research rivals: a rival's appeal rises with the years, a company's is a few per cent after a year and at most 9 per cent when its plan is done (" + table[0][0] + ", " + table[0][3] + ")");
+        Check(grows && bounded && nearDesign, "research rivals: a rival's appeal rises with the years from nothing in its first, under 4.5 per cent after one year and under 9 when its plan is done (a company's: " + table[0][0] + " after one year, "
+              + table[0][3] + " after ten, in thousandths)");
         // the stop: the most any plan gives is the second tier's second level, never more than 9 per cent of appeal, and none of the player's money channels
         bool stop = true;
         for (int style = 0; style < ResearchCatalogue.Styles; style++)

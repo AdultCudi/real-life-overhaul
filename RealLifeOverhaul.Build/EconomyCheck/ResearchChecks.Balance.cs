@@ -6,7 +6,9 @@ using RealLifeOverhaul.Tech;
 
 // The balance of a lab over ten years (the design's 4.7), measured with SectorProductSim: a firm that researches as a player would run it well against one that does not, in the
 // documented city against the rivals by the same rules. A band that breaks is mended in the catalogue (its costs and its effects), never in the band. "print" after "--research"
-// prints the measured table, so the design's estimates can be put beside it.
+// prints the measured table, so the design's estimates can be put beside it. At the end sits the search that set the catalogue's figures: with "print" and a research_tune.txt beside the
+// project (its first line the seconds to run, then one "name=value" a line, see ResearchTune) it moves the tables' groups, the rivals' strength and the labs' income to bring every band
+// inside its limits, and prints the figures it ends on; the checks then run on those tables. It is for whoever changes the catalogue next (the game tree will).
 internal static partial class Program
 {
     private const int ResearchYears = 3650;
@@ -18,7 +20,6 @@ internal static partial class Program
         public readonly LabFirm Lab = new LabFirm { Place = "p", Since = 1, Heritage = true };
         public int Tree, Share = 1, Horizon = 1200;
         public bool Buys = true, Reviews = true;
-        public bool FromLaunch;             // the share starts the day the product is live, not the first day
         public bool RivalsOn;               // the rivals' labs fill and tell on their products
         public bool Behind;                 // ...but are held behind, so none has taken a step
         public bool Off;                    // the option is off: the lab does nothing and the product carries nothing
@@ -63,7 +64,7 @@ internal static partial class Program
         // what is bought of them. Cash is the firm's, cents.
         public int Today(int day, int engineering, Firm firm, Product p, int people, long cash)
         {
-            if (Off || WholeTree || (FromLaunch && !p.Live))
+            if (Off || WholeTree)
             {
                 return 0;
             }
@@ -184,11 +185,11 @@ internal static partial class Program
     }
 
     // One case on both sides: the plain run (given, as it does not change with the tables), the rivals' labs alone, a firm that researches and the whole tree.
-    private static ResearchResult ResearchMeasure(ResearchCase c, bool large, int year, SectorRun plain, bool fromLaunch)
+    private static ResearchResult ResearchMeasure(ResearchCase c, bool large, int year, SectorRun plain)
     {
         int tree = ResearchCatalogue.TreeOf(c.Kind);
         SectorRun rivals = ResearchRunOf(c, year, new ResearchSim(tree) { Buys = false, Share = 0, Reviews = false, RivalsOn = true });
-        var mine = new ResearchSim(tree) { RivalsOn = true, FromLaunch = fromLaunch };
+        var mine = new ResearchSim(tree) { RivalsOn = true };
         SectorRun researched = ResearchRunOf(c, year, mine);
         SectorRun top = ResearchRunOf(c, year, new ResearchSim(tree) { WholeTree = true });
         int kind = ResearchPaybackKind(c);
@@ -234,7 +235,7 @@ internal static partial class Program
                 foreach (ResearchCase c in ResearchCases(large))
                 {
                     SectorRun plain = ResearchRunOf(c, year, null);                                     // today's rules, the rivals' labs off
-                    ResearchResult r = ResearchMeasure(c, large, year, plain, true);
+                    ResearchResult r = ResearchMeasure(c, large, year, plain);
                     string line = r.Name + ": plain profit $" + (r.PlainProfit / 100).ToString("N0") + ", payback " + plain.Payback + ", with the rivals' labs " + r.Fell + "/1000, a researcher " + r.Ratio
                                   + "/1000 of that (payback " + r.Payback + " days against " + r.Rivals + ", " + r.Bought + " levels, $" + (r.Spent / 100).ToString("N0") + "), the whole tree " + r.Tree + "/1000";
                     noLoss &= ResearchLossOk(r);
@@ -248,14 +249,13 @@ internal static partial class Program
                     first[3] = first[3].Length == 0 && !ResearchTreeOk(r) ? line : first[3];
                     if (print)
                     {
-                        ResearchResult day1 = ResearchMeasure(c, large, year, plain, false);
-                        Console.WriteLine("  " + line + " (the share from the first day: payback " + day1.Payback + ", profit " + day1.Ratio + ")");
+                        Console.WriteLine("  " + line);
                     }
                 }
             }
         }
         Check(noLoss, "research balance: the rivals' labs cost a firm that does not research at most 8 per cent of its ten-year profit" + (first[0].Length > 0 ? " (" + first[0] + ")" : string.Empty));
-        Check(gains, "research balance: a firm that researches from the day its product is live at a tenth of its engineers, buying by payback, makes between 95 and 125 per cent of the ten-year profit of one that does not, in every kind, size and calendar"
+        Check(gains, "research balance: a firm that researches from the first day at a tenth of its engineers, buying by payback, makes between 95 and 125 per cent of the ten-year profit of one that does not, in every kind, size and calendar"
               + (first[1].Length > 0 ? " (" + first[1] + ")" : string.Empty));
         Check(paybacks, "research balance: its payback day stays inside its kind's band, within 15 per cent more days" + (first[2].Length > 0 ? " (" + first[2] + ")" : string.Empty));
         Check(treeBand, "research balance: a whole tree at its top is worth 20 to 32 per cent of the last year's net takings to a kind's firm and 5 to 32 to a larger one, in both calendars"
@@ -391,7 +391,7 @@ internal static partial class Program
                     plain = ResearchRunOf(c, year, null);
                     plains[key] = plain;
                 }
-                ResearchResult r = ResearchMeasure(c, large, year, plain, true);
+                ResearchResult r = ResearchMeasure(c, large, year, plain);
                 score += TunePenalty(r);
                 sink?.Add(r);
             }
