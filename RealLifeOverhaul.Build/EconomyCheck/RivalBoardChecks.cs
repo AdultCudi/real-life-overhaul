@@ -85,6 +85,22 @@ internal static partial class Program
         Check(RivalBoardDay(f, 0, 52000L, 21) == BoardEvent.None && RivalBoardDay(f, 0, 52000L, 22) == BoardEvent.None && RivalRules.BoardWhy(f, 0, 520, true, 22, true) == RivalWhy.None,
             "rivals board: once open the seat stays open and says so only the first day");
 
+        // The day named before the stake has been seen by a pass is the day the seat can really be asked: bought on day 40 after that day's pass, the run starts at day 41's.
+        var early = RivalRules.Open(6, 1, 1000);
+        RivalRules.Activate(early, 3, 1, 1000);
+        Tycoon et = early.Tycoons[0];
+        RivalBoardDay(early, 0, 1L, 40);
+        int named = RivalRules.BoardOpenDay(et, 40);
+        BoardEvent asked = BoardEvent.None;
+        bool onNamed = true;
+        for (int day = 41; day <= named; day++)
+        {
+            asked = RivalBoardDay(early, 0, 50000L, day);
+            onNamed &= day < named ? !RivalRules.BoardClaimable(et, day) && RivalRules.BoardWhy(early, 0, 500, true, day, true) == RivalWhy.BoardWait
+                : RivalRules.BoardClaimable(et, day) && RivalRules.BoardWhy(early, 0, 500, true, day, true) == RivalWhy.None && asked == BoardEvent.Ready;
+        }
+        Check(named == 48 && onNamed && RivalRules.BoardOpenDay(et, 44) == 48, "rivals board: a stake bought after a day's pass names the day its run really opens the seat, and the seat is open on that day and not before");
+
         // A stake sold under the least at least once a week buys nothing.
         var g = RivalRules.Open(4, 1, 1000);
         RivalRules.Activate(g, 3, 1, 1000);
@@ -265,7 +281,7 @@ internal static partial class Program
         RivalBoardDay(h, 0, 60000L, 40);
         BoardEvent heldAt = RivalBoardDay(h, 0, 60000L, 52);
         Check(h.Tycoons[0].BoardRestUntil == 51 && h.Tycoons[0].BoardSince == 40 && heldAt == BoardEvent.None && RivalRules.BoardWhy(h, 0, 600, true, 52, true) == RivalWhy.None
-              && RivalBoardDay(h, 0, 1L, 53) == BoardEvent.None && RivalRules.BoardWhy(h, 0, 600, true, 54, true) == RivalWhy.BoardWait && RivalRules.BoardOpenDay(h.Tycoons[0], 54) == 61,
+              && RivalBoardDay(h, 0, 1L, 53) == BoardEvent.None && RivalRules.BoardWhy(h, 0, 600, true, 54, true) == RivalWhy.BoardWait && RivalRules.BoardOpenDay(h.Tycoons[0], 54) == 62,
             "rivals board: a stake sold during the rest and bought back starts its week again from the day it was bought, and the line says the day it opens");
 
         // The option off drops a seat without a rest; a holding off the market does too; a tycoon taken over loses it.
@@ -393,7 +409,8 @@ internal static partial class Program
         "reallife_rival_counter_board", "reallife_rival_about_board", "reallife_rival_confirm_board", "reallife_rival_done_board", "reallife_rival_done_board_quiet", "reallife_rival_paper_done_board",
         "reallife_rival_free", "reallife_rival_label_board", "reallife_rival_board_short", "reallife_rival_board_wait", "reallife_rival_board_ready", "reallife_rival_board_held",
         "reallife_rival_board_closed", "reallife_rival_why_board_short", "reallife_rival_why_board_wait", "reallife_rival_why_board_held", "reallife_rival_why_board_closed",
-        "reallife_rival_note_board_ready", "reallife_rival_note_board_lost", "reallife_rival_test_board", "reallife_rival_test_board_lost", "reallife_rival_test_board_done",
+        "reallife_rival_note_board_ready", "reallife_rival_note_board_lost", "reallife_rival_note_board_gone", "reallife_rival_test_board", "reallife_rival_test_board_lost",
+        "reallife_rival_test_board_done",
         "reallife_rival_test_board_lost_done", "reallife_rival_test_board_none", "reallife_rival_test_board_all", "reallife_rival_board_opt", "reallife_opt_tip_rivals_board"
     };
 
@@ -428,7 +445,7 @@ internal static partial class Program
             { "reallife_rival_confirm_board", "holding needed rival" }, { "reallife_rival_done_board", "count holding needed rival" }, { "reallife_rival_done_board_quiet", "holding needed rival" },
             { "reallife_rival_paper_done_board", "holding quip rival" }, { "reallife_rival_board_short", "held needed" }, { "reallife_rival_board_wait", "day held" },
             { "reallife_rival_board_ready", "held" }, { "reallife_rival_board_held", "needed" }, { "reallife_rival_board_closed", "day" },
-            { "reallife_rival_note_board_ready", "holding rival" }, { "reallife_rival_note_board_lost", "days holding needed rival" },
+            { "reallife_rival_note_board_ready", "holding rival" }, { "reallife_rival_note_board_lost", "days holding needed rival" }, { "reallife_rival_note_board_gone", "holding rival" },
             { "reallife_rival_test_board_done", "count holding needed rival" }, { "reallife_rival_test_board_lost_done", "days rival" }
         };
         var wrong = new List<string>();
@@ -484,6 +501,8 @@ internal static partial class Program
             "rivals board sources: the two test buttons are on the page and in the Guide's list of tests");
 
         string director = Read(@"Scripts\Rivals\RivalDirector.cs"), board = Read(@"Scripts\Rivals\RivalDirector.Board.cs"), counters = Read(@"Scripts\Rivals\RivalDirector.Counters.cs");
+        Check(board.Contains("listed ? \"reallife_rival_note_board_lost\" : \"reallife_rival_note_board_gone\""),
+            "rivals board sources: a seat lost because the holding left the market is told in words that name no closing of the board");
         int holdings = director.IndexOf("            Holdings();\n            BoardPass(day);", StringComparison.Ordinal);
         Check(holdings > 0 && director.IndexOf("RivalRules.Day(_file, _world, day, Strength)", holdings, StringComparison.Ordinal) > holdings && Read(@"Scripts\Rivals\RivalGame.cs").Contains("into.Board = Settings.RivalsBoard;")
               && Read(@"Scripts\Rivals\RivalRules.Moves.cs").Contains("|| Seated(f, t, w)"),

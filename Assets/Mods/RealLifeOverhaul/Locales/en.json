@@ -41532,5 +41532,6 @@
   "reallife_rival_test_board_none": "No seat to lose. Take one first.",
   "reallife_rival_test_board_all": "You already sit on the board of every rival who has come forward.",
   "reallife_rival_board_opt": "Board seat for a big stake in a rival",
-  "reallife_opt_tip_rivals_board": "Hold 5% of a tycoon's holding for a week and you can take a seat on its board. They start no move against you while you keep it. Off, seats do nothing."
+  "reallife_opt_tip_rivals_board": "Hold 5% of a tycoon's holding for a week and you can take a seat on its board. They start no move against you while you keep it. Off, seats do nothing.",
+  "reallife_rival_note_board_gone": "{holding} is not on the market now, so the seat on {rival}'s board is gone. Nothing shuts the board to you, and {rival} moves against you by the usual rules again."
 }

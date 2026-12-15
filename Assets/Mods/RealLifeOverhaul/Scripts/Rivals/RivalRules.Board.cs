@@ -37,10 +37,11 @@ namespace RealLifeOverhaul.Rivals
             return t != null && t.Active && t.BoardDay < 0 && t.BoardSince >= 0 && day - t.BoardSince >= RivalCatalogue.BoardWaitDays && day >= t.BoardRestUntil;
         }
 
-        /// <summary>The first day the seat can be asked, if the stake stays: after the week of waiting and the board's rest, whichever is later.</summary>
+        /// <summary>The first day the seat can be asked, if the stake stays: after the week of waiting and the board's rest, whichever is later. A stake not yet seen by a day pass
+        /// (bought after today's pass) starts its run at tomorrow's.</summary>
         public static int BoardOpenDay(Tycoon t, int day)
         {
-            int waited = (t.BoardSince >= 0 ? t.BoardSince : day) + RivalCatalogue.BoardWaitDays;
+            int waited = (t.BoardSince >= 0 ? t.BoardSince : day + 1) + RivalCatalogue.BoardWaitDays;
             return Math.Max(waited, t.BoardRestUntil);
         }
 

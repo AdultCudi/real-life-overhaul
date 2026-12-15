@@ -28,8 +28,10 @@ namespace RealLifeOverhaul.Rivals
                 }
                 else if (seen == BoardEvent.Lost)
                 {
-                    RivalGame.Tell(NotificationType.Warning, "reallife_rival_note_board_lost", RivalText.Data("rival", d.Name, "holding", d.Holding,
-                        "needed", RivalText.Percent(RivalCatalogue.BoardBp), "days", RivalCatalogue.BoardRestDays.ToString()), _openPage);
+                    // Sold under the least: the board shuts for its rest. The holding gone from the market: no rest, and the text says so.
+                    RivalGame.Tell(NotificationType.Warning, listed ? "reallife_rival_note_board_lost" : "reallife_rival_note_board_gone",
+                        RivalText.Data("rival", d.Name, "holding", d.Holding, "needed", RivalText.Percent(RivalCatalogue.BoardBp),
+                            "days", RivalCatalogue.BoardRestDays.ToString()), _openPage);
                     Logger?.Info("Rivals: the player's stake in " + d.Holding + " is under " + RivalCatalogue.BoardBp + " bp: the seat on " + d.Name + "'s board is gone"
                         + (listed ? ", and the board is closed to them until day " + t.BoardRestUntil : " (the holding is not on the market)") + ".");
                 }
