@@ -24,7 +24,10 @@ namespace RealLifeOverhaul.Utilities
     /// <summary>Everything the utilities read from or do to the game: places, opening days, the cash and transactions.</summary>
     public static partial class UtilitiesGame
     {
-        private const string Residential = "ba:buildingtype_residential", HeadquartersType = "ba:businesstype_headquarters";
+        private const string Residential = "ba:buildingtype_residential";
+
+        /// <summary>The game's business type of a headquarters: the company's office, and the type the line tender session is held at.</summary>
+        internal const string HeadquartersType = "ba:businesstype_headquarters";
         private const string BillsDeductKey = "reallife_util_deduct", CompanyDeductKey = "reallife_broadband_deduct";
 
         public static GameInstance Save => SaveGameManager.Current;

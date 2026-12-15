@@ -383,7 +383,7 @@ internal static partial class Program
         // the own line is bought through the same purchase, refused where the network is not open, before any money is taken
         string buy = MemberText(internet, "public bool BuyLine(");
         Check(buy.Contains("if (own && !OwnLineHere(place))") && buy.IndexOf("OwnLineHere(place)", StringComparison.Ordinal) < buy.IndexOf("UtilitiesGame.Pay(", StringComparison.Ordinal) && buy.Contains("reallife_net_line_own_none")
-              && MemberText(internet, "public bool BuyNet(").Contains("provider == InternetCatalogue.OwnLineIndex")
+              && MemberText(internet, "public bool BuyNet(").Contains("BuyLine(place, plan, out why, provider)") && buy.Contains("bool own = provider == InternetCatalogue.OwnLineIndex;")
               && !buy.Replace("if (own && !OwnLineHere(place))", "if (false)").Contains("if (own && !OwnLineHere(place))"), "own line: an own line is refused where the network is not open, with the reason and before any money is taken");
         Check(oldApp.Contains("_director.OwnLineHere(place)") && oldApp.Contains("InternetCatalogue.OwnLineIndex") && kitLive.Contains("d.OwnLineHere(place)") && kitLive.Contains("Line(options, d, place, district, a, live, InternetCatalogue.OwnLineIndex)"),
             "own line: the old Internet page and the kit's list the company's own line beside the carriers' at a data centre where the network is open");

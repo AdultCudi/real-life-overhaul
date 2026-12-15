@@ -203,6 +203,18 @@ namespace RealLifeOverhaul.Utilities
                          + "; " + answered + " rival(s) holding their prices down.");
         }
 
+        /// <summary>The month's books take what the lines won at the headquarters' desk took and cost (their takings and costs are booked by <see cref="LineMarketDirector"/>), so the
+        /// statement, the history and the sale value count them.</summary>
+        public void AddLines(long takings, long costs)
+        {
+            Network n = Network;
+            if (n != null && n.Running)
+            {
+                n.MonthTakings = Sum(n.MonthTakings, takings);
+                n.MonthCosts = Sum(n.MonthCosts, costs);
+            }
+        }
+
         /// <summary>The company founded: the licence paid at the headquarters. False with a reason key if it cannot be.</summary>
         public bool Found(out string why)
         {
@@ -228,6 +240,7 @@ namespace RealLifeOverhaul.Utilities
             BroadbandRules.Apply(n, UtilitiesGame.Today);
             UtilitiesText.Toast(NotificationType.Success, UtilitiesText.T("reallife_bb_toast_founded"), 14f);
             Logger?.Info("Utilities: a broadband company founded on day " + n.FoundedDay + " at " + UtilitiesGame.Place(hq) + ", the licence " + fee + ".");
+            _director.LineSync();
             return true;
         }
 
@@ -334,6 +347,8 @@ namespace RealLifeOverhaul.Utilities
             n.SalePrice = price;
             n.MonthTakings = n.MonthCosts = 0;
             BroadbandRules.Apply(n, today);
+            _director.Lines?.Sold();   // its lines end with it; the sale price already reads the profit actually booked
+            _director.LineSync();
             int level = Prices.Level, moved = 0;
             for (int i = 0; i < State.Accounts.Count; i++)
             {

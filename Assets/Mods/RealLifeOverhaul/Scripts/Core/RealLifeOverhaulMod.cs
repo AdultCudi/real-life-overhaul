@@ -1649,6 +1649,8 @@ namespace RealLifeOverhaul
                     v => Settings.Utilities = v)
                 .AddToggle(Settings.UtilitiesNetSpeedId, "reallife_util_net_speed", Settings.UtilitiesNetSpeed,
                     v => Settings.UtilitiesNetSpeed = v)
+                .AddToggle(Settings.UtilitiesLineMarketId, "reallife_util_line_market", Settings.UtilitiesLineMarket,
+                    v => Settings.UtilitiesLineMarket = v)
                 .AddButton("reallife_util_test_bill", () => Utilities.UtilitiesDirector.Instance?.TestBill())
                 .AddButton("reallife_util_test_due", () => Utilities.UtilitiesDirector.Instance?.TestDue())
                 .AddButton("reallife_util_test_cut", () => Utilities.UtilitiesDirector.Instance?.TestCutHome())
@@ -1657,6 +1659,9 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_util_test_outage", () => Utilities.UtilitiesDirector.Instance?.TestOutage())
                 .AddButton("reallife_util_test_network_month", () => Utilities.UtilitiesDirector.Instance?.TestNetworkMonth())
                 .AddButton("reallife_util_test_network_built", () => Utilities.UtilitiesDirector.Instance?.TestNetworkBuilt())
+                .AddButton("reallife_util_test_line_dig", () => Utilities.UtilitiesDirector.Instance?.TestLineDig())
+                .AddButton("reallife_util_test_tender", () => Utilities.UtilitiesDirector.Instance?.TestLineTender())
+                .AddButton("reallife_util_test_tender_close", () => Utilities.UtilitiesDirector.Instance?.TestLineClose())
                 .AddSplitter()
                 .AddHeader("reallife_family_header")
                 .AddToggle(Settings.FamilyId, "reallife_family_enabled", Settings.Family,

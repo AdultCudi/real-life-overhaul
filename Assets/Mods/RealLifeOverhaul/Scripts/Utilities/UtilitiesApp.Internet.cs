@@ -40,7 +40,7 @@ namespace RealLifeOverhaul.Utilities
                 row.Set(0, place.Name);
                 int line = live ? LeasedLineRules.LineMbps(a, today) : 0;   // a data centre's leased line stands beside its plan: the place has the faster of the two
                 int speed = LeasedLineRules.Speed(p != null ? p.Mbps[Math.Min(a.Plan, p.Mbps.Length - 1)] : 0, line);
-                row.Set(1, p != null ? UtilitiesText.T(p.NameKey) : live && LeasedLineRules.Has(a) ? UtilitiesText.T("reallife_net_provider_leased") : UtilitiesText.T("reallife_net_none"),
+                row.Set(1, p != null ? UtilitiesText.T(p.NameKey) : live && LeasedLineRules.Has(a) ? UtilitiesText.LineName(a) : UtilitiesText.T("reallife_net_none"),
                     needs && !live ? TableRow.Red : TableRow.Plain);
                 row.Set(2, speed > 0 ? UtilitiesText.T("reallife_net_mbps", "mbps", speed.ToString()) : "-", speed > 0 ? speed : double.NaN);
                 int month = live ? a.PriceCents + LeasedLineRules.LineCents(a, today, Prices.Level) : 0;
@@ -209,7 +209,8 @@ namespace RealLifeOverhaul.Utilities
             if (leased)
             {
                 // what the line is: the way to grow a data centre past its plan, and what the district it stands in does to the wait
-                box.Note(UtilitiesText.T(ownLine ? "reallife_net_box_line_own_about" : "reallife_net_box_line_about"));
+                box.Note(UtilitiesText.LineAbout(provider) ?? UtilitiesText.T(ownLine ? "reallife_net_box_line_own_about" : "reallife_net_box_line_about"));
+                LineWords(box, place, provider);
             }
             if (!ours && !leased)
             {
@@ -219,12 +220,12 @@ namespace RealLifeOverhaul.Utilities
                     Refresh();
                 }));
             }
-            bool same = leased ? LeasedLineRules.Ordered(a) == _plan + 1 && LeasedLineRules.OrderedOwn(a) == ownLine : live && a.Provider == provider && a.State != SupplyState.Cut;
+            bool same = leased ? LeasedLineRules.Ordered(a) == _plan + 1 && LeasedLineRules.OrderedIndex(a) == provider : live && a.Provider == provider && a.State != SupplyState.Cut;
             box.Row("reallife_net_box_price", UtilitiesText.Money(_director.NetPrice(place, provider, _plan, _contract && !ours && !leased) / 100f));
             SpeedLines(box, place, p.Mbps[_plan]);
             if (leased && !same)
             {
-                LineInstall(box, place, _plan, today, ownLine);
+                LineInstall(box, place, _plan, today, ownLine, provider);
             }
             else if (!same)
             {
@@ -272,31 +273,44 @@ namespace RealLifeOverhaul.Utilities
         private static void LineRows(InfoBox box, Account a, int today)
         {
             int live = LeasedLineRules.LiveAt(a, today);
-            string price = UtilitiesText.Money(LeasedLineRules.MonthCents(Math.Max(0, LeasedLineRules.Ordered(a) - 1), Prices.Level, LeasedLineRules.OrderedOwn(a)) / 100f);
-            if (live > 0)
+            string running = UtilitiesText.LineLive(a, today, Prices.Level), coming = UtilitiesText.LineComing(a, today, Prices.Level);
+            if (running != null)
             {
-                box.Row("reallife_net_box_line", UtilitiesText.T("reallife_net_line_live", "speed", UtilitiesText.Gbps(LeasedLineCatalogue.Mbps[live - 1]),
-                    "price", UtilitiesText.Money(LeasedLineRules.MonthCents(live - 1, Prices.Level, LeasedLineRules.LiveOwn(a, today)) / 100f)));
+                box.Row("reallife_net_box_line", running);
             }
-            int ordered = LeasedLineRules.Ordered(a);
-            int day = a.LineNext > 0 ? a.LineNextDay : a.LineDay;
-            if (ordered > 0 && (live == 0 || ordered != live))
+            if (coming != null)
             {
-                box.Row(live > 0 ? "reallife_net_box_line_change" : "reallife_net_box_line",
-                    UtilitiesText.T("reallife_net_line_ordered", "speed", UtilitiesText.Gbps(LeasedLineCatalogue.Mbps[ordered - 1]), "day", UtilitiesText.Day(day), "price", price));
+                box.Row(live > 0 ? "reallife_net_box_line_change" : "reallife_net_box_line", coming);
             }
         }
 
         // What a leased line costs to bring to a place and how long it takes, with what the district has (fibre in the street, only cable, nothing).
-        private void LineInstall(InfoBox box, PlaceInfo place, int step, int today, bool own)
+        private void LineInstall(InfoBox box, PlaceInfo place, int step, int today, bool own, int provider)
         {
             string district = GameRegistrations.District(place.Reg);
-            int days = _director.LineDays(place, step, own);
-            box.Line(UtilitiesText.T("reallife_net_box_line_install", "fee", UtilitiesText.Money(_director.LineFee(place, step, own)), "days", days.ToString(),
+            int maker = LineProviderRules.Maker(provider), days = _director.LineDays(place, step, own, maker);
+            box.Line(UtilitiesText.T("reallife_net_box_line_install", "fee", UtilitiesText.Money(_director.LineFee(place, step, own, maker)), "days", days.ToString(),
                 "day", UtilitiesText.Day(today + days)));
-            int has = own ? LeasedLineCatalogue.Fibre : LeasedLineRules.Class(district);
+            // a rival that lays only along its own fibre lays in the street
+            int has = own || maker > 0 && !LineProviderCatalogue.DistrictClass[maker - 1] ? LeasedLineCatalogue.Fibre : LeasedLineRules.Class(district);
             box.Line(UtilitiesText.T(own ? "reallife_net_box_line_own" : has == LeasedLineCatalogue.Fibre ? "reallife_net_box_line_fibre"
                 : has == LeasedLineCatalogue.Cable ? "reallife_net_box_line_cable" : "reallife_net_box_line_dig"));
+        }
+
+        // What a line provider offers besides its price: its service level, how much of the city a rival has fibre in, and the rivals that are not here yet.
+        private void LineWords(InfoBox box, PlaceInfo place, int provider)
+        {
+            box.Line(UtilitiesText.LineUptime(provider));
+            int reach = _director.LineReach(provider, out int total);
+            if (reach > 0)
+            {
+                box.Line(UtilitiesText.T("reallife_net_line_reach", "provider", UtilitiesText.T(InternetRules.Get(provider).NameKey), "count", reach.ToString(), "total", total.ToString()));
+            }
+            string notYet = UtilitiesText.NameList(_director.LineNotYet(place));
+            if (notYet != null && provider == InternetCatalogue.LeasedIndex)
+            {
+                box.Note(UtilitiesText.T("reallife_net_box_line_notyet", "providers", notYet));   // said once, under the carriers', which the picker opens on
+            }
         }
 
         // What a plan's speed means for the work there, from the same rules the work goes by (NetSpeedRules): for the player's
@@ -338,6 +352,13 @@ namespace RealLifeOverhaul.Utilities
             if (_director.LineSite(place))
             {
                 _reach.Add(InternetCatalogue.LeasedIndex);   // business fibre, sold to a data centre only
+                for (int maker = 1; maker <= LineProviderCatalogue.Count; maker++)
+                {
+                    if (_director.LineReaches(place, LineProviderRules.Index(maker)))
+                    {
+                        _reach.Add(LineProviderRules.Index(maker));   // ...the rivals' lines, where they have fibre
+                    }
+                }
                 if (_director.OwnLineHere(place))
                 {
                     _reach.Add(InternetCatalogue.OwnLineIndex);   // ...and the company's own, where its network is open

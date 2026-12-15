@@ -52,18 +52,31 @@ namespace RealLifeOverhaul.Utilities
             .Column("reallife_bb_col_cost", 230f, TableSort.Money, sums: true, right: true)
             .Order(0, true)
             .Empty("reallife_bb_empty");
+
+        private static readonly string[] LineKinds = { "reallife_net_lines_kind_tender", "reallife_net_lines_kind_held", "reallife_net_lines_kind_result" };
+
+        /// <summary>0 buyer, 1 district, 2 size, 3 price a month, 4 closes or ends, 5 state. Opens as the rows are written: tenders by closing day, lines held, then results.</summary>
+        public static readonly TableSpec Lines = new TableSpec("Utilities", "Lines")
+            .Column("reallife_net_lines_col_buyer", 380f, TableSort.Text, flexible: true)
+            .Column("reallife_net_lines_col_district", 330f, TableSort.Text)
+            .Column("reallife_net_lines_col_size", 170f, TableSort.Number)
+            .Column("reallife_net_lines_col_price", 240f, TableSort.Money)
+            .Column("reallife_net_lines_col_when", 200f, TableSort.Date)
+            .Column("reallife_net_lines_col_state", 330f, TableSort.Text, right: true)
+            .Filter("reallife_net_lines_kind_all", LineKinds)
+            .Empty("reallife_net_lines_empty");
     }
 
     /// <summary>
-    /// The Utilities app in the game's frame (GameUi.AppShell): the Accounts, Internet and Your network tabs, each with its
+    /// The Utilities app in the game's frame (GameUi.AppShell): the Accounts, Internet, Your network and Lines tabs, each with its
     /// box. Nothing runs while the app is closed.
     /// </summary>
     public sealed partial class UtilitiesApp
     {
-        private const int TabInternet = 1, TabNetwork = 2;
+        private const int TabInternet = 1, TabNetwork = 2, TabLines = 3;
         private const string GuideTitle = "reallife_meta_title_utilities";   // the Guide's page every page points to at its foot
         public const int InternetTab = TabInternet;
-        private static readonly string[] TabKeys = { "reallife_util_tab_accounts", "reallife_util_tab_internet", "reallife_util_tab_network" };
+        private static readonly string[] TabKeys = { "reallife_util_tab_accounts", "reallife_util_tab_internet", "reallife_util_tab_network", "reallife_util_tab_lines" };
         private static Network _cityAsItIs;   // the city's market before any company: a district's rivals before founding
 
         private readonly UtilitiesDirector _director;
@@ -200,7 +213,7 @@ namespace RealLifeOverhaul.Utilities
                 InfoBox box = _shell.Box;
                 box.Clear();
                 string selected = null;
-                TableSpec spec = _tab == TabNetwork ? UtilitiesTables.Network : _tab == TabInternet ? UtilitiesTables.Internet : UtilitiesTables.Accounts;
+                TableSpec spec = _tab == TabLines ? UtilitiesTables.Lines : _tab == TabNetwork ? UtilitiesTables.Network : _tab == TabInternet ? UtilitiesTables.Internet : UtilitiesTables.Accounts;
                 UtilitiesState state = _ready ? _director.State : null;
                 if (state == null || SaveGameManager.Current == null)
                 {
@@ -215,6 +228,10 @@ namespace RealLifeOverhaul.Utilities
                 else if (_tab == TabNetwork)
                 {
                     WriteNetwork(box, state, ref selected);
+                }
+                else if (_tab == TabLines)
+                {
+                    WriteLines(box, state, ref selected);
                 }
                 else
                 {

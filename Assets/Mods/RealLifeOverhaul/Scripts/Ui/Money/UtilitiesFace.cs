@@ -12,9 +12,9 @@ namespace RealLifeOverhaul.Ui
     public static partial class UtilitiesFace
     {
         public const int AccountsBase = UiDataTable.First;   // its rows answer AccountsBase + UiDataTable.Row
-        public const int PlacesBase = 600, PlansBase = 700;
+        public const int PlacesBase = 600, PlansBase = 700, LinesBase = 900;
         public const int HeroAction = 800, DistrictAct = 801, CardAction = 802, CardSwitch = 803, PayAllAction = 804, BuyAction = 806, BuySwitch = 807;
-        public const int SheetClose = 810, SheetAnswer = 811, SheetPick = 812, SheetAction = 813, SheetLess = 814, SheetMore = 815;
+        public const int SheetClose = 810, SheetAnswer = 811, SheetPick = 812, SheetAction = 813, SheetLess = 814, SheetMore = 815, LinesDesk = 820;
 
         /// <summary>Every command the screen answers, for the checks: the tables' own ranges and the buttons.</summary>
         public static readonly int[] Commands = AllCommands();
@@ -24,9 +24,9 @@ namespace RealLifeOverhaul.Ui
             var list = new List<int>
             {
                 UiAppWindow.NavCommand, HeroAction, DistrictAct, CardAction, CardSwitch, PayAllAction, BuyAction, BuySwitch, SheetClose, SheetAnswer, SheetPick, SheetAction, SheetLess,
-                SheetMore, UiChart.First + UiChart.Point
+                SheetMore, LinesDesk, UiChart.First + UiChart.Point
             };
-            foreach (int first in new[] { AccountsBase, PlacesBase, PlansBase })
+            foreach (int first in new[] { AccountsBase, PlacesBase, PlansBase, LinesBase })
             {
                 for (int i = 0; i <= UiDataTable.MassAnswer; i++)
                 {
@@ -56,9 +56,13 @@ namespace RealLifeOverhaul.Ui
             {
                 InternetPage(s, at, m, x, y, w, bottom, keys);
             }
-            else
+            else if (m.Tab == 2)
             {
                 NetworkPage(s, at, m, x, y, w, bottom, keys);
+            }
+            else
+            {
+                LinesPage(s, at, m, x, y, w, bottom, keys);
             }
             if (m.Sheet != null)
             {
@@ -108,6 +112,24 @@ namespace RealLifeOverhaul.Ui
             {
                 float cx = x + tw + UiTokens.S4;
                 Card(s, at.InRegion(2), m.AccountCard, cx, y, x + w - cx, h, CardSwitch, -1, -1, keys, true, true);
+            }
+        }
+
+        // ------------------------------------------------------------------------------------------------- Lines
+
+        // The tenders, the lines held and the results as a table, and beside it the chosen row's quotes and odds with the button that sends the player to the desk.
+        private static void LinesPage(UiScene s, UiAt at, UtilitiesFaceModel m, float x, float y, float w, float bottom, IUiKeys keys)
+        {
+            y = Headline(s, at, m.Headline, x, y, w);
+            float h = bottom - y;
+            bool detail = m.LinesCard != null;
+            float tw = detail ? UiDraw.SnapDown(w * 0.58f) : w;
+            m.LinesList = UiDataTable.Lay(s, at.InRegion(1), m.LinesTable, x, y, tw, h, keys, LinesBase);
+            m.LinesClip = ClipOf(s, m.LinesList);
+            if (detail)
+            {
+                float cx = x + tw + UiTokens.S4;
+                Card(s, at.InRegion(2), m.LinesCard, cx, y, x + w - cx, h, -1, -1, -1, keys, true, true);
             }
         }
 

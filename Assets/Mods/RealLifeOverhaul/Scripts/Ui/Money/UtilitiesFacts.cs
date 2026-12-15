@@ -70,6 +70,7 @@ namespace RealLifeOverhaul.Ui
         public bool LineSite;           // a data centre: leased lines are sold here
         public bool HasLine;            // a leased line is ordered here, running or being installed
         public string LineText;         // what it is and when it goes live, or null
+        public string LineNotYet;       // the rival line providers with no fibre in this district yet, as a list of names, or null
         public UtilityOptionFact[] Options = new UtilityOptionFact[0];
     }
 
@@ -91,6 +92,9 @@ namespace RealLifeOverhaul.Ui
         public int InstallDays;         // ...and the days it takes
         public int Racks, GpuRacks;     // ...and the standard racks or the AI racks it carries
         public string Note;             // ...and what the district has (fibre, cable, nothing), or null
+        public int Maker;               // ...and whose it is: 0 the carriers' or the company's own, 1 to 3 a rival provider's
+        public string Uptime;           // ...its service level in words
+        public string About;            // ...and what the provider is, or null for the carriers' and the company's own, who say theirs in the note
     }
 
     /// <summary>One district of the broadband company's market.</summary>
@@ -155,6 +159,31 @@ namespace RealLifeOverhaul.Ui
         public int SeriesFirstDay;
     }
 
+    /// <summary>One row of the Lines tab (a tender open, a line held, a result) with the words of its box, as the line tenders' view gives them for both interfaces.</summary>
+    public sealed class UtilityLineFact
+    {
+        public string Key;              // "t|7", "l|7" or "r|7": the tender's number, so a chosen row stays chosen as the list changes
+        public int Kind;                // 0 a tender open, 1 a line held, 2 a result
+        public string Buyer, District, Size, Going, When, State;
+        public int StateTone;           // 0 plain, 1 green, 2 yellow, 3 red
+        public int Mbps, GoingMoney, WhenDay;
+        public string Title, Intro, Chip;
+        public int ChipTone;
+        public string[] Labels = new string[0], Values = new string[0];   // the box's lines, a label and its value each
+        public int[] Tones = new int[0];
+        public string[] Notes = new string[0];
+        public bool CanGo;              // a bid can be made at the desk: the button that sets the destination is offered
+    }
+
+    /// <summary>The Lines tab: the headline, the rows, and the box's words when no row is chosen.</summary>
+    public sealed class UtilityLinesFact
+    {
+        public string Headline;
+        public string TabTitle, TabIntro;
+        public string[] TabNotes = new string[0];
+        public UtilityLineFact[] Rows = new UtilityLineFact[0];
+    }
+
     /// <summary>Everything the Utilities kit screen reads from the save, as plain facts. The sample fills the same fields.</summary>
     public sealed class UtilitiesFacts
     {
@@ -167,6 +196,7 @@ namespace RealLifeOverhaul.Ui
         public UtilityAccountFact[] Accounts = new UtilityAccountFact[0];
         public UtilityPlaceFact[] Places = new UtilityPlaceFact[0];
         public UtilityNetworkFact Network = new UtilityNetworkFact();
+        public UtilityLinesFact Lines = new UtilityLinesFact();
         public int GraceLeft;           // days of the internet's grace left, 0 when none
         public int GraceDays, GraceUntilDay;
     }
@@ -189,7 +219,8 @@ namespace RealLifeOverhaul.Ui
         Sell,
         Pick,               // a: the account, b: 1 pick it, 0 leave it; b 2: pick every account that owes, b 3: leave every one
         PayAll,             // pay what is owed everywhere, after the game's question
-        PayPicked           // pay the picked accounts' bills, after the game's question
+        PayPicked,          // pay the picked accounts' bills, after the game's question
+        GoToDesk            // the Lines tab: set the destination at the headquarters, where a line tender is bid on
     }
 
     /// <summary>Reads the facts from the save and carries the player's acts to the features that own them. The game sets it; a check stands one in.</summary>

@@ -9,7 +9,8 @@ internal static partial class UiSamples
     public static readonly string[] UtilitiesStates =
     {
         "accounts", "accounts_paid", "accounts_phone", "accounts_new", "internet", "internet_choose", "internet_cut", "internet_new", "network", "network_new", "network_nohq",
-        "network_dig", "network_young", "network_day5", "network_dig_list", "network_settings", "network_found", "network_extend", "network_sell", "network_sold", "network_long"
+        "network_dig", "network_young", "network_day5", "network_dig_list", "network_settings", "network_found", "network_extend", "network_sell", "network_sold", "network_long",
+        "lines", "lines_held", "lines_none"
     };
 
     /// <summary>Money as the game writes it: whole dollars, or cents when there are some.</summary>
@@ -43,6 +44,11 @@ internal static partial class UiSamples
             v.Option = state == "internet_choose" ? 3 : -1;
             v.Place = state == "internet_cut" ? 1 : 0;
         }
+        else if (state.StartsWith("lines", StringComparison.Ordinal))
+        {
+            v.Tab = 3;
+            v.Line = state == "lines_held" ? 2 : 0;
+        }
         else if (state.StartsWith("network", StringComparison.Ordinal))
         {
             v.Tab = 2;
@@ -65,7 +71,50 @@ internal static partial class UiSamples
         Accounts(f, state);
         Places(f, state);
         Network(f.Network, state, f.Day);
+        Lines(f.Lines, state);
         return f;
+    }
+
+    // The Lines tab: a tender the company can bid on, one it cannot, a line held, and two results (one lost, one settled by the rivals).
+    private static void Lines(UtilityLinesFact l, string state)
+    {
+        l.TabTitle = "Line tenders";
+        l.TabIntro = "Cloud firms put out tenders for a dedicated line to one of their halls. Pick a row to read the quotes.";
+        l.TabNotes = new[] { "A bid is made at your headquarters' desk. It needs a computer workstation with a chair that nobody is on the rota at." };
+        if (state == "lines_none")
+        {
+            l.Headline = "Tenders open: 0. Lines held: 0.";
+            return;
+        }
+        l.Headline = "Tenders open: 2. Lines held: 1.";
+        l.Rows = new[]
+        {
+            Line("t|14", 0, "Codeharbour Software", "Midtown", "40 Gbps", "$44,900", "day 131", "Open, bid at your desk", 2, 40000, 44900, 131,
+                new[] { "The carriers", "Fibreway Networks", "Signalhill Telecom", "Your cost to carry", "Undercut", "Match", "Premium" },
+                new[] { "$56,000 a month, 21 days, 99.5% service", "$49,300 a month, 18 days, 98.5% service", "$59,300 a month, 18 days, 99.9% service", "$36,400 a month. Your lowest quote is $38,200.",
+                        "$38,200 a month, $1,800 kept, about 61% to win", "$44,900 a month, $8,500 kept, about 38% to win", "$51,600 a month, $15,200 kept, about 19% to win" },
+                new[] { 0, 0, 0, 0, 0, 0, 0 }, true),
+            Line("t|27", 0, "Skyvault Systems", "Hell's Kitchen", "10 Gbps", "$14,100", "day 134", "Open, the rivals bid", 0, 10000, 14100, 134,
+                new[] { "The carriers", "Signalhill Telecom" }, new[] { "$16,000 a month, 17 days, 99.5% service", "$16,960 a month, 14 days, 99.9% service" }, new[] { 0, 0 }, false),
+            Line("l|9", 1, "Tallyrow Analytics", "Murray Hill", "5 Gbps", "$8,300", "day 552", "Live", 1, 5000, 8300, 552,
+                new[] { "Live from", "Runs to", "Taken so far", "Cost to carry a month", "Kept a month" }, new[] { "day 112", "day 552", "$127,400", "$6,500", "$1,800" }, new[] { 0, 0, 0, 0, 1 }, false),
+            Line("r|3", 2, "Shopfront Online", "Midtown", "100 Gbps", "$109,000", "day 96", "Lost to Wirecastle Broadband", 3, 100000, 109000, 96,
+                new[] { "The carriers", "Wirecastle Broadband", "Your bid" }, new[] { "$120,000 a month, 28 days, 99.5% service", "$109,000 a month, 23 days, 99% service", "$114,000 a month. Match, Standard, live 21 days after you win." },
+                new[] { 0, 0, 1 }, false),
+            Line("r|8", 2, "Pixel Harbour Games", "Industry City", "40 Gbps", "$52,000", "day 71", "Went to Signalhill Telecom", 0, 40000, 52000, 71,
+                new[] { "The carriers", "Signalhill Telecom" }, new[] { "$56,000 a month, 21 days, 99.5% service", "$52,000 a month, 18 days, 99.9% service" }, new[] { 0, 0 }, false)
+        };
+    }
+
+    private static UtilityLineFact Line(string key, int kind, string buyer, string district, string size, string going, string when, string state, int tone, int mbps, int money, int day,
+        string[] labels, string[] values, int[] tones, bool go)
+    {
+        return new UtilityLineFact
+        {
+            Key = key, Kind = kind, Buyer = buyer, District = district, Size = size, Going = going, When = when, State = state, StateTone = tone, Mbps = mbps, GoingMoney = money, WhenDay = day,
+            Title = buyer, Intro = buyer + " wants a " + size + " line in " + district + ". Bids close on " + when + ".", Chip = state, ChipTone = tone, Labels = labels, Values = values, Tones = tones,
+            Notes = go ? new[] { "A bid is made at your headquarters' desk. It needs a computer workstation with a chair that nobody is on the rota at." } : new string[0], CanGo = go
+        };
     }
 
     private static UtilityAccountFact Bill(string place, int service, bool home, string provider, UtilityBillState st, int sofar, int owed, int due, bool auto, string units)

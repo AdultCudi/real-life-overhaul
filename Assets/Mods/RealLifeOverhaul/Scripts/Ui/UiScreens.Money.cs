@@ -85,7 +85,9 @@ namespace RealLifeOverhaul.Ui
                 "reallife_util_debit_off", "reallife_util_debit_on", "reallife_util_desk_apply_cost", "reallife_util_desk_apply_free",
                 "reallife_util_empty", "reallife_util_headline", "reallife_util_internet", "reallife_util_off_body",
                 "reallife_util_off_title", "reallife_util_power", "reallife_util_state_cut", "reallife_util_tab_accounts",
-                "reallife_util_tab_internet", "reallife_util_tab_network", "reallife_util_water"
+                "reallife_util_tab_internet", "reallife_util_tab_network", "reallife_util_tab_lines", "reallife_util_water",
+                "reallife_net_lines_col_buyer", "reallife_net_lines_col_size", "reallife_net_lines_col_price", "reallife_net_lines_col_when", "reallife_net_lines_col_state",
+                "reallife_net_lines_empty_title", "reallife_net_lines_empty", "reallife_net_lines_go"
             };
         }
 

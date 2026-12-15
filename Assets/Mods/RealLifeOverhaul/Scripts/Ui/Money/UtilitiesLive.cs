@@ -76,6 +76,7 @@ namespace RealLifeOverhaul.Ui
             ReadAccounts(f, d, state, today);
             ReadPlaces(f, d, state, today);
             ReadNetwork(f.Network, d, state, today);
+            ReadLines(f.Lines, d);
         }
 
         // ------------------------------------------------------------------------------------------------- accounts
@@ -166,7 +167,7 @@ namespace RealLifeOverhaul.Ui
                     fact.Down = !fact.Cut && InternetRules.InOutage(a, hour);
                     fact.Pending = a.State == SupplyState.Pending;
                     fact.ProviderIndex = a.Provider;
-                    fact.Provider = p != null ? UtilitiesText.T(p.NameKey) : LeasedLineRules.Has(a) ? UtilitiesText.T("reallife_net_provider_leased") : UtilitiesText.T("reallife_net_none");
+                    fact.Provider = p != null ? UtilitiesText.T(p.NameKey) : LeasedLineRules.Has(a) ? UtilitiesText.LineName(a) : UtilitiesText.T("reallife_net_none");
                     fact.Mbps = LeasedLineRules.Speed(p != null ? p.Mbps[Math.Min(a.Plan, p.Mbps.Length - 1)] : 0, LeasedLineRules.LineMbps(a, today));   // the faster of the plan and the line
                     fact.PriceCents = a.PriceCents + LeasedLineRules.LineCents(a, today, Prices.Level);
                     fact.HasLine = LeasedLineRules.Has(a);
@@ -179,6 +180,7 @@ namespace RealLifeOverhaul.Ui
                     fact.ExitFee = d.NetExitFee(place);
                 }
                 fact.LineSite = d.LineSite(place);
+                fact.LineNotYet = UtilitiesText.NameList(d.LineNotYet(place));
                 fact.Options = Options(d, state, place, id, a, live, running, today);
                 list[i] = fact;
             }
@@ -211,6 +213,13 @@ namespace RealLifeOverhaul.Ui
                 // the carriers' leased lines, for a data centre only: bought beside the plan, so the plan's own row stays "your plan"; and, where the player's own network is
                 // open, the company's own line on its own fibre
                 Line(options, d, place, district, a, live, InternetCatalogue.LeasedIndex);
+                for (int maker = 1; maker <= LineProviderCatalogue.Count; maker++)
+                {
+                    if (d.LineReaches(place, LineProviderRules.Index(maker)))
+                    {
+                        Line(options, d, place, district, a, live, LineProviderRules.Index(maker));   // the rivals' lines, where they have fibre
+                    }
+                }
                 if (d.OwnLineHere(place))
                 {
                     Line(options, d, place, district, a, live, InternetCatalogue.OwnLineIndex);
@@ -223,17 +232,22 @@ namespace RealLifeOverhaul.Ui
         private static void Line(List<UtilityOptionFact> options, UtilitiesDirector d, PlaceInfo place, string district, Account a, bool live, int index)
         {
             bool own = index == InternetCatalogue.OwnLineIndex;
+            int maker = LineProviderRules.Maker(index), has = own || maker > 0 && !LineProviderCatalogue.DistrictClass[maker - 1] ? LeasedLineCatalogue.Fibre : LeasedLineRules.Class(district);
             Provider line = InternetRules.Get(index);
-            string note = own ? "reallife_net_box_line_own" : LeasedLineRules.Class(district) == LeasedLineCatalogue.Fibre ? "reallife_net_box_line_fibre"
-                : LeasedLineRules.Class(district) == LeasedLineCatalogue.Cable ? "reallife_net_box_line_cable" : "reallife_net_box_line_dig";
+            string note = own ? "reallife_net_box_line_own" : has == LeasedLineCatalogue.Fibre ? "reallife_net_box_line_fibre"
+                : has == LeasedLineCatalogue.Cable ? "reallife_net_box_line_cable" : "reallife_net_box_line_dig";
+            int reach = d.LineReach(index, out int total);
+            string about = UtilitiesText.LineAbout(index) + (reach > 0 ? " " + UtilitiesText.T("reallife_net_line_reach", "provider", UtilitiesText.T(line.NameKey), "count", reach.ToString(Inv),
+                "total", total.ToString(Inv)) : string.Empty);
             for (int i = 0; i < line.Mbps.Length; i++)
             {
                 int price = d.NetPrice(place, index, i, false);
                 options.Add(new UtilityOptionFact
                 {
                     Provider = index, Plan = i, ProviderName = UtilitiesText.T(line.NameKey), Kind = UtilitiesText.T(line.KindKey), Mbps = line.Mbps[i],
-                    ContractCents = price, MonthlyCents = price, Leased = true, Current = live && LeasedLineRules.Ordered(a) == i + 1 && LeasedLineRules.OrderedOwn(a) == own,
-                    Speed = SpeedWords(place, line.Mbps[i]), InstallFee = d.LineFee(place, i, own), InstallDays = d.LineDays(place, i, own), Note = UtilitiesText.T(note),
+                    ContractCents = price, MonthlyCents = price, Leased = true, Current = live && LeasedLineRules.Ordered(a) == i + 1 && LeasedLineRules.OrderedIndex(a) == index,
+                    Speed = SpeedWords(place, line.Mbps[i]), InstallFee = d.LineFee(place, i, own, maker), InstallDays = d.LineDays(place, i, own, maker), Note = UtilitiesText.T(note),
+                    Maker = maker, Uptime = UtilitiesText.LineUptime(index), About = about.Length > 0 ? about : null,
                     Racks = line.Mbps[i] / LeasedLineCatalogue.RackMbps, GpuRacks = line.Mbps[i] / LeasedLineCatalogue.GpuRackMbps
                 });
             }
@@ -242,12 +256,7 @@ namespace RealLifeOverhaul.Ui
         // A leased line in words: what is live and what is on its way (the running one carries on until a change is live).
         private static string LineWords(Account a, int today)
         {
-            int live = LeasedLineRules.LiveAt(a, today), ordered = LeasedLineRules.Ordered(a);
-            string running = live > 0 ? UtilitiesText.T("reallife_net_line_live", "speed", UtilitiesText.Gbps(LeasedLineCatalogue.Mbps[live - 1]),
-                "price", UtilitiesText.Money(LeasedLineRules.MonthCents(live - 1, Prices.Level, LeasedLineRules.LiveOwn(a, today)) / 100f)) : null;
-            string coming = ordered > 0 && ordered != live ? UtilitiesText.T("reallife_net_line_ordered", "speed", UtilitiesText.Gbps(LeasedLineCatalogue.Mbps[ordered - 1]),
-                "day", UtilitiesText.Day(a.LineNext > 0 ? a.LineNextDay : a.LineDay),
-                "price", UtilitiesText.Money(LeasedLineRules.MonthCents(ordered - 1, Prices.Level, LeasedLineRules.OrderedOwn(a)) / 100f)) : null;
+            string running = UtilitiesText.LineLive(a, today, Prices.Level), coming = UtilitiesText.LineComing(a, today, Prices.Level);
             return running != null && coming != null ? running + ". " + coming : running ?? coming;
         }
 
@@ -274,6 +283,48 @@ namespace RealLifeOverhaul.Ui
         {
             Func<BuildingRegistration, int, int> shopMost = UtilitiesBridges.ShopMost;
             return Settings.UtilitiesNetSpeed && place.Kind != PlaceKind.Home && shopMost != null && shopMost(place.Reg, NetSpeedRules.Unknown) >= 0;
+        }
+
+        // ------------------------------------------------------------------------------------------------- the line tenders
+
+        // The Lines tab's rows with the words of each one's box, as the tenders' own view writes them for both interfaces.
+        private static void ReadLines(UtilityLinesFact f, UtilitiesDirector d)
+        {
+            LineMarketDirector lines = d.Lines;
+            var rows = new List<LineRowView>(24);
+            var box = new LineBoxView();
+            if (lines == null)
+            {
+                f.Headline = string.Empty;
+                f.Rows = new UtilityLineFact[0];
+                return;
+            }
+            lines.Rows(rows);
+            f.Headline = lines.Headline();
+            lines.Box(null, box);
+            f.TabTitle = box.Title;
+            f.TabIntro = box.Intro;
+            f.TabNotes = box.Notes.ToArray();
+            var list = new UtilityLineFact[rows.Count];
+            for (int i = 0; i < list.Length; i++)
+            {
+                LineRowView r = rows[i];
+                lines.Box(r.Id, box);
+                var fact = new UtilityLineFact
+                {
+                    Key = r.Id, Kind = (int)r.Kind, Buyer = r.Buyer, District = r.District, Size = r.Size, Going = r.Going, When = r.When, State = r.State, StateTone = (int)r.Tone,
+                    Mbps = r.Mbps, GoingMoney = r.GoingMoney, WhenDay = r.WhenDay, Title = box.Title, Intro = box.Intro, Chip = box.Chip, ChipTone = (int)box.ChipTone, CanGo = box.CanGo,
+                    Labels = new string[box.Lines.Count], Values = new string[box.Lines.Count], Tones = new int[box.Lines.Count], Notes = box.Notes.ToArray()
+                };
+                for (int k = 0; k < box.Lines.Count; k++)
+                {
+                    fact.Labels[k] = box.Lines[k].Label;
+                    fact.Values[k] = box.Lines[k].Value;
+                    fact.Tones[k] = (int)box.Lines[k].Tone;
+                }
+                list[i] = fact;
+            }
+            f.Rows = list;
         }
 
         // ------------------------------------------------------------------------------------------------- the broadband company
@@ -546,6 +597,9 @@ namespace RealLifeOverhaul.Ui
                     break;
                 case UtilitiesAct.Sell:
                     done = company != null && company.Sell(out why);
+                    break;
+                case UtilitiesAct.GoToDesk:
+                    done = director.Lines != null && director.Lines.GoToDesk(out why);
                     break;
                 default:
                     return false;

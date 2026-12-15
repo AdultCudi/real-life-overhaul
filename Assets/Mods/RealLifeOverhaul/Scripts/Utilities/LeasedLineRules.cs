@@ -21,12 +21,15 @@ namespace RealLifeOverhaul.Utilities
 
         public static int Step(int plan) => Math.Max(0, Math.Min(LeasedLineCatalogue.Steps - 1, plan));
 
-        /// <summary>A line's price a month at a place now, cents, at today's price level; <paramref name="own"/> a line on the player's own network (its own price).</summary>
-        public static int MonthCents(int step, int level, bool own = false)
+        /// <summary>
+        /// A line's price a month at a place now, cents, at today's price level; <paramref name="own"/> a line on the player's own network (its own price); <paramref name="share"/>
+        /// above 0 a rival provider's quote, thousandths of the carriers' price, held from the day the line was ordered (0: the carriers' table, or the company's own price).
+        /// </summary>
+        public static int MonthCents(int step, int level, bool own = false, int share = 0)
         {
             long cents = LeasedLineCatalogue.MonthCents[Step(step)];
             cents = cents * Math.Max(PriceRules.Least, Math.Min(PriceRules.Most, level)) / PriceRules.Start;
-            cents = own ? cents * LeasedLineCatalogue.OwnPriceShare / 1000 : cents;
+            cents = share > 0 ? cents * share / 1000 : own ? cents * LeasedLineCatalogue.OwnPriceShare / 1000 : cents;
             return (int)Math.Min(cents, int.MaxValue / 4);
         }
 
@@ -34,9 +37,20 @@ namespace RealLifeOverhaul.Utilities
         /// the player's own network is laid where its fibre already runs.</summary>
         public static int InstallCents(int step, string district, int level, bool own = false)
         {
+            if (!own)
+            {
+                return InstallCentsAt(step, Class(district), level);
+            }
             long cents = (long)MonthCents(step, level) * LeasedLineCatalogue.InstallShare / 1000;
-            cents = own ? cents * LeasedLineCatalogue.FeeShare[LeasedLineCatalogue.Fibre] / 1000 * LeasedLineCatalogue.OwnInstallShare / 1000
-                : cents * LeasedLineCatalogue.FeeShare[Class(district)] / 1000;
+            cents = cents * LeasedLineCatalogue.FeeShare[LeasedLineCatalogue.Fibre] / 1000 * LeasedLineCatalogue.OwnInstallShare / 1000;
+            return (int)Math.Min(cents, int.MaxValue);
+        }
+
+        /// <summary>The carriers' installation fee where the district has what <paramref name="cls"/> says (fibre, cable, nothing), cents at today's price level.</summary>
+        public static int InstallCentsAt(int step, int cls, int level)
+        {
+            long cents = (long)MonthCents(step, level) * LeasedLineCatalogue.InstallShare / 1000;
+            cents = cents * LeasedLineCatalogue.FeeShare[Math.Max(0, Math.Min(LeasedLineCatalogue.Classes - 1, cls))] / 1000;
             return (int)Math.Min(cents, int.MaxValue);   // the dearest fee (1 Tbps, nothing in the street, the top price level) is 1.275 billion cents, so no step's fee is flattened by the cap
         }
 
@@ -59,6 +73,56 @@ namespace RealLifeOverhaul.Utilities
         public static bool OrderedOwn(Account a)
         {
             return a != null && (a.LineOwn & (a.LineNext > 0 ? NextOwn : RunningOwn)) != 0;
+        }
+
+        /// <summary>The maker of the line live on a day (<see cref="LineProviderCatalogue"/>: 0 the carriers or the company's own, 1 to 3 a rival).</summary>
+        public static int LiveMaker(Account a, int day)
+        {
+            bool next = a.LineNext > 0 && a.LineNext <= LeasedLineCatalogue.Steps && day >= a.LineNextDay;
+            return next ? a.LineNextMaker : a.LineMaker;
+        }
+
+        /// <summary>The share a rival quoted for the line live on a day, thousandths of the carriers' price; 0 for any other line.</summary>
+        public static int LiveShare(Account a, int day)
+        {
+            bool next = a.LineNext > 0 && a.LineNext <= LeasedLineCatalogue.Steps && day >= a.LineNextDay;
+            return LiveMaker(a, day) > 0 ? (next ? a.LineNextShare : a.LineShare) : 0;
+        }
+
+        /// <summary>The maker of the line last ordered (a change ordered counts).</summary>
+        public static int OrderedMaker(Account a)
+        {
+            return a == null ? 0 : a.LineNext > 0 ? a.LineNextMaker : a.LineMaker;
+        }
+
+        /// <summary>The share quoted for the line last ordered; 0 for any line that is not a rival's.</summary>
+        public static int OrderedShare(Account a)
+        {
+            return OrderedMaker(a) > 0 ? (a.LineNext > 0 ? a.LineNextShare : a.LineShare) : 0;
+        }
+
+        /// <summary>The picker's place of the line last ordered: a rival's, the company's own or the carriers'; 0 with none ordered.</summary>
+        public static int OrderedIndex(Account a)
+        {
+            return Has(a) ? IndexOf(OrderedOwn(a), OrderedMaker(a)) : 0;
+        }
+
+        /// <summary>The picker's place of the line live on a day; 0 with none live.</summary>
+        public static int LiveIndex(Account a, int day)
+        {
+            return LiveAt(a, day) > 0 ? IndexOf(LiveOwn(a, day), LiveMaker(a, day)) : 0;
+        }
+
+        private static int IndexOf(bool own, int maker)
+        {
+            return own ? InternetCatalogue.OwnLineIndex : maker > 0 ? LineProviderRules.Index(maker) : InternetCatalogue.LeasedIndex;
+        }
+
+        /// <summary>What the line last ordered costs a month, cents at the level; 0 with none.</summary>
+        public static int OrderedCents(Account a, int level)
+        {
+            int s = Ordered(a);
+            return s > 0 ? MonthCents(s - 1, level, OrderedOwn(a), OrderedShare(a)) : 0;
         }
 
         /// <summary>The step (plus one) of a line live on a day, 0 with none: the new step once its wait is over, else the one running.</summary>
@@ -92,14 +156,18 @@ namespace RealLifeOverhaul.Utilities
         /// A line ordered. With one already running the new step takes over when its wait is over and the old one runs until then; with none (or one still being
         /// installed) it replaces it. The plan and the rest of the account are left as they were.
         /// </summary>
-        public static void Order(Account a, int step, string district, int day, bool own = false)
+        public static void Order(Account a, int step, string district, int day, bool own = false, int maker = 0, int share = 0)
         {
-            int day2 = day + InstallDays(step, district, own);
+            maker = own ? 0 : Math.Max(0, Math.Min(LineProviderCatalogue.Count, maker));   // the company's own line is nobody else's
+            share = maker > 0 ? Math.Max(0, share) : 0;
+            int day2 = day + (maker > 0 ? LineProviderRules.Days(maker, step, district) : InstallDays(step, district, own));
             if (LiveAt(a, day) > 0)
             {
                 a.LineNext = Step(step) + 1;
                 a.LineNextDay = day2;
                 a.LineOwn = (a.LineOwn & RunningOwn) | (own ? NextOwn : 0);
+                a.LineNextMaker = maker;
+                a.LineNextShare = share;
                 return;
             }
             a.LineStep = Step(step) + 1;
@@ -107,6 +175,9 @@ namespace RealLifeOverhaul.Utilities
             a.LineNext = 0;
             a.LineNextDay = 0;
             a.LineOwn = own ? RunningOwn : 0;
+            a.LineMaker = maker;
+            a.LineShare = share;
+            a.LineNextMaker = a.LineNextShare = 0;
         }
 
         /// <summary>The day's turn: a changed line whose wait is over becomes the line. True if it changed.</summary>
@@ -121,6 +192,9 @@ namespace RealLifeOverhaul.Utilities
             a.LineNext = 0;
             a.LineNextDay = 0;
             a.LineOwn = (a.LineOwn & NextOwn) != 0 ? RunningOwn : 0;
+            a.LineMaker = a.LineNextMaker;
+            a.LineShare = a.LineNextShare;
+            a.LineNextMaker = a.LineNextShare = 0;
             return true;
         }
 
@@ -128,6 +202,7 @@ namespace RealLifeOverhaul.Utilities
         public static void Drop(Account a)
         {
             a.LineStep = a.LineDay = a.LineNext = a.LineNextDay = a.LineOwn = 0;
+            a.LineMaker = a.LineShare = a.LineNextMaker = a.LineNextShare = 0;
         }
 
         /// <summary>The speed the line gives on a day, Mbps; 0 with none or while it is being installed.</summary>
@@ -141,7 +216,7 @@ namespace RealLifeOverhaul.Utilities
         public static int LineCents(Account a, int day, int level)
         {
             int s = LiveAt(a, day);
-            return s > 0 ? MonthCents(s - 1, level, LiveOwn(a, day)) : 0;
+            return s > 0 ? MonthCents(s - 1, level, LiveOwn(a, day), LiveShare(a, day)) : 0;
         }
 
         /// <summary>A day of the line added to the month, as a plan's days are: nothing before it is live. Carriers hold a service level, so there is no outage credit.</summary>
@@ -152,7 +227,7 @@ namespace RealLifeOverhaul.Utilities
             {
                 return;
             }
-            int perDay = (int)(((long)MonthCents(s - 1, level, LiveOwn(a, day)) + Math.Max(1, monthDays) / 2) / Math.Max(1, monthDays));
+            int perDay = (int)(((long)MonthCents(s - 1, level, LiveOwn(a, day), LiveShare(a, day)) + Math.Max(1, monthDays) / 2) / Math.Max(1, monthDays));
             a.Accrued = (int)Math.Min((long)a.Accrued + perDay, int.MaxValue / 4);
         }
 

@@ -59,6 +59,10 @@ namespace RealLifeOverhaul.Sessions
                     {
                         continue;   // the manager holds it at its hour: nothing waits for the player
                     }
+                    if (!def.Reminds)
+                    {
+                        continue;   // the feature says where to go in its own words: the reminder, which names the Tech app's page, is not for it
+                    }
                     waiting++;
                     if (firstFirm == null)
                     {

@@ -24,7 +24,8 @@ namespace RealLifeOverhaul
                 EconomyBridges.GivenBack = GivenBack;
                 BizBooks.Warn = text => Logger?.Warn(text);   // a key booked at a business that BizBooks' table does not know
                 // a tech firm's takings are its products', contracts' and cloud's
-                EconomyBridges.Takings = type => type == Utilities.BroadbandCatalogue.TakingsKey || OwnBankCatalogue.IsTakings(type) || Tech.FirmsGame.IsTakings(type);
+                EconomyBridges.Takings = type => type == Utilities.BroadbandCatalogue.TakingsKey || type == Utilities.LineMarketCatalogue.LinesKey || type == Utilities.LineMarketCatalogue.InstallKey
+                    || OwnBankCatalogue.IsTakings(type) || Tech.FirmsGame.IsTakings(type);
                 EconomyBridges.CostRow = type => type == Utilities.BroadbandCatalogue.NetworkKey || type == Utilities.BroadbandCatalogue.InstallsKey
                     ? Utilities.BroadbandCatalogue.NetworkRow
                     : OwnBankCatalogue.CostRow(type) ?? Tech.FirmsGame.RowOf(type);

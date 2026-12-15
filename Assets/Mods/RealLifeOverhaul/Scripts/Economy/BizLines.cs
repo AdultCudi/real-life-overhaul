@@ -45,7 +45,8 @@ namespace RealLifeOverhaul.Economy
         {
             P + "tech_takings", P + "tech_cloud_takings", P + "tech_related_takings", P + "tech_bakeoff", P + "broadband_takings", P + "ownbank_takings",
             P + "study_academy", P + "bld_contract", P + "estate_agency_fee", P + "estate_agency_letting",
-            P + "ownbank_cards", P + "ownbank_desk"   // a bank's cards and its trading desk
+            P + "ownbank_cards", P + "ownbank_desk",   // a bank's cards and its trading desk
+            P + "broadband_lines", P + "broadband_lines_install"   // the lines the broadband company sells the cloud firms, and their installations
         };
 
         /// <summary>Running costs.</summary>
