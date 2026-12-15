@@ -29,6 +29,10 @@ namespace RealLifeOverhaul.Economy.Holding
             {
                 why = "reallife_hold_note_signed_already";
             }
+            else if (!HoldingGame.DesksOn)
+            {
+                why = "reallife_hold_why_desks";   // the paper is signed at the HQ's desk, which is there only while desk sessions run
+            }
             else if (!u.Session)
             {
                 why = "reallife_hold_why_session";
@@ -61,6 +65,12 @@ namespace RealLifeOverhaul.Economy.Holding
                 HoldingGame.Tell(NotificationType.Warning, why, null);
                 return false;
             }
+            if (!HoldingGame.DesksOn)
+            {
+                why = "reallife_hold_why_desks";
+                HoldingGame.Tell(NotificationType.Warning, why, null);
+                return false;
+            }
             ReadGame(Save.Day);
             HoldingHq hq = BestHq();
             if (hq == null)
@@ -87,7 +97,7 @@ namespace RealLifeOverhaul.Economy.Holding
             {
                 return false;
             }
-            string why = HoldingGame.InSession ? "reallife_hold_why_session" : _file.Strained ? "reallife_hold_why_strained" : null;
+            string why = HoldingGame.InSession ? "reallife_hold_why_session" : !HoldingGame.DesksOn ? "reallife_hold_why_desks" : _file.Strained ? "reallife_hold_why_strained" : null;
             if (why != null)
             {
                 HoldingGame.Tell(NotificationType.Warning, why, null);
@@ -158,6 +168,10 @@ namespace RealLifeOverhaul.Economy.Holding
             bool seat = f.Draft.Kind == DraftKind.Incorporate || f.Draft.Kind == DraftKind.Reseat;
             bool there = priceNow >= 0 && (!seat || BestHq() != null);
             Refuse r = HoldingRules.CanSign(f, Math.Max(0, priceNow), HoldingGame.Cash, unlock, there, Save.Day, HoldingGame.InSession);
+            if (r == Refuse.None && !HoldingGame.DesksOn)
+            {
+                return Refuse.NoDesks;   // the paper is signed at a desk, which is there only while desk sessions run
+            }
             if (r == Refuse.None && (f.Draft.Kind == DraftKind.Merge || f.Draft.Kind == DraftKind.Demerge) && !DealAllowed(f.Draft))
             {
                 return Refuse.Ineligible;   // a rest, the pool or the size of the company has changed since the paper was drafted
@@ -230,6 +244,8 @@ namespace RealLifeOverhaul.Economy.Holding
                     return "reallife_hold_desk_sign_why_takeover";
                 case Refuse.Firm:
                     return "reallife_hold_desk_sign_why_firm";
+                case Refuse.NoDesks:
+                    return "reallife_hold_why_desks";
                 default:
                     return "reallife_hold_desk_sign_why_none";
             }

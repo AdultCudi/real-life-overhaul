@@ -639,7 +639,7 @@ internal static partial class Program
         string settings = ModSource(@"Core\Settings.cs"), tree = ModSource(@"Meta\OptionsTree.cs"), owners = ModSource(@"Core\FeatureOwners.cs"), mod = ModSource(@"Core\RealLifeOverhaulMod.cs");
         Check(Regex.IsMatch(settings, @"EconomyHolding\s*=\s*true") && settings.Contains("EconomyHoldingId = \"economy_holding\"") && settings.Contains("EconomyHolding = Bool(modId, EconomyHoldingId, EconomyHolding)"),
             "holding source: the option is on by default and is read from the options");
-        Check(tree.Contains("S(\"holding\").For(\"economy_holding\").Need(\"economy\").Opts(\"economy_holding\")") && owners.Contains("HoldingDirector") && mod.Contains("HoldingDirector.Attach"), "holding source: the option has its row, its owner and its director in the mod");
+        Check(tree.Contains("S(\"holding\").For(\"economy_holding\").Need(\"economy\").Opt(\"economy_holding\", \"living_population\", \"living_desks\")") && owners.Contains("HoldingDirector") && mod.Contains("HoldingDirector.Attach"), "holding source: the option has its row, its owner and its director in the mod");
         string wiring = ModSource(@"Wiring\Wiring.cs");
         Check(wiring.Contains("HoldingLinks.Connect") && wiring.Contains("HoldingLinks.Disconnect"), "holding source: the bridges are connected and let go in the wiring");
         string moves = ModSource(@"Core\BusinessMoves.cs");

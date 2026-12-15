@@ -76,7 +76,7 @@ namespace RealLifeOverhaul.Careers
         /// <summary>A label of final words in one of the game's colours.</summary>
         public static LabelInfo Label(string text, int colour)
         {
-            return new LabelInfo(text ?? string.Empty, Colour(colour), false);
+            return new LabelInfo(RealNamesBook.Text(text ?? string.Empty), Colour(colour), false);   // the names a player's names file gives, told here for every desk and session title
         }
 
         private static Color32 Colour(int which)

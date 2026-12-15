@@ -242,7 +242,7 @@ namespace RealLifeOverhaul.Meta
                 S("dynasty").For("dynasty").Opts("dynasty").Also("will heir inherit inheritance estate tax retire retirement legacy death old age family line"),
                 S("giving").For("giving").Opts("giving").Also("donate donation charity gift lend loan help money food bank training tax deduction"),
                 S("wealth").For("wealth").Opts("wealth").Also("gift gifts flowers present lavish ridiculous spoil buy affection hospital waiting room queue skip fast lane greedy hint"),
-                S("wealthgive").For("wealth_giveaway").Need("wealth", "social_media").Opts("wealth_giveaway")
+                S("wealthgive").For("wealth_giveaway").Need("wealth", "social_media").Opt("wealth_giveaway", "living_population", "living_flare")
                     .Also("giveaway give away prize prizes winners draw followers like share flare post cash rival tycoon"),
                 S("insurance").For("insurance").Opts("insurance").Also("insure cover policy premium claim excess tier car home health business third party comprehensive no claims"),
                 S("health").For("health").Opts("health").Also("ill illness injury doctor gp hospital insurance plan premium sick leave sick pay flu medical debt"),
@@ -383,8 +383,6 @@ namespace RealLifeOverhaul.Meta
                     .Opt("nav_other_route", "nav_gps").Also("map route satnav directions destination names building buildings blocks tilt flat perspective"),
                 S("citymap").Guide("navigation").Opts("map_places_shown", "special_names")
                     .Also("map city places filters route satnav directions destination names search building buildings blocks tilt flat perspective"),
-                S("realnames").For("real_names").Main("real_names").Buttons("reallife_real_names_file", "reallife_real_names_reload")
-                    .Also("company companies names real world brands stock market tickers tech firms file text swap rename"),
                 S("districtview").For("districtview").Opts("district_view")
                     .Also("district districts neighbourhood neighbourhoods neighborhood map layer layers stats statistics wealth rent prices footfall crime standing coverage "
                         + "internet competition council"),
@@ -457,6 +455,8 @@ namespace RealLifeOverhaul.Meta
                     .Also("split reverse consolidation index fund tracker etf units block trade stake rival holding bank lab studio listing float ipo"),
                 S("buildersmarket").For("markets_builders").Opt("markets_builders", "ventures_market")
                     .Also("builder builders construction contractor tender shares stock cement steel bricks timber hedge hedging materials project exposure"),
+                S("realnames").For("real_names").Main("real_names").Buttons("reallife_real_names_file", "reallife_real_names_reload")
+                    .Also("company companies names real world brands stock market tickers tech firms file text swap rename"),
                 S("exchange").For("exchange_house").Opts("exchange_house")
                     .Also("exchange house stock exchange bank charter listing prospectus advisers audit bankers desk register financial building lower manhattan")),
 
@@ -513,7 +513,8 @@ namespace RealLifeOverhaul.Meta
                 S("endscale").For("economy_endscale").Opts("economy_endscale")
                     .Also("end game late scale billions hyperscaler cloud data centre racks broadband network fibre bank maintenance upkeep crews staff payback"),
                 S("brands").For("economy_brands").Need("economy").Opts("economy_brands").Also("chain franchise"),
-                S("holding").For("economy_holding").Need("economy").Opts("economy_holding").Also("group merger acquisition pool subsidiary subsidiaries head office board incorporate"),
+                S("holding").For("economy_holding").Need("economy").Opt("economy_holding", "living_population", "living_desks")
+                    .Also("group merger acquisition pool subsidiary subsidiaries head office board incorporate"),
                 S("rivals").For("rivals").Main("rivals").Opts("rivals_strength", "rivals_first", "rivals_holdings", "rivals_board")
                     .Also("rival rivals tycoon tycoons competitor competitors rich list richest takeover outbid poach lobby lawsuit sue press end game late game buildings property ranking fortune"),
                 S("online").For("economy_online").Need("economy").Opts("economy_online").Opt("economy_online_wait_notes", "economy_online").Also("web shop orders delivery internet"),

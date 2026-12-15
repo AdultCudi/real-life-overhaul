@@ -65,20 +65,20 @@ namespace RealLifeOverhaul.GameUi
             if (!Same(first, _firstWords))
             {
                 _firstWords = first;
-                _first = first != null ? new LabelInfo(first, White(), false) : null;
+                _first = first != null ? new LabelInfo(RealNamesBook.Text(first), White(), false) : null;
                 _linesChanged = true;
             }
             if (!Same(left, _leftWords))
             {
                 _leftWords = left;
-                _left = left != null ? new LabelInfo(left, White(), false) : null;
+                _left = left != null ? new LabelInfo(RealNamesBook.Text(left), White(), false) : null;
                 _linesChanged = true;
             }
             if (!Same(right, _rightWords) || rightColour.r != _rightColour.r || rightColour.g != _rightColour.g || rightColour.b != _rightColour.b || rightColour.a != _rightColour.a)
             {
                 _rightWords = right;
                 _rightColour = rightColour;
-                _right = right != null ? new LabelInfo(right, rightColour, false) : null;
+                _right = right != null ? new LabelInfo(RealNamesBook.Text(right), rightColour, false) : null;
                 _linesChanged = true;
             }
         }

@@ -374,7 +374,7 @@ internal static partial class Program
         string settings = ModSource(@"Core\Settings.cs"), mod = ModSource(@"Core\RealLifeOverhaulMod.cs"), tree = ModSource(@"Meta\OptionsTree.cs");
         Check(settings.Contains("WealthGiveawayId = \"wealth_giveaway\"") && settings.Contains("WealthGiveaway = Bool(modId, WealthGiveawayId, WealthGiveaway)") && settings.Contains("public static bool WealthGiveaway = true;")
               && mod.Contains("Flare.FlareGiveOptions.AddFlareGive(o)") && ModSource(@"Meta\FeatureList.cs").Contains("Flare.FlareGiveGuide.Register();") && ModSource(@"Meta\FeatureCities.cs").Contains("new Line(\"wealth_giveaway\"")
-              && tree.Contains("S(\"wealthgive\").For(\"wealth_giveaway\").Need(\"wealth\", \"social_media\").Opts(\"wealth_giveaway\")"),
+              && tree.Contains("S(\"wealthgive\").For(\"wealth_giveaway\").Need(\"wealth\", \"social_media\").Opt(\"wealth_giveaway\", \"living_population\", \"living_flare\")"),
             "giveaway sources: the option is on by default, needs wealth and Flare, and has its owner, its entry in the feature list, its city line and its row on the options page");
         string kit = ModSource(@"Ui\Flare\FlareScreen.Compose.cs"), sheet = ModSource(@"Ui\Flare\FlareScreen.Sheet.cs"), old = ModSource(@"Social\Flare\FlareApp.Compose.cs"), face = ModSource(@"Ui\Flare\FlareFace.Sheet.cs");
         var groups = new List<int>();

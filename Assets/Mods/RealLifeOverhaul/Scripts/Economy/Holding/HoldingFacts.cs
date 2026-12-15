@@ -100,6 +100,7 @@ namespace RealLifeOverhaul.Economy.Holding
         public bool Ready;
         public string OffKey = string.Empty;    // why it is not running: a text key
         public bool InSession;
+        public bool NoDesks;                    // desk sessions are off: no paper can be signed, no board sat
         public int Day, Level;
 
         // The requirements, read live.

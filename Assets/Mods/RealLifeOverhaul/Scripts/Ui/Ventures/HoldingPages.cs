@@ -156,6 +156,10 @@ namespace RealLifeOverhaul.Ui
             {
                 right.Add(VentBlock.Note(T(w, "reallife_hold_why_session"), UiRole.Warn));
             }
+            else if (f.NoDesks)
+            {
+                right.Add(VentBlock.Note(T(w, "reallife_hold_why_desks"), UiRole.Warn));
+            }
             right.Add(VentBlock.Section(T(w, "reallife_hold_sec_how")));
             var actions = new List<UiActionModel>(3);
             if (f.Founding)

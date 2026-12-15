@@ -72,6 +72,7 @@ namespace RealLifeOverhaul.Economy.Holding
             f.Day = day;
             f.Level = HoldingGame.Level;
             f.InSession = HoldingGame.InSession;
+            f.NoDesks = !HoldingGame.DesksOn;
             f.Unlock = UnlockNow(out f.ShopsNow, out f.TakingsNow, out HoldingHq best);
             f.HasHq = best != null;
             f.Workstations = best != null ? best.Workstations : 0;
@@ -87,7 +88,7 @@ namespace RealLifeOverhaul.Economy.Holding
             f.HqPlace = g != null ? g.HqPlace : string.Empty;
             f.HqName = g != null && g.Signed ? HqNameOf(g.HqPlace) : string.Empty;
             f.UnseatLeft = HoldingRules.UnseatLeft(g, day);
-            f.CanDraft = f.Founding && f.Unlock.All && (g == null || !g.Draft.Any);
+            f.CanDraft = f.Founding && f.Unlock.All && !f.NoDesks && (g == null || !g.Draft.Any);
             f.Companies = f.Subs = f.Held = 0;
             f.Pool30 = 0;
             f.Covered = f.Strained = false;
@@ -213,7 +214,7 @@ namespace RealLifeOverhaul.Economy.Holding
             {
                 return;
             }
-            if (f.Draft.Any)
+            if (f.Draft.Any && HoldingGame.DesksOn)
             {
                 _alerts.Add(new HoldingAlert
                 {
@@ -226,7 +227,7 @@ namespace RealLifeOverhaul.Economy.Holding
             {
                 return;
             }
-            if (HoldingRules.BoardDue(f, day))
+            if (HoldingRules.BoardDue(f, day) && HoldingGame.DesksOn)
             {
                 _alerts.Add(new HoldingAlert
                 {
@@ -280,8 +281,9 @@ namespace RealLifeOverhaul.Economy.Holding
             {
                 return;
             }
-            n[0] = _file.Draft.Any ? 1 : 0;
-            n[1] = HoldingRules.BoardDue(_file, Save.Day) ? 1 : 0;
+            bool desks = HoldingGame.DesksOn;   // with desk sessions off nothing can be signed or sat
+            n[0] = _file.Draft.Any && desks ? 1 : 0;
+            n[1] = desks && HoldingRules.BoardDue(_file, Save.Day) ? 1 : 0;
             n[2] = _file.State == GroupState.Unseated ? 1 : 0;
         }
 

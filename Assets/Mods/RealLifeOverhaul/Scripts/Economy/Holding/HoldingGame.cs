@@ -76,6 +76,9 @@ namespace RealLifeOverhaul.Economy.Holding
 
         public static bool InSession => GoingPublic.InSession;
 
+        /// <summary>True while desk sessions run (Living population and Desk sessions on): every paper of the group is signed, and the board sat, in one.</summary>
+        public static bool DesksOn => RealLifeOverhaul.Sessions.SessionDirector.On;
+
         /// <summary>Owner deduction labels whose mixed costs have no single portable recurrence rule.</summary>
         internal static string[] CompanionUnclassifiedTaxLabels() => new[] { DeductibleKey.GetLocalization() };
 
