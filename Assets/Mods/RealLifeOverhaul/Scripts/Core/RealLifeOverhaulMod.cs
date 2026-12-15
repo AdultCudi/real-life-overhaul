@@ -606,6 +606,8 @@ namespace RealLifeOverhaul
                     v => Settings.LeisureChess = v)
                 .AddToggle(Settings.LeisureFishingId, "reallife_leisure_opt_fishing", Settings.LeisureFishing,
                     v => Settings.LeisureFishing = v)
+                .AddToggle(Settings.LeisureHoopsId, "reallife_leisure_opt_hoops", Settings.LeisureHoops,
+                    v => Settings.LeisureHoops = v)
                 .AddToggle(Settings.LeisureNightOutId, "reallife_leisure_opt_night_out", Settings.LeisureNightOut,
                     v => Settings.LeisureNightOut = v)
                 .AddToggle(Settings.LeisureSightsId, "reallife_leisure_opt_sights", Settings.LeisureSights,
@@ -635,6 +637,7 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_leisure_test_chess", () => Leisure.LeisureDirector.Instance?.TestStart(Leisure.LeisureKind.Chess))
                 .AddButton("reallife_leisure_test_fishing", () => Leisure.LeisureDirector.Instance?.TestStart(Leisure.LeisureKind.Fishing))
                 .AddButton("reallife_leisure_test_fishing_near", () => Leisure.LeisureDirector.Instance?.TestFishNearest())
+                .AddButton("reallife_leisure_test_hoops", () => Leisure.LeisureDirector.Instance?.TestHoops())
                 .AddButton("reallife_leisure_test_dance", () => Leisure.LeisureDirector.Instance?.TestStart(Leisure.LeisureKind.Dance))
                 .AddButton("reallife_leisure_test_drinks", () => Leisure.LeisureDirector.Instance?.TestStart(Leisure.LeisureKind.Drinks))
                 .AddButton("reallife_leisure_test_sights", () => Leisure.LeisureDirector.Instance?.TestStart(Leisure.LeisureKind.Sightseeing))

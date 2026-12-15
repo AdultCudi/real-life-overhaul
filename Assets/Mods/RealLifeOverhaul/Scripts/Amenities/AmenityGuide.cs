@@ -22,12 +22,18 @@ namespace RealLifeOverhaul.Amenities
                 .Row(new ToggleOption(Settings.UptownAmenitiesId, "reallife_uptown_amenities_enabled", true, on => Settings.UptownAmenities = on))
                 .Owns(Settings.UptownAmenitiesId)
                 .NeedsReload(Settings.UptownAmenitiesId)
+                .Fact("amn_weekday", () => AmenityCrowds.WeekdayFrom.ToString("00", Inv) + ":00")
+                .Fact("amn_weekend", () => AmenityCrowds.WeekendFrom.ToString("00", Inv) + ":00")
+                .Fact("amn_until", () => AmenityCrowds.Until.ToString("00", Inv) + ":00")
+                .Fact("amn_zones", () => AmenityCrowds.ZonesMost.ToString(Inv))
+                .Fact("amn_near", () => AmenityCrowds.Near.ToString("F0", Inv))
                 .Fact("amn_squares", () => AmenityRules.CountOf(AmenityKind.Square).ToString(Inv))
                 .Fact("amn_runs", () => (AmenityRules.CountOf(AmenityKind.Pocket) + AmenityRules.CountOf(AmenityKind.Court) + AmenityRules.CountOf(AmenityKind.Playground)).ToString(Inv))
                 .Fact("amn_pockets", () => AmenityRules.CountOf(AmenityKind.Pocket).ToString(Inv))
                 .Fact("amn_courts", () => AmenityRules.CountOf(AmenityKind.Court).ToString(Inv))
                 .Fact("amn_playgrounds", () => AmenityRules.CountOf(AmenityKind.Playground).ToString(Inv))
                 .Check("reallife_uptown_amenities_test_check", AmenityDirector.TestAmenities, "Uptown check (amenities)")
+                .Check("reallife_uptown_amenities_crowd_check", AmenityDirector.TestCrowds, "Uptown check (amenities crowds)", RunPlace.UptownLot, RunPhase.BeforeLoad, 20f)
                 .Check("reallife_uptown_amenities_cost_check", AmenityDirector.TestCost, "Uptown check (amenities frame cost)", RunPlace.UptownLot, RunPhase.BeforeLoad, 30f);
         }
     }

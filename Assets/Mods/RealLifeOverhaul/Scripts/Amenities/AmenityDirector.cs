@@ -66,6 +66,7 @@ namespace RealLifeOverhaul.Amenities
 
         private void OnDestroy()
         {
+            DropCrowds();
             if (Instance == this)
             {
                 Instance = null;
@@ -90,6 +91,7 @@ namespace RealLifeOverhaul.Amenities
             try
             {
                 Look(false);
+                Crowds();
                 enabled = AmenityGame.Standing > 0;   // every piece gone: nothing is left to do, not even a time comparison a frame
             }
             catch (Exception e)

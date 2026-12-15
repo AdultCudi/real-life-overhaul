@@ -1173,6 +1173,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--hoops")
+        {
+            HoopsChecks();   // (Shoot hoops and the people at the amenities alone, while working on them: HoopsChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--morning")
         {
             Morning();   // (the morning's redraws and costs alone: MorningChecks.cs)
@@ -2522,6 +2528,7 @@ internal static partial class Program
         LandmarksChecks();    // Uptown's landmarks: their sites, a span of lots, the timetable, the lift, the season, the stadium, the line, the sources, the texts (LandmarksChecks.cs)
         HeightChecks();       // Uptown's and Cedar Heights' height zones: each block's tier, the construction game's limits, the look pick under the caps, the sources, the texts (HeightChecks.cs)
         AmenityChecks();      // the parks and courts on Uptown's empty land: the plots, the fit, the walking ground, giving way, the sources, the texts (AmenityChecks.cs)
+        HoopsChecks();        // Shoot hoops at every court and the people at the amenities: the rules, the courts' hoops, the hours and squares, the sources, the texts (HoopsChecks.cs)
         SchoolChecks();       // Birchwood School and the city's schools: the campus on its block, the market, the owner's rule for NPCs, the days, the lift, the line, the sources, the texts (SchoolChecks.cs)
         TestRunChecks();   // the city expansion's test run: its order, its registry and every check in it, the lines it reads, the lots it gives, its carry-over, the summary, the texts (TestRunChecks.cs)
         CivicBuild();   // the city around the construction company: the building code, the one council's zoning, rigged tenders, unpaid bills, the building of the year, the lines, the sources, the texts (CivicBuildChecks.cs)

@@ -2,7 +2,7 @@
 
 ## In a sentence
 
-The district's empty ground is no longer bare: while a landmark waits, its block is a green square with paths, a plaza, benches, lamps and a lawn of trees, and each of the thirteen open runs of land for sale is a pocket park, a basketball court or a playground, all copied from the game's own pieces, and every piece gives way to the land under it the moment somebody has that land.
+The district's empty ground is no longer bare: while a landmark waits, its block is a green square with paths, a plaza, benches, lamps and a lawn of trees, and each of the thirteen open runs of land for sale is a pocket park, a basketball court or a playground, all copied from the game's own pieces, and every piece gives way to the land under it the moment somebody has that land. In the evening and at weekends the game's own pedestrians stand and talk at the courts, benches and plazas near the player, and the player can shoot hoops at any court's hoop.
 
 ## Where the code is
 
@@ -11,10 +11,12 @@ The district's empty ground is no longer bare: while a landmark waits, its block
 ```
 AmenityRules         game-free: the three squares and thirteen runs, each plot's pieces (kind, middle, turn, footprint, the lots under it),
                      the one rule of giving way (Gone), the plot's lots, a number mixed from the plot standing in for chance
+AmenityCrowds        game-free: the twelve squares of people (courts, seats, plazas), the hours, the nearest four chosen
 AmenityBridges       what it asks of the rest of the mod (is a lot somebody's, can that be read yet); filled by Wiring.AmenityLinks
 AmenityGame          the one file that touches the game's scene: finds the game's pieces (GamePieces), copies them, lays the paving, takes a piece away
 AmenityDirector      the second's look: pieces over land somebody has go; the first look behind the loading screen; the registration with Uptown's ground
   .Tests             the test entry, one "Uptown check (amenities)" line
+  .Crowds            the once-a-second choice of squares with people, their zones, the test; and the standing hoops for Shoot hoops
   .Cost              the frame cost test: the frame with the pieces and with them put out of the picture
 AmenityText          the test notices' locale keys
 AmenityGuide         the feature list's entry: the option, its reload, the Guide's figures, the test
@@ -44,7 +46,21 @@ One space of a run bought takes the pieces over that space and leaves the rest o
 - Plots in the game's own districts: the mod has no list of their empty plots, and a game update moves them.
 - Land the player or a rival holds, or a developer: never dressed, and a piece over it goes.
 - The tennis court of the game: whether a copy plays is known only in a game run.
-- People at the courts and benches (the game's pedestrians standing there) and "Shoot hoops": stage 3 of this job. The pedestrians' walking ground covers pavements, the parks' paths and the campus only, and putting it over land that is later claimed would let people walk into buildings, so the crowds are stage 3's to place with their own rule.
+- Pedestrians walking on the amenities: the pedestrians' walking ground covers pavements, the parks' paths and the campus only, and putting it over land that is later claimed would let people walk into buildings. The people at the amenities stand in squares instead (below).
+- People on the playgrounds, and sitting on the benches: the game's stationary pedestrians stand, and no children are among them.
+
+## People at the amenities
+
+In the evening on a school day (from 16:00) and from the morning at the weekend (from 9:00), until 21:00, the game's own pedestrians stand and talk at twelve places: the four courts (between the hoops, clear of them and the fence), the five pocket parks' seats (between the two benches) and the three landmark squares' plazas (round the statue, the fountain or the maple). They are the game's own stationary pedestrians of a `StationaryAiSpawner` zone, a copy of the nearest of the game's zones made by `PeopleGame.Zone` as the landmarks' and Birchwood's crowds are, so they stand in the square whether or not the walking ground reaches it (stationary people are put on the ground inside the zone's bounds, not walked there) and show when the square is in view.
+
+- `AmenityCrowds` (game-free): the squares from the plots, each the pieces that make it a court, a seat or a plaza; the hours (`Open(day, hour)`, day 1 a Monday); the choice (`Choose`): nothing when closed, only squares whose every piece stands, only within 220 m of the player, the nearest four. A square is gone the moment one of its pieces gives way, so a court with one half bought has no people.
+- `AmenityDirector.Crowds.cs`: once a second, one number compared with the last (the chosen squares as a mask); the zones are made or taken away only when it changes, never per frame. Indoors the people stay as they are. All are taken away when the city goes and with the option off (nothing is laid then).
+- Test (Options > Tests): **Uptown: people at the parks and courts** holds the hours open for a minute and a half and gives the squares near the player their people at once, one `Uptown check (amenities crowds)` line; refused with its reason where no square stands within 220 m.
+- Birchwood's court has its own squares from the school day's moments (`SchoolGrounds.Crowds`, the campus branch adds the match's). Going Public: local scenery from fixed data, nothing sent, nobody else's land touched.
+
+## Shoot hoops at the courts
+
+Every court of the city has a hoop a player can shoot at: the four on Uptown's open runs and Birchwood's. Standing still in front of a hoop within 7.5 m, the player is offered ten free throws (the Leisure activity, [Leisure](leisure.md#shoot-hoops)). The amenities give the hoops: `AmenityDirector.StandingHoops` answers with the rim of each standing hoop (read from the game's hoop prefab, 1.30 m up and 0.54 m out along the way it faces) and the flat way it faces, and a court given way to land that is bought has none, so a game is never offered at a hoop that is gone. `Wiring/Wiring.CourtLinks.cs` joins them with Birchwood's hoops for Leisure.
 
 ## Option, saves, Going Public
 
@@ -58,6 +74,7 @@ One space of a run bought takes the pieces over that space and leaves the rest o
 - **Test** (Options > Tests): **Uptown: frame cost of its parks and courts** (a check of the test run, at an open lot of the first block): the frame measured for 4 s with the pieces standing and 4 s with the one holder put out of the picture, within 120 m of a plot, against +0.5 ms; one `Uptown check (amenities frame cost): ... PASS` line. The pieces are shown again however it ends.
 - The load's line says `Uptown: the parks and courts on the empty land: 16 of 16 plots laid (604 of 604 pieces ...) in N ms`, and with Developer diagnostics on a look that puts pieces away writes `Amenities check (giving way): ...`.
 - "What is this ground?" adds how many pieces of a park, court or playground stand on the lot to Player.log's line.
+- **Test** (Options > Tests): **Uptown: people at the parks and courts**, as above. EconomyCheck `--hoops` (`HoopsChecks.cs`) holds the hours, the squares and the choice, with the hoops' facing and the free-throw spots of every court.
 - Offline, EconomyCheck `--amenities` (`AmenityChecks.cs`, also in the whole suite): the plots and their kinds, the pieces inside their ground and off each other, no tree on a path, the lots under every piece, the walking ground flooded from the street's edge to every bench, plaza, court and frame, the gate, giving way (none, all, one space, never another plot, the whole square at the works), the same twice, the frame cost's bound and the nearest plot, the sources and the texts.
 
 ## Not verified without the game

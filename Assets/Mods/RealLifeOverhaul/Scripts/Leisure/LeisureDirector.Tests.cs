@@ -153,6 +153,92 @@ namespace RealLifeOverhaul.Leisure
             }
         }
 
+        /// <summary>Shoot hoops without the walk: the player is put at the free-throw spot of the nearest standing hoop, facing it.</summary>
+        public void TestHoops()
+        {
+            const string test = "Shoot hoops at the nearest court";
+            try
+            {
+                PlayerController player = PlayerHelper.PlayerController;
+                if (!ModState.Loaded || !LeisureState.Loaded || player == null)
+                {
+                    TestRefusals.Tell(Logger, test, TestRefusal.NotLoaded);
+                    return;
+                }
+                if (_broken || !Enabled(LeisureKind.Hoops))
+                {
+                    TestRefusals.Tell(Logger, test, TestRefusal.FeatureOff);
+                    return;
+                }
+                if (_activity != null)
+                {
+                    TestRefusals.Tell(Logger, test, TestRefusal.SceneActive);
+                    return;
+                }
+                if (BuildingManager.IsInsideBuilding)
+                {
+                    TestRefusals.Tell(Logger, test, TestRefusal.Indoors);
+                    return;
+                }
+                if (PlayerHelper.IsUsingVehicle)
+                {
+                    TestRefusals.Tell(Logger, test, TestRefusal.InVehicle);
+                    return;
+                }
+                if (!Free(LeisureKind.Hoops, out string busy))
+                {
+                    TestRefusals.TellKey(Logger, test, busy);
+                    return;
+                }
+                Vector3 position = player.transform.position;
+                if (!Hoops.Nearest(position, _hoops, out _, out _))
+                {
+                    if (LeisureBridges.Hoops(position, 100000f, _hoops) == 0)
+                    {
+                        TestRefusals.Tell(Logger, test, TestRefusal.NothingFits, 0, "no basketball hoop stands in the city (the courts are laid with Uptown's parks, the campus's with its pieces)");
+                        return;
+                    }
+                    CourtHoop nearest = _hoops[0];
+                    for (int i = 1; i < _hoops.Count; i++)
+                    {
+                        if (CitySpots.Flat(_hoops[i].Rim - position) < CitySpots.Flat(nearest.Rim - position))
+                        {
+                            nearest = _hoops[i];
+                        }
+                    }
+                    UnityEngine.AI.NavMeshAgent feet = player.Character != null ? player.Character.navmeshAgent : null;
+                    Vector3 stand = nearest.Rim + nearest.Facing * HoopsRules.TestStand;
+                    stand.y = position.y;
+                    if (feet == null || !feet.isOnNavMesh)
+                    {
+                        TestRefusals.Tell(Logger, test, TestRefusal.NoPavement);
+                        return;
+                    }
+                    if (!UnityEngine.AI.NavMesh.SamplePosition(stand, out UnityEngine.AI.NavMeshHit onMesh, 2f, UnityEngine.AI.NavMesh.AllAreas))
+                    {
+                        TestRefusals.Tell(Logger, test, TestRefusal.NoRoom, 0, "no walkable ground within 2 m of the free-throw spot at " + stand.ToString("F0"));
+                        return;
+                    }
+                    player.ResetNavigation();
+                    if (!feet.Warp(onMesh.position))
+                    {
+                        TestRefusals.Tell(Logger, test, TestRefusal.NoRoom, 0, "the player could not be put at " + onMesh.position.ToString("F0"));
+                        return;
+                    }
+                    player.transform.rotation = Quaternion.LookRotation(-nearest.Facing);
+                    Logger?.Info("Leisure test: the player is put at the free-throw spot of the nearest hoop, at " + onMesh.position.ToString("F0") + ", facing it.");
+                }
+                if (!StartActivity(LeisureKind.Hoops, null, true, out string refusal))
+                {
+                    TestRefusals.TellKey(Logger, test, refusal);
+                }
+            }
+            catch (Exception e)
+            {
+                Logger?.Error(e);
+            }
+        }
+
         public void TestNight()
         {
             if (PlayerHelper.PlayerController == null || TestRefusals.Street() != TestRefusal.None)
@@ -175,6 +261,8 @@ namespace RealLifeOverhaul.Leisure
             string body = JobText.T("reallife_leisure_records_chess", "best", LeisureState.BestOf("chess").ToString(), "plays", LeisureState.PlaysOf("chess").ToString())
                           + "\n" + JobText.T("reallife_leisure_records_fishing", "best", fishing, "kinds", LeisureState.FishKinds.ToString())
                           + "\n" + JobText.T("reallife_leisure_records_dance", "best", LeisureState.BestOf("dance").ToString(), "plays", LeisureState.PlaysOf("dance").ToString())
+                          + "\n" + JobText.T("reallife_leisure_records_hoops", "best", LeisureState.BestOf("hoops").ToString(), "most", HoopsRules.MostPoints.ToString(),
+                              "plays", LeisureState.PlaysOf("hoops").ToString())
                           + "\n" + JobText.T("reallife_leisure_records_sights", "seen", LeisureState.SeenCount.ToString(), "all", LeisureVenues.Landmarks.Count.ToString())
                           + "\n" + JobText.T("reallife_leisure_records_films", "films", LeisureState.PlaysOf("cinema").ToString(), "clothes", LeisureState.OwnedCount.ToString())
                           + "\n" + JobText.T("reallife_leisure_records_spent", "amount", JobText.Money(LeisureState.Spent));

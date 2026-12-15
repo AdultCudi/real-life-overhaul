@@ -43,6 +43,7 @@ namespace RealLifeOverhaul.Amenities
 
         private static GameObject _holder;   // the one holder of every piece, under the art's
         private static readonly List<Stood> All = new List<Stood>(AmenityRules.PiecesMost);
+        private static readonly Dictionary<AmenityPiece, Stood> Of = new Dictionary<AmenityPiece, Stood>(AmenityRules.PiecesMost);   // a plot's piece to what stands for it
         private static readonly List<PlanBox> Rect = new List<PlanBox>(1);
         private static readonly int[] LaidByKind = new int[13];
         private static readonly int[] PlannedByKind = new int[13];
@@ -129,6 +130,7 @@ namespace RealLifeOverhaul.Amenities
                         continue;
                     }
                     All.Add(stood);
+                    Of[piece] = stood;
                     LaidByKind[(int)piece.Kind]++;
                     Laid++;
                 }
@@ -157,6 +159,7 @@ namespace RealLifeOverhaul.Amenities
                 }
             }
             All.Clear();
+            Of.Clear();
             _holder = null;
             Left.Clear();
             Array.Clear(LaidByKind, 0, LaidByKind.Length);
@@ -278,6 +281,40 @@ namespace RealLifeOverhaul.Amenities
             }
             Removed += gone;
             return gone;
+        }
+
+        /// <summary>True while the piece stands: laid at this load and not given way since.</summary>
+        public static bool Stands(AmenityPiece piece) => Of.TryGetValue(piece, out Stood s) && !s.Gone && s.Go != null;
+
+        // The rim of the game's hoop prefab in its own frame (y up, z the way it faces): the campus hangs its nets from the same point (Build 3682).
+        private const float RimUp = 1.30f, RimOut = 0.54f;
+
+        /// <summary>
+        /// The hoops standing now: the middle of each rim in the world and the unit way it faces on the flat, into two lists in step. The rim is read from
+        /// the standing prefab itself, so its height and place are the game's own whatever scale it is placed at. Returns how many.
+        /// </summary>
+        public static int Hoops(List<Vector3> rims, List<Vector3> facings)
+        {
+            int n = 0;
+            for (int i = 0; i < All.Count; i++)
+            {
+                Stood s = All[i];
+                if (s.Gone || s.Go == null || s.Piece.Kind != AmenityPieceKind.Hoop)
+                {
+                    continue;
+                }
+                Transform t = s.Go.transform;
+                Vector3 face = t.forward;
+                face.y = 0f;
+                if (face.sqrMagnitude < 0.0001f)
+                {
+                    continue;
+                }
+                rims.Add(t.TransformPoint(0f, RimUp, RimOut));
+                facings.Add(face.normalized);
+                n++;
+            }
+            return n;
         }
 
         /// <summary>The pieces shown or put out of the picture all together (the frame cost test's two halves); false where nothing stands.</summary>

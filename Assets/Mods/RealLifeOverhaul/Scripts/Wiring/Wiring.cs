@@ -104,6 +104,7 @@ namespace RealLifeOverhaul
             Step("the landmarks", LandmarkLinks.Connect);   // after the construction game's: its piece of the paper goes on top of it
             Step("the amenities on empty land", AmenityLinks.Connect);   // after the construction game's and the landmarks': it only reads what they own
             Step("the schools", SchoolLinks.Connect);   // after the landmarks': its piece of the paper goes on top of theirs
+            Step("the courts' hoops for Shoot hoops", CourtLinks.Connect);   // after the amenities' and the schools': it only reads their hoops
             Step("giving", GivingLinks.Connect);   // after the schools' and the rivals': its piece of the paper goes on top of theirs
             Step("health", HealthLinks.Connect);   // after giving's, the careers', the economy's and Home's: it wraps their doors
             Step("the police career", PoliceLinks.Connect);   // after the careers', law's, health's and permadeath's: it wraps nothing
@@ -149,6 +150,7 @@ namespace RealLifeOverhaul
             Step("the dynasty", DynastyLinks.Disconnect);   // before giving's: what it wrapped of the paper and the debts goes back first
             Step("giving", GivingLinks.Disconnect);   // before the schools': what it wrapped of the paper goes back first
             Step("the schools", SchoolLinks.Disconnect);   // first: what it wrapped of the paper goes back before the landmarks'
+            Step("the courts' hoops for Shoot hoops", CourtLinks.Disconnect);
             Step("the amenities on empty land", AmenityLinks.Disconnect);
             Step("the landmarks", LandmarkLinks.Disconnect);   // first: what it wrapped of the paper goes back before the construction game's
             Step("the construction game", ConstructionLinks.Disconnect);   // first: what it wrapped of the paper and the accounts goes back before the others take theirs off

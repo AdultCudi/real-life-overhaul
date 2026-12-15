@@ -435,6 +435,7 @@ namespace RealLifeOverhaul.Leisure
                 case LeisureKind.Drinks: return Settings.LeisureNightOut;
                 case LeisureKind.Sightseeing: return Settings.LeisureSights;
                 case LeisureKind.Rack: return Settings.ClothesShops;
+                case LeisureKind.Hoops: return Settings.LeisureHoops;
                 default: return false;
             }
         }
@@ -472,6 +473,7 @@ namespace RealLifeOverhaul.Leisure
                 case LeisureKind.Dance: activity = new DanceFloor(); break;
                 case LeisureKind.Drinks: activity = new BarDrinks(); break;
                 case LeisureKind.Sightseeing: activity = new Sightseeing(); break;
+                case LeisureKind.Hoops: activity = new Hoops(); break;
                 default:
                     refusalKey = "reallife_test_refused_nothing_fits";
                     return false;
@@ -596,7 +598,7 @@ namespace RealLifeOverhaul.Leisure
             if (activity.Played)
             {
                 bool scored = activity.Kind == LeisureKind.Chess || activity.Kind == LeisureKind.Fishing || activity.Kind == LeisureKind.Dance
-                              || activity.Kind == LeisureKind.Sightseeing;
+                              || activity.Kind == LeisureKind.Sightseeing || activity.Kind == LeisureKind.Hoops;
                 int before = LeisureState.BestOf(id);
                 bool best = scored && LeisureState.Record(id, activity.Score);
                 if (activity.Mood != null)

@@ -346,6 +346,7 @@
         public const string LeisureId = "leisure";
         public const string LeisureChessId = "leisure_chess";
         public const string LeisureFishingId = "leisure_fishing";
+        public const string LeisureHoopsId = "leisure_hoops";
         public const string LeisureNightOutId = "leisure_night_out";
         public const string LeisureSightsId = "leisure_sights";
         public const string LeisureCinemaId = "leisure_cinema";
@@ -835,6 +836,7 @@
         public static bool Leisure = true;               // everything under Scripts/Leisure
         public static bool LeisureChess = true;          // a chess player sets up on the pavement by day; the player can sit down to a game
         public static bool LeisureFishing = true;        // a line in the water at the waterfront
+        public static bool LeisureHoops = true;          // ten free throws at the hoop of any court of the city
         public static bool LeisureNightOut = true;       // the dance floor and the bar of a nightclub; drink makes the car wander
         public static bool LeisureSights = true;         // landmarks to take in and tick off
         public static bool LeisureCinema = true;         // cinemas and theatres name what is on, and a show watched is remembered
@@ -1348,6 +1350,7 @@
             Leisure = Bool(modId, LeisureId, Leisure);
             LeisureChess = Bool(modId, LeisureChessId, LeisureChess);
             LeisureFishing = Bool(modId, LeisureFishingId, LeisureFishing);
+            LeisureHoops = Bool(modId, LeisureHoopsId, LeisureHoops);
             LeisureNightOut = Bool(modId, LeisureNightOutId, LeisureNightOut);
             LeisureSights = Bool(modId, LeisureSightsId, LeisureSights);
             LeisureCinema = Bool(modId, LeisureCinemaId, LeisureCinema);
