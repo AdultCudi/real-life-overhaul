@@ -345,6 +345,23 @@ namespace RealLifeOverhaul.Landmarks
             into.AnchorGround = new SiteRect(x0, z0, x1, z1);
         }
 
+        /// <summary>
+        /// The shop a side lot of the mall gets, of the designs that fit it, the best covering first: the first that stands on no more of the grid's spaces than the lot holds
+        /// (<paramref name="designSpaces"/>: each design's, 0 for one out of the grid); -1 for none. Its size need not be the plan's for the lot: the plan gives some of the side
+        /// lots to homes, sizes the game has no shop in, so a mall held to them never had its shops there.
+        /// </summary>
+        public static int ShopFor(int lotSpaces, IList<int> designSpaces)
+        {
+            for (int i = 0; designSpaces != null && i < designSpaces.Count; i++)
+            {
+                if (designSpaces[i] >= 1 && designSpaces[i] <= Math.Max(1, lotSpaces))
+                {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
         /// <summary>The works' plot on a site's ground: as wide and deep as the ground, at most <see cref="PlotMost"/> each way, its front on the avenue, in the middle of its width.</summary>
         public static PlotLand PlotOf(SiteRect ground, int yaw)
         {

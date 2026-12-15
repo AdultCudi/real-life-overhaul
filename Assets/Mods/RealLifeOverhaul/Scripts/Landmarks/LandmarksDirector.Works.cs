@@ -481,7 +481,10 @@ namespace RealLifeOverhaul.Landmarks
             f.InDistrict = anchored && shops;
         }
 
-        // One of the mall's shops on its own lot: the largest shop design of the city's that fits it and is of a size its class takes, to let.
+        private static readonly List<int> FitSpaces = new List<int>(DesignsAsked);
+        private static readonly HashSet<string> ShopsSaid = new HashSet<string>(StringComparer.Ordinal);   // each refusal of a shop is said once a session
+
+        // One of the mall's shops on its own lot, to let: the largest shop design of the city's that fits it and its spaces, of any size, as the ground was kept clear for it.
         private static bool Shop(string lotId)
         {
             Lot lot = UptownLots.Get(lotId);
@@ -493,15 +496,18 @@ namespace RealLifeOverhaul.Landmarks
             int version = 1;
             if (BuildingCopies.Fitting(lot.Width, lot.Depth, ShopType, DesignsAsked, Fits))
             {
-                for (int i = 0; i < Fits.Count && design == null; i++)
+                FitSpaces.Clear();
+                for (int i = 0; i < Fits.Count; i++)
                 {
-                    if (Takes(lot, Fits[i].Size))
-                    {
-                        design = Fits[i].Name;
-                        size = Fits[i].Size;
-                        version = Fits[i].Version;
-                        type = Fits[i].Type;
-                    }
+                    FitSpaces.Add(SpacesRules.SpacesOf(Fits[i].Size, Fits[i].Version));
+                }
+                int pick = LandmarkRules.ShopFor(lot.Spaces, FitSpaces);
+                if (pick >= 0)
+                {
+                    design = Fits[pick].Name;
+                    size = Fits[pick].Size;
+                    version = Fits[pick].Version;
+                    type = Fits[pick].Type;
                 }
             }
             else if (BuildingCopies.Available)
@@ -510,26 +516,16 @@ namespace RealLifeOverhaul.Landmarks
             }
             if (size == null)
             {
-                size = lot.Sizes.Count > 0 ? lot.Sizes[lot.Sizes.Count > 2 ? 2 : 0] : null;   // a small lot's shop: the game's size C
+                // Nothing measured fits it: the game's corner shop, or its smallest on a lot of fewer spaces.
+                const string corner = "ba:buildingsize_c", smallest = "ba:buildingsize_a";
+                size = SpacesRules.SpacesOf(corner, version) <= Math.Max(1, lot.Spaces) ? corner : smallest;
             }
-            bool done = DistrictBuildings.Finish(lotId, design, size, version, type, 0, FinishOwner.City, 0, out string why);
-            if (!done)
+            bool done = DistrictBuildings.FinishClear(lotId, design, size, version, type, 0, FinishOwner.City, 0, out string why);
+            if (!done && ShopsSaid.Add(lotId + "|" + why))
             {
                 Logger?.Info("Landmarks: the mall's shop on lot " + lotId + " is not the district's yet (" + why + ").");
             }
             return done;
-        }
-
-        private static bool Takes(Lot lot, string size)
-        {
-            for (int i = 0; i < lot.Sizes.Count; i++)
-            {
-                if (string.Equals(lot.Sizes[i], size, StringComparison.Ordinal))
-                {
-                    return true;
-                }
-            }
-            return false;
         }
 
         // ---------------------------------------------------------------- the design

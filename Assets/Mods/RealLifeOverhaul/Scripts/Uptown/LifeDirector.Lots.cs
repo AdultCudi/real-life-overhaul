@@ -120,6 +120,12 @@ namespace RealLifeOverhaul.Uptown
             return FinishOver(lotId, null, design, size, version, type, storeys, owner, price, look, out why);
         }
 
+        /// <summary>A building finished on a lot kept clear for it, of any size that stands on the lot's spaces (DistrictBuildings.FinishClear).</summary>
+        public static bool FinishClear(string lotId, string design, string size, int version, string type, int storeys, FinishOwner owner, double price, out string why)
+        {
+            return FinishOver(lotId, null, design, size, version, type, storeys, owner, price, null, true, out why);
+        }
+
         /// <summary>
         /// A building finished on an empty lot and standing over <paramref name="over"/>, other empty lots of its block, too
         /// (DistrictBuildings.FinishOver): its address its own lot's, its ground the rectangle round them all. None: its own lot alone.
@@ -137,12 +143,19 @@ namespace RealLifeOverhaul.Uptown
         public static bool FinishOver(string lotId, IList<string> over, string design, string size, int version, string type, int storeys, FinishOwner owner, double price,
                                       string look, out string why)
         {
+            return FinishOver(lotId, over, design, size, version, type, storeys, owner, price, look, false, out why);
+        }
+
+        // As above; clear: the lot's ground was kept clear for the building, so it takes any size that stands on its spaces.
+        private static bool FinishOver(string lotId, IList<string> over, string design, string size, int version, string type, int storeys, FinishOwner owner, double price,
+                                       string look, bool clear, out string why)
+        {
             bool known = FindLot(lotId, out BuildingsLot lot);
             bool structure = known && MadeGame.StructureTakes(size, version, type);
             bool spanned = over != null && over.Count > 0;
             bool worn = !string.IsNullOrEmpty(look);
             why = BuildingsRules.FinishRefusal(lot, known, Taken(lotId), size, version, type, storeys, owner, price, structure, Lives, GoingPublic.InSession, spanned,
-                Cleared(lotId) || worn);
+                Cleared(lotId) || worn || clear);
             if (why == null && spanned)
             {
                 why = SpanWhy(lotId, over);

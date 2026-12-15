@@ -163,6 +163,15 @@ namespace RealLifeOverhaul.Uptown
         }
 
         /// <summary>
+        /// As above, on ground kept clear for it (a landmark's side lot): a building of any size of the grid that stands on no more of its
+        /// spaces than the lot holds, as on ground a demolition cleared, not only of the plan's size for the lot.
+        /// </summary>
+        public static bool FinishClear(string lotId, string design, string size, int version, string type, int storeys, FinishOwner owner, double price, out string why)
+        {
+            return LifeDirector.FinishClear(lotId, design, size, version, type, storeys, owner, price, out why);
+        }
+
+        /// <summary>
         /// As above, the building wearing <paramref name="look"/> (null for none): another feature's look over it (Scripts/Corners: a
         /// corner building's model), kept in its record and stood over it at every load and as it stands in play (<see cref="LookStand"/>).
         /// Its building beneath stands on the ground the look gives it (<see cref="LookGround"/>), so its size need only stand on the
