@@ -25,7 +25,7 @@ namespace RealLifeOverhaul.Ui
                 "reallife_fin_l_then_day", "reallife_fin_range", "reallife_fin_rate_year", "reallife_fin_step_deposit", "reallife_fin_step_term", "reallife_ibox_used",
                 "reallife_money_apply", "reallife_money_col_balance", "reallife_money_col_in", "reallife_money_col_out", "reallife_money_col_what", "reallife_money_col_when",
                 "reallife_money_headroom", "reallife_money_other_banks", "reallife_money_threshold",
-                "reallife_pocket_account_here", "reallife_pocket_moves", "reallife_pocket_row_account", "reallife_pocket_row_free", "reallife_pocket_row_held",
+                "reallife_pocket_account_here", "reallife_pocket_find", "reallife_pocket_moves", "reallife_pocket_row_account", "reallife_pocket_row_free", "reallife_pocket_row_held",
                 "reallife_pocket_row_pocket", "reallife_tab_loan_left", "reallife_ui_bank_answer",
                 "reallife_ui_bank_apply_at", "reallife_ui_bank_apply_empty", "reallife_ui_bank_balance", "reallife_ui_bank_bands", "reallife_ui_bank_checked",
                 "reallife_ui_bank_chk_apps", "reallife_ui_bank_chk_limit", "reallife_ui_bank_chk_overdue", "reallife_ui_bank_chk_rating", "reallife_ui_bank_col_band",

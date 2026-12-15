@@ -136,8 +136,15 @@ namespace RealLifeOverhaul.Ui
             {
                 Title = w.T("reallife_bank_current", "Current account"), Sub = bank.Name, Chip = f.IsHouse ? w.T("reallife_ui_bank_house", "Holds your cash") : null, ChipTone = UiRole.Ok,
                 Lines = lines.ToArray(),
-                Actions = new[] { BankParts.Link(w.T("reallife_ui_bank_tab_overdraft", "Overdraft"), UiIcon.Percent, Overdraft), BankParts.Link(w.T("reallife_bank_tab_loans", "Loans"),
-                    UiIcon.ListChecks, Loans) }
+                Actions = f.IsHouse && f.PocketOn
+                    ? new[]
+                    {
+                        BankParts.Link(w.T("reallife_ui_bank_tab_overdraft", "Overdraft"), UiIcon.Percent, Overdraft),
+                        BankParts.Link(w.T("reallife_bank_tab_loans", "Loans"), UiIcon.ListChecks, Loans),
+                        BankParts.Button(w.T("reallife_pocket_find", "Show the nearest cash machine"), UiButtonKind.Secondary, UiIcon.Locate, MoneyAct.FindMachine, false)
+                    }
+                    : new[] { BankParts.Link(w.T("reallife_ui_bank_tab_overdraft", "Overdraft"), UiIcon.Percent, Overdraft), BankParts.Link(w.T("reallife_bank_tab_loans", "Loans"),
+                        UiIcon.ListChecks, Loans) }
             });
             if (f.IsHouse && f.PocketOn && f.PocketMoveLabels.Length > 0)
             {

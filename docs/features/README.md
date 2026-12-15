@@ -68,7 +68,7 @@ Every feature runs in the New York the mod knows, a New York with districts a fr
 - [Credit rating, lending and the Finance app](economy-credit.md): the core.
 - [Credit products, missed payments, the private lender and the ways out](economy-credit-products.md).
 - [The Banks app and your own bank](economy-banks.md).
-- [Cash on you: a carried part of the account](economy-pocket.md).
+- [Cash on you and the cash machines: a carried part of the account, taken out at a machine beside every bank](economy-pocket.md).
 - [The city's economy](economy-city.md), with the game's daily statement.
 - [The Economy app](economy-app.md): the city's economy as dashboards, with a daily history, a verdict and advice.
 - [Investors](economy-investors.md): investors, pitches and the lettings page.

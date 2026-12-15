@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Entities;
 using Extensions;
 using UI.Notification;
 using UnityEngine;
@@ -11,8 +12,14 @@ namespace RealLifeOverhaul.Economy
     /// </summary>
     public static class PocketGame
     {
-        /// <summary>The option is on and the economy it needs is too.</summary>
-        public static bool On => Settings.Economy && Settings.EconomyPocket;
+        /// <summary>The option is on and the economy it needs is too: the cash machines are looked for and put up.</summary>
+        public static bool OptionOn => Settings.Economy && Settings.EconomyPocket;
+
+        /// <summary>
+        /// The layer runs: the option is on and the city has banks to put a cash machine at (<see cref="PocketDirector.MachinesOk"/>). With none the player could never
+        /// take cash out, so it stays off.
+        /// </summary>
+        public static bool On => OptionOn && PocketDirector.MachinesOk;
 
         /// <summary>The game's one wallet.</summary>
         public static float Money() => SaveGameManager.Current != null ? SaveGameManager.Current.Money : 0f;
@@ -31,7 +38,16 @@ namespace RealLifeOverhaul.Economy
                     Show(NotificationType.Info, "reallife_pocket_first", "pocket", a, 12f);
                     break;
                 case PocketNote.Short:
-                    Show(NotificationType.Warning, "reallife_pocket_short", "price", a, 6f);
+                    string bank = PocketDirector.Instance != null ? PocketDirector.Instance.NearestBankName() : null;
+                    if (bank == null)
+                    {
+                        Show(NotificationType.Warning, "reallife_pocket_short", "price", a, 6f);
+                    }
+                    else
+                    {
+                        var data = new Dictionary<string, string>(2) { { "price", ((float)a).ToCurrencyFormat() }, { "bank", bank } };
+                        Notifications.Show(NotificationType.Warning, "reallife_pocket_short_at", data, 8f);
+                    }
                     break;
                 case PocketNote.Stolen:
                     Show(NotificationType.Warning, "reallife_pocket_stolen", "left", b, 9f);
@@ -52,6 +68,14 @@ namespace RealLifeOverhaul.Economy
                 : w.Verdict == WithdrawVerdict.Held ? "reallife_pocket_no_held" : "reallife_pocket_no_money";
             Notifications.Show(NotificationType.Warning, key, data, 8f);
         }
+
+        /// <summary>Books a machine's fee from the account, shown in the bank statement and not as a toast (the page says it). False when the game refuses it.</summary>
+        public static bool ChargeFee(long fee)
+        {
+            return BizBooks.Book(-fee, new TransactionInfo(FeeKey), null, null, false, false);
+        }
+
+        public const string FeeKey = "reallife_transaction_atm_fee";
 
         public static void Show(NotificationType type, string key, string name, long amount, float seconds)
         {

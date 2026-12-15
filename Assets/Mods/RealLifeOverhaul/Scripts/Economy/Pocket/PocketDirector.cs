@@ -45,6 +45,7 @@ namespace RealLifeOverhaul.Economy
         {
             SaveHook.Drop(_onSave);
             Unload("the mod is unloading");
+            MachinesGone();
             Pocket.Enabled = null;
             Pocket.Money = null;
             Pocket.Today = null;
@@ -109,15 +110,28 @@ namespace RealLifeOverhaul.Economy
                 {
                     Unload("no game");
                 }
+                if (_atms != null)
+                {
+                    MachinesStop();   // the city is going: its banks are not the next city's
+                }
                 return;
             }
             if (_save != null && !ReferenceEquals(save, _save))
             {
                 Unload("another save");
             }
+            if (!PocketGame.OptionOn)
+            {
+                if (_atms != null)
+                {
+                    MachinesStop();   // switched off: the machines come down, the line stays as it is, nothing is read, the layer answers as the game does
+                }
+                return;
+            }
+            Machines();
             if (!PocketGame.On)
             {
-                return;   // switched off: the line stays as it is, nothing is read, the layer answers as the game does
+                return;   // the city has no bank to put a machine at: the layer stays off, and the line as it is
             }
             if (_save == null)
             {
@@ -168,6 +182,7 @@ namespace RealLifeOverhaul.Economy
             Pocket.Detach();
             _state = null;
             _save = null;
+            MachinesStop();   // the machines, the panel and the mark go with it: the next look puts them up again if the layer is still wanted
         }
 
         private static void Say(string line)

@@ -194,10 +194,11 @@ namespace RealLifeOverhaul.Economy
         }
 
         /// <summary>
-        /// A request at a cash machine for <paramref name="asked"/>, with <paramref name="fee"/> charged to the account by the caller. Given: the pocket
-        /// grows, the day's sum and the movement are kept. Refused: nothing changes and the verdict says why. The wallet itself is never moved.
+        /// A request at a cash machine for <paramref name="asked"/>. The rules judge it first; when given with a fee, <paramref name="charge"/> books the fee from the account
+        /// and a fee that cannot be booked (or none to book it with) refuses the request as short, with nothing changed. Given: the pocket grows, the day's sum and the
+        /// movements (the sum, and the fee) are kept. Refused: nothing changes and the verdict says why. The wallet itself is never moved by the sum.
         /// </summary>
-        public static Withdrawal Withdraw(long asked, long fee)
+        public static Withdrawal Withdraw(long asked, long fee, Func<long, bool> charge = null)
         {
             if (!Active)
             {
@@ -207,20 +208,27 @@ namespace RealLifeOverhaul.Economy
             int today = Today != null ? Today() : 0;
             long taken = PocketRules.TakenOn(_state.Day, _state.Taken, today);
             Withdrawal w = PocketRules.Withdraw(asked, have, money, held, taken, Prices.At(PocketCatalogue.DayLimit), fee, Prices.At(PocketCatalogue.Least));
+            if (w.Verdict == WithdrawVerdict.Ok && w.Fee > 0L && (charge == null || !charge(w.Fee)))
+            {
+                w.Verdict = WithdrawVerdict.Short;   // the fee could not be taken from the account: nothing was given
+                w.Pocket = have;
+                w.Taken = taken;
+            }
             if (w.Verdict == WithdrawVerdict.Ok)
             {
                 _state.Pocket = w.Pocket;
                 _state.Day = today;
                 _state.Taken = w.Taken;
                 _state.Add(today, PocketMoveKind.Withdrawn, asked);
+                NoteFee(w.Fee);
             }
             Check?.Invoke("Pocket check (withdraw): asked " + asked + ", " + w.Verdict + ", fee " + w.Fee + ", pocket " + have + " to " + w.Pocket + " of an account of " + money
                           + " with " + held + " held: " + (w.Pocket <= PocketRules.Effective(w.Pocket, money, held) ? "PASS" : "FAIL"));
             return w;
         }
 
-        /// <summary>The fee a machine charged, listed with the movements (the caller books it from the account).</summary>
-        public static void NoteFee(long fee)
+        /// <summary>The fee a machine charged, listed with the movements (the fee is booked by the caller of <see cref="Withdraw"/>).</summary>
+        private static void NoteFee(long fee)
         {
             if (_state != null && fee > 0L)
             {

@@ -448,6 +448,7 @@ namespace RealLifeOverhaul.Economy
             {
                 box.Row("reallife_pocket_row_held", FinanceText.Money(pocket.Held));
             }
+            InfoBox.Button(box.ButtonRow(), InfoBox.Additional, "reallife_pocket_find", () => PocketDirector.Instance?.ShowNearest());   // the mark on the nearest cash machine
             PocketState state = Pocket.State;
             if (state == null || state.Moves.Count == 0)
             {

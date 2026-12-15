@@ -18,7 +18,7 @@ One Banks app on the phone for the city's three largest banks, each bank's page 
 One app on the game's phone for the city's three largest banks, the bank picked under each page's title with the game's own selector, under the game's own name for the bank; each bank's page is that bank's slice of the player's money. (Until the phone had folders each bank had an app of its own: three buttons that were one app in all but the bank. They are one app now, in the Money folder, as a phone's banking app holds every account; see [the phone](phone.md).)
 The Finance app stays the one page for every lender at once.
 Option: Money > Banks app (`economy_banks`, on by default).
-No save data. With [Cash and ATMs](economy-pocket.md) on, the house bank's Accounts tab also shows the account in parts: Cash on you, Free in the account and Held for your investors.
+No save data. With [Cash and ATMs](economy-pocket.md) on, the house bank's Accounts tab also shows the account in parts: Cash on you, Free in the account and Held for your investors, with a button that marks the nearest cash machine.
 
 ## Which banks, and how they differ
 

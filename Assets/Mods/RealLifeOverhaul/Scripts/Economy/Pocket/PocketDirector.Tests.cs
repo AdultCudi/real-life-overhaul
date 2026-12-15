@@ -80,6 +80,59 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
+        /// <summary>Options-page test: a cash machine's own dialogue, here and now, at the nearest bank (or the house bank's name where none is known).</summary>
+        public void TestOpen()
+        {
+            if (!TestReady())
+            {
+                return;
+            }
+            string place = NearestBankName();
+            bool foreign = false;
+            if (place == null)
+            {
+                Lender house = BankTerms.House;
+                place = house != null ? house.Name : null;
+            }
+            else if (_atms != null)
+            {
+                int bank = _atms.NearestBank(PlayerAt());
+                foreign = bank >= 0 && _atms.Foreign(bank);
+            }
+            if (!AtmDialog.Open(place, foreign))
+            {
+                Notifications.Show(NotificationType.Warning, "reallife_pocket_test_open_busy", null, 8f);
+            }
+        }
+
+        /// <summary>Options-page test: the mark on the nearest cash machine, as the Banks app's button puts it.</summary>
+        public void TestMark()
+        {
+            if (!TestReady())
+            {
+                return;
+            }
+            ShowNearest();
+        }
+
+        /// <summary>Options-page test: the machines against the city's banks (read, standing, the layer's gate).</summary>
+        public void TestMachines()
+        {
+            if (!TestReady())
+            {
+                return;
+            }
+            bool read = _atms != null && _atms.Searched;
+            int banks = BanksFound, standing = MachinesStanding;
+            bool ok = read && banks > 0 && standing >= 0 && standing <= banks && _machinesOk && !_atms.Failed;
+            Logger?.Info("Pocket check (machines): the city's list " + (read ? "was read" : "is still being read") + ", " + banks + " bank(s), " + standing + " machine(s) standing, the layer "
+                         + (_machinesOk ? "may run" : "is kept off") + ": " + (ok ? "PASS" : "FAIL (" + (read ? string.Empty : "the list is not read yet; ") + (banks > 0 ? string.Empty : "no bank; ")
+                         + (_machinesOk ? string.Empty : "the gate is shut; ") + ")"));
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            var data = new Dictionary<string, string>(2) { { "banks", banks.ToString(inv) }, { "machines", standing.ToString(inv) } };
+            Notifications.Show(ok ? NotificationType.Success : NotificationType.Error, ok ? "reallife_pocket_test_machines_pass" : "reallife_pocket_test_machines_fail", data, 10f);
+        }
+
         /// <summary>Options-page test: the pocket against the wallet, the investors' part and the day's limit.</summary>
         public void TestCheck()
         {

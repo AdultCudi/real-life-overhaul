@@ -33,6 +33,7 @@ internal static partial class Program
         PocketTexts();
         PocketCost();
         PocketOff();
+        AtmChecks();
     }
 
     // The wallet's steps of BizBooks.Book (Economy/BizBooks.cs), with the game's own booking replaced by a plain sum: a payment the wallet cannot make is refused unless forced.

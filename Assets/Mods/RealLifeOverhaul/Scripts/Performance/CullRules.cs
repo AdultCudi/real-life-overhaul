@@ -21,6 +21,7 @@ namespace RealLifeOverhaul
             BuildingSign,      // the university's, the courthouse's and the driving school's signs: all session
             JobBoard,          // the help-wanted boards beside the special services' doors: all session
             NewsKiosk,         // the two newspaper kiosks near the player's home: all session
+            Atm,               // the cash machines beside the banks' doors: all session
             Count
         }
 
@@ -65,6 +66,7 @@ namespace RealLifeOverhaul
                 "Careers/CampusBuilding.cs Justice/Courthouse.cs Licences/Driving/DrivingSchool.cs", "they stand all session"),
             new Thing("help-wanted boards and the firms' sign-on desks beside them", Way.Here, Kind.JobBoard, "Jobs/JobBoards.cs SideJobs/SideJobDesks.cs", "they stand all session"),
             new Thing("newspaper kiosks", Way.Here, Kind.NewsKiosk, "Ledger/LedgerKiosks.cs", "they stand all session near the home"),
+            new Thing("cash machines beside the banks' doors", Way.Here, Kind.Atm, "Economy/Pocket/Atm/AtmPoints.cs", "they stand all session, a machine to each bank, while Cash and ATMs is on"),
             new Thing("hotel fronts and the doorman", Way.OwnDistance, Kind.Count, "Travel/Hotels.Frontage.cs", "dressed within 150 m"),
             new Thing("data centre fronts", Way.OwnDistance, Kind.Count, "Tech/Sites/Frontages.cs", "dressed within 160 m"),
             new Thing("bike docks and stands", Way.OwnDistance, Kind.Count, "Garage/BikePlaces.cs", "stood within 90 m"),
@@ -115,6 +117,7 @@ namespace RealLifeOverhaul
                 case Kind.BuildingSign: return "building signs";
                 case Kind.JobBoard: return "help-wanted boards";
                 case Kind.NewsKiosk: return "newspaper kiosks";
+                case Kind.Atm: return "cash machines";
                 default: return "other";
             }
         }

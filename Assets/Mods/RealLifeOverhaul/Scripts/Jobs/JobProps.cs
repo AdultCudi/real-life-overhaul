@@ -165,6 +165,7 @@ namespace RealLifeOverhaul
                 case "floor_patch":
                 case "guitar_case":
                 case "mop_bucket":
+                case "atm":
                     return Shapes.Available;
                 default:
                     return false;
@@ -194,6 +195,15 @@ namespace RealLifeOverhaul
                 case "guitar_case":
                     Shapes.Piece("Shell", prop, Shapes.Cube, Shapes.Paint(Dark), new Vector3(0f, 0.045f, 0f), new Vector3(0.40f, 0.09f, 1.06f));
                     Shapes.Piece("Lining", prop, Shapes.Cube, Shapes.Paint(Felt), new Vector3(0f, 0.088f, 0f), new Vector3(0.35f, 0.01f, 1.00f));
+                    return true;
+                case "atm":
+                    // The cash machine while the bundle lacks it: 0.90 x 1.90 x 0.40 m, its screen and header on the +Z face.
+                    Shapes.Piece("Cabinet", prop, Shapes.Cube, Shapes.Paint(new Color(0.22f, 0.23f, 0.25f)), new Vector3(0f, 0.91f, -0.01f), new Vector3(0.86f, 1.62f, 0.38f));
+                    Shapes.Piece("Header", prop, Shapes.Cube, Shapes.Paint(new Color(0.06f, 0.18f, 0.50f)), new Vector3(0f, 1.81f, 0f), new Vector3(0.90f, 0.18f, 0.40f));
+                    Shapes.Piece("Bezel", prop, Shapes.Cube, Shapes.Paint(Dark), new Vector3(0f, 1.36f, 0.19f), new Vector3(0.52f, 0.52f, 0.03f));
+                    Shapes.Piece("Screen", prop, Shapes.Cube, Shapes.Paint(new Color(0.72f, 0.88f, 0.86f), 1.1f), new Vector3(0f, 1.36f, 0.20f), new Vector3(0.44f, 0.40f, 0.02f));
+                    Shapes.Piece("Keypad", prop, Shapes.Cube, Shapes.Paint(new Color(0.72f, 0.74f, 0.76f)), new Vector3(-0.05f, 1.00f, 0.23f), new Vector3(0.30f, 0.05f, 0.12f));
+                    Shapes.Piece("Drawer", prop, Shapes.Cube, Shapes.Paint(Dark), new Vector3(0f, 0.79f, 0.20f), new Vector3(0.56f, 0.18f, 0.03f));
                     return true;
                 case "mop_bucket":
                     Shapes.Piece("Pail", prop, Shapes.Drum, Shapes.Paint(new Color(0.85f, 0.75f, 0.12f)), Vector3.zero, new Vector3(0.31f, 0.28f, 0.31f));

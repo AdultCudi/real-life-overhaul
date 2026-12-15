@@ -225,6 +225,12 @@ namespace RealLifeOverhaul
             },
             new CityEntry
             {
+                // At the machine beside a bank's door while Cash and ATMs is on (Economy/Pocket/Atm); with no machine standing near, the site is refused.
+                Id = "atm", Name = "reallife_city_name_atm", Family = CityFamily.Everyday, Cast = 1, Weight = 8, From = 8, To = 22, MinMinutes = 3f, MaxMinutes = 6f,
+                Activity = new AtmActivity()
+            },
+            new CityEntry
+            {
                 Id = "umbrella", Name = "reallife_city_name_umbrella", Family = CityFamily.Leisure, Weight = 20, From = 6, To = 26, MinMinutes = 3f, MaxMinutes = 6f, Rain = true, RainOnly = true,
                 Activity = new StrollActivity(StrollKind.Umbrella)
             },

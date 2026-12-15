@@ -168,7 +168,9 @@ namespace RealLifeOverhaul.Ui
         // Your bank: the cards, the trading desk and the risk's tools
         CardsOn = 50, CardIssue, CardLimit, CardRate, CardFee, CardAuto, CardBelow, CardApprove, CardRefuse, OwnCardOpen, OwnCardClose,
         DeskOn, DeskMandate, DeskShare, DeskLimit, SellLoans, Borrow, Repay,
-        BlackOn, BlackWealth, BlackScore, BlackFee, BlackReward, CardsStart
+        BlackOn, BlackWealth, BlackScore, BlackFee, BlackReward, CardsStart,
+        // Cash and ATMs: the mark on the nearest cash machine
+        FindMachine = 100
     }
 
     /// <summary>What a step of a card does: a view's field set to its next or previous value, or an act of the game with the value it asks for.</summary>
