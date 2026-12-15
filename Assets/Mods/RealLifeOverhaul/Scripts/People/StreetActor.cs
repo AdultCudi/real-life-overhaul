@@ -619,7 +619,7 @@ namespace RealLifeOverhaul
         // A traffic car that has stopped for this person keeps waiting unless it is told the collider went away.
         private void NotifyTrafficColliderGone()
         {
-            if (Character.capsuleCollider != null && TrafficManager.HasInstance && TrafficManager.IsInitialized)
+            if (Character.capsuleCollider != null && TrafficTools.Listens)
             {
                 Manager.TriggerColliderRemovedEvent(Character.capsuleCollider);
             }

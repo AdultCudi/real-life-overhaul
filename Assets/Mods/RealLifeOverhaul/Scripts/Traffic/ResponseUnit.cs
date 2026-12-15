@@ -387,10 +387,7 @@ namespace RealLifeOverhaul
                     car.presetPath = null;
                 }
             }
-            if (_rescue != null)
-            {
-                _rescue.enabled = true;
-            }
+            TrafficTools.ResumeRescue(_rescue);
         }
 
         private void Clear()

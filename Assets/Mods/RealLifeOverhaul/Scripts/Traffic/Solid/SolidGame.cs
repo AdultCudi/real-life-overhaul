@@ -286,7 +286,7 @@ namespace RealLifeOverhaul
             {
                 return;   // destroyed with the mod's root object
             }
-            if (TrafficManager.HasInstance && TrafficManager.IsInitialized)
+            if (TrafficTools.Listens)
             {
                 Manager.TriggerColliderRemovedEvent(_proxyCollider[slot]);
             }
@@ -300,7 +300,7 @@ namespace RealLifeOverhaul
             {
                 if (_proxy[i] != null)
                 {
-                    if (_proxyOut[i] && TrafficManager.HasInstance && TrafficManager.IsInitialized)
+                    if (_proxyOut[i] && TrafficTools.Listens)
                     {
                         Manager.TriggerColliderRemovedEvent(_proxyCollider[i]);
                     }

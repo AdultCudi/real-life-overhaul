@@ -267,7 +267,7 @@ namespace RealLifeOverhaul
                 return;
             }
             Beacon(false);
-            if (TrafficManager.HasInstance && TrafficManager.IsInitialized && _solid != null)
+            if (TrafficTools.Listens && _solid != null)
             {
                 Manager.TriggerColliderRemovedEvent(_solid);
             }

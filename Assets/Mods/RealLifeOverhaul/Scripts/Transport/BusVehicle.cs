@@ -383,7 +383,7 @@ namespace RealLifeOverhaul
                 return;
             }
             ShowRoof(true);
-            if (TrafficManager.HasInstance && TrafficManager.IsInitialized && _solid != null)
+            if (TrafficTools.Listens && _solid != null)
             {
                 Manager.TriggerColliderRemovedEvent(_solid);
             }
