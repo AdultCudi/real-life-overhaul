@@ -230,7 +230,7 @@ namespace RealLifeOverhaul.Tech
             {
                 return string.Empty;
             }
-            long arr = FirmsRules.Arr(_firmsFile, place);
+            long arr = ArrNet(place);
             FoundedFirm founded = FoundingOf(place);   // fit and the articles price a raise; a firm not founded here is priced as it was
             long value = Math.Max(VentureCatalogue.FloorValue[0] * FoundRules.FitFactor(founded) / 1000, FirmsRules.Value(firm.File, arr, 500 + FoundRules.GrowthBp(founded)));
             value = value * FoundRules.ArticlesFactor(founded) / 1000;

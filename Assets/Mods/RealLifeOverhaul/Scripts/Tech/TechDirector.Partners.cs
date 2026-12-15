@@ -90,17 +90,46 @@ namespace RealLifeOverhaul.Tech
 
         // ---------------------------------------------------------------- what the rules are told
 
-        // A product that can take a partner under the sector: a product of a kind that sells in a shared market, not withdrawn. Games are the studio's.
-        private bool PartnerProduct(Product p) => p != null && _sectorOn && p.Stage < 2 && p.K != ProductKind.Game && SectorRules.MarketOf(p) >= 0;
+        // A product that can take a partner under the sector: a product of a kind that sells in a shared market, not withdrawn, or a game of the studio that has not ended.
+        private bool PartnerProduct(Product p)
+        {
+            if (p == null || !_sectorOn || p.Stage >= 2)
+            {
+                return false;
+            }
+            return p.K == ProductKind.Game ? PartnerGameOf(p) != null : SectorRules.MarketOf(p) >= 0;
+        }
+
+        // The game a product is while the studio runs it and it has not ended; null for any other product, or while the studio is off.
+        private GameDev PartnerGameOf(Product p)
+        {
+            GameDev g = _studioOn && _studio != null && p != null && p.K == ProductKind.Game ? _studio.GameOf(p.Id) : null;
+            return g != null && g.Phase != (int)GamePhase.Ended ? g : null;
+        }
+
+        // A game whose record the studio has lost or whose run is over: its deal ends. Nothing is read while the studio is off, so a deal on a game stands still then.
+        private bool PartnerGameOver(Product p)
+        {
+            if (p.K != ProductKind.Game || _studio == null)
+            {
+                return false;
+            }
+            GameDev g = _studio.GameOf(p.Id);
+            return g == null || g.Phase == (int)GamePhase.Ended;
+        }
 
         private PartnerSight SightOf(FirmPlace firm, Product p, int day)
         {
             int market = SectorRules.MarketOf(p);
             PartnerStartups(day);
+            GameDev game = PartnerGameOf(p);
+            FoundedFirm founded = _founding != null ? _founding.Of(p.Place) : null;
             return new PartnerSight
             {
                 Place = p.Place, ProductId = p.Id, Market = market, Day = day, Reputation = firm.File.Reputation, Features = p.Features,
-                MarketAverage = market >= 0 && _sector != null ? _sector.Markets[market].Average : 1, Live = p.Live && p.Users > 0, Partnerable = PartnerProduct(p),
+                MarketAverage = market >= 0 && _sector != null ? _sector.Markets[market].Average : 1,
+                Live = game != null ? game.OnSale && game.Sold > 0 : p.Live && p.Users > 0, Partnerable = PartnerProduct(p), Game = game != null, Published = game != null && game.Published,
+                Reseller = founded != null && founded.Channel == FoundCatalogue.ChannelPartner && founded.Partner >= 0 ? founded.Partner + 1 : 0,
                 Relationships = TechBridges.SkillNow(TalentCatalogue.Relationships), Selling = TechBridges.SkillNow(TalentCatalogue.Selling), Law = TechBridges.SkillNow(TalentCatalogue.Law),
                 Startups = _partnerStartups
             };
@@ -192,7 +221,7 @@ namespace RealLifeOverhaul.Tech
                 {
                     PartnerRules.Watch(d, firm.File.Reputation);
                 }
-                bool gone = p == null || p.Stage >= 2 || _firmsFile.FirmAt(d.Place) == null;
+                bool gone = p == null || p.Stage >= 2 || _firmsFile.FirmAt(d.Place) == null || PartnerGameOver(p);
                 bool partnerGone = d.Kind == PartnerKind.Startup && _ventureOn && !SharedCity.Follows(SectorShare.Part) && StartupGone(d.Who);
                 int why = PartnerRules.EndWhy(d, day, gone, partnerGone);
                 if (why != PartnerEnd.None)
@@ -273,15 +302,89 @@ namespace RealLifeOverhaul.Tech
             {
                 return;
             }
+            PartnerSettle(firm, d, r.Takings, r.Hosting, r.Marketing, level, day - 1);
+        }
+
+        // One day's money of a deal, cents at the start's prices into the ledger and at today's into the books: the partner's share (the part that earns the advance back is not paid out) as
+        // a cost of the firm, the costs it carries as money in, dated.
+        private void PartnerSettle(FirmPlace firm, Partnership d, long takings, long hosting, long marketing, int level, int dated)
+        {
             int share = PartnerRules.Share(d);
-            PartnerDay x = PartnerRules.Settle(share, PartnerRules.Carry(d.Costs, share), r.Takings, r.Hosting, r.Marketing, d.Owed);
+            PartnerDay x = PartnerRules.Settle(share, PartnerRules.Carry(d.Costs, share), takings, hosting, marketing, d.Owed);
             d.Recouped += x.Repaid;
             d.Paid += x.Paid;
             d.Carried += x.Carried;
             _partnerPaidDay += x.Paid;
             _partnerCarriedDay += x.Carried;
-            PartnerGame.Share(x.Paid * level / 1000, firm.Reg, d.Called, day - 1);
-            PartnerGame.Costs(x.Carried * level / 1000, firm.Reg, d.Called, day - 1);
+            PartnerGame.Share(x.Paid * level / 1000, firm.Reg, d.Called, dated);
+            PartnerGame.Costs(x.Carried * level / 1000, firm.Reg, d.Called, dated);
+        }
+
+        /// <summary>
+        /// A game's crew for the day with its partner's points joined (the plan's section 4.9): the points go to the studio's engineers, designers and testers and the studio's build takes them in
+        /// whole. The ledger takes the studio's points on the game and the partner's, once a day, while the game is built or a patch or project is worked on; a game on sale and left alone is not
+        /// worked, so neither side's effort grows. <paramref name="partnerPoints"/> is what the partner put in today. A copy of the crew: the cached one is never written.
+        /// </summary>
+        private StudioCrew PartnerCrew(Product p, GameDev g, StudioCrew crew, long studioPoints, int share, int day, out int partnerPoints)
+        {
+            partnerPoints = 0;
+            int own = PartnerRules.GameOwn(studioPoints, share);
+            p.Put = own;   // what the page quotes as the points the studio puts on it
+            Partnership d = _partners.DealFor(p.Id);
+            if (d == null)
+            {
+                return crew;
+            }
+            _partnerDeals++;
+            bool worked = share > 0 && (g.Building || g.Project != StudioRules.ProjectNone);
+            int points = worked ? PartnerRules.Points(PartnerCap(d), own, d.Help) : 0;
+            if (!worked || !PartnerRules.Accrue(d, day, own, points))
+            {
+                return crew;
+            }
+            partnerPoints = points;
+            _partnerWorking += points > 0 ? 1 : 0;
+            _partnerPointsDay += points;
+            return PartnerRules.Crew(crew, points, share);
+        }
+
+        /// <summary>
+        /// A game's day of money after it sold and its campaign ran: the partner's share of what the studio kept, and the part of the servers and the campaign it carries, booked as a product's
+        /// are. Nothing for a game with no partner or a day with no takings and no costs.
+        /// </summary>
+        private void PartnerBooksGame(FirmPlace firm, Product p, long takings, long costs, int level, int dated)
+        {
+            Partnership d = _partnersOn ? _partners.DealFor(p.Id) : null;
+            if (d == null || (takings <= 0 && costs <= 0))
+            {
+                return;
+            }
+            PartnerSettle(firm, d, takings, costs, 0, level, dated);
+        }
+
+        /// <summary>
+        /// A firm's recurring revenue a year for pricing, cents: each live product's less the partner's share of it, so that what a buyer, a listing or a round pays for is the firm's own part and
+        /// the partner's share is not sold twice. The pages keep the gross figure (<see cref="FirmsRules.Arr"/>). COST: a pass over the products of the firm, on a sale, a listing or a sheet.
+        /// </summary>
+        internal long ArrNet(string place)
+        {
+            if (!_partnersOn || _firmsFile == null)
+            {
+                return _firmsFile != null ? FirmsRules.Arr(_firmsFile, place) : 0L;
+            }
+            long arr = 0;
+            for (int i = 0; i < _firmsFile.Products.Count; i++)
+            {
+                Product p = _firmsFile.Products[i];
+                if (p.Place != place || !p.Live)
+                {
+                    continue;
+                }
+                Partnership d = _partners.DealFor(p.Id);
+                long gross = FirmsRules.MonthlyRevenue(p) * 12;
+                arr += d != null ? PartnerRules.ArrNet(gross, PartnerRules.Share(d)) : gross;
+            }
+            return arr;
         }
 
         // ---------------------------------------------------------------- the end of a deal

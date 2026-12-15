@@ -22,6 +22,7 @@ namespace RealLifeOverhaul.Tech
         public int Why;                  // PartnerWhy: 0 it can be asked
         public int Until;                // the day a busy or refusing partner is free to talk again; 0 not known
         public int Rank;                 // the order it is offered in
+        public bool Resells;             // the firm's launch channel already sells the product through this company: it cannot be asked to sell it too
 
         public bool Open => Why == PartnerWhy.None;
     }
@@ -40,6 +41,9 @@ namespace RealLifeOverhaul.Tech
         public int Features, MarketAverage;
         public bool Live;                // the product is on sale with paying customers
         public bool Partnerable;         // a product of a kind that can partner, under the sector, not withdrawn
+        public bool Game;                // a game of the studio: its one partner is the game studio company, for its people alone
+        public bool Published;           // a game that took a publisher's advance at its pitch: a game takes a publisher or a partner, not both
+        public int Reseller;             // a founded firm's launch channel "Through a partner": the company that resells the product, plus one; 0 none
         public int Relationships, Selling, Law;
         public int[] CityBusy;           // deals the city's companies already have, by company (a company in two is full); null none
         public IReadOnlyList<int> CityStartups;   // startups the city already backs; null none
@@ -57,6 +61,10 @@ namespace RealLifeOverhaul.Tech
             if (!s.Partnerable)
             {
                 return PartnerWhy.Product;
+            }
+            if (s.Game && s.Published)
+            {
+                return PartnerWhy.Published;
             }
             return file != null && file.DealFor(s.ProductId) != null ? PartnerWhy.Taken : PartnerWhy.None;
         }
@@ -118,6 +126,18 @@ namespace RealLifeOverhaul.Tech
                 return 0;
             }
             PartnerTerms terms = PartnerTerms.Default;
+            if (s.Game)
+            {
+                var g = new PartnerChoice
+                {
+                    Kind = PartnerKind.Company, Who = PartnerCatalogue.StudioCompany, Name = HiringCatalogue.RivalFirms[PartnerCatalogue.StudioCompany],
+                    Cap = Cap(PartnerKind.Company, PartnerCatalogue.StudioCompany, 0), Rank = 0
+                };
+                Fill(file, s, terms, g);
+                g.Reach = 0;   // a game's partner brings people alone: the pitch's publisher is the money and the reach
+                into.Add(g);
+                return 1;
+            }
             for (int c = 0; c < SectorCatalogue.CompanyTeam.Length && c < HiringCatalogue.RivalFirms.Length; c++)
             {
                 if (!Partners(c))
@@ -150,6 +170,7 @@ namespace RealLifeOverhaul.Tech
         private static void Fill(PartnerFile file, in PartnerSight s, in PartnerTerms terms, PartnerChoice x)
         {
             x.Reach = Boost(PartnerCatalogue.BringsReach, x.Sells);
+            x.Resells = x.Kind == PartnerKind.Company && s.Reseller == x.Who + 1;
             x.Odds = Accept(terms, s.Relationships, s.Selling, s.Law, s.Reputation, x.Kind == PartnerKind.Startup, x.Sells, s.Features < s.MarketAverage, s.Live);
             PartnerRefusal r = file != null ? file.RefusalOf(s.ProductId, x.Kind, x.Who) : null;
             if (r != null && r.Until > s.Day)

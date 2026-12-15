@@ -71,7 +71,7 @@ namespace RealLifeOverhaul.Tech
         }
 
         // A listed company that sells where a funded startup does backs it: the startup's own money and team are the sector's, the backer's reach and people are added (Prepare).
-        private static bool BackingStarts(RivalryWorld w, int day)
+        private static bool BackingStarts(RivalryWorld w, int day, bool force = false)
         {
             for (int i = 0; i < w.Sector.Rivals.Count; i++)
             {
@@ -82,7 +82,7 @@ namespace RealLifeOverhaul.Tech
                 }
                 Startup s = w.Venture != null ? w.Venture.StartupOf(r.Startup) : null;
                 if (s == null || !s.Alive || s.Stage < (int)RoundStage.Seed || VentureRules.Runway(s.Cash, s.Burn, s.Mrr) < RivalryCatalogue.FundedRunway
-                    || TechRandom.Mille(w.Seed, s.Id, day, RivalryCatalogue.AllyBackRoll) >= RivalryCatalogue.AllyChance)
+                    || (!force && TechRandom.Mille(w.Seed, s.Id, day, RivalryCatalogue.AllyBackRoll) >= RivalryCatalogue.AllyChance))
                 {
                     continue;
                 }
@@ -106,7 +106,7 @@ namespace RealLifeOverhaul.Tech
         }
 
         // Two listed companies that each have room build together, unless either already has a deal of the player's in a market they both sell in.
-        private static bool AllianceStarts(RivalryWorld w, int day)
+        private static bool AllianceStarts(RivalryWorld w, int day, bool force = false)
         {
             int n = Math.Min(SectorCatalogue.CompanyTeam.Length, HiringCatalogue.RivalFirms.Length);
             for (int a = 0; a < n; a++)
@@ -119,7 +119,7 @@ namespace RealLifeOverhaul.Tech
                     }
                     int both = SectorCatalogue.CompanyMarkets[a] & SectorCatalogue.CompanyMarkets[b];
                     if ((w.PartnerMarkets(a) & both) != 0 || (w.PartnerMarkets(b) & both) != 0
-                        || TechRandom.Mille(w.Seed, a * 32 + b, day, RivalryCatalogue.AllyPairRoll) >= RivalryCatalogue.AllyChance)
+                        || (!force && TechRandom.Mille(w.Seed, a * 32 + b, day, RivalryCatalogue.AllyPairRoll) >= RivalryCatalogue.AllyChance))
                     {
                         continue;
                     }
@@ -135,6 +135,19 @@ namespace RealLifeOverhaul.Tech
                 }
             }
             return false;
+        }
+
+        /// <summary>
+        /// Starts one ally now, as the daily roll would but with the roll skipped (Options, Tests): a backing of a funded startup if one qualifies, else an alliance of two companies with room.
+        /// Told as any is. False when nothing qualifies or the city has its most already.
+        /// </summary>
+        public static bool AllyNow(RivalryWorld w, int day)
+        {
+            if (!w.AlliesOn || w.Rec.Allies.Count >= RivalryCatalogue.AlliesMost)
+            {
+                return false;
+            }
+            return BackingStarts(w, day, true) || AllianceStarts(w, day, true);
         }
 
         /// <summary>True when two listed companies are allies already.</summary>

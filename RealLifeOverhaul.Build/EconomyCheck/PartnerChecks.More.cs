@@ -263,7 +263,7 @@ internal static partial class Program
         Check(tech.Contains("bool partners = Settings.TechPartners && _sectorOn;") && tech.Contains("StartPartners();") && tech.Contains("StopPartners(true);") && tech.Contains("WritePartners(Save.modData);")
               && tech.Contains("_partners = null;"), "partners: the part starts and stops with its option and the sector, is saved with the rest and is forgotten with them");
         string director = PartnerSource(@"Tech\TechDirector.Partners.cs");
-        Check(Regex.Matches(director, Regex.Escape("Partnership d = _partnersOn ? _partners.DealFor(p.Id) : null;")).Count == 3 && director.Contains("if (d == null)") && director.Contains("if (!_partnersOn)"),
+        Check(Regex.Matches(director, Regex.Escape("Partnership d = _partnersOn ? _partners.DealFor(p.Id) : null;")).Count == 4 && director.Contains("if (d == null)") && director.Contains("if (!_partnersOn)"),
             "partners: with the option off or no deal the points, the sales and the books are nothing");
         Check(Regex.Matches(director, @"new System\.Random\(\)").Count == 1 && director.Contains("Seed = new System.Random().Next(1, int.MaxValue)"), "partners: the only unseeded dice are the one that seeds a new file");
         Check(director.Contains("PartnerGame.Return(Level(owed), why == PartnerEnd.Gone ? null : firm != null ? firm.Reg : null, d.Called);"), "partners: a product or firm gone gives the advance back at no address, so closing a firm keeps no partner's money");
@@ -375,7 +375,7 @@ internal static partial class Program
             { "reallife_tech_desk_partner_signed_", new[] { "partner", "firm", "product", "points", "extra" } },
             { "reallife_tech_desk_partner_refused_", new[] { "partner", "firm", "product", "days" } },
             { "reallife_tech_desk_partner_extra_", new[] { "amount" } },
-            { "reallife_tech_desk_partner_why_", new[] { "partner", "amount" } },
+            { "reallife_tech_desk_partner_why_", new[] { "partner", "amount", "firm", "product" } },
             { "reallife_tech_desk_partner_subject", new[] { "partner", "product" } },
             { "reallife_tech_partner_end_", new[] { "partner", "firm", "product", "amount" } },
             { "reallife_tech_partner_note_", new[] { "partner", "firm", "product", "days", "day", "amount" } },

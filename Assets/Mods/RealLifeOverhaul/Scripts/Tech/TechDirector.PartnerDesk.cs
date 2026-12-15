@@ -31,6 +31,15 @@ namespace RealLifeOverhaul.Tech
             {
                 return Pd + "why_product";
             }
+            GameDev game = PartnerGameOf(p);
+            if (game != null && !PartnerRules.GamePartner(a.Kind, a.Who))
+            {
+                return Pd + "why_product";
+            }
+            if (game != null && game.Published)
+            {
+                return Pd + "why_published";
+            }
             Partnership d = _partners.DealFor(p.Id);
             if (d != null && !RenewableBy(d, a.Kind, a.Who, day))
             {
@@ -122,17 +131,41 @@ namespace RealLifeOverhaul.Tech
                 key = Pd + "why_startup_money";
                 return false;
             }
+            GameDev game = PartnerGameOf(p);
+            if (game != null && terms.Brings != PartnerCatalogue.BringsPeople)
+            {
+                key = Pd + "why_game_brings";   // a game's partner brings its people alone: the pitch's publisher is the money and the reach
+                return false;
+            }
+            FoundedFirm founded = _founding != null ? _founding.Of(place) : null;
+            if (!startup && terms.Brings == PartnerCatalogue.BringsReach && founded != null && founded.Channel == FoundCatalogue.ChannelPartner && founded.Partner == a.Who)
+            {
+                key = Pd + "why_resells";   // its launch channel already sells the product through this company
+                return false;
+            }
             RivalProduct rival = startup ? StartupOf(a.Who) : null;
-            bool sells = PartnerRules.SellsIn(a.Kind, a.Who, SectorRules.MarketOf(p), rival != null ? rival.Market : -1);
             int market = SectorRules.MarketOf(p);
+            bool sells = game == null && PartnerRules.SellsIn(a.Kind, a.Who, market, rival != null ? rival.Market : -1);
             int relationships = TechBridges.SkillNow(TalentCatalogue.Relationships), law = TechBridges.SkillNow(TalentCatalogue.Law);
             int odds = PartnerRules.Accept(terms, relationships, TechBridges.SkillNow(TalentCatalogue.Selling), law, firm.File.Reputation, startup, sells,
-                p.Features < _sector.Markets[market].Average, p.Live && p.Users > 0);
+                market >= 0 && _sector != null && p.Features < _sector.Markets[market].Average, game != null ? game.OnSale && game.Sold > 0 : p.Live && p.Users > 0);
             int partnerKey = PartnerCatalogue.KeyOf(a.Kind, a.Who);
             if (!PartnerRules.Yes(_partners.Seed, p.Id, partnerKey, day, odds))
             {
                 return PartnerRefused(a, p, firm, partner, terms, relationships, odds, out key, out pairs);
             }
+            return PartnerSign(a, p, firm, game, partner, terms, odds, law, out key, out pairs);
+        }
+
+        /// <summary>
+        /// The partner has said yes: the fee is paid (refused with the session left due when the cash does not cover it), the deal begins or is renewed on the terms, the advance is booked, the
+        /// approach and any refusal are cleared, the paper and the skills are told, and the notice is written. <paramref name="a"/> is the approach that brought it, or null (the test's).
+        /// </summary>
+        private bool PartnerSign(PartnerApproach a, Product p, FirmPlace firm, GameDev game, string partner, in PartnerTerms terms, int odds, int law, out string key, out string[] pairs)
+        {
+            int day = Save.Day;
+            string place = p.Place;
+            bool startup = a.Kind == PartnerKind.Startup;
             long fee = Level(PartnerRules.Fee(law));
             if (!PartnerGame.Fee(fee, firm.Reg, partner))
             {
@@ -157,7 +190,8 @@ namespace RealLifeOverhaul.Tech
                 d = new Partnership
                 {
                     Id = _partners.Next(), Place = place, ProductId = p.Id, Kind = a.Kind, Who = a.Who, Called = partner, Start = day, End = day + PartnerRules.TermDays(terms.Term), Help = terms.Help,
-                    Brings = terms.Brings, Costs = terms.Costs, Term = terms.Term, Advance = advance, Head = PartnerRules.HeadOf(p.Features, p.Progress), LastDay = day, Named = p.Name
+                    Brings = terms.Brings, Costs = terms.Costs, Term = terms.Term, Advance = advance, LastDay = day, Named = p.Name,
+                    Head = game != null ? PartnerRules.HeadOf(0, (int)Math.Min(int.MaxValue, game.Done)) : PartnerRules.HeadOf(p.Features, p.Progress)
                 };
                 d.Mine = d.Head;
                 _partners.Deals.Add(d);

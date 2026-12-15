@@ -135,7 +135,7 @@ namespace RealLifeOverhaul.Tech
             {
                 return 0L;
             }
-            long arr = FirmsRules.Arr(_firmsFile, place);
+            long arr = ArrNet(place);
             return Math.Max(VentureCatalogue.FloorValue[0], FirmsRules.Value(firm.File, arr, 500));
         }
 

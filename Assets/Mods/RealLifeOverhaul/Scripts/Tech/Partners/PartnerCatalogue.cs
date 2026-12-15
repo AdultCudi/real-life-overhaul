@@ -15,12 +15,13 @@ namespace RealLifeOverhaul.Tech
     /// <summary>Why a partner cannot be asked to the table now (<see cref="PartnerRules.Candidates"/>), saved nowhere.</summary>
     public static class PartnerWhy
     {
-        public const int None = 0, Busy = 1, Refused = 2, Taken = 3, Product = 4;
+        public const int None = 0, Busy = 1, Refused = 2, Taken = 3, Product = 4, Published = 5;
 
         /// <summary>Whole text keys, one for each reason: the line a page says.</summary>
         public static readonly string[] Keys =
         {
-            "reallife_tech_partner_why_none", "reallife_tech_partner_why_busy", "reallife_tech_partner_why_refused", "reallife_tech_partner_why_taken", "reallife_tech_partner_why_product"
+            "reallife_tech_partner_why_none", "reallife_tech_partner_why_busy", "reallife_tech_partner_why_refused", "reallife_tech_partner_why_taken", "reallife_tech_partner_why_product",
+            "reallife_tech_partner_why_published"
         };
 
         public static string Key(int why) => Keys[why < 0 || why >= Keys.Length ? 0 : why];
@@ -53,6 +54,11 @@ namespace RealLifeOverhaul.Tech
         public const int StartupStageMost = 3;       // the rounds that count towards a startup's team
         public const int SoloFloor = 16;             // points a day the firm's own work counts as at the least: a firm with nobody building still gets a start
         public const int ProductsMost = 64;          // deals read back: more than the products the sector keeps
+
+        // ---------------------------------------------------------------- a game's partner (the plan's section 4.9): one company, its people only
+        public const int StudioCompany = 4;          // Pixel Harbour Games, its place in HiringCatalogue.RivalFirms: the one partner a game can have
+        public const int StudioTeam = 160;           // its team's points a day, as a listed company's CompanyTeam is (a cap of 640 at CapTimes)
+        public const int CrewEngineering = 600, CrewDesign = 250;   // thousandths of the partner's points that join the studio's engineers and designers; the rest join its testers
 
         // ---------------------------------------------------------------- what the partner brings
         public const int AdvanceDays = 90;           // days of the firm's own build cost on the product that an advance is, at PointCents a point

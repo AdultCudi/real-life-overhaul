@@ -29,6 +29,7 @@ namespace RealLifeOverhaul.Tech
         public string Product = string.Empty, Firm = string.Empty;
         public int Day;
         public int ProductWhy;                         // a PartnerWhy of the whole product: None, or Product when it cannot take a partner
+        public bool Game;                              // the product is a game of the studio: its partner brings people alone
         public Partnership Deal;                       // the running deal, or null
         public int DealCap;                            // the most points a day the deal's partner can give today
         public int DealPoints;                         // the points it puts on the product today
@@ -152,7 +153,7 @@ namespace RealLifeOverhaul.Tech
                 page.Lines.Add(Say(PartnerWhy.Key(s.ProductWhy), ViewTone.Warn, "product", s.Product, "partner", string.Empty, "day", string.Empty));
                 return;
             }
-            page.Lines.Add(Say("reallife_tech_partner_about", ViewTone.Plain, "product", s.Product));
+            page.Lines.Add(Say(s.Game ? "reallife_tech_partner_about_game" : "reallife_tech_partner_about", ViewTone.Plain, "product", s.Product));
             IReadOnlyList<PartnerChoice> list = s.Choices;
             int n = list != null ? list.Count : 0;
             page.Count = n;
@@ -177,8 +178,23 @@ namespace RealLifeOverhaul.Tech
             int lead = PartnerRules.Points(x.Cap, s.Own, PartnerCatalogue.HelpLead);
             page.Lines.Add(Say("reallife_tech_partner_fig_points", ViewTone.Plain, "partner", x.Name, "light", fmt.Whole(light), "full", fmt.Whole(full), "lead", fmt.Whole(lead),
                 "cap", fmt.Whole(x.Cap)));
-            page.Lines.Add(Say(x.Sells ? "reallife_tech_partner_fig_reach" : "reallife_tech_partner_fig_reach_far", ViewTone.Plain, "partner", x.Name, "reach", fmt.Mille(x.Reach)));
-            if (x.Kind == PartnerKind.Startup)
+            if (x.Resells)
+            {
+                page.Lines.Add(Say("reallife_tech_partner_why_resells", ViewTone.Plain, "partner", x.Name, "product", s.Product));
+            }
+            if (s.Game)
+            {
+                page.Lines.Add(Say("reallife_tech_partner_fig_game", ViewTone.Plain, "partner", x.Name));
+            }
+            else
+            {
+                page.Lines.Add(Say(x.Sells ? "reallife_tech_partner_fig_reach" : "reallife_tech_partner_fig_reach_far", ViewTone.Plain, "partner", x.Name, "reach", fmt.Mille(x.Reach)));
+            }
+            if (s.Game)
+            {
+                // a game's partner brings no money: the publisher the pitch offers is the money and the reach
+            }
+            else if (x.Kind == PartnerKind.Startup)
             {
                 page.Lines.Add(Say("reallife_tech_partner_fig_advance_none", ViewTone.Plain, "partner", x.Name));
             }

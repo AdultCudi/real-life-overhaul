@@ -16,6 +16,7 @@ namespace RealLifeOverhaul.Tech
             Features.Add("tech_partners", "reallife_meta_title_tech_partners")
                 .About("reallife_guide_tech_partners_about").Help("reallife_guide_tech_partners")
                 .Owns(Settings.TechPartnersId)
+                .Test("reallife_tech_partner_test_sign", "reallife_tech_partner_test_month", "reallife_tech_partner_test_end", "reallife_tech_partner_test_ally")
                 .Data(PartnerStore.Key)
                 .ResetData(() => TechDirector.Instance?.ForgetPartners())
                 .Fact("partners_slots", () => Whole(PartnerCatalogue.SlotsCompany))
@@ -39,6 +40,8 @@ namespace RealLifeOverhaul.Tech
                 .Fact("partners_low_name", () => Mille(PartnerCatalogue.LowName))
                 .Fact("partners_low_days", () => Whole(PartnerCatalogue.LowDays))
                 .Fact("partners_expiring_days", () => Whole(PartnerCatalogue.ExpiringDays))
+                .Fact("partners_game_cap", () => Whole(PartnerRules.Cap(PartnerKind.Company, PartnerCatalogue.StudioCompany, 0)))
+                .Fact("partners_reach_most", () => Mille(PartnerCatalogue.BoostMost))
                 .Fact("partners_allies_most", () => Whole(RivalryCatalogue.AlliesMost))
                 .Fact("partners_ally_months", () => Whole(RivalryCatalogue.AllyMonths))
                 .Fact("partners_ally_buy", () => Whole(RivalryCatalogue.AllyBuy));

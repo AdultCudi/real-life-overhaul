@@ -288,10 +288,11 @@ namespace RealLifeOverhaul.Tech
         /// COST: a few sums.
         /// </summary>
         public static SectorMarketDay Market(SectorMarketDay into, FoundedFirm f, Product p, Firm firm, SectorMarketDay md, long[] today, SectorProduct record, RivalryWorld world, int day,
-            long pulled, int founder, ref int appeal, ref int aware, ref Crew crew, out int served)
+            long pulled, int founder, ref int appeal, ref int aware, ref Crew crew, out int served, int partner = 0)
         {
             // into: the view, written; today: each niche's buyers for this kind of product; record: the product's record in the sector (a launch's lift); world: the rivals' pool,
-            // null with competition off; pulled: its pull in the whole market; founder: the selling points a sales channel adds; served: one bit for each niche it sells into
+            // null with competition off; pulled: its pull in the whole market; founder: the selling points a sales channel adds; served: one bit for each niche it sells into;
+            // partner: the awareness a partnership's sales add (PartnerRules.Boost), counted with the launch channel's and no more than PartnerCatalogue.BoostMost together
             served = 0;
             if (f == null || !f.Counts || f.Niche < 0)
             {
@@ -325,7 +326,7 @@ namespace RealLifeOverhaul.Tech
             buyers = into.Buyers;
             appeal = SectorRules.Appeal(p, firm, crew, into);
             int marketing = FirmsCatalogue.MarketingDay[TalentCatalogue.Clamp(p.Marketing, 0, FirmsCatalogue.MarketingDay.Length - 1)];
-            aware = SectorRules.Awareness(marketing, buyers, SectorRules.Have(p), md.Who, SectorRules.Boost(record, day) + FoundRules.Boost(f.Channel) + f.Wom);
+            aware = SectorRules.Awareness(marketing, buyers, SectorRules.Have(p), md.Who, SectorRules.Boost(record, day) + PartnerRules.BoostWith(FoundRules.Boost(f.Channel), partner) + f.Wom);
             served = bits;
             if (world != null)
             {

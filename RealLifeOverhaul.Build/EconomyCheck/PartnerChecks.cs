@@ -23,6 +23,7 @@ internal static partial class Program
         PartnerSourceChecks();
         PartnerTextChecks();
         PartnerScreenChecks();
+        PartnerGameChecks();
     }
 
     private static readonly int Signpost = Array.IndexOf(HiringCatalogue.RivalFirms, "Signpost Search");
@@ -153,8 +154,9 @@ internal static partial class Program
         }
         Check(named["Codeharbour Software"] == 640 && named["Abacus Lane Software"] == 384 && named["Shopfront Online"] == 480 && named["Tallyrow Analytics"] == 560 && named["Signpost Search"] == 800
               && named["Ledgerline Payments"] == 440, "partners: the six software companies' caps are four times their teams");
-        Check(named.Count(x => x.Value > 0) == 6 && named["Pixel Harbour Games"] == 0 && named["Skyvault Systems"] == 0 && PartnerRules.Cap(PartnerKind.Company, 99, 0) == 0
-              && PartnerRules.Cap(PartnerKind.Company, -1, 0) == 0, "partners: only the six companies that put a team on software can partner");
+        Check(named.Count(x => x.Value > 0 && PartnerRules.Partners(Array.IndexOf(HiringCatalogue.RivalFirms, x.Key))) == 6 && named["Pixel Harbour Games"] == 640 && !PartnerRules.Partners(PartnerCatalogue.StudioCompany)
+              && named["Skyvault Systems"] == 0 && PartnerRules.Cap(PartnerKind.Company, 99, 0) == 0 && PartnerRules.Cap(PartnerKind.Company, -1, 0) == 0,
+            "partners: only the six companies that put a team on software can partner a product, and the game studio alone a game");
         Check(PartnerRules.Cap(PartnerKind.Startup, 7, 0) == 24 && PartnerRules.Cap(PartnerKind.Startup, 7, 1) == 48 && PartnerRules.Cap(PartnerKind.Startup, 7, 3) == 96 && PartnerRules.Cap(PartnerKind.Startup, 7, 9) == 96
               && PartnerRules.Cap(PartnerKind.Startup, 7, -2) == 24, "partners: a startup's team is 24 to 96 points a day by its rounds");
         Check(PartnerRules.SellsIn(PartnerKind.Company, Signpost, (int)SectorMarket.Apps, -1) && !PartnerRules.SellsIn(PartnerKind.Company, Signpost, (int)SectorMarket.BusinessSoftware, -1)
@@ -408,6 +410,6 @@ internal static partial class Program
         Check(PartnerRules.Candidates(taken, s, into) == 0 && PartnerRules.ProductWhy(taken, s) == PartnerWhy.Taken, "partners: a product with a partner is offered no second one");
         Check(PartnerRules.Candidates(file, PartnerSightFor(-1, 500, partnerable: false), into) == 0 && PartnerRules.ProductWhy(file, PartnerSightFor(-1, 500, partnerable: false)) == PartnerWhy.Product
               && PartnerRules.ProductWhy(file, s) == PartnerWhy.None && PartnerRules.ProductWhy(null, s) == PartnerWhy.None, "partners: a game or a withdrawn product takes no partner");
-        Check(PartnerWhy.Keys.Length == 5 && PartnerWhy.Key(-4) == PartnerWhy.Keys[0] && PartnerWhy.Key(99) == PartnerWhy.Keys[0], "partners: every reason has its line");
+        Check(PartnerWhy.Keys.Length == 6 && PartnerWhy.Key(-4) == PartnerWhy.Keys[0] && PartnerWhy.Key(99) == PartnerWhy.Keys[0], "partners: every reason has its line");
     }
 }

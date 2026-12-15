@@ -44,8 +44,15 @@ namespace RealLifeOverhaul.Tech
                 int rounds = Math.Max(0, Math.Min(PartnerCatalogue.StartupStageMost, stage));
                 return (SectorCatalogue.StartupTeamSeed + SectorCatalogue.StartupTeamPerStage * rounds) * PartnerCatalogue.StartupCapTimes / 1000;
             }
+            if (who == PartnerCatalogue.StudioCompany)
+            {
+                return PartnerCatalogue.StudioTeam * PartnerCatalogue.CapTimes / 1000;   // the game studio that partners with games only
+            }
             return Partners(who) ? SectorCatalogue.CompanyTeam[who] * PartnerCatalogue.CapTimes / 1000 : 0;
         }
+
+        /// <summary>The partner a game can have: the one game studio of the city's companies, asked for its people alone.</summary>
+        public static bool GamePartner(int kind, int who) => kind == PartnerKind.Company && who == PartnerCatalogue.StudioCompany;
 
         /// <summary>True when the partner sells in the market: a listed company by the markets it sells in, a startup by the market of its own product.</summary>
         public static bool SellsIn(int kind, int who, int market, int startupMarket)
@@ -171,6 +178,58 @@ namespace RealLifeOverhaul.Tech
         public static int Boost(int brings, bool sellsHere)
         {
             return brings != PartnerCatalogue.BringsReach ? 0 : sellsHere ? PartnerCatalogue.SalesBoostMarket : PartnerCatalogue.SalesBoost;
+        }
+
+        /// <summary>
+        /// What a launch channel and a partner's sales add together to a founded firm's awareness, thousandths: both count, but no more than <see cref="PartnerCatalogue.BoostMost"/>, and never
+        /// less than the channel alone gives.
+        /// </summary>
+        public static int BoostWith(int channel, int partner)
+        {
+            channel = Math.Max(0, channel);
+            partner = Math.Max(0, partner);
+            return Math.Max(channel, Math.Min(channel + partner, PartnerCatalogue.BoostMost));
+        }
+
+        /// <summary>
+        /// A game's crew with the partner's points joined to it (the plan's section 4.9): the points go in whole to its engineers, designers and testers (60, 25 and 15 per cent), divided by the
+        /// game's share of the studio so that the build, which multiplies by that share, takes them in whole. Crafts and faults stay the studio's. A copy: the caller's crew is not written.
+        /// </summary>
+        public static StudioCrew Crew(StudioCrew crew, int points, int share)
+        {
+            if (points <= 0 || share <= 0)
+            {
+                return crew;
+            }
+            long whole = (long)points * 1000 / share;
+            long eng = whole * PartnerCatalogue.CrewEngineering / 1000, des = whole * PartnerCatalogue.CrewDesign / 1000;
+            crew.Engineering = (int)Math.Min(int.MaxValue, (long)crew.Engineering + eng);
+            crew.Design = (int)Math.Min(int.MaxValue, (long)crew.Design + des);
+            crew.Testing = (int)Math.Min(int.MaxValue, (long)crew.Testing + (whole - eng - des));
+            return crew;
+        }
+
+        /// <summary>
+        /// A recurring revenue less the partner's share of it, cents: what a buyer, a listing or a round is priced on, so that the part of a product's takings that is the partner's is not sold
+        /// as well. A product with no partner has no share, and the figure is whole.
+        /// </summary>
+        public static long ArrNet(long arr, int share)
+        {
+            long cut = Math.Max(0, Math.Min(1000, share));
+            return arr <= 0 ? Math.Max(0L, arr) : arr - arr * cut / 1000;
+        }
+
+        /// <summary>The points a day a game's own studio puts on it: the studio's points at the game's share of its time.</summary>
+        public static int GameOwn(long studioPoints, int share) => (int)Math.Min(int.MaxValue, Math.Max(0L, studioPoints) * Math.Max(0, Math.Min(1000, share)) / 1000);
+
+        /// <summary>
+        /// The part of a game's day of building that is the studio's own: the built points shared out in proportion to the points that went in, so the partner's part is not the studio's
+        /// research and development. Whole when there is no partner.
+        /// </summary>
+        public static long OwnPart(long built, int ownPoints, int partnerPoints)
+        {
+            long total = (long)Math.Max(0, ownPoints) + Math.Max(0, partnerPoints);
+            return total <= 0 || partnerPoints <= 0 ? built : built * Math.Max(0, ownPoints) / total;
         }
 
         // ---------------------------------------------------------------- signing

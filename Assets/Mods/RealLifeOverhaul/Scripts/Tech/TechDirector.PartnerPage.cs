@@ -92,8 +92,11 @@ namespace RealLifeOverhaul.Tech
 
         // ---------------------------------------------------------------- a product's card
 
-        /// <summary>True when a product's page has the partnership card: partnerships are on and the product is one of a firm's tech products that is on offer to a partner or has one.</summary>
-        internal bool PartnerCardFor(Product p) => _partnersOn && p != null && Save != null && p.Stage < 2 && p.K != ProductKind.Game;
+        /// <summary>
+        /// True when a product's page has the partnership card: partnerships are on and the product is one of a firm's tech products that is on offer to a partner or has one, or a game the
+        /// studio is running (its partner is the one game studio, for its people alone).
+        /// </summary>
+        internal bool PartnerCardFor(Product p) => _partnersOn && p != null && Save != null && p.Stage < 2 && (p.K != ProductKind.Game || PartnerGameOf(p) != null);
 
         /// <summary>The card of a product, written into a page of the director's own (the same object each call): the deal, or the partners it could ask. Not shown when it has none.</summary>
         internal PartnerPage PartnerCard(Product p, IStudioFormat fmt)
@@ -107,6 +110,7 @@ namespace RealLifeOverhaul.Tech
             int day = Save.Day;
             PartnerSource s = _partnerSource;
             s.Product = p.Name;
+            s.Game = p.K == ProductKind.Game;
             s.Firm = firm.File.Name;
             s.Day = day;
             s.Deal = _partners.DealFor(p.Id);
@@ -133,6 +137,26 @@ namespace RealLifeOverhaul.Tech
             }
             PartnerViews.Card(_partnerPage, s, fmt);
             return _partnerPage;
+        }
+
+        /// <summary>
+        /// The product a founded firm's go to market page shows the partnership card of: its best product on sale in its niche, else its newest tech product that is not withdrawn. Null for a
+        /// firm with none or while partnerships are off.
+        /// </summary>
+        internal Product PartnerPageProduct(string place)
+        {
+            if (!_partnersOn || _firmsFile == null)
+            {
+                return null;
+            }
+            FoundedFirm f = _founding != null ? _founding.Of(place) : null;
+            Product best = BestLive(place, f != null ? f.Niche : -1, out _);
+            for (int i = 0; best == null && i < _firmsFile.Products.Count; i++)
+            {
+                Product p = _firmsFile.Products[i];
+                best = p.Place == place && p.K != ProductKind.Game && p.Stage < 2 ? p : null;
+            }
+            return best;
         }
 
         /// <summary>The Law at which the card writes the odds as a figure, as the terms page of a round does.</summary>
