@@ -65,6 +65,16 @@ internal static partial class Program
         }
         Check(same, "atm: whichever way the pavement's direction is turned, the first ray is the one that meets the nearer wall");
         string points = ModSource(@"Economy\Pocket\Atm\AtmPoints.cs"), spots = ModSource(@"CityLife\CitySpots.cs");
+        // The places along the wall, nearest first: beside the door on the side the help-wanted board leaves, on the other side, then a step further each time. One group of people standing
+        // outside all day takes one or two of them, not all: with the two nearest alone no machine came after a load beside the bank, whatever the player did.
+        float[] spread = AtmCatalogue.Along;
+        bool ordered = spread.Length >= 6 && spread[0] == AtmCatalogue.Aside && spread[1] == -AtmCatalogue.Aside;
+        for (int i = 2; i < spread.Length; i++)
+        {
+            ordered &= Math.Abs(spread[i]) <= 8f && Math.Abs(spread[i]) - Math.Abs(spread[i - 2]) >= 2f * AtmCatalogue.HalfWidth && Math.Sign(spread[i]) == -Math.Sign(spread[i - 1]);
+        }
+        Check(ordered && points.Contains("for (int i = 0; i < AtmCatalogue.Along.Length; i++)") && points.Contains("along * AtmCatalogue.Along[i]"),
+            "atm: the machine's place is looked for beside the door, on its other side, then further along the same wall, each a machine's width or more past the last and none over eight metres away");
         Check(points.Contains("CitySpots.WallBearing(beside, along)") && spots.Contains("float startAngle = float.NaN") && spots.Contains("float.IsNaN(startAngle) ? Random.value * 360f : startAngle"),
             "atm: the machine's search passes the wall's bearing to the shopfront search, which starts at random only without one");
     }
@@ -276,6 +286,12 @@ internal static partial class Program
               && points.Contains("GameDlc.Open(") && points.Contains("AtmCatalogue.PerTick") && points.Contains("_props.Stand(AtmCatalogue.PropId") && points.Contains("PropLibrary.Settled")
               && points.Contains("CullRules.Kind.Atm") && points.Contains("SolidFootprint") && points.Contains("BankTerms.House"),
             "atm: the machines are read from the city's list a few buildings a second, one to each bank, put up as a prop with a cull entry and a footprint, and charge by the house bank");
+        // The game keeps two copies of each building's record, the scene's and its own list's, so the bank's terms are read where the house bank's are. Read off the scene's, no bank was ever the
+        // player's own and every machine charged the fee.
+        string terms = ModSource(@"Economy\Banking\Loans\BankTerms.cs");
+        Check(points.Contains("_settings.Add(Listed(building.building) ?? settings)") && points.Contains("BuildingHelper.SpecialServiceBuildings.TryGetValue(own.Address, out Building listed)")
+              && points.Contains("ReferenceEquals(house.Settings, _settings[bank])") && Regex.Matches(terms, "in BuildingHelper\\.SpecialServiceBuildings\\)").Count == 2 && terms.Contains("Settings = settings"),
+            "atm: a machine's bank and the player's own are told apart by terms read from the one list, so the own bank's machine is free");
         Check(rules.Contains("public const string PropId = \"atm\";") && File.Exists(System.IO.Path.GetFullPath(System.IO.Path.Combine(BizScripts(), @"..\..\..\..\PropAssets\models\atm\atm.glb")))
               && File.Exists(System.IO.Path.GetFullPath(System.IO.Path.Combine(BizScripts(), @"..\..\..\..\PropAssets\models\atm\atm.json"))),
             "atm: the prop 'atm' is a model of the second bundle: its Blender export and its settings are in PropAssets/models/atm");
