@@ -243,6 +243,9 @@ namespace RealLifeOverhaul.Wealth
             }
         }
 
+        /// <summary>Whether this person took the player's money for their time these days (the love life has no offer from them after an evening then).</summary>
+        public bool PaidCompany(int person) => Running && WealthRules.PaidCompany(_state.PersonOf(person, false), SocialLife.Day);
+
         /// <summary>The morning's pieces for the City Ledger: each rival's secret that did not hold and came out yesterday, once. Empty while wealth is off.</summary>
         public void Stories(int day, List<WealthStory> into)
         {

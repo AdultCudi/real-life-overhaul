@@ -70,7 +70,7 @@ namespace RealLifeOverhaul
         /// </summary>
         public static LoveOffer Offer(SocialPerson p, NightKind kind, bool wentWell, float minDrinks)
         {
-            if (!LoveHooks.HookupsOn || !LoveState.Loaded || !Eligible(p))
+            if (!LoveHooks.HookupsOn || !LoveState.Loaded || !Eligible(p) || (LoveLinks.PaidCompany != null && LoveLinks.PaidCompany(p.Index)))
             {
                 return null;
             }

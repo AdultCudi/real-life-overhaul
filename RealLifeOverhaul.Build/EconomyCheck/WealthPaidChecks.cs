@@ -286,10 +286,27 @@ internal static partial class Program
               && life.Contains("in Venue venue, float from, bool ignoreWork = false)") && CountOfText(life, "ignoreWork)") >= 5, "wealth paid plans: the three callers of the slot search take the new parameter and pass it on");
     }
 
+    // ---- paid company is company and nothing more
+
+    private static void WealthCompanyChecks()
+    {
+        var g = new PersonWealth { Person = 3 };
+        bool before = WealthRules.PaidCompany(g, 100) || WealthRules.PaidCompany(null, 100);
+        WealthRules.PaidTook(g, false, 100);
+        Check(!before && WealthRules.PaidCompany(g, 100) && WealthRules.PaidCompany(g, 100 + WealthCatalogue.PaidCompanyDays) && !WealthRules.PaidCompany(g, 101 + WealthCatalogue.PaidCompanyDays)
+              && !WealthRules.PaidCompany(g, 99), "wealth paid plans: somebody who took money for their time is paid company for a week from that day, and nobody else is");
+        Check(WealthCatalogue.PaidCompanyDays * 24 >= SocialRules.PlanLookHours * 2, "wealth paid plans: the week covers the furthest day a plan may be made for");
+        string night = ModSource(@"Social\Love\LoveNight.cs"), links = ModSource(@"Wiring\Wiring.WealthLinks.cs");
+        int offer = night.IndexOf("public static LoveOffer Offer(", StringComparison.Ordinal), asked = night.IndexOf("LoveLinks.PaidCompany(p.Index)", StringComparison.Ordinal);
+        Check(offer > 0 && asked > offer && asked - offer < 400 && links.Contains("LoveLinks.PaidCompany = PaidCompany;") && links.Contains("LoveLinks.PaidCompany = null;"),
+            "wealth paid plans: the love life asks Wealth before somebody offers to go on after an evening, so a paid evening ends at the door");
+    }
+
     // ---- 5: money to keep a night quiet
 
     private static void WealthHushChecks()
     {
+        WealthCompanyChecks();
         // What they ask: a share of the spare cash, held between a least and a most, in tens, and the three offers.
         Check(WealthRules.HushAsk(0, 1000) == 300 && WealthRules.HushAsk(100000, 1000) == 1500 && WealthRules.HushAsk(1000000000L, 1000) == 30000 && WealthRules.HushAsk(-50, 1000) == 300 && WealthRules.HushAsk(100000, 2000) == 1500 && WealthRules.HushAsk(0, 2000) == 600
               && WealthRules.HushAsk(123456, 1000) % 10 == 0, "wealth hush: they ask a 1.5 in 100 share of the spare cash, never under 300 or over 30,000 at the start's prices, in tens");

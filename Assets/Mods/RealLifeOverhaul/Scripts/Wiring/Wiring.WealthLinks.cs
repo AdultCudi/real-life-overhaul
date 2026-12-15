@@ -49,6 +49,7 @@ namespace RealLifeOverhaul
                 DoctorFast.Offer = FastOffer;
                 DoctorFast.Pay = FastPay;
                 LoveLinks.NightKnown = NightKnown;
+                LoveLinks.PaidCompany = PaidCompany;
                 _paperBefore = News.Extra;
                 News.Extra = Paper;
             }
@@ -57,6 +58,7 @@ namespace RealLifeOverhaul
             {
                 News.Extra = _paperBefore;
                 _paperBefore = null;
+                LoveLinks.PaidCompany = null;
                 LoveLinks.NightKnown = null;
                 DoctorFast.Pay = null;
                 DoctorFast.Offer = null;
@@ -93,6 +95,21 @@ namespace RealLifeOverhaul
                 catch (Exception e)
                 {
                     Fault("WealthLinks.NightKnown", e);
+                }
+            }
+
+            // Somebody who took the player's money for their time these days: the love life has no offer from them after an evening.
+            private static bool PaidCompany(int person)
+            {
+                try
+                {
+                    WealthDirector director = WealthDirector.Instance;
+                    return Settings.Wealth && director != null && director.PaidCompany(person);
+                }
+                catch (Exception e)
+                {
+                    Fault("WealthLinks.PaidCompany", e);
+                    return false;
                 }
             }
 

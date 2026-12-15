@@ -95,6 +95,7 @@ namespace RealLifeOverhaul.Wealth
         public static readonly int[] PaidPrice = { 50, 150, 500 };
         public const int PaidOffendAffection = 4;          // points lost when money for time is taken as an insult
         public const int PaidOffendTrust = 2;
+        public const int PaidCompanyDays = 7;              // for so many days after money for their time somebody does not offer to go on after an evening
         public const int ExpectWindowDays = 30;            // a greedy person who takes money for time twice within this many days comes to expect it
         public const int ExpectDays = 45;                  // days they say "not for free" after that
         public const int TalkGapDays = 7;                  // days between two times an offended person's talk reaches the player's name

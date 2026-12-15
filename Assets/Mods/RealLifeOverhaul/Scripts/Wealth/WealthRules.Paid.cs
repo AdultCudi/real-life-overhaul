@@ -18,6 +18,9 @@ namespace RealLifeOverhaul.Wealth
         /// <summary>Whether this person says "not for free" now: a greedy person who took money for time twice in a month and has not yet let the window run out.</summary>
         public static bool Expects(PersonWealth g, int day) => g != null && g.ExpectsUntil > 0 && day <= g.ExpectsUntil;
 
+        /// <summary>Whether this person took the player's money for their time within the last days: they came for the evening, and nothing more comes of it.</summary>
+        public static bool PaidCompany(PersonWealth g, int day) => g != null && g.PaidDay > 0 && day >= g.PaidDay && day - g.PaidDay <= WealthCatalogue.PaidCompanyDays;
+
         /// <summary>
         /// They took money for their time on this day: the count and the day are kept, and a greedy person who also took it within the last <see cref="WealthCatalogue.ExpectWindowDays"/>
         /// days comes to expect it for <see cref="WealthCatalogue.ExpectDays"/> days. Returns whether they now do.

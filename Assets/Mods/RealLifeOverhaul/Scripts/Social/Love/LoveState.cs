@@ -155,6 +155,9 @@ namespace RealLifeOverhaul
         /// <summary>Wealth: a night had while the player is taken, awkward or regretted, which only the other person knows of and can be paid to keep quiet; set by Wiring.</summary>
         public static Action<LoveHook> NightKnown;
 
+        /// <summary>Wealth: whether this person (the cast's index) took the player's money for their time these days: they came for the evening and do not offer to go on.</summary>
+        public static Func<int, bool> PaidCompany;
+
         /// <summary>Family: this person is the partner and lives with the player, is engaged to them or married to them.</summary>
         public static Func<SocialPerson, bool> Bound;
 
