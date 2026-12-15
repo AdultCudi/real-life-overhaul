@@ -76,6 +76,11 @@ namespace RealLifeOverhaul.Tech
                 platforms = genre == (int)Genre.Puzzle || genre == (int)Genre.Casual || genre == (int)Genre.Family ? 1 << (int)Platform.Mobile : 1 << (int)Platform.Pc;
             }
             int quality = ScaleRules.QualityRoll(f.Seed, id, StudioCatalogue.RivalQuality[scope]);
+            int edge = ResearchRules.StudioEdge(scope, day, f.EdgeFrom);   // the rival studios research too: a point more each so many days (none with research off)
+            if (edge > 0)
+            {
+                quality = Clamp(quality + edge, 0, 100);
+            }
             int score = CriticsScore(quality, Expect(genre, day, false, f.YearDays));
             score = Clamp(score + TechRandom.Range(f.Seed, id, 88, 0, -StudioCatalogue.CriticsSpread, StudioCatalogue.CriticsSpread), 0, 100);
             var r = new RivalGame

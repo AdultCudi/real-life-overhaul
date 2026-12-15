@@ -21,7 +21,7 @@ namespace RealLifeOverhaul.Tech
         public static string Write(ResearchFile file)
         {
             var w = new TechWriter(Version);
-            w.Part('h').Record().Add(file.LastDay).Add(file.Started);
+            w.Part('h').Record().Add(file.LastDay).Add(file.Started).Add(file.FirstDay);
             w.Part('f');
             foreach (LabFirm lab in file.Labs)
             {
@@ -34,7 +34,7 @@ namespace RealLifeOverhaul.Tech
                 {
                     w.Add(lab.Gen[t]);
                 }
-                w.Add(lab.Since).Add(lab.Frac).Add(lab.Carry);
+                w.Add(lab.Since).Add(lab.Frac).Add(lab.Carry).Add(lab.Publish).Add(lab.LastRp).Add(lab.Fresh);
             }
             w.Part('n');
             foreach (LabFirm lab in file.Labs)
@@ -71,6 +71,7 @@ namespace RealLifeOverhaul.Tech
             Fields h = r.One('h');
             file.LastDay = Math.Max(0, h.Int());
             file.Started = h.Bool();
+            file.FirstDay = Math.Max(0, h.Int());
             int records = 0;
             foreach (Fields x in r.Records('f'))
             {
@@ -91,6 +92,9 @@ namespace RealLifeOverhaul.Tech
                 lab.Since = Math.Max(0, x.Int());
                 lab.Frac = Clamp(x.Int(), 0, 999);
                 lab.Carry = Clamp(x.Int(), 0, 999);
+                lab.Publish = Clamp(x.Int(), 0, ResearchRules.PublishChoices - 1);
+                lab.LastRp = Math.Max(0L, x.Long());
+                lab.Fresh = Math.Max(0, x.Int());
                 if (lab.Place.Length > 0 && file.LabAt(lab.Place) == null && file.Labs.Count < ResearchCatalogue.FirmsMost && ++records <= ResearchCatalogue.Stored)
                 {
                     file.Labs.Add(lab);

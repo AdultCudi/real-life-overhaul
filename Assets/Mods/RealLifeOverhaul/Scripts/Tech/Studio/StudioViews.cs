@@ -108,6 +108,7 @@ namespace RealLifeOverhaul.Tech
         public int Pace;                 // the option's pace (StudioPace)
         public int People;
         public bool OwnEngine;           // its own engine is built
+        public int WorkCut;              // the work a new game takes less, thousandths (a minus), by what its lab has learned; 0 with none
         public bool Room = true;         // it may start another product (FirmsRules.Room)
         public int Reputation = 500;
         public bool Desks = true;        // desk sessions run: the pitch is held at the desk; off, the concept is greenlit on its page
@@ -230,7 +231,7 @@ namespace RealLifeOverhaul.Tech
             {
                 c.Options.Add(fmt.Money(StudioCatalogue.Budgets[b]) + ", " + fmt.Text(ScopeKey(StudioRules.ScopeOf(StudioCatalogue.Budgets[b]))));
             }
-            long work = StudioRules.WorkFor(budget, StudioRules.AsPlanned, d.Engine == (int)GameEngine.Own && s.OwnEngine);
+            long work = StudioRules.WorkFor(budget, StudioRules.AsPlanned, d.Engine == (int)GameEngine.Own && s.OwnEngine, s.WorkCut);
             int vendors = StudioRules.OutsourceOf(scope);
             long mine = StudioRules.InHouse(work, vendors);   // what the studio's own people build when the pitch outsources the rest
             int days = StudioRules.DaysLeft(mine, s.PointsADay);

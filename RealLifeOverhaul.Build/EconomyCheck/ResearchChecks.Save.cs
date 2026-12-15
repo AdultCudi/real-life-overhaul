@@ -10,13 +10,13 @@ internal static partial class Program
     // A file with three labs that hold every field at a value it is not by default: a place with a '~' in it, a whole tree, projects on every bench, a generation, the header.
     private static ResearchFile ResearchRichFile()
     {
-        var file = new ResearchFile { LastDay = 412, Started = true };
+        var file = new ResearchFile { LastDay = 412, Started = true, FirstDay = 55 };
         for (int k = 0; k < 3; k++)
         {
             var lab = new LabFirm
             {
                 Place = "Elm Street~" + (10 + k), Bank = 1234567890123L + k, Share = k + 1, Heritage = k % 2 == 0, Reviewed = 300 + k, Until = 314 + k, Steer = k, SteerUntil = 316 + k, Hard = k, HardUntil = 318 + k,
-                Since = 100 + k, Frac = 250 + k, Carry = 700 + k
+                Since = 100 + k, Frac = 250 + k, Carry = 700 + k, Publish = k % 3, LastRp = 4500L + k, Fresh = 2 + k
             };
             for (int t = 0; t < ResearchCatalogue.Trees; t++)
             {
@@ -44,12 +44,13 @@ internal static partial class Program
     // The same two labs' every field set against another's, as a number of differences (0 when they are the same).
     private static int ResearchDifferences(ResearchFile a, ResearchFile b)
     {
-        int d = a.LastDay != b.LastDay || a.Started != b.Started || a.Labs.Count != b.Labs.Count ? 1 : 0;
+        int d = a.LastDay != b.LastDay || a.Started != b.Started || a.FirstDay != b.FirstDay || a.Labs.Count != b.Labs.Count ? 1 : 0;
         for (int i = 0; d == 0 && i < a.Labs.Count; i++)
         {
             LabFirm x = a.Labs[i], y = b.Labs[i];
             d += x.Place != y.Place || x.Bank != y.Bank || x.Share != y.Share || x.Heritage != y.Heritage || x.Reviewed != y.Reviewed || x.Until != y.Until || x.Steer != y.Steer ? 1 : 0;
             d += x.SteerUntil != y.SteerUntil || x.Hard != y.Hard || x.HardUntil != y.HardUntil || x.Since != y.Since || x.Frac != y.Frac || x.Carry != y.Carry ? 1 : 0;
+            d += x.Publish != y.Publish || x.LastRp != y.LastRp || x.Fresh != y.Fresh ? 1 : 0;
             for (int t = 0; t < x.Spent.Length; t++)
             {
                 d += x.Spent[t] != y.Spent[t] || x.Gen[t] != y.Gen[t] ? 1 : 0;
@@ -92,7 +93,7 @@ internal static partial class Program
         ResearchFile file = ResearchRichFile();
         string text = ResearchStore.Write(file);
         ResearchFile back = ResearchStore.Read(text, out int version);
-        Check(version == 1 && ResearchDifferences(file, back) == 0 && ResearchStore.Write(back) == text && back.Labs[0].Place == "Elm Street~10" && back.Labs[0].Nodes.Count == 48 && back.Labs[0].Projects.Count == 4,
+        Check(version == 1 && ResearchDifferences(file, back) == 0 && ResearchStore.Write(back) == text && back.Labs[0].Place == "Elm Street~10" && back.Labs[0].Nodes.Count == ResearchCatalogue.Nodes.Length && back.Labs[0].Projects.Count == 4,
             "research save: every field of every lab, node and project, and the header, comes back as it went in, a place with a '~' too (" + text.Length + " characters, " + ResearchDifferences(file, back) + " differences)");
         // a save without the line loads empty; a damaged line is kept as it was; a newer version's is read as far as it can be
         var data = new Dictionary<string, string>();
@@ -108,7 +109,7 @@ internal static partial class Program
         // an older line: records with fewer fields read the rest as they start; one with more is read as far as it is known; an unknown part is passed over
         ResearchFile fewer = ResearchStore.Read(ResearchEdit(text, 'f', r => string.Join("|", new List<string>(r.Split('|')).GetRange(0, 10))), out _);
         Check(fewer.Labs.Count == 3 && fewer.Labs[0].Bank == file.Labs[0].Bank && fewer.Labs[0].Steer == file.Labs[0].Steer && fewer.Labs[0].Spent[0] == 0 && fewer.Labs[0].Gen[1] == 0 && fewer.Labs[0].Since == 0
-              && fewer.Labs[0].Frac == 0 && fewer.Labs[0].Carry == 0 && fewer.Labs[0].Nodes.Count == 48,
+              && fewer.Labs[0].Frac == 0 && fewer.Labs[0].Carry == 0 && fewer.Labs[0].Nodes.Count == ResearchCatalogue.Nodes.Length,
             "research save: a lab's record from before its later fields was written reads them as they start and loses nothing it had");
         string more = ResearchEdit(ResearchEdit(ResearchEdit(text, 'f', r => r + "|77|88"), 'n', r => r + "|5"), 'j', r => r + "|9|9") + "~z:1|2|3;4|5";
         Check(ResearchDifferences(ResearchStore.Read(more, out _), file) == 0, "research save: records with more fields than this one knows, and a part it does not know, are read as far as they are known");
@@ -117,7 +118,7 @@ internal static partial class Program
         ResearchFile put = ResearchStore.Read(ResearchEdit(text, 'n', r => r.StartsWith("Elm Street%7E11|101|", StringComparison.Ordinal) ? "Elm Street%7E11|101|9" : r), out _);
         string extra = text.Replace("~j:", ";Elm Street%7E10|999|2;Elm Street%7E10|102|0;Gone Street%7E1|101|1;Elm Street%7E11|101|1~j:");
         ResearchFile cleaned = ResearchStore.Read(extra, out _);
-        bool levels = put.Labs[1].LevelOf(101) == 3 && cleaned.Labs[0].Nodes.Count == 48 && cleaned.Labs[1].LevelOf(101) == 2 && cleaned.LabAt("Gone Street~1") == null && cleaned.Labs[0].LevelOf(999) == 0;
+        bool levels = put.Labs[1].LevelOf(101) == 3 && cleaned.Labs[0].Nodes.Count == ResearchCatalogue.Nodes.Length && cleaned.Labs[1].LevelOf(101) == 2 && cleaned.LabAt("Gone Street~1") == null && cleaned.Labs[0].LevelOf(999) == 0;
         string spare = text.Replace("~j:", "~j:Elm Street%7E10|102|0|1|1|1|0|1|1;Elm Street%7E10|103|0|1|1|1|0|1|1;Elm Street%7E10|499|0|1|1|1|0|1|1;Gone Street%7E1|102|0|1|1|1|0|1|1;");
         ResearchFile many = ResearchStore.Read(spare, out _);
         bool benches = many.Labs[0].Projects.Count == ResearchCatalogue.BenchesMost && many.LabAt("Gone Street~1") == null && many.Labs[0].ProjectOn(499) == null;

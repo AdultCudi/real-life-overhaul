@@ -25,6 +25,7 @@ namespace RealLifeOverhaul.Tech
                 return e;
             }
             long appeal = 0;
+            bool game = tree == (int)ResearchTree.Game;   // a game's sales appeal is its tree's appeal: it goes through the same curve into its own figure
             for (int i = 0; i < lab.Nodes.Count; i++)
             {
                 ResearchNode node = ResearchCatalogue.ById(lab.Nodes[i].Id);
@@ -36,7 +37,7 @@ namespace RealLifeOverhaul.Tech
                 {
                     NodeEffect x = node.Effects[k];
                     int change = x.At(lab.Nodes[i].Level);
-                    if (x.Channel == ResearchChannel.Appeal)
+                    if (x.Channel == ResearchChannel.Appeal || x.Channel == ResearchChannel.SalesAppeal)
                     {
                         appeal += change;
                     }
@@ -49,7 +50,15 @@ namespace RealLifeOverhaul.Tech
             int generations = lab.Gen[tree - 1];
             e.Pace += ResearchCatalogue.GenerationPace * generations;
             appeal += (long)ResearchCatalogue.GenerationAppeal * generations;
-            e.Appeal = SectorRules.Lift(appeal, ResearchCatalogue.AppealHalf, ResearchCatalogue.AppealGain);
+            int curved = SectorRules.Lift(appeal, ResearchCatalogue.AppealHalf, ResearchCatalogue.AppealGain);
+            if (game)
+            {
+                e.SalesAppeal = curved;
+            }
+            else
+            {
+                e.Appeal = curved;
+            }
             return e;
         }
 

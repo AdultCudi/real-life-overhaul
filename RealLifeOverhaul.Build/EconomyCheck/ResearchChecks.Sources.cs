@@ -73,8 +73,8 @@ internal static partial class Program
     {
         string folder = System.IO.Path.Combine(ResearchScriptsFolder(), "Tech", "Research");
         string[] files = Directory.Exists(folder) ? Directory.GetFiles(folder, "*.cs") : new string[0];
-        string all = ResearchSrc(@"Tech\TechDirector.Research.cs");
-        bool noFrame = !Regex.IsMatch(all, @"\b(Update|LateUpdate|FixedUpdate|StartCoroutine|InvokeRepeating)\b"), costs = true, noPartner = !all.Contains("Partner");
+        string all = ResearchSrc(@"Tech\TechDirector.Research.cs"), gamesPart = ResearchSrc(@"Tech\TechDirector.ResearchGames.cs");
+        bool noFrame = !Regex.IsMatch(all + gamesPart, @"\b(Update|LateUpdate|FixedUpdate|StartCoroutine|InvokeRepeating)\b"), costs = true, noPartner = !all.Contains("Partner");
         foreach (string file in files)
         {
             string text = File.ReadAllText(file);
@@ -83,7 +83,7 @@ internal static partial class Program
             costs &= System.IO.Path.GetFileNameWithoutExtension(file).Contains(".") || text.Contains("COST:");
             noPartner &= !text.Contains("Partner");
         }
-        Check(files.Length >= 11 && noFrame && costs && noPartner,
+        Check(files.Length >= 12 && noFrame && costs && noPartner,
             "research sources: nothing of the part runs in a frame (no Update, coroutine or component), every class says what it costs, and no partner's points are read by the lab (" + files.Length + " files)");
         Check(ResearchSrc(@"Tech\TechDirector.Research.cs").Contains("using (HotSpots.Time(HotDayResearch))") == false && ResearchSrc(@"Tech\TechDirector.Firms.cs").Contains("using (HotSpots.Time(HotDayResearch))")
               && ResearchSrc(@"Tech\TechDirector.Research.cs").Contains("HotSpots.Slot(\"Tech: day, research\")"), "research sources: the lab's day is timed in the firms' day under a name of its own");
@@ -113,7 +113,7 @@ internal static partial class Program
         {
             missing += reader.Value ? string.Empty : reader.Key + " ";
         }
-        Check(readers.Count == (int)ResearchChannel.Count && missing.Length == 0, "research sources: every channel is read by the rule the design names, in the file that works the figure" + (missing.Length > 0 ? " (not read: " + missing + ")" : string.Empty));
+        Check(readers.Count == ResearchCatalogue.ProductChannels && missing.Length == 0, "research sources: every channel of the products is read by the rule the design names, in the file that works the figure" + (missing.Length > 0 ? " (not read: " + missing + ")" : string.Empty));
         // no rule changed its signature: the lines of the listed rules carry only the new factor
         Check(rules.Contains("public static ProductDay SellDay(FirmsFile f, Firm firm, Product p, in Crew c, int support, int day, SectorMarketDay m, int appeal, int awareness, int hostingRate, long former = 0)")
               && rules.Contains("public static int Appeal(Product p, Firm firm, in Crew c, SectorMarketDay m)") && rules.Contains("public static int Awareness(long marketingDay, long buyers, long customers, int who, int boost)")
@@ -128,7 +128,7 @@ internal static partial class Program
         foreach (string file in Directory.GetFiles(System.IO.Path.Combine(ResearchScriptsFolder(), "Tech"), "*.cs", SearchOption.AllDirectories))
         {
             string name = System.IO.Path.GetFileName(file);
-            if (name == "TechDirector.Research.cs" || name == "TechDirector.Sector.cs" || name == "SectorRules.cs")
+            if (name == "TechDirector.Research.cs" || name == "TechDirector.Sector.cs" || name == "SectorRules.cs" || name == "TechDirector.ResearchGames.cs" || name == "TechDirector.Studio.cs")
             {
                 continue;
             }
@@ -147,7 +147,7 @@ internal static partial class Program
         Check(booked, "research sources: a lab's money is booked under a key that BizLines lists as a running cost, with its text and its label");
         bool known = true, short240 = true, plain = true;
         string unknown = string.Empty;
-        foreach (Match m in Regex.Matches(all, "\"(reallife_[a-z0-9_]+)\""))
+        foreach (Match m in Regex.Matches(all + gamesPart, "\"(reallife_[a-z0-9_]+)\""))
         {
             string key = m.Groups[1].Value;
             bool there = texts.TryGetValue(key, out string said);
@@ -167,7 +167,7 @@ internal static partial class Program
         // the store, the file and the rules are compiled into this checker, as the standard asks
         string project = File.ReadAllText(System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, @"..\..\..\EconomyCheck.csproj")));
         bool compiled = true;
-        foreach (string name in new[] { "ResearchRules.cs", "ResearchRules.Points.cs", "ResearchRules.Quote.cs", "ResearchRules.Day.cs", "ResearchRules.Rivals.cs", "ResearchStore.cs", "ResearchFile.cs", "ResearchCatalogue.cs", "ResearchViews.cs", "ResearchViews.Lab.cs", "ResearchRules.Desk.cs" })
+        foreach (string name in new[] { "ResearchRules.cs", "ResearchRules.Points.cs", "ResearchRules.Quote.cs", "ResearchRules.Day.cs", "ResearchRules.Rivals.cs", "ResearchRules.Games.cs", "ResearchStore.cs", "ResearchFile.cs", "ResearchCatalogue.cs", "ResearchViews.cs", "ResearchViews.Lab.cs", "ResearchRules.Desk.cs" })
         {
             compiled &= project.Contains("Tech\\Research\\" + name);
         }

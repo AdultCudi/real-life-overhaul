@@ -14,7 +14,8 @@ namespace RealLifeOverhaul.Tech
         Busy = 6,         // the technology has a project under way
         NoBench = 7,      // every bench is in use
         NoPoints = 8,     // the bank is short of research points
-        NoCash = 9        // the wallet is short of the money
+        NoCash = 9,       // the wallet is short of the money
+        NoEngine = 10     // the studio's own engine is not built yet (the engine's upgrade needs it)
     }
 
     /// <summary>
@@ -47,9 +48,10 @@ namespace RealLifeOverhaul.Tech
         /// A project's price and whether it can be started: <paramref name="to"/> is the level it reaches (a technology from the level the lab is at up to its top, a bulk of levels taking
         /// <see cref="ResearchCatalogue.BulkOff"/> off for each past the first; a tree's generation is always the next one). The pace buys days with points, the money is the same at
         /// every pace, a review's push cuts the days of its branch. <paramref name="people"/> are the firm's professionals (its benches), <paramref name="cash"/> the wallet in cents and
-        /// <paramref name="priceLevel"/> the city's price level, thousandths. Nothing is changed.
+        /// <paramref name="priceLevel"/> the city's price level, thousandths, and <paramref name="engine"/> whether the studio's own engine is built (a node of the Game tree that
+        /// upgrades it waits for that; every other firm's is true). Nothing is changed.
         /// </summary>
-        public static ResearchQuote Quote(LabFirm lab, int node, int to, int pace, int day, int people, long cash, int priceLevel)
+        public static ResearchQuote Quote(LabFirm lab, int node, int to, int pace, int day, int people, long cash, int priceLevel, bool engine = true)
         {
             var q = new ResearchQuote { Node = node, Pace = Math.Max(0, Math.Min(ResearchCatalogue.Paces - 1, pace)) };
             if (lab == null)
@@ -108,6 +110,10 @@ namespace RealLifeOverhaul.Tech
                         q.NeedLevel = n.Needs[i + 1];
                     }
                 }
+                if (q.Why == ResearchWhy.None && n.NeedsEngine && !engine)
+                {
+                    q.Why = ResearchWhy.NoEngine;
+                }
             }
             q.Cents = rp * ResearchCatalogue.CentsPerRp;
             q.Rp = Up(rp * ResearchCatalogue.PaceRp[q.Pace], 1000);
@@ -160,6 +166,7 @@ namespace RealLifeOverhaul.Tech
             }
             var p = new ResearchProject { Id = q.Node, From = q.From, To = q.To, Start = day, Done = day + q.Days, Pace = q.Pace, Rp = q.Rp, Cents = q.Cents };
             lab.Bank -= q.Rp;
+            lab.LastRp = q.Rp;
             lab.Spent[ResearchCatalogue.TreeOfNode(q.Node) - 1] += q.Rp;
             lab.Projects.Add(p);
             return p;

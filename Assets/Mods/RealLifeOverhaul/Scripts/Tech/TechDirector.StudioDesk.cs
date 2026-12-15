@@ -158,7 +158,7 @@ namespace RealLifeOverhaul.Tech
                 return false;
             }
             StudioEngine e = _studio.EngineAt(place);
-            long mine = StudioRules.WorkFor(budget, StudioRules.AsPlanned, d.Engine == (int)GameEngine.Own && e != null && e.Ready);
+            long mine = StudioRules.WorkFor(budget, StudioRules.AsPlanned, d.Engine == (int)GameEngine.Own && e != null && e.Ready, ResearchWorkCut(place));
             return StudioRules.DaysLeft(mine, StudioPace.Points(StudioPointsAt(place), GamePace)) > ScaleCatalogue.DevDays[scope];
         }
 
@@ -221,7 +221,7 @@ namespace RealLifeOverhaul.Tech
             p.Launched = day;
             _firmsFile.Products.Add(p);
             StudioEngine e = _studio.EngineAt(place);
-            GameDev g = StudioRules.Greenlight(d, p.Id, choices, e != null && e.Ready, day);
+            GameDev g = StudioRules.Greenlight(d, p.Id, choices, e != null && e.Ready, day, ResearchWorkCut(place));
             _studio.Games.Add(g);
             _studio.Drafts.Remove(d);
             int level = Prices.Level;
@@ -469,6 +469,7 @@ namespace RealLifeOverhaul.Tech
             s.People = firm.People;
             StudioEngine e = _studioOn ? _studio.EngineAt(s.Place) : null;
             s.OwnEngine = e != null && e.Ready;
+            s.WorkCut = ResearchWorkCut(s.Place);
             s.Room = _firmsFile != null && FirmsRules.Room(_firmsFile, s.Place) == FirmsRules.RoomYes;
             s.Reputation = firm.File.Reputation;
             s.Desks = TechBridges.DesksNow();

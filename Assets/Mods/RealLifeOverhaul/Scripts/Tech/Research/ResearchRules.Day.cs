@@ -34,6 +34,7 @@ namespace RealLifeOverhaul.Tech
                 {
                     lab.SetLevel(p.Id, p.To);
                 }
+                lab.Fresh++;
                 into?.Add(new ResearchDone { Id = p.Id, From = p.From, To = p.To });
                 lab.Projects.RemoveAt(i--);
                 ended++;
