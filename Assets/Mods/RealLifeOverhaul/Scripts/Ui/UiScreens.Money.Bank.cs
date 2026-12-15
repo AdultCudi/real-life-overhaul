@@ -130,7 +130,9 @@ namespace RealLifeOverhaul.Ui
                 "reallife_ui_ob_holds", "reallife_ui_ob_in_steps", "reallife_ui_ob_income", "reallife_ui_ob_kicker_new", "reallife_ui_ob_law", "reallife_ui_ob_limit",
                 "reallife_ui_ob_month_title", "reallife_ui_ob_next", "reallife_ui_ob_now", "reallife_ui_ob_paid", "reallife_ui_ob_pay_note", "reallife_ui_ob_put",
                 "reallife_ui_ob_reserve", "reallife_ui_ob_sell_not", "reallife_ui_ob_shares", "reallife_ui_ob_strategy", "reallife_ui_ob_take", "reallife_ui_ob_take_most",
-                "reallife_ui_ob_take_none", "reallife_ui_ob_written", "reallife_ui_prompt_back", "reallife_ui_prompt_move", "reallife_ui_prompt_select"
+                "reallife_ui_ob_take_none", "reallife_ui_ob_written", "reallife_ui_prompt_back", "reallife_ui_prompt_move", "reallife_ui_prompt_select",
+                // The Exchange House's desk: the line that says where a charter is signed and the button that sends the player there.
+                "reallife_xh_go", "reallife_xh_where"
             });
         }
 
