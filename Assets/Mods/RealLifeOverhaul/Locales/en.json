@@ -44137,7 +44137,7 @@
   "reallife_hold_test_strained_already": "Ran {days} days of loss through the pool. It stands at {pool}. The group was strained already.",
   "reallife_hold_test_strained_not": "Ran {days} days of loss through the pool. It stands at {pool}, but the group is not strained.",
   "reallife_research_opt": "Tech research",
-  "reallife_opt_tip_tech_research": "Tech firms run a lab and research technologies for their products, and rivals do too. A game studio needs Game studio on. Off, no research counts and nothing is spent.",
+  "reallife_opt_tip_tech_research": "Tech firms run a lab and research technologies for their products, as rivals do. A game studio's lab needs the Game studio option on. Off, no research counts and nothing is spent.",
   "reallife_meta_title_tech_research": "Tech research",
   "reallife_guide_tech_research_about": "Each tech firm that makes products runs a lab. It earns research points, which you spend with money on technologies that change how its products sell and cost to run. A game studio's lab works on its games. The rival companies, startups and studios research too.",
   "reallife_transaction_tech_research": "Research: {name}",
