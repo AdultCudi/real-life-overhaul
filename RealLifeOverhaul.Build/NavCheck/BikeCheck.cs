@@ -137,7 +137,7 @@ internal static partial class Program
             "bikes source: the game's own box of the scooter is made the frame's (BikeMount.Shape)");
         Check(shape.Contains("BikeRules.Bars(") && shape.Contains("isTrigger = false") && shape.Contains("LayerHelper.VehiclesLayerIndex") && shape.Contains("_bars.enabled = false"),
             "bikes source: the bars box is solid, on the Vehicles layer, and off until ridden");
-        Check(Body(mount, "private void BarsOn(").Contains("_bars.gameObject.layer = LayerHelper.VehiclesLayerIndex") && Body(mount, "private void BarsOn(").Contains("_bars.enabled = true") && mounted.Contains("BarsOn()") && dismounted.Contains("BarsOff()"),
+        Check(Body(mount, "private void BarsOn(").Contains("_bars.gameObject.layer = LayerHelper.VehiclesLayerIndex") && Body(mount, "private void BarsOn(").Contains("_bars.enabled = true") && mounted.Contains("BarsTry()") && dismounted.Contains("BarsOff()"),
             "bikes source: the bars box is on while ridden, as the game puts a ridden scooter's own box on Vehicles, and off again after");
         Check(detach.Contains("_frame.center = _frameCentreWas") && detach.Contains("_frame.size = _frameSizeWas") && detach.Contains("_obstacle.size = _obstacleSizeWas")
               && detach.Contains("customOverlayHeaderKey = _headerWas") && detach.Contains("canRun = _canRunWas") && detach.Contains("controlType = _clutchTypeWas")
@@ -203,6 +203,7 @@ internal static partial class Program
         BikeSpots(scripts);   // where a dock, a rack or a stand is put down: wholly on level pavement, off crossings (BikeSpotCheck.cs)
         BikeTurn(scripts, catalogue);   // a bike got on after a save loads turns on the game's own inertia (BikeTurnCheck.cs)
         BikeFall(scripts);   // a rider is thrown only by a hit on something that is not the ground, or on their side (BikeFallCheck.cs)
+        BikeLaunch(scripts);   // a bike is pushed out of what it stands in gently, and its bars box goes on only where nothing solid is (BikeLaunchCheck.cs)
 
         // ---- no page of the Guide says the game calls a bicycle or a motorbike an electric scooter, in any language.
         string locales = Path.Combine(scripts, "..", "Locales");

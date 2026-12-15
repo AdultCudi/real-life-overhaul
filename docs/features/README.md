@@ -78,6 +78,7 @@ Every feature runs in the New York the mod knows, a New York with districts a fr
 - [The tech firms' markets](tech-firms.md): software, AI, consultancy, security, web, design and data centres in markets sized from the city, against rivals by the same rules, with desk sessions for each kind.
 - [Parties and company events](parties.md): host the people you know at home or in the city, hold a lunch, an evening out or a team day for a business's staff, and be asked to a friend's party, with gains capped by the week and the month, and rival shops holding theirs by the same rule.
 - [Delivery trips and food spoilage](delivery-trips.md): logistics routes run as delivery trips with departure times, vehicles, drivers, drive time and fuel, and fresh food spoils by its kind, longer in a fridge or a freezer.
+- [Morning deliveries kept whole](hour-watch.md): the game's 08:00 wholesale and import deliveries watched, what a stopped hour missed brought the same morning, orders stuck when a save loads given a new day without being brought or charged, and the pricing plans done first so one bad plan no longer ends the hour.
 - [Suppliers and contracts](suppliers.md): a choice of suppliers that are firms of the city, fixed price contracts under take or pay, late or short deliveries with a remedy, and the rivals buying by the same rules.
 - [The staff rota planner](economy-rota.md).
 - [Managers for your empire](economy-managers.md).

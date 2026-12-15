@@ -254,6 +254,17 @@ namespace RealLifeOverhaul
         public const float RestHeight = 0.05f;   // m: a bike left after a fall lies within this of the ground
         public const float RestTilt = 20f;       // degrees: and is up within this of upright
 
+        public const float DepenetrationMost = 3f;   // m/s: the fastest a bike is pushed out of something it stands in (the engine's own is 10; the rider's ragdoll uses 3 as well)
+
+        /// <summary>
+        /// The depenetration speed (m/s) a bike runs at while the mod owns it: the game's own, never above <see cref="DepenetrationMost"/>, and a lower one
+        /// is kept as it is. A box that starts a step inside something is pushed out at up to the engine's 10 m/s, which is a launch.
+        /// </summary>
+        public static float Depenetration(float game)
+        {
+            return game > DepenetrationMost ? DepenetrationMost : game;
+        }
+
         /// <summary>Whether a step's upward speed gain is beyond what a crash explains.</summary>
         public static bool Launched(float rise)
         {
