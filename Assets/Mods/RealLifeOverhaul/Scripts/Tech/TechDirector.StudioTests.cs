@@ -57,7 +57,7 @@ namespace RealLifeOverhaul.Tech
                 {
                     return;
                 }
-                if (FirmsRules.Room(_firmsFile, firm.File.Place) != FirmsRules.RoomYes)
+                if (FirmsRules.Room(_firmsFile, firm.File.Place, _sectorOn) != FirmsRules.RoomYes)
                 {
                     Notifications.Show(NotificationType.Warning, "reallife_studio_session_full", null, 8f);
                     return;

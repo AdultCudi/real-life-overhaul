@@ -135,12 +135,15 @@ namespace RealLifeOverhaul.Tech
         public const int SecurityMost = 950;                   // ...and the most a firm reaches
         public const int SecurityPerPoint = 3;                 // ...thousandths an analyst adds for each point of their first specialism (to SecurityEach)
         public const int SoftwarePerSeat = 300;                // tools and licences a day per professional at a tech firm, cents
-        public const int ProductsMost = 36;                    // products being built or on sale across the player's firms (it was 16 for all firms together)
-        public const int ProductsPerFirm = 12;                 // ...and at any one firm, so a third firm is not locked out by the first two
+        public const int ProductsMost = 384;                   // the bound the lists and the save are sized for: 32 firms of 12 products; never a limit the player meets
+        public const int ProductsPerFirm = 12;                 // products being built or on sale at any one firm; there is no limit across the firms
         public const int WithdrawnKept = 12;                   // withdrawn products kept in the list; the oldest go when more are withdrawn
         // the most the save reads back, live and withdrawn together: Living population's higher limit, so switching it
         // off loses none
         public const int ProductsStored = SectorCatalogue.ProductsMost + WithdrawnKept;
+        // the most records the save reads back for the products, the studio games and the sector product records: one number for all three. Nothing in play
+        // bounds the firms at 32, so a player with more firms keeps every product in every list; this is only a sane size for a damaged line
+        public const int ProductsRead = ProductsStored * 4;
 
         /// <summary>
         /// How hard each kind of firm leans on its office's connection (NetSpeedRules), by FirmKind: an AI lab moves training

@@ -89,7 +89,7 @@ internal static partial class Program
             "sector: the buyers' tables are as long as the buyers, a startup's market for every sector, and people move faster than firms, firms faster than companies");
         Check(SectorCatalogue.ProductsMost > FirmsCatalogue.ProductsMost && SectorCatalogue.ProductsPerFirm > FirmsCatalogue.ProductsPerFirm && SectorCatalogue.ContractsMost > FirmsCatalogue.ContractsMost
               && FirmsCatalogue.ProductsStored >= SectorCatalogue.ProductsMost + FirmsCatalogue.WithdrawnKept && StudioCatalogue.GamesStored >= FirmsCatalogue.ProductsStored,
-            "sector: the limits kept for the day's work and the save are raised, and the save reads back every product either way (the studio's games too)");
+            "sector: the limits kept for the day's work and the save are raised (the total is a bound, never a limit), and the save reads back every product either way (the studio's games too)");
         Check(SectorRules.MarketOf(ProductKind.Saas, 0) == 0 && SectorRules.MarketOf(ProductKind.Saas, 2) == (int)SectorMarket.EnterpriseSoftware && SectorRules.MarketOf(ProductKind.App, 1) == (int)SectorMarket.Apps
               && SectorRules.MarketOf(ProductKind.Licence, 0) == (int)SectorMarket.Licences && SectorRules.MarketOf(ProductKind.Model, 1) == (int)SectorMarket.BusinessAi
               && SectorRules.MarketOf(ProductKind.Game, 0) == -1 && SectorRules.BuyersOf((int)SectorMarket.Licences) == (int)SectorBuyers.Enterprises

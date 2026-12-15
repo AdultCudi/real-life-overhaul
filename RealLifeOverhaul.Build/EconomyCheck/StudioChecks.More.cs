@@ -511,7 +511,7 @@ internal static partial class Program
             "studio: a part of another version or broken changes nothing (an older RLO never applies a newer one's)");
         // a large studio's line stays small
         StudioFile big = RichStudio();
-        for (int i = 0; i < StudioCatalogue.GamesStored - 3; i++)
+        for (int i = 0; i < FirmsCatalogue.ProductsStored + 20 - 3; i++)
         {
             big.Games.Add(MadeGame(100 + i, Genre.Action, Platform.Pc, ScaleCatalogue.BudgetTypical[1], 60, 0, 500));
         }
@@ -520,7 +520,7 @@ internal static partial class Program
             big.People.Add(new GenreExperience { Id = "pro:" + (1000 + i) });
         }
         string bigLine = StudioStore.Write(big);
-        Check(bigLine.Length < 200000 && StudioStore.Read(bigLine, out _).Games.Count == StudioCatalogue.GamesStored, "studio: a full studio's line is " + bigLine.Length + " characters, a small part of a save");
+        Check(bigLine.Length < 200000 && StudioStore.Read(bigLine, out _).Games.Count == FirmsCatalogue.ProductsStored + 20 && FirmsCatalogue.ProductsStored + 20 > SectorCatalogue.ProductsMost + 12, "studio: a full studio's line, with more games than 32 firms hold, is " + bigLine.Length + " characters, a small part of a save");
     }
 
     // ---------------------------------------------------------------- outsourcing a big game at the pitch

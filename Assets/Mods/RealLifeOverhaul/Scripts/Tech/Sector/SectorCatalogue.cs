@@ -109,8 +109,8 @@ namespace RealLifeOverhaul.Tech
 
         // ---------------------------------------------------------------- the products' limits that stay (performance and the save), raised
 
-        public const int ProductsMost = 48;          // products being built or on sale across the player's firms (36 before; each is a few comparisons a day)
-        public const int ProductsPerFirm = 16;       // ...and at any one firm (12 before)
+        public const int ProductsMost = 512;         // the bound the lists and the save are sized for: 32 firms of 16 products; never a limit the player meets
+        public const int ProductsPerFirm = 16;       // products being built or on sale at any one firm (12 before); there is no limit across the firms
         public const int ContractsMost = 40;         // contracts kept, finished ones a month after (24 before; a small record each)
 
         // ---------------------------------------------------------------- the rivals (the market's listed companies and the startups)
