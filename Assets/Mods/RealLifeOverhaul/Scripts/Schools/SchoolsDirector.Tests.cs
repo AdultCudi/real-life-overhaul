@@ -565,6 +565,8 @@ namespace RealLifeOverhaul.Schools
                 }
                 TestPrivate.Clear();
                 _state = before;
+                _state.SportOn = Settings.SchoolSport;
+                _sportKey = 0;
                 _beforeTests = null;
                 _testRun = false;
                 Written();

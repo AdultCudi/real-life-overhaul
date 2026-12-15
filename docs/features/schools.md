@@ -13,7 +13,8 @@ A school for ages 5 to 17 on the west square of Cedar Heights (Uptown's west hal
 SchoolRules          game-free: the catalogue of twelve schools, families sharing the paying places, teaching, results day,
                      inspections, a name's drift, staffing, the pay war, money, worth and prices, the owners' week, the
                      calendar, a day's pass, the district's lift
-SchoolState          game-free: a school's record, the market's state, the City Ledger's news
+SchoolState          game-free: a school's record (and its SportFile), the market's state, the City Ledger's news
+SportRules           game-free: school sport: the pairings, styles, strength, the match model, the table, the season, a day's pass, the owners' sport steps
 SchoolStore          game-free: the line in the save (reallife:schools)
 SchoolGrounds        game-free: the main school's lot, the hall and the junior block, the court, the green, the pitch, the
                      fence with its three gates, the families' squares
@@ -31,6 +32,7 @@ SchoolsDirector      the state and its timing, the save, the district save's vie
   .LookTests         the look's two test entries
   .Market            a day's pass, the week's book and the player's levers (any school they run)
   .Network           buying and selling any school (after the game's question), the player's names for a school and their network
+  .Sport             the sport's day once a second, what the player hears of it, the two sport levers, the two tests
   .Paper             the City Ledger's pieces
   .Tests             the test entries
 SchoolsPage          the Campus app's Schools tab (asked through CareersBridges.SchoolsTab)
@@ -130,6 +132,21 @@ Birchwood School's three buildings are modelled by hand in Blender (not-in-repo,
 - **The kit's Schools tab** has everything the old page has (Buy and Sell after the game's question, a trust's offer, the four levers, the head's hire, the rename buttons, Birchwood's children), each button calling the same `SchoolsDirector` method; the old page's and the kit's overview show the network.
 - **The trusts** buy too: every fourth week the richest trust that holds a school, has room (4 schools at most) and the money for the asking price buys the lowest-named council school that is for sale (`Trade`); never a school of the player's.
 
+## School sport
+
+Every school plays soccer and basketball against the others (`SportRules`, game-free; `SchoolsDirector.Sport.cs`), by one model for all twelve: a fixture of the player's school is played by the same function as the council's. The option is `schools_sport` (on); off, no match is played, no sport term counts and the saved sport figures stay as they were.
+
+- **The calendar:** soccer on Wednesdays (weekday index 2, day 1 is a Monday), basketball on Fridays, school days only. A season is the game's year; the league tables start again when a new year's first day passes and the leader of each sport (with a match played) is crowned: a title, ten on its sport name, the City Ledger's piece. In a 60 day year soccer has nine rounds and basketball eight, so each school meets eight or nine of the other eleven ("a short league").
+- **The pairings** are the circle method over the twelve ids (`SportRules.Pairing`): position 0 fixed, the rest turned by the week of the year, slot `i` against slot `11 - i`; every school plays once a round and each pair meets once in eleven rounds. A fixture of a school the player runs is on its own ground (home) when the other is not theirs.
+- **A school's sport** (`SportFile`): funding level 0 to 4 (a pupil's day of money a level at the start's prices, only for a school that charges fees; start 1), sports scholarships 0, 5 or 10 per cent of places (no fee from those pupils, and the intake loses half a point per cent: they are picked for talent), a sport name 0 to 100 (start 50), points and games in each sport this season, titles, and the last match. **Strength** in a sport is 0 to 100: `(35 x teachers' skill + 25 x squad + 25 x funding score + 15 x name + 50) / 100`; at the start Birchwood stands at 47, Calder at 54, a council school at 47.
+- **The match** (`SportRules.Play`, pure): each school has a style for each sport each season (attack, control or counter-attack, by hash) and a plan; counter beats attack, attack beats control, control beats counter, worth 8 either way; the home side has 4. The edge of a half is the strengths' difference plus those, plus the half-time talk in the second half (hold the lead, push on when behind, encourage when level, worth up to 5), plus 3 for a coach at the touchline (stage 3). Soccer goals in a half come from a Poisson table on the edge (mean 0.8 x 2^(edge/20), 0 to 6 goals); basketball scores 22 a half, three tenths of the edge over the match and up to eight points of luck, and a tie goes to the side with the higher edge. All by FNV-1a hashes of the day and the two schools. Measured by the checks: equal sides at home win 49 per cent, draw 24 and lose 27 in soccer; the right plan against the style wins about 67 per cent against 31 for the wrong one; a basketball side ten points stronger at home wins about 80 per cent.
+- **Nobody at the touchline:** a school without a coach at the touchline plays by `SportRules.AutoPlan`: with the chance of its teachers' skill in a hundred the plan that beats the other's style, else control, and the talk by the rule above. Until the fixtures are played at the field and the court by hand, every match of the player's schools is played this way, at 17:00 on its day (`SportRules.FullTime`), by the same function as everyone's.
+- **A result** gives three points for a win, one for a draw; the sport name moves +4, +1 or -3 (kept 0 to 100) and drifts a point a week toward 50 for a school that has not played for a week. The player hears of each match of their schools in a notice (four wordings each for a win, a draw and a defeat, with the figure that moved), one notice for all when they run more than two, and the City Ledger prints a match of theirs and every champion.
+- **What the sport does to the market** (only with the option on): the pull of a school on the families is multiplied by `1 + (sport name - 50) / 500` (a tenth either way) and by `1 + scholarships / 100 x sport name / 50`; the funding is a cost, the sports scholars pay no fee, and they take half a point per cent off the intake's marks.
+- **The levers, one set for all** (`SportRules.StepFund`, `StepScholar`; `SportRules.Policy`): the player's buttons (More and Less sports funding, More and Fewer sports scholarships, on both interfaces) call the same steps the trusts' weeks use. A trust raises its funding when its account holds more than eight weeks of the sport's cost and its sport name is under 55, lowers it when the account is in the red; it gives sports scholarships when places stand empty and its sport name is 50 or more, and takes them back with a waiting list of 15 per cent. The council's schools keep their funding and give none.
+- **The pages:** the Schools tab's overview (old interface) has the two league tables, and a school's page the sport's rows (name, the two strengths, funding and its cost, sports scholarships, the place in each league, titles, the last match, the favoured plans); the kit's school detail has the same as pairs, bars and two table sections, with the four buttons in its acts.
+- **Going Public:** the same line gives the same year on any machine (hashes of the day, the year and the ids, no clock, no `System.Random`); a lever is local, nothing is sent.
+
 ## Names
 
 - **Rename the school** and **Name your network** use the game's own text box (`GameUi.TextBox.Ask`). A name is cleaned (no `; | ^ { } < >`, no control characters, one space between words, 28 characters at most), needs 3 characters and may not be another school's (any case). One function, `SchoolsGame.Name`, reads it: the pages, the notices, the City Ledger, the game's building card and BizMan page, the map's marker and the floors' place of Birchwood. The network's name shows as the one who runs the schools (the card's Run by line and the table's owner column).
@@ -155,7 +172,7 @@ Birchwood School's three buildings are modelled by hand in Blender (not-in-repo,
 
 ## Saves
 
-- One line, `reallife:schools` ("v=2^a:...^s:schools^g:network^e:network name^c:children^n:news"; version 2 added `g`, one record a school with its independence, the player's name for it, its group and the practice lent it, and `e`, the player's name for their schools together; a line of version 1 loads with no names, no independent school and every group one), and `reallife:schools_before_tests` while a test has changed something. Fields are appended at the end of a record; a newer line is read as far as this version knows it; a line this version cannot read is kept as it was read and nothing moves. An older save has no line: the campus opens on its next day's pass.
+- One line, `reallife:schools` ("v=2^a:...^s:schools^g:network^p:sport^e:network name|season|fixture day|fixture mask^c:children^n:news"; version 2 added `g`, one record a school with its independence, the player's name for it, its group and the practice lent it, `p`, one record a school with its sport (funding, sports scholarships, the sport's name, points and games in each sport, titles, the last match packed), and `e`, the player's name for their schools together followed by the sport's season and which of the last fixture day's matches are played; a line of version 1 loads with no names, no independent school, every group one and the sport at its start, the first season beginning at the next fixture day; whether the sport option is on is never saved), and `reallife:schools_before_tests` while a test has changed something. Fields are appended at the end of a record; a newer line is read as far as this version knows it; a line this version cannot read is kept as it was read and nothing moves. An older save has no line: the campus opens on its next day's pass.
 - The main school's door is named to the district save by the made buildings, the campus's street by this feature; its ground is Uptown's. The plain game never sees the street, and a save loads without the mod.
 
 ## Going Public
@@ -165,6 +182,7 @@ Birchwood School's three buildings are modelled by hand in Blender (not-in-repo,
 
 ## Options
 
+- **School sport: soccer and basketball** (on, `schools_sport`), the second row of the same section: off, no match is played, the pages show no sport, and funding, sports scholarships and the sport's name count for nothing in the families' pull, the takings, the costs and the intake; the saved figures are kept.
 - **Birchwood School in Uptown** (on, `uptown_campus`), in its own section after the landmarks' under the city's options: off, its pieces, the hall and the junior block go at once and the main school from the next load, the market rests and nothing of the campus is charged (a child there stays at a private school as family life has it).
 
 ## Tests (Options > Tests)
@@ -185,11 +203,13 @@ Birchwood School's three buildings are modelled by hand in Blender (not-in-repo,
 | Birchwood School: enrol my child | `Schools check (enrol)` |
 | Schools: buy the three lowest schools for sale | `Schools check (network)` |
 | Schools: name a school | `Schools check (name)` |
+| Schools: play every fixture now | `Schools check (fixtures)` |
+| Schools: end the season now | `Schools check (season)` |
 | Birchwood School: put everything back | `Schools check (back)` |
 
 ## Offline checks
 
-EconomyCheck `SchoolChecks.cs`, `SchoolNetworkChecks.cs` (which schools are for sale, a council school made independent, the group's saving, lending and staff, the trusts' buying, names, the line with its new parts and without them, the sources) and `CampusDressingChecks.cs` (`--schools` alone: the card's rule by the hours, the court, the layout, the people, the sources and texts) and NavCheck `GroundSurveyCheck.cs`.
+EconomyCheck `SchoolChecks.cs`, `SchoolNetworkChecks.cs` (which schools are for sale, a council school made independent, the group's saving, lending and staff, the trusts' buying, names, the line with its new parts and without them, the sources), `SchoolSportChecks.cs` (the pairings and fixture days in years of 30, 60 and 120 days, style, strength, the plan triangle, the talk, the match's bounds and how often the stronger side and the right plan win, a result's points and names, the season's close once, a day's pass played once and not at all with the option off, the sport's terms in the pull, takings, costs and intake, the owners' steps, the line with its new parts and without them, the sources) and `CampusDressingChecks.cs` (`--schools` alone: the card's rule by the hours, the court, the layout, the people, the sources and texts) and NavCheck `GroundSurveyCheck.cs`.
 
 ## Not verified without the game
 

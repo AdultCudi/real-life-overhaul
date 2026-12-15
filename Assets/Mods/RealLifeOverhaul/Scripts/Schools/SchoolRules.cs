@@ -42,7 +42,9 @@ namespace RealLifeOverhaul.Schools
         Fee = 0,
         Class = 1,
         Pay = 2,
-        Scholar = 3
+        Scholar = 3,
+        Fund = 4,            // sports funding
+        SportScholar = 5     // sports scholarships
     }
 
     /// <summary>What a day's pass did that the player should hear of, besides the City Ledger's pieces.</summary>
@@ -120,7 +122,8 @@ namespace RealLifeOverhaul.Schools
         public const int RedeployMost = 4;          // teachers a school takes from a sibling in a week
         public const int NameMost = 28, NameLeast = 3;   // characters of a name the player gives a school or their network
 
-        public const int NewsOpened = 1, NewsSold = 2, NewsResults = 3, NewsInspected = 4, NewsPoached = 5, NewsOpenDay = 6;   // 7 and 8 are the sport's, in a later stage
+        public const int NewsOpened = 1, NewsSold = 2, NewsResults = 3, NewsInspected = 4, NewsPoached = 5, NewsOpenDay = 6;
+        public const int NewsCup = 7, NewsMatch = 8;   // the sport's: a season's champion (Other the sport, Value its points); a match of the player's (Value SportRules.Pack)
 
         // The campus's block (202, Birch to Elm Street) is in Cedar Heights (Uptown.DistrictSplit; the checks hold the two together).
         private const string Uptown = "reallife_neighborhood_cedarheights";
@@ -197,7 +200,14 @@ namespace RealLifeOverhaul.Schools
             }
             double name = Math.Max(0, Math.Min(1000, f.Reputation)) / 1000.0;
             double fee = Math.Pow(FairFee / (double)Math.Max(FeeLeast, f.Fee), 0.8);
-            return name * name * fee * (1.0 + f.Scholar / 100.0);
+            double pull = name * name * fee * (1.0 + f.Scholar / 100.0);
+            if (f.Sport.On)
+            {
+                // A winning side draws families (ten per cent either way); sports scholarships bring pupils in proportion to how good the sport is.
+                pull *= (1.0 + (Clamp(f.Sport.Name, 0, SportRules.NameMost) - SportRules.NameStart) / 500.0)
+                        * (1.0 + Clamp(f.Sport.Scholar, 0, SportRules.SportScholarMost) / 100.0 * Clamp(f.Sport.Name, 0, SportRules.NameMost) / (double)SportRules.NameStart);
+            }
+            return pull;
         }
 
         /// <summary>
@@ -287,7 +297,8 @@ namespace RealLifeOverhaul.Schools
                 return 40;
             }
             int choice = f.Places <= 0 ? 0 : (int)Math.Min(20L, 20L * Math.Max(0, f.Waiting) / f.Places);
-            return Clamp(45 + 2 * Clamp(f.Scholar, 0, ScholarMost) + choice, 0, 100);
+            int sport = f.Sport.On ? Clamp(f.Sport.Scholar, 0, SportRules.SportScholarMost) / 2 : 0;   // the sports scholars are picked for talent, not for marks
+            return Clamp(45 + 2 * Clamp(f.Scholar, 0, ScholarMost) + choice - sport, 0, 100);
         }
 
         /// <summary>A results day's score for a school, per cent of good passes: teaching, intake, its name and a year's luck (four points either way, the same everywhere).</summary>
@@ -430,19 +441,20 @@ namespace RealLifeOverhaul.Schools
             {
                 return (long)Math.Max(0, f.Pupils) * CouncilPerPupil;
             }
-            long paying = Math.Max(0, f.Pupils) - (long)Math.Max(0, f.Pupils) * Clamp(f.Scholar, 0, ScholarMost) / 100;
+            int scholars = Clamp(f.Scholar, 0, ScholarMost) + (f.Sport.On ? Clamp(f.Sport.Scholar, 0, SportRules.SportScholarMost) : 0);
+            long paying = Math.Max(0, f.Pupils) - (long)Math.Max(0, f.Pupils) * scholars / 100;
             return paying * Math.Max(0, f.Fee);
         }
 
         /// <summary>
         /// A day's costs: the teachers at their pay, the head, the pupils' running costs and the buildings' upkeep, the last three less what an owner of
-        /// several schools saves by running them together (<see cref="Saving"/>).
+        /// several schools saves by running them together (<see cref="Saving"/>); and, while school sport counts, its funding (<see cref="SportRules.FundCost"/>).
         /// </summary>
         public static long Costs(SchoolFile f)
         {
             long teachers = (long)Math.Max(0, f.Teachers) * TeacherDay * Clamp(f.PayBp, 0, PayMost) / 10000;
             long other = HeadDay + (long)Math.Max(0, f.Pupils) * PupilDay + Upkeep(f);
-            return teachers + other * (100 - Saving(f.Group)) / 100;
+            return teachers + other * (100 - Saving(f.Group)) / 100 + (f.Sport.On ? SportRules.FundCost(f) : 0);
         }
 
         /// <summary>The per cent off the non-teaching costs of a school whose owner holds this many: 5 for each after the first, 20 at most; none for a school on its own.</summary>
@@ -565,6 +577,7 @@ namespace RealLifeOverhaul.Schools
                     f.HeadSkill = skill;
                 }
             }
+            SportRules.Policy(f);
             Staff(f);
         }
 
@@ -593,6 +606,8 @@ namespace RealLifeOverhaul.Schools
                 case SchoolLever.Fee: return way > 0 ? f.Fee < FeeMost : f.Fee > FeeLeast;
                 case SchoolLever.Class: return way > 0 ? f.Places + ClassSize <= Def(f.Id).Capacity / ClassSize * ClassSize : f.Places > ClassSize;
                 case SchoolLever.Pay: return way > 0 ? f.PayBp < PayMost : f.PayBp > PayLeast;
+                case SchoolLever.Fund: return way > 0 ? f.Sport.Fund < SportRules.FundMost : f.Sport.Fund > 0;
+                case SchoolLever.SportScholar: return way > 0 ? f.Sport.Scholar < SportRules.SportScholarMost : f.Sport.Scholar > 0;
                 default: return way > 0 ? f.Scholar < ScholarMost : f.Scholar > 0;
             }
         }
@@ -808,6 +823,7 @@ namespace RealLifeOverhaul.Schools
                         f.Skill += Math.Sign(CouncilSkill(i, council) - f.Skill);   // the council's teachers follow its money for schools, a point a week
                     }
                 }
+                SportRules.Weekly(s, day);
                 if (!inSession)
                 {
                     flags |= Trade(s, day);
@@ -966,6 +982,7 @@ namespace RealLifeOverhaul.Schools
             f.Fee = ConvertFee;
             f.Places = Math.Max(ClassSize, Math.Min(ConvertPlacesMost, d.Capacity / ClassSize * ClassSize));
             f.Scholar = 0;
+            f.Sport.Scholar = 0;
             var applications = new int[Count];
             Applications(s, applications);
             f.Pupils = Math.Min(f.Places, applications[school]);

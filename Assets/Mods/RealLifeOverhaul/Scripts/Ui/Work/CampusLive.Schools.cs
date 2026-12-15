@@ -15,7 +15,7 @@ namespace RealLifeOverhaul.Ui
     {
         // The schools' actions, from 200 (the app's own run from 100): the argument is the school and what is asked of it, (id + 1) * 16 + the part.
         private const int BuySchool = 200, SellSchool = 201, AcceptOffer = 202, SchoolFee = 203, SchoolClass = 204, SchoolPay = 205, SchoolScholar = 206, SchoolHead = 207,
-            RenameSchool = 208, RenameNet = 209, EnrolChild = 210, LeaveChild = 211;
+            RenameSchool = 208, RenameNet = 209, EnrolChild = 210, LeaveChild = 211, SportFundAct = 212, SportScholarAct = 213;
         private const int SchoolPart = 16;
         private const int ForSaleBit = 1, YoursBit = 2;   // the table's filter chips
 
@@ -109,6 +109,10 @@ namespace RealLifeOverhaul.Ui
             marks.Bars.Add(new WorkBar { Label = w.T("reallife_work_teachers_skill", "Teachers' skill"), Value = Math.Max(0, Math.Min(100, f.Skill)) });
             marks.Bars.Add(new WorkBar { Label = w.T("reallife_work_places_filled", "Places filled"), Value = f.Places > 0 ? Math.Min(100, f.Pupils * 100 / f.Places) : 0 });
             row.Sections.Add(marks);
+            if (SchoolsDirector.SportOn)
+            {
+                SportSections(s, row, f);
+            }
             if (f.Head != 0)
             {
                 var head = new WorkSection { Part = WorkPart.People, Title = w.T("reallife_work_the_head", "The head") };
@@ -128,6 +132,59 @@ namespace RealLifeOverhaul.Ui
                 SchoolActs(w, s, row, f, mine, sale);   // the council's free school has nothing to buy or run: its figures say all
             }
             return row;
+        }
+
+        // A school's sport: its figures and strengths as bars, then the two leagues' tables (the player's schools are named in the pairs by their own names, in the order of the table).
+        private static void SportSections(SchoolState s, WorkRow row, SchoolFile f)
+        {
+            SportFile sp = f.Sport;
+            int season = SportRules.SeasonOf(Math.Max(1, SchoolsGame.Day), SchoolsGame.Year);
+            var facts = new WorkSection { Part = WorkPart.Pairs, Title = SchoolsText.T(SchoolsText.SecSport) };
+            facts.Pairs.Add(new KeyValuePair<string, string>(SchoolsText.T(SchoolsText.RowSportName), sp.Name.ToString(Inv) + " / 100"));
+            if (SchoolRules.Private(f))
+            {
+                facts.Pairs.Add(new KeyValuePair<string, string>(SchoolsText.T(SchoolsText.RowFund), SchoolsText.Fill(SchoolsText.ValFund, "level", sp.Fund.ToString(Inv),
+                    "most", SportRules.FundMost.ToString(Inv), "cost", SchoolsText.Money(SchoolsGame.Today(SportRules.FundCost(f))))));
+                facts.Pairs.Add(new KeyValuePair<string, string>(SchoolsText.T(SchoolsText.RowSportScholar), sp.Scholar.ToString(Inv) + "%"));
+            }
+            facts.Pairs.Add(new KeyValuePair<string, string>(SchoolsText.T(SchoolsText.RowSeasonSoccer), SchoolsPage.Season(s, f, Sport.Soccer)));
+            facts.Pairs.Add(new KeyValuePair<string, string>(SchoolsText.T(SchoolsText.RowSeasonHoops), SchoolsPage.Season(s, f, Sport.Hoops)));
+            facts.Pairs.Add(new KeyValuePair<string, string>(SchoolsText.T(SchoolsText.RowTitles), SchoolsText.Fill(SchoolsText.ValTitles, "soccer", sp.Titles[0].ToString(Inv),
+                "hoops", sp.Titles[1].ToString(Inv))));
+            facts.Pairs.Add(new KeyValuePair<string, string>(SchoolsText.T(SchoolsText.RowLastMatch), SchoolsPage.LastMatch(f)));
+            facts.Pairs.Add(new KeyValuePair<string, string>(SchoolsText.T(SchoolsText.RowStyle), SchoolsText.Fill(SchoolsText.ValStyle, "soccer",
+                SchoolsText.PlanName(SportRules.Style(f.Id, Sport.Soccer, season)), "hoops", SchoolsText.PlanName(SportRules.Style(f.Id, Sport.Hoops, season)))));
+            row.Sections.Add(facts);
+            var bars = new WorkSection { Part = WorkPart.Bars, Title = SchoolsText.T(SchoolsText.SecSport) };
+            bars.Bars.Add(new WorkBar { Label = SchoolsText.T(SchoolsText.RowSportName), Value = SchoolRules.Clamp(sp.Name, 0, 100) });
+            bars.Bars.Add(new WorkBar { Label = SchoolsText.T(SchoolsText.RowStrengthSoccer), Value = SportRules.Strength(f, Sport.Soccer) });
+            bars.Bars.Add(new WorkBar { Label = SchoolsText.T(SchoolsText.RowStrengthHoops), Value = SportRules.Strength(f, Sport.Hoops) });
+            row.Sections.Add(bars);
+            League(row, s, Sport.Soccer, SchoolsText.SecLeagueSoccer);
+            League(row, s, Sport.Hoops, SchoolsText.SecLeagueHoops);
+        }
+
+        // A sport's league table this season as pairs, best first; before a first match, a note saying when it begins.
+        private static void League(WorkRow row, SchoolState s, Sport sport, string title)
+        {
+            int si = (int)sport;
+            int[] table = SportRules.Table(s, sport);
+            var league = new WorkSection { Part = WorkPart.Pairs, Title = SchoolsText.T(title) };
+            for (int i = 0; i < table.Length; i++)
+            {
+                SchoolFile t = s.Files[table[i]];
+                if (t.Sport.Played[si] > 0)
+                {
+                    string figures = SchoolsText.Fill(SchoolsText.ValTable, "points", t.Sport.Points[si].ToString(Inv), "played", t.Sport.Played[si].ToString(Inv));
+                    league.Pairs.Add(new KeyValuePair<string, string>((i + 1).ToString(Inv) + ". " + SchoolsGame.Name(t.Id), figures));
+                }
+            }
+            if (league.Pairs.Count == 0)
+            {
+                league.Part = WorkPart.Text;
+                league.Text = SchoolsText.T(SchoolsText.LineLeagueNone);
+            }
+            row.Sections.Add(league);
         }
 
         // The player's network, in the detail of each school they run.
@@ -186,6 +243,11 @@ namespace RealLifeOverhaul.Ui
             Lever(row, f, SchoolClass, SchoolLever.Class, SchoolsText.ButtonClassOpen, SchoolsText.ButtonClassClose, limitWhy);
             Lever(row, f, SchoolPay, SchoolLever.Pay, SchoolsText.ButtonPayUp, SchoolsText.ButtonPayDown, limitWhy);
             Lever(row, f, SchoolScholar, SchoolLever.Scholar, SchoolsText.ButtonScholarUp, SchoolsText.ButtonScholarDown, limitWhy);
+            if (SchoolsDirector.SportOn)
+            {
+                Lever(row, f, SportFundAct, SchoolLever.Fund, SchoolsText.ButtonFundUp, SchoolsText.ButtonFundDown, limitWhy);
+                Lever(row, f, SportScholarAct, SchoolLever.SportScholar, SchoolsText.ButtonSportScholarUp, SchoolsText.ButtonSportScholarDown, limitWhy);
+            }
             Heads(w, row, f);
             if (id == SchoolRules.CampusId)
             {
@@ -256,6 +318,8 @@ namespace RealLifeOverhaul.Ui
                 case SchoolClass: why = SchoolsDirector.Class(id, part == 1 ? +1 : -1); return true;
                 case SchoolPay: why = SchoolsDirector.Pay(id, part == 1 ? +1 : -1); return true;
                 case SchoolScholar: why = SchoolsDirector.Scholar(id, part == 1 ? +1 : -1); return true;
+                case SportFundAct: why = SchoolsDirector.SportFund(id, part == 1 ? +1 : -1); return true;
+                case SportScholarAct: why = SchoolsDirector.SportScholar(id, part == 1 ? +1 : -1); return true;
                 case SchoolHead: why = SchoolsDirector.Head(id, part); return true;
                 case RenameSchool: why = SchoolsDirector.Rename(id); return true;
                 case RenameNet: why = SchoolsDirector.RenameNetwork(); return true;

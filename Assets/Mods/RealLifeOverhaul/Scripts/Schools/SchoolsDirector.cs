@@ -164,7 +164,9 @@ namespace RealLifeOverhaul.Schools
                     ? "A Going Public session: the city's schools are run by their owners alone; nothing is bought or sold."
                     : "Solo: Birchwood School may be bought and run."));
             }
+            SyncSport();
             Clock();
+            SportClock();
             Campus();
         }
 
@@ -183,6 +185,8 @@ namespace RealLifeOverhaul.Schools
             _beforeTests = save.modData.TryGetValue(SchoolStore.TestKey, out string before) && !string.IsNullOrEmpty(before) ? before : null;
             _save = save;
             _loaded = true;
+            _sportKey = 0;
+            _state.SportOn = Settings.SchoolSport;
             Logger?.Info("Schools: " + (_unread ? "this save's line cannot be read (a later version's, or damaged): kept as it is, and nothing moves"
                 : version > 0 ? "read (line version " + version + "): " + Describe() : "a new save for the schools: Birchwood School opens on the next day's pass") + ".");
         }

@@ -174,6 +174,61 @@ namespace RealLifeOverhaul.Schools
         public const string TestNoOwned = "reallife_schools_test_no_owned";
         public const string TestNoSale = "reallife_schools_test_no_sale";
 
+        // School sport (stage 2 of the school work): each key is written whole here so the text checks find it.
+        public const string SportOffWhy = "reallife_schools_sport_off";
+        public const string SecSport = "reallife_schools_sec_sport";
+        public const string SecLeagueSoccer = "reallife_schools_sec_league_soccer";
+        public const string SecLeagueHoops = "reallife_schools_sec_league_hoops";
+        public const string RowSportName = "reallife_schools_row_sport_name";
+        public const string RowStrengthSoccer = "reallife_schools_row_strength_soccer";
+        public const string RowStrengthHoops = "reallife_schools_row_strength_hoops";
+        public const string RowFund = "reallife_schools_row_fund";
+        public const string RowSportScholar = "reallife_schools_row_sport_scholar";
+        public const string RowSeasonSoccer = "reallife_schools_row_season_soccer";
+        public const string RowSeasonHoops = "reallife_schools_row_season_hoops";
+        public const string RowTitles = "reallife_schools_row_titles";
+        public const string RowLastMatch = "reallife_schools_row_last_match";
+        public const string RowStyle = "reallife_schools_row_style";
+        public const string ValFund = "reallife_schools_val_fund";
+        public const string ValSeason = "reallife_schools_val_season";
+        public const string ValTable = "reallife_schools_val_table";
+        public const string ValTitles = "reallife_schools_val_titles";
+        public const string ValLast = "reallife_schools_val_last";
+        public const string ValNoMatch = "reallife_schools_val_no_match";
+        public const string ValStyle = "reallife_schools_val_style";
+        public const string LineLeagueNone = "reallife_schools_line_league_none";
+        public const string ButtonFundUp = "reallife_schools_button_fund_up";
+        public const string ButtonFundDown = "reallife_schools_button_fund_down";
+        public const string ButtonSportScholarUp = "reallife_schools_button_sport_scholar_up";
+        public const string ButtonSportScholarDown = "reallife_schools_button_sport_scholar_down";
+        public const string NoticeMatchOwn = "reallife_schools_notice_match_own";
+        public const string NoticeMatchMany = "reallife_schools_notice_match_many";
+        public const string NoticeCup = "reallife_schools_notice_cup";
+        public const string PaperCup = "reallife_schools_paper_cup";
+        public const string PaperMatch = "reallife_schools_paper_match";
+        public const string TestFixtures = "reallife_schools_test_fixtures";
+        public const string TestSeason = "reallife_schools_test_season";
+        public const string TestSportOff = "reallife_schools_test_sport_off";
+
+        /// <summary>A result's notices by the outcome for the player's school, four wordings of each; one is picked by a seeded roll.</summary>
+        public static readonly string[] MatchWin =
+        {
+            "reallife_schools_notice_match_win_0", "reallife_schools_notice_match_win_1", "reallife_schools_notice_match_win_2", "reallife_schools_notice_match_win_3"
+        };
+
+        public static readonly string[] MatchDraw =
+        {
+            "reallife_schools_notice_match_draw_0", "reallife_schools_notice_match_draw_1", "reallife_schools_notice_match_draw_2", "reallife_schools_notice_match_draw_3"
+        };
+
+        public static readonly string[] MatchLoss =
+        {
+            "reallife_schools_notice_match_loss_0", "reallife_schools_notice_match_loss_1", "reallife_schools_notice_match_loss_2", "reallife_schools_notice_match_loss_3"
+        };
+
+        private static readonly string[] SportKeys = { "reallife_schools_sport_soccer", "reallife_schools_sport_hoops" };
+        private static readonly string[] PlanKeys = { "reallife_schools_plan_attack", "reallife_schools_plan_control", "reallife_schools_plan_counter" };
+
         public const string PaperOpened = "reallife_schools_paper_opened";        // the City Ledger
         public const string PaperSold = "reallife_schools_paper_sold";
         public const string PaperSoldPlayer = "reallife_schools_paper_sold_player";
@@ -246,6 +301,15 @@ namespace RealLifeOverhaul.Schools
 
         /// <summary>A rank as words for the league table: "3 of 12".</summary>
         public static string Rank(int rank, int count) => Fill("reallife_schools_rank", "rank", rank.ToString(Plain), "count", count.ToString(Plain));
+
+        /// <summary>A sport's name in the player's language, in lower case for a sentence: "soccer", "basketball".</summary>
+        public static string SportName(Sport sport) => T(SportKeys[(int)sport & 1]);
+
+        /// <summary>A plan's name in the player's language, in lower case: "attack", "control", "counter".</summary>
+        public static string PlanName(Plan plan) => T(PlanKeys[SchoolRules.Clamp((int)plan, 0, PlanKeys.Length - 1)]);
+
+        /// <summary>A change as a signed figure: "+4", "-3", "0".</summary>
+        public static string Signed(int change) => change > 0 ? "+" + change.ToString(Plain) : change.ToString(Plain);
 
         /// <summary>A school's name key: a private school's own; the council's share one phrase their district fills.</summary>
         public static string NameKey(int school) => SchoolRules.Def(school).Key;

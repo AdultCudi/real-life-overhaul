@@ -112,7 +112,37 @@ namespace RealLifeOverhaul.Schools
             box.Row(SchoolsText.RowPupils, s.Campus.Pupils.ToString(Plain) + " / " + s.Campus.Places.ToString(Plain));
             box.Row(SchoolsText.RowFee, SchoolsText.Money(SchoolsGame.Today(s.Campus.Fee)));
             Network(box, s, act);
+            if (SchoolsDirector.SportOn)
+            {
+                League(box, s, Sport.Soccer, SchoolsText.SecLeagueSoccer);
+                League(box, s, Sport.Hoops, SchoolsText.SecLeagueHoops);
+            }
             Meta.Guide.Point(box, Guide);
+        }
+
+        // A sport's league table this season: the twelve schools by points (the player's own in green); before a first match, a line saying when it begins.
+        private static void League(InfoBox box, SchoolState s, Sport sport, string title)
+        {
+            box.Section(title);
+            int si = (int)sport;
+            int[] table = SportRules.Table(s, sport);
+            bool any = false;
+            for (int i = 0; i < table.Length; i++)
+            {
+                any |= s.Files[table[i]].Sport.Played[si] > 0;
+            }
+            if (!any)
+            {
+                box.Line(SchoolsText.T(SchoolsText.LineLeagueNone), CellTone.Plain);
+                return;
+            }
+            for (int i = 0; i < table.Length; i++)
+            {
+                SchoolFile f = s.Files[table[i]];
+                box.Row((i + 1).ToString(Plain) + ". " + SchoolsGame.Name(f.Id),
+                    SchoolsText.Fill(SchoolsText.ValTable, "points", f.Sport.Points[si].ToString(Plain), "played", f.Sport.Played[si].ToString(Plain)),
+                    f.Owner == SchoolOwner.Player ? CellTone.Green : CellTone.Plain);
+            }
         }
 
         // The player's network: how many schools they run, their pupils, what the back office saves and the practice lent, the name they gave it.
@@ -171,6 +201,10 @@ namespace RealLifeOverhaul.Schools
             {
                 box.Row(SchoolsText.RowShared, f.Shared.ToString(Plain), CellTone.Green);
             }
+            if (SchoolsDirector.SportOn)
+            {
+                Sporting(box, s, f);
+            }
             box.Section(SchoolsText.SecStaff);
             box.Row(SchoolsText.RowTeachers, f.Teachers.ToString(Plain) + " (" + SchoolRules.Need(f).ToString(Plain) + ")");
             box.Row(SchoolsText.RowPay, (f.PayBp / 100).ToString(Plain) + "%", f.PayBp >= 10000 ? CellTone.Plain : CellTone.Yellow);
@@ -191,6 +225,49 @@ namespace RealLifeOverhaul.Schools
             }
         }
 
+        // A school's sport: its name, its strength in each sport, its funding and sports scholarships, its place in each league, its titles, its last match and the plan it likes.
+        private static void Sporting(InfoBox box, SchoolState s, SchoolFile f)
+        {
+            SportFile sp = f.Sport;
+            int season = SportRules.SeasonOf(Math.Max(1, SchoolsGame.Day), SchoolsGame.Year);
+            box.Section(SchoolsText.SecSport);
+            box.Row(SchoolsText.RowSportName, sp.Name.ToString(Plain) + " / 100");
+            box.Row(SchoolsText.RowStrengthSoccer, SportRules.Strength(f, Sport.Soccer).ToString(Plain) + " / 100");
+            box.Row(SchoolsText.RowStrengthHoops, SportRules.Strength(f, Sport.Hoops).ToString(Plain) + " / 100");
+            if (SchoolRules.Private(f))
+            {
+                box.Row(SchoolsText.RowFund, SchoolsText.Fill(SchoolsText.ValFund, "level", sp.Fund.ToString(Plain), "most", SportRules.FundMost.ToString(Plain),
+                    "cost", SchoolsText.Money(SchoolsGame.Today(SportRules.FundCost(f)))));
+                box.Row(SchoolsText.RowSportScholar, sp.Scholar.ToString(Plain) + "%");
+            }
+            box.Row(SchoolsText.RowSeasonSoccer, Season(s, f, Sport.Soccer));
+            box.Row(SchoolsText.RowSeasonHoops, Season(s, f, Sport.Hoops));
+            box.Row(SchoolsText.RowTitles, SchoolsText.Fill(SchoolsText.ValTitles, "soccer", sp.Titles[0].ToString(Plain), "hoops", sp.Titles[1].ToString(Plain)),
+                sp.Titles[0] + sp.Titles[1] > 0 ? CellTone.Green : CellTone.Plain);
+            box.Row(SchoolsText.RowLastMatch, LastMatch(f));
+            box.Row(SchoolsText.RowStyle, SchoolsText.Fill(SchoolsText.ValStyle, "soccer", SchoolsText.PlanName(SportRules.Style(f.Id, Sport.Soccer, season)),
+                "hoops", SchoolsText.PlanName(SportRules.Style(f.Id, Sport.Hoops, season))));
+        }
+
+        /// <summary>A school's record in a sport this season in words: its points, its games and its place of twelve.</summary>
+        public static string Season(SchoolState s, SchoolFile f, Sport sport)
+        {
+            int si = (int)sport;
+            return SchoolsText.Fill(SchoolsText.ValSeason, "points", f.Sport.Points[si].ToString(Plain), "played", f.Sport.Played[si].ToString(Plain),
+                "rank", SportRules.Position(s, f.Id, sport).ToString(Plain), "count", SchoolRules.Count.ToString(Plain));
+        }
+
+        /// <summary>A school's last match in words, or that it has played none.</summary>
+        public static string LastMatch(SchoolFile f)
+        {
+            if (!SportRules.UnpackLast(f.Sport.Last, out int day, out Sport sport, out int other, out int goalsFor, out int goalsAgainst))
+            {
+                return SchoolsText.T(SchoolsText.ValNoMatch);
+            }
+            return SchoolsText.Fill(SchoolsText.ValLast, "sport", SchoolsText.SportName(sport), "school", SchoolsGame.Name(f.Id), "goals", goalsFor.ToString(Plain),
+                "other", SchoolsGame.Name(other), "theirs", goalsAgainst.ToString(Plain), "day", day.ToString(Plain));
+        }
+
         private static long Signed(long startPrices) => startPrices >= 0 ? SchoolsGame.Today(startPrices) : -SchoolsGame.Today(-startPrices);
 
         // A school the player runs: the levers the trusts pull by the rules, each a step within its bounds, and its name.
@@ -203,6 +280,11 @@ namespace RealLifeOverhaul.Schools
             Pair(box, SchoolsText.ButtonClassOpen, () => SchoolsDirector.Class(id, +1), SchoolsText.ButtonClassClose, () => SchoolsDirector.Class(id, -1), act);
             Pair(box, SchoolsText.ButtonPayUp, () => SchoolsDirector.Pay(id, +1), SchoolsText.ButtonPayDown, () => SchoolsDirector.Pay(id, -1), act);
             Pair(box, SchoolsText.ButtonScholarUp, () => SchoolsDirector.Scholar(id, +1), SchoolsText.ButtonScholarDown, () => SchoolsDirector.Scholar(id, -1), act);
+            if (SchoolsDirector.SportOn)
+            {
+                Pair(box, SchoolsText.ButtonFundUp, () => SchoolsDirector.SportFund(id, +1), SchoolsText.ButtonFundDown, () => SchoolsDirector.SportFund(id, -1), act);
+                Pair(box, SchoolsText.ButtonSportScholarUp, () => SchoolsDirector.SportScholar(id, +1), SchoolsText.ButtonSportScholarDown, () => SchoolsDirector.SportScholar(id, -1), act);
+            }
             int week = SchoolsGame.Day / 7;
             for (int n = 0; n < 3; n++)
             {
