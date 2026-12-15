@@ -259,8 +259,35 @@ namespace RealLifeOverhaul.Tech
             if (Verbose)
             {
                 Logger?.Info("Tech check (partners, day " + day + "): " + _partnerDeals + " deal(s), " + _partnerWorking + " with points today, " + _partnerPointsDay + " point(s), paid "
-                             + _partnerPaidDay.ToString(PartnerInv) + ", carried " + _partnerCarriedDay.ToString(PartnerInv) + " (cents at the start's prices): PASS");
+                             + _partnerPaidDay.ToString(PartnerInv) + ", carried " + _partnerCarriedDay.ToString(PartnerInv) + " (cents at the start's prices): " + PartnerLedgerFault());
             }
+        }
+
+        // The day's self check: what a deal keeps must hold together (wanted: no sum below zero, no advance earned back beyond itself,
+        // one deal a product, each at a firm that stands). PASS or the first fault.
+        private string PartnerLedgerFault()
+        {
+            for (int i = 0; i < _partners.Deals.Count; i++)
+            {
+                Partnership d = _partners.Deals[i];
+                if (d.Advance < 0 || d.Paid < 0 || d.Carried < 0 || d.Recouped < 0)
+                {
+                    return "deal " + d.Id + " holds a sum below zero";
+                }
+                if (d.Recouped > d.Advance)
+                {
+                    return "deal " + d.Id + " earned back more than its advance";
+                }
+                if (_partners.DealFor(d.ProductId) != d && _partners.DealFor(d.ProductId) != null)
+                {
+                    return "product " + d.ProductId + " has two deals";
+                }
+                if (_firmsFile.ProductOf(d.ProductId) != null && FirmOf(d.Place) == null)
+                {
+                    return "deal " + d.Id + " names a place with no firm: " + d.Place;
+                }
+            }
+            return "PASS";
         }
 
         /// <summary>
@@ -414,7 +441,7 @@ namespace RealLifeOverhaul.Tech
             {
                 Logger?.Info("Tech check (partner ends, day " + day + "): " + d.Called + " on " + d.Named + " ended by " + why + ", owed " + owed + ", let go " + forgiven + ", paid "
                              + d.Paid + ", carried "
-                             + d.Carried + " (cents at the start's prices): PASS");
+                             + d.Carried + " (cents at the start's prices): " + (owed + forgiven == d.Owed && owed >= 0 && forgiven >= 0 ? "PASS" : "owed and let go do not add up to what was owed"));
             }
             ChangedTech();
         }
@@ -449,8 +476,9 @@ namespace RealLifeOverhaul.Tech
         }
 
         /// <summary>
-        /// Asks a partner to the table for a product: the approach is kept for the firm's desk (one a firm, the newest replacing the last) and the way to the desk is marked and told. A deal
-        /// in its last days can be asked again by its own partner, to renew it. Returns <see cref="PartnerWhy.None"/>, or why not (told, too).
+        /// Asks a partner to the table for a product: the approach is kept for the firm's desk (one a firm: another product's talks wait until those are held, lapse or are called off,
+        /// the same product's are asked again in place) and the way to the desk is marked and told. A deal in its last days can be asked again by its own partner, to renew it.
+        /// Returns <see cref="PartnerWhy.None"/>, or why not (told, too).
         /// </summary>
         internal int Ask(string place, int productId, int kind, int who)
         {
