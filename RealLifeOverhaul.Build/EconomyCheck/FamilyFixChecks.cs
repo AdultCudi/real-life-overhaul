@@ -148,7 +148,7 @@ internal static partial class Program
             }
         }
         Check(bare == null, "family fix: no passage is run with its refusal ignored" + (bare != null ? " (" + bare + ")" : string.Empty));
-        Check(passes == 14, "family fix: the fourteen passages after a payment, an errand or a booking go through Pass (" + passes + ")");
+        Check(passes == 15, "family fix: the fifteen passages after a payment, an errand or a booking go through Pass (" + passes + ")");
     }
 
     private static void FamilyRebooked()

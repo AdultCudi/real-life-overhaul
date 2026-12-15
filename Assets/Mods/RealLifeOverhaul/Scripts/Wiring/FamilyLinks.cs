@@ -8,6 +8,7 @@ using FamilyEvent = RealLifeOverhaul.Family.FamilyEvent;
 using FamilyHomeBridge = RealLifeOverhaul.Family.IHomeBridge;
 using FamilyLawBridge = RealLifeOverhaul.Family.ILawBridge;
 using FamilyPhone = RealLifeOverhaul.Family.FamilyPhone;
+using SchoolRideRules = RealLifeOverhaul.Family.SchoolRideRules;
 using FamilySocialBridge = RealLifeOverhaul.Family.ISocialBridge;
 using PersonInfo = RealLifeOverhaul.Family.PersonInfo;
 
@@ -30,6 +31,7 @@ namespace RealLifeOverhaul
                 FamilyBridges.Social = new SocialForFamily();
                 FamilyBridges.Home = new HomeForFamily();
                 FamilyBridges.Law = new LawForFamily();
+                FamilyBridges.BusStopWithin = BusStopWithin;
                 TalkAgeGame.Partner = PartnerAgeWords;
                 SocialLinks.PartnerChanged = TellFamily;
                 SocialPerson.FreeOf = (p, hour, weekend) => p != null && PeopleOn && p == SocialState.Partner ? FamilyApi.PartnerFree(hour, weekend) : null;
@@ -77,6 +79,31 @@ namespace RealLifeOverhaul
                 {
                     Fault("FamilyLinks.MoveIn", e);
                     return "reallife_social_movein_no";
+                }
+            }
+
+            // The city's bus network for the school run: the metres from a place to the nearest stop within a distance, -1 for none,
+            // SchoolRideRules.UnknownMetres while the stops are not laid out (a day's question, never per frame).
+            private static float BusStopWithin(UnityEngine.Vector3 place, float metres)
+            {
+                try
+                {
+                    if (Settings.Buses && !TransitMap.Ready)
+                    {
+                        return SchoolRideRules.UnknownMetres;   // the stops are laid out in slices after a load: not an answer yet, so family life keeps none
+                    }
+                    TransitStop stop = Settings.Buses ? TransitMap.Nearest(place, metres) : null;
+                    if (stop == null)
+                    {
+                        return -1f;
+                    }
+                    UnityEngine.Vector3 away = stop.Sign - place;
+                    return UnityEngine.Mathf.Sqrt(away.x * away.x + away.z * away.z);
+                }
+                catch (Exception e)
+                {
+                    Fault("FamilyLinks.BusStopWithin", e);
+                    return -1f;
                 }
             }
 

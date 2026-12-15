@@ -26,8 +26,11 @@ namespace RealLifeOverhaul.Family
             new Milestone(7f, 7, "reallife_family_memory_rode_bike"),
             new Milestone(10f, 8, "reallife_family_memory_double_digits"),
             new Milestone(13f, 9, "reallife_family_memory_teenager"),
-            new Milestone(16f, 10, "reallife_family_memory_first_job")
+            new Milestone(16f, 10, FirstJob)
         };
+
+        private const string FirstJob = "reallife_family_memory_first_job";
+        private const string FirstJobOffice = "reallife_family_memory_first_job_office";   // the same milestone told as a summer job at the player's office
 
         private static readonly float[] CheckupAges = { 0.25f, 1f, 2f, 4f };
 
@@ -61,8 +64,9 @@ namespace RealLifeOverhaul.Family
                     if (c.Age >= Milestones[m].Age && before < Milestones[m].Age && (c.Seen & Milestones[m].Bit) == 0)
                     {
                         c.Seen |= Milestones[m].Bit;
-                        FamilyState.Remember(Milestones[m].Memory, c.Name);
-                        FamilyText.Good(Milestones[m].Memory, fill);
+                        string memory = Milestones[m].Memory == FirstJob && c.Visits >= 2 ? FirstJobOffice : Milestones[m].Memory;   // a child who has been to your office twice or more
+                        FamilyState.Remember(memory, c.Name);
+                        FamilyText.Good(memory, fill);
                         FamilyModifiers.Add(FamilyModifiers.Joy);
                         c.Closeness = Mathf.Min(100f, c.Closeness + 1f);
                     }

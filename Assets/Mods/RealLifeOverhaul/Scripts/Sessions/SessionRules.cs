@@ -62,10 +62,17 @@ namespace RealLifeOverhaul.Sessions
         public bool OwnDesk = true;         // needs a desk of the owner's own: a computer workstation nobody is rostered at
         public bool Reminds = true;         // the daily reminder counts it when it waits (false: the feature tells the player where to go in its own words, as the line tenders do)
         public int DesksLeast = 1;          // computer workstations the office must have, the owner's among them
+        public bool Quiet;                  // never reminded, never marks the desk, never counted as waiting: held only by the player's own sitting (a day with the children)
         public SessionStep[] Steps = new SessionStep[0];
 
         /// <summary>Why it cannot be held at a business now (a key), or null. Null itself: never refused.</summary>
         public Func<SessionAsk, string> Blocked;
+
+        /// <summary>
+        /// Why the choices made cannot begin now (a key with no placeholder), or null: what the kind's choices cost is refused before any time is spent,
+        /// not when the time is sat. Null itself: never refused.
+        /// </summary>
+        public Func<SessionAsk, int[], string> Refuses;
 
         /// <summary>The feature's callback: the choices made, one a step, applied to the business. Must be given.</summary>
         public Func<SessionAsk, int[], SessionOutcome> Apply;
@@ -224,6 +231,15 @@ namespace RealLifeOverhaul.Sessions
         public static bool Due(int held, int day, int every)
         {
             return held < 0 || held > day || day - held >= Math.Max(1, every);
+        }
+
+        /// <summary>
+        /// Whether a due kind waits for the player (is counted, reminded of and marked at the desk): a due kind does, unless it is Quiet, which only the player's own
+        /// sitting ever holds. A kind that is not due waits for nobody.
+        /// </summary>
+        public static bool Waits(SessionDef def, bool due)
+        {
+            return due && def != null && !def.Quiet;
         }
 
         /// <summary>Days until it is due again; 0 when due now.</summary>

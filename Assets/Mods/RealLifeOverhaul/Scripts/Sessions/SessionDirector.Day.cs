@@ -40,9 +40,9 @@ namespace RealLifeOverhaul.Sessions
                     SessionDef def = _kinds[k];
                     SessionRecord rec = _file.Find(firm.Place, def.Id);
                     int last = rec != null ? rec.Held : SessionRules.Never;
-                    if (!SessionRules.Due(last, day, def.EveryDays) || SatAt(firm, def))
+                    if (!SessionRules.Waits(def, SessionRules.Due(last, day, def.EveryDays)) || SatAt(firm, def))
                     {
-                        continue;   // not due, or the player is sitting at it: their sitting is the one holding, not the manager under their hands
+                        continue;   // not due, quiet (held only by the player's own sitting), or the player is sitting at it: their sitting is the one holding, not the manager under their hands
                     }
                     SessionAsk ask = Ask(firm, day, hour, false, null, 100);
                     if (Blocked(def, ask) != null)
@@ -102,6 +102,24 @@ namespace RealLifeOverhaul.Sessions
             try
             {
                 return def.Blocked(ask);
+            }
+            catch (Exception e)
+            {
+                Logger?.Error(e);
+                return "reallife_session_refused_fault";
+            }
+        }
+
+        // Why the choices made cannot begin (a key), or null; a fault in the feature's own test counts as refused.
+        private static string Refused(SessionDef def, SessionAsk ask, int[] choices)
+        {
+            if (def.Refuses == null)
+            {
+                return null;
+            }
+            try
+            {
+                return def.Refuses(ask, choices);
             }
             catch (Exception e)
             {

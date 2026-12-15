@@ -16,6 +16,15 @@ namespace RealLifeOverhaul.Sessions
         /// <summary>Opens the weekly team meeting at the owner's desk here, or says why not and marks the nearest firm of the player's.</summary>
         public void TestMeeting()
         {
+            TestKind(MeetingRules.Id, "reallife_session_test_no_kind");
+        }
+
+        /// <summary>
+        /// Opens a kind of session at the owner's desk here, made due for this visit, or says why not (the kind's own words when it is not on the list) and marks the
+        /// nearest firm of the player's where it is held.
+        /// </summary>
+        public void TestKind(string id, string noKind)
+        {
             try
             {
                 string why = TestReady();
@@ -24,10 +33,10 @@ namespace RealLifeOverhaul.Sessions
                     SessionGame.Tell(NotificationType.Warning, why, null, 8f);
                     return;
                 }
-                SessionDef def = SessionRegistry.Find(MeetingRules.Id);
+                SessionDef def = SessionRegistry.Find(id);
                 if (def == null)
                 {
-                    SessionGame.Tell(NotificationType.Warning, "reallife_session_test_no_kind", null, 8f);
+                    SessionGame.Tell(NotificationType.Warning, noKind, null, 8f);
                     return;
                 }
                 if (!SessionGame.InFirm(_here, out _, out _) || !def.HeldAt(_here.Type))
@@ -62,7 +71,7 @@ namespace RealLifeOverhaul.Sessions
                     SessionGame.Tell(NotificationType.Warning, "reallife_session_test_busy", null, 8f);
                     return;
                 }
-                Note("test: the weekly team meeting at " + _here.Name + " made due and its panel opened.");
+                Note("test: " + id + " at " + _here.Name + " made due and its panel opened.");
             }
             catch (Exception e)
             {

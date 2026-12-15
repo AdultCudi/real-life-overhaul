@@ -27,6 +27,12 @@ namespace RealLifeOverhaul.Family
 
         private static float Share => FamilyState.Bond == Bond.Divorced ? 1f - FamilyBalance.SupportShare : 1f;
 
+        /// <summary>The part of a child's weekly costs the player pays: half for a child of another parent (as after a divorce), else by the bond.</summary>
+        internal static float ShareOf(ChildRecord c)
+        {
+            return c.OtherParent != null ? 1f - FamilyBalance.SupportShare : Share;
+        }
+
         /// <summary>
         /// Whether the family can take another child: the same rule the arrival, a child of a night and the save's trim keep, by every record
         /// (a grown child or one living with the other parent still holds a record). The start gate used the children at home, so a family could
@@ -297,23 +303,12 @@ namespace RealLifeOverhaul.Family
                     }
                 }
             }
-            // The school run, some mornings, for whoever wants to do it.
+            // The school run, some mornings, for whoever wants to do it; the driver and the bus take the rest (Children.Ride).
             DayOfWeekOrdered weekday = TimeHelper.GetDayOfWeek(day);
-            if (hour >= 7 && hour < 9 && s.LastRunDay != day && weekday != DayOfWeekOrdered.Saturday && weekday != DayOfWeekOrdered.Sunday)
+            if (SchoolRideRules.Morning(weekday == DayOfWeekOrdered.Saturday || weekday == DayOfWeekOrdered.Sunday, hour) && s.LastRunDay != day)
             {
                 s.LastRunDay = day;
-                if (Random.value < 0.35f)
-                {
-                    for (int i = 0; i < s.Children.Count; i++)
-                    {
-                        ChildRecord c = s.Children[i];
-                        if (!c.Grown && !c.Away && c.School > 0 && c.Age < 12f)
-                        {
-                            AtSchool(Errands.Add(Errands.SchoolRun, day, hour, 10, i), c);
-                            break;
-                        }
-                    }
-                }
+                RunMorning(s, day, hour);
             }
             // Away at the other parent's, and back.
             if (FamilyState.Bond == Bond.Divorced && s.Custody > 0 && weekday == DayOfWeekOrdered.Saturday && hour >= 9 && s.LastCustodyDay != day && FamilyState.AtHome() > 0)
@@ -339,11 +334,7 @@ namespace RealLifeOverhaul.Family
                 return false;
             }
             DayOfWeekOrdered weekday = TimeHelper.GetDayOfWeek(day);
-            if (weekday != DayOfWeekOrdered.Saturday && weekday != DayOfWeekOrdered.Sunday)
-            {
-                return false;
-            }
-            return s.Custody >= 2 || ((day - 1) / 7) % 2 == 0;
+            return OutingRules.WithOtherParent(true, s.Custody, weekday == DayOfWeekOrdered.Saturday || weekday == DayOfWeekOrdered.Sunday, day);
         }
 
         /// <summary>
@@ -356,6 +347,7 @@ namespace RealLifeOverhaul.Family
             FamilySave s = FamilyState.S;
             int small = 0;
             float smallW = 0f, privateW = 0f, campusDay = 0f, pocketSum = 0f;
+            int fares = 0;
             for (int i = 0; i < s.Children.Count; i++)
             {
                 ChildRecord c = s.Children[i];
@@ -364,7 +356,7 @@ namespace RealLifeOverhaul.Family
                     continue;   // a child with the other parent costs support, not care
                 }
                 // The other parent of a child of a night (Social/Love) pays half of what the child costs, as after a divorce; a partner's child goes by the bond.
-                float w = c.OtherParent != null ? 1f - FamilyBalance.SupportShare : Share;
+                float w = ShareOf(c);
                 if (c.Age < FamilyBalance.SchoolFrom)
                 {
                     small++;
@@ -382,6 +374,7 @@ namespace RealLifeOverhaul.Family
                         privateW += w;
                     }
                 }
+                fares += RideFare(c, w);   // the city bus, for a child who goes that way
                 if (c.Age >= FamilyBalance.PocketFrom && c.Pocket > 0)
                 {
                     pocketSum += FamilyBalance.PocketMoney(c.Pocket) * (c.OtherParent != null ? w : 1f);
@@ -398,7 +391,7 @@ namespace RealLifeOverhaul.Family
                 careSum = FamilyBalance.NannyPerDay * 7 * (smallW / small);
             }
             care = Mathf.RoundToInt(careSum);
-            school = Mathf.RoundToInt((FamilyBalance.PrivateSchoolPerDay * privateW + campusDay) * 7);
+            school = Mathf.RoundToInt((FamilyBalance.PrivateSchoolPerDay * privateW + campusDay) * 7) + fares;
             return care + school + pocket;
         }
 
@@ -456,6 +449,11 @@ namespace RealLifeOverhaul.Family
             {
                 FamilyTalk.Move(-pocket, "reallife_transaction_family_pocket");
                 FamilyState.MoneyOut(pocket, 2);
+            }
+            RideWeek(s);
+            for (int i = 0; i < s.Children.Count; i++)
+            {
+                s.Children[i].RideKept = 0;   // a new week of mornings
             }
             for (int i = 0; i < s.Children.Count; i++)
             {

@@ -81,6 +81,7 @@ namespace RealLifeOverhaul.Leisure
                     JobText.Toast(NotificationType.Success,
                         stars == 2 ? "reallife_leisure_cinema_great" : stars == 1 ? "reallife_leisure_cinema_good" : "reallife_leisure_cinema_dud",
                         "film", JobText.T(Films[_film]), 9f);
+                    Activities.RaiseWatched(business, stars, watched);
                 }
             }
         }

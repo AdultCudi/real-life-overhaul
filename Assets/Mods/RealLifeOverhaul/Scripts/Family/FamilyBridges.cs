@@ -118,6 +118,25 @@ namespace RealLifeOverhaul.Family
         bool AddressFor(string child, out string street, out int number);
     }
 
+    /// <summary>
+    /// What gives a day out with a child its places (Wiring, from Leisure's landmarks and the game's golf course): where a kind is done, whether its owner's
+    /// option is on, and the course's fee. Null until set: with no answer no day out that needs a place is offered. A treat needs none and is always there.
+    /// </summary>
+    public interface IOutingsBridge
+    {
+        /// <summary>
+        /// Where a kind of day out is done: golf at the course, fishing at the nearest water's edge landmark, sights at the next landmark the player has not
+        /// seen and that is a walk away (skip steps on to the next nearest). False for a kind with no such place, or when its owner has none.
+        /// </summary>
+        bool Place(string kind, UnityEngine.Vector3 from, int skip, out UnityEngine.Vector3 at, out string nameKey);
+
+        /// <summary>Whether the feature the kind is done in is on (golf and fishing and the sights are Leisure's, so is the film programme).</summary>
+        bool Allowed(string kind);
+
+        /// <summary>The course's fee for a round, or 0.</summary>
+        int GolfFee { get; }
+    }
+
     /// <summary>The doors to the features family life leans on: each is null until its owner sets it, and Family uses its own default.</summary>
     public static class FamilyBridges
     {
@@ -127,6 +146,21 @@ namespace RealLifeOverhaul.Family
         public static ILeisureBridge Leisure;
         public static ILawBridge Law;
         public static ISchoolBridge School;
+        public static IOutingsBridge Outings;
+        /// <summary>Told true while the office day (a desk session at the player's own office) should be on the sessions' list, false when it should not (Wiring); null until set.</summary>
+        public static System.Action<bool> OfficeVisit
+        {
+            get => _officeVisit;
+            set
+            {
+                _officeVisit = value;
+                global::RealLifeOverhaul.Family.Outings.Forget();   // a new door is told again at the next tick
+            }
+        }
+
+        private static System.Action<bool> _officeVisit;
+        /// <summary>The metres from a place to the nearest stop of the city's bus network within a distance, or -1 for none (Wiring, from Transport); null until set.</summary>
+        public static Func<UnityEngine.Vector3, float, float> BusStopWithin;
         /// <summary>Who carries on after the player, in a sentence (the dynasty's will or the law's order); null or empty while there is none to say.</summary>
         public static Func<string> WillLine;
         /// <summary>The talk with the partner who found out about somebody else (Social/Love): opens when the player speaks to them at home; null for none.</summary>
@@ -144,6 +178,9 @@ namespace RealLifeOverhaul.Family
             Leisure = null;
             Law = null;
             School = null;
+            OfficeVisit = null;
+            Outings = null;
+            BusStopWithin = null;
             WillLine = null;
             LoveTalk = null;
             Wed = null;
@@ -304,6 +341,36 @@ namespace RealLifeOverhaul.Family
                     }
                 }
             });
+        }
+
+        /// <summary>
+        /// Leisure ended something a day out may be waiting for: kind is the day out's own id (OutingRules.Fish, Sights, Film), played whether it was played out and
+        /// score the activity's score. Does nothing with no day out armed for that kind, or with family life or the option off.
+        /// </summary>
+        public static void OutingDone(string kind, int score, bool played)
+        {
+            if (Active && Settings.FamilyOutings)
+            {
+                FamilyDirector.Instance.Guarded(() => Outings.Heard(kind, score, played));
+            }
+        }
+
+        /// <summary>Why a day at the player's office with the children cannot be held now (a text key), or null: the option or family life is off, no child old enough is at home.</summary>
+        public static string OfficeBlock() => Outings.OfficeBlock();
+
+        /// <summary>Why the way chosen for the office day cannot begin (a text key), or null: the lunch costs more than the player has. Asked at Begin, before any time is sat.</summary>
+        public static string OfficeCannotPay(int choice) => Active ? Outings.OfficeCannotPay(choice) : null;
+
+        /// <summary>The children who would come to the office, named for the desk's page: "Mia and Leo"; empty for none.</summary>
+        public static string OfficeNames() => Active ? Outings.OfficeNames() : string.Empty;
+
+        /// <summary>
+        /// The session at the player's own office was sat whole: every child at home of five or over comes, grows closer by the way chosen (0 show them round, 1 lunch
+        /// with the team, 2 their own seat), and the lunch is paid. Nothing is changed when it cannot be held; <see cref="OfficeResult.Refusal"/> says why.
+        /// </summary>
+        public static OfficeResult OfficeDay(int choice, string business, int day)
+        {
+            return Active ? Outings.OfficeDay(choice, business, day) : new OfficeResult { Refusal = "reallife_family_visit_off" };
         }
 
         /// <summary>Social or Leisure: time well spent with the partner that Family did not start itself.</summary>

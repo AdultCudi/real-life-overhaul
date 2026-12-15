@@ -1580,6 +1580,18 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--school-ride")
+        {
+            SchoolRide();   // (how a child gets to school, the player's own run, the private driver or the city bus, alone: SchoolRideChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--family-outings")
+        {
+            FamilyOutings();   // (days out with the children: who is offered what, what a day out is worth, the hours, golf, the landmarks, the save and the wiring, alone: FamilyOutingChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--traits29")
         {
             Traits29();   // (people's passions and the moments on outings, alone: TraitChecks.cs)
@@ -2548,6 +2560,8 @@ internal static partial class Program
         FamilyChores();  // household chores asked when really so and counted when really done (FamilyChoreChecks.cs)
         FamilyHeldTexts();  // the family texts kept for the morning, kept in the save too (FamilyHeldTextChecks.cs)
         ChildYear();    // a child's year of 1 to 52 weeks: the days in it, ageing by the exact day, the next birthday on the page and in the Calendar, a pregnancy's and an adoption's length and texts, every reader, the texts (ChildYearChecks.cs)
+        SchoolRide();   // how a child gets to school: the player's own run, the private driver or the city bus, the fare, the fall back, the option off, an older save (SchoolRideChecks.cs)
+        FamilyOutings();   // days out with the children: who is offered what, what a day out is worth inside the gap, the hours, golf, the landmarks, the save, the wiring, the texts (FamilyOutingChecks.cs)
         VentureFollowOns();  // a startup's follow-on once a round, back to the share before it and no more, kept in the save, older saves as they were (VentureFollowOnChecks.cs)
         MetaFixes();    // the options page and Report a bug: Import without its backup, a report never left busy, the pages' search and dispatcher lines (MetaFixChecks.cs)
         MoodBuffs();    // the mod's moods: a cap from each catalogue entry, a load puts saved moods back as saved (never through Going Public's scaled add), a save past the cap trimmed once (MoodBuffChecks.cs)
