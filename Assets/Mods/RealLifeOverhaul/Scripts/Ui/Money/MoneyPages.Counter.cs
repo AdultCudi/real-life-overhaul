@@ -211,11 +211,12 @@ namespace RealLifeOverhaul.Ui
                     UiFactCard.LeaveOut(m.Cards[k].Title, m.Cards[k].Lines.Length, need[k]);
                     continue;
                 }
-                // Each card gets what it needs while the cards after it keep a share of the room (a sixth each, or what they need if less).
+                // Each card gets what it needs while the cards after it keep a share of the room (a sixth each, or what they need if less), and never less than a card is laid in:
+                // one with a smaller share was left out whole.
                 float later = 0f;
                 for (int j = k + 1; j < n; j++)
                 {
-                    later += Math.Min(need[j], (bottom - y) * 0.15f) + UiTokens.S3;
+                    later += Math.Min(need[j], Math.Max(UiTokens.S16 * 2f, (bottom - y) * 0.15f)) + UiTokens.S3;
                 }
                 float limit = k == n - 1 ? room : Math.Max(UiTokens.S16 * 2f, Math.Min(need[k], room - later));
                 float used = UtilitiesFace.Card(s, at.InRegion(2), m.Cards[k], x, cy, w, limit, MoneyCommands.CardSwitch + k, MoneyCommands.CardLess + k, MoneyCommands.CardMore + k, keys, true, true);
