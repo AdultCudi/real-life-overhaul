@@ -21,6 +21,7 @@ namespace RealLifeOverhaul.Tech
                 .Data(DeployStore.Key)
                 .Cleanup(() => TechDirector.Instance?.StopAll(), -2)
                 .ResetData(() => TechDirector.Instance?.Forget())
+                .Fact("dep_accuracy_most", () => DeployViews.Ten(DeployCatalogue.AccuracyMost))
                 .Fact("dep_edge_reliability", () => DeployViews.Ten(DeployCatalogue.EdgeReliabilityMost))
                 .Fact("dep_edge_security", () => (DeployCatalogue.EdgeSecurityMost / 10f).ToString("0.#", Inv) + "%")
                 .Fact("dep_features", () => Whole(DeployCatalogue.MinFeatures))

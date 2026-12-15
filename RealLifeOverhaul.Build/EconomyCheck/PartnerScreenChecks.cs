@@ -561,7 +561,9 @@ internal static partial class Program
         Check(products.Contains("partner = PartnerCard(p)") && products.Contains("right.Add(partner)") && pages.Contains("WritePartnerCard(box, p);"), "partner screens: both product pages carry the card");
         Check(products.Contains("_d.NewProduct(place, kind, (Segment)segment, scope, typed, turn, seek)") && pages.Contains("_director.NewProduct(place, kind, (Segment)segment, scope, typed, turn, seek)")
               && products.Contains("PartnerSeekStep(card, kind);") && pages.Contains("WritePartnerSeek(box, kind);"), "partner screens: both new product pages ask the question and pass the answer on");
-        Check(kitRivals.Contains("_m.Side = PartnersCity(place);") && oldRivals.Contains("WritePartnerCity(box, m.Place);"), "partner screens: both firm pages of rivals carry Partners and allies");
+        Check(kitRivals.Contains("TechCard side = PartnersCity(place);") && oldRivals.Contains("WritePartnerCity(box, m.Place);")
+              && kitRivals.Contains("side.Section(TechText.T(\"reallife_research_card_rivals\"))") && kitRivals.Contains("_m.Side = side?.Build();") && !kitRivals.Contains("_m.Side = labs.Build();"),
+            "partner screens: both firm pages of rivals carry Partners and allies, and the kit's keeps them above the rivals' labs when the firm has a lab");
         Check(PartnerSource(@"Ui\Tech\TechLive.Rivals.cs").Contains("ReactKind.LineKey(x.Kind)"), "partner screens: the founded firm's page says each reaction by its kind, a backing included");
         string screen = PartnerSource(@"Ui\UiScreens.Tech.cs");
         Check(screen.Contains("TechPartnerKeys()") && screen.Contains("\"reallife_rival_line_partnered\""), "partner screens: the Tech screen's keys hold the partnership texts");

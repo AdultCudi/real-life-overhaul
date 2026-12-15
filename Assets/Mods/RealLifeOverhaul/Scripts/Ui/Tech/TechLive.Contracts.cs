@@ -353,14 +353,16 @@ namespace RealLifeOverhaul.Ui
                         EmptyBody = TechText.T("reallife_tech_rivals_how"), EmptyIcon = UiIcon.Flag
                 };
                 _m.RowKeys = keys.ToArray();
-                _m.Side = PartnersCity(place);   // beside the table: the firm's partners, and the city's backings and alliances
+                TechCard side = PartnersCity(place);   // beside the table: the firm's partners, and the city's backings and alliances
                 _m.Next = TechText.T("reallife_tech_rivals_title", "firm", _firm.File.Name);
                 if (_d.ResearchHas(_firm))
                 {
-                    var labs = new TechCard(_runs, TechText.T("reallife_research_card_rivals"));
+                    // what the rival companies' and startups' labs have learned, beside the table of who they are: under the partners' lines when there are some, so neither card is lost
+                    TechCard labs = side != null ? side.Section(TechText.T("reallife_research_card_rivals")) : new TechCard(_runs, TechText.T("reallife_research_card_rivals"));
                     RivalLabRows(labs, place, _d.ResearchStudiosFor(place));
-                    _m.Side = labs.Build();   // what the rival companies' and startups' labs have learned, beside the table of who they are
+                    side = labs;
                 }
+                _m.Side = side?.Build();
             }
 
             private void RivalPage(string both)
