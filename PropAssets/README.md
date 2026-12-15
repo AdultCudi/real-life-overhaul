@@ -764,6 +764,12 @@ Scenes: `scene_server_room`, `scene_hq_lobby`, `scene_tech_office`, `scene_dc_fr
 15 decals), 465 024 pixels with their gutters (the floor tiles at 128 x 128). Module total 2 966 triangles.
 <!-- end: tech -->
 
+### Single props of the second bundle (Blender exports, one folder each in `models\`)
+
+| id | size (m) | triangles | pivot and facing | use |
+|---|---|---|---|---|
+| `basketball` | 0.24 x 0.24 x 0.24 | 320 | the middle of the ball | Shoot hoops (`Scripts\Leisure\Activities\Hoops.cs`): in the player's right hand from the start of the throw to the release of `throw_ball`, then flown to the rim and let fall; its plain stand-in (`LeisureProps`) is an orange sphere of the same size |
+
 ## Fit to the character
 
 `CharacterAssets\scripts\extract_reference.py <game data> PropAssets\_reference PropAssets\_tools\pylib` (needs
