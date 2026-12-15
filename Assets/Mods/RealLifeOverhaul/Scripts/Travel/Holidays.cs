@@ -223,6 +223,24 @@ namespace RealLifeOverhaul
             }
         }
 
+        /// <summary>
+        /// One sentence, a space first, when the family has dated promises (a wedding, a dinner out, an appointment) in the days a trip that sets off on <paramref name="fromDay"/> would keep the
+        /// player away; empty when there are none. The agent only says so: the player may go on or pick another day.
+        /// </summary>
+        public string PlansWarning(int fromDay, int days)
+        {
+            try
+            {
+                int count = TravelBridges.Family.PlansBetween(fromDay, days);
+                return count > 0 ? " " + TravelText.T("reallife_travel_absence_family", "count", TravelText.Number(count)) : string.Empty;
+            }
+            catch (Exception e)
+            {
+                _director.Fault(e);
+                return string.Empty;
+            }
+        }
+
         /// <param name="flightDay">The day of the flight booked with the ticket, or 0 for a ticket with none (priced at today's season).</param>
         /// <param name="flightMinute">The minute of that day it leaves.</param>
         public bool Buy(Trip trip, bool first, TravelCompanion? companion, bool insured, out string failKey, int flightDay = 0, int flightMinute = 0)

@@ -29,10 +29,31 @@ internal static partial class Program
         SchoolLiftChecks();
         SchoolStoreChecks();
         SchoolSourceChecks();
+        SchoolNoticeChecks();
         SchoolTextChecks();
         CampusLookChecks();
         CampusDressingChecks();
     }
+
+    // The notices of the schools (cross review, life-3, life-4, life-6): ordinary news is Info (a warning is never kept back by a switch), results day is told in
+    // one line past two schools, and nothing that sends the player to the touchline is said or marked while the clock skips.
+    private static void SchoolNoticeChecks()
+    {
+        string market = ModSource(@"Schools\SchoolsDirector.Market.cs"), sport = ModSource(@"Schools\SchoolsDirector.Sport.cs"), fixture = ModSource(@"Schools\SchoolsDirector.Fixture.cs");
+        string game = ModSource(@"Schools\SchoolsGame.cs"), net = ModSource(@"Utilities\Lines\LineMarketDirector.cs");
+        Dictionary<string, string> en = LocaleFile("en");
+        Check(SchoolRules.ResultsNamed == 2 && CodeAt(market, "if (told > SchoolRules.ResultsNamed)") > 0 && CodeAt(market, "SchoolsText.NoticeResultsMany") > 0
+              && en.TryGetValue("reallife_schools_notice_results_many", out string many) && many.Contains("{count}") && many.Contains("{best}") && many.Contains("{worst}") && many.Contains("{league}")
+              && ModSource(@"Schools\SchoolsText.cs").Contains("NoticeResultsMany = \"reallife_schools_notice_results_many\";"),
+            "schools: results day is told school by school up to two, then in one line for all of them (count, best, worst)");
+        Check(!Regex.IsMatch(sport, @"NotificationType\.Info : NotificationType\.Warning") && !Regex.IsMatch(market, @"NotificationType\.Info : NotificationType\.Warning")
+              && !Regex.IsMatch(market, @"NotificationType\.Warning : NotificationType\.Info") && !Regex.IsMatch(net, @"Tell\(NotificationType\.Warning"),
+            "schools: a lost match, a week at a loss, a school's teachers poached and a tender lost are news (Info), which a switch may keep back: a warning never is");
+        Check(game.Contains("internal static bool Skipping") && CodeAt(fixture, "bool skipping = SchoolsGame.Skipping;") > 0 && CodeAt(fixture, "_toldKey != day * 2 + (int)a.Sport && !skipping)") > 0
+              && CodeAt(fixture, "(live || minute < SportRules.FullTime) && !skipping;") > 0,
+            "schools: the match-today notice and the touchline's marker wait while the game's clock skips (a trip's day, a night's sleep)");
+    }
+
 
     // ---------------------------------------------------------------- the campus on its block
 

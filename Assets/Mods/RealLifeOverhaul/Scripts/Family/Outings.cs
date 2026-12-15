@@ -120,6 +120,12 @@ namespace RealLifeOverhaul.Family
         {
             _golfMode = 0;
             _golfCounted = false;
+            ChildRecord child = Of(errand);
+            if (child != null && !string.IsNullOrEmpty(child.Name))
+            {
+                // One word, so that a day out that vanished while the player was away (a trip, a long sleep) is not left to be wondered at.
+                FamilyText.Toast(UI.Notification.NotificationType.Info, "reallife_family_outing_lapsed", new Args { Child = child.Name }, 8f);
+            }
             if (Meta.Dev.Verbose)
             {
                 FamilyDirector.Logger?.Info("Family check (outing): " + errand.Kind + " was not done in its window and was let go: PASS.");

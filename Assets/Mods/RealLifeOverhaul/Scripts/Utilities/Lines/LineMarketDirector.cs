@@ -227,7 +227,7 @@ namespace RealLifeOverhaul.Utilities
                 }
                 else
                 {
-                    LineMarketGame.Tell(NotificationType.Warning, UtilitiesText.T("reallife_net_toast_tender_lost", "buyer", buyer, "speed", speed, "district", district,
+                    LineMarketGame.Tell(NotificationType.Info, UtilitiesText.T("reallife_net_toast_tender_lost", "buyer", buyer, "speed", speed, "district", district,
                         "winner", LineMarketText.Bidder(r.Winner), "price", LineMarketText.Price(t.Step, r.Share, level), "bid", LineMarketText.Price(t.Step, t.Bid.Share, level)), 16f);
                 }
             }

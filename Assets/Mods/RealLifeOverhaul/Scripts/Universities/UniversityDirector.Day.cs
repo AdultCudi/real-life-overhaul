@@ -113,6 +113,18 @@ namespace RealLifeOverhaul.Universities
             }
             var flags = new int[_state.Files.Count];
             UniversityRules.Day(_state, day, year, UniversityRules.Pool(UniversityBridges.StudentsNow()), UniversityGame.InSession, UniversityBridges.CouncilNow(), flags);
+            // Results day at more than two academies: one line for all of them (the audits and withdrawals, which the player must act on, are told each).
+            int plain = 0;
+            for (int i = 0; i < _state.Files.Count; i++)
+            {
+                UniDayFlags bits = (UniDayFlags)flags[i];
+                plain += (bits & UniDayFlags.Results) != 0 && (bits & UniDayFlags.Audited) == 0 && _state.Files[i].Gone == 0 && Find(academies, _state.Files[i].Place) != null ? 1 : 0;
+            }
+            _foldTold = plain > SchoolRules.ResultsNamed;
+            _foldCount = 0;
+            _foldBest = int.MaxValue;
+            _foldWorst = 0;
+            _foldLeague = 0;
             for (int i = 0; i < _state.Files.Count; i++)
             {
                 UniFile f = _state.Files[i];
@@ -127,6 +139,12 @@ namespace RealLifeOverhaul.Universities
                 }
                 Told(f, a, (UniDayFlags)flags[i]);
             }
+            if (_foldCount > 0)
+            {
+                UniversityGame.Tell(NotificationType.Info, UniversityText.NoticeResultsMany, "count", _foldCount.ToString(Plain), "best", _foldBest.ToString(Plain),
+                    "worst", _foldWorst.ToString(Plain), "league", _foldLeague.ToString(Plain));
+            }
+            _foldTold = false;
             OfferTold(academies);
             if (_state.Opened == 0)
             {
@@ -199,6 +217,10 @@ namespace RealLifeOverhaul.Universities
             }
         }
 
+        // A results day at more than two academies is told in one line: what the day's pass counted so far.
+        private static bool _foldTold;
+        private static int _foldCount, _foldBest, _foldWorst, _foldLeague;
+
         // What a day's pass did to a university, said to the player; results day's Standing applied.
         private static void Told(UniFile f, UniAcademy a, UniDayFlags flags)
         {
@@ -226,9 +248,16 @@ namespace RealLifeOverhaul.Universities
             {
                 UniversityGame.Tell(NotificationType.Error, UniversityText.NoticeAudit, "university", a.Name, "score", f.Results.ToString(Plain), "earned", f.Earned.ToString(Plain));
             }
+            else if (_foldTold)
+            {
+                _foldCount++;
+                _foldBest = Math.Min(_foldBest, f.Rank);
+                _foldWorst = Math.Max(_foldWorst, f.Rank);
+                _foldLeague = Math.Max(_foldLeague, f.Rivals);
+            }
             else
             {
-                UniversityGame.Tell(f.Results >= 50 ? NotificationType.Success : NotificationType.Warning, UniversityText.ResultsNotice(f.Year, f.Place), "university", a.Name,
+                UniversityGame.Tell(f.Results >= 50 ? NotificationType.Success : NotificationType.Info, UniversityText.ResultsNotice(f.Year, f.Place), "university", a.Name,
                     "score", f.Results.ToString(Plain), "verdict", UniversityText.Accreditation(f.Accreditation), "move", UniversityText.Move(move),
                     "rank", f.Rank.ToString(Plain), "count", f.Rivals.ToString(Plain));
             }

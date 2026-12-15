@@ -357,6 +357,8 @@ namespace RealLifeOverhaul
                 public bool Members(out string partner, List<string> children) => RealLifeOverhaul.Family.FamilyApi.HolidayFamily(out partner, children);
 
                 public void TripTogether(bool partner, List<string> children, int days) => RealLifeOverhaul.Family.FamilyApi.HolidayTogether(partner, children, days);
+
+                public int PlansBetween(int fromDay, int days) => RealLifeOverhaul.Family.FamilyApi.PlansBetween(fromDay, days);
             }
 
             private sealed class FriendsForTravel : ITravelSocial

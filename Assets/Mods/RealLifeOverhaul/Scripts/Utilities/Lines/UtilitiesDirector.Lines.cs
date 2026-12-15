@@ -170,7 +170,7 @@ namespace RealLifeOverhaul.Utilities
                 {
                     string[] voices = LineProviderCatalogue.LaidKeys[maker - 1];
                     int voice = InternetRules.Draw(_state.Seed, dayNow, LineProviderRules.Index(maker), LineProviderCatalogue.VariantPurpose, voices.Length);
-                    UtilitiesText.Toast(NotificationType.Info, UtilitiesText.T(voices[voice], "provider", UtilitiesText.T(LineProviderCatalogue.NameKey[maker - 1]),
+                    UtilitiesText.News(NotificationType.Info, UtilitiesText.T(voices[voice], "provider", UtilitiesText.T(LineProviderCatalogue.NameKey[maker - 1]),
                         "district", id.GetLocalization()), 12f);
                 }
                 if (Meta.Dev.Verbose)

@@ -30,7 +30,20 @@ internal static partial class Program
         UniStoreChecks();
         UniLeagueChecks();
         UniSourceChecks();
+        UniNoticeChecks();
         UniTextChecks();
+    }
+
+    // The notices of the universities (cross review, life-3, life-4): a weak result is news (Info), and results day at more than two academies is one line for all.
+    private static void UniNoticeChecks()
+    {
+        string day = ModSource(@"Universities\UniversityDirector.Day.cs");
+        Dictionary<string, string> en = LocaleFile("en");
+        Check(CodeAt(day, "_foldTold = plain > SchoolRules.ResultsNamed;") > 0 && CodeAt(day, "UniversityText.NoticeResultsMany") > 0 && CodeAt(day, "else if (_foldTold)") > 0
+              && !Regex.IsMatch(day, @"f\.Results >= 50 \? NotificationType\.Success : NotificationType\.Warning")
+              && ModSource(@"Universities\UniversityText.cs").Contains("NoticeResultsMany = \"reallife_university_notice_results_many\";")
+              && en.TryGetValue("reallife_university_notice_results_many", out string many) && many.Contains("{count}") && many.Contains("{best}") && many.Contains("{worst}") && many.Contains("{league}"),
+            "universities: a weak result is news (Info), and results day at more than two academies is told in one line for all of them (the audits and withdrawals each)");
     }
 
     // A university as a test makes it: staff, skill, dean, places and students given, the rest as a charter leaves it.

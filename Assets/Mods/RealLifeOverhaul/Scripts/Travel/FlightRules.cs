@@ -103,6 +103,17 @@ namespace RealLifeOverhaul
         /// <summary>The stage a new booking starts at: one made inside the head window never sends the head (the confirmation said it all).</summary>
         public static int StageAtBooking(int flight, int now) => now >= HeadAt(flight) ? StageHead : StageNone;
 
+        /// <summary>
+        /// Whether a night's sleep in a hotel room would end after check-in for this flight has closed: the flight's check-in is still to come (not closed at <paramref name="now"/>)
+        /// and the next wake-up call, at <paramref name="wakeHour"/> today or tomorrow, rings later than it closes. A flight a day or more beyond the call is no worry.
+        /// </summary>
+        public static bool CallTooLate(int flight, int now, int wakeHour)
+        {
+            int day = FloorDay(now);
+            int wake = (now - day * DayMinutes >= wakeHour * 60 ? day + 1 : day) * DayMinutes + wakeHour * 60;
+            return now < ClosesAt(flight) && wake > ClosesAt(flight);
+        }
+
         /// <summary>Whether a flight can be booked at this moment: at least <see cref="Notice"/> minutes away and no more than <see cref="BookAhead"/> days ahead.</summary>
         public static bool Bookable(int flightDay, int flightMinute, int today, int nowMinuteOfDay)
         {

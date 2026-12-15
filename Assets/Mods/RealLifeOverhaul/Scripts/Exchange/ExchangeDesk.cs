@@ -308,7 +308,7 @@ namespace RealLifeOverhaul.Exchange
             _failed = 0;
             if (!Show())
             {
-                ExchangeText.Toast(UI.Notification.NotificationType.Info, ExchangeText.T("reallife_xh_desk_fallback"), 8f);
+                ExchangeText.Toast(UI.Notification.NotificationType.Warning, ExchangeText.T("reallife_xh_desk_fallback"), 8f);
             }
         }
 

@@ -110,7 +110,8 @@ namespace RealLifeOverhaul.Schools
                 _markKey = key;
                 _markName = SchoolsText.Fill(SchoolsText.FxTitle, "school", SchoolsGame.Name(a.Home), "other", SchoolsGame.Name(a.Away));
             }
-            if (_phase == FixPhase.Pre && minute >= MarkFrom && _toldKey != day * 2 + (int)a.Sport)
+            bool skipping = SchoolsGame.Skipping;   // a trip's day passing: the touchline is not asked for, nor marked, until the player is back
+            if (_phase == FixPhase.Pre && minute >= MarkFrom && _toldKey != day * 2 + (int)a.Sport && !skipping)
             {
                 _toldKey = day * 2 + (int)a.Sport;
                 if (minute < SportRules.FullTime)
@@ -123,7 +124,7 @@ namespace RealLifeOverhaul.Schools
             }
             SchoolGrounds.Spot(a.Sport, out float x, out float z);
             var spot = new Vector3(x, UptownLots.GroundY, z);
-            bool marked = _phase != FixPhase.Full && minute >= MarkFrom && (live || minute < SportRules.FullTime);
+            bool marked = _phase != FixPhase.Full && minute >= MarkFrom && (live || minute < SportRules.FullTime) && !skipping;
             Vector3 p = SchoolsGame.Player;
             float dx = p.x - x, dz = p.z - z;
             if (!SchoolsGame.Outdoors || dx * dx + dz * dz > FixtureNear * FixtureNear)

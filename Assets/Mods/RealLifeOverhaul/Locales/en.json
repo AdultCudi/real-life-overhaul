@@ -42026,6 +42026,7 @@
   "reallife_schools_notice_match_loss_3": "Not this time: {school} went down {goals} to {theirs} against {other} at {sport}. {rank} of {count} in the table, sport name {name} ({change}).",
   "reallife_schools_notice_match_own": "Your schools {school} and {other} met at {sport} and it ended {goals} to {theirs}.",
   "reallife_schools_notice_match_many": "Match day: your sides at {count} schools played. {wins} won, {draws} drew and {losses} lost.",
+  "reallife_schools_notice_results_many": "Results day: your {count} schools are in the city's league table of {league}. The best is {best}, the lowest {worst}.",
   "reallife_schools_notice_cup": "{school} won the city's {sport} league with {points} points. Its sport name is now {name}.",
   "reallife_schools_paper_cup": "{school} win the city's schools {sport} league with {points} points. The tables start again.",
   "reallife_schools_paper_match": "{sport} at the schools: {home} {homegoals}, {away} {awaygoals}.",
@@ -42230,6 +42231,7 @@
   "reallife_family_outing_offer_film": "Take {child} to the pictures? The nearest is {place}. Go in, take a seat and sit through the show, 45 minutes at least, and the film gets its verdict. Tickets are the usual price.",
   "reallife_family_outing_offer_treat": "Take {child} out for a treat? The nearest place is {place}, an hour at the table, {amount} for the two of you. Walk up to the door and press the key.",
   "reallife_family_outing_set": "Planned: {text} for {day}, any time until {n}. The marker on your map shows {place}.",
+  "reallife_family_outing_lapsed": "The day out with {child} did not happen: its day went by. Nothing is owed, and you can plan another.",
   "reallife_family_outing_nothing": "There is nothing near that suits {child} just now. Try again later.",
   "reallife_family_outing_away": "{child} is with the other parent this weekend. Plan the day out for a weekday.",
   "reallife_family_outing_off": "Days out with the children are switched off in the options.",
@@ -42593,6 +42595,7 @@
   "reallife_university_notice_results_2": "The marks are in at {university}: {score}% good degrees, {rank} of {count} in the league. The council's verdict: {verdict}. Standing: {move}.",
   "reallife_university_notice_results_3": "{university} has published its results. {score}% of its graduates earned a good degree, which puts it {rank} of {count} in the league. Verdict: {verdict}. Standing: {move}.",
   "reallife_university_notice_results_4": "Examiners' board at {university}: {score}% good degrees, {rank} of {count} in the league, and the council's verdict is {verdict}. Standing: {move}.",
+  "reallife_university_notice_results_many": "Results day: your {count} universities are in the league tables. The best is {best} of {league}, the weakest {worst} of {league}. Standing is updated.",
   "reallife_university_notice_term_2": "{university} opens its doors for a new term. {students} students are in, {waiting} were turned away and {places} places are open.",
   "reallife_university_notice_term_3": "New term at {university}: {students} students enrolled and {waiting} on the waiting list. {places} places are open.",
   "reallife_university_notice_term_4": "The lecture halls at {university} fill up again. {students} students joined, {waiting} did not get a place, and {places} places are open.",
@@ -42835,5 +42838,8 @@
   "reallife_family_page_outings_one": "{child}: 1 day out with you, the last was {text}.",
   "reallife_family_page_outings_count_one": "{child}: 1 day out with you.",
   "reallife_transaction_family_outing": "Day out with the children",
-  "reallife_transaction_family_outing_label": "Day out with the children"
+  "reallife_transaction_family_outing_label": "Day out with the children",
+  "reallife_travel_absence_family": "Mind the family: {count} of your dated plans (a wedding, a dinner out, an appointment) fall in those days. One missed while you are away counts as a promise broken.",
+  "reallife_travel_list_sleep_late": "Twelve hours at most, and never past checkout. Time skips ahead. Mind your {trip} flight: check-in closes at {close}, before the call at {time}.",
+  "reallife_net_toast": "{text}"
 }

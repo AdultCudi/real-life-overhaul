@@ -16,6 +16,8 @@ internal static partial class Program
         int before = _run, failedBefore = _failed;
         var watch = Stopwatch.StartNew();
         FlightWindows();
+        FlightSleep();
+        FlightPlans();
         FlightTimetable();
         FlightStages();
         FlightFees();
@@ -28,6 +30,40 @@ internal static partial class Program
     }
 
     private static int FlightAt(int day, int hour) => FlightRules.Abs(day, hour * 60);
+
+    // The agent says, before a ticket is paid, how many dated promises of the family a trip would keep the player from (cross review, life-1).
+    private static void FlightPlans()
+    {
+        // A trip that sets off on day 10 for 5 days keeps the player from days 10 to 14 and is back on the morning of day 15.
+        Check(RealLifeOverhaul.Family.HolidayRules.FallsInTrip(10, 10, 5) && RealLifeOverhaul.Family.HolidayRules.FallsInTrip(14, 10, 5) && !RealLifeOverhaul.Family.HolidayRules.FallsInTrip(15, 10, 5)
+              && !RealLifeOverhaul.Family.HolidayRules.FallsInTrip(9, 10, 5) && !RealLifeOverhaul.Family.HolidayRules.FallsInTrip(0, 10, 5) && !RealLifeOverhaul.Family.HolidayRules.FallsInTrip(11, 10, 0),
+            "flights: a dated promise of the family falls in a trip from the day it sets off to the day before it is back, and an errand with no day, or a trip of no days, never");
+        string api = ModSource(@"Family\FamilyBridges.cs"), links = ModSource(@"Wiring\LifeLinks.cs"), agent = ModSource(@"Travel\TravelAgentDialog.cs"), days = ModSource(@"Travel\TravelAgentDialog.Flights.cs");
+        string outings = ModSource(@"Family\Outings.cs");
+        Dictionary<string, string> en = LocaleFile("en");
+        Check(CodeAt(api, "HolidayRules.FallsInTrip(errands[i].Day, fromDay, days) && !OutingRules.Known(errands[i].Kind)") > 0 && CodeAt(links, "FamilyApi.PlansBetween(fromDay, days)") > 0
+              && CodeAt(agent, "line += Host.PlansWarning(TimeHelper.CurrentDay, trip.Days);") > 0 && CodeAt(days, "line += Host.PlansWarning(day, trip.Days);") > 0
+              && en.TryGetValue("reallife_travel_absence_family", out string plans) && plans.Contains("{count}")
+              && CodeAt(outings, "\"reallife_family_outing_lapsed\"") > 0 && en.TryGetValue("reallife_family_outing_lapsed", out string lapsed) && lapsed.Contains("{child}"),
+            "flights: the agent's page of a trip that leaves today, and the day page of each flight, say how many dated promises of the family the days away would miss, and a day out that lapses says so");
+    }
+
+    // The hotel room's sleep entry says when the wake-up call would ring after check-in for a held flight has closed (cross review, life-7).
+    private static void FlightSleep()
+    {
+        int f = FlightAt(5, 7);   // a flight at 07:00 on day 5: check-in closes at 06:30
+        int evening = FlightAt(4, 23);
+        Check(FlightRules.CallTooLate(f, evening, 7) && !FlightRules.CallTooLate(f, evening, 6) && !FlightRules.CallTooLate(f, evening, 5)
+              && FlightRules.CallTooLate(f, FlightAt(5, 6), 7) && !FlightRules.CallTooLate(f, f - 29, 5) && !FlightRules.CallTooLate(f, f + 600, 7),
+            "flights: a night's sleep whose call rings after check-in has closed is told (a 07:00 call against a 07:00 flight), and a call before it, or check-in already closed, is not");
+        Check(!FlightRules.CallTooLate(FlightAt(9, 7), evening, 7) && !FlightRules.CallTooLate(FlightAt(5, 15), evening, 10) && FlightRules.CallTooLate(FlightAt(5, 10), FlightAt(5, 0), 10),
+            "flights: a flight days away, or an afternoon one, is no worry of tonight's call; a call after the same day's check-in is");
+        string room = ModSource(@"Travel\HotelStay.Room.cs");
+        Dictionary<string, string> en = LocaleFile("en");
+        Check(CodeAt(room, "FlightRules.CallTooLate(") > 0 && CodeAt(room, "Add(Sleep, TravelText.T(\"reallife_travel_btn_sleep\", \"time\", wake), SleepDetail()") > 0
+              && en.TryGetValue("reallife_travel_list_sleep_late", out string late) && late.Contains("{trip}") && late.Contains("{close}") && late.Contains("{time}"),
+            "flights: the room's sleep entry names a held flight whose check-in closes before the wake-up call (its line has the trip, the closing time and the call)");
+    }
 
     private static void FlightWindows()
     {

@@ -311,6 +311,26 @@ namespace RealLifeOverhaul.Family
         }
 
         /// <summary>
+        /// Travel: how many dated promises of the family (a wedding, a dinner out, an appointment, a school event) fall in the days of a trip that leaves
+        /// on <paramref name="fromDay"/> and lasts <paramref name="days"/>, so that the agent can say so before the ticket is paid. A day out with a child
+        /// is no promise (it lapses with a word) and is not counted. 0 with family life off.
+        /// </summary>
+        public static int PlansBetween(int fromDay, int days)
+        {
+            if (!Active)
+            {
+                return 0;
+            }
+            int count = 0;
+            List<Errand> errands = FamilyState.S.Errands;
+            for (int i = 0; i < errands.Count; i++)
+            {
+                count += HolidayRules.FallsInTrip(errands[i].Day, fromDay, days) && !OutingRules.Known(errands[i].Kind) ? 1 : 0;
+            }
+            return count;
+        }
+
+        /// <summary>
         /// Travel: the family came home from a holiday of so many days. The partner (if the two are still together) is told it is time shared, the home's harmony rises and
         /// each child named who is still at home grows closer, as <see cref="HolidayRules"/> sets. Nothing for those who are no longer family.
         /// </summary>

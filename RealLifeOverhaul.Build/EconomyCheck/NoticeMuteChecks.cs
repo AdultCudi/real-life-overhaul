@@ -57,7 +57,7 @@ internal static partial class Program
         "reallife_gp_city_shared", "reallife_gp_hotel_no_skip", "reallife_phone_layout_reset_done", "reallife_phone_moved", "reallife_windows_reset_done", "reallife_ui_apps_reset_done",
         "reallife_meta_welcome_note_update", "reallife_beta_note", "reallife_lic_toast", "reallife_lic_theory_passed", "reallife_lic_car_step_out",
         "reallife_lic_fee_returned", "reallife_planner_reminder", "reallife_planner_reminder_leave", "reallife_planner_welcome", "reallife_firstdays_hint",
-        "reallife_ui_note_interface_off"
+        "reallife_ui_note_interface_off", "reallife_xh_go_set", "reallife_xh_go_none"
     };
 
     // What is owed, the end of a life and the morning line's news, each key named here, never read from the rules' own table:
@@ -218,6 +218,15 @@ internal static partial class Program
         Check(!NoticeMuteRules.Always("reallife_econ_note_lent") && !NoticeMuteRules.Always("reallife_util") && !NoticeMuteRules.Always("util_toast") && !NoticeMuteRules.Always(null)
               && !NoticeMuteRules.Always("xreallife_util_toast") && NoticeMuteRules.Always("reallife_util_toast"),
             "notice mute: only the mod's own keys that begin with what always pops up are kept from the switches");
+        // The line tenders, a line live or ended and a provider laying fibre are news of the networks, not what is owed: they go under a key of their own, which the
+        // Money switch keeps back (cross review, life-5: they had gone under the bills' key, so no switch could quiet them).
+        string netNews = RealLifeOverhaul.Utilities.UtilitiesRules.NewsKey;
+        Check(!NoticeMuteRules.Always(netNews) && NoticeKinds.Of(netNews) == NoticeKind.Money && NoticeMuteRules.Muted(netNews, false, all) && !NoticeMuteRules.Muted(netNews, true, all)
+              && NoticeMuteRules.Always("reallife_util_toast") && LocaleFile("en").TryGetValue(netNews, out string netText) && netText == "{text}"
+              && ModSource(@"Utilities\Lines\LineMarketGame.cs").Contains("UtilitiesText.News(type, text, seconds)")
+              && ModSource(@"Utilities\Lines\UtilitiesDirector.Lines.cs").Contains("UtilitiesText.News(NotificationType.Info, UtilitiesText.T(voices[voice]")
+              && !ModSource(@"Utilities\Lines\LineMarketDirector.cs").Contains("UtilitiesText.Toast("),
+            "notice mute: the line tenders, a line live or ended and a provider laying fibre go under their own key, which the Money switch keeps back, and the bills and cut-offs keep theirs (" + netNews + ")");
         Check(!NoticeMuteRules.Muted("reallife_notice_mute_test_done", false, all) && !NoticeMuteRules.Muted("reallife_career_test_promoted", false, all)
               && !NoticeMuteRules.Muted("reallife_lic_test_granted", false, all) && NoticeMuteRules.TestAnswer("reallife_lic_test_granted") && !NoticeMuteRules.TestAnswer("reallife_notice_test_road"),
             "notice mute: a test's answer and the driving test's words always pop up; the samples are no answers");

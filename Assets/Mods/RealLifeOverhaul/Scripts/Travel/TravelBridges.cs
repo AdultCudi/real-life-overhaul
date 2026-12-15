@@ -40,6 +40,12 @@ namespace RealLifeOverhaul
 
         /// <summary>The family came back from a holiday of this many days: time well spent, by family life's own rules for it. Those who are no longer family are left out.</summary>
         void TripTogether(bool partner, List<string> children, int days);
+
+        /// <summary>
+        /// How many dated promises of the family (a wedding, a dinner, an appointment) fall in a trip that leaves on this day and lasts so many days:
+        /// the agent says so before the ticket is paid.
+        /// </summary>
+        int PlansBetween(int fromDay, int days);
     }
 
     /// <summary>Friends and partner.</summary>
@@ -191,6 +197,8 @@ namespace RealLifeOverhaul
             public void TripTogether(bool partner, List<string> children, int days)
             {
             }
+
+            public int PlansBetween(int fromDay, int days) => 0;
         }
     }
 }
