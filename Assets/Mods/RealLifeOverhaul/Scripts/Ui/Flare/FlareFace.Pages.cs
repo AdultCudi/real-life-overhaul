@@ -253,7 +253,7 @@ namespace RealLifeOverhaul.Ui
             {
                 var pic = new UiItem
                 {
-                    Kind = UiKind.Picture, Flags = UiFlags.Middle | UiFlags.Centre, X = x, Y = y, W = w, H = BannerHeight, Text = PictureKey(p.Banner, w / BannerHeight),
+                    Kind = UiKind.Picture, Flags = UiFlags.Middle | UiFlags.Centre | UiFlags.Cover, X = x, Y = y, W = w, H = BannerHeight, Text = PictureKey(p.Banner, w / BannerHeight),
                     Value = w / BannerHeight, Clip = -1, Node = -1, Layer = at.Layer, Order = -1, Parent = banner, Alpha = 1f
                 };
                 s.Add(ref pic);

@@ -28,7 +28,17 @@ internal static partial class Program
         PicturesSources();
         PicturesTexts();
         PicturesCost();
+        PicturesFill();
         Console.WriteLine("  flare pictures: " + (_run - before) + " checks, " + (_failed - failedBefore) + " failed, " + watch.ElapsedMilliseconds + " ms");
+    }
+
+    // The kit never draws a picture past its own pixels, so a small copy (320 pixels wide, 256 for the player's own) stood at half size in the middle of
+    // a post's frame, smaller still on a larger screen: a photo fills its frame, cropped to it, as the Gallery's tiles are.
+    private static void PicturesFill()
+    {
+        string rows = ModSource(@"Ui\Flare\FlareFace.Rows.cs"), pages = ModSource(@"Ui\Flare\FlareFace.Pages.cs");
+        Check(rows.Contains("UiFlags.Cover, X = cx, Y = cy, W = cw, H = ph,") && pages.Contains("UiFlags.Cover, X = x, Y = y, W = w, H = BannerHeight,"),
+            "Flare pictures: a post's photo and the one across a profile's head fill their frames at any size of screen");
     }
 
     private static FlareAvatarFacts PictureFacts()
