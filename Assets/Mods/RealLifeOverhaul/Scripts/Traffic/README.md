@@ -8,6 +8,7 @@ Staged traffic accidents with an ambulance and police response, the tow truck, h
 - `EmergencyDriver.cs`: drives a unit along the road points (`.Manner`: how it is told to drive; `.Sense`: its look ahead).
 - `SceneCordon.cs`: closes the road round a scene (`.Road`, `.Tape`, `.Walls`, `.CrewWay`, `.Props`).
 - `TrafficTools.cs`: what all of these need from the traffic system.
+- `CrashConsequences.cs` and `TwoWheelerRules.cs`: the player's crashes, on two wheels too (the lighter machine's damages and the rider's lower injury speed).
 
 ## Documentation
 

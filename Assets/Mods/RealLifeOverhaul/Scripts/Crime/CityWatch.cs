@@ -17,8 +17,48 @@ namespace RealLifeOverhaul
         /// <summary>True while an officer on a shift has a call under way: the dispatcher sent them to an incident and they have not yet answered it (Wiring/PoliceLinks); null for no.</summary>
         public static System.Func<bool> OnCall;
 
+        /// <summary>Which two-wheeler a vehicle is: 0 the game's own scooter as it is, 1 a bicycle, 2 a motorbike (Wiring/PoliceLinks, from the Garage); null for 0.</summary>
+        public static System.Func<VehicleController, int> TwoWheelerOf;
+
+        /// <summary>A motorbike's top speed in km/h, 0 for anything else (Wiring/PoliceLinks, from the Garage); null for 0.</summary>
+        public static System.Func<VehicleController, float> TwoWheelerTopKmh;
+
         private static bool _patrol;
         private static float _dark = 1f;
+
+        /// <summary>
+        /// What a vehicle is on the road: None for a car or anything else, otherwise the game's scooter, a bicycle or a motorbike (the Garage answers which). Asked
+        /// once a vehicle, when the player gets on, and once per patrol car sent: never per frame.
+        /// </summary>
+        internal static Wheels WheelsOf(VehicleController vehicle)
+        {
+            if (!(vehicle is ScooterController))
+            {
+                return Wheels.None;
+            }
+            try
+            {
+                return TwoWheelerRules.Of(true, TwoWheelerOf != null ? TwoWheelerOf(vehicle) : 0);
+            }
+            catch (System.Exception)
+            {
+                return Wheels.Scooter;   // the Garage did not answer: a plain scooter, the lightest reading
+            }
+        }
+
+        /// <summary>A motorbike's top speed in km/h as the Garage knows it; 0 when it does not, or for anything else.</summary>
+        internal static float TopKmhOf(VehicleController vehicle)
+        {
+            try
+            {
+                float top = TwoWheelerTopKmh != null ? TwoWheelerTopKmh(vehicle) : 0f;
+                return top > 0f && !float.IsNaN(top) && !float.IsInfinity(top) ? top : 0f;
+            }
+            catch (System.Exception)
+            {
+                return 0f;
+            }
+        }
 
         /// <summary>True while the player is on a police shift. Asked every twenty seconds by the crime roll and at a traffic stop: one delegate call.</summary>
         public static bool OnShift

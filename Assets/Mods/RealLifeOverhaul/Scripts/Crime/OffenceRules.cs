@@ -23,6 +23,22 @@ namespace RealLifeOverhaul
             Drink = drink;
         }
 
+        /// <summary>
+        /// The switches as they hold for something ridden: a bicycle or the game's scooter is not looked at for speeding or the pavement
+        /// (<see cref="TwoWheelerRules.Looks"/>), whatever those two switches say. Never turns a switch on that is off, and a car (None) and a
+        /// motorbike keep them all.
+        /// </summary>
+        public OffenceSwitches For(Wheels wheels)
+        {
+            if (wheels == Wheels.None)
+            {
+                return this;
+            }
+            return new OffenceSwitches(RedLight && TwoWheelerRules.Looks(wheels, Offence.RedLight), Speeding && TwoWheelerRules.Looks(wheels, Offence.Speeding),
+                Pavement && TwoWheelerRules.Looks(wheels, Offence.Reckless), WrongWay && TwoWheelerRules.Looks(wheels, Offence.WrongSide), Jaywalk, CrossRed,
+                Drink && TwoWheelerRules.Looks(wheels, Offence.DrunkDriving));
+        }
+
         /// <summary>True if any offence at the wheel that the road data shows is on: only then is the road map worth building.</summary>
         public bool Driving => RedLight || Speeding || Pavement || WrongWay;
 

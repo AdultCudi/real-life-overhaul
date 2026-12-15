@@ -183,6 +183,8 @@ namespace RealLifeOverhaul
                     v => Settings.EventFrequency = v, Meta.SettingsTable.SliderValue)
                 .AddToggle(Settings.CrashConsequencesId, "reallife_crash_consequences", Settings.CrashConsequences,
                     v => Settings.CrashConsequences = v)
+                .AddToggle(Settings.TwoWheelerCrashesId, "reallife_crash_two_wheelers", Settings.TwoWheelerCrashes,
+                    v => Settings.TwoWheelerCrashes = v)
                 .AddToggle(Settings.TrafficAccidentsId, "reallife_traffic_accidents", Settings.TrafficAccidents,
                     v => Settings.TrafficAccidents = v)
                 .AddSlider(Settings.AccidentFrequencyId, "reallife_accident_frequency", 1, 10, Settings.AccidentFrequency,
@@ -330,12 +332,15 @@ namespace RealLifeOverhaul
                     v => Settings.OffenceCrossRed = v)
                 .AddToggle(Settings.OffenceHornId, "reallife_offence_horn", Settings.OffenceHorn,
                     v => Settings.OffenceHorn = v)
+                .AddToggle(Settings.TwoWheelerOffencesId, "reallife_offence_two_wheelers", Settings.TwoWheelerOffences,
+                    v => Settings.TwoWheelerOffences = v)
                 .AddButton("reallife_test_crime", () => CrimeDirector.Instance?.StageNow(0))
                 .AddButton("reallife_test_crime_traffic", () => CrimeDirector.Instance?.StageNow(1))
                 .AddButton("reallife_test_crime_shop", () => CrimeDirector.Instance?.StageNow(2))
                 .AddButton("reallife_test_crime_player", () => CrimeDirector.Instance?.StageNow(3))
                 .AddButton("reallife_test_crime_offscreen", () => CrimeDirector.Instance?.TestOffscreen())
                 .AddButton("reallife_test_crime_stop", () => PoliceAttention.Instance?.TestStop())
+                .AddButton("reallife_test_crash_two_wheeler", () => CrashConsequences.Instance?.TestCrash())
                 .AddSplitter()
                 .AddHeader("reallife_city_header")
                 .AddToggle(Settings.CityLifeId, "reallife_city_enabled", Settings.CityLife,

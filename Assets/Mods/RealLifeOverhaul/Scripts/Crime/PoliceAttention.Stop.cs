@@ -46,6 +46,7 @@ namespace RealLifeOverhaul
         private int _hurt;                 // people injured
         private int _killed;               // people killed
         private bool _lawHolds;            // the arrest is Law/Custody's: the patrol car stays until its scene is over
+        private Wheels _stopWheels;        // what the player rode when the stop began: it fixes the fines, the texts and the pace, whatever they ride later
 
         // A patrol car is coming for the player or after them: whatever else they do belongs to this stop.
         private bool Pursuing => _state == State.Summoned || _state == State.Signalled || _state == State.Fleeing;
@@ -89,6 +90,7 @@ namespace RealLifeOverhaul
             _first = offence;
             _fine = 0;
             _booked = 0;
+            _stopWheels = _wheels;
             Book(offence);
             _offences.Reset();
             _trail.Clear();
@@ -144,7 +146,7 @@ namespace RealLifeOverhaul
             if ((_booked & bit) == 0)
             {
                 _booked |= bit;
-                _fine += FineFor(offence);
+                _fine += TwoWheelerRules.Fine(_stopWheels, FineFor(offence));   // a bicycle or the game's scooter draws a share of a car's fine
             }
         }
 
@@ -184,7 +186,7 @@ namespace RealLifeOverhaul
             // Anything else they do wrong while the police are watching goes on the bill.
             if (_driving && (_state == State.Signalled || _state == State.Fleeing))
             {
-                Offence more = _offences.Driving(_body, now, Settings.Offences);
+                Offence more = _offences.Driving(_body, now, Switches());
                 if (more != Offence.None && !Careers.PoliceRules.CallExcuses(CityWatch.OnCallNow, more == Offence.Speeding, more == Offence.RedLight))
                 {
                     Book(more);
@@ -327,37 +329,37 @@ namespace RealLifeOverhaul
             EmergencyDriver driver = _patrol.Driver;
             driver.Begin(_patrol.Car, _patrol.Path, position, PatrolGap);
             driver.Follow(_body, PatrolGap);
-            _pace = PursuitPace.For(_body);
+            _pace = PursuitPace.For(_body);   // a motorbike is chased at a pace that fits it (the stop's own reading of what they ride)
             driver.CruiseSpeed = _pace;
             Logger?.Info($"Police attention: patrol car out for {_first}, top speed {_pace * 3.6f:F0} km/h.");
             _state = State.Signalled;
             _signalledAt = Time.time;
             _stateEnd = Time.time + ComplyWindow;
             _holdSince = 0f;
-            Crime.Show(NotificationType.Warning, PullOverKey(_first), 9f);
+            Crime.Show(NotificationType.Warning, PullOverKey(_first, _stopWheels), 9f);
             return true;
         }
 
-        private static string PullOverKey(Offence offence)
+        private static string PullOverKey(Offence offence, Wheels wheels)
         {
             switch (offence)
             {
                 case Offence.RedLight: return "reallife_crime_pullover_redlight";
                 case Offence.Speeding: return "reallife_crime_pullover_speeding";
                 case Offence.WrongSide: return "reallife_crime_pullover_wrongside";
-                case Offence.DrunkDriving: return "reallife_crime_pullover_drunk";
+                case Offence.DrunkDriving: return wheels == Wheels.None ? "reallife_crime_pullover_drunk" : "reallife_crime_pullover_drunk_bike";
                 default: return "reallife_crime_pullover_reckless";
             }
         }
 
-        private static string TicketKey(Offence offence)
+        private static string TicketKey(Offence offence, Wheels wheels)
         {
             switch (offence)
             {
                 case Offence.RedLight: return "reallife_crime_ticket_redlight";
                 case Offence.Speeding: return "reallife_crime_ticket_speeding";
                 case Offence.WrongSide: return "reallife_crime_ticket_wrongside";
-                case Offence.DrunkDriving: return "reallife_crime_ticket_drunk";
+                case Offence.DrunkDriving: return wheels == Wheels.None ? "reallife_crime_ticket_drunk" : "reallife_crime_ticket_drunk_bike";
                 default: return "reallife_crime_ticket_reckless";
             }
         }
@@ -377,7 +379,7 @@ namespace RealLifeOverhaul
             }
             else
             {
-                Settle(fine, false, (_booked & (_booked - 1)) != 0 ? "reallife_crime_ticket_several" : TicketKey(_first), "reallife_crime_ticket_crash");
+                Settle(fine, false, (_booked & (_booked - 1)) != 0 ? "reallife_crime_ticket_several" : TicketKey(_first, _stopWheels), "reallife_crime_ticket_crash");
             }
             Logger?.Info(courtesy ? $"Police attention: {_first} let off with a word for an officer on a shift." : $"Police attention: ticket for {_first}, {fine}.");
             Justice.PoliceContact(driving: true);   // a bench warrant is served, a suspended licence charged
@@ -409,8 +411,8 @@ namespace RealLifeOverhaul
 
         private void Bust(float now)
         {
-            int fleeing = Mathf.Min(CrimeLaw.FleeingMost,
-                CrimeLaw.FleeingFine + Mathf.FloorToInt((now - _fledAt) / 15f) * CrimeLaw.FleeingPerQuarterMinute);
+            int fleeing = TwoWheelerRules.Fine(_stopWheels, Mathf.Min(CrimeLaw.FleeingMost,
+                CrimeLaw.FleeingFine + Mathf.FloorToInt((now - _fledAt) / 15f) * CrimeLaw.FleeingPerQuarterMinute));
             Breathalyse();
             int fine = Known(_fine) + fleeing;
             int hours = Random.Range(CrimeLaw.CustodyHoursMin, CrimeLaw.CustodyHoursMax + 1);
@@ -476,7 +478,7 @@ namespace RealLifeOverhaul
             try
             {
                 return _body != null && _patrol.Car != null
-                       && StreetSpots.Beside(_body.worldCenterOfMass, _body.rotation * Vector3.forward, 0.95f, StreetSpots.Left, 0.9f, out Vector3 door)
+                       && StreetSpots.Beside(_body.worldCenterOfMass, _body.rotation * Vector3.forward, _stopWheels == Wheels.None ? 0.95f : 0.45f, StreetSpots.Left, 0.9f, out Vector3 door)
                        && _stop.Begin(_patrol.Car, door, arrest: false, now);
             }
             catch (Exception e)
@@ -490,10 +492,13 @@ namespace RealLifeOverhaul
         private void Escaped()
         {
             bool fled = _state == State.Fleeing;
+            bool car = _stopWheels == Wheels.None;
             Clear();
             _knownDay = TimeHelper.CurrentDay;
-            Logger?.Info("Police attention: the player got away; their car is known for the rest of the day.");
-            Crime.Show(NotificationType.Warning, fled ? "reallife_crime_stop_escaped" : "reallife_crime_stop_dodged");
+            Logger?.Info(car ? "Police attention: the player got away; their car is known for the rest of the day."
+                : "Police attention: the player got away; what they ride is known for the rest of the day.");
+            Crime.Show(NotificationType.Warning, fled ? (car ? "reallife_crime_stop_escaped" : "reallife_crime_stop_escaped_bike")
+                : (car ? "reallife_crime_stop_dodged" : "reallife_crime_stop_dodged_bike"));
         }
 
         private void Clear()

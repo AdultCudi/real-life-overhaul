@@ -76,6 +76,8 @@ The first time the rules run on a save, a player who owns a car is given a car l
 A save that owns nothing starts without one unless "Start with a driving licence" is on.
 With "Driving needs a licence" off, `Licences.Driving.Has` is always true and nothing is policed.
 
+A stop for riding a bicycle or the game's scooter, which need no licence, puts no points on the licence (`DrivingEnforcement.RidingWithoutLicence`); a motorbike counts in full.
+
 Driving unlicensed is possible and is never discovered by magic: only when police actually stop the player (`PoliceAttention.Stopped`, `PolicePursuit.CaughtAfterFleeing`, or the routine roadside check: about once in forty minutes at the wheel, never within two days of the last, by a patrol car that comes up behind with its lights on; driving on from one is not chased but costs 400 and 3 points at the next stop).
 
 | found at a stop | fine | vehicle | further |

@@ -138,6 +138,7 @@ Today:
 | `offence_jaywalk` | off | on | on | on |
 | `offence_cross_red` | off | on | on | on |
 | `offence_horn` | off | on | on | on |
+| `offence_two_wheelers` | off | on | on | on |
 | `crime_frequency` | 1 | 2 | 3 | 5 |
 | `job_pay` | 125 | 100 | 100 | 80 |
 | `economy_estate_rent` | 150 | 100 | 100 | 80 |
@@ -148,6 +149,7 @@ Today:
 | `ped_incidents` | off | on | on | on |
 | `accident_frequency` | 1 | 2 | 3 | 4 |
 | `crash_consequences` | off | on | on | on |
+| `crash_two_wheelers` | off | on | on | on |
 | `police_pursuit` | off | on | on | on |
 
 A preset writes the PlayerPrefs keys the options page writes, calls `Settings.Reload()` (which is `Load` and then the `Settings.Changed` event) and has the page drawn again.

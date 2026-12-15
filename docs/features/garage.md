@@ -268,6 +268,7 @@ Within 3.5 m of one the game's panel over a place (`GameUi.WorldPanel`) names it
 Holding the throttle is pedalling: it costs energy through the game's own `EnergyHelper`, never below 14; a worn-out rider has half the push; letting go coasts.
 A motorbike asks `GarageBridges.HasMotorcycleLicence` (null: yes) only at the sale: the dealer warns in a sentence if it is no and sells all the same.
 Riding unlicensed is policed by Licences (the warning on getting on, the roadside check: fine, tow, arrest the third time).
+A rider is policed as a driver (red lights, riding against the traffic, and for a motorbike speeding and the pavement) and a crash into a car costs damages: see [Crime](crime.md#two-wheelers) and [Street scenes](street-scenes.md). The Garage only answers two questions for it, `GarageBridges.TwoWheelerKind` and `TopKmhOf`.
 
 Coming off (most of the speed lost in one physics step, or the bike on its side while moving) calls `GarageBridges.RiderFalls(speed)` if a Ragdoll feature has set it, otherwise the bike stops and the rider is on their feet.
 Traffic sees a ridden two-wheeler as it sees a ridden scooter: the game puts its collider on the vehicles layer.

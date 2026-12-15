@@ -35,6 +35,13 @@ namespace RealLifeOverhaul
         /// </summary>
         public static VehicleInstance LeftBehind(VehicleController driven)
         {
+            if (driven is ScooterController)
+            {
+                // A bicycle, the game's scooter or a motorbike is no car for a parking space: it stays where it stopped, as the game leaves any scooter,
+                // and "My vehicles, Bring it here" gets it back.
+                Logger?.Info("Tow: the vehicle being ridden is a scooter, bicycle or motorbike; it is left where it stopped.");
+                return null;
+            }
             bool has = driven != null && driven.vehicleInstance != null && driven.vehicleType != null;
             bool carried = has && driven.vehicleType.spawnInPlayerObject;
             bool mine = has && GoingPublic.MineVehicle(driven);

@@ -142,6 +142,8 @@
         public const string OffenceJaywalkId = "offence_jaywalk";
         public const string OffenceCrossRedId = "offence_cross_red";
         public const string OffenceHornId = "offence_horn";
+        public const string TwoWheelerOffencesId = "offence_two_wheelers";   // not one of the eight: a rider is looked at by the same switches (OffenceSwitches.For)
+        public const string TwoWheelerCrashesId = "crash_two_wheelers";
         internal const string OffencesOlderSwitch = "player_offences";   // the one switch an older version had for all of these: each takes its value (MoveOffences) and it is deleted
 
         /// <summary>
@@ -610,6 +612,8 @@
         public static bool OffenceJaywalk = true;        // an officer shouts at the player walking in the road, and now and then fines them
         public static bool OffenceCrossRed = true;       // and at the player crossing against the light
         public static bool OffenceHorn = true;           // the horn at people with the right of way earns a warning, then a fine (People/HornReactions)
+        public static bool TwoWheelerOffences = true;    // the police look at a bicycle, the game's scooter and a motorbike as at a car (Crime/PoliceAttention)
+        public static bool TwoWheelerCrashes = true;     // a crash into a car on two wheels costs damages and can injure the rider (Traffic/CrashConsequences)
         public static int PolicePresence = 5;            // 0 = no police standing or walking about; 10 = somebody nearly always in sight
 
         /// <summary>The traffic offences the police act on now, one switch each. Read from the fields: nothing is allocated.</summary>
@@ -1141,6 +1145,8 @@
             OffenceJaywalk = Bool(modId, OffenceJaywalkId, OffenceJaywalk);
             OffenceCrossRed = Bool(modId, OffenceCrossRedId, OffenceCrossRed);
             OffenceHorn = Bool(modId, OffenceHornId, OffenceHorn);
+            TwoWheelerOffences = Bool(modId, TwoWheelerOffencesId, TwoWheelerOffences);
+            TwoWheelerCrashes = Bool(modId, TwoWheelerCrashesId, TwoWheelerCrashes);
             PolicePresence = Int(modId, PolicePresenceId, PolicePresence);
             CityLife = Bool(modId, CityLifeId, CityLife);
             CityDensity = Int(modId, CityDensityId, CityDensity);

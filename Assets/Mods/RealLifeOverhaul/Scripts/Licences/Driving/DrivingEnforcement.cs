@@ -92,7 +92,7 @@ namespace RealLifeOverhaul
                 {
                     return;
                 }
-                if (Settings.LicencePoints)
+                if (Settings.LicencePoints && !RidingWithoutLicence())
                 {
                     PointsIf(booked, Offence.RedLight, PointCode.RedLight);
                     PointsIf(booked, Offence.Speeding, PointCode.Speeding);
@@ -115,6 +115,15 @@ namespace RealLifeOverhaul
             }
         }
 
+        // A bicycle or the game's scooter needs no licence (a motorbike does), so a stop for riding one is a fine and no points on a licence it never asked for.
+        // Only a two-wheeler is told so: whatever else the player drives, the points go on as ever.
+        private static bool RidingWithoutLicence()
+        {
+            var gm = InstanceBehavior<GameManager>.Instance;
+            VehicleController vehicle = gm != null ? gm.selectedVehicle : null;
+            return vehicle is ScooterController && !Licences.Driving.ClassOf(vehicle, out _);
+        }
+
         private bool PointsIf(int booked, Offence offence, PointCode code)
         {
             if ((booked & (1 << (int)offence)) == 0)
@@ -133,7 +142,7 @@ namespace RealLifeOverhaul
                 {
                     return;
                 }
-                if (Settings.LicencePoints)
+                if (Settings.LicencePoints && !RidingWithoutLicence())
                 {
                     Points(PointCode.HitAndRun);
                 }

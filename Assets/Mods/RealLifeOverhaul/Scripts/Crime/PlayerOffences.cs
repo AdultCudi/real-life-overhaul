@@ -39,6 +39,12 @@ namespace RealLifeOverhaul
         private bool _carried;           // the last foot look found the player carried
         private readonly CallLedger _calls = new CallLedger();   // when something of the mod's last called the player to where they walked
 
+        /// <summary>
+        /// How near a lane's line the player's vehicle counts as in that lane, for riding against the traffic: a car's, or a rider's wider
+        /// reach (<see cref="TwoWheelerRules.WrongReach"/>). Set when the vehicle changes.
+        /// </summary>
+        public float Reach = TwoWheelerRules.CarWrongReach;
+
         /// <summary>The officer who saw the last offence on foot, to be given a line.</summary>
         public StreetActor Witness { get; private set; }
 
@@ -191,7 +197,7 @@ namespace RealLifeOverhaul
             }
 
             // In a lane, fast, the wrong way along it.
-            if (on.WrongWay && speed > 10f && distance < 1.8f && Vector3.Dot(runs, velocity) < -0.85f * speed)
+            if (on.WrongWay && speed > 10f && distance < Reach && Vector3.Dot(runs, velocity) < -0.85f * speed)
             {
                 if (_wrongSince < 0f)
                 {

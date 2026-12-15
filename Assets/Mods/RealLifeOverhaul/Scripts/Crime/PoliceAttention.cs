@@ -10,8 +10,9 @@ namespace RealLifeOverhaul
     /// <summary>
     /// What the police do about the player's own offences, when an officer nearby or, by chance, a patrol car saw: a ticket
     /// at the window for stopping, a pursuit for driving on, a car known for the day for getting away, a fine and custody
-    /// for being caught; on foot a warning or a small fine. Idle it costs one time comparison a frame plus PlayerOffences'
-    /// timed looks, and nothing indoors.
+    /// for being caught; on foot a warning or a small fine. A rider of a bicycle, the game's scooter or a motorbike is a driver
+    /// here while "Police stop you for riding as for driving" is on (<see cref="TwoWheelerRules"/>). Idle it costs one time
+    /// comparison a frame plus PlayerOffences' timed looks, and nothing indoors.
     /// </summary>
     public partial class PoliceAttention : MonoBehaviour
     {
@@ -64,6 +65,7 @@ namespace RealLifeOverhaul
         private State _state = State.Idle;
         private Rigidbody _body;           // the player's car, looked up twice a second
         private bool _driving;
+        private Wheels _wheels;            // what the player rides while _driving: None for a car; read once per vehicle, twice a second at most
         private float _nextLookup;
         private float _nextTick;
         private float _nextOffence;
@@ -183,6 +185,7 @@ namespace RealLifeOverhaul
             }
             _driving = false;
             _body = null;
+            _wheels = Wheels.None;
             _nextLookup = 0f;
             return true;
         }
@@ -191,17 +194,29 @@ namespace RealLifeOverhaul
         {
             var gm = InstanceBehavior<GameManager>.Instance;
             VehicleController vehicle = gm != null ? gm.selectedVehicle : null;
-            bool driving = vehicle != null && PlayerHelper.IsUsingVehicle && vehicle.vehicleType != null && vehicle.vehicleType.IsMotorVehicle;
+            // A bicycle, the game's scooter and a motorbike have no fuel, so the game's "motor vehicle" test passes none of them: a rider is
+            // taken for a driver by the vehicle's class, with the switch of it on.
+            bool riding = vehicle is ScooterController && Settings.TwoWheelerOffences;
+            bool driving = vehicle != null && PlayerHelper.IsUsingVehicle && vehicle.vehicleType != null && (vehicle.vehicleType.IsMotorVehicle || riding);
             if (!driving)
             {
                 _body = null;
+                _wheels = Wheels.None;
             }
             else if (_body == null || _body.gameObject != vehicle.gameObject)
             {
                 _body = vehicle.GetComponent<Rigidbody>();
+                _wheels = riding ? CityWatch.WheelsOf(vehicle) : Wheels.None;
                 _offences.Reset();
+                _offences.Reach = TwoWheelerRules.WrongReach(_wheels);
             }
             _driving = driving && _body != null;
+        }
+
+        // The switches as they hold for what the player rides: a bicycle and the game's scooter are not looked at for speeding or the pavement.
+        private OffenceSwitches Switches()
+        {
+            return _driving ? Settings.Offences.For(_wheels) : Settings.Offences;
         }
 
         private void Detect(float now)
@@ -211,7 +226,7 @@ namespace RealLifeOverhaul
             {
                 return;
             }
-            OffenceSwitches on = Settings.Offences;
+            OffenceSwitches on = Switches();
             if (DropGoneBody())
             {
                 return;   // the car is gone: the next tick looks it up afresh
