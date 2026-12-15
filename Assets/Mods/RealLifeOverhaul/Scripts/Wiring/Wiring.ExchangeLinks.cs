@@ -84,8 +84,16 @@ namespace RealLifeOverhaul
 
             private static int ListedOn(int day)
             {
-                MarketDirector d = MarketDirector.Instance;
-                return d != null && Settings.Markets ? d.PaperListedOn(day) : -1;
+                try
+                {
+                    MarketDirector d = MarketDirector.Instance;
+                    return d != null && Settings.Markets ? d.PaperListedOn(day) : -1;
+                }
+                catch (Exception e)
+                {
+                    Fault("ExchangeLinks.ListedOn", e);
+                    return -1;
+                }
             }
 
             private static bool Crowd()
