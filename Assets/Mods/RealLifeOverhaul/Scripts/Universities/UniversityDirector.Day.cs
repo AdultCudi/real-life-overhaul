@@ -17,7 +17,6 @@ namespace RealLifeOverhaul.Universities
         private static readonly List<UniAcademy> Academies = new List<UniAcademy>(4);
         private static readonly List<UniAcademy> Spare = new List<UniAcademy>(4);
         private static float _readAt = -100f;
-        private static readonly HashSet<string> Offered = new HashSet<string>(StringComparer.Ordinal);   // academies told this session that a charter is open to them
 
         /// <summary>The player's academies as the game shows them now, read at most every two real seconds (a page, a panel and a day's pass share the read).</summary>
         public static List<UniAcademy> Read(bool fresh = false)
@@ -127,7 +126,7 @@ namespace RealLifeOverhaul.Universities
                 }
                 Told(f, a, (UniDayFlags)flags[i]);
             }
-            OfferTold(academies);
+            OfferTold(academies, day);
             if (_state.Opened == 0)
             {
                 for (int i = 0; i < _state.Files.Count && _state.Opened == 0; i++)
@@ -142,16 +141,22 @@ namespace RealLifeOverhaul.Universities
         }
 
         // The charter is an offer, not a duty: the desk sessions never remind the player of it. An academy that first meets every term of it (the furniture apart, which
-        // only the desk can count) is told so once a session, with where to go; the Universities tab always lists the terms.
-        private static void OfferTold(List<UniAcademy> academies)
+        // only the desk can count) is told so at most once in seven days (the day kept in the save, so a load does not tell it again), with where to go; the Universities tab always lists the terms.
+        private static void OfferTold(List<UniAcademy> academies, int day)
         {
             for (int i = 0; i < academies.Count; i++)
             {
                 UniAcademy a = academies[i];
-                if (_state.Charter(a.Place) != null || UniversityRules.CharterMet(AskOf(a)) != CharterNeed.None || !Offered.Add(a.Place))
+                if (_state.Charter(a.Place) != null || UniversityRules.CharterMet(AskOf(a)) != CharterNeed.None)
                 {
                     continue;
                 }
+                _state.OfferToldDay.TryGetValue(a.Place, out int told);
+                if (!UniversityRules.OfferDue(told, day) || (told == 0 && _state.OfferToldDay.Count >= UniversityStore.OfferedMost))
+                {
+                    continue;
+                }
+                _state.OfferToldDay[a.Place] = day;
                 UniversityGame.Tell(NotificationType.Info, UniversityText.NoticeOffer, "university", a.Name);
                 Logger?.Info("Universities: " + a.Name + " meets the charter's terms: the player was told it may found a university at its desk.");
             }

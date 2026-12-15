@@ -22,6 +22,7 @@ namespace RealLifeOverhaul.Utilities
         public string Buyer = string.Empty, District = string.Empty, Size = string.Empty, Going = string.Empty, When = string.Empty, State = string.Empty;
         public LineTone Tone;
         public int Mbps, GoingMoney, WhenDay;   // the sort keys of the size, the price and the day
+        public bool Ended;                      // a line held that has ended: the rows put those after the live ones
     }
 
     /// <summary>A line of the box beside the table: a label and its value, with a tone.</summary>

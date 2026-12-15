@@ -324,6 +324,9 @@ namespace RealLifeOverhaul.Utilities
             return (int)Math.Min(int.MaxValue / 4, (cents + 50) / 100);
         }
 
+        /// <summary>True when a held line (ended or not, ending on its day) belongs after another in the Lines tab: ended ones after live ones, live by end day, ended newest first.</summary>
+        public static bool HeldAfter(bool aEnded, int aEnd, bool bEnded, int bEnd) => aEnded != bEnded ? aEnded : aEnded ? aEnd < bEnd : aEnd > bEnd;
+
         /// <summary>True if a line bills on a day: live, not past its end.</summary>
         public static bool Bills(LineHeld l, int day) => l != null && !l.Ended && day >= l.LiveDay && day < l.EndDay;
 

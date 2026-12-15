@@ -105,6 +105,13 @@ internal static partial class Program
         Check(SchoolRideRules.WeekFare(bus, 0.5f) == 8 && SchoolRideRules.WeekFare(bus, 1f) * 3 == 45 && SchoolRideRules.WeekFare(0, 1f) == 0 && SchoolRideRules.WeekFare(-4, 1f) == 0
               && SchoolRideRules.WeekFare(bus, 0f) == 0 && SchoolRideRules.WeekFare(bus, -1f) == 0,
             "school ride: the week's fare is the day's fare for five days at the parent's share, 3 children cost 45 a week, and a zero or odd figure costs nothing");
+        Check(SchoolRideRules.KeptFare(bus, 1f, 5) == 15 && SchoolRideRules.KeptFare(bus, 1f, 3) == 9 && SchoolRideRules.KeptFare(bus, 1f, 0) == 0 && SchoolRideRules.KeptFare(bus, 1f, 9) == 15
+              && SchoolRideRules.KeptFare(bus, 1f, -2) == 0 && SchoolRideRules.KeptFare(bus, 0.5f, 3) == 4 && SchoolRideRules.KeptFare(bus, 0.5f, 5) == SchoolRideRules.WeekFare(bus, 0.5f),
+            "school ride: the bill takes the bus fare of the mornings the bus really ran, never over a full week, and a full week is the week's fare");
+        string weeklyAt = ModSource(@"Family\Children.cs"), rideAt = ModSource(@"Family\Children.Ride.cs");
+        Check(weeklyAt.Contains("WeekCharges(out care, out school, out pocket, true);") && rideAt.Contains("SchoolRideRules.KeptFare(FamilyBalance.BusFarePerDay, share, c.RideKept)")
+              && ModSource(@"Wiring\Wiring.CalendarPeople.cs").Contains("Children.WeekCharges(out _, out _, out _);"),
+            "school ride: the weekly bill and the weekly word count the mornings the bus ran, the calendar's forecast is a full week");
         Check(SchoolRideRules.WeekCloseness(Ride.You) > SchoolRideRules.WeekCloseness(Ride.Driver) && SchoolRideRules.WeekCloseness(Ride.Driver) > SchoolRideRules.WeekCloseness(Ride.Bus)
               && SchoolRideRules.WeekCloseness(Ride.Bus) > 0f && Math.Abs(SchoolRideRules.WeekCloseness(Ride.You) - 5.25f) < 0.001f
               && Math.Abs(SchoolRideRules.WeekCloseness(Ride.Driver) - 2f) < 0.001f && Math.Abs(SchoolRideRules.WeekCloseness(Ride.Bus) - 1f) < 0.001f,
@@ -112,13 +119,13 @@ internal static partial class Program
         Check(SchoolRideRules.Closeness(Ride.You) == 0f && SchoolRideRules.Closeness(Ride.Driver) == 0.4f && SchoolRideRules.Closeness(Ride.Bus) == 0.2f,
             "school ride: a school day on the driver is 0.4 closer and on the bus 0.2, and the player's own run adds nothing here (its errand adds its own)");
         string children = ModSource(@"Family\Children.cs"), ride = ModSource(@"Family\Children.Ride.cs"), done = ModSource(@"Family\Children.School.cs");
-        Check(children.Contains("fares += RideFare(c, w);") && children.Contains("* 7) + fares;") && ride.Contains("SchoolRideRules.WeekFare(FamilyBalance.BusFarePerDay, share)")
-              && ride.Contains("EffectiveRide(c) == Ride.Bus") && done.Contains("c.Closeness + SchoolRideRules.YouCloseness"),
+        Check(children.Contains("fares += RideFare(c, w, ran);") && children.Contains("* 7) + fares;") && ride.Contains("SchoolRideRules.WeekFare(FamilyBalance.BusFarePerDay, share)")
+              && ride.Contains("EffectiveRide(c) != Ride.Bus") && done.Contains("c.Closeness + SchoolRideRules.YouCloseness"),
             "school ride: the weekly bill's school figure carries the bus fare of a child who goes that way, at the parent's share, and the transaction is the school's own");
         // The figures told are the figures taken: the dialog's week and the weekly word use the parent's share each child's bill uses, and the word adds every bus child.
         int weekAt = ride.IndexOf("private static void RideWeek(", StringComparison.Ordinal), fareAt = ride.IndexOf("private static int RideFare(", StringComparison.Ordinal);
         string week = weekAt > 0 && fareAt > weekAt ? ride.Substring(weekAt, fareAt - weekAt) : string.Empty;
-        Check(children.Contains("float w = ShareOf(c);") && children.Contains("return c.OtherParent != null ? 1f - FamilyBalance.SupportShare : Share;") && week.Contains("fares += RideFare(c, ShareOf(c));")
+        Check(children.Contains("float w = ShareOf(c);") && children.Contains("return c.OtherParent != null ? 1f - FamilyBalance.SupportShare : Share;") && week.Contains("fares += RideFare(c, ShareOf(c), true);")
               && week.Contains(".Cost(fares)") && week.Contains("Outings.Listed(bus)") && week.Contains("Outings.Listed(driver)") && !week.Contains("WeekFare(FamilyBalance.BusFarePerDay, 1f)")
               && ride.Contains("SchoolRideRules.WeekFare(FamilyBalance.BusFarePerDay, ShareOf(c))") && !ride.Contains("BusFarePerDay, 1f)")
               && !week.Contains("else if") && week.Contains("if (driver.Count > 0)") && week.Contains("if (bus.Count > 0)"),

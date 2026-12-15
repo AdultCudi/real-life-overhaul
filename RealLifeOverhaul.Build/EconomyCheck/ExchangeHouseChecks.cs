@@ -478,6 +478,15 @@ internal static partial class Program
             "exchange house crowd: only the day's own listings count (a load that replays days stands none), the squares change only when the key does, and every stop takes them away");
         Check(!crowd.Contains("Update()") && !crowd.Contains("FindObjectsOfType") && !crowd.Contains("GameObject.Find") && game.Contains("PeopleGame.Zone(") && game.Contains("PeopleGame.Unzone(ref zone)"),
             "exchange house crowd: nothing per frame and no search, and the zones are the game's own people's, made and given back through PeopleGame");
+        // A save loaded in the middle of a listing day: the day's listings are counted once from the market's own record, so the crowd stands and the register says so.
+        string exchange = Read(@"Markets\MarketDirector.Exchange.cs");
+        Check(crowd.Contains("private void CountListings()") && crowd.Contains("if (!_listCounted)") && crowd.Contains("PaperDesk.ListedOn") && crowd.Contains("_listings = count;") && crowd.Contains("if (count < 0)")
+              && exchange.Contains("s.Stocks[i].Listed && s.Stocks[i].ListedDay == day") && exchange.Contains("return -1;") && links.Contains("PaperDesk.ListedOn = ListedOn;")
+              && Read(@"Exchange\ExchangeDirector.cs").Contains("_listCounted = false;"),
+            "exchange house crowd: a load in the middle of a listing day counts the day's listings from the market's own record, once, as soon as the market runs, and a stop forgets the count");
+        PaperDesk.ListedOn = day => day == 7 ? 2 : -1;
+        PaperDesk.Reset();
+        Check(PaperDesk.ListedOn == null, "exchange house crowd: Reset takes the count of a day's listings back");
     }
 
     // ---------------------------------------------------------------- the register

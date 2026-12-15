@@ -56,9 +56,10 @@ namespace RealLifeOverhaul
         /// <summary>
         /// A criminal takes a share of the cash in hand, within a floor and a cap at today's prices. Returns what was taken. A thief who takes what
         /// the player carries (<paramref name="carried"/>) takes only the pocket while Cash and ATMs is on, three times the share but never over
-        /// its most, and never touches the account; any other call, and every call with the layer off, takes its share of the whole account.
+        /// its most, and never touches the account; any other call, and every call with the layer off, takes its share of the whole account. A scene that tells
+        /// the player what was taken in its own line passes <paramref name="sceneTells"/>, so the pocket does not add a second notice for the same robbery.
         /// </summary>
-        public static int Rob(float share, int atLeast, int atMost, string transactionKey, bool carried = false)
+        public static int Rob(float share, int atLeast, int atMost, string transactionKey, bool carried = false, bool sceneTells = false)
         {
             if (SaveGameManager.Current == null)
             {
@@ -74,7 +75,10 @@ namespace RealLifeOverhaul
                 }
                 int took = (int)Math.Min(stolen, int.MaxValue);
                 RealLifeOverhaul.Economy.BizBooks.Book(-took, new TransactionInfo(transactionKey), null, null, force: true);
-                RealLifeOverhaul.Economy.Pocket.Stolen(took);
+                if (!sceneTells)
+                {
+                    RealLifeOverhaul.Economy.Pocket.Stolen(took);
+                }
                 return took;
             }
             float cash = Cash;

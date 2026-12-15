@@ -175,6 +175,7 @@ namespace RealLifeOverhaul.Exchange
             ClearCrowd();
             _listDay = -1;
             _listings = 0;
+            _listCounted = false;
             _testDay = false;
             _office?.Dispose();
             _office = null;

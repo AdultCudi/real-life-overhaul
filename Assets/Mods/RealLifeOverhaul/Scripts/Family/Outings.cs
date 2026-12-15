@@ -19,6 +19,12 @@ namespace RealLifeOverhaul.Family
         private static float _golfSince, _golfMinutes;
         private static bool _golfCounted;
 
+        /// <summary>Whether an armed day out's window is open now (its day, its hours).</summary>
+        private static bool InWindow(Errand e)
+        {
+            return OutingRules.InWindow(e.Day, e.FromHour, e.ToHour, TimeHelper.CurrentDay, TimeHelper.CurrentHour);
+        }
+
         /// <summary>The errand of the day out that is armed, or null. At most one is.</summary>
         public static Errand Armed()
         {
@@ -79,7 +85,7 @@ namespace RealLifeOverhaul.Family
         // A round is watched from the first look at it under way. It counts when it has run long enough, and is credited when it is over.
         private static void WatchGolf(Errand e, ChildRecord c)
         {
-            int mode = OutingsGame.GolfRound();
+            int mode = InWindow(e) ? OutingsGame.GolfRound() : 0;   // a round before the window opens is not watched: it is not this day out's
             if (mode != 0)
             {
                 if (_golfMode == 0)

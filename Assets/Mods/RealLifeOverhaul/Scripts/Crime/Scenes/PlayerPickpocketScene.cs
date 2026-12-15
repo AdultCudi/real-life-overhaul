@@ -116,7 +116,7 @@ namespace RealLifeOverhaul
         private void Lift(float now, Vector3 player)
         {
             First.Gesture(Reach);
-            _taken = Crime.Rob(Share, Least, Most, "reallife_transaction_pickpocket", carried: true);
+            _taken = Crime.Rob(Share, Least, Most, "reallife_transaction_pickpocket", carried: true, sceneTells: true);
             _liftedAt = now;
             if (_taken <= 0)
             {

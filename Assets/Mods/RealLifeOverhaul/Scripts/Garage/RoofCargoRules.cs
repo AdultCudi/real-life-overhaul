@@ -60,6 +60,41 @@ namespace RealLifeOverhaul
         private static readonly Dictionary<string, string> Bases = new Dictionary<string, string>(32, StringComparer.Ordinal);    // a copy's name to its model's
         private static readonly Dictionary<string, string> Clones = new Dictionary<string, string>(32, StringComparer.Ordinal);   // a model's name to its copy's
 
+        private static readonly HashSet<string> Named = new HashSet<string>(StringComparer.Ordinal);   // the models some private driver contract of the game names (read once by RoofCargoGame)
+
+        /// <summary>
+        /// Records a model some private driver contract of the game lists as usable. The game's driver dialog and its garage drop-off compare a car's type name with the contract's list
+        /// exactly, so a copy's name would be refused there: such a model is never given roof boxes (<see cref="Eligible"/>), and no copy can stand at those places.
+        /// </summary>
+        public static void NameByContract(string typeName)
+        {
+            if (!string.IsNullOrEmpty(typeName))
+            {
+                lock (Lock)
+                {
+                    Named.Add(Base(typeName));
+                }
+            }
+        }
+
+        /// <summary>True for a model some private driver contract names (<see cref="NameByContract"/>).</summary>
+        public static bool IsNamedByContract(string typeName)
+        {
+            lock (Lock)
+            {
+                return typeName != null && Named.Contains(Base(typeName));
+            }
+        }
+
+        /// <summary>Forgets the contracts' names (a game that loads its contracts again).</summary>
+        public static void ForgetContracts()
+        {
+            lock (Lock)
+            {
+                Named.Clear();
+            }
+        }
+
         /// <summary>True for the name of a copy made for roof boxes.</summary>
         public static bool IsClone(string typeName)
         {
@@ -111,7 +146,7 @@ namespace RealLifeOverhaul
         {
             string model = Base(baseName);
             string id = model != null && model.StartsWith(GameTypePrefix, StringComparison.Ordinal) ? model.Substring(GameTypePrefix.Length) : model;
-            return baseRoom >= 1 && model != null && id != LimoId && id != DeliveryJobId
+            return baseRoom >= 1 && model != null && id != LimoId && id != DeliveryJobId && !IsNamedByContract(model)
                    && GarageFit.Rack(model, kind) && GarageFit.TryGet(model, out CarFit fit) && Layout(fit, out _);
         }
 

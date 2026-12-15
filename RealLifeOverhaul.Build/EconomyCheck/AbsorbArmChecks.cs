@@ -384,6 +384,9 @@ internal static partial class Program
         string ra = ModSource(@"Construction\ConstructionApp.Rivals.cs"), rk = ModSource(@"Construction\Live\ConstructionLive.Rivals.cs");
         Check(ra.Contains("TalkWords()") && rk.Contains("TalkWords()") && ra.Contains("TalkNow(out int buyer, out int target, out _)") && rk.Contains("TalkNow(out int buyer, out int target, out _)"),
             "absorb arm sources: both interfaces show the talks under way on the Rivals tab");
+        Check(ra.Contains("_director.TalksShown() ? _director.TalkWords()") && rk.Contains("Director.TalksShown() ? Director.TalkWords()") && ra.Contains("_director.TalksShown() && _director.TalkNow(")
+              && rk.Contains("Director.TalksShown() && Director.TalkNow(") && ModSource(@"Construction\ConstructionDirector.AbsorbNpc.cs").Contains("internal bool TalksShown() => _state != null && TalksTold();"),
+            "absorb arm sources: a player with no company reads nothing of the builders' talks on either interface, the gate of the notice and the paper");
         // The desk.
         string desk = ModSource(@"Construction\BuilderDesk.cs");
         string owned = MethodText(desk, "private static DialogEntry Owned(");

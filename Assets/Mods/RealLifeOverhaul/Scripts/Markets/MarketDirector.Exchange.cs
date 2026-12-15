@@ -228,6 +228,22 @@ namespace RealLifeOverhaul.Markets
         /// <summary>How many pieces of news the market holds (oldest first); 0 while it is not running.</summary>
         public int PaperNewsCount => Running && _engine.State != null ? _engine.State.News.Count : 0;
 
+        /// <summary>How many stocks that are listed now came to the market on <paramref name="day"/>, from the stocks' own saved day; -1 while the market is not running.</summary>
+        public int PaperListedOn(int day)
+        {
+            MarketState s = Running ? _engine.State : null;
+            if (s == null)
+            {
+                return -1;
+            }
+            int n = 0;
+            for (int i = 0; i < s.Stocks.Count; i++)
+            {
+                n += s.Stocks[i].Listed && s.Stocks[i].ListedDay == day ? 1 : 0;
+            }
+            return n;
+        }
+
         /// <summary>True when news number <paramref name="index"/> is a company coming to the market whose stock is still listed (an announcement of a later day is not).</summary>
         public bool PaperIsListing(int index)
         {

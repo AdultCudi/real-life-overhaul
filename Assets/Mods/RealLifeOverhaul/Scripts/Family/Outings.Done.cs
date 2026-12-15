@@ -37,9 +37,9 @@ namespace RealLifeOverhaul.Family
         public static void Heard(string kind, int score, bool played)
         {
             Errand e = Armed();
-            if (e == null || e.Kind != kind || !played || !Settings.FamilyOutings)
+            if (e == null || e.Kind != kind || !played || !Settings.FamilyOutings || !InWindow(e))
             {
-                return;
+                return;   // a day out planned for tomorrow is not done by tonight's cast, selfie or film
             }
             ChildRecord c = Of(e);
             if (c == null)

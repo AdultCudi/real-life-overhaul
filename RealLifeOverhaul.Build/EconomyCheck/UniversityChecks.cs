@@ -704,6 +704,19 @@ internal static partial class Program
               && b.Marking == (int)UniMarking.Generous && b.Results == a.Results && b.Earned == a.Earned && b.Accreditation == a.Accreditation && b.Audit == 1 && b.GraduatedYear == 1
               && b.Lecture == 60 && b.BoardTerm == 3 && b.Term == 3 && b.Gone == 2 && b.StandCustomers == a.StandCustomers && b.StandPress == a.StandPress && b.StandIntegrity == -4,
             "universities store: every figure of a university comes back");
+        // the notice that an academy meets the charter's terms is kept a week in the line (an appended part), so a load does not tell it again; an older line has none
+        Check(!UniversityRules.OfferDue(100, 100) && !UniversityRules.OfferDue(100, 106) && UniversityRules.OfferDue(100, 107) && UniversityRules.OfferDue(0, 5) && UniversityRules.OfferDue(-3, 5)
+              && UniversityRules.OfferDue(120, 100), "universities store: a charter notice is due when never told, a week after the last, or when its day is not yet");
+        var offered = new UniState();
+        offered.OfferToldDay["1 Elm Street"] = 120;
+        offered.OfferToldDay["22 Oak Road"] = 133;
+        UniState offeredBack = UniversityStore.Read(UniversityStore.Write(offered), out _);
+        Check(offeredBack != null && offeredBack.OfferToldDay.Count == 2 && offeredBack.OfferToldDay["1 Elm Street"] == 120 && offeredBack.OfferToldDay["22 Oak Road"] == 133
+              && UniversityStore.Write(offeredBack) == UniversityStore.Write(offered) && back != null && back.OfferToldDay.Count == 0 && !line.Contains("^o:"),
+            "universities store: the day an academy was last told it meets the charter's terms comes back, and a line from before it reads as never told");
+        UniState wildOffer = UniversityStore.Read("v=1^o:1 Elm Street|-4;|9;Pine|x;Birch|77;Birch|78", out _);
+        Check(wildOffer != null && wildOffer.OfferToldDay.Count == 1 && wildOffer.OfferToldDay["Birch"] == 78,
+            "universities store: a damaged notice record is bounded");
         Check(UniversityStore.Read("v=1", out _) != null && UniversityStore.Read("garbage", out _) == null && UniversityStore.Read(null, out _) == null && UniversityStore.Read("", out _) == null
               && UniversityStore.Read("v=0", out _) == null && UniversityStore.Read("v=x", out _) == null, "universities store: an empty line is a fresh one, a strange one unread");
         var data = new Dictionary<string, string>();
@@ -821,8 +834,9 @@ internal static partial class Program
         Check(Regex.IsMatch(day, @"StandMove move = ApplyStanding\(UniversityRules\.StandingOf\(f\), a\.District\);\s*UniversityRules\.Applied\(f, move\);") && day.Contains("internal static StandMove ApplyStanding(")
               && Regex.IsMatch(day, @"applied\.Neighbourhood = Push\(") && Regex.IsMatch(day, @"applied\.PressTenths = press\(m\.PressTenths\)"),
             "universities sources: results day keeps and tells what Standing took of the table's move, never the table's own figures");
-        Check(Regex.IsMatch(day, @"OfferTold\(academies\)") && day.Contains("UniversityText.NoticeOffer") && day.Contains("Offered.Add(a.Place)"),
-            "universities sources: an academy that meets the charter's terms is told once a session, the charter being an offer and not a daily reminder");
+        Check(Regex.IsMatch(day, @"OfferTold\(academies, day\)") && day.Contains("UniversityText.NoticeOffer") && day.Contains("UniversityRules.OfferDue(told, day)") && day.Contains("_state.OfferToldDay[a.Place] = day;")
+              && !day.Contains("Offered.Add(a.Place)"),
+            "universities sources: an academy that meets the charter's terms is told at most once in seven days, kept in the save, the charter being an offer and not a daily reminder");
         Check(ModSource(@"Sessions\SessionRules.cs").Contains("public bool Offer;") && Regex.IsMatch(ModSource(@"Sessions\SessionDirector.Day.cs"), @"if \(def\.Offer\)\s*\{\s*continue;")
               && ModSource(@"Sessions\SessionDirector.Desk.cs").Contains("if (!Due(def) || def.Offer)"),
             "universities sources: an offer is left out of the desk sessions' one reminder a day and out of the desk's marker");

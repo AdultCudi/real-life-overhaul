@@ -93,6 +93,13 @@ namespace RealLifeOverhaul.Universities
         public const int AuditChance = 35;          // per cent
         public const int AuditName = 80;            // tenths of the name a found audit costs
         public const int GoneDays = 30;             // days its academy may be missing before the charter lapses
+        public const int OfferEvery = 7;            // days between two notices that an academy meets the charter's terms (kept in the save, so a load does not tell it again)
+
+        /// <summary>Whether the notice that an academy meets the charter's terms is due: never told (0), told a week or more ago, or told on a day that is not yet (an edited save).</summary>
+        public static bool OfferDue(int toldDay, int today)
+        {
+            return toldDay <= 0 || toldDay > today || today - toldDay >= OfferEvery;
+        }
         public const int FameDayMost = 8;           // Standing's day's most for a part (Fame/FameRules.DayMost, held equal by the checks)
         public const int DatesNone = 0;
 

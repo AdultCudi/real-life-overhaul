@@ -143,6 +143,12 @@ namespace RealLifeOverhaul.Family
             }
         }
 
+        /// <summary>Whether a day out's window is open now: its day, from its first hour up to (not including) its last. A day out planned in the evening for tomorrow is not done tonight.</summary>
+        public static bool InWindow(int day, int fromHour, int toHour, int today, int hour)
+        {
+            return day == today && hour >= fromHour && hour < toHour;
+        }
+
         /// <summary>
         /// Whether the children are with the other parent on a day: after a divorce with custody agreed (1 alternate weekends, 2 every weekend), on a weekend day, and on the
         /// alternate weekends of the one they have. Days count from 1 and a week is seven.

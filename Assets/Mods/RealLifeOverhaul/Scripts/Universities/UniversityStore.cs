@@ -23,6 +23,7 @@ namespace RealLifeOverhaul.Universities
         // a 30th is its account (league only), a 31st and 32nd its rank and the league's size.
         private const int Fields = 29;
         private const int FilesMost = 24;  // the player's academies are few: a damaged line may not make thousands
+        public const int OfferedMost = 64; // the academies whose last charter notice day is kept (part o, appended in a later version; an older line has none)
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
         /// <summary>The state of this save; a new one when it has none; null when its line cannot be read (it is then kept as it is).</summary>
@@ -69,6 +70,18 @@ namespace RealLifeOverhaul.Universities
                 else if (part.StartsWith("l:", StringComparison.Ordinal) && part.Length > 2)
                 {
                     ReadLeague(part.Substring(2), state);
+                }
+                else if (part.StartsWith("o:", StringComparison.Ordinal) && part.Length > 2)
+                {
+                    foreach (string record in part.Substring(2).Split(';'))
+                    {
+                        string[] o = record.Split('|');
+                        int day = Whole(o, 1, 0, 0, int.MaxValue);
+                        if (o.Length >= 2 && o[0].Length > 0 && day > 0 && state.OfferToldDay.Count < OfferedMost)
+                        {
+                            state.OfferToldDay[o[0]] = day;
+                        }
+                    }
                 }
                 else if (part.StartsWith("n:", StringComparison.Ordinal) && part.Length > 2)
                 {
@@ -203,6 +216,19 @@ namespace RealLifeOverhaul.Universities
                     UniNews n = state.News[i];
                     t.Append(i > 0 ? ";" : string.Empty).Append(n.Day.ToString(Inv)).Append('|').Append(n.Kind.ToString(Inv)).Append('|').Append(Clean(n.Place)).Append('|')
                         .Append(n.Value.ToString(Inv)).Append('|').Append(n.Other.ToString(Inv)).Append('|').Append(n.Count.ToString(Inv));
+                }
+            }
+            if (state.OfferToldDay.Count > 0)
+            {
+                t.Append("^o:");
+                int written = 0;
+                foreach (KeyValuePair<string, int> told in state.OfferToldDay)
+                {
+                    if (written >= OfferedMost)
+                    {
+                        break;
+                    }
+                    t.Append(written++ > 0 ? ";" : string.Empty).Append(Clean(told.Key)).Append('|').Append(told.Value.ToString(Inv));
                 }
             }
             return t.ToString();

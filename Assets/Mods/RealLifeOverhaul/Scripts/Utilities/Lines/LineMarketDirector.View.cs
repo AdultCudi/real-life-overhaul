@@ -60,7 +60,7 @@ namespace RealLifeOverhaul.Utilities
                     Id = "l|" + l.TenderId.ToString(Inv), Kind = LineRowKind.Held, Buyer = LineMarketText.Buyer(l.Hall), District = LineMarketText.District(l.District),
                         Size = LineMarketText.Size(l.Step),
                     Mbps = LeasedLineCatalogue.Mbps[LeasedLineRules.Step(l.Step)], GoingMoney = (int)(LineMarketRules.MonthCents(l.Step, l.Share, level) / 100),
-                        When = LineMarketText.Day(l.EndDay), WhenDay = l.EndDay
+                        When = LineMarketText.Day(l.EndDay), WhenDay = l.EndDay, Ended = l.Ended
                 };
                 row.Going = LineMarketText.Price(l.Step, l.Share, level);
                 row.State = l.Ended ? UtilitiesText.T("reallife_net_lines_state_ended") : today < l.LiveDay ? UtilitiesText.T("reallife_net_lines_state_going_live", "day",
@@ -69,7 +69,7 @@ namespace RealLifeOverhaul.Utilities
                 row.Tone = l.Ended ? LineTone.Plain : today < l.LiveDay ? LineTone.Yellow : LineTone.Green;
                 into.Add(row);
             }
-            SortByDay(into, heldFrom, into.Count);
+            SortHeld(into, heldFrom, into.Count);
             int shown = 0;
             for (int i = _file.Tenders.Count - 1; i >= 0 && shown < LineMarketCatalogue.ResultsShown; i--)
             {
@@ -97,6 +97,22 @@ namespace RealLifeOverhaul.Utilities
                 LineRowView r = rows[i];
                 int j = i - 1;
                 while (j >= from && rows[j].WhenDay > r.WhenDay)
+                {
+                    rows[j + 1] = rows[j];
+                    j--;
+                }
+                rows[j + 1] = r;
+            }
+        }
+
+        // The lines held: the live ones first by the day each ends, the nearest first, then the ended ones, the newest first (stable).
+        private static void SortHeld(List<LineRowView> rows, int from, int to)
+        {
+            for (int i = from + 1; i < to; i++)
+            {
+                LineRowView r = rows[i];
+                int j = i - 1;
+                while (j >= from && LineMarketRules.HeldAfter(rows[j].Ended, rows[j].WhenDay, r.Ended, r.WhenDay))
                 {
                     rows[j + 1] = rows[j];
                     j--;
@@ -254,6 +270,10 @@ namespace RealLifeOverhaul.Utilities
                     "fee", UtilitiesText.Money(LineMarketRules.FeeMoney(t.Step, level, LineMarketRules.CompanyFeeShare(crew))),
                     "cost", UtilitiesText.Money(LineMarketRules.InstallCostMoney(t.Step, level))));
             }
+            int match = LineMarketRules.CompanyShare(lowest, LineMarketCatalogue.SoundStance, out _);   // a crew's wait is weighed by the buyer: the odds at the Match price, as the draw weighs them
+            box.Notes.Add(UtilitiesText.T("reallife_net_lines_crew_odds_note", "fast", LineMarketText.Whole(LineMarketRules.Odds(t, match, LineMarketRules.CompanyDays(t.Step, 0), uptime, trust) / 10),
+                "standard", LineMarketText.Whole(LineMarketRules.Odds(t, match, LineMarketRules.CompanyDays(t.Step, 1), uptime, trust) / 10),
+                "economy", LineMarketText.Whole(LineMarketRules.Odds(t, match, LineMarketRules.CompanyDays(t.Step, 2), uptime, trust) / 10)));
         }
 
         private void HeldBox(LineHeld l, LineBoxView box)
