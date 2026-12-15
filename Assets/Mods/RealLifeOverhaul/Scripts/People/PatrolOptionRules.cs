@@ -68,10 +68,10 @@ namespace RealLifeOverhaul
             return police && frequency > 0 && presence > 0;
         }
 
-        /// <summary>True while a foot patrol under way stays: the slider has not been set to 0 and the police are still on.</summary>
-        public static bool FootPatrolStays(bool police, int frequency)
+        /// <summary>True while a foot patrol under way stays: the police are still on and neither the slider nor Police on the streets has been set to 0.</summary>
+        public static bool FootPatrolStays(bool police, int frequency, int presence)
         {
-            return police && frequency > 0;
+            return police && frequency > 0 && presence > 0;
         }
 
         /// <summary>The chance that one check starts a foot patrol: 0 at a frequency or presence of 0, the larger the more often.</summary>
@@ -84,6 +84,15 @@ namespace RealLifeOverhaul
         public static bool OfficersMadeAhead(bool people, bool police, int presence)
         {
             return people || StreetPoliceWanted(police, presence);
+        }
+
+        /// <summary>
+        /// True when officers the ready pool lacks are to be made after the load, unseen and a look at a time (a street police option was
+        /// raised in play, or the people option turned on): the pool was warmed, the officers are wanted, and fewer than the ready number are made.
+        /// </summary>
+        public static bool OfficersDueAfterLoad(bool warmed, bool people, bool police, int presence, int haveOfficers, int readyOfficers)
+        {
+            return warmed && OfficersMadeAhead(people, police, presence) && haveOfficers < readyOfficers;
         }
 
         /// <summary>True when the pool makes the civilians and the paramedics ahead: only the people option wants them.</summary>

@@ -194,9 +194,17 @@ namespace RealLifeOverhaul
                 .AddToggle(Settings.TowTrucksId, "reallife_tow_trucks", Settings.TowTrucks,
                     v => Settings.TowTrucks = v)
                 .AddToggle(Settings.PoliceId, "reallife_police", Settings.Police,
-                    v => Settings.Police = v)
+                    v =>
+                    {
+                        Settings.Police = v;
+                        ActorPool.Instance?.StreetPoliceChanged();   // officers the load did not make are made now, unseen
+                    })
                 .AddSlider(Settings.PolicePresenceId, "reallife_police_presence", 0, 10, Settings.PolicePresence,
-                    v => Settings.PolicePresence = v, Meta.SettingsTable.SliderValue)
+                    v =>
+                    {
+                        Settings.PolicePresence = v;
+                        ActorPool.Instance?.StreetPoliceChanged();
+                    }, Meta.SettingsTable.SliderValue)
                 .AddToggle(Settings.PolicePursuitId, "reallife_police_pursuit", Settings.PolicePursuit,
                     v => Settings.PolicePursuit = v)
                 .AddToggle(Settings.PoliceCapsId, "reallife_police_caps", Settings.PoliceCaps,

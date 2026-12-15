@@ -9,7 +9,7 @@ namespace RealLifeOverhaul
     /// <summary>
     /// Officers on the beat: now and then a pair walks a stretch of pavement near the player, appearing and leaving out of
     /// view. They follow Police, "Police on the streets" and "How often officers patrol" alone (0 is no foot patrols near the
-    /// player, and a patrol under way is sent off the moment it is set to 0); the people option, which is for the characters at
+    /// player, and a patrol under way is sent off the moment either slider is set to 0); the people option, which is for the characters at
     /// scenes, is never asked (People/PatrolOptionRules). Cost: one time comparison a frame while idle; a patrol is moved twice a second.
     /// </summary>
     public class BeatPatrol : MonoBehaviour
@@ -212,7 +212,7 @@ namespace RealLifeOverhaul
                     End();
                     return;
                 }
-                if (now >= _until || !PatrolOptionRules.FootPatrolStays(Settings.Police, Settings.PatrolFrequency))
+                if (now >= _until || !PatrolOptionRules.FootPatrolStays(Settings.Police, Settings.PatrolFrequency, Settings.PolicePresence))
                 {
                     Dismiss(now, origin, 25f);
                     return;

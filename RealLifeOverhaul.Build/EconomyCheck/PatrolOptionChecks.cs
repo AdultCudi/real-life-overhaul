@@ -62,13 +62,13 @@ internal static partial class Program
                 for (int frequency = 0; frequency <= 10; frequency++)
                 {
                     patrolOk &= PatrolOptionRules.FootPatrolsWanted(police == 1, frequency, presence) == (police == 1 && frequency > 0 && presence > 0);
-                    staysOk &= PatrolOptionRules.FootPatrolStays(police == 1, frequency) == (police == 1 && frequency > 0);
+                    staysOk &= PatrolOptionRules.FootPatrolStays(police == 1, frequency, presence) == (police == 1 && frequency > 0 && presence > 0);
                 }
             }
         }
         Check(streetOk, "patrol option: the parked car and the officer at a junction are wanted with Police on and Police on the streets above 0, and never otherwise");
         Check(patrolOk, "patrol option: a foot patrol is wanted with Police on, How often officers patrol above 0 and Police on the streets above 0, and never otherwise");
-        Check(staysOk, "patrol option: a patrol under way stays while Police is on and the slider is above 0: at 0 it is sent off");
+        Check(staysOk, "patrol option: a patrol under way stays while Police is on and both sliders are above 0: at 0 on either it is sent off");
         Check(PatrolOptionRules.StartChance(0, 5) == 0f && PatrolOptionRules.StartChance(3, 0) == 0f && PatrolOptionRules.StartChance(-1, 5) == 0f,
             "patrol option: the chance of a new foot patrol is 0 at a slider of 0 and at a presence of 0");
         Check(Math.Abs(PatrolOptionRules.StartChance(3, 5) - 3 * 0.016f * 5) < 1e-6f && Math.Abs(PatrolOptionRules.StartChance(10, 10) - 1.6f) < 1e-6f
@@ -82,6 +82,18 @@ internal static partial class Program
             crowdOk &= PatrolOptionRules.OfficersMadeAhead(people, police, presenceOn ? 5 : 0) == (people || (police && presenceOn));
             crowdOk &= PatrolOptionRules.CrowdMadeAhead(people) == people;
         }
+        bool dueOk = true;
+        for (int mask = 0; mask < 16; mask++)
+        {
+            bool warmed = (mask & 1) != 0, people = (mask & 2) != 0, police = (mask & 4) != 0, presenceOn = (mask & 8) != 0;
+            for (int have = 0; have <= 4; have++)
+            {
+                dueOk &= PatrolOptionRules.OfficersDueAfterLoad(warmed, people, police, presenceOn ? 5 : 0, have, 4) == (warmed && (people || (police && presenceOn)) && have < 4);
+            }
+        }
+        Check(dueOk && PatrolOptionRules.OfficersDueAfterLoad(true, false, true, 5, 0, 4) && !PatrolOptionRules.OfficersDueAfterLoad(true, false, true, 5, 4, 4)
+              && !PatrolOptionRules.OfficersDueAfterLoad(true, false, true, 0, 0, 4) && !PatrolOptionRules.OfficersDueAfterLoad(false, false, true, 5, 0, 4),
+            "patrol option: officers the pool lacks are made after the load only once warmed, when the street police or people are wanted and fewer than the ready number are made");
         Check(crowdOk, "patrol option: the pool makes officers ahead for the people option or for the street police, and the civilians and paramedics for the people option alone");
         Check(PatrolOptionRules.FileSwitchedOff(0) && !PatrolOptionRules.FileSwitchedOff(1), "patrol option: an older settings file's patrol_officers=0 is the switch off, 1 is on");
 
@@ -171,13 +183,18 @@ internal static partial class Program
             "patrol option: the foot patrol and the parked car and junction officer never ask the people option");
         Check(patrol.Contains("PatrolOptionRules.FootPatrolsWanted(Settings.Police, Settings.PatrolFrequency, Settings.PolicePresence)")
               && patrol.Contains("Random.value < PatrolOptionRules.StartChance(Settings.PatrolFrequency, Settings.PolicePresence)")
-              && patrol.Contains("!PatrolOptionRules.FootPatrolStays(Settings.Police, Settings.PatrolFrequency)"),
+              && patrol.Contains("!PatrolOptionRules.FootPatrolStays(Settings.Police, Settings.PatrolFrequency, Settings.PolicePresence)"),
             "patrol option: a patrol starts by the rules and is sent off by them the moment the slider is set to 0");
         Check(presence.Contains("private static bool Wanted => PatrolOptionRules.StreetPoliceWanted(Settings.Police, Settings.PolicePresence) && ModState.Loaded && TrafficTools.Ready;"),
             "patrol option: the parked car and the officer at a junction are wanted by Police and Police on the streets alone");
 
         string prewarm = MemberText(pool, "public void Prewarm()");
         string uniformed = MemberText(pool, "private bool MakeUniformed()");
+        string raised = MemberText(pool, "public void StreetPoliceChanged()");
+        Check(prewarm.Contains("_warmed = true;") && raised.Contains("PatrolOptionRules.OfficersDueAfterLoad(_warmed, Settings.People, Settings.Police, Settings.PolicePresence")
+              && raised.Contains("_uniformsDue = true;") && MemberText(pool, "public void CapsChanged()").Contains("StreetPoliceChanged();")
+              && Regex.Matches(mod, @"ActorPool\.Instance\?\.StreetPoliceChanged\(\)").Count == 2,
+            "patrol option: raising Police or Police on the streets in play has the pool make the officers the load did not, unseen and a look at a time");
         Check(prewarm.Contains("PatrolOptionRules.OfficersMadeAhead(Settings.People, Settings.Police, Settings.PolicePresence)") && prewarm.Contains("PatrolOptionRules.CrowdMadeAhead(Settings.People) && i < ReadyCivilians")
               && !prewarm.Contains("if (!Settings.People)"),
             "patrol option: the pool is warmed behind the loading screen for the street police too, and makes civilians ahead only for the people option");
@@ -285,6 +302,13 @@ internal static partial class Program
             }
         }
         Check(left.Length == 0, "patrol option: the older switch's texts are gone from every language:" + left);
+        string stale = string.Empty;
+        for (int l = 1; l < langs.Length; l++)
+        {
+            // A text of the slider that still says 1 to 10 is the old one: a language not yet translated has no key and reads English.
+            stale += langs[l].TryGetValue("reallife_patrol_frequency", out string older) && Regex.IsMatch(older, @"\b1\D{1,8}10\b") ? " " + codes[l] : string.Empty;
+        }
+        Check(stale.Length == 0, "patrol option: no language still labels the slider 1 to 10 (a language waiting for its translation has no text and reads English):" + stale);
         Check(langs[0].TryGetValue("reallife_patrol_frequency", out string label) && label.EndsWith("(0 to 10)", StringComparison.Ordinal)
               && langs[0].TryGetValue("reallife_people", out string people) && people == "People at accidents and scenes",
             "patrol option: the slider's label says 0 to 10 and the people option says accidents and scenes, not the street");
