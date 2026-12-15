@@ -42,7 +42,7 @@ namespace RealLifeOverhaul.Wealth
                 .Fact("wealth_paid_offend_trust", () => WealthCatalogue.PaidOffendTrust.ToString(Inv))
                 .Fact("wealth_expect_window", () => WealthCatalogue.ExpectWindowDays.ToString(Inv))
                 .Fact("wealth_expect_days", () => WealthCatalogue.ExpectDays.ToString(Inv))
-                .Fact("wealth_hush_share", () => ((double)WealthCatalogue.HushShare / 10.0).ToString("0.#", Inv) + " in 100")
+                .Fact("wealth_hush_share", () => ((double)WealthCatalogue.HushShare / 10.0).ToString("0.#", Inv) + "%")
                 .Fact("wealth_hush_least", () => Guide.Money(WealthCatalogue.HushAskLeast))
                 .Fact("wealth_hush_most", () => Guide.Money(WealthCatalogue.HushAskMost))
                 .Fact("wealth_hushed_days", () => WealthCatalogue.HushedDays.ToString(Inv))

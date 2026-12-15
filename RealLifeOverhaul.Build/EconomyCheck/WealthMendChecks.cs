@@ -115,9 +115,9 @@ internal static partial class Program
         }
         FlareRules.Prune(later);
         Check(later.Post(1) == null && later.OwnPosts == FlareRules.OwnMost, "giveaway mend: a giveaway older than its week is folded away like any old post, the forty newest stay");
-        Check(FlareGiveRules.BotsOneIn == 6 && FlareGiveRules.BotsChance * FlareGiveRules.BotsOneIn > 900 && FlareGiveRules.BotsChance * FlareGiveRules.BotsOneIn < 1100
-              && ModSource(@"Social\Flare\FlareGiveGuide.cs").Contains("\"1 in \" + FlareGiveRules.BotsOneIn"),
-            "giveaway mend: the Guide's bots figure is the rule's one in six, not the integer quotient of the constant");
+        Check(FlareGiveRules.BotsPercent == 17 && ModSource(@"Social\Flare\FlareGiveGuide.cs").Contains("FlareGiveRules.BotsPercent.ToString(Inv) + \"%\"")
+              && ModSource(@"Wealth\WealthGuide.cs").Contains(".ToString(\"0.#\", Inv) + \"%\")"),
+            "giveaway mend: the Guide's bots figure is the rule's, rounded, and neither it nor the share a knower asks holds an English word");
         string give = ModSource(@"Social\Flare\FlareDirector.Giveaway.cs");
         Check(give.Contains("\"reallife_wealth_give_poor\", \"cost\", FlareText.Money(FlareGiveRules.Pool(1, level)),") && give.Contains("\"spare\", FlareText.Money(FlareGiveRules.Pool(1, level) * FlareGiveRules.SpareTimes)")
               && LocaleFile("en")["reallife_wealth_give_poor"].Contains("{cost}") && LocaleFile("en")["reallife_wealth_give_poor"].Contains("{spare}"),

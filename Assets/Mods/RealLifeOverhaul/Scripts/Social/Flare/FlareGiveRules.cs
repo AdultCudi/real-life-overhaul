@@ -43,8 +43,8 @@ namespace RealLifeOverhaul.Flare
         public const int StingyOut = 200;                   // thousandths of the new followers who back out of a stingy one
         public const int BotsChance = 167;                  // thousandths of the giveaways (one in six) that bots take a part of
 
-        /// <summary>The bots' chance as the Guide says it: one giveaway in so many (167 in a thousand is one in six).</summary>
-        public static int BotsOneIn => (int)Math.Round(1000.0 / BotsChance);
+        /// <summary>The bots' chance as the Guide says it, in whole percent: a figure reads the same in every language, words beside it would not.</summary>
+        public static int BotsPercent => (int)Math.Round(BotsChance / 10.0);
         public const int BotsShare = 200;                   // thousandths of the winners who turn out to be fake accounts
         public const int ShowOffPool = 50000;               // a pool this big, at the start's prices, is talked about as showing off
         public const int ShowOffTenths = 3;                 // ...the press it gets, in tenths of a point

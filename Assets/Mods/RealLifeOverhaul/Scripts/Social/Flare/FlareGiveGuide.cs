@@ -30,7 +30,7 @@ namespace RealLifeOverhaul.Flare
                 .Fact("give_cap_times", () => FlareGiveRules.GainTimes.ToString(Inv))
                 .Fact("give_cap_plus", () => FlareGiveRules.GainPlus.ToString(Inv))
                 .Fact("give_stingy", () => Guide.Money(Prices.At(40)))
-                .Fact("give_bots", () => "1 in " + FlareGiveRules.BotsOneIn.ToString(Inv))
+                .Fact("give_bots", () => FlareGiveRules.BotsPercent.ToString(Inv) + "%")
                 .Fact("give_showy", () => Guide.Money(Prices.At(FlareGiveRules.ShowOffPool)))
                 .Fact("give_friend", () => FlareGiveRules.FriendAge.ToString(Inv));
         }
