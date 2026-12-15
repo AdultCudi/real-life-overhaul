@@ -65,6 +65,7 @@ internal static partial class Program
         PlatformChecks();
         MultiplayerChecks();
         TestingChecks();
+        AlertTipChecks();
         TextChecks();
         GuideChecks();
         CommentChecks();

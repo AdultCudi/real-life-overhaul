@@ -229,6 +229,66 @@ namespace RealLifeOverhaul.Markets
             return own;
         }
 
+        /// <summary>
+        /// Test button: the player's company's books by source and by kind, read as its page reads them (the last quarter's worth of days and the quarter so far) and added up against
+        /// the statement lines the page shows. Writes "Own books check (mix): ..." with PASS when each list of rows adds up to its total to the unit.
+        /// </summary>
+        public void TestBooks()
+        {
+            FinishMoment();
+            const string Test = "Own books check (mix)";
+            Stock own = TestOwn(Test);
+            if (own == null)
+            {
+                return;
+            }
+            BooksChanged();
+            BooksOf(_engine.State, true, out OwnMix soFar, out OwnMix last);
+            if (!soFar.Known && !last.Known)
+            {
+                TestRefusals.TellKey(Logger, Test, "reallife_lst_test_books_none");
+                return;
+            }
+            MarketEnv env = _engine.State.Env;
+            QuarterStatement statementNow = MarketStatement.Now(own, env), statementNext = MarketStatement.Next(own, env, _engine.State.Day, Year, out int _);
+            long revenueNow = (long)System.Math.Round(statementNow.Revenue), revenueNext = (long)System.Math.Round(statementNext.Revenue);
+            long costsNow = (long)System.Math.Round(statementNow.Costs), costsNext = (long)System.Math.Round(statementNext.Costs);
+            var sources = new System.Collections.Generic.List<SourceRow>(8);
+            var costs = new System.Collections.Generic.List<CostRow>(8);
+            MarketBreakdown.Sources(last, soFar, revenueNow, revenueNext, MarketBreakdown.BusinessesShown, sources);
+            MarketBreakdown.Costs(last, soFar, costsNow, costsNext, costs);
+            long sourcesNow = 0L, sourcesNext = 0L, kindsNow = 0L, kindsNext = 0L;
+            var said = new System.Text.StringBuilder(160);
+            for (int i = 0; i < sources.Count; i++)
+            {
+                sourcesNow += sources[i].Now;
+                sourcesNext += sources[i].Next;
+                said.Append(i > 0 ? ", " : string.Empty).Append(sources[i].IsWorks ? "building works" : sources[i].IsOther ? "other businesses" : sources[i].Name).Append(' ').Append(sources[i].Now);
+            }
+            said.Append("; costs by kind ");
+            for (int i = 0; i < costs.Count; i++)
+            {
+                kindsNow += costs[i].Now;
+                kindsNext += costs[i].Next;
+                said.Append(i > 0 ? ", " : string.Empty).Append(costs[i].Kind).Append(' ').Append(costs[i].Now);
+            }
+            // a list of rows is nothing where its total is nothing or the statements gave no share to go by
+            bool pass = (sourcesNow == revenueNow || sources.Count == 0) && (sourcesNext == revenueNext || sources.Count == 0)
+                        && (kindsNow == costsNow || costs.Count == 0) && (kindsNext == costsNext || costs.Count == 0);
+            Logger?.Info(Test + ": sources " + sources.Count + " (" + said + "), so far " + sourcesNow + " of " + revenueNow + " taken and " + kindsNow + " of " + costsNow + " spent, next quarter "
+                         + sourcesNext + " of " + revenueNext + " and " + kindsNext + " of " + costsNext + "; the last quarter's statements took " + last.Sales + " and cost " + last.Costs
+                         + "; sums to the statement: " + (pass ? "PASS" : "FAIL"));
+            if (pass)
+            {
+                Queue(UI.Notification.NotificationType.Info, "reallife_lst_test_books_pass", "sources", sources.Count.ToString(), "kinds", costs.Count.ToString());
+            }
+            else
+            {
+                Queue(UI.Notification.NotificationType.Warning, "reallife_lst_test_books_fail");
+            }
+            OpenListing();
+        }
+
         // A test company's books are not the player's: once it is gone they are read again from the game's statements.
         private void TestBooksGone(ListingFile f)
         {

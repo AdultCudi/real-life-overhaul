@@ -567,7 +567,7 @@ namespace RealLifeOverhaul.Tech
             int made = ReadPeople(day);
             Unseat(day, true);
             Mentors(day);
-            int reviews = 0, sick = 0, left = 0, approached = 0, courses = 0, payroll = 0, boughtOut = 0, reviewsMore = 0, offersMore = 0, offersTold = 0;
+            int reviews = 0, sick = 0, left = 0, approached = 0, courses = 0, payroll = 0, boughtOut = 0, reviewsMore = 0, offersMore = 0, offersTold = 0, lapsedTold = 0;
             int esteem = TechBridges.EsteemNow(), year = Year;
             // The one option for raises asked, rivals' offers, strikes and sick days: off, professionals ask for nothing, no rival approaches them and nobody goes off sick.
             bool staffPay = Settings.EconomyCompanyStaff;
@@ -626,6 +626,10 @@ namespace RealLifeOverhaul.Tech
                     Tell(course == 3 ? NotificationType.Warning : NotificationType.Success,
                         course == 1 ? "reallife_talent_note_course" : course == 2 ? "reallife_talent_note_passed" : course == 4 ? "reallife_talent_note_degree" : "reallife_talent_note_failed",
                         Data("name", person.Name), TabTeam, Row(p));
+                }
+                if (TalentRules.Clock(p, day, year, person.MainPoints) && ++lapsedTold <= TalentCatalogue.NoticesMost)
+                {
+                    Tell(NotificationType.Info, "reallife_talent_note_promote_lapsed", Data("name", person.Name), TabTeam, Row(p));   // the promotion nobody took up
                 }
                 if (p.RaiseAsk > 0 && p.AskEnd > 0 && day >= p.AskEnd)
                 {

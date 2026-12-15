@@ -387,6 +387,7 @@ namespace RealLifeOverhaul.Meta
             _topic = topic;
             _tab = 1;
             _rows.Clear();
+            FirstDaysGame.PageRead(topic.Id);   // a step of "Your first days"
             string filled;
             try
             {

@@ -240,14 +240,38 @@ internal static partial class Program
             alike &= ReferenceEquals(best, b);
         }
         Check(alike, "own work order: whichever order the contracts are held in, the same one is worked first");
-        bool trades = true;
+        // The guard over every profession: each one the game's catalogue holds is on-site work (OnSiteIds) or desk work, and a Business profession must be named on one list or the other, so
+        // a profession added later cannot slip into desk work unseen (the kitchen, salon, bar, door and warehouse once did).
+        bool sites = true, named = true, desks = true;
         foreach (Profession p in ProCatalogue.All)
         {
-            bool is3 = p.Id == ProCatalogue.Electrician || p.Id == ProCatalogue.Plumber || p.Id == ProCatalogue.Carpenter;
-            trades &= OwnRules.IsTrade(p) == is3;
+            bool onList = System.Array.IndexOf(OwnRules.OnSiteIds, p.Id) >= 0, deskList = System.Array.IndexOf(OwnRules.DeskBusinessIds, p.Id) >= 0;
+            bool site = OwnRules.IsOnSite(p);
+            sites &= site == (onList && p.Place == Workplace.Business);
+            named &= p.Place != Workplace.Business ? !onList && !deskList : onList != deskList;
+            var taken = new Contract { Id = 1, Prof = p.Id, Hours = 8, Stage = (int)ContractStep.Taken };
+            desks &= OwnPlaceRules.AtDesk(taken) == !site;
+            desks &= OwnPlaceRules.PlaceFor(site, true, true) == (site ? ContractPlace.Client : ContractPlace.Office);
+            desks &= OwnPlaceRules.ClientMarkOf(site, true, true) == (site ? ClientMark.Show : ClientMark.None);
         }
-        Check(trades && !OwnRules.IsTrade(ProCatalogue.Find(ProCatalogue.Developer)) && !OwnRules.IsTrade(ProCatalogue.Find(ProCatalogue.Lawyer)),
-            "own work order: the electrician, the plumber and the carpenter work at the client's building, where no desk of the player's stands; every other profession is desk work");
+        Check(sites && named && desks && OwnRules.OnSiteIds.Length + OwnRules.DeskBusinessIds.Length == CountPlace(Workplace.Business),
+            "own work order: every Business profession is named on-site work or desk-by-design, no other profession is on-site, and each profession's card, Show on map and Start follow its list");
+        Check(OwnRules.IsOnSite(ProCatalogue.Find(ProCatalogue.Electrician)) && OwnRules.IsOnSite(ProCatalogue.Find(ProCatalogue.Plumber)) && OwnRules.IsOnSite(ProCatalogue.Find(ProCatalogue.Carpenter))
+              && OwnRules.IsOnSite(ProCatalogue.Find(ProCatalogue.Chef)) && OwnRules.IsOnSite(ProCatalogue.Find(ProCatalogue.Stylist)) && OwnRules.IsOnSite(ProCatalogue.Find(ProCatalogue.BarStaff))
+              && OwnRules.IsOnSite(ProCatalogue.Find(ProCatalogue.SecurityGuard)) && OwnRules.IsOnSite(ProCatalogue.Find(ProCatalogue.Warehouse))
+              && !OwnRules.IsOnSite(ProCatalogue.Find(ProCatalogue.Developer)) && !OwnRules.IsOnSite(ProCatalogue.Find(ProCatalogue.Lawyer)) && !OwnRules.IsOnSite(ProCatalogue.Find(ProCatalogue.Manager))
+              && !OwnRules.IsOnSite(ProCatalogue.Find(ProCatalogue.Sales)) && !OwnRules.IsOnSite(ProCatalogue.Find(ProCatalogue.SecurityPro)) && !OwnRules.IsOnSite(null),
+            "own work order: the trades, the kitchen, the salon, the bar, the door and the warehouse work at the client's building; developers, lawyers, managers, sales and the security analyst are desk work");
+    }
+
+    private static int CountPlace(Workplace place)
+    {
+        int n = 0;
+        foreach (Profession p in ProCatalogue.All)
+        {
+            n += p.Place == place ? 1 : 0;
+        }
+        return n;
     }
 
     // The slider keeps what the player picks and nothing the panel does while it sets itself up. PlayerActivityUI.SetUpSlider holds the slider's old stand to the new ends, puts it
@@ -624,11 +648,13 @@ internal static partial class Program
 
         // An offered trade's card says where its client is, on both interfaces, and the client is one the player can walk to.
         string offerer = MethodText(own, "private Contract OfferContract(int day, int salt, bool force)");
-        Check(offerer.Contains("OwnRules.IsTrade(p)") && offerer.Contains("OwnPlaceRules.ClientPick(pick, _employers.Count, n => WorkGame.Reachable(_employers[n].Street, _employers[n].Number))")
+        Check(offerer.Contains("OwnRules.IsOnSite(p)") && offerer.Contains("OwnPlaceRules.ClientPick(pick, _employers.Count, n => WorkGame.Reachable(_employers[n].Street, _employers[n].Number))")
               && ComesBefore(offerer, "TechRandom.Range(StudySeed, 8703, day, salt, 0, _employers.Count - 1)", "OwnPlaceRules.ClientPick(") && ComesBefore(offerer, "OwnPlaceRules.ClientPick(", "w.Contracts.Add(c2);")
               && MethodText(ModSource(@"Careers\Work\WorkGame.cs"), "public static bool Reachable(string street, int number)").Contains("using (StreetReach.ForPlayer())")
               && ModSource(@"Careers\Work\WorkGame.cs").Contains("StreetReach.Walkable(from, there)"),
             "own work sources: a trade's offer is for a client whose door the player can walk to (StreetReach.ForPlayer), picked from the seed's own stream, none when no employer can be");
+        Check(offerer.Contains("bool office = !OwnRules.IsOnSite(p) && OwnOffice(p) != null;"),
+            "own work sources: work at the client's building takes no office premium, since no office of the player's is used");
         Check(ComesBefore(app, "ClientMark client = _director.ClientMarkOf(c);", "InfoBox.Button(buttons, InfoBox.Positive, \"reallife_own_button_take\"") && ComesBefore(kit, "ClientMark offeredAt = d.ClientMarkOf(c);", "contracts.Rows.Add(row);")
               && kit.Contains("offeredAt == ClientMark.Show") && kit.Contains("offeredAt == ClientMark.Gone") && mapPlace.Contains("trade && c.Stage == (int)ContractStep.Offered"),
             "own work sources: an offered trade's card shows the client's address and Show on map (or that it is gone) before Take it on, on both interfaces, and Show on map leads to an offer's client");

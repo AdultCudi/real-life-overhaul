@@ -585,6 +585,11 @@ namespace RealLifeOverhaul.Ui
                 {
                     return T("reallife_set_box_needs_line").Replace("{option}", OptionsLayout.AppLabelOf(blocker));
                 }
+                string offBy = OptionsLayout.AppMustBeOff(line);
+                if (offBy != null)
+                {
+                    return T("reallife_set_box_needs_off_line").Replace("{option}", OptionsLayout.AppLabelOf(offBy));
+                }
             }
             return OptionsLayout.AppTip(line);
         }
@@ -595,7 +600,7 @@ namespace RealLifeOverhaul.Ui
             {
                 return false;
             }
-            return OptionsLayout.AppAside(line) != null || OptionsLayout.AppBlocker(line) != null;
+            return OptionsLayout.AppAside(line) != null || OptionsLayout.AppBlocker(line) != null || OptionsLayout.AppMustBeOff(line) != null;
         }
 
         private bool Differs(SettingsLine line)

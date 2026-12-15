@@ -261,6 +261,7 @@ namespace RealLifeOverhaul.Tech
         public const int ReviewRiseBp = 300;       // what a rating of 4 asks for; 5 asks twice that
         public const int LowRatingsToGo = 2;       // ratings of 1 in a row that make a dismissal fair (no severance)
         public const int AskDays = 7;              // days to answer a request for a rise
+        public const int PromoteOpenDays = 30;     // days an open promotion stands before it lapses (longer than WageRules.PeriodDays, the rest after a rise)
         public const int RefuseMorale = 70;        // thousandths of morale a refusal costs
 
         // Notice, probation, severance, restraints

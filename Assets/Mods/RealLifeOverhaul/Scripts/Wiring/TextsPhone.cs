@@ -115,6 +115,13 @@ namespace RealLifeOverhaul
                 };
             }
 
+            // Who a family text of the partner, Mom or the roommate is from, as a person of the social life; null for the others and for nobody there.
+            private static SocialPerson HeldPerson(TextsMapRules.From who)
+            {
+                return who == TextsMapRules.From.Partner ? SocialState.Partner : who == TextsMapRules.From.Mom ? MomPerson()
+                    : who == TextsMapRules.From.Roommate ? RoommateDirector.Instance?.State?.Mate?.Person : null;
+            }
+
             // The partner, Mom and the in-laws of family life, the roommate, the boss and the lender.
             private static bool Hold(string from, string key, Dictionary<string, string> data, Action<string, Dictionary<string, string>> send)
             {
@@ -134,12 +141,12 @@ namespace RealLifeOverhaul
                     {
                         return false;
                     }
-                    TextRequest r = Request(intent, branch, from, key, data, send);
-                    SocialPerson person = null;
+                    SocialPerson person = HeldPerson(who);
+                    // The partner's, Mom's and the roommate's words keep to the days since they last spoke, like a friend's (Social).
+                    TextRequest r = Request(intent, branch, from, key, data, person != null ? KeepToTheDays(person, intent, key, data, send) : send);
                     switch (who)
                     {
                         case TextsMapRules.From.Partner:
-                            person = SocialState.Partner;
                             if (person == null || !intent.StartsWith("partner.", StringComparison.Ordinal))
                             {
                                 return false;   // a partner Family keeps from before the social life has no card
@@ -148,7 +155,6 @@ namespace RealLifeOverhaul
                             r.Speaker = "s:" + person.Index;
                             break;
                         case TextsMapRules.From.Mom:
-                            person = MomPerson();
                             if (person == null)
                             {
                                 return false;
@@ -163,7 +169,6 @@ namespace RealLifeOverhaul
                             r.Who.When = TextsGame.When();
                             break;
                         case TextsMapRules.From.Roommate:
-                            person = RoommateDirector.Instance?.State?.Mate?.Person;
                             if (person == null)
                             {
                                 return false;

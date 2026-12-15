@@ -404,12 +404,35 @@ namespace RealLifeOverhaul.Markets
                 : k.Distress >= MarketCatalogue.DistressFrom ? "reallife_mkt_fig_distress_some" : "reallife_mkt_fig_distress_none"));
             UiClone.Words(_right, _text.ToString());
 
+            // Beyond the figures: the segment, why it last moved and, for the player's own company, its takings by business line, its statements and their breakdown by source and by
+            // kind (MarketFigures).
+            var more = new System.Collections.Generic.List<FigureRow>(24);
+            bool mine = k.Own != null && MarketBots.Mine(s, k);
+            MarketDirector.BooksOf(s, mine, out OwnMix booksNow, out OwnMix booksLast);
+            MarketFigures.Rows(s, k, s.Env, s.Day, mine, more, booksNow, booksLast);
+            // The box under the figures cuts off what does not fit, so the table of results gives up its oldest quarters, down to two, before the rows under it are cut.
+            for (int rows = Math.Min(ResultRows, k.Results.Count); ; rows--)
+            {
+                ResultsText(k, rows, more);
+                if (rows <= Math.Min(ResultRowsLeast, k.Results.Count) || Fits(_results, _text.ToString()))
+                {
+                    break;
+                }
+            }
+            UiClone.Words(_results, _text.ToString());
+        }
+
+        private const int ResultRows = 6, ResultRowsLeast = 2;   // the quarters of results the page shows, and the fewest it shrinks them to for the rows under them
+
+        // The table of the last quarters' results and the rows under it, into the text.
+        private void ResultsText(Stock k, int rows, System.Collections.Generic.List<FigureRow> more)
+        {
             _text.Length = 0;
             _text.Append("<b>").Append(MarketText.T("reallife_mkt_res_quarter")).Append("<pos=15%>").Append(MarketText.T("reallife_mkt_res_day")).Append("<pos=26%>")
                 .Append(MarketText.T("reallife_mkt_res_turnover")).Append("<pos=44%>").Append(MarketText.T("reallife_mkt_res_profit")).Append("<pos=61%>")
                 .Append(MarketText.T("reallife_mkt_res_eps")).Append("<pos=75%>").Append(MarketText.T("reallife_mkt_res_expected")).Append("<pos=89%>")
                 .Append(MarketText.T("reallife_mkt_res_dividend")).Append("</b>\n");
-            for (int i = k.Results.Count - 1; i >= 0 && i >= k.Results.Count - 6; i--)
+            for (int i = k.Results.Count - 1; i >= 0 && i >= k.Results.Count - rows; i--)
             {
                 QuarterResult r = k.Results[i];
                 int y = MarketCatalogue.FloorDiv(r.Quarter, 4);
@@ -419,15 +442,25 @@ namespace RealLifeOverhaul.Markets
                     .Append("<pos=61%>").Append(beat ? "<color=#2EA05C>" : "<color=#D64040>").Append(MarketText.PerShare(r.Eps)).Append("</color><pos=75%>")
                     .Append(MarketText.PerShare(r.Consensus)).Append("<pos=89%>").Append(r.DpsCents > 0 ? MarketText.Price(r.DpsCents) : "-").Append('\n');
             }
-            // Beyond the figures: the segment, why it last moved and, for the player's own company, its takings by business line and its statements (MarketFigures).
-            var more = new System.Collections.Generic.List<FigureRow>(10);
-            MarketFigures.Rows(s, k, s.Env, s.Day, k.Own != null && MarketBots.Mine(s, k), more);
             _text.Append('\n');
             for (int i = 0; i < more.Count; i++)
             {
                 Pair(more[i].Key, more[i].Value);
             }
-            UiClone.Words(_results, _text.ToString());
+        }
+
+        // Whether a text fits the box it is written in; true where the box has no size yet (it is measured once it has).
+        private static bool Fits(TMP_Text box, string text)
+        {
+            try
+            {
+                Rect rect = box.rectTransform.rect;
+                return rect.height < 1f || rect.width < 1f || box.GetPreferredValues(text, rect.width, 0f).y <= rect.height;
+            }
+            catch (Exception)
+            {
+                return true;
+            }
         }
 
         private void Pair(string labelKey, string value)

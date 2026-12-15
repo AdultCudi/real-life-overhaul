@@ -228,6 +228,7 @@ namespace RealLifeOverhaul.Planner
                 return;
             }
             _view = view;
+            _app.SetWhy("reallife_alert_planner_due");
             RealLifeOverhaul.Ui.UiShell.Face(_app, def);
             if (!PlannerStore.Welcomed)
             {

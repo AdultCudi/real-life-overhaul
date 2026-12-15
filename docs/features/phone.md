@@ -14,6 +14,7 @@ The phone's home screen works like a real phone's: the mod's apps stand in five 
 
 - None of the mod's features knows of the folders. An app is put in a folder by its id (its button's name, `PhoneAppDef.Id`) through `PhoneLayoutRules.Defaults`, the same order as `PagerRules.ModOrder`; a feature that adds an app adds its id to both tables (ContractCheck fails an app with no place).
 - A badge an app sets on its button (`PhoneApp.SetBadge`) is read back from the button by the pager, whoever set it.
+- **Badge tooltips:** the mod's buttons (HUD and full menu) carry `AlertTip`, a `TooltipTarget`: with the pointer resting on the button the game's tooltip lists the app's name and a line for each part of the number (`reallife_alert_*` texts, "label: {count}"). The app gives its words once with `PhoneApp.SetWhy`, either one text for the number itself or a text for each part with a method that fills the parts; the director's badge is the sum of the same parts, so the words and the number cannot disagree. Read on hover only, never a frame; no number, no card. A folder's tile has no tip. StandardCheck RLO-UI-019 fails a file that calls `SetBadge` on an app without `SetWhy` on it.
 
 ```
 Core/GameUi/

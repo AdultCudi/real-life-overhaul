@@ -64,6 +64,7 @@ namespace RealLifeOverhaul.Ui
             {
                 d.AppOpened();
             }
+            EstateGame.ToLetStale();   // what is to let is read again for each opening: a building taken since must not show
             TakeWant(view);
         }
 

@@ -198,6 +198,7 @@ namespace RealLifeOverhaul.Economy
             }
             _app = app;
             _view = view;
+            _app.SetWhy("reallife_alert_banks_behind");
             RealLifeOverhaul.Ui.UiShell.Face(app, def);   // the kit's face over the app, once its switch is on (Ui/Shell/UiShell.Tick)
             Badges();
             if (Verbose)

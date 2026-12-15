@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using RealLifeOverhaul;
 using RealLifeOverhaul.Careers;
+using RealLifeOverhaul.Meta;
 using RealLifeOverhaul.Tech;
 
 // Four options and rules a player asked for (Scripts/Phone/Contacts/MomRules.cs, Careers/Study/StudyRules.Learning.cs,
@@ -18,6 +19,7 @@ internal static partial class Program
         Options4Raises();
         Options4Matches();
         Options4Texts();
+        Options4Camera();
     }
 
     // ---------------------------------------------------------------- Mom
@@ -351,6 +353,83 @@ internal static partial class Program
     }
 
     // ---------------------------------------------------------------- texts
+
+    // ---------------------------------------------------------------- The camera's swing and Mouse look
+
+    // A row that does nothing while another option is on is greyed, with the reason; its label stays its plain name (the page's rule).
+    private static void Options4Camera()
+    {
+        Func<string, bool> mouseOn = id => true;
+        Func<string, bool> mouseOff = id => id != "camera_mouselook";
+        Func<string, bool> cameraOff = id => id != "camera_enabled";
+        Check(OptionsPlan.NeedsOffOf("camera_follow").Length == 1 && OptionsPlan.NeedsOffOf("camera_follow")[0] == "camera_mouselook"
+              && OptionsPlan.NeedsOffOf(null).Length == 0 && OptionsPlan.NeedsOffOf("no_such_option").Length == 0 && OptionsPlan.NeedsOffOf("camera_sensitivity").Length == 0,
+            "camera follow: only the swing behind you needs Mouse look off, and an unknown option needs nothing off");
+        Check(OptionsPlan.MustBeOff("camera_follow", mouseOn) == "camera_mouselook" && OptionsPlan.MustBeOff("camera_follow", mouseOff) == null
+              && OptionsPlan.MustBeOff("camera_pitch", mouseOn) == null && OptionsPlan.MustBeOff(null, mouseOn) == null && OptionsPlan.MustBeOff("no_such_option", mouseOn) == null,
+            "camera follow: with Mouse look on the swing is greyed and names it; with it off the row is free; other rows are never kept back by it");
+        Check(OptionsPlan.Blocker("camera_follow", mouseOn) == null && OptionsPlan.Blocker("camera_follow", cameraOff) == "camera_enabled"
+              && OptionsPlan.MustBeOff("camera_follow", cameraOff) == "camera_mouselook",
+            "camera follow: it still needs the third-person camera on, asked first, and Mouse look being on is not a need that is off");
+        Check(OptionsPlan.NeedsOf("camera_follow").Length == 1 && OptionsPlan.NeedsOf("camera_follow")[0] == "camera_enabled"
+              && !OptionsPlan.NeededBy("camera_mouselook").Contains("camera_follow"), "camera follow: Mouse look being off is not listed among what it needs on");
+        bool known = true, notSelf = true, notAlsoOn = true;
+        int rows = 0;
+        var optionIds = new HashSet<string>();
+        foreach (TreeGroup group in OptionsTree.Groups)
+        {
+            foreach (TreeSection section in group.Sections)
+            {
+                foreach (TreeRow row in section.Rows)
+                {
+                    if (!row.IsButton)
+                    {
+                        optionIds.Add(row.Id);
+                    }
+                }
+            }
+        }
+        foreach (TreeGroup group in OptionsTree.Groups)
+        {
+            foreach (TreeSection section in group.Sections)
+            {
+                foreach (TreeRow row in section.Rows)
+                {
+                    foreach (string off in row.NeedsOff)
+                    {
+                        rows++;
+                        known &= optionIds.Contains(off);
+                        notSelf &= off != row.Id;
+                        notAlsoOn &= Array.IndexOf(OptionsPlan.NeedsOf(row.Id), off) < 0;
+                    }
+                }
+            }
+        }
+        Check(rows >= 1 && known && notSelf && notAlsoOn, "camera follow: every needs-off names a row of the tree, not the row itself, and nothing needs the same option on and off");
+
+        Dictionary<string, string> en = LoadWords(System.IO.Path.Combine(DesignLocales, "en.json"));
+        bool texts = en != null && en.TryGetValue("reallife_camera_follow", out string label) && en.TryGetValue("reallife_camera_mouselook_keys", out string mouse)
+                     && label.Contains("0 is never") && label.IndexOf(mouse, StringComparison.OrdinalIgnoreCase) < 0
+                     && OptionsWording.WordCount(label) <= OptionsWording.LabelWords;
+        Check(texts, "camera follow: the swing's label stays its plain name, with no Mouse look tail: the row's needs-off reason says it");
+        bool reasons = en != null && en.TryGetValue("reallife_opt_needs_off", out string needsOff) && en.TryGetValue("reallife_set_box_needs_off_line", out string line)
+                       && needsOff.Contains("{option}") && line.Contains("{option}") && needsOff.Contains("off") && line.Contains("is on")
+                       && !needsOff.Contains('!') && !line.Contains('!') && !needsOff.Contains((char)0x2014) && !line.Contains((char)0x2014);
+        Check(reasons, "camera follow: the two reasons for a row that needs an option off name the option, in the page's and the apps' form");
+
+        // The reason tells the truth only while the camera really stops following with Mouse look on, and the three pages ask the table.
+        string follow = MemberText(ModSource(@"Camera\ThirdPersonCamera.cs"), "private void FollowPlayer(GameManager gm, CamState active)");
+        Check(follow.Contains("Settings.CameraFollow <= 0 || Settings.MouseLook)"), "camera follow: the camera still stops following while Mouse look is on, as the greyed row says");
+        string tree = ModSource(@"Meta\OptionsTree.cs"), drawing = ModSource(@"Meta\OptionsLayout.Drawing.cs"), view = ModSource(@"Meta\SettingsView.Rows.cs");
+        string kit = ModSource(@"Ui\Settings\SettingsScreen.Rows.cs");
+        Check(tree.Contains(".OptOff(\"camera_follow\", \"camera_mouselook\")") && !tree.Contains("\"camera_height\", \"camera_follow\")"),
+            "camera follow: the camera's section lists the swing with Mouse look needed off");
+        Check(drawing.Contains("OptionsPlan.MustBeOff(row.Id, IsOnNow)") && drawing.Contains("\"reallife_opt_needs_off\""),
+            "camera follow: the old options page greys the row and gives the reason");
+        Check(view.Contains("OptionsLayout.AppMustBeOff(line)") && view.Contains("\"reallife_set_box_needs_off_line\"") && view.Contains("aside == null && blocker == null && offBy == null")
+              && kit.Contains("OptionsLayout.AppMustBeOff(line) != null") && kit.Contains("\"reallife_set_box_needs_off_line\""),
+            "camera follow: the Settings app and the kit's Settings screen grey the row and give the reason");
+    }
 
     private static void Options4Texts()
     {
