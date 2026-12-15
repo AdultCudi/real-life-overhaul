@@ -226,7 +226,17 @@ namespace RealLifeOverhaul.Ui
                 ProductLines(now, p, firm);
                 _m.Left = new[] { now.Build() };
                 UiFactCardModel move = p.K == ProductKind.Model ? MoveCard(p) : null;
-                _m.Right = move != null ? new[] { ProductSettings(p), move } : new[] { ProductSettings(p) };
+                UiFactCardModel clients = DeployCard(p);   // what clients see of it, while the part runs
+                var right = new List<UiFactCardModel>(3) { ProductSettings(p) };
+                if (move != null)
+                {
+                    right.Add(move);
+                }
+                if (clients != null)
+                {
+                    right.Add(clients);
+                }
+                _m.Right = right.ToArray();
             }
 
             // An AI model's change of who it is sold to: the segment to move to as a step, what the re-launch costs and brings before anything is pressed, and the button that asks the

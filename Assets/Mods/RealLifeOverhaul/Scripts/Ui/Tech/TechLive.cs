@@ -250,7 +250,7 @@ namespace RealLifeOverhaul.Ui
                 {
                     return TabProducts;
                 }
-                if (pick.StartsWith(TechApp.ContractRow, StringComparison.Ordinal))
+                if (pick.StartsWith(TechApp.ContractRow, StringComparison.Ordinal) || pick.StartsWith(TechApp.UseRow, StringComparison.Ordinal))
                 {
                     return TabContracts;
                 }

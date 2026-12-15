@@ -83,6 +83,7 @@ namespace RealLifeOverhaul.Tech
                 return;
             }
             DeskDown();
+            StopDeploy(keep);   // before the markets its marks read
             StopStudio(keep);   // first: it leaves the games as the firms' own rules carry on with
             StopSector(keep);   // the products, contracts and racks are the firms' own records either way
             if (keep && Save != null && _firmsFile != null)
@@ -487,6 +488,7 @@ namespace RealLifeOverhaul.Tech
                         Paid(firm, w, paid * level / 1000);
                     }
                 }
+                DeploySupport(firm, ref engineering);   // the deals at work for clients take their points before the products do
                 firm.Contracted = c.Engineering - engineering;
                 ClientsPaid(firm, day, level);   // what delivered contracts are owed, on their day
                 int shares = 0;
@@ -602,6 +604,7 @@ namespace RealLifeOverhaul.Tech
                 {
                     file.ReliefDay = day;
                 }
+                DeployFirmDay(firm, day, level);   // what the deals have billed and the clients now pay
                 int dated = day - 1;   // the day's money is booked on the day that ended
                 FirmsGame.Takings(firm.Today, firm.Reg, file.Name, dated);
                 FirmsGame.Cost(hosting, FirmsGame.HostingKey, firm.Reg, file.Name, dated);

@@ -12,6 +12,7 @@ namespace RealLifeOverhaul.Tech
         public FoundedFile Founded;     // the startup the player founded: its stage, co-founders and fit
         public StudioFile Studio;       // a game studio's games, drafts and engine
         public SectorFile Sector;       // what the markets keep of the firm
+        public DeployFile Deploy;       // the products it has at work for clients
     }
 
     /// <summary>
@@ -70,6 +71,7 @@ namespace RealLifeOverhaul.Tech
             Founded(x.Founded, from, to, whole, replaced, ref n);
             Studio(x.Studio, from, to, whole, replaced, ref n);
             Sector(x.Sector, from, to, whole, replaced, ref n);
+            Deploy(x.Deploy, from, to, whole, replaced, ref n);
         }
 
         // Whether the record at the new building is the replaced firm's, which the moved firm's record takes the place of.
@@ -269,6 +271,47 @@ namespace RealLifeOverhaul.Tech
                 if (!f.SnubUntil.ContainsKey(to))
                 {
                     f.SnubUntil[to] = snub;
+                }
+            }
+        }
+
+        /// <summary>The firm's deals follow it; a deal of a replaced firm at the new building goes, and a deal with an own business as its client follows that business.</summary>
+        public static void Deploy(DeployFile f, string from, string to, bool whole, bool replaced, ref MoveCount n)
+        {
+            if (f == null)
+            {
+                return;
+            }
+            bool atOld = false, atNew = false;
+            for (int i = 0; i < f.Deals.Count; i++)
+            {
+                atOld |= f.Deals[i].Place == from;
+                atNew |= f.Deals[i].Place == to;
+            }
+            if (Over(atNew, atOld, whole, replaced))
+            {
+                for (int i = f.Deals.Count - 1; i >= 0; i--)
+                {
+                    if (f.Deals[i].Place == to)
+                    {
+                        f.Deals.RemoveAt(i);
+                        n.Dropped++;
+                    }
+                }
+                atNew = false;
+            }
+            for (int i = 0; i < f.Deals.Count; i++)
+            {
+                Deployment d = f.Deals[i];
+                if (atOld && !atNew && d.Place == from)
+                {
+                    d.Place = to;
+                    n.Deploys++;
+                }
+                if (d.ClientPlace == from)
+                {
+                    d.ClientPlace = to;
+                    n.Deploys++;
                 }
             }
         }

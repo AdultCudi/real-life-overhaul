@@ -32,10 +32,12 @@ namespace RealLifeOverhaul
                 SectorBridges.City = City;
                 BoardLinks.Connect();   // the board's question joins the kinds while the venture part runs
                 ExitLinks.Connect();    // exits: the sales, the listing and the roadshow's sessions, and what they ask of the market, the population and the careers
+                DeployLinks.Connect();  // products at work for clients: the client meeting
             }
 
             internal static void Disconnect()
             {
+                DeployLinks.Disconnect();
                 ExitLinks.Disconnect();
                 BoardLinks.Disconnect();
                 Hold(false, false);
