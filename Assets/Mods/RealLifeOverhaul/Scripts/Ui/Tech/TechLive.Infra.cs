@@ -239,7 +239,7 @@ namespace RealLifeOverhaul.Ui
                 supply.Say(fit > 0 ? TechText.T("reallife_ui_tech_dc_room_for", "count", fit.ToString(Inv)) : TechText.T("reallife_ui_tech_dc_next_full", "name", d.Name, "limit",
                     TechText.T(LimitKey(binding))),
                     fit > 0 ? UiRole.None : UiRole.WarnText);
-                string[] linePairs = _d.LinePairs();
+                string[] linePairs = _d.LinePairs(TalentGame.Find(d.Place));
                 if (linePairs != null)
                 {
                     // the way past a full connection: a leased line, sold in the Utilities app

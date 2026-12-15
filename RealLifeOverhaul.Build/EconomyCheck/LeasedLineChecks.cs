@@ -322,8 +322,11 @@ internal static partial class Program
             "leased: the old Utilities app lists the line among a data centre's providers with its fee and wait, and can give it up");
         Check(kitLive.Contains("Leased = true") && kitLive.Contains("InstallFee = d.LineFee(place, i, own, maker)") && kitBuild.Contains("o.Leased && !same") && kitBuild.Contains("reallife_net_box_line_cancel"),
             "leased: the kit's Internet page lists the lines for a data centre with the fee, the wait and what the district has, and can give one up");
-        Check(infra.Contains("\"reallife_infra_note_limit_line\"") && infra.Contains("LinePairs()") && kitInfra.Contains("reallife_infra_centre_line") && oldInfra.Contains("reallife_infra_centre_line")
+        Check(infra.Contains("\"reallife_infra_note_limit_line\"") && infra.Contains("LinePairs(reg)") && kitInfra.Contains("reallife_infra_centre_line") && oldInfra.Contains("reallife_infra_centre_line")
               && kitInfra.Contains("reallife_infra_button_line") && oldInfra.Contains("reallife_infra_button_line"), "leased: the refusal, the old hall page and the kit's hall page name the leased line as the way to grow");
+        // ...and the largest size it names is the hall's own, as the Utilities app sells it: the biggest warehouse is told of 400 Gbps, not of a step it is never offered
+        Check(links.Contains("LeasedLineRules.Useful(hall != null ? hall.totalSqm : 0)") && oldInfra.Contains("_director.LinePairs(hall)")
+              && kitInfra.Contains("_d.LinePairs(TalentGame.Find(d.Place))"), "leased: the refusal and both hall pages name the largest line that the hall itself can be sold");
         Dictionary<string, string> en = LocaleFile("en");
         string[] keys =
         {

@@ -332,11 +332,14 @@ namespace RealLifeOverhaul.Tech
             public int Mbps, MonthCents, Days;
         }
 
-        /// <summary>The leased line steps the carriers sell: 0 the smallest, 1 the largest (Utilities/LeasedLineCatalogue). Default: none, so no page speaks of one.</summary>
-        public static Func<int, LineQuote> LineStep;
+        /// <summary>
+        /// The leased line steps sold to a data centre's building: 0 the smallest, 1 the largest that its racks could ever fill, as the Utilities app offers them
+        /// (Utilities/LeasedLineRules.Useful). Default: none, so no page speaks of one.
+        /// </summary>
+        public static Func<BuildingRegistration, int, LineQuote> LineStep;
 
         /// <summary><see cref="LineStep"/> asked: false with no answer, or if the utilities fault.</summary>
-        public static bool LineAt(int which, out LineQuote quote)
+        public static bool LineAt(BuildingRegistration reg, int which, out LineQuote quote)
         {
             quote = default(LineQuote);
             try
@@ -345,7 +348,7 @@ namespace RealLifeOverhaul.Tech
                 {
                     return false;
                 }
-                quote = LineStep(which);
+                quote = LineStep(reg, which);
                 return quote.Mbps > 0;
             }
             catch (Exception)

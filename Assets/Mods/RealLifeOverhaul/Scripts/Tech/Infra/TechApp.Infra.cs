@@ -152,11 +152,12 @@ namespace RealLifeOverhaul.Tech
                 "book", TechText.Cents(_director.Level(d.Book))));
             Owed(box, _director.Infra);
             // the connection, and the way to grow it: a leased line from the Utilities app
-            CentreLimits lim = InfraLimits.Of(d, TechBridges.CentreMbps(TalentGame.Find(place)));
+            BuildingRegistration hall = TalentGame.Find(place);
+            CentreLimits lim = InfraLimits.Of(d, TechBridges.CentreMbps(hall));
             bool tight = InfraLimits.Percent(lim.NetUse, lim.NetCap) >= 90;
             box.Line(TechText.Fill("reallife_infra_centre_connection", "use", lim.NetUse.ToString("N0", System.Globalization.CultureInfo.InvariantCulture),
                 "cap", lim.NetCap.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)), tight ? CellTone.Yellow : CellTone.Plain);
-            string[] linePairs = _director.LinePairs();
+            string[] linePairs = _director.LinePairs(hall);
             if (linePairs != null)
             {
                 box.Line(TechText.Fill("reallife_infra_centre_line", linePairs));
