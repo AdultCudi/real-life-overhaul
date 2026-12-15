@@ -101,6 +101,7 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Core\InputPrint.cs" Link="Mod\InputPrint.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Garage\BikeRules.cs" Link="Mod\BikeRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Garage\BikeClearRules.cs" Link="Mod\BikeClearRules.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Garage\BikeLaunchRules.cs" Link="Mod\BikeLaunchRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Garage\WashRules.cs" Link="Mod\WashRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Garage\BikeSpotRules.cs" Link="Mod\BikeSpotRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Driving\Sound\CarSoundRules.cs" Link="Mod\CarSoundRules.cs" />
