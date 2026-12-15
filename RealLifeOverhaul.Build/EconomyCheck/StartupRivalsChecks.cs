@@ -863,8 +863,8 @@ internal static partial class Program
         string sector = SectorStore.Write(s.F);
         Check(!sector.Contains("Frame") && SectorStore.Read(sector, out _).Rivals.Count == s.F.Rivals.Count, "rivals store: what the sector keeps of a rival product is as it was: the niche and the pushes are worked out each day and never saved");
         string pieces = ModSource(@"Tech\Sector\SectorStore.cs");
-        Check(pieces.Contains(".Add(r.Peak).Add(r.PeakDay).Add(r.LastShip).Add(r.LastCut).Add(r.Carry).Add(r.Compute);") && !pieces.Contains("Niche") && !pieces.Contains("PushMarketing"),
-            "rivals store: the shared city carries the rival products as before, so an older or absent RLO reads them");
+        Check(pieces.Contains(".Add(r.Peak).Add(r.PeakDay).Add(r.LastShip).Add(r.LastCut).Add(r.Carry).Add(r.Compute).Add(r.Lab);") && !pieces.Contains("Niche") && !pieces.Contains("PushMarketing"),
+            "rivals store: the shared city carries the rival products as before with the research field after them, so an older or absent RLO reads them");
         RivalryFile fewer = RivalryStore.Read("v=1~h:5|3", out _);
         Check(fewer.Since == 5 && fewer.NextBake == 3 && fewer.Recs.Count == 0 && fewer.Bakes.Count == 0, "rivals store: a line with fewer parts reads the rest as they start");
         string writes = ModSource(@"Tech\TechDirector.Venture.cs");

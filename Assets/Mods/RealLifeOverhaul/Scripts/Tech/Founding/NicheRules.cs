@@ -326,7 +326,7 @@ namespace RealLifeOverhaul.Tech
             buyers = into.Buyers;
             appeal = SectorRules.Appeal(p, firm, crew, into);
             int marketing = FirmsCatalogue.MarketingDay[TalentCatalogue.Clamp(p.Marketing, 0, FirmsCatalogue.MarketingDay.Length - 1)];
-            aware = SectorRules.Awareness(marketing, buyers, SectorRules.Have(p), md.Who, SectorRules.Boost(record, day) + PartnerRules.BoostWith(FoundRules.Boost(f.Channel), partner) + f.Wom);
+            aware = SectorRules.Awareness(marketing, buyers, SectorRules.Have(p), md.Who, SectorRules.Boost(record, day) + PartnerRules.BoostWith(FoundRules.Boost(f.Channel), partner) + f.Wom + p.Edge.Reach);
             served = bits;
             if (world != null)
             {

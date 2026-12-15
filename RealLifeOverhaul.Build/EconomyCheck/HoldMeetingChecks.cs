@@ -74,6 +74,7 @@ internal static partial class Program
             Hm("tech_bakeoff", HmNotGame, 1, "a head to head open for the firm", d + "bake_why_none"),
             Hm("tech_exit_offer", HmAll, 1, "an offer to buy the firm waits", d + "exit_why_none"),
             Hm("tech_exit_road", HmAll, 1, "the bankers are engaged and the roadshow is next", d + "exit_why_none"),
+            Hm("tech_research", HmNotGame, 1, "a firm of the player's has a lab, with the research option on", "reallife_research_desk_why_none", "reallife_research_desk_why_off"),
             Hm(FlareCityRules.SessionId, HmAll, 1, "Flare in the city runs and this week's plan is not made", "reallife_flare_session_off", "reallife_flare_session_held"),
             // partnerships, products at work for clients, the family's day at the office, broadband tenders, the holding company and the universities
             Hm("tech_partner", HmAll, 1, "a partner asked to the table for a product of the firm, not refused lately", d + "partner_why_none", d + "partner_why_off", d + "partner_why_product", d + "partner_why_busy",
@@ -136,7 +137,7 @@ internal static partial class Program
         {
             sites += Regex.Matches(System.IO.File.ReadAllText(file), @"new SessionDef\s*\r?\n?\s*\{").Count;
         }
-        Check(sites == 18, "hold meeting: eighteen places in the mod make a kind of session (the meeting, the other firms', the studio's, going to market, exits, the board, the bake off, Flare's plan, partnerships, the client meeting and the incident call, the family's day at the office, broadband tenders, the three of the universities, the holding company's paper and board): found " + sites + "; a new one needs its row in the table");
+        Check(sites == 19, "hold meeting: nineteen places in the mod make a kind of session (the meeting, the other firms', the studio's, going to market, exits, the board, the bake off, the labs' review, Flare's plan, partnerships, the client meeting and the incident call, the family's day at the office, broadband tenders, the three of the universities, the holding company's paper and board): found " + sites + "; a new one needs its row in the table");
         string wiring = System.IO.Path.Combine(scripts, "Wiring");
         string all = string.Concat(System.IO.Directory.GetFiles(wiring, "*.cs").Select(System.IO.File.ReadAllText));
         bool idsKnown = all.Contains("\"tech_gtm_discovery\"") && all.Contains("\"tech_gtm_price\"") && all.Contains("\"tech_board\"") && all.Contains("\"tech_bakeoff\"")
@@ -162,7 +163,7 @@ internal static partial class Program
             }
             if (t < HmTechTypes)
             {
-                Check(n >= 8 && n <= 21, "hold meeting: a " + HmTypeNames[t] + " holds " + n + " kinds when every part is on (the report's player saw 16; partnerships, the client's meeting and call and the family's day came after)");
+                Check(n >= 8 && n <= 22, "hold meeting: a " + HmTypeNames[t] + " holds " + n + " kinds when every part is on (the report's player saw 16; partnerships, the client's meeting and call, the family's day and the labs' review came after)");
             }
             else
             {

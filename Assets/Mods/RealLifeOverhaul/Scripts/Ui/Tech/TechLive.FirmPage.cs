@@ -50,6 +50,11 @@ namespace RealLifeOverhaul.Ui
                 Add(TechSection.Market, UiIcon.Globe, TechText.T("reallife_ui_tech_sec_market"), 0);
                 Add(TechSection.Rivals, UiIcon.Flag, TechText.T("reallife_ui_tech_sec_rivals"), rivals);
                 Add(TechSection.Money, UiIcon.Coin, TechText.T("reallife_ui_tech_sec_money"), 0);
+                if (_d.ResearchHas(_firm))
+                {
+                    LabFirm lab = _d.Research != null ? _d.Research.LabAt(m.Place) : null;
+                    Add(TechSection.Research, UiIcon.Lightbulb, TechText.T("reallife_ui_tech_sec_research"), lab != null ? lab.Projects.Count : 0);
+                }
                 if (studio)
                 {
                     Add(TechSection.Awards, UiIcon.Trophy, TechText.T("reallife_ui_tech_sec_awards"), awards);
@@ -106,6 +111,11 @@ namespace RealLifeOverhaul.Ui
                         ContractPage(pick);
                         return;
                     }
+                    if (Pick(pick, ResPick) != null && _v.Section == TechSection.Research && _d.ResearchHas(_firm))
+                    {
+                        Research();
+                        return;
+                    }
                     _v.Pick = null;
                 }
                 switch (_v.Section)
@@ -116,6 +126,7 @@ namespace RealLifeOverhaul.Ui
                     case TechSection.Rivals: RivalsList(); break;
                     case TechSection.Money: Money(); break;
                     case TechSection.Awards: Awards(); break;
+                    case TechSection.Research: Research(); break;
                     default: Overview(); break;
                 }
             }
