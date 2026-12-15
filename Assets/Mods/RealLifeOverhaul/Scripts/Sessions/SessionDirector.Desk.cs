@@ -82,12 +82,17 @@ namespace RealLifeOverhaul.Sessions
         private void DeskTold()
         {
             SessionRegistry.For(_here.Type, _hereKinds);
-            int met = 0, due = 0, shortBy = 0;
+            int met = 0, due = 0, shortBy = 0, quiet = 0;
             string first = null;
             for (int i = 0; i < _hereKinds.Count; i++)
             {
                 SessionDef def = _hereKinds[i];
-                if (!SessionRules.Waits(def, true) || Blocked(def, Ask(_here, SessionGame.Day, SessionGame.Hour, false, null, 100)) != null)
+                bool open = Blocked(def, Ask(_here, SessionGame.Day, SessionGame.Hour, false, null, 100)) == null;
+                if (open && def.Quiet && def.OwnDesk)
+                {
+                    quiet++;   // a quiet kind is never marked or reminded of, but its desk is still the player's to buy
+                }
+                if (!SessionRules.Waits(def, true) || !open)
                 {
                     continue;   // a quiet kind is never told: it is begun from the desk's panel, when the player chooses
                 }
@@ -103,18 +108,19 @@ namespace RealLifeOverhaul.Sessions
                     shortBy = Math.Max(shortBy, missing);
                 }
             }
-            if (met == 0)
+            if (met == 0 && (quiet == 0 || _desk != null))
             {
                 Note("desk at " + _here.Name + ": no kind of session can be held here now, so nothing is said");
                 return;
             }
             if (_desk == null)
             {
+                // the day at the office with the children is a quiet kind held only here: with no desk there the click never appears, so say what to buy
                 if (_told.Add(_here.Place))
                 {
                     SessionGame.Tell(NotificationType.Warning, "reallife_session_note_no_desk", new Dictionary<string, string>(1) { { "business", _here.Name } }, 20f);
                 }
-                Note("no desk at " + _here.Name + ": " + _desks + " computer workstation(s) with a chair, none free of the rota; " + met
+                Note("no desk at " + _here.Name + ": " + _desks + " computer workstation(s) with a chair, none free of the rota; " + (met + quiet)
                      + " kind(s) could be held; the player was told what to buy or free");
                 return;
             }

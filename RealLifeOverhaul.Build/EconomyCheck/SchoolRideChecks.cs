@@ -74,13 +74,16 @@ internal static partial class Program
         Check(SchoolRideRules.TellToday(40, 0) && !SchoolRideRules.TellToday(40, 39) && !SchoolRideRules.TellToday(46, 40) && SchoolRideRules.TellToday(47, 40),
             "school ride: a fallback is told the first time and then at most once in seven days");
         string young = SchoolRideRules.BusRefusalKey(8f, true, false), off = SchoolRideRules.BusRefusalKey(10f, false, false), wait = SchoolRideRules.BusRefusalKey(10f, true, true),
-            far = SchoolRideRules.BusRefusalKey(10f, true, false);
+            far = SchoolRideRules.BusRefusalKey(10f, true, false), hamptons = SchoolRideRules.BusRefusalKey(10f, true, false, true);
         Dictionary<string, string> en = LocaleFile("en");
-        Check(new HashSet<string> { young, off, wait, far }.Count == 4 && SchoolRideRules.BusRefusalKey(8f, false, true) == young && SchoolRideRules.BusRefusalKey(10f, false, true) == off
+        Check(new HashSet<string> { young, off, wait, far, hamptons }.Count == 5 && SchoolRideRules.BusRefusalKey(8f, false, true) == young && SchoolRideRules.BusRefusalKey(10f, false, true) == off
+              && SchoolRideRules.BusRefusalKey(10f, false, false, true) == off && SchoolRideRules.BusRefusalKey(10f, true, true, true) == wait && SchoolRideRules.BusRefusalKey(8f, true, false, true) == young
+              && !en[hamptons].Contains("Move closer") && en[hamptons].Contains("{child}")
               && en.ContainsKey(young) && en.ContainsKey(off) && en.ContainsKey(wait) && en.ContainsKey(far),
-            "school ride: the bus is refused with four different words, too young, the buses switched off, the stops not laid out yet, and no stop near the home, so a player is told to move house only for the last");
+            "school ride: the bus is refused with five different words, too young, the buses switched off, the stops not laid out yet, no stop near the home and a home in the Hamptons, where the network has none, so a player is told to move house only for the fourth");
         string ride = ModSource(@"Family\Children.Ride.cs");
-        Check(ride.Contains("SchoolRideRules.BusRefusalKey(c.Age, Settings.Buses, SchoolRideGame.Pending)") && ride.Contains("!Settings.Buses ? \"reallife_family_ride_fell_bus_off\"")
+        Check(ride.Contains("SchoolRideRules.BusRefusalKey(c.Age, Settings.Buses, SchoolRideGame.Pending, SchoolRideGame.HomeInHamptons())")
+              && ModSource(@"Family\SchoolRideGame.cs").Contains("home.Building.building.Neighbourhood == Hamptons") && ride.Contains("!Settings.Buses ? \"reallife_family_ride_fell_bus_off\"")
               && !ride.Contains("\"reallife_family_ride_offer_bus_far\""),
             "school ride: the offer and the weekly fallback word name the real reason the bus cannot run, and the options' switch is never put down to the home");
         Check(!SchoolRideRules.GoesAlone(SchoolRideRules.YouRunsUntil - 0.01f) && SchoolRideRules.GoesAlone(SchoolRideRules.YouRunsUntil) && SchoolRideRules.GoesAlone(17f)

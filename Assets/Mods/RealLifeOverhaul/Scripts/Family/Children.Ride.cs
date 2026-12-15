@@ -224,7 +224,7 @@ namespace RealLifeOverhaul.Family
             if (!allowed)
             {
                 string why = ride == Ride.Driver ? "reallife_family_ride_offer_driver_no"
-                    : SchoolRideRules.BusRefusalKey(c.Age, Settings.Buses, SchoolRideGame.Pending);
+                    : SchoolRideRules.BusRefusalKey(c.Age, Settings.Buses, SchoolRideGame.Pending, SchoolRideGame.HomeInHamptons());
                 return FamilyTalk.Either(FamilyText.Say(why, a), "reallife_family_plan_other", () => RideStep(child, after),
                     "reallife_family_menu_back", () => FamilyPhone.FamilyMenu(0));
             }

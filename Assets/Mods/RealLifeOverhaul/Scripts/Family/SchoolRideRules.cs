@@ -64,13 +64,15 @@ namespace RealLifeOverhaul.Family
 
         /// <summary>
         /// Why the bus is refused, as the text key of the offer: too young, the city buses switched off in the options, the bus network's stops not laid
-        /// out yet, or no stop near the home. Each says what is really wrong, so that the player is never told to move house for the first three.
+        /// out yet, or no stop near the home. Each says what is really wrong, so that the player is never told to move house for the first three. A home in the
+        /// Hamptons has its own word: the city's bus network joins the game's subway stations and the Hamptons have none, so no move within the district helps.
         /// </summary>
-        public static string BusRefusalKey(float age, bool busesOn, bool stopsPending)
+        public static string BusRefusalKey(float age, bool busesOn, bool stopsPending, bool homeInHamptons = false)
         {
             return age < BusFrom ? "reallife_family_ride_offer_bus_young"
                 : !busesOn ? "reallife_family_ride_offer_bus_off"
-                : stopsPending ? "reallife_family_ride_offer_bus_wait" : "reallife_family_ride_offer_bus_far";
+                : stopsPending ? "reallife_family_ride_offer_bus_wait"
+                : homeInHamptons ? "reallife_family_ride_offer_bus_hamptons" : "reallife_family_ride_offer_bus_far";
         }
 
         /// <summary>What applies this morning: the choice when it can run, else the player's own run. The stored choice is never changed by this.</summary>
