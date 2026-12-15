@@ -163,7 +163,9 @@ namespace RealLifeOverhaul.Ui
             ry = Sentence(s, ron, r.Reading, rx, ry, rw, UiRole.Text, 4);
             // The answers come first: each is a numbered choice with what it does and its forecast, as many hints as the column holds. What is left
             // is for the moves.
-            float footH = r.CanHolding || r.CanHead || !string.IsNullOrEmpty(r.ListLabel) ? UiTokens.Control + UiTokens.S2 : 0f;
+            UiActionModel[] foot = RivalFoot(r);
+            float buttonsH = ButtonsHeight(foot, rw, keys);
+            float footH = foot.Length > 0 ? buttonsH + UiTokens.S2 : 0f;
             int shown = Math.Min(r.Answers.Length, 9);
             float movesMin = r.Moves.Length > 0 ? UiTokens.Control + 2f * (UiTokens.PairRow + UiTokens.S1) : 0f;
             float extra = bottom - footH - ry - movesMin - (shown > 0 ? UiTokens.Control + shown * UiTokens.Control : 0f);
@@ -206,7 +208,15 @@ namespace RealLifeOverhaul.Ui
                     }
                 }
             }
-            // Their holding in the Stocks app and the rich list as the paper prints it: the way on from this page.
+            if (foot.Length > 0 && bottom - buttonsH >= ry)
+            {
+                Buttons(s, ron, foot, rx, bottom - buttonsH, rw, keys);
+            }
+        }
+
+        // The way on from this page: their head office on the map, their holding in the Stocks app and the rich list as the paper prints it.
+        private static UiActionModel[] RivalFoot(FinanceRivalsFacts r)
+        {
             var foot = new System.Collections.Generic.List<UiActionModel>(3);
             if (r.CanHead)
             {
@@ -220,10 +230,7 @@ namespace RealLifeOverhaul.Ui
             {
                 foot.Add(Act(r.ListLabel, UiButtonKind.Secondary, UiIcon.Newspaper, UiAction.Count, FinanceAct.ShowList));
             }
-            if (foot.Count > 0 && bottom - UiTokens.Control >= ry)
-            {
-                Buttons(s, ron, foot.ToArray(), rx, bottom - UiTokens.Control, rw, keys);
-            }
+            return foot.ToArray();
         }
 
         // What they did lately, dated, the live one marked.

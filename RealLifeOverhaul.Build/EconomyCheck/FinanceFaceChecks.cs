@@ -176,6 +176,37 @@ internal static partial class Program
                 "finance: answers show only with a move to answer, with what the rival did, the Flare campaign with its forecast, and only ones that do something");
             string quiet = TextsOf(LayFinance(ScreenWith(FinanceFace.Rivals, "rivals_new")));
             Check(!quiet.Contains("How do you answer"), "finance: with no move to answer, Rivals shows no answers");
+            foreach (string state in new[] { "rivals_move", "rivals_cut", "rivals_blocked", "rivals" })
+            {
+                foreach (float shape in new[] { 16f / 9f, 16f / 10f, 4f / 3f })
+                {
+                    UiScene foot = new UiScene();
+                    ScreenWith(FinanceFace.Rivals, state).Lay(foot, UiFrame.FullMenu(shape, "Finance"), true, UiDefaultKeys.Keyboard);
+                    float edge = float.MinValue, least = float.MaxValue;
+                    int three = 0, over = 0;
+                    for (int i = 0; i < foot.NodeCount; i++)
+                    {
+                        ref UiNode a = ref foot.Nodes[i];
+                        if (a.Command == FinanceFace.TableA + UiDataTable.Row)
+                        {
+                            edge = Math.Max(edge, a.X + a.W);   // the rich list's right edge is the chart's too
+                        }
+                        if (a.Command != FinanceFace.CardAct)
+                        {
+                            continue;
+                        }
+                        three++;
+                        least = Math.Min(least, a.X);
+                        for (int j = i + 1; j < foot.NodeCount; j++)
+                        {
+                            ref UiNode b = ref foot.Nodes[j];
+                            over += (b.Command == FinanceFace.CardAct || b.Command == FinanceFace.Answer) && a.X < b.X + b.W && b.X < a.X + a.W && a.Y < b.Y + b.H && b.Y < a.Y + a.H ? 1 : 0;
+                        }
+                    }
+                    Check(three == 3 && edge > 0f && least > edge && over == 0, "finance: the three ways on from a rival stay in their own column, beside the chart and clear of each other ("
+                        + state + " at " + Math.Round(shape, 2) + ": " + three + " from " + Math.Round(least) + ", the list ends at " + Math.Round(edge) + ", " + over + " crossing)");
+                }
+            }
         }
 
         // The charts: a day before the save began is not a zero.

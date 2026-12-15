@@ -215,16 +215,48 @@ namespace RealLifeOverhaul.Ui
 
         private static float Buttons(UiScene s, UiAt at, UiActionModel[] actions, float x, float y, float w, IUiKeys keys)
         {
-            float right = x + w;
-            for (int i = actions.Length - 1; i >= 0; i--)
+            for (int from = 0, to; from < actions.Length; from = to)
+            {
+                to = LineEnd(actions, from, w, keys);
+                float right = x + w;
+                for (int i = to - 1; i >= from; i--)
+                {
+                    ref UiActionModel a = ref actions[i];
+                    float bw = Math.Min(w, UiDraw.ButtonWidth(a.Kind, a.Label, a.Icon, a.Key, keys));
+                    right -= bw;
+                    UiDraw.Button(s, at, right, y, bw, UiTokens.Control, a.Kind, a.Label, a.Icon, a.Key, keys, a.Command, a.Arg, a.Disabled);
+                    right -= UiTokens.S3;
+                }
+                y += UiTokens.Control + (to < actions.Length ? UiTokens.S2 : 0f);
+            }
+            return y;
+        }
+
+        // How high those buttons stand: one line, or as many as a narrow column or long words need.
+        private static float ButtonsHeight(UiActionModel[] actions, float w, IUiKeys keys)
+        {
+            float h = 0f;
+            for (int from = 0; from < actions.Length; from = LineEnd(actions, from, w, keys))
+            {
+                h += UiTokens.Control + (from > 0 ? UiTokens.S2 : 0f);
+            }
+            return h;
+        }
+
+        // The first button that no longer fits on the line that begins with this one: a button never stands over what is beside its column.
+        private static int LineEnd(UiActionModel[] actions, int from, float w, IUiKeys keys)
+        {
+            float used = 0f;
+            for (int i = from; i < actions.Length; i++)
             {
                 ref UiActionModel a = ref actions[i];
-                float bw = Math.Min(w, UiDraw.ButtonWidth(a.Kind, a.Label, a.Icon, a.Key, keys));
-                right -= bw;
-                UiDraw.Button(s, at, right, y, bw, UiTokens.Control, a.Kind, a.Label, a.Icon, a.Key, keys, a.Command, a.Arg, a.Disabled);
-                right -= UiTokens.S3;
+                used += Math.Min(w, UiDraw.ButtonWidth(a.Kind, a.Label, a.Icon, a.Key, keys)) + (i > from ? UiTokens.S3 : 0f);
+                if (i > from && used > w)
+                {
+                    return i;
+                }
             }
-            return y + UiTokens.Control;
+            return actions.Length;
         }
 
         private static UiActionModel Act(string label, UiButtonKind kind, UiIcon icon, UiAction key, FinanceAct act, int arg = 0, bool disabled = false)

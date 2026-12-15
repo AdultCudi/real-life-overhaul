@@ -505,8 +505,10 @@ internal static partial class UiSamples
         r.CanFollow = true;
         r.FollowLabel = "Follow " + name;
         r.CanHolding = !fresh;
-        r.HoldingLabel = "Open HSF in Stocks";
-        r.ListLabel = "The rich list in the paper";
+        r.HoldingLabel = "Their holding in Stocks";
+        r.CanHead = !fresh;
+        r.HeadLabel = "Show on map";
+        r.ListLabel = "The rich list in the City Ledger";
         var days = Days(289, 30);
         var rival = Walk(30, 24000000f, 250000f, 5);
         var you = Walk(30, 15000000f, 150000f, 1);
