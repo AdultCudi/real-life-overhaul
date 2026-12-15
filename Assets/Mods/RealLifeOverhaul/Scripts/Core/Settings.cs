@@ -474,6 +474,7 @@
         public const string UptownSubwayId = "uptown_subway";   // ...its subway stations, joined to the game's network (Scripts/Subway)
         public const string LandmarksId = "uptown_landmarks";   // Uptown's landmarks: the tower, the mall and the stadium (Scripts/Landmarks)
         public const string SchoolsId = "uptown_campus";        // Birchwood School's campus on Uptown's west square and the city's schools (Scripts/Schools)
+        public const string PrivateUniversityId = "private_university";   // an academy of the player's chartered as a university (Scripts/Universities)
 
         public static bool CameraEnabled = true;
         public static bool CameraIndoors = false;
@@ -952,6 +953,7 @@
         public static bool UptownSubway = true;          // three subway stations in Uptown and Cedar Heights among the game's own; acts at once
         public static bool Landmarks = true;             // Uptown's three landmarks: announced, tendered, built, opened, and what they do for the district
         public static bool Schools = true;               // Birchwood School on Uptown's west square and the city's schools: its buildings at the next load, its market at once
+        public static bool PrivateUniversity = true;     // the player's academy chartered as a university: students, fees, results days and what they do for Standing; needs Studying, the family option, Living population and Desk sessions
 
         private static string _modId;
 
@@ -1461,6 +1463,7 @@
             UptownSubway = Bool(modId, UptownSubwayId, UptownSubway);
             Landmarks = Bool(modId, LandmarksId, Landmarks);
             Schools = Bool(modId, SchoolsId, Schools);
+            PrivateUniversity = Bool(modId, PrivateUniversityId, PrivateUniversity);
             NewShops = Bool(modId, NewShopsId, NewShops);
             Loyalty = Bool(modId, LoyaltyId, Loyalty);
         }

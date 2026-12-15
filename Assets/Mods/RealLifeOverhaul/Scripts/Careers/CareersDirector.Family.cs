@@ -234,6 +234,10 @@ namespace RealLifeOverhaul.Careers
             for (int i = 0; i < _academies.Count; i++)
             {
                 BuildingRegistration reg = _academies[i];
+                if (CharteredAsUniversity(reg))
+                {
+                    continue;   // the university's own fees are booked (Scripts/Universities): never both
+                }
                 int staff = Staff(reg);
                 int learners = CareersBridges.Learners != null ? CareersBridges.Learners() : 0;
                 int students = StudyRules.AcademyStudents(staff, Council, learners > 0 ? learners : 1000);   // the residents who want a course, where the living population runs
@@ -246,6 +250,19 @@ namespace RealLifeOverhaul.Careers
                 {
                     Logger?.Info("Careers check (academy " + TalentGame.NameOf(reg) + ", day " + day + "): " + staff + " staff, " + students + " students, " + cents + " cents: PASS");
                 }
+            }
+        }
+
+        // True while the universities hold this academy's charter: its fees are then the university's.
+        private static bool CharteredAsUniversity(BuildingRegistration reg)
+        {
+            try
+            {
+                return CareersBridges.Chartered != null && CareersBridges.Chartered(PlaceRules.Key(reg.StreetName, reg.StreetNumber));
+            }
+            catch (Exception)
+            {
+                return false;
             }
         }
 

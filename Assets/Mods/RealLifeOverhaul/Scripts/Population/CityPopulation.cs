@@ -62,6 +62,21 @@ namespace RealLifeOverhaul.Population
             return true;
         }
 
+        /// <summary>The city's students at university, from the districts' figures at the last day (the private universities' pool); 0 while not running.</summary>
+        public static int Students
+        {
+            get
+            {
+                PopulationState s = Live;
+                int students = 0;
+                for (int d = 0; s != null && d < s.Figures.Length; d++)
+                {
+                    students += s.Figures[d].Students;
+                }
+                return students;
+            }
+        }
+
         /// <summary>Unemployment in the city, thousandths of the labour force; -1 while not running.</summary>
         public static int Unemployment
         {

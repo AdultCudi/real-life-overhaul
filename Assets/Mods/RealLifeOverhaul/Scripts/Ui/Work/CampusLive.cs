@@ -15,7 +15,7 @@ namespace RealLifeOverhaul.Ui
     /// family and the schools. Read from the careers' own records; every button goes to the director that owns it. Enrol and the classes are not starts:
     /// the classes begin at the desk. Nothing a frame.
     /// </summary>
-    public sealed class CampusLive : IWorkSource
+    public sealed partial class CampusLive : IWorkSource
     {
         public static readonly CampusLive Instance = new CampusLive();
 
@@ -54,7 +54,7 @@ namespace RealLifeOverhaul.Ui
         /// <summary>A notice or a button asked for a tab (the old app's numbering is the kit's here) with a course picked ("course:12"): the page opens on that course.</summary>
         public static void WantOld(int tab, string pick)
         {
-            if (tab < 0 || tab > 5)
+            if (tab < 0 || tab > 6)
             {
                 return;
             }
@@ -141,14 +141,15 @@ namespace RealLifeOverhaul.Ui
                 new UiNavEntry { Icon = UiIcon.ClipboardText, Label = w.T("reallife_campus_tab_results", "Results") },
                 new UiNavEntry { Icon = UiIcon.Star, Label = w.T("reallife_campus_tab_skills", "Skills") },
                 new UiNavEntry { Icon = UiIcon.Heart, Label = w.T("reallife_campus_tab_family", "Family") },
-                new UiNavEntry { Icon = UiIcon.Building, Label = w.T("reallife_campus_tab_schools", "Schools") }
+                new UiNavEntry { Icon = UiIcon.Building, Label = w.T("reallife_campus_tab_schools", "Schools") },
+                new UiNavEntry { Icon = UiIcon.Cap, Label = w.T("reallife_university_tab", "Universities") }
             };
             if (!_app.Ready)
             {
                 return;
             }
             int day = save.Day;
-            _app.Tabs = new[] { new WorkTab(), new WorkTab(), Results(d, f, day), SkillsTab(d, f), Family(d), Schools(d) };
+            _app.Tabs = new[] { new WorkTab(), new WorkTab(), Results(d, f, day), SkillsTab(d, f), Family(d), Schools(d), Universities(d) };
             int live = 0;
             for (int i = 0; i < f.Courses.Count; i++)
             {
@@ -156,6 +157,7 @@ namespace RealLifeOverhaul.Ui
             }
             _app.Nav[1].Count = live > 0 ? live.ToString(Inv) : null;
             _app.Nav[5].Count = _app.Tabs[5].Rows.Count > 0 ? _app.Tabs[5].Rows.Count.ToString(Inv) : null;
+            _app.Nav[6].Count = _app.Tabs[6].Rows.Count > 0 ? _app.Tabs[6].Rows.Count.ToString(Inv) : null;
         }
 
         private static string SubjectName(UtilitiesWords w, int subject)
@@ -1039,7 +1041,12 @@ namespace RealLifeOverhaul.Ui
                     case ShowSchool: why = d.ShowCourse(act.Arg / 4 - 1, act.Arg % 4); break;
                     case OpenTeacher: why = RealLifeOverhaul.Careers.PeoplePoolGame.Open(act.Arg) ? null : "reallife_career_why_route"; break;
                     case ShowMain: why = RealLifeOverhaul.Schools.SchoolsGame.Guide() ? null : "reallife_career_why_route"; break;
-                    default: return false;
+                    default:
+                        if (!UniDo(act, out why))
+                        {
+                            return false;
+                        }
+                        break;
                 }
                 if (why != null)
                 {

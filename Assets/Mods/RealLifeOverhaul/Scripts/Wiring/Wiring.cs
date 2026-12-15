@@ -103,6 +103,7 @@ namespace RealLifeOverhaul
             Step("the construction game", ConstructionLinks.Connect);   // after the paper's and the credit side's: its piece and its account go on top of theirs
             Step("the landmarks", LandmarkLinks.Connect);   // after the construction game's: its piece of the paper goes on top of it
             Step("the schools", SchoolLinks.Connect);   // after the landmarks': its piece of the paper goes on top of theirs
+            Step("the universities", UniversityLinks.Connect);   // after the schools' and the desk sessions': its kinds join theirs, and the Campus tab is its own
             Step("giving", GivingLinks.Connect);   // after the schools' and the rivals': its piece of the paper goes on top of theirs
             Step("health", HealthLinks.Connect);   // after giving's, the careers', the economy's and Home's: it wraps their doors
             Step("the police career", PoliceLinks.Connect);   // after the careers', law's, health's and permadeath's: it wraps nothing
@@ -147,6 +148,7 @@ namespace RealLifeOverhaul
             Step("rivals seen", SeenLinks.Disconnect);   // before giving's: what it wrapped of the paper goes back first
             Step("the dynasty", DynastyLinks.Disconnect);   // before giving's: what it wrapped of the paper and the debts goes back first
             Step("giving", GivingLinks.Disconnect);   // before the schools': what it wrapped of the paper goes back first
+            Step("the universities", UniversityLinks.Disconnect);   // before the schools': its kinds leave the desk sessions' registry first
             Step("the schools", SchoolLinks.Disconnect);   // first: what it wrapped of the paper goes back before the landmarks'
             Step("the landmarks", LandmarkLinks.Disconnect);   // first: what it wrapped of the paper goes back before the construction game's
             Step("the construction game", ConstructionLinks.Disconnect);   // first: what it wrapped of the paper and the accounts goes back before the others take theirs off

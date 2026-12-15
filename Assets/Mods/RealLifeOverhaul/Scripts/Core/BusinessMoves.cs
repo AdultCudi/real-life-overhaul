@@ -54,6 +54,7 @@ namespace RealLifeOverhaul
                         + Follow("brands", () => Economy.Brands.BrandsDirector.Instance?.BusinessMoved(from, to, replaced) ?? 0)
                         + Follow("suppliers", () => Suppliers.SupplierDirector.Instance?.BusinessMoved(from, to, replaced) ?? 0)
                         + Follow("schemes", () => Schemes.SchemeDirector.Instance?.BusinessMoved(from, to, replaced) ?? 0)
+                        + Follow("universities", () => Universities.UniversityDirector.Instance?.BusinessMoved(from, to, replaced) ?? 0)
                         + Follow("company", () => CompanyDirector.Instance?.BusinessMoved(from, to, replaced) ?? 0);
             Logger?.Info("Business moves: " + from + " moved to " + to + (replaced ? " over another business of the player's" : string.Empty) + "; " + total + " record(s) of the features followed.");
             return total;
