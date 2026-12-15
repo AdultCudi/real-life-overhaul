@@ -40,10 +40,10 @@ namespace RealLifeOverhaul.Texts
                 .Fact("texts_languages", () => TextLanguages.All.Length.ToString(Inv))
                 .Fact("texts_gossip_from", () => TextsCityRules.GossipFrom.ToString(Inv))
                 .Fact("texts_gossip_to", () => TextsCityRules.GossipTo.ToString(Inv))
-                .Fact("texts_staff_from", () => TextsCityRules.StaffFrom.ToString("00", Inv) + ":00")
-                .Fact("texts_staff_to", () => TextsCityRules.StaffTo.ToString("00", Inv) + ":00")
-                .Fact("texts_sick_from", () => TextsCityRules.SickFrom.ToString("00", Inv) + ":00")
-                .Fact("texts_sick_to", () => TextsCityRules.SickTo.ToString("00", Inv) + ":00")
+                .Fact("texts_staff_from", () => Ui.UiClock.HourFact(TextsCityRules.StaffFrom))
+                .Fact("texts_staff_to", () => Ui.UiClock.HourFact(TextsCityRules.StaffTo))
+                .Fact("texts_sick_from", () => Ui.UiClock.HourFact(TextsCityRules.SickFrom))
+                .Fact("texts_sick_to", () => Ui.UiClock.HourFact(TextsCityRules.SickTo))
                 .Cleanup(() => TextsDirector.Words.Clear())
                 .ResetData(() =>
                 {

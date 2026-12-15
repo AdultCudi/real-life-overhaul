@@ -188,7 +188,7 @@ namespace RealLifeOverhaul.Ui
                 NextTitle = W.T("reallife_work_next_shift", "Next shift"), NextLine = CareersText.Week(p), Desk = d.DeskToday(j) ?? W.F("reallife_work_desk_short",
                     "Your desk is at {employer}.", "employer", CareersText.Employer(j.Post.Employer)),
                 Leaving = j.NoticeEnd > 0,
-                ShiftTicks = new[] { (p.Hour % 24).ToString("00", Inv) + ":00", ((p.Hour + p.Hours / 2) % 24).ToString("00", Inv) + ":00", ((p.Hour + p.Hours) % 24).ToString("00", Inv) + ":00" },
+                ShiftTicks = new[] { UiClock.Hour(p.Hour % 24), UiClock.Hour((p.Hour + p.Hours / 2) % 24), UiClock.Hour((p.Hour + p.Hours) % 24) },
                 Progress = j.Due > 0 ? Math.Min(100, j.Worked * 100 / Math.Max(1, j.Due)) : -1
             };
             cj.Status = j.NoticeEnd > 0 ? W.T("reallife_ibox_chip_leaving", "Leaving") : j.Late == 0

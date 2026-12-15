@@ -126,7 +126,7 @@ namespace RealLifeOverhaul.RivalsSeen
                 SeenSpot next = SeenRules.Next(f, r, s, day, hour, out int at);
                 if (next != SeenSpot.Nowhere)
                 {
-                    found += " " + Fill(w.T(TodayKey), "spot", Spot(next, w), "hour", at.ToString(CultureInfo.InvariantCulture));
+                    found += " " + Fill(w.T(TodayKey), "spot", Spot(next, w), "hour", w.Hour(at));
                 }
             }
             return car + found;

@@ -81,7 +81,7 @@ namespace RealLifeOverhaul.Hustles
 
         private static string Share(int thousandths) => (thousandths / 10f).ToString("0.#", CultureInfo.InvariantCulture) + "%";
 
-        private static string Hour(int hour) => hour.ToString("00", CultureInfo.InvariantCulture) + ":00";
+        private static string Hour(int hour) => Ui.UiClock.HourFact(hour);
 
         /// <summary>A sum written at the start's prices, at today's.</summary>
         private static string Money(int amount) => Guide.Money(HustleRules.AtPrices(amount, Prices.Level));

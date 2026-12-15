@@ -34,6 +34,7 @@ namespace RealLifeOverhaul.Health
         // the doctor
         public bool Booked;
         public int BookedDay, BookedHour;
+        public string BookedTime;        // the appointment's hour as the game writes it on the player's clock (UiClock.Hour); the page falls back to 24 hour writing where it is empty
         public string Clinic = string.Empty;
         public bool CanBook;
 

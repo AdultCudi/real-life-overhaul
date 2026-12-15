@@ -30,7 +30,7 @@ namespace RealLifeOverhaul.Schools
 
         public override void DoorLine(bool open, out string left, out string right, out Color32 colour)
         {
-            left = SchoolsText.Fill(SchoolsText.DoorLine, "from", OpenFrom.ToString("00") + ":00", "to", OpenTo.ToString("00") + ":00");
+            left = SchoolsText.Fill(SchoolsText.DoorLine, "from", Ui.UiClock.Hour(OpenFrom), "to", Ui.UiClock.Hour(OpenTo));
             right = SchoolsText.T(open ? "common_open" : "common_closed");
             colour = open ? WorldPanel.Green() : WorldPanel.Red();
         }

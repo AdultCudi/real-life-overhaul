@@ -161,7 +161,7 @@ namespace RealLifeOverhaul.Meta
                 .Fact("macro_swing_relaxed", () => Whole(Economy.MacroCatalogue.SwingPercent[Economy.MacroCatalogue.Relaxed]) + "%")
                 .Fact("macro_swing_realistic", () => Whole(Economy.MacroCatalogue.SwingPercent[Economy.MacroCatalogue.Realistic]) + "%")
                 .Fact("macro_swing_hardcore", () => Whole(Economy.MacroCatalogue.SwingPercent[Economy.MacroCatalogue.Hardcore]) + "%")
-                .Fact("macro_eve_hour", () => Economy.CityModel.DecisionEveHour.ToString(CultureInfo.InvariantCulture) + ":00")
+                .Fact("macro_eve_hour", () => Ui.UiClock.HourFact(Economy.CityModel.DecisionEveHour))
                 .Fact("macro_shocks_most", () => Whole(Economy.MacroCatalogue.ShocksAtOnce))
                 .Cleanup(() => Economy.CityEconomyDirector.Instance?.StopAll(), -1)
                 .ResetData(() => Economy.CityEconomyDirector.Instance?.Forget());   // the director opens a new economy from the (now empty) save on its next second

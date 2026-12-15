@@ -63,8 +63,8 @@ namespace RealLifeOverhaul.Schools
                     into.Add(Piece(SchoolsText.PaperPoached, false, "school", SchoolsGame.Name(n.School), "other", SchoolsGame.Name(n.Other), "count", n.Value.ToString(Inv)));
                     break;
                 case SchoolRules.NewsOpenDay:
-                    into.Add(Piece(SchoolsText.PaperOpenDay, false, "school", campus, "from", SchoolRules.OpenDayFrom.ToString("00", Inv) + ":00",
-                        "to", SchoolRules.OpenDayTo.ToString("00", Inv) + ":00"));
+                    into.Add(Piece(SchoolsText.PaperOpenDay, false, "school", campus, "from", Ui.UiClock.Hour(SchoolRules.OpenDayFrom),
+                        "to", Ui.UiClock.Hour(SchoolRules.OpenDayTo)));
                     break;
             }
         }

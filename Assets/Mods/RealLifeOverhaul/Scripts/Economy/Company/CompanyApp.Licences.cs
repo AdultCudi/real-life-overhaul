@@ -81,7 +81,7 @@ namespace RealLifeOverhaul.Economy
                 InfoBox.Button(buttons, InfoBox.Negative, auto ? "reallife_co_lic_auto_off" : "reallife_co_lic_auto_on", () => _director.SetAutoRenew(place, kind, !auto));
             }
             InfoBox.Button(buttons, InfoBox.Additional, "reallife_co_back", Back);
-            box.Note(CompanyText.T(LicenceWhy[kind], "hour", CompanyCatalogue.LateHour.ToString(), "early", CompanyCatalogue.EarlyHour.ToString()));
+            box.Note(CompanyText.T(LicenceWhy[kind], "hour", Ui.UiClock.Hour(CompanyCatalogue.LateHour), "early", Ui.UiClock.Hour(CompanyCatalogue.EarlyHour)));
             Guide(box);
         }
     }

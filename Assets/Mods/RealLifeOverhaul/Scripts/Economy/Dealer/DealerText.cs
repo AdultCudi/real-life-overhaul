@@ -101,7 +101,7 @@ namespace RealLifeOverhaul.Economy.Dealership
         public static string When(int hourOfGame)
         {
             int day = hourOfGame / 24, hour = hourOfGame % 24;
-            return T("reallife_dealer_when", "day", FinanceText.Day(day), "hour", hour.ToString("00", Inv) + ":00");
+            return T("reallife_dealer_when", "day", FinanceText.Day(day), "hour", Ui.UiClock.Hour(hour));
         }
 
         /// <summary>A number of hours left; one or none reads "under an hour".</summary>

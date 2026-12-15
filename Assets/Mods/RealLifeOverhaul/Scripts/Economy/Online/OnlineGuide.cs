@@ -100,10 +100,10 @@ namespace RealLifeOverhaul.Economy
             return value.ToString(Inv);
         }
 
-        // The first half of "08:00".
+        // A whole hour as the game writes the time of day on the player's clock ("08:00", or "08:00 AM").
         private static string Hour(int hour)
         {
-            return hour.ToString("00", Inv);
+            return Ui.UiClock.HourFact(hour);
         }
 
         // Thousandths as a per cent: "25%", "2.5%".

@@ -139,7 +139,7 @@ namespace RealLifeOverhaul.Economy.Dealership
 
         private static string Hour(int hour)
         {
-            return hour.ToString("00", Inv) + ":00";
+            return Ui.UiClock.HourFact(hour);
         }
 
         // Thousandths as a per cent: "25%", "2.5%".

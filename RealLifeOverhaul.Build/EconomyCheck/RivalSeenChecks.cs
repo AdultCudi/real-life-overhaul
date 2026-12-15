@@ -158,6 +158,8 @@ internal static partial class Program
 
         public string District(string key) => Named(_districts, "Quarter ", key);
 
+        public string Hour(int hour) => UiClockRules.Format(hour, 0, false);
+
         private static string Named(Dictionary<string, string> made, string kind, string id)
         {
             if (string.IsNullOrEmpty(id))

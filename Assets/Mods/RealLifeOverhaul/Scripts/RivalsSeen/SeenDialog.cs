@@ -57,7 +57,7 @@ namespace RealLifeOverhaul.RivalsSeen
             var data = new Dictionary<string, string>(5 + more.Length / 2)
             {
                 { "name", _talk != null ? _talk.Name ?? string.Empty : string.Empty }, { "car", _talk != null ? SeenGame.CarName(_talk.Car) : string.Empty },
-                { "address", _talk != null ? _talk.Head ?? string.Empty : string.Empty }, { "from", SeenCatalogue.WorkFrom.ToString() }, { "to", SeenCatalogue.WorkTo.ToString() }
+                { "address", _talk != null ? _talk.Head ?? string.Empty : string.Empty }, { "from", Ui.UiClock.Hour(SeenCatalogue.WorkFrom) }, { "to", Ui.UiClock.Hour(SeenCatalogue.WorkTo) }
             };
             for (int i = 0; i + 1 < more.Length; i += 2)
             {

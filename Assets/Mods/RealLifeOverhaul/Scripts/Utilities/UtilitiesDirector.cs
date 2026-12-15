@@ -683,7 +683,7 @@ namespace RealLifeOverhaul.Utilities
                 { "place", place.Name },
                 { "service", (account != null ? UtilitiesText.Service(account.Service) : UtilitiesText.Service(Service.Power)).ToLowerInvariant() },   // mid-sentence
                 { "office", OfficeName() },
-                { "time", account != null && account.OutageUntil > hour ? (account.OutageUntil % 24).ToString("00") + ":00" : string.Empty }
+                { "time", account != null && account.OutageUntil > hour ? Ui.UiClock.Hour(account.OutageUntil % 24) : string.Empty }
             };
         }
 
