@@ -13,12 +13,16 @@ namespace RealLifeOverhaul.Tech
     /// </summary>
     public sealed partial class TechDirector
     {
+        private int _researchNagDay = -1;      // the day a review due or a drift was last told: one a day, so forty labs opened together do not tell forty at once
         private int _researchAffordDay = -1;   // the day a first technology within reach was last told: one a day, so a save of many firms is not buried in them
 
         // ---------------------------------------------------------------- what a page reads
 
-        /// <summary>True when a firm of the player's has a lab page: the part runs and the firm makes products of a kind a tree is made for.</summary>
-        internal bool ResearchHas(FirmPlace firm) => _researchOn && firm != null && ResearchCatalogue.Researches(firm.File.Kind);
+        /// <summary>
+        /// True when a firm of the player's has a lab page: the part runs and the firm makes products of a kind a tree is made for. A game studio's lab is the studio's, so with the
+        /// studio part off it has none (as <see cref="ResearchLab"/> says) and neither interface shows the section.
+        /// </summary>
+        internal bool ResearchHas(FirmPlace firm) => _researchOn && firm != null && ResearchCatalogue.Researches(firm.File.Kind) && !(firm.File.K == FirmKind.Games && !StudioRuns(firm.File.K));
 
         /// <summary>True when the firm at a place has a lab page.</summary>
         internal bool ResearchHas(string place) => ResearchHas(FirmOf(place));
@@ -40,7 +44,7 @@ namespace RealLifeOverhaul.Tech
             {
                 Firm = file.Name, Kind = file.Kind, People = firm.People, Day = Save != null ? Save.Day : 0, PriceLevel = Prices.Level,
                 Engineering = Math.Max(0, firm.Crew.Engineering - firm.Contracted), CrewMilli = firm.Crew.Lab, Pooled = TechBridges.LabPoolAt(file.Place), Cash = ResearchGame.Cash,
-                Trees = trees, Debt = file.Debt
+                Trees = trees, Debt = file.Debt, NoEngine = !ResearchEngineReady(file.Place), FirstDay = _research != null ? _research.FirstDay : 0
             };
         }
 
@@ -66,6 +70,14 @@ namespace RealLifeOverhaul.Tech
                 markets |= m >= 0 ? 1 << m : 0;
             }
             return _researchOn && _sector != null ? ResearchViews.Rivals(_sector, markets, fmt) : new List<ResearchRival>();
+        }
+
+        /// <summary>A game studio's rival studios, as a line: what their labs add to their releases today. Null for a firm that makes no game or with research off.</summary>
+        internal ViewLine ResearchStudiosFor(string place)
+        {
+            FirmPlace firm = _researchOn ? FirmOf(place) : null;
+            return firm != null && ResearchHas(firm) && ResearchCatalogue.MakesTree(firm.File.Kind, (int)ResearchTree.Game) && Save != null
+                ? ResearchViews.Studios(Save.Day, _research.FirstDay) : null;
         }
 
         /// <summary>What the research of the firm's products says for its page: the product's figures, one line, null when research changes nothing for it.</summary>
@@ -135,7 +147,7 @@ namespace RealLifeOverhaul.Tech
         private void ResearchNotes(FirmPlace firm, LabFirm lab, int day)
         {
             string place = firm.File.Place, name = firm.File.Name;
-            int note = ResearchRules.Remind(lab, day, ResearchFirst(firm.File.Kind), _researchAffordDay != day);
+            int note = ResearchRules.Remind(lab, day, ResearchFirst(firm.File.Kind), _researchAffordDay != day, _researchNagDay != day);
             if (note == ResearchRules.NoteAfford)
             {
                 _researchAffordDay = day;
@@ -143,12 +155,14 @@ namespace RealLifeOverhaul.Tech
             }
             else if (note == ResearchRules.NoteAdrift)
             {
+                _researchNagDay = day;
                 int last = lab.Reviewed > 0 ? lab.Reviewed : lab.Since;
                 TellTech(NotificationType.Warning, "reallife_research_note_adrift", Data("firm", name, "days", (day - last).ToString(CultureInfo.InvariantCulture),
                     "pct", TechText.Mille(ResearchCatalogue.Adrift)), TabFirms, TechApp.LabRow + place);
             }
             else if (note == ResearchRules.NoteDue)
             {
+                _researchNagDay = day;
                 TellTech(NotificationType.Info, "reallife_research_note_due", Data("firm", name, "pct", TechText.Mille(ResearchCatalogue.ReviewLift)), TabFirms, TechApp.LabRow + place);
             }
         }

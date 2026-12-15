@@ -20,6 +20,18 @@ namespace RealLifeOverhaul.Tech
                    + (tenths % 10).ToString(System.Globalization.CultureInfo.InvariantCulture) + "%";
         }
 
+        /// <summary>True for a channel counted in points of craft (a studio's three crafts), not in thousandths.</summary>
+        public static bool InPoints(ResearchChannel channel) =>
+            channel == ResearchChannel.CraftEng || channel == ResearchChannel.CraftDesign || channel == ResearchChannel.CraftProduct;
+
+        /// <summary>A change in points of craft, given in thousandths, with its sign and one decimal: "+0.4" or "-1.0".</summary>
+        public static string SignedPoints(int thousandths)
+        {
+            int tenths = Math.Abs(thousandths) / 100;
+            return (thousandths > 0 ? "+" : thousandths < 0 ? "-" : string.Empty) + (tenths / 10).ToString(System.Globalization.CultureInfo.InvariantCulture) + "."
+                   + (tenths % 10).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         /// <summary>
         /// The figures a technology moves going from one level to another (0 for a first look at what a level gives): one line each in the node's order, a gain written good and a cost
         /// warned, as a lower hosting bill is a gain and more support questions a cost. A change of nothing is no line.
@@ -55,7 +67,7 @@ namespace RealLifeOverhaul.Tech
             return new ViewLine
             {
                 Key = EffectKey, Tone = gain ? ViewTone.Good : ViewTone.Warn,
-                Pairs = new[] { "name", fmt.Text(ResearchCatalogue.ChannelKeys[(int)channel]), "amount", Signed(change) }
+                Pairs = new[] { "name", fmt.Text(ResearchCatalogue.ChannelKeys[(int)channel]), "amount", InPoints(channel) ? SignedPoints(change) : Signed(change) }
             };
         }
     }

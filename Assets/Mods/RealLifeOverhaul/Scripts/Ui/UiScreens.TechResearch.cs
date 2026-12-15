@@ -52,7 +52,19 @@ namespace RealLifeOverhaul.Ui
             "reallife_research_running", "reallife_research_running_generation", "reallife_research_rival_level", "reallife_research_rival_done", "reallife_research_rival_waiting",
             "reallife_research_rival_working", "reallife_research_rival_line", "reallife_research_rival_row", "reallife_research_rival_more", "reallife_research_rival_none",
             "reallife_research_rival_about", "reallife_research_product", "reallife_research_product_more", "reallife_research_confirm_title", "reallife_research_confirm_body",
-            "reallife_ui_tech_sec_research"
+            "reallife_ui_tech_sec_research",
+            "reallife_research_node_501", "reallife_research_node_502", "reallife_research_node_503", "reallife_research_node_504",
+            "reallife_research_node_505", "reallife_research_node_506", "reallife_research_node_507", "reallife_research_node_508",
+            "reallife_research_node_509", "reallife_research_node_510", "reallife_research_node_511", "reallife_research_node_512",
+            "reallife_research_what_501", "reallife_research_what_502", "reallife_research_what_503", "reallife_research_what_504",
+            "reallife_research_what_505", "reallife_research_what_506", "reallife_research_what_507", "reallife_research_what_508",
+            "reallife_research_what_509", "reallife_research_what_510", "reallife_research_what_511", "reallife_research_what_512",
+            "reallife_research_channel_craft_eng", "reallife_research_channel_craft_design", "reallife_research_channel_craft_product",
+            "reallife_research_channel_workcut", "reallife_research_channel_servers", "reallife_research_channel_piracy",
+            "reallife_research_channel_tail", "reallife_research_channel_hype", "reallife_research_channel_salesappeal",
+            "reallife_research_channel_audience", "reallife_research_why_engine", "reallife_research_work_keep", "reallife_research_work_publish",
+            "reallife_research_work_patent", "reallife_research_work_patent_free", "reallife_research_studios", "reallife_research_game",
+            "reallife_research_game_more"
         };
     }
 }

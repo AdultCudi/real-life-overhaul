@@ -5,8 +5,8 @@ using RealLifeOverhaul.Tech;
 
 // Tech research (Scripts/Tech/Research: ResearchCatalogue, ResearchRules, ResearchStore, ResearchViews; the design's section 4.12): the technologies of the four trees and what each
 // costs, how a lab earns its points and spends them on a project, what a project does to a product's figures, the rivals' labs, the balance over ten years, the save, the review's
-// rules, the option off, the sources and the time. Run with "--research" alone; "print" after it prints the measured balance. The part's first stage has the Service, App, Licence
-// and Model trees: the studio's Game tree and its checks come with that part.
+// rules, the option off, the sources and the time. Run with "--research" alone; "print" after it prints the measured balance. The Service, App, Licence and Model trees are held here, the
+// studio's Game tree and the city's answer (the review's third question, the rivals' learning, the rival studios) in ResearchChecks.Games.
 internal static partial class Program
 {
     private static void ResearchChecks()
@@ -23,12 +23,14 @@ internal static partial class Program
         ResearchNeutralChecks();
         ResearchRivalChecks(print);
         ResearchBalanceChecks(print);
+        ResearchGameChecks(print);
         ResearchSaveChecks();
         ResearchReviewChecks();
         ResearchOffChecks();
         ResearchSourceChecks();
         ResearchExploitChecks();
         ResearchDeskChecks();
+        ResearchFinishChecks();
         ResearchTimeChecks();
         Console.WriteLine("  Tech research: " + (_run - before) + " checks, " + (_failed - failedBefore) + " failed, " + watch.ElapsedMilliseconds + " ms");
     }
@@ -122,7 +124,7 @@ internal static partial class Program
     {
         ResearchNode[] nodes = ResearchCatalogue.Nodes;
         List<string> problems = ResearchProblems(nodes);
-        Check(nodes.Length == 48 && problems.Count == 0, "research catalogue: the four trees' 48 technologies each stand in their tree's band, with prerequisites of a lower tier at levels they have, rising changes and no figure twice ("
+        Check(nodes.Length == 60 && problems.Count == 0, "research catalogue: the five trees' 60 technologies each stand in their tree's band, with prerequisites of a lower tier at levels they have, rising changes and no figure twice ("
               + nodes.Length + " nodes" + (problems.Count > 0 ? ", " + problems[0] : string.Empty) + ")");
         // the same rules made to fail: a prerequisite that is a higher tier, one that does not exist, a number twice, a node that does nothing, a change that falls with the level
         ResearchNode a = nodes[1], b = nodes[3];
@@ -137,14 +139,14 @@ internal static partial class Program
         Check(ResearchProblems(doctored.ToArray()).Count > 0, "research catalogue: a node that does nothing is found");
         doctored[1] = new ResearchNode(a.Id, a.Tree, a.Branch, a.Tier, a.NameKey, a.WhatKey, a.Needs, new[] { new NodeEffect(ResearchChannel.Appeal, 30, 15, 45) });
         Check(ResearchProblems(doctored.ToArray()).Count > 0, "research catalogue: a change that falls with the level is found");
-        // the layout: twelve to a tree, the studio's tree not here yet, each tree's first node
+        // the layout: twelve to a tree, the studio's tree the fifth, each tree's first node
         bool layout = true;
-        for (int tree = 1; tree <= 4; tree++)
+        for (int tree = 1; tree <= 5; tree++)
         {
             layout &= ResearchCatalogue.TreeCount[tree - 1] == 12 && ResearchCatalogue.Nodes[ResearchCatalogue.TreeFirst[tree - 1]].Id == tree * 100 + 1 && ResearchCatalogue.Stands(tree);
         }
-        Check(layout && !ResearchCatalogue.Stands(5) && !ResearchCatalogue.Stands(0) && !ResearchCatalogue.Stands(6) && ResearchCatalogue.ById(299) == null && ResearchCatalogue.ById(-1) == null && ResearchCatalogue.ById(105).Index == 4,
-            "research catalogue: twelve technologies a tree in tree order, no studio tree yet, a number the tables do not know is none");
+        Check(layout && ResearchCatalogue.Stands(5) && !ResearchCatalogue.Stands(0) && !ResearchCatalogue.Stands(6) && ResearchCatalogue.ById(299) == null && ResearchCatalogue.ById(-1) == null && ResearchCatalogue.ById(105).Index == 4,
+            "research catalogue: twelve technologies a tree in tree order, the studio's tree the fifth, a number the tables do not know is none");
         // the prices, by hand: 102 level 2, 107 level 1, 404 level 1, and a tree's whole price
         long Rp(int node, int step) => ResearchCatalogue.LevelRp(ResearchCatalogue.ById(node), step);
         Check(Rp(102, 2) == 700 && Rp(107, 1) == 140 && Rp(404, 1) == 1125 && Rp(101, 3) == 600 && Rp(112, 2) == 1500 && Rp(105, 1) == 60 && Rp(108, 2) == 600 && Rp(412, 2) == 2250 && Rp(104, 3) == 0 && Rp(999, 1) == 0,
@@ -159,9 +161,9 @@ internal static partial class Program
                 benchDays[nodes[i].Tree - 1] += ResearchCatalogue.LevelDays(nodes[i], level);
             }
         }
-        Check(totals[0] == 19680 && totals[0] * ResearchCatalogue.CentsPerRp == 29520000 && benchDays[0] == 630 && totals[1] == 19680 && totals[2] == 21648 && totals[3] == 29520,
-            "research catalogue: the Service tree is 19,680 points, $295,200 and 630 bench days, the App tree the same, the Licence tree a tenth more, the Model tree half as much again ("
-            + totals[0] + ", " + totals[1] + ", " + totals[2] + " and " + totals[3] + " points)");
+        Check(totals[0] == 19680 && totals[0] * ResearchCatalogue.CentsPerRp == 29520000 && benchDays[0] == 630 && totals[1] == 19680 && totals[2] == 21648 && totals[3] == 29520 && totals[4] == 25584 && benchDays[4] == 630,
+            "research catalogue: the Service tree is 19,680 points, $295,200 and 630 bench days, the App tree the same, the Licence tree a tenth more, the Model tree half as much again, the Game tree three tenths more ("
+            + totals[0] + ", " + totals[1] + ", " + totals[2] + ", " + totals[3] + " and " + totals[4] + " points)");
         bool days = true, dearer = true;
         for (int i = 0; i < nodes.Length; i++)
         {
@@ -184,7 +186,7 @@ internal static partial class Program
         }
         Check(used.Count == (int)ResearchChannel.Count && ResearchCatalogue.ChannelKeys.Length == (int)ResearchChannel.Count && ResearchCatalogue.ChannelValue.Length == (int)ResearchChannel.Count
               && ResearchCatalogue.TreeKeys.Length == ResearchCatalogue.Trees && ResearchCatalogue.TreeMult.Length == ResearchCatalogue.Trees && ResearchCatalogue.BranchMult.Length == (int)ResearchBranch.Count,
-            "research catalogue: every one of the fifteen channels is moved by some technology, and each table is as long as what it is a table of");
+            "research catalogue: every one of the twenty five channels is moved by some technology, and each table is as long as what it is a table of");
         var texts = LocaleFile("en");
         bool texted = true;
         foreach (ResearchNode n in nodes)
@@ -202,9 +204,9 @@ internal static partial class Program
         Check(texted, "research catalogue: every technology has its name and its sentence in en.json, every channel and every tree its plain name");
         Check(ResearchCatalogue.Researches((int)FirmKind.Software) && ResearchCatalogue.Researches((int)FirmKind.AiLab) && ResearchCatalogue.Researches((int)FirmKind.Consultancy)
               && ResearchCatalogue.Researches((int)FirmKind.Security) && ResearchCatalogue.Researches((int)FirmKind.WebAgency) && !ResearchCatalogue.Researches((int)FirmKind.Design)
-              && !ResearchCatalogue.Researches((int)FirmKind.Games) && !ResearchCatalogue.Researches(-1) && !ResearchCatalogue.Researches(99)
+              && ResearchCatalogue.Researches((int)FirmKind.Games) && !ResearchCatalogue.Researches(-1) && !ResearchCatalogue.Researches(99)
               && ResearchCatalogue.TreeOf(ProductKind.Saas) == 1 && ResearchCatalogue.TreeOf(ProductKind.Model) == 4 && ResearchCatalogue.TreeOf(ProductKind.Game) == 5 && ResearchCatalogue.TreeOf(ProductKind.Count) == 0,
-            "research catalogue: a software studio, an AI lab, a consultancy, a security firm and a web agency have a lab, a design studio and (until its tree comes) a game studio none, each kind of product its tree");
+            "research catalogue: a software studio, an AI lab, a consultancy, a security firm and a web agency have a lab, a game studio has one of its own and a design studio none, each kind of product its tree");
         Check(ResearchCatalogue.GenerationId(1) == 190 && ResearchCatalogue.IsGeneration(490) && !ResearchCatalogue.IsGeneration(401) && !ResearchCatalogue.IsGeneration(90) && !ResearchCatalogue.IsGeneration(690)
               && ResearchCatalogue.GenerationRp(1, 1) == 3000 && ResearchCatalogue.GenerationRp(1, 2) == 3900 && ResearchCatalogue.GenerationRp(4, 1) == 4500 && ResearchCatalogue.GenerationRp(1, 20) > 430000
               && ResearchCatalogue.GenerationRp(1, 20) < 450000 && ResearchCatalogue.GenerationRp(1, 100000) > 0 && ResearchCatalogue.GenerationRp(1, 100000) <= ResearchCatalogue.GenerationMost * 2,
@@ -447,8 +449,9 @@ internal static partial class Program
         ResearchRules.Finish(trunk, gp.Done, gdone);
         ResearchQuote g2 = ResearchRules.Quote(trunk, 190, 1, 0, 40, 1, long.MaxValue / 8, 1000);
         Check(g1.Ok && g1.From == 0 && g1.To == 1 && g1.Rp == 3000 && g1.Days == 30 && trunk.Gen[0] == 1 && g2.From == 1 && g2.To == 2 && g2.Rp == 3900 && early.Why == ResearchWhy.Locked && early.Need == 102
-              && gdone.Count == 1 && gdone[0].Id == 190 && ResearchRules.Quote(trunk, 590, 1, 0, 1, 1, 1, 1000).Why == ResearchWhy.Unknown,
-            "research project: a tree's generations begin when every technology of it is at its top, one at a time, each dearer, and the studio's tree has none yet");
+              && gdone.Count == 1 && gdone[0].Id == 190 && ResearchRules.Quote(trunk, 690, 1, 0, 1, 1, 1, 1000).Why == ResearchWhy.Unknown && ResearchRules.Quote(trunk, 590, 1, 0, 1, 1, long.MaxValue / 8, 1000).Why == ResearchWhy.Locked
+              && ResearchRules.Quote(ResearchTreeDone(5, 100000), 590, 1, 0, 1, 1, long.MaxValue / 8, 1000).Rp == 3900,
+            "research project: a tree's generations begin when every technology of it is at its top, one at a time, each dearer, the studio's tree's after its own twelve and a tree that is not there none");
     }
 
     // ---------------------------------------------------------------- 6. the appeal's curve

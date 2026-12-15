@@ -70,6 +70,7 @@ namespace RealLifeOverhaul.Tech
             {
                 box.Line(Words(v.Income[i]), Tone(v.Income[i].Tone));
             }
+            box.Line(Words(v.Work), Tone(v.Work.Tone));   // what the review decided to do with the lab's work
             ShareSelector(box, v, place);
             for (int i = 0; i < v.Running.Count; i++)
             {
@@ -90,7 +91,7 @@ namespace RealLifeOverhaul.Tech
 
             box.Section("reallife_research_card_rivals");
             List<ResearchRival> rivals = _director.ResearchRivalsFor(place, _studioWords);
-            LabRivalLines(box, rivals);
+            LabRivalLines(box, rivals, v.Studios);
             InfoBox.Button(box.ButtonRow(), InfoBox.Additional, "reallife_roles_button_back", () => Set(() => _picked = FirmRow + place));
             Meta.Guide.Point(box, LabGuide);
         }
@@ -190,7 +191,7 @@ namespace RealLifeOverhaul.Tech
         }
 
         // The rival labs of a firm's markets: one line a rival, then what the page is about.
-        private void LabRivalLines(InfoBox box, List<ResearchRival> rivals)
+        private void LabRivalLines(InfoBox box, List<ResearchRival> rivals, ViewLine studios = null)
         {
             const int most = 8;
             for (int i = 0; i < rivals.Count && i < most; i++)
@@ -202,9 +203,13 @@ namespace RealLifeOverhaul.Tech
             {
                 box.Line(TechText.Fill("reallife_research_rival_more", "count", (rivals.Count - most).ToString()));
             }
-            if (rivals.Count == 0)
+            if (rivals.Count == 0 && studios == null)
             {
                 box.Line(TechText.T("reallife_research_rival_none"));
+            }
+            if (studios != null)
+            {
+                box.Line(Words(studios));   // a game studio's rivals are the rival studios: what their labs add to their releases
             }
             box.Note(TechText.T("reallife_research_rival_about"));
         }

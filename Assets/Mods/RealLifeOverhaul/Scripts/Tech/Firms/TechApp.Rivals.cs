@@ -93,7 +93,7 @@ namespace RealLifeOverhaul.Tech
             if (_director.ResearchHas(firm))
             {
                 box.Section("reallife_research_card_rivals");
-                LabRivalLines(box, _director.ResearchRivalsFor(m.Place, _studioWords));   // what the rival companies' and startups' labs have learned
+                LabRivalLines(box, _director.ResearchRivalsFor(m.Place, _studioWords), _director.ResearchStudiosFor(m.Place));   // what the rival companies' and startups' labs have learned
             }
             InfoBox.Button(box.ButtonRow(), InfoBox.Additional, "reallife_roles_button_back", () => Set(() => _picked = FirmRow + m.Place));
             box.Note(TechText.T("reallife_tech_rivals_how"));

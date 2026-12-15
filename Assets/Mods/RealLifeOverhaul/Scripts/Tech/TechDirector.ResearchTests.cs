@@ -84,6 +84,7 @@ namespace RealLifeOverhaul.Tech
                 int ended = ResearchRules.Finish(lab, Save.Day, _researchDone);
                 ResearchTell(firm, _researchDone);
                 ResearchRefresh(firm.File.Place);
+                ChangedTech();
                 Logger?.Info("Tech check (research test): " + ended + " project(s) of " + firm.File.Name + " ended today: PASS");
                 Notifications.Show(NotificationType.Success, "reallife_research_test_finish_done", Data("firm", firm.File.Name, "count", ended.ToString(CultureInfo.InvariantCulture)), 10f);
             }
@@ -104,7 +105,7 @@ namespace RealLifeOverhaul.Tech
                     return;
                 }
                 string place = firm.File.Place;
-                var choices = new[] { ResearchPick(place, 0), ResearchPick(place, 1) };
+                var choices = new[] { ResearchPick(place, 0), ResearchPick(place, 1), ResearchPick(place, 2) };
                 bool done = ResearchReview(place, firm.File.Name, 1000, choices, out string key, out string[] pairs);
                 Notifications.Show(done ? NotificationType.Success : NotificationType.Warning, key, Data(pairs), 10f);
             }

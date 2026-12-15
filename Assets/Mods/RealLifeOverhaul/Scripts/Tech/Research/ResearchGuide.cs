@@ -4,7 +4,7 @@ using RealLifeOverhaul.Meta;
 namespace RealLifeOverhaul.Tech
 {
     /// <summary>
-    /// The tech firms' labs in the mod's feature list: their option, their Guide page and its figures (each {name} filled from the catalogue when the page opens), their four tests, their save
+    /// The tech firms' labs in the mod's feature list: their option, their Guide page and its figures (each {name} filled from the catalogue when the page opens), their five tests, their save
     /// line and what resetting them forgets. Called once when the feature list is built. COST: one registration at the start.
     /// </summary>
     public static class ResearchGuide
@@ -17,7 +17,7 @@ namespace RealLifeOverhaul.Tech
                 .About("reallife_guide_tech_research_about").Help("reallife_guide_tech_research")
                 .Owns(Settings.TechResearchId)
                 .Data(ResearchStore.Key)
-                .Test("reallife_research_test_points", "reallife_research_test_finish", "reallife_research_test_review", "reallife_research_test_rivals")
+                .Test("reallife_research_test_points", "reallife_research_test_finish", "reallife_research_test_review", "reallife_research_test_rivals", "reallife_research_test_year")
                 .ResetData(() => TechDirector.Instance?.ForgetResearch())
                 .Fact("research_pool_most", () => Mille(ResearchCatalogue.PoolMost))
                 .Fact("research_share_most", () => Mille(ResearchCatalogue.ShareMost * ResearchCatalogue.ShareStep))
@@ -50,7 +50,17 @@ namespace RealLifeOverhaul.Tech
                 .Fact("research_rival_days", () => Whole(ResearchCatalogue.RivalGraceDays))
                 .Fact("research_rival_steps", () => Whole(ResearchCatalogue.RivalPlanSteps))
                 .Fact("research_rival_stop", () => Whole(ResearchCatalogue.RivalStopTier))
-                .Fact("research_rival_level", () => Whole(ResearchCatalogue.RivalStopLevel));
+                .Fact("research_rival_level", () => Whole(ResearchCatalogue.RivalStopLevel))
+                .Fact("research_heritage_game", () => Whole(ResearchCatalogue.HeritageGame * ResearchCatalogue.HeritagePerFeature))
+                .Fact("research_publish_name", () => Mille(ResearchRules.PublishName))
+                .Fact("research_patent", () => Mille(ResearchRules.PatentRp))
+                .Fact("research_learn_keep", () => Mille(ResearchRules.LearnKeep))
+                .Fact("research_learn_publish", () => Mille(ResearchRules.LearnPublish))
+                .Fact("research_learn_patent", () => Mille(ResearchRules.LearnPatent))
+                .Fact("research_studio_indie", () => Whole(ResearchRules.StudioEdgeDays[0]))
+                .Fact("research_studio_mid", () => Whole(ResearchRules.StudioEdgeDays[1]))
+                .Fact("research_studio_big", () => Whole(ResearchRules.StudioEdgeDays[2]))
+                .Fact("research_studio_most", () => Whole(ResearchRules.StudioEdgeMost));
         }
 
         private static string Whole(int value) => value.ToString(Inv);

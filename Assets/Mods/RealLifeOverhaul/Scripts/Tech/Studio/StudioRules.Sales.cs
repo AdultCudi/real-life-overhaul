@@ -133,7 +133,7 @@ namespace RealLifeOverhaul.Tech
             }
             int score = ScoreNow(g), reach = ReachNow(g);
             int age = g.Launched >= 0 ? day - g.Launched : 0;
-            int mine = AppealOf(score, 0);
+            int mine = ResearchEffect.Scale(AppealOf(score, 0), g.Edge.SalesAppeal);   // what its studio's lab has learned of wishlists and demos
             long others = Math.Max(0L, genreAppeal - AppealOf(score, age));
             int fit = (int)((long)Fit(g.Genre, g.Setting) * Competition(mine, mine + others) / 1000);
             long units = 0;
@@ -151,6 +151,7 @@ namespace RealLifeOverhaul.Tech
                 units += u;
             }
             units = units * Math.Max(1000, g.Lift) / 1000;
+            units = ResearchEffect.Scale(units, g.Edge.Audience);   // localisation of the studio's lab: more copies over its life
             if (g.M == GameModel.FreeToPlay)
             {
                 units = units * StudioCatalogue.F2PPlayers / 1000;
@@ -174,6 +175,7 @@ namespace RealLifeOverhaul.Tech
                 share += StudioCatalogue.Piracy[p] * byPlatform[p] / audience;
             }
             share = share * (1000 + g.Hype / 2) / 1000;
+            share = ResearchEffect.Scale(share, g.Edge.Piracy);   // the anti-piracy of the studio's lab
             if (g.Drm && !g.DrmRemoved)
             {
                 int age = g.Launched >= 0 ? day - g.Launched : 0;
@@ -335,9 +337,15 @@ namespace RealLifeOverhaul.Tech
                 life = would * (1000 - pirate) / 1000;
                 halfLife = ScaleRules.HalfLife(score);
             }
-            long left = Math.Max(0L, life - g.Sold);
             int k = day - g.WindowStart;
-            long micro = g.WindowStart >= 0 && k >= 0 && k < StudioCatalogue.WindowDays && !g.Converted
+            bool windowOpen = g.WindowStart >= 0 && k >= 0 && k < StudioCatalogue.WindowDays && !g.Converted;
+            if (!windowOpen && !g.Converted)
+            {
+                // live operations of the studio's lab: more copies still come once the launch window is over (a longer half-life alone would only sell the same ones later)
+                life = ResearchEffect.Scale(life, g.Edge.Tail);
+            }
+            long left = Math.Max(0L, life - g.Sold);
+            long micro = windowOpen
                 ? g.WindowUnits * (StudioCatalogue.WindowDays - k) * 1000000L / StudioCatalogue.WindowWeights
                 : left * 693000L / Math.Max(1, halfLife);
             bool sale = day < g.SaleUntil;
@@ -413,7 +421,7 @@ namespace RealLifeOverhaul.Tech
             g.Active = Math.Max(0L, g.Active + units - g.Active / Math.Max(1, halfLife));
             if (StudioCatalogue.Online[Clamp(g.Genre, 0, (int)Genre.Count - 1)] || g.M == GameModel.FreeToPlay || g.M == GameModel.Subscription)
             {
-                r.Servers = ScaleRules.Servers(g.Active) / 30;
+                r.Servers = ResearchEffect.Scale(ScaleRules.Servers(g.Active) / 30, g.Edge.Servers);   // netcode of the studio's lab
             }
             g.Gross += r.Gross;
             g.Net += r.Payout;

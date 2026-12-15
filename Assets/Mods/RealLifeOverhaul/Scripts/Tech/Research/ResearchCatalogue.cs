@@ -18,7 +18,10 @@ namespace RealLifeOverhaul.Tech
     public enum ResearchChannel
     {
         Pace = 0, Faults = 1, Appeal = 2, Churn = 3, Hosting = 4, Outage = 5, Breach = 6, Tickets = 7, Reach = 8, Revenue = 9, Ads = 10, CustPace = 11, Deals = 12,
-        Compute = 13, Inference = 14, Count = 15
+        Compute = 13, Inference = 14,
+        // the game studio's figures (the Game tree): craft is in points of craft, not thousandths; each is read by the studio's rules (ResearchRules.Games)
+        CraftEng = 15, CraftDesign = 16, CraftProduct = 17, WorkCut = 18, Servers = 19, Piracy = 20, Tail = 21, Hype = 22, SalesAppeal = 23, Audience = 24,
+        Count = 25
     }
 
     /// <summary>What a node does to one figure at each of its levels: the change in thousandths at the level (not the step from the level before).</summary>
@@ -48,6 +51,7 @@ namespace RealLifeOverhaul.Tech
         public readonly int[] Needs;                  // prerequisites: a node, then the level it must be at, twice at most
         public readonly NodeEffect[] Effects;
         public int Index;                             // its place in ResearchCatalogue.Nodes
+        public bool NeedsEngine;                      // it also needs the studio's own engine built (the engine's upgrade, 504)
 
         public ResearchNode(int id, int tree, int branch, int tier, string nameKey, string whatKey, int[] needs, NodeEffect[] effects)
         {
@@ -76,13 +80,14 @@ namespace RealLifeOverhaul.Tech
     {
         // ---------------------------------------------------------------- the trees
 
-        public const int Trees = 5;                   // trees in the tables (the studio's Game tree is the fifth; its nodes come with the studio's part)
+        public const int Trees = 5;                   // trees in the tables (the studio's Game tree is the fifth)
+        public const int ProductChannels = 15;        // the channels of the four trees of products (the first fifteen); the Game tree's ten follow them
         public const int TreeNodes = 12;              // nodes in a tree: three branches of a root, two second nodes and a third that needs two
         public const int NodesMost = 60;              // nodes a firm can own: five trees of twelve
-        public const int FirmsMost = 32;              // firms the part keeps a lab for: as many as the firms' record reads back
-        public const int Stored = 2500;               // records the save reads back: 32 firms of a lab, sixty nodes and four projects, with room
+        public const int FirmsMost = 512;             // firms the part keeps a lab for: the firms' own most once the product limit is gone
+        public const int GensMost = 100;              // generations a tree reaches at the most: a generation's price stops growing near the eighty-fifth, so a saved figure past this is a damaged line
 
-        /// <summary>Every node of the four trees, in tree order, twelve a tree (the fifth tree's follow them).</summary>
+        /// <summary>Every node of the five trees, in tree order, twelve a tree.</summary>
         public static readonly ResearchNode[] Nodes = Index(ResearchTable.All());
 
         private static readonly int[] IndexById = IndexOf(Nodes);
@@ -191,10 +196,12 @@ namespace RealLifeOverhaul.Tech
         public const int ToldAfford = 1;              // the notice that the bank can pay for a first technology has been told (a bit of LabFirm.Told)
         public const int DebtCareful = 400;           // thousandths of technical debt over which a manager's review is careful, never a crash
         public const int BenchPeople = 15;            // professionals at a firm for each bench beyond the first
+        public const int Stored = FirmsMost * (NodesMost + BenchesMost + 1);   // records the save reads back: a lab, its sixty nodes and its projects for every firm
         public const int BenchesMost = 4;             // projects a lab runs at once, at the most
         public const int PoolMost = 500;              // thousandths of a firm's own points that labs pooled by a holding may add at the most
         public const int HeritagePerFeature = 20;     // research points a firm's first lab is given for each feature of its products: the work they took counts as learning
         public const int HeritageMost = 1500;         // research points: the most that is given, once
+        public const int HeritageGame = 25;           // features a studio's game on sale or being built counts as for the heritage: about that much learning went into it
 
         // ---------------------------------------------------------------- the rivals' labs
 
@@ -208,7 +215,7 @@ namespace RealLifeOverhaul.Tech
         /// How much of a step's change a rival's research gives its product, a channel at a time, thousandths: a rival has no desk to put its money where it matters, so its technologies work at a
         /// part of what a player's do. Set by the balance check (a firm that does not research loses at most 8 per cent of its ten-year profit to the rivals' labs).
         /// </summary>
-        public static readonly int[] RivalMille = { 626, 626, 390, 626, 626, 626, 626, 626, 626, 626, 626, 626, 626, 626, 626 };
+        public static readonly int[] RivalMille = { 626, 626, 390, 626, 626, 626, 626, 626, 626, 626, 626, 626, 626, 626, 626, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000, 1000 };
 
         /// <summary>The figures a rival has (one bit a channel): the rest, its money, are not modelled, so those channels are the player's alone.</summary>
         public const int RivalChannels = (1 << (int)ResearchChannel.Pace) | (1 << (int)ResearchChannel.Faults) | (1 << (int)ResearchChannel.Appeal) | (1 << (int)ResearchChannel.Churn)
@@ -233,7 +240,7 @@ namespace RealLifeOverhaul.Tech
         /// awareness 2.6, revenue 1.0, build pace 0.22, and so on); a minus is a figure that is better lower. It orders what a rival's plan and the checks' player buy first. The balance
         /// itself is measured with EconomyCheck's sims (--research print), never read from this table.
         /// </summary>
-        public static readonly int[] ChannelValue = { 220, -40, 900, -70, -25, -6, -7, -60, 2600, 1000, 150, 50, 600, 150, -40 };
+        public static readonly int[] ChannelValue = { 220, -40, 900, -70, -25, -6, -7, -60, 2600, 1000, 150, 50, 600, 150, -40, 900, 900, 900, -900, -25, -200, 700, 400, 900, 1000 };
 
         // ---------------------------------------------------------------- the texts of the channels (the plain name of the figure a technology moves)
 
@@ -243,7 +250,10 @@ namespace RealLifeOverhaul.Tech
             "reallife_research_channel_pace", "reallife_research_channel_faults", "reallife_research_channel_appeal", "reallife_research_channel_churn",
             "reallife_research_channel_hosting", "reallife_research_channel_outage", "reallife_research_channel_breach", "reallife_research_channel_tickets",
             "reallife_research_channel_reach", "reallife_research_channel_revenue", "reallife_research_channel_ads", "reallife_research_channel_custpace",
-            "reallife_research_channel_deals", "reallife_research_channel_compute", "reallife_research_channel_inference"
+            "reallife_research_channel_deals", "reallife_research_channel_compute", "reallife_research_channel_inference",
+            "reallife_research_channel_craft_eng", "reallife_research_channel_craft_design", "reallife_research_channel_craft_product", "reallife_research_channel_workcut",
+            "reallife_research_channel_servers", "reallife_research_channel_piracy", "reallife_research_channel_tail", "reallife_research_channel_hype",
+            "reallife_research_channel_salesappeal", "reallife_research_channel_audience"
         };
 
         /// <summary>The key of each tree's name in en.json, by tree less one.</summary>
@@ -293,6 +303,23 @@ namespace RealLifeOverhaul.Tech
             for (int k = 0; k < (int)ProductKind.Count; k++)
             {
                 if ((FirmsCatalogue.MakesProducts[firmKind] & (1 << k)) != 0 && Stands(TreeOf((ProductKind)k)))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>True when a kind of firm makes a product of a tree's kind: only then can its lab research that tree (a software studio has no Game tree, a studio none of the others).</summary>
+        public static bool MakesTree(int firmKind, int tree)
+        {
+            if (firmKind < 0 || firmKind >= FirmsCatalogue.MakesProducts.Length)
+            {
+                return false;
+            }
+            for (int k = 0; k < (int)ProductKind.Count; k++)
+            {
+                if ((FirmsCatalogue.MakesProducts[firmKind] & (1 << k)) != 0 && TreeOf((ProductKind)k) == tree && tree != (int)ResearchTree.None)
                 {
                     return true;
                 }

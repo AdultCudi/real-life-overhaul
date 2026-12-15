@@ -42,6 +42,9 @@ namespace RealLifeOverhaul.Tech
         public int Hard, HardUntil;           // how hard the review pushed (ResearchCatalogue.HardSteady..) and the day that ends
         public int Told;                      // notices of the lab told once, one bit each (ResearchCatalogue.ToldAfford)
         public int DueTold, DriftTold;        // the day of the review each reminder was told for: the review that is due, and the drift that followed it, are each told once
+        public int Publish;                   // what the review decided to do with the work (ResearchRules.KeepInHouse, Publish or Patent): how fast the rivals learn from it
+        public long LastRp;                   // the research points of the last project begun: what a patent is charged on
+        public int Fresh;                     // projects finished since the lab last published or patented (publishing gives the firm's name something only for new work)
         public readonly long[] Spent = new long[ResearchCatalogue.Trees];   // research points spent on each tree, by tree less one
         public readonly int[] Gen = new int[ResearchCatalogue.Trees];       // generations done in each tree
         public readonly List<OwnedNode> Nodes = new List<OwnedNode>(8);
@@ -134,6 +137,7 @@ namespace RealLifeOverhaul.Tech
     {
         public int LastDay;                   // the last game day the part ran; 0 never
         public bool Started;                  // the rivals' labs have been set back by their grace
+        public int FirstDay;                  // the day the labs first ran on this save: the rival studios' research counts from it (ResearchRules.StudioEdge)
         public readonly List<LabFirm> Labs = new List<LabFirm>(8);
 
         /// <summary>The lab of the firm at a place, or null.</summary>

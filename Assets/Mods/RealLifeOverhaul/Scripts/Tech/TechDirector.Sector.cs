@@ -155,6 +155,10 @@ namespace RealLifeOverhaul.Tech
             {
                 SectorRules.Settle(_sector, fromRival);
                 SectorRules.RivalDay(_sector, day, _rivalNotes);
+                if (_researchOn)
+                {
+                    ResearchLearn(day);   // the rivals behind the player's labs close part of the gap every thirtieth day
+                }
                 RivalNews();
                 SharedCity.Changed(SectorShare.Part);
             }

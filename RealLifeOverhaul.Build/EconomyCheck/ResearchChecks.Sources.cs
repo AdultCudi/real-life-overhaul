@@ -55,6 +55,14 @@ internal static partial class Program
         Check(moved == 1 && lab.Since == 40 && lab.Reviewed == 70 && lab.Until == 84 && lab.SteerUntil == 84 && lab.HardUntil == 0 && project.Start == 120 && project.Done == 160
               && ResearchRules.Shift(file, 0) == 0 && ResearchRules.Shift(file, -4) == 0 && ResearchRules.Shift(null, 5) == 0 && project.Done == 160,
             "research off: the days the part stood still move every project's end and every review's day on by as many, and a day never set stays unset");
+        // a review told as due is not told again when the part stood still: the day it was told for moves with the review
+        var toldLab = new LabFirm { Place = "t", Since = 10, Share = 1, Told = ResearchCatalogue.ToldAfford };
+        int firstNote = ResearchRules.Remind(toldLab, 24, 150, true);
+        var toldFile = new ResearchFile { LastDay = 24 };
+        toldFile.Labs.Add(toldLab);
+        ResearchRules.Shift(toldFile, 40);
+        Check(firstNote == ResearchRules.NoteDue && toldLab.DueTold == 50 && ResearchRules.Remind(toldLab, 64, 150, true) == ResearchRules.NoteNone,
+            "research off: a review told as due is told once, and not again for the same review after the part stood still (" + toldLab.DueTold + ")");
         // the director's way: read as text
         string director = ResearchSrc(@"Tech\TechDirector.Research.cs"), main = ResearchSrc(@"Tech\TechDirector.cs"), sector = ResearchSrc(@"Tech\TechDirector.Sector.cs"), firms = ResearchSrc(@"Tech\TechDirector.Firms.cs");
         string stop = MemberText(director, "private void StopResearch(bool keep)"), forget = MemberText(director, "public void ForgetResearch()"), edge = MemberText(director, "private ResearchEffect ResearchEdgeOf(Product p)");
@@ -73,8 +81,8 @@ internal static partial class Program
     {
         string folder = System.IO.Path.Combine(ResearchScriptsFolder(), "Tech", "Research");
         string[] files = Directory.Exists(folder) ? Directory.GetFiles(folder, "*.cs") : new string[0];
-        string all = ResearchSrc(@"Tech\TechDirector.Research.cs");
-        bool noFrame = !Regex.IsMatch(all, @"\b(Update|LateUpdate|FixedUpdate|StartCoroutine|InvokeRepeating)\b"), costs = true, noPartner = !all.Contains("Partner");
+        string all = ResearchSrc(@"Tech\TechDirector.Research.cs"), gamesPart = ResearchSrc(@"Tech\TechDirector.ResearchGames.cs");
+        bool noFrame = !Regex.IsMatch(all + gamesPart, @"\b(Update|LateUpdate|FixedUpdate|StartCoroutine|InvokeRepeating)\b"), costs = true, noPartner = !all.Contains("Partner");
         foreach (string file in files)
         {
             string text = File.ReadAllText(file);
@@ -83,7 +91,7 @@ internal static partial class Program
             costs &= System.IO.Path.GetFileNameWithoutExtension(file).Contains(".") || text.Contains("COST:");
             noPartner &= !text.Contains("Partner");
         }
-        Check(files.Length >= 11 && noFrame && costs && noPartner,
+        Check(files.Length >= 12 && noFrame && costs && noPartner,
             "research sources: nothing of the part runs in a frame (no Update, coroutine or component), every class says what it costs, and no partner's points are read by the lab (" + files.Length + " files)");
         Check(ResearchSrc(@"Tech\TechDirector.Research.cs").Contains("using (HotSpots.Time(HotDayResearch))") == false && ResearchSrc(@"Tech\TechDirector.Firms.cs").Contains("using (HotSpots.Time(HotDayResearch))")
               && ResearchSrc(@"Tech\TechDirector.Research.cs").Contains("HotSpots.Slot(\"Tech: day, research\")"), "research sources: the lab's day is timed in the firms' day under a name of its own");
@@ -113,7 +121,7 @@ internal static partial class Program
         {
             missing += reader.Value ? string.Empty : reader.Key + " ";
         }
-        Check(readers.Count == (int)ResearchChannel.Count && missing.Length == 0, "research sources: every channel is read by the rule the design names, in the file that works the figure" + (missing.Length > 0 ? " (not read: " + missing + ")" : string.Empty));
+        Check(readers.Count == ResearchCatalogue.ProductChannels && missing.Length == 0, "research sources: every channel of the products is read by the rule the design names, in the file that works the figure" + (missing.Length > 0 ? " (not read: " + missing + ")" : string.Empty));
         // no rule changed its signature: the lines of the listed rules carry only the new factor
         Check(rules.Contains("public static ProductDay SellDay(FirmsFile f, Firm firm, Product p, in Crew c, int support, int day, SectorMarketDay m, int appeal, int awareness, int hostingRate, long former = 0)")
               && rules.Contains("public static int Appeal(Product p, Firm firm, in Crew c, SectorMarketDay m)") && rules.Contains("public static int Awareness(long marketingDay, long buyers, long customers, int who, int boost)")
@@ -128,7 +136,7 @@ internal static partial class Program
         foreach (string file in Directory.GetFiles(System.IO.Path.Combine(ResearchScriptsFolder(), "Tech"), "*.cs", SearchOption.AllDirectories))
         {
             string name = System.IO.Path.GetFileName(file);
-            if (name == "TechDirector.Research.cs" || name == "TechDirector.Sector.cs" || name == "SectorRules.cs")
+            if (name == "TechDirector.Research.cs" || name == "TechDirector.Sector.cs" || name == "SectorRules.cs" || name == "TechDirector.ResearchGames.cs" || name == "TechDirector.Studio.cs")
             {
                 continue;
             }
@@ -147,7 +155,7 @@ internal static partial class Program
         Check(booked, "research sources: a lab's money is booked under a key that BizLines lists as a running cost, with its text and its label");
         bool known = true, short240 = true, plain = true;
         string unknown = string.Empty;
-        foreach (Match m in Regex.Matches(all, "\"(reallife_[a-z0-9_]+)\""))
+        foreach (Match m in Regex.Matches(all + gamesPart, "\"(reallife_[a-z0-9_]+)\""))
         {
             string key = m.Groups[1].Value;
             bool there = texts.TryGetValue(key, out string said);
@@ -167,7 +175,7 @@ internal static partial class Program
         // the store, the file and the rules are compiled into this checker, as the standard asks
         string project = File.ReadAllText(System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, @"..\..\..\EconomyCheck.csproj")));
         bool compiled = true;
-        foreach (string name in new[] { "ResearchRules.cs", "ResearchRules.Points.cs", "ResearchRules.Quote.cs", "ResearchRules.Day.cs", "ResearchRules.Rivals.cs", "ResearchStore.cs", "ResearchFile.cs", "ResearchCatalogue.cs", "ResearchViews.cs", "ResearchViews.Lab.cs", "ResearchRules.Desk.cs" })
+        foreach (string name in new[] { "ResearchRules.cs", "ResearchRules.Points.cs", "ResearchRules.Quote.cs", "ResearchRules.Day.cs", "ResearchRules.Rivals.cs", "ResearchRules.Games.cs", "ResearchRules.Year.cs", "ResearchStore.cs", "ResearchFile.cs", "ResearchCatalogue.cs", "ResearchViews.cs", "ResearchViews.Lab.cs", "ResearchRules.Desk.cs" })
         {
             compiled &= project.Contains("Tech\\Research\\" + name);
         }
@@ -200,6 +208,17 @@ internal static partial class Program
         string director = ResearchSrc(@"Tech\TechDirector.Research.cs");
         Check(director.Contains("if (lab == null && Save != null && _research.Labs.Count < ResearchCatalogue.FirmsMost)\n            {\n                lab = ResearchRules.NewLab(place, Save.Day, ResearchFeatures(place));"),
             "research exploits: a lab is made only where there is none, so its heritage is made once");
+        // a day of many labs: a project that ends syncs only its own firm's games and the apps are written once after the firms, never a walk over every product for every firm
+        string refresh = MemberText(director, "private void ResearchRefresh(string place)"), startAll = MemberText(director, "private void StartResearch()");
+        Check(refresh.Contains("SyncGameEdges(place);") && !refresh.Contains("ChangedTech()") && refresh.Contains("_researchWrite = true;")
+              && ResearchSrc(@"Tech\TechDirector.Firms.cs").Contains("if (_researchWrite)\n            {\n                _researchWrite = false;\n                ChangedTech();")
+              && ResearchSrc(@"Tech\TechDirector.ResearchGames.cs").Contains("(place == null || p.Place == place) ? _studio.GameOf(p.Id)"),
+            "research exploits: a project that ends at one firm syncs the games of that firm only, and the apps are written once after the firms' day");
+        Check(startAll.Contains("_researchToldDay = _researchAffordDay = _researchNagDay = -1;")
+              && ResearchSrc(@"Tech\TechDirector.ResearchPage.cs").Contains("_researchAffordDay != day, _researchNagDay != day);")
+              && ResearchSrc(@"Tech\TechDirector.ResearchPage.cs").Contains("&& !(firm.File.K == FirmKind.Games && !StudioRuns(firm.File.K));")
+              && ResearchSrc(@"Tech\TechDirector.ResearchGames.cs").Contains("\"reallife_research_patented_free\""),
+            "research exploits: a second save starts with no day told, a game studio with the studio part off has no lab page on either interface, and a patent that cost nothing says so");
         // a bulk is cheaper by a price, never a loop: three levels at once cost 90 per cent of three singles, and the top is the top
         LabFirm a = ResearchLab(100000, 101, 1);
         long singles = 0;

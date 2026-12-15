@@ -251,7 +251,7 @@ internal static partial class Program
     {
         string studio = PartnerSource(@"Tech\TechDirector.Studio.cs");
         int day = studio.IndexOf("private void StudioFirm(", StringComparison.Ordinal);
-        int crew = studio.IndexOf("StudioCrew crew = CrewFor(hands, g.Genre, firm.Crew, engineCut);", day, StringComparison.Ordinal);
+        int crew = studio.IndexOf("StudioCrew crew = CrewFor(hands, g.Genre, firm.Crew, engineCut, g.Edge);", day, StringComparison.Ordinal);
         int own = studio.IndexOf("StudioCrew studioCrew = crew;", crew, StringComparison.Ordinal);
         int join = studio.IndexOf("crew = PartnerCrew(p, g, crew, points, share, day, out partnerPoints);", own, StringComparison.Ordinal);
         int build = studio.IndexOf("built = StudioRules.Build(g, crew, share, day, pace);", join, StringComparison.Ordinal);

@@ -7,7 +7,7 @@ namespace RealLifeOverhaul.Tech
     /// whose <see cref="Product.Edge"/> is the default is run to the digit as it was without research). A product of the player's has one set each morning from its firm's
     /// lab (<see cref="ResearchRules.EffectOf"/>), a rival's from its lab number (<see cref="ResearchRules.RivalEdge"/>); the rules read it where they work the figure, so
     /// no rule asks for more than it did and every page, valuation and neighbouring feature sees the same figure. A minus on a cost is a gain (hosting -40 is a hosting
-    /// bill 4.0 per cent smaller). Never saved. Game-free. COST: a struct of fifteen numbers copied once a product a day.
+    /// bill 4.0 per cent smaller). Never saved. Game-free. COST: a struct of twenty five numbers copied once a product a day.
     /// </summary>
     public struct ResearchEffect
     {
@@ -26,10 +26,23 @@ namespace RealLifeOverhaul.Tech
         public int Deals;        // a licence's deals a day
         public int Compute;      // the training compute credited for each unit trained
         public int Inference;    // the compute an AI model's customers use
+        // a game studio's games (the Game tree; read by StudioRules): the three craft figures are thousandths of a point of craft added to what the people bring,
+        // the rest are thousandths of their figure
+        public int CraftEng;     // thousandths of a point of engineering craft
+        public int CraftDesign;  // ...of design craft
+        public int CraftProduct; // ...of product craft
+        public int WorkCut;      // the work a new game takes, at its greenlight (a minus is less)
+        public int Servers;      // what an online game's servers cost
+        public int Piracy;       // the share of would-be buyers who pirate
+        public int Tail;         // how long a game's sales last: its half-life
+        public int Hype;         // the hype a game's news and campaign gain
+        public int SalesAppeal;  // a game's appeal against the genre's other games, after the curve
+        public int Audience;     // the copies a game sells over its life
 
         /// <summary>True when any figure is changed.</summary>
         public bool Any =>
-            (Pace | Faults | Appeal | Churn | Hosting | Outage | Breach | Tickets | Reach | Revenue | Ads | CustPace | Deals | Compute | Inference) != 0;
+            (Pace | Faults | Appeal | Churn | Hosting | Outage | Breach | Tickets | Reach | Revenue | Ads | CustPace | Deals | Compute | Inference
+             | CraftEng | CraftDesign | CraftProduct | WorkCut | Servers | Piracy | Tail | Hype | SalesAppeal | Audience) != 0;
 
         /// <summary>A figure scaled by a change in thousandths: the figure itself, to the digit, when the change is none (so a product with no research is run as it was).</summary>
         public static long Scale(long value, int mille) => mille == 0 ? value : value * Math.Max(0, 1000 + mille) / 1000;
@@ -57,6 +70,16 @@ namespace RealLifeOverhaul.Tech
                 case ResearchChannel.Deals: return Deals;
                 case ResearchChannel.Compute: return Compute;
                 case ResearchChannel.Inference: return Inference;
+                case ResearchChannel.CraftEng: return CraftEng;
+                case ResearchChannel.CraftDesign: return CraftDesign;
+                case ResearchChannel.CraftProduct: return CraftProduct;
+                case ResearchChannel.WorkCut: return WorkCut;
+                case ResearchChannel.Servers: return Servers;
+                case ResearchChannel.Piracy: return Piracy;
+                case ResearchChannel.Tail: return Tail;
+                case ResearchChannel.Hype: return Hype;
+                case ResearchChannel.SalesAppeal: return SalesAppeal;
+                case ResearchChannel.Audience: return Audience;
                 default: return 0;
             }
         }
@@ -81,6 +104,16 @@ namespace RealLifeOverhaul.Tech
                 case ResearchChannel.Deals: Deals += mille; break;
                 case ResearchChannel.Compute: Compute += mille; break;
                 case ResearchChannel.Inference: Inference += mille; break;
+                case ResearchChannel.CraftEng: CraftEng += mille; break;
+                case ResearchChannel.CraftDesign: CraftDesign += mille; break;
+                case ResearchChannel.CraftProduct: CraftProduct += mille; break;
+                case ResearchChannel.WorkCut: WorkCut += mille; break;
+                case ResearchChannel.Servers: Servers += mille; break;
+                case ResearchChannel.Piracy: Piracy += mille; break;
+                case ResearchChannel.Tail: Tail += mille; break;
+                case ResearchChannel.Hype: Hype += mille; break;
+                case ResearchChannel.SalesAppeal: SalesAppeal += mille; break;
+                case ResearchChannel.Audience: Audience += mille; break;
             }
         }
 
@@ -91,7 +124,10 @@ namespace RealLifeOverhaul.Tech
             {
                 Pace = Pace - before.Pace, Faults = Faults - before.Faults, Appeal = Appeal - before.Appeal, Churn = Churn - before.Churn, Hosting = Hosting - before.Hosting,
                 Outage = Outage - before.Outage, Breach = Breach - before.Breach, Tickets = Tickets - before.Tickets, Reach = Reach - before.Reach, Revenue = Revenue - before.Revenue,
-                Ads = Ads - before.Ads, CustPace = CustPace - before.CustPace, Deals = Deals - before.Deals, Compute = Compute - before.Compute, Inference = Inference - before.Inference
+                Ads = Ads - before.Ads, CustPace = CustPace - before.CustPace, Deals = Deals - before.Deals, Compute = Compute - before.Compute, Inference = Inference - before.Inference,
+                CraftEng = CraftEng - before.CraftEng, CraftDesign = CraftDesign - before.CraftDesign, CraftProduct = CraftProduct - before.CraftProduct, WorkCut = WorkCut - before.WorkCut,
+                Servers = Servers - before.Servers, Piracy = Piracy - before.Piracy, Tail = Tail - before.Tail, Hype = Hype - before.Hype, SalesAppeal = SalesAppeal - before.SalesAppeal,
+                Audience = Audience - before.Audience
             };
         }
     }

@@ -82,6 +82,7 @@ namespace RealLifeOverhaul.Tech
         public long OutsourcedPaid;           // cents at the start's prices paid to vendors so far
         public bool Converted;                // a game of an older save: it sells on from where it stood, not from the audience
         public long Left;                     // a converted game's copies still to come
+        public ResearchEffect Edge;           // what its studio's lab has learned for games (ResearchRules.EffectOf), set each morning by the director; not saved, none with research off
         // after launch
         public int Reported;                  // bugs players have reported and no patch has fixed
         public int Asks;                      // bits: the fan requests open (FanAsk)
@@ -153,6 +154,7 @@ namespace RealLifeOverhaul.Tech
     public sealed class StudioFile
     {
         public int Seed, FirstDay, LastDay = -1;
+        public int EdgeFrom = -1;             // the day the labs began, from which the rival studios' research counts in their releases (ResearchRules.StudioEdge); -1 with research off; not saved
         public bool Converted;                // the older save's games have been taken into this model
         public int NextRival = 1;
         public int TrendGenre = -1, TrendUntil;   // the genre a hit made hot, and until when

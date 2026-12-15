@@ -1,7 +1,7 @@
 namespace RealLifeOverhaul.Tech
 {
     /// <summary>
-    /// The technologies of the labs, written out one row each: the four trees a tech firm makes products of (Service, App, Licence and Model),
+    /// The technologies of the labs, written out one row each: the five trees a tech firm makes products of (Service, App, Licence and Model, and the game studio's Game tree),
     /// twelve nodes a tree, three branches of four. A node is its number (the tree times a hundred and its place), its branch and tier, the node
     /// and level each prerequisite is, and what each of its levels does to which figure, in thousandths (<see cref="ResearchEffect"/>). The
     /// numbers are the design's tables as the balance checks measured them (see <see cref="ResearchCatalogue"/>). A node's name and its one sentence are texts of
@@ -9,15 +9,18 @@ namespace RealLifeOverhaul.Tech
     /// </summary>
     internal static class ResearchTable
     {
-        private const int Svc = (int)ResearchTree.Service, App = (int)ResearchTree.App, Lic = (int)ResearchTree.Licence, Mod = (int)ResearchTree.Model;
+        private const int Svc = (int)ResearchTree.Service, App = (int)ResearchTree.App, Lic = (int)ResearchTree.Licence, Mod = (int)ResearchTree.Model, Gam = (int)ResearchTree.Game;
         private const int Bld = (int)ResearchBranch.Build, Run = (int)ResearchBranch.Run, Gro = (int)ResearchBranch.Grow;
         private const int Pace = (int)ResearchChannel.Pace, Faults = (int)ResearchChannel.Faults, Appeal = (int)ResearchChannel.Appeal;
         private const int Churn = (int)ResearchChannel.Churn, Hosting = (int)ResearchChannel.Hosting, Outage = (int)ResearchChannel.Outage;
         private const int Breach = (int)ResearchChannel.Breach, Tickets = (int)ResearchChannel.Tickets, Reach = (int)ResearchChannel.Reach;
         private const int Revenue = (int)ResearchChannel.Revenue, Ads = (int)ResearchChannel.Ads, CustPace = (int)ResearchChannel.CustPace;
         private const int Deals = (int)ResearchChannel.Deals, Compute = (int)ResearchChannel.Compute, Inference = (int)ResearchChannel.Inference;
+        private const int CraftEng = (int)ResearchChannel.CraftEng, CraftDesign = (int)ResearchChannel.CraftDesign, CraftProduct = (int)ResearchChannel.CraftProduct;
+        private const int WorkCut = (int)ResearchChannel.WorkCut, Servers = (int)ResearchChannel.Servers, Piracy = (int)ResearchChannel.Piracy, Tail = (int)ResearchChannel.Tail;
+        private const int Hype = (int)ResearchChannel.Hype, SalesAppeal = (int)ResearchChannel.SalesAppeal, Audience = (int)ResearchChannel.Audience;
 
-        /// <summary>Every node of the four trees, in tree order.</summary>
+        /// <summary>Every node of the five trees, in tree order.</summary>
         internal static ResearchNode[] All()
         {
             return new[]
@@ -122,6 +125,31 @@ namespace RealLifeOverhaul.Tech
                     E(Revenue, 13, 26, 39), E(Inference, 30, 60, 90)),
                 N(412, Mod, Gro, 3, "reallife_research_node_412", "reallife_research_what_412", Needs(410, 2),
                     E(Reach, 9, 18), E(CustPace, 109, 219)),
+                // Tree 5, Game: a game studio's games, read by the studio's rules (the craft figures are thousandths of a point of craft, the rest thousandths of their figure)
+                N(501, Gam, Bld, 1, "reallife_research_node_501", "reallife_research_what_501",
+                    E(CraftEng, 200, 300, 500)),
+                N(502, Gam, Bld, 2, "reallife_research_node_502", "reallife_research_what_502", Needs(501, 1),
+                    E(CraftDesign, 200, 300, 500)),
+                N(503, Gam, Bld, 2, "reallife_research_node_503", "reallife_research_what_503", Needs(501, 1),
+                    E(CraftProduct, 200, 300, 500)),
+                Engine(N(504, Gam, Bld, 3, "reallife_research_node_504", "reallife_research_what_504", Needs(501, 2, 502, 1),
+                    E(CraftEng, 200, 300), E(WorkCut, -20, -35))),
+                N(505, Gam, Run, 1, "reallife_research_node_505", "reallife_research_what_505",
+                    E(Faults, -30, -50, -70)),
+                N(506, Gam, Run, 2, "reallife_research_node_506", "reallife_research_what_506", Needs(505, 1),
+                    E(Servers, -100, -175, -250)),
+                N(507, Gam, Run, 2, "reallife_research_node_507", "reallife_research_what_507", Needs(505, 1),
+                    E(Piracy, -35, -65, -90)),
+                N(508, Gam, Run, 3, "reallife_research_node_508", "reallife_research_what_508", Needs(506, 1, 507, 1),
+                    E(Tail, 10, 20)),
+                N(509, Gam, Gro, 1, "reallife_research_node_509", "reallife_research_what_509",
+                    E(Hype, 50, 100, 150)),
+                N(510, Gam, Gro, 2, "reallife_research_node_510", "reallife_research_what_510", Needs(509, 1),
+                    E(SalesAppeal, 10, 20, 30)),
+                N(511, Gam, Gro, 2, "reallife_research_node_511", "reallife_research_what_511", Needs(509, 1),
+                    E(Audience, 10, 15, 20)),
+                N(512, Gam, Gro, 3, "reallife_research_node_512", "reallife_research_what_512", Needs(510, 2, 511, 1),
+                    E(Tail, 10, 20), E(SalesAppeal, 5, 10)),
             };
         }
 
@@ -137,6 +165,13 @@ namespace RealLifeOverhaul.Tech
         }
 
         private static readonly int[] NoNeeds = new int[0];
+
+        // A node that also needs the studio's own engine built (the upgrade of it).
+        private static ResearchNode Engine(ResearchNode node)
+        {
+            node.NeedsEngine = true;
+            return node;
+        }
 
         // One prerequisite, or two: the node, then the level it must be at.
         private static int[] Needs(int node, int level) => new[] { node, level };
