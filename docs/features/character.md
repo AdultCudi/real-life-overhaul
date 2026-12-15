@@ -65,7 +65,7 @@ The first of each kind in a session is always written, with Developer diagnostic
 
 ### The measuring test
 
-Options, Test tools, with 'Show test tools' on: **Measure what detailed people cost here (about 20 seconds)**. Close the menu and stand still beside one of them. It shows everybody in the simple and in the detailed model in turn, seven windows of two seconds, reads the engine's own frame timing, and says in a notice and in the log what each person adds to a frame. PASS is up to 0.2 ms of the main thread and 0.5 ms of the graphics card a person; NOT SHOWN where the pairs disagree by more than the difference, NOT JUDGED where the engine gives no time. Run it alone: the graphics' own measuring test changes the picture meanwhile.
+Options, Test tools, with 'Show test tools' on: **Measure what detailed people cost here (about 20 seconds)**. Close the menu and stand still beside one of them. It shows everybody in the simple and in the detailed model in turn, seven windows of two seconds, reads the engine's own frame timing, and says in a notice and in the log what each person adds to a frame. PASS is up to 0.2 ms of the main thread and 0.5 ms of the graphics card a person; NOT SHOWN where a figure is over that by less than the pairs disagree, and the notice then asks for another run instead of giving figures; NOT JUDGED where the engine gives no time, and the notice says so. Run it alone: the graphics' own measuring test changes the picture meanwhile.
 
 ### Not yet seen in the game
 

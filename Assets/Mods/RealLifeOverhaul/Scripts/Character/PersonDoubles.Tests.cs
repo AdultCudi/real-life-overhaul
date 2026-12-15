@@ -15,7 +15,7 @@ namespace RealLifeOverhaul
     /// seconds with everybody in the simple and in the detailed model in turn, so that a drift of the rest of the picture cancels
     /// out; the engine's own frame timing read in each (PerfSampler); one line in Player.log against the budgets of
     /// <see cref="PersonDoubleRules"/>, and a notice with the two figures. The sums are the picture tests' (GraphicsRules), whose
-    /// own measurement changes the picture meanwhile: both at once end with pairs that disagree, which the line then says.
+    /// own measurement changes the picture meanwhile: both at once end with pairs that disagree, which the line and the notice then say.
     ///
     /// Cost: nothing until the button is pressed; then a look four times a second, and the sampler, which allocates nothing.
     /// </summary>
@@ -166,7 +166,8 @@ namespace RealLifeOverhaul
                 { "main", Mathf.Max(0f, ofMain).ToString("0.00", CultureInfo.InvariantCulture) },
                 { "card", Mathf.Max(0f, ofCard).ToString("0.00", CultureInfo.InvariantCulture) }
             };
-            Notice(timed && cardTimed ? "reallife_people_cost_done" : "reallife_people_cost_untimed", data);
+            bool unsure = mainVerdict == GraphicsRules.Unsure || cardVerdict == GraphicsRules.Unsure;   // over the budget by less than the pairs disagree: the figures say nothing
+            Notice(!timed || !cardTimed ? "reallife_people_cost_untimed" : unsure ? "reallife_people_cost_unsure" : "reallife_people_cost_done", data);
         }
 
         private static string Word(int verdict)

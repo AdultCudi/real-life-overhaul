@@ -465,6 +465,9 @@ internal static partial class Program
         }
         Check(tests.Contains("!cardTimed ? GraphicsRules.NotJudged") && Count(tests, "_held = false;") >= 3,
             "detailed people: the cost test judges no time it was not given, and always lets the detailed model go on");
+        Check(Regex.IsMatch(tests, @"!timed \|\| !cardTimed \? ""reallife_people_cost_untimed"" : unsure \? ""reallife_people_cost_unsure"" : ""reallife_people_cost_done""")
+              && tests.Contains("bool unsure = mainVerdict == GraphicsRules.Unsure || cardVerdict == GraphicsRules.Unsure;"),
+            "detailed people: the cost test's notice gives its figures only where both times were read and the pairs agree");
         Check(!Regex.IsMatch(together, @"Logger\??\.Info\(") && Body(all, "private static void Write(").Contains("Meta.Dev.Always(Logger, line);")
               && Count(all, " Write(\"Detailed people check (") == 5 && Count(tests, "Meta.Dev.Always(Logger, ") == 2,
             "detailed people: the first line of each kind is in every log, with the diagnostics off too (the logger alone would drop it)");

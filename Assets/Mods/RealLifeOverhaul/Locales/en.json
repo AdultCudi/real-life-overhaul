@@ -41517,6 +41517,7 @@
   "reallife_people_cost_armed": "Close the menu and stand still near somebody you know. The measurement starts by itself and takes about 20 seconds.",
   "reallife_people_cost_nobody": "Nobody you know is drawn in detail here. Switch on Detailed people you know, go through a door, stand near them and try again.",
   "reallife_people_cost_done": "{count} drawn in detail. Each takes {main} ms of the processor's time and {card} ms of the graphics card's in every frame.",
-  "reallife_people_cost_untimed": "The graphics card's time cannot be read on this computer, so nothing could be judged. What was measured is in Player.log.",
-  "reallife_people_cost_stopped": "The measurement stopped: a menu opened, you moved away or somebody left. Nothing was changed."
+  "reallife_people_cost_untimed": "The graphics card's time cannot be read on this computer, so what these people cost it is not known. What was measured is in Player.log.",
+  "reallife_people_cost_stopped": "The measurement stopped: a menu opened, you moved away or somebody left. Nothing was changed.",
+  "reallife_people_cost_unsure": "The measurements disagree too much to say what these people cost here. Stand still and run it again, with no other measurement running. The figures are in Player.log."
 }
