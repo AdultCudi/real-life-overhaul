@@ -30,6 +30,7 @@ namespace RealLifeOverhaul.Uptown
             StreetsGame.Furnish(GroundGame.ArtRoot);
             _furnishMs = Ms(mark);
             LayParks();   // the parks with it (GroundDirector.Parks)
+            LayAmenities();   // and the parks and courts on the empty land (GroundDirector.Amenities)
         }
 
         // After the termini: the district's routes, laid by the bus network at this load behind the loading screen.

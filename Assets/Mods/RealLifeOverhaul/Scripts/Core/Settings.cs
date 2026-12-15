@@ -476,6 +476,7 @@
         public const string LandmarksId = "uptown_landmarks";   // Uptown's landmarks: the tower, the mall and the stadium (Scripts/Landmarks)
         public const string SchoolsId = "uptown_campus";        // Birchwood School's campus on Uptown's west square and the city's schools (Scripts/Schools)
         public const string UptownHeightsId = "uptown_heights"; // Uptown's and Cedar Heights' height zones: the look pick and the construction game's limits by block (Scripts/Uptown/HeightRules)
+        public const string UptownAmenitiesId = "uptown_amenities"; // green squares, pocket greens, courts and playgrounds on the district's empty land (Scripts/Amenities)
 
         public static bool CameraEnabled = true;
         public static bool CameraIndoors = false;
@@ -956,6 +957,7 @@
         public static bool Landmarks = true;             // Uptown's three landmarks: announced, tendered, built, opened, and what they do for the district
         public static bool Schools = true;               // Birchwood School on Uptown's west square and the city's schools: its buildings at the next load, its market at once
         public static bool UptownHeights = true;         // each block of Uptown and Cedar Heights keeps to its height zone: the look pick at the next load, the building limits at once
+        public static bool UptownAmenities = true;       // parks, courts and playgrounds on the district's empty land: laid at the next load, giving way as land is claimed
 
         private static string _modId;
 
@@ -1467,6 +1469,7 @@
             Landmarks = Bool(modId, LandmarksId, Landmarks);
             Schools = Bool(modId, SchoolsId, Schools);
             UptownHeights = Bool(modId, UptownHeightsId, UptownHeights);
+            UptownAmenities = Bool(modId, UptownAmenitiesId, UptownAmenities);
             NewShops = Bool(modId, NewShopsId, NewShops);
             Loyalty = Bool(modId, LoyaltyId, Loyalty);
         }

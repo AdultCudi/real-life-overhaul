@@ -81,6 +81,7 @@ namespace RealLifeOverhaul
             Guard.Step("Uptown's places for the district save", () => Uptown.LifeDirector.Register(context.Logger));   // before any save is read: its early step runs then
             // After Uptown's: the lift is asked as the district's buildings are declared.
             Guard.Step("the landmarks' places and their lift of Uptown's traffic", () => Landmarks.LandmarksDirector.Register(context.Logger));
+            Guard.Step("the amenities' laying with Uptown's parks", () => Amenities.AmenityDirector.Register(context.Logger));
             // After the landmarks': the campus's name lifts Uptown's traffic after theirs.
             Guard.Step("the schools' street and their lift of Uptown's traffic", () => Schools.SchoolsDirector.Register(context.Logger));
             // After Uptown's: its finished buildings that wear a corner building's model ask for it while the city loads.
@@ -2129,6 +2130,9 @@ namespace RealLifeOverhaul
             Guard.Step("Landmarks.LandmarksDirector", () => Landmarks.LandmarksDirector.Logger = context.Logger);
             // Uptown's landmarks: a time comparison a frame; their pieces stood in the game's late call.
             Guard.Step("Landmarks.LandmarksDirector", () => Guard.Add<Landmarks.LandmarksDirector>(_root));
+            Guard.Step("Amenities.AmenityDirector", () => Amenities.AmenityDirector.Logger = context.Logger);
+            // The parks and courts on Uptown's empty land: laid with Uptown's parks; this one puts a piece away as its land is claimed. A time comparison a frame.
+            Guard.Step("Amenities.AmenityDirector", () => Guard.Add<Amenities.AmenityDirector>(_root));
             Guard.Step("Subway.StationsDirector", () => Subway.StationsDirector.Logger = context.Logger);
             // The districts' subway stations: after Uptown's ground, its parks, the campus and the buses, whose late pieces stand before its own; a time comparison a frame.
             Guard.Step("Subway.StationsDirector", () => Guard.Add<Subway.StationsDirector>(_root));

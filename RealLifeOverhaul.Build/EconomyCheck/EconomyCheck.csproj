@@ -1490,6 +1490,7 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Uptown\SouthRules.cs" Link="Mod\SouthRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Uptown\HeightRules.cs" Link="Mod\HeightRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Uptown\HeightCensus.cs" Link="Mod\HeightCensus.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Amenities\AmenityRules.cs" Link="Mod\AmenityRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Uptown\SideRules.cs" Link="Mod\SideRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Uptown\LookSides.cs" Link="Mod\LookSides.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Uptown\LookCensus.cs" Link="Mod\LookCensus.cs" />

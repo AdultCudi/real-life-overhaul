@@ -73,6 +73,7 @@ namespace RealLifeOverhaul.Uptown
                 GroundGame.Forget();
                 StreetsGame.Forget();   // its pieces went with the art: the templates it holds go too
                 ParksGame.Forget();     // ... and the parks' pieces, their paving's meshes with them
+                AmenitiesForget?.Invoke();   // ... and the amenities' on the empty land (Scripts/Amenities)
             }
             UptownLots.Laid(false, stays ? "the save tools stopped the mod" : "the city is going");
             if (PeopleGame.PoolsGone > 0)

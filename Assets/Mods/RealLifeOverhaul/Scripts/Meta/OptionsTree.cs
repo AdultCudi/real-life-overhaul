@@ -308,6 +308,7 @@ namespace RealLifeOverhaul.Meta
                 S("uptown_subway").For("uptown_subway").Opts("uptown_subway").Also("subway metro underground station train line uptown cedar heights birchwood summit park"),
                 S("landmarks").For("landmarks").Main("uptown_landmarks").Also("landmark landmarks skyscraper tower mall galleria stadium football match megaproject uptown"),
                 S("uptown_heights").For("uptown_heights").Main("uptown_heights").Also("height tall skyline skyscraper high low rise storeys floors zone limit block uptown cedar heights tower"),
+                S("uptown_amenities").For("uptown_amenities").Main("uptown_amenities").Also("park parks court basketball playground green square bench lawn trees empty land uptown cedar heights"),
                 S("schools").For("schools").Main("uptown_campus").Also("school schools campus birchwood education pupils teachers fees league table inspection results children uptown"),
                 S("events").For("events").Opts("city_fires").Opt("fire_frequency", "city_fires").Opts("weather_matters").Opt("weather_frequency", "weather_matters")
                     .Opts("street_events").Opt("street_event_frequency", "street_events").Opt("street_protest_notes", "street_events")

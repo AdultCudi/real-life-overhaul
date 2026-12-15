@@ -324,6 +324,7 @@ The owner found a bare square (25 Oct 2026) and the plan had kept two of its thr
 - **People:** the game's pedestrians come to the zones and stand on the paths; every bench is the game's own, so its pedestrians sit there as on Manhattan's.
 - **What is this ground?** calls a park square a park (`GroundSurvey`, `GroundKind.ParkSquare`) and its log line says whether the park stands at this load.
 - **Test** (Options > Tests): **Uptown: parks**, one `Uptown check (parks): ...` line.
+- **More green ground.** The landmarks' blocks while they wait and the thirteen open runs of land for sale are dressed too, as green squares, pocket parks, courts and playgrounds, laid with these parks and giving way as the land is taken ([Parks and courts on Uptown's empty land](amenities.md)).
 - **Offline:** NavCheck `UptownParksCheck.cs` (`--parks` prints each park's pieces and paving): the parks inside their blocks and off the streets, no piece in a path's corridor, the paths flooded from the south gate so every end and the plaza are reached round every piece, the same twice, the pedestrians' ground and zones, the search below, the sources and the texts.
 
 ### Finding the game's pieces
