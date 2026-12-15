@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using RealLifeOverhaul.NewGround;
+using RealLifeOverhaul.Uptown;
 using UnityEngine;
 
 namespace RealLifeOverhaul.Amenities
@@ -17,6 +19,8 @@ namespace RealLifeOverhaul.Amenities
         private int _crowdKey = -1;
         private float _openUntil;   // unscaled time until which the test holds the hours open
 
+        private bool _saidNoPeople;   // a square that could not be given its people is said once, not at every change of the evening
+
         private const string CrowdName = "Uptown: people at the parks and courts";
         private const float TestOpenSeconds = 90f;
 
@@ -27,6 +31,29 @@ namespace RealLifeOverhaul.Amenities
         public static int StandingHoops(List<Vector3> rims, List<Vector3> facings)
         {
             return Settings.UptownAmenities ? AmenityGame.Hoops(rims, facings) : 0;
+        }
+
+        /// <summary>
+        /// The pedestrians' walking ground of the squares whose pieces stand (the pieces are laid before the ground grows), added to Uptown's pedestrian plan
+        /// through <see cref="LayoutPlans.CrowdGround"/>: the game's zone has people only where its pedestrian mesh lies within 2 m of a point of the zone.
+        /// Nothing with the option off. A load, never a frame.
+        /// </summary>
+        public static void CrowdGround(List<GroundBox> into)
+        {
+            if (!Settings.UptownAmenities)
+            {
+                return;
+            }
+            IReadOnlyList<CrowdSquare> squares = AmenityCrowds.Squares;
+            for (int i = 0; i < squares.Count; i++)
+            {
+                if (!AmenityCrowds.Stands(squares[i], AmenityGame.Stands))
+                {
+                    continue;
+                }
+                AmenityCrowds.Ground(squares[i], out float x0, out float z0, out float x1, out float z1);
+                into.Add(new GroundBox((x0 + x1) * 0.5f, (z0 + z1) * 0.5f, LayoutPlans.GroundTop, (x1 - x0) * 0.5f, (z1 - z0) * 0.5f, 0f, LayoutPlans.GroundDepth));
+            }
         }
 
         // Once a second: which squares have people now; the zones are made afresh only when that changes.
@@ -74,8 +101,9 @@ namespace RealLifeOverhaul.Amenities
                     why = not;
                 }
             }
-            if (Verbose || made < asked)
+            if (Verbose || (made < asked && !_saidNoPeople))
             {
+                _saidNoPeople |= made < asked;
                 Logger?.Info("Amenities check (crowds): " + made + " of " + asked + " square(s) of a park, court or plaza the game's own pedestrians come to"
                              + (why != null ? " (" + why + ")" : string.Empty) + ": " + (made == asked ? "PASS" : "FAIL") + ".");
             }

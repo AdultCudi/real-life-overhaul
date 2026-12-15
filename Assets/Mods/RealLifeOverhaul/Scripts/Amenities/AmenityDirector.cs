@@ -40,6 +40,7 @@ namespace RealLifeOverhaul.Amenities
             GroundDirector.AmenitiesLay = LayAtLoad;
             GroundDirector.AmenitiesForget = AmenityGame.Forget;
             GroundDirector.AmenitiesOn = AmenityGame.StandingOn;
+            LayoutPlans.CrowdGround = CrowdGround;
         }
 
         // The pieces laid under the art, and the words for the load's line; nothing laid, and no words, with the option off.
@@ -93,6 +94,10 @@ namespace RealLifeOverhaul.Amenities
                 Look(false);
                 Crowds();
                 enabled = AmenityGame.Standing > 0;   // every piece gone: nothing is left to do, not even a time comparison a frame
+                if (!enabled)
+                {
+                    DropCrowds();   // a zone made earlier is let go now: Crowds() returns early while the player is indoors and will not be run again
+                }
             }
             catch (Exception e)
             {

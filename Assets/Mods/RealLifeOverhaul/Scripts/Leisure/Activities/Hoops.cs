@@ -129,6 +129,12 @@ namespace RealLifeOverhaul.Leisure
             return false;
         }
 
+        // True while the hoop the game began at is still among the standing ones (asked on the 0.2 s tick, a short list).
+        private bool HoopStands()
+        {
+            return LeisureBridges.Hoops(_hoop.Rim, 0.5f, _near) > 0;
+        }
+
         public override bool Begin(float now, out string refusalKey)
         {
             refusalKey = null;
@@ -225,6 +231,19 @@ namespace RealLifeOverhaul.Leisure
 
         public override void Tick(float now)
         {
+            if ((_step == Step.Ready || _step == Step.Pause) && !HoopStands())
+            {
+                // The land under the hoop was bought or built on in the game: the hoop is gone, so the game ends with what was thrown, or none.
+                if (_thrown == 0)
+                {
+                    Finish(false);
+                }
+                else
+                {
+                    Conclude(now);
+                }
+                return;
+            }
             switch (_step)
             {
                 case Step.Pause:

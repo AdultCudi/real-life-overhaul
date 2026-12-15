@@ -33,6 +33,7 @@ namespace RealLifeOverhaul.Amenities
         public const float SeatWidth = 3f;        // m: the people's square between a pocket green's two benches
         public const float SeatDepth = 3.4f;
         public const float PlazaClear = 1.5f;     // m inside a plaza's edge the people's square begins
+        public const float GroundMargin = 0.5f;   // m the pedestrians' walking ground reaches past a square: the game's zone finds its mesh within 2 m of a point of the square
 
         private static List<CrowdSquare> _squares;
 
@@ -93,6 +94,18 @@ namespace RealLifeOverhaul.Amenities
                 mask |= 1 << best;
             }
             return mask;
+        }
+
+        /// <summary>
+        /// The rectangle of pedestrians' walking ground a square needs, along the world's axes: the square and <see cref="GroundMargin"/>. The game's zone puts a person only
+        /// where its pedestrian mesh lies within 2 m of a random point of the zone (decompiled AiSpawnerZone.GetPosition), so a square off that mesh stays empty.
+        /// </summary>
+        public static void Ground(CrowdSquare square, out float x0, out float z0, out float x1, out float z1)
+        {
+            x0 = square.X - square.Width * 0.5f - GroundMargin;
+            x1 = square.X + square.Width * 0.5f + GroundMargin;
+            z0 = square.Z - square.Depth * 0.5f - GroundMargin;
+            z1 = square.Z + square.Depth * 0.5f + GroundMargin;
         }
 
         /// <summary>True while every piece that makes the square stands.</summary>
