@@ -50,7 +50,7 @@ namespace RealLifeOverhaul
                 try
                 {
                     ConstructionDirector construction = ConstructionDirector.Instance;
-                    return DistrictBuildings.Occupied(lot) || (construction != null && construction.Claimed(lot)) || LandmarksDirector.WorksOn(lot);
+                    return DistrictBuildings.Occupied(lot) || (construction != null && (construction.Claimed(lot) || construction.TakenFromCity(lot))) || LandmarksDirector.WorksOn(lot);
                 }
                 catch (Exception e)
                 {

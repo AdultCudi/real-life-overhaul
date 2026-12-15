@@ -512,6 +512,8 @@ internal static partial class Program
         }
         string links = ModSource(@"Wiring\Wiring.RealNamesLinks.cs");
         Check(links.Contains("Headquarters.TowerNames") && links.Contains("BuildCatalogue.RivalKeys"), "real names: the tech towers' and the builders' names are read where the game side holds them");
+        Check(links.Contains("InternetCatalogue.Providers[i].NameKey") && links.Contains("LineProviderCatalogue.NameKey") && links.Contains("BroadbandCatalogue.SoldNameKey") && links.Contains("RealNamesGroup.Broadband"),
+            "real names: the internet providers' names (the city's four, the three line carriers, the buyer of a sold network) are read into the Broadband group, so the file can change them");
     }
 
     // Nothing saved or sent, nothing per frame, one place for the disc, the option off reads nothing, the names told where they are shown.

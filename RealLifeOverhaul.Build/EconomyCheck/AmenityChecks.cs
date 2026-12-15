@@ -553,6 +553,9 @@ internal static partial class Program
         Check(MethodText(works, "public static bool WorksOn(string lot)").Contains("LandmarkStage.Building") && MethodText(works, "public static bool WorksOn(string lot)").Contains("Sites[k].Lots.Contains(lot)"),
             "amenities sources: a landmark's works are claimed from the stage Building on, by its site's lots");
         Check(ModSource(@"Construction\ConstructionDirector.Landmarks.cs").Contains("public bool ClaimsKnown => _state != null;"), "amenities sources: the construction game says when its records are read");
+        string taken = MethodText(ModSource(@"Construction\ConstructionDirector.Landmarks.cs"), "public bool TakenFromCity(string lot)");
+        Check(taken.Contains("ParkOf(lot) != null") && taken.Contains("GrowOf(lot) != null") && taken.Contains("CityRedevOn(lot) != null") && links.Contains("construction.TakenFromCity(lot)"),
+            "amenities sources: land a city builder holds (a car park, a grown building, a redevelopment) is claimed, so a piece over it goes");
     }
 
     // ---------------------------------------------------------------- the texts
