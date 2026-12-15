@@ -9,6 +9,8 @@ namespace RealLifeOverhaul.Ui
     /// </summary>
     public static partial class VentFace
     {
+        private const int NoteLines = 5;   // a note of 380 characters in English needs a fifth line in German, French and Dutch
+
         // The block 7650 to 7679 is these apps' own. The kit's numbers repeat across its parts (a nav is 1, a decision's choice is 1), so every kind of target here has a number
         // nobody else uses, and a handler tests the shape it belongs to before it acts.
         public const int ActionCommand = 7650;   // a button of a column: the index of its action in the page's Actions block, with the block in the high bits
@@ -169,7 +171,7 @@ namespace RealLifeOverhaul.Ui
                 case VentBlockKind.Meter:
                     return UiTokens.PairRow;
                 case VentBlockKind.Note:
-                    return Math.Max(UiTokens.Icon, UiDraw.Snap(UiTextRules.WrappedHeight(b.Text, UiStyle.Small, w - UiTokens.Icon - UiTokens.S2, 4))) + UiTokens.S3;
+                    return Math.Max(UiTokens.Icon, UiDraw.Snap(UiTextRules.WrappedHeight(b.Text, UiStyle.Small, w - UiTokens.Icon - UiTokens.S2, NoteLines))) + UiTokens.S3;
                 case VentBlockKind.Figures:
                     return UiTokens.S3 * 2f + UiDraw.Snap(UiTextRules.LineHeight(UiStyle.SectionHeader)) + UiTokens.S1 + UiDraw.Snap(UiTextRules.LineHeight(UiStyle.Display)) + UiTokens.S5;
                 case VentBlockKind.Chart:
@@ -210,9 +212,9 @@ namespace RealLifeOverhaul.Ui
                 {
                     bool warns = b.Tone == UiRole.Warn || b.Tone == UiRole.WarnText || b.Tone == UiRole.Danger || b.Tone == UiRole.DangerText;
                     float tw = w - UiTokens.Icon - UiTokens.S2;
-                    float h = UiDraw.Snap(UiTextRules.WrappedHeight(b.Text, UiStyle.Small, tw, 4));
+                    float h = UiDraw.Snap(UiTextRules.WrappedHeight(b.Text, UiStyle.Small, tw, NoteLines));
                     UiDraw.Icon(s, at, x, y + UiTokens.S1, UiTokens.Icon, warns ? UiIcon.Warning : UiIcon.Info, warns ? UiRole.Warn : UiRole.None, UiFlags.Middle, true);
-                    UiDraw.Text(s, at, x + UiTokens.Icon + UiTokens.S2, y + UiTokens.S1, tw, UiStyle.Small, UiRole.Text2, b.Text, UiFlags.Label | UiFlags.Wrap, 4);
+                    UiDraw.Text(s, at, x + UiTokens.Icon + UiTokens.S2, y + UiTokens.S1, tw, UiStyle.Small, UiRole.Text2, b.Text, UiFlags.Label | UiFlags.Wrap, NoteLines);
                     return y + Math.Max(UiTokens.Icon, h) + UiTokens.S3;
                 }
                 case VentBlockKind.Check:
