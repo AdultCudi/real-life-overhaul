@@ -216,7 +216,7 @@ namespace RealLifeOverhaul.Flare
             }
         }
 
-        // The draw: winners, what bots took, a friend who liked it and won one; the account tells the player in a notice.
+        // The draw: winners, what bots took, a friend who liked it and won one; the account tells the player in a notice (always: it is what they paid for).
         private void Draw(FlarePost p)
         {
             int preset = FlareGiveRules.PresetOf(p.Arg), level = Prices.Level;
@@ -243,16 +243,16 @@ namespace RealLifeOverhaul.Flare
             string followers = FlareText.N(Math.Max(0, p.Gained));
             if (fakes > 0)
             {
-                Notice(NotificationType.Warning, DrawnKeys[2], _openFeed, "real", FlareText.N(real), "winners", FlareText.N(winners), "fakes", FlareText.N(fakes), "prize", FlareText.Money(prize),
+                Tell(NotificationType.Warning, DrawnKeys[2], _openFeed, "real", FlareText.N(real), "winners", FlareText.N(winners), "fakes", FlareText.N(fakes), "prize", FlareText.Money(prize),
                     "followers", followers);
             }
             else if (friend != null)
             {
-                Notice(NotificationType.Success, DrawnKeys[1], _openFeed, "count", FlareText.N(winners), "prize", FlareText.Money(prize), "friend", friend, "followers", followers);
+                Tell(NotificationType.Success, DrawnKeys[1], _openFeed, "count", FlareText.N(winners), "prize", FlareText.Money(prize), "friend", friend, "followers", followers);
             }
             else
             {
-                Notice(NotificationType.Success, DrawnKeys[0], _openFeed, "count", FlareText.N(winners), "prize", FlareText.Money(prize), "followers", followers);
+                Tell(NotificationType.Success, DrawnKeys[0], _openFeed, "count", FlareText.N(winners), "prize", FlareText.Money(prize), "followers", followers);
             }
             if (Meta.Dev.Verbose)
             {

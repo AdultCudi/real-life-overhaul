@@ -98,7 +98,7 @@ internal static partial class Program
                     {
                         GiveEffect e = FlareGiveRules.Effects(preset, level, reach, followers, false), again = FlareGiveRules.Effects(preset, level, reach, followers, false);
                         GiveEffect b = FlareGiveRules.Effects(preset, level, reach, followers, true);
-                        cap &= e.Followers >= 0 && e.Followers <= FlareGiveRules.GainTimes * (long)followers + FlareGiveRules.GainPlus;
+                        cap &= e.Followers >= 0 && e.Followers <= 3L * followers + 100;   // (the words of the design, not the constants)
                         entrantsOk &= e.Entrants <= FlareGiveRules.EntrantsMost && e.Entrants >= Math.Min(reach, FlareGiveRules.EntrantsMost) && e.Strangers >= 0 && e.Likes >= 0;
                         shape &= e.Pool == FlareGiveRules.Pool(preset, level) && e.Preset == preset && e.Followers <= e.Entrants * FlareGiveRules.EntryShare / 1000 + 1;
                         bad &= b.Followers == 0 && b.Entrants == e.Entrants && b.Pool == e.Pool;
@@ -264,7 +264,7 @@ internal static partial class Program
             FlareReplyKind k = FlareLiveRules.ReplyKindOf(post, roll);
             kinds[k] = (kinds.TryGetValue(k, out int n) ? n : 0) + 1;
         }
-        bool chase = kinds.Keys.All(k => k == FlareReplyKind.Chase || k == FlareReplyKind.Love || k == FlareReplyKind.Question) && kinds[FlareReplyKind.Chase] == 800;
+        bool chase = kinds.Keys.All(k => k == FlareReplyKind.Chase || k == FlareReplyKind.Love) && kinds[FlareReplyKind.Chase] == 850;
         FlarePost stingy = GivePost(12, 5, 10, 101, 400);
         int doubt = Enumerable.Range(0, 1000).Count(r => FlareLiveRules.ReplyKindOf(stingy, r) == FlareReplyKind.Doubt);
         FlarePost smallCrowd = GivePost(13, 5, 10, 101, 50);

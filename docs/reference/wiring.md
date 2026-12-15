@@ -25,6 +25,7 @@ An adapter never throws into its caller: a fault is logged once per place (`Wiri
 | `LifeLinks.cs` | `SocialLinks`, `CareerLinks`, `TravelBridges`, `Justice.Bridges.Social`, `GarageBridges.RoadIsWet`, `LifeAccounts.Home`, `LineNeeds.Read` |
 | `Wiring.DrivingLinks.cs` | `DrivingBridges`: the custom shop's parts lifted off the driven car and laid back on top of its handling |
 | `Wiring.WealthLinks.cs` | `WealthBridges.Reserved` (Giving's investors' floor, read once), `SocialPhone.WealthAsk` (the call that answers a hint at a gift), `DoctorFast.Offer` and `Pay` (the hospital desk's question before the waiting room) |
+| `Wiring.WealthFlareLinks.cs` | `FlareBridges.Reserved` (Giving's investors' floor), `TycoonPay` (a rival's prize out of their worth over their floor, through Giving's rival pay), `Press` (Standing's talk of a very big giveaway), `FriendWon` (a friend who won a prize: affection and a text) |
 | `EconomyLinks.cs` | `Economy.EconomyBridges` (the record the credit rating reads, the fines and court debts the Finance app lists), the Finance rows of the Planner, and the banks' own terms put back on unload |
 | `FamilyLinks.cs` | `FamilyBridges.Social`, `Home`, `Law` and `SocialLinks.PartnerChanged` |
 | `RoommateLinks.cs` | `RoommateBridges`: whether the partner lives in, the friends who could move in; `SocialLinks.LivesWith`: a roommate, or somebody answering the notice, is not let go when the player loses touch |

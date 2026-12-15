@@ -200,7 +200,7 @@ namespace RealLifeOverhaul.Flare
             {
                 // A giveaway: people chase it, and a small prize in front of a wide reach is doubted by most.
                 bool stingy = FlareGiveRules.PresetOf(p.Arg) == FlareGiveRules.StingyPreset && p.Reach >= FlareGiveRules.StingyEntrants;
-                return stingy && roll < 700 ? FlareReplyKind.Doubt : roll < 800 ? FlareReplyKind.Chase : roll < 900 ? FlareReplyKind.Love : FlareReplyKind.Question;
+                return stingy && roll < 700 ? FlareReplyKind.Doubt : roll < 850 ? FlareReplyKind.Chase : FlareReplyKind.Love;
             }
             if (p.Source == FlareSource.Report)
             {
