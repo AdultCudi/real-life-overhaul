@@ -42,16 +42,17 @@ namespace RealLifeOverhaul.Economy.Holding
         /// <summary>
         /// The thousandths of its own income a firm's lab is given today, as the lab asks for them (0 to <see cref="HoldingCatalogue.LabPoolMost"/>): the give of <see cref="LabGiveMilli"/>, cut
         /// to what the cap has room for at the points' wage value (<paramref name="room"/>, whole money, from <see cref="CapRoom"/>). Worked from the labs' incomes of yesterday, so the order
-        /// the labs are asked in changes nothing.
+        /// the labs are asked in changes nothing. <paramref name="allValue"/> is the wage value of what ALL the linked labs would be given: when it is over the room every lab is cut by the
+        /// same share (room over all), so no lab is served before another; 0 means this lab alone.
         /// </summary>
-        public static int LabPoolMille(HoldingFile f, string place, int day, long own, long others, long room, int level)
+        public static int LabPoolMille(HoldingFile f, string place, int day, long own, long others, long room, int level, long allValue = 0)
         {
             long give = LabGiveMilli(f, place, day, own, others);
             if (give <= 0)
             {
                 return 0;
             }
-            long value = LabValue(give, level);
+            long value = Math.Max(LabValue(give, level), allValue);
             if (value > room)
             {
                 give = value <= 0 ? 0 : give * Math.Max(0L, room) / value;
