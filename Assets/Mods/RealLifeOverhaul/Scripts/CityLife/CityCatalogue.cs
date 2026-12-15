@@ -1,4 +1,5 @@
 using BigAmbitions.Characters;
+using UnityEngine;
 
 namespace RealLifeOverhaul
 {
@@ -18,6 +19,7 @@ namespace RealLifeOverhaul
         public bool Rain;                // it can be out in the rain (people under umbrellas); everything else is taken in
         public bool RainOnly;            // and only then
         public ICityActivity Activity;   // the one instance: an entry is out at most once at a time
+        public System.Func<Vector3, bool> Suits;   // asked of the player's place in the deal: false leaves the entry out of it (nothing here for it to start at); null: always
 
         public bool OpenAt(int hour)
         {
@@ -225,9 +227,9 @@ namespace RealLifeOverhaul
             },
             new CityEntry
             {
-                // At the machine beside a bank's door while Cash and ATMs is on (Economy/Pocket/Atm); with no machine standing near, the site is refused.
+                // At the machine beside a bank's door while Cash and ATMs is on (Economy/Pocket/Atm); dealt only while a machine stands within reach of the street the player is in.
                 Id = "atm", Name = "reallife_city_name_atm", Family = CityFamily.Everyday, Cast = 1, Weight = 8, From = 8, To = 22, MinMinutes = 3f, MaxMinutes = 6f,
-                Activity = new AtmActivity()
+                Activity = new AtmActivity(), Suits = AtmActivity.Possible
             },
             new CityEntry
             {

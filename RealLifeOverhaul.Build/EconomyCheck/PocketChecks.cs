@@ -249,6 +249,16 @@ internal static partial class Program
         _pocketClock += 6f;
         PocketBook(-4, "reallife_transaction_coffee", false);
         Check(PocketSaid.Count == 2, "pocket: and said again when the gap is over");
+        // A press of the player's (a coffee, a snack, a chess stake, bait) is told why every time: the gap is for a booking tried again and again, not for a player who presses twice.
+        Pocket.State.Pocket = 0;
+        PocketSaid.Clear();
+        bool first = Pocket.Allows(4, "reallife_transaction_coffee", out bool toldFirst);
+        _pocketClock += 1f;
+        bool second = Pocket.Allows(4, "reallife_transaction_snack", out bool toldSecond);
+        bool tellCash = Pocket.Tell(4, "reallife_transaction_chess_stake");
+        Check(!first && !second && toldFirst && toldSecond && tellCash && PocketSaid.Count == 3,
+            "pocket: a refused press is said again within five seconds, so a caller that sees it told never leaves the player with no word (" + PocketSaid.Count + ")");
+        Check(!Pocket.Tell(4, "reallife_transaction_social_meal"), "pocket: a spend that is not cash only has nothing to tell");
         Pocket.State.Pocket = 3;
         bool forced = PocketBook(-10, "reallife_transaction_snack", true);
         Check(forced && Pocket.Carried == 0 && _pocketMoney == 910f, "pocket: a forced cash-only booking drains the pocket and then the account, and is never refused (" + Pocket.Carried + ", " + _pocketMoney + ")");
@@ -509,6 +519,14 @@ internal static partial class Program
               && ModSource(@"Leisure\Activities\Fishing.cs").Contains("LeisureMoney.CanPay(Bait, \"reallife_transaction_fishing_bait\")")
               && ModSource(@"Leisure\LeisureApi.cs").Contains("RealLifeOverhaul.Economy.Pocket.Holds(amount, transactionKey)"),
             "pocket: the coffee cart, the street snack, the chess stake and the fishing bait ask the pocket first");
+        Check(PocketCatalogue.MovesShown == 6 && PocketCatalogue.MovesShown < PocketCatalogue.MovesKept
+              && ModSource(@"Economy\Banking\BankApps\BankApp.cs").Contains("shown < PocketCatalogue.MovesShown")
+              && ModSource(@"Ui\Money\BanksLive.cs").Contains("Math.Min(PocketCatalogue.MovesShown,")
+              && ModSource(@"Economy\Pocket\PocketGuide.cs").Contains(".Fact(\"pocket_moves\", () => PocketCatalogue.MovesShown.ToString(Inv))"),
+            "pocket: the Guide's count of listed cash movements is the count both interfaces draw");
+        Check(ModSource(@"Leisure\LeisureDirector.Offer.cs").Contains("Pocket.Tell(") && ModSource(@"Economy\Pocket\PocketDirector.cs").Contains("Pocket.Keep()")
+              && !ModSource(@"Economy\Pocket\PocketDirector.cs").Contains("PocketStore.Write(_state)"),
+            "pocket: a refused chess stake or bait is told with its price and the nearest machine, and a save writes the line through Pocket.Keep");
         Check(ModSource(@"Wiring\Wiring.PocketLinks.cs").Contains("Pocket.Floor = Held") && ModSource(@"Wiring\Wiring.PocketLinks.cs").Contains("GivingRules.Reserve(tech.FloorNow)")
               && ModSource(@"Wiring\Wiring.cs").Contains("PocketLinks.Connect") && ModSource(@"Wiring\Wiring.cs").Contains("PocketLinks.Disconnect"),
             "pocket: the investors' floor reaches the pocket through the wiring, and lets go with it");
@@ -652,6 +670,23 @@ internal static partial class Program
 
     private static void PocketOff()
     {
+        // The save line while the option is off: kept as the player left it, never brought down to a wallet that has fallen since.
+        PocketStart(1000f);
+        Pocket.State.Pocket = 80;
+        string onLine = Pocket.Keep();
+        _pocketMoney = 30f;
+        string stillOn = Pocket.Keep();
+        Check(onLine != null && PocketStore.Read(onLine).Pocket == 80 && PocketStore.Read(stillOn).Pocket == 30,
+            "pocket: with the option on the saved pocket is brought down to the wallet at a save (" + PocketStore.Read(stillOn).Pocket + ")");
+        PocketStop();
+        PocketStart(1000f, 0L, false);
+        Pocket.State.Pocket = 80;
+        _pocketMoney = 30f;
+        string offLine = Pocket.Keep();
+        Check(offLine != null && PocketStore.Read(offLine).Pocket == 80 && Pocket.State.Pocket == 80,
+            "pocket: with the option off a save keeps the line as it was left, and the pocket is not lowered to a fallen wallet");
+        PocketStop();
+        Check(Pocket.Keep() == null, "pocket: with no save loaded there is no line to keep");
         PocketStart(1000f, 0L, false);
         Pocket.State.Pocket = 500;
         float before = _pocketMoney;

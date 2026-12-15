@@ -106,12 +106,19 @@ namespace RealLifeOverhaul.Economy
         }
 
         /// <summary>
-        /// Whether the layer can run at all: a city's list that was read to its end and held no bank, or a fault of the machines, leaves the player no way to take cash out, so
-        /// the layer stays off. While the list is still being read, or when machines stand, it is usable.
+        /// Whether the layer can run at all: a city's list that was read to its end and held no bank, a fault of the machines, or banks that all had their frontage asked
+        /// <see cref="AtmCatalogue.RetryFast"/> times and never took a machine (<paramref name="givenUp"/> of <paramref name="banks"/>, none standing) leave the player no way to take
+        /// cash out, so the layer stays off until a machine stands. While the list is still being read, or while a machine stands or a bank has not yet been given up on, it is usable.
         /// </summary>
-        public static bool Usable(bool searched, int banks, bool failed)
+        public static bool Usable(bool searched, int banks, bool failed, int standing, int givenUp)
         {
-            return !failed && (!searched || banks > 0);
+            return !failed && (!searched || (banks > 0 && (standing > 0 || givenUp < banks)));
+        }
+
+        /// <summary>Whether a bank whose frontage was blocked <paramref name="failures"/> times in a row, and never took a machine, is given up on for the layer's gate.</summary>
+        public static bool GivenUp(int failures)
+        {
+            return failures >= AtmCatalogue.RetryFast;
         }
     }
 }

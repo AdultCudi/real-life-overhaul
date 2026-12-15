@@ -16,6 +16,16 @@ namespace RealLifeOverhaul
 
         public static MachineFinder Machine;
 
+        /// <summary>
+        /// Whether a machine stands near enough to the player for a site to find it: a site is up to <see cref="CityLifeDirector.FarRing"/> from the player and looks
+        /// <see cref="AtmCatalogue.WalkerWithin"/> round itself. With Cash and ATMs off, or no machine up, nothing is dealt (so the street's deals are the game's own).
+        /// </summary>
+        public static bool Possible(Vector3 player)
+        {
+            MachineFinder finder = Machine;
+            return finder != null && finder(player, AtmCatalogue.WalkerWithin + CityLifeDirector.FarRing, out _, out _);
+        }
+
         private const float Patience = 70f;      // seconds a walk to the machine may take
         private const float SecondAfter = 4f;    // seconds into the first person's turn before somebody comes to wait behind
         private const string Clip = "queue_wait";

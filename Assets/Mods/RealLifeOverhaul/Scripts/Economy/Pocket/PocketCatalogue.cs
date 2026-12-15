@@ -14,7 +14,8 @@ namespace RealLifeOverhaul.Economy
         public const int FeeForeign = 3;       // dollars: a machine of a bank that is not the player's own charges this
         public const int TheftTimes = 3;       // the old share of a thief times this while the pocket is the thing taken: a pocket is small against an account
         public const float TheftMostShare = 0.60f;   // of the pocket, whatever the share asked: a thief never takes everything
-        public const int MovesKept = 12;       // the cash movements the Accounts page lists, newest last
+        public const int MovesKept = 12;       // the cash movements the save keeps, newest last
+        public const int MovesShown = 6;       // the newest of them the Accounts page lists, on both interfaces
         public const float NoticeGap = 5f;     // real seconds between two "not on you" notices, so a stall stood at does not repeat it each frame
     }
 }

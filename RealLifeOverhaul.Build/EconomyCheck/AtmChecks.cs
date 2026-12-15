@@ -78,8 +78,25 @@ internal static partial class Program
 
     private static void AtmGate()
     {
-        Check(AtmRules.Usable(false, 0, false) && AtmRules.Usable(true, 3, false) && !AtmRules.Usable(true, 0, false) && !AtmRules.Usable(false, 5, true) && !AtmRules.Usable(true, 5, true),
+        Check(AtmRules.Usable(false, 0, false, 0, 0) && AtmRules.Usable(true, 3, false, 0, 0) && !AtmRules.Usable(true, 0, false, 0, 0) && !AtmRules.Usable(false, 5, true, 0, 0)
+              && !AtmRules.Usable(true, 5, true, 1, 0),
             "atm: the layer may run while the list is read and when banks stand, and not for a city with no bank or after a fault");
+        // Banks in the list are not machines standing: with every bank asked six times and none standing there is no way to take cash out, so the layer stays off until one stands.
+        Check(!AtmRules.GivenUp(AtmCatalogue.RetryFast - 1) && AtmRules.GivenUp(AtmCatalogue.RetryFast) && AtmRules.GivenUp(1000) && !AtmRules.GivenUp(0),
+            "atm: a bank is given up on after its frontage was asked six times");
+        Check(!AtmRules.Usable(true, 1, false, 0, 1) && !AtmRules.Usable(true, 4, false, 0, 4) && AtmRules.Usable(true, 4, false, 0, 3) && AtmRules.Usable(true, 4, false, 1, 4)
+              && AtmRules.Usable(true, 1, false, 0, 0),
+            "atm: with every bank given up on and no machine standing the layer is off, and it is on again as soon as one bank is not given up or one machine stands");
+        string points = ModSource(@"Economy\Pocket\Atm\AtmPoints.cs");
+        Check(points.Contains("AtmRules.Usable(_searched, _banks.Count, _failed, _placed, GivenUp)") && points.Contains("AtmRules.GivenUp(_fails[i])"),
+            "atm: the points hand the gate their machines standing and the banks given up on");
+        // The street's deal leaves the machine's entry out while no machine stands near (and with the option off none does), so no deal is spent on a refused site.
+        string cityLife = ModSource(@"CityLife\CityLifeDirector.cs");
+        string catalogue = ModSource(@"CityLife\CityCatalogue.cs");
+        Check(cityLife.Contains("&& Suits(entry, origin))") && cityLife.Contains("|| !Suits(entry, origin))") && cityLife.Contains("entry.Suits == null || entry.Suits(origin)")
+              && catalogue.Contains("Activity = new AtmActivity(), Suits = AtmActivity.Possible")
+              && ModSource(@"CityLife\Activities\AtmActivity.cs").Contains("AtmCatalogue.WalkerWithin + CityLifeDirector.FarRing"),
+            "atm: the street deals the machine's entry only while a machine stands within reach of the player");
     }
 
     // ------------------------------------------------------------------------------------------------- a withdrawal and its fee

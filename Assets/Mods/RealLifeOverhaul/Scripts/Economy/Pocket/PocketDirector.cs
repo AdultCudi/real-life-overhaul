@@ -168,8 +168,11 @@ namespace RealLifeOverhaul.Economy
             {
                 return;
             }
-            Pocket.Settle();
-            _save.modData[PocketStore.Key] = PocketStore.Write(_state);
+            string line = Pocket.Keep();   // settled to the wallet only while the layer is on: with it off the line is kept as it was left
+            if (line != null)
+            {
+                _save.modData[PocketStore.Key] = line;
+            }
         }
 
         // Everything given back: the layer answers as the game does without it.

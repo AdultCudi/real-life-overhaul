@@ -69,8 +69,28 @@ namespace RealLifeOverhaul.Economy
 
         public bool Failed => _failed;
 
-        /// <summary>The layer can run: the list is still being read, or it held a bank, and nothing failed (<see cref="AtmRules.Usable"/>).</summary>
-        public bool Usable => AtmRules.Usable(_searched, _banks.Count, _failed);
+        /// <summary>Banks whose frontage was asked for a machine <see cref="AtmCatalogue.RetryFast"/> times in a row without one standing (see <see cref="AtmRules.GivenUp"/>).</summary>
+        public int GivenUp
+        {
+            get
+            {
+                int n = 0;
+                for (int i = 0; i < _fails.Count; i++)
+                {
+                    if (_made[i] == null && AtmRules.GivenUp(_fails[i]))
+                    {
+                        n++;
+                    }
+                }
+                return n;
+            }
+        }
+
+        /// <summary>
+        /// The layer can run: the list is still being read, or it held a bank that has a machine standing or has not been given up on, and nothing failed
+        /// (<see cref="AtmRules.Usable"/>). Read once a second: a walk over the banks, no allocation.
+        /// </summary>
+        public bool Usable => AtmRules.Usable(_searched, _banks.Count, _failed, _placed, GivenUp);
 
         public bool Placed(int bank) => bank >= 0 && bank < _made.Count && _made[bank] != null;
 

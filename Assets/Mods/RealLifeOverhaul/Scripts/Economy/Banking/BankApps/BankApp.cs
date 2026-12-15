@@ -455,14 +455,12 @@ namespace RealLifeOverhaul.Economy
                 return;
             }
             box.Headline("reallife_pocket_moves");
-            for (int i = state.Moves.Count - 1, shown = 0; i >= 0 && shown < PocketMovesShown; i--, shown++)
+            for (int i = state.Moves.Count - 1, shown = 0; i >= 0 && shown < PocketCatalogue.MovesShown; i--, shown++)
             {
                 PocketMove m = state.Moves[i];
                 box.RowWords(PocketText.MoveLine(m), FinanceText.Money(m.Amount));
             }
         }
-
-        private const int PocketMovesShown = 6;   // the newest cash movements the page lists
 
         private void OverdraftLines(InfoBox box)
         {

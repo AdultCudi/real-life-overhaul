@@ -523,9 +523,10 @@ namespace RealLifeOverhaul
             CityEntry entry = _retry;
             _retry = null;
             int hour = TimeHelper.CurrentHour;
-            if (entry == null || entry.Cast > _people.Free || !entry.OpenAt(hour) || (raining ? !entry.Rain : entry.RainOnly) || !CityCatalogue.Enabled(entry.Family) || Out(entry))
+            if (entry == null || entry.Cast > _people.Free || !entry.OpenAt(hour) || (raining ? !entry.Rain : entry.RainOnly) || !CityCatalogue.Enabled(entry.Family) || Out(entry)
+                || !Suits(entry, origin))
             {
-                entry = Deal(hour, raining);
+                entry = Deal(hour, raining, origin);
             }
             if (entry == null)
             {
@@ -541,14 +542,15 @@ namespace RealLifeOverhaul
         }
 
         // One of what is possible now, by weight, and not one of the last two dealt.
-        private CityEntry Deal(int hour, bool raining)
+        private CityEntry Deal(int hour, bool raining, Vector3 origin)
         {
             _possible.Clear();
             int total = 0;
             int free = _people.Free;
             foreach (CityEntry entry in CityCatalogue.All)
             {
-                if (entry.Cast <= free && entry.OpenAt(hour) && (raining ? entry.Rain : !entry.RainOnly) && CityCatalogue.Enabled(entry.Family) && !_recent.Contains(entry.Id) && !Out(entry))
+                if (entry.Cast <= free && entry.OpenAt(hour) && (raining ? entry.Rain : !entry.RainOnly) && CityCatalogue.Enabled(entry.Family) && !_recent.Contains(entry.Id) && !Out(entry)
+                    && Suits(entry, origin))
                 {
                     _possible.Add(entry);
                     total += entry.Weight;
@@ -639,6 +641,12 @@ namespace RealLifeOverhaul
             Logger?.Info($"City life: {entry.Id} started {Mathf.Sqrt(CitySpots.Flat(centre - origin)):F0} m away{(test ? " (test)" : "")}; "
                          + $"{_running.Count} of {MaxSites} sites out, {_people.Count - _people.Free} of {_people.Count} people.");
             return true;
+        }
+
+        // Whether anything near the player suits the entry at all (a cash machine for the machine's): a site the entry would only refuse is not dealt.
+        private static bool Suits(CityEntry entry, Vector3 origin)
+        {
+            return entry.Suits == null || entry.Suits(origin);
         }
 
         private bool Out(CityEntry entry)

@@ -135,7 +135,7 @@ namespace RealLifeOverhaul.Ui
             f.PocketFree = r.Free;
             f.PocketHeld = r.Held;
             PocketState state = r.Active && moves ? Pocket.State : null;
-            int n = state != null ? Math.Min(PocketMovesShown, state.Moves.Count) : 0;
+            int n = state != null ? Math.Min(PocketCatalogue.MovesShown, state.Moves.Count) : 0;
             f.PocketMoveLabels = n > 0 ? new string[n] : new string[0];
             f.PocketMoveValues = n > 0 ? new string[n] : new string[0];
             for (int i = 0; i < n; i++)
@@ -145,8 +145,6 @@ namespace RealLifeOverhaul.Ui
                 f.PocketMoveValues[i] = FinanceText.Money(m.Amount);
             }
         }
-
-        private const int PocketMovesShown = 6;   // the newest cash movements the page lists
 
         private static readonly string[] ProfileKeys = { "reallife_bank_profile_0", "reallife_bank_profile_1", "reallife_bank_profile_2" };
 

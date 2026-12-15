@@ -20,7 +20,7 @@ namespace RealLifeOverhaul.Economy
                 .Fact("pocket_start", () => Guide.Money(Prices.At(PocketCatalogue.Start)))
                 .Fact("pocket_times", () => PocketCatalogue.TheftTimes.ToString(Inv))
                 .Fact("pocket_most", () => Guide.Percent(PocketCatalogue.TheftMostShare))
-                .Fact("pocket_moves", () => PocketCatalogue.MovesKept.ToString(Inv))
+                .Fact("pocket_moves", () => PocketCatalogue.MovesShown.ToString(Inv))
                 .Fact("atm_limit", () => Guide.Money(Prices.At(PocketCatalogue.DayLimit)))
                 .Fact("atm_least", () => Guide.Money(Prices.At(PocketCatalogue.Least)))
                 .Fact("atm_fee", () => Guide.Money(Prices.At(PocketCatalogue.FeeForeign)))

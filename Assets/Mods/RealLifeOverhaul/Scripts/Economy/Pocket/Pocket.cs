@@ -132,8 +132,8 @@ namespace RealLifeOverhaul.Economy
 
         /// <summary>
         /// The pocket's part of "can this be paid": true with the layer off or for a key that is not cash only (the caller still asks the wallet, as it
-        /// always did); for a cash-only key, whether the pocket holds the price. A refusal is said once in a while (<paramref name="told"/> true when the
-        /// layer has said it, so the caller keeps its own "cannot afford" toast to itself).
+        /// always did); for a cash-only key, whether the pocket holds the price. A refusal is always said (<paramref name="told"/> true, so the caller keeps its
+        /// own "cannot afford" toast to itself): its callers act on a press of the player's, never on a frame, so each press that is refused is told why.
         /// </summary>
         public static bool Allows(long price, string key, out bool told)
         {
@@ -147,8 +147,39 @@ namespace RealLifeOverhaul.Economy
                 return true;
             }
             told = true;
-            Raise(price, key);
+            Raise(price, key, true);
             return false;
+        }
+
+        /// <summary>
+        /// Says the refusal of a cash-only spend whose caller refused it itself (the chess stake, the fishing bait): the price and the nearest machine, as <see cref="Allows(long, string, out bool)"/>
+        /// does. False, and nothing said, with the layer off or for a key that is not cash only.
+        /// </summary>
+        public static bool Tell(long price, string key)
+        {
+            if (!Active || PocketKeys.Of(key) != PocketKind.Only)
+            {
+                return false;
+            }
+            Raise(price, key, true);
+            return true;
+        }
+
+        /// <summary>
+        /// The line to keep in the save. The pocket is brought down to the wallet only while the layer is on: with the option off (or no machine to take cash out
+        /// at) the line is kept as the player left it and is not read, so switching it back on finds the pocket as it was.
+        /// </summary>
+        public static string Keep()
+        {
+            if (_state == null)
+            {
+                return null;
+            }
+            if (Active)
+            {
+                Settle();
+            }
+            return PocketStore.Write(_state);
         }
 
         /// <summary>As <see cref="Allows(long, string, out bool)"/> and silent: for a caller that says its own refusal.</summary>
@@ -171,7 +202,7 @@ namespace RealLifeOverhaul.Economy
             if (PocketRules.Refuses(kind, have, booking.Cost, force))
             {
                 booking.Live = false;
-                Raise(booking.Cost, key);
+                Raise(booking.Cost, key, false);
                 return true;
             }
             return false;
@@ -282,11 +313,11 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        // The refusal, said once in a while: a stall stood at must not say it every frame.
-        private static void Raise(long price, string key)
+        // The refusal of a booking is said once in a while (a caller that tries again every frame must not say it every frame); a press the player made is always told.
+        private static void Raise(long price, string key, bool always)
         {
             float now = Clock != null ? Clock() : 0f;
-            bool say = Clock == null || now - _noticeAt >= PocketCatalogue.NoticeGap || now < _noticeAt;
+            bool say = always || Clock == null || now - _noticeAt >= PocketCatalogue.NoticeGap || now < _noticeAt;
             if (say)
             {
                 _noticeAt = now;
