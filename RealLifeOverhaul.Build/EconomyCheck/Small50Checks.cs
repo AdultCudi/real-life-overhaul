@@ -174,6 +174,8 @@ internal static partial class Program
         Check(game.Contains("private static void HomeAddress(out string street, out int number)") && game.Contains("FamilyPlaces.Home()") && game.Contains("float measured = Measure();")
               && game.Contains("HomeAddress(out string street, out int number);") && !game.Contains("Measure(s.HomeStreet"),
             "school ride: the bus stop is measured from the home the player has when no home was stored by moving in together, for the bus and for the Hamptons' wording alike");
+        Check(game.Contains("_street != street || _number != number") && game.Contains("_street = street;") && !game.Contains("_street != s.HomeStreet"),
+            "school ride: the day's bus answer is keyed on the address it was measured from, so a home bought, rented or sold in the day is measured again");
         string home = ModSource(@"Family\FamilyPlaces.cs");
         Check(home.Contains("public static BuildingRegistration Home()") && home.Contains("!string.IsNullOrEmpty(s.HomeStreet)") && home.Contains("return first;"),
             "school ride: the player's home is found with or without a stored address (the first home rented), the one the fallback reads");
