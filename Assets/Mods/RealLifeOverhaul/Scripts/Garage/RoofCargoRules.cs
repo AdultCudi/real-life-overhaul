@@ -55,6 +55,8 @@ namespace RealLifeOverhaul
         public const string GameTypePrefix = "ba:vehicletype_";    // before the id of a car of the game's
         public const string LimoId = "limo";                       // the game's private driver contracts compare this type's name exactly
         public const string DeliveryJobId = "umcdesertdeliveryjob";   // a job's vehicle, never the player's to fit
+        public const string LessonVanId = "umcdesert";             // the starter van: the tutorial's warehouse lesson names its type exactly (HasPurchasedVehicle, HasAssignedVehicleToWarehouse)
+        public const string LessonDone = "tutorial_quest_warehouse_driver_objective_2";   // the lesson's entry that reads it last (the quest bundle QuestWarehouseDriver)
 
         private static readonly object Lock = new object();
         private static readonly Dictionary<string, string> Bases = new Dictionary<string, string>(32, StringComparer.Ordinal);    // a copy's name to its model's
@@ -166,9 +168,20 @@ namespace RealLifeOverhaul
         /// Whether a car should have its room raised now: the Garage and the option on, outside a Going Public session, its build holding roof
         /// bars and the boxes, and its model one that takes them. The one place the question is answered.
         /// </summary>
-        public static bool Wanted(bool garageOn, bool optionOn, bool inSession, bool buildBoxes, bool buildBars, bool eligible)
+        public static bool Wanted(bool garageOn, bool optionOn, bool inSession, bool buildBoxes, bool buildBars, bool eligible, bool held = false)
         {
-            return garageOn && optionOn && !inSession && buildBoxes && buildBars && eligible;
+            return garageOn && optionOn && !inSession && buildBoxes && buildBars && eligible && !held;
+        }
+
+        /// <summary>
+        /// True while the starter van must keep its model's type name: the tutorial is on and its warehouse lesson has not yet read the van by that
+        /// name (a copy's name is a name it does not know, so a van with boxes would never finish the lesson).
+        /// </summary>
+        public static bool HeldForLesson(string typeName, bool tutorialOn, bool lessonDone)
+        {
+            string model = Base(typeName);
+            string id = model != null && model.StartsWith(GameTypePrefix, StringComparison.Ordinal) ? model.Substring(GameTypePrefix.Length) : model;
+            return tutorialOn && !lessonDone && id == LessonVanId;
         }
 
         /// <summary>The box's place on a roof, from the roof as GarageAssets measured it; false when the roof cannot take it.</summary>

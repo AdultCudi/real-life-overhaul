@@ -156,6 +156,10 @@ internal static partial class Program
         string crash = ModSource(@"Traffic\CrashConsequences.cs");
         Check(crash.Contains("private const float SeriousSpeed = 14f;") && crash.Contains("private const float HospitalSpeed = 17f;") && crash.Contains("internal const float LiabilitySpeed = 7f;"),
             "two-wheelers: the speed a crash counts from, the serious one and the one that always means hospital are the same for a car and a rider");
+        Check(TwoWheelerRules.Settling(0f) && TwoWheelerRules.Settling(1.49f) && !TwoWheelerRules.Settling(1.5f) && !TwoWheelerRules.Settling(60f) && TwoWheelerRules.MountGrace > 0f && TwoWheelerRules.MountGrace <= 3f
+              && crash.Contains("if (TwoWheelerRules.Settling(Time.unscaledTime - _hookedAt))") && crash.Contains("_hookedAt = car is CarController ? -100f : Time.unscaledTime;")
+              && InOrder(Block(crash, "private void OnCollision(Collision collision)"), "TwoWheelerRules.Settling(", "CarContacts.Judge(collision, _hookedCar.transform)"),
+            "two-wheelers: the first 1.5 seconds after a bike is taken are the bike settling (a mount's jolt, a push out of a rack), so no contact then counts as a crash, and a car's are heard at once");
         Check(TwoWheelerRules.InjuryFrom(Wheels.Scooter) <= 12.5f && TwoWheelerRules.InjuryFrom(Wheels.Scooter) < 14f,
             "two-wheelers: the game's scooter at its limiter (12.5 m/s) hurts its rider and never reaches the serious speed");
         Check(!TwoWheelerRules.Rides(false, false) && TwoWheelerRules.Rides(true, false) && TwoWheelerRules.Rides(false, true) && TwoWheelerRules.Rides(true, true),

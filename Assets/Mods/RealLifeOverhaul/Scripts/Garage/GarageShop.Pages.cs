@@ -268,7 +268,8 @@ namespace RealLifeOverhaul
             }
             bool on = _cart.RoofCargo, was = _saved.RoofCargo;
             // taking boxes off is never refused for these
-            string refusal = on ? null : !RoofCargoGame.Offered ? "reallife_garage_roof_off" : GoingPublic.InSession ? "reallife_garage_roof_session" : null;
+            string refusal = on ? null : !RoofCargoGame.Offered ? "reallife_garage_roof_off" : GoingPublic.InSession ? "reallife_garage_roof_session"
+                : RoofCargoGame.LessonHolds(type) ? "reallife_garage_roof_lesson" : null;
             if (refusal != null)
             {
                 Row(list, GarageText.T(nameKey), GarageText.T(refusal), "reallife_garage_list_fit", false, null);

@@ -43713,5 +43713,7 @@
   "reallife_hold_sign_startup_held_plain": "You bought {name} out for {price}. You hold it outright. It pays {dividend} every {days} days. The advisers took {fee}.",
   "reallife_hold_desk_board_early_cash": "You do not have the cash for the integrate course. Choose another course, or come back with more cash.",
   "reallife_hold_desk_sign_early_cash": "You do not have the cash for the price and the town hall together. Sign without the hall, or come back with more cash.",
-  "reallife_family_do_kids_trip": "Thinking of a family trip? The travel agency books you and the children, at a price for each, and the children come home closer to you."
+  "reallife_family_do_kids_trip": "Thinking of a family trip? The travel agency books you and the children, at a price for each, and the children come home closer to you.",
+  "reallife_garage_roof_lesson": "Not until the warehouse lesson is finished. It looks for the van as it came from the dealer.",
+  "reallife_travel_depart_car": "Your car stays where you left it. The city's parking rules go on while you are away, so a car left where parking is not allowed can still be ticketed."
 }

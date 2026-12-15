@@ -19,6 +19,7 @@ namespace RealLifeOverhaul
         public const float RiderLiabilityRate = 0.6f;  // the same for a rider: 330 kg (scooter and rider) against 1400 kg, 2.5 times 330 over 1400
         public const float CarInjuryFrom = 10f;        // m/s: about 36 km/h, from which a car's crash hurts its driver
         public const float RiderInjuryFrom = 7f;       // m/s: about 25 km/h, no cage round a rider
+        public const float MountGrace = 1.5f;          // seconds after a rider takes a bike in which its contacts are the bike settling, never a crash
         public const float CarWrongReach = 1.8f;       // metres from a lane's line within which a car is "in" that lane
         public const float RiderWrongReach = 2.4f;    // metres: a rider keeps to a lane's edge (the same side window as a stop line, RoadMap.LineAt)
         public const float Stock = 23f;                // m/s, about 83 km/h: a patrol car's pace after what has no top speed of its own (PursuitPace.Stock)
@@ -94,6 +95,9 @@ namespace RealLifeOverhaul
 
         /// <summary>The impact speed in m/s from which a crash hurts the player: the car's own for a car, the lower for any rider.</summary>
         public static float InjuryFrom(Wheels wheels) => wheels == Wheels.None ? CarInjuryFrom : RiderInjuryFrom;
+
+        /// <summary>True while a rider's contacts are still the bike settling under them: the first <see cref="MountGrace"/> seconds after it was taken.</summary>
+        public static bool Settling(float secondsSinceTaken) => secondsSinceTaken < MountGrace;
 
         /// <summary>True while either rider option is on: the places that bring a rider into the game's rules (the tow, the patrol car's pace) are as they were with both off.</summary>
         public static bool Rides(bool offences, bool crashes) => offences || crashes;

@@ -138,7 +138,7 @@ The wording of the panel and the list, how the game's list looks with 20 entries
 At an open travel agency's door, or by phone once one has been visited (from the start in a city with no agency).
 The Hamptons weekend is real: setting off books the cottage from that night and the player travels there themselves; a night slept there makes it a holiday.
 
-The others are played in the same list: departure, a page a day (take it easy, explore, splurge; each with an event from a pool of 72 that does not repeat), a day of game time skipped after each, and a return page that reads what the businesses made from the game's accounts.
+The others are played in the same list: departure, a page a day (take it easy, explore, splurge; each with an event from a pool of 72 that does not repeat), a day of game time skipped after each, and a return page that reads what the businesses made from the game's accounts. The departure card of a trip checked in at a gate adds one sentence when a car of the player's stands within 150 m of them (`FlightRules.CarLeft`): the car stays where it was left and the city's parking rules go on while the player is away.
 
 Before booking the agent says what is being left: how many businesses, what they made a day over the last week, open problems, the rent that carries on.
 

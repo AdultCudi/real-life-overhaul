@@ -427,6 +427,12 @@ internal static partial class Program
         Check(trip.Contains("BoardingWait() > 0") && trip.Contains("_director.Run(BoardRoutine());") && flights.Contains("_director.Skip(goal, \"reallife_travel_tm_flight\", true)") && trip.Contains("bool landed = AtGate(trip);")
               && trip.Contains("reallife_travel_welcome_harbour") && trip.Contains("reallife_travel_welcome_air"),
             "flights: a later flight is waited for with the game's time machine, and the trip ends where it began");
+        Check(FlightRules.CarLeft(0f) && FlightRules.CarLeft(FlightRules.CarLeftWithin) && !FlightRules.CarLeft(FlightRules.CarLeftWithin + 0.1f) && !FlightRules.CarLeft(-1f)
+              && !FlightRules.CarLeft(float.NaN) && !FlightRules.CarLeft(float.PositiveInfinity) && FlightRules.CarLeftWithin >= 100f && FlightRules.CarLeftWithin <= 220f
+              && InOrder(Block(trip, "private void ShowStep()"), "bool gate = AtGate(trip);", "gate && CarLeftNear()", "reallife_travel_depart_car")
+              && Block(trip, "private static bool CarLeftNear()").Contains("FlightRules.CarLeft(apart.magnitude)") && Block(trip, "private static bool CarLeftNear()").Contains("GoingPublic.MineVehicle(car)")
+              && LocaleFile("en").TryGetValue("reallife_travel_depart_car", out string carCard) && carCard.Contains("parking") && carCard.Length <= 240,
+            "flights: the departure card at a gate says that the player's car left near the terminal stays and the city's parking rules go on, and only then");
         string tests = ModSource(@"Travel\TravelDirector.Tests.cs");
         Check(tests.Contains("public void TestFlight()") && tests.Contains("public void TestFlightClock(int minutesBefore)") && tests.Contains("Refuse(test, \"reallife_travel_test_no_gate\"")
               && tests.Contains("Refuse(test, \"reallife_travel_test_no_flight\"") && tests.Contains("Refuse(test, \"reallife_travel_test_flight_past\""),

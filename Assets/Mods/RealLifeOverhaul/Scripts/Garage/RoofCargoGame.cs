@@ -22,7 +22,7 @@ namespace RealLifeOverhaul
     /// them back (<see cref="RevertAll"/>). The save never holds a copy's name: ModCars writes the model's and the Garage gives the copy at
     /// the next load. Cargo a car holds is never touched: taking the boxes off leaves a car holding more than it now has room for, which
     /// the game treats as any full car. Nothing of this reaches another player of a Going Public session: a copy is wanted only outside one.
-    /// COST: nothing per frame. The Garage's once-a-second walk adds, for each of the player's cars, two string-suffix tests and, for a
+    /// COST: nothing per frame but a static flag compared (<see cref="Frame"/>). The Garage's once-a-second walk adds, for each of the player's cars, two string-suffix tests and, for a
     /// car with roof boxes in its build, a dictionary look-up and two reference comparisons; no allocation once a name has been seen.
     /// An instance walk (a few dozen vehicles at most) runs at a load and when the builds, the option or a session change; a type is made
     /// once a run and the texts of the copies are written once a language.
@@ -33,6 +33,7 @@ namespace RealLifeOverhaul
         private static readonly Dictionary<string, bool> TakesBy = new Dictionary<string, bool>(16, StringComparer.Ordinal);   // by the model's name: what Eligible said, asked once
         private static bool _stoodDown;
         private static bool _contractsRead;
+        private static bool _atDriver;   // the private driver's garage zone was active at the last frame
         private static object _tablesSeen;
         private static string _localeSeen;
         private static int _writtenFor = -1;
@@ -128,7 +129,60 @@ namespace RealLifeOverhaul
             {
                 return false;
             }
-            return RoofCargoRules.Wanted(Settings.Garage, Settings.GarageRoofCargo, GoingPublic.InSession, build.RoofCargo, build.Rack, Takes(ModelOf(typeName)));
+            return RoofCargoRules.Wanted(Settings.Garage, Settings.GarageRoofCargo, GoingPublic.InSession, build.RoofCargo, build.Rack, Takes(ModelOf(typeName)),
+                                         AtDriversGarage(vehicleId) || LessonHolds(typeName));
+        }
+
+        /// <summary>
+        /// True while the car with this id is the one the player sits in at the private driver's garage. The game's drop-off there compares the car's
+        /// type name exactly with the names its contract lists (PrivateDriverGarageTrigger, GasStationOverlay.cs:246 and the contract's
+        /// usableVehicleTypes, read from the game's privatedrivercontracts bundle: eight of the thirteen names are cars that take boxes), and the dropped
+        /// car is then summoned by that name, so a copy's name must not be on it: it has its model's name while the zone is active and gets its room back within a second of leaving.
+        /// With nobody seated and the zone still active (the drop-off's own frames) every car is held.
+        /// </summary>
+        public static bool AtDriversGarage(string vehicleId)
+        {
+            if (!PrivateDriverGarageTrigger.IsActive)
+            {
+                return false;
+            }
+            var gm = InstanceBehavior<GameManager>.Instance;
+            VehicleController seat = gm != null ? gm.selectedVehicle : null;
+            return seat == null || seat.vehicleInstance == null || seat.vehicleInstance.id == vehicleId;
+        }
+
+        /// <summary>
+        /// True while this car is the starter van and the tutorial's warehouse lesson has not read it (<see cref="RoofCargoRules.HeldForLesson"/>): it keeps
+        /// its model's name, and the shop says why it takes no boxes yet.
+        /// </summary>
+        public static bool LessonHolds(string typeName)
+        {
+            GameInstance save = SaveGameManager.Current;
+            if (save == null || save.CompletedQuestEntries == null || !RoofCargoRules.HeldForLesson(typeName, true, false))
+            {
+                return false;
+            }
+            return RoofCargoRules.HeldForLesson(typeName, TutorialHelper.IsTutorialEnabled(), save.CompletedQuestEntries.Contains(RoofCargoRules.LessonDone));
+        }
+
+        /// <summary>
+        /// Once a frame from the Garage's update: when the player has just driven into the private driver's garage zone, the car they sit in is given its
+        /// model's name at once, not at the next walk, so that the drop-off button cannot be pressed with a copy's name still on it. One static flag read
+        /// and a comparison a frame.
+        /// </summary>
+        public static void Frame(GameManager gm)
+        {
+            bool at = PrivateDriverGarageTrigger.IsActive;
+            if (at == _atDriver)
+            {
+                return;
+            }
+            _atDriver = at;
+            VehicleController seat = at && gm != null ? gm.selectedVehicle : null;
+            if (seat is CarController && seat.vehicleInstance != null && GoingPublic.MineVehicle(seat))
+            {
+                Align(seat);
+            }
         }
 
         // ---------------------------------------------------------------- the types

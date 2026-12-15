@@ -288,6 +288,28 @@ namespace RealLifeOverhaul
             }
         }
 
+        // One of the player's own cars stands within FlightRules.CarLeftWithin of them at the gate: the card says it stays and the city's parking rules go on. Once a card, a few cars.
+        private static bool CarLeftNear()
+        {
+            PlayerController player = PlayerHelper.PlayerController;
+            List<VehicleController> cars = VehicleHelper.AllPlayerVehicles;
+            for (int i = 0; player != null && cars != null && i < cars.Count; i++)
+            {
+                VehicleController car = cars[i];
+                if (car == null || !(car is CarController) || !GoingPublic.MineVehicle(car))
+                {
+                    continue;
+                }
+                Vector3 apart = car.transform.position - player.transform.position;
+                apart.y = 0f;
+                if (FlightRules.CarLeft(apart.magnitude))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private void ShowStep()
         {
             Trip trip = TravelCatalogue.TripById(TravelState.TicketId);
@@ -323,7 +345,8 @@ namespace RealLifeOverhaul
                 int wait = gate ? BoardingWait() : 0;
                 body = TravelText.T(gate ? trip.DepartGateKey : trip.DepartKey)
                        + " " + TravelText.T(TravelState.Suitcase ? "reallife_travel_trip_packed" : "reallife_travel_trip_unpacked")
-                       + (with != null ? " " + TravelText.T("reallife_travel_trip_with", "name", with) : string.Empty);
+                       + (with != null ? " " + TravelText.T("reallife_travel_trip_with", "name", with) : string.Empty)
+                       + (gate && CarLeftNear() ? " " + TravelText.T("reallife_travel_depart_car") : string.Empty);   // the game's parking rules go on while the car stands
                 list.AddNote(heading, body, list.HeightFor(body.Length, false));
                 list.Add(SetOff, TravelText.T(wait > 0 ? "reallife_travel_btn_wait_board" : "reallife_travel_btn_set_off"),
                     wait > 0 ? TravelText.T("reallife_travel_list_wait_board", "time", TravelText.Clock(TravelState.FlightMinute), "minutes", TravelText.Number(wait))

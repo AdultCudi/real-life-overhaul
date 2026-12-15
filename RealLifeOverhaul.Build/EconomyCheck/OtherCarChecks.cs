@@ -179,6 +179,9 @@ internal static partial class Program
         string ready = Block(cars, "public static void Ready(GameInstance save, bool early)");
         Check(InOrder(ready, "ReferenceEquals(_for, save)", "_for = save;", "Release();", "!Wanted", "Foreign()", "BundleShaders.Begin();", "Judge(names);", "BundleShaders.End();"),
             "other cars source: a load gives back what the last one changed, then reads the cars once, the second call for the same save does nothing, and the shader search is shared by the batch");
+        Check(InOrder(ready, "Foreign()", "!early && !SceneFinds.Black", "ScenePrewarm.Again(", "Later(save)", "BundleShaders.Begin();")
+              && InOrder(Block(cars, "private static bool Later(GameInstance save)"), "ReferenceEquals(SaveGameManager.Current, save)", "_for = null;", "Ready(save, false);"),
+            "other cars source: a load that did not pass the main menu (a new game) matches the shaders behind the next black screen of a door, not in play, and only for the save still being played");
         Check(Block(cars, "public static void Release()").Contains("GiveBack();") && Block(cars, "public static void Release()").Contains("Verdicts.Clear();"),
             "other cars source: releasing puts every swap back and forgets the verdicts");
         string giveBack = Block(cars, "private static void GiveBack()");
