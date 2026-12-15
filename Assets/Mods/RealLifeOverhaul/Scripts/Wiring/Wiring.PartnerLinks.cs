@@ -23,12 +23,28 @@ namespace RealLifeOverhaul
             internal static void Connect()
             {
                 TechBridges.PartnerSessions = Hold;
+                TechBridges.ResearchPartnered = Partnered;   // a rival that is a firm's partner does not learn from that firm's lab
             }
 
             internal static void Disconnect()
             {
                 Hold(false);
                 TechBridges.PartnerSessions = null;
+                TechBridges.ResearchPartnered = null;
+            }
+
+            private static bool Partnered(RivalProduct rival, string place)
+            {
+                try
+                {
+                    TechDirector tech = TechDirector.Instance;
+                    return tech != null && tech.ResearchPartneredWith(rival, place);
+                }
+                catch (Exception e)
+                {
+                    Fault("PartnerLinks.Partnered", e);
+                    return false;
+                }
             }
 
             private static void Hold(bool on)

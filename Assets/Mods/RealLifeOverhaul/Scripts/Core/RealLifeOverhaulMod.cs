@@ -1655,6 +1655,7 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_hold_test_buy", () => Economy.Holding.HoldingDirector.Instance?.TestBuy())
                 .AddButton("reallife_hold_test_startup", () => Economy.Holding.HoldingDirector.Instance?.TestStartup())
                 .AddButton("reallife_hold_test_dividend", () => Economy.Holding.HoldingDirector.Instance?.TestDividend())
+                .AddButton("reallife_hold_test_lab", () => Economy.Holding.HoldingDirector.Instance?.TestLab())
                 .AddButton("reallife_hold_test_back", () => Economy.Holding.HoldingDirector.Instance?.TestBack())
                 .AddSplitter()
                 .AddHeader("reallife_nav_header")

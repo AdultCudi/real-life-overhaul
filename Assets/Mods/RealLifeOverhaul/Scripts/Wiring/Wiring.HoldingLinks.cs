@@ -73,6 +73,7 @@ namespace RealLifeOverhaul
                 SupplierBridges.GroupSaved = (place, cents) => HoldingDirector.Saved(1, cents / 100);
                 PlannerDirector.Instance?.AddSource(Source);
                 ConnectDeals();
+                ConnectLab();
             }
 
             internal static void Disconnect()
@@ -89,6 +90,7 @@ namespace RealLifeOverhaul
                 TechBridges.GroupSaved = null;
                 SupplierBridges.GroupShare = null;
                 SupplierBridges.GroupSaved = null;
+                DisconnectLab();
                 RivalryBridges.Held = null;
             }
 

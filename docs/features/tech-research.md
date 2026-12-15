@@ -39,6 +39,25 @@ The Research section of a firm (kit) or the lab's page (the game's frame, opened
 
 Every rival product has a lab number (`RivalProduct.Lab`), set 180 days behind its own income the first day and filled each day from its team's points. A deterministic plan of 18 steps for each of 15 styles and four trees turns the number into what it has learned, at a part of a player's strength, and it stops at the second level of the second tier. A step finished in a market the player sells in is a notice and a tier 2 step a line in the City Ledger. The number is the 18th field of the rival record, which Going Public guests read from the host; an older reader reads the first 17.
 
+## Ties to the neighbouring features
+
+Three rules join the labs to the features beside them, each reading one number the lab already makes (`TechDirector.ResearchTies.cs`, `HoldingDirector.Lab.cs`, `DeployRules.cs`, `PartnerRules.Research.cs`). With the option off, or with nothing learned, each is a no-op and every figure is what it was.
+
+- **The marks a client rates a product by** (Products at work for clients). `DeployRules.Marks` reads the product's `Edge`: Accuracy is the features' appeal times one plus `Edge.Appeal`, never past 1,500. Reliability gains a quarter of the outage cut (`-Edge.Outage / 4`, at most 62 thousandths, never past 1,000). Security closes `-Edge.Breach` of the gap to 1,000 (at most 325 thousandths of it). Price is not touched. A rival's marks (`DeployRules.RivalMarks`) go through the same three functions on its own `Edge`; a rival has no breach channel, so its Security stays. No field is added to a deal: the marks are worked from the product each day, so a deal signed keeps the marks it was signed at as before.
+- **The holding company's pooled lab** (the fifth synergy). Each firm's lab asks the group once a day (`TechBridges.LabPool`) how many thousandths of its own points the labs linked to it add. The group answers from yesterday's incomes (`TechDirector.LabIncomeOf`, kept for a day with no pooling), so the order the labs are asked in changes nothing. It gives `HoldingCatalogue.LabPoolMille` (100 thousandths) of the other linked labs' income by the group's capture, at most `LabPoolMost` (500 thousandths) of the firm's own, and it counts into the six per cent cap at the points' wage value (3,125 cents a point at the start's prices, by the price level) with what the other synergies saved: the gift is cut to the room the cap has left. Linked means in the pool, or in one merged company, so a lab that is out of the pool gives and gets nothing, and a strained group captures a tenth less. The lab tells back what it was given (`TechBridges.LabPoolGave`) for the Synergies tab, which shows the row as the other four, with yesterday's gift in points.
+- **Partnerships.** A rival whose company or startup is a partner of one of the player's firms does not learn from that firm's lab while the deal runs (`TechBridges.ResearchPartnered`, set by the partnerships, read by the rivals' learning). A partner's points never enter the lab: `ResearchDay` reads the firm's own crew.
+
+What the ties are worth at most (measured by `EconomyCheck --research-ties`, a whole tree at the top level on a product of its kind, the firm's security at 600):
+
+| Tree | Appeal (after the curve) | Accuracy | Reliability | Security |
+|---|---|---|---|---|
+| Service | +9.0% | +90 | +62 | +110 |
+| App | +2.7% | +27 | +46 | +42 |
+| Licence | +22.0% | +220 | +62 | +104 |
+| Model | +15.5% | +155 | +62 | +113 |
+
+The marks are in thousandths (1,000 is 10 out of 10); the Accuracy figures are those of a product whose features' appeal is 1,000. The pooled lab: two linked labs of equal income give each other 10 per cent; the most any lab gets is 50 per cent of its own; three labs of 12, 7 and 21 points a day over thirty days earn 19.9 per cent more together. A point is worth 31.25 of wages at the start's prices, so a lab of 10 points a day given the most is worth 156 a day to the cap, and the cap (6 per cent of the linked businesses' takings, less the other synergies) cuts it where the group is small.
+
 ## Older saves
 
 A save with no line loads empty; every product, feature, customer and price stays as it was. Labs open with the heritage, no share set. The rivals start 180 days after the update. With the option off, nothing is earned, spent or applied and the clocks stand still; the days it was off are given back on switching it on.
@@ -57,4 +76,4 @@ Options, Tests: give the first lab 1,000 points, finish its projects now, hold a
 
 ## Checks
 
-`EconomyCheck --research`: the catalogue, points, quotes and projects, effects by figure, neutral means identical, the appeal curve, the rivals, the balance over ten years, the save, the review, the option off, the sources, the exploits, the desk, what a manager chooses, the reminders, the page's lines, the words, the wiring of both interfaces, and the time. `--research-print` prints the measured balance. The balance bands: the rival labs leave a firm that does not research at least 92 per cent of its ten-year profit, a researcher makes 95 to 125 per cent, a whole tree is worth 20 to 32 per cent of the last year's takings, and payback stays within its kind's band.
+`EconomyCheck --research-ties` (`ResearchTieChecks.cs`, also in the whole run): the marks with nothing learned to the digit, at each cap and extreme and for every tree, the rivals' marks, the pooled lab with no other lab, forty linked labs, capture at its least and most, a strained group, pool out, a merged company, the order of the labs, the cap and the price level, the partners, the words and the sources where the ties are joined. `EconomyCheck --research`: the catalogue, points, quotes and projects, effects by figure, neutral means identical, the appeal curve, the rivals, the balance over ten years, the save, the review, the option off, the sources, the exploits, the desk, what a manager chooses, the reminders, the page's lines, the words, the wiring of both interfaces, and the time. `--research-print` prints the measured balance. The balance bands: the rival labs leave a firm that does not research at least 92 per cent of its ten-year profit, a researcher makes 95 to 125 per cent, a whole tree is worth 20 to 32 per cent of the last year's takings, and payback stays within its kind's band.

@@ -50,14 +50,14 @@ namespace RealLifeOverhaul.Economy.Holding
         public MergeWhy Why;
     }
 
-    /// <summary>One of the four synergies as the Synergies tab shows it.</summary>
+    /// <summary>One of the five synergies as the Synergies tab shows it.</summary>
     public sealed class HoldingSynergyFacts
     {
-        public int Kind;                // 0 hosting, 1 purchasing, 2 cross-promotion, 3 cover and licences
+        public int Kind;                // 0 hosting, 1 purchasing, 2 cross-promotion, 3 cover and licences, 4 the pooled lab
         public bool Active;             // at least one business is in it now
         public int Count;               // businesses (companies, for cover) it reaches
-        public int Param;               // hosting: the rate a linked firm pays; purchasing: the most it takes off; promotion: the share of a campaign's lift; cover: the greatest cut (thousandths)
-        public long Last, Total;        // what it saved yesterday and since the game was loaded, whole money (promotion counts nothing in money)
+        public int Param;               // thousandths. Hosting: the rate paid. Purchasing: the most off. Promotion: the share of a campaign's lift. Cover: the greatest cut. Lab: the share given
+        public long Last, Total;        // what it saved yesterday and since the game was loaded, whole money (promotion counts nothing in money; the pooled lab counts thousandths of a research point)
     }
 
     /// <summary>One way a purchase on the paper can join the group: kept apart, or folded into a company or a tech firm. What it costs more and why it cannot be, if it cannot.</summary>
@@ -146,7 +146,7 @@ namespace RealLifeOverhaul.Economy.Holding
         public int PartnersFor;
         public long CompanyNow;                 // the value of the company asked for
         public readonly List<HoldingPartner> Partners = new List<HoldingPartner>(8);
-        public readonly List<HoldingSynergyFacts> Synergies = new List<HoldingSynergyFacts>(4);
+        public readonly List<HoldingSynergyFacts> Synergies = new List<HoldingSynergyFacts>(HoldingCatalogue.Synergies);
         public int Linked;                      // businesses with a link to another
         public long MergeSaving;                // what a merger saves a day on the head office
 

@@ -202,6 +202,7 @@ namespace RealLifeOverhaul.Tech
                 ResearchTell(firm, _researchDone);
             }
             LabToday today = ResearchRules.Earn(lab, file.Kind, engineering, firm.Crew.Lab, day, TechBridges.LabPoolAt(file.Place));
+            ResearchTies(firm, lab, today, day);
             ResearchNotes(firm, lab, day);
             if (Verbose && lab.Since == day)
             {

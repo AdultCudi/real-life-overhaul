@@ -19,6 +19,7 @@ namespace RealLifeOverhaul.Tech
                 .Data(ResearchStore.Key)
                 .Test("reallife_research_test_points", "reallife_research_test_finish", "reallife_research_test_review", "reallife_research_test_rivals")
                 .ResetData(() => TechDirector.Instance?.ForgetResearch())
+                .Fact("research_pool_most", () => Mille(ResearchCatalogue.PoolMost))
                 .Fact("research_share_most", () => Mille(ResearchCatalogue.ShareMost * ResearchCatalogue.ShareStep))
                 .Fact("research_share_step", () => Mille(ResearchCatalogue.ShareStep))
                 .Fact("research_heritage", () => Whole(ResearchCatalogue.HeritagePerFeature))

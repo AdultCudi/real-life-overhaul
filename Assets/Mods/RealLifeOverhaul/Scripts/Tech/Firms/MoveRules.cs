@@ -27,7 +27,8 @@ namespace RealLifeOverhaul.Tech
         public int Exits, Stocks, Gains, Rivalry, Founded, Studios, Sectors, Partners, Deploys, Researches;   // records of the firm's way to the market and the rest (MoveRules.More)
         public int Dropped;                                               // records at the new building that were the replaced firm's, taken out for the moved firm's
 
-        public int Total => Firm + Products + Contracts + Clients + People + Ads + Caps + Managers + Campaigns + Exits + Stocks + Gains + Rivalry + Founded + Studios + Sectors + Partners + Deploys + Researches;
+        public int Total => Firm + Products + Contracts + Clients + People + Ads + Caps + Managers + Campaigns + Exits + Stocks + Gains + Rivalry + Founded + Studios + Sectors + Partners + Deploys
+                            + Researches;
     }
 
     /// <summary>Whether the Tech parts follow a move now.</summary>

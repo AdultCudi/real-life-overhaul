@@ -160,6 +160,10 @@ namespace RealLifeOverhaul.Economy.Holding
         public const int CoverGroupMille = 80;      // thousandths off every premium for each further member of a merged company
         public const int CoverGroupMost = 250;      // at most a quarter
         public const int SynergyCapBp = 600;        // the synergies of a day never add up to more than this share of the pooled takings: no money printer
+        public const int Synergies = 5;             // hosting, purchasing, cross-promotion, cover and licences, the pooled lab (the Synergies tab's rows)
+        public const int LabPoolMille = 100;        // thousandths of the other linked labs' research income a firm's lab is given at full capture (the pooled lab)
+        public const int LabPoolMost = 500;         // ...and never more than this many thousandths of the firm's own (Tech's ResearchCatalogue.PoolMost; a check holds the two equal)
+        public const int LabPointCents = 3125;      // what a research point is worth to the cap: a work point's wage at the start's prices (Tech's StudioCatalogue.PointCents; a check holds both)
 
         // Acquisitions: a rival's business through the game's own takeover, a startup of the city bought out whole.
         public const int DealFeeBp = 150;           // the advisers' fee on a purchase: 1.5% of its price, a deductible cost at the HQ

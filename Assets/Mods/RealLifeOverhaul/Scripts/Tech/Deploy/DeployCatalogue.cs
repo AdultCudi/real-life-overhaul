@@ -124,6 +124,8 @@ namespace RealLifeOverhaul.Tech
         public const int PerfMost = 1300;           // the most a deal's result reaches (thousandths)
         public const int Fit = 1400;                // the most a mark's fit reaches (thousandths of its need)
         public const int AccuracyMost = 1500;       // the most the Accuracy mark reaches
+        public const int EdgeReliabilityMost = 62;  // the most a lab's outage cut adds to the Reliability mark (a quarter of the cut, thousandths)
+        public const int EdgeSecurityMost = 325;    // the most a lab's breach cut closes of the gap between the firm's security and 1000 (thousandths of the gap)
         public const int PriceNeed = 700;           // every brief asks as much of the price mark: a dear product is the one that loses
 
         // The ways to be paid (thousandths of a deal's value a year at a result of 800, the result a good product gives).

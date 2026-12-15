@@ -100,7 +100,7 @@ internal static partial class Program
             { ResearchChannel.Outage, rules.Contains("p.Edge.Outage") && rivals.Contains("r.Edge.Outage") },
             { ResearchChannel.Breach, rules.Contains("p.Edge.Breach") },
             { ResearchChannel.Tickets, firmsRules.Contains("p.Edge.Tickets") },
-            { ResearchChannel.Reach, pulls.Contains("SectorRules.Boost(sp, day) + p.Edge.Reach") && niche.Contains("+ p.Edge.Reach") && rules.Contains("r.Edge.Reach") },
+            { ResearchChannel.Reach, pulls.Contains("SectorRules.Boost(sp, day) + PartnerBoost(p) + p.Edge.Reach") && niche.Contains("+ p.Edge.Reach") && rules.Contains("r.Edge.Reach") },
             { ResearchChannel.Revenue, firmsRules.Contains("p.Edge.Revenue") },
             { ResearchChannel.Ads, firmsRules.Contains("p.Edge.Ads") },
             { ResearchChannel.CustPace, rules.Contains("p.Edge.CustPace") && rivals.Contains("r.Edge.CustPace") },

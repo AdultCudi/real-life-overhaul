@@ -65,6 +65,8 @@ namespace RealLifeOverhaul.Economy.Holding
                 .Fact("hold_hosting_least", () => Tenths(HoldingCatalogue.HostingLeast))
                 .Fact("hold_supply_off", () => Tenths(HoldingCatalogue.SupplyOff))
                 .Fact("hold_halo", () => Percent(HoldingCatalogue.HaloBp))
+                .Fact("hold_lab_give", () => Tenths(HoldingCatalogue.LabPoolMille))
+                .Fact("hold_lab_most", () => Tenths(HoldingCatalogue.LabPoolMost))
                 .Fact("hold_cover_member", () => Tenths(HoldingCatalogue.CoverGroupMille))
                 .Fact("hold_cover_most", () => Tenths(HoldingCatalogue.CoverGroupMost))
                 .Fact("hold_deal_fee", () => Percent(HoldingCatalogue.DealFeeBp))
