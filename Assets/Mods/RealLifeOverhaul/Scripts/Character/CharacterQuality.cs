@@ -129,8 +129,9 @@ namespace RealLifeOverhaul
         public bool CreationScene;
 
         private readonly List<Managed> _characters = new List<Managed>(3);
-        // Everyone else drawn here in the game's strand hair (another player's character in a Going Public session, or
-        // anyone the game builds from the detailed set): the hair finish only, on the materials of this machine's renderers.
+        // Everyone else drawn here in the game's strand hair (another player's character in a Going Public session, the people the
+        // player knows in detail (PersonDoubles), or anyone the game builds from the detailed set): the hair finish only, on the
+        // materials of this machine's renderers.
         private readonly List<Managed> _others = new List<Managed>(4);
         // The whole scene, only on a frame the loading screen or the game's black screen at full strength covers (Core/SearchPace, SceneFinds.Black).
         private readonly SearchPace _othersPace = new SearchPace();
@@ -554,8 +555,11 @@ namespace RealLifeOverhaul
             }
         }
 
-        // One character found: looked after from now on if it wears the game's strand hair and is not known yet.
-        private void Other(AppearanceSetter character)
+        /// <summary>
+        /// One character found, or made (PersonDouble): its hair is looked after from now on, at every change of look, if it wears the
+        /// game's strand hair and is not known yet. It has to be drawn as this is called: hair kept off the picture is not seen.
+        /// </summary>
+        internal void Other(AppearanceSetter character)
         {
             if (character == null || Known(character) || !HairLook.WearsStrandHair(character))
             {
@@ -619,6 +623,9 @@ namespace RealLifeOverhaul
 
         /// <summary>How many characters other than the ones on show the hair finish looks after, for the F9 report.</summary>
         public int OtherCharacters => _others.Count;
+
+        /// <summary>True once the hair finish is in, or is not coming: a character dressed before that would get it later, in play.</summary>
+        internal bool HairSettled => _hairOn || !Settings.CharacterHair || HairTests.FinishOff || _hairFailed;
 
         // ---------------------------------------------------------------- characters
 
