@@ -37,6 +37,9 @@ namespace RealLifeOverhaul.Utilities
         public int LineNext, LineNextDay;   // a change to another step: its step + 1 and the day it takes over from the line that runs until then
         // bits (LeasedLineRules.RunningOwn, NextOwn): the line is the player's own broadband company's, on its own fibre; a line ordered before it existed is the carriers'
         public int LineOwn;
+        // a rival line provider's line (Utilities/Lines): its maker (1 to 3; 0 the carriers, or with LineOwn the company) and the share it quoted when the line was ordered, thousandths of the
+        // carriers' price, held for the life of the line (0: the table's price); the changed line's own, as LineNext is for LineStep
+        public int LineMaker, LineShare, LineNextMaker, LineNextShare;
 
         public bool IsHome => Kind == PlaceKind.Home;
     }
@@ -54,6 +57,7 @@ namespace RealLifeOverhaul.Utilities
         public int GraceUntil;           // the internet's grace period (InternetRules.BeginGrace): the first day it no longer covers (0: none)
         public readonly List<string> Grace = new List<string>();     // ...and the places it covers: the businesses that needed a connection when it began
         public int SpeedMet;             // the day internet speed first counted for the online shops (0: not yet), when those without a connection joined the grace
+        public int LineSince;            // the day the rival line providers began in this save (0: not yet): the day their fibre is counted from (LineProviderRules.Count)
 
         /// <summary>A provider's month, thousandths of its list (the player's own company keeps to its list).</summary>
         public int PromoOf(int provider)

@@ -677,7 +677,7 @@ namespace RealLifeOverhaul.Photos
                 Modes = _modeWords,
                 Mode = _inSelfie ? 1 : _kind == CameraKind.Portrait ? 2 : _kind == CameraKind.Wide ? 3 : 0,
                 Place = place,
-                When = PhotosGame.Hour.ToString("00", CultureInfo.InvariantCulture) + ":" + PhotosGame.Minute.ToString("00", CultureInfo.InvariantCulture)
+                When = Ui.UiClock.At(PhotosGame.Hour, PhotosGame.Minute)
                     + ", " + Ui.UiText.T(PhotoShot.Words(side.Weather)),
                 Count = Ui.UiText.Fill("reallife_ui_life_photos_today", "count", today.ToString()),
                 Filters = _filterWords,

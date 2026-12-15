@@ -13,13 +13,16 @@ namespace RealLifeOverhaul.GameUi
     /// <summary>
     /// A list of places to travel to, in a copy of the game's subway station window put on the HUD's canvas, with two lines of
     /// text where the game has its search field; entries are made once and reused. Costs nothing while closed; while open,
-    /// one look at the cancel key a frame.
+    /// one look at the cancel key a frame. COST: an entry's object (an Instantiate) is made when the window first shows it: those
+    /// that fit the window as it opens, the rest of a long list a few a frame, and none for a list a face draws.
     /// </summary>
     public sealed class TravelList
     {
         public static IModLogger Logger;
 
         private static readonly string[] Harmless = { "ButtonEffects", "ScrollBarDraggingComponent", "ScrollBarHandleSizeLimiter" };
+        private const int RowsAtOnce = 14;   // the objects made in the frame of the press, more than the view holds: of the window's 1,360 a heading and the entry under it take 194
+        private const int RowsAFrame = 3;    // the objects made in each frame after it, until the filling has all of its own
         private static int _open;
 
         /// <summary>True while any such window is on screen: the mod's camera frees the mouse for it.</summary>
@@ -42,6 +45,7 @@ namespace RealLifeOverhaul.GameUi
             public string ButtonKey;
             public int Id;
             public bool Note;
+            public float Height;     // the caller's; 0: the template's
             public string Name;      // the words as the caller gave them, for a face that draws its own
             public string Detail;
             public bool Enabled;
@@ -62,6 +66,8 @@ namespace RealLifeOverhaul.GameUi
         private Action<int> _onPick;
         private Action _onClosed;
         private int _used;
+        private int _made;           // the first of _rows, those that have their object
+        private TravelListKeys _keys;
         private string _titleWords, _infoWords;
         private bool _faced;
         private readonly List<string> _facts = new List<string>(4);   // the filling's facts: a label, its value, a label...
@@ -151,8 +157,8 @@ namespace RealLifeOverhaul.GameUi
             }
         }
 
-        /// <summary>Entries made so far, for the log.</summary>
-        public int Made => _rows.Count;
+        /// <summary>Entries' objects made so far, for the log.</summary>
+        public int Made => _made;
 
         /// <summary>The HUD's canvas the window is made on.</summary>
         public Transform Home => _home;
@@ -262,7 +268,8 @@ namespace RealLifeOverhaul.GameUi
                 rect.anchoredPosition = Vector2.zero;
                 rect.localScale = Vector3.one;
                 rect.SetAsLastSibling();
-                root.AddComponent<TravelListKeys>().Owner = list;
+                list._keys = root.AddComponent<TravelListKeys>();
+                list._keys.Owner = list;
                 UnityEngine.Object.DestroyImmediate(holder.gameObject);
                 return list;
             }
@@ -362,7 +369,10 @@ namespace RealLifeOverhaul.GameUi
             row.Figure = figure;
             row.Reason = reason;
             Version++;
-            Words(row);
+            if (_used <= _made)
+            {
+                Words(row);
+            }
         }
 
         /// <summary>
@@ -406,50 +416,48 @@ namespace RealLifeOverhaul.GameUi
 
         private void Entry(int id, string name, string detail, string buttonKey, bool enabled, float height, bool note)
         {
-            Row row;
-            if (_used < _rows.Count)
+            if (_used == _rows.Count)
             {
-                row = _rows[_used];
+                _rows.Add(new Row());   // its words alone: the object is made when the window shows it (MakeRows)
             }
-            else
-            {
-                GameObject made = UnityEngine.Object.Instantiate(_template, _template.transform.parent, false);
-                made.name = "Entry " + (_rows.Count + 1);
-                row = new Row { Object = made, Label = made.transform.Find("Label") };
-                row.Button = made.GetComponentInChildren<Button>(true);
-                row.ButtonLabel = row.Button != null ? row.Button.GetComponentInChildren<TMP_Text>(true) : null;
-                if (row.Button != null)
-                {
-                    Row clicked = row;
-                    row.Button.onClick = new Button.ButtonClickedEvent();
-                    row.Button.onClick.AddListener(Guard.Listener(() => Picked(clicked)));
-                }
-                _rows.Add(row);
-            }
-            _used++;
+            Row row = _rows[_used++];
             row.Id = id;
             row.Name = name;
             row.Detail = detail;
             row.Figure = null;
             row.Reason = null;
             row.Enabled = enabled && !note;
+            row.Note = note;
+            row.Height = height;
             Version++;
-            Words(row);
-            if (!note && !ReferenceEquals(row.ButtonKey, buttonKey))
+            bool key = !note && !ReferenceEquals(row.ButtonKey, buttonKey);
+            if (key)
             {
                 row.ButtonKey = buttonKey;
-                UiClone.Key(row.ButtonLabel, buttonKey);
+            }
+            if (_used <= _made)
+            {
+                Dress(row, key);
+            }
+        }
+
+        // An entry on its object: its words, its button (with its words when the key is new to it), its height, and shown.
+        private void Dress(Row row, bool key)
+        {
+            Words(row);
+            if (key)
+            {
+                UiClone.Key(row.ButtonLabel, row.ButtonKey);
             }
             if (row.Button != null)
             {
-                row.Button.interactable = enabled;
-                if (row.Button.gameObject.activeSelf == note)
+                row.Button.interactable = row.Enabled;
+                if (row.Button.gameObject.activeSelf == row.Note)
                 {
-                    row.Button.gameObject.SetActive(!note);   // a note has none; an entry reused from a note's has it back
+                    row.Button.gameObject.SetActive(!row.Note);   // a note has none; an entry reused from a note's has it back
                 }
             }
-            row.Note = note;
-            float high = height > 0f ? height : ((RectTransform)_template.transform).sizeDelta.y;
+            float high = row.Height > 0f ? row.Height : ((RectTransform)_template.transform).sizeDelta.y;
             var rect = (RectTransform)row.Object.transform;
             if (!Mathf.Approximately(rect.sizeDelta.y, high))
             {
@@ -460,6 +468,49 @@ namespace RealLifeOverhaul.GameUi
                 row.Object.SetActive(true);
             }
         }
+
+        // The objects of the filling's entries up to a count, in the entries' order (the list stands in the order they are made).
+        private void MakeRows(int upTo)
+        {
+            for (int most = Mathf.Min(upTo, _used); _made < most;)
+            {
+                Row row = _rows[_made];
+                GameObject made = UnityEngine.Object.Instantiate(_template, _template.transform.parent, false);
+                made.name = "Entry " + (_made + 1);
+                row.Object = made;
+                row.Label = made.transform.Find("Label");
+                row.Button = made.GetComponentInChildren<Button>(true);
+                row.ButtonLabel = row.Button != null ? row.Button.GetComponentInChildren<TMP_Text>(true) : null;
+                if (row.Button != null)
+                {
+                    row.Button.onClick = new Button.ButtonClickedEvent();
+                    row.Button.onClick.AddListener(Guard.Listener(() => Picked(row)));
+                }
+                _made++;
+                Dress(row, row.ButtonKey != null);
+            }
+        }
+
+        // The window shows what was filled: the entries that fit it now, the rest by its keys' Update (MoreRows); all of them now should that not run.
+        private void ShowRows()
+        {
+            if (!_faced && _root != null)
+            {
+                MakeRows(_keys != null && _keys.Runs ? RowsAtOnce : int.MaxValue);
+            }
+        }
+
+        /// <summary>A long list's next entries, a frame's share of them; two numbers compared once all are made.</summary>
+        internal void MoreRows()
+        {
+            if (_made < _used)
+            {
+                MakeRows(_made + RowsAFrame);
+            }
+        }
+
+        /// <summary>Every entry not made yet, at once: the window's Update stops.</summary>
+        internal void AllRows() => MakeRows(int.MaxValue);
 
         // An entry's words in the window: its name over its smaller line, with its figure (greyed with a why: the why) before that
         // line. An entry with no name is the detail alone, in the list's own lettering.
@@ -479,7 +530,7 @@ namespace RealLifeOverhaul.GameUi
         /// <summary>Shows what was filled in. A click calls <paramref name="onPick"/> with the entry's id; it stays open until <see cref="Close"/>.</summary>
         public void Open(Action<int> onPick, Action onClosed)
         {
-            for (int i = _used; i < _rows.Count; i++)
+            for (int i = _used; i < _made; i++)
             {
                 if (_rows[i].Object.activeSelf)
                 {
@@ -490,6 +541,7 @@ namespace RealLifeOverhaul.GameUi
             _onClosed = onClosed;
             if (IsOpen || _root == null)
             {
+                ShowRows();   // filled again in place
                 return;
             }
             if (_cancel != null)
@@ -505,6 +557,7 @@ namespace RealLifeOverhaul.GameUi
             {
                 return;   // the face draws it: the window stays off, so its keys and its looks are the face's alone
             }
+            ShowRows();
             _root.SetActive(true);
             _scroll.StopMovement();
             if (_scroll.content != null)
@@ -548,6 +601,7 @@ namespace RealLifeOverhaul.GameUi
             _onPick = null;
             _onClosed = null;
             _rows.Clear();
+            _made = 0;
             if (_root != null)
             {
                 UnityEngine.Object.Destroy(_root);
@@ -584,6 +638,7 @@ namespace RealLifeOverhaul.GameUi
             Unface();
             if (IsOpen && _root != null)
             {
+                ShowRows();
                 _root.SetActive(true);
                 _scroll.StopMovement();
                 if (_scroll.content != null)
@@ -614,6 +669,7 @@ namespace RealLifeOverhaul.GameUi
             if (IsOpen && pick != null)
             {
                 UiClone.Deselect(_root.transform);
+                SaveMarks.Player();   // the player picked a row of the list
                 int id = row.Id;
                 UiClone.Safe(() => pick(id));
             }
@@ -654,6 +710,9 @@ namespace RealLifeOverhaul.GameUi
 
         public TravelList Owner;
 
+        /// <summary>True while its Update runs in an open window: neither it nor its guard was switched off after a fault.</summary>
+        internal bool Runs => enabled && !FrameGuard.Off;
+
         private static readonly int HotUpdate = HotSpots.Slot("Core: TravelListKeys.Update");
         private void Update()
         {
@@ -679,6 +738,7 @@ namespace RealLifeOverhaul.GameUi
             {
                 return;
             }
+            Owner.MoreRows();
             try
             {
                 if (!Owner.Locked && PlayerAction.Cancel.Pressed())
@@ -691,6 +751,7 @@ namespace RealLifeOverhaul.GameUi
             {
                 TravelList.Logger?.Error(e);
                 enabled = false;   // the Cancel button still closes it
+                Owner.AllRows();
             }
         }
 

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace RealLifeOverhaul.Construction
@@ -59,6 +60,45 @@ namespace RealLifeOverhaul.Construction
                 return DeskStep.Building;
             }
             return best;
+        }
+
+        /// <summary>
+        /// The first project at Ready that a firm of the player's can be given at its desk: one of theirs a builder can be hired for (a plot, a rebuild, an extension or a
+        /// car park, no builder yet) or a contract won from a tender (a public building, a client's rebuild or a refit), with its plans priced. <paramref name="project"/> is
+        /// its number, 0 and false for none.
+        /// </summary>
+        public static bool ArmReady(IList<ProjectFile> projects, out int project) => ArmReady(projects, null, out project);
+
+        /// <summary>
+        /// The same, for one firm: the first of those projects that <paramref name="fits"/> (the firm can take it now: its licence covers the floors, its sites are not full,
+        /// no hire block), and only when none does the first of them anyway, so that the desk shows why the firm cannot take it.
+        /// </summary>
+        public static bool ArmReady(IList<ProjectFile> projects, Func<ProjectFile, bool> fits, out int project)
+        {
+            project = 0;
+            int first = 0;
+            for (int i = 0; projects != null && i < projects.Count; i++)
+            {
+                ProjectFile p = projects[i];
+                if (p == null || p.Stage != ProjectStage.Ready || p.Estimate <= 0 || p.Contractor >= 0)
+                {
+                    continue;
+                }
+                bool own = p.Kind == ProjectKind.Plot || p.Kind == ProjectKind.Rebuild || p.Kind == ProjectKind.Extension || p.Kind == ProjectKind.Parking;
+                bool won = p.Kind == ProjectKind.Contract && (p.Source == TenderSource.Public || p.Source == TenderSource.Client || p.Source == TenderSource.Refit);
+                if (!own && !won)
+                {
+                    continue;
+                }
+                first = first == 0 ? p.Id : first;
+                if (fits == null || fits(p))
+                {
+                    project = p.Id;
+                    return true;
+                }
+            }
+            project = first;
+            return first > 0;
         }
 
         // One project's step; Land for one past being built for (the company's own works, finished or given up).

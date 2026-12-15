@@ -87,6 +87,7 @@ namespace RealLifeOverhaul.Markets
             _running = false;
             _engine = null;
             _save = null;
+            Draft.Reset();
             _notes.Clear();
             Behind = false;
             RemoveApp();

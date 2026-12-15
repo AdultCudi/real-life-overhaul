@@ -156,6 +156,15 @@ namespace RealLifeOverhaul.Tech
             {
                 StopSector(true);
             }
+            bool research = Settings.TechResearch && _sectorOn;
+            if (research && !_researchOn)
+            {
+                StartResearch();
+            }
+            else if (!research && _researchOn)
+            {
+                StopResearch(true);
+            }
             bool startups = Settings.TechStartups && _firmsOn;
             if (startups && !_ventureOn)
             {
@@ -164,6 +173,24 @@ namespace RealLifeOverhaul.Tech
             else if (!startups && _ventureOn)
             {
                 StopVenture(true);
+            }
+            bool partners = Settings.TechPartners && _sectorOn;
+            if (partners && !_partnersOn)
+            {
+                StartPartners();
+            }
+            else if (!partners && _partnersOn)
+            {
+                StopPartners(true);
+            }
+            bool deploy = Settings.TechDeploy && _firmsOn;
+            if (deploy && !_deployOn)
+            {
+                StartDeploy();
+            }
+            else if (!deploy && _deployOn)
+            {
+                StopDeploy(true);
             }
             _interview?.Watch();
             _pitch?.Watch();
@@ -260,6 +287,11 @@ namespace RealLifeOverhaul.Tech
                     FirmsDay(Save.Day);
                     InfraDay(Save.Day);
                 }
+                if (_deployOn)
+                {
+                    using var deploy = HotSpots.Time(HotDayDeploy);   // the products at work for clients, after the firms' day
+                    DeployDay(Save.Day);
+                }
                 if (_ventureOn)
                 {
                     using var venture = HotSpots.Time(HotDayVenture);   // a sale's money is paid out to the player
@@ -311,6 +343,18 @@ namespace RealLifeOverhaul.Tech
                 if (_sectorOn)
                 {
                     WriteSector(Save.modData);
+                }
+                if (_partnersOn)
+                {
+                    WritePartners(Save.modData);
+                }
+                if (_deployOn)
+                {
+                    WriteDeploy(Save.modData);
+                }
+                if (_researchOn)
+                {
+                    WriteResearch(Save.modData);
                 }
                 if (_ventureOn)
                 {
@@ -419,6 +463,9 @@ namespace RealLifeOverhaul.Tech
             _firmsFile = null;
             _studio = null;
             _sector = null;
+            _partners = null;
+            _deploy = null;
+            _research = null;
             _venture = null;
             _infra = null;
             _news = new TechNews();

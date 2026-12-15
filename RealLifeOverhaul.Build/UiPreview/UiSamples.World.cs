@@ -274,6 +274,39 @@ internal static partial class UiSamples
         return m;
     }
 
+    /// <summary>
+    /// The driving school's desk: every service with its words, its fee and why it cannot be had, a page at a time as the screen fits them.
+    /// <paramref name="own"/> gives the school's words, which its feature hands to the list and which are none of the screen's labels.
+    /// </summary>
+    public static UiPickerModel WorldSchool(UiWords t, UiFrame f, UiWords own)
+    {
+        var m = new UiPickerModel
+        {
+            Title = own("reallife_school_door_title", "Driving school"), Icon = UiIcon.Cap, EmptyIcon = UiIcon.Cap, Numbered = true, PerPage = 8,
+            Said = own("reallife_school_list_info", "Tests and lessons run from {from} to {to}.").Replace("{from}", "07:00").Replace("{to}", "20:00"),
+            PageWords = t("reallife_ui_world_pick_page", "{page} of {pages}").Replace("{page}", "{0}").Replace("{pages}", "{1}"),
+            EmptyTitle = t("reallife_ui_world_pick_empty", "Nothing to choose"), EmptyBody = t("reallife_ui_world_pick_empty_body", "There is nothing here to choose right now."),
+            EmptyAction = t("common_close", "Close"),
+        };
+        Prompts(m, t, false);
+        Foot(m, t);
+        string[] offers = { "card", "theory", "lesson_car", "test_car", "lesson_van", "test_van", "motorcycle", "taxi", "renew", "theory_heavy", "lesson_heavy", "test_heavy" };
+        string[] whys = { null, "have", "money", "need_lesson", null, "need_car", "need_theory", "taxi_held", "renew", "need_commercial", "need_heavy_theory", "heavy_wait" };
+        m.Entries = new UiPickEntry[offers.Length];
+        for (int i = 0; i < offers.Length; i++)
+        {
+            string why = whys[i] == null ? own("reallife_school_ready", "Ready when you are.") : own("reallife_school_no_" + whys[i], "Not now.");
+            m.Entries[i] = new UiPickEntry
+            {
+                Icon = UiIcon.Cap, Name = own("reallife_school_name_" + offers[i], offers[i]), Disabled = whys[i] != null,
+                Detail = own(i == 0 ? "reallife_school_list_card" : "reallife_school_pitch_" + offers[i], "Fee {amount}. {status}").Replace("{amount}", "$1,250.00").Replace("{status}", why)
+                    .Replace("{days}", "30").Replace("{held}", "12"),
+            };
+        }
+        m.PerPage = UiPicker.PerPageFor(m, 8, UiPicker.Room(m, f));
+        return m;
+    }
+
     // The world's lists as the screen sets them: each entry on its surface, the first chosen at rest, F Choose at the foot.
     private static void Foot(UiPickerModel m, UiWords t)
     {

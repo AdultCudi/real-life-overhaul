@@ -99,7 +99,7 @@ Each was looked at for a place among the features that exist:
 | `oath_hand` | the raised hand of an oath: a hearing is pages in a list window and nobody is played in it |
 | `podium_speak` | needs a lectern 1.10 m up: none is modelled, and a rally's speaker has a placard |
 | `placard_hold_arm` | not needed by design: the code masks `placard_hold` itself to the right arm |
-| `throw_ball` | a free throw: no ball and no hoop are modelled |
+| `throw_ball` | a free throw, played by Shoot hoops ([Leisure](leisure.md)): the clip has no ball, so the mod carries the `basketball` prop in the right hand and lets it go at the release mark |
 | `eat_sit` | seated at a table 0.75 m high whose edge is 0.20 m ahead: no seat in the game or the mod has a table at a known place in front of it |
 | `box_lift_with`, `_b` | two people lifting a box 1.20 m long: no such prop (the move's boxes are 0.45 m and carried one each) |
 | `collector_lean` | the collector of "Business pressure" would lean on a counter 0.975 m up whose near edge is 0.32 to 0.36 m ahead, the player 1.1 m beyond it. A visit is played on open floor 1.7 m from the player and the game's shop furniture gives no measured counter (`BusinessVisit` says so); played anywhere else the clip reads as a man bent forward with a hand in the air. Left listed; should a shop ever offer a measured counter it is one line in `BusinessVisit` |

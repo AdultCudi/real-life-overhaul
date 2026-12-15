@@ -13,7 +13,8 @@ namespace RealLifeOverhaul.Leisure
         Dance,
         Drinks,
         Sightseeing,
-        Rack           // the mod's rack in a clothing store: the game's clothes screen as a shop
+        Rack,          // the mod's rack in a clothing store: the game's clothes screen as a shop
+        Hoops = 17     // free throws at a basketball hoop of a court (a value clear of the neighbours' new kinds: the records are saved by id, never by number)
     }
 
     /// <summary>The ids leisure's records are kept under in the save.</summary>
@@ -29,6 +30,7 @@ namespace RealLifeOverhaul.Leisure
                 case LeisureKind.Drinks: return "drinks";
                 case LeisureKind.Sightseeing: return "sights";
                 case LeisureKind.Rack: return "rack";
+                case LeisureKind.Hoops: return "hoops";
                 default: return "none";
             }
         }
@@ -42,6 +44,9 @@ namespace RealLifeOverhaul.Leisure
     {
         /// <summary>An activity ended: its kind, its score (0 if abandoned) and whether it was played out.</summary>
         public static event Action<LeisureKind, int, bool> Finished;
+
+        /// <summary>A show was watched long enough to be given its verdict: the cinema's or theatre's business type, the film's stars (0 a dud, 2 great) and the game minutes watched.</summary>
+        public static event Action<string, int, float> Watched;
 
         public static LeisureKind Current => LeisureDirector.Instance != null ? LeisureDirector.Instance.CurrentKind : LeisureKind.None;
 
@@ -64,6 +69,18 @@ namespace RealLifeOverhaul.Leisure
         public static void Stop()
         {
             LeisureDirector.Instance?.Quit();
+        }
+
+        internal static void RaiseWatched(string business, int stars, float minutes)
+        {
+            try
+            {
+                Watched?.Invoke(business, stars, minutes);
+            }
+            catch (Exception e)
+            {
+                LeisureDirector.Logger?.Error(e);
+            }
         }
 
         internal static void Raise(LeisureKind kind, int score, bool played)
@@ -121,6 +138,15 @@ namespace RealLifeOverhaul.Leisure
         public static bool CanPay(int amount)
         {
             return SaveGameManager.Current != null && SaveGameManager.Current.Money >= amount;
+        }
+
+        /// <summary>
+        /// Whether a charge under this booking key can be paid: the wallet holds it, and for a cash-only key (a chess stake, fishing bait, with Cash and
+        /// ATMs on) the pocket does too. Silent: the caller says its own refusal.
+        /// </summary>
+        public static bool CanPay(int amount, string transactionKey)
+        {
+            return CanPay(amount) && RealLifeOverhaul.Economy.Pocket.Holds(amount, transactionKey);
         }
 
         /// <summary>Takes the money if the player has it; false, with nothing taken, if not.</summary>

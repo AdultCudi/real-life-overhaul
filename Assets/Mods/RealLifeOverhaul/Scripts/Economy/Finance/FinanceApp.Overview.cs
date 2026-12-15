@@ -56,6 +56,16 @@ namespace RealLifeOverhaul.Economy
             box.Chip(FinanceText.Grade(score.Grade), Tone(score.Grade));
             box.Section("reallife_ibox_sec_now");
             box.Row("reallife_econ_over_cash", FinanceText.Money(save.Money), save.Money < 0f ? CellTone.Red : CellTone.Plain);
+            PocketReadout pocket = Pocket.Read();   // cash on you, when it is on: the same wallet in three parts
+            if (pocket.Active)
+            {
+                box.Row("reallife_pocket_row_pocket", FinanceText.Money(pocket.Pocket));
+                box.Row("reallife_pocket_row_free", FinanceText.Money(pocket.Free));
+                if (pocket.Held > 0L)
+                {
+                    box.Row("reallife_pocket_row_held", FinanceText.Money(pocket.Held));
+                }
+            }
             box.Row("reallife_econ_over_owed", FinanceText.Money(owedLoans + owedAccounts + owedOther));
             if (owedOther > 0f || owedAccounts > 0f)
             {

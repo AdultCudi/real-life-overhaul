@@ -49,6 +49,7 @@ namespace RealLifeOverhaul.Rivals
             into.Paper = RivalBridges.Ask(RivalBridges.PaperOn);
             into.PlayerCut = DaySeriesRules.CutOn(DaySeriesDirector.Book, Day);
             into.PlayerCampaign = RivalBridges.Ask(RivalBridges.CampaignOn);
+            into.Board = Settings.RivalsBoard;
             Books.Businesses(Regs);
             for (int i = 0; i < Regs.Count; i++)
             {

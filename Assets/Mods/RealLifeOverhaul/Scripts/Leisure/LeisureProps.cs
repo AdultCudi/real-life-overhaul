@@ -109,6 +109,7 @@ namespace RealLifeOverhaul.Leisure
                 case "fishing_line":
                 case "drink_glass":
                 case "clothes_rack":
+                case "basketball":
                     return true;
                 default:
                     return false;
@@ -139,6 +140,11 @@ namespace RealLifeOverhaul.Leisure
                     // Pivot: ground centre. The size of the coffee cup the sip clip was made with.
                     Shapes.Piece("Glass", prop, Shapes.Drum, Shapes.Paint(new Color(0.80f, 0.86f, 0.90f)), Vector3.zero, new Vector3(0.075f, 0.12f, 0.075f));
                     Shapes.Piece("Drink", prop, Shapes.Drum, Shapes.Paint(new Color(0.78f, 0.50f, 0.14f)), new Vector3(0f, 0.004f, 0f), new Vector3(0.077f, 0.085f, 0.077f));
+                    return true;
+                case "basketball":
+                    // Pivot: the middle of the ball, 0.24 m across: an orange drum with a black band for its seam.
+                    Shapes.Piece("Ball", prop, Shapes.Drum, Shapes.Paint(new Color(0.86f, 0.32f, 0.08f)), Vector3.zero, new Vector3(0.24f, 0.24f, 0.24f));
+                    Shapes.Piece("Seam", prop, Shapes.Drum, Shapes.Paint(Dark), Vector3.zero, new Vector3(0.245f, 0.02f, 0.245f));
                     return true;
                 case "clothes_rack":
                     // Pivot: ground centre. A rail along X on two feet, browsed from +Z.

@@ -6,14 +6,13 @@ using RealLifeOverhaul.Economy;
 // ALL CHECKS PASSED or the count that failed.
 internal static partial class Program
 {
-    private static int _failed, _run;
     private static int _day;
     private static float _income;
     private static LegalStanding _legal;
 
     private static void Check(bool ok, string what)
     {
-        _run++;
+        bool told = !Counted(ok, what);   // counted there; a stopwatch that failed waits for a second look (Shared/SecondLook.cs)
         if (MemMode != 0)
         {
             _memWhat = what;
@@ -22,9 +21,9 @@ internal static partial class Program
                 MemSample();
             }
         }
-        if (!ok)
+        if (told)
         {
-            _failed++;
+            _counted++;
             Console.WriteLine("FAIL  " + what);
         }
     }
@@ -84,6 +83,12 @@ internal static partial class Program
         if (args.Length == 1 && args[0] == "--firstdays")
         {
             FirstDaysChecks();   // the first days' checks alone (FirstDaysChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--holding")
+        {
+            HoldingAll();   // the holding company's group, pool and head office alone (HoldingChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -188,6 +193,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--exchange-house")
+        {
+            ExchangeHouseChecks();   // the Exchange House: its tower, the pick, the one decision, the desk's numbers, the prospectus draft, the layering and the texts (ExchangeHouseChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--campus-card")
         {
             CampusPageChecks();   // the university's card: the hours alone on its state line, and the run-by line (CampusPageChecks.cs)
@@ -234,6 +245,12 @@ internal static partial class Program
         {
             GigPay();       // what gigs pay: the table by effort and skill, a day's tiredness, a first week, the earnings of three ways to play, a rota shift's whole wage for work done early (GigPayChecks.cs)
             CareerPay();    // ...and what the professions pay against them (CareerPayChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--real-names")
+        {
+            RealNames();   // the player's own company names: the file's reading, dealing and limits, the book, the catalogues, the market with and without names, the sources and texts (RealNamesChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -422,9 +439,33 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--other-cars")
+        {
+            OtherCarsShowroom();   // the cars other mods brought, at the Car Showroom: what is a car, what fits a place, which are chosen, their plain names, the swaps put back (OtherCarChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--roof-cargo")
+        {
+            RoofCargo();   // roof boxes that add cargo room: a copy's name read as its model, which cars take boxes and where, the room, the build line, the price, the sources and the texts (RoofCargoChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--deal-work")
+        {
+            DealWork();   // work ordered with a car at the game's dealership: the rules' numbers, the sources, the option, both interfaces and the texts (DealWorkChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--mod-cars")
         {
             ModCars();   // the cars made for the mod: their figures, their files, the save's line and the quiet failure (ModCarChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--two-wheelers")
+        {
+            TwoWheelerRuleChecks();   // a rider policed and crashing as a driver is: what a machine can be seen doing, its fine, the patrol car's pace, the damages and the injury speed (TwoWheelerRuleChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -434,9 +475,21 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--signals")
+        {
+            Signals();   // the red hand and the green man on the city's pedestrian signals: the figures, whose light a face shows, over the measured city, and nothing per frame (SignalChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--vehicle-feel")
         {
             VehicleFeelAll();   // a car of another mod given the game's soft ride, and the front springs' travel kept at the full pedal (VehicleFeelChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--price-page")
+        {
+            PricePageAll();   // the lowest market price kept current on the game's own pricing page (PricePageChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -944,6 +997,30 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--travel")
+        {
+            FlightChecks();   // (travel as a whole: the flights, the family holidays' sources, the prices, the fixes, the moods, the home's and the guider's checks that read travel's files)
+            Life24HolidaySources();
+            TravelPrices();
+            TravelFixes();
+            HomeFixes();
+            GuideMarks();
+            VehicleCosts();
+            MoodBuffs();
+            FamilyBugs();
+            FamilyBugContact();
+            CityReserveChecks();
+            CityReady();
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--flights")
+        {
+            FlightChecks();   // (holidays that leave from the airport alone, while working on them: FlightChecks.cs)
+            SeenAirportChecks();   // (and the rivals' trips from it: RivalSeenAirportChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--life24")
         {
             Life24Checks();   // (part-timers with set hours, family holidays that rest every need and the Black card tier alone, while working on them: Life24Checks.cs)
@@ -1073,6 +1150,19 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--net-providers")
+        {
+            NetProviders();   // (the rival line providers for a data centre alone: the table and its floor, the order fibre is laid in, quotes, lines held, the save, both interfaces and the texts: NetProviderChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--net-tenders")
+        {
+            NetTenders();   // (the line tenders of the player's broadband company: the table, the schedule of each hall, quotes, the buyer's choice, money, the save, the desk, both interfaces and the texts: NetTenderChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+
         if (args.Length == 1 && args[0] == "--leased")
         {
             LeasedLines();   // (the data centres' leased lines alone: the table, a rack's profit at every step, who may have one, fees and waits, the line beside a plan, the limits, the save: LeasedLineChecks.cs)
@@ -1161,9 +1251,39 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--heights")
+        {
+            HeightChecks();   // (Uptown's and Cedar Heights' height zones alone, while working on them: HeightChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--amenities")
+        {
+            AmenityChecks();   // (the parks and courts on Uptown's empty land alone, while working on them: AmenityChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--hoops")
+        {
+            HoopsChecks();   // (Shoot hoops and the people at the amenities alone, while working on them: HoopsChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--morning")
         {
             Morning();   // (the morning's redraws and costs alone: MorningChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--day-cost")
+        {
+            DayCost();   // (what forty tech firms cost at midnight and at the Exchange House's desk, alone: DayCostChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--pocket")
+        {
+            PocketChecks();   // (cash on you: the pocket, its hook in BizBooks, the machine's rules, the thieves' take and the save's line alone, while working on them: PocketChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -1179,9 +1299,27 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--partners")
+        {
+            PartnerChecks();   // (partnerships between a tech firm's product and a listed company or a startup alone, while working on them: PartnerChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--startup-rivals")
         {
             StartupRivalsChecks();   // (competition in niches: the shared pool, the rivals' reactions, bake offs and incumbents alone, while working on them: StartupRivalsChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length >= 1 && args[0] == "--research-ties")
+        {
+            ResearchTieChecks();   // (the labs' ties to the marks clients rate a product by, the holding company's pooled lab and the partnerships' rivals alone, while working on them: ResearchTieChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length >= 1 && (args[0] == "--research" || args[0] == "--research-print"))
+        {
+            ResearchChecks();   // (the tech firms' labs: the technologies, the points, the projects, what they do to a product's figures, the rivals' labs, the balance, the save, the review and the time alone, while working on them: ResearchChecks.cs; "print" after it prints the balance)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -1242,6 +1380,24 @@ internal static partial class Program
         if (args.Length == 1 && args[0] == "--schools")
         {
             SchoolChecks();   // (Birchwood School and the city's schools alone, while working on them: SchoolChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--firms")
+        {
+            Firms();   // (the player's tech firms alone: the build, the sales, the contracts, the save and the forty firms of a big save: FirmsChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--cross-screens")
+        {
+            CrossScreens();   // (what one feature's screens and words say that another's makes untrue, alone: CrossScreensChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--universities")
+        {
+            UniversityChecks();   // (the player's private universities alone, while working on them: UniversityChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -1476,6 +1632,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--absorb")
+        {
+            Absorb();   // (buying a rival builder whole, alone, while working on it: AbsorbChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--hire")
         {
             Hire();   // (a builder hired by the player alone, while working on it: HireChecks.cs)
@@ -1511,6 +1673,18 @@ internal static partial class Program
             ChildYear();   // (a child's year of 1 to 52 weeks alone, while working on it: ChildYearChecks.cs, with the Calendar's check of a child's birthday and of its sources: CalendarAppChecks.cs)
             CalendarChildren();
             CalendarSources();
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--school-ride")
+        {
+            SchoolRide();   // (how a child gets to school, the player's own run, the private driver or the city bus, alone: SchoolRideChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--family-outings")
+        {
+            FamilyOutings();   // (days out with the children: who is offered what, what a day out is worth, the hours, golf, the landmarks, the save and the wiring, alone: FamilyOutingChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -1617,6 +1791,12 @@ internal static partial class Program
         if (args.Length == 1 && args[0] == "--parties")
         {
             Parties();   // (parties and company events alone, while working on them: PartyChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--party-paid")
+        {
+            PartyPaid();   // (paying people to come to a party, a hired crowd, a VIP table and the lavish door alone, while working on them: PartyChecks.Paid.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -1731,6 +1911,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--rivals-board")
+        {
+            RivalBoard();   // (a seat on a tycoon's board alone, while working on it: RivalBoardChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--dynasty")
         {
             Dynasty();   // (the dynasty alone, while working on it: DynastyChecks.cs)
@@ -1749,6 +1935,18 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--wealth-give")
+        {
+            WealthGive();   // (the Flare giveaway alone, while working on it: WealthChecks.Give.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--wealth")
+        {
+            Wealth();   // (wealth alone, while working on it: WealthChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--household")
         {
             Household();   // (household staff alone, while working on them: HouseholdChecks.cs)
@@ -1758,6 +1956,12 @@ internal static partial class Program
         if (args.Length == 1 && args[0] == "--cop-caps")
         {
             CopCaps();   // (the police caps option alone, while working on it: CopCapChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--patrol-option")
+        {
+            PatrolOption();   // (the patrol option and the people option alone, while working on them: PatrolOptionChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -1790,6 +1994,14 @@ internal static partial class Program
         if (args.Length == 1 && args[0] == "--more-people")
         {
             MorePeople();   // (more people to meet alone, while working on it: MorePeopleChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--save-fixes")
+        {
+            SaveFixChecks();     // the six faults around saving: the autosave's mark, its hold, the pause menu's line, load and save over, the Permadeath question (SaveFixChecks.cs)
+            PauseMenuChecks();   // the pause menu's checks that the fixes touch (PauseMenuChecks.cs)
+            LoadPaths();         // the load paths' checks, which name the pause menu's hand-over (LoadPathChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -1849,6 +2061,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--firms-many")
+        {
+            FirmsManySaves();   // (the per-firm tech lines with 40 firms, each read back whole: FirmsChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--tech23")
         {
             Tech23();   // (the tech fixes of 23 Nov alone: licence page reasons, studio support, campaign, assignment, executives: Tech23Checks.cs)
@@ -1876,6 +2094,12 @@ internal static partial class Program
         if (args.Length == 1 && args[0] == "--techdeals29")
         {
             TechDeals29();   // (the new kinds of client: departments, individuals and the city's companies, no software or design client, their terms, risks and income: TechDeals29Checks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--techdeploy")
+        {
+            TechDeploy();   // (products at work for clients: the offers, signing and pay, the effects on the client and the rival side: TechDeployChecks.cs and TechDeployChecks.Rivals.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -1944,6 +2168,7 @@ internal static partial class Program
             RolesBadge48();
             RivalOffers();
             StartupRivalsChecks();
+            PartnerChecks();
             TechMoves();
             Tech36();
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
@@ -2120,6 +2345,7 @@ internal static partial class Program
         Tech28();   // the tech fixes of 27 Nov (Tech28Checks.cs)
         Days33();   // the weekday names of 27 Nov (Days33Checks.cs)
         TechDeals29();   // the new kinds of client of a tech firm (TechDeals29Checks.cs)
+        TechDeploy();   // products at work for clients: offers, signing and pay (TechDeployChecks.cs)
         TechPlan29();   // the team lines' people for the most, the way up explained and the game development pace (TechPlanChecks.cs)
         TechPoints();   // an AI lab's page never shows negative points to go, a product with no customers says why, and the sector's licence says its deals (TechPointsChecks.cs)
         StaffReference();   // the Staff and roles reference: generated from the code's tables, its figures held to the code, its texts and its search (StaffChecks.cs)
@@ -2138,6 +2364,7 @@ internal static partial class Program
         Parties();   // parties and company events: the caps, each refusal before any money, the exploits, the option, the saves, the managers, the rivals, the pages (PartyChecks.cs)
         Services();
         Brands();
+        HoldingAll();
         Tables();
         Roommates();
         Banks();
@@ -2156,6 +2383,7 @@ internal static partial class Program
         ClassPlay();    // classes as the game's own studying: the computer's buttons at home, the minutes counted once (ClassPlayChecks.cs)
         CampusHome();
         CityReserveChecks();   // the two largest offices kept for the player, the courthouse at the moving company, the moves told once (CityReserveChecks.cs)   // the university's permanent building, its reservation, the older game's rule and the fallback (CampusHomeChecks.cs)
+        ExchangeHouseChecks();   // the Exchange House at 13 10th Street: its pick, its desk and the draft the apps share (ExchangeHouseChecks.cs)
         Internet();
         Broadband();
         NetSpeed();     // internet speed: the one curve, a tech firm's work and an online shop's orders a day by the line (NetSpeedChecks.cs)
@@ -2215,7 +2443,11 @@ internal static partial class Program
         CrimeFixes();   // a hold-up empties the till, rewards at today's prices, a release in a session names no hours, no Crime.Pay dropped (CrimeFixChecks.cs)
         LawFixes();   // the precinct of an arrest nearest the city position, an ended activity's choices gone, a refused selfie dropped, the ambient loops stopped (LawFixChecks.cs)
         TrafficOffences();   // each traffic offence on its own option, started from the old switch, and nobody a vehicle carries is fined as a walker (TrafficOffenceChecks.cs)
+        Signals();   // the red hand and the green man on the city's pedestrian signals: the figures, whose light a face shows, over the measured city, and nothing per frame (SignalChecks.cs)
         ModCars();   // the cars made for the mod: their figures, their files, the save's line and the quiet failure (ModCarChecks.cs)
+        OtherCarsShowroom();   // the cars other mods brought, at the Car Showroom: what is a car, what fits a place, which are chosen, their plain names, the swaps put back (OtherCarChecks.cs)
+        DealWork();   // work ordered with a car at the game's dealership: the rules' numbers, the sources, the option, both interfaces and the texts (DealWorkChecks.cs)
+        RoofCargo();   // roof boxes that add cargo room: a copy's name read as its model, which cars take boxes and where, the room, the build line, the price, the sources and the texts (RoofCargoChecks.cs)
         CityEventFixes();   // the spare hose by the engine, a guest's traffic left alone by the weather, arrivals past one who never came (CityEventFixChecks.cs)
         RagdollLifeFixes();   // a kneeling medic struck as one standing and kneeling again if not, the memorial's ids with commas, the building manager tested (RagdollFixChecks.cs)
         BusinessInteriorFixes();   // a smear's room tested with its own dip, an office's stations with no item list, a refresh that says why not, the wear test as play (BusinessFixChecks.cs)
@@ -2240,6 +2472,8 @@ internal static partial class Program
         CloudTakings();   // a data centre's cloud takings in the company's sector, books and tape, and the centre's thirty days (CloudTakingsChecks.cs)
         LeasedLines();   // the data centres' leased lines: the table, a rack's profit, who may have one, fees and waits, the line beside a plan, the limits, the save (LeasedLineChecks.cs)
         NetDistricts();   // the player's own network in every district and its own line for a data centre (NetDistrictChecks.cs)
+        NetProviders();   // the rival line providers for a data centre: the table, the order fibre is laid in, quotes, lines held, the save, both interfaces, the texts (NetProviderChecks.cs)
+        NetTenders();   // the line tenders of the player's broadband company: the table, each hall's schedule, quotes, the buyer's choice, money, the save, the desk, both interfaces, the texts (NetTenderChecks.cs)
         MarketWhySegments();   // why the market moved, the size segments and the player's statement (MarketWhyChecks.cs)
         OwnFallAll();   // a fall of the player's own company's price and why it is told (OwnFallChecks.cs)
         OwnQuarterAll();   // the own company's quarters are whole and its results never reprice it by most of its value (OwnQuarterChecks.cs)
@@ -2248,6 +2482,7 @@ internal static partial class Program
         Segments();   // who an AI model is sold to: the choice at the start and the re-launch's cost, work, days, save and both interfaces (SegmentChecks.cs)
         AiTraining();   // a lab's own AI racks train its models first, a cloud or not, and set how fast; rented compute tops up to 200 a day; rival labs alike (AiTrainingChecks.cs)
         Ventures2();
+        PocketChecks();   // cash on you: the pocket against the wallet, the hook around every booking, the thieves' take and the save's line (PocketChecks.cs)
         StartupMoneyChecks();
         StartupTermsChecks();
         StartupFoundingChecks();
@@ -2260,6 +2495,9 @@ internal static partial class Program
         SaleTermChecks();   // the terms a firm's sale is accepted on: shares, a slice, an earn-out, a contract; never more than their rules, nothing twice, a lock that holds (SaleTermChecks.cs)
         SaleReviewChecks();   // the lawyer reads an offer for a firm: every case, a contract's loss, Law 39 against 40, nothing changed, the session and the texts (SaleReviewChecks.cs)
         StartupRivalsChecks();
+        PartnerChecks();
+        ResearchChecks();   // the tech firms' labs: the technologies, the points, the projects, the rivals' labs, the balance, the save, the review and the time (ResearchChecks.cs)
+        ResearchTieChecks();   // the labs' ties to the marks of a product at work for clients, the holding company's pooled lab and the partnerships' rivals (ResearchTieChecks.cs)
         Firms();
         Competitors();
         LetGo();        // a building let go: the utilities' accounts and bills, business pressure's closures, an underground car park never supplied (LetGoChecks.cs)
@@ -2280,6 +2518,7 @@ internal static partial class Program
         Apps();         // the apps' clicks: a table written as it scrolls, the Ledger's pages kept, a photo's small copy made a row at a time (AppsChecks.cs)
         CartQueue();
         GigMusic();     // the player's own gig music (GigMusicChecks.cs)
+        RealNames();    // the player's own company names, told on screen only (RealNamesChecks.cs)
         GigPay();       // what gigs pay: the table by effort and skill, a day's tiredness, a first week, the earnings of three ways to play, a rota shift's whole wage for work done early (GigPayChecks.cs)
         CartSound();    // the drinks cart heard: the order cue, its one reminder, the till, the option and the texts (CartSoundChecks.cs)
         HairFog();      // hair in a street lamp's haze (HairFogChecks.cs)
@@ -2317,12 +2556,14 @@ internal static partial class Program
         BankDividendChecks();   // the own bank's automatic dividends: the times, the share to the cent, what holds one back, off as before, the save, the page, the texts (BankDividendChecks.cs)
         BankRiskChecks();   // the own bank's risk, credit cards and trading desk: the levels, credit risk by the cycle, a run and its tools, the waterfall, the card book, the owner's card, the desk, the lines, the save, the texts (BankRiskChecks.cs)
         Life24Checks(); // part-timers with set hours, family holidays that rest every need and the Black card tier: the tables, the rota, the books, the saves, the places that carry each, the texts (Life24Checks.cs)
+        FlightChecks(); // holidays that leave from the airport: check-in's window, the timetable, the messages, a change's fee, the ticket's days, the save, the places that carry it, the texts (FlightChecks.cs)
         BankPayFixes(); // the own bank's name on its lines and a fixed pay paid in full: the report's national bank reproduced, what holds it back, the save, the texts (BankPayFixChecks.cs)
         Office();
         CivicFixes();   // the player's own canvasser's leaflet, the bridges to Standing and the court, the donation cap (CivicFixChecks.cs)
         Construction();   // the rebuild and plot kinds in the save, in the host's line and in the texts (ConstructionChecks.cs)
         SaveLinesKept();
         Morning();
+        DayCost();      // forty tech firms: the day's look-ups by number and by firm against the walks they replace, their time and growth, a press at the Exchange House's desk (DayCostChecks.cs)
         EndScale();     // the end game at scale: each venture's costs, upkeep, staff and income by size, the payback, old saves phased in, the option off (EndScaleChecks.cs)
         Sessions();     // the desk sessions: the registry, the schedule and furniture, managers' seeded choices, reminders, the save's line, the weekly team meeting and its week, the sources, the texts (SessionChecks.cs)
         HoldMeeting(false);   // "Hold meeting" at the owner's desk: the sessions table, every state of what a firm can lack, a stuck save, the panel's redraw and walk, the texts (HoldMeetingChecks.cs)
@@ -2336,6 +2577,7 @@ internal static partial class Program
         BlueprintsUiChecks();   // the pause menu's blueprints window (UiChecks.Blueprints.cs)
         HelpUiChecks();         // the game's help window (UiChecks.Blueprints.cs)
         PauseMenuChecks();   // the pause menu: the time played in the save, a save's age and the time in words, the game's save list and loading (PauseMenuChecks.cs)
+        SaveFixChecks();     // the six faults around saving: the autosave's mark and hold, the pause menu's line, load and save over, the Permadeath question (SaveFixChecks.cs)
         TooltipChecks();   // the tooltip card: placing, customers shared, the days of net worth and its card, the live code's promises (TooltipChecks.cs)
         DesignerItemChecks();   // the interior designer's RLO fit-out tab, the facts on a tile and the old floor sold back (DesignerItemChecks.cs)
         UiGrids();      // the app window's page shapes (diary, board, reader, settings list, conversation, message list, feed, edition) and the kit's links (UiGridChecks.cs)
@@ -2405,6 +2647,7 @@ internal static partial class Program
         BizFactsAll();  // a business and a building on every card of the kit with the valuation and the market value (BizFactsChecks.cs)
         StartBizAll();  // BizMan's Start a business page: the list and its detail reachable, the game's facts, the sharp pictures (StartBizChecks.cs)
         FoundBizAll();  // a business started from an empty rented place for every kind, each page action in its own case, the open switch, a refused press said (FoundBizChecks.cs)
+        PricePageAll(); // the lowest market price kept current on the game's own pricing page: the rules, the sources, the texts (PricePageChecks.cs)
         BizPaceAll();   // what the mod adds to BizMan's open, switch and tab change: the rules, the book, the registration filter and the start screen's walk timed on a large save, the sources, the texts (BizPaceChecks.cs)
         DaySpreadAll(); // the game's midnight spread over frames: a step queued is played in a later frame, a slice a frame equals the job at once, the save and the next day finish it, the weekly look of the investors (DaySpreadChecks.cs)
         Money37();      // the bank's Cards page whole and truthful, EconoView's business page telling where the money came in, the listing page's requirements and name (Money37Checks.cs)
@@ -2455,6 +2698,8 @@ internal static partial class Program
         FamilyChores();  // household chores asked when really so and counted when really done (FamilyChoreChecks.cs)
         FamilyHeldTexts();  // the family texts kept for the morning, kept in the save too (FamilyHeldTextChecks.cs)
         ChildYear();    // a child's year of 1 to 52 weeks: the days in it, ageing by the exact day, the next birthday on the page and in the Calendar, a pregnancy's and an adoption's length and texts, every reader, the texts (ChildYearChecks.cs)
+        SchoolRide();   // how a child gets to school: the player's own run, the private driver or the city bus, the fare, the fall back, the option off, an older save (SchoolRideChecks.cs)
+        FamilyOutings();   // days out with the children: who is offered what, what a day out is worth inside the gap, the hours, golf, the landmarks, the save, the wiring, the texts (FamilyOutingChecks.cs)
         VentureFollowOns();  // a startup's follow-on once a round, back to the share before it and no more, kept in the save, older saves as they were (VentureFollowOnChecks.cs)
         MetaFixes();    // the options page and Report a bug: Import without its backup, a report never left busy, the pages' search and dispatcher lines (MetaFixChecks.cs)
         MoodBuffs();    // the mod's moods: a cap from each catalogue entry, a load puts saved moods back as saved (never through Going Public's scaled add), a save past the cap trimmed once (MoodBuffChecks.cs)
@@ -2481,6 +2726,7 @@ internal static partial class Program
         Builders();     // the construction game: the catalogue, the land, the plans and planning, a site, the money, tenders and rivals, the developers, the frame, the store's line, the sources and wiring, the texts (BuildersChecks.cs)
         LooseEndsChecks();   // the applicants' button says Offer on both interfaces; the staff pay option stops a rival's offer, a strike threat and sick days, and the notices name the options (LooseEndsChecks.cs)
         Hire();         // a builder of the city's hired by the player: the quotes, the contract's money, the penalty, the pace, the line, the sources, the texts (HireChecks.cs)
+        Absorb();       // buying a rival builder whole: the price, the keep, the field, the bids left out, the owners in the save, the sources, the texts (AbsorbChecks.cs)
         BuilderDesk();  // the front desks: what the desk talks about first, the front desk picked, the office's visitors, the one quote and hire, the click, the tests, the texts (BuilderDeskChecks.cs)
         ConstructionKitChecks();   // the Construction app's licence by floors, the land's monthly asks, the quotes' risk and their save (ConstructionKitChecks.cs)
         BuildModeChecks();   // build mode: the zoning cells on the real plan, sites, prices, rows, the state machine, colours, warnings, demand and the market, whole buildings, the store, the sources, the texts (BuildModeChecks.cs)
@@ -2508,7 +2754,12 @@ internal static partial class Program
         GateChecks();         // the vehicle entrances of the copied buildings: the game's garage doors and car parks, which a copy keeps, where each looks out, the mouths kept clear, the sources, the texts (GateChecks.cs)
         MarketsBuild();   // the city's builders on the market and a project's hedge: who is listed, the news and its moves, two machines alike, the building materials, the hedge's rules and money, a project's exposure, the books, the sources, the texts (MarketsBuildChecks.cs)
         LandmarksChecks();    // Uptown's landmarks: their sites, a span of lots, the timetable, the lift, the season, the stadium, the line, the sources, the texts (LandmarksChecks.cs)
+        HeightChecks();       // Uptown's and Cedar Heights' height zones: each block's tier, the construction game's limits, the look pick under the caps, the sources, the texts (HeightChecks.cs)
+        AmenityChecks();      // the parks and courts on Uptown's empty land: the plots, the fit, the walking ground, giving way, the sources, the texts (AmenityChecks.cs)
+        HoopsChecks();        // Shoot hoops at every court and the people at the amenities: the rules, the courts' hoops, the hours and squares, the sources, the texts (HoopsChecks.cs)
         SchoolChecks();       // Birchwood School and the city's schools: the campus on its block, the market, the owner's rule for NPCs, the days, the lift, the line, the sources, the texts (SchoolChecks.cs)
+        CrossScreens();       // what one feature's screens and words say that another's makes untrue: the desk of partnerships and tenders, the options' needs, the Guide's money and moves (CrossScreensChecks.cs)
+        UniversityChecks();   // the player's private universities: the charter, the students, results and the audit, Standing, a day's pass, the three desk sessions, the line, the sources, the texts (UniversityChecks.cs)
         TestRunChecks();   // the city expansion's test run: its order, its registry and every check in it, the lines it reads, the lots it gives, its carry-over, the summary, the texts (TestRunChecks.cs)
         CivicBuild();   // the city around the construction company: the building code, the one council's zoning, rigged tenders, unpaid bills, the building of the year, the lines, the sources, the texts (CivicBuildChecks.cs)
         Seasons();      // the seasons: the goods' table, the season of a day, the snow of a winter day and how much lies, the cost, the sources, the texts (SeasonChecks.cs)
@@ -2527,6 +2778,8 @@ internal static partial class Program
         Suppliers();    // suppliers and contracts: prices and terms, take or pay, the judging of a delivery, the remedy, what is owed, the suppliers' own books, the rivals, the buyer's rules, the save, the pages, the sources, the texts (SupplierChecks.cs)
         Insurance();    // insurance: a car's tier and the driver's record on the Garage's premium, a home's premium, what a claim pays and never pays, the first days, the year's limits, the days of grace, the rivals' cover, the save, the pages, the sources, the texts (InsuranceChecks.cs)
         Giving();       // giving: the steps and caps, the charities' months on a city, the deduction, standing and warmth by the sum given, loans, asks, the rivals, the save, the pages, the sources, the texts (GivingChecks.cs)
+        WealthGive();   // the Flare giveaway: its sizes, what the entrants do to the account, the draw, the rivals' giveaway, the replies, the save, the sources, the texts (WealthChecks.Give.cs)
+        Wealth();       // wealth: the temper and the one answer to money, gifts and their window, a quarrel mended, leaning for more, the hospital desk's fast lane, the save, the sources, the texts (WealthChecks.cs)
         Police();       // the police career: who may join, the outcome table across ranks and dangers, injury and death only where the switches allow, the rating, pay, dismissal, the file, the sources and the texts (PoliceChecks.cs)
         Fitness29();    // the fitness meter: diet and the idle days against exercise, the morning's one move, the jobs' minimums and the warning, the history, the save, the page, the options and the texts (Fitness29Checks.cs)
         Health();       // health: the draws and the wave, a case's days, plans and claims, bills and the debt, sick leave, the people's day, the staff, the rivals, the save, the option, the pages, the sources, the texts (HealthChecks.cs)
@@ -2536,6 +2789,7 @@ internal static partial class Program
         Dynasty();      // the dynasty: the tax and its bands, the gifts' window, the will, who carries on, an estate settled to the last unit, the debt, the retired founder, a handover in its steps, the rivals, the city, the save, the pages, the sources, the texts (DynastyChecks.cs)
         Household();    // household staff: the kinds and their hours, wages from the going rate, the cook's dishes, candidates, unpaid visits, the save, money only through the game's call, the texts (HouseholdChecks.cs)
         CopCaps();      // the police caps option: the rules for an officer's head, the one place that dresses them and the shelf that follows the option, the option and its texts (CopCapChecks.cs)
+        PatrolOption(); // the patrol option: the street police follow the police options and never the people option, the slider's 0, the older switch taken in, the page, the texts (PatrolOptionChecks.cs)
         Options4();     // Mom's own contact and its one a day, skills that need not fade, a licence of two years, a raise for the whole team, rivals' offers matched (Options4Checks.cs)
         HeavyLicence(); // the heavy goods licence: which trucks need it, the school's steps and waits, its save part, heavy loads on the courier round, the sources and texts (HeavyLicenceChecks.cs)
         PopulationChecks(); // the city's population: the measure, generation, a day with every cent placed, ten years, the labour market, the anchors, the costs (PopulationChecks.cs)

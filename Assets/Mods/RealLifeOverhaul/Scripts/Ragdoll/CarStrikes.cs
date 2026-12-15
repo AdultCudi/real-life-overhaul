@@ -315,13 +315,19 @@ namespace RealLifeOverhaul
             half = _boxHalf[index];
         }
 
-        /// <summary>The car the player is driving and its box in its own space. False on foot, parked up, or on two wheels.</summary>
+        /// <summary>True while the vehicle the player rides is the game's scooter, or a bicycle or a motorbike on it.</summary>
+        public bool PlayerIsTwoWheeler => _driving && _body != null && _twoWheeler;
+
+        /// <summary>
+        /// The car the player is driving and its box in its own space. False on foot, parked up, or on two wheels (unless "Your crashes on two
+        /// wheels cost money and can injure you" is on: a reckless car then meets a rider as it meets a car).
+        /// </summary>
         public bool PlayerCar(out Rigidbody body, out Vector3 centre, out Vector3 half)
         {
             body = _body;
             centre = _centre;
             half = _half;
-            return _driving && _body != null && !_twoWheeler;
+            return _driving && _body != null && (!_twoWheeler || Settings.TwoWheelerCrashes);
         }
 
         // One look for one vehicle. traffic is null for the player's vehicle; otherwise the traffic car and its place.

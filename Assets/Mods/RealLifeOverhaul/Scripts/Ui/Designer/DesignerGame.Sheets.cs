@@ -172,11 +172,11 @@ namespace RealLifeOverhaul.Ui
             float min = slider.minValue, max = slider.maxValue, value = slider.value;
             t.Title = UiText.T("reallife_ui_designer_time_title");
             t.Sub = UiText.T("reallife_ui_designer_time_sub");
-            t.Time = DesignerRules.Clock(value);
+            t.Time = DesignerRules.Clock(value, UiClock.TwelveHour);
             t.Figure = t.Time;
             t.Share = DesignerRules.Share(value, min, max);
             GameInstance save = SaveGameManager.Current;
-            string clock = save != null ? DesignerRules.Clock(save.Hour * 60 + save.Minute) : null;
+            string clock = save != null ? DesignerRules.Clock(save.Hour * 60 + save.Minute, UiClock.TwelveHour) : null;
             t.Clock = clock != null ? UiText.Fill("reallife_ui_designer_clock", "time", clock) : null;
             int n = DesignerRules.Marks(min, max, MarkMinutes);
             if (t.Marks.Length != n)
@@ -186,7 +186,7 @@ namespace RealLifeOverhaul.Ui
             }
             for (int i = 0; i < n; i++)
             {
-                t.Marks[i] = DesignerRules.Clock(MarkMinutes[i]);
+                t.Marks[i] = DesignerRules.Clock(MarkMinutes[i], UiClock.TwelveHour);
                 t.MarkShares[i] = DesignerRules.Share(MarkMinutes[i], min, max);
             }
             t.LessLabel = "-10";

@@ -101,6 +101,7 @@ namespace RealLifeOverhaul
                     foreach (string[] names in new[] { Tech.FirmsGame.CompanionUnclassifiedTaxLabels(),
                         Tech.TalentGame.CompanionUnclassifiedTaxLabels(), Tech.InfraGame.CompanionUnclassifiedTaxLabels(),
                         OnlineGame.CompanionUnclassifiedTaxLabels(), Economy.Brands.BrandsGame.CompanionUnclassifiedTaxLabels(),
+                        Economy.Holding.HoldingGame.CompanionUnclassifiedTaxLabels(),
                         ServicesGame.CompanionUnclassifiedTaxLabels(), GameBooks.CompanionUnclassifiedTaxLabels(),
                         EstateGame.CompanionUnclassifiedTaxLabels(), Economy.Dealership.DealerGame.CompanionUnclassifiedTaxLabels(),
                         OwnBankGame.CompanionUnclassifiedTaxLabels(), CityGame.CompanionUnclassifiedTaxLabels() })

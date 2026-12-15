@@ -130,14 +130,8 @@ internal static partial class Program
             int seed = UiPortraits.Seed(name);
             UiPortraits.Paint(seed, 128, rgba, 150f, 0);
             long before = GC.GetAllocatedBytesForCurrentThread();
-            sw.Restart();
-            for (int i = 0; i < 20; i++)
-            {
-                UiPortraits.Paint(seed, 128, rgba, 150f, 0);
-            }
-            sw.Stop();
+            double ms = QuickestPaint(sw, seed, rgba);
             bytes += GC.GetAllocatedBytesForCurrentThread() - before;
-            double ms = sw.Elapsed.TotalMilliseconds / 20.0;
             if (ms > worstMs)
             {
                 worstMs = ms;
@@ -161,16 +155,26 @@ internal static partial class Program
         {
             int seed = UiPortraits.Seed(name);
             UiPortraits.Paint(seed, 128, rgba, 150f, 0);
-            sw.Restart();
-            for (int i = 0; i < 20; i++)
-            {
-                UiPortraits.Paint(seed, 128, rgba, 150f, 0);
-            }
-            sw.Stop();
-            plainMs += sw.Elapsed.TotalMilliseconds / 20.0 / plainNames.Length;
+            plainMs += QuickestPaint(sw, seed, rgba) / plainNames.Length;
         }
         Console.WriteLine("  tycoon faces: an ordinary face " + plainMs.ToString("0.00") + " ms, the slowest named " + worstMs.ToString("0.00") + " ms");
         Check(worstMs <= plainMs * (1.5 / 0.8), "tycoon faces: a named face costs " + worstMs.ToString("0.00") + " ms at 128 texels (" + slow + ") against " + plainMs.ToString("0.00") + " for an ordinary one, within 1.9 times (1.5 ms over 0.8)");
+    }
+
+    // What one paint of this face costs, in milliseconds: the quickest of ten pairs, so that another program taking the processor for a
+    // moment does not count as the face's own work.
+    private static double QuickestPaint(Stopwatch sw, int seed, byte[] rgba)
+    {
+        double least = double.MaxValue;
+        for (int batch = 0; batch < 10; batch++)
+        {
+            sw.Restart();
+            UiPortraits.Paint(seed, 128, rgba, 150f, 0);
+            UiPortraits.Paint(seed, 128, rgba, 150f, 0);
+            sw.Stop();
+            least = Math.Min(least, sw.Elapsed.TotalMilliseconds / 2.0);
+        }
+        return least;
     }
 
     // ---- the picture sheet ----

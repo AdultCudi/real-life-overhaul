@@ -55,6 +55,7 @@ internal static partial class Program
         JaywalkHelpRules();
         JaywalkHelpPins();
         MovingRequestWords();
+        TwoWheelerRuleChecks();   // a rider policed and crashing as a driver is (TwoWheelerRuleChecks.cs)
     }
 
     // The player's car can be destroyed between the police's slow lookups: a destroyed body is dropped before anything reads it.
@@ -551,7 +552,7 @@ internal static partial class Program
         // The looks: every kind is asked about at the place it is found.
         Check(attention.Contains("if (Settings.Offences.Any && ModState.Loaded && TrafficTools.Ready)") && attention.Contains("if (!on.Driving || !RoadMap.Ensure())"),
             "traffic offences: the tick looks only if some kind is on, and the road map is built only for a kind at the wheel");
-        Check(attention.Contains("_offences.Driving(_body, now, on)") && stop.Contains("_offences.Driving(_body, now, Settings.Offences)"),
+        Check(attention.Contains("_offences.Driving(_body, now, on)") && stop.Contains("_offences.Driving(_body, now, Switches())") && attention.Contains("OffenceSwitches on = Switches();"),
             "traffic offences: the first sighting and the extra offences booked during a stop both honour the switches");
         string report = MemberText(attention, "internal static bool Report(Offence offence)");
         Check(report.Contains("!Settings.Offences.Allows(offence)") && MemberText(stop, "private void Breathalyse()").Contains("Settings.Offences.Allows(Offence.DrunkDriving)"),

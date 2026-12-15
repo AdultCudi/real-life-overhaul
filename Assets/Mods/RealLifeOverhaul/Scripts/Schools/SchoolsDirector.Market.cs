@@ -6,11 +6,12 @@ using UI.Notification;
 namespace RealLifeOverhaul.Schools
 {
     /// <summary>
-    /// The director's part for the market: a day's pass of the rules and what the player hears of it, the player's school's
-    /// week in the game's books, and every lever the player has (each answers a locale key of why not, for the Campus app's
-    /// notice, or null): buying, selling, an offer taken, the fee, a class, the
-    /// teachers' pay, scholarships, a headteacher, their own children enrolled. Each lever is the one the trusts pull by the
-    /// rules (SchoolRules.Policy): the same steps and bounds. On a day's pass or a press, never a frame.
+    /// The director's part for the market: a day's pass of the rules and what the player hears of it, the week of all the player's
+    /// schools in the game's books, and every lever the player has on any school they run (each answers a locale key of why not, for
+    /// the Campus app's notice, or null): the fee, a class, the teachers' pay, scholarships, a headteacher, a trust's offer taken,
+    /// and their own children enrolled at Birchwood School. Buying, selling and names are in the network's part
+    /// (SchoolsDirector.Network.cs). Each lever is the one the trusts pull by the rules (SchoolRules.Policy): the same steps and
+    /// bounds. On a day's pass or a press, never a frame.
     /// </summary>
     public sealed partial class SchoolsDirector
     {
@@ -24,34 +25,28 @@ namespace RealLifeOverhaul.Schools
             SchoolDayFlags flags = SchoolRules.Day(_state, day, SchoolsGame.Year, SchoolsGame.InSession, council);
             SchoolFile campus = _state.Campus;
             bool mine = campus.Owner == SchoolOwner.Player;
-            bool family = _state.Children.Count > 0;
-            if ((flags & SchoolDayFlags.WeekBooked) != 0 && mine)
+            if ((flags & SchoolDayFlags.WeekBooked) != 0)
             {
-                long week = campus.Week;
-                campus.Week = 0;
-                SchoolsGame.Book(week, SchoolsText.Transaction);
-                SchoolsGame.Tell(week >= 0 ? NotificationType.Info : NotificationType.Warning, SchoolsText.NoticeWeek, "money", SchoolsText.Money(Signed(week)));
+                BookWeek();
             }
             if ((flags & SchoolDayFlags.Offer) != 0 && mine)
             {
-                SchoolsGame.Tell(NotificationType.Info, SchoolsText.NoticeOffer, "trust", SchoolsText.Trust(_state.OfferBy), "price", SchoolsText.Money(SchoolsGame.Today(_state.OfferPrice * 1000L)),
-                    "day", _state.OfferEnd.ToString(Plain));
+                SchoolsGame.Tell(NotificationType.Info, SchoolsText.NoticeOfferSchool, "school", SchoolsGame.Name(SchoolRules.CampusId), "trust", SchoolsText.Trust(_state.OfferBy),
+                    "price", SchoolsText.Money(SchoolsGame.Today(_state.OfferPrice * 1000L)), "day", _state.OfferEnd.ToString(Plain));
             }
             if ((flags & SchoolDayFlags.OfferLapsed) != 0 && mine)
             {
-                SchoolsGame.Tell(NotificationType.Info, SchoolsText.NoticeOfferGone);
+                SchoolsGame.Tell(NotificationType.Info, SchoolsText.NoticeOfferGoneSchool, "school", SchoolsGame.Name(SchoolRules.CampusId));
             }
-            if ((flags & SchoolDayFlags.Results) != 0 && (mine || family))
+            if ((flags & SchoolDayFlags.Results) != 0)
             {
-                int[] order = SchoolRules.League(_state);
-                SchoolsGame.Tell(NotificationType.Info, SchoolsText.NoticeResults, "rank", (Array.IndexOf(order, SchoolRules.CampusId) + 1).ToString(Plain),
-                    "count", order.Length.ToString(Plain), "score", campus.Results.ToString(Plain));
+                TellResults();
             }
-            if ((flags & SchoolDayFlags.Inspected) != 0 && (mine || family))
+            if ((flags & SchoolDayFlags.Inspected) != 0)
             {
-                SchoolsGame.Tell(NotificationType.Info, SchoolsText.NoticeInspected, "grade", SchoolsText.Grade(campus.Grade));
+                TellInspections(day);
             }
-            if ((flags & SchoolDayFlags.Poached) != 0 && mine)
+            if ((flags & SchoolDayFlags.Poached) != 0)
             {
                 TellPoaching(day);
             }
@@ -65,7 +60,88 @@ namespace RealLifeOverhaul.Schools
 
         private static long Signed(long startPrices) => startPrices >= 0 ? SchoolsGame.Today(startPrices) : -SchoolsGame.Today(-startPrices);
 
-        // The pay war's moves that touched the player's school this term, one notice each way.
+        // The week of every school the player runs, booked to the game as one transaction and said in one notice (the school's name for one, the count for more).
+        private static void BookWeek()
+        {
+            long week = 0;
+            int count = 0, only = -1;
+            for (int i = 0; i < SchoolRules.Count; i++)
+            {
+                SchoolFile f = _state.Files[i];
+                if (f.Owner == SchoolOwner.Player)
+                {
+                    week += f.Week;
+                    f.Week = 0;
+                    count++;
+                    only = i;
+                }
+            }
+            if (count == 0)
+            {
+                return;
+            }
+            SchoolsGame.Book(week, SchoolsText.Transaction);
+            NotificationType type = NotificationType.Info;
+            if (count == 1)
+            {
+                SchoolsGame.Tell(type, SchoolsText.NoticeWeekSchool, "school", SchoolsGame.Name(only), "money", SchoolsText.Money(Signed(week)));
+            }
+            else
+            {
+                SchoolsGame.Tell(type, SchoolsText.NoticeWeekNet, "count", count.ToString(Plain), "money", SchoolsText.Money(Signed(week)));
+            }
+        }
+
+        // Results day for each school the player runs, and for Birchwood School when their children go there.
+        private static void TellResults()
+        {
+            int[] order = SchoolRules.League(_state);
+            bool family = _state.Children.Count > 0;
+            int told = 0, best = int.MaxValue, worst = 0;
+            for (int i = 0; i < SchoolRules.Count; i++)
+            {
+                SchoolFile f = _state.Files[i];
+                if (f.Owner == SchoolOwner.Player || (i == SchoolRules.CampusId && family))
+                {
+                    int place = Array.IndexOf(order, i) + 1;
+                    told++;
+                    best = Math.Min(best, place);
+                    worst = Math.Max(worst, place);
+                }
+            }
+            if (told > SchoolRules.ResultsNamed)
+            {
+                // As the matches are: up to two schools named, then one line for all, so the day with most news is not the day with most toasts.
+                SchoolsGame.Tell(NotificationType.Info, SchoolsText.NoticeResultsMany, "count", told.ToString(Plain), "best", best.ToString(Plain), "worst", worst.ToString(Plain),
+                    "league", order.Length.ToString(Plain));
+                return;
+            }
+            for (int i = 0; i < SchoolRules.Count; i++)
+            {
+                SchoolFile f = _state.Files[i];
+                if (f.Owner == SchoolOwner.Player || (i == SchoolRules.CampusId && family))
+                {
+                    SchoolsGame.Tell(NotificationType.Info, SchoolsText.NoticeResultsSchool, "school", SchoolsGame.Name(i), "rank", (Array.IndexOf(order, i) + 1).ToString(Plain),
+                        "count", order.Length.ToString(Plain), "score", f.Results.ToString(Plain));
+                }
+            }
+        }
+
+        // The day's inspections of the schools the player runs, and of Birchwood School when their children go there.
+        private static void TellInspections(int day)
+        {
+            bool family = _state.Children.Count > 0;
+            for (int i = 0; i < SchoolRules.Count; i++)
+            {
+                SchoolFile f = _state.Files[i];
+                if (f.Inspected == day && (f.Owner == SchoolOwner.Player || (i == SchoolRules.CampusId && family)))
+                {
+                    SchoolsGame.Tell(NotificationType.Info, SchoolsText.NoticeInspectedSchool, "school", SchoolsGame.Name(i), "grade", SchoolsText.Grade(f.Grade));
+                }
+            }
+        }
+
+        // The pay war's moves that touched a school of the player's this term, one notice each way.
         private static void TellPoaching(int day)
         {
             for (int i = 0; i < _state.News.Count; i++)
@@ -75,79 +151,36 @@ namespace RealLifeOverhaul.Schools
                 {
                     continue;
                 }
-                bool took = n.School == SchoolRules.CampusId;
-                SchoolsGame.Tell(took ? NotificationType.Info : NotificationType.Warning, took ? SchoolsText.NoticePoachedBy : SchoolsText.NoticePoachedFrom,
-                    "other", SchoolsGame.Name(took ? n.Other : n.School), "count", n.Value.ToString(Plain));
+                bool took = _state.Files[n.School].Owner == SchoolOwner.Player;
+                if (!took && _state.Files[n.Other].Owner != SchoolOwner.Player)
+                {
+                    continue;
+                }
+                SchoolsGame.Tell(NotificationType.Info, took ? SchoolsText.NoticePoachedBySchool : SchoolsText.NoticePoachedFromSchool,
+                    "school", SchoolsGame.Name(took ? n.School : n.Other), "other", SchoolsGame.Name(took ? n.Other : n.School), "count", n.Value.ToString(Plain));
             }
         }
 
         // ---------------------------------------------------------------- the player's levers (each returns why not, or null)
 
-        // Why the market cannot be touched now; null when it can.
-        private static string NotNow(bool owned)
+        // Why a school cannot be touched now; null when it can. owned: it must be one the player runs.
+        private static string NotNow(int id, bool owned)
         {
             if (!Running)
             {
                 return SchoolsText.BoxOff;
             }
-            if (owned && _state.Campus.Owner != SchoolOwner.Player)
+            if (id < 0 || id >= SchoolRules.Count || (owned && _state.Files[id].Owner != SchoolOwner.Player))
             {
                 return SchoolsText.LineNotYours;
             }
             return null;
         }
 
-        /// <summary>Birchwood School bought from its owner at their asking price (the same a trust pays another).</summary>
-        public static string Buy()
-        {
-            string why = NotNow(false);
-            if (why != null)
-            {
-                return why;
-            }
-            if (SchoolsGame.InSession)
-            {
-                return SchoolsText.NoticeSession;
-            }
-            SchoolFile campus = _state.Campus;
-            if (campus.Owner == SchoolOwner.Player)
-            {
-                return null;
-            }
-            long price = SchoolRules.Asking(campus);
-            if (!SchoolsGame.Pay(price, SchoolsText.TransactionBuy))
-            {
-                return null;   // the game's own notice said the player cannot pay
-            }
-            SchoolRules.Sell(_state, SchoolRules.CampusId, SchoolOwner.Player, price, SchoolsGame.Day);
-            Written();
-            SchoolsGame.Tell(NotificationType.Success, SchoolsText.NoticeBought, "price", SchoolsText.Money(SchoolsGame.Today(price)));
-            Logger?.Info("Schools: the player bought Birchwood School for " + price + " at the start's prices.");
-            Instance?.Traffic(true);
-            return null;
-        }
-
-        /// <summary>Birchwood School sold to the trusts at what they pay (the richest buys).</summary>
-        public static string Sell()
-        {
-            string why = NotNow(true);
-            if (why != null)
-            {
-                return why;
-            }
-            if (SchoolsGame.InSession)
-            {
-                return SchoolsText.NoticeSession;
-            }
-            int buyer = SchoolRules.RichestTrust(_state, -1);
-            long price = SchoolRules.SalePrice(_state.Campus);
-            return buyer < 0 ? SchoolsText.LineNotYours : SellTo(buyer, price);
-        }
-
         /// <summary>A trust's offer for Birchwood School taken.</summary>
         public static string Accept()
         {
-            string why = NotNow(true);
+            string why = NotNow(SchoolRules.CampusId, true);
             if (why != null)
             {
                 return why;
@@ -156,59 +189,47 @@ namespace RealLifeOverhaul.Schools
             {
                 return SchoolsText.NoticeOfferGone;
             }
-            return SellTo(_state.OfferBy, _state.OfferPrice * 1000L);
+            return SellTo(SchoolRules.CampusId, _state.OfferBy, _state.OfferPrice * 1000L);
         }
 
-        private static string SellTo(int trust, long price)
+        /// <summary>A school's fee a step up (+1) or down (-1).</summary>
+        public static string Fee(int id, int way) => Lever(id, f => SchoolRules.StepFee(f, way), "fee " + way);
+
+        /// <summary>A class opened (+1) or closed (-1) at a school.</summary>
+        public static string Class(int id, int way) => Lever(id, f => SchoolRules.StepClass(f, way), "class " + way);
+
+        /// <summary>A school's teachers' pay a step up (+1) or down (-1) against the going rate.</summary>
+        public static string Pay(int id, int way) => Lever(id, f => SchoolRules.StepPay(f, way), "pay " + way);
+
+        /// <summary>A school's scholarships a step up (+1) or down (-1).</summary>
+        public static string Scholar(int id, int way) => Lever(id, f => SchoolRules.StepScholar(f, way), "scholarships " + way);
+
+        private static string Lever(int id, Func<SchoolFile, bool> step, string what)
         {
-            long campusWeek = _state.Campus.Week;
-            _state.Campus.Week = 0;
-            SchoolsGame.Book(campusWeek + price, SchoolsText.TransactionSell);
-            SchoolRules.Sell(_state, SchoolRules.CampusId, trust, price, SchoolsGame.Day);
-            Written();
-            SchoolsGame.Tell(NotificationType.Success, SchoolsText.NoticeSold, "trust", SchoolsText.Trust(trust), "price", SchoolsText.Money(SchoolsGame.Today(price)));
-            Logger?.Info("Schools: the player sold Birchwood School to trust " + trust + " for " + price + " at the start's prices.");
-            Instance?.Traffic(true);
-            return null;
-        }
-
-        /// <summary>The fee a step up (+1) or down (-1).</summary>
-        public static string Fee(int way) => Lever(f => SchoolRules.StepFee(f, way), "fee " + way);
-
-        /// <summary>A class opened (+1) or closed (-1).</summary>
-        public static string Class(int way) => Lever(f => SchoolRules.StepClass(f, way), "class " + way);
-
-        /// <summary>The teachers' pay a step up (+1) or down (-1) against the going rate.</summary>
-        public static string Pay(int way) => Lever(f => SchoolRules.StepPay(f, way), "pay " + way);
-
-        /// <summary>Scholarships a step up (+1) or down (-1).</summary>
-        public static string Scholar(int way) => Lever(f => SchoolRules.StepScholar(f, way), "scholarships " + way);
-
-        private static string Lever(Func<SchoolFile, bool> step, string what)
-        {
-            string why = NotNow(true);
+            string why = NotNow(id, true);
             if (why != null)
             {
                 return why;
             }
-            if (step(_state.Campus))
+            if (step(_state.Files[id]))
             {
                 Written();
-                Logger?.Info("Schools: the player set Birchwood School's " + what + ": " + Describe() + ".");
+                Logger?.Info("Schools: the player set " + SchoolsGame.Name(id) + "'s " + what + ": " + Describe() + ".");
             }
             return null;
         }
 
-        /// <summary>One of the week's three candidates (0 to 2) hired as Birchwood School's headteacher, paying for the search.</summary>
-        public static string Head(int candidate)
+        /// <summary>One of the week's three candidates (0 to 2) hired as a school's headteacher, paying for the search.</summary>
+        public static string Head(int id, int candidate)
         {
-            string why = NotNow(true);
+            string why = NotNow(id, true);
             if (why != null)
             {
                 return why;
             }
-            SchoolRules.Candidate(SchoolRules.CampusId, SchoolsGame.Day / 7, candidate, out int seed, out int skill);
-            if (seed == _state.Campus.Head)
+            SchoolRules.Candidate(id, SchoolsGame.Day / 7, candidate, out int seed, out int skill);
+            SchoolFile f = _state.Files[id];
+            if (seed == f.Head)
             {
                 return null;
             }
@@ -216,10 +237,10 @@ namespace RealLifeOverhaul.Schools
             {
                 return null;   // the game's own notice said the player cannot pay
             }
-            _state.Campus.Head = seed;
-            _state.Campus.HeadSkill = skill;
+            f.Head = seed;
+            f.HeadSkill = skill;
             Written();
-            SchoolsGame.Tell(NotificationType.Success, SchoolsText.NoticeHead, "name", SchoolsGame.Person(seed));
+            SchoolsGame.Tell(NotificationType.Success, SchoolsText.NoticeHeadSchool, "name", SchoolsGame.Person(seed), "school", SchoolsGame.Name(id));
             return null;
         }
 
@@ -237,7 +258,7 @@ namespace RealLifeOverhaul.Schools
         /// <summary>A child of school age moved to Birchwood School, a place taken; family life charges its fee from then.</summary>
         public static string Enrol(string name)
         {
-            string why = NotNow(false);
+            string why = NotNow(SchoolRules.CampusId, false);
             if (why != null)
             {
                 return why;
@@ -258,7 +279,8 @@ namespace RealLifeOverhaul.Schools
             }
             if (!SchoolRules.HasPlace(_state.Campus))
             {
-                return SchoolsText.NoticeFull;
+                SchoolsGame.Tell(NotificationType.Warning, SchoolsText.NoticeFullSchool, "school", SchoolsGame.Name(SchoolRules.CampusId));
+                return null;
             }
             if (SchoolsBridges.SetSchool == null || !SchoolsBridges.SetSchool(name, true))
             {
@@ -266,7 +288,7 @@ namespace RealLifeOverhaul.Schools
             }
             _state.Children.Add(SchoolStore.Clean(name));
             Written();
-            SchoolsGame.Tell(NotificationType.Success, SchoolsText.NoticeEnrolled, "child", child.Name, "fee", SchoolsText.Money(FeeToday()));
+            SchoolsGame.Tell(NotificationType.Success, SchoolsText.NoticeEnrolledSchool, "child", child.Name, "school", SchoolsGame.Name(SchoolRules.CampusId), "fee", SchoolsText.Money(FeeToday()));
             return null;
         }
 
@@ -280,7 +302,7 @@ namespace RealLifeOverhaul.Schools
             }
             SchoolsBridges.SetSchool?.Invoke(name, false);
             Written();
-            SchoolsGame.Tell(NotificationType.Info, SchoolsText.NoticeLeft, "child", name);
+            SchoolsGame.Tell(NotificationType.Info, SchoolsText.NoticeLeftSchool, "child", name, "school", SchoolsGame.Name(SchoolRules.CampusId));
             return null;
         }
 

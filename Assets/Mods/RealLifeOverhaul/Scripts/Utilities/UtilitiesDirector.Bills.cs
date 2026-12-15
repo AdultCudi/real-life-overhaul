@@ -15,8 +15,11 @@ namespace RealLifeOverhaul.Utilities
                 LeasedLineRules.Turn(a, today);
                 if (a.Service == Service.Internet && a.LineStep > 0 && a.LineDay == today && LeasedLineRules.LiveAt(a, today) > 0)
                 {
-                    UtilitiesText.Toast(NotificationType.Success, UtilitiesText.T("reallife_net_toast_line_live", "place", NameOf(a),
-                        "speed", UtilitiesText.Gbps(LeasedLineCatalogue.Mbps[a.LineStep - 1])), 10f);
+                    int maker = LeasedLineRules.LiveMaker(a, today);
+                    UtilitiesText.Toast(NotificationType.Success, maker > 0
+                        ? UtilitiesText.T("reallife_net_toast_line_live_by", "place", NameOf(a), "speed", UtilitiesText.Gbps(LeasedLineCatalogue.Mbps[a.LineStep - 1]),
+                            "provider", UtilitiesText.T(LineProviderCatalogue.NameKey[maker - 1]))
+                        : UtilitiesText.T("reallife_net_toast_line_live", "place", NameOf(a), "speed", UtilitiesText.Gbps(LeasedLineCatalogue.Mbps[a.LineStep - 1])), 10f);
                 }
                 if (!UtilitiesRules.Turn(a, today))
                 {

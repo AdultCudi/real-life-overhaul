@@ -157,7 +157,7 @@ namespace RealLifeOverhaul
                 {
                     CivicGovernment now = CivicDirector.Instance != null ? CivicDirector.Instance.Government : null;
                     string result = now != null ? now.Vote(index, TimeHelper.CurrentDay, TimeHelper.CurrentHour) : "reallife_civic_closed";
-                    return CityHallPhone.Closing(CivicText.T(result, "name", CivicText.Name(candidate), "hour", CivicCatalogue.ResultHour.ToString()));
+                    return CityHallPhone.Closing(CivicText.T(result, "name", CivicText.Name(candidate), "hour", Ui.UiClock.Hour(CivicCatalogue.ResultHour)));
                 },
                 "reallife_civic_button_next_candidate", () => Ballot(next));
         }

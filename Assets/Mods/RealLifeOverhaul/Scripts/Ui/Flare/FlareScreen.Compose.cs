@@ -17,6 +17,7 @@ namespace RealLifeOverhaul.Ui
         private const int GroupKind = 7, GroupMoment = 8, GroupTag = 9, GroupReport = 10, GroupReviewShop = 11, GroupStars = 12, GroupAnnounceKind = 13, GroupWhen = 14,
             GroupTone = 15, GroupMention = 16, GroupAnnouncePlace = 17, GroupAdTarget = 18, GroupAdSize = 19, GroupAdDays = 20, GroupBanner = 21;
         private const int MomentsMost = 4, ReviewShopsMost = 5, MentionMost = 6; // the none chip and the five officials
+        private const int GroupGive = 23;   // the giveaway's chips (ids 0 to 22 are taken): none, then up to five sizes
 
         private readonly List<int> _kindChips = new List<int>(5);
         private readonly List<int> _momentChips = new List<int>(MomentsMost);
@@ -28,6 +29,8 @@ namespace RealLifeOverhaul.Ui
         // What the kinds of post need chosen.
         private int _kind, _draftId = -1, _reportArg, _stars, _announceArg, _when = -1, _tone = -1;
         private bool _tagFriend = true;
+        private int _give, _giveSizes;       // the giveaway chosen (0 none, 1 to 5) and the sizes the sheet shows now
+        private string _giveLine;            // what the sheet says of a giveaway: why there is none, or what the chosen one costs and brings
         private string _reviewPlace, _reviewName, _mention, _standPlace, _standName;
 
         private void ResetKinds()
@@ -36,6 +39,8 @@ namespace RealLifeOverhaul.Ui
             _draftId = -1;
             _tagFriend = true;
             _reportArg = _stars = _announceArg = 0;
+            _give = _giveSizes = 0;
+            _giveLine = null;
             _when = -1;
             _tone = -1;
             _reviewPlace = _reviewName = _mention = null;
@@ -136,6 +141,10 @@ namespace RealLifeOverhaul.Ui
                     k.Note += " " + FlareText.Fill("reallife_flare_kit_reach_shared", "business", other);   // the pools are shared: the rival's ad takes part of this reach
                 }
             }
+            if (_kind == KindLife && _giveLine != null)
+            {
+                k.Note = k.Note != null ? _giveLine + " " + k.Note : _giveLine;   // the giveaway's line first: the note shows two lines
+            }
             string why = ComposeNeeds(file);
             if (why != null && _kind != KindLife)
             {
@@ -147,8 +156,10 @@ namespace RealLifeOverhaul.Ui
                 k.Note = FlareText.T(_sheetWhy);
                 k.NoteBad = true;
             }
-            k.Confirm = cost > 0 ? FlareText.Fill("reallife_flare_kit_post_pay", "money", FlareText.Money(cost / 100)) : FlareText.T("reallife_flare_post");
-            k.ConfirmOff = _kind == KindLife ? string.IsNullOrWhiteSpace(_compose.Text) && _compose.Pic == null : why != null;
+            long pool = _kind == KindLife && _give > 0 ? FlareGiveRules.Pool(_give, Prices.Level) : 0L;
+            k.Confirm = cost > 0 ? FlareText.Fill("reallife_flare_kit_post_pay", "money", FlareText.Money(cost / 100))
+                : pool > 0 ? FlareText.Fill("reallife_flare_kit_post_pay", "money", FlareText.Money(pool)) : FlareText.T("reallife_flare_post");
+            k.ConfirmOff = _kind == KindLife ? string.IsNullOrWhiteSpace(_compose.Text) && _compose.Pic == null && _give == 0 : why != null;
         }
 
         // The photo, the business tagged, and the reach bought, for a moment of now and for an announcement; the poll only for a moment of now.
@@ -233,7 +244,36 @@ namespace RealLifeOverhaul.Ui
             {
                 Group(groups, chips, chosen, GroupPoll, FlareText.T("reallife_flare_kit_chip_poll"), new[] { FlareText.T("reallife_flare_kit_no_poll"), FlareText.T("reallife_flare_kit_poll_yes_no") },
                     _poll ? 1 : 0);
+                GiveGroup(groups, chips, chosen);
             }
+        }
+
+        // A giveaway for a post of now with no promotion: its chips when the rules allow one now, else the line that says why not (shown in the sheet's note).
+        private void GiveGroup(List<string> groups, List<string[]> chips, List<int> chosen)
+        {
+            _giveLine = null;
+            _giveSizes = 0;
+            if (_promote > 0)
+            {
+                _give = 0;   // a promotion is a business's, a giveaway has none
+                return;
+            }
+            FlareTone tone = _tone >= 0 ? (FlareTone)_tone : FlareRules.BestTone(FlareSource.Life);
+            FlareGiveSheet g = _flare.GiveSheet(_give, tone);
+            if (!g.Shown)
+            {
+                _give = 0;
+                _giveLine = g.Line;
+                return;
+            }
+            _giveSizes = g.Sizes;
+            if (_give > g.Sizes)
+            {
+                _give = g.Sizes;   // money fell since it was chosen: the dearest that can still be paid
+                g = _flare.GiveSheet(_give, tone);
+            }
+            _giveLine = g.Line;
+            Group(groups, chips, chosen, GroupGive, FlareText.T("reallife_wealth_give_group"), _flare.GiveChips(g.Sizes), _give);
         }
 
         // A friend's moment: the drafts the phone's life made (the newest first), and the friend in it tagged or not.
@@ -403,6 +443,7 @@ namespace RealLifeOverhaul.Ui
             }
             _compose.PromoteReach = paid && _compose.Place != null ? FlareUseRules.PromoteOf(_promote) : 0;
             _compose.PromoteDays = PromoteDays[Math.Max(0, Math.Min(_promoteDays, PromoteDays.Length - 1))];
+            _compose.Give = _kind == KindLife && _promote == 0 ? _give : 0;
             _compose.Poll = _poll && _kind == KindLife;
             _compose.Tags = _compose.Poll ? (string.IsNullOrEmpty(_composeTag) ? FlareFeedRules.PollTag : _composeTag + " " + FlareFeedRules.PollTag) : _composeTag;
             _compose.ToneChosen = _tone >= 0;
@@ -461,6 +502,10 @@ namespace RealLifeOverhaul.Ui
                 case GroupMention:
                     if (chip >= _mentionKeys.Count) { return false; }
                     _mention = _mentionKeys[chip];
+                    return true;
+                case GroupGive:
+                    if (chip > _giveSizes) { return false; }
+                    _give = chip;
                     return true;
                 default:
                     return false;

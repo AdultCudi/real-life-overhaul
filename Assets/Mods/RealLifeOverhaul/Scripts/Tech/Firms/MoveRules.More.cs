@@ -12,6 +12,9 @@ namespace RealLifeOverhaul.Tech
         public FoundedFile Founded;     // the startup the player founded: its stage, co-founders and fit
         public StudioFile Studio;       // a game studio's games, drafts and engine
         public SectorFile Sector;       // what the markets keep of the firm
+        public PartnerFile Partners;    // the partnerships of the firm's products, the partners asked to its desk and those that refused it
+        public DeployFile Deploy;       // the products it has at work for clients
+        public ResearchFile Research;   // the firm's lab: its bank, its technologies and its projects
     }
 
     /// <summary>
@@ -70,6 +73,9 @@ namespace RealLifeOverhaul.Tech
             Founded(x.Founded, from, to, whole, replaced, ref n);
             Studio(x.Studio, from, to, whole, replaced, ref n);
             Sector(x.Sector, from, to, whole, replaced, ref n);
+            Partners(x.Partners, from, to, whole, replaced, ref n);
+            Deploy(x.Deploy, from, to, whole, replaced, ref n);
+            Research(x.Research, from, to, whole, replaced, ref n);
         }
 
         // Whether the record at the new building is the replaced firm's, which the moved firm's record takes the place of.
@@ -273,6 +279,47 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
+        /// <summary>The firm's deals follow it; a deal of a replaced firm at the new building goes, and a deal with an own business as its client follows that business.</summary>
+        public static void Deploy(DeployFile f, string from, string to, bool whole, bool replaced, ref MoveCount n)
+        {
+            if (f == null)
+            {
+                return;
+            }
+            bool atOld = false, atNew = false;
+            for (int i = 0; i < f.Deals.Count; i++)
+            {
+                atOld |= f.Deals[i].Place == from;
+                atNew |= f.Deals[i].Place == to;
+            }
+            if (Over(atNew, atOld, whole, replaced))
+            {
+                for (int i = f.Deals.Count - 1; i >= 0; i--)
+                {
+                    if (f.Deals[i].Place == to)
+                    {
+                        f.Deals.RemoveAt(i);
+                        n.Dropped++;
+                    }
+                }
+                atNew = false;
+            }
+            for (int i = 0; i < f.Deals.Count; i++)
+            {
+                Deployment d = f.Deals[i];
+                if (atOld && !atNew && d.Place == from)
+                {
+                    d.Place = to;
+                    n.Deploys++;
+                }
+                if (d.ClientPlace == from)
+                {
+                    d.ClientPlace = to;
+                    n.Deploys++;
+                }
+            }
+        }
+
         public static void Sector(SectorFile f, string from, string to, bool whole, bool replaced, ref MoveCount n)
         {
             if (f == null)
@@ -290,6 +337,74 @@ namespace RealLifeOverhaul.Tech
             {
                 a.Place = to;
                 n.Sectors++;
+            }
+        }
+
+        public static void Research(ResearchFile f, string from, string to, bool whole, bool replaced, ref MoveCount n)
+        {
+            if (f == null)
+            {
+                return;
+            }
+            LabFirm a = f.LabAt(from), b = f.LabAt(to);
+            if (Over(b != null, a != null, whole, replaced))
+            {
+                f.Labs.Remove(b);
+                n.Dropped++;
+                b = null;
+            }
+            if (a != null && b == null)
+            {
+                a.Place = to;
+                n.Researches++;
+            }
+        }
+
+        /// <summary>
+        /// The partnerships follow the firm: its deals, the partner asked to its desk, the partners that refused and the log of deals that ended all name the new building, or a deal would find
+        /// no firm at its place and end as gone, with its advance given back. The deals of a firm the move replaced stay: their products went with that firm, and they end as gone.
+        /// </summary>
+        public static void Partners(PartnerFile f, string from, string to, bool whole, bool replaced, ref MoveCount n)
+        {
+            if (f == null)
+            {
+                return;
+            }
+            for (int i = 0; i < f.Deals.Count; i++)
+            {
+                if (f.Deals[i].Place == from)
+                {
+                    f.Deals[i].Place = to;
+                    n.Partners++;
+                }
+            }
+            PartnerApproach a = f.ApproachOf(from), b = f.ApproachOf(to);
+            if (Over(b != null, a != null, whole, replaced))
+            {
+                f.Approaches.Remove(b);
+                n.Dropped++;
+                b = null;
+            }
+            if (a != null && b == null)
+            {
+                a.Place = to;
+                n.Partners++;
+            }
+            for (int i = 0; i < f.Refusals.Count; i++)
+            {
+                if (f.Refusals[i].Place == from)
+                {
+                    f.Refusals[i].Place = to;
+                    n.Partners++;
+                }
+            }
+            for (int i = 0; i < f.Log.Count; i++)
+            {
+                if (f.Log[i].Place == from)
+                {
+                    f.Log[i].Place = to;
+                    n.Partners++;
+                }
             }
         }
 

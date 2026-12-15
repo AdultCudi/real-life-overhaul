@@ -126,7 +126,7 @@ namespace RealLifeOverhaul.RivalsSeen
                 SeenSpot next = SeenRules.Next(f, r, s, day, hour, out int at);
                 if (next != SeenSpot.Nowhere)
                 {
-                    found += " " + Fill(w.T(TodayKey), "spot", Spot(next, w), "hour", at.ToString(CultureInfo.InvariantCulture));
+                    found += " " + Fill(w.T(TodayKey), "spot", Spot(next, w), "hour", w.Hour(at));
                 }
             }
             return car + found;
@@ -144,6 +144,13 @@ namespace RealLifeOverhaul.RivalsSeen
                     {
                         into.Add(SeenCatalogue.PlaceLines[s][f]);
                     }
+                }
+            }
+            for (int f = 0; f < SeenCatalogue.AirportBackLines.Length; f++)
+            {
+                if (SeenCatalogue.AirportBackLines[f].Length > 0)
+                {
+                    into.Add(SeenCatalogue.AirportBackLines[f]);
                 }
             }
             into.Add(SeenCatalogue.NewCarLine);

@@ -87,10 +87,14 @@ namespace RealLifeOverhaul.Events
                 return;
             }
             var save = SaveGameManager.Current;
-            if (save == null || save.Money < SnackPrice)
+            bool told = false;
+            if (save == null || !RealLifeOverhaul.Economy.Pocket.Allows(SnackPrice, "reallife_transaction_snack", out told) || save.Money < SnackPrice)
             {
-                Notifications.Show(NotificationType.Warning, "reallife_event_snack_broke",
-                    new Dictionary<string, string>(1) { { "price", ((float)SnackPrice).ToCurrencyFormat() } }, 5f);
+                if (!told)
+                {
+                    Notifications.Show(NotificationType.Warning, "reallife_event_snack_broke",
+                        new Dictionary<string, string>(1) { { "price", ((float)SnackPrice).ToCurrencyFormat() } }, 5f);   // (with Cash and ATMs on, the pocket says it short itself)
+                }
                 return;
             }
             try

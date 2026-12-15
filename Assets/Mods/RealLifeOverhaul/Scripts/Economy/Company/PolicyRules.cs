@@ -157,6 +157,13 @@ namespace RealLifeOverhaul.Economy
             return Defs[f >= 0 && f < Defs.Length ? f : 0];
         }
 
+        /// <summary>The step a covered business's rule is read at (the holding company's pool covers it): one up from its own, never past the last. Its own where it is not covered.</summary>
+        public static int CoveredStep(PolicyField field, int step, bool covered)
+        {
+            int last = Def(field).Steps.Length - 1;
+            return covered ? CompanyCatalogue.Clamp(step + 1, 0, last) : CompanyCatalogue.Clamp(step, 0, last);
+        }
+
         /// <summary>The number a step of a rule stands for.</summary>
         public static int Value(PolicyField field, int step)
         {

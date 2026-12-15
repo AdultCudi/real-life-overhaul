@@ -73,6 +73,7 @@ namespace RealLifeOverhaul.RivalsSeen
         public int Hour = -1;                   // the last hour of that day gone through
         public int PlayerDay = -1000;           // the day of the last line about the player
         public bool Coast = true;               // the city has the Hamptons (read each day, never saved): without them nobody weekends there
+        public bool Airport;                    // the holidays' airport is there and wanted (read each hour, never saved): only then does a rival's week hold a trip by air
         public readonly List<SeenRecord> Records = new List<SeenRecord>(32);
         public readonly List<SeenNote> Notes = new List<SeenNote>(SeenCatalogue.NotesKept + SeenCatalogue.TestNotesKept + 2);
         public readonly List<SeenHead> Heads = new List<SeenHead>(32);   // the rivals' head offices, each chosen once (HeadOfficeRules)
@@ -152,6 +153,9 @@ namespace RealLifeOverhaul.RivalsSeen
         string Car(string type);
 
         string District(string key);
+
+        /// <summary>A whole hour of the day on the player's clock (the game's option): "09:00", or "09:00 AM".</summary>
+        string Hour(int hour);
     }
 
     /// <summary>

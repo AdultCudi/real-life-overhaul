@@ -44,6 +44,9 @@ namespace RealLifeOverhaul.Leisure
         private static bool _scenePartDone;
         private static int _waterMask;
 
+        /// <summary>The golf course's fee for a round, read when its landmark was found; 0 if the city has no course.</summary>
+        public static int GolfFee { get; private set; }
+
         public static void Reset()
         {
             Bars.Clear();
@@ -54,6 +57,7 @@ namespace RealLifeOverhaul.Leisure
             _scannedCount = -1;
             _landmarksTried = false;
             _scenePartDone = false;
+            GolfFee = 0;
         }
 
         public static string BusinessIn(BuildingManager manager)
@@ -155,7 +159,8 @@ namespace RealLifeOverhaul.Leisure
             try
             {
                 Scene<FerrisWheel>("ferris_wheel", "reallife_leisure_landmark_ferris_wheel", 55f, true);
-                Scene<GolfCourse>("golf_course", "reallife_leisure_landmark_golf_course", 70f, false);
+                GolfCourse course = Scene<GolfCourse>("golf_course", "reallife_leisure_landmark_golf_course", 70f, false);
+                GolfFee = course != null ? Mathf.Max(0, Mathf.RoundToInt(course.playFee)) : 0;
                 Scene<TennisCourtManager>("tennis_courts", "reallife_leisure_landmark_tennis_courts", 45f, false);
                 Scene<SwimmingPoolBuildingController>("swimming_pool", "reallife_leisure_landmark_swimming_pool", 40f, false);
                 Scene<BridgeController>("bridge", "reallife_leisure_landmark_bridge", 70f, true);
@@ -170,6 +175,23 @@ namespace RealLifeOverhaul.Leisure
             catch (Exception e)
             {
                 LeisureDirector.Logger?.Error(e);
+            }
+        }
+
+        /// <summary>
+        /// For a reader that asks before the player has walked a street (the Family menu's days out, on a save loaded indoors or in a new game's first minutes):
+        /// the whole list, so golf, fishing and a landmark are chosen from the same places on every load path. Waits, with no mark kept, while the city's station list is not up.
+        /// </summary>
+        public static void EnsureLandmarks()
+        {
+            if (_landmarksTried)
+            {
+                return;
+            }
+            CityManager city = InstanceBehavior<CityManager>.Instance;
+            if (city != null && city.subwayStations != null)
+            {
+                FindLandmarks();
             }
         }
 
@@ -222,7 +244,7 @@ namespace RealLifeOverhaul.Leisure
             LeisureDirector.Logger?.Info("Leisure: " + Landmarks.Count + " landmark(s) found in the city.");
         }
 
-        private static void Scene<T>(string id, string nameKey, float radius, bool waterside) where T : Component
+        private static T Scene<T>(string id, string nameKey, float radius, bool waterside) where T : Component
         {
             T[] found = SceneFinds.All<T>(LandmarkSearch, FindObjectsInactive.Include);
             // The most westerly, so the pick does not depend on the engine's order.
@@ -238,6 +260,7 @@ namespace RealLifeOverhaul.Leisure
             {
                 Add(id, nameKey, pick.transform.position, radius, waterside);
             }
+            return pick;
         }
 
         private static void Add(string id, string nameKey, Vector3 position, float radius, bool waterside)

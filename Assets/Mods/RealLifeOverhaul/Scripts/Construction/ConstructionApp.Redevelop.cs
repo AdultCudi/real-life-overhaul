@@ -69,6 +69,16 @@ namespace RealLifeOverhaul.Construction
             }
         }
 
+        // What the height zone of a building's block says about an extension there (Uptown's HeightRules), where the block has one.
+        private static void ZoneNote(InfoBox box, string lotId)
+        {
+            ZoneView zone = ConstructionDirector.Zone(lotId);
+            if (zone.Storeys > 0)
+            {
+                box.Note(ConstructionText.T("reallife_bld_extend_zone", "tier", ConstructionText.T(zone.NameKey), "limit", ConstructionText.N(ConstructionDirector.StoreysOn(lotId))));
+            }
+        }
+
         /// <summary>The ways to redevelop a building of the player's that is one of Uptown's; nothing for a building of the game's own districts.</summary>
         private void RedevelopButtons(InfoBox box, BuildingView b)
         {
@@ -110,6 +120,7 @@ namespace RealLifeOverhaul.Construction
             }
             box.Note(ConstructionText.T("reallife_bld_demolish_note"));
             box.Note(ConstructionText.T("reallife_bld_extend_note", "limit", _director.UptownStoreys().ToString()));
+            ZoneNote(box, s.Lot);
         }
 
         // A project of redevelopment made: its page opened, and what to do next; else why it was not made.

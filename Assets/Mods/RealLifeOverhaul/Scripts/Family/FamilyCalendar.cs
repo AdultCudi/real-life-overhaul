@@ -12,6 +12,7 @@ namespace RealLifeOverhaul.Family
             Partner.Resync();
             HomeLife.Daily(day);
             Children.Daily(day, elapsed);
+            Outings.Daily(day);
             Relatives.Daily(day);
             HardTimes.Daily(day);
             FamilyState.RecordIncome();

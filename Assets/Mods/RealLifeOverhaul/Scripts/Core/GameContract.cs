@@ -35,7 +35,7 @@ namespace RealLifeOverhaul
 
         public static readonly GamePart MarkersBehind = ContractBook.Part("markers_behind", "camera", "the game's place markers put right when what they mark is behind the camera");
         public static readonly GamePart LookBehind = ContractBook.Part("look_behind", "camera", "looking behind with the right mouse button held");
-        public static readonly GamePart CharacterDetail = ContractBook.Part("character_detail", "character", "the detailed character copied for the player's looks");
+        public static readonly GamePart CharacterDetail = ContractBook.Part("character_detail", "character", "the detailed character copied for the player's looks and the people they know");
         public static readonly GamePart ShopPreview = ContractBook.Part("shop_preview", "character", "the lighting of the clothes shop's preview");
         public static readonly GamePart LooksGrid = ContractBook.Part("looks_grid", "character", "the mod's garments in the game's character screens");
         public static readonly GamePart WornPieces = ContractBook.Part("worn_pieces", "character", "the mod's own hair and clothes on the player");
@@ -72,6 +72,7 @@ namespace RealLifeOverhaul
         public static readonly GamePart StreetLamps = ContractBook.Part("street_lamps", "performance", "the savings on street lamps");
         public static readonly GamePart LampsOut = ContractBook.Part("street_lamps_out", "faults", "street lights gone dark among the city's faults");
         public static readonly GamePart FarDistricts = ContractBook.Part("far_districts", "performance", "the far districts trial of the performance benchmark");
+        public static readonly GamePart AirportGate = ContractBook.Part("airport_gate", "travel", "the game's airport and harbour destinations, found for the flights that leave from them");
         public static readonly GamePart UiProbe = ContractBook.Part("ui_probe", "diagnostics", "the interface part of the performance probe");
         public static readonly GamePart HudKit = ContractBook.Part("hud_kit", "ui", "the RLO interface's status bar and the pieces over the running game");
         public static readonly GamePart BodyFade = ContractBook.Part("body_fade", "ragdoll", "showing a body the game faded beside a car");
@@ -89,6 +90,7 @@ namespace RealLifeOverhaul
         public static readonly GamePart PopulationCount = ContractBook.Part("population_customers", "population", "the population's count in the game's customer calculators");
         public static readonly GamePart InteriorTabPart = ContractBook.Part("interior_tab", "interiors", "the Interior tab in BizMan");
         public static readonly GamePart LoyaltyTabPart = ContractBook.Part("loyalty_tab", "loyalty", "the Loyalty tab in BizMan");
+        public static readonly GamePart PricePagePart = ContractBook.Part("price_page", "price_page", "the lowest market price kept current on the game's own pricing page");
         public static readonly GamePart BizPacePart = ContractBook.Part("bizman_pace", "performance", "the timing of what the mod adds to BizMan's open, switch and tab change");
         public static readonly GamePart BusYield = ContractBook.Part("bus_yield", "transport", "a bus held behind a traffic car that waits for it");
         public static readonly GamePart HairLampTest = ContractBook.Part("hair_lamp_test", "character", "the hair test's street lamp as bright as the game's");
@@ -119,7 +121,12 @@ namespace RealLifeOverhaul
             "stand-ins for the spray and the sound of a car that has none, so the game's car wash in a repair bay ends on it");
         public static readonly GamePart ModCarPrefabs = ContractBook.Part("mod_car_prefabs", "garage",
             "the mod's own cars handed to the game under the names it looks its vehicles up by");
+        public static readonly GamePart OtherCarMatch = ContractBook.Part("other_car_match", "garage",
+            "other mods' cars drawn as the game's own cars are, and offered at the Car Showroom");
+        public static readonly GamePart RoofCargo = ContractBook.Part("roof_cargo", "garage",
+            "a car's room raised by a type of its own, found by the game under a name that ends in the roof boxes' suffix");
         public static readonly GamePart TrafficMend = ContractBook.Part("traffic_mend", "traffic", "putting the city's traffic right when it stops adding cars for good");
+        public static readonly GamePart CrossingSignals = ContractBook.Part("crossing_signals", "crossing_signals", "the red hand and the green man on the city's pedestrian signals");
         public static readonly GamePart SiteWrapFade = ContractBook.Part("site_wrap_fade", "civic",
             "the game's scaffolding round a building fading with it for the camera, and leaving the city map with it");
         public static readonly GamePart NewGroundWalk = ContractBook.Part("new_ground_walk", "newground", "the city's two walking meshes read for new ground and the walking tests");
@@ -368,6 +375,12 @@ namespace RealLifeOverhaul
         public static readonly GameMember SceneryNavObstacle = Optional(TypeOf(BusStops, "UnityEngine.AIModule", "UnityEngine.AI.NavMeshObstacle"));
         public static readonly GameMember SceneryLight = Optional(TypeOf(BusStops, "Unity.RenderPipelines.HighDefinition.Runtime", "UnityEngine.Rendering.HighDefinition.HDAdditionalLightData"));
 
+        // Travel/Terminals: the game's airport and harbour, taxi destinations with their data, found by the key of the name; without them no flight is sold.
+        public static readonly GameMember GateData = TypeOf(AirportGate, Game, "Buildings.TaxiDestinationData");
+        public static readonly GameMember GateController = TypeOf(AirportGate, Game, "EntityController");   // the airport's controller and the yacht club's ViewBlockingEntity derive from it
+        public static readonly GameMember GateDataName = Field(AirportGate, Game, "Buildings.TaxiDestinationData", "nameKey", "String");
+        public static readonly GameMember GateDataDistrict = Field(AirportGate, Game, "Buildings.TaxiDestinationData", "neighbourhood", "String");
+
         // Performance/Tweaks/FarDistricts: the game's components whose code switches renderers (where, in the game's
         // code); without every one the benchmark trial is not safe and stays off.
         public static readonly GameMember[] Switchers =
@@ -452,6 +465,14 @@ namespace RealLifeOverhaul
         public static readonly GameMember BizManSetTab = Method(On(InteriorTabPart, LoyaltyTabPart), Game, "BizManBusiness", "SetTab", "Void", "String");
         public static readonly GameMember BizManDetails = Optional(Field(On(InteriorTabPart, LoyaltyTabPart), Game, "BizManBusiness", "businessInfo", "Transform"));
 
+        // Economy/PricePage/PricePageGame: the game's pricing page, its cache of lowest prices and its rows
+        public static readonly GameMember PriceLowestCache = StaticField(PricePagePart, Game, "ItemHelper", "LmpDictionary", "Dictionary<ValueTuple<String,String>,Single>");
+        public static readonly GameMember PriceLowest = StaticMethod(PricePagePart, Game, "ItemHelper", "GetLowestMarketPrice", "Single", "String", "String", "Boolean");
+        public static readonly GameMember PricePageTable = Field(PricePagePart, Game, "UI.Smartphone.Apps.BizMan.BizManInventoryPricing",
+            "inventoryProductsScrollerController", "InventoryProductsScrollerController");
+        public static readonly GameMember PriceCellSet = Method(PricePagePart, Game, "InventoryProductCellView", "SetData", "Void", "InventoryProductCellView.InventoryProductModel");
+        public static readonly GameMember PriceModelFigure = Field(PricePagePart, Game, "InventoryProductCellView+InventoryProductModel", "MarketPrice", "Single");
+
         // BizPace/BizPaceGame: the same page's tabs and their pages, for the marks that begin a step and for the test that clicks each tab
         public static readonly GameMember BizPaceMenu = Field(BizPacePart, Game, "BizManBusiness", "menu", "Transform");
         public static readonly GameMember BizPaceContainers = Field(BizPacePart, Game, "BizManBusiness", "containers", "Transform");
@@ -472,6 +493,13 @@ namespace RealLifeOverhaul
         public static readonly GameMember DensityCount = Field(TrafficMend, Plugins, "GleyTrafficSystem.DensityManager", "currentnrOfVehicles", "Int32");
         public static readonly GameMember DensityGrid = Field(TrafficMend, Plugins, "GleyTrafficSystem.DensityManager", "gridManager", "GridManager");
         public static readonly GameMember LastTrafficDensity = Optional(Field(TrafficMend, Game, "TimeOfDayController", "_lastTrafficDensity", "Int32"));
+
+        // Traffic/Signals/PedSignalGame: being told of each junction's lights, the game's own switching of the lamps, and (for the test) a road given the green
+        public static readonly GameMember SignalsTold = StaticMethod(CrossingSignals, Plugins, "GleyTrafficSystem.Manager", "SetTrafficLightsBehaviour", "Void", "TrafficLightsBehaviour");
+        public static readonly GameMember SignalsSwitched = StaticMethod(CrossingSignals, Plugins, "GleyTrafficSystem.TrafficLightsBehaviours", "DefaultBehaviour", "Void",
+            "TrafficLightsColor", "List<GameObject>", "List<GameObject>", "List<GameObject>", "String");
+        public static readonly GameMember SignalsFavoured = StaticMethod(CrossingSignals, Plugins, "GleyTrafficSystem.Manager", "SetIntersectionRoadToGreen", "Void",
+            "String", "Int32", "Boolean");
 
         // Careers/CampusMarks: the game's icons over items, lent to the university's classroom doors
         public static readonly GameMember IconPool = Field(ClassroomMarks, Game, "Player.HUD.ItemWarningIcons.ItemWarningIconManager", "_iconPool", "ObjectPool<ItemWarningIcon>");
@@ -511,6 +539,7 @@ namespace RealLifeOverhaul
         public static readonly GameMember PlayerDead = Optional(NeedsSetter(Prop(PlayerDeath, Game, "Helpers.FuneralHelper", "PlayerDead", "Boolean", true)));
         public static readonly GameMember FuneralActive = Optional(Prop(PlayerDeath, Game, "Helpers.FuneralHelper", "IsFuneralActive", "Boolean", true));
         public static readonly GameMember FenceIndex = Optional(Field(PrivateFences, Game, "Buildings.Building", "locatedInsidePrivateFenceIndex", "Int32"));
+        public static readonly GameMember UnlocksFence = Optional(Field(PrivateFences, Game, "Buildings.Building", "unlocksHamptonsPrivateFence", "Boolean"));
         public static readonly GameMember ResumeTarget = Prop(CardTarget, Game, "UI.InGameUI.BuildingResume", "TargetController", "EntityController", false);
         public static readonly GameMember StationNameKey = Optional(Method(StationNames, Game, "SubwayStation", "GetNameKey", "String"));
         public static readonly GameMember StationName = Optional(Field(StationNames, Game, "SubwayStation", "stationName", "SubwayStationName"));
@@ -542,6 +571,17 @@ namespace RealLifeOverhaul
         public static readonly GameMember NoticeError = Optional(StaticMethod(AppOpening, Game, "UI.Notification.Notifications", "ShowError", "Void", "String", "String", "Boolean"));
 
         // Garage/GarageWash: what the game's wash plays and shows, given a stand-in on a car that has none
+        // Garage/OtherCars: a car of another mod's prefab found by name, its body read as the game clears a place, its paint set by the game's car features
+        public static readonly GameMember CarPrefabByName = Optional(StaticMethod(OtherCarMatch, Game, "Helpers.PrefabHelper", "LoadPrefabAssetByName", "GameObject", "String"));
+        public static readonly GameMember CarBodyBounds = Optional(
+            StaticMethod(OtherCarMatch, Game, "Helpers.VehicleHelper", "TryGetBodyColliderBounds", "Boolean", "Transform", "Bounds&", "Collider&"));
+        public static readonly GameMember CarBodyMeshes = Optional(Field(OtherCarMatch, Game, "CarFeatures", "bodyMeshes", "Renderer[]"));
+        // Garage/RoofCargoGame: a copy of a vehicle type with its room raised, handed to the game by name, and the car's two ways to know its type
+        public static readonly GameMember RoofRoom = Optional(Field(RoofCargo, Game, "Vehicles.VehicleTypes.VehicleType", "maxCargoCapacity", "Int32"));
+        public static readonly GameMember RoofTypeName = Optional(Field(RoofCargo, Game, "Vehicles.VehicleTypes.VehicleType", "vehicleTypeName", "String"));
+        public static readonly GameMember RoofControllerType = Optional(Field(RoofCargo, Game, "VehicleController", "vehicleType", "VehicleType"));
+        public static readonly GameMember RoofInstanceName = Optional(Field(RoofCargo, Game, "VehicleInstance", "vehicleTypeName", "String"));
+        public static readonly GameMember RoofTypeLookup = Optional(StaticMethod(RoofCargo, Game, "Vehicles.VehicleTypes.VehicleTypeHelper", "GetVehicleType", "VehicleType", "String"));
         public static readonly GameMember PrefabCache = Optional(StaticField(ModCarPrefabs, Game, "Helpers.PrefabHelper", "PrefabCache", "Dictionary<String,Object>"));
         public static readonly GameMember WashSpray = Optional(Field(CarWash, Game, "CarController", "washVfx", "GameObject"));
         public static readonly GameMember WashSound = Optional(Field(CarWash, Game, "CarController", "washAudioSource", "AudioSource"));

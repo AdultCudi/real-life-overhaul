@@ -23,7 +23,8 @@ namespace RealLifeOverhaul.Tech
         {
             return MoveRules.PartPeople | MoveRules.PartManagers | (_hiringOn ? MoveRules.PartHiring | MoveRules.PartCampaigns : 0) | (_firmsOn ? MoveRules.PartFirms : 0)
                    | (_ventureOn ? MoveRules.PartVenture : 0) | (ExitsLoaded ? MoveRules.PartExits : 0) | (_studioOn && _studio != null ? MoveRules.PartStudio : 0)
-                   | (_sectorOn && _sector != null ? MoveRules.PartSector : 0);
+                   | (_sectorOn && _sector != null ? MoveRules.PartSector : 0) | (_partnersOn && _partners != null ? MoveRules.PartPartners : 0)
+                   | (_deployOn && _deploy != null ? MoveRules.PartDeploy : 0) | (_researchOn && _research != null ? MoveRules.PartResearch : 0);
         }
 
         // The startups part's other files (the way to the market, its stock, the tax basis, competition, founding) are loaded one after the other when it starts.
@@ -36,7 +37,10 @@ namespace RealLifeOverhaul.Tech
             return new MoveExtras
             {
                 Exits = exits ? _exits : null, Stock = exits ? _stock : null, Gains = exits ? _gains : null, Rivalry = exits ? _rival : null, Founded = exits ? _founding : null,
-                Studio = (parts & MoveRules.PartStudio) != 0 && _studioOn ? _studio : null, Sector = (parts & MoveRules.PartSector) != 0 && _sectorOn ? _sector : null
+                Studio = (parts & MoveRules.PartStudio) != 0 && _studioOn ? _studio : null, Sector = (parts & MoveRules.PartSector) != 0 && _sectorOn ? _sector : null,
+                Partners = (parts & MoveRules.PartPartners) != 0 && _partnersOn ? _partners : null,
+                Deploy = (parts & MoveRules.PartDeploy) != 0 && _deployOn ? _deploy : null,
+                Research = (parts & MoveRules.PartResearch) != 0 && _researchOn ? _research : null
             };
         }
 
@@ -55,7 +59,7 @@ namespace RealLifeOverhaul.Tech
             FirmsFile firms = _firmsOn ? _firmsFile : null;
             HiringFile hiring = _hiringOn ? _hiring : null;
             VentureFile venture = _ventureOn ? _venture : null;
-            MoveRules.Loose(firms, _talent, hiring, venture, _now, Save.Day, _loose);
+            MoveRules.Loose(firms, _talent, hiring, venture, _now, Save.Day, _loose, _deployOn ? _deploy : null);
             for (int i = _loose.Count - 1; i >= 0; i--)
             {
                 if (_moveAsked.Contains(_loose[i]))
@@ -171,6 +175,12 @@ namespace RealLifeOverhaul.Tech
             n += x.Founded != null && x.Founded.Of(place) != null ? 1 : 0;
             n += x.Studio != null && (x.Studio.DraftAt(place) != null || x.Studio.EngineAt(place) != null) ? 1 : 0;
             n += x.Sector != null && x.Sector.FirmAt(place) != null ? 1 : 0;
+            n += x.Partners != null && x.Partners.HoldsPlace(place) ? 1 : 0;
+            for (int i = 0; x.Deploy != null && i < x.Deploy.Deals.Count; i++)
+            {
+                n += x.Deploy.Deals[i].Place == place || x.Deploy.Deals[i].ClientPlace == place ? 1 : 0;
+            }
+            n += x.Research != null && x.Research.LabAt(place) != null ? 1 : 0;
             return n;
         }
 
@@ -179,7 +189,8 @@ namespace RealLifeOverhaul.Tech
             return n.Firm + " firm, " + n.Products + " product(s), " + n.Contracts + " contract(s), " + n.Clients + " contract(s) for it as a client, " + n.People + " professional(s), "
                    + n.Ads + " ad(s), " + n.Caps + " cap table(s), " + n.Managers + " manager post(s), " + n.Campaigns + " campaign(s), " + n.Exits + " way(s) to the market, " + n.Stocks
                    + " stock record(s), " + n.Gains + " tax basis line(s), " + n.Rivalry + " competition record(s), " + n.Founded + " founded startup(s), " + n.Studios + " studio record(s), "
-                   + n.Sectors + " market record(s)" + (n.Closed > 0 ? "; " + n.Closed + " firm at the new building closed, its business replaced" : string.Empty)
+                   + n.Sectors + " market record(s), " + n.Partners + " partnership record(s), " + n.Deploys + " deal(s) at work for clients, " + n.Researches + " research lab(s)"
+                   + (n.Closed > 0 ? "; " + n.Closed + " firm at the new building closed, its business replaced" : string.Empty)
                    + (n.CapsDropped > 0 ? ", " + n.CapsDropped + " cap table(s) of a replaced firm dropped" : string.Empty)
                    + (n.Dropped > 0 ? ", " + n.Dropped + " record(s) of a replaced firm dropped" : string.Empty);
         }

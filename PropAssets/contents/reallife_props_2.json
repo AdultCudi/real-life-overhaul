@@ -1,20 +1,42 @@
 {
  "bundle": "reallife_props_2",
  "set": "second",
- "sha256": "acc705cebd099b1cdba44c30b937a5ddf616e01e975f9cabba2926c792d08b8d",
- "bytes": 1956592,
- "triangles": 83786,
+ "sha256": "8c3748ddd4024451446a9fa730ede6145f72bddd4a8a6ed9d8d50af171194253",
+ "bytes": 2043840,
+ "triangles": 84752,
  "triangle_limit": 100000,
  "atlas": {
   "width": 512,
   "height": 512,
-  "used": 55
+  "used": 76
  },
  "textures": [
   "props_base",
   "props_mask"
  ],
  "props": [
+  {
+   "id": "atm",
+   "mesh": "atm",
+   "triangles": 290,
+   "material": "glow",
+   "size": [
+    0.9,
+    1.9,
+    0.484
+   ]
+  },
+  {
+   "id": "basketball",
+   "mesh": "basketball",
+   "triangles": 320,
+   "material": "lit",
+   "size": [
+    0.2395,
+    0.24,
+    0.2395
+   ]
+  },
   {
    "id": "birchwood_hall",
    "mesh": "birchwood_hall",
@@ -104,6 +126,17 @@
      "game": "glass",
      "triangles": 1452
     }
+   ]
+  },
+  {
+   "id": "car_roof_box",
+   "mesh": "car_roof_box",
+   "triangles": 356,
+   "material": "lit",
+   "size": [
+    0.8,
+    0.352,
+    1.6
    ]
   },
   {

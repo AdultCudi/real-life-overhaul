@@ -349,11 +349,11 @@ namespace RealLifeOverhaul.Household
         {
             try
             {
-                return c.Car.VehicleType != null ? c.Car.VehicleType.vehicleTypeName : c.Car.vehicleTypeName;
+                return RoofCargoRules.Base(c.Car.VehicleType != null ? c.Car.VehicleType.vehicleTypeName : c.Car.vehicleTypeName);
             }
             catch (Exception)
             {
-                return c.Car.vehicleTypeName;
+                return RoofCargoRules.Base(c.Car.vehicleTypeName);
             }
         }
 

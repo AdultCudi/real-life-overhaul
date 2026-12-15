@@ -25,3 +25,10 @@ An ending the player chooses: off unless switched on, kept per save; a death aft
 
 - The features where a life is in danger (a crash, a hit on foot, a mugging, the lender's men, the flu) call `Mortality`.
 - Permadeath calls no other feature: `Wiring/PermadeathLinks.cs` reads the life an obituary tells, the businesses a save runs and the page it is printed on (the City Ledger's front page).
+
+## The autosave
+
+- The game holds its autosave back (`GameManager.preventAutoSave`) while an activity's panel or a placement runs, and clears the hold only when one ends. A real death starts by ending both, as the game's own death does (`PermadeathGame.EndActivities`, after the death is written into the save), so a death in the middle of a desk's work, a class or a session no longer carries the hold to the main menu and the next city.
+- A city that has loaded clears a hold nothing runs to own, once, through the game's own `SetPreventAutoSave(false)` (`SaveMarks.CityLoaded`, in the load every city goes through).
+- The question that switches Permadeath on, and the Guide's page, say that the saves made while it is on, the autosaves too, end with the character.
+- Checks: EconomyCheck `--save-fixes` (`SaveFixChecks.cs`).

@@ -142,6 +142,7 @@ namespace RealLifeOverhaul
             {
                 return;
             }
+            Guard.Step("other mods' cars matched to the game's shaders", () => OtherCars.Ready(save, early));   // not the mod's own cars: those are made below
             bool can = false;
             try
             {
@@ -584,13 +585,23 @@ namespace RealLifeOverhaul
 
         // ---------------------------------------------------------------- a sale
 
-        /// <summary>Buys a model at a dealer's stand: paid as the game's own cars are, stood in the dealer's bay as the game stands its own.</summary>
-        public static bool Buy(ModCarDef d, BikePlace place)
+        /// <summary>
+        /// Buys a model at a dealer's stand: paid as the game's own cars are, stood in the dealer's bay as the game stands its own. <paramref name="order"/> is the work kept
+        /// for this model at this stand (or null): the car and the work are both covered before any money moves, the car is paid and made as before, and only then is the work paid
+        /// with the shop's own transaction and written to the new car's build. A car that could not be made gives the car's price back and the work was never booked.
+        /// </summary>
+        public static bool Buy(ModCarDef d, BikePlace place, DealOrder order = null)
         {
             GameInstance save = SaveGameManager.Current;
             if (save == null || !Offered(d, place))
             {
                 Notifications.Show(NotificationType.Warning, "reallife_cars_unready", null, 7f);
+                return false;
+            }
+            int work = order != null && DealWork.Active ? DealWork.BillOf(order) : 0;   // the shop's price today, which the stand's row showed
+            if (work > 0 && DealWorkGame.Money() < d.Price + work)
+            {
+                Notifications.Show(NotificationType.Warning, "reallife_garage_cannot_afford", new Dictionary<string, string>(1) { { "amount", GarageText.Money(d.Price + work) } }, 7f);
                 return false;
             }
             Vector3 bay = place.Bay.position;
@@ -644,7 +655,34 @@ namespace RealLifeOverhaul
             Notifications.Show(NotificationType.Success, "reallife_cars_bought", new Dictionary<string, string>(1) { { "name", d.TypeName.GetLocalization() } }, 10f);
             Logger?.Info("Cars: a " + d.Id + " was bought for " + d.Price + " and stands in the dealer's bay at "
                          + bay.ToString("F1", CultureInfo.InvariantCulture) + ".");
+            if (work > 0)
+            {
+                FitWork(d, order, car, work);
+            }
             return true;
+        }
+
+        // The car stands: the work ordered with it is paid with the shop's own transaction and written to its build, which the Garage's director puts on it. The money was found
+        // before the car was paid for, so it is paid here; if it is not there after all the car is the player's as it came, and nothing is owed.
+        private static void FitWork(ModCarDef d, DealOrder order, VehicleController car, int work)
+        {
+            string id = car.vehicleInstance != null ? car.vehicleInstance.id : null;
+            if (id == null || !Crime.Pay(work, "reallife_transaction_garage"))
+            {
+                Notifications.Show(NotificationType.Warning, "reallife_dealwork_not_paid", null, 9f);
+                Logger?.Info("Garage check (dealership order): the " + d.Id + " was bought at a stand, the work (" + work + ") could not be paid, so it was not ordered: PASS.");
+                DealWork.Done(order);
+                return;
+            }
+            DealWork.Fit(id, order.Build, work);
+            DealWork.Done(order);
+            Notifications.Show(NotificationType.Success, "reallife_dealwork_done",
+                new Dictionary<string, string>(2) { { "car", d.TypeName.GetLocalization() }, { "amount", GarageText.Money(work) } }, 9f);
+            if (Meta.Dev.Verbose)
+            {
+                Logger?.Info("Garage check (dealership order): the " + d.Id + " bought at a stand with work [" + order.Build.Write() + "], car " + d.Price + " and work " + work
+                             + " paid, build written to " + id + ": PASS.");
+            }
         }
 
         // The tax period's vehicle deduction lowered by a price that was returned (the car was not made): the entry of this model first, then any other of the vehicle key, never under nothing.
@@ -690,14 +728,23 @@ namespace RealLifeOverhaul
                 {
                     continue;
                 }
-                string disk = ModCarCatalogue.OnDisk(v.vehicleTypeName);
+                string named = RoofCargoRules.Base(v.vehicleTypeName);   // a car with roof boxes is written as its model: the copy's name never reaches a file
+                string disk = ModCarCatalogue.OnDisk(named);
                 if (disk != v.vehicleTypeName)
                 {
-                    Line.Add(new CarStandIn(v.id, v.vehicleTypeName, disk));
+                    bool ours = ModCarCatalogue.Find(named) != null;
+                    if (ours)
+                    {
+                        Line.Add(new CarStandIn(v.id, named, disk));
+                    }
                     Pending.Add(v);
                     PendingTypes.Add(v.vehicleTypeName);
                     v.vehicleTypeName = disk;
-                    continue;
+                    if (ours)
+                    {
+                        continue;
+                    }
+                    // a copy of a game car, or of a car of the mod's left as the game car it stands on: the Kept lines below read the name now written
                 }
                 for (int k = 0; k < Kept.Count; k++)
                 {

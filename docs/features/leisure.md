@@ -2,7 +2,7 @@
 
 ## In a sentence
 
-Things to do for fun at real places in the city (street chess, fishing, dancing, drinks, sightseeing, the film programme), the mod's clothes as something you buy, a little night life, a sound bed and photo mode.
+Things to do for fun at real places in the city (street chess, fishing, shooting hoops at the new courts, dancing, drinks, sightseeing, the film programme), the mod's clothes as something you buy, a little night life, a sound bed and photo mode.
 
 ## Where the code is
 
@@ -32,7 +32,9 @@ Leisure/
   LeisureProps      pooled props: from PropLibrary by id, else a stand-in of plain shapes (see the wish-list)
   LeisureVenues     what the game's city has: the items of the building the player is in, landmarks, the water's edge
   LeisureReach      every reach in metres, and the test each is made with against CitySpots.Flat, the square of a distance
-  Activities/       ChessGame (+ ChessCorner, the chess player on the pavement), Fishing, NightOut (DanceFloor, BarDrinks, Sightseeing)
+  LeisureBridges    what Shoot hoops asks of the rest of the mod: the hoops that stand (HoopsNear) and whether a court is busy (CourtBusy); filled by Wiring.CourtLinks
+  HoopsRules        game-free: where one may shoot from, the points and the zone by range, the chance of a basket, the mood, the result bands
+  Activities/       ChessGame (+ ChessCorner, the chess player on the pavement), Fishing, Hoops, NightOut (DanceFloor, BarDrinks, Sightseeing)
   Shops/            ClothesShop (prices, what is owned, the rule), ClothesRack (the prop in a store), ClothesScreen (the game's clothes screen: the shop at the rack, the wardrobe at home)
   Night/            NightLife (two people outside an open venue in the evening), TipsyDriving
   Sound/            LeisureSound (the four ambient loops, the cue tones, the radio's name on the HUD)
@@ -53,7 +55,7 @@ Found by reading the game's code (`BuildingRegistration.businessTypeName`, the i
 | pavements (through `CitySpots`) and the mod's own `chess_table` prop and `chess_sit` clip | the chess player on the pavement |
 | a car radio with four stations (`RadioPlayer`), footsteps by surface (`StepTrigger`), rain loops (`RainAudio`) | left alone; the radio's station and song are named on the HUD |
 
-**Not in the game, so not built** (they were left out because the city has no such place): basketball hoops, bars as a business of their own (hence no pool or darts: a nightclub's bar is the only bar), bowling.
+**Not in the game, so not built** (they were left out because the city has no such place): bars as a business of their own (hence no pool or darts: a nightclub's bar is the only bar), bowling.
 The game's own arcade machines, golf, tennis, gym machines, swimming, carnival rides and casino are already playable by the player through the game and are not touched.
 
 ## The activities
@@ -62,13 +64,14 @@ Each is started by the prompt that appears where it can be played (the interacti
 One at a time, never during a job, a police stop, a mission screen or in a vehicle.
 
 Every way out (played to the end, walked away, a load, hospital, time skipped, knocked down, the option switched off, an error) goes through `LeisureDirector.EndActivity`: the body is released first (`LeisureBody.Release`: clip disposed, hands emptied, dance stopped, the hold let go), then the activity's `End` gives back whatever else it put out.
-A best score is kept per save for chess, fishing, dancing and sightseeing.
-Walked away means farther on the flat than the activity's reach from where it is played: 7 m from the chess table, 4.5 m from the bar, 3 m from where a dance, a cast or a selfie began, 6 m otherwise (`LeisureReach`, checked by NavCheck's LeisureReachCheck).
+A best score is kept per save for chess, fishing, dancing, sightseeing and shooting hoops.
+Walked away means farther on the flat than the activity's reach from where it is played: 7 m from the chess table, 4.5 m from the bar, 3 m from where a dance, a cast, a throw or a selfie began, 6 m otherwise (`LeisureReach`, checked by NavCheck's LeisureReachCheck).
 
 | activity | where | how it plays | costs | pays / mood | record |
 |---|---|---|---|---|---|
 | Street chess | at the mod's chess table, where a chess player sits by day in the dry (put out of view 30 to 70 m off, one at a time, never while the living city has its own chess table out, and taken in once the player is 140 m off; a game is offered within 3 m of the free stool and can be started from 4 m) | walk to the free stool (marked), sit (`chess_sit`); five positions, three moves each on a 22 s clock: 2 points for the move, 1 for a sound one, 0 for a blunder; the hand makes the move chosen (`chess_move_player`, from and back to the sitting loop); he answers each in a line; an onlooker to the side of the table, where the pool can spare one, cheers once (`cheer_once`) on a win | stake 10 | 7+ of 10 wins the stake (MoodUp), 5 or 6 draws it (Social), under 5 loses it | points |
 | Fishing | standing still at the water's edge within 320 m of a waterside landmark, facing open water | the rod in the hand at the grip the four rod clips share: `fish_wait` between casts and while the float is out, `cast_rod` for the cast (the float and line leave the tip at its `release` mark, 0.9 s), `reel_in` while a fish is on, `fish_land` when it comes out; they cross-fade with the rod in the hand and turn it themselves. Five casts: stop the cursor in the zone to cast (a better cast: shorter wait, better fish), wait for the bite, strike inside the fish's window (a strike at nothing scares it; three and the cast is over), then three timed pulls (the zone narrower the heavier the fish; two misses and it is off). Key 3 packs up early | bait 6 | the catch is sold by weight (0 to about 110 a fish); MoodUp for a catch, MoodUpBig for a new kind or 3 kg | heaviest fish; kinds caught (8) |
+| Shoot hoops | standing still on the court side of a hoop of the courts the mod stands (the four courts on Uptown's empty land and Birchwood's; the game's own hoops are not offered), 2 to 7.5 m from the rim (nearer is under the board and nothing is offered) and within about 70 degrees of the way the hoop faces; not while a school match is being played on that court | ten free throws from where the player stands, who is held there: stop the marker in the green to throw (the sweet middle of the green goes in far more often), the mod's `throw_ball` clip plays and the `basketball` prop rides the right hand (at the hip, then on the palm at the chest) to the clip's `release` mark, flies to the rim in 0.85 to 1.1 s in an arch and falls, in or off the rim or short, and bounces once. The farther the player stands the narrower the green and the worse the chance, and the more a basket is worth: 1 point under 4 m, 2 under 6 m, 3 beyond; three in a row widen the green a little. A throw's line is one of four for its outcome (swish, rattle in, off the rim, air ball); a card with the baskets, the points, the longest run, the best before and one of two lines for its band. Key 3 (the panel's **Call it a game** button, the way out as the player cannot walk off) calls it a game | energy 0.4 a throw (4 a game), no money | MoodUp from 3 baskets, MoodUpBig from 7 | points (30 at the most) |
 | Dancing | in a nightclub, on or beside a dance floor item | the player dances one of the game's nine dances; a cursor crosses the meter once a beat (0.86 s), 24 beats: the key in the zone scores 1, in the bright middle 3; every sixth in a row changes the dance | free (the club's own entrance fee is the game's) | MoodUp from 12 on the beat, MoodUpBig from 18 | points + 2 x longest run |
 | Drinks | in a nightclub, within 2.8 m of a cocktail bar item | beer 8, cocktail 14, soft drink 4; the glass is stood on the bar and the player steps up to it and drinks with `drink_bar` (the glass on the bar before the clip's `grip` mark and after its `release`, in the right hand between) where the bar measures as one that clip fits; anywhere else drunk where they stand (`sip` with a glass). See  [The bar](#the-activities) | the price | MoodUp; from two drinks in the blood the Tipsy mood (+3, 3 h) instead, and the car wanders | none |
 | Sightseeing | within a landmark's radius (35 to 70 m), on foot | the player stops, turns their back to the landmark (SightseeingRules: away along the line from its point, unless standing within 1 m of it) and takes a selfie with it behind them (`selfie` with its phone; `take_photo` where they stand if the bundle has no selfie); the place is ticked off | free | MoodUp for a first sight, MoodUpBig for the last one on the list | landmarks seen |
@@ -100,11 +103,24 @@ Once the player is within half a metre of it (nine seconds are allowed) they are
 
 If any of it fails, or the player does not step up, the drink is drunk where they stand with `sip`, as before.
 
+### Shoot hoops
+
+The hoops come from two places through `LeisureBridges.HoopsNear`, filled in `Wiring/Wiring.CourtLinks.cs`: the amenities' courts (`AmenityDirector.StandingHoops`, the pieces standing, so a court given way to land that is bought is no longer offered) and Birchwood School's court (`SchoolsDirector.StandingHoops`, read from the campus's own hoop copies). Each is the middle of the rim, read from the game's hoop prefab itself (1.30 m up and 0.54 m out along the way it faces, in the prefab's own frame, as the campus hangs its net), and the flat way it faces. The offer line (`LeisureDirector.Offer.cs`) asks once a second of a player standing still and makes the same choice (`Hoops.Nearest`) as the start, so what is offered always starts, and says why not when it cannot (under the board, too far, behind the hoop, the court busy).
+
+`LeisureBridges.CourtBusy(x, z)` says whether a match of one of the player's schools is being played on the court at that point. It answers not busy until it is joined; the schools branch's `SchoolsDirector.FixtureAtCourt(x, z)` is its answer and is joined to it in `Wiring.CourtLinks.Connect` at the merge. A busy court is not offered and a start there is refused with its own sentence.
+
+`HoopsRules` is game-free and checked by EconomyCheck's `--hoops` (`HoopsChecks.cs`): the stand (in front, within 2 to 7.5 m), the points by range, the zone's width (34 percent of the bar at 2 m, narrowing 3 points a metre to 16 percent at the least, 4 points more after three baskets in a row), the chance of a basket by the press (sweet, green or missed) and the range (92, 60 and 12 percent up to 4 m, each falling with the range, within 3 and 95), the flight and arch by range, the mood and the result bands, and a seeded pick of the line (a number mixed from the throw, the game's count and the outcome, so a roll that moves nobody else's). No range is best for everyone: a player who always finds the sweet spot scores most from far, one who finds only the green or presses at random most from mid-range.
+
+Per frame while it is played: the ball's place (a few vector operations, no allocation) and the meter's cursor; the step times are compared in `Frame`, and the slow steps in the director's tick. A fault ends the game, gives the ball back to the props and lets the body go like every other activity. Without the clip, the ball prop (its model in the second bundle, `PropAssets/models/basketball`, 320 triangles, with a plain stand-in of an orange drum and a black band) or a standing hoop in range nothing starts. The game ends with what was thrown if the hoop it began at stops standing (land bought under it), and no activity is offered while the police have business with the player. The option is `leisure_hoops` (**Shoot hoops at the new courts**, on by default, beside fishing); the test **Shoot hoops (takes me to the nearest court)** puts the player at the free-throw spot, 4.6 m in front of the nearest hoop, and starts a game.
+
+The people at the courts are the amenities' (`AmenityCrowds`, [Parks and courts](amenities.md)); Birchwood's court has its own squares from the school day's moments (`SchoolGrounds.Crowds`).
+
 ## For the rest of the mod
 
 ```csharp
 bool started = Leisure.Activities.Start(Leisure.LeisureKind.Chess, null, friend);       // or with: out string refusalKey
 Leisure.Activities.Finished += (kind, score, played) => { ... };                         // once per activity
+Leisure.Activities.Watched += (business, stars, minutes) => { ... };                     // a show watched 45 game minutes or more, when its verdict is given
 Leisure.LeisureKind now = Leisure.Activities.Current;  bool tipsy = Leisure.LeisureDirector.Tipsy;
 ```
 
@@ -246,7 +262,7 @@ Idle: `LeisureDirector` one timer test a frame and a look round once a second (t
 `LeisureSound` one timer test a frame and four volume comparisons a quarter second.
 
 `PhotoMode` one key test a frame; `TipsyDriving` switched off.
-Per frame only while an activity is on: the meter's cursor (one cell number compared), for fishing the float and the line (the rod is turned by its clips; only the stand-in for a bundle without them aims it), and for a drink at the bar two timed moments.
+Per frame only while an activity is on: the meter's cursor (one cell number compared), for fishing the float and the line (the rod is turned by its clips; only the stand-in for a bundle without them aims it), for shooting hoops the ball's place (at the hand, in its arch, falling), and for a drink at the bar two timed moments.
 Strings are built when something changes (a key press, a new step), never on a timer.
 
 Each of the three components catches what its `Update` throws, logs once, puts back what it changed and stays off for the session.
@@ -264,6 +280,7 @@ Each of the three components catches what its `Update` throws, logs once, puts b
 
   A bundle that lacks any of the four gets the old stand-in (`umbrella_hold` on the right arm and the rod aimed each frame).
 
+- **Shoot hoops** has not been seen in the game: where the carried ball sits in the right hand (the offsets `CarryIn`, `CarryForward`, `CarryUp`, `PalmUp` and `PalmForward` in `Hoops.cs` are guesses from the clip's own hand path: at the hip, then on the palm at the chest, and the ball leaves from 1.8 m up at the release mark), whether the game's bare rim and the ball's arch read as a basket from the player's camera, how the player's body turns to face the rim, and whether the offer's panel over the hoop shows from the free-throw spot. The ball's tolerances are constants of one file.
 - **The bar** is measured, not known (see [The bar](#the-activities)): whether the game's cocktail bar item has colliders that give a level top at 1.05 m has not been seen; if it does not, every drink is the standing `sip`.
 - **Landmarks**: found by type in the scene; which of several bridges (the most westerly) and whether every listed subway station exists in the scene is not known.
   A missing one is simply not on the list.
@@ -280,7 +297,7 @@ Each of the three components catches what its `Update` throws, logs once, puts b
 All drop in by id with no code change (`LeisureProps.Take` prefers `PropLibrary`; `ClipLibrary.Has` gates each clip), except where a line says what to change.
 **Delivered and played:** `cast_rod`, `fish_wait`, `reel_in`, `fish_land`, `drink_bar`, `chess_move_player`, and the props `fishing_rod`, `fishing_float`, `fishing_line`, `drink_glass`, `clothes_rack`.
 
-**Delivered, not played yet:** `throw_ball`; and `browse_rack` and `try_on_turn`, played at the rack until it opened the game's clothes screen (which pauses the game and shows the preview, not the player).
+**Delivered, played by Shoot hoops:** `throw_ball`. **Delivered, not played yet:** `browse_rack` and `try_on_turn`, played at the rack until it opened the game's clothes screen (which pauses the game and shows the preview, not the player).
 
 | clip | length | loop | what it is |
 |---|---|---|---|
@@ -294,7 +311,7 @@ All drop in by id with no code change (`LeisureProps.Take` prefers `PropLibrary`
 | `try_on_turn` | 3.0 s | once | a slow quarter turn each way with the arms a little out, looking down at oneself |
 | `sit_cinema` | not needed | | the game seats the player itself |
 | `chess_move_player` | 2.4 s | once | seated as `chess_sit`: reaches to the board 0.45 m ahead, moves a piece, sits back (played when a move is chosen) |
-| `throw_ball` | 1.4 s | once | only if a basketball court is ever added to the city: a free throw, release at 0.8 s |
+| `throw_ball` | 1.4 s | once | a free throw, release at 0.8 s: played by Shoot hoops with empty hands (the clip has no tool), the ball carried by the mod |
 
 | prop | size (m) | pivot | notes |
 |---|---|---|---|
@@ -304,7 +321,8 @@ All drop in by id with no code change (`LeisureProps.Take` prefers `PropLibrary`
 | `drink_glass` | 0.075 x 0.12 x 0.075 | ground centre | held at the `coffee_cup` grip; stand-in exists. `beer_bottle` and `cocktail_glass` were taken out of the props bundle on 26 Oct 2026 as nothing placed it; a feature that wants it models it anew in the second bundle (PropAssets/README.md, "Adding a prop from Blender") |
 | `clothes_rack` | 1.44 x 1.76 x 0.56 | ground centre; rail along X at 1.55 m, **browsed from +Z**; a small sign on top | stand-in exists (rail, two feet, seven hanging blocks of colour, a green sign) |
 | `shopping_bag` | | | was taken out of the props bundle on 26 Oct 2026 as nothing placed it; a feature that wants it models it anew in the second bundle (PropAssets/README.md, "Adding a prop from Blender") |
-| `basketball`, `pool_cue`, `dartboard` | | | only if the city ever gets a court or a bar |
+| `basketball` | 0.24 across | the middle of the ball | **built** (second bundle): carried in the right hand to the release of `throw_ball`, then flown to the rim; stand-in exists (an orange drum with a black seam) |
+| `pool_cue`, `dartboard` | | | only if the city ever gets a bar |
 | `radio` | | | not needed: the car radio is the game's |
 
 | sound | what it should be (a loop with no audible join, unless said) |

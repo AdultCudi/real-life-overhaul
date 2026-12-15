@@ -71,6 +71,7 @@ namespace RealLifeOverhaul.Tech
                 {
                     Push(rec, day, r);
                 }
+                AllyPush(w, r);
                 int n = NicheOf(w, r, rec);
                 SectorMarketDay md = w.Sector.Markets[Clamp(r.Market, 0, w.Sector.Markets.Length - 1)];
                 long nb = n >= 0 && NicheRules.Serves(NicheCatalogue.Def(n), r.Market) ? Math.Min(w.NicheBuyers(n, r.Market), md.Buyers) : 0L;

@@ -57,7 +57,7 @@ namespace RealLifeOverhaul
                 _paperBefore = null;
             }
 
-            private static long Reserved()
+            internal static long Reserved()
             {
                 try
                 {
@@ -86,7 +86,7 @@ namespace RealLifeOverhaul
             }
 
             // A tycoon's worth while they are forward and the rivals are not resting (a Going Public session); -1 otherwise.
-            private static long RivalWorth(int index)
+            internal static long RivalWorth(int index)
             {
                 try
                 {
@@ -103,7 +103,7 @@ namespace RealLifeOverhaul
 
             // A tycoon gives from the worth over their floor, the start's worth at today's prices that the rivals raise a worth to each day and when they come forward
             // (RivalRules.Grow, Activate); a gift from the floor itself would be made up the next day. Returns what really left them.
-            private static long RivalPay(int index, long amount)
+            internal static long RivalPay(int index, long amount)
             {
                 try
                 {
@@ -124,7 +124,7 @@ namespace RealLifeOverhaul
                 }
             }
 
-            private static string RivalName(int index)
+            internal static string RivalName(int index)
             {
                 try
                 {

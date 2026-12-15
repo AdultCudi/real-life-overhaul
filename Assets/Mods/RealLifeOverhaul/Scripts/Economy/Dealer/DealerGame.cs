@@ -17,9 +17,17 @@ namespace RealLifeOverhaul.Economy.Dealership
         /// <summary>Thousandths of the anchor day's car buyers among the city's people (the living population); 0 for none, as before. Default: none.</summary>
         public static Func<int> Buyers;
 
+        /// <summary>True when the Car Showroom may deal in a car another mod brought (the Garage's matching of its materials passed it). Default: no.</summary>
+        public static Func<string, bool> OtherCarStocked;
+
+        /// <summary>A number that moves when the cars of other mods the showroom may stock change, so it reads its models again. Default: none.</summary>
+        public static Func<int> OtherCarsStamp;
+
         public static void Reset()
         {
             Buyers = null;
+            OtherCarStocked = null;
+            OtherCarsStamp = null;
         }
     }
 
@@ -108,9 +116,11 @@ namespace RealLifeOverhaul.Economy.Dealership
         }
 
         /// <summary>
-        /// The cars a showroom deals in (the game's cars, vans and off-roaders with a price, and the mod's own cars while they are
-        /// sold) and the game's colours. Other mods' vehicles are left out: the game spawns them again without their shaders. The
-        /// mod's own are made on a game car's prefab with the game's shader, so they come back whole. Made once a city.
+        /// The cars a showroom deals in (the game's cars, vans and off-roaders with a price, the mod's own cars while they are
+        /// sold, and the cars other mods brought that the Garage matched to the game's shaders and found fit to stand and paint:
+        /// <see cref="OtherCars"/>) and the game's colours. A car another mod brought that did not pass is left out, as the game spawns
+        /// it again without its shaders. The mod's own are made on a game car's prefab with the game's shader, so they come back
+        /// whole. Made once a city, and again when the cars of other mods change (<see cref="DealerBridges.OtherCarsStamp"/>).
         /// </summary>
         public static void Models(List<MarketModel> into, List<string> colours)
         {
@@ -122,8 +132,8 @@ namespace RealLifeOverhaul.Economy.Dealership
             {
                 VehicleType t = VehicleTypeHelper.GetVehicleType(names[i]);
                 if (t == null || t.price < 1000f || !t.IsMotorVehicle || t.spawnInPlayerObject || t.usePedestrianCam
-                    || (VehicleTypeHelper.IsModVehicleType(names[i]) && !ModCars.Stocked(names[i]))
-                    || names[i].IndexOf("deliveryjob", StringComparison.Ordinal) >= 0)
+                    || (VehicleTypeHelper.IsModVehicleType(names[i]) && !(ModCarCatalogue.IsOurs(names[i]) ? ModCars.Stocked(names[i]) : OtherCarStocked(names[i])))
+                    || names[i].IndexOf("deliveryjob", StringComparison.Ordinal) >= 0 || RoofCargoRules.IsClone(names[i]))   // a roof-box copy of a type is not a model
                 {
                     continue;
                 }
@@ -148,7 +158,18 @@ namespace RealLifeOverhaul.Economy.Dealership
         /// <summary>A vehicle type's name as the game writes it.</summary>
         public static string CarName(string type)
         {
-            return string.IsNullOrEmpty(type) ? string.Empty : type.GetLocalization();
+            if (string.IsNullOrEmpty(type))
+            {
+                return string.Empty;
+            }
+            string words = type.GetLocalization();
+            return OtherCarRules.IsKey(words, type) ? OtherCarRules.Tidy(type) : words;   // a car whose mod ships no words is named plainly, never by its key
+        }
+
+        // A car another mod brought, and the Garage's word that it can be stood and painted as the game's own cars are.
+        private static bool OtherCarStocked(string type)
+        {
+            return DealerBridges.OtherCarStocked != null && DealerBridges.OtherCarStocked(type);
         }
 
         /// <summary>The class of a vehicle type as the mod reads it for its gearbox (CarCatalogue): what the showroom's pages colour a car by.</summary>
@@ -177,8 +198,10 @@ namespace RealLifeOverhaul.Economy.Dealership
         /// <summary>True when the game has this model: a listing of a car it does not have (a car mod taken out, a changed game) is refused before any money moves.</summary>
         public static bool Knows(string type)
         {
-            // a car of the mod's own is not to be had while its sale is off or in a Going Public session: no new one is made under its name then
-            return !string.IsNullOrEmpty(type) && VehicleTypeHelper.GetVehicleType(type) != null && (!ModCarCatalogue.IsOurs(type) || ModCars.Stocked(type));
+            // a car of the mod's own is not to be had while its sale is off or in a Going Public session: no new one is made under its name then;
+            // nor is a car of another mod unless the Garage matched it at this load (the option off, a session or a mod taken out refuse it before any money moves)
+            return !string.IsNullOrEmpty(type) && VehicleTypeHelper.GetVehicleType(type) != null
+                   && (ModCarCatalogue.IsOurs(type) ? ModCars.Stocked(type) : !VehicleTypeHelper.IsModVehicleType(type) || OtherCarStocked(type));
         }
 
         /// <summary>What a showroom's hour has to go on, read from the game: open, customer count, promotion, satisfaction and staff on shift.</summary>
@@ -534,12 +557,120 @@ namespace RealLifeOverhaul.Economy.Dealership
             }
         }
 
-        /// <summary>A car leaves the stock: its vehicle is deleted the game's own way.</summary>
+        // ---------------------------------------------------------------- custom shop work ordered with a new car (Garage/DealWork)
+
+        /// <summary>True while custom work can be ordered: the Garage, its option for work ordered with a car, and a Garage that has not stood down.</summary>
+        public static bool WorkOn => DealWork.Active;
+
+        /// <summary>True for a car the custom shop works on (a motor car of a kind it knows), with the option on.</summary>
+        public static bool WorkOffered(string type)
+        {
+            return DealWork.Active && DealWorkGame.Standard(type, out CarKind _, out float _, out float _);
+        }
+
+        /// <summary>The work kept for this new car's listing in the Car Showroom's pages, or null.</summary>
+        public static GarageBuild WorkKept(DealerListing l)
+        {
+            DealOrder order = l != null ? DealWork.KeptFor(DealSource.Showroom, l.Type, l.Id) : null;
+            return order != null ? order.Build : null;
+        }
+
+        /// <summary>The shop's list price of a build on this car, at the shop's prices today: nothing, for a car it does not work on.</summary>
+        public static int WorkList(GarageBuild build, string type)
+        {
+            return build != null && !build.IsStock && DealWorkGame.Standard(type, out CarKind kind, out float _, out float _) ? DealWorkRules.Bill(build, kind) : 0;
+        }
+
+        /// <summary>The words of what is kept for a listing: its paint, finish, lamps, body pieces and parts.</summary>
+        public static string WorkWords(GarageBuild build)
+        {
+            return build != null ? GarageSummary.Words(build) : string.Empty;
+        }
+
+        /// <summary>The work's build as a delivery's line of the save kept it.</summary>
+        public static GarageBuild ReadBuild(string packed)
+        {
+            return GarageBuild.Read(DealerRules.UnpackBuild(packed));
+        }
+
+        /// <summary>The build the Garage holds for a car of the lot, or null: what the work test reads back.</summary>
+        public static GarageBuild BuildOf(string vehicleId)
+        {
+            return GarageState.Of(vehicleId);
+        }
+
+        /// <summary>The work goes on the car that stands on the lot: written to its build, which the Garage's director puts on it within the second.</summary>
+        public static void FitWork(string vehicleId, GarageBuild build, int spent)
+        {
+            DealWork.Fit(vehicleId, build, spent);
+        }
+
+        /// <summary>The kept order has been bought with its car: it ends.</summary>
+        public static void WorkBought(DealerListing l)
+        {
+            DealWork.Done(l != null ? DealWork.KeptFor(DealSource.Showroom, l.Type, l.Id) : null);
+        }
+
+        /// <summary>
+        /// The custom shop's pages for a new car on the market: the phone is closed (the pages close themselves under a menu), the pages open, and Keep or Cancel call
+        /// <paramref name="back"/>, which opens the phone on this car's page again. <paramref name="charge"/> turns the shop's list price of the work into what the showroom pays, so the
+        /// pages show the figure that is taken. False when the pages could not be opened.
+        /// </summary>
+        public static bool FitOut(DealerListing l, int carPrice, Func<int, int> charge, Action back)
+        {
+            GarageDirector director = GarageDirector.Instance;
+            if (l == null || !DealWork.Active || director == null || !GarageDirector.Working)
+            {
+                return false;
+            }
+            DealOrder order = DealWork.KeptFor(DealSource.Showroom, l.Type, l.Id)
+                              ?? DealWork.Begin(DealSource.Showroom, l.Type, CarName(l.Type), carPrice, null, l.Id, null);
+            if (order == null)
+            {
+                return false;
+            }
+            order.CarPrice = carPrice;
+            order.Want = l.Id;
+            order.Charge = charge;
+            order.Back = back;
+            DealWorkGame.ClosePhone();
+            if (!director.Shop.OpenOrder(order, null))
+            {
+                DealWork.Drop("the order's pages could not be opened", null);
+                back?.Invoke();
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>For the test button: a full random build kept as the order for this car on the market, with nothing paid. The shop's price of it, or -1 when it cannot be ordered.</summary>
+        public static int KeepRandomWork(DealerListing l, int carPrice)
+        {
+            DealOrder order = l != null && DealWork.Active
+                ? DealWork.KeptFor(DealSource.Showroom, l.Type, l.Id) ?? DealWork.Begin(DealSource.Showroom, l.Type, CarName(l.Type), carPrice, null, l.Id, null) : null;
+            if (order == null)
+            {
+                return -1;
+            }
+            order.CarPrice = carPrice;
+            order.Want = l.Id;
+            GarageBuild build = GarageShop.RandomBuild(l.Type, order.Kind);
+            DealWork.Keep(build, DealWorkRules.Bill(build, order.Kind));
+            return order.Bill;
+        }
+
+        /// <summary>
+        /// A car leaves the stock: its vehicle is deleted the game's own way, and the work fitted to it goes with it (it is not a sale at the item panel, so nothing is paid for it).
+        /// </summary>
         public static void RemoveCar(string vehicleId)
         {
             VehicleInstance v = Vehicle(vehicleId);
             if (v != null)
             {
+                if (GarageState.Of(vehicleId) != null)
+                {
+                    GarageState.Set(vehicleId, null);
+                }
                 VehicleController controller = Controller(vehicleId);
                 OverlayGuard.Release(controller);
                 v.Delete(controller);

@@ -70,6 +70,7 @@ namespace RealLifeOverhaul
                 ContractBook.Resolve(ContractBook.FindLoaded);
                 GameMembers.Known();
                 GameConfirm.Known();
+                SaveMarks.Known();
             }
             catch (Exception e)
             {

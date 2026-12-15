@@ -231,8 +231,9 @@ namespace RealLifeOverhaul.Meta
                     .Also("cooking cook food kitchen exercise gym run diet").Also("home_work_breaks", "coffee water cooler machine office break energy business job work"),
                 S("meals").For("meals").Opts("meals_seated").Opt("meals_cooked", "home_life", "home_routines").Opts("meals_dance", "meals_takeout")
                     .Also("eat eating meal table seat chair sit plate tray dinner cook dance dancing music radio speaker loudspeaker mood takeout takeaway bag pack leftovers bench"),
-                S("looks").For("character").Opts("character_new_looks", "character_high_detail", "character_hair", "lamp_haze", "character_skin", "character_lighting")
-                    .Also("appearance beard face"),
+                S("looks").For("character").Opts("character_new_looks", "character_high_detail", "character_high_detail_people", "character_hair", "lamp_haze", "character_skin",
+                        "character_lighting")
+                    .Also("appearance beard face").Also("character_high_detail_people", "people partner friends mom model"),
                 S("outfit_m").Guide("character").Opts("look2_top_m", "look2_top_m_colour", "look2_legs_m", "look2_legs_m_colour", "look_feet_m")
                     .Also("clothes wardrobe wear shirt"),
                 S("outfit_f").Guide("character").Opts("look2_dress_f", "look2_dress_f_colour", "look2_top_f", "look2_top_f_colour", "look2_legs_f", "look2_legs_f_colour", "look_feet_f")
@@ -241,13 +242,18 @@ namespace RealLifeOverhaul.Meta
                 S("roommates").For("home_roommates").Opts("home_roommates").Also("flatmate lodger share"),
                 S("dynasty").For("dynasty").Opts("dynasty").Also("will heir inherit inheritance estate tax retire retirement legacy death old age family line"),
                 S("giving").For("giving").Opts("giving").Also("donate donation charity gift lend loan help money food bank training tax deduction"),
+                S("wealth").For("wealth").Opts("wealth").Also("gift gifts flowers present lavish ridiculous spoil buy affection hospital waiting room queue skip fast lane greedy hint"),
+                S("wealthgive").For("wealth_giveaway").Need("wealth", "social_media").Opt("wealth_giveaway", "living_population", "living_flare")
+                    .Also("giveaway give away prize prizes winners draw followers like share flare post cash rival tycoon"),
                 S("insurance").For("insurance").Opts("insurance").Also("insure cover policy premium claim excess tier car home health business third party comprehensive no claims"),
                 S("health").For("health").Opts("health").Also("ill illness injury doctor gp hospital insurance plan premium sick leave sick pay flu medical debt"),
                 S("household").For("home_household").Opts("home_household").Also("staff cleaner cook butler maid housekeeper mechanic servant chores car wash"),
-                S("utilities").For("utilities").Main("utilities").Opt("utilities_net_speed", "utilities")
-                    .Also("power water electricity bills utility office deposit").Also("utilities_net_speed", "internet speed mbps broadband fibre tech online shop orders"),
+                S("utilities").For("utilities").Main("utilities").Opt("utilities_net_speed", "utilities").Opt("utilities_line_market", "utilities")
+                    .Also("power water electricity bills utility office deposit").Also("utilities_net_speed", "internet speed mbps broadband fibre tech online shop orders")
+                    .Also("utilities_line_market", "line provider fibre leased data centre cloud rival fibreway wirecastle signalhill dig district"),
                 S("family").For("family").Main("family").Opts("family_at_home", "family_wedding", "family_children", "family_relatives", "family_friction",
-                    "family_year_weeks").FreeOpts("family_mom_contact").Buttons("reallife_family_test_page").Also("partner spouse wife husband marriage kids baby"),
+                    "family_school_ride", "family_year_weeks").FreeOpts("family_mom_contact").Buttons("reallife_family_test_page").Also("partner spouse wife husband marriage kids baby"),
+                S("days_out").Guide("family").Need("family").Opt("family_outings", "family_children").Also("children kids day out golf fishing sights cinema treat landmark trip"),
                 S("partner").Guide("family").Need("family").Opts("family_work", "family_wealth_mood", "family_expect").Also("partner money rich wealth job work half days part time"),
                 S("social").For("social").Main("social").Opts("social_meetings", "social_relationships", "social_outings", "social_contact")
                     .FreeOpts("family_interest").FreeOpts("romance_younger", "romance_older", "romance_stage_days")
@@ -286,7 +292,7 @@ namespace RealLifeOverhaul.Meta
                     .Also("standing_request_notes", "fundraiser fundraising donation sponsor request requests"),
                 S("ledger").For("ledger").Main("social_newspaper").Opts("ledger_kiosks", "ledger_online").Opt("ledger_online_notes", "ledger_online").Opts("ledger_stories")
                     .Also("newspaper paper news kiosk subscription delivery online newsstand internet phone milestone billion valuable takeover rival"),
-                S("leisure").For("leisure").Main("leisure").Opt("leisure_chess", "city_life").Opts("leisure_fishing", "leisure_night_out", "leisure_sights", "leisure_cinema")
+                S("leisure").For("leisure").Main("leisure").Opt("leisure_chess", "city_life").Opts("leisure_fishing", "leisure_hoops", "leisure_night_out", "leisure_sights", "leisure_cinema")
                     .Opt("night_life", "city_life").Opts("photo_mode").Buttons("reallife_leisure_test_records").Also("fun hobby nightclub bar"),
                 S("lifeevents").For("life").Main("life_events").Opts("life_frequency").Also("random luck surprise"),
                 S("permadeath").For("permadeath").Opts("permadeath").Also("death die dead obituary ending hardcore funeral"),
@@ -307,7 +313,13 @@ namespace RealLifeOverhaul.Meta
                 S("uptown").For("uptown").Main("uptown").Also("uptown district north manhattan new streets block lots avenue map expansion"),
                 S("uptown_subway").For("uptown_subway").Opts("uptown_subway").Also("subway metro underground station train line uptown cedar heights birchwood summit park"),
                 S("landmarks").For("landmarks").Main("uptown_landmarks").Also("landmark landmarks skyscraper tower mall galleria stadium football match megaproject uptown"),
-                S("schools").For("schools").Main("uptown_campus").Also("school schools campus birchwood education pupils teachers fees league table inspection results children uptown"),
+                S("uptown_heights").For("uptown_heights").Main("uptown_heights").Also("height tall skyline skyscraper high low rise storeys floors zone limit block uptown cedar heights tower"),
+                S("uptown_amenities").For("uptown_amenities").Main("uptown_amenities").Also("park parks court basketball playground green square bench lawn trees empty land uptown cedar heights"),
+                S("schools").For("schools").Main("uptown_campus").Opts("schools_sport")
+                    .Also("schools_sport", "soccer basketball sport match matches scholarship scholarships funding league table")
+                    .Also("school schools campus birchwood education pupils teachers fees league table inspection results children uptown"),
+                S("universities").For("universities").Opt("private_university", "careers_study", "careers_family", "living_population", "living_desks")
+                    .Also("university universities college academy charter students fees places scholarships dean lectures term board graduation results accreditation standing reputation"),
                 S("events").For("events").Opts("city_fires").Opt("fire_frequency", "city_fires").Opts("weather_matters").Opt("weather_frequency", "weather_matters")
                     .Opts("street_events").Opt("street_event_frequency", "street_events").Opt("street_protest_notes", "street_events")
                     .Also("rain storm market parade protest").Also("street_protest_notes", "demonstration demonstrations notification notifications"),
@@ -319,15 +331,18 @@ namespace RealLifeOverhaul.Meta
                     .Opt("accident_notices", "traffic_accidents").Opt("accident_marker", "traffic_accidents").Opts("siren", "people",
                     "crash_consequences", "ragdolls").Opt("player_knockdown", "ragdolls").Opt("ped_incidents", "ragdolls")
                     .Also("crash collision ambulance paramedics fire service notification notifications sound waypoint marker pin"),
-                S("police").Guide("crime").Main("police").Opt("police_presence", "people").Opt("patrol_officers", "people").Opt("patrol_frequency", "patrol_officers")
+                S("police").Guide("crime").Main("police").Opts("police_presence", "patrol_frequency")
                     .Opts("police_pursuit").FreeOpts("police_caps").Also("cop cops officers chase")
+                    .Also("patrol_frequency", "foot walking beat patrol officers off none")
                     .Also("police_caps", "hat hats cap caps headwear bareheaded hide"),
                 S("offences").Guide("crime").Need("police")
                     .Opts("offence_red_light", "offence_speeding", "offence_pavement", "offence_wrong_way", "offence_drink", "offence_jaywalk", "offence_cross_red", "offence_horn")
+                    .Opts("offence_two_wheelers")
                     .Also("ticket tickets fine fines pulled over stopped warning warnings officer patrol")
                     .Also("offence_red_light", "traffic light lights signal").Also("offence_pavement", "sidewalk kerb curb")
                     .Also("offence_drink", "drunk alcohol drinking beer wine pub bar").Also("offence_jaywalk", "walking road street kerb")
-                    .Also("offence_cross_red", "pedestrian crossing crosswalk light signal walk").Also("offence_horn", "honk beep"),
+                    .Also("offence_cross_red", "pedestrian crossing crosswalk light signal walk").Also("offence_horn", "honk beep")
+                    .Also("offence_two_wheelers", "scooter bicycle bike motorbike motorcycle riding rider"),
                 S("stations").For("law").Main("law_precincts").Opts("law_station").Opt("law_station_furniture", "law_station").Opt("law_map_markers", "map_places_shown")
                     .Opts("law_custody").FreeOpts("law_arrests", "law_reputation")
                     .Also("precinct cell custody arrest record"),
@@ -349,15 +364,20 @@ namespace RealLifeOverhaul.Meta
                     .Also("weight heavy suspension springs bounce body roll lean dive brakes abs grip slide sliding tyres tires steering")
                     .Also("car_handling_modded", "vehicle vehicles mod mods modded add-on stiff wobble wobbly"),
                 S("owning").Guide("transport").Main("car_ownership").Opts("car_easy").Also("fuel petrol service insurance breakdown wear"),
-                S("garage").For("garage").Main("garage").Opts("garage_cosmetics", "garage_tuning", "garage_underglow", "garage_police", "garage_sounds", "garage_resale", "garage_mod_cars")
+                S("garage").For("garage").Main("garage")
+                    .Opts("garage_cosmetics", "garage_tuning", "garage_underglow", "garage_police", "garage_sounds", "garage_resale", "garage_mod_cars", "garage_roof_cargo")
                     .Buttons("reallife_garage_test_vehicles")
 
-                    .Also("tuning paint parts custom dyno figures gearbox resale sell cars hatchback dealer"),
+                    .Also("tuning paint parts custom dyno figures gearbox resale sell cars hatchback dealer roof box boxes rack bars luggage trunk boot space carry"),
+                S("dealership").Guide("garage").Opt("garage_order_work", "garage").Also("dealership showroom order buy new car tune paint parts engine brakes custom work"),
 
                 S("bikes").Guide("garage").Opt("two_wheelers", "garage").Opt("garage_scooter_hold", "garage")
                     .Also("bicycle bicycles motorbike motorbikes motorcycle scooter rented rental two-wheelers"),
-                S("traffic").For("streets").Opts("horn_reactions", "natural_accidents", "solid_streets", "city_drivers").Opt("tow_trucks", "traffic_accidents")
-                    .Also("pedestrians cars road tow truck wreck recovery braking parking park pull out drivers"),
+                S("traffic").For("streets").With("crossing_signals").Opts("horn_reactions", "natural_accidents", "solid_streets", "city_drivers", "crossing_signals")
+                    .Opt("tow_trucks", "traffic_accidents").Opt("crash_two_wheelers", "crash_consequences")
+                    .Also("pedestrians cars road tow truck wreck recovery braking parking park pull out drivers")
+                    .Also("crash_two_wheelers", "collision damages hurt injured injury hospital ambulance rider bicycle scooter motorbike motorcycle bike")
+                    .Also("crossing_signals", "crossing walk light lights green man red hand pole"),
                 S("transit").For("transport").Opts("transit_buses").Opt("transit_people", "transit_buses").Opts("transit_subway").Also("bus metro train public transport"),
                 S("taxi").For("taxi").Opts("transit_taxi_call").Also("cab cabs ride"),
                 S("nav").For("navigation").Main("nav_minimap").Opts("nav_rotate", "nav_size", "nav_zoom", "nav_base", "nav_minimap25").FreeOpts("nav_gps")
@@ -369,7 +389,8 @@ namespace RealLifeOverhaul.Meta
                         + "internet competition council"),
                 S("licences").For("licences").Main("driving_licence").Opts("licence_start_with", "driving_school", "licence_points", "roadside_checks", "heavy_licence")
                     .Also("driving test theory examiner points heavy goods truck lorry cdl hgv"),
-                S("travel").For("travel").Opts("travel_hotels", "travel_holidays", "travel_extras", "holiday_rest").Also("holiday trip hotel stay")),
+                S("travel").For("travel").Opts("travel_hotels", "travel_holidays", "travel_extras", "holiday_rest").Opt("holiday_flights", "travel_holidays")
+                    .Also("holiday trip hotel stay airport flight harbour terminal check in")),
 
             G("work",
                 S("jobs").For("jobs").Main("jobs").Opts("job_pay", "job_taxi_easy", "job_cart_sounds", "gig_music").Opt("gig_music_order", "gig_music").Buttons("reallife_gig_music_folder")
@@ -414,6 +435,7 @@ namespace RealLifeOverhaul.Meta
                     .Also("start_debt", "student loan debt degree university hard hardcore new game start owe owing repay")
                     .Also("start_debt_degree", "student loan debt diploma bachelor master mba degree study course amount"),
                 S("banks").For("economy_banks").Need("economy").Opts("economy_banks").Also("bank app current account statement card loan apply"),
+                S("pocket").For("economy_pocket").Need("economy").Opts("economy_pocket").Also("cash atm withdraw deposit pocket wallet cash machine carry carried thief mugging coffee"),
                 S("cityeco").For("economy_city").Need("economy").Main("economy_city").Opts("economy_city_level", "economy_rate_ahead").Also("prices rates boom recession inflation"),
                 S("econapp").For("economy_app").Need("economy").Main("economy_app").Opts("economy_app_look")
                     .Also("economy app dashboard dashboards chart charts trend trends insight insights advice verdict jobs districts markets finances dark light theme look"),
@@ -433,7 +455,11 @@ namespace RealLifeOverhaul.Meta
                 S("stockextras").For("markets_extras").Opt("markets_extras", "ventures_market")
                     .Also("split reverse consolidation index fund tracker etf units block trade stake rival holding bank lab studio listing float ipo"),
                 S("buildersmarket").For("markets_builders").Opt("markets_builders", "ventures_market")
-                    .Also("builder builders construction contractor tender shares stock cement steel bricks timber hedge hedging materials project exposure")),
+                    .Also("builder builders construction contractor tender shares stock cement steel bricks timber hedge hedging materials project exposure"),
+                S("realnames").For("real_names").Main("real_names").Buttons("reallife_real_names_file", "reallife_real_names_reload")
+                    .Also("company companies names real world brands stock market tickers tech firms file text swap rename"),
+                S("exchange").For("exchange_house").Opts("exchange_house")
+                    .Also("exchange house stock exchange bank charter listing prospectus advisers audit bankers desk register financial building lower manhattan")),
 
             G("business",
                 S("company").For("economy_company").Need("economy").Main("economy_company").Opts("economy_company_staff")
@@ -450,6 +476,7 @@ namespace RealLifeOverhaul.Meta
                     .Also("hierarchy policy policies escalation exceptions regional executive coo chro cfo chief bureaucracy corporate deep mode template"),
                 S("cleaning").For("economy_cleaning").Need("economy").Opts("economy_cleaning").Also("cleaners contract"),
                 S("sale").For("economy_sale").Need("economy").Opts("economy_sale").Also("sell buyer offer"),
+                S("pricepage").For("price_page").Opts("price_page_live").Also("lowest market price pricing page bizman yellow warning retail price rivals cheapest"),
                 S("ownbank").For("economy_ownbank").Need("economy").Opts("economy_bank").Also("bank licence deposits savers loans regulator capital fund"),
                 S("bankbranch").For("economy_bank_branch").Need("economy").Opt("economy_bank_branch", "economy_bank")
                     .Also("bank branch branches teller tellers counter customers accounts deposit withdraw loan high street"),
@@ -464,9 +491,11 @@ namespace RealLifeOverhaul.Meta
                     .With("population_demand"),   // the Guide's page on where the businesses' customers come from
                 S("studio").For("studio").Opt("living_studio", "living_population").Opt("tech_game_pace", "living_studio")
                     .Also("game studio games genre platform console mobile pc hype trailer expo review score critics sales piracy drm patch update dlc sequel port publisher bonus royalty rival"),
-                S("firms").For("firms").Opt("living_firms", "living_population")
+                S("firms").For("firms", "tech_research").Opt("living_firms", "living_population").Opt("tech_research", "living_firms")
                     .Also("software studio consultancy cybersecurity security ai lab model web agency design studio data centre cloud market share rivals "
                         + "startups sprint outage tender pitch incident training benchmark capacity power failover portfolio"),
+                S("partners").For("tech_partners").Opt("tech_partners", "living_firms", "living_desks")
+                    .Also("partner partners partnership alliance backing deal work points profit share costs advance reach signpost"),
                 S("schemes").For("schemes").Opt("living_schemes", "living_population")
                     .Also("fraud scam scheme schemes laundering launder bribe bribes bribery gift secret inquiry investigation trial insurance claim expense books club cash "
                         + "favour judge investigator councillor rival fund"),
@@ -476,6 +505,8 @@ namespace RealLifeOverhaul.Meta
                     .Also("logistics route routes delivery deliveries trip trips van truck vehicle driver fuel departure warehouse spoil spoilage spoiled shelf life fresh fridge freezer food"),
                 S("parties").For("parties").Opt("living_parties", "living_population")
                     .Also("party parties host guests friends invite invitation dinner drinks staff event lunch evening team day morale satisfaction standing company"),
+                S("partiespaid").For("parties_paid").Opt("wealth_party", "wealth", "living_parties")
+                    .Also("party parties pay paid fee guests crowd hired strangers vip table nightclub bar lavish favour contact"),
                 S("suppliers").For("suppliers").Opt("living_suppliers", "living_population")
                     .Also("supplier suppliers wholesaler wholesale contract contracts fixed price take or pay delivery deliveries late short shortage stock order goods buyer"),
                 S("rivalsseen").For("rivals_seen").Opt("living_rivals_seen", "living_population")
@@ -483,7 +514,9 @@ namespace RealLifeOverhaul.Meta
                 S("endscale").For("economy_endscale").Opts("economy_endscale")
                     .Also("end game late scale billions hyperscaler cloud data centre racks broadband network fibre bank maintenance upkeep crews staff payback"),
                 S("brands").For("economy_brands").Need("economy").Opts("economy_brands").Also("chain franchise"),
-                S("rivals").For("rivals").Main("rivals").Opts("rivals_strength", "rivals_first", "rivals_holdings")
+                S("holding").For("economy_holding").Need("economy").Opt("economy_holding", "living_population", "living_desks")
+                    .Also("group merger acquisition pool subsidiary subsidiaries head office board incorporate"),
+                S("rivals").For("rivals").Main("rivals").Opts("rivals_strength", "rivals_first", "rivals_holdings", "rivals_board")
                     .Also("rival rivals tycoon tycoons competitor competitors rich list richest takeover outbid poach lobby lawsuit sue press end game late game buildings property ranking fortune"),
                 S("online").For("economy_online").Need("economy").Opts("economy_online").Opt("economy_online_wait_notes", "economy_online").Also("web shop orders delivery internet"),
                 S("people").For("tech_people").Opts("tech_people").Opt("tech_seat_hires", "tech_people").Opt("tech_manager", "tech_people")
@@ -494,12 +527,16 @@ namespace RealLifeOverhaul.Meta
                 S("techsector").For("tech_sector").Opt("tech_sector", "tech_people").Opt("tech_offer_notes", "tech_sector").Opt("tech_infra_offer", "tech_sector")
                     .Opt("tech_deal_kinds", "tech_sector")
                     .Also("tech software saas app game studio consultancy cybersecurity security breach outage product subscription contract tender developer"),
+                S("techdeploy").For("tech_deploy").Opt("tech_deployments", "tech_sector")
+                    .Also("deploy deployment deployments client clients licence royalty exclusive pilot meeting department company marks accuracy reliability product"),
                 S("startups").For("tech_startups").Opt("tech_startups", "tech_sector")
                     .Also("startup startups venture capital vc angel fund pitch term sheet valuation equity round board shares options dilution"),
                 S("techsites").For("tech_sites").Opt("tech_site_rooms", "tech_sector").Opts("tech_site_hq").Opt("tech_site_cloud", "tech_sector").Opt("tech_site_offices", "tech_sector")
                     .Also("data centre data center server servers rack racks cooling headquarters hq lobby reception office cloud hyperscaler sign buildings"),
-                S("dealer").For("economy_dealer").Need("economy").Opts("economy_dealer", "economy_dealer_floor").Also("car dealership showroom auction wholesale used cars finance warranty")
-                    .Also("economy_dealer_floor", "visitors customers floor salesperson bay bays camera photo"),
+                S("dealer").For("economy_dealer").Need("economy").Opts("economy_dealer", "economy_dealer_floor").Opt("economy_dealer_other_cars", "economy_dealer")
+                    .Also("car dealership showroom auction wholesale used cars finance warranty")
+                    .Also("economy_dealer_floor", "visitors customers floor salesperson bay bays camera photo")
+                    .Also("economy_dealer_other_cars", "cars of other mods modded workshop empire motors mustang bmw add-on shaders pink"),
                 S("construction").For("construction").Opt("construction", "civic_construction").Opt("construction_developers", "construction")
                     .Opt("construction_land_tax", "construction").Opt("construction_risks", "construction")
                     .Opt("construction_show_flats", "construction").Opt("construction_renovations", "construction").Opt("construction_city", "construction")
@@ -510,6 +547,8 @@ namespace RealLifeOverhaul.Meta
                     .Also("show flat flats viewing viewings buyer buyers sales agent renovation renovate refit refurbish hoarding")
                     .Also("builder builders building company land lot lots plot plots project plans architect planning permission appeal inspector inspection")
                     .Also("crew crews foreman tender tenders developer developers rival rivals merchant materials crane yard flats loan investor ribbon"),
+                S("buildrivals").Guide("construction").Need("construction").Opts("construction_absorb")
+                    .Also("buy absorb acquire takeover subsidiary rival builder builders firm firms keep front desk receptionist price"),
                 S("buildmode").Guide("construction").Need("construction").Opts("construction_buildmode").Opt("construction_growth", "construction_buildmode")
                     .Opt("construction_parking", "construction_buildmode")
                     .Also("parking lot lots car park carpark bays pay machine lease leases garage")

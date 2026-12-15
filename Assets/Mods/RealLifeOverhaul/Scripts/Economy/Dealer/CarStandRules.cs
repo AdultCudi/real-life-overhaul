@@ -38,7 +38,8 @@ namespace RealLifeOverhaul.Economy.Dealership
             {
                 return CarMaking.UnknownModel;
             }
-            return string.IsNullOrEmpty(stood) || string.Equals(paid, stood, StringComparison.Ordinal) || ModCarCatalogue.StandsAs(paid, stood)
+            stood = RoofCargoRules.Base(stood);   // a car with roof boxes stands as its model
+            return string.IsNullOrEmpty(stood) || string.Equals(RoofCargoRules.Base(paid), stood, StringComparison.Ordinal) || ModCarCatalogue.StandsAs(paid, stood)
                 ? CarMaking.Made : CarMaking.WrongModel;
         }
 

@@ -321,9 +321,14 @@ namespace RealLifeOverhaul.Construction
             }
             Array.Sort(order, (a, b) => state.Rivals[b].Reputation.CompareTo(state.Rivals[a].Reputation));
             var rivals = new List<UiFactLine>(3);
-            for (int i = 0; i < 2 && i < order.Length; i++)
+            for (int i = 0, shown = 0; i < order.Length && shown < 2; i++)
             {
                 int r = order[i];
+                if (Director.Owner(r) != AbsorbRules.Free)
+                {
+                    continue;   // a builder the player owns is not a rival
+                }
+                shown++;
                 rivals.Add(UiFactLine.Who(ConstructionText.T(BuildCatalogue.RivalKeys[r]),
                     ConstructionText.T(BuildCatalogue.SpecialityKeys[(int)BuildCatalogue.RivalSpeciality[r]]),
                     ConstructionText.T("reallife_ui_cons_rep", "n", state.Rivals[r].Reputation.ToString(Inv))));

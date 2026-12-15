@@ -1323,7 +1323,7 @@ internal static partial class Program
         string kit = ModSource(@"Ui\Money\OwnBankBuild.Growth.cs") + ModSource(@"Ui\Money\OwnBankBuild.cs") + ModSource(@"Ui\Money\OwnBankBuild.Tabs.cs");
         string screen = ModSource(@"Ui\UiScreens.Money.Bank.cs");
         var used = new HashSet<string>(StringComparer.Ordinal);
-        foreach (Match m in Regex.Matches(kit, "w\\.[TF]\\(\\s*\"(reallife_[a-z0-9_]+)\""))
+        foreach (Match m in Regex.Matches(kit.Replace("PaperDesk.GoKey", "\"reallife_xh_go\""), "w\\.[TF]\\(\\s*\"(reallife_[a-z0-9_]+)\""))   // the desk's button is asked by its constant
         {
             used.Add(m.Groups[1].Value);
         }

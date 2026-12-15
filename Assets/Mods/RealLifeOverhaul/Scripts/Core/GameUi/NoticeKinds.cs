@@ -41,7 +41,7 @@ namespace RealLifeOverhaul.GameUi
             // exceptions inside a wider prefix
             "biz_racket_", "biz_visit_police", "event_ambulance", "family_checkup_", "travel_burnout_doctor", "home_rent",
             // accidents and the road
-            "accident_", "crash_", "car_", "roadside_", "garage_", "customshop_", "bike_", "transit_", "taxi_", "bus_", "subway_",
+            "accident_", "crash_", "car_", "roadside_", "garage_", "customshop_", "dealwork_", "bike_", "transit_", "taxi_", "bus_", "subway_",
             "transport_", "nav_", "lic_", "licences_", "tow_", "pedhit_", "pedstruck_", "ped_", "horn_", "solid_", "player_",
             "traffic_", "speedometer_", "siren_", "empire_",
             // police and crime (a scheme's inquiry among them, and the court's and counsel's texts of the Legal contact, which come as
@@ -50,20 +50,20 @@ namespace RealLifeOverhaul.GameUi
             // health and the hospital
             "health_", "doctor_", "hc_", "pd_", "ragdolls_",
             // money and bills
-            "econ_", "bank_", "lender_", "mkt_", "lst_", "ven_", "vc_", "ob_", "util_", "net_", "advice_", "collect_", "ins_",
+            "econ_", "bank_", "pocket_", "lender_", "mkt_", "lst_", "xh_", "ven_", "vc_", "ob_", "util_", "net_", "advice_", "collect_", "ins_",
             // property and rent
             "estate_", "roommate_",
             // work and careers
             "job_", "jobs_", "jobline_", "career_", "careers_", "work_", "life_", "own_", "study_", "campus_", "school_",
-            "degrees_", "gig_", "pro_",
+            "degrees_", "schools_", "university_", "gig_", "pro_",
             // the player's businesses
-            "co_", "rota_", "biz_", "brand_", "svc_", "online_", "dealer_", "interior_", "business_", "businesstype_", "endscale_", "rival_",
+            "co_", "rota_", "bld_notice_", "hold_", "biz_", "brand_", "svc_", "online_", "dealer_", "interior_", "business_", "businesstype_", "endscale_", "rival_",
             // the tech sector
-            "tech_", "infra_", "sites_", "bb_", "hire_", "talent_", "roles_", "hq_",
+            "tech_", "research_", "dep_", "infra_", "sites_", "bb_", "hire_", "talent_", "roles_", "hq_",
             // news
             "ledger_", "news_", "civic_", "fame_", "macro_", "weather_",
             // family and friends
-            "family_", "social_", "friend_", "mom_", "contact_", "contacts_"
+            "family_", "social_", "friend_", "mom_", "contact_", "contacts_", "wealth_"
         };
 
         // The first prefix of each section of the table after the road's, and the kind of the section before it.

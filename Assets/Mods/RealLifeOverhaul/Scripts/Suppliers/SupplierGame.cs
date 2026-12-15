@@ -232,7 +232,8 @@ namespace RealLifeOverhaul.Suppliers
 
         /// <summary>
         /// What a place sells and how much of it in a week. A shop: the goods of its business type that it stocks or sold, each with the units its tills sold in the
-        /// last seven days (the game's order history), a box where it has sold none yet. A warehouse: the goods the purchasing agents' plans bring it, at their amounts.
+        /// last seven days (the game's order history), a box where it has sold none yet; and the paper bags of a shop whose customers need them, one for each customer
+        /// of those days, with the goods it sells most. A warehouse: the goods the purchasing agents' plans bring it, at their amounts.
         /// In the order of the products' names, so the same on every machine.
         /// </summary>
         public static void WantsOf(BuildingRegistration reg, List<ContractLine> into)
@@ -244,6 +245,7 @@ namespace RealLifeOverhaul.Suppliers
             }
             Sold.Clear();
             Names.Clear();
+            int customers = 0, bags = -1;   // the kind of goods the paper bags come with, or -1 where none are needed
             if (IsWarehouse(reg))
             {
                 List<ImportPartnership> plans = Save.importPartnerships;
@@ -272,6 +274,7 @@ namespace RealLifeOverhaul.Suppliers
                     {
                         continue;
                     }
+                    customers += Math.Max(0, day.totalCustomers);
                     for (int k = 0; k < day.itemSales.Count; k++)
                     {
                         OrderHistoryEntry.ItemReport sale = day.itemSales[k];
@@ -289,6 +292,14 @@ namespace RealLifeOverhaul.Suppliers
                         Sold[item] = 1;   // stocked and none sold yet: a box, the least a supplier brings
                     }
                 }
+                if (type != null && type.HasTag(TagRef.Businesstag.customersneedpaperbags))
+                {
+                    bags = SoldMost();
+                    if (bags >= 0)
+                    {
+                        Sold[PaperBag] = Math.Max(customers, 1);
+                    }
+                }
             }
             foreach (KeyValuePair<string, int> pair in Sold)
             {
@@ -297,7 +308,7 @@ namespace RealLifeOverhaul.Suppliers
             Names.Sort(StringComparer.Ordinal);
             for (int i = 0; i < Names.Count; i++)
             {
-                int kind = KindOf(Names[i]);
+                int kind = bags >= 0 && Names[i] == PaperBag ? bags : KindOf(Names[i]);
                 if (kind >= 0 && BaseOf(Names[i]) > 0)
                 {
                     into.Add(new ContractLine { Item = Names[i], Kind = kind, Units = Sold[Names[i]] });
@@ -305,6 +316,30 @@ namespace RealLifeOverhaul.Suppliers
             }
             Sold.Clear();
             Names.Clear();
+        }
+
+        // The game sells no paper bags: a till takes one for each customer who buys (RetailBusinessSimulator.ProcessPaperBag), and without one nobody buys.
+        private const string PaperBag = "ba:itemname_paperbag";
+
+        // The kind of goods the shop sells most of, or -1 where it sells none a supplier trades. Ties go to the first by name, so the same on every machine.
+        private static int SoldMost()
+        {
+            string best = null;
+            int kind = -1;
+            foreach (KeyValuePair<string, int> pair in Sold)
+            {
+                if (best != null && (pair.Value < Sold[best] || (pair.Value == Sold[best] && string.CompareOrdinal(pair.Key, best) >= 0)))
+                {
+                    continue;
+                }
+                int k = KindOf(pair.Key);
+                if (k >= 0)
+                {
+                    best = pair.Key;
+                    kind = k;
+                }
+            }
+            return kind;
         }
 
         private static readonly Func<ItemInstance, bool> IsPallet = x => x != null && x.ItemCached != null && x.ItemCached.HasTag(TagRef.Itemtag.iswarehousestorage);
@@ -537,6 +572,30 @@ namespace RealLifeOverhaul.Suppliers
             if (move != null && SupplierRules.OwnerGainMay(cents, GoingPublic.InSession))
             {
                 move(tycoon, cents / 100);
+            }
+        }
+
+        public int GroupShare(string place, string other)
+        {
+            try
+            {
+                return SupplierBridges.GroupShare != null && !GoingPublic.InSession ? Math.Max(0, SupplierBridges.GroupShare(place, other)) : 0;
+            }
+            catch (Exception)
+            {
+                return 0;   // the group's fault: the supplier's own tiers
+            }
+        }
+
+        public void GroupSaved(string place, long cents)
+        {
+            try
+            {
+                SupplierBridges.GroupSaved?.Invoke(place, cents);
+            }
+            catch (Exception)
+            {
+                // the group's count only
             }
         }
 

@@ -51,7 +51,7 @@ namespace RealLifeOverhaul.Ui
             get
             {
                 GameInstance save = SaveGameManager.Current;
-                return DaySeriesDirector.Generation + _local + MoneyStamp.Now + (save != null ? save.Day * 24 + save.Hour : 0);
+                return DaySeriesDirector.Generation + _local + MoneyStamp.Now + GameUi.PhoneApp.OpenCount + (save != null ? save.Day * 24 + save.Hour : 0);
             }
         }
 
@@ -351,30 +351,11 @@ namespace RealLifeOverhaul.Ui
         // The bank's name typed into the game's text box (empty: the headquarters' name and "Bank"), then the game's question.
         private bool Found(OwnBankDirector director)
         {
-            BuildingRegistration hq = OwnBankGame.Headquarters();
-            if (hq == null)
+            if (PaperDesk.AtDesk)
             {
-                return false;
+                return PaperDeskUi.Go();   // the charter is signed at the Exchange House's desk
             }
-            int level = Prices.Level, buy = EndScaleRules.Buying(Settings.EndScale);
-            long licence = OwnBankDirector.FoundLicence(level, buy), capital = OwnBankDirector.FoundCapital(level, director.Bank.Closures, buy);
-            UIs uis = InstanceBehavior<UIs>.Instance;
-            string suggested = OwnBankDirector.Named(null, hq);
-            if (uis == null || uis.textInputUi == null)
-            {
-                AskFound(director, suggested, licence, capital);
-                return true;
-            }
-            GameUi.TextBox.Ask("reallife_ob_ask_name", "common_confirm", text => Safe(() => AskFound(director, OwnBankDirector.Named(text, hq), licence, capital)), null, suggested, true,
-                OwnBankDirector.NameMost);
-            return true;
-        }
-
-        private void AskFound(OwnBankDirector director, string name, long licence, long capital)
-        {
-            Ask("reallife_ob_confirm_found_title".Localize(new { bank = name }),
-                "reallife_ob_confirm_found_body".Localize(new { licence = OwnBankText.Money(licence), capital = OwnBankText.Money(capital) }),
-                "reallife_ob_box_found", false, () => director.Found(name, licence, capital, out string why) ? null : why);
+            return director.AskToFound(Moved);   // the director owns the question (the desk at the Exchange House asks the same)
         }
 
         private bool Sell(OwnBankDirector director, OwnBank bank)
@@ -398,16 +379,11 @@ namespace RealLifeOverhaul.Ui
                 Warn(director.MoveUpWhy());
                 return false;
             }
-            int next = OwnBankRules.NextTier(bank);
-            long fee = director.MoveUpFee();
-            BankCity city = OwnBankGame.City();
-            BankCaps after = OwnBankRules.CapsOf(next, city.Level, city.Scale);
-            string level = OwnBankDirector.TierName(next), money = OwnBankText.Money(fee), branches = after.Branches.ToString("N0", Inv);
-            LanguageChangeEventDataHolder body = next >= BankTiers.National
-                ? "reallife_ob_confirm_up_body_top".Localize(new { fee = money, level, branches })
-                : "reallife_ob_confirm_up_body".Localize(new { fee = money, level, branches, loans = OwnBankText.Money(after.Loans), deposits = OwnBankText.Money(after.Deposits) });
-            Ask("reallife_ob_confirm_up_title".Localize(new { bank = bank.Name, level }), body, "reallife_ob_box_up_button", false, () => director.MoveUp(fee, out string why) ? null : why);
-            return true;
+            if (PaperDesk.AtDesk)
+            {
+                return PaperDeskUi.Go();   // the licence is signed at the Exchange House's desk
+            }
+            return director.AskToMoveUp(Moved);
         }
 
         // The game's own question before a large sum is spent or the bank sold; on yes, done, and any refusal said.

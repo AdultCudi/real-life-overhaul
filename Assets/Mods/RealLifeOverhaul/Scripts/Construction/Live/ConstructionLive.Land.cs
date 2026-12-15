@@ -205,6 +205,7 @@ namespace RealLifeOverhaul.Construction
             box.RowPair("reallife_bld_row_spaces", ConstructionText.T("reallife_bld_value_spaces", "count", run.Spaces.ToString(), "width", run.Width.ToString(), "depth",
                 first.Depth.ToString()), "reallife_bld_row_traffic", ConstructionText.N(first.Traffic));
             box.Row("reallife_bld_row_zoned", ConstructionText.ZonesWords(Director.ClassZones(first.Class)));
+            ZoneRow(box, first.Id);   // a run lies along one side of one block, so its first space names the zone of all of them
             box.Note(ConstructionText.T("reallife_bld_land_run_note"));
             CityOfferBox(box, first.Id);   // ConstructionLive.Auction.cs: the auction it is up at, or an offer under its list price
             // How many of its spaces side by side to buy, from its first: one site, one building that fills it.
@@ -233,6 +234,16 @@ namespace RealLifeOverhaul.Construction
             Guide(box);
         }
 
+        // The lot's height zone (Uptown's HeightRules: "Low rise block, up to 5 storeys") as a row, where its block has one.
+        private static void ZoneRow(KitBox box, string lotId)
+        {
+            string zone = ConstructionDirector.ZoneWords(lotId);
+            if (zone != null)
+            {
+                box.Row("reallife_bld_row_zone", zone);
+            }
+        }
+
         private void WriteLot(KitBox box, BuildState state, LotView lot)
         {
             LotFile owned = state.Lot(lot.Id);
@@ -250,7 +261,8 @@ namespace RealLifeOverhaul.Construction
             int zones = owned != null ? Director.ZonesNow(owned) : Director.ClassZones(lot.Class);
             box.Row("reallife_bld_row_zoned", ConstructionText.ZonesWords(zones));
             box.Row("reallife_bld_row_usual", ConstructionText.T("reallife_bld_value_area", "area", ConstructionText.N(LandRules.UsualArea(lot.Width, lot.Depth, lot.Class))));
-            int rises = Math.Min(PlansRules.HeightLimit(lot.DistrictKey, true, ConstructionDirector.Permits()), Director.FloorsLicensed);
+            ZoneRow(box, lot.Id);
+            int rises = Math.Min(ConstructionDirector.StoreysOn(lot.Id), Director.FloorsLicensed);
             box.RowPair("reallife_ui_cons_row_floors", ConstructionText.T("reallife_ui_cons_floors_n", "count", rises.ToString()), "reallife_ui_cons_row_cash",
                 ConstructionText.Money((long)ConstructionGame.Cash));
             if (owned == null)

@@ -68,6 +68,7 @@ namespace RealLifeOverhaul.Health
             f.Booked = a.Booked;
             f.BookedDay = a.Day;
             f.BookedHour = a.Hour;
+            f.BookedTime = a.Booked ? Ui.UiClock.Hour(a.Hour) : string.Empty;
             f.Clinic = a.Booked ? RealLifeOverhaul.Construction.ConstructionGame.AddressText(a.Street, a.Number) : string.Empty;
             f.CanBook = !a.Booked && HealthBridges.Clinic != null;
 

@@ -27,10 +27,10 @@ namespace RealLifeOverhaul.Construction
             return p != null && (p.Kind == ProjectKind.Plot || p.Kind == ProjectKind.Rebuild || p.Kind == ProjectKind.Extension || p.Kind == ProjectKind.Parking) && p.Contractor < 0;
         }
 
-        /// <summary>What stands in the way of hiring a builder for a project now, as a text key; null when one can be hired.</summary>
+        /// <summary>What stands in the way of hiring a builder (or giving a project to a firm of the player's) now, as a text key; null when one can be.</summary>
         public string HireBlock(ProjectFile p)
         {
-            if (!HireKind(p))
+            if (!HireOn(p))
             {
                 return "reallife_bld_answer_hire_kind";
             }
@@ -55,7 +55,7 @@ namespace RealLifeOverhaul.Construction
             {
                 return "reallife_bld_answer_no_lot";
             }
-            if (p.Model == ProjectKind.Rebuild && !ConstructionGame.Owns(p.Street, p.Number))
+            if (p.Model == ProjectKind.Rebuild && !AssignKind(p) && !ConstructionGame.Owns(p.Street, p.Number))
             {
                 return "reallife_bld_answer_not_yours";
             }
@@ -77,6 +77,10 @@ namespace RealLifeOverhaul.Construction
             int hours = SiteHours(p), permits = Permits(), usual = CommissionRules.UsualDays(hours, permits);
             for (int r = 0; r < count; r++)
             {
+                if (TenderRules.IsNoBid(into[r]))
+                {
+                    continue;   // a builder that has been bought quotes no more
+                }
                 into[r].Days = CommissionRules.Days(p.Model, hours, CommissionRules.Promised(usual, into[r].Days), permits);
             }
             return count;
@@ -96,7 +100,10 @@ namespace RealLifeOverhaul.Construction
             }
             int week = FirmRules.Week(ConstructionGame.Day);
             int days = CommissionRules.UsualDays(SiteHours(p), Permits());
-            return CommissionRules.Bids(_state.Seed, CommissionRules.Salt(p.Id, week), CommissionRules.Value(p.Estimate), days, CommissionRules.NeedOf(p.Kind, p.Use), _busy, into);
+            int mask = OutMask() | (AssignKind(p) ? (1 << BuildCatalogue.RivalCount) - 1 : 0);   // a contract won is given to a firm of the player's: no free builder is hired for it
+            int count = CommissionRules.Bids(_state.Seed, CommissionRules.Salt(p.Id, week), CommissionRules.Value(p.Estimate), days, CommissionRules.NeedOf(p.Kind, p.Use), _busy, into, mask);
+            ArmBids(p, into, count, days);   // a firm of the player's quotes at cost (ConstructionDirector.Arm.cs)
+            return count;
         }
 
         /// <summary>
@@ -113,9 +120,20 @@ namespace RealLifeOverhaul.Construction
             }
             int count = Bids(p, _quotes);
             int r = BuildCatalogue.Clamp(rival, 0, count - 1);
+            if (TenderRules.IsNoBid(_quotes[r]))
+            {
+                // a builder that has been bought quotes no more; a contract is for a firm of the player's
+                return AssignKind(p) ? "reallife_bld_answer_contract_firm_only" : "reallife_bld_answer_hire_owned";
+            }
             if (!LevelRules.Allows(RivalLevel(r), p.Storeys))
             {
                 return "reallife_ui_cons_answer_builder_floors";   // a builder bids only on buildings its licence covers
+            }
+            bool firm = IsFirm(r);
+            string full = firm ? ArmBlock(p, r) : null;
+            if (full != null)
+            {
+                return full;   // a firm runs as many sites at once as its crews can
             }
             TenderBid bid = _quotes[r];   // its days of works as it bid them; the price as its quote shows it
             long price = CommissionRules.Price(bid);
@@ -145,6 +163,7 @@ namespace RealLifeOverhaul.Construction
             p.HirePace = CommissionRules.Pace(_state.Seed, p.Id, r, bid.Days, usual, _state.Rivals[r].Reputation);
             p.HireStages = 0;
             p.HirePenalty = 0;
+            p.Arm = firm;
             p.HireFree = free;
             p.HirePaid = deposit;
             if (!free)
@@ -164,16 +183,17 @@ namespace RealLifeOverhaul.Construction
             }
             LoanDraw(p, 0);
             _state.Rivals[r].Won++;
-            if (!GoingPublic.InSession)
+            if (!GoingPublic.InSession && !firm)
             {
-                RivalNews(r, RivalTenderWon, 2);   // a contract won, as a client's tender would be: the stock market hears it on one machine only outside a session
+                RivalNews(r, RivalTenderWon, 2);   // a contract won, as a client's tender would be: the stock market hears it outside a session only (a firm makes no news)
             }
-            Logger?.Info("Construction: project " + p.Id + " hired builder " + r + " for " + price + ": " + bid.Days + " working day(s) of works on the site's " + p.Hours
+            Logger?.Info("Construction: project " + p.Id + (firm ? " given to " + ArmWords(p) : " hired builder " + r + " for " + price) + ": " + bid.Days + " working day(s) of works on the site's "
+                         + p.Hours
                          + " working hours, the " + p.HireDays + " working day(s) of its quote to the handover at the " + promised + " in 1000 of the city's pace it needs (permits "
                          + permits + "), its crews at " + p.HirePace + ", site " + site + ", due on day " + p.DueDay
                          + (free ? " (a test's contract: no money moves)" : ", deposit " + deposit + " paid") + ".");
             Changed();
-            return "reallife_bld_answer_hired_builder";
+            return firm ? "reallife_bld_answer_given_firm" : "reallife_bld_answer_hired_builder";
         }
 
         /// <summary>The projects a builder of the city's has built or is building for the player.</summary>
@@ -257,6 +277,11 @@ namespace RealLifeOverhaul.Construction
                 int percent = site.Known && site.Hours > 0f ? (int)Math.Round(Math.Min(1.0, site.Done / (double)site.Hours) * 100.0) : 0;
                 Logger?.Info("Construction: builder " + p.Contractor + " is late with project " + p.Id + " (" + ProjectName(p) + "): due on day " + p.DueDay + ", its site at " + percent
                              + "% in its " + (WorkStage)Math.Max(0, p.StageSeen) + " stage; " + perDay + " a day comes off its price at the handover, " + most + " at most.");
+                if (p.Arm)
+                {
+                    ArmOverdue(p, percent);   // its own firm: nothing comes off its price
+                    continue;
+                }
                 TellHire(NotificationType.Warning, "reallife_bld_notice_hire_overdue", p, perDay, null, p.DueDay, most, percent);
             }
         }
@@ -289,7 +314,7 @@ namespace RealLifeOverhaul.Construction
                 HireStagePaid(p, k);   // a stage the handover overtook is paid with it
             }
             int late = Math.Max(0, day - p.DueDay);
-            long penalty = CommissionRules.Penalty(p.ContractorPrice, late);
+            long penalty = p.Arm ? 0L : CommissionRules.Penalty(p.ContractorPrice, late);   // a firm of the player's pays nothing back: the lateness moves its standing only
             long pay = CommissionRules.Settle(p.ContractorPrice, p.HirePaid, penalty, out long back);
             if (!p.HireFree)
             {

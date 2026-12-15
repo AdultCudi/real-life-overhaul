@@ -305,7 +305,8 @@ namespace RealLifeOverhaul
                                 move = (int)mv.Kind;
                             }
                         }
-                        into.Add(new FlareTycoon { Index = t.Index, Name = t.Def.Name, Move = move });
+                        long floor = Rivals.RivalRules.At(t.Def.StartWorth, Prices.Level);   // what their worth grows back to (a giveaway from it would be made up the next day)
+                        into.Add(new FlareTycoon { Index = t.Index, Name = t.Def.Name, Move = move, Worth = t.Worth, Spare = Math.Max(0L, t.Worth - floor) });
                     }
                 }
                 catch (Exception e)

@@ -370,7 +370,7 @@ internal static partial class Program
     {
         string ext = ModSource(@"Construction\ConstructionDirector.Extend.cs"), life = ModSource(@"Uptown\LifeDirector.Extend.cs"), projects = ModSource(@"Construction\ConstructionDirector.Projects.cs");
         string works = ModSource(@"Civic\CivicWorks.cs"), wiring = ModSource(@"Wiring\Wiring.ConstructionLinks.cs"), guide = ModSource(@"Construction\ConstructionGuide.cs");
-        Check(MethodText(ext, "public string ExtendBlock(").Contains("RedevelopRefusal(street, number, out StandingView b)") && MethodText(ext, "public string ExtendBlock(").Contains("RedevelopRules.ExtensionRoom(b.Storeys, UptownStoreys())")
+        Check(MethodText(ext, "public string ExtendBlock(").Contains("RedevelopRefusal(street, number, out StandingView b)") && MethodText(ext, "public string ExtendBlock(").Contains("RedevelopRules.ExtensionRoom(b.Storeys, StoreysOn(b.Lot))")
               && MethodText(ext, "public string ConvertBlock(").Contains("RedevelopRefusal(street, number, out StandingView b)") && MethodText(ext, "public string ConvertBlock(").Contains("ConstructionGame.Occupied(street, number)"),
             "extension sources: only a building of the player's in Uptown outside a session, an extension up to the code's height, a change of use empty of their own things");
         Check(MethodText(ext, "public void ConversionUses(").Contains("ConstructionGame.Takes(size, version, _takes)") && MethodText(ext, "public void ConversionUses(").Contains("!string.Equals(use, type, StringComparison.Ordinal)"),
@@ -395,7 +395,8 @@ internal static partial class Program
               && MethodText(projects, "private void Consult(").Contains("p.Kind == ProjectKind.Extension ? p.Storeys - p.Added") && MethodText(projects, "public string Apply(").Contains("NeedsNotice(p)"),
             "extension sources: the council weighs a change of use on its lot's zones and the height an extension adds, and a change of use gives notice with its application");
         Check(ModSource(@"Construction\ConstructionDirector.Hire.cs").Contains("p.Kind == ProjectKind.Extension || p.Kind == ProjectKind.Parking) && p.Contractor < 0")
-              && ModSource(@"Construction\TrackRules.cs").Contains("p.Kind == ProjectKind.Extension || p.Kind == ProjectKind.Parking) && p.Contractor < 0")
+              && MethodText(ModSource(@"Construction\TrackRules.cs"), "private static bool ConstructionHire(").Contains("p.Kind == ProjectKind.Extension || p.Kind == ProjectKind.Parking)")
+              && MethodText(ModSource(@"Construction\TrackRules.cs"), "private static bool ConstructionHire(").Contains("&& p.Contractor < 0;")   // the track offers hiring to an extension with no builder yet; a contract won from a tender joined the plot, the rebuild, the extension and the car park, for a firm of the player's
               && MethodText(projects, "public string DrawPlans(").Contains("(string.IsNullOrEmpty(p.Design) && p.Kind != ProjectKind.Extension) || p.Area <= 0")
               && MethodText(ModSource(@"Construction\ConstructionDirector.Sites.cs"), "private void SitesLost(").Contains("p.Kind != ProjectKind.Extension"),
             "extension sources: an extension may be built by a hired builder (the objectives say so too), its plans drawn with its building's own front, its lost site set out again");

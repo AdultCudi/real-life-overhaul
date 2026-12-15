@@ -38,6 +38,12 @@ namespace RealLifeOverhaul.Family
         public string OtherParent;   // the child's other parent, when that is not the player's partner (a child of a night, Social/Love); null for the partner's
         public int OtherIndex = -1;  // ...and their place in the social life's cast
         public bool Away;            // lives with the other parent, the player pays support: not at home, never cared for, schooled or driven by the family's routines
+        public int Ride;             // how they get to school: SchoolRideRules (0 the player, 1 the private driver, 2 the city bus); an older save has 0
+        public int LastOuting;       // the day of the last day out with the player (OutingRules); 0 for never
+        public int Outings;          // days out so far
+        public int OutingKinds;      // a bit for each kind of day out done (OutingRules.Bit), for the first of each kind's memory
+        public int Visits;           // days at the player's office with them (OutingRules.OfficeId); two or more and the first job is told as one at the office
+        public int RideKept;         // school mornings of the week so far that their driver or bus ran (SchoolRideRules.RanWholeWeek); 0 again each week and when the choice changes
     }
 
     /// <summary>One line of the memories timeline.</summary>
@@ -59,6 +65,8 @@ namespace RealLifeOverhaul.Family
         public bool Told;
         public string Street;        // a booked place (a restaurant for dinner), or null for the nearest of its kind
         public int Number;
+        public float X, Y, Z;        // a place by position (a day out at a landmark), with Tag
+        public string Tag;           // the text key of that place's name; null for an errand with no place of its own
     }
 
     /// <summary>A wedding booked: where, how grand, what was paid for, and what has happened since.</summary>
@@ -233,6 +241,8 @@ namespace RealLifeOverhaul.Family
         public int ChoreAskStamp;    // day * 24 + hour it was raised at home, while it waits to be talked over; 0 agreed (or texted)
 
         public List<HeldText> Held = new List<HeldText>();   // family texts written at night or in a time skip, for the morning (FamilyText.SendHeld); none in an older save
+        public int LastRideTold;     // the day the last word about a school run that fell back to the player was said (SchoolRideRules.TellToday); 0 never
+        public int OutingNudgeDay;   // the day a child last asked for a day out (OutingRules.Nudge); 0 never
     }
 
     /// <summary>Family life's per-save state, as JSON under one key of modData, so that a save made with the mod loads without it.</summary>
@@ -274,12 +284,14 @@ namespace RealLifeOverhaul.Family
             S = new FamilySave();
             Loaded = false;
             WeddingDay.ResetStaging();
+            SchoolRideGame.Forget();   // the home's bus stop belongs to the save and city it was asked in
         }
 
         public static void Load()
         {
             S = new FamilySave();
             WeddingDay.ResetStaging();
+            SchoolRideGame.Forget();
             try
             {
                 var save = SaveGameManager.Current;

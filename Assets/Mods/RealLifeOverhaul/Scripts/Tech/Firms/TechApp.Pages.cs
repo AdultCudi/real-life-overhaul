@@ -30,7 +30,7 @@ namespace RealLifeOverhaul.Tech
             }
             IReadOnlyList<FirmPlace> firms = _director.FirmPlaces;
             FirmPlace picked = null;
-            string id = Picked(_picked, FirmRow), newFor = Picked(_picked, NewProductRow);
+            string id = Picked(_picked, FirmRow), newFor = Picked(_picked, NewProductRow), labFor = Picked(_picked, LabRow);
             for (int i = 0; i < firms.Count; i++)
             {
                 FirmPlace firm = firms[i];
@@ -54,13 +54,17 @@ namespace RealLifeOverhaul.Tech
                 Cents(row, 6, m.Revenue30);
                 Cents(row, 7, Level(FirmsRules.Arr(f, m.Place) / 12));
                 row.Set(8, TechText.Mille(m.Reputation), m.Reputation, m.Reputation < 350 ? TableRow.Red : TableRow.Plain);
-                picked = m.Place == id || m.Place == newFor ? firm : picked;
+                picked = m.Place == id || m.Place == newFor || m.Place == labFor ? firm : picked;
             }
             if (_rows.Count == 0)
             {
                 Say(TechText.T("reallife_tech_row_no_firm"));
             }
-            if (picked != null && newFor != null)
+            if (picked != null && labFor != null && _director.ResearchHas(picked))
+            {
+                WriteLab(box, f, picked, day);
+            }
+            else if (picked != null && newFor != null)
             {
                 WriteNewProduct(box, f, picked);
             }
@@ -340,7 +344,7 @@ namespace RealLifeOverhaul.Tech
         private string RoomLine(FirmsFile f, string place)
         {
             return TechText.Fill("reallife_tech_products_room", "firm", FirmsRules.LiveCount(f, place).ToString(), "firm_most", ProductsPerFirmNow.ToString(),
-                "all", FirmsRules.LiveCount(f, null).ToString(), "all_most", ProductsMostNow.ToString());
+                "all", FirmsRules.LiveCount(f, null).ToString());
         }
 
         private void WriteNewProduct(InfoBox box, FirmsFile f, FirmPlace firm)
@@ -364,7 +368,7 @@ namespace RealLifeOverhaul.Tech
             box.Line(RoomLine(f, place), room == FirmsRules.RoomYes ? CellTone.Plain : CellTone.Yellow);
             if (room != FirmsRules.RoomYes)
             {
-                box.Line(TechText.T(room == FirmsRules.RoomFirmFull ? "reallife_tech_new_full_firm" : "reallife_tech_new_full_all"));
+                box.Line(TechText.T("reallife_tech_new_full_firm"));
             }
             Makers(_makers);
             int maker = _makers.IndexOf(firm);
@@ -418,21 +422,24 @@ namespace RealLifeOverhaul.Tech
             // what it will be called: the name typed, else one made up for its kind, which "suggest" changes for the next
             int turn = _newTurn;
             string typed = _newName, called = string.IsNullOrEmpty(typed) ? _director.SuggestTitle(kind, shown, turn) : typed;
+            WritePartnerSeek(box, kind);
             box.Row("reallife_tech_label_name", called);
             box.Note(TechText.T(string.IsNullOrEmpty(typed) ? "reallife_tech_name_suggested" : "reallife_tech_name_typed"));
             Transform buttons = box.ButtonRow();
             int segment = shown, scope = _newScope;
+            bool seek = _newSeek;
             if (room == FirmsRules.RoomYes)
             {
                 InfoBox.Button(buttons, InfoBox.Positive, "reallife_tech_button_start", () => Do(() =>
                 {
-                    Product made = _director.NewProduct(place, kind, (Segment)segment, scope, typed, turn);
+                    Product made = _director.NewProduct(place, kind, (Segment)segment, scope, typed, turn, seek);
                     if (made != null)
                     {
                         _tab = TechDirector.TabProducts;
                         _picked = ProductRow + made.Id;
                         _newName = null;
                         _newTurn = 0;
+                        _newSeek = false;
                     }
                 }));
                 if (GameUi.TextBox.CanType)
@@ -496,6 +503,7 @@ namespace RealLifeOverhaul.Tech
                 _picked = null;
                 _newName = null;   // the list again: a name typed for a product that was not started is let go
                 _newTurn = 0;
+                _newSeek = false;
                 box.Title(TechText.T("reallife_tech_products_title"));
                 Makers(_makers);
                 if (_makers.Count > 0)
@@ -508,7 +516,7 @@ namespace RealLifeOverhaul.Tech
                         Refresh();
                     });
                     box.Line(TechText.T(f.Products.Count == 0 ? "reallife_tech_products_none" : "reallife_tech_products_start"));
-                    box.Line(TechText.Fill("reallife_tech_products_room_all", "all", FirmsRules.LiveCount(f, null).ToString(), "all_most", ProductsMostNow.ToString(),
+                    box.Line(TechText.Fill("reallife_tech_products_room_all", "all", FirmsRules.LiveCount(f, null).ToString(),
                         "firm_most", ProductsPerFirmNow.ToString(), "kept", FirmsCatalogue.WithdrawnKept.ToString()));
                 }
                 else
@@ -602,6 +610,11 @@ namespace RealLifeOverhaul.Tech
                     }
                 }
             }
+            ViewLine research = _director.ResearchOnProduct(p, _studioWords);
+            if (research != null)
+            {
+                box.Line(TechText.Say(research));   // what the firm's lab gives this product
+            }
             if (_director.SectorOn)
             {
                 box.Line(TechText.Fill("reallife_tech_mkt_product_quality", "quality", TechText.Mille(SectorRules.Soundness(p.Bugs, FirmsRules.Allowance(p))), "bugs", p.Bugs.ToString()));
@@ -648,6 +661,8 @@ namespace RealLifeOverhaul.Tech
             {
                 WriteMove(box, p);
             }
+            WritePartnerCard(box, p);
+            WriteDeployCard(box, p);   // what clients see of it: its marks and who would take it
             Transform buttons = box.ButtonRow();
             if (FirmsRules.CanLaunch(p))
             {
@@ -767,9 +782,14 @@ namespace RealLifeOverhaul.Tech
                 row.Kind = waiting ? TechColumns.Waiting : w.Stage == (int)WorkStage.Active ? TechColumns.UnderWay : TechColumns.Finished;
                 picked = id == w.Id.ToString() ? w : picked;
             }
+            Deployment deal = DeployRows(Picked(_picked, UseRow), day);   // the products at work for clients follow the contracts in the table
             if (picked != null)
             {
                 WriteContract(box, f, picked, day);
+            }
+            else if (deal != null)
+            {
+                WriteUse(box, deal, day);
             }
             else
             {

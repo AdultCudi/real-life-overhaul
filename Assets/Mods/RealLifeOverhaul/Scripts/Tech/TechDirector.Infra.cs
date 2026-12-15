@@ -711,12 +711,12 @@ namespace RealLifeOverhaul.Tech
         }
 
         /// <summary>
-        /// What a page or notice says of the leased lines the Utilities app sells (the way past a full connection): pairs for <see cref="TechText.Fill"/> of the smallest and
-        /// largest step's size, the racks each carries and its month's price, and the days the smallest takes to install where fibre runs. Null while the utilities have none to sell.
+        /// What a page or notice says of the leased lines the Utilities app sells this hall (the way past a full connection): pairs for <see cref="TechText.Fill"/> of the smallest
+        /// and largest step's size, the racks each carries and its month's price, and the days the smallest takes to install where fibre runs. Null while the utilities have none to sell.
         /// </summary>
-        internal string[] LinePairs()
+        internal string[] LinePairs(BuildingRegistration reg)
         {
-            if (!TechBridges.LineAt(0, out TechBridges.LineQuote small) || !TechBridges.LineAt(1, out TechBridges.LineQuote large))
+            if (!TechBridges.LineAt(reg, 0, out TechBridges.LineQuote small) || !TechBridges.LineAt(reg, 1, out TechBridges.LineQuote large))
             {
                 return null;
             }
@@ -746,7 +746,7 @@ namespace RealLifeOverhaul.Tech
                 CentreLimits full = InfraLimits.Of(d, plan);
                 Dictionary<string, string> words = Data("name", d.Name, "use", full.NetUse.ToString(), "cap", full.NetCap.ToString(), "per", InfraLimits.MbpsPerRack.ToString(),
                     "gpu", InfraLimits.MbpsPerGpuRack.ToString());
-                string[] line = LinePairs();
+                string[] line = LinePairs(reg);
                 for (int i = 0; line != null && i + 1 < line.Length; i += 2)
                 {
                     words[line[i]] = line[i + 1];

@@ -24,6 +24,26 @@ internal static partial class Program
             "travel fix: What's new has the paused room's line, with its fix mark, in some row of every language");
         TravelBoards();
         TravelDeparture();
+        TravelStamps();
+    }
+
+    // The loyalty card counted a stay's nights at checkout only, so a stay that was extended night by night showed no stamp however long it lasted. A night is stamped as
+    // it begins, once: how many of the stay's nights are on the card is saved with the room.
+    private static void TravelStamps()
+    {
+        string stay = ModSource(@"Travel\HotelStay.cs"), state = ModSource(@"Travel\TravelState.cs");
+        string stamp = MemberText(stay, "private static void Stamp()"), hour = MemberText(stay, "public void HourTick()"), leave = MemberText(stay, "public string CheckOutNow(bool atDesk)");
+        Check(stamp.Contains("int fresh = NightsBegun() - TravelState.Stamped;") && stamp.Contains("TravelState.Stamped += fresh;") && stamp.Contains("TravelState.Stamps += fresh;")
+              && stamp.IndexOf("if (TravelState.Package)", StringComparison.Ordinal) > stamp.IndexOf("TravelState.NightsEver += fresh;", StringComparison.Ordinal)
+              && stamp.IndexOf("if (TravelState.Package)", StringComparison.Ordinal) < stamp.IndexOf("TravelState.Stamps += fresh;", StringComparison.Ordinal),
+            "travel fix: a hotel night goes on the loyalty card once, and a package's night only into the total");
+        Check(hour.IndexOf("Stamp();", StringComparison.Ordinal) > 0 && hour.IndexOf("Stamp();", StringComparison.Ordinal) < hour.IndexOf("_sleeping", StringComparison.Ordinal),
+            "travel fix: a night that has begun is stamped within the hour, asleep or not, and not only at checkout");
+        Check(leave.Contains("Stamp();") && leave.IndexOf("Stamp();", StringComparison.Ordinal) < leave.IndexOf("TravelState.ClearRoom();", StringComparison.Ordinal)
+              && !leave.Contains("TravelState.Stamps +="),
+            "travel fix: checkout stamps what the hours have not, before the room is forgotten, and counts no night twice");
+        Check(state.Contains("Put(text, \"stamped\", Stamped);") && state.Contains("Stamped = Int(data, \"stamped\");") && MemberText(state, "public static void ClearRoom()").Contains("Stamped = 0;"),
+            "travel fix: the stay's stamped nights are saved, loaded and forgotten with the room");
     }
 
     // Faults found in Scripts/Travel's trips and rooms: a ticket's departure asked nothing again, the Hamptons weekend sold as a room with Hotels off, the grind
@@ -31,14 +51,14 @@ internal static partial class Program
     private static void TravelDeparture()
     {
         string holidays = ModSource(@"Travel\Holidays.cs");
-        string depart = MemberText(holidays, "public bool Depart(out string why, bool sure = false)");
+        string depart = MemberText(holidays, "public bool Depart(out string why, bool sure = false, bool atGate = false)");
         int refuse = depart.IndexOf("TravelBridges.Justice.MayLeaveTown(trip.Days", StringComparison.Ordinal);
         Check(depart.Contains("if (!Settings.Holidays)") && refuse > 0 && depart.Contains("if (!sure && !TravelBridges.Justice.MayLeaveTown(")
               && refuse < depart.IndexOf("DepartForHamptons(", StringComparison.Ordinal) && refuse < depart.IndexOf("_director.CanSeclude(", StringComparison.Ordinal),
             "travel fix: setting off asks again whether the player may leave town (unless the test says sure) and whether trips are on, before any room or seclusion");
         Check(holidays.Contains("public bool CottagesUsable => Settings.Hotels && _director.Hotels.ById(TravelCatalogue.HamptonsSlot) != null;")
               && depart.Contains("CottagesUsable ? _director.Hotels.ById(TravelCatalogue.HamptonsSlot) : null")
-              && MemberText(holidays, "public int Price(Trip trip, bool first, TravelCompanion? who, bool insured, bool coach)").Contains("trip.Kind == TripKind.Real && CottagesUsable")
+              && MemberText(holidays, "public int Price(Trip trip, int day, bool first, TravelCompanion? who, bool insured, bool coach)").Contains("trip.Kind == TripKind.Real && CottagesUsable")
               && MemberText(holidays, "public bool Buy(Trip trip,").Contains("trip.Kind == TripKind.Real && CottagesUsable && TravelBridges.Transport.CoachToHamptons"),
             "travel fix: with Hotels off the Hamptons weekend is the card trip, and no coach seat is sold for a room that cannot be used");
         Check(holidays.Contains("OwnsBusiness() || (JobState.Loaded && JobState.WorkedWithin(day, TravelCatalogue.WorkedDays))") && !holidays.Contains("JobDirector.LastJobId")
@@ -53,7 +73,7 @@ internal static partial class Program
         Check(MemberText(stay, "public string CheckOutNow(bool atDesk)").Contains("Holidays.GiveSouvenirs();")
               && ModSource(@"Travel\Holidays.Trip.cs").Contains("internal static void GiveSouvenirs()"),
             "travel fix: souvenirs found on the cottage beach walks are given away at checkout, not only when a card trip ends");
-        Check(ModSource(@"Travel\TravelPhone.cs").Contains("!TravelState.Package && Settings.Holidays;"),
+        Check(ModSource(@"Travel\TravelPhone.cs").Contains("!TravelState.Package && Settings.Holidays && !gated;"),
             "travel fix: the Trips page offers Go now only while trips are on");
     }
 

@@ -37,9 +37,10 @@ namespace RealLifeOverhaul.Ui
 
         /// <summary>
         /// What a plan's floor of crew asks of the place, read from its blocks: the busiest block, the crew hours it comes to in a day and the people on the staff there, with a line where the busiest
-        /// block needs more people than there are. The blocks are given as three arrays of the same length: first hour, last hour, crew.
+        /// block needs more people than there are. The blocks are given as three arrays of the same length: first hour, last hour, crew. The hours are written on the clock the
+        /// player chose (<paramref name="twelveHour"/>, the game's option).
         /// </summary>
-        public static CompanyBlock[] FloorAsks(CompanyWords w, int[] from, int[] to, int[] crew, int staff)
+        public static CompanyBlock[] FloorAsks(CompanyWords w, int[] from, int[] to, int[] crew, int staff, bool twelveHour = false)
         {
             int busiest = 0, busyFrom = 0, busyTo = 0, hours = 0;
             for (int i = 0; i < crew.Length; i++)
@@ -57,7 +58,7 @@ namespace RealLifeOverhaul.Ui
                 new CompanyBlock { Kind = CompanyBlockKind.Section, Text = w.T("reallife_rota_ask_sec", "What the floor asks") },
                 new CompanyBlock { Kind = CompanyBlockKind.Row, Text = w.T("reallife_rota_ask_busiest", "Busiest block"), Value =
                     w.F("reallife_rota_needs_crew", "{count} on shift", "count", busiest.ToString())
-                    + ", " + busyFrom.ToString("00") + "-" + busyTo.ToString("00"), Tone = UiRole.Text },
+                    + ", " + UiClockRules.ShortSpan(busyFrom, busyTo, twelveHour), Tone = UiRole.Text },
                 new CompanyBlock { Kind = CompanyBlockKind.Row, Text = w.T("reallife_rota_ask_day", "Crew hours a day"),
                     Value = w.F("reallife_rota_hours_n", "{hours} h", "hours", hours.ToString()), Tone = UiRole.Text },
                 new CompanyBlock { Kind = CompanyBlockKind.Row, Text = w.T("reallife_rota_ask_staff", "People on the staff here"), Value = staff.ToString(), Tone = UiRole.Text }

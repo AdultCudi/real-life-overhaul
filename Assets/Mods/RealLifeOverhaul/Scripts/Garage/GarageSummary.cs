@@ -171,7 +171,6 @@ namespace RealLifeOverhaul
             {
                 return;
             }
-            var text = new StringBuilder(160);
             foreach (VehicleInstance vehicle in save.VehicleInstances)
             {
                 GarageBuild build = vehicle != null ? GarageState.Of(vehicle.id) : null;
@@ -179,42 +178,57 @@ namespace RealLifeOverhaul
                 {
                     continue;
                 }
-                text.Length = 0;
-                text.Append(GarageText.T(GarageCatalogue.FinishName(build.Finish)));
-                text.Append(build.Paint >= 0 ? " #" + build.Paint.ToString("X6") : " " + GarageText.T("reallife_garage_summary_factory"));
-                if (build.Lamps != LampTint.Stock)
-                {
-                    text.Append(", ").Append(GarageText.T(GarageCatalogue.LampName(build.Lamps)));
-                }
-                if (build.Glow >= 0)
-                {
-                    text.Append(", ").Append(GarageText.T("reallife_garage_summary_glow"));
-                }
-                if (build.Spoiler)
-                {
-                    text.Append(", ").Append(GarageText.T("reallife_garage_body_spoiler"));
-                }
-                if (build.Rack)
-                {
-                    text.Append(", ").Append(GarageText.T("reallife_garage_body_rack"));
-                }
-                if (build.Bar)
-                {
-                    text.Append(", ").Append(GarageText.T("reallife_garage_body_bar"));
-                }
-                for (int i = 0; i < build.Parts.Length; i++)
-                {
-                    PartDef part = GarageCatalogue.Part(build.Parts[i]);
-                    if (part != null)
-                    {
-                        text.Append(", ").Append(GarageText.T(part.Name));
-                    }
-                }
                 titles.Add(GarageText.T("reallife_garage_summary_car", "car", vehicle.vehicleTypeName.GetLocalization(),
                     "value", GarageText.Money(GarageBridges.ValueAdded(vehicle.id))));
-                details.Add(text.ToString());
+                details.Add(Words(build));
                 bikeIds?.Add(null);
             }
+            LinesOfBikes(titles, details, bikeIds);
+        }
+
+        /// <summary>What a build is, in a line: its finish and paint, lamps, glow, body pieces and the parts' names. The lines of the list and the stand's order read it.</summary>
+        public static string Words(GarageBuild build)
+        {
+            var text = new StringBuilder(160);
+            text.Append(GarageText.T(GarageCatalogue.FinishName(build.Finish)));
+            text.Append(build.Paint >= 0 ? " #" + build.Paint.ToString("X6") : " " + GarageText.T("reallife_garage_summary_factory"));
+            if (build.Lamps != LampTint.Stock)
+            {
+                text.Append(", ").Append(GarageText.T(GarageCatalogue.LampName(build.Lamps)));
+            }
+            if (build.Glow >= 0)
+            {
+                text.Append(", ").Append(GarageText.T("reallife_garage_summary_glow"));
+            }
+            if (build.Spoiler)
+            {
+                text.Append(", ").Append(GarageText.T("reallife_garage_body_spoiler"));
+            }
+            if (build.Rack)
+            {
+                text.Append(", ").Append(GarageText.T("reallife_garage_body_rack"));
+            }
+            if (build.RoofCargo && build.Rack)
+            {
+                text.Append(", ").Append(GarageText.T("reallife_garage_body_roof"));
+            }
+            if (build.Bar)
+            {
+                text.Append(", ").Append(GarageText.T("reallife_garage_body_bar"));
+            }
+            for (int i = 0; i < build.Parts.Length; i++)
+            {
+                PartDef part = GarageCatalogue.Part(build.Parts[i]);
+                if (part != null)
+                {
+                    text.Append(", ").Append(GarageText.T(part.Name));
+                }
+            }
+            return text.ToString();
+        }
+
+        private static void LinesOfBikes(List<string> titles, List<string> details, List<string> bikeIds)
+        {
             var gm = InstanceBehavior<GameManager>.Instance;
             Vector3 player = gm != null && gm.playerController != null ? gm.playerController.transform.position : Vector3.zero;
             foreach (KeyValuePair<string, BikeRecord> pair in GarageState.Bikes)

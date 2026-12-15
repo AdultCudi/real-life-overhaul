@@ -154,7 +154,7 @@ namespace RealLifeOverhaul.Tech
         {
             building = false;
             Product best = null;
-            for (int i = 0; i < _firmsFile.Products.Count; i++)
+            for (int i = _firmsFile.FirstAt(place); i >= 0; i = _firmsFile.NextAt(i))
             {
                 Product p = _firmsFile.Products[i];
                 if (p.Place != place || p.K == ProductKind.Game)
@@ -282,7 +282,8 @@ namespace RealLifeOverhaul.Tech
             long[] today = NicheRules.IsAi(SectorRules.MarketOf(p)) ? _nicheAi : _nicheSoft;
             int founder = f != null && f.Channel == FoundCatalogue.ChannelSales
                 ? FoundRules.FounderPoints(TechBridges.SkillNow(TalentCatalogue.Selling), TechBridges.SkillNow(TalentCatalogue.Relationships)) : 0;
-            return NicheRules.Market(into, f, p, firm.File, md, today, _sector.ProductAt(p.Id), RivalryOn ? _world : null, day, pulled, founder, ref appeal, ref aware, ref crew, out served);
+            return NicheRules.Market(into, f, p, firm.File, md, today, _sector.ProductAt(p.Id), RivalryOn ? _world : null, day, pulled, founder, ref appeal, ref aware, ref crew, out served,
+                PartnerBoost(p));
         }
 
         /// <summary>
@@ -396,7 +397,7 @@ namespace RealLifeOverhaul.Tech
                 return;
             }
             f.DemoHeld = true;
-            long arr = FirmsRules.Arr(_firmsFile, f.Place);
+            long arr = ArrNet(f.Place);
             long value = Math.Max(VentureCatalogue.FloorValue[0] * FoundRules.FitFactor(f) / 1000, FirmsRules.Value(firm.File, arr, 500 + FoundRules.GrowthBp(f)));
             int made = 0;
             for (int k = 0; k < VentureCatalogue.FirmCount && made < FoundCatalogue.DemoSheets; k++)

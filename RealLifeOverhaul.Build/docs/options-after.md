@@ -2,7 +2,7 @@
 
 Every group, section and row in the order of the page, as Meta/OptionsTree.cs declares it, with the label it had before beside the label it has now. A row with "needs" is greyed, with the reason after its label, while what it needs is off. Each option also has one sentence, shown by the game's tooltip when the pointer rests on its row. Made by a script from the sources and en.json; compare [options-before.md](options-before.md).
 
-The tree: 10 groups, 59 sections, 216 options and 31 buttons of the player's. Test buttons: 308, under Troubleshooting only.
+The tree: 10 groups, 59 sections, 215 options and 31 buttons of the player's. Test buttons: 308, under Troubleshooting only.
 
 ## Start here   (its rows stand straight under its button)
 
@@ -196,21 +196,20 @@ The tree: 10 groups, 59 sections, 216 options and 31 buttons of the player's. Te
 | switch | `traffic_accidents` | Traffic accidents and emergency services | Traffic accidents and emergency response |  | Other cars crash now and then, and police, ambulances and tow trucks come. |
 | slider | `accident_frequency` | How often accidents happen (1 to 10) | Traffic accident frequency | `traffic_accidents` | 1 is rare, 10 is often. |
 | switch | `siren` | Sirens on emergency vehicles | Siren sound on response vehicles |  | Police cars, ambulances and fire engines sound their sirens on the way. |
-| switch | `people` | People at accidents and on the street | People at scenes and on the street (drivers, paramedics, officers on foot) |  | Drivers get out after a crash, paramedics work, and officers stand at scenes. |
+| switch | `people` | People at accidents and scenes | People at scenes and on the street (drivers, paramedics, officers on foot) |  | Drivers get out after a crash, paramedics work, and officers stand at scenes. Police on the streets do not need it. |
 | switch | `crash_consequences` | Your crashes cost money and can injure you | Your own car crashes cost damages and can injure you |  | Crashing your car costs damages and can hurt you. |
 | switch | `ragdolls` | People you hit fall and can be hurt | Ragdolls and pedestrian collisions (people you hit fall, and can be hurt or killed) |  | A person your car hits is thrown down and can be hurt or killed. Off, cars pass through people. |
 | switch | `player_knockdown` | Traffic can knock you down on foot | Traffic can knock you down when you are on foot (needs ragdolls) | `ragdolls` | A car that hits you on foot throws you down. |
 | switch | `ped_incidents` | Traffic can hit pedestrians near you | Pedestrians struck by traffic nearby (needs ragdolls; uses the accident frequency) | `ragdolls` | Now and then a pedestrian near you is hit by a car, and help comes. |
 | button |  | About this section | (new) |  | Opens the Guide page of `traffic`. |
 
-### Police   (`police`, 6 rows)
+### Police   (`police`, 5 rows)
 
 | Kind | Option id | Label now | Label before | Needs | Sentence |
 | --- | --- | --- | --- | --- | --- |
 | main switch | `police` | Police | Police (patrol cars at accidents and crimes, officers on the street, traffic stops) |  | Patrol cars come to accidents and crimes, officers walk the streets, and drivers are pulled over. |
-| slider | `police_presence` | Police on the streets (0 to 10) | Police presence: parked patrol cars, officers on the beat and at junctions (0 = none) | `police`, `people` | How many parked patrol cars and officers you see about. 0 is none. |
-| switch | `patrol_officers` | Officers on foot patrol near you | Police officers walk the beat near you | `police`, `people` | Police officers on foot pass near you from time to time. |
-| slider | `patrol_frequency` | How often officers patrol (1 to 10) | Officers on the beat: how often | `police`, `patrol_officers` | 1 is rare, 10 is often. |
+| slider | `police_presence` | Police on the streets (0 to 10) | Police presence: parked patrol cars, officers on the beat and at junctions (0 = none) | `police` | How many parked patrol cars and officers you see about. 0 is none. |
+| slider | `patrol_frequency` | How often officers patrol (0 to 10) | Officers on the beat: how often | `police` | 0 is no foot patrols near you. 1 is rare, 10 is often. |
 | switch | `police_pursuit` | Police chase you after a hit-and-run | Police chase you if you hit a car or a person and drive off | `police` | If you hit a car or a person and drive off, the police come after you. |
 | switch | `player_offences` | Police stop you for traffic offences | Police stop you for red lights, speeding and reckless driving, and warn or fine you for jaywalking | `police` | Red lights, speeding and reckless driving get you stopped, and jaywalking gets a warning or a fine. |
 | button |  | About this section | (new) |  | Opens the Guide page of `crime`. |

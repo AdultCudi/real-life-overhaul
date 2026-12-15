@@ -83,7 +83,8 @@ namespace RealLifeOverhaul
             ClearCheck();
         }
 
-        // Stopped for traffic offences: each kind booked goes on the record, and the licence is asked for.
+        // Stopped for traffic offences: each kind booked goes on the record, and the licence is asked for. A stop that began on a bicycle or the game's scooter (which need
+        // no licence) books no points, whether the rider is still on it or has got off to wait for the officer; a motorbike is as a car.
         private void OnStopped(int booked, bool fled)
         {
             try
@@ -92,7 +93,7 @@ namespace RealLifeOverhaul
                 {
                     return;
                 }
-                if (Settings.LicencePoints)
+                if (Settings.LicencePoints && !PoliceAttention.StopWasLightRider)
                 {
                     PointsIf(booked, Offence.RedLight, PointCode.RedLight);
                     PointsIf(booked, Offence.Speeding, PointCode.Speeding);
@@ -133,7 +134,7 @@ namespace RealLifeOverhaul
                 {
                     return;
                 }
-                if (Settings.LicencePoints)
+                if (Settings.LicencePoints && !PolicePursuit.LightRider)
                 {
                     Points(PointCode.HitAndRun);
                 }

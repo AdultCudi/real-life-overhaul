@@ -142,8 +142,8 @@ namespace RealLifeOverhaul.Construction
         /// </summary>
         public RefitQuote VacantQuote(ProjectFile p)
         {
-            return p.Kind == ProjectKind.Conversion ? RedevelopRules.ConversionQuote(_state.Seed, ConstructionGame.Day, p.Area, ConstructionGame.Prices)
-                : RedevelopRules.Quote(_state.Seed, ConstructionGame.Day, p.Area, ConstructionGame.Prices);
+            return p.Kind == ProjectKind.Conversion ? RedevelopRules.ConversionQuote(_state.Seed, ConstructionGame.Day, p.Area, ConstructionGame.Prices, OutMask())
+                : RedevelopRules.Quote(_state.Seed, ConstructionGame.Day, p.Area, ConstructionGame.Prices, OutMask());
         }
 
         /// <summary>True for a project whose works need its building empty: notice to its tenants and business with its application, the works after it has run.</summary>

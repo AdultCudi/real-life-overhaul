@@ -325,7 +325,7 @@ namespace RealLifeOverhaul.Tech
         public const int RivalStockPerPoint = 3;    // basis points a listed rival moves for each point of a release's score over or under 60
         public const int OwnStockPerPoint = 4;      // ...and the player's own listed company for each of theirs
 
-        public const int GamesStored = 64;          // the studio's games the save reads back: past every product the firms may hold (FirmsCatalogue.ProductsStored)
+        public const int GamesStored = FirmsCatalogue.ProductsRead;  // the studio's games the save reads back: every product the firms may hold (one source of truth)
         // (no bound on the professionals' genre experience: it follows the people part's files, which have none, and StudioRules.Prune lets go the experience of those who have gone)
     }
 }

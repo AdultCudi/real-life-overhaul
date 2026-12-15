@@ -9,7 +9,8 @@ internal static partial class UiSamples
 {
     public static readonly string[] FinanceStates =
     {
-        "overview", "overview_new", "overview_long", "credit", "credit_new", "borrow", "borrow_card", "borrow_finance", "borrow_refused", "cash", "cash_new", "accounts", "accounts_card",
+        "overview", "overview_new", "overview_long", "overview_pocket",
+        "credit", "credit_new", "borrow", "borrow_card", "borrow_finance", "borrow_refused", "cash", "cash_new", "accounts", "accounts_card",
         "accounts_new", "rivals", "rivals_move", "rivals_cut", "rivals_blocked", "rivals_new", "rivals_tycoons", "standing", "standing_new"
     };
 
@@ -44,7 +45,7 @@ internal static partial class UiSamples
             : new FinanceScore { Value = 742, Min = 300, Max = 850, Threshold = 580, Grade = "Very good", Tone = UiRole.Ok, Lends = true, Halves = 8, HasChange = true, Change = 12, ChangeDays = 30,
                 Sentence = "Three banks lend at their best rates from 700. Paying the card down moves you towards Excellent. No bank lends under 580." };
         string tab = state.Split('_')[0];
-        if (tab == "overview") { Overview(f, w, fresh, state == "overview_long"); }
+        if (tab == "overview") { Overview(f, w, fresh, state == "overview_long", state == "overview_pocket"); }
         else if (tab == "credit") { Credit(f, w, fresh); }
         else if (tab == "borrow") { Borrow(f, w, state); }
         else if (tab == "cash") { Cash(f, w, fresh); }
@@ -82,11 +83,15 @@ internal static partial class UiSamples
         return d;
     }
 
-    private static void Overview(FinanceFacts f, UtilitiesWords w, bool fresh, bool longName)
+    private static void Overview(FinanceFacts f, UtilitiesWords w, bool fresh, bool longName, bool pocket = false)
     {
         FinanceOverviewFacts o = f.Overview;
         o.Player = longName ? "Alexandria Montgomery-Featherstonehaugh" : fresh ? "Maya Okafor" : "Maya Okafor";
         o.Cash = FM(fresh ? 24850f : 1204300f);
+        o.PocketOn = pocket;
+        o.PocketCash = pocket ? FM(135f) : null;
+        o.PocketFree = pocket ? FM(1204165f) : null;
+        o.PocketHeld = pocket ? FM(480000f) : null;
         o.Owed = FM(fresh ? 0f : 2343500f);
         o.Worth = FM(fresh ? 61200f : 1966000f);
         o.EconomyApp = true;

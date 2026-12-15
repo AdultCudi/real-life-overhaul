@@ -103,14 +103,25 @@ namespace RealLifeOverhaul.Planner
         }
     }
 
-    /// <summary>The hour a hotel room has to be left (HotelStay.CheckoutHour).</summary>
+    /// <summary>The hour a hotel room has to be left (HotelStay.CheckoutHour), and a flight booked: check-in at the airport's or the harbour's door.</summary>
     public sealed class TravelSource : IPlannerSource
     {
         public string Id => "travel";
-        public bool Available => TravelState.HasRoom;
+        public bool Available => TravelState.HasRoom || FlightHeld;
+
+        // A flight not yet checked in for, with flights on: the entry stays after a missed one, for the days the ticket is kept.
+        private static bool FlightHeld => TravelState.HasFlight && !TravelState.Away && TravelState.FlightStage != FlightRules.StageCheckedIn && Settings.Holidays && Settings.HolidayFlights;
 
         public void Collect(int fromDay, int toDay, PlannerList into)
         {
+            if (FlightHeld)
+            {
+                Flight(into);
+            }
+            if (!TravelState.HasRoom)
+            {
+                return;
+            }
             PlannerEntry e = into.Add(Id, TravelState.CheckoutDay, 0, PlannerCategory.Travel, TravelState.CheckoutDay);
             if (e == null)
             {
@@ -126,6 +137,41 @@ namespace RealLifeOverhaul.Planner
                 {
                     PlannerText.Costs(e, TravelState.Owed, PlannerText.Money(TravelState.Owed));
                 }
+            }
+        }
+
+        // The flight: be at the terminal between check-in opening and closing; missing it keeps the ticket for a few days and a fee moves it.
+        private void Flight(PlannerList into)
+        {
+            Trip trip = TravelCatalogue.TripById(TravelState.TicketId);
+            PlannerEntry e = trip != null ? into.Add(Id, TravelState.FlightDay, 1, PlannerCategory.Travel, TravelState.FlightDay) : null;
+            if (e == null)
+            {
+                return;
+            }
+            int flight = FlightRules.Abs(TravelState.FlightDay, TravelState.FlightMinute);
+            e.Start = System.Math.Max(FlightRules.OpensAt(flight) - TravelState.FlightDay * PlannerTime.MinutesPerDay, 0);   // never before midnight: no flight leaves in the small hours
+            e.End = TravelState.FlightMinute;
+            e.JoinBy = FlightRules.ClosesAt(flight) - TravelState.FlightDay * PlannerTime.MinutesPerDay;
+            e.Attend = true;
+            Terminal terminal = Terminals.Of(trip.Gate);
+            if (terminal != null)
+            {
+                e.HasPlace = true;
+                e.X = terminal.Door.x;
+                e.Y = terminal.Door.y;
+                e.Z = terminal.Door.z;
+            }
+            if (into.WantText)
+            {
+                string gate = PlannerText.T(Terminals.NameKeyOf(trip.Gate));
+                e.Title = PlannerText.T("reallife_planner_flight_title", "trip", PlannerText.T(trip.NameKey));
+                e.Where = gate;
+                e.What = PlannerText.T("reallife_planner_flight_what", "gate", gate, "open", PlannerText.Clock(e.Start))
+                    .Replace("{close}", PlannerText.Clock(e.JoinBy)).Replace("{time}", PlannerText.Clock(e.End));
+                int fee = FlightRules.ChangeFee(TravelState.TicketPaid, TravelState.TicketInsured, false, 0);
+                e.IfMissed = PlannerText.T("reallife_planner_flight_missed", "days", FlightRules.MissedGraceDays.ToString(), "fee", PlannerText.Money(fee))
+                    .Replace("{ring}", TravelText.Ring());
             }
         }
     }

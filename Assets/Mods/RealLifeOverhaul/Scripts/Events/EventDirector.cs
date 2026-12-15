@@ -605,7 +605,7 @@ namespace RealLifeOverhaul.Events
 
         private static string Clock(int hour)
         {
-            return (hour % 24).ToString("00", CultureInfo.InvariantCulture) + ":00";
+            return Ui.UiClock.Hour(hour % 24);
         }
 
         /// <summary>A line from the phone's City Bulletin contact (the forecast, today, tomorrow); nothing with phone contacts off.</summary>

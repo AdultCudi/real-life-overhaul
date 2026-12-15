@@ -267,6 +267,7 @@ namespace RealLifeOverhaul.Construction
             if (!OnSpaces(site))
             {
                 KeepSizes(site.Id, into);
+                KeepUnderZone(site.Id, into);
                 return;
             }
             for (int i = into.Count - 1; i >= 0; i--)
@@ -277,9 +278,37 @@ namespace RealLifeOverhaul.Construction
                     into.RemoveAt(i);
                 }
             }
+            KeepUnderZone(site.Id, into);
             if (into.Count > DesignsShown)
             {
                 into.RemoveRange(DesignsShown, into.Count - DesignsShown);
+            }
+        }
+
+        /// <summary>
+        /// The designs kept to the height of the lot's block's zone (Uptown's HeightRules, through the LotZone bridge; the look pick of its day-one buildings keeps to it
+        /// too): those no taller than its metres, so what the player is offered and what the city's developers, the rivals' builders, growth and redevelopment pick
+        /// stay in the zone. Where none is that low, the shortest alone, so a lot is never left with no design. A lot with no zone keeps all.
+        /// </summary>
+        private static void KeepUnderZone(string lot, List<DesignChoice> into)
+        {
+            float cap = Zone(lot).Cap;
+            if (cap <= 0f || into.Count == 0)
+            {
+                return;
+            }
+            DesignChoice shortest = into[0];
+            for (int i = into.Count - 1; i >= 0; i--)
+            {
+                shortest = into[i].Height <= shortest.Height ? into[i] : shortest;
+                if (into[i].Height > cap)
+                {
+                    into.RemoveAt(i);
+                }
+            }
+            if (into.Count == 0)
+            {
+                into.Add(shortest);
             }
         }
 

@@ -25,7 +25,7 @@ namespace RealLifeOverhaul.Construction
         {
             try
             {
-                if (!Down("RivalNews"))
+                if (!Down("RivalNews") && !(rival >= 0 && Instance != null && Instance.Owner(rival) != AbsorbRules.Free))   // a builder that has been bought makes no more news
                 {
                     ConstructionBridges.RivalNews?.Invoke(rival, kind, weight);
                 }

@@ -187,18 +187,18 @@ internal static partial class Program
               && MethodText(sites, "private void Inspect(").Contains("CommissionRules.Quality(_state.Rivals[p.Contractor].Reputation)"),
             "hire sources: the builder books the inspector, the verdict weighs its standing, and its stage is paid as each inspection passes");
         string handover = MethodText(projects, "private void Handover(");
-        Check(handover.Contains("if (p.Contractor >= 0 && !p.Hired)") && handover.Contains("HireSettled(p, day);") && handover.Contains("hired ? p.Contractor : -1")
-              && handover.Contains("if (!hired && p.Kind != ProjectKind.Parking)\r\n            {\r\n                DefectAhead(p, quality, day);") && handover.Contains("HandToDistrict(p);"),
+        Check(handover.Contains("if (p.Contractor >= 0 && !p.Hired)") && handover.Contains("HireSettled(p, day);") && handover.Contains("hired && !arm ? p.Contractor : -1")
+              && handover.Contains("if ((!hired || arm) && p.Kind != ProjectKind.Parking)\r\n            {\r\n                DefectAhead(p, quality, day);") && handover.Contains("HandToDistrict(p);"),
             "hire sources: the handover is the company's own: the retention settled, the builder in the year's buildings, no fault claimed of the company, the building to the district");
         string start = MethodText(hire, "public string HireBuilder(");
         Check(start.Contains("StartSite(p, r, out string why)") && MethodText(projects, "public string StartBuilding(").Contains("StartSite(p, 0, out string why)")
               && start.Contains("ConstructionGame.Take(deposit, \"reallife_transaction_bld_builder\"") && start.Contains("LoanDraw(p, 0);") && start.Contains("FreeProject(p);")
-              && start.Contains("if (!GoingPublic.InSession)"), "hire sources: one site starter for the company and a builder; the deposit through the game's money call; nothing sent in a session");
+              && start.Contains("if (!GoingPublic.InSession && !firm)"), "hire sources: one site starter for the company and a builder; the deposit through the game's money call; nothing sent in a session");
         Check(!start.Contains("Licensed") && !MethodText(hire, "public string HireBlock(").Contains("Founded") && MethodText(hire, "private void HireStagePaid(").Contains("ConstructionGame.Force(pay,")
               && MethodText(hire, "private void HireSettled(").Contains("CommissionRules.Penalty(p.ContractorPrice, late)"), "hire sources: no company or licence is asked; the stages and the penalty are the rules'");
-        Check(refits.Contains("CommissionRules.Bids(seed, day * 31 + 7, value, days, Speciality.Renovation, null, bids)"), "hire sources: the refit's contractor quotes through the one bid loop");
+        Check(refits.Contains("CommissionRules.Bids(seed, day * 31 + 7, value, days, Speciality.Renovation, null, bids, outMask)"), "hire sources: the refit's contractor quotes through the one bid loop");
         string ready = MethodText(appProjects, "private void WriteReady(");
-        Check(ready.Contains("bool hire = ConstructionDirector.HireKind(p);") && ready.Contains("\"reallife_bld_button_hire_builder\"") && !Regex.IsMatch(ready, @"if \(company\)\s*\{\s*[^}]*reallife_bld_button_hire_builder")
+        Check(ready.Contains("bool hire = _director.HireOn(p), give = ConstructionDirector.AssignKind(p);") && ready.Contains("\"reallife_bld_button_hire_builder\"") && !Regex.IsMatch(ready, @"if \(company\)\s*\{\s*[^}]*reallife_bld_button_hire_builder")
               && MethodText(appProjects, "private void WriteProject(").Contains("WriteQuotes(box, p);"), "hire sources: a ready project offers Hire a builder with or without a company, and its quotes page");
         string glance = MethodText(ModSource(@"Construction\ConstructionApp.Overview.cs"), "private void WriteGlance(");
         Check(glance.Contains("\"reallife_bld_glance_client\"") && glance.Contains("ShowTab(ConstructionDirector.TabLand)") && glance.Contains("ShowTab(ConstructionDirector.TabRivals)"),

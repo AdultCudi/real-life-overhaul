@@ -38,6 +38,7 @@ namespace RealLifeOverhaul.Utilities
                 t.Append('|').Append(s.Promo[p].ToString(Inv));
             }
             t.Append('|').Append(s.SpeedMet.ToString(Inv));   // after the promotions: a line from before it reads 0
+            t.Append('|').Append(s.LineSince.ToString(Inv));   // after the speed: a line from before the rival line providers reads 0, and they begin on the day it is read
             t.Append("~a:");
             bool first = true;
             for (int i = 0; i < s.Accounts.Count; i++)
@@ -54,7 +55,8 @@ namespace RealLifeOverhaul.Utilities
                     (int)a.Service, (int)a.Kind, (int)a.State, a.Owned ? 1 : 0, a.AutoDebit ? 1 : 0, a.OpenedDay, a.ConnectDay, a.TemporaryUntil,
                     a.Deposit, a.Accrued, a.Units, a.Owed, a.DueDay, a.LateCharged ? 1 : 0, a.LastBill, a.LastBillDay, a.OnTime, a.CutForDebt ? 1 : 0,
                     a.Provider, a.Plan, a.BusinessPlan ? 1 : 0, a.ContractUntil, a.PriceCents, a.OutageFrom, a.OutageUntil,
-                    a.LineStep, a.LineDay, a.LineNext, a.LineNextDay, a.LineOwn   // the line's five at the end: an older line reads none, and a line without the last is the carriers'
+                    a.LineStep, a.LineDay, a.LineNext, a.LineNextDay, a.LineOwn,   // the line's five: an older line reads none, and a line without the last is the carriers'
+                    a.LineMaker, a.LineShare, a.LineNextMaker, a.LineNextShare   // the rival provider's four at the end: a line without them is the carriers' or the company's own
                 };
                 for (int f = 0; f < figures.Length; f++)
                 {
@@ -204,6 +206,7 @@ namespace RealLifeOverhaul.Utilities
                         s.Promo[p] = promo <= 0 ? 1000 : Clamp(promo, InternetCatalogue.PromoLeast, InternetCatalogue.PromoMost);   // none in a line from before the internet
                     }
                     s.SpeedMet = Math.Max(0, I(c, 4 + s.Promo.Length));
+                    s.LineSince = I(c, 5 + s.Promo.Length);   // signed: a test moves it back
                 }
                 else if (section.StartsWith("n:", StringComparison.Ordinal))
                 {
@@ -293,6 +296,12 @@ namespace RealLifeOverhaul.Utilities
             }
         }
 
+        // a rival's quote as saved: 0 for none, else within the least and the most a quote keeps, so a line edited by hand never bills under the floor
+        private static int Quote(int share)
+        {
+            return share <= 0 ? 0 : Clamp(share, LineProviderCatalogue.ShareLeast, LineProviderCatalogue.ShareMost);
+        }
+
         private static Account Account(string record)
         {
             string[] c = record.Split('|');
@@ -337,7 +346,11 @@ namespace RealLifeOverhaul.Utilities
                 LineDay = Math.Max(0, I(c, 27)),
                 LineNext = Clamp(I(c, 28), 0, LeasedLineCatalogue.Steps),
                 LineNextDay = Math.Max(0, I(c, 29)),
-                LineOwn = Clamp(I(c, 30), 0, LeasedLineRules.RunningOwn | LeasedLineRules.NextOwn)
+                LineOwn = Clamp(I(c, 30), 0, LeasedLineRules.RunningOwn | LeasedLineRules.NextOwn),
+                LineMaker = Clamp(I(c, 31), 0, LineProviderCatalogue.Count),
+                LineShare = Quote(I(c, 32)),
+                LineNextMaker = Clamp(I(c, 33), 0, LineProviderCatalogue.Count),
+                LineNextShare = Quote(I(c, 34))
             };
         }
 

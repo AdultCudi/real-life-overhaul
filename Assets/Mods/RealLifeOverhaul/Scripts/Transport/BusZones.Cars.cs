@@ -240,7 +240,7 @@ namespace RealLifeOverhaul
         {
             try
             {
-                float length = VehicleHelper.GetVehicleColliderCenterAndSize(vehicle.vehicleInstance.vehicleTypeName).Item2.z;
+                float length = VehicleHelper.GetVehicleColliderCenterAndSize(RoofCargoRules.Base(vehicle.vehicleInstance.vehicleTypeName)).Item2.z;
                 return length > 0.5f ? length * 0.5f : 2.5f;
             }
             catch (Exception)

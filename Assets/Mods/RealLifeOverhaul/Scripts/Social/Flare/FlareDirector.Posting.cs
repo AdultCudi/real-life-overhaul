@@ -16,11 +16,14 @@ namespace RealLifeOverhaul.Flare
                 why = "reallife_flare_off_title";
                 return false;
             }
+            long pool = 0;
+            int firstId = _file != null ? _file.NextId : 0;
             try
             {
                 int day = Save.Day, minute = FlareGame.MinuteOfDay;
-                string text = FlareLiveRules.Clip(c.Text);
-                if (!PayPromotion(c, out why))
+                int give = GivePreset(c);
+                string text = FlareLiveRules.Clip(give > 0 && string.IsNullOrWhiteSpace(c.Text) ? GiveWords(give) : c.Text);   // a giveaway with no words of the player's says what it is
+                if (!PayPromotion(c, out why) || !PayGiveaway(give, out pool, out why))
                 {
                     return false;
                 }
@@ -39,6 +42,7 @@ namespace RealLifeOverhaul.Flare
                 }
                 if (p == null)
                 {
+                    PutGiveawayBack(pool, firstId);
                     Changed();
                     return false;
                 }
@@ -60,6 +64,7 @@ namespace RealLifeOverhaul.Flare
             }
             catch (Exception e)
             {
+                PutGiveawayBack(pool, firstId);   // a pool taken for a post that never went up is not lost
                 Fault("a post", e);
                 return false;
             }
@@ -102,7 +107,7 @@ namespace RealLifeOverhaul.Flare
                 case FlareSource.Report: return FlareLiveRules.ReportTag((FlareReport)FlareRules.Clamp(p.Arg, 0, (int)FlareReport.Utilities));
                 case FlareSource.Review: return "review";
                 case FlareSource.Announce: return p.Arg == (int)FlareAnnounce.Event ? "events" : "shoplocal";
-                default: return null;
+                default: return FlareGiveRules.IsGiveaway(p) ? "giveaway" : null;
             }
         }
 
@@ -110,6 +115,7 @@ namespace RealLifeOverhaul.Flare
         private FlarePost Built(FlareCompose c, int day, int minute, out string why)
         {
             why = null;
+            int give = GivePreset(c);
             FlareDraft d = c.Draft >= 0 ? _file.Draft(c.Draft) : null;
             if (c.Kind == FlareSource.Review && (c.Place == null || c.Arg < 1 || c.Arg > 5))
             {
@@ -128,7 +134,8 @@ namespace RealLifeOverhaul.Flare
             }
             if (d == null)
             {
-                d = new FlareDraft { Id = -1, Source = c.Kind, Day = day, Hour = Save.Hour, Place = c.Place, Name = c.Name, Arg = c.Arg };
+                d = new FlareDraft { Id = -1, Source = c.Kind, Day = day, Hour = Save.Hour, Place = c.Place, Name = c.Name,
+                    Arg = give > 0 ? FlareGiveRules.GiveArg + give : c.Arg };
             }
             FlareTone tone = c.ToneChosen ? c.Tone : FlareRules.DefaultTone(d.Source);
             ReadPeople();
@@ -136,6 +143,10 @@ namespace RealLifeOverhaul.Flare
             bool counts = _testViral || FlareRules.Counts(_file, day);
             FlarePost p = FlareRules.Post(_file, d, tone, tag ? d.Person : -1, _people, day, Save.Hour, minute, _testViral);
             _testViral = false;
+            if (give > 0 && counts)
+            {
+                GiveawayUp(p, give);   // before the residents hear it: its reach is the entrants'
+            }
             if (c.Kind != FlareSource.Review && c.Kind != FlareSource.Announce)
             {
                 CityPlayerPost(p);   // heard by the city's residents, measured (a review or an announcement is heard as one, in BusinessEffect)

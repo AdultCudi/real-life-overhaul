@@ -142,9 +142,10 @@ namespace RealLifeOverhaul.Tech
 
         /// <summary>
         /// A product started at a firm, called what the player typed (cleaned; <paramref name="typed"/>) while no other product or
-        /// rival bears it, else the name its page offered (<see cref="SuggestTitle"/> at the same <paramref name="turn"/>).
+        /// rival bears it, else the name its page offered (<see cref="SuggestTitle"/> at the same <paramref name="turn"/>). With <paramref name="seek"/> (the page's "Look for a partner"
+        /// answered yes) the partner that fits it best and can be asked is asked to the table, after the product exists (<see cref="PartnerSeek"/>).
         /// </summary>
-        internal Product NewProduct(string place, ProductKind kind, Segment segment, int scope, string typed = null, int turn = 0)
+        internal Product NewProduct(string place, ProductKind kind, Segment segment, int scope, string typed = null, int turn = 0, bool seek = false)
         {
             FirmPlace firm = FirmOf(place);
             if (firm == null || !FirmsRules.Makes(firm.File.K, kind) || FirmsRules.Room(_firmsFile, place, _sectorOn) != FirmsRules.RoomYes || Save == null)
@@ -166,6 +167,10 @@ namespace RealLifeOverhaul.Tech
             p.Launched = Save.Day;
             _firmsFile.Products.Add(p);
             ChangedTech();
+            if (seek && PartnerSeekOffered(kind))
+            {
+                PartnerSeek(p);
+            }
             return p;
         }
 

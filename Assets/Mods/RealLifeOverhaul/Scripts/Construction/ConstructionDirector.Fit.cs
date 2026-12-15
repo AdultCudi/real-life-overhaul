@@ -59,7 +59,7 @@ namespace RealLifeOverhaul.Construction
         /// </summary>
         public string BlockWords(ProjectFile p, string key, string builder = null)
         {
-            if (p != null && string.Equals(key, FloorsKey, StringComparison.Ordinal))
+            if (p != null && IsFloorsKey(key))
             {
                 return FloorsWords(key, p.Storeys);
             }

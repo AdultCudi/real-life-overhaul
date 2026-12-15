@@ -424,13 +424,31 @@ namespace RealLifeOverhaul
             return false;
         }
 
-        /// <summary>A shopfront to work at: an upright wall seen from the pavement with pavement a given distance in front, flat from waist to head and a person wide.</summary>
-        public static bool Shopfront(Vector3 near, float distance, float room, out Vector3 stand, out Vector3 outward)
+        /// <summary>
+        /// The bearing in degrees (the turn about the up axis from +Z, as <see cref="Shopfront"/> turns its rays) from a point of pavement to the wall its nearest
+        /// edge runs along (<paramref name="along"/>, from <see cref="Along"/>); NaN where no wall is seen either side. The side is found by a ray each way and the
+        /// nearer wall wins, so it holds whichever way the game's edge normal points.
+        /// </summary>
+        public static float WallBearing(Vector3 near, Vector3 along)
+        {
+            Setup();
+            var toward = new Vector3(along.z, 0f, -along.x);
+            bool here = Wall(near, toward, 1.2f, WallReach, out RaycastHit one);
+            bool there = Wall(near, -toward, 1.2f, WallReach, out RaycastHit other);
+            return RealLifeOverhaul.Economy.AtmRules.WallBearing(along.x, along.z, here ? one.distance : -1f, there ? other.distance : -1f);
+        }
+
+        /// <summary>
+        /// A shopfront to work at: an upright wall seen from the pavement with pavement a given distance in front, flat from waist to head and a person wide.
+        /// The twelve rays start at a random turn unless <paramref name="startAngle"/> is given (<see cref="WallBearing"/>): the first is then square to the wall,
+        /// so the place is the same every time.
+        /// </summary>
+        public static bool Shopfront(Vector3 near, float distance, float room, out Vector3 stand, out Vector3 outward, float startAngle = float.NaN)
         {
             Setup();
             stand = default;
             outward = default;
-            float start = Random.value * 360f;
+            float start = float.IsNaN(startAngle) ? Random.value * 360f : startAngle;
             bool seenWall = false;
             for (int i = 0; i < WallRays; i++)
             {

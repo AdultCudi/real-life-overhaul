@@ -357,6 +357,21 @@ namespace RealLifeOverhaul
                 public bool Members(out string partner, List<string> children) => RealLifeOverhaul.Family.FamilyApi.HolidayFamily(out partner, children);
 
                 public void TripTogether(bool partner, List<string> children, int days) => RealLifeOverhaul.Family.FamilyApi.HolidayTogether(partner, children, days);
+
+                public int PlansBetween(int fromDay, int days) => RealLifeOverhaul.Family.FamilyApi.PlansBetween(fromDay, days);
+
+                public int PartiesBetween(int fromDay, int days, out int paid)
+                {
+                    paid = 0;
+                    var parties = RealLifeOverhaul.Parties.PartyDirector.Instance;
+                    return parties != null ? parties.BookedBetween(fromDay, days, out paid) : 0;
+                }
+
+                public int CallsBetween(int fromDay, int days)
+                {
+                    var tech = RealLifeOverhaul.Tech.TechDirector.Instance;
+                    return tech != null ? tech.DeployCallsBetween(fromDay, days) : 0;
+                }
             }
 
             private sealed class FriendsForTravel : ITravelSocial

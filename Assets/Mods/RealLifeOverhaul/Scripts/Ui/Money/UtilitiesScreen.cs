@@ -17,9 +17,9 @@ namespace RealLifeOverhaul.Ui
         private readonly UtilitiesFacts _facts = new UtilitiesFacts();
         private readonly UtilitiesView _view = new UtilitiesView();
         private UtilitiesFaceModel _m;
-        private string _accountKey, _placeKey;
-        private float _accountsOffset, _placesOffset, _plansOffset;
-        private int _accountsReveal = -1, _placesReveal = -1, _plansReveal = -1;
+        private string _accountKey, _placeKey, _lineKey;
+        private float _accountsOffset, _placesOffset, _plansOffset, _linesOffset;
+        private int _accountsReveal = -1, _placesReveal = -1, _plansReveal = -1, _linesReveal = -1;
         private int _seen = -1;
         private bool _dirty = true;
         private bool _fromList;   // the question about a district came from the list of places to dig in
@@ -67,11 +67,17 @@ namespace RealLifeOverhaul.Ui
                 _m.Plans.Offset = _plansOffset;
                 _m.Plans.Reveal = _plansReveal;
             }
-            _accountsReveal = _placesReveal = _plansReveal = -1;
+            if (_m.LinesTable != null)
+            {
+                _m.LinesTable.Offset = _linesOffset;
+                _m.LinesTable.Reveal = _linesReveal;
+            }
+            _accountsReveal = _placesReveal = _plansReveal = _linesReveal = -1;
             UtilitiesFace.Lay(s, _m, frame, dark, keys);
             _accountsOffset = _m.Accounts != null ? _m.Accounts.Offset : 0f;
             _placesOffset = _m.Places != null ? _m.Places.Offset : 0f;
             _plansOffset = _m.Plans != null ? _m.Plans.Offset : 0f;
+            _linesOffset = _m.LinesTable != null ? _m.LinesTable.Offset : 0f;
             _dirty = false;
         }
 
@@ -87,6 +93,14 @@ namespace RealLifeOverhaul.Ui
                 _view.Option = -1;
             }
             _placeKey = _view.Place >= 0 && _view.Place < _facts.Places.Length ? _facts.Places[_view.Place].Key : null;
+            UtilityLineFact[] rows = _facts.Lines.Rows;
+            int line = -1;
+            for (int i = 0; _lineKey != null && i < rows.Length && line < 0; i++)
+            {
+                line = string.Equals(rows[i].Key, _lineKey, StringComparison.Ordinal) ? i : -1;
+            }
+            _view.Line = line >= 0 ? line : Math.Max(0, Math.Min(Math.Max(0, rows.Length - 1), _view.Line));
+            _lineKey = _view.Line < rows.Length ? rows[_view.Line].Key : null;
         }
 
         private static int IndexOf(UtilityAccountFact[] list, string key, int fallback)
@@ -142,6 +156,10 @@ namespace RealLifeOverhaul.Ui
             {
                 return arg >= 0 && Place() != null && arg < Place().Options.Length && Choose(arg);
             }
+            if (command == UtilitiesFace.LinesBase + UiDataTable.Row)
+            {
+                return SelectLine(arg);
+            }
             switch (command)
             {
                 case UtilitiesFace.CardAction: return Account(arg);
@@ -149,6 +167,7 @@ namespace RealLifeOverhaul.Ui
                 case UtilitiesFace.PayAllAction: return _source != null && _source.Do(UtilitiesAct.PayAll, 0, 0, 0, 0);
                 case UtilitiesFace.BuySwitch: _view.Contract = !_view.Contract; return true;
                 case UtilitiesFace.BuyAction: return Connection(arg);
+                case UtilitiesFace.LinesDesk: return _source != null && _source.Do(UtilitiesAct.GoToDesk, 0, 0, 0, 0);
                 case UtilitiesFace.HeroAction: return Hero(arg);
                 case UtilitiesFace.DistrictAct: _fromList = false; return District(arg);
                 default: return false;
@@ -210,7 +229,7 @@ namespace RealLifeOverhaul.Ui
 
         private bool ShowTab(int tab)
         {
-            if (tab < 0 || tab > 2)
+            if (tab < 0 || tab > 3)
             {
                 return false;
             }
@@ -231,6 +250,17 @@ namespace RealLifeOverhaul.Ui
             }
             _view.Account = row;
             _accountKey = _facts.Accounts[row].Key;
+            return true;
+        }
+
+        private bool SelectLine(int row)
+        {
+            if (row < 0 || row >= _facts.Lines.Rows.Length)
+            {
+                return false;
+            }
+            _view.Line = row;
+            _lineKey = _facts.Lines.Rows[row].Key;
             return true;
         }
 
@@ -467,7 +497,7 @@ namespace RealLifeOverhaul.Ui
             {
                 return;
             }
-            _view.Tab = (_view.Tab + step + 3) % 3;
+            _view.Tab = (_view.Tab + step + 4) % 4;
             if (_view.Picking)
             {
                 EndPicking();
@@ -491,6 +521,13 @@ namespace RealLifeOverhaul.Ui
             else if (_view.Tab == 1)
             {
                 done = action == UiAction.Alt && Connection(0);
+            }
+            else if (_view.Tab == 3)
+            {
+                // the Lines tab: Alt is its Go to the desk button, offered only for a row that can go
+                UtilityLineFact[] rows = _facts.Lines.Rows;
+                done = action == UiAction.Alt && _view.Line >= 0 && _view.Line < rows.Length && rows[_view.Line].CanGo
+                    && _source != null && _source.Do(UtilitiesAct.GoToDesk, 0, 0, 0, 0);
             }
             else
             {

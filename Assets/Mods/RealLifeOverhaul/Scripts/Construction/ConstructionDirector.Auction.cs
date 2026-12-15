@@ -43,6 +43,11 @@ namespace RealLifeOverhaul.Construction
             for (int r = 0; r < _bidders.Length; r++)
             {
                 RivalFile f = _state.Rivals[r];
+                if (Owner(r) != AbsorbRules.Free)
+                {
+                    _bidders[r] = new Bidder { Level = -1 };   // a builder that has been bought bids on no lot: its level reaches none
+                    continue;
+                }
                 long held = LandHeldBy(r, string.Empty, out _);
                 long worth = AuctionRules.Worth(f.Reputation, f.Built, f.Won, ConstructionGame.Prices, f.Gained);
                 _bidders[r] = new Bidder { Level = LevelRules.Rival(f.Built, f.Reputation), Standing = f.Reputation, Cash = AuctionRules.Cash(worth, held), Need = AuctionRules.Need(held, worth) };

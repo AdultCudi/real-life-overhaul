@@ -65,7 +65,7 @@ namespace RealLifeOverhaul.Seasons
 
         private static string Whole(int n) => n.ToString(CultureInfo.InvariantCulture);
 
-        private static string Hour(int hour) => hour.ToString("00", CultureInfo.InvariantCulture) + ":00";
+        private static string Hour(int hour) => Ui.UiClock.HourFact(hour);
     }
 
     /// <summary>The seasons' place on the options page.</summary>

@@ -5,8 +5,9 @@ namespace RealLifeOverhaul.Tech
 {
     /// <summary>
     /// Competition in niches in the save: one line under <see cref="RivalryCatalogue.Key"/> in <see cref="TechWriter"/>'s format, a header (h), the day each niche last held a bake
-    /// off (n), what is kept of each rival product (r), what the player's firms looked like when it last looked (s), the reactions for their pages (l), the bake offs (b) and who
-    /// entered them (e). A save without the line loads with nothing in it, and an older RLO never reads it. <c>reallife:tech_ventures</c> and the sector's line are untouched.
+    /// off (n), what is kept of each rival product (r), what the player's firms looked like when it last looked (s), the reactions for their pages (l), the bake offs (b), who
+    /// entered them (e) and the city's allies (y, from partnerships; an older RLO ignores the part, an older save has none). A save without the line loads with nothing in it, and an older
+    /// RLO never reads it. <c>reallife:tech_ventures</c> and the sector's line are untouched.
     /// </summary>
     public static class RivalryStore
     {
@@ -18,7 +19,7 @@ namespace RealLifeOverhaul.Tech
         public static string Write(RivalryFile file)
         {
             var w = new TechWriter(Version);
-            w.Part('h').Record().Add(file.Since).Add(file.NextBake);
+            w.Part('h').Record().Add(file.Since).Add(file.NextBake).Add(file.NextAlly);
             w.Part('n').Record();
             for (int i = 0; i < file.BakeLast.Length; i++)
             {
@@ -53,6 +54,11 @@ namespace RealLifeOverhaul.Tech
                     w.Record().Add(b.Id).Place(e.Place).Add(e.Tactic);
                 }
             }
+            w.Part('y');
+            foreach (RivalryAlly a in file.Allies)
+            {
+                w.Record().Add(a.Id).Add(a.Kind).Add(a.Company).Add(a.Other).Add(a.Startup).Add(a.Start).Add(a.End);
+            }
             return w.ToString();
         }
 
@@ -64,6 +70,7 @@ namespace RealLifeOverhaul.Tech
             Fields h = r.One('h');
             file.Since = h.Int(-1);
             file.NextBake = Math.Max(1, h.Int(1));
+            file.NextAlly = Math.Max(1, h.Int(1));
             Fields n = r.One('n');
             for (int i = 0; i < file.BakeLast.Length; i++)
             {
@@ -86,7 +93,7 @@ namespace RealLifeOverhaul.Tech
             foreach (Fields x in r.Records('s'))
             {
                 var s = new RivalrySeen { Place = x.Place(), Invested = Math.Max(0L, x.Long()), Features = Math.Max(0, x.Int()), Day = x.Int() };
-                if (file.Seen.Count < 64 && file.SeenOf(s.Place) == null)
+                if (file.Seen.Count < FirmsCatalogue.FirmsMost && file.SeenOf(s.Place) == null)
                 {
                     file.Seen.Add(s);
                 }
@@ -123,6 +130,20 @@ namespace RealLifeOverhaul.Tech
                 if (b != null && b.Entries.Count < 4 && b.EntryOf(e.Place) == null)
                 {
                     b.Entries.Add(e);
+                }
+            }
+            foreach (Fields x in r.Records('y'))
+            {
+                var a = new RivalryAlly
+                {
+                    Id = x.Int(), Kind = Math.Max(0, Math.Min(RivalryCatalogue.AllyAlliance, x.Int())), Company = Math.Max(-1, Math.Min(HiringCatalogue.RivalFirms.Length - 1, x.Int(-1))),
+                    Other = Math.Max(-1, Math.Min(HiringCatalogue.RivalFirms.Length - 1, x.Int(-1))), Startup = Math.Max(0, x.Int()), Start = x.Int(), End = x.Int()
+                };
+                bool whole = a.Kind == RivalryCatalogue.AllyBacking ? a.Startup > 0 && file.AllyBacking(a.Startup) == null : a.Other >= 0 && a.Other != a.Company;
+                if (a.Id > 0 && a.Company >= 0 && whole && file.Allies.Count < RivalryCatalogue.AlliesMost && file.Allies.TrueForAll(o => o.Id != a.Id))
+                {
+                    file.Allies.Add(a);
+                    file.NextAlly = Math.Max(file.NextAlly, a.Id + 1);
                 }
             }
             return file;

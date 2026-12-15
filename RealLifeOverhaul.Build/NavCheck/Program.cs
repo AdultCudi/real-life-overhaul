@@ -16,14 +16,11 @@ using RealLifeOverhaul.Nav;
 // planning's worth of ways costs), the game-free parts of the work against long frames (HitchCheck.cs), and getting out of the driving school's car (CarExitCheck.cs), and the furnished police station's walkways and cast (StationCheck.cs), and the tow truck's bed, pull and stand (TowCheck.cs), and the tech sector's buildings (TechSiteCheck.cs), and the empty shops made offices (OfficeConversionCheck.cs), and the fit-out of the mod's buildings (FitCheck.cs; with --fit it draws the plans), and whose a car is in a Going Public session and which car of the traffic pool may be put on the road (CarCheck.cs), and the first second after a save loads: the directors' first loads one a frame, and the loading screen counted as hidden (StartCheck.cs), and which way the player turns for sightseeing's selfie (SightseeingCheck.cs), and the work of the first minute after a load: slices of it a frame, the print a minimap picture is kept by, and the city's one road graph searched by several (LoadPaceCheck.cs).
 internal static partial class Program
 {
-    private static int _failed, _run;
-
     private static void Check(bool ok, string what)
     {
-        _run++;
-        if (!ok)
+        if (!Counted(ok, what))   // counted there; a stopwatch that failed waits for a second look (Shared/SecondLook.cs)
         {
-            _failed++;
+            _counted++;
             Console.WriteLine("FAIL  " + what);
         }
     }
@@ -51,6 +48,7 @@ internal static partial class Program
         Hitch();
         Hair();
         HairWearersChecks();
+        PersonDoubles();   // the people the player knows in the detailed model up close: who, from how far, a step behind a black screen, and its sources (PersonDoubleCheck.cs)
         Solid();
         Crew(Array.IndexOf(args, "--crew") >= 0);
         CarExit();
@@ -95,6 +93,7 @@ internal static partial class Program
         CarContactChecks(); // when a contact of the player's car is a hit: never the road under a braking van, a kerb or its load; every collision judged so (CarContactCheck.cs)
         Handling(Array.IndexOf(args, "--handling") >= 0);   // the driven car's handling on the game's own cars, with the Garage's builds, and its sources (HandlingCheck.cs)
         Tunings();        // car tuning: the gear change parts on the model, the build line, the figures page, the sale and its sources (TuningCheck.cs)
+        DealWorks();      // work ordered with a car at the game's dealership: its bill is the shop's, its figures the model's, a showcase car's frame, the new car found (DealWorkCheck.cs)
         CarSpread();      // the driven car's sums a step at a time: the same as whole, each step short, the frames they are spread over (CarSpreadCheck.cs)
 
         Walks();          // walking on a key: the toggle, the walk over the game's own pace frame by frame, its cycle, and its sources (WalkCheck.cs)

@@ -255,7 +255,9 @@ namespace RealLifeOverhaul.Utilities
         /// <summary>A plan's price a month at a place now, cents (a business plan at a business).</summary>
         public int NetPrice(PlaceInfo place, int provider, int plan, bool contract)
         {
-            return InternetRules.MonthCents(provider, plan, place.Kind != PlaceKind.Home, contract, Prices.Level, provider >= 0 && provider < _state.Promo.Length ? _state.Promo[provider] : 1000);
+            // a rival's line is at its quote
+            int month = LineProviderRules.IsChallenger(provider) ? LineShareNow(provider) : provider >= 0 && provider < _state.Promo.Length ? _state.Promo[provider] : 1000;
+            return InternetRules.MonthCents(provider, plan, place.Kind != PlaceKind.Home, contract, Prices.Level, month);
         }
 
         /// <summary>The fee for leaving the place's connection now (a contract left early); nothing without one.</summary>
@@ -272,8 +274,8 @@ namespace RealLifeOverhaul.Utilities
             int today = UtilitiesGame.Today, monthDays = GameCalendar.MonthDays;
             if (InternetCatalogue.IsLine(provider))
             {
-                // the pickers list the carriers' fibre and the company's own among the providers; it is bought beside the plan
-                return BuyLine(place, plan, out why, provider == InternetCatalogue.OwnLineIndex);
+                // the pickers list the carriers' fibre, the rivals' and the company's own among the providers; it is bought beside the plan
+                return BuyLine(place, plan, out why, provider);
             }
             if (!InternetRules.Reaches(provider, GameRegistrations.District(place.Reg)))
             {
@@ -373,16 +375,21 @@ namespace RealLifeOverhaul.Utilities
             return site != null && place.Kind != PlaceKind.Home && place.Reg != null && site(place.Reg);
         }
 
-        /// <summary>The installation fee of a line at a place now, money (whole); the wait comes from <see cref="LineDays"/>. <paramref name="own"/>: the company's own line.</summary>
-        public int LineFee(PlaceInfo place, int step, bool own = false)
+        /// <summary>
+        /// The installation fee of a line at a place now, money (whole); the wait comes from <see cref="LineDays"/>. <paramref name="own"/>: the company's own line;
+        /// <paramref name="maker"/> 1 to 3: a rival provider's.
+        /// </summary>
+        public int LineFee(PlaceInfo place, int step, bool own = false, int maker = 0)
         {
-            return UtilitiesRules.Money(LeasedLineRules.InstallCents(step, GameRegistrations.District(place.Reg), Prices.Level, own));
+            string district = GameRegistrations.District(place.Reg);
+            return UtilitiesRules.Money(maker > 0 && !own ? LineProviderRules.Fee(maker, step, district, Prices.Level) : LeasedLineRules.InstallCents(step, district, Prices.Level, own));
         }
 
         /// <summary>The days from the order to a line being live at a place.</summary>
-        public int LineDays(PlaceInfo place, int step, bool own = false)
+        public int LineDays(PlaceInfo place, int step, bool own = false, int maker = 0)
         {
-            return LeasedLineRules.InstallDays(step, GameRegistrations.District(place.Reg), own);
+            string district = GameRegistrations.District(place.Reg);
+            return maker > 0 && !own ? LineProviderRules.Days(maker, step, district) : LeasedLineRules.InstallDays(step, district, own);
         }
 
         /// <summary>
@@ -395,12 +402,15 @@ namespace RealLifeOverhaul.Utilities
         }
 
         /// <summary>
-        /// A leased line ordered for a data centre: the installation fee now, the line live after its wait and billed with the month's internet from then. The plan stays;
-        /// a line already running keeps running until a changed one is live. Refused anywhere that is not a data centre.
+        /// A leased line ordered for a data centre from the provider the picker named (<paramref name="provider"/>: the carriers', a rival's or the company's own): the installation fee
+        /// now, the line live after its wait and billed with the month's internet from then, at the price quoted today and held for the life of the line. The plan stays; a line
+        /// already running keeps running until a changed one is live. Refused anywhere that is not a data centre, and by a provider that does not reach the district or sell the size.
         /// </summary>
-        public bool BuyLine(PlaceInfo place, int step, out string why, bool own = false)
+        public bool BuyLine(PlaceInfo place, int step, out string why, int provider = InternetCatalogue.LeasedIndex)
         {
             why = null;
+            bool own = provider == InternetCatalogue.OwnLineIndex;
+            int maker = LineProviderRules.Maker(provider);
             if (!LineSite(place))
             {
                 why = "reallife_net_line_site";
@@ -412,18 +422,27 @@ namespace RealLifeOverhaul.Utilities
                 return false;
             }
             step = LeasedLineRules.Step(step);
+            if (step > LeasedLineRules.Useful(place.Sqm))
+            {
+                why = "reallife_net_line_beyond_hall";   // a hall of this floor could never fill it: refused before any money is taken
+                return false;
+            }
+            if (maker > 0 && (why = LineRefusal(place, provider, step)) != null)
+            {
+                return false;   // a rival that is not here, not sold, or too small for the line: refused before any money is taken
+            }
             Account a = _state.Find(place.Place, Service.Internet);
             if (a != null && (a.Owed > 0 || a.State == SupplyState.Cut))
             {
                 why = a.Owed > 0 ? "reallife_net_owed_first" : "reallife_net_line_cut";   // a cut connection is reconnected first, as for a plan
                 return false;
             }
-            if (LeasedLineRules.Ordered(a) == step + 1 && LeasedLineRules.OrderedOwn(a) == own)
+            if (LeasedLineRules.Ordered(a) == step + 1 && LeasedLineRules.OrderedOwn(a) == own && LeasedLineRules.OrderedMaker(a) == maker)
             {
                 why = "reallife_net_line_same";
                 return false;
             }
-            int today = UtilitiesGame.Today, fee = LineFee(place, step, own), days = LineDays(place, step, own);
+            int today = UtilitiesGame.Today, fee = LineFee(place, step, own, maker), days = LineDays(place, step, own, maker), share = maker > 0 ? LineShareNow(provider) : 0;
             if (fee > UtilitiesGame.Cash)
             {
                 why = "reallife_net_no_cash";
@@ -451,12 +470,18 @@ namespace RealLifeOverhaul.Utilities
                 a.OutageFrom = a.OutageUntil = 0;
                 a.Kind = place.Kind;
             }
-            LeasedLineRules.Order(a, step, GameRegistrations.District(place.Reg), today, own);
-            UtilitiesText.Toast(NotificationType.Success, UtilitiesText.T("reallife_net_toast_line_bought", "place", place.Name, "speed", UtilitiesText.Gbps(LeasedLineCatalogue.Mbps[step]),
-                "day", UtilitiesText.Day(today + days)), 10f);
-            Logger?.Info("Utilities: " + (own ? "own network" : "leased") + " line at " + place.Place + ": step " + step + " (" + LeasedLineCatalogue.Mbps[step] + " Mbps), "
-                         + LeasedLineRules.MonthCents(step, Prices.Level, own)
-                         + " cents a month, installation " + fee + " money, live on day " + (today + days) + ".");
+            LeasedLineRules.Order(a, step, GameRegistrations.District(place.Reg), today, own, maker, share);
+            UtilitiesText.Toast(NotificationType.Success, maker > 0
+                ? UtilitiesText.T(LineProviderCatalogue.BoughtKey[maker - 1], "place", place.Name, "speed", UtilitiesText.Gbps(LeasedLineCatalogue.Mbps[step]), "day", UtilitiesText.Day(today + days),
+                    "price", UtilitiesText.Money(LeasedLineRules.MonthCents(step, Prices.Level, false, share) / 100f))
+                : UtilitiesText.T("reallife_net_toast_line_bought", "place", place.Name, "speed", UtilitiesText.Gbps(LeasedLineCatalogue.Mbps[step]), "day", UtilitiesText.Day(today + days)), 10f);
+            Logger?.Info("Utilities: " + (own ? "own network" : maker > 0 ? LineProviderCatalogue.Id[maker - 1] : "leased") + " line at " + place.Place + ": step " + step + " ("
+                         + LeasedLineCatalogue.Mbps[step] + " Mbps), " + LeasedLineRules.MonthCents(step, Prices.Level, own, share) + " cents a month"
+                         + (maker > 0 ? " (" + share + " per mille of the carriers' price, held)" : string.Empty) + ", installation " + fee + " money, live on day " + (today + days) + ".");
+            if (maker > 0 && Meta.Dev.Verbose)
+            {
+                LineOrderCheck(place, maker, step, share, fee, days);
+            }
             Touch();
             return true;
         }

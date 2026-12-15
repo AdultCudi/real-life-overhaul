@@ -71,6 +71,7 @@ namespace RealLifeOverhaul
 
             if (!ModState.Loaded)
             {
+                SaveMarks.CityLoaded();   // the game's autosave hold left by an earlier city (a death in the middle of an activity) is cleared, once; it never throws
                 try
                 {
                     ModState.Load();

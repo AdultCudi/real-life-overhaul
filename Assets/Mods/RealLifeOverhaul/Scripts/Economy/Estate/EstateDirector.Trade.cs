@@ -495,7 +495,8 @@ namespace RealLifeOverhaul.Economy
                 Notifications.ShowError(why);
                 return false;
             }
-            hire.Cars.Add(new HireCar { Id = id, Type = v.vehicleTypeName ?? string.Empty, Price = EstateGame.CarPrice(v) });
+            // never a roof-box copy's name: the hire book is saved
+            hire.Cars.Add(new HireCar { Id = id, Type = RoofCargoRules.Base(v.vehicleTypeName) ?? string.Empty, Price = EstateGame.CarPrice(v) });
             Changed();
             return true;
         }

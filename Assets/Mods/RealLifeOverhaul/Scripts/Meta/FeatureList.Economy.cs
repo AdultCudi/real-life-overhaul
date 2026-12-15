@@ -161,7 +161,7 @@ namespace RealLifeOverhaul.Meta
                 .Fact("macro_swing_relaxed", () => Whole(Economy.MacroCatalogue.SwingPercent[Economy.MacroCatalogue.Relaxed]) + "%")
                 .Fact("macro_swing_realistic", () => Whole(Economy.MacroCatalogue.SwingPercent[Economy.MacroCatalogue.Realistic]) + "%")
                 .Fact("macro_swing_hardcore", () => Whole(Economy.MacroCatalogue.SwingPercent[Economy.MacroCatalogue.Hardcore]) + "%")
-                .Fact("macro_eve_hour", () => Economy.CityModel.DecisionEveHour.ToString(CultureInfo.InvariantCulture) + ":00")
+                .Fact("macro_eve_hour", () => Ui.UiClock.HourFact(Economy.CityModel.DecisionEveHour))
                 .Fact("macro_shocks_most", () => Whole(Economy.MacroCatalogue.ShocksAtOnce))
                 .Cleanup(() => Economy.CityEconomyDirector.Instance?.StopAll(), -1)
                 .ResetData(() => Economy.CityEconomyDirector.Instance?.Forget());   // the director opens a new economy from the (now empty) save on its next second
@@ -300,6 +300,7 @@ namespace RealLifeOverhaul.Meta
                 .Fact("bank_third_limit", () => Whole(Economy.BankRules.Of(2).LimitPercent) + "%")
                 .Fact("bank_third_fee", () => Whole(Economy.BankRules.Of(2).FeePercent) + "%")
                 .Test("reallife_bank_test_check", "reallife_bank_test_open");
+            Economy.PocketGuide.Register();
 
             Economy.CompanyGuide.AddFacts(Features.Add("economy_company", "reallife_meta_title_economy_company")
                 .Group("reallife_co_header")
@@ -400,6 +401,7 @@ namespace RealLifeOverhaul.Meta
                 .Data(Tech.VentureStore.Key)
                 .Cleanup(() => Tech.TechDirector.Instance?.StopAll(), -2)
                 .ResetData(() => Tech.TechDirector.Instance?.Forget()));
+            Tech.DeployGuide.Register();
             Features.Add("tech_sites", "reallife_meta_title_tech_sites")
                 .About("reallife_guide_tech_sites_about").Help("reallife_guide_tech_sites")
                 .Fact("sites_most", () => Guide.Number(Tech.ServerRoomPlan.MostShown))
@@ -414,10 +416,11 @@ namespace RealLifeOverhaul.Meta
                 .About("reallife_guide_economy_dealer_about").Help("reallife_guide_economy_dealer")
                 .Fact("showroom_shown", () => Guide.Number(Economy.Dealership.FloorCatalogue.ShownMost))
                 .Fact("showroom_at_once", () => Guide.Number(Economy.Dealership.FloorCatalogue.AtOnce))
-                .Owns(Settings.EconomyDealerId, Settings.EconomyDealerFloorId)
+                .Owns(Settings.EconomyDealerId, Settings.EconomyDealerFloorId, Settings.EconomyDealerOtherCarsId)
                 .Test("reallife_dealer_test_stock", "reallife_dealer_test_customers", "reallife_dealer_test_auction", "reallife_dealer_test_week",
                     "reallife_dealer_test_event", "reallife_dealer_test_arrive",
-                    "reallife_dealer_test_mission", "reallife_dealer_test_back", "reallife_showroom_test_floor")
+                    "reallife_dealer_test_mission", "reallife_dealer_test_back", "reallife_showroom_test_floor",
+                    "reallife_dealer_test_other_cars", "reallife_dealer_test_other_car")
                 .Data(Economy.Dealership.DealerStore.Key, Economy.Dealership.DealerStore.TestKey, Economy.Dealership.ShowroomBayStore.Key)
                 .Cleanup(() => Economy.Dealership.DealerDirector.Instance?.StopAll(), -2)
                 .ResetData(() => Economy.Dealership.DealerDirector.Instance?.Forget()));   // the director opens the feature afresh from the (now empty) save on its next second
@@ -434,6 +437,9 @@ namespace RealLifeOverhaul.Meta
                 .Owns(Settings.EconomySaleId)
                 .StandsAside(GoingPublic.OwnershipSentence, Settings.EconomySaleId)   // who rents what is the host's record in a session
                 .Test("reallife_svc_test_offer", "reallife_svc_test_sale_paper", "reallife_svc_test_part", "reallife_svc_test_rival_offer", "reallife_svc_test_rival_sale"));
+            Features.Add("price_page", "reallife_meta_title_price_page")
+                .Owns(Settings.PricePageLiveId)
+                .Test("reallife_price_page_test", Economy.PricePage.PricePageTest.Run);
             Features.Add("office_space", "reallife_meta_title_office_space")
                 .About("reallife_guide_office_space_about").Help("reallife_guide_office_space")
                 .Fact("offices_district", () => Guide.Number(Offices.ConversionRules.DistrictFloor))
@@ -453,6 +459,13 @@ namespace RealLifeOverhaul.Meta
                 .Data(Economy.Brands.BrandStore.Key, Economy.Brands.BrandStore.TestKey)
                 .Cleanup(() => Economy.Brands.BrandsDirector.Instance?.StopAll(), -3)
                 .ResetData(() => Economy.Brands.BrandsDirector.Instance?.Forget()));   // the director opens the feature afresh from the (now empty) save on its next second
+            Economy.Holding.HoldingGuide.AddFacts(Features.Add("economy_holding", "reallife_meta_title_economy_holding")
+                .Group("reallife_hold_header")
+                .About("reallife_guide_economy_holding_about").Help("reallife_guide_economy_holding")
+                .Owns(Settings.EconomyHoldingId)
+                .Data(Economy.Holding.HoldingCatalogue.Key, Economy.Holding.HoldingCatalogue.TestKey)
+                .Cleanup(() => Economy.Holding.HoldingDirector.Instance?.StopAll(), -3)
+                .ResetData(() => Economy.Holding.HoldingDirector.Instance?.Forget()));   // the director opens the feature afresh from the (now empty) save on its next second
         }
 
         // The companies listed when a market opens.

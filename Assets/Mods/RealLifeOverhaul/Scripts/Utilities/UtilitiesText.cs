@@ -50,6 +50,15 @@ namespace RealLifeOverhaul.Utilities
             Notifications.Show(type, "reallife_util_toast", new Dictionary<string, string>(1) { { "text", text } }, seconds);
         }
 
+        /// <summary>
+        /// News of the networks, which the Money switch may keep back: the line tenders, a line live or ended, a provider laying fibre.
+        /// The bills and cut-offs go through <see cref="Toast"/>.
+        /// </summary>
+        public static void News(NotificationType type, string text, float seconds = 8f)
+        {
+            Notifications.Show(type, UtilitiesRules.NewsKey, new Dictionary<string, string>(1) { { "text", text } }, seconds);
+        }
+
         public static string Service(Service service)
         {
             return T(service == Utilities.Service.Power ? "reallife_util_power" : service == Utilities.Service.Water ? "reallife_util_water" : "reallife_util_internet");
@@ -61,9 +70,89 @@ namespace RealLifeOverhaul.Utilities
             if (a.Service == Utilities.Service.Internet)
             {
                 Provider p = InternetRules.Get(a.Provider);
-                return p != null ? T(p.NameKey) : LeasedLineRules.Has(a) ? T("reallife_net_provider_leased") : T("reallife_net_none");   // a hall with only a leased line
+                return p != null ? T(p.NameKey) : LeasedLineRules.Has(a) ? LineName(a) : T("reallife_net_none");   // a hall with only a leased line
             }
             return T(a.Service == Utilities.Service.Power ? "reallife_util_provider_power" : "reallife_util_provider_water");
+        }
+
+        /// <summary>Who a place's leased line is from: the rival that sells it, the player's own company, or the carriers (the line last ordered).</summary>
+        public static string LineName(Account a)
+        {
+            int index = LeasedLineRules.OrderedIndex(a);
+            Provider p = index == InternetCatalogue.OwnLineIndex ? InternetCatalogue.OwnLine : LineProviderRules.IsChallenger(index) ? InternetRules.Get(index) : null;
+            return T(p != null ? p.NameKey : "reallife_net_provider_leased");
+        }
+
+        /// <summary>The line live at a place on a day in words: its speed, who sells it and what it costs a month at the level; null with none live.</summary>
+        public static string LineLive(Account a, int today, int level)
+        {
+            int live = LeasedLineRules.LiveAt(a, today);
+            if (live <= 0)
+            {
+                return null;
+            }
+            int maker = LeasedLineRules.LiveMaker(a, today);
+            string speed = Gbps(LeasedLineCatalogue.Mbps[live - 1]), price = Money(LeasedLineRules.LineCents(a, today, level) / 100f);
+            return maker > 0 ? T("reallife_net_line_live_by", "speed", speed, "provider", T(LineProviderCatalogue.NameKey[maker - 1]), "price", price)
+                : T("reallife_net_line_live", "speed", speed, "price", price);
+        }
+
+        /// <summary>The line on its way in words (a first line being installed, or a change that takes over when it is live): speed, who, the day and the price; null with none coming.</summary>
+        public static string LineComing(Account a, int today, int level)
+        {
+            int live = LeasedLineRules.LiveAt(a, today), ordered = LeasedLineRules.Ordered(a);
+            if (ordered <= 0 || ordered == live && LeasedLineRules.OrderedIndex(a) == LeasedLineRules.LiveIndex(a, today))
+            {
+                return null;
+            }
+            int maker = LeasedLineRules.OrderedMaker(a), day = a.LineNext > 0 ? a.LineNextDay : a.LineDay;
+            string speed = Gbps(LeasedLineCatalogue.Mbps[ordered - 1]), price = Money(LeasedLineRules.OrderedCents(a, level) / 100f);
+            return maker > 0 ? T("reallife_net_line_ordered_by", "speed", speed, "provider", T(LineProviderCatalogue.NameKey[maker - 1]), "day", Day(day), "price", price)
+                : T("reallife_net_line_ordered", "speed", speed, "day", Day(day), "price", price);
+        }
+
+        /// <summary>The rival line providers' names for the Guide: "A, B and C".</summary>
+        public static string LineProviderNames()
+        {
+            var text = new System.Text.StringBuilder(80);
+            for (int i = 0; i < LineProviderCatalogue.Count; i++)
+            {
+                text.Append(i == 0 ? string.Empty : i == LineProviderCatalogue.Count - 1 ? T("reallife_net_list_last") : ", ").Append(T(LineProviderCatalogue.NameKey[i]));
+            }
+            return text.ToString();
+        }
+
+        /// <summary>What a rival line provider is, with the largest line it sells; for a line provider of the picker, the carriers' and the company's own say theirs elsewhere.</summary>
+        public static string LineAbout(int provider)
+        {
+            int maker = LineProviderRules.Maker(provider);
+            if (maker <= 0)
+            {
+                return null;
+            }
+            int steps = LineProviderRules.Steps(maker);
+            return T(LineProviderCatalogue.AboutKey[maker - 1], "speed", Gbps(LeasedLineCatalogue.Mbps[System.Math.Max(0, steps - 1)]));
+        }
+
+        /// <summary>A line provider's service level in words, from its per mille (99.5 percent); the company's own follows its maintenance.</summary>
+        public static string LineUptime(int provider)
+        {
+            return T("reallife_net_line_uptime", "uptime", (LineProviderRules.UptimeAt(provider, InternetCatalogue.Own.OutagePerMille) / 10f).ToString("0.#", Culture));
+        }
+
+        /// <summary>The providers' names written as a list for the picker's "not here yet" line; null when none is missing.</summary>
+        public static string NameList(IList<string> keys)
+        {
+            if (keys == null || keys.Count == 0)
+            {
+                return null;
+            }
+            var text = new System.Text.StringBuilder(80);
+            for (int i = 0; i < keys.Count; i++)
+            {
+                text.Append(i == 0 ? string.Empty : i == keys.Count - 1 ? T("reallife_net_list_last") : ", ").Append(T(keys[i]));
+            }
+            return text.ToString();
         }
 
         /// <summary>The providers for the Guide: each by name and kind, and where it reaches if not everywhere in the city.</summary>
@@ -106,10 +195,10 @@ namespace RealLifeOverhaul.Utilities
             return text.ToString();
         }
 
-        /// <summary>An hour of the day as the game writes it (10:00).</summary>
+        /// <summary>An hour of the day as the game writes it on the player's clock (10:00, or 10:00 AM).</summary>
         public static string Hour(int hour)
         {
-            return (((hour % 24) + 24) % 24).ToString("00", System.Globalization.CultureInfo.InvariantCulture) + ":00";
+            return Ui.UiClock.Hour(hour);
         }
 
         /// <summary>A speed of a leased line as the plans write it: 5 Gbps, or 2.5 Gbps.</summary>

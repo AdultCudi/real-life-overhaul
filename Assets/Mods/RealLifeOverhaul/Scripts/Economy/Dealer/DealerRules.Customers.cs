@@ -379,7 +379,9 @@ namespace RealLifeOverhaul.Economy.Dealership
                 int lift = IsFeatured(featured, c) ? (int)((long)mood.Convert * DealerCatalogue.FeaturedOffer / 1000) : mood.Convert;
                 lift = (int)Math.Min(int.MaxValue, (long)lift * (h.Buyers > 0 ? h.Buyers : 1000) / 1000);   // beyond the visitors, the city's buyers by income and the age of their cars
                 int rival;
-                int compare = RivalRules.Compare(car.Asking, RivalRules.Cheapest(s, car.Type, out rival));   // a buyer compares with the other dealers' price for the model
+                int work = WorkWorth(car.Work, car.Km, car.Condition);   // custom work fitted with the car is in its worth and its asking price...
+                // ...a buyer compares the plain car with the other dealers' price for the model
+                int compare = RivalRules.Compare(PlainAsking(car.Asking, worths[c] - work, work), RivalRules.Cheapest(s, car.Type, out rival));
                 int chance = (int)((long)FixedChance(OfferChance(car.Asking, worths[c], day - car.Bought, h.Skill, car.Condition, lift), y.Fixed) * compare / 1000);
                 if (!dice.Chance(chance))
                 {

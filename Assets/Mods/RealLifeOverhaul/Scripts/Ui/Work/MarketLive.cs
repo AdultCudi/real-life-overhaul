@@ -24,7 +24,7 @@ namespace RealLifeOverhaul.Ui
             List = 109, FixHome = 110, CleanHome = 111, ToShop = 112, CancelPlan = 113, WayItem = 114, BuyDeliver = 120, WayListing = 121,
                 MakeOffer = 122, Reprice = 123, SendHelper = 124, OpenSeller = 125, WayGig = 126;
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
-        private int _local, _wanted = -1, _readGeneration = -1;
+        private int _local, _wanted = -1, _readGeneration = -1, _readTab = -1;
         private WorkApp _app = new WorkApp();
 
         private MarketLive() { }
@@ -41,7 +41,7 @@ namespace RealLifeOverhaul.Ui
             get
             {
                 GameInstance save = SaveGameManager.Current;
-                return DaySeriesDirector.Generation + _local + (save != null ? save.Day * 24 + save.Hour : 0);
+                return DaySeriesDirector.Generation + _local + GameUi.PhoneApp.OpenCount + (save != null ? save.Day * 24 + save.Hour : 0);   // the app opened is read afresh, not at the next hour
             }
         }
 
@@ -66,6 +66,11 @@ namespace RealLifeOverhaul.Ui
 
         public WorkPage Page(WorkView view)
         {
+            if (view.Tab != _readTab)
+            {
+                _readTab = view.Tab;
+                _readGeneration = -1;   // a tab opened is read afresh, whatever the hour
+            }
             Read();
             HustleDirector d = HustleDirector.Instance;
             HustleState s = d != null ? d.State : null;

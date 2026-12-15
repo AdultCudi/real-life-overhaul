@@ -11,6 +11,8 @@ Money a firm raises from investors belongs to the firm, not to the player's pock
 - The board's question: `Scripts/Wiring/Wiring.BoardLinks.cs`, one desk session. The courts: `Scripts/Justice/InvestorClaims.cs` and `TaxCases.FileInvestorFraud`, reached through `TechBridges.InvestorClaim` and `TechBridges.InvestorFraud` ([Justice](justice.md)).
 - Option: none of its own. It runs while "Startups" (the venture part of the tech sector) runs; with that off nothing is raised and nothing is watched.
 
+The cash a player carries ([Cash and ATMs](economy-pocket.md)) is a marked part of the wallet that never includes the floor: the pocket is held down to the wallet less the floor.
+
 ## The firm account
 
 A ledger kept in cents at the start's prices, made again from the books the game already writes by address, never a second wallet:

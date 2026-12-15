@@ -466,9 +466,9 @@ namespace RealLifeOverhaul.Ui
         {
             List<FlareShop> shops = _flare.MyShops();
             Apply(shops);
-            if (_kind == KindLife && string.IsNullOrWhiteSpace(_compose.Text) && _compose.Pic == null)
+            if (_kind == KindLife && string.IsNullOrWhiteSpace(_compose.Text) && _compose.Pic == null && _compose.Give == 0)
             {
-                return false;
+                return false;   // (a giveaway says what it is by itself)
             }
             string needs = ComposeNeeds(_flare.File);
             if (needs != null && _kind != KindLife)

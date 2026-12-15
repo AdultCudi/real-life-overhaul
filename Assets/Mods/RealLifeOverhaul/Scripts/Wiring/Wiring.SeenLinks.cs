@@ -17,6 +17,7 @@ namespace RealLifeOverhaul
         ///   TycoonHere         whether one of them is still there, asked as the hour turns
         ///   Playthrough        the playthrough's own id, made once with the save, for a new file's seed (as the stock market reads it)
         ///   Post               a society line on the City Ledger's Flare account
+        ///   Gate               the airport terminal the holidays leave from, while the flights are wanted, for the rivals' trips by air (SeenRules.Trip)
         ///   SeenLine           a tycoon's line on their panel and the rich list: their car and where they tend to be found
         ///   News.Extra         the morning's City Ledger: the society lines of the day before
         ///
@@ -32,6 +33,7 @@ namespace RealLifeOverhaul
                 SeenBridges.Tycoons = Tycoons;
                 SeenBridges.TycoonHere = TycoonHere;
                 SeenBridges.Playthrough = Playthrough;
+                SeenBridges.Gate = AirportGate;
                 SeenBridges.Post = (words, hour, minute) => FlareDirector.Instance != null && FlareDirector.Instance.Society(words, hour, minute);
                 RivalBridges.SeenLine = tycoon => SeenDirector.Instance != null ? SeenDirector.Instance.TycoonLine(tycoon) : string.Empty;
                 RivalBridges.HeadLine = tycoon => SeenDirector.Instance != null ? SeenDirector.Instance.TycoonHead(tycoon) : string.Empty;
@@ -55,6 +57,33 @@ namespace RealLifeOverhaul
                 Economy.EstateBridges.HeadOffices = null;
                 News.Extra = _paperBefore;
                 _paperBefore = null;
+            }
+
+            private static Terminal _gateOf;
+            private static SeenGate _gate;
+
+            // The holidays' airport while the flights are wanted: the same terminal the player checks in at, one small record made once for it. Null otherwise.
+            private static SeenGate AirportGate()
+            {
+                try
+                {
+                    Terminal t = Terminals.Airport;
+                    if (t == null || !Settings.Holidays || !Settings.HolidayFlights || GoingPublic.ClockShared)
+                    {
+                        return null;
+                    }
+                    if (!ReferenceEquals(t, _gateOf))
+                    {
+                        _gateOf = t;
+                        _gate = new SeenGate { Handle = t, DoorX = t.Door.x, DoorY = t.Door.y, DoorZ = t.Door.z, CentreX = t.Centre.x, CentreZ = t.Centre.z };
+                    }
+                    return _gate;
+                }
+                catch (Exception e)
+                {
+                    Fault("SeenLinks.Gate", e);
+                    return null;
+                }
             }
 
             // The rivals' head offices as the property business writes a place, for the rivals' holdings to leave alone.

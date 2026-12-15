@@ -171,6 +171,12 @@ is one draw for each material it uses: the atlas, brick and glass, three at most
 | `corner_diner` | 16.1 x 10.6 x 14.4 | 2 730 | 3 | shops | the cut corner |
 | `corner_glass` | 23.3 x 70.7 x 21.3 | 5 168 | 2 | offices | the cut corner |
 
+## Props of the Garage in the second bundle
+
+| id | size (m, Blender: X across, Y along, Z up) | triangles | pivot | used by |
+|---|---|---|---|---|
+| `car_roof_box` | 0.78 x 1.60 x 0.34 | 356 | the middle of the underside, on the roof bars' feet line; the nose along +Y | `GarageCar.Fit` stands one on the roof bars of a car that has roof boxes (`RoofCargoRules.Layout` scales it across by the box's width and along by its length, never in height) |
+
 ## Adding a prop from Blender
 
 1. **Model it** in Blender, in metres at scale 1: X right, Y forward, Z up. **The prop's front looks along +Y** (in
@@ -763,6 +769,18 @@ exactly over them and the mod draws them in two materials of its own that it mak
 Scenes: `scene_server_room`, `scene_hq_lobby`, `scene_tech_office`, `scene_dc_frontage`. Atlas: 19 regions (4 swatches,
 15 decals), 465 024 pixels with their gutters (the floor tiles at 128 x 128). Module total 2 966 triangles.
 <!-- end: tech -->
+
+## The second bundle's street furniture (`models\<id>\`, modelled in Blender)
+
+| id | size (X x Y x Z, Unity) | triangles | material | pivot and facing | use |
+|---|---|---|---|---|---|
+| `atm` | 0.90 x 1.90 x 0.48 | 290 | glow | ground centre of the footprint; **the screen, keypad, card reader and cash drawer face +Z**, the back is a plain panel | a cash machine beside every bank's door (`Scripts\Economy\Pocket\Atm\AtmPoints`, the prop id `atm`): the plinth 0.10 m, the steel cabinet to 1.72 m, a blue header over the whole width to 1.90 m; a lit screen 0.44 x 0.40 m with three keys each side at 1.16 to 1.56 m, a keypad of twelve keys on a slanted shelf at 1.0 m, the card reader beside it, the cash drawer with its green light at 0.70 to 0.88 m. Plain finishes only (swatches `steel_dark`, `paint_blue`, `gloss_black`, `glass`, `aluminium`, `plastic_green`, `lens_amber`, `rubber_black`). The model script is kept outside the repository; the budget is 600. While the bundle lacks it `Jobs\JobProps` draws a box stand-in of the same size |
+
+### Single props of the second bundle (Blender exports, one folder each in `models\`)
+
+| id | size (m) | triangles | pivot and facing | use |
+|---|---|---|---|---|
+| `basketball` | 0.24 x 0.24 x 0.24 | 320 | the middle of the ball | Shoot hoops (`Scripts\Leisure\Activities\Hoops.cs`): in the player's right hand from the start of the throw to the release of `throw_ball`, then flown to the rim and let fall; its plain stand-in (`LeisureProps`) is an orange drum with a black band, of the same size |
 
 ## Fit to the character
 

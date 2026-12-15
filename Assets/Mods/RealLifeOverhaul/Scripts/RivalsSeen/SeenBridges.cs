@@ -16,6 +16,17 @@ namespace RealLifeOverhaul.RivalsSeen
     }
 
     /// <summary>
+    /// The holidays' airport terminal as the rivals need it (Travel/Terminals): where the game puts a rider down at it (<see cref="DoorX"/>, <see cref="DoorY"/>,
+    /// <see cref="DoorZ"/>) and the middle of the building (<see cref="CentreX"/>, <see cref="CentreZ"/>), so a rival stands in front of it and faces away from it. The
+    /// handle is the terminal itself, held and handed back, never looked into.
+    /// </summary>
+    public sealed class SeenGate
+    {
+        public object Handle;
+        public float DoorX, DoorY, DoorZ, CentreX, CentreZ;
+    }
+
+    /// <summary>
     /// What the rivals seen around the city ask of the rest of the mod, set by Wiring/Wiring.SeenLinks: the rivals' own feature and the tycoons of the rich list as
     /// their file has them, the playthrough's own id, the City Ledger's account on Flare, and what a rival has with the player in Services, Schemes and the rivals' own page. A
     /// bridge left unset gives nothing: no tycoons, no post, nothing said of a sale.
@@ -27,6 +38,12 @@ namespace RealLifeOverhaul.RivalsSeen
         /// tycoons (switched off, a fault, not made), <see cref="SeenRules.RivalsOn"/> while it runs. Default: off, so nothing waits for tycoons who cannot come.
         /// </summary>
         public static Func<int> Rivals;
+
+        /// <summary>
+        /// The airport terminal holidays leave from, when rivals may go there on a trip too (the holiday flights' option is on, there is no shared clock and the terminal is
+        /// found in this city), else null. Asked as the day and the hour turn. Default: none, so no rival goes on a trip by air.
+        /// </summary>
+        public static Func<SeenGate> Gate;
 
         /// <summary>The rich list's tycoons who have come forward, each as their file has them today (Rivals). Default: none.</summary>
         public static Action<List<SeenSubject>> Tycoons;
@@ -68,6 +85,7 @@ namespace RealLifeOverhaul.RivalsSeen
             TycoonHere = null;
             Playthrough = null;
             Post = null;
+            Gate = null;
         }
     }
 }

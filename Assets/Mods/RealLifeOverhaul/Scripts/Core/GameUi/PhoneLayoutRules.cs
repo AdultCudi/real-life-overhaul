@@ -36,7 +36,7 @@ namespace RealLifeOverhaul.GameUi
             Money, Money, Money, Money, Money, Money,
             Business, Business, Business, Business, Business, Business, Business,
             Business,
-            Business, Business, Money, Money,
+            Business, Business, Business, Money, Money,
             Setup, Setup, Setup,
             Life
         };

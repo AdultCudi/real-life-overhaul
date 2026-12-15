@@ -34,6 +34,8 @@ namespace RealLifeOverhaul.Family
         public static readonly string[] School = { "school" };
         public static readonly string[] Theatre = { "theater", "cinema" };
         public static readonly string[] Restaurant = { "restaurant", "coffeeshop" };
+        public static readonly string[] Cinema = { "cinema", "theater" };     // a day out to the pictures: the cinema first, a theatre if the city has no cinema
+        public static readonly string[] TravelAgency = { "travelagency" };    // where a family trip is booked
         public static readonly string[] CityHall = { "businesstype_irs", "lawfirm", "bank" };   // the city has no town hall: the tax office stands in as the registry office
         public static readonly string[] Agency = { "lawfirm", "businesstype_irs" };              // where adoption papers are filed
         public static readonly string[] Furniture = { "furniturestore" };

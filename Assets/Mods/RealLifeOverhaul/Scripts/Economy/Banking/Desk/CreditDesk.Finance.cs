@@ -173,9 +173,10 @@ namespace RealLifeOverhaul.Economy
                 {
                     continue;   // a hand truck, a vehicle lent and not the player's to sell, or a dealership's stock (Core/Dealerships)
                 }
-                Transaction bought = Books.Newest(VehicleBought, "vehicleName", v.vehicleTypeName, r.ApprovedDay);
+                string model = RoofCargoRules.Base(v.vehicleTypeName);   // the purchase was written under the model's name, and the account is kept under it
+                Transaction bought = Books.Newest(VehicleBought, "vehicleName", model, r.ApprovedDay);
                 int price = bought != null ? Mathf.RoundToInt(-bought.amount) : Mathf.RoundToInt(type.price);
-                Financed(kind, v.id, v.vehicleTypeName, price, day);
+                Financed(kind, v.id, model, price, day);
                 return;
             }
             RememberOwned();

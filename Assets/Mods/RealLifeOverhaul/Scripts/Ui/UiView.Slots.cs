@@ -531,7 +531,7 @@ namespace RealLifeOverhaul.Ui
         /// <summary>A text set only when it changes, as TextMeshPro builds its mesh again on every set.</summary>
         internal static void SetText(TMP_Text t, string text)
         {
-            text = text ?? string.Empty;
+            text = RealNamesBook.Text(text ?? string.Empty);   // the names a player's names file changes are told as it gives them (nothing when off)
             if (!string.Equals(t.text, text, System.StringComparison.Ordinal))
             {
                 UiFonts.Need(t, text);   // a script the face lacks has its glyphs in the fallback's atlas before the text is built (UiFonts.Glyphs)

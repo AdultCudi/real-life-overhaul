@@ -385,6 +385,26 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
+        /// <summary>
+        /// What the game pays the player back if they end the lease of a rival's business the moment it is theirs: its layout's items, put in at the market price when the takeover is made
+        /// (BusinessLayoutSetHelper.InsertBusinessLayoutSet: priceOnPurchase is DefaultMarketPrice), sold at ItemHelper.sellingMultiplier, and the deposit the takeover sets without the player
+        /// paying it (BuildingRegistration.AddToPlayer: BuildingHelper.CalculateDeposit of the market rent), as BizManPresentation.OnTerminateContractConfirm pays them. 0 where it cannot be read.
+        /// </summary>
+        public static long LeaseBack(BuildingRegistration reg)
+        {
+            try
+            {
+                Building building = GameRegistrations.BuildingOf(reg);
+                BusinessLayoutSet set = building != null ? BusinessLayoutSetHelper.GetOrLoadBusinessLayoutSet(reg.businessTypeName, new BuildingSizeInfo(building), reg.Layout, false) : null;
+                float fixtures = set != null ? set.GetValuation() * ItemHelper.sellingMultiplier : 0f;
+                return (long)Mathf.Max(0f, Mathf.Min(fixtures + BuildingHelper.CalculateDeposit(reg), int.MaxValue / 4));
+            }
+            catch (Exception)
+            {
+                return 0;   // the price is then the game's own and the growth's, as before
+            }
+        }
+
         /// <summary>The rivals who could take over a rival's business as it trades now (the same name, so the same goods): never its seller.</summary>
         public static void RivalBuyers(BuildingRegistration reg, string seller, List<SaleBidder> into)
         {
@@ -430,6 +450,36 @@ namespace RealLifeOverhaul.Economy
             return true;
         }
 
+        // An office business needs the Office Businesses diploma to be taken over.
+        private static bool OfficeDiplomaMissing(BuildingRegistration reg)
+        {
+            return GameRegistrations.BuildingType(reg) == "ba:buildingtype_office" && !EducationHelper.HasCompletedDiploma(DiplomaName.OfficeBusinesses);
+        }
+
+        // The special rival who owns the building and is active: a business in its building cannot be taken over. Null when there is none.
+        private static SpecialRival ActiveLandlord(BuildingRegistration reg)
+        {
+            SpecialRival landlord = RivalsOn ? RivalsHelper.GetSpecialRival(reg.buildingOwnerRivalId) : null;
+            SpecialRivalState state = landlord != null && landlord.rivalData != null ? RivalsHelper.GetSpecialRivalState(landlord.rivalData.id) : null;
+            return state != null && state.isActive ? landlord : null;
+        }
+
+        /// <summary>
+        /// True when the game's own takeover would refuse a rival's business for a reason that does not change by the hour: an office business without the Office Businesses diploma, or a building
+        /// of an active special rival. Quiet (no notification): the group asks it when a paper is drafted and read, so that the refusal is known before the time is spent.
+        /// </summary>
+        public static bool TakeoverRefused(BuildingRegistration reg)
+        {
+            try
+            {
+                return reg != null && (OfficeDiplomaMissing(reg) || ActiveLandlord(reg) != null);
+            }
+            catch (Exception)
+            {
+                return false;   // the game's own takeover is asked at the signing and says so itself
+            }
+        }
+
         /// <summary>Why the player cannot take a rival's business over now, as the game's own BizMan refuses it, with the game's own notification; true if nothing is in the way.</summary>
         public static bool MayBuy(BuildingRegistration reg, int price)
         {
@@ -445,15 +495,14 @@ namespace RealLifeOverhaul.Economy
                     new Dictionary<string, string>(1) { { "name", DiplomaName.Headquarters.GetLocalization() } });
                 return false;
             }
-            if (GameRegistrations.BuildingType(reg) == "ba:buildingtype_office" && !EducationHelper.HasCompletedDiploma(DiplomaName.OfficeBusinesses))
+            if (OfficeDiplomaMissing(reg))
             {
                 Notifications.Show(NotificationType.Error, "notification_missing_diploma_overtake_business_office",
                     new Dictionary<string, string>(1) { { "name", DiplomaName.OfficeBusinesses.GetLocalization() } });
                 return false;
             }
-            SpecialRival landlord = RivalsOn ? RivalsHelper.GetSpecialRival(reg.buildingOwnerRivalId) : null;
-            SpecialRivalState state = landlord != null && landlord.rivalData != null ? RivalsHelper.GetSpecialRivalState(landlord.rivalData.id) : null;
-            if (state != null && state.isActive)
+            SpecialRival landlord = ActiveLandlord(reg);
+            if (landlord != null)
             {
                 Notifications.Show(NotificationType.Error, "notification_cannot_rent_building_owned_by_rival", new Dictionary<string, string>(1) { { "name", landlord.rivalData.rivalName } });
                 return false;
@@ -461,6 +510,14 @@ namespace RealLifeOverhaul.Economy
             if (Save == null || Save.Money < price)
             {
                 Notifications.ShowInsufficientMoney();
+                return false;
+            }
+            CityManager city = InstanceBehavior<CityManager>.IsInitialized ? InstanceBehavior<CityManager>.Instance : null;
+            if (city != null && city.FindCityBuildingController(address) == null)
+            {
+                // The game's takeover ends in FindCityBuildingController(address).UpdatePoi() with no null check: with no scene object for the building it would throw after the money was paid and
+                // the building had become the player's. Nothing is paid then.
+                Logger?.Warn("Services: the game has no scene object for " + address.ToFormattedString() + ", so its takeover would stop half way: nothing is bought.");
                 return false;
             }
             return true;

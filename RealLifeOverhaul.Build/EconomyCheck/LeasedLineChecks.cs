@@ -34,9 +34,12 @@ internal static partial class Program
         Check(up, "leased: a bigger step is faster and costs more a month");
         Check(cheaper, "leased: a Gbps costs less in each bigger step (the carriers' volume price)");
         Check(longer, "leased: a bigger step takes longer to install");
-        Check(LeasedLineCatalogue.Mbps[0] == 5000 && LeasedLineCatalogue.Mbps[1] == 10000 && LeasedLineCatalogue.Mbps[2] == 40000 && LeasedLineCatalogue.Mbps[n - 1] == 100000, "leased: the steps are 5, 10, 40 and 100 Gbps");
+        Check(LeasedLineCatalogue.Mbps[0] == 5000 && LeasedLineCatalogue.Mbps[1] == 10000 && LeasedLineCatalogue.Mbps[2] == 40000 && LeasedLineCatalogue.Mbps[3] == 100000 && LeasedLineCatalogue.Mbps[4] == 400000 && LeasedLineCatalogue.Mbps[n - 1] == 1000000 && n == 6,
+            "leased: the steps are 5, 10, 40, 100, 400 and 1,000 Gbps");
+        Check(LeasedLineCatalogue.MonthCents[4] == 40000000 && LeasedLineCatalogue.MonthCents[5] == 85000000 && LeasedLineCatalogue.InstallDays[4] == 30 && LeasedLineCatalogue.InstallDays[5] == 45,
+            "leased: the 400 and 1,000 Gbps lines cost $400,000 and $850,000 a month and take 30 and 45 days");
         Check(LeasedLineCatalogue.RackMbps == InfraLimits.MbpsPerRack && LeasedLineCatalogue.GpuRackMbps == InfraLimits.MbpsPerGpuRack, "leased: a rack's and an AI rack's Mbps are the data centre's own");
-        Check(LeasedLineCatalogue.Mbps[0] / LeasedLineCatalogue.RackMbps == 50 && LeasedLineCatalogue.Mbps[n - 1] / LeasedLineCatalogue.RackMbps == 1000, "leased: the steps carry 50 to 1,000 standard racks");
+        Check(LeasedLineCatalogue.Mbps[0] / LeasedLineCatalogue.RackMbps == 50 && LeasedLineCatalogue.Mbps[n - 1] / LeasedLineCatalogue.RackMbps == 10000, "leased: the steps carry 50 to 10,000 standard racks");
         int biggest = 0;
         for (int p = 0; p < InternetCatalogue.Providers.Length; p++)
         {
@@ -132,6 +135,11 @@ internal static partial class Program
         }
         Check(fees, "leased: the installation is a month and a half of the price where fibre runs, and dearer with cable only and dearer still with nothing");
         Check(waits, "leased: the wait is the step's days where fibre runs, and longer with cable only and longer still with nothing");
+        int top = LeasedLineCatalogue.Steps - 1;
+        int dearest = LeasedLineRules.InstallCents(top, dig[0], PriceRules.Most), second = LeasedLineRules.InstallCents(top - 1, dig[0], PriceRules.Most);
+        Check(dearest > second && dearest < int.MaxValue && (long)LeasedLineCatalogue.MonthCents[top] * PriceRules.Most / PriceRules.Start * 3750 / 1000 == dearest
+              && LeasedLineRules.MonthCents(top, PriceRules.Most) < int.MaxValue / 4 && LeasedLineRules.InstallCents(top, dig[0], PriceRules.Most / 2) < dearest,
+            "leased: the dearest installation at the top price level (" + dearest + " cents) is above the next step's and under the cap, so the cap never flattens the table");
         Check(LeasedLineRules.InstallDays(99, "ba:neighborhood_midtown") == LeasedLineCatalogue.InstallDays[LeasedLineCatalogue.Steps - 1] && LeasedLineRules.MonthCents(-4, PriceRules.Start) == LeasedLineCatalogue.MonthCents[0],
             "leased: a step out of range is brought to the nearest");
     }
@@ -195,15 +203,20 @@ internal static partial class Program
         Check(wireless == 1 && binding0 == InfraLimits.Bandwidth && plan1000 == 10 && binding1 == InfraLimits.Bandwidth, "leased: on a 150 Mbps plan a hall takes one rack, on a 1000 Mbps plan ten, the connection the limit");
         int last = -1;
         bool grows = true;
+        var huge = new DataCentre { Tier = 3, Sqm = 60000 };   // 10,000 racks of floor: each step is held by the connection until the top one
+        Check(huge.RacksRoom == 10000, "leased: the big test hall has room for ten thousand racks");
         for (int step = 0; step < LeasedLineCatalogue.Steps; step++)
         {
             int mbps = LeasedLineRules.Speed(150, LeasedLineCatalogue.Mbps[step]);
-            int fit = InfraLimits.Fit(hall, false, mbps, out int binding);
+            int fit = InfraLimits.Fit(huge, false, mbps, out int binding);
             Console.WriteLine("leased: a hall on 150 Mbps with a " + LeasedLineCatalogue.Mbps[step] / 1000 + " Gbps line takes " + fit + " standard racks, held by " + binding);
             grows &= fit > last && (step < LeasedLineCatalogue.Steps - 1 ? binding == InfraLimits.Bandwidth : binding != InfraLimits.Bandwidth);
             last = fit;
         }
-        Check(grows, "leased: every step lifts the limit, and the largest leaves the power feed (not the connection) as the limit of a full hall");
+        Check(grows, "leased: every step lifts the limit, and the largest leaves the floor (not the connection) as the limit of a full hall");
+        Check(InfraLimits.Fit(huge, true, 100000, out int g100) == 250 && g100 == InfraLimits.Bandwidth && InfraLimits.Fit(huge, true, 1000000, out int g1000) == 2500 && g1000 == InfraLimits.Bandwidth,
+            "leased: 100 Gbps carries 250 AI racks and 1,000 Gbps 2,500, the connection the limit of a hall that big");
+        Check(InfraLimits.Fit(hall, false, 100000, out int h100) == 1000 && h100 != InfraLimits.Bandwidth, "leased: a 6,000 square metre hall is full at 100 Gbps, so the floor holds it");
         Check(InfraLimits.Fit(hall, false, 5000, out _) == LeasedLineCatalogue.Mbps[0] / LeasedLineCatalogue.RackMbps && InfraLimits.Fit(hall, true, 5000, out _) == LeasedLineCatalogue.Mbps[0] / LeasedLineCatalogue.GpuRackMbps,
             "leased: a 5 Gbps line carries 50 standard racks or 12 AI racks, as the limits count them");
         // a hall bought before the limit existed keeps running: over its plan it can add nothing, and nothing takes its racks away
@@ -247,6 +260,11 @@ internal static partial class Program
         UtilitiesState clamped = UtilitiesStore.Read(UtilitiesStore.Write(state), out _);
         RealLifeOverhaul.Utilities.Account c2 = clamped != null ? clamped.Find("Dock~1", Service.Internet) : null;
         Check(c2 != null && c2.LineStep == LeasedLineCatalogue.Steps, "leased: a step out of range in a save is brought to the largest");
+        line.LineStep = 6;
+        line.LineNext = 5;
+        UtilitiesState top = UtilitiesStore.Read(UtilitiesStore.Write(state), out _);
+        RealLifeOverhaul.Utilities.Account c3 = top != null ? top.Find("Dock~1", Service.Internet) : null;
+        Check(c3 != null && c3.LineStep == 6 && c3.LineNext == 5 && LeasedLineRules.Step(c3.LineStep - 1) == 5, "leased: a 1,000 Gbps line, and a change to 400 under way, survive the save");
     }
 
     private static void LeasedSources()
@@ -267,6 +285,28 @@ internal static partial class Program
             "leased: the bridge says a place is a site if it is one of the tech sector's data centres");
         Check(internet.Contains("if (InternetCatalogue.IsLine(provider))") && MemberText(internet, "public bool BuyNet(").IndexOf("BuyLine(", StringComparison.Ordinal)
             < MemberText(internet, "public bool BuyNet(").IndexOf("InternetRules.Reaches(", StringComparison.Ordinal), "leased: both interfaces buy a line through the plan purchase, which hands it to BuyLine first");
+        // no step is sold that no rack of the hall could fill: the game's biggest warehouse (13,400 sqm, every warehouse's totalSqm in the game's building data) moves 257 Gbps at most
+        int topFeed = 0;
+        foreach (int share in InfraLimits.FeedShare)
+        {
+            topFeed = Math.Max(topFeed, share);
+        }
+        Check(LeasedLineCatalogue.SqmPerRack == InfraCatalogue.SqmPerRack && LeasedLineCatalogue.FeedMostMillis == topFeed, "leased: the hall's floor per rack and its largest feed are the data centre's own");
+        Check(LeasedLineRules.Useful(13400) == 4 && LeasedLineRules.Useful(60000) == 5 && LeasedLineRules.Useful(3226) == 3 && LeasedLineRules.Useful(1200) == 2 && LeasedLineRules.Useful(60) == 0 && LeasedLineRules.Useful(0) == LeasedLineCatalogue.Steps - 1,
+            "leased: the game's biggest warehouse is offered lines up to 400 Gbps and never the 1,000 Gbps one, a small hall only what its racks could fill, and a floor not known is held to no limit");
+        var biggest = new DataCentre { Tier = 3, Sqm = 13400 };
+        bool filled = true;
+        for (int i = 0; i < 2; i++)
+        {
+            int racks = InfraLimits.Fit(biggest, i == 1, 1000000, out _);
+            filled &= (long)racks * (i == 1 ? LeasedLineCatalogue.GpuRackMbps : LeasedLineCatalogue.RackMbps) <= LeasedLineCatalogue.Mbps[LeasedLineRules.Useful(biggest.Sqm)];
+        }
+        Check(filled, "leased: the most the biggest warehouse's racks can move (floor, feed and cooling counted) is carried by the largest step sold to it");
+        string beyond = Between(buy, "step = LeasedLineRules.Step(step);", "Account a = _state.Find(");
+        Func<string, bool> refusesBeyond = t => t.Contains("step > LeasedLineRules.Useful(place.Sqm)") && t.Contains("reallife_net_line_beyond_hall");
+        Check(refusesBeyond(beyond) && !refusesBeyond(beyond.Replace("step > LeasedLineRules.Useful(place.Sqm)", "false")) && buy.IndexOf("reallife_net_line_beyond_hall", StringComparison.Ordinal) < buy.IndexOf("UtilitiesGame.Pay(", StringComparison.Ordinal)
+              && kitLive.Contains("i <= LeasedLineRules.Useful(place.Sqm)") && oldApp.Contains("LeasedLineRules.Useful(place.Sqm) + 1"),
+            "leased: a step above what the hall's racks could fill is refused before any money is taken and is offered on neither interface (and the check fails on a purchase that does not ask)");
         // the speed the work and the limits read
         Check(MemberText(internet, "public int Speed(").Contains("LeasedLineRules.LineMbps(") && Between(links, "private static int Mbps(", "private static int LineMbps(").Contains("LeasedLineRules.LineMbps(")
               && Between(links, "private static int LineMbps(", "private static void Books(").Contains("LeasedLineRules.LineMbps("), "leased: the work's speed, the connection check and the limits all read the line");
@@ -278,12 +318,15 @@ internal static partial class Program
         Check(MemberText(internet, "public bool CancelNet(").Contains("LeasedLineRules.Drop(a);") && MemberText(internet, "public bool CancelLine(").Contains("LeasedLineRules.Drop(a);"), "leased: cancelling the connection or the line ends the line");
         Check(buy.Contains("reallife_transaction_util_net_line_install") && buy.Contains("deductible: true"), "leased: the installation is a deductible expense on the data centre's books");
         // both interfaces, and the way to grow named where a hall is full
-        Check(oldApp.Contains("_reach.Add(InternetCatalogue.LeasedIndex)") && oldApp.Contains("reallife_net_box_line_cancel") && oldApp.Contains("LineInstall(box, place, _plan, today, ownLine)"),
+        Check(oldApp.Contains("_reach.Add(InternetCatalogue.LeasedIndex)") && oldApp.Contains("reallife_net_box_line_cancel") && oldApp.Contains("LineInstall(box, place, _plan, today, ownLine, provider)"),
             "leased: the old Utilities app lists the line among a data centre's providers with its fee and wait, and can give it up");
-        Check(kitLive.Contains("Leased = true") && kitLive.Contains("InstallFee = d.LineFee(place, i, own)") && kitBuild.Contains("o.Leased && !same") && kitBuild.Contains("reallife_net_box_line_cancel"),
+        Check(kitLive.Contains("Leased = true") && kitLive.Contains("InstallFee = d.LineFee(place, i, own, maker)") && kitBuild.Contains("o.Leased && !same") && kitBuild.Contains("reallife_net_box_line_cancel"),
             "leased: the kit's Internet page lists the lines for a data centre with the fee, the wait and what the district has, and can give one up");
-        Check(infra.Contains("\"reallife_infra_note_limit_line\"") && infra.Contains("LinePairs()") && kitInfra.Contains("reallife_infra_centre_line") && oldInfra.Contains("reallife_infra_centre_line")
+        Check(infra.Contains("\"reallife_infra_note_limit_line\"") && infra.Contains("LinePairs(reg)") && kitInfra.Contains("reallife_infra_centre_line") && oldInfra.Contains("reallife_infra_centre_line")
               && kitInfra.Contains("reallife_infra_button_line") && oldInfra.Contains("reallife_infra_button_line"), "leased: the refusal, the old hall page and the kit's hall page name the leased line as the way to grow");
+        // ...and the largest size it names is the hall's own, as the Utilities app sells it: the biggest warehouse is told of 400 Gbps, not of a step it is never offered
+        Check(links.Contains("LeasedLineRules.Useful(hall != null ? hall.totalSqm : 0)") && oldInfra.Contains("_director.LinePairs(hall)")
+              && kitInfra.Contains("_d.LinePairs(TalentGame.Find(d.Place))"), "leased: the refusal and both hall pages name the largest line that the hall itself can be sold");
         Dictionary<string, string> en = LocaleFile("en");
         string[] keys =
         {

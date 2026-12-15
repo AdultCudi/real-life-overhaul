@@ -340,7 +340,29 @@ namespace RealLifeOverhaul.Ui
                 "reallife_study_exam_line_later_homework", "reallife_study_exam_line_short", "reallife_work_missing_one_of", "reallife_work_why_no_chance",
                 "reallife_ladder_why_days", "reallife_ladder_why_score", "reallife_ladder_why_skills", "reallife_ladder_why_stores", "reallife_ladder_why_recommend",
                 "reallife_roles_sec_raise", "reallife_roles_raise_nobody", "reallife_roles_raise_none", "reallife_work_raise_note", "reallife_work_stat_raise",
-                "reallife_work_raise_all", "reallife_work_raise_shown", "reallife_work_match_on", "reallife_work_match_off"
+                "reallife_work_raise_all", "reallife_work_raise_shown", "reallife_work_match_on", "reallife_work_match_off",
+                // the Universities tab of Campus (Scripts/Universities)
+                "reallife_university_accreditation_0", "reallife_university_accreditation_1", "reallife_university_accreditation_2",
+                "reallife_university_accreditation_3", "reallife_university_board_due", "reallife_university_board_held", "reallife_university_box_none",
+                "reallife_university_box_title", "reallife_university_button_fee_down", "reallife_university_button_fee_up", "reallife_university_button_go",
+                "reallife_university_button_places_down", "reallife_university_button_places_up", "reallife_university_button_scholar_down",
+                "reallife_university_button_scholar_up", "reallife_university_col_accreditation", "reallife_university_col_district", "reallife_university_col_results",
+                "reallife_university_col_students", "reallife_university_col_university", "reallife_university_focus_careers", "reallife_university_focus_research",
+                "reallife_university_focus_teaching", "reallife_university_grad_title", "reallife_university_graduation_open", "reallife_university_line_audit",
+                "reallife_university_line_desk", "reallife_university_line_places", "reallife_university_marking_fair", "reallife_university_marking_generous",
+                "reallife_university_marking_strict", "reallife_university_need_cash", "reallife_university_need_degree", "reallife_university_need_desks",
+                "reallife_university_need_open", "reallife_university_need_staff", "reallife_university_not_chartered", "reallife_university_row_board",
+                "reallife_university_row_day", "reallife_university_row_dean", "reallife_university_row_fee", "reallife_university_row_focus",
+                "reallife_university_row_marking", "reallife_university_row_name", "reallife_university_row_results", "reallife_university_row_scholar",
+                "reallife_university_row_skill", "reallife_university_row_staff", "reallife_university_row_standing", "reallife_university_row_students",
+                "reallife_university_row_teaching", "reallife_university_row_waiting", "reallife_university_sec_charter", "reallife_university_sec_figures",
+                "reallife_university_sec_staff", "reallife_university_sec_year", "reallife_university_stat_best", "reallife_university_stat_places",
+                "reallife_university_stat_students", "reallife_university_why_careers", "reallife_university_why_desks", "reallife_university_why_living",
+                "reallife_university_why_no_academy", "reallife_university_why_off", "reallife_university_tab",
+                "reallife_university_col_rank", "reallife_university_withdrawn", "reallife_university_not_open", "reallife_university_league_withdrawn",
+                "reallife_university_league_later", "reallife_university_league_about", "reallife_university_line_audit_league", "reallife_university_row_runby",
+                "reallife_university_row_rank", "reallife_university_stat_rank", "reallife_university_row_offered", "reallife_university_why_unread",
+                "reallife_university_why_broken", "reallife_university_why_starting"
             };
         }
     }

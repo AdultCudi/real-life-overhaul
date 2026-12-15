@@ -125,7 +125,7 @@ namespace RealLifeOverhaul.Tech
             place.localRotation = Quaternion.Euler(0f, 180f, 0f);
             var lettering = label.AddComponent<TextMeshPro>();
             lettering.font = font;
-            lettering.text = "<noparse>" + text + "</noparse>";
+            lettering.text = "<noparse>" + RealNamesBook.Text(text) + "</noparse>";   // a company's name as the player's names file gives it, when the wall is made
             lettering.color = colour;
             lettering.fontStyle = FontStyles.Bold;
             lettering.alignment = TextAlignmentOptions.Center;

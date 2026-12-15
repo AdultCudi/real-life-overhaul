@@ -104,7 +104,7 @@ namespace RealLifeOverhaul.Tech
         /// <summary>A firm's figures for the written targets: its month of takings (what a listing counts as its month), and its paying customers.</summary>
         internal void TermFigures(FirmPlace firm, out long takings, out long customers)
         {
-            takings = firm != null ? Math.Max(firm.File.Revenue30, FirmsRules.Arr(_firmsFile, firm.File.Place) / 12) : 0;
+            takings = firm != null ? Math.Max(firm.File.Revenue30, ArrNet(firm.File.Place) / 12) : 0;
             customers = 0;
             for (int i = 0; firm != null && _firmsFile != null && i < _firmsFile.Products.Count; i++)
             {
@@ -261,8 +261,7 @@ namespace RealLifeOverhaul.Tech
             switch (e.Kind)
             {
                 case TermEventKind.SliceDividend:
-                    VentureGame.Give(cents, VentureGame.TermDividendKey, name);
-                    WithholdDividend(cents, name);
+                    PayDividend(name, cents);
                     break;
                 case TermEventKind.SliceBought:
                     VentureGame.Give(cents, VentureGame.TermBuyoutKey, name);
@@ -351,6 +350,13 @@ namespace RealLifeOverhaul.Tech
                 long cover = SaleTermRules.Cover(sum, days, SaleTermRules.GapDays(d, since, day), Level(d.Mrr0 * SaleTermCatalogue.CoverMille / 1000));
                 VentureGame.Give(cover, VentureGame.TermCoverKey, d.Firm);
             }
+        }
+
+        // A dividend paid to the player (cents at today's prices), and its tax withheld: a stake kept in a sale, and a startup the holding company holds.
+        private void PayDividend(string name, long cents)
+        {
+            VentureGame.Give(cents, VentureGame.TermDividendKey, name);
+            WithholdDividend(cents, name);
         }
 
         // The tax withheld from a stake's dividend, as the stock market's dividends are: its own rate, moved by the council's business tax, as a line of its own.

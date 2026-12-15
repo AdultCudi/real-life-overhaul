@@ -22,7 +22,7 @@ namespace RealLifeOverhaul.Sessions
                 .Test("reallife_session_test_meeting", "reallife_session_test_managers")
                 .Cleanup(() => SessionDirector.Instance?.Release(), 0)
                 .ResetData(() => SessionDirector.Instance?.Forget())
-                .Fact("session_remind", () => SessionRules.RemindHour.ToString("00", Inv) + ":00")
+                .Fact("session_remind", () => Ui.UiClock.HourFact(SessionRules.RemindHour))
                 .Fact("session_manager_least", () => Whole(SessionRules.ManagerLeast / 10) + "%")
                 .Fact("meeting_every", () => Whole(MeetingRules.WeekDays))
                 .Fact("meeting_morale", () => Whole(MeetingRules.MoraleLift / 10) + "%")

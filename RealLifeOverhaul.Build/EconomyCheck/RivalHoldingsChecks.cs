@@ -458,7 +458,7 @@ internal static partial class Program
         Check(settings.Contains("RivalsHoldingsId = \"rivals_holdings\"") && settings.Contains("public static int RivalsHoldings = 1;") && settings.Contains("RivalsHoldings = Int(modId, RivalsHoldingsId, RivalsHoldings);")
               && RivalHoldingsRules.OptionNewGames == 1, "rivals' buildings: the option is saved and its default is the new-game step, which leaves a save under way as it was");
         Check(mod.Contains("AddDropdown(Settings.RivalsHoldingsId, \"reallife_rival_holdings\"") && mod.Contains("\"reallife_rival_holdings_game\", \"reallife_rival_holdings_new\", \"reallife_rival_holdings_all\"")
-              && mod.Contains("AddButton(\"reallife_rival_test_holdings\"") && tree.Contains("\"rivals_holdings\")") && guide.Contains("Settings.RivalsHoldingsId") && guide.Contains("RivalHoldingsStore.Key")
+              && mod.Contains("AddButton(\"reallife_rival_test_holdings\"") && tree.Contains("\"rivals_holdings\"") && guide.Contains("Settings.RivalsHoldingsId") && guide.Contains("RivalHoldingsStore.Key")
               && guide.Contains("\"reallife_rival_test_holdings\""), "rivals' buildings: the option has its three steps, its test button, its place on the page, and the feature owns it and its save line");
         Check(screen.Contains("RivalFortuneGame.Of(d.rivalId, d.ownedBuildings, d.weeklyIncome, today)") && screen.Contains("RivalFortuneRules.PlaceByFortune(")
               && views.Contains("reallife_ui_rivals_fortune") && views.Contains("e.HasFortune ? Money(v, e.Fortune)") && views.Contains("FortuneFacts(")

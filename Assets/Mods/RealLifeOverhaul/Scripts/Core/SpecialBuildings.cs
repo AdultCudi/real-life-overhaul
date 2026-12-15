@@ -26,8 +26,8 @@ namespace RealLifeOverhaul
 
         public static int Count => Book.Count;
 
-        /// <summary>Changes whenever the book or its names do.</summary>
-        public static int Stamp => unchecked((Book.Stamp * 31 + FindableTypes.Count) * 31 + _aliasStamp);
+        /// <summary>Changes whenever the book or its names do, or the names the player's names file gives (<see cref="RealNamesBook"/>).</summary>
+        public static int Stamp => unchecked((Book.Stamp * 31 + FindableTypes.Count) * 31 + _aliasStamp) + RealNamesBook.Stamp;
 
         /// <summary>True while names are given at all: the option is on and some building is in the book.</summary>
         public static bool Active => Settings.SpecialNames && Book.Count > 0;
@@ -39,18 +39,19 @@ namespace RealLifeOverhaul
         internal static bool Searching => true;
 
         /// <summary>Puts a building in the book under the feature's id, in place of what it held; false if refused (logged).</summary>
-        public static bool Set(string id, CityBuildingController building, SpecialKind kind, string nameKey, string typeKey = null, Func<bool> shown = null)
+        public static bool Set(string id, CityBuildingController building, SpecialKind kind, string nameKey, string typeKey = null, Func<bool> shown = null, string[] tenants = null)
         {
             if (building == null || building.building == null || building.building.Address == null)
             {
                 return Remove(id) && false;
             }
-            return Set(id, building.building.Address.streetName, building.building.Address.streetNumber, kind, nameKey, typeKey, shown);
+            return Set(id, building.building.Address.streetName, building.building.Address.streetNumber, kind, nameKey, typeKey, shown, tenants);
         }
 
-        public static bool Set(string id, string street, int number, SpecialKind kind, string nameKey, string typeKey = null, Func<bool> shown = null)
+        /// <summary>As above; <paramref name="tenants"/> are who is in the building (a department, a company), each found by its own name in the city map's search.</summary>
+        public static bool Set(string id, string street, int number, SpecialKind kind, string nameKey, string typeKey = null, Func<bool> shown = null, string[] tenants = null)
         {
-            bool done = Book.Set(id, street, number, kind, nameKey, typeKey, shown);
+            bool done = Book.Set(id, street, number, kind, nameKey, typeKey, shown, false, tenants);
             if (!done)
             {
                 SpecialEntry there = Book.At(street, number);
@@ -182,6 +183,16 @@ namespace RealLifeOverhaul
             return done;
         }
 
+        /// <summary>As the named set at an address, for a building given as the game's controller (its address read as the controller's Set does).</summary>
+        public static bool SetNamed(string id, CityBuildingController building, SpecialKind kind, string name, string typeKey = null, Func<bool> shown = null)
+        {
+            if (building == null || building.building == null || building.building.Address == null)
+            {
+                return Remove(id) && false;
+            }
+            return SetNamed(id, building.building.Address.streetName, building.building.Address.streetNumber, kind, name, typeKey, shown);
+        }
+
         /// <summary>The id's feature stood a board of its own at the door: the game's signs are then only switched off.</summary>
         public static void Boarded(string id, bool board)
         {
@@ -211,7 +222,28 @@ namespace RealLifeOverhaul
         public static string[] TenantsOf(string street, int number)
         {
             SpecialEntry entry = Book.Count > 0 ? Book.At(street, number) : null;
-            return entry != null ? entry.Tenants : null;
+            return entry != null ? TenantsShown(entry) : null;
+        }
+
+        // The tenants as the player's names file tells them: the entry's own array while the names are off, else a copy made once for each change of them.
+        private static string[] TenantsShown(SpecialEntry entry)
+        {
+            string[] own = entry.Tenants;
+            if (own == null || !RealNamesBook.Active)
+            {
+                return own;
+            }
+            if (entry.TenantsShown == null || entry.TenantsStamp != RealNamesBook.Stamp)
+            {
+                var told = new string[own.Length];
+                for (int i = 0; i < own.Length; i++)
+                {
+                    told[i] = RealNamesBook.Shown(own[i]);
+                }
+                entry.TenantsShown = told;
+                entry.TenantsStamp = RealNamesBook.Stamp;
+            }
+            return entry.TenantsShown;
         }
 
         /// <summary>The same for a building in the street; null for the player's.</summary>

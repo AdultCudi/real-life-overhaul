@@ -41,7 +41,7 @@ namespace RealLifeOverhaul.Economy
                 .Fact("cold_big", () => Whole(SpoilRules.ColdRoomBig))
                 .Fact("cold_small", () => Whole(SpoilRules.ColdRoomSmall))
                 .Fact("cold_staff", () => Whole(SpoilRules.ColdRoomStaff))
-                .Fact("give_hour", () => Whole(FoodGiftRules.EveningHour))
+                .Fact("give_hour", () => Ui.UiClock.HourFact(FoodGiftRules.EveningHour))
                 .Fact("give_share", () => Whole(FoodGiftRules.SalesShare))
                 .Fact("give_standing", () => Whole(FoodGiftRules.StandingDay))
                 .Fact("give_place_week", () => Whole(FoodGiftRules.PlaceStandingWeek))

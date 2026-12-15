@@ -28,6 +28,9 @@ namespace RealLifeOverhaul.GameUi
         /// <summary>Told the id of every app of the mod's that is opened, after its own opening: the first days' ticks (Meta/FirstDaysGame). Its caller catches a fault.</summary>
         public static Action<string> AnyOpened;
 
+        /// <summary>Counts every opening of an app of the mod's: the kit's pages that read the game by the hour add it to their generation, so an app opened is read afresh.</summary>
+        public static int OpenCount { get; private set; }
+
         // A button made, and the grid it goes into after the line's last.
         private struct Arrival
         {
@@ -686,7 +689,7 @@ namespace RealLifeOverhaul.GameUi
             {
                 script.SetIcon(icon);
             }
-            if (UiClone.Rewire(button, click) == null)
+            if (UiClone.Rewire(button, click, false) == null)
             {
                 UiClone.Fallback("an app button without a Button: '" + button.name + "' cannot be clicked");
             }
@@ -1059,6 +1062,7 @@ namespace RealLifeOverhaul.GameUi
         internal void Shown()
         {
             using var hotSpot = HotSpots.Time(_hotOpened);
+            OpenCount++;
             try
             {
                 if (_menu != null && _menu.appNameLabel != null)

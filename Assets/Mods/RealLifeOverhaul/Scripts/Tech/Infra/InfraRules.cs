@@ -475,7 +475,7 @@ namespace RealLifeOverhaul.Tech
             {
                 if (Trains(products[i]))
                 {
-                    products[i].Compute += day[i].Trained;
+                    products[i].Compute += ResearchEffect.Scale(day[i].Trained, products[i].Edge.Compute);
                 }
             }
         }
@@ -502,7 +502,8 @@ namespace RealLifeOverhaul.Tech
         }
 
         /// <summary>A model's customers' use of AI compute a day, units.</summary>
-        public static int Inference(Product p) => (int)Math.Min(int.MaxValue, (p.Users + p.Free / 20) * InfraCatalogue.InferencePerCustomer / 1000);
+        public static int Inference(Product p) =>
+            (int)Math.Min(int.MaxValue, ResearchEffect.Scale((p.Users + p.Free / 20) * InfraCatalogue.InferencePerCustomer / 1000, p.Edge.Inference));
 
         /// <summary>Why a warehouse cannot be fitted out now: <see cref="FitFree"/>, already a data centre, or the most there may be.</summary>
         public const int FitFree = 0, FitAlready = 1, FitMost = 2;

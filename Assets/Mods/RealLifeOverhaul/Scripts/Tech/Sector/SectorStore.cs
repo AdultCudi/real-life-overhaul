@@ -68,7 +68,7 @@ namespace RealLifeOverhaul.Tech
             foreach (RivalProduct r in f.Rivals)
             {
                 w.Record().Add(r.Id).Add(r.Company).Add(r.Startup).Add(r.Stage).Add(r.Market).Add(r.Name).Add(r.Features).Add(r.Bugs).Add(r.Progress).Add(r.Tier).Add(r.Customers)
-                    .Add(r.Peak).Add(r.PeakDay).Add(r.LastShip).Add(r.LastCut).Add(r.Carry).Add(r.Compute);
+                    .Add(r.Peak).Add(r.PeakDay).Add(r.LastShip).Add(r.LastCut).Add(r.Carry).Add(r.Compute).Add(r.Lab);
             }
         }
 
@@ -99,7 +99,8 @@ namespace RealLifeOverhaul.Tech
                     Id = x.Int(), Company = SectorRules.Clamp(x.Int(-1), -1, SectorCatalogue.CompanyMarkets.Length - 1), Startup = x.Int(), Stage = Math.Max(0, x.Int()),
                     Market = SectorRules.Clamp(x.Int(), 0, (int)SectorMarket.Count - 1), Name = x.Text(), Features = Math.Max(0, x.Int(1)), Bugs = Math.Max(0, x.Int()),
                     Progress = Math.Max(0L, x.Long()), Tier = SectorRules.Clamp(x.Int(1), 0, 2), Customers = Math.Max(0L, x.Long()), Peak = Math.Max(0L, x.Long()), PeakDay = x.Int(),
-                    LastShip = x.Int(), LastCut = x.Int(), Carry = x.Long(), Compute = Math.Max(0L, x.Long())
+                    LastShip = x.Int(), LastCut = x.Int(), Carry = x.Long(), Compute = Math.Max(0L, x.Long()),
+                    Lab = Math.Max(-ResearchRules.RivalLabMost, Math.Min(ResearchRules.RivalLabMost, x.Long()))   // appended last: a record from before has none
                 };
                 if (f.Rivals.Count < SectorCatalogue.RivalProductsMost)
                 {
@@ -146,7 +147,7 @@ namespace RealLifeOverhaul.Tech
                     PortfolioUntil = x.Int(), PitchTender = x.Int(), PitchWeight = x.Int(), SprintUntil = x.Int(), Sprint = SectorRules.Clamp(x.Int(1), 0, 2),
                     Release = SectorRules.Clamp(x.Int(1), 0, 1), DivertUntil = x.Int(), ReliableUntil = x.Int(), IncidentFrom = x.Int()
                 };
-                if (s.Place.Length > 0 && f.Firms.Count < 64)
+                if (s.Place.Length > 0 && f.Firms.Count < FirmsCatalogue.FirmsMost)
                 {
                     f.Firms.Add(s);
                 }
@@ -158,7 +159,7 @@ namespace RealLifeOverhaul.Tech
                     Id = x.Int(), Benchmark = SectorRules.Clamp(x.Int(), 0, 100), Generation = Math.Max(0, x.Int()), BoostUntil = x.Int(), Boost = Math.Max(0, x.Int()),
                     DiscountUntil = x.Int(), TrainedDay = x.Int(-1000), Data = Math.Max(0, x.Int()), Known = Math.Max(0, x.Int())
                 };
-                if (f.Products.Count < FirmsCatalogue.ProductsStored)
+                if (f.Products.Count < FirmsCatalogue.ProductsRead)
                 {
                     f.Products.Add(p);
                 }

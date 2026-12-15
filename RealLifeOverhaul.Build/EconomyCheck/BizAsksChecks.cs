@@ -828,7 +828,7 @@ internal static partial class Program
         r.Arrived(57);
         Check(r.Orders.Count == 0 && r.OrderFrom.Count == 0 && r.OrderOf(57) == -1, "car suppliers mid order: a car that has come is no longer on order");
         string dir = ModSource(@"Economy\Dealer\DealerDirector.Business.cs");
-        Check(dir.Contains("Arrive(y, q.Type, q.Colour, q.Km, q.Condition, q.Faults, q.Known, q.Cost, DeliverySource(q), out making, true)") && dir.Contains("_supply.Arrived(q.Id);")
+        Check(dir.Contains("Arrive(y, q.Type, q.Colour, q.Km, q.Condition, q.Faults, q.Known, q.Cost, DeliverySource(q), out making, true, q.Work)") && dir.Contains("_supply.Arrived(q.Id);")
               && ModSource(@"Economy\Dealer\Supply\DealerDirector.Supply.cs").Contains("return CarSupplyRules.SourceOf(_supply, q.Id);"),
             "car suppliers mid order: a car on order arrives as a new car on the terms it was ordered on, whatever the option says by then");
     }
@@ -868,8 +868,8 @@ internal static partial class Program
         Check(app.Contains("_director.SetSupplier(kind, to)") && app.Contains("_director.SetKeep(place, kind, keep + 1)") && app.Contains("_director.SetKeep(place, kind, keep - 1)") && live.Contains("_d.SetSupplier(kind, supplier)")
               && live.Contains("_d.SetKeep(place, kind, count)"), "car suppliers page: the app in the game's frame and the kit's page press the same calls of the director");
         string market = ModSource(@"Economy\Dealer\DealerApp.Market.cs"), kit = ModSource(@"Ui\Estate\DealerLive.Market.cs"), actions = ModSource(@"Economy\Dealer\DealerDirector.Actions.cs");
-        Check(market.Contains("int price = _director.NewPrice(l, to);") && kit.Contains("int price = _d.NewPrice(l, to);") && actions.Contains("price = NewPrice(l, y);") && market.Contains("_director.NewQuestion(l, price)")
-              && kit.Contains("string question = _d.NewQuestion(l, price);"), "car suppliers page: the price a page shows is the price the purchase charges, and the question says when a car on order comes");
+        Check(market.Contains("int price = _director.NewPrice(l, to);") && kit.Contains("int price = _d.NewPrice(l, to);") && actions.Contains("price = NewPrice(l, y);") && market.Contains("_director.NewQuestion(l, price, work)")
+              && kit.Contains("string question = _d.NewQuestion(l, price, work);"), "car suppliers page: the price a page shows is the price the purchase charges, and the question says when a car on order comes");
     }
 
     private static void SupplySourceChecks()
@@ -887,10 +887,10 @@ internal static partial class Program
         string dir = ModSource(@"Economy\Dealer\Supply\DealerDirector.Supply.cs"), actions = ModSource(@"Economy\Dealer\DealerDirector.Actions.cs");
         int shipped = dir.IndexOf("private bool BuyShipped(", StringComparison.Ordinal);
         int waysFull = shipped > 0 ? dir.IndexOf("CarSupplyRules.WaysFull(_state)", shipped, StringComparison.Ordinal) : -1;
-        int taken = shipped > 0 ? dir.IndexOf("DealerGame.Take(price", shipped, StringComparison.Ordinal) : -1, sent = shipped > 0 ? dir.IndexOf("_state.Deliveries.Add(q);", shipped, StringComparison.Ordinal) : -1;
-        Check(shipped > 0 && waysFull > shipped && taken > waysFull && sent > taken
+        int taken = shipped > 0 ? dir.IndexOf("DealerGame.Take(paid", shipped, StringComparison.Ordinal) : -1, sent = shipped > 0 ? dir.IndexOf("_state.Deliveries.Add(q);", shipped, StringComparison.Ordinal) : -1;
+        Check(shipped > 0 && waysFull > shipped && taken > waysFull && sent > taken && dir.Contains("int paid = price + workCost;")
               && CountOfText(dir, "DealerGame.Take(") == 1 && !dir.Contains("DealerGame.Give("), "car suppliers sources: an order is refused before any money when no delivery can be taken, paid for once, and only then sent; nothing is ever given back or cancelled");
-        Check(actions.Contains("return BuyShipped(l, y, reg, price, supplier);") && actions.IndexOf("DealerYard y = Room(yardPlace, out DealerRefusal why);", StringComparison.Ordinal) < actions.IndexOf("return BuyShipped(", StringComparison.Ordinal),
+        Check(actions.Contains("return BuyShipped(l, y, reg, price, supplier, work, workList, workCost);") && actions.IndexOf("DealerYard y = Room(yardPlace, out DealerRefusal why);", StringComparison.Ordinal) < actions.IndexOf("return BuyShipped(", StringComparison.Ordinal),
             "car suppliers sources: a car on order goes through the purchase path, after the lot's room is found");
         Check(dir.Contains("internal bool SupplyOn => _running && Settings.EconomyDealerSupply;") && dir.Contains("CarSupplyRules.SupplierFor(_supply, SupplyKind(l), SupplyOn)") && dir.Contains("if (!SupplyOn || kind < 0"),
             "car suppliers off: with the option off every new car is the wholesaler's, and no supplier or standing order is set");

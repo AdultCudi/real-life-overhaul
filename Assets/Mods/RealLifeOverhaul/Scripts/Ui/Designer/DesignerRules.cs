@@ -175,10 +175,14 @@ namespace RealLifeOverhaul.Ui
             return Math.Max(min, Math.Min(max, v));
         }
 
-        /// <summary>A minute of the day as a clock reads it: "14:30", the day's end "24:00".</summary>
-        public static string Clock(float minutes)
+        /// <summary>A minute of the day as a clock reads it: "14:30", the day's end "24:00"; "02:30 PM" and "12:00 AM" on the 12 hour clock the game's options offer.</summary>
+        public static string Clock(float minutes, bool twelveHour = false)
         {
             int m = Math.Max(0, (int)Math.Round(minutes));
+            if (twelveHour)
+            {
+                return UiClockRules.Format(m / 60 % 24, m % 60, true);
+            }
             return (m / 60).ToString("00", CultureInfo.InvariantCulture) + ":" + (m % 60).ToString("00", CultureInfo.InvariantCulture);
         }
 

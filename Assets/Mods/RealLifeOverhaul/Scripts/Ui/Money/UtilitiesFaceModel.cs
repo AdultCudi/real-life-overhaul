@@ -131,10 +131,12 @@ namespace RealLifeOverhaul.Ui
         public UiDataTableModel Plans;
         public UtilitiesCard BuyCard;
         public UtilitiesNetworkModel Network;
+        public UiDataTableModel LinesTable;         // the Lines tab's tenders, lines held and results
+        public UtilitiesCard LinesCard;             // the chosen row's quotes and odds, or the tab's own words, and the button to the desk
         public UtilitiesSheetModel Sheet;
 
         // Written back by the layout: the clip and the list of each table, so a wheel and a focus reach the one they belong to.
-        public short AccountsClip = -1, PlacesClip = -1, PlansClip = -1;
-        public short AccountsList = -1, PlacesList = -1, PlansList = -1;
+        public short AccountsClip = -1, PlacesClip = -1, PlansClip = -1, LinesClip = -1;
+        public short AccountsList = -1, PlacesList = -1, PlansList = -1, LinesList = -1;
     }
 }

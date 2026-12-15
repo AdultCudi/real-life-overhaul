@@ -875,6 +875,7 @@ namespace RealLifeOverhaul.Ui
         internal static CompanyFloor ShapeOf(CompanyRotaPerson[] people, string title)
         {
             int from = 24, to = 0;
+            bool twelve = false;   // the people's shifts were written on the 12 hour clock ("9a-5p"): the hours under the chart are too
             var spans = new System.Collections.Generic.List<int[]>(people.Length * 7);
             for (int i = 0; i < people.Length; i++)
             {
@@ -883,9 +884,10 @@ namespace RealLifeOverhaul.Ui
                     string[] runs = string.IsNullOrEmpty(people[i].Shifts[d]) ? new string[0] : people[i].Shifts[d].Split(new[] { ", " }, StringSplitOptions.RemoveEmptyEntries);
                     for (int k = 0; k < runs.Length; k++)
                     {
-                        int dash = runs[k].IndexOf('-'), a, b;
-                        if (dash > 0 && int.TryParse(runs[k].Substring(0, dash), out a) && int.TryParse(runs[k].Substring(dash + 1), out b) && b > a)
+                        int a, b;
+                        if (UiClockRules.TryShortSpan(runs[k], out a, out b) && b > a)
                         {
+                            twelve |= runs[k].IndexOf('a') >= 0 || runs[k].IndexOf('p') >= 0;
                             spans.Add(new[] { a, b });
                             from = Math.Min(from, a);
                             to = Math.Max(to, b);
@@ -905,7 +907,7 @@ namespace RealLifeOverhaul.Ui
                 {
                     total += h >= spans[i][0] && h < spans[i][1] ? 1 : 0;
                 }
-                floor.Hours[h - from] = h.ToString("00");
+                floor.Hours[h - from] = UiClockRules.Short(h, twelve);
                 floor.Crew[h - from] = (total + 3) / 7;   // rounded to the nearest whole person
             }
             return floor;

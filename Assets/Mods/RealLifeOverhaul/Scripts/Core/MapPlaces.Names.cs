@@ -10,6 +10,8 @@ namespace RealLifeOverhaul
     /// <summary>The map places' markers named and clicked for a destination, and the building card.</summary>
     public static partial class MapPlaces
     {
+        private static int _toldStamp;   // the names' stamp the plates were last written at
+
         // A marker's name plate is off for all but directions: for a place it is switched on, without the "dismiss"
         // button, and the blob takes a click. Once per marker, after it first woke (it hides its plate as it does).
         private static void Label()
@@ -18,6 +20,9 @@ namespace RealLifeOverhaul
             {
                 return;
             }
+            // Real company names: a marker's plate is written from the place's name, so a change of the names writes every plate again.
+            bool retell = _toldStamp != RealNamesBook.Stamp;
+            _toldStamp = RealNamesBook.Stamp;
             for (int c = 0; c < Categories.Count; c++)
             {
                 IReadOnlyList<MapPlace> places = Categories[c].Places;
@@ -28,6 +33,10 @@ namespace RealLifeOverhaul
                     if (marker == null || !marker.gameObject.activeInHierarchy)
                     {
                         continue;
+                    }
+                    if (retell)
+                    {
+                        place.Labelled = false;
                     }
                     if (place.Labelled)
                     {
@@ -49,7 +58,7 @@ namespace RealLifeOverhaul
                             return;
                         }
                         dismiss.gameObject.SetActive(false);
-                        marker.SetText(place.Name ?? string.Empty);
+                        marker.SetText(RealNamesBook.Text(place.Name ?? string.Empty));
                         marker.SetContainerActive(true);
                         var blob = _blobField != null ? _blobField.GetValue(marker) as Image : null;
                         if (blob != null && blob.GetComponent<Button>() == null)
@@ -83,7 +92,8 @@ namespace RealLifeOverhaul
                 {
                     return;
                 }
-                GuidersManager.SetGuiderTarget(place.Position + Vector3.up * MarkerHeight, place.Name ?? string.Empty, place.Owner.Icon, place.Owner.Colour, DirectionGuiderType.Destination);
+                GuidersManager.SetGuiderTarget(place.Position + Vector3.up * MarkerHeight, RealNamesBook.Text(place.Name ?? string.Empty),
+                    place.Owner.Icon, place.Owner.Colour, DirectionGuiderType.Destination);
                 using (HotSpots.Game())
                 {
                     city.cityMap.Toggle();   // the game's own shutting of its map, as M does it: the game's work, not the click's
@@ -107,7 +117,7 @@ namespace RealLifeOverhaul
             }
             try
             {
-                string name = RealLifeOverhaul.SpecialBuildings.NameFor(building) ?? place.Name;
+                string name = RealLifeOverhaul.SpecialBuildings.NameFor(building) ?? RealNamesBook.Text(place.Name);
                 if (card.businessNameLabel != null && !string.IsNullOrEmpty(name))
                 {
                     card.businessNameLabel.gameObject.SetActive(true);

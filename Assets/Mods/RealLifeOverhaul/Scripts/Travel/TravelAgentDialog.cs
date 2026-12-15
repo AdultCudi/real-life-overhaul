@@ -9,7 +9,7 @@ using UnityEngine;
 namespace RealLifeOverhaul
 {
     /// <summary>The travel agent, by phone or at an agency's door: trips, ways to travel, then the ticket.</summary>
-    public sealed class TravelAgentDialog : Dialog
+    public sealed partial class TravelAgentDialog : Dialog
     {
         internal static Holidays Host;
 
@@ -61,7 +61,11 @@ namespace RealLifeOverhaul
             {
                 return Say(TravelText.T("reallife_travel_agent_weekend_on"));
             }
-            int left = Mathf.Max(TravelCatalogue.TicketDays - (TimeHelper.CurrentDay - TravelState.TicketDay), 0);
+            if (Host.Gated(trip))
+            {
+                return GateTicket(trip);   // it leaves from the airport or the harbour: the flight, or the way to choose one
+            }
+            int left = Mathf.Max(FlightRules.ExpiryDay(TravelState.TicketDay, TravelState.FlightDay, TravelCatalogue.TicketDays) - TimeHelper.CurrentDay, 0);
             int refund = Mathf.RoundToInt(TravelState.TicketPaid * (TravelState.TicketInsured ? 1f : TravelCatalogue.ExpiredRefund));
             return new DialogEntry
             {
@@ -110,9 +114,15 @@ namespace RealLifeOverhaul
             }
             Trip trip = Offers[index];
             TravelSeason season = TravelCatalogue.Season(TimeHelper.CurrentDay);
-            string pitch = TravelText.T(trip.PitchKey, "days", TravelText.Number(trip.Days), "price", TravelText.Money(Host.Price(trip, false, false, false, true)),
-                "first", TravelText.Money(Host.Price(trip, true, false, false, true)));
-            if (season == trip.Peak)
+            bool gated = Host.Gated(trip);   // its fare is that of the day it flies, so the pitch quotes the lowest of the days on offer
+            int economy = gated ? LowestFare(trip, false, null, false) : Host.Price(trip, false, false, false, true);
+            int firstClass = gated ? LowestFare(trip, true, null, false) : Host.Price(trip, true, false, false, true);
+            string pitch = TravelText.T(trip.PitchKey, "days", TravelText.Number(trip.Days), "price", TravelText.Money(economy), "first", TravelText.Money(firstClass));
+            if (gated)
+            {
+                pitch += " " + TravelText.T("reallife_travel_agent_fare_by_day");
+            }
+            else if (season == trip.Peak)
             {
                 pitch += " " + TravelText.T("reallife_travel_agent_peak");
             }
@@ -144,7 +154,8 @@ namespace RealLifeOverhaul
             bool first = extras ? how >= 2 : how == 1;
             bool insured = extras && how % 2 == 1;
             TravelCompanion? companion = who > 0 ? Companions[who - 1] : (TravelCompanion?)null;
-            int price = Host.Price(trip, first, companion, insured, true);
+            bool gated = Host.Gated(trip);
+            int price = gated ? LowestFare(trip, first, companion, insured) : Host.Price(trip, first, companion, insured, true);
             string line = TravelText.T(first ? "reallife_travel_agent_option_first" : "reallife_travel_agent_option_economy",
                 "trip", TravelText.T(trip.NameKey), "price", TravelText.Money(price));
             if (companion.HasValue && companion.Value.IsFamily)
@@ -161,7 +172,28 @@ namespace RealLifeOverhaul
             {
                 line += " " + TravelText.T(insured ? "reallife_travel_agent_option_insured" : "reallife_travel_agent_option_uninsured");
             }
+            if (gated)
+            {
+                line += " " + TravelText.T("reallife_travel_agent_fare_by_day");   // the figure above is the lowest day's: the fare taken is that of the day picked
+            }
             line += " " + Host.AbsenceWarning(trip.Days);
+            if (!gated)
+            {
+                line += Host.PlansWarning(TimeHelper.CurrentDay, trip.Days);   // a gated trip's day is not picked yet: its day page says so
+            }
+            if (gated)
+            {
+                // A trip that leaves from the airport or the harbour is paid for on the page of its day and hour, at that day's fare.
+                return new DialogEntry
+                {
+                    messageData = "reallife_travel_say".Localize(new { text = line + " " + TravelText.T("reallife_travel_agent_leaves_from", "gate", TravelText.T(Terminals.NameKeyOf(trip.Gate))) }),
+                    ConfirmTextOverride = "reallife_travel_agent_pick_day".Localize(),
+                    OnConfirm = () => DayPage(new FlightPick(trip, first, companion, insured, FlightMode.Book), 0),
+                    SecondOptionTextOverride = "reallife_travel_agent_other_way",
+                    OnSecondOption = () => Options(trip, combination + 1),
+                    OnCancel = Leave
+                };
+            }
             return new DialogEntry
             {
                 messageData = "reallife_travel_say".Localize(new { text = line }),

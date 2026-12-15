@@ -11,6 +11,7 @@ namespace RealLifeOverhaul.Tech
         public const string FirmRow = "firm:", ProductRow = "prod:", ContractRow = "work:", StartupRow = "start:", DealRow = "deal:", CapRow = "cap:", CentreRow = "dc:",
             CloudRow = "cloud", FitRow = "fit:";
         internal const string NewProductRow = "newprod:";
+        public const string LabRow = "lab:";   // a firm's lab page (Tech/Research), on the Firms tab
         private static readonly string[] TabKeys =
         {
             "reallife_tech_tab_firms", "reallife_tech_tab_products", "reallife_tech_tab_contracts", "reallife_tech_tab_startups", "reallife_tech_tab_funding",

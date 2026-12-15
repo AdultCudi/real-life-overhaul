@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace RealLifeOverhaul.Ui
 {
@@ -24,6 +25,20 @@ namespace RealLifeOverhaul.Ui
                 RatingLabel = w.T("reallife_fin_score", "Credit score"),
                 Rating = sc.Halves
             };
+            if (o.PocketOn)
+            {
+                // Cash and ATMs: the cash in its three parts after the three, the facts running on to a second row, none left out.
+                var labels = new List<string>(profile.FactLabels) { w.T("reallife_pocket_row_pocket", "Cash on you"), w.T("reallife_pocket_row_free", "Free in the account") };
+                var values = new List<string>(profile.FactValues) { o.PocketCash, o.PocketFree };
+                if (o.PocketHeld != null)
+                {
+                    labels.Add(w.T("reallife_pocket_row_held", "Held for your investors"));
+                    values.Add(o.PocketHeld);
+                }
+                profile.FactLabels = labels.ToArray();
+                profile.FactValues = values.ToArray();
+                profile.Wrap = true;
+            }
             UiActionModel[] acts = Second(f, new FinanceView { Tab = Overview }, w, out UiActionModel second) ? new[] { second } : new UiActionModel[0];
             y = UiAppWindow.Profile(s, at, profile, acts, x, y, cw, keys);
             string line = !string.IsNullOrEmpty(o.LeavesNote) ? o.LeavesNote : sc.Sentence;

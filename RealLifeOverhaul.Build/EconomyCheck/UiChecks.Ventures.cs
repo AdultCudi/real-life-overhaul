@@ -31,6 +31,18 @@ internal static partial class Program
                 });
             }
         }
+        if (def.Id == "holding")
+        {
+            foreach (string state in UiSamples.HoldingStates)
+            {
+                string st = state;
+                cases.Add(new UiScreenCase
+                {
+                    Def = def, Name = "holding (" + st + ")", Title = "Group", Commands = VentFace.Commands,
+                    Lay = (s, f, dark, k, t) => VentFace.Lay(s, UiSamples.Holding(t, st), f, dark, k)
+                });
+            }
+        }
         if (def.Id == "insurance")
         {
             foreach (string state in UiSamples.InsuranceStates)

@@ -200,6 +200,15 @@ namespace RealLifeOverhaul.Ui
                 {
                     Value = w.F("reallife_net_line_carries", "Carries {racks} standard racks, or {gpu} AI racks.", "racks", w.N(o.Racks), "gpu", w.N(o.GpuRacks))
                 });
+                if (!string.IsNullOrEmpty(o.About))
+                {
+                    lines.Add(new UtilitiesLine { Value = o.About });   // a rival's own words: who it is, the largest line it sells, how much of the city it has fibre in
+                }
+                lines.Add(new UtilitiesLine { Value = o.Uptime });
+                if (o.Maker == 0 && !string.IsNullOrEmpty(p.LineNotYet))
+                {
+                    lines.Add(new UtilitiesLine { Value = w.F("reallife_net_box_line_notyet", "Not here yet: {providers}.", "providers", p.LineNotYet) });
+                }
             }
             else if (!same)
             {

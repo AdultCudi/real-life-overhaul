@@ -236,6 +236,7 @@ namespace RealLifeOverhaul.Tech
         {
             _studio.YearDays = GameCalendar.DaysPerYear;   // the market's years are the save's (the one clock); a guest's calendar is the session's
             CatchUpStudio(day);
+            SyncStudioEdge();   // the rival studios' releases count the labs from the day they began
             bool following = SharedCity.Follows(StudioShare.Part);
             if (!following)
             {
@@ -340,13 +341,14 @@ namespace RealLifeOverhaul.Tech
             return n;
         }
 
-        private StudioCrew CrewFor(int hands, int genre, Crew firmCrew, int engineCut)
+        private StudioCrew CrewFor(int hands, int genre, Crew firmCrew, int engineCut, in ResearchEffect edge)
         {
             int g = StudioRules.Clamp(genre, 0, (int)Genre.Count - 1);
             if (!_crewRead[g])
             {
                 StudioCrew c = StudioRules.CrewOf(_hands, hands, _studio, g, firmCrew.Faults, firmCrew.Support);
                 c.Engineering = c.Engineering * (1000 - engineCut) / 1000;
+                c = ResearchRules.StudioCrewOf(c, edge);   // what the studio's lab has learned: craft, pace and faults (the crew itself with research off)
                 _crewOf[g] = c;
                 _crewRead[g] = true;
             }
@@ -366,7 +368,7 @@ namespace RealLifeOverhaul.Tech
             Array.Clear(_crewRead, 0, _crewRead.Length);
             int shares = 0;
             bool building = false;
-            for (int i = 0; i < _firmsFile.Products.Count; i++)
+            for (int i = _firmsFile.FirstAt(file.Place); i >= 0; i = _firmsFile.NextAt(i))   // the studio's own products only, in the list's order
             {
                 Product p = _firmsFile.Products[i];
                 GameDev g = p.Place == file.Place && p.Stage < 2 ? _studio.GameOf(p.Id) : null;
@@ -382,11 +384,11 @@ namespace RealLifeOverhaul.Tech
                 points += _hands[i].Points;
             }
             _studioPoints[file.Place] = points;
-            int engineCut = EngineDay(file.Place, hands, building);
+            int engineCut = ResearchStudioCut(file.Place, EngineDay(file.Place, hands, building));   // the engine's share and the lab's research share of the engineers
             int spend = FirmsRules.CycleSpend[TalentCatalogue.Clamp(cycle, 0, 3)], season = StudioRules.Season(day, year);
             long wages = firm.Crew.Wages * 1000 / Math.Max(1, level);   // the builders' day of pay at the start's prices
             long tickets = 0;
-            for (int i = 0; i < _firmsFile.Products.Count; i++)
+            for (int i = _firmsFile.FirstAt(file.Place); i >= 0; i = _firmsFile.NextAt(i))
             {
                 Product p = _firmsFile.Products[i];
                 GameDev g = p.Place == file.Place ? _studio.GameOf(p.Id) : null;
@@ -394,12 +396,22 @@ namespace RealLifeOverhaul.Tech
                 {
                     continue;
                 }
+                p.Edge = ResearchEdgeOf(p);   // what the studio's lab has learned, for the game's crew and its sales today
+                g.Edge = p.Edge;
                 int share = shares > 0 ? (int)((long)Math.Max(0, p.Share) * 1000 / shares) : 0;
-                StudioCrew crew = CrewFor(hands, g.Genre, firm.Crew, engineCut);
-                long built = 0;
+                StudioCrew crew = CrewFor(hands, g.Genre, firm.Crew, engineCut, g.Edge);
+                StudioCrew studioCrew = crew;   // the studio's own people: a partner's points join the day's crew below and are never the studio's research and development
+                int partnerPoints = 0;
+                if (_partnersOn)
+                {
+                    crew = PartnerCrew(p, g, crew, points, share, day, out partnerPoints);
+                }
+                long built = 0, ownBuilt = 0;
+                long sold = 0, servers = 0;   // what the game kept today and what its servers cost: the partner's share and part of the costs
                 if (g.Building)
                 {
                     built = StudioRules.Build(g, crew, share, day, pace);
+                    ownBuilt = PartnerRules.OwnPart(built, PartnerRules.GameOwn(points, share), partnerPoints);
                     Learn(file.Place, g.Genre, hands, share);
                     StudioPhase(firm, g, p, StudioRules.Advance(g, day), day);
                 }
@@ -416,6 +428,8 @@ namespace RealLifeOverhaul.Tech
                     GameSales r = StudioRules.SellDay(g, _studio, day, _genreAppeal[g.Genre], _platforms, spend, season);
                     firm.Today += r.Payout * level / 1000;
                     hosting += r.Servers * level / 1000;
+                    sold = r.Payout;
+                    servers = r.Servers;
                     g.Spent += r.Servers;
                     StudioRules.ReportDay(g);
                     int released = StudioRules.AfterLaunch(g, crew, share, day);
@@ -430,7 +444,9 @@ namespace RealLifeOverhaul.Tech
                 if (share > 0 && (g.Building || g.Project != StudioRules.ProjectNone || g.Reported > 0))
                 {
                     g.Spent += wages * share / 1000;   // the team's time on it
-                    built += g.Building ? 0 : (long)crew.Engineering * share / 1000;   // patches and projects are research and development too
+                    long patches = g.Building ? 0 : (long)studioCrew.Engineering * share / 1000;   // patches and projects are research and development too
+                    built += patches;
+                    ownBuilt += patches;
                 }
                 if (share > 0 && g.Building && pace != StudioPace.Normal)
                 {
@@ -453,10 +469,11 @@ namespace RealLifeOverhaul.Tech
                         g.OutsourcedPaid += vend;
                     }
                 }
-                rndPoints += built;
+                rndPoints += ownBuilt;
                 long campaign = StudioRules.HypeDay(g, day, StudioRules.LaunchIn(g, day, StudioPace.Points(points * share / 1000, pace)));
                 marketing += campaign;
                 g.Spent += campaign;
+                PartnerBooksGame(firm, p, sold, servers + campaign, level, dated);   // the partner's share of what it kept and its part of the servers and the campaign
                 if (day < g.BoostUntil && g.Building)
                 {
                     long extra = points * share / 1000 * StudioCatalogue.BoostOutput / 1000;

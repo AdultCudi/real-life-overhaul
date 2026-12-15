@@ -187,11 +187,13 @@ internal static partial class Program
         string when = MemberText(dialog, "private DialogEntry When(PlanKind kind, Venue venue, float first, bool theirIdea)");
         string agree = MemberText(dialog, "private DialogEntry Agree(PlanKind kind, Venue venue, float time, bool theirIdea)");
         string asked = MemberText(dialog, "private DialogEntry Asked()");
-        int slot = plans.IndexOf("PlanFind found = SocialLife.PlaceAndHour(_p, kind, SocialDirector.Where(), 40f, 1800f, SocialLife.Now + SocialRules.PlanLead, out Venue venue, out float first);", StringComparison.Ordinal);
+        int slot = plans.IndexOf("PlanFind found = SocialLife.PlaceAndHour(_p, kind, SocialDirector.Where(), 40f, 1800f, SocialLife.Now + SocialRules.PlanLead, out Venue venue, out float first, PaidFor);", StringComparison.Ordinal);
         int offer = plans.IndexOf("Line(def.Offer, data)", StringComparison.Ordinal);
-        int mood = plans.IndexOf("SocialRules.MoodSaysNo(_p.Mood, false, _moodRoll)", StringComparison.Ordinal);
+        int mood = plans.IndexOf("if (!PaidFor && SocialRules.MoodSaysNo(_p.Mood, false, _moodRoll))", StringComparison.Ordinal);   // (somebody paid for their time comes whatever their mood)
+        string refused = MemberText(ModSource(@"Social\PersonDialog.Wealth.cs"), "private DialogEntry PlansRefused(WealthKind kind, string key)");
         Check(plans.Length > 0 && slot > 0 && offer > slot && mood > 0 && mood < slot && plans.Contains("Plans(at + 1, tried + 1, true)")
-              && plans.Contains("When(kind, venue, first, false)") && plans.Contains("noHour ? Close(SocialLines.Pick(SocialCatalogue.PlanBusy))")
+              && plans.Contains("When(kind, venue, first, false)") && plans.Contains("noHour ? PlansRefused(WealthKind.BusyRefusal, SocialLines.Pick(SocialCatalogue.PlanBusy))")
+              && plans.Contains("PlansRefused(WealthKind.MoodRefusal, SocialLines.Pick(SocialCatalogue.PlanMood))") && InOrder(refused, "if (!WealthTalk.PaidShown(_p) || PaidFor)", "return Close(key);", "Line(key)")
               && plans.Contains("if (_moodRoll < 0f)") && Occurs(dialog, "_moodRoll = Random.value;") == 1,
             "social, plans: asked for plans, they say no (a rough day, by the call's one draw) or that they are busy before anything is put forward, and put forward only an outing they have the hour for");
         Check(when.Length > 0 && agree.Length > 0 && !when.Contains("Close(") && !when.Contains("PlanBusy") && !when.Contains("SocialLife.Now") && !agree.Contains("Random")
@@ -206,7 +208,7 @@ internal static partial class Program
         string life = ModSource(@"Social\SocialLife.cs");
         int free = invite.IndexOf("SocialLife.NextSlot(person, kind, SocialLife.Now + SocialRules.PlanLead) < 0f", StringComparison.Ordinal);
         Check(free > 0 && free < invite.IndexOf("offer.Person = person.Index;", StringComparison.Ordinal)
-              && MemberText(life, "public static float NextSlot(").Contains("SocialRules.FirstSlot(person, SocialCatalogue.Outing(kind), from, WeekendOf)") && !life.Contains("new Timestamp(at)"),
+              && MemberText(life, "public static float NextSlot(").Contains("SocialRules.FirstSlot(person, SocialCatalogue.Outing(kind), from, WeekendOf, ignoreWork)") && life.Contains("NextSlot(SocialPerson person, PlanKind kind, float from, bool ignoreWork = false)") && !life.Contains("new Timestamp(at)"),
             "social, plans: nobody texts an invitation they have no free hour for, and every hour is found by the one rule");
     }
 
@@ -239,7 +241,7 @@ internal static partial class Program
         string plans = MemberText(dialog, "private DialogEntry Plans(int at, int tried");
         string flare = ModSource(@"Wiring\FlareInviteLinks.cs"), staged = ModSource(@"Social\SocialDirector.Plan.cs");
         Check(plans.Contains("SocialLife.PlaceAndHour(") && plans.Contains("found == PlanFind.Shut") && plans.Contains("ShutWalk(")
-              && Occurs(dialog, "SocialLife.PlaceAndHour(") == 3 && dialog.Contains("SocialLife.NextOpenSlot(_p, kind, venue, first + 180f)")
+              && Occurs(dialog, "SocialLife.PlaceAndHour(") == 3 && dialog.Contains("SocialLife.NextOpenSlot(_p, kind, venue, first + 180f, PaidFor)")
               && !dialog.Contains("SocialPlaces.Find(kind, SocialDirector.Where(), 40f, 1800f, out Venue venue)") && !dialog.Contains("SocialPlaces.Find(kind, player, 40f, 1800f, out Venue venue)"),
             "social, open hours: what the player asks for, what they invite to and the walk offered instead all find the place and the hour together");
         Check(flare.Contains("SocialLife.PlaceAndHour(p, a.Kind, SocialDirector.Where(), PlaceFrom, PlaceTo, a.From, out Venue venue, out float time)")

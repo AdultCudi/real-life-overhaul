@@ -62,10 +62,12 @@ namespace RealLifeOverhaul.Tech
 
         private void StopSector(bool keep)
         {
+            StopResearch(keep);   // first: its labs read the markets' files
             if (!_sectorOn)
             {
                 return;
             }
+            StopPartners(keep);   // first: a deal needs the sector's products and rivals
             if (keep && Save != null && _sector != null)
             {
                 WriteSector(Save.modData);
@@ -115,6 +117,11 @@ namespace RealLifeOverhaul.Tech
         {
             bool following = SharedCity.Follows(SectorShare.Part);
             _sector.YearDays = GameCalendar.DaysPerYear;   // the markets grow by the save's years (the one clock); a guest's calendar is the session's
+            _sector.Research = _researchOn;   // the rivals' labs fill and tell on their products only while the research option runs
+            if (_researchOn && !following)
+            {
+                ResearchRivalsBegin();   // the first day: every rival's lab is set behind by its grace
+            }
             if (!following)
             {
                 SectorBridges.Read(_sector);
@@ -148,11 +155,16 @@ namespace RealLifeOverhaul.Tech
             {
                 SectorRules.Settle(_sector, fromRival);
                 SectorRules.RivalDay(_sector, day, _rivalNotes);
+                if (_researchOn)
+                {
+                    ResearchLearn(day);   // the rivals behind the player's labs close part of the gap every thirtieth day
+                }
                 RivalNews();
                 SharedCity.Changed(SectorShare.Part);
             }
             SectorRules.RivalCompute(_sector);
             _sector.Prune(KeepsPlace, KeepsProduct);
+            PruneResearch();
             TechBridges.SectorSessionsNow(true, HasCentres());
         }
 
@@ -183,6 +195,7 @@ namespace RealLifeOverhaul.Tech
             for (int i = 0; i < products.Count; i++)
             {
                 Product p = products[i];
+                p.Edge = ResearchEdgeOf(p);   // what its firm's lab has learned for products of its kind, before its appeal and awareness are worked out
                 int m = SectorRules.MarketOf(p);
                 FirmPlace firm = m >= 0 && p.Stage < 2 ? FirmOf(p.Place) : null;
                 _appeals[i] = _aware[i] = 0;
@@ -195,7 +208,7 @@ namespace RealLifeOverhaul.Tech
                 p.RivalFeatures = md.RivalFeatures;   // the products' table and the old rules (should the sector be switched off) read the best rival as the product's
                 _appeals[i] = SectorRules.Appeal(p, firm.File, firm.Crew, md);
                 _aware[i] = SectorRules.Awareness(FirmsCatalogue.MarketingDay[TalentCatalogue.Clamp(p.Marketing, 0, FirmsCatalogue.MarketingDay.Length - 1)], md.Buyers, SectorRules.Have(p),
-                    md.Who, SectorRules.Boost(sp, day));
+                    md.Who, SectorRules.Boost(sp, day) + PartnerBoost(p) + p.Edge.Reach);
                 if (p.Live)
                 {
                     _sector.ProductFor(p.Id).Known = _aware[i];
@@ -291,6 +304,9 @@ namespace RealLifeOverhaul.Tech
                             Story("reallife_tech_mkt_news_outage", "name", r.Called, "market", market);
                         }
                         break;
+                    case SectorRules.NoteResearched:
+                        ResearchRivalStep(r, n.Detail, market);
+                        break;
                 }
             }
             if (Verbose && _rivalNotes.Count > 0)
@@ -314,10 +330,12 @@ namespace RealLifeOverhaul.Tech
             SectorProduct sp = _sector.ProductAt(p.Id);
             bool held = p.K == ProductKind.Model && SectorRules.Held(sp, day);
             Crew building = c;
-            building.Faults = c.Faults * SectorRules.SprintFaults(sf, day) / 1000;
+            building.Faults = ResearchEffect.Scale(c.Faults * SectorRules.SprintFaults(sf, day) / 1000, p.Edge.Faults);
             int give = held ? 0 : SectorRules.Diverted(sf, points, day) * SectorRules.SprintPoints(sf, day) / 1000;
+            give += PartnerPoints(p, points, day, held);   // a partner's points join the firm's own on this product (none without a deal)
             int before = p.Features;
-            FirmsRules.Build(file, p, building, give, testing, SectorCatalogue.FeaturesMost, SectorRules.ProductBoost(c), SectorRules.SprintFocus(sf, file.Focus, day));
+            FirmsRules.Build(file, p, building, give, testing, SectorCatalogue.FeaturesMost, SectorRules.ProductBoost(c) + p.Edge.Pace,
+                SectorRules.SprintFocus(sf, file.Focus, day));
             built = p.Features > before;
             if (!p.Live || SegmentRules.Moving(p, day))
             {

@@ -66,6 +66,20 @@ namespace RealLifeOverhaul.Construction
             }
         }
 
+        /// <summary>The height zone of a lot's block; one of no storeys where the lot has none (or the bridge is not wired).</summary>
+        internal static ZoneView Zone(string lot)
+        {
+            try
+            {
+                return !string.IsNullOrEmpty(lot) && !Down("LotZone") && ConstructionBridges.LotZone != null ? ConstructionBridges.LotZone(lot) : default(ZoneView);
+            }
+            catch (Exception e)
+            {
+                Faulty("LotZone", e);
+                return default(ZoneView);
+            }
+        }
+
         internal static bool LotTaken(string lot)
         {
             try

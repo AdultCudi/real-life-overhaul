@@ -276,6 +276,17 @@ internal static partial class Program
         MoveRules.Loose(c, t2, null, null, cafe, 21, loose);
         Check(loose.Count == 1 && MoveRules.Judge(MoveFrom, MoveSeenOf(20, MoveFrom, MoveTo, "Cafe"), null, t2, cafe, out _, out string to) == MoveVerdict.Yes && to == MoveTo,
             "moves: a client business that moved, with the mod's professionals, is followed too, without the firms part");
+        // An own business that is a deploy client: its place is listed by its deal, and the deal follows it to the new building.
+        var dep = new DeployFile();
+        dep.Deals.Add(new Deployment { Id = 1, Place = MoveOther, Class = (int)DeployClass.Own, ClientPlace = MoveFrom, Stage = (int)DeployStage.Active });
+        dep.Deals.Add(new Deployment { Id = 2, Place = MoveOther, Class = (int)DeployClass.Own, ClientPlace = MoveOther + "x", Stage = (int)DeployStage.Ended });
+        var looseDeal = new List<string>();
+        MoveRules.Loose(new FirmsFile(), new TalentFile(), null, null, cafe, 21, looseDeal, dep);
+        MoveVerdict said = MoveRules.Judge(MoveFrom, MoveSeenOf(20, MoveFrom, MoveTo, "Cafe"), null, new TalentFile(), cafe, out _, out string toDeal);
+        MoveCount nDeal = MoveRules.Follow(MoveFrom, toDeal ?? MoveTo, null, new TalentFile(), null, null, 21, new MoveExtras { Deploy = dep });
+        Check(looseDeal.Count == 1 && looseDeal[0] == MoveFrom && said == MoveVerdict.Yes && dep.Deals[0].ClientPlace == MoveTo && dep.Deals[0].Place == MoveOther && nDeal.Deploys == 1,
+            "moves: a business that is the client of a deployed product is asked about, and its deal follows it to the new building (an ended deal's client is not)");
+        Check(ModSource(@"Tech\TechDirector.Moves.cs").Contains("MoveRules.Loose(firms, _talent, hiring, venture, _now, Save.Day, _loose, _deployOn ? _deploy : null);"), "moves: the tech director asks about the deals' client places while the deploy part runs");
     }
 
     // A part not running at the move follows it when it starts.

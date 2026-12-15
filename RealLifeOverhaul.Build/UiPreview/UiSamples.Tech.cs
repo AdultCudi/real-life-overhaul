@@ -10,7 +10,7 @@ internal static partial class UiSamples
     {
         "firms", "firms_empty", "studio", "game", "game_plan", "datacentre", "software", "products", "product", "contracts", "tender", "infra", "startups", "startup", "funding", "cap", "cap_account", "books", "books_free", "terms",
         "team", "rivals", "concept", "found", "found_angel", "found_none", "niches", "niche", "niche_rivals", "gtm", "gtm_placed", "gtm_rivals", "off"
-    }, TechExitStates());
+    }, JoinStates(TechExitStates(), TechResearchStates()));
 
     private static string[] JoinStates(string[] a, string[] b)
     {
@@ -140,6 +140,9 @@ internal static partial class UiSamples
             case "concept": TechConcept(t, m, runs); break;
             case "exits": case "exits_market": case "exits_listed": case "exits_hire": TechExits(t, m, runs, state); break;
             case "startup_place": TechStartupPlace(t, m, runs); break;
+            case "research": TechResearch(t, m, runs, false); break;
+            case "research_empty": TechResearch(t, m, runs, true); break;
+            case "research_game": TechResearch(t, m, runs, false, true); break;
             default:
                 m.Shape = TechShape.Off;
                 m.OffTitle = W(t, "reallife_roles_off_title", "Tech is off");

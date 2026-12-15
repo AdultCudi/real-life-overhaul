@@ -8,7 +8,9 @@ namespace RealLifeOverhaul
 {
     /// <summary>
     /// Officers on the beat: now and then a pair walks a stretch of pavement near the player, appearing and leaving out of
-    /// view. Cost: one time comparison a frame while idle; a patrol is moved twice a second.
+    /// view. They follow Police, "Police on the streets" and "How often officers patrol" alone (0 is no foot patrols near the
+    /// player, and a patrol under way is sent off the moment either slider is set to 0); the people option, which is for the characters at
+    /// scenes, is never asked (People/PatrolOptionRules). Cost: one time comparison a frame while idle; a patrol is moved twice a second.
     /// </summary>
     public class BeatPatrol : MonoBehaviour
     {
@@ -61,6 +63,20 @@ namespace RealLifeOverhaul
             }
         }
 
+        // The first start's self-check line for the patrol switch an older version had (Settings.MovePatrol): once, on the first look.
+        private static void ReportOlderSwitch()
+        {
+            string note = Settings.PatrolMoveNote;
+            if (note != null)
+            {
+                Settings.PatrolMoveNote = null;
+                if (Meta.Dev.Verbose)
+                {
+                    Logger?.Info("Patrol option check (the older switch taken): " + note);
+                }
+            }
+        }
+
         private static readonly int HotUpdate = HotSpots.Slot("People: BeatPatrol.Update");
         private void Update()
         {
@@ -92,9 +108,11 @@ namespace RealLifeOverhaul
                 _nextCheck = now + CheckInterval;
                 try
                 {
+                    ReportOlderSwitch();
                     // At the default settings a new patrol starts about half a minute after the last one ended.
-                    if (Settings.OfficersOnPatrol && Settings.Police && Settings.People && ModState.Loaded && TrafficTools.Ready && LifeEvents.IsSafeForEvent()
-                        && Random.value < Settings.PatrolFrequency * 0.016f * Settings.PolicePresence)
+                    if (PatrolOptionRules.FootPatrolsWanted(Settings.Police, Settings.PatrolFrequency, Settings.PolicePresence) && ModState.Loaded
+                        && TrafficTools.Ready && LifeEvents.IsSafeForEvent()
+                        && Random.value < PatrolOptionRules.StartChance(Settings.PatrolFrequency, Settings.PolicePresence))
                     {
                         TryStart(now);
                     }
@@ -194,7 +212,7 @@ namespace RealLifeOverhaul
                     End();
                     return;
                 }
-                if (now >= _until || !Settings.OfficersOnPatrol || !Settings.Police)
+                if (now >= _until || !PatrolOptionRules.FootPatrolStays(Settings.Police, Settings.PatrolFrequency, Settings.PolicePresence))
                 {
                     Dismiss(now, origin, 25f);
                     return;

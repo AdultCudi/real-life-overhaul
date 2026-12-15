@@ -130,6 +130,7 @@ namespace RealLifeOverhaul.Tech
             c.Product += own.Product;
             c.Selling += own.Selling;
             c.Support += own.Support;
+            c.Lab += own.Lab;
         }
 
         /// <summary>The owner's hours yesterday (begun hours) where their role does the work asked (-1: any of the firm's), as a professional's are listed; else 0.</summary>

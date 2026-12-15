@@ -87,7 +87,7 @@ namespace RealLifeOverhaul.Careers
             t.logoShapes = new List<string> { "notfound" };
             t.dayFactorMultipliers = new List<DayFactorMultiplier>();
             t.hourlyFactorMultipliers = new List<HourlyFactorMultiplier>();
-            t.aliases = new[] { "Academy", "Training", "School", "Tutoring", "Courses" };
+            t.aliases = new[] { "Academy", "Training", "School", "Tutoring", "Courses", "University", "College" };
             t.hasPedestriansOutside = false;
             t.hasMusicOutside = false;
             t.radioVolume = 0.15f;

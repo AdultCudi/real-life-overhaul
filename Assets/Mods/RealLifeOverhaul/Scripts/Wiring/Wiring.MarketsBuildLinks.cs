@@ -13,6 +13,7 @@ namespace RealLifeOverhaul
         ///
         ///   RivalNews                 a rival builder's tender won or lost, a site on time or late, the district's growth:
         ///                             the builder news list (Markets/BuilderMarket), which the market puts on its tape
+        ///   BuilderTaken              a builder the player bought: a listing of its own leaves the market at its last price
         ///   HedgePlan, Hedge          a project's purchases to come as futures on the raw materials exchange, planned or
         ///                             bought (MarketDirector.HedgePlan, Hedge), each material by its exchange name
         ///   Contract                  a future of a hedge on the exchange's book
@@ -40,6 +41,34 @@ namespace RealLifeOverhaul
                 catch (Exception e)
                 {
                     Fault("MarketsBuildLinks.RivalNews", e);
+                }
+            }
+
+            // A builder the player bought: its listing, when it has one of its own, leaves the market at its last price.
+            internal static void BuilderTaken(int rival)
+            {
+                try
+                {
+                    Market?.TakeOverBuilder(rival);
+                }
+                catch (Exception e)
+                {
+                    Fault("MarketsBuildLinks.BuilderTaken", e);
+                }
+            }
+
+            // True for a builder bought, by the player or by another builder: the market delists it when it was bought while the market was off.
+            internal static bool BuilderOwned(int rival)
+            {
+                try
+                {
+                    ConstructionDirector director = ConstructionDirector.Instance;
+                    return director != null && director.Owner(rival) != AbsorbRules.Free;
+                }
+                catch (Exception e)
+                {
+                    Fault("MarketsBuildLinks.BuilderOwned", e);
+                    return false;
                 }
             }
 

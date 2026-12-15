@@ -19,6 +19,7 @@ namespace RealLifeOverhaul.Sessions
 
         private void HourTurn(int day, int hour)
         {
+            _items = -1;   // a kind may have come due or free while the player stands in the office: the desk is looked at again, and told once
             if (_file == null || SessionRegistry.All.Count == 0)
             {
                 return;
@@ -40,14 +41,18 @@ namespace RealLifeOverhaul.Sessions
                     SessionDef def = _kinds[k];
                     SessionRecord rec = _file.Find(firm.Place, def.Id);
                     int last = rec != null ? rec.Held : SessionRules.Never;
-                    if (!SessionRules.Due(last, day, def.EveryDays) || SatAt(firm, def))
+                    if (!SessionRules.Waits(def, SessionRules.Due(last, day, def.EveryDays)) || SatAt(firm, def))
                     {
-                        continue;   // not due, or the player is sitting at it: their sitting is the one holding, not the manager under their hands
+                        continue;   // not due, quiet (held only by the player's own sitting), or the player is sitting at it: their sitting is the one holding, not the manager under their hands
                     }
                     SessionAsk ask = Ask(firm, day, hour, false, null, 100);
                     if (Blocked(def, ask) != null)
                     {
                         continue;   // nothing to hold it for yet (no staff): no manager holds it and nobody is reminded
+                    }
+                    if (def.Offer)
+                    {
+                        continue;   // an offer waits for the owner to take it up: no reminder every morning for something they may never want
                     }
                     bool there = SessionBridges.ManagerAt(firm.Place, out string manager, out int skill);
                     if (SessionRules.ManagerHolds(rec != null && rec.Delegated && def.Delegable, there, true, hour, def.Hour))
@@ -58,6 +63,10 @@ namespace RealLifeOverhaul.Sessions
                     if (rec != null && rec.Delegated && def.Delegable && there)
                     {
                         continue;   // the manager holds it at its hour: nothing waits for the player
+                    }
+                    if (!def.Reminds)
+                    {
+                        continue;   // the feature says where to go in its own words: the reminder, which names the Tech app's page, is not for it
                     }
                     waiting++;
                     if (firstFirm == null)
@@ -98,6 +107,24 @@ namespace RealLifeOverhaul.Sessions
             try
             {
                 return def.Blocked(ask);
+            }
+            catch (Exception e)
+            {
+                Logger?.Error(e);
+                return "reallife_session_refused_fault";
+            }
+        }
+
+        // Why the choices made cannot begin (a key), or null; a fault in the feature's own test counts as refused.
+        private static string Refused(SessionDef def, SessionAsk ask, int[] choices)
+        {
+            if (def.Refuses == null)
+            {
+                return null;
+            }
+            try
+            {
+                return def.Refuses(ask, choices);
             }
             catch (Exception e)
             {

@@ -31,6 +31,7 @@ namespace RealLifeOverhaul.Family
         public Args On(string day) { Day = day; return this; }
         public Args With(string text) { Text = text; return this; }
         public Args Count(int n) { N = n.ToString(); return this; }
+        public Args Until(int hour) { N = FamilyText.Hour(hour); return this; }
         public Args Hours(int from, int to) { From = FamilyText.Hour(from); To = FamilyText.Hour(to); return this; }
     }
 

@@ -359,7 +359,7 @@ namespace RealLifeOverhaul.Construction
             string cell = price > 0L ? ConstructionText.Money(CellRules.ColumnPrice(price, 1, grid.Columns[column].Rows)) : "-";
             int zones = BuildModeRules.ZonesAt(f, row);
             return ConstructionText.Fill("reallife_bld_mode_cell", "address", LotWords(lot.Id), "row", ConstructionText.N(row + 1), "holder", holder, "uses", UsesWords(zones),
-                "storeys", ConstructionText.N(UptownStoreys()), "price", cell);
+                "storeys", ConstructionText.N(StoreysOn(lot.Id)), "price", cell);
         }
 
         /// <summary>
@@ -400,7 +400,7 @@ namespace RealLifeOverhaul.Construction
             }
             head = ConstructionText.Fill("reallife_bld_hover_head", "holder", holder, "address", LotWords(lot.Id), "district", ConstructionText.T(DistrictKeyOf(lot.District)));
             int council = BuildModeRules.ZonesAt(f, row);   // the square's own: a paint in force, the council's use of free land, else the site's
-            zoning = ConstructionText.Fill("reallife_bld_hover_zoning", "uses", UsesWords(council), "storeys", ConstructionText.N(UptownStoreys()));
+            zoning = ConstructionText.Fill("reallife_bld_hover_zoning", "uses", UsesWords(council), "storeys", ConstructionText.N(StoreysOn(lot.Id)));
             int squarePaint = f.Mine && row < f.MineRows ? BuildModeRules.PaintAt(f, row) : 0;
             if (squarePaint > 0)
             {
@@ -855,7 +855,7 @@ namespace RealLifeOverhaul.Construction
             ask.RowsNeeded = first != null ? CellRules.RowsNeeded(design.Depth, first.Depth / first.Rows) : int.MaxValue;
             ask.Zoned = site != null && LandRules.Zoned(ZonesNow(site), use);
             int code = Permits();
-            limit = PlansRules.HeightLimit(string.Empty, true, code);
+            limit = PlansRules.HeightLimit(string.Empty, true, code, site != null ? Zone(site.Id).Storeys : 0);   // the code's, or the height zone of the site's block where that is lower
             if (hasDesign)
             {
                 ask.Storeys = PlansRules.Storeys(design.Height);

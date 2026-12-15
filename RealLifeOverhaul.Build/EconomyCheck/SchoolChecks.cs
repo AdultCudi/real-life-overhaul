@@ -21,15 +21,39 @@ internal static partial class Program
     {
         SchoolGroundChecks();
         SchoolMarketChecks();
+        SchoolNetworkChecks();
+        SchoolSportChecks();
+        SchoolFixtureChecks();
         SchoolParityChecks();
         SchoolDayChecks();
         SchoolLiftChecks();
         SchoolStoreChecks();
         SchoolSourceChecks();
+        SchoolNoticeChecks();
         SchoolTextChecks();
         CampusLookChecks();
         CampusDressingChecks();
     }
+
+    // The notices of the schools (cross review, life-3, life-4, life-6): ordinary news is Info (a warning is never kept back by a switch), results day is told in
+    // one line past two schools, and nothing that sends the player to the touchline is said or marked while the clock skips.
+    private static void SchoolNoticeChecks()
+    {
+        string market = ModSource(@"Schools\SchoolsDirector.Market.cs"), sport = ModSource(@"Schools\SchoolsDirector.Sport.cs"), fixture = ModSource(@"Schools\SchoolsDirector.Fixture.cs");
+        string game = ModSource(@"Schools\SchoolsGame.cs"), net = ModSource(@"Utilities\Lines\LineMarketDirector.cs");
+        Dictionary<string, string> en = LocaleFile("en");
+        Check(SchoolRules.ResultsNamed == 2 && CodeAt(market, "if (told > SchoolRules.ResultsNamed)") > 0 && CodeAt(market, "SchoolsText.NoticeResultsMany") > 0
+              && en.TryGetValue("reallife_schools_notice_results_many", out string many) && many.Contains("{count}") && many.Contains("{best}") && many.Contains("{worst}") && many.Contains("{league}")
+              && ModSource(@"Schools\SchoolsText.cs").Contains("NoticeResultsMany = \"reallife_schools_notice_results_many\";"),
+            "schools: results day is told school by school up to two, then in one line for all of them (count, best, worst)");
+        Check(!Regex.IsMatch(sport, @"NotificationType\.Info : NotificationType\.Warning") && !Regex.IsMatch(market, @"NotificationType\.Info : NotificationType\.Warning")
+              && !Regex.IsMatch(market, @"NotificationType\.Warning : NotificationType\.Info") && !Regex.IsMatch(net, @"Tell\(NotificationType\.Warning"),
+            "schools: a lost match, a week at a loss, a school's teachers poached and a tender lost are news (Info), which a switch may keep back: a warning never is");
+        Check(game.Contains("internal static bool Skipping") && CodeAt(fixture, "bool skipping = SchoolsGame.Skipping;") > 0 && CodeAt(fixture, "_toldKey != day * 2 + (int)a.Sport && !skipping)") > 0
+              && CodeAt(fixture, "(live || minute < SportRules.FullTime) && !skipping;") > 0,
+            "schools: the match-today notice and the touchline's marker wait while the game's clock skips (a trip's day, a night's sleep)");
+    }
+
 
     // ---------------------------------------------------------------- the campus on its block
 
@@ -148,7 +172,7 @@ internal static partial class Program
     {
         var s = new SchoolState();
         Check(SchoolRules.Count == 12 && s.Files.All(f => f != null) && s.Campus.Owner == SchoolOwner.Council && SchoolRules.Def(0).Kind == SchoolKind.Campus
-              && Enumerable.Range(1, 4).All(i => SchoolOwner.IsTrust(s.Files[i].Owner)) && Enumerable.Range(5, 7).All(i => !SchoolRules.Private(i)),
+              && Enumerable.Range(1, 4).All(i => SchoolOwner.IsTrust(s.Files[i].Owner)) && Enumerable.Range(5, 7).All(i => !SchoolRules.Private(s.Files[i])),
             "schools: twelve schools, Birchwood the council's at first, four trusts' and seven of the council's");
         var apps = new int[SchoolRules.Count];
         SchoolRules.Applications(s, apps);
@@ -202,6 +226,25 @@ internal static partial class Program
         var worth = SchoolRules.Start(0);
         Check(SchoolRules.Valuation(worth) >= SchoolRules.ValueFloor && SchoolRules.Asking(worth) == SchoolRules.Valuation(worth) * 115 / 100 && SchoolRules.SalePrice(worth) == SchoolRules.Valuation(worth) * 90 / 100,
             "schools: a school is worth its profit's days, never under the floor; its owner asks 115%, the trusts pay the player 90%");
+        // bought at the floor, the fee raised the same day, sold: the pupils stay until the term, so today's fee must not be what the school is worth
+        var flipState = new SchoolState();
+        SchoolRules.Sell(flipState, 6, SchoolOwner.Player, SchoolRules.Asking(flipState.Files[6]), 5);
+        SchoolFile flip = flipState.Files[6];
+        long flipWorth = SchoolRules.Valuation(flip), flipSale = SchoolRules.SalePrice(flip);
+        int flipPupils = flip.Pupils;
+        while (SchoolRules.StepFee(flip, +1))
+        {
+        }
+        Check(flip.Pupils == flipPupils && flip.Fee == SchoolRules.FeeMost && flipPupils > 0 && flip.TermFee == SchoolRules.ConvertFee && SchoolRules.Profit(flip) * SchoolRules.ValueDays > flipWorth + SchoolRules.Asking(flip),
+            "schools: the test's council school, bought and put to the dearest fee on the day, would be worth more than it cost by today's fee alone (so the next check means something)");
+        Check(SchoolRules.Valuation(flip) == flipWorth && SchoolRules.SalePrice(flip) == flipSale && SchoolRules.SalePrice(flip) < SchoolRules.Asking(flip),
+            "schools: a fee raised after the term's families chose is not counted in the school's worth, so a school bought is never sold for more by raising its fee that day");
+        flip.Fee = SchoolRules.FeeLeast;
+        Check(SchoolRules.Valuation(flip) <= flipWorth && flip.TermFee == SchoolRules.ConvertFee, "schools: a fee brought down is counted at once");
+        flip.Fee = SchoolRules.FeeMost;
+        SchoolRules.Admit(flipState);
+        Check(flip.TermFee == SchoolRules.FeeMost && flip.Pupils < flipPupils && SchoolRules.Valuation(flip) == Math.Max(SchoolRules.ValueFloor, SchoolRules.Profit(flip) * SchoolRules.ValueDays),
+            "schools: at the next term the families choose at the new fee, and the school is worth what it then earns");
         var fees = SchoolRules.Start(1);
         fees.Fee = SchoolRules.FeeMost;
         Check(!SchoolRules.StepFee(fees, +1) && fees.Fee == SchoolRules.FeeMost && SchoolRules.StepFee(fees, -1) && fees.Fee == SchoolRules.FeeMost - SchoolRules.FeeStep,
@@ -376,6 +419,11 @@ internal static partial class Program
         string line = SchoolStore.Write(s);
         SchoolState back = SchoolStore.Read(line, out int version);
         Check(back != null && version == SchoolStore.Version && SchoolStore.Write(back) == line, "schools store: the line reads back whole");
+        string netPart = line.Split('^').First(p => p.StartsWith("g:", StringComparison.Ordinal));
+        string oldNet = "g:" + string.Join(";", netPart.Substring(2).Split(';').Select(r => string.Join("|", r.Split('|').Take(5))));
+        SchoolState oldSave = SchoolStore.Read(line.Replace(netPart, oldNet), out _);
+        Check(back != null && s.Files[1].TermFee > 0 && back.Files[1].TermFee == s.Files[1].TermFee && oldSave != null && oldSave.Files[1].TermFee == 0 && oldSave.Files[1].Fee == s.Files[1].Fee,
+            "schools store: the term's fee is kept in the line, and a save from before it (a g record of five fields) loads whole, counted at the fee it has");
         Check(back != null && back.Children.Count == 1 && back.Children[0] == "Annabc", "schools store: a child's name keeps none of the line's own separators");
         Check(SchoolStore.Read("v=1", out _) != null && SchoolStore.Read("garbage", out _) == null && SchoolStore.Read(null, out _) == null, "schools store: an empty line is a fresh one, a strange one unread");
         var data = new Dictionary<string, string>();
@@ -399,7 +447,9 @@ internal static partial class Program
         string[] files =
         {
             "SchoolRules.cs", "SchoolState.cs", "SchoolStore.cs", "SchoolGrounds.cs", "SchoolGrounds.Dressing.cs", "SchoolsBridges.cs", "SchoolsGame.cs", "SchoolFloors.cs", "SchoolsDirector.cs",
-            "SchoolsDirector.Campus.cs", "SchoolsDirector.Market.cs", "SchoolsDirector.Paper.cs", "SchoolsDirector.Tests.cs", "SchoolsPage.cs", "SchoolsText.cs", "SchoolsGuide.cs"
+            "SchoolsDirector.Campus.cs", "SchoolsDirector.Market.cs", "SchoolsDirector.Network.cs", "SchoolsDirector.Sport.cs", "SchoolsDirector.Fixture.cs", "SchoolsGame.Fixture.cs", "SchoolsDirector.Paper.cs",
+            "SchoolsDirector.Tests.cs", "SportRules.cs",
+            "SchoolsPage.cs", "SchoolsText.cs", "SchoolsGuide.cs"
         };
         var code = new Dictionary<string, string>();
         foreach (string name in files)
@@ -412,13 +462,13 @@ internal static partial class Program
         Check(!Regex.IsMatch(all, @"FindObjectsOfType|FindObjectsByType|GameObject\.Find\b|OverlapSphere\(|RaycastAll\(|\bHarmony\b|\bMPClient\b|\bMPServer\b|DlcIsOwned|requiredDLC|SteamApps"),
             "schools sources: no whole-scene search, no patch, nothing sent over the network, no DLC read");
         Check(!Regex.IsMatch(all, @"\bTODO\b|\bFIXME\b|NotImplementedException"), "schools sources: no stub");
-        foreach (string name in new[] { "SchoolRules.cs", "SchoolState.cs", "SchoolStore.cs", "SchoolGrounds.cs", "SchoolGrounds.Dressing.cs" })
+        foreach (string name in new[] { "SchoolRules.cs", "SchoolState.cs", "SchoolStore.cs", "SchoolGrounds.cs", "SchoolGrounds.Dressing.cs", "SportRules.cs" })
         {
             Check(!Regex.IsMatch(code[name], @"\bUnityEngine\b|\bRandom\.|\bnew Random\b|DateTime|TickCount|\bTime\.|GetHashCode"), "schools sources: " + name + " is game-free and leaves nothing to chance");
         }
         foreach (string name in files)
         {
-            if (name == "SchoolsGame.cs")
+            if (name == "SchoolsGame.cs" || name == "SchoolsGame.Fixture.cs")
             {
                 continue;
             }
@@ -437,14 +487,14 @@ internal static partial class Program
         Check(ModSource(@"Wiring\Wiring.cs").Contains("Step(\"the schools\", SchoolLinks.Connect);") && ModSource(@"Wiring\Wiring.cs").Contains("Step(\"the schools\", SchoolLinks.Disconnect);"),
             "schools sources: the wiring connects and disconnects the schools");
         string family = ModSource(@"Family\Children.cs");
-        Check(family.Contains("int fee = CampusFee(c);") && family.Contains("AtSchool(Errands.Add(Errands.SchoolRun") && ModSource(@"Family\Children.Growing.cs").Contains("SchoolStanding(c)")
+        Check(family.Contains("int fee = CampusFee(c);") && ModSource(@"Family\Children.Ride.cs").Contains("AtSchool(Errands.Add(Errands.SchoolRun") && ModSource(@"Family\Children.Growing.cs").Contains("SchoolStanding(c)")
               && ModSource(@"Family\FamilyBridges.cs").Contains("public interface ISchoolBridge"), "schools sources: family life charges the campus's fee, sends the school run there and reads its reports through its bridge");
         string tests = code["SchoolsDirector.Tests.cs"], guide = code["SchoolsGuide.cs"];
         foreach (string line in new[] { "census", "take me", "school run", "results day", "inspection", "term", "make it mine", "enrol", "back" })   // the look's two are in CampusLookChecks
         {
             Check(tests.Contains("\"Schools check (" + line) && guide.Contains("\"Schools check (" + line + ")\""), "schools sources: the test '" + line + "' writes its line and is in Options > Tests");
         }
-        Check(ModSource(@"Core\Settings.cs").Contains("SchoolsId = \"uptown_campus\"") && ModSource(@"Meta\OptionsTree.cs").Contains("S(\"schools\").For(\"schools\").Main(\"uptown_campus\")")
+        Check(ModSource(@"Core\Settings.cs").Contains("SchoolsId = \"uptown_campus\"") && ModSource(@"Meta\OptionsTree.cs").Contains("S(\"schools\").For(\"schools\").Main(\"uptown_campus\").Opts(\"schools_sport\")")
               && ModSource(@"Meta\FeatureCities.cs").Contains("new Line(\"schools\", CityScope.NewYork"), "schools sources: its option under the district's options, its city line");
         Check(ModSource(@"Core\RealLifeOverhaulMod.cs").IndexOf("Guard.Add<Schools.SchoolsDirector>", StringComparison.Ordinal) < ModSource(@"Core\RealLifeOverhaulMod.cs").IndexOf("Guard.Add<NewBuildings.NewBuildingsDirector>", StringComparison.Ordinal),
             "schools sources: the director is there before the made buildings are made, so its main school is declared in time");
@@ -509,6 +559,7 @@ internal static partial class Program
         }
         keys.Add("reallife_opt_sec_schools");
         keys.Add("reallife_opt_tip_uptown_campus");
+        keys.Add("reallife_opt_tip_schools_sport");
         Check(keys.Count > 120, "schools texts: their keys are found: " + keys.Count);
         Dictionary<string, string>[] words = LanguageWords(out string[] codes);
         if (!LanguagesRead("schools texts", words, codes))
@@ -545,6 +596,8 @@ internal static partial class Program
         {
             Check(words[0].TryGetValue(notice, out string text) && text.Length <= 240, "schools texts: the notice " + notice + " is 240 characters at most in en");
         }
+        Check(new[] { "reallife_schools_fx_place_soccer", "reallife_schools_fx_place_hoops", "reallife_schools_val_go" }.All(k => words[0].TryGetValue(k, out string at) && at.Contains("{campus}")),
+            "schools texts: a match's place and the Go to a match row say whose ground it is (the campus's name as it stands, {campus})");
         var lines = new Dictionary<string, string>
         {
             { "en", "Birchwood School: a school for ages 5 to 17 on Uptown's west square" }, { "pt", "Escola Birchwood: uma escola para idades de 5 a 17 anos" },

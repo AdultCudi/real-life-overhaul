@@ -440,6 +440,7 @@ namespace RealLifeOverhaul.Construction
                 p.Area = Math.Max(1, d.TotalSqm);
             }
             p.PlansDone = false;
+            p.BeforeZones = false;   // another design is another set of plans: the height zones bind it
             if (p.PlansDay == int.MaxValue)
             {
                 WithdrawBrief(CommissionId(p));   // the brief at the practice was for the old design
@@ -538,7 +539,7 @@ namespace RealLifeOverhaul.Construction
             int code = Permits();   // the building code the elected government has in force
             exitsNeeded = PlansRules.ExitsNeeded(p.Storeys, p.Area);
             parkingNeeded = PlansRules.ParkingNeeded(p.Use, p.Area, code);
-            limit = PlansRules.HeightLimit(p.District, !string.IsNullOrEmpty(p.Lot), code);
+            limit = HeightLimitOf(p);   // the district's code, or the height zone of the lot's block where that is lower; plans already granted keep their floors
             if (VarianceCovers(p))
             {
                 limit = Math.Max(limit, p.Storeys);   // a variance the council granted stands for the floors it was asked for
@@ -602,6 +603,7 @@ namespace RealLifeOverhaul.Construction
                 return "reallife_bld_answer_no_money";
             }
             Spend(p, fee);
+            p.BeforeZones = false;   // plans asked for now are drawn for the height zones: the block's limit binds them
             if (p.Architect == ArchitectKind.Player)
             {
                 CostSheet sheet = Preview(p, out _, out _, out _, out _);
@@ -952,7 +954,8 @@ namespace RealLifeOverhaul.Construction
             }
             if (p.Storeys > FloorsLicensed)
             {
-                return FloorsKey;   // the licence covers fewer floors: hire a builder licensed for them, or earn the next level
+                // the licence covers fewer floors: hire a builder (or give it to a firm) licensed for them, or earn the next level
+                return AssignKind(p) ? (FirmFor(p.Storeys) >= 0 ? FloorsFirmKey : FirmHeldOff(p.Storeys) ? FloorsFirmOffKey : FloorsKey) : FloorsKey;
             }
             if (_state.CrewsOn(p.Id) == 0)
             {
@@ -983,7 +986,7 @@ namespace RealLifeOverhaul.Construction
             string block = StartBlock(p);
             if (block != null)
             {
-                if (string.Equals(block, FloorsKey, StringComparison.Ordinal))
+                if (IsFloorsKey(block))
                 {
                     Answering(block, FloorsPairs(p.Storeys));   // the notice names the floors and what the licence for them asks
                 }
@@ -1131,7 +1134,7 @@ namespace RealLifeOverhaul.Construction
                 ContractorHandover(p, day);
                 return;
             }
-            bool hired = p.Hired;
+            bool hired = p.Hired, arm = hired && p.Arm;   // a firm of the player's built it: its handover is the company's own
             if (p.ShowOpen)
             {
                 CloseShow(p, "the block is handed over");
@@ -1145,6 +1148,10 @@ namespace RealLifeOverhaul.Construction
             {
                 quality = CommissionRules.Quality(_state.Rivals[p.Contractor].Reputation);
                 HireSettled(p, day);   // the retention less any penalty for lateness; the builder's record, not the company's (ConstructionDirector.Hire.cs)
+                if (arm)
+                {
+                    points = ArmRecord(p, quality, day);   // a firm of the player's: the company's builds, on time or late, and its standing as for its own crews
+                }
             }
             else
             {
@@ -1176,9 +1183,9 @@ namespace RealLifeOverhaul.Construction
                     AiRefurnish(p.Street, p.Number, p.Tender);   // the client's business wears its new interior, as after a rival's refit
                 }
             }
-            if (!hired && p.Kind != ProjectKind.Parking)
+            if ((!hired || arm) && p.Kind != ProjectKind.Parking)
             {
-                DefectAhead(p, quality, day);   // a hired builder's faults are its own to put right, never a claim on the company
+                DefectAhead(p, quality, day);   // a hired builder's faults are its own to put right, never a claim on the company; a firm of the player's is the company's
             }
             if (p.Kind == ProjectKind.Demolition)
             {
@@ -1203,7 +1210,7 @@ namespace RealLifeOverhaul.Construction
             if (p.Model != ProjectKind.Contract)
             {
                 // A building: one of the year's, and the critic's opinion; a hired builder is named as its builder.
-                NoteFinished(AwardEntry.OfPlayer, p, p.Lot, p.Street, p.Number, p.Use, hired ? p.Contractor : -1, quality, day - p.DueDay, day);
+                NoteFinished(AwardEntry.OfPlayer, p, p.Lot, p.Street, p.Number, p.Use, hired && !arm ? p.Contractor : -1, quality, day - p.DueDay, day);
             }
             if (p.Model == ProjectKind.Plot && !string.IsNullOrEmpty(p.Lot))
             {
@@ -1233,10 +1240,13 @@ namespace RealLifeOverhaul.Construction
             HedgeEnd(p);   // what its hedge on the exchange saved or cost
             if (hired)
             {
-                TellHire(NotificationType.Success, p.HirePenalty > 0 ? "reallife_bld_notice_hire_late" : "reallife_bld_notice_hire_handed", p, p.HirePenalty);
-                return;
+                TellHire(NotificationType.Success, arm ? "reallife_bld_notice_arm_handed" : p.HirePenalty > 0 ? "reallife_bld_notice_hire_late" : "reallife_bld_notice_hire_handed", p, p.HirePenalty);
+                if (!arm)
+                {
+                    return;
+                }
             }
-            if (p.Kind != ProjectKind.Demolition && p.Kind != ProjectKind.Parking)
+            else if (p.Kind != ProjectKind.Demolition && p.Kind != ProjectKind.Parking)
             {
                 Tell(NotificationType.Success, p.Kind == ProjectKind.Plot ? "reallife_bld_notice_handed_plot" : "reallife_bld_notice_handed", ProjectName(p), null, TabProjects, p.Id);
             }

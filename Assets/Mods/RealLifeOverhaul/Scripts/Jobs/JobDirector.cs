@@ -29,10 +29,17 @@ namespace RealLifeOverhaul
 
         /// <summary>True while a job's panel has the interaction key (its first button): the mod's own E/F (enter a door, get in a car) stands aside.</summary>
         public static bool TakesInteractKey =>
-            Instance != null && (Instance._interactFrame == Time.frameCount
-                                 || (Instance._job != null && Instance._job.OwnsInteractKey)
-                                 || (Instance._job == null && Instance._boards != null && Instance._boards.InReach)
-                                 || (Instance._job == null && Instance._career != null && Instance._career.Near >= 0));
+            (AtmKey != null && AtmKey())
+            || (Instance != null && (Instance._interactFrame == Time.frameCount
+                                     || (Instance._job != null && Instance._job.OwnsInteractKey)
+                                     || (Instance._job == null && Instance._boards != null && Instance._boards.InReach)
+                                     || (Instance._job == null && Instance._career != null && Instance._career.Near >= 0)));
+
+        /// <summary>
+        /// True while a cash machine's panel has the interaction key (Cash and ATMs): set by Wiring/PocketLinks, so the arbiters that ask this stand aside for it too.
+        /// Null: no machine.
+        /// </summary>
+        public static Func<bool> AtmKey;
 
         /// <summary>True while a job is on. Going indoors would end it, so the mod's own door key stands aside.</summary>
         public static bool OnShift => Instance != null && Instance._job != null;

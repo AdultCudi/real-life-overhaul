@@ -281,7 +281,8 @@ internal static partial class Program
         Check(state.Contains("public string OtherParent;") && state.Contains("public bool Away;") && MemberText(state, "public static int AtHome()").Contains("!S.Children[i].Grown && !S.Children[i].Away")
               && MemberText(state, "public static ChildRecord Smallest()").Contains("!c.Away") && MemberText(state, "public static bool AnyUnder(float years)").Contains("!S.Children[i].Away"),
             "love: a child who lives with the other parent is not at home, not a baby to care for and not a child to wake for");
-        Check(MemberText(children, "internal static int WeekCharges(").Contains("c.OtherParent != null ? 1f - FamilyBalance.SupportShare : Share") && MemberText(children, "internal static int WeekCharges(").Contains("c.Away"),
+        Check(MemberText(children, "internal static float ShareOf(").Contains("c.OtherParent != null ? 1f - FamilyBalance.SupportShare : Share") && MemberText(children, "internal static int WeekCharges(").Contains("float w = ShareOf(c);")
+              && MemberText(children, "internal static int WeekCharges(").Contains("c.Away"),
             "love: the other parent of a child of a night pays half of what the child costs, and a child away costs support, not care");
         Check(night.Contains("OtherParent = otherName") && night.Contains("s.Children.Count >= FamilyBalance.MaxChildren") && night.Contains("Settings.FamilyChildren"),
             "love: a child of a night joins Family's children with the other parent named, only inside Family's own limit and option");
@@ -362,7 +363,7 @@ internal static partial class Program
         Check(hooks.Contains("public static bool SeeingOn => Settings.Social && Settings.LoveSeeing;") && hooks.Contains("public static bool CanDate => LoveRules.MayAsk(SeeingOn, Taken, HasSecond);")
               && person.Contains("if (LoveHooks.MayAskOut(_p))") && person.Contains("&& LoveHooks.CanDate)") && !person.Contains("SocialState.Partner == null"),
             "love: with Seeing more than one person off, asking out is offered and accepted only while single, as before");
-        Check(night.Contains("if (!LoveHooks.HookupsOn || !LoveState.Loaded || !Eligible(p))") && MemberText(ModSource(@"Social\OutingScene.Love.cs"), "private void LoveSettled()").Contains("LoveHooks.HookupsOn")
+        Check(night.Contains("if (!LoveHooks.HookupsOn || !LoveState.Loaded || !Eligible(p) ||") && MemberText(ModSource(@"Social\OutingScene.Love.cs"), "private void LoveSettled()").Contains("LoveHooks.HookupsOn")
               && MemberText(hooks, "public static bool HookupsOn").Length > 0 && hooks.Contains("Settings.LoveHookups && !GoingPublic.ClockShared"),
             "love: with One night stands off nothing is offered and a drinks outing counts no drinks; in a shared-clock session no night can pass");
         Check(babies.Contains("if (!LoveHooks.SurpriseOn || !LoveState.Loaded)") && hooks.Contains("HookupsOn && Settings.LoveSurprise && Settings.Family && Settings.FamilyChildren"),

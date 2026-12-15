@@ -188,6 +188,7 @@ namespace RealLifeOverhaul.Construction
             box.RowPair("reallife_bld_row_spaces", ConstructionText.T("reallife_bld_value_spaces", "count", run.Spaces.ToString(), "width", run.Width.ToString(), "depth",
                 first.Depth.ToString()), "reallife_bld_row_traffic", ConstructionText.N(first.Traffic));
             box.Row("reallife_bld_row_zoned", ConstructionText.ZonesWords(_director.ClassZones(first.Class)));
+            ZoneRow(box, first.Id);   // a run lies along one side of one block, so its first space names the zone of all of them
             box.Note(ConstructionText.T("reallife_bld_land_run_note"));
             // How many of its spaces side by side to buy, from its first: one site, one building that fills it.
             int spaces = Mathf.Clamp(_runSpaces, 1, run.Spaces);
@@ -215,6 +216,16 @@ namespace RealLifeOverhaul.Construction
             Guide(box);
         }
 
+        // The lot's height zone (Uptown's HeightRules: "Low rise block, up to 5 storeys") as a row, where its block has one.
+        private static void ZoneRow(InfoBox box, string lotId)
+        {
+            string zone = ConstructionDirector.ZoneWords(lotId);
+            if (zone != null)
+            {
+                box.Row("reallife_bld_row_zone", zone);
+            }
+        }
+
         private void WriteLot(InfoBox box, BuildState state, LotView lot)
         {
             LotFile owned = state.Lot(lot.Id);
@@ -231,6 +242,7 @@ namespace RealLifeOverhaul.Construction
             int zones = owned != null ? _director.ZonesNow(owned) : _director.ClassZones(lot.Class);
             box.Row("reallife_bld_row_zoned", ConstructionText.ZonesWords(zones));
             box.Row("reallife_bld_row_usual", ConstructionText.T("reallife_bld_value_area", "area", ConstructionText.N(LandRules.UsualArea(lot.Width, lot.Depth, lot.Class))));
+            ZoneRow(box, lot.Id);
             if (owned == null)
             {
                 long price = _director.LotPrice(lot);

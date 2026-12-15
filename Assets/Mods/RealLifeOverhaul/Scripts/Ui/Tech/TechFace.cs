@@ -361,16 +361,7 @@ namespace RealLifeOverhaul.Ui
 
         private static void Column(UiScene s, UiAt at, UiFactCardModel[] cards, float x, float y, float w, float bottom, IUiKeys keys)
         {
-            float cy = y;
-            for (int i = 0; i < cards.Length; i++)
-            {
-                float left = bottom - cy;
-                if (left < UiTokens.S16)
-                {
-                    break;
-                }
-                cy += UiFactCard.Lay(s, at, cards[i], x, cy, w, left, keys, true) + UiTokens.S3;
-            }
+            UiFactCard.Column(s, at, cards, x, y, w, bottom, keys);
         }
 
         // ------------------------------------------------------------------------------------------------- a game's page

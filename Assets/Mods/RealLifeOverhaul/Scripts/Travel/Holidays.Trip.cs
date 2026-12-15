@@ -98,7 +98,11 @@ namespace RealLifeOverhaul
             switch (id)
             {
                 case SetOff:
-                    if (step == 0)
+                    if (step == 0 && BoardingWait() > 0)
+                    {
+                        _director.Run(BoardRoutine());   // the flight is later: the wait is skipped with the game's time machine, then the first day
+                    }
+                    else if (step == 0)
                     {
                         TravelState.AwayStep = 1;
                         ShowStep();
@@ -284,6 +288,28 @@ namespace RealLifeOverhaul
             }
         }
 
+        // One of the player's own cars stands within FlightRules.CarLeftWithin of them at the gate: the card says it stays and the city's parking rules go on. Once a card, a few cars.
+        private static bool CarLeftNear()
+        {
+            PlayerController player = PlayerHelper.PlayerController;
+            List<VehicleController> cars = VehicleHelper.AllPlayerVehicles;
+            for (int i = 0; player != null && cars != null && i < cars.Count; i++)
+            {
+                VehicleController car = cars[i];
+                if (car == null || !(car is CarController) || !GoingPublic.MineVehicle(car))
+                {
+                    continue;
+                }
+                Vector3 apart = car.transform.position - player.transform.position;
+                apart.y = 0f;
+                if (FlightRules.CarLeft(apart.magnitude))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private void ShowStep()
         {
             Trip trip = TravelCatalogue.TripById(TravelState.TicketId);
@@ -315,11 +341,16 @@ namespace RealLifeOverhaul
             if (step <= 0)
             {
                 heading = TravelText.T("reallife_travel_trip_departure");
-                body = TravelText.T(trip.DepartKey)
+                bool gate = AtGate(trip);   // checked in at the airport or the harbour: its own words, and a wait for boarding if the flight is later
+                int wait = gate ? BoardingWait() : 0;
+                body = TravelText.T(gate ? trip.DepartGateKey : trip.DepartKey)
                        + " " + TravelText.T(TravelState.Suitcase ? "reallife_travel_trip_packed" : "reallife_travel_trip_unpacked")
-                       + (with != null ? " " + TravelText.T("reallife_travel_trip_with", "name", with) : string.Empty);
+                       + (with != null ? " " + TravelText.T("reallife_travel_trip_with", "name", with) : string.Empty)
+                       + (gate && CarLeftNear() ? " " + TravelText.T("reallife_travel_depart_car") : string.Empty);   // the game's parking rules go on while the car stands
                 list.AddNote(heading, body, list.HeightFor(body.Length, false));
-                list.Add(SetOff, TravelText.T("reallife_travel_btn_set_off"), TravelText.T("reallife_travel_list_set_off", "days", TravelText.Number(trip.Days)), ButtonDo, true);
+                list.Add(SetOff, TravelText.T(wait > 0 ? "reallife_travel_btn_wait_board" : "reallife_travel_btn_set_off"),
+                    wait > 0 ? TravelText.T("reallife_travel_list_wait_board", "time", TravelText.Clock(TravelState.FlightMinute), "minutes", TravelText.Number(wait))
+                        : TravelText.T("reallife_travel_list_set_off", "days", TravelText.Number(trip.Days)), ButtonDo, true);
                 entries = 1;
             }
             else if (step >= last)
@@ -486,6 +517,7 @@ namespace RealLifeOverhaul
 
         private void ComeHome(Trip trip)
         {
+            bool landed = AtGate(trip);   // the trip began at a gate and ends there: the player has not moved
             int away = Mathf.Max(TimeHelper.CurrentDay - TravelState.AwayStartDay, 1);
             int hours = Mathf.Min(72 + 12 * TravelState.AwayRelaxed + (TravelState.TicketFirst ? 24 : 0), 144);
             if (trip.Kind == TripKind.Business)
@@ -497,12 +529,13 @@ namespace RealLifeOverhaul
             TravelState.Souvenirs += TravelState.AwaySouvenirs + (TravelState.Suitcase && TravelState.AwaySouvenirs > 0 ? 1 : 0);   // a proper case brings one more home whole
             GiveSouvenirs();
             TravelState.AddPast(trip.Id, TravelState.AwayStartDay, away);
-            _director.Log("Travel: back from " + trip.Id + " after " + away + " day(s); " + TravelState.AwaySpent + " spent there.");
+            _director.Log("Travel: back from " + trip.Id + " after " + away + " day(s); " + TravelState.AwaySpent + " spent there" + (landed ? ", landed at the " + trip.Gate : "") + ".");
             TravelState.ClearAway();
             TravelState.ClearTicket();
             _director.Seclude(false);
             _director.Window.Close();
-            TravelText.Toast(NotificationType.Success, TravelText.T("reallife_travel_welcome_back"), 8f);
+            TravelText.Toast(NotificationType.Success, TravelText.T(landed ? (trip.Gate == TripGate.Harbour ? "reallife_travel_welcome_harbour" : "reallife_travel_welcome_air")
+                : "reallife_travel_welcome_back"), 8f);
         }
 
         // What a holiday leaves behind: rested for days, the grind forgotten, perhaps jet lag, the companion closer.

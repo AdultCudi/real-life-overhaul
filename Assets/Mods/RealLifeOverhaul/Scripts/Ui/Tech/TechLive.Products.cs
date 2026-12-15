@@ -56,12 +56,13 @@ namespace RealLifeOverhaul.Ui
                 if (makers.Count > 0)
                 {
                     string place = makers[0].File.Place;
-                    _m.Next = TechText.Fill("reallife_tech_products_room_all", "all", FirmsRules.LiveCount(_f, null).ToString(Inv), "all_most", ProductsMost.ToString(Inv),
+                    _m.Next = TechText.Fill("reallife_tech_products_room_all", "all", FirmsRules.LiveCount(_f, null).ToString(Inv),
                         "firm_most", ProductsPerFirm.ToString(Inv), "kept", FirmsCatalogue.WithdrawnKept.ToString());
                     _m.Actions = new[] { Button(TechText.T("reallife_tech_button_new_product"), UiButtonKind.Primary, UiAction.Alt, Go(v => v.Open("newprod:" + place))) };
                     _newKind = -1;
                     _newName = null;
                     _newTurn = 0;
+                    _newSeek = false;
                 }
                 else
                 {
@@ -225,8 +226,22 @@ namespace RealLifeOverhaul.Ui
                 var now = new TechCard(_runs, TechText.T("reallife_ibox_sec_now"));
                 ProductLines(now, p, firm);
                 _m.Left = new[] { now.Build() };
-                UiFactCardModel move = p.K == ProductKind.Model ? MoveCard(p) : null;
-                _m.Right = move != null ? new[] { ProductSettings(p), move } : new[] { ProductSettings(p) };
+                UiFactCardModel move = p.K == ProductKind.Model ? MoveCard(p) : null, partner = PartnerCard(p);
+                UiFactCardModel clients = DeployCard(p);   // what clients see of it, while the part runs
+                var right = new List<UiFactCardModel>(4) { ProductSettings(p) };
+                if (move != null)
+                {
+                    right.Add(move);
+                }
+                if (clients != null)
+                {
+                    right.Add(clients);
+                }
+                if (partner != null)
+                {
+                    right.Add(partner);
+                }
+                _m.Right = right.ToArray();
             }
 
             // An AI model's change of who it is sold to: the segment to move to as a step, what the re-launch costs and brings before anything is pressed, and the button that asks the
@@ -317,6 +332,11 @@ namespace RealLifeOverhaul.Ui
                         InfraRules.Inference(p).ToString(Inv)));
                     ViewLine training = ProductViews.TrainingWait(p);
                     card.Say(TechText.Say(training), training != null && training.Tone == ViewTone.Warn ? UiRole.WarnText : UiRole.Text2);
+                }
+                ViewLine research = _d.ResearchOnProduct(p, W);
+                if (research != null)
+                {
+                    card.Say(Words(research), UiRole.OkText);   // what the firm's lab gives this product
                 }
                 if (_d.SectorOn)
                 {
@@ -409,10 +429,10 @@ namespace RealLifeOverhaul.Ui
                 int room = FirmsRules.Room(_f, place, _d.SectorOn);
                 var card = new TechCard(_runs, TechText.T("reallife_ui_tech_new_product"));
                 card.Say(TechText.Fill("reallife_tech_products_room", "firm", FirmsRules.LiveCount(_f, place).ToString(Inv), "firm_most", ProductsPerFirm.ToString(Inv),
-                    "all", FirmsRules.LiveCount(_f, null).ToString(Inv), "all_most", ProductsMost.ToString(Inv)), room == FirmsRules.RoomYes ? UiRole.None : UiRole.WarnText);
+                    "all", FirmsRules.LiveCount(_f, null).ToString(Inv)), room == FirmsRules.RoomYes ? UiRole.None : UiRole.WarnText);
                 if (room != FirmsRules.RoomYes)
                 {
-                    card.Say(TechText.T(room == FirmsRules.RoomFirmFull ? "reallife_tech_new_full_firm" : "reallife_tech_new_full_all"), UiRole.WarnText);
+                    card.Say(TechText.T("reallife_tech_new_full_firm"), UiRole.WarnText);
                 }
                 var makers = Makers();
                 int maker = makers.IndexOf(firm);
@@ -462,6 +482,7 @@ namespace RealLifeOverhaul.Ui
                     int s = _newScope;
                     card.Step(TechText.T("reallife_ui_tech_size"), TechText.Scope(s), null, true, true, Go(v => _newScope = (s + 2) % 3), Go(v => _newScope = (s + 1) % 3));
                 }
+                PartnerSeekStep(card, kind);
                 // what it will be called: the name typed, else one made up for its kind, which "suggest" changes for the next
                 int turn = _newTurn;
                 string typed = _newName, called = string.IsNullOrEmpty(typed) ? _d.SuggestTitle(kind, shown, turn) : typed;
@@ -488,6 +509,7 @@ namespace RealLifeOverhaul.Ui
                 card.Say(Need(kind));
                 card.Say(TechText.T(Mod + "_tech_new_about_" + kind.ToString().ToLowerInvariant()));
                 int segment = shown, scope = _newScope;
+                bool seek = _newSeek;
                 if (room == FirmsRules.RoomYes)
                 {
                     _m.HeadActions = new[]
@@ -496,11 +518,12 @@ namespace RealLifeOverhaul.Ui
                         {
                             UiClone.Safe(() =>
                             {
-                                Product made = _d.NewProduct(place, kind, (Segment)segment, scope, typed, turn);
+                                Product made = _d.NewProduct(place, kind, (Segment)segment, scope, typed, turn, seek);
                                 if (made != null)
                                 {
                                     _newName = null;
                                     _newTurn = 0;
+                                    _newSeek = false;
                                     _v.Pick = "prod:" + made.Id;
                                     _v.From = null;
                                     if (_firm == null)

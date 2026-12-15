@@ -19,6 +19,7 @@ internal static partial class Program
         var watch = System.Diagnostics.Stopwatch.StartNew();
         SessionRegistryRules();
         SessionSchedule();
+        SessionQuiet();
         SessionManagers();
         SessionSaveLine();
         SessionMeeting();
@@ -112,6 +113,33 @@ internal static partial class Program
     }
 
     // ---------------------------------------------------------------- managers
+
+    // A quiet kind (the day at the office with the children): it waits for nobody, so no hour's turn counts or reminds of it and no desk is marked for it.
+    private static void SessionQuiet()
+    {
+        SessionDef loud = SessionKind("check_loud", "type_a");
+        SessionDef quiet = SessionKind("check_quiet", "type_a");
+        quiet.Quiet = true;
+        Check(!loud.Quiet && quiet.Quiet && SessionRules.Waits(loud, true) && !SessionRules.Waits(loud, false) && !SessionRules.Waits(quiet, true) && !SessionRules.Waits(quiet, false)
+              && !SessionRules.Waits(null, true),
+            "sessions quiet: a due kind waits for the player unless it is quiet, a kind that is not due waits for nobody, and a missing kind waits for nobody");
+        Check(SessionRules.Whole(quiet) && SessionRules.Due(SessionRules.Never, 5, 1) && !SessionRules.Due(5, 5, 1) && SessionRules.Due(5, 6, 1) && SessionRules.DaysToDue(5, 5, 1) == 1,
+            "sessions quiet: a quiet kind is whole, and a kind every day is due the next day and not on the day it was held");
+        // Every kind of the registry as the hour's turn counts them: only the loud one waits, however long ago the quiet one was held.
+        int waiting = 0;
+        foreach (SessionDef def in new[] { loud, quiet })
+        {
+            waiting += SessionRules.Waits(def, SessionRules.Due(SessionRules.Never, 10, def.EveryDays)) ? 1 : 0;
+        }
+        Check(waiting == 1 && SessionRules.Remind(waiting, SessionRules.Never, 10, 12) && !SessionRules.Remind(0, SessionRules.Never, 10, 12),
+            "sessions quiet: with one loud and one quiet kind due, one session waits and one reminder goes; with only the quiet one due nothing waits and nobody is reminded");
+        string rules = ModSource(@"Sessions\SessionRules.cs"), day = ModSource(@"Sessions\SessionDirector.Day.cs"), desk = ModSource(@"Sessions\SessionDirector.Desk.cs");
+        Check(rules.Contains("public bool Quiet;") && rules.Contains("return due && def != null && !def.Quiet;")
+              && day.Contains("if (!SessionRules.Waits(def, SessionRules.Due(last, day, def.EveryDays)) || SatAt(firm, def))") && desk.Contains("if (!SessionRules.Waits(def, true) || !open)") && desk.Contains("if (open && def.Quiet && def.OwnDesk)"),
+            "sessions quiet sources: the hour's turn and the desk's first words skip a quiet kind, through the one rule; the panel and its status are as they were");
+        Check(desk.Contains("days == 1 ? SessionText.T(\"reallife_session_status_next_one\")") && LocaleFile("en").ContainsKey("reallife_session_status_next_one"),
+            "sessions quiet: a kind held today and due tomorrow says so in words, not '1 days'");
+    }
 
     private static void SessionManagers()
     {

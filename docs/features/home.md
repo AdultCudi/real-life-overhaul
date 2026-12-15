@@ -135,7 +135,7 @@ The director looks at the game's own panel once a second (`ReadDoing`) and takes
 
 - **The doctor**: in a hospital or clinic, within 7 m of the desk of the game's own doctor (a `SpecialEmployeeController`; where the building has none, of the place the player came in), the game's panel over a place (`GameUi.WorldPanel`) offers a consultation (80) on the game's interact key.
 
-  A wait of 20 to 35 minutes on the game's panel comes first, then the conversation: the diagnosis, a prescription (45), a sick note (20: for 48 h a failed job shift is no strike, `HomeHealth.SickNoteActive`), or a check-up with advice for someone well.
+  A wait of 20 to 35 minutes on the game's panel comes first (with [Wealth](wealth.md) on, and the wait a real one, the game's own question box first asks whether to pay 60 to go in at once: `DoctorFast.Offer` and `Pay`, read by `HomeDirector.WaitOrPay`, which builds the waiting room once, reads `WaitingRoomActivity.Minutes` and never calls `DoctorVisit.Wait` itself), then the conversation: the diagnosis, a prescription (45), a sick note (20: for 48 h a failed job shift is no strike, `HomeHealth.SickNoteActive`), or a check-up with advice for someone well.
 
 - **A run**: from the Wellbeing contact, out of doors on foot: six checkpoints 55 m apart on the pavement in a loop back to the start (34 m and a quarter more gain where the game marks a park), the game's own destination marker (`GameUi.GuideMark`, named "Run: checkpoint 2 of 6") and a ring at the next one.
   Only the minutes spent actually running count.

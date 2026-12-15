@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using RealLifeOverhaul;
 using RealLifeOverhaul.Economy;
@@ -65,6 +66,54 @@ internal static partial class Program
         Check(SaveLines.PutBack(plain) == 0 && plain[CityStore.Key] == "changed", "save lines: a good line is written as the feature writes it");
         SaveLines.Forget();
         SaveLinesStores();
+        SaveLinesMarks();
+    }
+
+    // A record of a save line is told by its mark ("p", "g"). Two features that give their records the same mark in one line are joined without a word: the second
+    // one's records go to the first one's reader. So in a run of else-ifs that compares one name with written marks, no mark may stand twice, and no save line's key twice.
+    private static void SaveLinesMarks()
+    {
+        string root = System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, @"..\..\..\..\..\Assets\Mods\RealLifeOverhaul\Scripts"));
+        var test = new System.Text.RegularExpressions.Regex("^(\\s*)(else )?if \\((\\w+(?:\\.\\w+)?) == (\"[^\"]*\"|'[^']*')\\)");
+        var key = new System.Text.RegularExpressions.Regex("const string \\w*Key = \"(reallife:[^\"]+)\"");
+        var twice = new List<string>();
+        var keys = new Dictionary<string, string>(System.StringComparer.Ordinal);
+        int files = 0, read = 0;
+        foreach (string path in System.IO.Directory.GetFiles(root, "*.cs", System.IO.SearchOption.AllDirectories))
+        {
+            files++;
+            var chains = new Dictionary<string, HashSet<string>>(System.StringComparer.Ordinal);
+            string name = System.IO.Path.GetFileName(path);
+            foreach (string line in System.IO.File.ReadLines(path))
+            {
+                System.Text.RegularExpressions.Match m = test.Match(line);
+                if (m.Success)
+                {
+                    read++;
+                    string chain = m.Groups[1].Value.Length + " " + m.Groups[3].Value;
+                    if (!m.Groups[2].Success || !chains.TryGetValue(chain, out HashSet<string> marks))
+                    {
+                        chains[chain] = marks = new HashSet<string>(System.StringComparer.Ordinal);
+                    }
+                    if (!marks.Add(m.Groups[4].Value))
+                    {
+                        twice.Add(name + ": " + line.Trim());
+                    }
+                }
+                System.Text.RegularExpressions.Match k = key.Match(line);
+                if (k.Success)
+                {
+                    if (keys.TryGetValue(k.Groups[1].Value, out string at))
+                    {
+                        twice.Add(name + " and " + at + ": the key " + k.Groups[1].Value);
+                    }
+                    keys[k.Groups[1].Value] = name;
+                }
+            }
+        }
+        Check(files > 1000 && read > 100 && keys.Count > 20 && twice.Count == 0,
+            "save lines: no reader is given the same mark twice and no two features write the same line (" + files + " sources, " + read + " tests of a mark, " + keys.Count + " lines"
+            + (twice.Count > 0 ? "; twice: " + string.Join("; ", twice) : string.Empty) + ")");
     }
 
     // The job, career, justice and business stores: a line of another version, or one cut short, is kept as it was read and put back at the

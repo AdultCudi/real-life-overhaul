@@ -27,6 +27,15 @@ namespace RealLifeOverhaul.Markets
             {
                 _engine.Event(MarketInputs.EventBuilder, item.Rival, BuilderMarket.Packed(item.Kind, item.Weight));
             }
+            // A builder bought while the market was off is still listed: it leaves now. Only the four on a row of their own can (Ironbridge trades on with its parent).
+            Func<int, bool> owned = MarketBridges.BuilderOwned;
+            for (int r = 0; owned != null && r < BuilderMarket.Rivals; r++)
+            {
+                if (BuilderMarket.OwnRow(BuilderMarket.StockOf(r)) && owned(r))
+                {
+                    TakeOverBuilder(r);
+                }
+            }
         }
 
         /// <summary>The listed company of a rival builder that is on the market now; null for a private one.</summary>
@@ -38,6 +47,25 @@ namespace RealLifeOverhaul.Markets
             }
             Stock s = _engine.State.Stock(BuilderMarket.StockOf(rival));
             return s != null && s.Listed ? s : null;
+        }
+
+        /// <summary>
+        /// The player bought a rival builder in the construction game: a builder listed on a row of its own (BuilderMarket.OwnRow) leaves the market at
+        /// its last price, the shares anyone holds, the player's too, paid in full as a takeover pays them. Ironbridge Contracting stays listed (its
+        /// parent trades on) and a private firm has no listing. False, nothing changed, where the market is not running here on its own or the builder
+        /// has no row of its own listed.
+        /// </summary>
+        public bool TakeOverBuilder(int rival)
+        {
+            Stock s = OwnMarket() ? BuilderStock(rival) : null;
+            if (s == null || !BuilderMarket.OwnRow(s.Id))
+            {
+                return false;
+            }
+            _engine.Delist(s.Id, GoneReason.TakenOver, s.MidCents);
+            Logger?.Info("Markets: the builder behind " + s.Name + " was bought; it left the market at " + s.GoneCents + " cents a share.");
+            Moved();
+            return true;
         }
 
         // ---------------------------------------------------------------- the test entries

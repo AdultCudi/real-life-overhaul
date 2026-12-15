@@ -1,6 +1,7 @@
 # Every page of docs/features, and the Guide texts that explain it to players (RLO-TXT-014).
 # One line: the page's name (no .md), the en.json keys of the Guide texts separated by commas (or "-" for a page that is not for players), and a reason (a few words).
 # A page that is not listed fails the check, and so does a key that is not in en.json.
+amenities	reallife_guide_uptown_amenities,reallife_guide_uptown_amenities_about	parks and courts on Uptown's empty land
 business-pressure	reallife_guide_business	business events
 calendar	reallife_guide_calendar	the Calendar app
 careers	reallife_guide_careers,reallife_guide_careers_life	careers
@@ -16,11 +17,13 @@ desk-sessions	reallife_guide_living	desk sessions and the living economy's maste
 game-studio	reallife_guide_studio,reallife_guide_tech_people	the game studio rebuilt
 flare-city	reallife_guide_flare_city	Flare connected to the city's residents
 giving	reallife_guide_giving	charities, gifts and loans
+wealth	reallife_guide_wealth,reallife_guide_wealth_give	gifts, paid plans, paid silence, the hospital's fast lane and the giveaway on Flare
 insurance	reallife_guide_insurance	cover for cars, health, homes and businesses
 health	reallife_guide_health	illness, the doctor, hospital stays, health plans and sick leave
 parking-spaces	reallife_guide_parking_spaces	a parking space bought or rented in a building's car park
 loyalty	reallife_guide_loyalty	loyalty cards for the player's shops
 suppliers	reallife_guide_suppliers	a choice of suppliers, fixed price contracts, late or short deliveries
+rivals-board	reallife_guide_rivals	a seat on a rival tycoon's board for a big stake in their holding, and what it stops
 rivals-property	reallife_guide_rivals	the game's rivals' buildings by their place in the ranking, and their fortune
 rivals-seen	reallife_guide_rivals_seen	rivals seen around the city, their cars, the greeting and the sightings
 dynasty	reallife_guide_dynasty	the will, estate tax, retiring and the heir who carries on
@@ -28,9 +31,12 @@ startup-money	reallife_guide_tech_startups	investors' money kept by the firm acc
 startup-terms	reallife_guide_tech_startups	the terms of a round, the board's say over big spends and the skills that read them
 startup-founding	reallife_guide_tech_startups	founding a startup, niches, co-founders and going to market
 startup-rivals	reallife_guide_tech_startups	competition in niches: rivals that react, bake offs, listed companies buying or coming in
+tech-partnerships	reallife_guide_tech_partners	partnerships between a tech firm's product and a listed company or a startup
 tech-firms	reallife_guide_firms	the other tech firms rebuilt: shared markets, rivals and desk sessions
+tech-research	reallife_guide_tech_research	the lab, research points and the technologies of a tech firm
 tech-hiring	reallife_guide_tech_jobs,reallife_guide_tech_people	the labour market, applicants, search firms and paying to bring a start forward
-parties	reallife_guide_parties	parties with friends and company events for a business's staff
+tech-deployments	reallife_guide_tech_deploy	products put to work for a city company or department: marks, offers, the desk meeting, pay, support and result
+parties	reallife_guide_parties,reallife_guide_party_paid	parties with friends and company events for a business's staff, paid guests and VIP tables
 delivery-trips	reallife_guide_trips	logistics routes as delivery trips, and food spoilage
 district-save	-	how the save keeps the mod's places: nothing a player sees
 districts	reallife_guide_districtview	the district view
@@ -38,9 +44,11 @@ driving	reallife_guide_driving	driving
 economy-app	reallife_guide_economy_app	the Economy app
 population	reallife_guide_population,reallife_guide_population_demand	the city's population under the living economy's master option
 economy-banks	reallife_guide_economy_banks	the Banks app
+economy-pocket	reallife_guide_economy_pocket	cash on you
 economy-city	reallife_guide_economy_city	the city's economy
 economy-company	reallife_guide_economy_company	running a business
 economy-sale	reallife_guide_economy_sale	selling a business
+economy-holding	reallife_guide_economy_holding	the holding company
 economy-credit-products	reallife_guide_economy	credit products
 economy-credit	reallife_guide_economy	credit
 economy-hierarchy	reallife_guide_economy_hierarchy	the company hierarchy
@@ -70,6 +78,7 @@ leisure	reallife_guide_leisure	leisure
 licences	reallife_guide_licences	driving licences
 meta	reallife_guide_start	the Guide, presets and options
 navigation	reallife_guide_nav	the minimap and GPS
+real-names	reallife_guide_real_names,reallife_guide_real_names_about	the option that tells the mod's company names from the player's own file
 networking	reallife_guide_networking	networking
 new-buildings	reallife_guide_tech_sites	the mod's own buildings (the page for the tech buildings; the rest is internal)
 new-ground	reallife_guide_newground_about	new ground
@@ -77,6 +86,7 @@ permadeath	reallife_guide_permadeath	permadeath
 phone	reallife_guide_phone	the phone
 planner	reallife_guide_planner	the Planner
 schools	reallife_guide_schools	Birchwood School
+universities	reallife_guide_universities	private universities
 subway-uptown	reallife_guide_uptown_subway,reallife_guide_uptown_subway_about	subway stations in Uptown and Cedar Heights
 seasons	reallife_guide_seasons	seasons
 shops	reallife_guide_shops	new kinds of shop
@@ -87,10 +97,11 @@ taxi	reallife_guide_taxi	taxis
 trades	reallife_guide_trades	building trades
 transport	reallife_guide_transport	buses and the subway
 travel	reallife_guide_travel	hotels and holidays
-uptown	reallife_guide_uptown,reallife_guide_uptown_about	Uptown and Cedar Heights
+uptown	reallife_guide_uptown,reallife_guide_uptown_about,reallife_guide_uptown_heights,reallife_guide_uptown_heights_about	Uptown and Cedar Heights
 utilities	reallife_guide_utilities	power, water and internet
 walking	reallife_guide_walking	walking
 rlo-interface	reallife_guide_ui	the RLO interface, its switch and its motion
 startup-exits	reallife_guide_tech_startups	selling, listing and the city startups as places: offers, bankers, roadshow, lock-up, founders and floors
 schemes	reallife_guide_schemes,reallife_guide_schemes_about	schemes, inquiries, money to people and the rivals' own
 cinematic-shots	-	a developer's tool that takes the mod's own pictures: nothing a player sees
+exchange-house	reallife_guide_exchange_house,reallife_guide_exchange_house_about	the Exchange House: the tower where a bank is chartered and a company listed, its desk and the papers signed there

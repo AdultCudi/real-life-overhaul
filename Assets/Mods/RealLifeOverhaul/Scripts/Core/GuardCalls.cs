@@ -260,6 +260,7 @@ namespace RealLifeOverhaul
                 {
                     return Closing();
                 }
+                SaveMarks.Player();   // the player pressed an answer of one of the mod's dialogs
                 try
                 {
                     return Entry(_next());

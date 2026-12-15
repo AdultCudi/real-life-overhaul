@@ -73,6 +73,8 @@ namespace RealLifeOverhaul.Ui
             Row("Web shop", "Shops tab, rename a shop", "the typed name", AuditWindow.TextInput, Text, "Economy/Online/"),
             Face("Web shop", "Shops, orders and the day", "webshop", "Economy/Online/"),
             Face("Giving", "Charities, loans and the year's giving", "giving", "Giving/"),
+            Face("Group", "The holding company, its pool, companies and deals", "holding", "Economy/Holding/"),
+            Row("Group", "Replace or take out the paper in the tray", "a yes or no box", AuditWindow.Question, Question, "Economy/Holding/"),
             Face("Insurance", "Cars, health, homes, businesses and claims", "insurance", "Insurance/"),
             Face("Health", "How you are, the plans, the bills and the city", "health", "Health/"),
             Face("Suppliers", "Suppliers, contracts and the market", "suppliers", "Suppliers/"),
@@ -93,6 +95,9 @@ namespace RealLifeOverhaul.Ui
             Row("Car Showroom", "Sell, scrap, hire out", "a yes or no box", AuditWindow.Question, Question, "Economy/Dealer/"),
             Face("Services", "Cleaning, Sale, Rivals tabs", "services", "Economy/Services/"),
             Row("Services", "Start, end or sell a service", "a yes or no box", AuditWindow.Question, Question, "Economy/Services/"),
+            Row("Cash machines", "A cash machine at a bank's door", "the card over the machine", AuditWindow.Prompt, Prompt, "Economy/Pocket/"),
+            Row("Cash machines", "Use the machine: withdraw, deposit", "the dialogue", AuditWindow.Dialog, Dialog, "Economy/Pocket/"),
+            Row("Cash machines", "Other amount", "the typed amount", AuditWindow.TextInput, Text, "Economy/Pocket/"),
 
             // ---------------------------------------------------------------------------------------------------- Construction
             Face("Construction", "Land, Market, Projects, Crews, Hire, Refit, Redevelop, Park, Hedge, Show flat", "construction", "Construction/"),
@@ -141,6 +146,9 @@ namespace RealLifeOverhaul.Ui
             Row("Licences", "The school's desk and the practical test", "the card over the desk", AuditWindow.Prompt, Prompt, "Licences/"),
             Row("Licences", "The driving school's talk", "the dialogue", AuditWindow.Dialog, Dialog, "Licences/"),
             Row("Schools", "A school's page", "the page inside the Persona screen", AuditWindow.AppFace, "persona", "Schools/"),
+            Row("Schools", "Buy, sell or convert a school", "a yes or no box", AuditWindow.Question, Question, "Schools/"),
+            Row("Schools", "The name of a school and of the network", "the game's typed answer box", AuditWindow.TextInput, Text, "Schools/"),
+            Row("Schools", "A match: the touchline and the court's side", "the card over the spot", AuditWindow.Prompt, Prompt, "Schools/"),
 
             // ---------------------------------------------------------------------------------------------------- Social, Flare and family
             Face("Flare", "Feed, Messages, Profile, Camera", "flare", "Social/"),
@@ -154,6 +162,7 @@ namespace RealLifeOverhaul.Ui
             Row("Family", "Phoning family, talking to them", "the dialogue", AuditWindow.Dialog, Dialog, "Family/"),
             Row("Home", "The fridge, the doctor, the roommates", "the card over the object", AuditWindow.Prompt, Prompt, "Home/"),
             Row("Home", "Cooking", "the list window", AuditWindow.Picker, Picker, "Home/"),
+            Row("Home", "The doctor's desk: pay to go in at once", "a yes or no box", AuditWindow.Question, Question, "Home/"),
             Row("Home", "The doctor, the household and roommates", "the dialogue", AuditWindow.Dialog, Dialog, "Home/"),
             Row("Street", "Talking to a stranger", "the typed words", AuditWindow.TextInput, Text, "Street/"),
             Row("Street", "A person on the street", "the card over the person", AuditWindow.Prompt, Prompt, "Street/"),
@@ -208,6 +217,8 @@ namespace RealLifeOverhaul.Ui
             Row("Transport", "A stop, a car, the subway", "the card over the stop", AuditWindow.Prompt, Prompt, "Transport/"),
             Row("Transport", "Taxi, car and subway talks", "the dialogue", AuditWindow.Dialog, Dialog, "Transport/"),
             Row("Transport", "Leave a bus route", "a yes or no box", AuditWindow.Question, Question, "Transport/"),
+            Row("Exchange House", "The desk: your bank, your listing, your firms, the register", "the list window", AuditWindow.Picker, Picker, "Exchange/"),
+            Row("Exchange House", "The door", "the card over the door", AuditWindow.Prompt, Prompt, "Exchange/"),
             Row("Travel", "The travel desk and holidays", "the list window", AuditWindow.Picker, Picker, "Travel/"),
             Row("Travel", "The travel desk's door", "the card over the desk", AuditWindow.Prompt, Prompt, "Travel/"),
             Row("Travel", "Hotel, holidays, the agent", "the dialogue", AuditWindow.Dialog, Dialog, "Travel/"),

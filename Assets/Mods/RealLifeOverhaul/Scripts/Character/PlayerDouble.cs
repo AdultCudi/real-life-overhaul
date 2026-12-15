@@ -21,6 +21,9 @@ namespace RealLifeOverhaul
     /// player's own body. The player object itself (movement, animation, collisions, held items,
     /// the shadow) is untouched and the savegame is only read.
     ///
+    /// The people the player knows are drawn the same way by PersonDouble, which shares the bounds and the skeleton helpers
+    /// here and has a pairing and a pose copy of its own: what is put right in one of those belongs in the other too.
+    ///
     /// Per frame: one copy of about forty bone rotations from array to array and two visibility
     /// checks. Everything else happens when the player's look changes.
     ///
@@ -33,9 +36,9 @@ namespace RealLifeOverhaul
         private static readonly FeatureGuard FrameGuard = Guard.For("character", "PlayerDouble", typeof(PlayerDouble));   // its Update, LateUpdate and FixedUpdate (Core/Guard)
 
         private const float RetrySeconds = 1f;
-        private const int MinMatchedBones = 24;       // of the 40 in the city skeleton
-        private const float MaxBoneGap = 0.25f;       // metres between a copied joint and the player's, at player scale 1
-        private const float MaxLegRatioOff = 0.15f;
+        internal const int MinMatchedBones = 24;       // of the 40 in the city skeleton
+        internal const float MaxBoneGap = 0.25f;       // metres between a copied joint and the player's, at player scale 1
+        internal const float MaxLegRatioOff = 0.15f;
 
         private enum State { Waiting, Active }
 
@@ -362,7 +365,7 @@ namespace RealLifeOverhaul
             }
         }
 
-        private static bool KeepOnDouble(MonoBehaviour script)
+        internal static bool KeepOnDouble(MonoBehaviour script)
         {
             return script is AppearanceSetter || script is AppearanceElementVariant || script is BlendshapeWrapper;
         }
@@ -439,7 +442,7 @@ namespace RealLifeOverhaul
             HideLow();
         }
 
-        private static void ClearShapes(SkinnedMeshRenderer part)
+        internal static void ClearShapes(SkinnedMeshRenderer part)
         {
             if (part == null || part.sharedMesh == null)
             {
@@ -452,7 +455,7 @@ namespace RealLifeOverhaul
             }
         }
 
-        private static void Finish(SkinnedMeshRenderer part, uint lightLayers)
+        internal static void Finish(SkinnedMeshRenderer part, uint lightLayers)
         {
             if (part != null)
             {
@@ -485,7 +488,7 @@ namespace RealLifeOverhaul
 
         // The pieces the game's UpdateVisuals switches on as meshes. Head shape, eyes, mouth and nose are
         // blendshapes, and eyebrows are a mesh in one set and a material in the other.
-        private static bool IsWornPiece(AppearanceElementType type)
+        internal static bool IsWornPiece(AppearanceElementType type)
         {
             switch (type)
             {
@@ -505,7 +508,7 @@ namespace RealLifeOverhaul
             }
         }
 
-        private static bool HasVisibleVariant(AppearanceSetter look, AppearanceElementData piece)
+        internal static bool HasVisibleVariant(AppearanceSetter look, AppearanceElementData piece)
         {
             List<AppearanceElementVariant> variants = look.GetElementVariants(piece.type);
             if (variants == null)
@@ -690,7 +693,7 @@ namespace RealLifeOverhaul
         }
 
         // The finger of the player's simpler hand that a finger of the detailed hand moves with, joint for joint.
-        private static string Leader(string bone)
+        internal static string Leader(string bone)
         {
             if (bone.StartsWith("MidFinger", StringComparison.Ordinal))
             {
@@ -703,7 +706,7 @@ namespace RealLifeOverhaul
             return null;
         }
 
-        private static int IndexOfBone(Transform[] bones, string name)
+        internal static int IndexOfBone(Transform[] bones, string name)
         {
             for (int i = 0; i < bones.Length; i++)
             {
@@ -729,7 +732,7 @@ namespace RealLifeOverhaul
         };
 
         /// <summary>What the game's idle hand adds to a finger joint's rest pose; nothing for any other bone (jaw closed, eyes forward).</summary>
-        private static Quaternion FingerCurl(string bone)
+        internal static Quaternion FingerCurl(string bone)
         {
             for (int finger = 0; finger < FingerNames.Length; finger++)
             {
@@ -748,7 +751,7 @@ namespace RealLifeOverhaul
             return Quaternion.identity;
         }
 
-        private static Transform FindHips(SkinnedMeshRenderer head)
+        internal static Transform FindHips(SkinnedMeshRenderer head)
         {
             if (head.rootBone != null && head.rootBone.name == "Hips")
             {
@@ -766,7 +769,7 @@ namespace RealLifeOverhaul
         }
 
         // Hip to ankle in world units; bone lengths do not change with the pose.
-        private static float LegLength(Transform hips)
+        internal static float LegLength(Transform hips)
         {
             Transform upper = FindBone(hips, "UpperLeg.L");
             Transform lower = FindBone(hips, "LowerLeg.L");

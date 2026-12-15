@@ -16,9 +16,7 @@ namespace RealLifeOverhaul.Markets
         private const string OwnRow = "own:";
         private const string ListingGuideTitle = "reallife_meta_title_markets_listing";   // the Guide's page the company's pages point to
 
-        private int _floatBp = ListingCatalogue.FloatDefault;
-        private int _walk;              // the least price taken: 0 the range's bottom, 1 its middle, 2 any price
-        private string _name;           // as typed for the prospectus
+        private ListingDraft Draft => _director.Draft;   // the prospectus being written: the offer, the least price and the name, one for every place that shows it
         private OwnSide _ownSide;
         private long _ownQty = 1000;
         private int _ownView;           // the table: 0 what it takes or the register, 1 the books or the results
@@ -112,8 +110,16 @@ namespace RealLifeOverhaul.Markets
                     bool ready = ListingBook.ReadyForAdvisers(r);
                     long fee = _director.Retainer();
                     box.Line(MarketText.Fill(ready ? "reallife_lst_box_advisers" : "reallife_lst_box_not_ready", "amount", MarketText.Money(fee)));
+                    if (ready && PaperDesk.AtDesk)
+                    {
+                        box.Note(PaperDeskUi.Where());   // the advisers are engaged at the Exchange House's desk
+                    }
                     Transform row = box.ButtonRow();
-                    if (ready)
+                    if (ready && PaperDesk.AtDesk)
+                    {
+                        InfoBox.Button(row, InfoBox.Positive, PaperDesk.GoKey, () => UiClone.Safe(() => PaperDeskUi.Go()));
+                    }
+                    else if (ready)
                     {
                         InfoBox.Button(row, InfoBox.Positive, "reallife_lst_engage", () => UiClone.Safe(() => Step(_director.Engage())));
                     }
@@ -128,8 +134,19 @@ namespace RealLifeOverhaul.Markets
                         box.Line(MarketText.Fill("reallife_lst_box_qualified", "found", ListingText.Findings(f.Findings)));
                     }
                     box.Line(MarketText.Fill("reallife_lst_box_audit_fee", "amount", MarketText.Money(_director.AuditFee()), "days", ListingCatalogue.AuditDays.ToString()));
+                    if (PaperDesk.AtDesk)
+                    {
+                        box.Note(PaperDeskUi.Where());   // the audit is ordered at the Exchange House's desk
+                    }
                     Transform row = box.ButtonRow();
-                    InfoBox.Button(row, InfoBox.Positive, "reallife_lst_audit", () => UiClone.Safe(() => Step(_director.OrderAudit())));
+                    if (PaperDesk.AtDesk)
+                    {
+                        InfoBox.Button(row, InfoBox.Positive, PaperDesk.GoKey, () => UiClone.Safe(() => PaperDeskUi.Go()));
+                    }
+                    else
+                    {
+                        InfoBox.Button(row, InfoBox.Positive, "reallife_lst_audit", () => UiClone.Safe(() => Step(_director.OrderAudit())));
+                    }
                     InfoBox.Button(row, InfoBox.Additional, "reallife_lst_withdraw", () => UiClone.Safe(Withdraw));
                     InfoBox.Button(row, InfoBox.Negative, "reallife_mkt_back", () => UiClone.Safe(ClosePage));
                     break;
@@ -183,44 +200,47 @@ namespace RealLifeOverhaul.Markets
         // A clean audit in hand: the offer to be made, its name, share and least price, and what it comes to.
         private void WriteOffer(InfoBox box, MarketState s, ListingFile f, bool all)
         {
-            string name = string.IsNullOrEmpty(_name) ? f.Name : _name;
+            ListingDraft draft = Draft;
+            string name = draft.NameOr(f.Name);
             box.Line(MarketText.Fill("reallife_lst_box_audited", "day", f.AuditDay.ToString(), "until",
                 (f.AuditDay + Math.Max(1, s.YearDays * ListingCatalogue.AuditValidQuarters / 4)).ToString()));
-            int at = Array.IndexOf(ListingCatalogue.FloatSteps, _floatBp);
-            box.Selector(ListingCatalogue.FloatSteps.Length, at < 0 ? 0 : at, i => MarketText.Fill("reallife_lst_float", "share", MarketText.Percent(ListingCatalogue.FloatSteps[i])),
+            box.Selector(ListingCatalogue.FloatSteps.Length, draft.FloatAt, i => MarketText.Fill("reallife_lst_float", "share", MarketText.Percent(ListingCatalogue.FloatSteps[i])),
                 i => UiClone.Safe(() =>
             {
-                _floatBp = ListingCatalogue.FloatSteps[i];
+                draft.SetFloatAt(i);
                 Refresh();
             }));
-            box.Selector(WalkKeys.Length, _walk, i => MarketText.T(WalkKeys[i]), i => UiClone.Safe(() =>
+            box.Selector(WalkKeys.Length, draft.Walk, i => MarketText.T(WalkKeys[i]), i => UiClone.Safe(() =>
             {
-                _walk = i;
+                draft.SetWalk(i);
                 Refresh();
             }));
             // What the prospectus would say; nothing is changed until it is published.
-            double worth = _director.Worth();
-            long founder = ListingBook.FounderShares(worth, Prices.Level / 1000.0);
-            long offered = ListingBook.NewShares(founder, _floatBp);
-            double each = founder + offered > 0 ? worth / (founder + offered) : 0.0;
-            int mid = (int)Math.Round(each * 100.0 * (1.0 - ListingCatalogue.IpoDiscount));
-            int low = ListingBook.Step(mid * (1.0 - ListingCatalogue.RangeSpread), false), high = ListingBook.Step(mid * (1.0 + ListingCatalogue.RangeSpread), true);
-            box.Line(MarketText.Fill("reallife_lst_box_offer", "name", name, "count", Count(offered), "share", MarketText.Percent(_floatBp), "low", MarketText.Price(low), "high",
+            int floatBp = draft.FloatBp;
+            ListingBook.OfferRange(_director.Worth(), floatBp, Prices.Level / 1000.0, out long founder, out long offered, out int low, out int high);
+            box.Line(MarketText.Fill("reallife_lst_box_offer", "name", name, "count", Count(offered), "share", MarketText.Percent(floatBp), "low", MarketText.Price(low), "high",
                 MarketText.Price(high)));
             long raised = MarketTrading.Value(offered, (low + high) / 2, false);
             box.Line(MarketText.Fill("reallife_lst_box_raise", "amount", MarketText.Money(raised), "fees", MarketText.Money(ListingBook.Underwriting(raised, Prices.Level / 1000.0)
-                + ListingBook.ListingFee((founder + offered) * ((low + high) / 200.0), Prices.Level / 1000.0)), "stake", MarketText.Percent(10000 - _floatBp)));
-            if (_floatBp > 5000)
+                + ListingBook.ListingFee((founder + offered) * ((low + high) / 200.0), Prices.Level / 1000.0)), "stake", MarketText.Percent(10000 - floatBp)));
+            if (floatBp > 5000)
             {
                 box.Line(MarketText.Fill("reallife_lst_box_control", "threshold", MarketText.Percent(ListingCatalogue.TakeoverThresholdBp)));
             }
-            Transform row = box.ButtonRow();
-            if (all)
+            if (all && PaperDesk.AtDesk)
             {
-                int walk = _walk == 0 ? ListingBook.WalkLow : _walk == 1 ? ListingBook.WalkMiddle : ListingBook.WalkAny;
-                string least = _walk == 0 ? MarketText.Price(low)
-                    : _walk == 1 ? MarketText.Price(ListingBook.Step((low + high) * 0.5, false)) : MarketText.T("reallife_lst_walk_any");
-                InfoBox.Button(row, InfoBox.Positive, "reallife_lst_publish", () => UiClone.Safe(() => Publish(name, walk, least)));
+                box.Note(PaperDeskUi.Where());   // the prospectus is filed at the Exchange House's desk, with the offer chosen here
+            }
+            Transform row = box.ButtonRow();
+            if (all && PaperDesk.AtDesk)
+            {
+                InfoBox.Button(row, InfoBox.Positive, PaperDesk.DraftKey, () => UiClone.Safe(() => PaperDeskUi.Go()));   // the draft is the director's, kept as it changes
+            }
+            else if (all)
+            {
+                string least = draft.Walk == 0 ? MarketText.Price(low)
+                    : draft.Walk == 1 ? MarketText.Price(ListingBook.Step((low + high) * 0.5, false)) : MarketText.T("reallife_lst_walk_any");
+                InfoBox.Button(row, InfoBox.Positive, "reallife_lst_publish", () => UiClone.Safe(() => Publish(name, draft.WalkValue, least)));
             }
             AskName(row, name);
             InfoBox.Button(row, InfoBox.Negative, "reallife_lst_withdraw", () => UiClone.Safe(Withdraw));
@@ -243,7 +263,7 @@ namespace RealLifeOverhaul.Markets
                     Notifications.ShowError("reallife_lst_note_name_short", null, false);
                     return;
                 }
-                _name = typed;
+                Draft.SetName(typed);
                 Refresh();
             }), null, name ?? string.Empty, false, 32));
         }
@@ -251,12 +271,8 @@ namespace RealLifeOverhaul.Markets
         private void Publish(string name, int walk, string least)
         {
             GameConfirm.Show("reallife_lst_confirm_publish".Localize(new { name }),
-                "reallife_lst_confirm_publish_body".Localize(new { name, share = MarketText.Percent(_floatBp), days = ListingCatalogue.BookDays.ToString(), least }),
-                () => UiClone.Safe(() =>
-                {
-                    Step(_director.Publish(name, _floatBp, walk));
-                    _name = null;
-                }), null, "reallife_lst_publish", "common_cancel", false, false);
+                "reallife_lst_confirm_publish_body".Localize(new { name, share = MarketText.Percent(Draft.FloatBp), days = ListingCatalogue.BookDays.ToString(), least }),
+                () => UiClone.Safe(() => Step(_director.Publish(name, Draft.FloatBp, walk))), null, "reallife_lst_publish", "common_cancel", false, false);
         }
 
         private void Withdraw()

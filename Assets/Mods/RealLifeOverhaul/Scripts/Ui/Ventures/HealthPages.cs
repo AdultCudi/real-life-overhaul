@@ -128,7 +128,8 @@ namespace RealLifeOverhaul.Ui
             if (f.Booked)
             {
                 right.Add(VentBlock.Row(w.T("reallife_hc_row_booked", "Your appointment"),
-                    w.F("reallife_hc_row_booked_value", "Day {day} at {hour}:00", "day", f.BookedDay.ToString(), "hour", f.BookedHour.ToString())));
+                    w.F("reallife_hc_row_booked_value", "Day {day} at {hour}", "day", f.BookedDay.ToString(),
+                        "hour", string.IsNullOrEmpty(f.BookedTime) ? UiClockRules.Format(f.BookedHour, 0, false) : f.BookedTime)));
                 right.Add(VentBlock.Row(w.T("reallife_hc_row_where", "Where"), f.Clinic));
             }
             right.Add(VentBlock.Note(w.F("reallife_hc_doctor_how", "With an appointment you are seen within {wait} minutes of your hour."

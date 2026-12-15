@@ -91,7 +91,7 @@ namespace RealLifeOverhaul
             private static readonly List<string> KeyNames = new List<string>(16);   // what the player calls each of Keys' businesses
             private static double[] _mixTakings = new double[16];                   // the breakdown's scratch: each business's takings, and each kind's costs
             private static readonly double[] MixKinds = new double[(int)BookKind.Count];
-            private static readonly List<int> KeyTrades = new List<int>(16);
+            private static readonly Dictionary<Address, int> TradeAt = new Dictionary<Address, int>(16);   // TradeTakings' scratch: the trade of each business by its address
 
             // The causes of a reputation move that came from what the press made of the player.
             private static readonly FameCause[] PressCauses = { FameCause.Press, FameCause.Reported, FameCause.Interview, FameCause.Show, FameCause.Magazine };
@@ -536,7 +536,8 @@ namespace RealLifeOverhaul
             }
 
             // Every business of the player's counts by its trade, so the sector follows what the company earns in now and not
-            // its first or its largest shop; a construction company's works are not in its office's statement.
+            // its first or its largest shop; a construction company's works are not in its office's statement. COST: a quarter of every business's statements, asked in the
+            // frame of a press at the Exchange House's desk too, so a statement is looked up by its address as it stands: no words made for it, no list searched.
             private static void TradeTakings(int from, int to, long[] into)
             {
                 try
@@ -549,20 +550,18 @@ namespace RealLifeOverhaul
                     }
                     CompanyBooks.Businesses(Businesses);
                     ExitStockLinks.Remember();
-                    Keys.Clear();
-                    KeyTrades.Clear();
+                    TradeAt.Clear();
                     for (int i = 0; i < Businesses.Count; i++)
                     {
                         BuildingRegistration r = Businesses[i];
                         int trade = r != null && r.Address != null && !Apart(r) ? CompanyBooks.TradeOf(r) : -1;
-                        if (trade >= 0 && trade < into.Length)
+                        if (trade >= 0 && trade < into.Length && !TradeAt.ContainsKey(r.Address))
                         {
-                            Keys.Add(Books.Key(r.Address));
-                            KeyTrades.Add(trade);
+                            TradeAt.Add(r.Address, trade);
                         }
                     }
                     List<FinancialSummary> all = save.financialSummaries;
-                    for (int i = all.Count - 1; i >= 0 && Keys.Count > 0; i--)
+                    for (int i = all.Count - 1; i >= 0 && TradeAt.Count > 0; i--)
                     {
                         FinancialSummary day = all[i];
                         if (day == null || day.businessIncomeStatements == null)
@@ -580,10 +579,9 @@ namespace RealLifeOverhaul
                         for (int k = 0; k < day.businessIncomeStatements.Count; k++)
                         {
                             FinancialSummary.BusinessIncomeStatement s = day.businessIncomeStatements[k];
-                            int at = s != null && s.Address != null ? Keys.IndexOf(Books.Key(s.Address)) : -1;
-                            if (at >= 0)
+                            if (s != null && s.Address != null && TradeAt.TryGetValue(s.Address, out int trade))
                             {
-                                into[KeyTrades[at]] += (long)Math.Round(Math.Max(0f, s.TotalSales));
+                                into[trade] += (long)Math.Round(Math.Max(0f, s.TotalSales));
                             }
                         }
                     }

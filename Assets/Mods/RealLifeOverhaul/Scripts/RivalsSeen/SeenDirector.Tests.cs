@@ -106,6 +106,82 @@ namespace RealLifeOverhaul.RivalsSeen
             Logger?.Info("Rivals seen check (test, a rival here): " + who.Name + " stands beside the player, " + _outCount + " of " + SeenCatalogue.WorldMost + " out: PASS");
         }
 
+        /// <summary>
+        /// Options, Tests: the first rival of the day's list stands by the airport terminal, as one off on a trip does, when the player is within reach of it: the way to see
+        /// the gate stand, the panel and the greeting there without waiting for a rival's trip. Refuses, saying why, with the flights off, no terminal, a shared clock, the
+        /// terminal too far, or nobody of the living city's pool to spare.
+        /// </summary>
+        public void TestAirport()
+        {
+            if (!TestReady())
+            {
+                return;
+            }
+            TestRefusal refusal = TestRefusals.Street();
+            CityLifeDirector city = CityLifeDirector.Instance;
+            PlayerController player = PlayerHelper.PlayerController;
+            SeenGate gate = SeenBridges.Gate != null && SeenGame.HasCoast() ? SeenBridges.Gate() : null;
+            if (refusal != TestRefusal.None || city == null || player == null || !Settings.CityLife)
+            {
+                TestRefusals.Tell(Logger, "Rivals seen", refusal != TestRefusal.None ? refusal : TestRefusal.FeatureOff);
+                return;
+            }
+            if (gate == null)
+            {
+                SeenGame.Tell(NotificationType.Warning, "reallife_seen_test_airport_none");
+                Logger?.Info("Rivals seen check (test, at the airport): the holiday flights are off, the terminal is not found in this city or the clock is shared: nobody is put out: PASS");
+                return;
+            }
+            Vector3 origin = player.transform.position;
+            float metres = Mathf.Sqrt(CitySpots.Flat(new Vector3(gate.DoorX, gate.DoorY, gate.DoorZ) - origin));
+            if (metres > SeenCatalogue.NearMetres)
+            {
+                SeenGame.Tell(NotificationType.Info, "reallife_seen_test_airport_far", new Dictionary<string, string>(2)
+                {
+                    { "metres", Mathf.RoundToInt(metres).ToString(System.Globalization.CultureInfo.InvariantCulture) },
+                    { "near", SeenCatalogue.NearMetres.ToString(System.Globalization.CultureInfo.InvariantCulture) }
+                });
+                Logger?.Info("Rivals seen check (test, at the airport): the terminal is " + Mathf.RoundToInt(metres) + " m away, more than " + SeenCatalogue.NearMetres
+                             + " m: nobody is put out: PASS");
+                return;
+            }
+            ClearWorld("a test");
+            SeenSubject who = null;
+            for (int i = 0; i < _subjects.Count && who == null; i++)
+            {
+                who = _subjects[i] != null && !_subjects[i].Gone && _file.Of(_subjects[i].Key) != null ? _subjects[i] : null;
+            }
+            if (who == null)
+            {
+                SeenGame.Tell(NotificationType.Info, "reallife_seen_test_nobody");
+                Logger?.Info("Rivals seen check (test, at the airport): no rival is on the day's list, so nobody is put out: PASS");
+                return;
+            }
+            if (!SeenRules.MayPut(_outCount, city.People.Free))
+            {
+                TestRefusals.Tell(Logger, "Rivals seen", TestRefusal.PoolBusy);
+                return;
+            }
+            Vector3 at = default, face = default;
+            CityPerson person = null;
+            if (SeenGame.GateStand(gate.Handle, true, out at, out Vector3 front, out face))
+            {
+                city.People.AtNeed = true;   // a test button cannot wait for a look to be made ready
+                person = city.People.Take(CityLook.Civilian, at, at + face);
+                city.People.AtNeed = false;
+            }
+            if (person == null)
+            {
+                TestRefusals.Tell(Logger, "Rivals seen", TestRefusal.NothingFits, 0, "no clear walking ground by the terminal's door, or nobody of the living city's pool could be had");
+                return;
+            }
+            _out[_outCount++] = new Standing { Person = person, Key = who.Key, Name = who.Name, Place = string.Empty, At = at, Spot = SeenSpot.Airport, Test = true };
+            _glance = true;
+            SeenGame.Tell(NotificationType.Info, "reallife_seen_test_airport", new Dictionary<string, string>(1) { { "name", who.Name } });
+            Logger?.Info("Rivals seen check (test, at the airport): " + who.Name + " stands by the terminal, " + Mathf.RoundToInt(Mathf.Sqrt(CitySpots.Flat(at - front)))
+                         + " m along from where the game sets riders down, " + _outCount + " of " + SeenCatalogue.WorldMost + " out: PASS");
+        }
+
         /// <summary>Options, Tests: a sighting of the first rival who is somewhere now with a line for it, written and sent to Flare at once, on top of the day's posts.</summary>
         public void TestSighting()
         {

@@ -26,6 +26,7 @@ namespace RealLifeOverhaul.Economy.Dealership
 
         private readonly List<BuildingRegistration> _regs = new List<BuildingRegistration>(DealerCatalogue.YardsMost);
         private readonly List<MarketModel> _models = new List<MarketModel>(32);
+        private int _otherStamp;   // OtherCars.Stamp when the models were last read
         private readonly List<string> _colours = new List<string>(16);
         private readonly List<int> _worths = new List<int>(DealerCatalogue.CarsMost);
         private readonly List<DealerListing> _down = new List<DealerListing>(DealerCatalogue.AuctionLots);
@@ -136,6 +137,7 @@ namespace RealLifeOverhaul.Economy.Dealership
             {
                 StartUp();
             }
+            ReadModelsAgain();
             SaveHook.Keep(_onSave);
             EventHold.Keep(ref GlobalEvents.onEnterBuildingDelayed, _onEnter, ref _enterSeen);
             if (_app == null && !_gaveUp)
@@ -175,6 +177,20 @@ namespace RealLifeOverhaul.Economy.Dealership
             TellFloor(y);
         }
 
+        // The market's models are read once a save; they are read again when the cars of other mods the Garage matched change (a load that
+        // reached the Garage after the showroom did, the option switched off, a Going Public session): a number compared once a second.
+        private void ReadModelsAgain()
+        {
+            int stamp = DealerBridges.OtherCarsStamp != null ? DealerBridges.OtherCarsStamp() : 0;
+            if (stamp == _otherStamp)
+            {
+                return;
+            }
+            _otherStamp = stamp;
+            DealerGame.Models(_models, _colours);
+            Logger?.Info("Dealership check (models read again, the cars of other mods changed): " + _models.Count + " kind(s) of car on the market: PASS");
+        }
+
         private void StartUp()
         {
             GameInstance save = Save;
@@ -196,6 +212,7 @@ namespace RealLifeOverhaul.Economy.Dealership
             _waiting = -1;
             _laidInside = null;
             DealerType.Dress();
+            _otherStamp = DealerBridges.OtherCarsStamp != null ? DealerBridges.OtherCarsStamp() : 0;
             DealerGame.Models(_models, _colours);
             int gone = ReadYards(), lost = Reconcile();
             DealerExtraStore.Read(_state, save.modData);
@@ -521,9 +538,10 @@ namespace RealLifeOverhaul.Economy.Dealership
             }
         }
 
+        // A car's worth: its model's list price at the price level, by kilometres and condition, and the custom work fitted when it was bought, valued as the car is.
         internal static int Worth(StockCar car, int level)
         {
-            return DealerRules.Worth(DealerGame.ListPrice(car.Type), level, car.Km, car.Condition);
+            return DealerRules.Worth(DealerGame.ListPrice(car.Type), level, car.Km, car.Condition) + DealerRules.WorkWorth(car.Work, car.Km, car.Condition);
         }
 
         internal int Worth(DealerListing l)

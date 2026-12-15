@@ -28,14 +28,14 @@ namespace RealLifeOverhaul.Uptown
         // a static batch, and each is looked for switched off or on. The trees are Vegetation's (the first four the lawns', the
         // maple a feature tree), the bench and bin those the streets use, the lamp the one of Street Lamp's, the fountain and the statue Madison
         // Square Park's, the last the ground the paving's material is taken from.
-        private const int Bench = 0;
-        private const int Tree = 1;       // five from here: the lawns' four, then the maple
-        private const int Bush = 6;       // two from here
-        private const int Bin = 8;
-        private const int Lamp = 9;
-        private const int Fountain = 10;
-        private const int Statue = 11;
-        private const int Pavement = 12;
+        internal const int Bench = 0;
+        internal const int Tree = 1;       // five from here: the lawns' four, then the maple
+        internal const int Bush = 6;       // two from here
+        internal const int Bin = 8;
+        internal const int Lamp = 9;
+        internal const int Fountain = 10;
+        internal const int Statue = 11;
+        internal const int Pavement = 12;
 
         private static readonly PieceTemplate[] Templates =
         {
@@ -57,6 +57,9 @@ namespace RealLifeOverhaul.Uptown
             new PieceTemplate { Root = "Madison Square Park", Name = "SM_Statue_A", X = 172.86f, Z = 238.58f, Y = 0f, Within = Reach },
             new PieceTemplate { Root = "AdditionalGroundPlanes", Name = "SM_GrandCentralStation GroundPlane 01", X = 47.53f, Z = 312.87f, Y = 0f, Within = Reach }
         };
+
+        /// <summary>The parks' templates, for the amenities on empty land to copy the same pieces by the same indices (Bench, Tree, Bush, Bin, Lamp, Fountain, Statue, Pavement).</summary>
+        internal static PieceTemplate[] TemplateRows => Templates;
 
         private static readonly GameObject[] Found = new GameObject[Templates.Length];
         private static readonly List<int> Blocks = new List<int>(4);
@@ -202,7 +205,7 @@ namespace RealLifeOverhaul.Uptown
 
         // A lamp copied from one that was lit stays dark until the game's own lamps are lit: the copy's own switch (which knows it
         // is off) turns its lights on at dusk, and off at dawn.
-        private static void Unlit(GameObject lamp)
+        internal static void Unlit(GameObject lamp)
         {
             Light[] lights = lamp.GetComponentsInChildren<Light>(true);
             for (int i = 0; i < lights.Length; i++)
@@ -215,7 +218,7 @@ namespace RealLifeOverhaul.Uptown
         // stands in its copy, and one more of the mod's own on the default layer, in case the game's is on a layer the ground does not look at.
         // It is never wider than the fountain drawn (a car or a person meets the basin where they see it, never short of it), and none
         // stands where nothing of the fountain is drawn.
-        private static void Basin(GameObject fountain)
+        internal static void Basin(GameObject fountain)
         {
             Bounds drawn = default;
             bool any = false;

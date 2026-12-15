@@ -18,6 +18,8 @@ namespace RealLifeOverhaul.RivalsSeen
             public string Car(string type) => SeenGame.CarName(type);
 
             public string District(string key) => SeenGame.DistrictName(key);
+
+            public string Hour(int hour) => Ui.UiClock.Hour(hour);
         }
 
         public static string T(string key) => key.GetLocalization();

@@ -408,6 +408,24 @@ namespace RealLifeOverhaul
             }
         }
 
+        /// <summary>
+        /// Drops the records of a character that is about to be destroyed, every style it has worn among them, and frees their finished
+        /// materials (one of the people the player knows in detail: PersonDouble). Called before it is destroyed and once it is not drawn:
+        /// the engine takes its renderers away at the end of the frame only, and <see cref="Prune"/> would pass them over until then.
+        /// </summary>
+        public static void Forget(AppearanceSetter character)
+        {
+            Transform root = character != null ? character.transform : null;
+            for (int i = All.Count - 1; i >= 0; i--)
+            {
+                if (All[i].Renderer == null || (root != null && All[i].Renderer.transform.IsChildOf(root)))
+                {
+                    Drop(All[i]);
+                    All.RemoveAt(i);
+                }
+            }
+        }
+
         /// <summary>End of the scene: undo everything, free the texture copies, forget the template.</summary>
         public static void Shutdown()
         {

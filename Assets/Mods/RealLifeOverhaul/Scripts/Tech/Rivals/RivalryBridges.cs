@@ -22,9 +22,29 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
+        /// <summary>
+        /// True while a startup of the city is held outright by the player's holding company (Wiring/HoldingLinks): the city's companies do not buy it, and its own days only grow it.
+        /// Default: never.
+        /// </summary>
+        public static Func<int, bool> Held;
+
+        /// <summary><see cref="Held"/> asked: false with no answer, or if the group faults.</summary>
+        public static bool HeldNow(int id)
+        {
+            try
+            {
+                return Held != null && Held(id);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
         public static void Reset()
         {
             Sessions = null;
+            Held = null;
         }
     }
 }

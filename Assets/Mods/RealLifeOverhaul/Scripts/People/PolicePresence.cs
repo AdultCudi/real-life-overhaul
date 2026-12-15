@@ -11,7 +11,8 @@ namespace RealLifeOverhaul
 {
     /// <summary>
     /// Police who are simply there: a patrol car parked near the player with an officer or two by it, and now and then an
-    /// officer at a junction, put out and taken away out of view. Cost: one time comparison a frame while idle.
+    /// officer at a junction, put out and taken away out of view. They follow Police and "Police on the streets" alone: the people
+    /// option, which is for the characters at scenes, is never asked (People/PatrolOptionRules). Cost: one time comparison a frame while idle.
     /// </summary>
     public class PolicePresence : MonoBehaviour
     {
@@ -84,7 +85,7 @@ namespace RealLifeOverhaul
             return _carOut && (_carAt - place).sqrMagnitude < metres * metres;
         }
 
-        private static bool Wanted => Settings.Police && Settings.People && Settings.PolicePresence > 0 && ModState.Loaded && TrafficTools.Ready;
+        private static bool Wanted => PatrolOptionRules.StreetPoliceWanted(Settings.Police, Settings.PolicePresence) && ModState.Loaded && TrafficTools.Ready;
 
         private static readonly int HotUpdate = HotSpots.Slot("People: PolicePresence.Update");
         private void Update()

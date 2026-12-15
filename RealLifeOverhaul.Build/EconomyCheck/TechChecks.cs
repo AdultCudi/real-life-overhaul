@@ -353,6 +353,22 @@ internal static partial class Program
         var into = new List<TechStory>();
         news.For(5, into);
         Check(into.Count == 3, "tech: a day's paper gets its stories");
+        // the player's own lab's work is not dropped by a full day (the paper promises it): it takes the place of the latest other story, and a day of such stories only keeps three
+        var own = new TechNews();
+        own.Add(7, "k1", "business", "A");
+        own.Add(7, "k2", "business", "B");
+        own.Add(7, "k3", "business", "C");
+        bool placed = own.Add(7, "reallife_research_news_published", "name", "Firm");
+        var ownDay = new List<TechStory>();
+        own.For(7, ownDay);
+        Check(placed && ownDay.Count == 3 && ownDay[0].Key == "k1" && ownDay[1].Key == "k2" && ownDay[2].Key == "reallife_research_news_published" && !own.Add(7, "k4", "business", "D"),
+            "tech: a lab's published work takes a full day's last other story's place in the paper, and no other story then gets in");
+        own.Add(7, "reallife_research_news_patented", "name", "Firm");
+        own.Add(7, "reallife_research_news_tree", "name", "Firm");
+        var ownFull = new List<TechStory>();
+        own.For(7, ownFull);
+        Check(ownFull.Count == 3 && ownFull[0].Key != "k1" && TechNews.Own(ownFull[0].Key) && TechNews.Own(ownFull[1].Key) && TechNews.Own(ownFull[2].Key) && !own.Add(7, "reallife_research_news_patented", "name", "Other"),
+            "tech: a day of the player's own labs' stories stays at three");
         var saved = new Dictionary<string, string> { { TechNews.Key, news.Write() } };
         TechNews back = TechNews.Load(saved, TechNews.Key);
         var again = new List<TechStory>();

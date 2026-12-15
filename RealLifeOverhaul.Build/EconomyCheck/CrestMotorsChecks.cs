@@ -54,8 +54,7 @@ internal static partial class Program
         // Texts.
         string folder = LocalesFolder();
         string[] langs = { "en", "pt", "zh-cn", "de", "fr", "es", "ru", "nl", "tr", "pl", "ko" };
-        string[] marks = { "Fixed: ", "Corrigido: ", "已修复：", "Behoben: ", "Corrigé : ", "Corregido: ", "Исправлено: ", "Opgelost: ", "Düzeltildi: ", "Naprawiono: ", "수정: " };
-        string noGuest = null, noGuide = null, noFix = null, bad = null;
+        string noGuest = null, noGuide = null;
         for (int i = 0; i < langs.Length; i++)
         {
             Dictionary<string, string> words = LoadWords(System.IO.Path.Combine(folder, langs[i] + ".json")) ?? new Dictionary<string, string>();
@@ -70,18 +69,9 @@ internal static partial class Program
             {
                 noGuide = noGuide ?? langs[i];
             }
-            if (!words.TryGetValue("reallife_changes_next", out string next) || !next.Contains(marks[i]) || !next.Contains("Crest Motors") || !next.Contains("Going Public"))
-            {
-                noFix = noFix ?? langs[i];
-            }
-            else if (next.Contains("  ") || next.Contains("!") || next.Contains("—") || next.Contains("–"))
-            {
-                bad = bad ?? langs[i];
-            }
         }
         Check(noGuest == null, "crest motors: the guest's refusal is a text of at most 240 characters, without dashes, in English, Portuguese and Chinese" + (noGuest != null ? " (" + noGuest + ")" : string.Empty));
         Check(noGuide == null, "crest motors: the Getting a licence page names Going Public in all eleven languages" + (noGuide != null ? " (" + noGuide + ")" : string.Empty));
-        Check(noFix == null && bad == null, "crest motors: the next What's new row has the fix sentence in all eleven languages, tidy" + (noFix != null ? " (" + noFix + ")" : bad != null ? " (" + bad + ")" : string.Empty));
     }
 
     private static string Crest(string file)

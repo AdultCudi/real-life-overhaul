@@ -48,6 +48,9 @@ namespace RealLifeOverhaul.Roommates
 
         public bool Out { get; private set; }
 
+        /// <summary>Their body while they are out, else null; null too while they lie knocked down.</summary>
+        internal CityPerson Body => Out && !_person.Lost ? _person : null;
+
         /// <summary>Characters could not be made this session: the roommate is not shown, everything else goes on.</summary>
         public bool Failed { get; private set; }
 
@@ -70,7 +73,7 @@ namespace RealLifeOverhaul.Roommates
                 person.Character.gameObject.SetActive(true);
                 person.Reset(Props);
                 SocialCatalogue.FixedFor(who, "the roommate's home");   // Alex is the fixed character of Phone/Contacts/FixedPeople wherever they are shown
-                long wanted = ((long)who.Seed << 1) | (who.Female ? 1L : 0L);
+                long wanted = LookId(who);
                 if (_worn != wanted)
                 {
                     Dress(person, who);
@@ -94,6 +97,52 @@ namespace RealLifeOverhaul.Roommates
                 _logger?.Warn(_owner + ": a character could not be made (see the error above); they are not shown this session. Everything else goes on.");
                 return null;
             }
+        }
+
+        /// <summary>
+        /// Their body on its shelf, made and dressed before <see cref="Put"/> needs it (one mesh merge, so behind a black or loading
+        /// screen only). Out already: their body as it is. Null if it cannot be had now. A fault is the caller's to catch; Put goes
+        /// on as ever after one.
+        /// </summary>
+        internal CityPerson Ready(SocialPerson who, out bool built)
+        {
+            built = false;
+            CityPerson person = _person;
+            if (Failed || Out || who == null)
+            {
+                return Failed ? null : Body;
+            }
+            bool here = person != null && person.Valid;
+            if (here && RagdollSystem.Holds(person.Character))
+            {
+                return null;   // knocked down, and not given back yet
+            }
+            SocialCatalogue.FixedFor(who, "the roommate's home");   // before the look's number, as in Put
+            long look = LookId(who);
+            if (here && _worn == look)
+            {
+                return person;
+            }
+            built = true;
+            if (!here)
+            {
+                person = Create(CityPerson.MadeAt(_parent));
+                _person = person;
+            }
+            _worn = 0;
+            try
+            {
+                person.BeginAhead();
+                Dress(person, who);
+                _worn = look;
+            }
+            finally
+            {
+                bool whole = here || _worn == look;
+                _person = whole ? person : null;
+                person.EndAhead(whole);
+            }
+            return person;
         }
 
         /// <summary>Back on the shelf, standing, with empty hands, off whatever seat they were on. Safe at any time.</summary>
@@ -231,6 +280,11 @@ namespace RealLifeOverhaul.Roommates
             return true;
         }
 
+        private static long LookId(SocialPerson who)
+        {
+            return ((long)who.Seed << 1) | (who.Female ? 1L : 0L);
+        }
+
         // One mesh merge: the face, hair, build and day clothes all come from the seed.
         private static void Dress(CityPerson person, SocialPerson who)
         {
@@ -250,6 +304,7 @@ namespace RealLifeOverhaul.Roommates
                 appearance.data.fatness = Mathf.Min(appearance.data.fatness, MaxBuild);
                 Looks.Count("roommates: the roommate's look being built (a mesh merge)");
                 appearance.UpdateVisuals();
+                Looks.Done();
             }
             finally
             {

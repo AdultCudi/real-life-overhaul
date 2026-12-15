@@ -22,6 +22,7 @@ namespace RealLifeOverhaul.Meta
             Roommates.RoommateGuide.Register();
             Household.HouseholdGuide.Register();
             Giving.GivingGuide.Register();
+            Wealth.WealthGuide.Register();
             Insurance.InsuranceGuide.Register();
             Health.HealthGuide.Register();
             ParkSpaces.SpaceGuide.Register();
@@ -37,6 +38,7 @@ namespace RealLifeOverhaul.Meta
             Districts.DistrictGuide.Register();
             Economy.OwnBankGuide.Register();
             Economy.BranchGuide.Register();
+            Exchange.ExchangeGuide.Register();
             Economy.BankGrowthGuide.Register();
             EndScaleGuide.Register();
             Rivals.RivalGuide.Register();
@@ -58,7 +60,10 @@ namespace RealLifeOverhaul.Meta
             Ui.UiGuide.Register();
             Tech.StudioGuide.Register();
             Flare.FlareCityGuide.Register();
+            Flare.FlareGiveGuide.Register();
             Tech.SectorGuide.Register();
+            Tech.PartnerGuide.Register();
+            Tech.ResearchGuide.Register();
             Economy.LogisticsGuide.Register();
             Parties.PartyGuide.Register();
             Schemes.SchemeGuide.Register();
@@ -90,12 +95,15 @@ namespace RealLifeOverhaul.Meta
                 .Fact("clothes_colours", () => CharacterCatalogue.Palette.Length.ToString(CultureInfo.InvariantCulture))
                 .Fact("clothes_least", () => Guide.Money(CharacterCatalogue.CheapestPiece))
                 .Fact("clothes_most", () => Guide.Money(CharacterCatalogue.DearestPiece))
-                .Owns(Settings.CharacterHighDetailId, Settings.CharacterHairId, Settings.CharacterLightingId, Settings.CharacterSkinId, Settings.LampHazeId, Settings.CharacterNewLooksId)
+                .Fact("people_most", () => PersonDoubleRules.Most.ToString(CultureInfo.InvariantCulture))
+                .Owns(Settings.CharacterHighDetailId, Settings.CharacterHighDetailPeopleId, Settings.CharacterHairId, Settings.CharacterLightingId, Settings.CharacterSkinId,
+                    Settings.LampHazeId, Settings.CharacterNewLooksId)
                 .Test("reallife_test_hair_say", HairTests.Say)
                 .Test("reallife_test_hair_lamp", HairTests.Lamp)
                 .Test("reallife_test_hair_streetlamp", HairTests.StreetLamp)
                 .Test("reallife_test_hair_switch", HairTests.Switch)
                 .Test("reallife_test_hair_search", HairTests.Search)
+                .Test("reallife_test_people_cost", PersonDoubles.TestCost)
                 .Cleanup(HairTests.Forget)
                 .Data("reallife:look_*")
                 .Objects("RealLifeOverhaul Character");
@@ -161,6 +169,8 @@ namespace RealLifeOverhaul.Meta
                 .Preset(Settings.OffenceJaywalkId, 0, 1, 1)
                 .Preset(Settings.OffenceCrossRedId, 0, 1, 1)
                 .Preset(Settings.OffenceHornId, 0, 1, 1)
+                .Preset(Settings.TwoWheelerOffencesId, 0, 1, 1)
+                .Fact("two_wheeler_share", () => Guide.Percent(TwoWheelerRules.CycleShare))
                 .Preset(Settings.CrimeFrequencyId, 1, 3, 5)
                 .Fact("crime_count", () => CrimeCatalogue.All.Length.ToString(CultureInfo.InvariantCulture))
                 .Fact("fine_redlight", () => Guide.Money(CrimeLaw.RedLightFine))
@@ -306,8 +316,8 @@ namespace RealLifeOverhaul.Meta
 
             Features.Add("people", "reallife_meta_title_people")
                 .About("reallife_guide_people_about").Help("reallife_guide_people")
-                .Owns(Settings.PeopleId, Settings.OfficersOnPatrolId, Settings.PoliceCapsId)
-                .StandsAside(GoingPublic.TrafficSentence, Settings.OfficersOnPatrolId, Settings.PolicePresenceId, Settings.PatrolFrequencyId)   // their patrol cars are the traffic's
+                .Owns(Settings.PeopleId, Settings.PoliceCapsId)
+                .StandsAside(GoingPublic.TrafficSentence, Settings.PolicePresenceId, Settings.PatrolFrequencyId)   // their patrol cars are the traffic's
                 .Preset(Settings.PolicePresenceId, 4, 6, 8)
                 .Preset(Settings.PatrolFrequencyId, 2, 4, 6)
                 .Fact("pool_people", () => ActorPool.MaxActors.ToString(CultureInfo.InvariantCulture))
@@ -385,9 +395,11 @@ namespace RealLifeOverhaul.Meta
                 .Fact("accident_hours_least", () => AccidentHours(1))
                 .Fact("accident_hours_most", () => AccidentHours(10))
                 .Preset(Settings.CrashConsequencesId, 0, 1, 1)
+                .Preset(Settings.TwoWheelerCrashesId, 0, 1, 1)
+                .Fact("two_wheeler_injury", () => Guide.Number((float)System.Math.Round(TwoWheelerRules.InjuryFrom(Wheels.Scooter) * 3.6f)))
                 .Preset(Settings.PolicePursuitId, 0, 1, 1)
                 .Test("reallife_test_accident", "reallife_test_accident_minor", "reallife_test_accident_moderate", "reallife_test_accident_severe", "reallife_test_tow_truck",
-                    "reallife_test_wave_through", "reallife_test_traffic_mend")
+                    "reallife_test_wave_through", "reallife_test_crash_two_wheeler", "reallife_test_traffic_mend")
                 .Fact("fine_caught", () => Guide.Money(PolicePursuit.CaughtFine))
                 .Fact("fine_escaped", () => Guide.Money(PolicePursuit.EscapedFine))
                 .Fact("fine_injury", () => Guide.Money(PolicePursuit.InjuryFine))
@@ -438,6 +450,18 @@ namespace RealLifeOverhaul.Meta
                     RecklessDrivers.Instance?.EndNow("the options page's cleanup");
                     HornReactions.Instance?.ReleaseAll("the options page's cleanup");
                 }, 5);
+
+            Features.Add("crossing_signals", "reallife_meta_title_crossing_signals")
+                .About("reallife_guide_crossing_signals_about").Help("reallife_guide_crossing_signals")
+                .Owns(Settings.CrossingSignalsId)
+                .Test("reallife_test_signals_change", Signals.PedSignals.TestChange)
+                .Test("reallife_test_signals_near", Signals.PedSignals.TestNear)
+                .Fact("signals_seen", () => Guide.Number(Signals.PedSignalRules.SeenAt(Settings.LodReach)))
+                .Fact("signals_seen_full", () => Guide.Number(Signals.PedSignalRules.SeenAt(RenderLevelRules.Game)))
+                .Fact("signals_seen_least", () => Guide.Number(Signals.PedSignalRules.SeenAt(RenderLevelRules.Least)))
+                .Fact("signals_stuck", () => Guide.Number(LampLedger.StuckAfter))
+                .Cleanup(Signals.PedSignals.CleanUp)
+                .ResetData(Signals.PedSignals.OptionChanged);   // nothing of theirs is in the save, but the clean-up before this put them out, and the mod goes on
 
             Features.Add("visuals", "reallife_meta_title_visuals")
                 .Group("reallife_visuals_header")

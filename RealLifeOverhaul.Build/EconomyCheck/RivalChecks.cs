@@ -26,6 +26,7 @@ internal static partial class Program
         RivalWords();
         RivalMoves();    // the later kinds of move (RivalMovesChecks.cs)
         RivalReview();   // the review's fixes (RivalReviewChecks.cs)
+        RivalBoard();    // a seat on a tycoon's board (RivalBoardChecks.cs)
     }
 
     // A world for the rules: the player's worth, a few businesses of theirs, every feature a move goes through on.

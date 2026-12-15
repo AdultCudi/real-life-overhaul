@@ -4,6 +4,7 @@
 action_consumedrink
 action_consumefood
 action_take
+airport
 amountoption_all
 amountoption_negative
 amountoption_positive
@@ -910,6 +911,7 @@ furniture_delivery_dialog_add_item
 furniture_delivery_dialog_order
 furniture_delivery_item
 government
+harbor
 healthinsuranceplantype_silver
 help_general
 help_importers
@@ -1242,6 +1244,7 @@ tutorial_objectives
 tutorial_quest_establish_first_business_objective_1
 tutorial_quest_get_some_sleep_objective_4
 tutorial_quest_rent_your_apartment_objective_1
+tutorial_quest_warehouse_driver_objective_2
 tutorial_todotask_dirtyfloors
 tutorial_todotask_paytaxes
 uncle_fred

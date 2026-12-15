@@ -84,7 +84,7 @@ namespace RealLifeOverhaul
 
         public static string TypeName(CarController car)
         {
-            return car != null && car.vehicleType != null ? car.vehicleType.vehicleTypeName : null;
+            return car != null && car.vehicleType != null ? RoofCargoRules.Base(car.vehicleType.vehicleTypeName) : null;   // a car with roof boxes sounds as its model
         }
 
         /// <summary>The engine this frame.</summary>

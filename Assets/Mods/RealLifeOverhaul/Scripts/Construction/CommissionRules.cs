@@ -12,13 +12,17 @@ namespace RealLifeOverhaul.Construction
     /// </summary>
     public static class CommissionRules
     {
-        /// <summary>Every builder's bid for some works, into the caller's array (one for each of the city's builders); its length.</summary>
-        public static int Bids(int seed, int salt, long value, int days, Speciality need, int[] busy, TenderBid[] into)
+        /// <summary>
+        /// Every builder's bid for some works, into the caller's array (one for each of the city's builders); its length. A builder in
+        /// <paramref name="outMask"/> (a bit for each; the ones that are owned, AbsorbRules) puts in no bid: its place holds <see cref="TenderRules.NoBid"/>.
+        /// With the default mask every bid is the one it always was.
+        /// </summary>
+        public static int Bids(int seed, int salt, long value, int days, Speciality need, int[] busy, TenderBid[] into, int outMask = 0)
         {
             int count = Math.Min(BuildCatalogue.RivalCount, into != null ? into.Length : 0);
             for (int r = 0; r < count; r++)
             {
-                into[r] = TenderRules.RivalBid(seed, salt, r, value, days, need, busy != null && r < busy.Length ? busy[r] : 0);
+                into[r] = (outMask & (1 << r)) != 0 ? TenderRules.NoBid(r) : TenderRules.RivalBid(seed, salt, r, value, days, need, busy != null && r < busy.Length ? busy[r] : 0);
             }
             return count;
         }
@@ -77,6 +81,10 @@ namespace RealLifeOverhaul.Construction
             int best = -1;
             for (int i = 0; bids != null && i < count && i < bids.Length; i++)
             {
+                if (TenderRules.IsNoBid(bids[i]))
+                {
+                    continue;
+                }
                 best = best < 0 || bids[i].Price < bids[best].Price ? i : best;
             }
             return best;
@@ -88,6 +96,10 @@ namespace RealLifeOverhaul.Construction
             int best = -1;
             for (int i = 0; bids != null && i < count && i < bids.Length; i++)
             {
+                if (TenderRules.IsNoBid(bids[i]))
+                {
+                    continue;
+                }
                 best = best < 0 || bids[i].Days < bids[best].Days || (bids[i].Days == bids[best].Days && bids[i].Price < bids[best].Price) ? i : best;
             }
             return best;

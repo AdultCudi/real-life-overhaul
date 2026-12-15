@@ -245,7 +245,7 @@ namespace RealLifeOverhaul.Tech
             long onRacks = ownDaily * SectorCatalogue.TrainRunDays * SectorCatalogue.TrainCompute[c] / 1000 * part / 1000;
             long rented = rentDaily * SectorCatalogue.TrainRunDays * SectorCatalogue.TrainCompute[c] / 1000 * part / 1000;
             long units = onRacks + rented;
-            p.Compute += units;
+            p.Compute += ResearchEffect.Scale(units, p.Edge.Compute);
             r.Cost = onRacks * InfraCatalogue.GpuUnitDay * InfraCatalogue.OwnHostingShare / 1000 + InfraRules.RentCost(rented) + SectorCatalogue.DataCost[d];
             switch (d)
             {

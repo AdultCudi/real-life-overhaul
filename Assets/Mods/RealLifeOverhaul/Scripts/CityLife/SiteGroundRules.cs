@@ -55,7 +55,7 @@ namespace RealLifeOverhaul
         {
             "sweeper", "window_cleaner", "repairs", "road_crew", "leaflets", "fundraiser", "chat", "smoker", "phone_call", "coffee_break", "street_lunch",
             "mug_break", "tourist", "jogger", "busker_audience", "coffee_cart", "hot_dog_cart", "courier", "mail", "painter", "gardener", "chess", "bench_chat",
-            "tai_chi", "newspaper", "map_tourist", "traveller", "pushchair", "car_lean", "doorman", "door_queue", "umbrella", "umbrella_two", LeisureChess
+            "tai_chi", "newspaper", "map_tourist", "traveller", "pushchair", "car_lean", "doorman", "door_queue", "umbrella", "umbrella_two", "atm", LeisureChess
         };
 
         public const string LeisureChess = "leisure_chess";   // the chess table the player can sit down at (Leisure/Activities/ChessGame)

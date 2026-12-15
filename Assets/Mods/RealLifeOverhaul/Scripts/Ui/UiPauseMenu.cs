@@ -73,7 +73,13 @@ namespace RealLifeOverhaul.Ui
         /// The line under the save's name: when the game last saved this city (its own saves and its autosave alike), in
         /// whole minutes or hours, then the game's autosave interval. Minutes -1 for no save yet. Game-free.
         /// </summary>
-        public static string SavedLine(UiWords t, int savedMinutes, int autosaveMinutes)
+        public static string SavedLine(UiWords t, int savedMinutes, int autosaveMinutes) => SavedLine(t, savedMinutes, autosaveMinutes, false);
+
+        /// <summary>
+        /// As above; <paramref name="held"/> says the game holds its autosave back (an activity or a placement is running), and the
+        /// line then says that where it would give the interval, for the interval is not what the player will get.
+        /// </summary>
+        public static string SavedLine(UiWords t, int savedMinutes, int autosaveMinutes, bool held)
         {
             string saved = savedMinutes < 0 ? t("reallife_ui_pause_unsaved", "Not saved since the city loaded")
                 : savedMinutes == 0 ? t("reallife_ui_pause_saved_now", "Saved just now")
@@ -85,7 +91,8 @@ namespace RealLifeOverhaul.Ui
             {
                 return saved;
             }
-            string auto = autosaveMinutes == 1 ? t("reallife_ui_pause_autosave_minute", "autosave every minute")
+            string auto = held ? t("reallife_ui_pause_autosave_held", "autosave held back")
+                : autosaveMinutes == 1 ? t("reallife_ui_pause_autosave_minute", "autosave every minute")
                 : t("reallife_ui_pause_autosave", "autosave every {minutes} minutes").Replace("{minutes}", autosaveMinutes.ToString(CultureInfo.InvariantCulture));
             return t("reallife_ui_pause_saved_line", "{saved}, {autosave}").Replace("{saved}", saved).Replace("{autosave}", auto);
         }

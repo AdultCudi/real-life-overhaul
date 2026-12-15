@@ -46,7 +46,7 @@ namespace RealLifeOverhaul.Ui
             {
                 HealthAppointment a = d.State.Appointment;
                 string place = RealLifeOverhaul.Construction.ConstructionGame.AddressText(a.Street, a.Number);
-                HealthGame.Tell(NotificationType.Info, "reallife_hc_note_booked", HealthGame.Data("day", a.Day.ToString(), "hour", a.Hour.ToString(), "place", place));
+                HealthGame.Tell(NotificationType.Info, "reallife_hc_note_booked", HealthGame.Data("day", a.Day.ToString(), "hour", UiClock.Hour(a.Hour), "place", place));
             }
             else
             {

@@ -248,6 +248,7 @@ namespace RealLifeOverhaul.GameUi
             try
             {
                 NoticeMute.Shown();   // a flag read: kinds switched off before the game's maker joined its event take its place now
+                RealNamesGame.KeepFirst();   // a reference comparison: the names handler stays first on the event for the next notice
                 Transform made = Newest();
                 // Something joined the event after this (a combined delegate reports the last one's target): join again at its end.
                 if (!ReferenceEquals(Notifications.onShow?.Target, this))

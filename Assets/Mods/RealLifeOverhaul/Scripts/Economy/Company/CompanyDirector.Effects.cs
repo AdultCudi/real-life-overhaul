@@ -6,8 +6,31 @@ namespace RealLifeOverhaul.Economy
         // Per cent of customers the company asks for at a business on a day: a function of the files and the day alone.
         private int Footfall(CompanyShop shop, int day)
         {
-            return (On(CompanyPart.Staff) ? StaffRules.Footfall(shop.File, day) : 0) + (On(CompanyPart.Marketing) ? CampaignRules.Footfall(shop.File, day) : 0);
+            return (On(CompanyPart.Staff) ? StaffRules.Footfall(shop.File, day) : 0) + (On(CompanyPart.Marketing) ? CampaignRules.Footfall(shop.File, day) + Halo(shop, day) : 0);
         }
+
+        // The holding company's cross-promotion: a campaign running at a linked business of the same district lifts this business's footfall by a small share of its percent (by the
+        // group's capture). Every customer figure any feature writes asks this again, hundreds of times in the frame of a game hour, so the group is asked once for the businesses linked
+        // to this one and only those are looked at, at most 23: a business with no link costs the question alone, however many businesses and campaigns there are.
+        private int Halo(CompanyShop shop, int day)
+        {
+            int share = CompanyBridges.LinkedPlacesAt(shop.File.Place, _linked);
+            long mille = 0;
+            for (int i = 0; share > 0 && i < _linked.Count; i++)
+            {
+                CompanyShop other = ShopAt(_linked[i]);
+                int percent = other == null ? 0 : CampaignRules.Footfall(other.File, day);
+                if (percent > 0 && string.Equals(other.District, shop.District, System.StringComparison.Ordinal))
+                {
+                    mille += (long)percent * HaloBp * share / 10000;
+                }
+            }
+            return (int)((mille + 500) / 1000);   // whole per cent, to the nearest
+        }
+
+        private readonly System.Collections.Generic.List<string> _linked = new System.Collections.Generic.List<string>(24);   // the places Halo was last answered: one list, used again
+
+        private const int HaloBp = 500;   // a linked campaign's percent, by this share (basis points): the group's cross-promotion (HoldingCatalogue.HaloBp; a check holds the two equal)
 
         /// <summary>
         /// What the company adds at each of its businesses for the report, even while held for a save. One pass over

@@ -247,8 +247,8 @@ namespace RealLifeOverhaul.Tech
                     TellTech(NotificationType.Warning, "reallife_exit_note_called_off", Data("firm", firm.File.Name, "bank", e.BankName), TabFunding, ExitRow + place);
                     ChangedTech();
                 }
-                long mrr = FirmsRules.Arr(_firmsFile, place) / 12;
-                if (Contracted(place) || (mrr < ExitCatalogue.OfferMrrLeast && !ExitRules.Failing(c, BurnOf(firm))))
+                long mrr = ArrNet(place) / 12;
+                if (Contracted(place) || (mrr < ExitCatalogue.OfferMrrLeast && !ExitRules.Failing(c, BurnOf(firm), Base(TechBridges.GroupCoverAt(place)))))
                 {
                     continue;   // a firm held by a contract is its owner's: no one else bids for it
                 }
@@ -263,7 +263,8 @@ namespace RealLifeOverhaul.Tech
                 {
                     value = StockWorth(place, value);
                 }
-                ExitOffer o = ExitRules.Offer(_exits, e, day, mood, mrr, value, growthBp, _buyers, traded) ?? ExitRules.Hire(_exits, e, c, BurnOf(firm), day, _buyers);
+                ExitOffer o = ExitRules.Offer(_exits, e, day, mood, mrr, value, growthBp, _buyers, traded)
+                              ?? ExitRules.Hire(_exits, e, c, BurnOf(firm), day, _buyers, Base(TechBridges.GroupCoverAt(place)));
                 if (o != null)
                 {
                     TellTech(NotificationType.Info, o.Hire ? "reallife_exit_note_hire" : "reallife_exit_note_offer",
@@ -284,7 +285,7 @@ namespace RealLifeOverhaul.Tech
         internal void FirmValue(FirmPlace firm, out long value, out int growthBp)
         {
             growthBp = FirmsRules.Growth(firm.File);   // over three months, so one spike buys none
-            long arr = FirmsRules.Arr(_firmsFile, firm.File.Place);
+            long arr = ArrNet(firm.File.Place);   // a partner's share is its own: a buyer pays for the firm's part
             value = FirmsRules.Value(firm.File, arr, growthBp);
         }
 
@@ -396,7 +397,7 @@ namespace RealLifeOverhaul.Tech
                 Notifications.ShowError("reallife_exit_refuse_hand_over");
                 return false;
             }
-            long mrr = FirmsRules.Arr(_firmsFile, place) / 12;
+            long mrr = ArrNet(place) / 12;
             SaleResult r = ExitRules.Settle(c, o.Price, Base(VentureGame.Cash), day);
             if (choice.Kind != TermKind.Cash)
             {
@@ -552,7 +553,7 @@ namespace RealLifeOverhaul.Tech
         /// </summary>
         internal long ListMonthOf(FirmPlace firm)
         {
-            return firm == null ? 0L : ExitRules.ListMonth(FirmsRules.Arr(_firmsFile, firm.File.Place), FirmsRules.Steady(firm.File));
+            return firm == null ? 0L : ExitRules.ListMonth(ArrNet(firm.File.Place), FirmsRules.Steady(firm.File));
         }
 
         /// <summary>
@@ -566,7 +567,7 @@ namespace RealLifeOverhaul.Tech
                 return 0L;
             }
             FirmValue(firm, out _, out int growthBp);
-            long value = FirmsRules.Value(firm.File, FirmsRules.Arr(_firmsFile, firm.File.Place), growthBp, FirmsRules.Steady(firm.File));
+            long value = FirmsRules.Value(firm.File, ArrNet(firm.File.Place), growthBp, FirmsRules.Steady(firm.File));
             Func<string, long> books = ExitBridges.BooksWorth;
             return ExitRules.ListValue(value, books != null ? books(firm.File.Place) : 0L);
         }

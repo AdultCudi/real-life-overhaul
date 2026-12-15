@@ -5,6 +5,7 @@ using NWH.Common.Vehicles;
 using NWH.VehiclePhysics2.Powertrain;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
+using Vehicles.VehicleTypes;
 using NwhVehicle = NWH.VehiclePhysics2.VehicleController;
 
 namespace RealLifeOverhaul
@@ -17,7 +18,7 @@ namespace RealLifeOverhaul
     public sealed partial class GarageCar : MonoBehaviour
     {
         // The vehicle shader's generated property names.
-        private static readonly int TintId = Shader.PropertyToID("Color_3d0f0cdbe6b74be28a1a5be5bab71dea");
+        internal static readonly int TintId = Shader.PropertyToID("Color_3d0f0cdbe6b74be28a1a5be5bab71dea");   // also what OtherCars reads to know a body takes the game's paint
         private static readonly int FresnelColourId = Shader.PropertyToID("Color_f78fac473bac467092fb27521e9f71ea");
         private static readonly int FresnelPowerId = Shader.PropertyToID("Vector1_481fa2a8a5e94165a039319bfd512b76");
         private static readonly int GlossId = Shader.PropertyToID("Vector1_41991b689ccf4932ad504975ac34399a");
@@ -46,6 +47,9 @@ namespace RealLifeOverhaul
 
         private VehicleController _vehicle;
         private CarFeatures _features;
+        private Transform _root;             // what the looks stand on: the vehicle's own object, or the car-features object of a showcase car
+        private string _typeName;            // a showcase car's vehicle type and kind (a vehicle's are read off it)
+        private CarKind _kind;
         private readonly GarageBuild _shown = new GarageBuild();
         private bool _any;
 
@@ -57,7 +61,7 @@ namespace RealLifeOverhaul
         private Light _glow;
         private HDAdditionalLightData _glowData;
         private GameObject _parts;
-        private bool _partSpoiler, _partRack, _partBar;
+        private bool _partSpoiler, _partRack, _partBar, _partRoof;
         private string _wheelsShown = string.Empty;
         private readonly List<WheelLook> _wheelLooks = new List<WheelLook>(6);
 
@@ -94,15 +98,56 @@ namespace RealLifeOverhaul
             {
                 car = vehicle.gameObject.AddComponent<GarageCar>();
                 car._vehicle = vehicle;
+                car._root = vehicle.transform;
                 car._features = vehicle.GetComponent<CarFeatures>();
             }
             return car;
         }
 
+        /// <summary>
+        /// The looks of a car that is not a vehicle: the showcase car of the game's dealership, which has only its car features. It takes
+        /// paint, finish, lamp tint and, where the caller has measured its frame, the fitted parts and the underglow, never wheels or handling.
+        /// Null if the showcase has no car features. One component per showcase car; <see cref="Clear"/> and a Destroy give it back.
+        /// </summary>
+        public static GarageCar OfShowcase(Component showcase, string typeName, CarKind kind)
+        {
+            CarFeatures features = showcase != null ? showcase.GetComponentInChildren<CarFeatures>(true) : null;
+            if (features == null)
+            {
+                return null;
+            }
+            GarageCar car = features.GetComponent<GarageCar>();
+            if (car == null)
+            {
+                car = features.gameObject.AddComponent<GarageCar>();
+            }
+            car._features = features;
+            car._root = features.transform;   // the vehicle's own CarFeatures sits on its root: the body table's rows are in this object's space
+            car._typeName = typeName;
+            car._kind = kind;
+            return car;
+        }
+
+        /// <summary>The object whose local space the fitted parts and the body table's rows are in.</summary>
+        public Transform Root => _root;
+
+        /// <summary>The colour the game last gave the car (an object compared by reference): another means a colour cell was clicked on a showcase car.</summary>
+        public object ColourKey => _features != null ? _features.VehicleColor : null;
+
+        /// <summary>The car's body renderers, for the frame check of a showcase car.</summary>
+        public Renderer[] Bodies => _features != null ? _features.bodyMeshes : null;
+
+        /// <summary>Shows the whole build again on the next <see cref="Show"/>: the game's colour cells write over a showcase car's paint.</summary>
+        public void Forget()
+        {
+            _any = false;
+            _painted = false;
+        }
+
         /// <summary>Puts a build on the car. Only what differs from what it shows now is redone.</summary>
         public void Show(GarageBuild build, bool looks, bool handling, bool wet)
         {
-            if (_vehicle == null || build == null)
+            if (_root == null || build == null)
             {
                 return;
             }
@@ -123,9 +168,10 @@ namespace RealLifeOverhaul
                     {
                         Glow(build.Glow);
                     }
-                    if (!_any || build.Spoiler != _partSpoiler || build.Rack != _partRack || build.Bar != _partBar)
+                    bool roof = build.RoofCargo && build.Rack && RoofCargoGame.On;   // a box with no room to show for it would mislead
+                    if (!_any || build.Spoiler != _partSpoiler || build.Rack != _partRack || build.Bar != _partBar || roof != _partRoof)
                     {
-                        Fit(build.Spoiler, build.Rack, build.Bar);
+                        Fit(build.Spoiler, build.Rack, build.Bar, roof);
                     }
                     if (!_any || build.Wheels != _wheelsShown)
                     {
@@ -162,7 +208,7 @@ namespace RealLifeOverhaul
             }
             catch (Exception e)
             {
-                Logger?.Warn("Garage: a build could not be put on " + _vehicle.name + "; the car is back as the game made it. " + e);
+                Logger?.Warn("Garage: a build could not be put on " + _root.name + "; the car is back as the game made it. " + e);
                 laid |= Cleared();
             }
             if (laid)
@@ -209,9 +255,11 @@ namespace RealLifeOverhaul
             _parts = null;
         }
 
-        private string TypeName => _vehicle.vehicleType != null ? _vehicle.vehicleType.vehicleTypeName : null;
+        private string TypeName => _vehicle == null ? _typeName : _vehicle.vehicleType != null ? _vehicle.vehicleType.vehicleTypeName : null;
 
-        private void Fit(bool spoiler, bool rack, bool bar)
+        private CarKind KindNow => _vehicle == null ? _kind : GarageShop.KindOf(_vehicle);
+
+        private void Fit(bool spoiler, bool rack, bool bar, bool roof)
         {
             if (_parts != null)
             {
@@ -221,14 +269,15 @@ namespace RealLifeOverhaul
             _partSpoiler = spoiler;
             _partRack = rack;
             _partBar = bar;
+            _partRoof = roof;
             if (!(spoiler || rack || bar) || !GarageFit.TryGet(TypeName, out CarFit fit) || !Shapes.Available)
             {
                 return;
             }
-            CarKind kind = GarageShop.KindOf(_vehicle);
+            CarKind kind = KindNow;
             _parts = new GameObject("RealLifeOverhaul Fitted Parts");
             Transform root = _parts.transform;
-            root.SetParent(_vehicle.transform, false);
+            root.SetParent(_root, false);
             Material black = Shapes.Paint(new Color(0.035f, 0.035f, 0.04f));
 
             if (spoiler && GarageFit.Spoiler(TypeName, kind))
@@ -264,6 +313,19 @@ namespace RealLifeOverhaul
                     Shapes.Piece("Bar", root, Shapes.Cube, black, new Vector3(0f, barHeight, z), new Vector3((fit.RoofHalfWidth + 0.04f) * 2f, 0.03f, 0.05f));
                     Shapes.Piece("Foot L", root, Shapes.Cube, black, new Vector3(-feet, (barHeight + foot) * 0.5f, z), new Vector3(0.05f, barHeight - foot, 0.06f));
                     Shapes.Piece("Foot R", root, Shapes.Cube, black, new Vector3(feet, (barHeight + foot) * 0.5f, z), new Vector3(0.05f, barHeight - foot, 0.06f));
+                }
+            }
+
+            if (roof && rack && GarageFit.Rack(TypeName, kind))
+            {
+                VehicleType model = RoofCargoGame.ModelOf(TypeName);
+                if (RoofCargoRules.Eligible(TypeName, kind, model != null ? model.maxCargoCapacity : 0) && RoofCargoRules.Layout(fit, out RoofBoxFit box)
+                    && !Modelled("car_roof_box", root, new Vector3(0f, box.Y, box.Z), new Vector3(box.ScaleX, box.ScaleY, box.ScaleZ)))
+                {
+                    float shell = box.Height * 0.78f;   // the closed box in plain shapes while the modelled one is not in the bundle: a shell and a lid
+                    Shapes.Piece("Roof box", root, Shapes.Cube, black, new Vector3(0f, box.Y + shell * 0.5f, box.Z), new Vector3(box.Width, shell, box.Length));
+                    Shapes.Piece("Roof box lid", root, Shapes.Cube, black, new Vector3(0f, box.Y + shell + (box.Height - shell) * 0.5f, box.Z),
+                        new Vector3(box.Width * 0.94f, box.Height - shell, box.Length * 0.97f));
                 }
             }
 
@@ -368,7 +430,7 @@ namespace RealLifeOverhaul
                 Destroy(_parts);
                 _parts = null;
             }
-            _partSpoiler = _partRack = _partBar = false;
+            _partSpoiler = _partRack = _partBar = _partRoof = false;
             if (_wheelLooks.Count > 0 || _wheelsShown.Length > 0)
             {
                 Wheels(string.Empty);

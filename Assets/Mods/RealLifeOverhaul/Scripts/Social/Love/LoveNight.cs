@@ -70,7 +70,7 @@ namespace RealLifeOverhaul
         /// </summary>
         public static LoveOffer Offer(SocialPerson p, NightKind kind, bool wentWell, float minDrinks)
         {
-            if (!LoveHooks.HookupsOn || !LoveState.Loaded || !Eligible(p))
+            if (!LoveHooks.HookupsOn || !LoveState.Loaded || !Eligible(p) || (LoveLinks.PaidCompany != null && LoveLinks.PaidCompany(p.Index)))
             {
                 return null;
             }
@@ -128,6 +128,10 @@ namespace RealLifeOverhaul
                 QuietUntil = outcome == NightOutcome.Awkward ? day + LoveRules.QuietDays : 0, Around = outcome == NightOutcome.GotAround
             };
             f.RememberHook(hook);
+            if (hook.Taken && (outcome == NightOutcome.Awkward || outcome == NightOutcome.Regret))
+            {
+                LoveLinks.NightKnown?.Invoke(hook);   // the other person knows, and may be paid for their silence (Wealth)
+            }
             f.Nights++;
             f.LastOfferDay = day;
             LoveRules.Figures(outcome, out float fam, out float aff, out float trust);

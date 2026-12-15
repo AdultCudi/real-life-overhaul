@@ -471,23 +471,7 @@ namespace RealLifeOverhaul.Economy
         /// </summary>
         public bool Found(string name, long licenceAsked, long capitalAsked, out string why)
         {
-            why = Ready();
-            if (why != null)
-            {
-                return false;
-            }
-            why = _bank.Running ? "reallife_ob_why_already" : OwnBankGame.AgainWhy(_bank);
-            BuildingRegistration hq = OwnBankGame.Headquarters();
-            if (why == null && OwnBankBridges.Qualified != null && !OwnBankBridges.Qualified())
-            {
-                why = "reallife_ob_why_unqualified";
-            }
-            if (why == null && hq == null)
-            {
-                why = "reallife_ob_why_no_hq";
-            }
-            int level = Prices.Level, share = EndScaleRules.Buying(Settings.EndScale);
-            long licence = FoundLicence(level, share), capital = FoundCapital(level, _bank.Closures, share);
+            why = FoundWhy(out long licence, out long capital, out BuildingRegistration hq);
             if (why == null && (licence != licenceAsked || capital != capitalAsked))
             {
                 why = ChangedKey;   // a day passed under the question: the sums are asked again
@@ -514,7 +498,7 @@ namespace RealLifeOverhaul.Economy
             }
             int today = Save.Day;
             OwnBankRules.Found(_bank, today, new System.Random().Next(1, int.MaxValue), capital, named, BankTiers.Community);
-            _bank.FoundedLeast = OwnBankRules.TierLeastAt(BankTiers.Community, share, _bank.Closures);
+            _bank.FoundedLeast = OwnBankRules.TierLeastAt(BankTiers.Community, EndScaleRules.Buying(Settings.EndScale), _bank.Closures);
             JoinCard();   // the first draw on the owner's card, before the next second, finds the bank
             Tell(NotificationType.Success, "reallife_ob_toast_founded", TabBank, "bank", _bank.Name, "capital", OwnBankText.Money(capital));
             Print("reallife_ob_news_founded", "bank", _bank.Name, "place", OwnBankGame.Name(hq));
@@ -522,6 +506,37 @@ namespace RealLifeOverhaul.Economy
                          + capital / 100 + " paid.");
             Changed();
             return true;
+        }
+
+        /// <summary>
+        /// Why a bank cannot be founded now but for the cash (a reason key), or null: the credit side runs, none runs already, the regulator's wait after a
+        /// closure, a qualified person, a headquarters. The one list <see cref="Found"/> and the Exchange House's desk both read; the two sums are what it
+        /// would cost now (0 with no bank file).
+        /// </summary>
+        public string FoundWhy(out long licence, out long capital, out BuildingRegistration hq)
+        {
+            licence = 0;
+            capital = 0;
+            hq = null;
+            string why = Ready();
+            if (why != null)
+            {
+                return why;
+            }
+            why = _bank.Running ? "reallife_ob_why_already" : OwnBankGame.AgainWhy(_bank);
+            hq = OwnBankGame.Headquarters();
+            if (why == null && OwnBankBridges.Qualified != null && !OwnBankBridges.Qualified())
+            {
+                why = "reallife_ob_why_unqualified";
+            }
+            if (why == null && hq == null)
+            {
+                why = "reallife_ob_why_no_hq";
+            }
+            int level = Prices.Level, share = EndScaleRules.Buying(Settings.EndScale);
+            licence = FoundLicence(level, share);
+            capital = FoundCapital(level, _bank.Closures, share);
+            return why;
         }
 
         /// <summary>The name the bank is founded under: what the player typed, else the headquarters' name and "Bank".</summary>

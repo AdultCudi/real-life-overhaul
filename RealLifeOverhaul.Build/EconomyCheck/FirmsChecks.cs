@@ -18,6 +18,7 @@ internal static partial class Program
         FirmsTenders();
         FirmsValue();
         FirmsSave();
+        FirmsManySaves();
         TechWork();
         LicencePrice41();
     }
@@ -436,5 +437,49 @@ internal static partial class Program
         Check(bp != null && bp.Features == 7 && bp.Users == 12 && bp.Segment == (int)Segment.Enterprise && bp.Carry == 999999 && bp.Name.IndexOf('|') < 0, "firms: a product comes back as written");
         Contract bc = back.Contracts[0];
         Check(bc.K == WorkKind.PenTest && bc.OwnPlace == "x~1" && bc.Value == 1200000 && bc.Due == 50, "firms: a contract comes back as written");
+
+        var many = new FirmsFile { Seed = 4 };
+        for (int i = 0; i < 40; i++)
+        {
+            many.Firms.Add(new Firm { Place = "Many%20Rd~" + i, Kind = i % (int)FirmKind.Count, Reputation = 300 + i, RnD = 1000 + i });
+        }
+        FirmsFile manyBack = FirmsStore.Read(FirmsStore.Write(many), out version);
+        Firm last = manyBack.FirmAt("Many%20Rd~39");
+        Check(manyBack.Firms.Count == 40 && last != null && last.Reputation == 339 && last.RnD == 1039, "firms: forty firms all come back, none rebuilt as new from the 33rd on");
+    }
+
+    // More than 32 firms: every per-firm tech line keeps the record of the 40th firm (the lines stopped at 32 and 64, and the 33rd firm on lost its cap table, engine, sector state, founding and exit file).
+    private static void FirmsManySaves()
+    {
+        const int many = 40;
+        var firms = new FirmsFile { Seed = 3 };
+        var studio = new StudioFile();
+        var venture = new VentureFile();
+        var sector = new SectorFile();
+        var founded = new FoundedFile();
+        var rivalry = new RivalryFile();
+        var exits = new ExitFile { Seed = 3 };
+        for (int i = 1; i <= many; i++)
+        {
+            string place = "Elm%20St~" + i;
+            firms.Firms.Add(new Firm { Place = place, Kind = (int)FirmKind.Security });
+            studio.Drafts.Add(new GameDraft { Place = place });
+            studio.Engines.Add(new StudioEngine { Place = place, Done = i, Ready = true });
+            studio.SnubUntil[place] = i;
+            venture.Caps.Add(new Cap { Place = place, Stage = 1, BoardSeats = 2 });
+            sector.Firms.Add(new SectorFirm { Place = place, LastOutage = i });
+            founded.Items.Add(new FoundedFirm { Place = place });
+            rivalry.Seen.Add(new RivalrySeen { Place = place, Invested = i, Day = i });
+            exits.Firms.Add(new FirmExit { Place = place, Stage = ListStage.Bankers });
+        }
+        string last = "Elm%20St~" + many;
+        StudioFile studioBack = StudioStore.Read(StudioStore.Write(studio), out _);
+        Check(FirmsStore.Read(FirmsStore.Write(firms), out _).FirmAt(last) != null, "saves: the 40th tech firm comes back from the firms line");
+        Check(studioBack.Engines.Count == many && studioBack.Drafts.Count == many && studioBack.SnubUntil.Count == many && studioBack.Engines[many - 1].Done == many, "saves: the 40th firm's draft, engine and snub come back from the studio line");
+        Check(VentureStore.Read(VentureStore.Write(venture), out _).Caps.Count == many, "saves: the 40th firm's cap table comes back from the venture line");
+        Check(SectorStore.Read(SectorStore.Write(sector), out _).Firms.Count == many, "saves: the 40th firm's sector state comes back from the sector line");
+        Check(FoundedStore.Read(FoundedStore.Write(founded), out _).Items.Count == many, "saves: the 40th founded startup comes back from the founding line");
+        Check(RivalryStore.Read(RivalryStore.Write(rivalry), out _).Seen.Count == many, "saves: what the rivals saw of the 40th firm comes back from the rivalry line");
+        Check(ExitStore.Read(ExitStore.Write(exits), out _).Firms.Count == many, "saves: the 40th firm's exit file comes back from the exits line");
     }
 }

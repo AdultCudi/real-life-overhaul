@@ -13,6 +13,7 @@
         public const string CameraFollowId = "camera_follow";
         public const string MapPlacesShownId = "map_places_shown";
         public const string SpecialNamesId = "special_names";
+        public const string RealNamesId = "real_names";
         public const string DistrictViewId = "district_view";
         public const string CityFaultsId = "city_faults";
         public const string CityFaultsCountId = "city_faults_count";
@@ -52,10 +53,13 @@
         public const string ConstructionBuildModeId = "construction_buildmode";    // ...build mode: the zoning cells over the map, land, zones and buildings placed
         public const string ConstructionGrowthId = "construction_growth";          // ...the city grows on its zoned land by demand, and Let it grow on the player's
         public const string ConstructionParkingId = "construction_parking";        // ...car parks: built on the player's land in build mode and let; the city's builders build them too
+        public const string ConstructionAbsorbId = "construction_absorb";          // ...rival builders bought whole at their front desks, and the city's builders buying each other
         public const string ConstructionTrackId = "construction_track";            // ...its matters under way as lines in the game's objectives window
         public const string MealsTakeoutId = "meals_takeout";
         public const string HouseholdStaffId = "home_household";
         public const string GivingId = "giving";
+        public const string WealthId = "wealth";
+        public const string WealthGiveawayId = "wealth_giveaway";
         public const string InsuranceId = "insurance";
         public const string HealthId = "health";
         public const string DynastyId = "dynasty";
@@ -76,7 +80,6 @@
         public const string PolicePursuitId = "police_pursuit";
         public const string PoliceCapsId = "police_caps";
         public const string PeopleId = "people";
-        public const string OfficersOnPatrolId = "patrol_officers";
         public const string PatrolFrequencyId = "patrol_frequency";
         public const string StreetCrimeId = "street_crime";
         public const string CrimeFrequencyId = "crime_frequency";
@@ -87,6 +90,7 @@
         public const string NaturalAccidentsId = "natural_accidents";
         public const string SolidStreetsId = "solid_streets";
         public const string CityDriversId = "city_drivers";
+        public const string CrossingSignalsId = "crossing_signals";
         public const string PhoneContactsId = "phone_contacts";
         public const string PhoneContactGroupsId = "phone_contact_groups";
         public const string PhoneSkinId = "phone_skin";
@@ -128,6 +132,7 @@
         public const string GraphicsLookId = "graphics_look";   // realistic graphics: the look of the whole picture
         public const string GraphicsCostId = "graphics_cost";   // ...and what it may cost the graphics card
         public const string CharacterHighDetailId = "character_high_detail";
+        public const string CharacterHighDetailPeopleId = "character_high_detail_people";
         public const string CharacterHairId = "character_hair";
         public const string CharacterLightingId = "character_lighting";
         public const string CharacterNewLooksId = "character_new_looks";
@@ -142,7 +147,11 @@
         public const string OffenceJaywalkId = "offence_jaywalk";
         public const string OffenceCrossRedId = "offence_cross_red";
         public const string OffenceHornId = "offence_horn";
+        public const string TwoWheelerOffencesId = "offence_two_wheelers";   // not one of the eight: a rider is looked at by the same switches (OffenceSwitches.For)
+        public const string TwoWheelerCrashesId = "crash_two_wheelers";
         internal const string OffencesOlderSwitch = "player_offences";   // the one switch an older version had for all of these: each takes its value (MoveOffences) and it is deleted
+        // the patrol switch of an older version, now the slider's 0: listed here so OptionKeys brings it over from a copy's id like the rest
+        internal const string PatrolOlderSwitch = PatrolOptionRules.OlderSwitch;
 
         /// <summary>
         /// The ids of the eight traffic offence options, the horn last: what the older switch's value is handed to (MoveOffences),
@@ -166,7 +175,9 @@
         public const string GigMusicOrderId = "gig_music_order";
         public const string FamilyId = "family";
         public const string UtilitiesId = "utilities";
+        public const string ExchangeHouseId = "exchange_house";
         public const string UtilitiesNetSpeedId = "utilities_net_speed";
+        public const string UtilitiesLineMarketId = "utilities_line_market";
         public const string FamilyAtHomeId = "family_at_home";
         public const string FamilyWeddingId = "family_wedding";
         public const string FamilyChildrenId = "family_children";
@@ -183,6 +194,8 @@
         public const string FirstImpressionsId = "social_first_impressions";   // somebody newly met has heard of the player's name: their first trust moves with it
         public const string FamilyYearWeeksId = "family_year_weeks";
         public const string FamilyMomContactId = "family_mom_contact";
+        public const string FamilySchoolRideId = "family_school_ride";
+        public const string FamilyOutingsId = "family_outings";
         public const string CivicId = "civic";
         public const string CivicElectionsId = "civic_elections";
         public const string CivicConstructionId = "civic_construction";
@@ -259,6 +272,8 @@
         public const string TechDealKindsId = "tech_deal_kinds";
         public const string TechInfraOfferId = "tech_infra_offer";
         public const string TechStartupsId = "tech_startups";
+        public const string TechDeployId = "tech_deployments";
+        public const string TechResearchId = "tech_research";
         public const string TechSiteRoomsId = "tech_site_rooms";
         public const string TechSiteHqId = "tech_site_hq";
         public const string TechSiteCloudId = "tech_site_cloud";
@@ -266,9 +281,11 @@
         public const string EconomyDealerId = "economy_dealer";
         public const string EconomyDealerFloorId = "economy_dealer_floor";
         public const string EconomyDealerSupplyId = "economy_dealer_supply";
+        public const string EconomyDealerOtherCarsId = "economy_dealer_other_cars";
         public const string ParkingSpacesId = "parking_spaces";
         public const string EconomyCleaningId = "economy_cleaning";
         public const string EconomySaleId = "economy_sale";
+        public const string PricePageLiveId = "price_page_live";
         public const string OfficeConversionId = "office_conversion";
         public const string EconomyBankId = "economy_bank";
         public const string EconomyBranchId = "economy_bank_branch";
@@ -284,6 +301,7 @@
         public const string TechGamePaceId = "tech_game_pace";   // how fast a studio builds a game: 0 normal, 1 brisk (a third shorter), 2 fast (half)
         public const string LivingFlareId = "living_flare";
         public const string LivingFirmsId = "living_firms";
+        public const string TechPartnersId = "tech_partners";   // partnerships between a tech firm's product and a listed company or a startup (Tech/Partners)
         public const string LivingSchemesId = "living_schemes";
         public const string LivingTripsId = "living_trips";
         public const string LivingRivalsSeenId = "living_rivals_seen";   // ...rivals seen around the city (Scripts/RivalsSeen)
@@ -291,9 +309,12 @@
         public const string LivingSpoilagePaceId = "living_spoilage_pace";
         public const string LivingSpoilageGiveId = "living_spoilage_give";
         public const string LivingPartiesId = "living_parties";
+        public const string WealthPartyId = "wealth_party";
         public const string LivingSuppliersId = "living_suppliers";
         public const string EconomyBrandsId = "economy_brands";
+        public const string EconomyHoldingId = "economy_holding";
         public const string EconomyBanksId = "economy_banks";
+        public const string EconomyPocketId = "economy_pocket";
         public const string MinimapId = "nav_minimap";
         public const string GpsId = "nav_gps";
         public const string MinimapRotateId = "nav_rotate";
@@ -315,6 +336,8 @@
         public const string GarageResaleId = "garage_resale";
         public const string GarageScooterHoldId = "garage_scooter_hold";
         public const string GarageModCarsId = "garage_mod_cars";
+        public const string GarageRoofCargoId = "garage_roof_cargo";
+        public const string GarageOrderWorkId = "garage_order_work";
         public const string TwoWheelersId = "two_wheelers";
         public const string HomeLifeId = "home_life";
         public const string HomeNeedsId = "home_needs";
@@ -346,6 +369,7 @@
         public const string LeisureId = "leisure";
         public const string LeisureChessId = "leisure_chess";
         public const string LeisureFishingId = "leisure_fishing";
+        public const string LeisureHoopsId = "leisure_hoops";
         public const string LeisureNightOutId = "leisure_night_out";
         public const string LeisureSightsId = "leisure_sights";
         public const string LeisureCinemaId = "leisure_cinema";
@@ -414,6 +438,7 @@
         public const string RivalsStrengthId = "rivals_strength";
         public const string RivalsFirstId = "rivals_first";
         public const string RivalsHoldingsId = "rivals_holdings";
+        public const string RivalsBoardId = "rivals_board";
         public const string LedgerKiosksId = "ledger_kiosks";
         public const string LedgerOnlineId = "ledger_online";
         public const string LedgerOnlineNotesId = "ledger_online_notes";
@@ -422,6 +447,7 @@
         public const string HolidaysId = "travel_holidays";
         public const string TravelExtrasId = "travel_extras";
         public const string HolidayRestId = "holiday_rest";
+        public const string HolidayFlightsId = "holiday_flights";
         public const string CareersId = "careers";
         public const string SideJobsId = "side_jobs";
         public const string CareersStudyId = "careers_study";
@@ -475,6 +501,10 @@
         public const string UptownSubwayId = "uptown_subway";   // ...its subway stations, joined to the game's network (Scripts/Subway)
         public const string LandmarksId = "uptown_landmarks";   // Uptown's landmarks: the tower, the mall and the stadium (Scripts/Landmarks)
         public const string SchoolsId = "uptown_campus";        // Birchwood School's campus on Uptown's west square and the city's schools (Scripts/Schools)
+        public const string SchoolSportId = "schools_sport";    // ...and the schools' sport: matches, funding, sports scholarships and the sport's name
+        public const string PrivateUniversityId = "private_university";   // an academy of the player's chartered as a university (Scripts/Universities)
+        public const string UptownHeightsId = "uptown_heights"; // Uptown's and Cedar Heights' height zones: the look pick and the construction game's limits by block (Scripts/Uptown/HeightRules)
+        public const string UptownAmenitiesId = "uptown_amenities"; // green squares, pocket greens, courts and playgrounds on the district's empty land (Scripts/Amenities)
 
         public static bool CameraEnabled = true;
         public static bool CameraIndoors = false;
@@ -500,6 +530,7 @@
         public static bool PhoneCameraGrid = true;  // ...the viewfinder opens with the rule of thirds' grid showing
         public static bool MapPlacesShown = true;   // the mod's places on the city map: their markers and their rows in the map's filter list
         public static bool SpecialNames = true;     // the mod's special buildings carry their own names wherever the game names a building
+        public static bool RealNames = false;       // the mod's company names are told as the player's own names file gives them; off, no file is read and nothing changes
         public static bool MouseLook = true;     // GTA-style: mouse steers the camera, cursor locked
         public static int MouseSensitivity = 6;
         public static bool EnterWithKey = true;  // E/F near a door enters the building
@@ -521,10 +552,13 @@
         public static bool ConstructionBuildMode = true;   // build mode from the Construction app: the city map over Uptown with its zoning cells
         public static bool ConstructionGrowth = true;      // buildings that grow: the city's developers on the council's zoned land by demand, Let it grow on the player's
         public static bool ConstructionParking = true;     // car parks: the player's on their land in build mode, public pay parking and leases; the city's builders' too
+        public static bool ConstructionAbsorb = true;      // the player buys a rival builder whole at its front desk and it leaves the city's tenders, quotes and land auctions
         public static bool ConstructionTrack = true;       // the construction matters under way shown in the game's objectives window
         public static bool MealsTakeout = true;  // food carried in a bag is eaten from a plate once seated; a home dish can be packed to take
         public static bool Health = true;   // illnesses and injuries that can turn serious, the doctor's appointment, hospital stays, health insurance, medical debt and sick leave
         public static bool Giving = true;   // gifts to the city's charities and money for people: gifts, standing gifts, loans, asks and the deduction
+        public static bool Wealth = true;   // gifts from flowers to a ridiculous one for the people the player knows, and the way past the hospital's waiting room for a fee
+        public static bool WealthGiveaway = true;   // a cash giveaway the player posts on Flare, and the rival tycoons' (needs wealth and Flare)
         public static bool Insurance = true;   // cover the player buys: a tier for each car's policy, a policy for each home, and one app for those, the health plan and business cover
         public static bool Dynasty = true;  // a will, estate tax, retiring and an heir who carries on; off: the game's own end in old age, as before
         public static bool HouseholdStaff = true;   // a cleaner, a cook, a butler or a mechanic taken on for the home through the phone
@@ -542,8 +576,7 @@
         public static bool PolicePursuit = true;     // the player is chased after hitting a car and driving off
         public static bool PoliceCaps = true;        // officers wear a cap; off, every officer goes bare headed (People/OfficerCapRules)
         public static bool People = true;            // drivers, paramedics and officers on foot at accidents and traffic stops
-        public static bool OfficersOnPatrol = true;  // one or two officers walking a beat near the player now and then
-        public static int PatrolFrequency = 3;       // 1 = rare, 10 = nearly always one about
+        public static int PatrolFrequency = 3;       // 0 = no foot patrols near the player, 1 = rare, 10 = nearly always one about
         public static bool StreetCrime = true;       // foot chases, stops and disturbances on the pavement
         public static int CrimeFrequency = 2;        // 1 = rare, 10 = constant
         public static bool Ragdolls = true;          // people hit by a car fall as ragdolls and can be hurt or killed
@@ -553,6 +586,7 @@
         public static bool NaturalAccidents = true;      // accidents come from reckless drivers on the road, in view
         public static bool SolidStreets = true;          // traffic brakes for people in the road, sounds its horn and waits
         public static bool CityDrivers = true;           // the city's cars slow in good time, leave room to park and let the player out
+        public static bool CrossingSignals = true;       // the signal poles' dark faces show people a red hand or a green man (Traffic/Signals)
         public static bool PhoneContacts = true;
         public static bool PhoneContactGroups = true;   // the Contacts app's category buttons hold the mod's contacts in groups; off, they stay in General as before
         public static bool CarTuning = true;         // each car gets the acceleration and top speed of its kind
@@ -596,6 +630,7 @@
         public static int GraphicsLook = 0;      // realistic graphics: 0 Off (the game's own picture), 1 Natural, 2 Filmic, 3 Vivid (Gfx.GraphicsRules.DefaultLook)
         public static int GraphicsCost = 0;      // ...what it may cost: 0 Free (no pass added), 1 Balanced, 2 High (Gfx.GraphicsRules.DefaultCost)
         public static bool CharacterHighDetail = true;   // the player is drawn with the game's detailed character set in the city
+        public static bool CharacterHighDetailPeople = false;   // ...and the people the player knows, three at most, up close (off: it costs frames while they are in view)
         public static bool CharacterHair = true;         // solid base layer and calmer highlights for detailed hair and beards
         public static bool CharacterLighting = true;     // fill and rim light in character creation and the shop previews
         public static bool CharacterNewLooks = true;     // the mod's own hair, beards and clothes on the player (picked on the options page)
@@ -610,6 +645,8 @@
         public static bool OffenceJaywalk = true;        // an officer shouts at the player walking in the road, and now and then fines them
         public static bool OffenceCrossRed = true;       // and at the player crossing against the light
         public static bool OffenceHorn = true;           // the horn at people with the right of way earns a warning, then a fine (People/HornReactions)
+        public static bool TwoWheelerOffences = true;    // the police look at a bicycle, the game's scooter and a motorbike as at a car (Crime/PoliceAttention)
+        public static bool TwoWheelerCrashes = true;     // a crash into a car on two wheels costs damages and can injure the rider (Traffic/CrashConsequences)
         public static int PolicePresence = 5;            // 0 = no police standing or walking about; 10 = somebody nearly always in sight
 
         /// <summary>The traffic offences the police act on now, one switch each. Read from the fields: nothing is allocated.</summary>
@@ -629,7 +666,9 @@
         public static int GigMusicOrder = 0;             // ...0 in order by file name, 1 shuffled by the save's seed
         public static bool Family = true;                // a partner who moves in, engagement and wedding, children, relatives
         public static bool Utilities = true;             // power, water and internet bills and plans, the utilities office and the Utilities app
+        public static bool ExchangeHouse = true;         // the Exchange House: the office tower where a bank is chartered and a company listed, and its desk; off, every paper is signed in its app
         public static bool UtilitiesNetSpeed = true;     // ...a connection's speed sets how fast tech firms work and how many orders a shop takes; off, only having one counts
+        public static bool UtilitiesLineMarket = true;   // ...three rival providers sell a data centre a line and lay fibre district by district; off, only the carriers' and the company's own
         public static bool FamilyAtHome = true;          // the partner is shown as a character in the home
         public static bool FamilyWedding = true;         // rings, the proposal, planning and holding a wedding
         public static bool FamilyChildren = true;        // deciding to have children, pregnancy and adoption, growing up
@@ -645,6 +684,8 @@
         public static bool FriendsQuiz = true;           // hints from people, and the quiz when they introduce their friends (off: an introduction is as it was)
         public static bool FirstImpressions = true;      // the player's name goes before them: a new person's first trust is a little higher or lower for it
         public static int FamilyYearWeeks = 4;           // in-game weeks per year of a child's age
+        public static bool FamilySchoolRide = true;      // the school run can be handed to the private driver or the city bus, child by child (off: the player's own run for every child, as before)
+        public static bool FamilyOutings = true;         // days out with the children: golf, fishing, a landmark, the cinema, a treat (off: no menu line, an armed day out is dropped)
         public static bool FamilyMomContact = true;      // Mom gets in touch by herself: texts, calls, visits, introductions (off: she is only ever called), and at most one such contact a day
         public static bool Civic = true;                 // civic life: a city government and a construction programme
         public static bool CivicElections = true;        // elections, the mayor's policies and their effects, the campaign in the street
@@ -726,15 +767,19 @@
         public static bool TechSiteCloud = true;         // the player's data centres signed with the cloud's name, a booth and a barrier, "Your cloud" on the map
         public static bool TechSiteOffices = true;       // a few tech fittings in an office a tech firm of the player's runs in, where there is room
         public static bool TechStartups = true;          // startups and venture capital (off: no startup is founded or pitches; holdings are kept)
+        public static bool TechDeploy = true;            // products at work for clients (off: nothing is offered, shown or changed; deals kept in the save stay inert)
+        public static bool TechResearch = true;          // tech research: the firms' labs and the rivals' (off: nothing is earned, spent or applied and the clocks stand still)
         public static bool EconomyOnline = true;         // online shops (off: no orders come, nothing is charged or paid)
         public static bool EconomyOnlineWaitNotes = true; // ...a notification after three opening hours of orders nobody is on shift to pick
         public static bool EconomyDealer = true;         // the car dealership (off: its dealerships do not trade; their cars stay on the lots)
         public static bool EconomyDealerFloor = true;    // visitors on the Car Showroom's floor
         public static bool EconomyDealerSupply = true;   // a supplier for each kind of car at the Car Showroom (off: every new car from the wholesaler, as before)
+        public static bool EconomyDealerOtherCars = true;   // the Car Showroom deals in cars other mods brought, when their materials match the game's (off: only the game's and this mod's own)
         public static bool ParkingSpaces = true;         // a parking space bought or rented in a building's car park (off: every car there pays by the hour, as before)
         public static bool EconomyCleaning = true;       // the cleaning service (off: no round, no contracts, nothing cleaned or charged by it)
         public static bool OfficeConversion = true;      // some empty shops in the districts with offices are offices to rent while the mod runs
         public static bool EconomySale = true;           // selling a business (off: nothing is offered, paid or charged by it)
+        public static bool PricePageLive = true;         // the game's own pricing page keeps the lowest market price and its yellow mark current while it is open (off: the game's page as it is)
         public static bool EconomyBank = true;           // the player's own bank (off: it stands still, nothing is run, booked or charged)
         public static bool EconomyBranch = true;         // bank branches of the player's own bank (off: branches do nothing)
         public static int EconomyBankRisk = 0;           // how hard the player's bank is held to the economy: 0 off (as before), 1 standard, 2 hard
@@ -750,15 +795,19 @@
         public static bool LivingFlare = true;           // ...Flare in the city: residents follow, hear and go where they heard good things; reviews from real customers, ads (Social/Flare/City)
         public static bool LivingSchemes = true;         // ...schemes that pay until they are found out: invented claims and expenses, dressed books, a sham club, washed cash, bought favour (Schemes)
         public static bool LivingFirms = true;           // ...the other tech firms rebuilt: shared markets from the city, rivals by the same rules, a desk session for each kind (Sector)
+        public static bool TechPartners = true;          // ...partnerships: a partner on a product at the firm's desk, its work points and its share of the takings (off: none runs, deals stand still)
         public static bool LivingTrips = true;           // ...logistics routes run as delivery trips: departure times, vehicles and drivers, drive time, fuel (Economy/Logistics)
         public static bool LivingRivalsSeen = true;      // ...rivals seen around the city: at the places their week has them, their cars, the sightings (RivalsSeen)
         public static bool LivingSpoilage = true;        // ...food spoils: shelf life by kind, longer in a fridge or freezer, oldest sold first (Economy/Logistics)
         public static bool LivingSpoilageGive = false;   // ...food that would be thrown out tomorrow is given to charity this evening (Economy/Logistics, FoodGiftRules); off by default
         public static int LivingSpoilagePace = 100;      // per cent of the usual shelf life, 25 to 400; 100 in a Going Public session (SpoilRules)
         public static bool LivingParties = true;         // ...parties with friends and company events for a business's staff, the rivals' too (Parties)
+        public static bool WealthParty = true;           // ...people paid to come to a party, a hired crowd and a VIP table, and the lavish party that buys a contact's favour (Parties, Wealth)
         public static bool LivingSuppliers = true;       // ...a choice of wholesalers, fixed price contracts under take or pay, late or short deliveries, the rivals by the same rules (Suppliers)
         public static bool EconomyBrands = true;         // brands and franchises (off: none of it runs, nothing is paid and footfall is without it)
+        public static bool EconomyHolding = true;        // the holding company: the group, its pool and its head office (off: none of it runs, nothing is charged and no hook changes a number)
         public static bool EconomyBanks = true;          // the Banks app
+        public static bool EconomyPocket = false;        // cash on you: part of the account is carried, street stalls take only that, thieves take only that (off: the game as it is)
         public static bool Minimap = true;               // the minimap on the HUD while out in the city
         public static bool Gps = true;                   // a route along the roads to the game's destination, with the next turn
         public static bool MinimapRotate = true;         // the minimap turns with the player (off: north is up)
@@ -801,6 +850,8 @@
         public static bool GarageSounds = true;          // recorded engine, exhaust, turbo and tyre sounds on the car the player drives
         public static bool GarageScooterHold = true;     // a scooter rented from the game's stands is kept while the player is indoors until midnight, then taken back
         public static bool GarageModCars = true;         // dealers' stands sell the cars made for the mod; a car owned stays whatever this says
+        public static bool GarageOrderWork = true;       // custom shop work ordered with a car at the game's dealership, paid and fitted as the car is handed over (needs the Garage)
+        public static bool GarageRoofCargo = true;       // roof boxes fitted in the custom shop add four stacks of cargo room to the car (off: none offered, a fitted one adds nothing)
         public static bool GarageResale = true;          // a car sold with custom shop work on it fetches the work's worth on top of the game's price
         public static bool TwoWheelers = true;           // bicycles and motorbikes: docks, racks, stands, and the ones already out
         public static bool HomeLife = true;              // home life and health as a whole
@@ -833,6 +884,7 @@
         public static bool Leisure = true;               // everything under Scripts/Leisure
         public static bool LeisureChess = true;          // a chess player sets up on the pavement by day; the player can sit down to a game
         public static bool LeisureFishing = true;        // a line in the water at the waterfront
+        public static bool LeisureHoops = true;          // ten free throws at the hoop of any court of the city
         public static bool LeisureNightOut = true;       // the dance floor and the bar of a nightclub; drink makes the car wander
         public static bool LeisureSights = true;         // landmarks to take in and tick off
         public static bool LeisureCinema = true;         // cinemas and theatres name what is on, and a show watched is remembered
@@ -897,6 +949,7 @@
         public static bool Rivals = true;                // rival tycoons (off: they stand still and do nothing; the save keeps them)
         public static int RivalsStrength = 1;            // how hard they push: 0 Gentle, 1 Normal, 2 Hard, 3 Ruthless
         public static int RivalsFirst = 0;               // the worth the first rival comes forward at, a step of RivalCatalogue.FirstFromSteps: 0 is 5 million, as before, up to 4, 50 million
+        public static bool RivalsBoard = true;           // a big enough stake in a tycoon's holding, held a week, is a seat on their board: they start no move against you
         public static int RivalsHoldings = 1;            // rivals' buildings by their place in the ranking: 0 as the game deals them, 1 new games (the default), 2 every game, gently
         public static bool StandingCorruption = true;    // ...officials who offer to speed things up for a bribe, and what comes of it
         public static bool StandingRequestNotes = true;  // ...a notification when the city asks something of the player
@@ -909,6 +962,7 @@
         public static bool Holidays = true;              // trips bought at the game's travel agencies; burnout after weeks without a break
         public static bool TravelExtras = true;          // suitcase, travel insurance, a companion, the family, trade fair invitations
         public static bool HolidayRest = false;          // a holiday fills every need, each day and on the way home (off: three meals a day, as before)
+        public static bool HolidayFlights = true;        // a holiday is booked for a day and an hour and begins at the airport or the harbour (off: set off from wherever you stand, as before)
         public static bool Careers = true;               // employers behind the help-wanted boards: rota, reviews, ranks
         public static bool SideJobs = true;              // taxi and delivery shifts in the player's own vehicle, signed on for at the cab office's and the depot's desks (off: no desk stands)
         public static bool CareersStudy = true;          // the city's courses (off: the game's own courses alone; records are kept)
@@ -954,6 +1008,10 @@
         public static bool UptownSubway = true;          // three subway stations in Uptown and Cedar Heights among the game's own; acts at once
         public static bool Landmarks = true;             // Uptown's three landmarks: announced, tendered, built, opened, and what they do for the district
         public static bool Schools = true;               // Birchwood School on Uptown's west square and the city's schools: its buildings at the next load, its market at once
+        public static bool SchoolSport = true;           // the schools' sport: a league in soccer and basketball, funding, sports scholarships; off, the sport's terms count for nothing
+        public static bool PrivateUniversity = true;     // an academy chartered as a university: students, fees, results days, Standing; needs Studying, family, Living, Desk sessions
+        public static bool UptownHeights = true;         // each block of Uptown and Cedar Heights keeps to its height zone: the look pick at the next load, the building limits at once
+        public static bool UptownAmenities = true;       // parks, courts and playgrounds on the district's empty land: laid at the next load, giving way as land is claimed
 
         private static string _modId;
 
@@ -1008,6 +1066,7 @@
             CameraFollow = Int(modId, CameraFollowId, CameraFollow);
             MapPlacesShown = Bool(modId, MapPlacesShownId, MapPlacesShown);
             SpecialNames = Bool(modId, SpecialNamesId, SpecialNames);
+            RealNames = Bool(modId, RealNamesId, RealNames);
             DistrictView = Bool(modId, DistrictViewId, DistrictView);
             CityFaults = Bool(modId, CityFaultsId, CityFaults);
             CityFaultsCount = Int(modId, CityFaultsCountId, CityFaultsCount);
@@ -1044,6 +1103,7 @@
             ConstructionCity = Bool(modId, ConstructionCityId, ConstructionCity);
             ConstructionRedevelop = Bool(modId, ConstructionRedevelopId, ConstructionRedevelop);
             ConstructionCityRedevelop = System.Math.Max(0, System.Math.Min(3, Int(modId, ConstructionCityRedevelopId, ConstructionCityRedevelop)));
+            ConstructionAbsorb = Bool(modId, ConstructionAbsorbId, ConstructionAbsorb);
             ConstructionTrack = Bool(modId, ConstructionTrackId, ConstructionTrack);
             ConstructionBuildMode = Bool(modId, ConstructionBuildModeId, ConstructionBuildMode);
             ConstructionGrowth = Bool(modId, ConstructionGrowthId, ConstructionGrowth);
@@ -1051,6 +1111,8 @@
             MealsTakeout = Bool(modId, MealsTakeoutId, MealsTakeout);
             HouseholdStaff = Bool(modId, HouseholdStaffId, HouseholdStaff);
             Giving = Bool(modId, GivingId, Giving);
+            Wealth = Bool(modId, WealthId, Wealth);
+            WealthGiveaway = Bool(modId, WealthGiveawayId, WealthGiveaway);
             Insurance = Bool(modId, InsuranceId, Insurance);
             Health = Bool(modId, HealthId, Health);
             Dynasty = Bool(modId, DynastyId, Dynasty);
@@ -1071,7 +1133,7 @@
             PolicePursuit = Bool(modId, PolicePursuitId, PolicePursuit);
             PoliceCaps = Bool(modId, PoliceCapsId, PoliceCaps);
             People = Bool(modId, PeopleId, People);
-            OfficersOnPatrol = Bool(modId, OfficersOnPatrolId, OfficersOnPatrol);
+            MovePatrol(modId);   // before the slider is read: the older patrol switch's off is the slider's 0
             PatrolFrequency = Int(modId, PatrolFrequencyId, PatrolFrequency);
             StreetCrime = Bool(modId, StreetCrimeId, StreetCrime);
             CrimeFrequency = Int(modId, CrimeFrequencyId, CrimeFrequency);
@@ -1082,6 +1144,7 @@
             NaturalAccidents = Bool(modId, NaturalAccidentsId, NaturalAccidents);
             SolidStreets = Bool(modId, SolidStreetsId, SolidStreets);
             CityDrivers = Bool(modId, CityDriversId, CityDrivers);
+            CrossingSignals = Bool(modId, CrossingSignalsId, CrossingSignals);
             PhoneContacts = Bool(modId, PhoneContactsId, PhoneContacts);
             PhoneContactGroups = Bool(modId, PhoneContactGroupsId, PhoneContactGroups);
             PhoneSkin = Bool(modId, PhoneSkinId, PhoneSkin);
@@ -1125,6 +1188,7 @@
             GraphicsLook = System.Math.Max(0, System.Math.Min(3, Int(modId, GraphicsLookId, GraphicsLook)));
             GraphicsCost = System.Math.Max(0, System.Math.Min(2, Int(modId, GraphicsCostId, GraphicsCost)));
             CharacterHighDetail = Bool(modId, CharacterHighDetailId, CharacterHighDetail);
+            CharacterHighDetailPeople = Bool(modId, CharacterHighDetailPeopleId, CharacterHighDetailPeople);
             CharacterHair = Bool(modId, CharacterHairId, CharacterHair);
             CharacterLighting = Bool(modId, CharacterLightingId, CharacterLighting);
             CharacterNewLooks = Bool(modId, CharacterNewLooksId, CharacterNewLooks);
@@ -1141,6 +1205,8 @@
             OffenceJaywalk = Bool(modId, OffenceJaywalkId, OffenceJaywalk);
             OffenceCrossRed = Bool(modId, OffenceCrossRedId, OffenceCrossRed);
             OffenceHorn = Bool(modId, OffenceHornId, OffenceHorn);
+            TwoWheelerOffences = Bool(modId, TwoWheelerOffencesId, TwoWheelerOffences);
+            TwoWheelerCrashes = Bool(modId, TwoWheelerCrashesId, TwoWheelerCrashes);
             PolicePresence = Int(modId, PolicePresenceId, PolicePresence);
             CityLife = Bool(modId, CityLifeId, CityLife);
             CityDensity = Int(modId, CityDensityId, CityDensity);
@@ -1158,7 +1224,9 @@
             GigMusicOrder = Int(modId, GigMusicOrderId, GigMusicOrder);
             Family = Bool(modId, FamilyId, Family);
             Utilities = Bool(modId, UtilitiesId, Utilities);
+            ExchangeHouse = Bool(modId, ExchangeHouseId, ExchangeHouse);
             UtilitiesNetSpeed = Bool(modId, UtilitiesNetSpeedId, UtilitiesNetSpeed);
+            UtilitiesLineMarket = Bool(modId, UtilitiesLineMarketId, UtilitiesLineMarket);
             FamilyAtHome = Bool(modId, FamilyAtHomeId, FamilyAtHome);
             FamilyWedding = Bool(modId, FamilyWeddingId, FamilyWedding);
             FamilyChildren = Bool(modId, FamilyChildrenId, FamilyChildren);
@@ -1177,6 +1245,8 @@
             SocialRules.StagePace(RomanceStageDays);
             FamilyYearWeeks = Int(modId, FamilyYearWeeksId, FamilyYearWeeks);
             FamilyMomContact = Bool(modId, FamilyMomContactId, FamilyMomContact);
+            FamilySchoolRide = Bool(modId, FamilySchoolRideId, FamilySchoolRide);
+            FamilyOutings = Bool(modId, FamilyOutingsId, FamilyOutings);
             Civic = Bool(modId, CivicId, Civic);
             CivicElections = Bool(modId, CivicElectionsId, CivicElections);
             CivicConstruction = Bool(modId, CivicConstructionId, CivicConstruction);
@@ -1253,6 +1323,8 @@
             TechDealKinds = Bool(modId, TechDealKindsId, TechDealKinds);
             TechInfraOffer = Bool(modId, TechInfraOfferId, TechInfraOffer);
             TechStartups = Bool(modId, TechStartupsId, TechStartups);
+            TechDeploy = Bool(modId, TechDeployId, TechDeploy);
+            TechResearch = Bool(modId, TechResearchId, TechResearch);
             TechSiteRooms = Bool(modId, TechSiteRoomsId, TechSiteRooms);
             TechSiteHq = Bool(modId, TechSiteHqId, TechSiteHq);
             TechSiteCloud = Bool(modId, TechSiteCloudId, TechSiteCloud);
@@ -1260,9 +1332,11 @@
             EconomyDealer = Bool(modId, EconomyDealerId, EconomyDealer);
             EconomyDealerFloor = Bool(modId, EconomyDealerFloorId, EconomyDealerFloor);
             EconomyDealerSupply = Bool(modId, EconomyDealerSupplyId, EconomyDealerSupply);
+            EconomyDealerOtherCars = Bool(modId, EconomyDealerOtherCarsId, EconomyDealerOtherCars);
             ParkingSpaces = Bool(modId, ParkingSpacesId, ParkingSpaces);
             EconomyCleaning = Bool(modId, EconomyCleaningId, EconomyCleaning);
             EconomySale = Bool(modId, EconomySaleId, EconomySale);
+            PricePageLive = Bool(modId, PricePageLiveId, PricePageLive);
             OfficeConversion = Bool(modId, OfficeConversionId, OfficeConversion);
             EconomyBank = Bool(modId, EconomyBankId, EconomyBank);
             EconomyBranch = Bool(modId, EconomyBranchId, EconomyBranch);
@@ -1280,6 +1354,7 @@
             TechGamePace = System.Math.Max(0, System.Math.Min(2, Int(modId, TechGamePaceId, TechGamePace)));
             LivingFlare = Bool(modId, LivingFlareId, LivingFlare);
             LivingFirms = Bool(modId, LivingFirmsId, LivingFirms);
+            TechPartners = Bool(modId, TechPartnersId, TechPartners);
             LivingSchemes = Bool(modId, LivingSchemesId, LivingSchemes);
             LivingTrips = Bool(modId, LivingTripsId, LivingTrips);
             LivingRivalsSeen = Bool(modId, LivingRivalsSeenId, LivingRivalsSeen);
@@ -1288,9 +1363,12 @@
             LivingSpoilageGive = Bool(modId, LivingSpoilageGiveId, LivingSpoilageGive);
             global::RealLifeOverhaul.Economy.SpoilRules.PaceSource = SpoilPaceNow;
             LivingParties = Bool(modId, LivingPartiesId, LivingParties);
+            WealthParty = Bool(modId, WealthPartyId, WealthParty);
             LivingSuppliers = Bool(modId, LivingSuppliersId, LivingSuppliers);
             EconomyBrands = Bool(modId, EconomyBrandsId, EconomyBrands);
+            EconomyHolding = Bool(modId, EconomyHoldingId, EconomyHolding);
             EconomyBanks = Bool(modId, EconomyBanksId, EconomyBanks);
+            EconomyPocket = Bool(modId, EconomyPocketId, EconomyPocket);
             Minimap = Bool(modId, MinimapId, Minimap);
             Gps = Bool(modId, GpsId, Gps);
             MinimapRotate = Bool(modId, MinimapRotateId, MinimapRotate);
@@ -1312,6 +1390,8 @@
             GarageResale = Bool(modId, GarageResaleId, GarageResale);
             GarageScooterHold = Bool(modId, GarageScooterHoldId, GarageScooterHold);
             GarageModCars = Bool(modId, GarageModCarsId, GarageModCars);
+            GarageRoofCargo = Bool(modId, GarageRoofCargoId, GarageRoofCargo);
+            GarageOrderWork = Bool(modId, GarageOrderWorkId, GarageOrderWork);
 
             TwoWheelers = Bool(modId, TwoWheelersId, TwoWheelers);
             HomeLife = Bool(modId, HomeLifeId, HomeLife);
@@ -1344,6 +1424,7 @@
             Leisure = Bool(modId, LeisureId, Leisure);
             LeisureChess = Bool(modId, LeisureChessId, LeisureChess);
             LeisureFishing = Bool(modId, LeisureFishingId, LeisureFishing);
+            LeisureHoops = Bool(modId, LeisureHoopsId, LeisureHoops);
             LeisureNightOut = Bool(modId, LeisureNightOutId, LeisureNightOut);
             LeisureSights = Bool(modId, LeisureSightsId, LeisureSights);
             LeisureCinema = Bool(modId, LeisureCinemaId, LeisureCinema);
@@ -1412,6 +1493,7 @@
             RivalsStrength = Int(modId, RivalsStrengthId, RivalsStrength);
             RivalsFirst = Int(modId, RivalsFirstId, RivalsFirst);
             RivalsHoldings = Int(modId, RivalsHoldingsId, RivalsHoldings);
+            RivalsBoard = Bool(modId, RivalsBoardId, RivalsBoard);
             LedgerKiosks = Bool(modId, LedgerKiosksId, LedgerKiosks);
             LedgerOnline = Bool(modId, LedgerOnlineId, LedgerOnline);
             LedgerOnlineNotes = Bool(modId, LedgerOnlineNotesId, LedgerOnlineNotes);
@@ -1420,6 +1502,7 @@
             Holidays = Bool(modId, HolidaysId, Holidays);
             TravelExtras = Bool(modId, TravelExtrasId, TravelExtras);
             HolidayRest = Bool(modId, HolidayRestId, HolidayRest);
+            HolidayFlights = Bool(modId, HolidayFlightsId, HolidayFlights);
             Careers = Bool(modId, CareersId, Careers);
             SideJobs = Bool(modId, SideJobsId, SideJobs);
             CareersStudy = Bool(modId, CareersStudyId, CareersStudy);
@@ -1464,6 +1547,10 @@
             UptownSubway = Bool(modId, UptownSubwayId, UptownSubway);
             Landmarks = Bool(modId, LandmarksId, Landmarks);
             Schools = Bool(modId, SchoolsId, Schools);
+            SchoolSport = Bool(modId, SchoolSportId, SchoolSport);
+            PrivateUniversity = Bool(modId, PrivateUniversityId, PrivateUniversity);
+            UptownHeights = Bool(modId, UptownHeightsId, UptownHeights);
+            UptownAmenities = Bool(modId, UptownAmenitiesId, UptownAmenities);
             NewShops = Bool(modId, NewShopsId, NewShops);
             Loyalty = Bool(modId, LoyaltyId, Loyalty);
         }
@@ -1549,6 +1636,53 @@
         private static void MoveOffences(string modId)
         {
             OffenceRules.TakeOlderSwitch(new OffencePrefs(modId), OffencesOlderSwitch, OffenceIds);
+        }
+
+        /// <summary>
+        /// Once: the patrol switch an older version kept beside the patrol slider is taken in (PatrolOptionRules.TakeOlderSwitch): a
+        /// player who had it off now has the slider at 0, written because the options page shows an option with no saved value as its
+        /// default, and the switch's key is deleted. Nothing is written for a new player, or at any start after the first. With
+        /// Developer diagnostics on, the first start's result is written as one self-check line by the beat patrol's first look.
+        /// </summary>
+        private static void MovePatrol(string modId)
+        {
+            var store = new PatrolPrefs(modId);
+            bool had = store.Has(PatrolOptionRules.OlderSwitch);
+            bool wasOff = had && store.Get(PatrolOptionRules.OlderSwitch) == 0;
+            bool moved = PatrolOptionRules.TakeOlderSwitch(store);
+            if (!_patrolNoted)
+            {
+                _patrolNoted = true;
+                bool right = !store.Has(PatrolOptionRules.OlderSwitch) && moved == wasOff && (!moved || store.Get(PatrolOptionRules.Frequency, -1) == 0);
+                PatrolMoveNote = (had ? (moved ? "the switch was off, so how often officers patrol is now 0" : "the switch was on, nothing changed") : "no older switch saved")
+                                 + ": " + (right ? "PASS" : "FAIL");
+            }
+        }
+
+        private static bool _patrolNoted;
+
+        /// <summary>The first start's line about the older patrol switch, until the beat patrol writes it (or not, without diagnostics) and takes it.</summary>
+        internal static string PatrolMoveNote;
+
+        // The patrol option in PlayerPrefs, under the key the game's own controls use.
+        private readonly struct PatrolPrefs : IPatrolStore
+        {
+            private readonly string _modId;
+
+            public PatrolPrefs(string modId)
+            {
+                _modId = modId;
+            }
+
+            public bool Has(string id) => UnityEngine.PlayerPrefs.HasKey(Key(_modId, id));
+
+            public int Get(string id) => UnityEngine.PlayerPrefs.GetInt(Key(_modId, id), 0);
+
+            public int Get(string id, int fallback) => UnityEngine.PlayerPrefs.GetInt(Key(_modId, id), fallback);
+
+            public void Set(string id, int value) => UnityEngine.PlayerPrefs.SetInt(Key(_modId, id), value);
+
+            public void Clear(string id) => UnityEngine.PlayerPrefs.DeleteKey(Key(_modId, id));
         }
 
         // The offence options in PlayerPrefs, under the key the game's own controls use.

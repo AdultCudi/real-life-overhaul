@@ -64,7 +64,11 @@ namespace RealLifeOverhaul.GameUi
             toggle.onValueChanged = new Toggle.ToggleEvent();
             toggle.SetIsOnWithoutNotify(on);
             toggle.interactable = true;
-            toggle.onValueChanged.AddListener(value => UiClone.Safe(() => changed(value)));
+            toggle.onValueChanged.AddListener(value =>
+            {
+                SaveMarks.Player();   // the player's own switch (set without notice when the box is drawn)
+                UiClone.Safe(() => changed(value));
+            });
             return true;
         }
 

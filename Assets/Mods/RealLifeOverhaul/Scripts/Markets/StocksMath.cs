@@ -225,8 +225,7 @@ namespace RealLifeOverhaul.Markets
             {
                 return true;
             }
-            return (s.Name != null && s.Name.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0)
-                || (s.Ticker != null && s.Ticker.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0);
+            return RealNamesBook.Finds(s.Name, q) || RealNamesBook.Finds(s.Ticker, q);   // by the name as written or as the player's names file shows it
         }
 
         public static void LadderOffers(List<BondOffer> offers, List<BondOffer> into)

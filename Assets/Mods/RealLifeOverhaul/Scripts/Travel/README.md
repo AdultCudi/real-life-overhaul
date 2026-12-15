@@ -7,6 +7,7 @@ Hotels to stay in and holidays to take, bought at the game's own travel agencies
 - `TravelDirector.cs`: the one component, and its watchdog.
 - `TravelCatalogue.cs`: every number and name (game-free).
 - `TravelState.cs`: the save.
+- `FlightRules.cs` and `Terminals.cs`: a trip's flight from the game's airport or harbour (the rules, game-free; the game's destinations).
 
 ## Documentation
 

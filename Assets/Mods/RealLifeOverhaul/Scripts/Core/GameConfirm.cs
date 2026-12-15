@@ -75,12 +75,34 @@ namespace RealLifeOverhaul
         public static bool TryShow(LanguageChangeEventDataHolder headerData, LanguageChangeEventDataHolder bodyData, Action onConfirmAction, Action onCancelAction,
             string confirmKey, string cancelKey, bool allowConfirmationSkip, bool isNegative)
         {
-            string cut = bodyData.Key != null ? CutOf(Text(bodyData)) : null;
-            if (cut != null)
+            // Real company names: a heading or body that holds an original name is shown as the player's file tells it.
+            string toldHeader = headerData.Key != null ? Told(Text(headerData)) : null;
+            string body = bodyData.Key != null ? Text(bodyData) : null;
+            string toldBody = Told(body);
+            string cut = bodyData.Key != null ? CutOf(toldBody ?? body) : null;
+            if (toldHeader != null)
             {
-                bodyData = new LanguageChangeEventDataHolder { Key = TextKey, Arguments = new { text = cut } };
+                headerData = new LanguageChangeEventDataHolder { Key = TextKey, Arguments = new { text = toldHeader } };
+            }
+            if (cut != null || toldBody != null)
+            {
+                bodyData = new LanguageChangeEventDataHolder { Key = TextKey, Arguments = new { text = cut ?? toldBody } };
             }
             return Fitted(headerData, bodyData, Answer(onConfirmAction), Answer(onCancelAction), confirmKey, cancelKey, allowConfirmationSkip, isNegative);
+        }
+
+        /// <summary>
+        /// A text of the question box as the player's names file tells it: the told text when it holds an original name the file renames,
+        /// else null (the box is left to the game). Always null while the option is off or the text empty.
+        /// </summary>
+        internal static string Told(string text)
+        {
+            if (string.IsNullOrEmpty(text) || !RealNamesBook.Active)
+            {
+                return null;
+            }
+            string told = RealNamesBook.Text(text);
+            return ReferenceEquals(told, text) || string.Equals(told, text, StringComparison.Ordinal) ? null : told;
         }
 
         // The body has been measured, and the answers are guarded.
@@ -113,12 +135,17 @@ namespace RealLifeOverhaul
         /// <summary>As Show; false only when the game has no question box the mod can call.</summary>
         public static bool TryShow(string headerKey, string bodyKey, Action onConfirmAction, Action onCancelAction, string confirmKey, string cancelKey, bool allowConfirmationSkip, bool isNegative)
         {
-            string cut = string.IsNullOrEmpty(bodyKey) ? null : CutOf(Text(bodyKey));
-            if (cut != null)
+            string toldHeader = string.IsNullOrEmpty(headerKey) ? null : Told(Text(headerKey));
+            string body = string.IsNullOrEmpty(bodyKey) ? null : Text(bodyKey);
+            string toldBody = Told(body);
+            string cut = string.IsNullOrEmpty(bodyKey) ? null : CutOf(toldBody ?? body);
+            if (cut != null || toldBody != null || toldHeader != null)
             {
-                // A cut body is a text, not a key: it goes the way of the texts that fill in names.
-                return Fitted(string.IsNullOrEmpty(headerKey) ? default : new LanguageChangeEventDataHolder { Key = headerKey },
-                    new LanguageChangeEventDataHolder { Key = TextKey, Arguments = new { text = cut } },
+                // A cut or told text is a text, not a key: it goes the way of the texts that fill in names.
+                return Fitted(toldHeader != null ? new LanguageChangeEventDataHolder { Key = TextKey, Arguments = new { text = toldHeader } }
+                                                 : string.IsNullOrEmpty(headerKey) ? default : new LanguageChangeEventDataHolder { Key = headerKey },
+                    cut != null || toldBody != null ? new LanguageChangeEventDataHolder { Key = TextKey, Arguments = new { text = cut ?? toldBody } }
+                                                    : string.IsNullOrEmpty(bodyKey) ? default : new LanguageChangeEventDataHolder { Key = bodyKey },
                     Answer(onConfirmAction), Answer(onCancelAction), confirmKey, cancelKey, allowConfirmationSkip, isNegative);
             }
             return ByKey(headerKey, bodyKey, Answer(onConfirmAction), Answer(onCancelAction), confirmKey, cancelKey, allowConfirmationSkip, isNegative);

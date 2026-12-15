@@ -200,6 +200,7 @@ internal static partial class Program
         PartyFixChecks();
         PartyWiringChecks();
         PartyTextChecks();
+        PartyPaid();   // paying people to come, a hired crowd, a VIP table and the lavish door (PartyChecks.Paid.cs)
     }
 
     // ------------------------------------------------------------------------------------------------- the rules
@@ -1568,7 +1569,7 @@ internal static partial class Program
         }
         string[] every =
         {
-            "place", "venue", "tier", "day_less", "day_more", "hour_less", "hour_more", "toggle", "host", "business", "kind", "event_day_less", "event_day_more", "event_hour_less",
+            "place", "venue", "tier", "pay", "table", "day_less", "day_more", "hour_less", "hour_more", "toggle", "host", "business", "kind", "event_day_less", "event_day_more", "event_hour_less",
             "event_hour_more", "book", "schedule", "plan_kind", "managers", "cancel", "accept", "decline", "locate"
         };
         Check(pressed > 100 && dead == 0, "parties pages: all " + pressed + " targets of every state reach their run and do something (" + dead + " dead"
@@ -2134,7 +2135,7 @@ internal static partial class Program
         int[] purposes =
         {
             PartyRules.PurposeAnswer, PartyRules.PurposeFar, PartyRules.PurposeRough, PartyRules.PurposeShow, PartyRules.PurposeInvite, PartyRules.PurposeHost, PartyRules.PurposeStaff,
-            PartyRules.PurposeRivalKind, PartyRules.PurposeRivalWhen, PartyRules.PurposeInvitePlace
+            PartyRules.PurposeRivalKind, PartyRules.PurposeRivalWhen, PartyRules.PurposeInvitePlace, PartyRules.PurposeFound
         };
         Check(purposes.All(seen.Add), "parties wiring: every draw has a purpose of its own");
     }
@@ -2144,7 +2145,8 @@ internal static partial class Program
         string[] sources =
         {
             @"Parties\PartyDesk.cs", @"Parties\StaffDesk.cs", @"Parties\PartyKeys.cs", @"Parties\PartyText.cs", @"Parties\PartyDirector.cs", @"Parties\PartyDirector.Tests.cs", @"Parties\PartyApp.cs",
-            @"Parties\PartyGame.cs", @"Parties\PartyGuide.cs", @"Ui\Parties\PartyPages.cs", @"Ui\Parties\PartiesLive.cs", @"Wiring\Wiring.PartyLinks.cs"
+            @"Parties\PartyGame.cs", @"Parties\PartyGuide.cs", @"Ui\Parties\PartyPages.cs", @"Ui\Parties\PartiesLive.cs", @"Wiring\Wiring.PartyLinks.cs",
+            @"Wiring\Wiring.WealthPartyLinks.cs"
         };
         var keys = new HashSet<string>
         {

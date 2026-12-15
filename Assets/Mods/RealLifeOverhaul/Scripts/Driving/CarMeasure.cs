@@ -51,7 +51,7 @@ namespace RealLifeOverhaul
                 _instance = CarTuning.Instance.gameObject.AddComponent<CarMeasure>();
             }
             _instance._vehicle = car.vehicleController;
-            _instance._type = car.vehicleType != null ? car.vehicleType.vehicleTypeName : car.name;
+            _instance._type = car.vehicleType != null ? RoofCargoRules.Base(car.vehicleType.vehicleTypeName) : car.name;
             _instance._running = false;
             _instance._armedAt = Time.unscaledTime;
             _instance.enabled = true;

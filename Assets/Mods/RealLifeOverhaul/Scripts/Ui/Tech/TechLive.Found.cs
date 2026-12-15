@@ -365,6 +365,12 @@ namespace RealLifeOverhaul.Ui
                     FirmRivals(left, right, place);   // who is coming at it, and the bake offs it can enter
                     _m.Left = left.ToArray();
                 }
+                Product dealt = _d.PartnerPageProduct(place);   // a partner to back the product: the same card as on its page
+                UiFactCardModel partner = dealt != null ? PartnerCard(dealt) : null;
+                if (partner != null)
+                {
+                    right.Add(partner);
+                }
                 _m.Right = right.ToArray();
             }
 

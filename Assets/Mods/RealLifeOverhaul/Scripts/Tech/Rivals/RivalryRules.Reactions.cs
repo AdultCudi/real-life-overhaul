@@ -12,7 +12,8 @@ namespace RealLifeOverhaul.Tech
 
         /// <summary>
         /// A day of reactions, after the markets' day and the city's startups': the buyers named for the day's sales, rounds brought forward closing, the player's raises answered,
-        /// a lead copied, prices moved in each niche, hiring noted, listed companies coming into a big niche or buying a startup there, bake offs decided. Seeded, on the day only.
+        /// a lead copied (never by a partner of the firm it would copy), prices moved in each niche, hiring noted, listed companies coming into a big niche or buying a startup there,
+        /// the city's allies (RivalryRules.Allies), bake offs decided. Seeded, on the day only.
         /// <paramref name="todays"/> are the venture notes of the day. COST: a pass over the rival products and the player's firms.
         /// </summary>
         public static void Day(RivalryWorld w, int day, List<VentureNote> todays)
@@ -32,6 +33,7 @@ namespace RealLifeOverhaul.Tech
             Shares(w, day);
             Hiring(w, day);
             Incumbents(w, day);
+            Allies(w, day);
             Bakes(w, day);
             Looked(w, day);
             Prune(w);
@@ -269,7 +271,7 @@ namespace RealLifeOverhaul.Tech
                 for (int k = 0; k < w.Sector.Rivals.Count; k++)
                 {
                     RivalProduct r = w.Sector.Rivals[k];
-                    if (r.Niche < 0 || (y.Served & (1 << r.Niche)) == 0 || r.Market != y.Market || r.Features >= y.Features)
+                    if (r.Niche < 0 || (y.Served & (1 << r.Niche)) == 0 || r.Market != y.Market || r.Features >= y.Features || w.PartnersWith(r, y.Place))
                     {
                         continue;
                     }
@@ -369,6 +371,12 @@ namespace RealLifeOverhaul.Tech
         /// <summary>Whether a niche has got big: it holds a good deal more buyers than the average niche of its kind of buyer.</summary>
         public static bool Big(long buyers, long average) => average > 0 && buyers * 1000 >= average * RivalryCatalogue.BigTimes;
 
+        /// <summary>What a listed company pays for a startup: a seeded multiple of a year's recurring revenue, never under half its last value.</summary>
+        public static long SalePrice(RivalryWorld w, Startup s, int day)
+        {
+            return VentureRules.AcquirePrice(s.Mrr, s.Post, TechRandom.Range(w.Seed, s.Id, day, 44, VentureCatalogue.AcquireMultipleLeast, VentureCatalogue.AcquireMultipleMost));
+        }
+
         private static void Incumbents(RivalryWorld w, int day)
         {
             long[] sum = new long[(int)SectorBuyers.Count];
@@ -411,12 +419,12 @@ namespace RealLifeOverhaul.Tech
                     RivalProduct r = w.Sector.Rivals[i];
                     Startup s = r.Niche == n && r.Startups ? w.Venture.StartupOf(r.Startup) : null;
                     RivalryRec rec = s != null ? w.Rec.RecOf(r.Id) : null;
-                    if (s == null || !s.Alive || s.Stage < (int)RoundStage.Seed || (rec != null && rec.Backer >= 0) || TechRandom.Mille(w.Seed, s.Id, day, 96) >= RivalryCatalogue.BuyChance)
+                    if (s == null || !s.Alive || s.Stage < (int)RoundStage.Seed || (rec != null && rec.Backer >= 0) || RivalryBridges.HeldNow(s.Id)
+                        || TechRandom.Mille(w.Seed, s.Id, day, 96) >= RivalryCatalogue.BuyChance)
                     {
-                        continue;
+                        continue;   // a startup the player holds outright is not sold behind their back
                     }
-                    long price = Math.Max(s.Mrr * 12 * TechRandom.Range(w.Seed, s.Id, day, 44, VentureCatalogue.AcquireMultipleLeast, VentureCatalogue.AcquireMultipleMost), s.Post / 2);
-                    VentureRules.Sell(w.Venture, s, price, VentureRules.NoteAcquired, w.Sales);
+                    VentureRules.Sell(w.Venture, s, SalePrice(w, s, day), VentureRules.NoteAcquired, w.Sales);
                     Back(w, r, day, Buyer(w, r.Market, day, s.Id), true);
                     break;
                 }

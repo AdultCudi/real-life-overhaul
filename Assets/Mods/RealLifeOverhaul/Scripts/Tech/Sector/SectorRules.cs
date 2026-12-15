@@ -14,7 +14,7 @@ namespace RealLifeOverhaul.Tech
     /// </summary>
     public static partial class SectorRules
     {
-        public const int NoteShipped = 1, NoteCut = 2, NoteNew = 3, NoteRaised = 4, NoteOutage = 5;
+        public const int NoteShipped = 1, NoteCut = 2, NoteNew = 3, NoteRaised = 4, NoteOutage = 5, NoteResearched = 6;
         public const int AnchorDays = 365;           // days an older save's market anchor fades over to the city's own size
 
         // ---------------------------------------------------------------- which market
@@ -244,6 +244,7 @@ namespace RealLifeOverhaul.Tech
             a = a * PriceAppeal(p.Tier, m.Going) / 1000;
             a = a * (500 + Clamp(firm.Reputation, 0, 1000)) / 1000;
             a = a * (1000 + DesignLift(c)) / 1000;
+            a = ResearchEffect.Scale(a, p.Edge.Appeal);
             return (int)Math.Min(int.MaxValue / 4, a);
         }
 
@@ -328,8 +329,9 @@ namespace RealLifeOverhaul.Tech
                 RivalProduct r = f.Rivals[i];
                 SectorMarketDay md = f.Markets[Clamp(r.Market, 0, f.Markets.Length - 1)];
                 SectorMarketDay frame = r.Frame ?? md;   // a rival in a niche is weighed among the niche's buyers at the price the niche bears
+                r.Edge = f.Research ? ResearchRules.RivalEdge(r) : default(ResearchEffect);
                 r.Appeal = RivalAppeal(f, r, frame);
-                r.Awareness = Awareness(RivalMarketing(r), frame.Buyers, r.Customers, md.Who, 0);
+                r.Awareness = Awareness(RivalMarketing(r), frame.Buyers, r.Customers, md.Who, r.Edge.Reach);
                 r.Attraction = Attraction(r.Appeal, r.Awareness);
                 md.All += r.Attraction;
             }
@@ -362,7 +364,7 @@ namespace RealLifeOverhaul.Tech
             }
             int year = Math.Max(1, yearDays);
             long served = 0;
-            for (int i = 0; i < f.Products.Count; i++)
+            for (int i = f.FirstAt(p.Place); i >= 0; i = f.NextAt(i))
             {
                 Product o = f.Products[i];
                 if (ReferenceEquals(o, p) || o.Place != p.Place || o.K != ProductKind.Licence || o.Stage < 2 || o.Ended <= 0 || MarketOf(o) != MarketOf(p))
@@ -396,7 +398,7 @@ namespace RealLifeOverhaul.Tech
             if (p.K == ProductKind.Licence)
             {
                 long open = LicenceOpen(target, p.Users, former);
-                p.Carry = open > 0 ? p.Carry + LicenceRate(appeal, m.Spend, c.Selling) : Math.Min(p.Carry, 999999L);   // nothing is banked while its share is full
+                p.Carry = open > 0 ? p.Carry + ResearchEffect.Scale(LicenceRate(appeal, m.Spend, c.Selling), p.Edge.Deals) : Math.Min(p.Carry, 999999L);   // nothing is banked while its share is full
                 long deals = Math.Min(open, p.Carry / 1000000);
                 p.Carry -= deals * 1000000;
                 r.Won = deals;
@@ -405,6 +407,7 @@ namespace RealLifeOverhaul.Tech
             else if (target > have)
             {
                 long selling = consumer ? 1000 : 1000 + Lift(c.Selling, SectorCatalogue.SellingHalf, SectorCatalogue.SellingGain);
+                selling = ResearchEffect.Scale(selling, p.Edge.CustPace);
                 long micro = (target - have) * SectorCatalogue.Pace[who] * selling / 1000 + p.Carry;   // millionths of a customer
                 long whole = micro / 1000000;
                 p.Carry = micro % 1000000;
@@ -445,6 +448,7 @@ namespace RealLifeOverhaul.Tech
             }
             churn = churn * (p.Tier == 0 ? 900 : p.Tier == 2 ? 1150 : 1000) / 1000;
             r.ChurnWhy |= p.Tier == 2 ? WhyPrice : 0;
+            churn = ResearchEffect.Scale(churn, p.Edge.Churn);
             int behind = m.Average - p.Features;
             if (behind > 0)
             {
@@ -480,7 +484,7 @@ namespace RealLifeOverhaul.Tech
             p.Free -= Math.Min(p.Free, p.Free * churn * 2 / 1000 / FirmsCatalogue.MonthDays + overFree);
             p.Users = Math.Max(0, p.Users + r.Won - r.Lost);
             r.Takings += FirmsRules.MonthlyRevenue(p) / FirmsCatalogue.MonthDays;
-            r.Hosting = (p.Users + p.Free / 10) * FirmsCatalogue.HostingCost[seg] * hostingRate / 1000 / FirmsCatalogue.MonthDays;
+            r.Hosting = ResearchEffect.Scale((p.Users + p.Free / 10) * FirmsCatalogue.HostingCost[seg] * hostingRate / 1000 / FirmsCatalogue.MonthDays, p.Edge.Hosting);
             Risks(f, firm, p, c, day, seg, ref r);
             p.Revenue += r.Takings;
             return r;
@@ -494,7 +498,7 @@ namespace RealLifeOverhaul.Tech
             {
                 return;
             }
-            long outage = (long)FirmsCatalogue.OutageChance * 1000 * (1000 + firm.Debt) / 1000 * (1000 - c.Reliability) / 1000;
+            long outage = ResearchEffect.Scale((long)FirmsCatalogue.OutageChance * 1000 * (1000 + firm.Debt) / 1000 * (1000 - c.Reliability) / 1000, p.Edge.Outage);
             if (TechRandom.Hash(f.Seed, p.Id, day, 11) % 1000000u < outage)
             {
                 r.Outage = true;
@@ -509,7 +513,7 @@ namespace RealLifeOverhaul.Tech
                 firm.Outages++;
                 firm.Reputation = Math.Max(0, firm.Reputation - 30);
             }
-            long breach = (long)FirmsCatalogue.BreachChance * 1000 * (1000 - c.Security) / 1000 * Digits(exposure) / 3;
+            long breach = ResearchEffect.Scale((long)FirmsCatalogue.BreachChance * 1000 * (1000 - c.Security) / 1000 * Digits(exposure) / 3, p.Edge.Breach);
             if (TechRandom.Hash(f.Seed, p.Id, day, 13) % 1000000u < breach)
             {
                 r.Breach = true;

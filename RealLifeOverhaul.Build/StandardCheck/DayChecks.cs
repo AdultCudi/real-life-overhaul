@@ -31,6 +31,8 @@ internal static partial class Program
             "the city's change to the day's rent, wages and takings is money taken and paid into yesterday's statement; its prices are written for the day's trade"),
         ("Economy/Brands/BrandsDirector.cs", "Economy/Brands/BrandsDirector.cs", "OnDay", "kept",
             "the brands' kept prices and footfall figures are written for the day's customers (about 1.5 ms)"),
+        ("Economy/Holding/HoldingDirector.cs", "Economy/Holding/HoldingDirector.Day.cs", "OnDay", "kept",
+            "the head office's cost is money booked into yesterday's statement before the game's tax and daily summary read it, and the pool is read from the statements the game has just built (about 1 ms)"),
         ("Economy/Estate/EstateDirector.cs", "Economy/Estate/EstateDirector.cs", "OnDay", "kept",
             "rents made good, a hotel's takings and costs and the year's tax are money booked into yesterday's statement (about 1.3 ms)"),
         ("Economy/Dealer/DealerDirector.cs", "Economy/Dealer/DealerDirector.Clock.cs", "OnDay", "kept",

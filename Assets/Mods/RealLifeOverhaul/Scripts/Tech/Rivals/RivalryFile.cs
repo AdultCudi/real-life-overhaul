@@ -43,6 +43,20 @@ namespace RealLifeOverhaul.Tech
         public string Other = string.Empty;  // the listed company in it, if any
     }
 
+    /// <summary>
+    /// One ally of the city: a listed company backing a startup (<see cref="RivalryCatalogue.AllyBacking"/>) or two listed companies building together
+    /// (<see cref="RivalryCatalogue.AllyAlliance"/>), for a term. Never a record of the player's. Game-free.
+    /// </summary>
+    public sealed class RivalryAlly
+    {
+        public int Id;
+        public int Kind;                     // RivalryCatalogue.AllyBacking or AllyAlliance
+        public int Company = -1;             // the listed company (HiringCatalogue.RivalFirms): the backer, or the first of the two
+        public int Other = -1;               // an alliance's second company; -1 for a backing
+        public int Startup;                  // a backing's startup id; 0 for an alliance
+        public int Start, End;               // days; End is the term's last day
+    }
+
     /// <summary>A firm of the player's that takes part in a bake off, with how it goes about it (0 demo, 1 price, 2 relationships). Game-free.</summary>
     public sealed class BakeEntry
     {
@@ -87,6 +101,8 @@ namespace RealLifeOverhaul.Tech
         public readonly List<RivalrySeen> Seen = new List<RivalrySeen>(4);
         public readonly List<RivalryReaction> Log = new List<RivalryReaction>(RivalryCatalogue.LogMost);
         public readonly List<BakeOff> Bakes = new List<BakeOff>(8);
+        public readonly List<RivalryAlly> Allies = new List<RivalryAlly>(RivalryCatalogue.AlliesMost);   // the city's backings and alliances (partnerships, the plan's section 4.3)
+        public int NextAlly = 1;
 
         public RivalryRec RecOf(int id)
         {
@@ -109,6 +125,30 @@ namespace RealLifeOverhaul.Tech
                 Recs.Add(r);
             }
             return r;
+        }
+
+        /// <summary>The city's ally that backs a startup, or null.</summary>
+        public RivalryAlly AllyBacking(int startup)
+        {
+            for (int i = 0; i < Allies.Count; i++)
+            {
+                if (Allies[i].Kind == RivalryCatalogue.AllyBacking && Allies[i].Startup == startup)
+                {
+                    return Allies[i];
+                }
+            }
+            return null;
+        }
+
+        /// <summary>The deals of the city a listed company takes part in: a backing it gives or an alliance it is one side of.</summary>
+        public int AlliesOf(int company)
+        {
+            int n = 0;
+            for (int i = 0; i < Allies.Count; i++)
+            {
+                n += Allies[i].Company == company || (Allies[i].Kind == RivalryCatalogue.AllyAlliance && Allies[i].Other == company) ? 1 : 0;
+            }
+            return n;
         }
 
         public RivalrySeen SeenOf(string place)

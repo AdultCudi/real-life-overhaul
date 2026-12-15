@@ -13,7 +13,10 @@ namespace RealLifeOverhaul.RivalsSeen
     public sealed partial class SeenDirector
     {
         private readonly List<OfficeSite> _sites = new List<OfficeSite>(64);
-        private static readonly Func<string, bool> StillOffice = key => SeenGame.City.Table.Office(key, out object _, out float _, out float _);
+        // Still an office of the city, and no building another feature of the mod has since taken (a house filed or reserved there): else it is chosen again.
+        private static readonly Func<string, bool> StillOffice = key => SeenGame.City.Table.Office(key, out object _, out float _, out float _) && !HeldByMod(key);
+
+        private static bool HeldByMod(string key) => SeenRules.Address(key, out int cut, out int number) && cut > 0 && SpecialBuildings.Holds(key.Substring(0, cut), number);
 
         // Before the day's table is made: the rivals without a head office are given one, and every rival's head office is their office for the day.
         private void HeadOffices(int day)
@@ -87,6 +90,13 @@ namespace RealLifeOverhaul.RivalsSeen
             {
                 into.Add(f.Heads[i].Office);
             }
+        }
+
+        /// <summary>True if the building at the address is a rival's head office on record; a lookup in a short list, for what must not stand in one (the Exchange House).</summary>
+        public bool IsHead(string street, int number)
+        {
+            SeenFile f = File;
+            return f != null && f.HeadAt((street ?? string.Empty) + "#" + number.ToString(System.Globalization.CultureInfo.InvariantCulture)) != null;
         }
 
         /// <summary>A rival's head office as one line for a narrow place on a page: the address and the district; empty with none.</summary>

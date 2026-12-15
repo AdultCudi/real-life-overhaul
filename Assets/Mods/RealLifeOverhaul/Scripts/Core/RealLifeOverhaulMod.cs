@@ -61,6 +61,7 @@ namespace RealLifeOverhaul
             Guard.Step("the car dealership's business type", () => Economy.Dealership.DealerType.Register());   // before any save is read
             Guard.Step("the mod's own cars", () => ModCars.Start(context));   // their vehicle types, before any save is read
             Meta.Dev.Gated(context);   // the option has been read now
+            Guard.Step("the player's company names", () => RealNamesGame.Start(context.Logger, Wiring.RealNamesLinks.Register));   // the options page makes the names file in the main menu too
             Guard.Start(context.Logger);   // the game contract, the game's build and the notice for an older game
             Tech.TechTypes.Logger = context.Logger;
             Guard.Step("the tech sector's business types", () => Tech.TechTypes.Register());   // before any save that holds one is loaded
@@ -81,6 +82,7 @@ namespace RealLifeOverhaul
             Guard.Step("Uptown's places for the district save", () => Uptown.LifeDirector.Register(context.Logger));   // before any save is read: its early step runs then
             // After Uptown's: the lift is asked as the district's buildings are declared.
             Guard.Step("the landmarks' places and their lift of Uptown's traffic", () => Landmarks.LandmarksDirector.Register(context.Logger));
+            Guard.Step("the amenities' laying with Uptown's parks", () => Amenities.AmenityDirector.Register(context.Logger));
             // After the landmarks': the campus's name lifts Uptown's traffic after theirs.
             Guard.Step("the schools' street and their lift of Uptown's traffic", () => Schools.SchoolsDirector.Register(context.Logger));
             // After Uptown's: its finished buildings that wear a corner building's model ask for it while the city loads.
@@ -148,6 +150,10 @@ namespace RealLifeOverhaul
                     v => Settings.MapPlacesShown = v)
                 .AddToggle(Settings.SpecialNamesId, "reallife_special_names", Settings.SpecialNames,
                     v => { Settings.SpecialNames = v; SpecialNames.Changed(); })
+                .AddToggle(Settings.RealNamesId, "reallife_real_names_enabled", Settings.RealNames,
+                    v => { Settings.RealNames = v; RealNamesGame.OptionChanged(v); })
+                .AddButton("reallife_real_names_file", RealNamesGame.OpenFolder)
+                .AddButton("reallife_real_names_reload", RealNamesGame.Reload)
                 .AddSplitter()
                 .AddHeader("reallife_visuals_header")
                 .AddToggle(Settings.VisualsEnabledId, "reallife_visuals_enabled", Settings.VisualsEnabled,
@@ -162,6 +168,8 @@ namespace RealLifeOverhaul
                     v => Settings.Detail = v, Meta.SettingsTable.SliderPercent)
                 .AddToggle(Settings.CharacterHighDetailId, "reallife_character_high_detail", Settings.CharacterHighDetail,
                     v => Settings.CharacterHighDetail = v)
+                .AddToggle(Settings.CharacterHighDetailPeopleId, "reallife_character_high_detail_people", Settings.CharacterHighDetailPeople,
+                    v => Settings.CharacterHighDetailPeople = v)
                 .AddToggle(Settings.CharacterHairId, "reallife_character_hair", Settings.CharacterHair,
                     v => Settings.CharacterHair = v)
                 .AddToggle(Settings.CharacterLightingId, "reallife_character_lighting", Settings.CharacterLighting,
@@ -183,6 +191,8 @@ namespace RealLifeOverhaul
                     v => Settings.EventFrequency = v, Meta.SettingsTable.SliderValue)
                 .AddToggle(Settings.CrashConsequencesId, "reallife_crash_consequences", Settings.CrashConsequences,
                     v => Settings.CrashConsequences = v)
+                .AddToggle(Settings.TwoWheelerCrashesId, "reallife_crash_two_wheelers", Settings.TwoWheelerCrashes,
+                    v => Settings.TwoWheelerCrashes = v)
                 .AddToggle(Settings.TrafficAccidentsId, "reallife_traffic_accidents", Settings.TrafficAccidents,
                     v => Settings.TrafficAccidents = v)
                 .AddSlider(Settings.AccidentFrequencyId, "reallife_accident_frequency", 1, 10, Settings.AccidentFrequency,
@@ -194,9 +204,17 @@ namespace RealLifeOverhaul
                 .AddToggle(Settings.TowTrucksId, "reallife_tow_trucks", Settings.TowTrucks,
                     v => Settings.TowTrucks = v)
                 .AddToggle(Settings.PoliceId, "reallife_police", Settings.Police,
-                    v => Settings.Police = v)
+                    v =>
+                    {
+                        Settings.Police = v;
+                        ActorPool.Instance?.StreetPoliceChanged();   // officers the load did not make are made now, unseen
+                    })
                 .AddSlider(Settings.PolicePresenceId, "reallife_police_presence", 0, 10, Settings.PolicePresence,
-                    v => Settings.PolicePresence = v, Meta.SettingsTable.SliderValue)
+                    v =>
+                    {
+                        Settings.PolicePresence = v;
+                        ActorPool.Instance?.StreetPoliceChanged();
+                    }, Meta.SettingsTable.SliderValue)
                 .AddToggle(Settings.PolicePursuitId, "reallife_police_pursuit", Settings.PolicePursuit,
                     v => Settings.PolicePursuit = v)
                 .AddToggle(Settings.PoliceCapsId, "reallife_police_caps", Settings.PoliceCaps,
@@ -209,9 +227,7 @@ namespace RealLifeOverhaul
                     v => Settings.Siren = v)
                 .AddToggle(Settings.PeopleId, "reallife_people", Settings.People,
                     v => Settings.People = v)
-                .AddToggle(Settings.OfficersOnPatrolId, "reallife_patrol_officers", Settings.OfficersOnPatrol,
-                    v => Settings.OfficersOnPatrol = v)
-                .AddSlider(Settings.PatrolFrequencyId, "reallife_patrol_frequency", 1, 10, Settings.PatrolFrequency,
+                .AddSlider(Settings.PatrolFrequencyId, "reallife_patrol_frequency", 0, 10, Settings.PatrolFrequency,
                     v => Settings.PatrolFrequency = v, Meta.SettingsTable.SliderValue)
                 .AddToggle(Settings.RagdollsId, "reallife_ragdolls", Settings.Ragdolls,
                     v => Settings.Ragdolls = v)
@@ -227,6 +243,12 @@ namespace RealLifeOverhaul
                     v => Settings.SolidStreets = v)
                 .AddToggle(Settings.CityDriversId, "reallife_city_drivers", Settings.CityDrivers,
                     v => Settings.CityDrivers = v)
+                .AddToggle(Settings.CrossingSignalsId, "reallife_crossing_signals", Settings.CrossingSignals,
+                    v =>
+                    {
+                        Settings.CrossingSignals = v;
+                        Signals.PedSignals.OptionChanged();   // the figures go dark or light up at once
+                    })
                 .AddToggle(Settings.PhoneContactsId, "reallife_phone_contacts", Settings.PhoneContacts,
                     v => Settings.PhoneContacts = v)
                 .AddToggle(Settings.PhoneContactGroupsId, "reallife_phone_contact_groups", Settings.PhoneContactGroups,
@@ -330,12 +352,15 @@ namespace RealLifeOverhaul
                     v => Settings.OffenceCrossRed = v)
                 .AddToggle(Settings.OffenceHornId, "reallife_offence_horn", Settings.OffenceHorn,
                     v => Settings.OffenceHorn = v)
+                .AddToggle(Settings.TwoWheelerOffencesId, "reallife_offence_two_wheelers", Settings.TwoWheelerOffences,
+                    v => Settings.TwoWheelerOffences = v)
                 .AddButton("reallife_test_crime", () => CrimeDirector.Instance?.StageNow(0))
                 .AddButton("reallife_test_crime_traffic", () => CrimeDirector.Instance?.StageNow(1))
                 .AddButton("reallife_test_crime_shop", () => CrimeDirector.Instance?.StageNow(2))
                 .AddButton("reallife_test_crime_player", () => CrimeDirector.Instance?.StageNow(3))
                 .AddButton("reallife_test_crime_offscreen", () => CrimeDirector.Instance?.TestOffscreen())
                 .AddButton("reallife_test_crime_stop", () => PoliceAttention.Instance?.TestStop())
+                .AddButton("reallife_test_crash_two_wheeler", () => CrashConsequences.Instance?.TestCrash())
                 .AddSplitter()
                 .AddHeader("reallife_city_header")
                 .AddToggle(Settings.CityLifeId, "reallife_city_enabled", Settings.CityLife,
@@ -605,6 +630,8 @@ namespace RealLifeOverhaul
                     v => Settings.LeisureChess = v)
                 .AddToggle(Settings.LeisureFishingId, "reallife_leisure_opt_fishing", Settings.LeisureFishing,
                     v => Settings.LeisureFishing = v)
+                .AddToggle(Settings.LeisureHoopsId, "reallife_leisure_opt_hoops", Settings.LeisureHoops,
+                    v => Settings.LeisureHoops = v)
                 .AddToggle(Settings.LeisureNightOutId, "reallife_leisure_opt_night_out", Settings.LeisureNightOut,
                     v => Settings.LeisureNightOut = v)
                 .AddToggle(Settings.LeisureSightsId, "reallife_leisure_opt_sights", Settings.LeisureSights,
@@ -634,6 +661,7 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_leisure_test_chess", () => Leisure.LeisureDirector.Instance?.TestStart(Leisure.LeisureKind.Chess))
                 .AddButton("reallife_leisure_test_fishing", () => Leisure.LeisureDirector.Instance?.TestStart(Leisure.LeisureKind.Fishing))
                 .AddButton("reallife_leisure_test_fishing_near", () => Leisure.LeisureDirector.Instance?.TestFishNearest())
+                .AddButton("reallife_leisure_test_hoops", () => Leisure.LeisureDirector.Instance?.TestHoops())
                 .AddButton("reallife_leisure_test_dance", () => Leisure.LeisureDirector.Instance?.TestStart(Leisure.LeisureKind.Dance))
                 .AddButton("reallife_leisure_test_drinks", () => Leisure.LeisureDirector.Instance?.TestStart(Leisure.LeisureKind.Drinks))
                 .AddButton("reallife_leisure_test_sights", () => Leisure.LeisureDirector.Instance?.TestStart(Leisure.LeisureKind.Sightseeing))
@@ -828,6 +856,7 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_flare_test_escalate", () => Flare.FlareDirector.Instance?.TestEscalate())
                 .AddButton("reallife_flare_test_back", () => Flare.FlareDirector.Instance?.TestBack())
                 .Guarded(o => Flare.FlareCityOptions.AddFlareCity(o))   // Flare in the city's option and tests (Scripts/Social/Flare/City)
+                .Guarded(o => Flare.FlareGiveOptions.AddFlareGive(o))   // the Flare giveaway's option and tests (Scripts/Social/Flare/FlareGiveGuide.cs)
                 .AddSplitter()
                 .AddHeader("reallife_fame_header")
                 .AddToggle(Settings.StandingId, "reallife_fame_enabled", Settings.Standing,
@@ -865,6 +894,8 @@ namespace RealLifeOverhaul
                 .AddDropdown(Settings.RivalsHoldingsId, "reallife_rival_holdings",
                     new[] { "reallife_rival_holdings_game", "reallife_rival_holdings_new", "reallife_rival_holdings_all" }, Settings.RivalsHoldings,
                     v => Settings.RivalsHoldings = v)
+                .AddToggle(Settings.RivalsBoardId, "reallife_rival_board_opt", Settings.RivalsBoard,
+                    v => Settings.RivalsBoard = v)
                 .AddButton("reallife_rival_test_property", () => Rivals.RivalDirector.Instance?.TestMove(Rivals.RivalMoveKind.Property))
                 .AddButton("reallife_rival_test_outlet", () => Rivals.RivalDirector.Instance?.TestMove(Rivals.RivalMoveKind.Outlet))
                 .AddButton("reallife_rival_test_poach", () => Rivals.RivalDirector.Instance?.TestMove(Rivals.RivalMoveKind.Poach))
@@ -879,6 +910,8 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_rival_test_holdings", () => Economy.EstateDirector.Instance?.TestHoldings())
                 .AddButton("reallife_rival_test_list", () => Rivals.RivalDirector.Instance?.TestList())
                 .AddButton("reallife_rival_test_takeover", () => Rivals.RivalDirector.Instance?.TestTakeover())
+                .AddButton("reallife_rival_test_board", () => Rivals.RivalDirector.Instance?.TestBoard())
+                .AddButton("reallife_rival_test_board_lost", () => Rivals.RivalDirector.Instance?.TestBoardLost())
                 .AddButton("reallife_rival_test_back", () => Rivals.RivalDirector.Instance?.TestBack())
                 .AddButton("reallife_testshops_all", () => TestShops.TestShopsGame.Run(true))
                 .AddButton("reallife_testshops_nearest", () => TestShops.TestShopsGame.Run(false))
@@ -892,6 +925,8 @@ namespace RealLifeOverhaul
                     v => Settings.TravelExtras = v)
                 .AddToggle(Settings.HolidayRestId, "reallife_travel_rest", Settings.HolidayRest,
                     v => Settings.HolidayRest = v)
+                .AddToggle(Settings.HolidayFlightsId, "reallife_travel_flights", Settings.HolidayFlights,
+                    v => Settings.HolidayFlights = v)
                 .AddButton("reallife_travel_test_checkin_budget", () => TravelDirector.Instance?.TestCheckIn(HotelTier.Budget))
                 .AddButton("reallife_travel_test_checkin_mid", () => TravelDirector.Instance?.TestCheckIn(HotelTier.MidRange))
                 .AddButton("reallife_travel_test_checkin_luxury", () => TravelDirector.Instance?.TestCheckIn(HotelTier.Luxury))
@@ -903,6 +938,9 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_travel_test_trip_europe", () => TravelDirector.Instance?.TestTrip("europe"))
                 .AddButton("reallife_travel_test_trip_tradefair", () => TravelDirector.Instance?.TestTrip("tradefair"))
                 .AddButton("reallife_travel_test_return", () => TravelDirector.Instance?.TestReturn())
+                .AddButton("reallife_travel_test_flight", () => TravelDirector.Instance?.TestFlight())
+                .AddButton("reallife_travel_test_flight_last", () => TravelDirector.Instance?.TestFlightClock(FlightRules.LastCall))
+                .AddButton("reallife_travel_test_flight_missed", () => TravelDirector.Instance?.TestFlightClock(FlightRules.CheckInCloses - 10))
                 .AddButton("reallife_travel_test_clear", () => TravelDirector.Instance?.TestClear())
                 .AddSplitter()
                 .AddHeader("reallife_garage_header")
@@ -926,6 +964,10 @@ namespace RealLifeOverhaul
                     v => Settings.GarageScooterHold = v)
                 .AddToggle(Settings.GarageModCarsId, "reallife_garage_mod_cars", Settings.GarageModCars,
                     v => Settings.GarageModCars = v)
+                .AddToggle(Settings.GarageRoofCargoId, "reallife_garage_roof_cargo", Settings.GarageRoofCargo,
+                    v => Settings.GarageRoofCargo = v)
+                .AddToggle(Settings.GarageOrderWorkId, "reallife_garage_order_work", Settings.GarageOrderWork,
+                    v => Settings.GarageOrderWork = v)
                 .AddButton("reallife_garage_test_shop", () => GarageDirector.Instance?.TestShop())
                 .AddButton("reallife_garage_test_random", () => GarageDirector.Instance?.TestRandomBuild())
                 .AddButton("reallife_garage_test_restore", () => GarageDirector.Instance?.TestStock())
@@ -933,6 +975,13 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_tuning_test_figures", () => GarageDirector.Instance?.TestFigures())
                 .AddButton("reallife_tuning_test_car", () => GarageDirector.Instance?.TestTuning())
                 .AddButton("reallife_tuning_test_sale", () => GarageDirector.Instance?.TestSale())
+                .AddButton("reallife_garage_test_roof", () => GarageDirector.Instance?.TestRoofBoxes())
+                .AddButton("reallife_garage_test_roof_save", () => GarageDirector.Instance?.TestRoofSave())
+                .AddButton("reallife_garage_test_roof_off", () => GarageDirector.Instance?.TestRoofOff())
+                .AddButton("reallife_dealwork_test_order", () => GarageDirector.Instance?.TestDealOrder())
+                .AddButton("reallife_dealwork_test_check", () => GarageDirector.Instance?.TestDealCheck())
+                .AddButton("reallife_dealwork_test_stand", () => GarageDirector.Instance?.TestStandOrder())
+                .AddButton("reallife_dealwork_test_showroom", () => Economy.Dealership.DealerDirector.Instance?.TestWorkOrder())
 
                 .AddButton("reallife_garage_test_vehicles", () => { if (GarageDirector.Instance != null) { GarageSummary.Toggle(); } })
                 .AddButton("reallife_garage_test_bicycle", () => GarageDirector.Instance?.TestBike(BikeKind.CityBicycle))
@@ -1021,6 +1070,14 @@ namespace RealLifeOverhaul
                     v => Settings.EconomyBanks = v)
                 .AddButton("reallife_bank_test_check", () => Economy.BanksDirector.Instance?.TestCheck())
                 .AddButton("reallife_bank_test_open", () => Economy.BanksDirector.Instance?.TestOpen())
+                .AddToggle(Settings.EconomyPocketId, "reallife_pocket_enabled", Settings.EconomyPocket, v => Settings.EconomyPocket = v)
+                .AddButton("reallife_pocket_test_fill", () => Economy.PocketDirector.Instance?.TestFill())
+                .AddButton("reallife_pocket_test_empty", () => Economy.PocketDirector.Instance?.TestEmpty())
+                .AddButton("reallife_pocket_test_rob", () => Economy.PocketDirector.Instance?.TestRob())
+                .AddButton("reallife_pocket_test_check", () => Economy.PocketDirector.Instance?.TestCheck())
+                .AddButton("reallife_pocket_test_open", () => Economy.PocketDirector.Instance?.TestOpen())
+                .AddButton("reallife_pocket_test_mark", () => Economy.PocketDirector.Instance?.TestMark())
+                .AddButton("reallife_pocket_test_machines", () => Economy.PocketDirector.Instance?.TestMachines())
                 .AddButton("reallife_econ_test_clear", () => Economy.EconomyDirector.Instance?.TestClear())
                 .AddButton("reallife_econ_test_restore", () => Economy.EconomyDirector.Instance?.TestRestore())
                 .AddButton("reallife_econ_test_open", () => Economy.EconomyDirector.Instance?.DeskTest(d => d.TestOpen()))
@@ -1073,6 +1130,8 @@ namespace RealLifeOverhaul
                     v => Settings.MarketsMargin = v)
                 .AddToggle(Settings.MarketsListingId, "reallife_lst_opt", Settings.MarketsListing,
                     v => Settings.MarketsListing = v)
+                .AddToggle(Settings.ExchangeHouseId, "reallife_xh_opt", Settings.ExchangeHouse,
+                    v => Settings.ExchangeHouse = v)
                 .AddToggle(Settings.MarketsBotsId, "reallife_mkt_bot_opt", Settings.MarketsBots,
                     v => Settings.MarketsBots = v)
                 .AddToggle(Settings.MarketsDividendNotesId, "reallife_mkt_opt_dividend_notes", Settings.MarketsDividendNotes,
@@ -1120,6 +1179,11 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_lst_test_off", () => Markets.MarketDirector.Instance?.TestOwnOff())
                 .AddButton("reallife_lst_test_sector", () => Markets.MarketDirector.Instance?.TestSector())
                 .AddButton("reallife_lst_test_books", () => Markets.MarketDirector.Instance?.TestBooks())
+                .AddButton("reallife_xh_test_go", () => Exchange.ExchangeDirector.Instance?.TestGo())
+                .AddButton("reallife_xh_test_desk", () => Exchange.ExchangeDirector.Instance?.TestDesk())
+                .AddButton("reallife_xh_test_hold", () => Exchange.ExchangeDirector.Instance?.TestHold())
+                .AddButton("reallife_xh_test_day", () => Exchange.ExchangeDirector.Instance?.TestListingDay())
+                .AddButton("reallife_xh_test_check", () => Exchange.ExchangeDirector.Instance?.TestCheck())
                 .AddHeader("reallife_co_header")
                 .AddToggle(Settings.EconomyCompanyId, "reallife_co_enabled", Settings.EconomyCompany,
                     v => Settings.EconomyCompany = v)
@@ -1151,6 +1215,8 @@ namespace RealLifeOverhaul
                     v => Settings.EconomyCleaning = v)
                 .AddToggle(Settings.EconomySaleId, "reallife_svc_sale_enabled", Settings.EconomySale,
                     v => Settings.EconomySale = v)
+                .AddToggle(Settings.PricePageLiveId, "reallife_price_page_live", Settings.PricePageLive,
+                    v => Settings.PricePageLive = v)
                 .AddToggle(Settings.OfficeConversionId, "reallife_offices_enabled", Settings.OfficeConversion,
                     v => Settings.OfficeConversion = v)
                 .AddButton("reallife_offices_test_list", () => Offices.Conversions.Instance?.TestList())
@@ -1228,6 +1294,7 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_ui_test_tech_switch", () => Ui.UiDirector.Instance?.TestTechSwitch())
                 .AddButton("reallife_ui_test_ventures", () => Ui.UiDirector.Instance?.TestVentures())
                 .AddButton("reallife_ui_test_brands", () => Ui.UiDirector.Instance?.TestBrands())
+                .AddButton("reallife_ui_test_holding", () => Ui.UiDirector.Instance?.TestHolding())
                 .AddButton("reallife_ui_test_webshop", () => Ui.UiDirector.Instance?.TestWebShop())
                 .AddButton("reallife_ui_test_ventures_switch", () => Ui.UiDirector.Instance?.TestVenturesSwitch())
                 .AddButton("reallife_ui_test_population", () => Ui.UiDirector.Instance?.TestPopulation())
@@ -1324,6 +1391,12 @@ namespace RealLifeOverhaul
                     v => Settings.TechGamePace = v)
                 .AddToggle(Settings.LivingFirmsId, "reallife_tech_mkt_enabled", Settings.LivingFirms,
                     v => Settings.LivingFirms = v)
+                .AddToggle(Settings.TechPartnersId, "reallife_tech_partners_enabled", Settings.TechPartners,
+                    v => Settings.TechPartners = v)
+                .AddButton("reallife_tech_partner_test_sign", () => Tech.TechDirector.Instance?.TestPartnerSign())
+                .AddButton("reallife_tech_partner_test_month", () => Tech.TechDirector.Instance?.TestPartnerMonth())
+                .AddButton("reallife_tech_partner_test_end", () => Tech.TechDirector.Instance?.TestPartnerEnd())
+                .AddButton("reallife_tech_partner_test_ally", () => Tech.TechDirector.Instance?.TestPartnerAlly())
                 .AddButton("reallife_tech_mkt_test_software", () => Tech.TechDirector.Instance?.TestSectorDesks((int)Tech.FirmKind.Software))
                 .AddButton("reallife_tech_mkt_test_lab", () => Tech.TechDirector.Instance?.TestSectorDesks((int)Tech.FirmKind.AiLab))
                 .AddButton("reallife_tech_mkt_test_consultancy", () => Tech.TechDirector.Instance?.TestSectorDesks((int)Tech.FirmKind.Consultancy))
@@ -1332,6 +1405,13 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_tech_mkt_test_centres", () => Tech.TechDirector.Instance?.TestSectorDesks(-1))
                 .AddButton("reallife_tech_mkt_test_markets", () => Tech.TechDirector.Instance?.TestSectorMarkets())
                 .AddButton("reallife_tech_mkt_test_year", () => Tech.TechDirector.Instance?.TestSectorYear())
+                .AddToggle(Settings.TechResearchId, "reallife_research_opt", Settings.TechResearch,
+                    v => Settings.TechResearch = v)
+                .AddButton("reallife_research_test_points", () => Tech.TechDirector.Instance?.TestResearchPoints())
+                .AddButton("reallife_research_test_finish", () => Tech.TechDirector.Instance?.TestResearchFinish())
+                .AddButton("reallife_research_test_review", () => Tech.TechDirector.Instance?.TestResearchReview())
+                .AddButton("reallife_research_test_rivals", () => Tech.TechDirector.Instance?.TestResearchRivals())
+                .AddButton("reallife_research_test_year", () => Tech.TechDirector.Instance?.TestResearchYear())
                 .AddToggle(Settings.LivingSchemesId, "reallife_scheme_enabled", Settings.LivingSchemes,
                     v => Settings.LivingSchemes = v)
                 .AddButton("reallife_scheme_test_inquiry", () => Schemes.SchemeDirector.Instance?.TestInquiry())
@@ -1353,6 +1433,8 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_party_test_invite", () => Parties.PartyDirector.Instance?.TestInvite())
                 .AddButton("reallife_party_test_now", () => Parties.PartyDirector.Instance?.TestNow())
                 .AddButton("reallife_party_test_round", () => Parties.PartyDirector.Instance?.TestRound())
+                .AddToggle(Settings.WealthPartyId, "reallife_party_pay_enabled", Settings.WealthParty, v => Settings.WealthParty = v)
+                .AddButton("reallife_party_test_paid", () => Parties.PartyDirector.Instance?.TestPaid())
                 .AddButton("reallife_spoil_test", () => Economy.LogisticsDirector.Instance?.TestSpoilage())
                 .Guarded(o => Suppliers.SupplierOptions.AddSuppliers(o))   // suppliers and contracts, under the living economy (Scripts/Suppliers)
                 .Guarded(o => Population.PopulationOptions.AddPopulation(o))   // the population's tests (Scripts/Population)
@@ -1487,6 +1569,14 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_tech_test_desk_seat", () => Tech.TechDirector.Instance?.TestDeskSeat())
                 .AddToggle(Settings.TechStartupsId, "reallife_vc_enabled", Settings.TechStartups,
                     v => Settings.TechStartups = v)
+                .AddToggle(Settings.TechDeployId, "reallife_dep_opt", Settings.TechDeploy,
+                    v => Settings.TechDeploy = v)
+                .AddButton("reallife_dep_test_offer", () => Tech.TechDirector.Instance?.TestDeployOffer())
+                .AddButton("reallife_dep_test_sign", () => Tech.TechDirector.Instance?.TestDeploySign())
+                .AddButton("reallife_dep_test_month", () => Tech.TechDirector.Instance?.TestDeployMonth())
+                .AddButton("reallife_dep_test_rival", () => Tech.TechDirector.Instance?.TestDeployRival())
+                .AddButton("reallife_dep_test_hack", () => Tech.TechDirector.Instance?.TestDeployHack())
+                .AddButton("reallife_dep_test_claim", () => Tech.TechDirector.Instance?.TestDeployClaim())
                 .AddButton("reallife_vc_test_pitch", () => Tech.TechDirector.Instance?.TestPitch())
                 .AddButton("reallife_vc_test_sale", () => Tech.TechDirector.Instance?.TestSale())
                 .AddButton("reallife_vc_test_round", () => Tech.TechDirector.Instance?.TestRound())
@@ -1540,6 +1630,10 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_showroom_test_floor", () => Economy.Dealership.ShowroomFloor.Instance?.TestFloor())
                 .AddToggle(Settings.EconomyDealerSupplyId, "reallife_carsup_enabled", Settings.EconomyDealerSupply,
                     v => Settings.EconomyDealerSupply = v)
+                .AddToggle(Settings.EconomyDealerOtherCarsId, "reallife_dealer_other_cars", Settings.EconomyDealerOtherCars,
+                    v => { Settings.EconomyDealerOtherCars = v; if (!v) { OtherCars.Release(); } })
+                .AddButton("reallife_dealer_test_other_cars", () => Economy.Dealership.DealerDirector.Instance?.TestOtherCars())
+                .AddButton("reallife_dealer_test_other_car", () => Economy.Dealership.DealerDirector.Instance?.TestOtherCar())
                 .AddButton("reallife_carsup_test_order", () => Economy.Dealership.DealerDirector.Instance?.TestSupplyOrder())
                 .AddButton("reallife_carsup_test_manager_btn", () => Economy.Dealership.DealerDirector.Instance?.TestSupplyManager())
                 .AddButton("reallife_svc_test_round", () => Economy.ServicesDirector.Instance?.TestRound())
@@ -1560,6 +1654,21 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_brand_test_scandal", () => Economy.Brands.BrandsDirector.Instance?.TestScandal())
                 .AddButton("reallife_brand_test_year", () => Economy.Brands.BrandsDirector.Instance?.TestYear())
                 .AddButton("reallife_brand_test_back", () => Economy.Brands.BrandsDirector.Instance?.TestBack())
+                .AddHeader("reallife_hold_header")
+                .AddToggle(Settings.EconomyHoldingId, "reallife_hold_enabled", Settings.EconomyHolding,
+                    v => Settings.EconomyHolding = v)
+                .AddButton("reallife_hold_test_make", () => Economy.Holding.HoldingDirector.Instance?.TestMake())
+                .AddButton("reallife_hold_test_draft", () => Economy.Holding.HoldingDirector.Instance?.TestDraft())
+                .AddButton("reallife_hold_test_pool", () => Economy.Holding.HoldingDirector.Instance?.TestPool())
+                .AddButton("reallife_hold_test_strain", () => Economy.Holding.HoldingDirector.Instance?.TestStrain())
+                .AddButton("reallife_hold_test_board", () => Economy.Holding.HoldingDirector.Instance?.TestBoard())
+                .AddButton("reallife_hold_test_merge", () => Economy.Holding.HoldingDirector.Instance?.TestMerge())
+                .AddButton("reallife_hold_test_demerge", () => Economy.Holding.HoldingDirector.Instance?.TestDemerge())
+                .AddButton("reallife_hold_test_buy", () => Economy.Holding.HoldingDirector.Instance?.TestBuy())
+                .AddButton("reallife_hold_test_startup", () => Economy.Holding.HoldingDirector.Instance?.TestStartup())
+                .AddButton("reallife_hold_test_dividend", () => Economy.Holding.HoldingDirector.Instance?.TestDividend())
+                .AddButton("reallife_hold_test_lab", () => Economy.Holding.HoldingDirector.Instance?.TestLab())
+                .AddButton("reallife_hold_test_back", () => Economy.Holding.HoldingDirector.Instance?.TestBack())
                 .AddSplitter()
                 .AddHeader("reallife_nav_header")
                 .AddToggle(Settings.MinimapId, "reallife_nav_minimap", Settings.Minimap,
@@ -1627,6 +1736,8 @@ namespace RealLifeOverhaul
                     v => Settings.Utilities = v)
                 .AddToggle(Settings.UtilitiesNetSpeedId, "reallife_util_net_speed", Settings.UtilitiesNetSpeed,
                     v => Settings.UtilitiesNetSpeed = v)
+                .AddToggle(Settings.UtilitiesLineMarketId, "reallife_util_line_market", Settings.UtilitiesLineMarket,
+                    v => Settings.UtilitiesLineMarket = v)
                 .AddButton("reallife_util_test_bill", () => Utilities.UtilitiesDirector.Instance?.TestBill())
                 .AddButton("reallife_util_test_due", () => Utilities.UtilitiesDirector.Instance?.TestDue())
                 .AddButton("reallife_util_test_cut", () => Utilities.UtilitiesDirector.Instance?.TestCutHome())
@@ -1635,6 +1746,9 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_util_test_outage", () => Utilities.UtilitiesDirector.Instance?.TestOutage())
                 .AddButton("reallife_util_test_network_month", () => Utilities.UtilitiesDirector.Instance?.TestNetworkMonth())
                 .AddButton("reallife_util_test_network_built", () => Utilities.UtilitiesDirector.Instance?.TestNetworkBuilt())
+                .AddButton("reallife_util_test_line_dig", () => Utilities.UtilitiesDirector.Instance?.TestLineDig())
+                .AddButton("reallife_util_test_tender", () => Utilities.UtilitiesDirector.Instance?.TestLineTender())
+                .AddButton("reallife_util_test_tender_close", () => Utilities.UtilitiesDirector.Instance?.TestLineClose())
                 .AddSplitter()
                 .AddHeader("reallife_family_header")
                 .AddToggle(Settings.FamilyId, "reallife_family_enabled", Settings.Family,
@@ -1657,6 +1771,10 @@ namespace RealLifeOverhaul
                     v => Settings.FamilyWealthMood = v)
                 .AddToggle(Settings.FamilyExpectId, "reallife_family_expect_opt", Settings.FamilyExpect,
                     v => Settings.FamilyExpect = v)
+                .AddToggle(Settings.FamilySchoolRideId, "reallife_family_school_ride_opt", Settings.FamilySchoolRide,
+                    v => Settings.FamilySchoolRide = v)
+                .AddToggle(Settings.FamilyOutingsId, "reallife_family_outings_opt", Settings.FamilyOutings,
+                    v => Settings.FamilyOutings = v)
                 .AddSlider(Settings.FamilyYearWeeksId, "reallife_family_year_weeks", Family.ChildYearRules.WeeksLeast, Family.ChildYearRules.WeeksMost, Settings.FamilyYearWeeks,
                     v => Settings.FamilyYearWeeks = v, Meta.SettingsTable.SliderValue)
                 .AddButton("reallife_family_test_move_in", () => Family.FamilyDirector.Instance?.TestMoveIn())
@@ -1671,6 +1789,12 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_family_test_adopt", () => Family.FamilyDirector.Instance?.TestChild(true))
                 .AddButton("reallife_family_test_year", () => Family.FamilyDirector.Instance?.TestYear())
                 .AddButton("reallife_family_test_walk", () => Family.FamilyDirector.Instance?.TestWalk())
+                .AddButton("reallife_family_test_ride_driver", () => Family.FamilyDirector.Instance?.TestRideDriver())
+                .AddButton("reallife_family_test_ride_morning", () => Family.FamilyDirector.Instance?.TestRideMorning())
+                .AddButton("reallife_family_test_ride_lapse", () => Family.FamilyDirector.Instance?.TestRideLapse())
+                .AddButton("reallife_family_test_outing", () => Family.FamilyDirector.Instance?.TestOuting())
+                .AddButton("reallife_family_test_outing_done", () => Family.FamilyDirector.Instance?.TestOutingDone())
+                .AddButton("reallife_family_test_office", () => Sessions.SessionDirector.Instance?.TestKind(Family.OutingRules.OfficeId, "reallife_family_visit_test_no_kind"))
                 .AddButton("reallife_family_test_dinner", () => Family.FamilyDirector.Instance?.TestDinner())
                 .AddButton("reallife_family_test_argue", () => Family.FamilyDirector.Instance?.TestArgue())
                 .AddButton("reallife_family_test_page", () => Family.FamilyDirector.Instance?.TestPage())
@@ -1680,6 +1804,7 @@ namespace RealLifeOverhaul
                 .Guarded(o => o.AddRoommates())
                 .Guarded(o => Household.HouseholdOptions.AddHousehold(o))
                 .Guarded(o => Giving.GivingOptions.AddGiving(o))
+                .Guarded(o => Wealth.WealthOptions.AddWealth(o))
                 .Guarded(o => Insurance.InsuranceOptions.AddInsurance(o))
                 .Guarded(o => Health.HealthOptions.AddHealth(o))
                 .Guarded(o => RivalsSeen.SeenOptions.AddSeen(o))
@@ -1830,6 +1955,7 @@ namespace RealLifeOverhaul
             Guard.Step("SocialDirector", () => SocialDirector.Logger = context.Logger);
             Guard.Step("BusinessDirector", () => BusinessDirector.Logger = context.Logger);
             Guard.Step("JusticeDirector", () => JusticeDirector.Logger = context.Logger);
+            Guard.Step("Exchange.ExchangeDirector", () => Exchange.ExchangeDirector.Logger = context.Logger);
             Guard.Step("Licences", () => Licences.Logger = context.Logger);
             Guard.Step("LicenceDirector", () => LicenceDirector.Logger = context.Logger);
             Guard.Step("CivicDirector", () => CivicDirector.Logger = context.Logger);
@@ -1883,6 +2009,8 @@ namespace RealLifeOverhaul
             Guard.Step("GameUi.ConversationWatch", () => Guard.Add<GameUi.ConversationWatch>(_root));
             Guard.Step("GameUi.GuideMark", () => GameUi.GuideMark.Logger = context.Logger);
             Guard.Step("GameUi.GuideMarkWatch", () => Guard.Add<GameUi.GuideMarkWatch>(_root));   // one time comparison a frame
+            Guard.Step("PricePageWatch", () => Economy.PricePage.PricePageWatch.Logger = context.Logger);
+            Guard.Step("PricePageWatch", () => Guard.Add<Economy.PricePage.PricePageWatch>(_root));   // one time comparison a frame; a look twice a second while BizMan's Pricing tab is open
             Guard.Step("DayRollGuard", () => DayRollGuard.Logger = context.Logger);
             Guard.Step("DayRollGuard", () => Guard.Add<DayRollGuard>(_root));   // no Update, one comparison a game hour
             Guard.Step("HourWatch", () => HourWatch.Logger = context.Logger);
@@ -1939,6 +2067,7 @@ namespace RealLifeOverhaul
             Guard.Step("TravelDirector", () => Guard.Add<TravelDirector>(_root));
             Guard.Step("BusinessDirector", () => Guard.Add<BusinessDirector>(_root));
             Guard.Step("JusticeDirector", () => Guard.Add<JusticeDirector>(_root));
+            Guard.Step("Exchange.ExchangeDirector", () => Guard.Add<Exchange.ExchangeDirector>(_root));
             Guard.Step("LicenceDirector", () => Guard.Add<LicenceDirector>(_root));
             Guard.Step("GameUi.UiClone", () => GameUi.UiClone.Logger = context.Logger);
             Guard.Step("GameUi.GameSprites", () => GameUi.GameSprites.Logger = context.Logger);
@@ -1969,6 +2098,8 @@ namespace RealLifeOverhaul
             Guard.Step("Economy.EconomyDirector", () => Guard.Add<Economy.EconomyDirector>(_root));
             Guard.Step("Economy.BanksDirector", () => Economy.BanksDirector.Logger = context.Logger);
             Guard.Step("Economy.BanksDirector", () => Guard.Add<Economy.BanksDirector>(_root));
+            Guard.Step("Economy.PocketDirector", () => Economy.PocketDirector.Logger = context.Logger);
+            Guard.Step("Economy.PocketDirector", () => Guard.Add<Economy.PocketDirector>(_root));   // once a second a settle of the pocket against the wallet
             Guard.Step("Economy.CityEconomyDirector", () => Economy.CityEconomyDirector.Logger = context.Logger);
             Guard.Step("Economy.CityEconomyDirector", () => Guard.Add<Economy.CityEconomyDirector>(_root));
             Guard.Step("Economy.Ventures.VenturesDirector", () => Economy.Ventures.VenturesDirector.Logger = context.Logger);
@@ -2028,6 +2159,8 @@ namespace RealLifeOverhaul
             Guard.Step("Economy.Brands.BrandsDirector", () => Economy.Brands.BrandsDirector.Logger = context.Logger);
             Guard.Step("Economy.Brands.BrandsApp", () => Economy.Brands.BrandsApp.Logger = context.Logger);
             Guard.Step("Economy.Brands.BrandsDirector", () => Guard.Add<Economy.Brands.BrandsDirector>(_root));   // after the company: its day follows the company's
+            Guard.Step("Economy.Holding.HoldingDirector", () => Economy.Holding.HoldingGame.Logger = context.Logger);
+            Guard.Step("Economy.Holding.HoldingDirector", () => Economy.Holding.HoldingDirector.Attach(_root, context.Logger));   // after the company: its day follows the company's
             Guard.Step("Nav.NavGraph", () => Nav.NavGraph.Logger = context.Logger);
             Guard.Step("Nav.NavMarks", () => Nav.NavMarks.Logger = context.Logger);
             Guard.Step("Nav.NavHud", () => Nav.NavHud.Logger = context.Logger);
@@ -2048,8 +2181,11 @@ namespace RealLifeOverhaul
             Guard.Step("Utilities.UtilitiesDirector", () => Guard.Add<Utilities.UtilitiesDirector>(_root));
             Guard.Step("Family.FamilyDirector", () => Guard.Add<Family.FamilyDirector>(_root));
             Guard.Step("the roommate", () => Roommates.RoommateDirector.Attach(_root, context.Logger));
+            Guard.Step("the detailed people", () => PersonDoubles.Logger = context.Logger);
+            Guard.Step("the detailed people", () => Guard.Add<PersonDoubles>(_root));   // family, friends and the roommate up close: one flag a frame while the option is off
             Guard.Step("household staff", () => Household.HouseholdDirector.Attach(_root, context.Logger));
             Guard.Step("giving", () => Giving.GivingDirector.Attach(_root, context.Logger));
+            Guard.Step("wealth", () => Wealth.WealthDirector.Attach(_root, context.Logger));
             Guard.Step("insurance", () => Insurance.InsuranceDirector.Attach(_root, context.Logger));
             Guard.Step("health", () => Health.HealthDirector.Attach(_root, context.Logger));
             Guard.Step("parking spaces", () => ParkSpaces.SpaceDirector.Attach(_root, context.Logger));
@@ -2110,6 +2246,8 @@ namespace RealLifeOverhaul
             Guard.Step("Schools.SchoolsDirector", () => Schools.SchoolsDirector.Logger = context.Logger);
             // Birchwood School: its main school declared for the made buildings below, its other buildings asked of the copy engine.
             Guard.Step("Schools.SchoolsDirector", () => Guard.Add<Schools.SchoolsDirector>(_root));
+            Guard.Step("Universities.UniversityDirector", () => Universities.UniversityDirector.Logger = context.Logger);
+            Guard.Step("Universities.UniversityDirector", () => Guard.Add<Universities.UniversityDirector>(_root));   // the player's academies chartered as universities: no scene, one timer
             Guard.Step("Outlook.OutlookDirector", () => Outlook.OutlookDirector.Logger = context.Logger);
             Guard.Step("Outlook.OutlookApp", () => Outlook.OutlookApp.Logger = context.Logger);
             // The Economy app: after the city's economy, the market and the council, whose figures it reads; its day follows the city's. No Update.
@@ -2131,6 +2269,9 @@ namespace RealLifeOverhaul
             Guard.Step("Landmarks.LandmarksDirector", () => Landmarks.LandmarksDirector.Logger = context.Logger);
             // Uptown's landmarks: a time comparison a frame; their pieces stood in the game's late call.
             Guard.Step("Landmarks.LandmarksDirector", () => Guard.Add<Landmarks.LandmarksDirector>(_root));
+            Guard.Step("Amenities.AmenityDirector", () => Amenities.AmenityDirector.Logger = context.Logger);
+            // The parks and courts on Uptown's empty land: laid with Uptown's parks; this one puts a piece away as its land is claimed. A time comparison a frame.
+            Guard.Step("Amenities.AmenityDirector", () => Guard.Add<Amenities.AmenityDirector>(_root));
             Guard.Step("Subway.StationsDirector", () => Subway.StationsDirector.Logger = context.Logger);
             // The districts' subway stations: after Uptown's ground, its parks, the campus and the buses, whose late pieces stand before its own; a time comparison a frame.
             Guard.Step("Subway.StationsDirector", () => Guard.Add<Subway.StationsDirector>(_root));
@@ -2141,6 +2282,8 @@ namespace RealLifeOverhaul
             Guard.Step("the city life prewarm", () => CityLifeDirector.Instance?.Prewarm());
             Guard.Step("the street pool prewarm", () => ActorPool.Instance?.Prewarm());
             Guard.Step("the game's pictures", WantPictures);   // the helpers' names; each director named its own in its Awake
+            // The last of the late pieces: every street of the mod's own is laid by then, its signal poles and crossings among them. Nothing per frame.
+            Guard.Step("Signals.PedSignals", () => Signals.PedSignals.CityStarts(context.Logger));
             // Every whole-scene search a feature would otherwise make in play, at over 100 ms each.
             Guard.Step("the scene prewarm", () => ScenePrewarm.Begin());
             Guard.Step("the options page in the city", () => Meta.MetaCity.Begin(context, _root));   // the check for leftovers, the guide's contact, the welcome panel
@@ -2188,6 +2331,7 @@ namespace RealLifeOverhaul
             Guard.Step("the wiring", () => Wiring.Disconnect());
             Guard.Step("Uptown's pedestrians' zones", () => Uptown.GroundDirector.Unloading("the city is unloading"));   // their people back to the game's pools while the pools stand
             Guard.Step("the guide marks", () => GameUi.GuideMark.HideAll("the city is unloading"));   // while the game's destination guider is still there
+            Guard.Step("the pedestrian signals", () => Signals.PedSignals.CityEnds());   // while the game's junctions are still there: they switch their own lamps again
             Guard.Step("the culling check", SceneryCulling.WatchUnload);   // the game's culling lists counted once the menu's scene is in, the city's still there
             if (_root != null)
             {

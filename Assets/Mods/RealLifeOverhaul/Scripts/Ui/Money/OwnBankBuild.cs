@@ -138,11 +138,26 @@ namespace RealLifeOverhaul.Ui
                 lines.Add(BankParts.Say(w.F("reallife_ob_box_closed_terms", "Your next bank pays in {capital} of capital, more than the {first} a first bank needs.", "capital", C(w,
                     f.NextCapital), "first", C(w, f.FoundCapital))));
             }
+            bool atDesk = reason == null && PaperDesk.AtDesk;   // the charter is signed at the Exchange House's desk: the button sends the player there
+            if (atDesk)
+            {
+                lines.Add(BankParts.Say(DeskWhere(w)));
+            }
             cards.Add(new UtilitiesCard
             {
                 Title = w.T("reallife_ob_box_found", "Found a bank"), Sub = f.State == 0 ? null : f.Name, Lines = lines.ToArray(),
-                Actions = new[] { BankParts.Button(w.T("reallife_ob_box_found", "Found a bank"), UiButtonKind.Primary, UiIcon.Check, MoneyAct.Found, true, reason != null) }
+                Actions = new[]
+                {
+                    BankParts.Button(atDesk ? w.T(PaperDesk.GoKey, "Go to the Exchange House") : w.T("reallife_ob_box_found", "Found a bank"), UiButtonKind.Primary,
+                        atDesk ? UiIcon.Flag : UiIcon.Check, MoneyAct.Found, true, reason != null)
+                }
             });
+        }
+
+        // The line that says where a paper is signed while the Exchange House's desk takes it.
+        private static string DeskWhere(UtilitiesWords w)
+        {
+            return w.F("reallife_xh_where", "Sign this at the Exchange House, {address}.", "address", PaperDesk.Where != null ? PaperDesk.Where() ?? string.Empty : string.Empty);
         }
 
         // ------------------------------------------------------------------------------------------------- Bank
@@ -434,7 +449,13 @@ namespace RealLifeOverhaul.Ui
                 {
                     lines.Add(BankParts.Say(f.MoveWhy, UiRole.WarnText));
                 }
-                actions.Add(BankParts.Button(w.T("reallife_ob_box_up_button", "Move up a level"), UiButtonKind.Primary, UiIcon.Up, MoneyAct.MoveUp, true, f.MoveWhy != null));
+                bool atDesk = f.MoveWhy == null && PaperDesk.AtDesk;   // the licence is signed at the Exchange House's desk: the button sends the player there
+                if (atDesk)
+                {
+                    lines.Add(BankParts.Say(DeskWhere(w)));
+                }
+                actions.Add(BankParts.Button(atDesk ? w.T(PaperDesk.GoKey, "Go to the Exchange House") : w.T("reallife_ob_box_up_button", "Move up a level"), UiButtonKind.Primary,
+                    atDesk ? UiIcon.Flag : UiIcon.Up, MoneyAct.MoveUp, true, f.MoveWhy != null));
             }
             lines.Add(BankParts.Say(w.T("reallife_ob_box_level_note",
                 "Moving up costs the licence of the level above less the one your bank holds. Capital put in on the Bank tab counts, and so does profit left in the bank.")));

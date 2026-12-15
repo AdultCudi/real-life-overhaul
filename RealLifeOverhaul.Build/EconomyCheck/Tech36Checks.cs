@@ -28,7 +28,8 @@ internal static partial class Program
     {
         var x = new MoveExtras
         {
-            Exits = new ExitFile { Seed = 3 }, Stock = new StockFile(), Gains = new GainFile(), Rivalry = new RivalryFile(), Founded = new FoundedFile(), Studio = new StudioFile(), Sector = new SectorFile()
+            Exits = new ExitFile { Seed = 3 }, Stock = new StockFile(), Gains = new GainFile(), Rivalry = new RivalryFile(), Founded = new FoundedFile(), Studio = new StudioFile(), Sector = new SectorFile(),
+            Partners = new PartnerFile()
         };
         FirmExit e = x.Exits.Exit(T36From, true);
         e.Stage = ListStage.Listed;
@@ -52,6 +53,11 @@ internal static partial class Program
         x.Studio.Engines.Add(new StudioEngine { Place = T36From, Done = 9 });
         x.Studio.SnubUntil[T36From] = 300;
         x.Sector.Firms.Add(new SectorFirm { Place = T36From, LastOutage = 120 });
+        x.Partners.Deals.Add(new Partnership { Id = 1, Place = T36From, ProductId = 1 });
+        x.Partners.Deals.Add(new Partnership { Id = 2, Place = T36Other, ProductId = 2 });
+        x.Partners.Approaches.Add(new PartnerApproach { Place = T36From, ProductId = 1 });
+        x.Partners.Refusals.Add(new PartnerRefusal { Place = T36From, ProductId = 1, Until = 200 });
+        x.Partners.Log.Add(new PartnerEnded { Place = T36From, Day = 90 });
         talent = new TalentFile { Seed = 3 };
         talent.Managers.Add(new ManagerPost { Place = T36From, Id = "pro:1" });
         talent.People.Add(new Profile { Id = "pro:1", Place = T36From });
@@ -77,6 +83,9 @@ internal static partial class Program
               && x.Studio.SnubUntil.ContainsKey(T36To) && !x.Studio.SnubUntil.ContainsKey(T36From),
             "tech36 moves: a studio's games, its draft, its engine and its standing with the rivals follow, and another studio's game stays");
         Check(x.Sector.FirmAt(T36To) != null && x.Sector.FirmAt(T36To).LastOutage == 120 && x.Sector.FirmAt(T36From) == null, "tech36 moves: what the markets keep of it follows");
+        Check(x.Partners.Deals[0].Place == T36To && x.Partners.Deals[1].Place == T36Other && x.Partners.ApproachOf(T36To) != null && x.Partners.ApproachOf(T36From) == null
+              && x.Partners.Refusals[0].Place == T36To && x.Partners.Log[0].Place == T36To && n.Partners == 4 && !x.Partners.HoldsPlace(T36From) && x.Partners.HoldsPlace(T36Other),
+            "tech36 moves: a firm's partnerships follow it, its deals, the partner waiting at its desk, the refusals and the log, and another firm's deal stays (" + n.Partners + " records)");
         Check(t.ManagerAt(T36To) != null && t.ManagerAt(T36From) == null && h.Campaigns[0].Place == T36To && n.Managers == 1 && n.Campaigns == 1 && n.Exits == 1 && n.Stocks == 2 && n.Studios == 3,
             "tech36 moves: its named manager and the recruitment office's campaigns follow, and the counts say what went (" + n.Exits + " exit, " + n.Stocks + " stock records, " + n.Studios + " studio records)");
 
@@ -85,8 +94,13 @@ internal static partial class Program
         x.Exits.Exit(T36To, true).Stage = ListStage.Bankers;
         x.Stock.Make(T36To).OpenDay = 5;
         x.Founded.Items.Add(new FoundedFirm { Place = T36To, Day = 7 });
+        x.Partners.Approaches.Add(new PartnerApproach { Place = T36To, ProductId = 9 });
+        x.Partners.Deals.Add(new Partnership { Id = 3, Place = T36To, ProductId = 9 });
         n = new MoveCount();
         MoveRules.More(x, T36From, T36To, true, true, ref n);
+        Check(x.Partners.ApproachOf(T36To) != null && x.Partners.ApproachOf(T36To).ProductId == 1 && x.Partners.Approaches.Count == 1 && x.Partners.DealFor(9) != null && x.Partners.DealFor(9).Place == T36To
+              && x.Partners.DealFor(1).Place == T36To,
+            "tech36 moves: moved over another firm, the replaced firm's waiting partner goes and the moved firm's takes its place, while the replaced firm's deal stays to end with its product");
         Check(x.Exits.Exit(T36To, false).Stage == ListStage.Listed && x.Stock.Firms.FindAll(s => s.OpenDay == 5).Count == 0 && x.Founded.Of(T36To).Day == 40 && n.Dropped >= 3,
             "tech36 moves: moved over another firm, the replaced firm's records at the building go and the moved firm's take their place");
         // a firm's record that did not go whole: what stands at the new building is kept
@@ -206,7 +220,7 @@ internal static partial class Program
         var old = new TalentFile();
         MoveRules.Record(old, "a~1", "b~1", 5, 5, MoveRules.PartsMain, false, false);
         TalentFile back = TalentStore.Read(TalentStore.Write(old), out _);
-        Check(MoveRules.PartsAll == 511 && back.Moves.Count == 1 && back.Moves[0].Parts == MoveRules.PartsMain && (back.Moves[0].Parts & (MoveRules.PartExits | MoveRules.PartStudio | MoveRules.PartSector | MoveRules.PartManagers)) == 0,
+        Check(MoveRules.PartsAll == 4095 && (MoveRules.PartsAll & MoveRules.PartResearch) == MoveRules.PartResearch && (MoveRules.PartsAll & MoveRules.PartPartners) == MoveRules.PartPartners && (back.Moves[0].Parts & MoveRules.PartPartners) == 0 && back.Moves.Count == 1 && back.Moves[0].Parts == MoveRules.PartsMain && (back.Moves[0].Parts & (MoveRules.PartExits | MoveRules.PartStudio | MoveRules.PartSector | MoveRules.PartManagers | MoveRules.PartDeploy | MoveRules.PartResearch)) == 0,
             "tech36 restore: a move an older version followed carries the four parts' bits only, so each new part follows it once when it starts");
     }
 
@@ -358,7 +372,7 @@ internal static partial class Program
         Check(follow.Contains("MoveRules.Follow(from, to, firms, _talent, hiring, venture, Save.Day, MoveExtrasOf(parts))") && follow.IndexOf("StockFollowMove(from, to, move.Day, n.Closed > 0);", StringComparison.Ordinal) > follow.IndexOf("MoveRules.Record(", StringComparison.Ordinal),
             "tech36 sources: every move followed carries the exits, the stock, the studio and the rest along, and tells the market");
         Check(ModSource(@"Tech\TechDirector.Venture.cs").Contains("CatchUpMoves(MoveRules.PartExits);") && ModSource(@"Tech\TechDirector.Studio.cs").Contains("CatchUpMoves(MoveRules.PartStudio);")
-              && ModSource(@"Tech\TechDirector.Sector.cs").Contains("CatchUpMoves(MoveRules.PartSector);") && ModSource(@"Tech\TechDirector.People.cs").Contains("CatchUpMoves(MoveRules.PartManagers);")
+              && ModSource(@"Tech\TechDirector.Sector.cs").Contains("CatchUpMoves(MoveRules.PartSector);") && ModSource(@"Tech\TechDirector.Partners.cs").Contains("CatchUpMoves(MoveRules.PartPartners);") && ModSource(@"Tech\TechDirector.People.cs").Contains("CatchUpMoves(MoveRules.PartManagers);")
               && ModSource(@"Tech\TechDirector.Hiring.cs").Contains("CatchUpMoves(MoveRules.PartCampaigns);"),
             "tech36 sources: each part follows the moves it missed when it starts");
         string day = MemberText(ModSource(@"Tech\TechDirector.ExitStock.cs"), "private void ExitStockDay(int day)");

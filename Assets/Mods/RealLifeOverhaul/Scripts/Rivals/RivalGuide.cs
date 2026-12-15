@@ -16,12 +16,13 @@ namespace RealLifeOverhaul.Rivals
             Features.Add("rivals", "reallife_meta_title_rivals")
                 .Group("reallife_rival_header")
                 .About("reallife_guide_rivals_about").Help("reallife_guide_rivals")
-                .Owns(Settings.RivalsId, Settings.RivalsStrengthId, Settings.RivalsFirstId, Settings.RivalsHoldingsId)
+                .Owns(Settings.RivalsId, Settings.RivalsStrengthId, Settings.RivalsFirstId, Settings.RivalsHoldingsId, Settings.RivalsBoardId)
                 .Preset(Settings.RivalsStrengthId, RivalCatalogue.Gentle, RivalCatalogue.Hard, RivalCatalogue.Ruthless)   // (Normal is its default)
                 .Data(RivalStore.Key, RivalStore.TestKey, Economy.RivalHoldingsStore.Key)
                 .Test("reallife_rival_test_property", "reallife_rival_test_outlet", "reallife_rival_test_poach", "reallife_rival_test_stake", "reallife_rival_test_bid",
                     "reallife_rival_test_lobby", "reallife_rival_test_suit", "reallife_rival_test_press", "reallife_rival_test_next", "reallife_rival_test_forward",
-                    "reallife_rival_test_list", "reallife_rival_test_takeover", "reallife_rival_test_back", "reallife_rival_test_first", "reallife_rival_test_holdings",
+                    "reallife_rival_test_list", "reallife_rival_test_takeover", "reallife_rival_test_board", "reallife_rival_test_board_lost",
+                    "reallife_rival_test_back", "reallife_rival_test_first", "reallife_rival_test_holdings",
                     "reallife_testshops_all", "reallife_testshops_nearest")
                 .Fact("rival_tens", () => Money(RivalRules.FirstFrom(Settings.RivalsFirst)))   // (the option's amount: the Guide says when they come in this game)
                 .Fact("rival_hundreds", () => Money(RivalCatalogue.TierFrom[2]))
@@ -71,6 +72,9 @@ namespace RealLifeOverhaul.Rivals
                 .Fact("rival_poach_rest", () => Whole(RivalCatalogue.CounterRestDays[(int)RivalCounter.Poach]))
                 .Fact("rival_outbid_rest", () => Whole(RivalCatalogue.CounterRestDays[(int)RivalCounter.Outbid]))
                 .Fact("rival_press_rest", () => Whole(RivalCatalogue.CounterRestDays[(int)RivalCounter.Press]))
+                .Fact("rival_board_share", () => Percent(RivalCatalogue.BoardBp))
+                .Fact("rival_board_wait", () => Whole(RivalCatalogue.BoardWaitDays))
+                .Fact("rival_board_rest", () => Whole(RivalCatalogue.BoardRestDays))
                 .Fact("rival_takeover_premium", () => (RivalCatalogue.TakeoverPremiumBp / 100).ToString(Inv) + "%")
                 .Fact("rival_breakup", () => Permille(RivalCatalogue.BreakUpPermille))
                 .Fact("rival_breakup_days", () => Whole(RivalCatalogue.BreakUpDays))
@@ -94,6 +98,11 @@ namespace RealLifeOverhaul.Rivals
         private static string Permille(int value)
         {
             return (value / 10.0).ToString("0.#", Inv) + "%";
+        }
+
+        private static string Percent(int basisPoints)
+        {
+            return RivalText.Percent(basisPoints);
         }
 
         private static string Basis(int perTenThousand)

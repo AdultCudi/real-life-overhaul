@@ -67,13 +67,17 @@ namespace RealLifeOverhaul.Suppliers
         void OwnerGain(int tycoon, long cents);
         /// <summary>A tycoon's outlets paid so much more (or less) for their supply today, cents.</summary>
         void RivalMoved(int tycoon, long cents);
+        /// <summary>The share of the supply of another place that counts toward a place's volume tiers, thousandths: the holding company's capture while the two are linked, else 0.</summary>
+        int GroupShare(string place, string other);
+        /// <summary>A group's link took so much off the price of a contract signed at a place, cents (counted for the group's Synergies tab).</summary>
+        void GroupSaved(string place, long cents);
     }
 
     /// <summary>What a supplier offers a place: the goods, the prices and the first day, or why it offers nothing.</summary>
     public sealed class Quote
     {
         public Refusal Why;
-        public int Supplier, Weeks, Share, Discount, Level, FirstDay, LeftOut;   // LeftOut: products the supplier trades that the place sells and a contract's most left out
+        public int Supplier, Weeks, Share, Discount, GroupOff, Level, FirstDay, LeftOut;   // LeftOut: products the supplier trades that the place sells and a contract's most left out
         public long Value, MarketValue, Min;   // cents a delivery at the offered prices and at the day's market prices; the supplier's minimum order
         public readonly List<ContractLine> Lines = new List<ContractLine>(SupplierCatalogue.LinesMost);
 
@@ -235,7 +239,16 @@ namespace RealLifeOverhaul.Suppliers
                 q.Why = any ? Refusal.Kind : Refusal.NoGoods;
                 return;
             }
-            q.Discount = SupplierRules.Discount(q.Weeks, q.MarketValue, q.Min, w.Credit, s.Record.LateSince(w.Day - SupplierCatalogue.LateWindow));
+            int late = s.Record.LateSince(w.Day - SupplierCatalogue.LateWindow);
+            q.Discount = SupplierRules.Discount(q.Weeks, q.MarketValue, q.Min, w.Credit, late);
+            long group = GroupValue(s, w, q.Supplier, place);
+            q.GroupOff = 0;
+            if (group > 0)
+            {
+                int pooled = SupplierRules.Discount(q.Weeks, q.MarketValue + group, q.Min, w.Credit, late);   // the other linked businesses' orders count toward the tiers
+                q.GroupOff = Math.Max(0, pooled - q.Discount);
+                q.Discount = Math.Max(q.Discount, pooled);
+            }
             for (int i = 0; i < q.Lines.Count; i++)
             {
                 ContractLine line = q.Lines[i];
@@ -281,7 +294,32 @@ namespace RealLifeOverhaul.Suppliers
         {
             Offer(s, w, supplier, place, weeks, shareStep, Scratch);
             why = Scratch.Why;
-            return why == Refusal.None ? Make(s, w, Scratch, place, placeName) : null;
+            Contract made = why == Refusal.None ? Make(s, w, Scratch, place, placeName) : null;
+            if (made != null && Scratch.GroupOff > 0)
+            {
+                w.GroupSaved(place, Scratch.MarketValue * Scratch.GroupOff / 1000);   // a delivery's worth of what the link took off
+            }
+            return made;
+        }
+
+        /// <summary>
+        /// The market value of what the same supplier brings the other businesses of the customer's that are linked to this place by the group, counted by the share the world gives each
+        /// (the capture): the volume that pooled purchasing adds to a place's own for the supplier's volume tiers. Nothing for a place with no link.
+        /// </summary>
+        public static long GroupValue(SupplierState s, ISupplierWorld w, int supplier, string place)
+        {
+            long sum = 0;
+            for (int i = 0; i < s.Contracts.Count; i++)
+            {
+                Contract c = s.Contracts[i];
+                if (!c.Running || c.Supplier != supplier || string.Equals(c.Place, place, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+                int share = w.GroupShare(place, c.Place);
+                sum += share > 0 ? MarketValue(c, w) * share / 1000 : 0L;
+            }
+            return sum;
         }
 
         // A contract made of an offer. The buyer's rules come in with it (from the contract it follows, if any), and so does the knowledge that the supplier was in trouble
@@ -847,6 +885,7 @@ namespace RealLifeOverhaul.Suppliers
             to.Weeks = from.Weeks;
             to.Share = from.Share;
             to.Discount = from.Discount;
+            to.GroupOff = from.GroupOff;
             to.Level = from.Level;
             to.FirstDay = from.FirstDay;
             to.Value = from.Value;

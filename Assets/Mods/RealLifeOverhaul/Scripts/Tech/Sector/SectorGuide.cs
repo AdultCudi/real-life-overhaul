@@ -30,7 +30,6 @@ namespace RealLifeOverhaul.Tech
                 .Fact("firms_features_ceiling", () => Whole(SectorCatalogue.FeaturesMost))
                 .Fact("firms_features_top", () => Mille(2 * SectorCatalogue.FeatureCurve))
                 .Fact("firms_products_firm", () => Whole(SectorCatalogue.ProductsPerFirm))
-                .Fact("firms_products_most", () => Whole(SectorCatalogue.ProductsMost))
                 .Fact("firms_contracts_most", () => Whole(SectorCatalogue.ContractsMost))
                 .Fact("firms_offers_most", () => Whole(FirmsCatalogue.OffersMost))
                 .Fact("firms_rivals", () => Whole(Companies()))

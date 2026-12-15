@@ -40,6 +40,10 @@ namespace RealLifeOverhaul.Ui
         private bool _dirty = true;
         private string _savedLine, _when;   // the two lines of words, made again only when a minute passes
         private int _savedMinutes = -2, _autosave = -1, _whenMinute = -1;
+        private bool _held;   // the game's autosave was held back when the line was made (an activity or a placement running)
+        private string _old, _typed;   // the field's text before "Save over" typed a name into it, and that name; null when none is on loan
+        private int _savesThen;   // the saves written when the name was lent: one more means that the game took it
+        private readonly Action<bool> _toggled;   // the game's menu opened or closed (made once: it is added and taken off the game's event)
         private bool _whenTwelve;   // the clock option the line was written for: the game's Options can change it while the clock stands still
         private static readonly UiWords Words = (key, english) => UiText.T(key);
         private static readonly string[] DayKeys =
@@ -55,6 +59,7 @@ namespace RealLifeOverhaul.Ui
             _menu = menu;
             _panel = panel;
             _name = BuyKits.Get<TMP_InputField>(GameContract.PauseName, menu);
+            _toggled = Guard.Wrap<bool>(Toggled);
             _m.Title = UiText.T("reallife_ui_pause_title");
             _m.NameLabel = UiText.T("reallife_ui_pause_name");
             _m.NamePlaceholder = UiText.T("common_name");
@@ -184,14 +189,57 @@ namespace RealLifeOverhaul.Ui
 
         // Saving over a save: its name typed into the game's field and the game's own Save pressed, so the game asks first
         // ("it exists, save over it?") and its checks and Going Public's patches run. The game's autosaves are never named over.
+        // The name is only lent to the field: what was there is put back when the question ends without a yes and when the menu
+        // closes (NameBack), for else "Save and exit to desktop" would write over this older save without a question.
         private bool Over(SaveGameManager.SaveGameStruct s)
         {
             if (s == null || s.isRecoverSave || _name == null || !_name.interactable || _buttons.Count == 0 || _rows.Count == 0 || !_rows[0].Primary)
             {
                 return false;
             }
+            if (_old == null)
+            {
+                _old = _name.text ?? string.Empty;   // a second press before the first question ends keeps the first text
+                MiniMenu.OnToggled += _toggled;
+            }
+            _typed = s.name;
+            _savesThen = PauseKits.Saves;
             UiWidgets.Type(_name, s.name, false);
-            return UiWidgets.Press(_buttons[0]);
+            bool pressed = UiWidgets.Press(_buttons[0]);
+            if (GameConfirm.KnownClosed)
+            {
+                NameBack();   // no question was asked (a refused name, or a save the game made at once, which has read the name already)
+            }
+            return pressed;
+        }
+
+        // The field's own text put back, unless the game took the lent name as the save's (a yes: it has written a save since, and its
+        // SaveGameName is that name, so the field and the game agree, as after any save). The name alone would not tell: the newest save of
+        // the list carries it already. Taken off the game's menu event.
+        private void NameBack()
+        {
+            if (_old == null)
+            {
+                return;
+            }
+            string old = _old, typed = _typed;
+            _old = _typed = null;
+            MiniMenu.OnToggled -= _toggled;
+            GameInstance save = SaveGameManager.Current;
+            bool taken = PauseKits.Saves != _savesThen && save != null && string.Equals(save.SaveGameName, typed, StringComparison.Ordinal);
+            if (_name != null && !taken)
+            {
+                _name.text = old;
+            }
+        }
+
+        // The game's menu closed: the lent name goes back, unless a question is still up, which an answer of yes will read the field for.
+        private void Toggled(bool shown)
+        {
+            if (!shown && !GameConfirm.IsOpen)
+            {
+                NameBack();
+            }
         }
 
         // The game's Close, as its own button; the game's own close when another version has none.
@@ -259,6 +307,10 @@ namespace RealLifeOverhaul.Ui
             _m.When = When();
             _m.Saved = Saved();
             bool open = _panel != null && _panel.gameObject.activeInHierarchy;
+            if (_old != null && GameConfirm.KnownClosed)
+            {
+                NameBack();   // the question ended: a yes has saved under the lent name, anything else has the field's text back
+            }
             if (open && !_open)
             {
                 City();
@@ -442,11 +494,13 @@ namespace RealLifeOverhaul.Ui
         {
             float since = PauseKits.SinceSave;
             int saved = since < 0f ? -1 : (int)(since / 60f), every = PlayerPrefSettings.MinutesBetweenAutoSaves;
-            if (_savedLine == null || saved != _savedMinutes || every != _autosave)
+            bool held = SaveMarks.Held;   // an activity or a placement is running: the game will not autosave until it ends
+            if (_savedLine == null || saved != _savedMinutes || every != _autosave || held != _held)
             {
                 _savedMinutes = saved;
                 _autosave = every;
-                _savedLine = UiPauseMenu.SavedLine(Words, saved, every);
+                _held = held;
+                _savedLine = UiPauseMenu.SavedLine(Words, saved, every, held);
             }
             return _savedLine;
         }

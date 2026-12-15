@@ -59,6 +59,7 @@ namespace RealLifeOverhaul.GameUi
             Action<string> typed = Guard.Way<string>(text =>
             {
                 Forget(ask);
+                SaveMarks.Player();   // the player's own entry
                 done?.Invoke(text);
             });
             Action shut = Guard.Way(() =>

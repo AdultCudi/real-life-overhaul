@@ -429,7 +429,8 @@ namespace RealLifeOverhaul.Uptown
         /// <summary>
         /// The pedestrians' walking ground: every pavement of the band's streets and avenues, the first block's from the old
         /// corners as the player's, 1st Avenue's continuations' north pavements, and the crosswalks over the avenues at
-        /// every junction, the parks' paths and the school campus's block (Campus). Never a carriageway nor any other block. Seeds on 1st Avenue's north pavement.
+        /// every junction, the parks' paths, the school campus's block (Campus) and the squares the amenities' people stand in (CrowdGround).
+        /// Never a carriageway nor any other block. Seeds on 1st Avenue's north pavement.
         /// </summary>
         public static GroundPlan NpcGround()
         {
@@ -477,9 +478,18 @@ namespace RealLifeOverhaul.Uptown
             }
             Parks(plan.Boxes);
             Campus(plan.Boxes);
+            CrowdGround?.Invoke(plan.Boxes);
             Area(plan.Area);
             return plan;
         }
+
+        /// <summary>
+        /// Filled at game start by the amenities (Scripts/Amenities): adds the ground the people of a park, court or plaza stand on to the pedestrians' ground. The game puts a
+        /// zone's people only where its own pedestrian mesh lies within 2 m of a point of the zone (AiSpawnerZone.GetPosition, NavMesh.SamplePosition with
+        /// NavMeshHelper.NpcNavMeshFilter, 2.0 m on each of the game's 391 zones), and the mesh grown here held pavements, crossings, two parks' paths and the campus alone.
+        /// Unset (the offline checks): none.
+        /// </summary>
+        public static System.Action<List<GroundBox>> CrowdGround;
 
         // The school campus's ground, walked by the pedestrians as the player walks it: its whole block, reaching PavementReach over the pavements round it. The campus's fence
         // (carved out of both meshes along its runs) and its buildings and pieces shut it again, so people come in and go out by its three gates alone, where the fence is

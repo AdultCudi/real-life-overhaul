@@ -492,9 +492,9 @@ namespace RealLifeOverhaul.Leisure
                 refusalKey = "reallife_leisure_no_clips";
                 return false;
             }
-            if (!LeisureMoney.Charge(Stake, "reallife_transaction_chess_stake"))
+            if (!LeisureMoney.CanPay(Stake, "reallife_transaction_chess_stake") || !LeisureMoney.Charge(Stake, "reallife_transaction_chess_stake"))
             {
-                refusalKey = "reallife_leisure_no_money";
+                refusalKey = RealLifeOverhaul.Economy.Pocket.Active && LeisureMoney.CanPay(Stake) ? "reallife_pocket_no_cash_on_you" : "reallife_leisure_no_money";
                 return false;
             }
             _paid = true;

@@ -53,12 +53,25 @@ namespace RealLifeOverhaul.RivalsSeen
         private readonly ulong[] _numbers = new ulong[4];                  // ...their numbers' low eight bits, so a business at none of them is passed over at once
         private readonly List<int> _open = new List<int>(16);
         private string _away = string.Empty;
+        private object _gate;                                              // the holidays' airport terminal, the game's own object held and never looked into; null with none
+        private float _gateX, _gateZ;
 
         /// <summary>The game's opening hours: whether a building is open at an hour of a day. Unset, every place is taken to be open.</summary>
         public Func<object, int, int, bool> Open;
 
         /// <summary>The district nobody eats in on a working day: the Hamptons, where a rival only goes for the weekend.</summary>
         public string Away => _away;
+
+        /// <summary>The airport terminal rivals leave on a trip from, null while the airport is not wanted or not found.</summary>
+        public object Gate => _gate;
+
+        /// <summary>The terminal is where a trip by air begins and ends (SeenGame reads it from the holidays' own Travel/Terminals), or, with null, there is none.</summary>
+        public void SetGate(object gate, float x, float z)
+        {
+            _gate = gate;
+            _gateX = gate != null ? x : 0f;
+            _gateZ = gate != null ? z : 0f;
+        }
 
         /// <summary>The eating places on the table, for the log.</summary>
         public int Eateries => _eating.Count;
@@ -196,6 +209,7 @@ namespace RealLifeOverhaul.RivalsSeen
             _eating.Clear();
             _districts.Clear();
             _cars.Clear();
+            _gate = null;
             _offices.Clear();
             _officeCut.Clear();
             _officeNumber.Clear();
@@ -262,7 +276,8 @@ namespace RealLifeOverhaul.RivalsSeen
 
         /// <summary>
         /// The building a rival is at for a place of their week, its name and where it stands: their own premises for the office, an eating place of their district
-        /// for a meal, one of the Hamptons' for the beach and the weekend there. Null where the city has no such building, or it is shut at that hour.
+        /// for a meal, one of the Hamptons' for the beach and the weekend there, the airport's terminal for a trip by air. Null where the city has no such building, or it is
+        /// shut at that hour.
         /// </summary>
         public object Venue(SeenFile f, SeenSubject s, SeenDue due, int day, int hour, out string name, out float x, out float z)
         {
@@ -291,6 +306,12 @@ namespace RealLifeOverhaul.RivalsSeen
                     x = _eating[at].X;
                     z = _eating[at].Z;
                     return _eating[at].Building;
+                }
+                case SeenSpot.Airport:
+                {
+                    x = _gateX;
+                    z = _gateZ;   // (no name: the spot's own words say where, and the terminal is no building of the city's)
+                    return _gate;
                 }
                 default:
                     return null;

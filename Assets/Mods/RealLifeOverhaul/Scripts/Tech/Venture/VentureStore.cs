@@ -174,7 +174,7 @@ namespace RealLifeOverhaul.Tech
                     Pressure = x.Int(), Ceo = x.Text(), RaiseUntil = x.Int(), Meetings = x.Int(), Bridge = x.Long(), BridgeDay = x.Int(), OptionsGranted = x.Int(), LastMrr = x.Long(),
                     Unassigned = Math.Max(0L, x.Long()), OptionsChecked = x.Int()   // (a line from before 0.12.4 reads 0 and 0)
                 };
-                if (f.Caps.Count < 32)
+                if (f.Caps.Count < FirmsCatalogue.FirmsMost)
                 {
                     f.Caps.Add(c);
                 }

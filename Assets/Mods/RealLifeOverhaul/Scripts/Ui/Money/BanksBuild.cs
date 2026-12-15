@@ -106,8 +106,23 @@ namespace RealLifeOverhaul.Ui
             var lines = new List<UtilitiesLine>(6);
             if (f.IsHouse)
             {
-                lines.Add(BankParts.Pair(w.T("reallife_ui_bank_balance", "Your cash"), w.Money(f.Cash), f.Cash < 0f ? UiRole.DangerText : UiRole.Text));
-                lines.Add(BankParts.Say(w.T("reallife_bank_current_here", "Your cash is held here.")));
+                if (f.PocketOn)
+                {
+                    // Cash and ATMs: one wallet in three parts (the top bar shows the whole of it).
+                    lines.Add(BankParts.Pair(w.T("reallife_pocket_row_account", "Your account"), w.Money(f.Cash), f.Cash < 0f ? UiRole.DangerText : UiRole.Text));
+                    lines.Add(BankParts.Pair(w.T("reallife_pocket_row_pocket", "Cash on you"), w.Money(f.PocketCash)));
+                    lines.Add(BankParts.Pair(w.T("reallife_pocket_row_free", "Free in the account"), w.Money(f.PocketFree)));
+                    if (f.PocketHeld > 0f)
+                    {
+                        lines.Add(BankParts.Pair(w.T("reallife_pocket_row_held", "Held for your investors"), w.Money(f.PocketHeld)));
+                    }
+                    lines.Add(BankParts.Say(w.T("reallife_pocket_account_here", "Your account is held here. The cash on you is part of it.")));
+                }
+                else
+                {
+                    lines.Add(BankParts.Pair(w.T("reallife_ui_bank_balance", "Your cash"), w.Money(f.Cash), f.Cash < 0f ? UiRole.DangerText : UiRole.Text));
+                    lines.Add(BankParts.Say(w.T("reallife_bank_current_here", "Your cash is held here.")));
+                }
             }
             else
             {
@@ -121,9 +136,25 @@ namespace RealLifeOverhaul.Ui
             {
                 Title = w.T("reallife_bank_current", "Current account"), Sub = bank.Name, Chip = f.IsHouse ? w.T("reallife_ui_bank_house", "Holds your cash") : null, ChipTone = UiRole.Ok,
                 Lines = lines.ToArray(),
-                Actions = new[] { BankParts.Link(w.T("reallife_ui_bank_tab_overdraft", "Overdraft"), UiIcon.Percent, Overdraft), BankParts.Link(w.T("reallife_bank_tab_loans", "Loans"),
-                    UiIcon.ListChecks, Loans) }
+                Actions = f.IsHouse && f.PocketOn
+                    ? new[]
+                    {
+                        BankParts.Link(w.T("reallife_ui_bank_tab_overdraft", "Overdraft"), UiIcon.Percent, Overdraft),
+                        BankParts.Link(w.T("reallife_bank_tab_loans", "Loans"), UiIcon.ListChecks, Loans),
+                        BankParts.Button(w.T("reallife_pocket_find", "Show the nearest cash machine"), UiButtonKind.Secondary, UiIcon.Locate, MoneyAct.FindMachine, false)
+                    }
+                    : new[] { BankParts.Link(w.T("reallife_ui_bank_tab_overdraft", "Overdraft"), UiIcon.Percent, Overdraft), BankParts.Link(w.T("reallife_bank_tab_loans", "Loans"),
+                        UiIcon.ListChecks, Loans) }
             });
+            if (f.IsHouse && f.PocketOn && f.PocketMoveLabels.Length > 0)
+            {
+                var moves = new UtilitiesLine[Math.Min(f.PocketMoveLabels.Length, f.PocketMoveValues.Length)];
+                for (int i = 0; i < moves.Length; i++)
+                {
+                    moves[i] = BankParts.Pair(f.PocketMoveLabels[i], f.PocketMoveValues[i]);
+                }
+                cards.Add(new UtilitiesCard { Title = w.T("reallife_pocket_moves", "Cash movements"), Sub = bank.Name, Lines = moves });
+            }
         }
 
         // ------------------------------------------------------------------------------------------------- Loans

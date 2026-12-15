@@ -568,7 +568,14 @@ namespace RealLifeOverhaul.Ui
             if (_state.Confirm)
             {
                 _confirmNote = Time.frameCount + " pressed " + NodeName(_view.Focus);
-                PressNode(_view.Focus, now);
+                if (UiFocusRules.PaneHides(_scene, _view.Focus))
+                {
+                    RevealPane(_view.Focus);   // its card has been scrolled on past it: nothing out of sight is pressed, it comes back first
+                }
+                else
+                {
+                    PressNode(_view.Focus, now);
+                }
             }
             if (_state.Back && _dragging)
             {
@@ -616,6 +623,10 @@ namespace RealLifeOverhaul.Ui
                 else if (key == UiAction.Alt || key == UiAction.Option)
                 {
                     bool done = _screen.Act(key);
+                    if (done)
+                    {
+                        SaveMarks.Player();   // a screen key (Alt, Option) the player pressed
+                    }
                     _sound?.Play(done ? UiCue.Confirm : UiCue.Error);
                 }
             }
@@ -663,6 +674,11 @@ namespace RealLifeOverhaul.Ui
             {
                 return;
             }
+            int pane = dx == 0 ? UiFocusRules.PaneMore(_scene, from, dy) : -1;
+            if (pane >= 0 && ScrollPane(pane, dy * UiTokens.S16))
+            {
+                return;   // the card's lines past its last target that way are read first; at its end the step leaves it
+            }
             int next = UiFocusRules.Next(_scene, from, dx, dy);
             if (next == UiFocusRules.ScrollAsked && from >= 0)
             {
@@ -696,7 +712,7 @@ namespace RealLifeOverhaul.Ui
             }
             ref UiNode n = ref _scene.Nodes[node];
             int command = n.Command, arg = n.Arg;
-            if (n.List >= 0 && n.Clip >= 0 && !InView(node) && !RevealChoice(n.List, n.Index))
+            if (n.List >= 0 && n.Clip >= 0 && !InView(node) && !RevealChoice(n.List, n.Index) && !RevealPane(node))
             {
                 _screen.Reveal(n.List, n.Index);
             }
@@ -754,6 +770,11 @@ namespace RealLifeOverhaul.Ui
                 _pressNote = "a card's target";   // the clock and the money only bring their cards: a press says nothing, as on the game's own bar
                 return;
             }
+            if (n.Command == UiFactCard.PaneStop)
+            {
+                _pressNote = "a card's lines";   // up and down scroll them: a press has nothing to do
+                return;
+            }
             if (UiDraw.IsChrome(n.Command))
             {
                 _pressNote = "frame";
@@ -763,6 +784,10 @@ namespace RealLifeOverhaul.Ui
             UiRefusals.Begin();
             bool done = _screen.Press(n.Command, n.Arg);
             _lastPressDone = done;   // read by the developer self-test (Diagnostics/SelfTest)
+            if (done)
+            {
+                SaveMarks.Player();   // the player's own press: the game's autosave has something to save (tabs and pages too, which cost one static bool)
+            }
             if (!done)
             {
                 // The error sound alone says nothing: the screen, the control and the reason go to Player.log, once.
@@ -990,6 +1015,7 @@ namespace RealLifeOverhaul.Ui
                 return false;
             }
             stepping.Step(_scene.Nodes[node].Command, _scene.Nodes[node].Arg, dx);
+            SaveMarks.Player();   // a slider, a choice or an amount the player stepped
             _sound?.Play(UiCue.Move);
             if (_screen.Dirty)
             {
@@ -1135,6 +1161,7 @@ namespace RealLifeOverhaul.Ui
             {
                 return false;
             }
+            SaveMarks.Player();   // what the player holds chosen moved by a key
             _sound?.Play(UiCue.Move);
             if (_screen.Dirty)
             {
@@ -1227,6 +1254,10 @@ namespace RealLifeOverhaul.Ui
             if (_screen is IUiDragging dragging)
             {
                 dragging.DragEnd(cancelled);
+                if (!cancelled)
+                {
+                    SaveMarks.Player();   // a slider or a shift let go where the player put it
+                }
             }
         }
 
@@ -1236,6 +1267,10 @@ namespace RealLifeOverhaul.Ui
             if (notches != 0f && ScrollChoice(clip, -notches * UiChoiceScroll.Notch))
             {
                 return;   // an open drop-down list takes the wheel itself: the page under it never hears it
+            }
+            if (notches != 0f && ScrollPane(clip, -notches * UiTokens.S16))
+            {
+                return;   // so does a card of facts whose lines outgrew its room, until it is at its end that way
             }
             if (notches != 0f)
             {
@@ -1256,6 +1291,39 @@ namespace RealLifeOverhaul.Ui
             }
             ref UiClip c = ref _scene.Clips[clip];
             _scene.Choices.Set(Math.Max(0f, Math.Min(c.Offset + px, Math.Max(0f, c.ContentHeight - c.H))));
+            Layout();
+            return true;
+        }
+
+        // The lines of a card of facts that outgrew its room, moved by px (positive shows later lines) and the page laid again. False when the region is not one, or it cannot move that way.
+        private bool ScrollPane(int clip, float px)
+        {
+            if (clip < 0 || clip >= _scene.ClipCount || _scene.Clips[clip].Pane <= 0)
+            {
+                return false;
+            }
+            ref UiClip c = ref _scene.Clips[clip];
+            float to = Math.Max(0f, Math.Min(c.Offset + px, Math.Max(0f, c.ContentHeight - c.H)));
+            if (Math.Abs(to - c.Offset) < 0.01f)
+            {
+                return false;
+            }
+            _scene.Panes.Set(c.Pane, to);
+            Layout();
+            return true;
+        }
+
+        // Focus has gone to a target of such a card that its pane holds out of view: the pane scrolls just far enough, for the keys and the pad. False when the target is not in one.
+        private bool RevealPane(int node)
+        {
+            ref UiNode n = ref _scene.Nodes[node];
+            if (n.Clip < 0 || n.Clip >= _scene.ClipCount || _scene.Clips[n.Clip].Pane <= 0)
+            {
+                return false;
+            }
+            ref UiClip c = ref _scene.Clips[n.Clip];
+            float offset = n.Y < c.Offset ? n.Y : n.Y + n.H > c.Offset + c.H ? n.Y + n.H - c.H : c.Offset;
+            _scene.Panes.Set(c.Pane, Math.Min(offset, Math.Max(0f, c.ContentHeight - c.H)));
             Layout();
             return true;
         }
@@ -1347,6 +1415,10 @@ namespace RealLifeOverhaul.Ui
             if (_typing && _screen is IUiTyping typing)
             {
                 typing.Typed(text);
+                if (typing is IUiTypingSubmit)
+                {
+                    SaveMarks.Player();   // words entered in a box (a search field is no entry, and marks nothing)
+                }
             }
         }
 
@@ -1362,6 +1434,7 @@ namespace RealLifeOverhaul.Ui
             {
                 submit.Typed(text);
                 submit.Submitted(text);
+                SaveMarks.Player();   // Enter in a box of words
             }
         }
 

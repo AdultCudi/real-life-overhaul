@@ -94,6 +94,9 @@ namespace RealLifeOverhaul
         /// <summary>Parties: the player lost touch with the person in this slot; their invitations and what parties gave them go with them.</summary>
         public static Action<int> PartiesForget;
 
+        /// <summary>Wealth: the player lost touch with the person in this slot; the gifts, the paid plans and the night they knew of go with them.</summary>
+        public static Action<int> WealthForget;
+
         /// <summary>The networking life: somebody has just been met, and who brought them along (null for nobody).</summary>
         public static Action<SocialPerson, SocialPerson> Met;
 
@@ -245,7 +248,7 @@ namespace RealLifeOverhaul
             Dictionary<string, string> data = Data(person);
             int minute = Mathf.FloorToInt(plan.Time) % 1440;
             data["t_place"] = plan.Place ?? string.Empty;
-            data["t_time"] = (minute / 60).ToString("00") + ":" + (minute % 60).ToString("00");
+            data["t_time"] = Ui.UiClock.AtMinute(minute);
             data["t_kind"] = plan.Kind.ToString();
             if (waited > 0f)
             {
@@ -355,6 +358,22 @@ namespace RealLifeOverhaul
         public static void Remember(SocialPerson person, MemoryCode code)
         {
             person.Remember(code, Day);
+        }
+
+        /// <summary>
+        /// A quarrel mended: the stood-up, rude or unrepaid-loan memories of the last <paramref name="days"/> days are taken off, so the person no longer keeps away for them (a
+        /// party's quarrel check reads the same memories). A break-up is not a quarrel a gift mends and stays.
+        /// </summary>
+        public static void Forgive(SocialPerson person, int day, int days)
+        {
+            for (int i = person.Memories.Count - 1; i >= 0; i--)
+            {
+                MemoryCode code = person.Memories[i].Code;
+                if ((code == MemoryCode.StoodUp || code == MemoryCode.Rude || code == MemoryCode.NotRepaid) && day - person.Memories[i].Day <= days)
+                {
+                    person.Memories.RemoveAt(i);
+                }
+            }
         }
 
         public static void Restage(SocialPerson person)
@@ -707,9 +726,9 @@ namespace RealLifeOverhaul
         }
 
         /// <summary>The next whole hour from a time at which an outing can be agreed with somebody; negative if none within two days (SocialRules.FirstSlot).</summary>
-        public static float NextSlot(SocialPerson person, PlanKind kind, float from)
+        public static float NextSlot(SocialPerson person, PlanKind kind, float from, bool ignoreWork = false)
         {
-            return SocialRules.FirstSlot(person, SocialCatalogue.Outing(kind), from, WeekendOf);
+            return SocialRules.FirstSlot(person, SocialCatalogue.Outing(kind), from, WeekendOf, ignoreWork);
         }
 
         private static readonly Func<int, bool> WeekendOf = Weekend;   // (made once: NextSlot allocates nothing)
@@ -721,10 +740,10 @@ namespace RealLifeOverhaul
         /// cannot be known ahead. On a step of a call, never per frame.
         /// </summary>
         public static PlanFind PlaceAndHour(SocialPerson person, PlanKind kind, Vector3 around, float minDistance, float maxDistance, float from,
-            out Venue venue, out float time)
+            out Venue venue, out float time, bool ignoreWork = false)
         {
             venue = default;
-            time = NextSlot(person, kind, from);
+            time = NextSlot(person, kind, from, ignoreWork);
             if (time < 0f)
             {
                 return PlanFind.NoHour;
@@ -739,7 +758,7 @@ namespace RealLifeOverhaul
                 {
                     return PlanFind.NoPlace;   // (none of the kind at all: no later hour would find one)
                 }
-                time = NextSlot(person, kind, time + 60f);
+                time = NextSlot(person, kind, time + 60f, ignoreWork);
             }
             venue = default;
             time = -1f;
@@ -747,16 +766,16 @@ namespace RealLifeOverhaul
         }
 
         /// <summary>Their next free hour from a time at which a place already chosen is open for the whole outing; negative if none (<see cref="PlaceAndHour"/>).</summary>
-        public static float NextOpenSlot(SocialPerson person, PlanKind kind, in Venue venue, float from)
+        public static float NextOpenSlot(SocialPerson person, PlanKind kind, in Venue venue, float from, bool ignoreWork = false)
         {
-            float time = NextSlot(person, kind, from);
+            float time = NextSlot(person, kind, from, ignoreWork);
             for (int i = 0; i < SocialRules.OpenTries && time >= 0f; i++)
             {
                 if (SocialPlaces.OpenFor(venue, kind, time))
                 {
                     return time;
                 }
-                time = NextSlot(person, kind, time + 60f);
+                time = NextSlot(person, kind, time + 60f, ignoreWork);
             }
             return -1f;
         }

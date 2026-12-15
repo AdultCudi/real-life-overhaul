@@ -16,23 +16,25 @@ namespace RealLifeOverhaul
         {
             { "CityEconomyDirector", "economy_city" }, { "CompanyDirector", "economy_company" }, { "EstateDirector", "economy_estate" },
             { "OnlineDirector", "economy_online" }, { "OwnBankDirector", "economy_ownbank" }, { "ServicesDirector", "economy_cleaning" },
-            { "BanksDirector", "economy_banks" }, { "BrandsDirector", "economy_brands" }, { "DealerDirector", "economy_dealer" },
+            { "BanksDirector", "economy_banks" }, { "PocketDirector", "economy_pocket" }, { "BrandsDirector", "economy_brands" }, { "HoldingDirector", "economy_holding" },
+            { "DealerDirector", "economy_dealer" },
             { "EconomyDirector", "economy" }, { "VenturesDirector", "ventures" }, { "ListingDirector", "markets_listing" },
             { "DistrictView", "districtview" }, { "MapPlaces", "navigation" }, { "HomeDirector", "home" }, { "CleanerJob", "jobs" },
             { "JobDirector", "jobs" }, { "BusinessDirector", "business" }, { "CivicDirector", "civic" }, { "EventDirector", "events" },
             { "GarageDirector", "garage" }, { "JusticeDirector", "justice" }, { "LicenceDirector", "licences" }, { "SocialDirector", "social" },
             { "TravelDirector", "travel" }, { "TransitDirector", "transport" }, { "CarOwnership", "transport" }, { "TaxiDirector", "taxi" },
             { "LifeEvents", "life" }, { "MarketDirector", "markets" }, { "LedgerDirector", "ledger" }, { "CareersDirector", "careers_study" },
-            { "TechSites", "tech_sites" }, { "LogisticsDirector", "trips" },
+            { "TechSites", "tech_sites" }, { "LogisticsDirector", "trips" }, { "ExchangeDirector", "exchange_house" },
         };
 
         // The rest by namespace: RealLifeOverhaul.X.
         private static readonly Dictionary<string, string> ByNamespace = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             { "RealLifeOverhaul.Economy", "economy" }, { "RealLifeOverhaul.Economy.Ventures", "ventures" }, { "RealLifeOverhaul.Economy.Brands", "economy_brands" },
+            { "RealLifeOverhaul.Economy.Holding", "economy_holding" },
             { "RealLifeOverhaul.Economy.Dealership", "economy_dealer" }, { "RealLifeOverhaul.Tech", "tech_sector" }, { "RealLifeOverhaul.Markets", "markets" },
             { "RealLifeOverhaul.Ledger", "ledger" }, { "RealLifeOverhaul.Family", "family" }, { "RealLifeOverhaul.Leisure", "leisure" },
-            { "RealLifeOverhaul.Utilities", "utilities" }, { "RealLifeOverhaul.Flare", "flare" }, { "RealLifeOverhaul.Fame", "standing" },
+            { "RealLifeOverhaul.Utilities", "utilities" }, { "RealLifeOverhaul.Exchange", "exchange_house" }, { "RealLifeOverhaul.Flare", "flare" }, { "RealLifeOverhaul.Fame", "standing" },
             { "RealLifeOverhaul.Law", "law" }, { "RealLifeOverhaul.Roommates", "home_roommates" }, { "RealLifeOverhaul.Nav", "navigation" },
             { "RealLifeOverhaul.Events", "events" }, { "RealLifeOverhaul.Permadeath", "permadeath" }, { "RealLifeOverhaul.Planner", "planner" },
             { "RealLifeOverhaul.Districts", "districtview" }, { "RealLifeOverhaul.Careers", "careers_study" }, { "RealLifeOverhaul.Interiors", "interiors" },
@@ -43,6 +45,7 @@ namespace RealLifeOverhaul
             { "RealLifeOverhaul.Construction", "construction" },
             { "RealLifeOverhaul.Landmarks", "landmarks" },
             { "RealLifeOverhaul.Schools", "schools" },
+            { "RealLifeOverhaul.Universities", "universities" },
             { "RealLifeOverhaul.Subway", "uptown_subway" },
             { "RealLifeOverhaul.Hustles", "hustles" },
             { "RealLifeOverhaul.Seasons", "seasons" },
@@ -51,6 +54,7 @@ namespace RealLifeOverhaul
             { "RealLifeOverhaul.Household", "home_household" },
             { "RealLifeOverhaul.Loyalty", "loyalty" },
             { "RealLifeOverhaul.Giving", "giving" },
+            { "RealLifeOverhaul.Wealth", "wealth" },
             { "RealLifeOverhaul.Insurance", "insurance" },
             { "RealLifeOverhaul.Health", "health" },
             { "RealLifeOverhaul.ParkSpaces", "parking_spaces" },
@@ -64,6 +68,7 @@ namespace RealLifeOverhaul
             { "RealLifeOverhaul.Sessions", "living" },
             { "RealLifeOverhaul.Parties", "parties" },
             { "RealLifeOverhaul.Ui", "ui" },
+            { "RealLifeOverhaul.Signals", "crossing_signals" },
         };
 
         // Namespaces that are the mod's own machinery, whatever a class of them is called.

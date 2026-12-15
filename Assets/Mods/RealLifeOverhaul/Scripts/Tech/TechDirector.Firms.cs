@@ -33,6 +33,7 @@ namespace RealLifeOverhaul.Tech
         private const int QuarterDays = 90;   // days between research and development reliefs
 
         private readonly List<FirmPlace> _firms = new List<FirmPlace>(8);
+        private readonly ListIndex<FirmPlace, string> _firmOf = new ListIndex<FirmPlace, string>(f => f.File.Place, StringComparer.Ordinal);   // FirmOf: asked for each product of a day
         private readonly List<BuildingRegistration> _firmRegs = new List<BuildingRegistration>(8);
         private readonly List<KeyValuePair<string, string>> _clients = new List<KeyValuePair<string, string>>(16);
         private readonly List<Crew> _crews = new List<Crew>(8);
@@ -83,6 +84,7 @@ namespace RealLifeOverhaul.Tech
                 return;
             }
             DeskDown();
+            StopDeploy(keep);   // before the markets its marks read
             StopStudio(keep);   // first: it leaves the games as the firms' own rules carry on with
             StopSector(keep);   // the products, contracts and racks are the firms' own records either way
             if (keep && Save != null && _firmsFile != null)
@@ -290,17 +292,7 @@ namespace RealLifeOverhaul.Tech
             return _running;
         }
 
-        internal FirmPlace FirmOf(string place)
-        {
-            for (int i = 0; i < _firms.Count; i++)
-            {
-                if (_firms[i].File.Place == place)
-                {
-                    return _firms[i];
-                }
-            }
-            return null;
-        }
+        internal FirmPlace FirmOf(string place) => _firmOf.First(_firms, place, Firm.Given);
 
         /// <summary>What each firm's people can do on the day, counted from their files.</summary>
         private void Crews()
@@ -376,6 +368,7 @@ namespace RealLifeOverhaul.Tech
                     c.Design = c.Design * firm.Spare / 1000;
                     c.Web = c.Web * firm.Spare / 1000;
                     c.Testing = c.Testing * firm.Spare / 1000;
+                    c.Lab = c.Lab * firm.Spare / 1000;
                 }
                 OwnDeskRules.Add(ref c, in own);   // after the share sold to a game office's customers: the owner sells them no hours
                 // read once with the day's crew, so the page and the day's work go by the same plan
@@ -450,9 +443,17 @@ namespace RealLifeOverhaul.Tech
                 }
             }
             int level = Prices.Level, outages = 0, breaches = 0;
+            if (_researchOn)
+            {
+                ResearchBegin(day);   // the days the part stood still given back to the labs' clocks (and to the day the rival studios' research counts from), before the studios read it
+            }
             if (_studioOn)
             {
                 StudioMarketDay(day);   // the rival studios and the genres' markets, before the studios sell into them
+            }
+            if (_partnersOn)
+            {
+                PartnersBegin(day);   // deals that end today end, before the markets' pull reads a partner's sales
             }
             if (_sectorOn)
             {
@@ -487,10 +488,11 @@ namespace RealLifeOverhaul.Tech
                         Paid(firm, w, paid * level / 1000);
                     }
                 }
+                DeploySupport(firm, ref engineering);   // the deals at work for clients take their points before the products do
                 firm.Contracted = c.Engineering - engineering;
                 ClientsPaid(firm, day, level);   // what delivered contracts are owed, on their day
                 int shares = 0;
-                for (int i = 0; i < _firmsFile.Products.Count; i++)
+                for (int i = _firmsFile.FirstAt(file.Place); i >= 0; i = _firmsFile.NextAt(i))   // the firm's own products only, in the list's order
                 {
                     Product p = _firmsFile.Products[i];
                     shares += p.Place == file.Place && p.Stage < 2 ? Math.Max(0, p.Share) : 0;
@@ -498,7 +500,17 @@ namespace RealLifeOverhaul.Tech
                 int quality = 0, rated = 0;
                 long hosting = 0, marketing = 0;
                 long rndPoints = 0;
-                for (int i = 0; i < _firmsFile.Products.Count; i++)
+                bool learned = false;
+                if (_researchOn)
+                {
+                    using (HotSpots.Time(HotDayResearch))
+                    {
+                        int taken = ResearchFirmDay(firm, engineering, day, out learned);   // the lab's share of the engineers, before the products share the rest
+                        engineering -= taken;
+                        rndPoints += taken;
+                    }
+                }
+                for (int i = _firmsFile.FirstAt(file.Place); i >= 0; i = _firmsFile.NextAt(i))
                 {
                     Product p = _firmsFile.Products[i];
                     if (p.Place != file.Place || p.Stage >= 2 || StudioRuns(file.K) && p.K == ProductKind.Game)
@@ -512,7 +524,7 @@ namespace RealLifeOverhaul.Tech
                     int before = p.Features;
                     if (_sectorOn && SectorRules.MarketOf(p) >= 0)
                     {
-                        ProductDay sold = SectorProductDay(firm, p, i, points, testing, day, HostingRate(), out _);
+                        ProductDay sold = SectorProductDay(firm, p, i, points, testing, day, HostingRate(file.Place), out _);
                         if (p.Live && p.Features > before)
                         {
                             p.LastRelease = day;
@@ -539,7 +551,7 @@ namespace RealLifeOverhaul.Tech
                         marketing += p.K == ProductKind.Game ? FirmsCatalogue.MarketingDay[TalentCatalogue.Clamp(p.Marketing, 0, 4)] : 0;
                         continue;
                     }
-                    ProductDay r = SegmentRules.Moving(p, day) ? default(ProductDay) : FirmsRules.Sell(_firmsFile, file, p, c, c.Support, day, cycle, HostingRate());
+                    ProductDay r = SegmentRules.Moving(p, day) ? default(ProductDay) : FirmsRules.Sell(_firmsFile, file, p, c, c.Support, day, cycle, HostingRate(file.Place));
                     firm.Today += r.Takings * level / 1000;
                     hosting += r.Hosting * level / 1000;
                     marketing += r.Marketing;
@@ -574,6 +586,10 @@ namespace RealLifeOverhaul.Tech
                 {
                     StudioFirm(firm, day, cycle, ref hosting, ref marketing, ref rndPoints, ref quality, ref rated);
                 }
+                if (learned)
+                {
+                    ResearchRefresh(file.Place);   // a project ended today: its products carry it from tonight, so the pages say so
+                }
                 if (rated > 0)
                 {
                     if (_sectorOn && !StudioRuns(file.K))
@@ -602,12 +618,18 @@ namespace RealLifeOverhaul.Tech
                 {
                     file.ReliefDay = day;
                 }
+                DeployFirmDay(firm, day, level);   // what the deals have billed and the clients now pay
                 int dated = day - 1;   // the day's money is booked on the day that ended
                 FirmsGame.Takings(firm.Today, firm.Reg, file.Name, dated);
                 FirmsGame.Cost(hosting, FirmsGame.HostingKey, firm.Reg, file.Name, dated);
-                if (HostingRate() < 1000)
+                int hostingRate = HostingRate(file.Place);
+                if (hostingRate < 1000)
                 {
                     _ownHosting += hosting;   // the player's own cloud's takings, booked on the infrastructure's day
+                    if (hostingRate < InfraCatalogue.OwnHostingShare && hosting > 0)
+                    {
+                        TechBridges.GroupSavedAt(file.Place, hosting * (InfraCatalogue.OwnHostingShare - hostingRate) / hostingRate);   // what the group's link took off, for its tab
+                    }
                 }
                 FirmsGame.Cost((long)c.Seats * FirmsCatalogue.SoftwarePerSeat * level / 1000, FirmsGame.SoftwareKey, firm.Reg, file.Name, dated);
                 FirmsGame.Cost(marketing * level / 1000, FirmsGame.MarketingKey, firm.Reg, file.Name, dated);
@@ -628,7 +650,16 @@ namespace RealLifeOverhaul.Tech
             }
             _taken.Clear();
             _behind.Clear();
+            if (_researchWrite)
+            {
+                _researchWrite = false;
+                ChangedTech();   // one write of the apps for every lab that finished a project today
+            }
             _firmsFile.LastDay = day;
+            if (_partnersOn)
+            {
+                PartnersEnd(day);
+            }
             TechBridges.Books?.Invoke(day - 1);
             if (Verbose)
             {
@@ -647,6 +678,7 @@ namespace RealLifeOverhaul.Tech
             marketing += r.Marketing;
             quality += SectorRules.Soundness(p.Bugs, FirmsRules.Allowance(p));
             rated++;
+            PartnerBooks(firm, p, r, level, Save.Day);   // the partner's share of what it sold and its part of the costs, if the product has a partner
             if (r.Outage)
             {
                 outages++;
@@ -668,10 +700,36 @@ namespace RealLifeOverhaul.Tech
         // True while desk sessions run: an outage's notice then points to its response at the desk.
         private static bool SessionsRun => TechBridges.DesksNow();
 
-        // Hosting, thousandths of the list price: the rival clouds' price until the player runs a cloud of their own.
-        private int HostingRate()
+        // Hosting, thousandths of the list price: the rival clouds' price until the player runs a cloud of their own, and below that for a firm the holding company's group links to
+        // another (TechBridges.GroupHosting: what its cloud takes off, never to under InfraCatalogue.GroupHostingLeast).
+        private int HostingRate(string place)
         {
-            return Save != null && OwnCloud(Save.Day) ? InfraCatalogue.OwnHostingShare : 1000;
+            if (Save == null || !OwnCloud(Save.Day))
+            {
+                return 1000;
+            }
+            int off = TechBridges.GroupHostingAt(place);
+            return off > 0 ? Math.Max(InfraCatalogue.GroupHostingLeast, InfraCatalogue.OwnHostingShare - off) : InfraCatalogue.OwnHostingShare;
+        }
+
+        /// <summary>True while the player's own cloud is open, licensed and has a data centre up: the group's hosting synergy has something to cheapen.</summary>
+        internal bool CloudUp() => Save != null && OwnCloud(Save.Day);
+
+        /// <summary>True if the business at a place is one of the player's tech firms.</summary>
+        internal bool IsFirm(string place) => _firmsOn && FirmOf(place) != null;
+
+        /// <summary>True if the firm at a place has outside investors: a venture firm or the public on its cap table. Such a firm cannot be merged into another company.</summary>
+        internal bool HasInvestors(string place)
+        {
+            Cap c = _ventureOn ? _venture.CapOf(place) : null;
+            for (int i = 0; c != null && i < c.Holders.Count; i++)
+            {
+                if (StartupMoney.IsInvestor(c.Holders[i].Kind))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         // A contract has paid the firm; a client of the player's own pays it from that business.

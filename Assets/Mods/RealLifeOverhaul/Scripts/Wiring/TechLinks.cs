@@ -31,6 +31,8 @@ namespace RealLifeOverhaul
                 TechBridges.Prosecute = TaxCases.FileDataProtection;
                 TechBridges.Claim = Claim;
                 TechBridges.InvestorClaim = InvestorClaims.File;
+                TechBridges.ClientClaim = TechClaims.File;
+                TechBridges.ClientWithdraw = TechClaims.Withdraw;
                 TechBridges.InvestorFraud = TaxCases.FileInvestorFraud;
                 TechBridges.Skill = Skill;
                 TechBridges.Learn = Learn;
@@ -41,9 +43,11 @@ namespace RealLifeOverhaul
                 TechBridges.PlanMbps = reg => UtilityLinks.Speed(reg, -1, false);
                 TechBridges.LineMbps = LineMbps;
                 TechBridges.DropLine = DropLine;
-                TechBridges.LineStep = which =>
+                TechBridges.LineStep = (reg, which) =>
                 {
-                    int s = which <= 0 ? 0 : Utilities.LeasedLineCatalogue.Steps - 1;
+                    // the largest step is the hall's own, as the Utilities app sells it: never one that its racks could not fill
+                    Buildings.Building hall = GameRegistrations.BuildingOf(reg);
+                    int s = which <= 0 ? 0 : Utilities.LeasedLineRules.Useful(hall != null ? hall.totalSqm : 0);
                     return new TechBridges.LineQuote
                     {
                         Mbps = Utilities.LeasedLineCatalogue.Mbps[s], MonthCents = Utilities.LeasedLineCatalogue.MonthCents[s], Days = Utilities.LeasedLineCatalogue.InstallDays[s]

@@ -115,6 +115,13 @@ namespace RealLifeOverhaul.Ui
                 DealerYard to = yard != null ? _s.Yard(yard) : null;
                 int price = _d.NewPrice(l, to);   // the kind's supplier and a respected showroom's perk, as the director charges it
                 SupplyLines(lines, l);
+                int work = _d.WorkFor(l, to, out GarageBuild kept, out int list);   // the custom shop's work kept for this car, at this showroom's price
+                if (work > 0)
+                {
+                    int fitted = worth + DealerRules.WorkWorth(list, l.Km, l.Condition);
+                    lines.Add(UiFactLine.Say(DealerText.Fill("reallife_dealwork_showroom_line", "work", Money(work), "what", DealerGame.WorkWords(kept), "total", Money(price + work))));
+                    lines.Add(UiFactLine.Say(DealerText.Fill("reallife_dealwork_showroom_worth", "worth", Money(fitted), "asking", Money(DealerRules.Asking(fitted)))));
+                }
                 if (to != null && DealerRules.WholesalePrice(l.Asking, to.Rep) < l.Asking)
                 {
                     lines.Add(UiFactLine.Say(DealerText.T("reallife_dealer_new_perk", "price", Money(l.Asking)), UiRole.OkText));
@@ -123,19 +130,24 @@ namespace RealLifeOverhaul.Ui
                 {
                     lines.Add(UiFactLine.Say(DealerText.T(_s.Yards.Count == 0 ? "reallife_dealer_refuse_off" : "reallife_dealer_no_room"), UiRole.WarnText));
                 }
-                var actions = new List<UiActionModel>(1);
+                var actions = new List<UiActionModel>(2);
                 if (yard != null)
                 {
                     int lid = l.Id;
-                    string question = _d.NewQuestion(l, price);   // for a car on order, from whom and when it comes
+                    string question = _d.NewQuestion(l, price, work);   // for a car on order, from whom and when it comes
                     actions.Add(_runs.Button(DealerText.T("reallife_dealer_button_buy"), UiButtonKind.Primary, UiIcon.Check, UiAction.Alt, () => Show(() => Confirm("reallife_dealer_q_buy_title",
                         question, () =>
                         {
-                            if (_d.Buy(lid, yard, price))
+                            if (_d.Buy(lid, yard, price, work > 0))
                             {
                                 _v.Pick = null;
                             }
                         }, false))));
+                    if (DealerGame.WorkOffered(l.Type))
+                    {
+                        // the shop's pages, then back here
+                        actions.Add(_runs.Button(DealerText.T("reallife_dealwork_fitout"), UiButtonKind.Secondary, UiIcon.Wrench, UiAction.Option, () => Show(() => _d.FitOut(lid, yard))));
+                    }
                 }
                 _m.Left = new[] { new UiFactCardModel { Title = DealerText.T("reallife_ibox_sec_offer"), Heading = true, Lines = lines.ToArray(), Actions = actions.ToArray() } };
                 _m.Card = true;

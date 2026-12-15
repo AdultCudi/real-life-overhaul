@@ -115,7 +115,7 @@ namespace RealLifeOverhaul.Tech
             if (makes)
             {
                 Line(limits, P + "limit_products", s.Products >= SectorCatalogue.ProductsPerFirm ? ViewTone.Warn : ViewTone.Plain, "firm", fmt.Whole(s.Products),
-                    "firm_most", fmt.Whole(SectorCatalogue.ProductsPerFirm), "all", fmt.Whole(s.ProductsAll), "all_most", fmt.Whole(SectorCatalogue.ProductsMost));
+                    "firm_most", fmt.Whole(SectorCatalogue.ProductsPerFirm), "all", fmt.Whole(s.ProductsAll));
                 Line(limits, P + "limit_market", ViewTone.Plain);
             }
             if (FirmsCatalogue.TakesWork[SectorRules.Clamp(s.Kind, 0, (int)FirmKind.Count - 1)] != 0)

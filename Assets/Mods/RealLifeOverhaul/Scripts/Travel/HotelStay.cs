@@ -124,7 +124,29 @@ namespace RealLifeOverhaul
             TravelState.Package = true;
         }
 
-        /// <summary>Gives the room up, settling what is owed or refunded and a stamp a night. Returns the line to show.</summary>
+        // The nights of the stay that have begun go on the loyalty card, a stamp each, and into the total, each once (TravelState.Stamped). A package's nights give no stamp.
+        private static void Stamp()
+        {
+            int fresh = NightsBegun() - TravelState.Stamped;
+            if (fresh <= 0)
+            {
+                return;
+            }
+            TravelState.Stamped += fresh;
+            TravelState.NightsEver += fresh;
+            if (TravelState.Package)
+            {
+                return;
+            }
+            TravelState.Stamps += fresh;
+            while (TravelState.Stamps >= TravelCatalogue.StampsForFreeNight)
+            {
+                TravelState.Stamps -= TravelCatalogue.StampsForFreeNight;
+                TravelState.FreeNights++;
+            }
+        }
+
+        /// <summary>Gives the room up, settling what is owed or refunded; its last nights are stamped. Returns the line to show.</summary>
         public string CheckOutNow(bool atDesk)
         {
             if (!TravelState.HasRoom)
@@ -158,16 +180,7 @@ namespace RealLifeOverhaul
             }
             bool package = TravelState.Package;
             int slept = TravelState.NightsSlept;
-            if (!package)
-            {
-                TravelState.Stamps += begun;
-                while (TravelState.Stamps >= TravelCatalogue.StampsForFreeNight)
-                {
-                    TravelState.Stamps -= TravelCatalogue.StampsForFreeNight;
-                    TravelState.FreeNights++;
-                }
-            }
-            TravelState.NightsEver += begun;
+            Stamp();
             string name = TravelText.T(hotel.NameKey);
             _director.Log("Travel: checked out of " + hotel.Id + " after " + begun + " night(s): " + owed + " settled, " + refund + " refunded, "
                           + TravelState.Stamps + " stamp(s), " + TravelState.FreeNights + " free night(s).");
@@ -187,9 +200,13 @@ namespace RealLifeOverhaul
                 : TravelText.T(atDesk ? "reallife_travel_checkout_done" : "reallife_travel_checkout_auto", "hotel", name);
         }
 
-        /// <summary>Once an hour: a room past its checkout time is given up, wherever the player is.</summary>
+        /// <summary>Once an hour: a night that has begun is stamped, and a room past its checkout time is given up, wherever the player is.</summary>
         public void HourTick()
         {
+            if (TravelState.HasRoom)
+            {
+                Stamp();
+            }
             if (!TravelState.HasRoom || _sleeping || !PastCheckout())
             {
                 return;

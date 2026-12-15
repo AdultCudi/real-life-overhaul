@@ -133,7 +133,7 @@ namespace RealLifeOverhaul.Markets
             for (int i = 0; i < MarketCatalogue.All.Length && state.Stocks.Count < MarketCatalogue.CompaniesMost; i++)
             {
                 CompanyDef d = MarketCatalogue.All[i];
-                if (d.Pipeline || state.Stock(d.Id) != null || (!builders && BuilderMarket.OwnRow(d.Id)))
+                if (d.Pipeline || state.Stock(d.Id) != null || (!builders && BuilderMarket.OwnRow(d.Id)) || BuilderMarket.Kept(d.Id))
                 {
                     continue;
                 }

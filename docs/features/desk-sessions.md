@@ -35,9 +35,11 @@ The owner's desk is the first computer workstation with a chair that nobody is o
 A feature makes a `SessionDef` and adds it to `SessionRegistry` in its wiring:
 
 - `Types`: the business types it is held at; `EveryDays`: due again so many days after it was held; `Hour`: when a manager holds it.
+- `Reminds`: whether the daily reminder counts it while it waits (true; the line tenders' session is false: the reminder names the Tech app's page, and a headquarters has none, so the tender's own notice and the Utilities app's Lines tab say where to go).
 - `OwnDesk` and `DesksLeast`: the furniture. The office must have so many computer workstations with chairs (the game's `DesktopWorkstationController`, or a `WorkstationController` with a chair, as the ready-made designs and the player's own fit-out give), one of them nobody is rostered at in the business's week: the owner's desk. Without them the panel says what is missing.
+- `Offer`: an offer, not a duty (the university's charter): it can be held whenever it is not blocked, but the one daily reminder and the desk's marker leave it out, and the feature tells of it itself.
 - `Steps`: one to three choices each (the game's panel has three keys besides Cancel), each with its name, a line of what it gives and costs, and the minutes it adds.
-- `Blocked(ask)`: why it cannot be held now, or null. `Pick(ask, step)`: the sound choice, which a manager makes and a Going Public session takes. `Apply(ask, choices)`: the feature's callback, returning the notice's words and an effect (two figures and days) kept with the record and read back by `SessionDirector.Effect`.
+- `Blocked(ask)`: why it cannot be held now, or null. `Refuses(ask, choices)`: why the choices made cannot begin, or null (a cost the choice carries, refused when Begin is pressed before any time is sat; the key takes no placeholder). `Pick(ask, step)`: the sound choice, which a manager makes and a Going Public session takes. `Apply(ask, choices)`: the feature's callback, returning the notice's words and an effect (two figures and days) kept with the record and read back by `SessionDirector.Effect`.
 
 ## At the desk
 
@@ -51,6 +53,14 @@ A manager appointed in the Company app (a place's own manager, found at work the
 
 Held every 7 days at the five tech firm types and the game's two office businesses, in an office with two computer workstations or more, with professionals working there. Its aim: lift morale (each professional gains morale and sheds burnout at once, the week's output 3% lower) or push output (the week's output up to 12% higher, burnout a day worked); half an hour does two thirds of a full hour. The week is read by the firms' work points (`TechDirector.Firms`) and the professionals' day after their own mood (`TechDirector.People`), through `TechBridges.TeamWeek`, so burnout bites through the people part's own rules: output, morale, falling ill, leaving. A manager lifts a tired team's morale (burnout averaging 45% or more) and pushes a fresh one.
 
+## Quiet kinds
+
+A kind with `Quiet` set is held only by the player's own sitting: no manager takes it, no desk is marked for it, nobody is reminded of it and it is not counted as waiting (`SessionRules.Waits`, read by the hour's turn and by the desk's first words; the one thing said of a quiet kind is the no-desk warning, once a place a game session, when the firm has no desk to click and the kind could be held, as the desk's first words count it, `quiet` in `SessionDirector.DeskTold`). Its page is on the panel like any other, with the day it is due and why it cannot be held, and the player begins it when they choose. The day at the office with the children (`family_visit`, every day, at the five tech firm types, a web agency, a graphic designer, a headquarters and a law firm) is the first; see [Family](family.md), days out. The wiring (`Wiring/Wiring.FamilyVisitLinks.cs`) puts it on the sessions' list while family life and its days out run and takes it off when they stop, so with the option off no desk offers it. The panel's line for a kind held today and due tomorrow reads "Held. Due again tomorrow."
+
+## Kinds the other features add
+
+The universities hold three kinds at the player's academy (its business type `reallife:businesstype_academy`), in the registry while they run: **Found the university** (once, at six computer workstations, the owner's alone), the **Term board** (once a term, which a manager may take with the sound choices) and **Graduation day** (open five days after results day, the owner's alone). See [Private universities](universities.md).
+
 ## Going Public
 
 Only the player's own firms (`GoingPublic.Mine`) and professionals are touched; the rolls are seeded from the save; nothing is sent. Going Public hides the activity panel in a session and presses the button named Start: the session then begins with the sound choices, and a notice says so.
@@ -62,6 +72,7 @@ No Update. A one-second timer on the real clock compares the day and the hour; a
 ## Tests
 
 - **Open the weekly team meeting at your desk here**: inside a firm of yours, the meeting made due for the visit and its desk walked to; elsewhere the nearest firm is marked and the notice says to go in; with furniture missing, what.
+- **Days out: hold the day at the office here now** (Options, Tests, in the family's list): the same as the first, for the day at the office with the children; with no child of five or over at home, or Days out with the children off, the notice says so.
 - **Hold the sessions your managers take now**: every due session handed to a manager at work held by their rules, with how many, or why none.
 
 With Developer diagnostics on: `Sessions check (desk): ...`, `Sessions check (held): ...` and `Sessions check (manager): ...`, each with PASS or the reason.

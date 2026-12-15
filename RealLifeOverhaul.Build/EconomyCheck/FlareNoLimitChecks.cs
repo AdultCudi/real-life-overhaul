@@ -45,7 +45,8 @@ internal static partial class Program
         for (int i = 0; i < count; i++)
         {
             int minute = Math.Min(1439, 600 + i);
-            FlarePost p = FlareRules.Post(f, NoLimitDraft(f, kinds[i % kinds.Length], day, i), FlareTone.Cheerful, -1, null, day, minute / 60, minute);
+            FlareSource kind = kinds[i % kinds.Length];   // a moment of now always goes up with Arg 0 (the composer's): 101 to 105 and 201 to 205 are a giveaway's, which the feed holds a week
+            FlarePost p = FlareRules.Post(f, NoLimitDraft(f, kind, day, kind == FlareSource.Life ? 0 : i), FlareTone.Cheerful, -1, null, day, minute / 60, minute);
             p.Minute = minute % 60;
             made.Add(p);
         }

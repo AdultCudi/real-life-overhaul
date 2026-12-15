@@ -2,7 +2,7 @@
 
 ## In a sentence
 
-Staged traffic accidents with an ambulance and police response, the tow truck, hit-and-run chases, the player's crash consequences, people knocked down by cars, and the pool of characters every street scene shares.
+Staged traffic accidents with an ambulance and police response, the tow truck, hit-and-run chases, the player's crash consequences, people knocked down by cars, the pedestrian signals on the city's traffic light poles, and the pool of characters every street scene shares.
 
 ## Where the code is
 
@@ -34,11 +34,12 @@ Staged traffic accidents with an ambulance and police response, the tow truck, h
 | `Tow/TowTruck` | the mod's own rollback (props tow_truck, tow_truck_tilt, tow_truck_bed, the bus's wheels): solid, driven by BusDriver, its bed posed, its light bar and lamps, the winch's cable |
 | `Tow/TowRoads` | where it stands (ahead of the wreck in its lane, come by the lane beside) and where it starts (out of sight, 70 to 280 m back): once per truck sent |
 | `Tow/TowRules` | game-free (NavCheck/TowCheck): the bed's motion, a car drawn along the road and up the bed, the stretch it takes, the time it is said to take, when it may come and go |
-| `CrashConsequences` | crashing the player's car matters beyond bodywork: liability when hitting another car (settled on the spot if the player stops, otherwise a matter for `PolicePursuit`), injuries at speed, and an ambulance to hospital after a severe crash; a crash is the car hitting something, by the speed into it (`CarContacts`, `CarContactRules`: never the road, a kerb or its load) |
+| `CrashConsequences` | crashing the player's car matters beyond bodywork: liability when hitting another car (settled on the spot if the player stops, otherwise a matter for `PolicePursuit`), injuries at speed, and an ambulance to hospital after a severe crash; a crash is the car hitting something, by the speed into it (`CarContacts`, `CarContactRules`: never the road, a kerb or its load). With `crash_two_wheelers` on the same code hooks a bicycle, the game's scooter or a motorbike (the `ScooterController`'s own NWH component, once per vehicle): damages at a rate of 0.6 against a car's 2.5 (330 kg of machine and rider against 1400), a rider hurt from 7 m/s (25 km/h) where a driver is from 10, the serious and hospital speeds the same (`TwoWheelerRules`). `CrashConsequences.Apply` is the one place all of it is decided, and the test button "A crash at 45 km/h on this two-wheeler" plays it. The bike is left where it stopped (`VehicleTow.LeftBehind` gives a scooter back as nothing while a rider option is on); "My vehicles, Bring it here" gets one of the player's own bikes back A vehicle with no NWH component to listen to is taken as hooked all the same (a warning in the log, nothing looked for again each frame). A rider's crash is never put on a car's insurance record and asks no policy (`CrashConsequences.LastCrash`). |
 | `PolicePursuit` | what happens after the player's car hits a traffic car: a few seconds to stop and settle it, or a hit-and-run with a patrol car on the trail |
 | `RoadChase` | one car running from one patrol car, from the moment it bolts until it is stopped or lost: the hit-and-run's and the reckless driver's chase |
 | `CordonRules` | who is inside a cordon, and where they are put outside it, as plain geometry (game-free: NavCheck's `CordonCheck.cs`) |
 | `Crossings` | the city's marked pedestrian crossings, and whose turn it is there, for a few subtractions and no physics query |
+| `Signals/` | the red hand and the green man on the city's signal poles (`PedSignals`, `PedSignalGame`, `PedSignalRules`, its tests): see [Pedestrian signals](#pedestrian-signals) |
 | `Reckless/` | accidents that happen for a reason, where the player can see them: a reckless driver (`RecklessDrivers`, `RecklessCar`), a jaywalker (`Jaywalker`), and the rules of the live street (`StreetRules`: the horn, the officer) |
 | `Solid/` | traffic sees people in the road: somebody in the road is a real obstacle to every traffic car near the player (`SolidStreets`, `SolidBrakes`, `SolidRules`, its tests) |
 | `Drivers/` | the city's drivers: each traffic car near the player reads its lane ahead and is slowed in good time, to reach the game's own sensor or stop line at walking pace; a gap kept behind the player's car and room to park; hold lines that let the player out of a space or reverse into one (`CityDrivers` and its parts, `DriverBrakes`, `DriverGame`; `DriverRules` is game-free: NavCheck's `DriverCheck.cs`) |
@@ -83,7 +84,7 @@ Staged traffic accidents with an ambulance and police response, the tow truck, h
 | `PedestrianTakeover` | borrows one of the game's pooled pedestrians and gives it back (walking, or through the pool) |
 | `Casualty` | one person who was hit: lies, gets up angry and walks off, or stays until taken away |
 | `PedestrianIncidents` | rolls what a hit does by speed, looks after the casualties, stages traffic hitting someone |
-| `CarStrikes` | notices the player's car running into people (positions, not collisions): walkers, standing figures (StreetPeople) and the mod's own, everyone in the sweep, one log line per batch |
+| `CarStrikes` | notices the player's car running into people (positions, not collisions): walkers, standing figures (StreetPeople) and the mod's own, everyone in the sweep, one log line per batch. A rider is a person's strike target as ever (you only knock people over); with `crash_two_wheelers` on a reckless car meets the rider's box (`PlayerCar`), and the notice says "run into you" (`reallife_streets_crash_player_bike`) |
 | `PlayerKnockdown` | the player on foot hit by traffic: brief ragdoll, then shaken, injured or hospital |
 
 ## How it talks to other features
@@ -92,6 +93,56 @@ Staged traffic accidents with an ambulance and police response, the tow truck, h
 - Roads are closed only through `SceneCordon` (and Civic's roadworks by the same rule); the bus, the taxi and the tow truck share its driver, `EmergencyDriver`.
 - Crime scenes cast their people through `People/ActorPool` and `ActorRole`, as every scene does.
 - `PolicePursuit` arrests and summons through Justice; see [Who does what at an arrest](../reference/wiring.md#who-does-what-at-an-arrest).
+
+## Pedestrian signals
+
+Each of the game's signal poles has two square faces for people on foot. The game never lights them and has no picture for them, so a player asked how anybody could know there was a red signal (December 2026).
+With **Pedestrian signals show the light** on (`crossing_signals`, the default), a face that people cross in front of shows a red hand or a green man.
+It goes by the very lamp those people wait for, the cars' red: lit, they may walk. The game's walkers and `offence_cross_red` read the same one ([Crime](crime.md)), so the signal, the walkers and the officer agree.
+
+### Whose light a face shows
+
+`PedSignalRules` (game-free: EconomyCheck's `SignalChecks.cs`), in this order:
+
+1. **The game's own crossing** in front of the face (`Crossings`): its people walk the way the face looks, to within 26 degrees, it begins between 2 m behind the face and 9 m ahead, and its middle line is within 4.5 m to the side. The nearest wins.
+2. **A walkway over a lane at lights**, where the game has linked no crossing (most of Industry City, a few corners of Manhattan): the nearest lane that runs across the way the face looks, up to 20 m ahead and 8 m to the side, with walking ground over it within 12 m of its stop line or of where it leaves the junction. The face shows the light of that lane's road. Wherever both rules can be asked the second names the first one's road (336 faces, never another road, nothing for 8).
+
+A face stays dark, as the game made it, where nobody crosses in front of it, where the crossing's lamp is one that no junction ever switches (its people never get a light either), and where another face in the same place is lit already (two poles of the city's stand in one spot).
+Measured in the game's own scene file (Build 3682): 438 of the 628 faces of 314 standing poles light, 338 by a crossing and 100 by a walkway, at 83 of the 92 junctions with lights; 60 are dark for a lamp never switched, 124 for nobody crossing, 6 for a twin.
+`EconomyCheck/SignalCity.txt` holds those poles, junctions, crossings and lane ends, and the checks run the rules over the whole of it (`EconomyCheck --signals` runs them alone). Uptown's copied crossings add up to 458 more.
+
+### How a figure is told
+
+The traffic system calls a function for each road of a junction whose lights change, the game's own one switching that road's lamps (`Manager.SetTrafficLightsBehaviour`). `PedSignalGame.OnLights` takes its place: it calls the game's first, outside the mod's guard, so that the lamps change whatever becomes of the figures, then turns that road's figures (`PedSignals.Changed`).
+There is no Harmony patch and no look at a lamp in between. The first state is read from the lamps as the figures are lit, and nothing is saved.
+In a Going Public session a guest's junctions are switched by the host's word through the same function, so the guest's figures follow the guest's lamps; the mod sends nothing.
+The game cannot say who else has asked to be told: should another mod ask after this one, its function is the one called and the figures stop turning. No mod known to this one does.
+
+### The figures
+
+A figure is one small object under its pole, 0.30 m across on a face of 0.334 m, 1.2 cm off it and inside the visor: 12 flat quads for the hand, 13 for the man (`PedSignalRules.Hand`, `Man`: tables, so a retouch is a table edit).
+All share two meshes and two materials, which are copies of the car lamps' own with the glow taken down to 2,458 nits for the red and 1,475 for the green. The lamps' 230,000 comes out of the game's picture as white with a coloured halo, right for a lens, but a hand and a man would look the same.
+
+### What it costs
+
+- **Per frame, nothing.** No component, no `Update`, no coroutine and no place in another class's frame: the checks read the sources for it.
+- **A light that changes:** one look in a table and a count a road, and two references written for each of its figures, four at the most. It happens at the junctions near the player alone, every few seconds each.
+- **Drawn:** a figure is in the first two of its pole's own levels of detail, so the engine does not draw it beyond 70 m or so. From the end of every lane at lights, sixteen ways round, there is 1 in view on average, 4 or fewer in 95 views of 100, and 13 at the most. Each is two small draws of 24 or 26 triangles, with no shadow.
+- **Nearer with fewer details:** **Detailed models distance** (`render_lod_reach`, 25% to 100% of the game's) shortens the poles' levels of detail, and the figures' reach with them: 17 to 19 m at 25%, less than the width of the widest crossings (some 21 m). The Guide page says so and gives the distance at the player's own setting (`PedSignalRules.SeenAt`). The Visuals section's `visuals_detail` changes nothing here: the render pipeline [does not go by it](../reference/performance.md).
+- **Put up:** once a city, behind the loading screen. Where that could not be, or the option is switched on in play, at most a millisecond a frame (`DaySpread`).
+
+### When it stands down
+
+- The pole's second level of detail is a mesh that can be read, and the eight corners of its two faces must be where they were measured, to a centimetre (`PedSignalRules.FaceCorners`). In a game update that moved them no figure is put up, and the log says so once.
+- The contract's part `crossing_signals` holds the three things of the game's it stands on.
+- With the option off the figures are hidden and the junctions have the game's own function back, exactly as without the mod.
+- "Reset the mod's data in this save" runs every feature's clean-up, which does the same, and then goes on with the mod: the figures light again at the end of it (`ResetData` in `FeatureList`), if the option is on.
+
+### In the log, and the tests
+
+One line a city says how many signals show their light, on how many poles, and what putting them up took (`Signals: ...`).
+With Developer diagnostics on there are two `Signals check (...)` lines: as they are put up, every face accounted for, and at the first light that changes, the figures against their lamp.
+**Change the nearest junction's lights** gives the green to the road whose turn is next at the junction of the nearest figure (refused in a Going Public session, whose lights are the other players' too). The game goes on from the road it had itself reached, so a junction of three roads or more must change twice by itself before the test moves it again; a second press before that would leave two roads green, and is refused with that reason. **Pedestrian signals near me** compares every figure within 60 m with its lamp, and its log line says how many of the city's are being drawn.
 
 ## Rules the street scenes keep
 
@@ -237,6 +288,15 @@ Staged traffic accidents with an ambulance and police response, the tow truck, h
   It stands apart from the Police main switch: officers stand at stations and crime scenes without it. No preset touches it, as it is a look and not a difficulty.
   The pool remembers the value each person was dressed for (`StreetActor.CapsOn`). When the option moves, the page's switch tells the pool at once (`ActorPool.CapsChanged`), and a preset, an import or a reset does so through `Settings.Changed`: an idle officer dressed for the other value is dressed again on the shelf, one look at a time at `Looks`' pace and out of sight (`ActorPool.Tending`; a civilian's worn look, which is only for variety, waits instead for the black screen of the next door, `ActorPool.AtDoor`). An officer a scene is about to be handed is dressed again first if the shelf has not caught up (`ActorPool.Take`, which also prefers one that is up to date), so nobody goes out in the wrong cap. An officer already out keeps what they wear until their scene ends.
   With Developer diagnostics on, each officer dressed writes one `People check (an officer's head)` line: the option, the modelled cap on the kit and what the hat slot holds, PASS or FAIL.
+
+- What the people option gates. **People at accidents and scenes** (`people`) is for the characters at scenes: the drivers, paramedics and officers at an accident (`AccidentCast`), the officer who steps out at a traffic stop (`RoadsideStop`), the fire and street scenes, custody, and the staff at the stations.
+  The street police are not its business: the parked patrol car with its crew, the officer at a junction (`PolicePresence`) and the foot patrols (`BeatPatrol`) follow **Police**, **Police on the streets** (`police_presence`) and **How often officers patrol** (`patrol_frequency`) alone, through `PatrolOptionRules`.
+  `patrol_frequency` runs from 0 to 10: 0 is no foot patrols near the player (a patrol under way is sent off when it, or `police_presence`, is set to 0), and the patrol still scales with `police_presence` (at presence 0 nothing walks or parks).
+  The older `patrol_officers` switch is gone: `Settings.MovePatrol` reads it once when the options load, a player who had it off now has `patrol_frequency` saved at 0, and the key is deleted (an older version's settings file with a `patrol_officers=0` line does the same in `Presets.Import`).
+  `ActorPool.Prewarm` makes the four officers behind the loading screen when only the street police want them; the civilians and paramedics are made ahead only with the people option on.
+  The options page greys neither police row for People, so a player can keep the police and leave the people at accidents off.
+  With Developer diagnostics on, the first look of the beat patrol writes one `Patrol option check (the older switch taken)` line, PASS or FAIL.
+  Checked by `EconomyCheck --patrol-option` (`PatrolOptionChecks.cs`, also in the full run).
 
 - People stand and walk at street level: positions come from `StreetSpots` (which refuses any walkable point that is not at the height of the ground beneath it) and they travel only by their navigation agent.
   Poses use animations the characters have (`StreetActor.Knows`) or `KneelPose`; a pose the animator lacks is skipped, never substituted blindly.

@@ -149,7 +149,7 @@ internal static partial class Program
         Check(shop.Contains("private void Row(TravelList list, string name, string detail, string button, bool enabled, Action act, int swatch = -1)") && shop.Contains("_swatches.Add(swatch)")
               && shop.Contains("public bool OnMain => _page == Page.Main;") && shop.Contains("public int SwatchOf(int id)") && shop.Contains("_swatches.Clear();"),
             "garage host: the shop keeps a colour beside each row it puts in the list, cleared with the rows, and says whether its first page is up");
-        Check(pages.Contains("GarageCar.ToRgb(_fitted.StockColour())") && pages.Contains("() => PickPaint(next), sample);")
+        Check(pages.Contains("GarageCar.ToRgb(StockColour())") && pages.Contains("() => PickPaint(next), sample);")
               && pages.Contains("\"reallife_garage_list_open\", true, _mix, mixed ? _cart.Paint : -1)") && pages.Contains("}, colour);"),
             "garage host: the factory colour, each family's shade, a mixed colour and each underglow colour carry their tile");
         // The old list is still what each owner fills, with its own calls: the strip changed no rule of the shop, the workshop, My vehicles or a stand.

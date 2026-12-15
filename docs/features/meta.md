@@ -13,6 +13,7 @@ The mod's part about itself: the feature registry, the in-game **Guide** app and
 
 - It names no feature outside `FeatureList.cs` and its parts: everything else reads the registry, so a feature that registers appears in the Guide, the presets, the options page and the save tools. How to register one is in [Adding a feature](../contributing/adding-things.md#adding-a-feature-with-its-guide-page-and-presets).
 - `Meta.Dev` is the **Developer diagnostics** switch every logger in the mod goes through; see [Logs and debugging](../reference/logs-and-debugging.md).
+- The option "Real company names" is its own feature in the registry (`real_names`, in `FeatureList.Life.cs`); how it works is in [Real company names](real-names.md).
 
 `Scripts/Meta` is the mod's part about itself.
 It names no feature outside `FeatureList.cs` and its parts: everything else reads the registry they fill, so a feature that registers appears in all of it.
@@ -138,6 +139,7 @@ Today:
 | `offence_jaywalk` | off | on | on | on |
 | `offence_cross_red` | off | on | on | on |
 | `offence_horn` | off | on | on | on |
+| `offence_two_wheelers` | off | on | on | on |
 | `crime_frequency` | 1 | 2 | 3 | 5 |
 | `job_pay` | 125 | 100 | 100 | 80 |
 | `economy_estate_rent` | 150 | 100 | 100 | 80 |
@@ -148,10 +150,12 @@ Today:
 | `ped_incidents` | off | on | on | on |
 | `accident_frequency` | 1 | 2 | 3 | 4 |
 | `crash_consequences` | off | on | on | on |
+| `crash_two_wheelers` | off | on | on | on |
 | `police_pursuit` | off | on | on | on |
 
 A preset writes the PlayerPrefs keys the options page writes, calls `Settings.Reload()` (which is `Load` and then the `Settings.Changed` event) and has the page drawn again.
 The settings as they were go to `<persistentDataPath>/RealLifeOverhaul/settings_before_preset.txt` first; "Export" writes `settings.txt` there and "Import" reads it (`id=value` lines, key bindings included). A file an older version wrote has one `player_offences` line for the traffic offences, which Import reads as that value for each of the eight `offence_*` options (see [Crime](crime.md)).
+A `patrol_officers=0` line of an older file sets `patrol_frequency` to 0 (the switch was merged into the slider; `PatrolOptionRules`, `Settings.MovePatrol` for the saved key; see [Street scenes](street-scenes.md)).
 
 ## Save tools: what is removed, and how that was checked against the game
 

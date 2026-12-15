@@ -2,10 +2,31 @@ using System.Collections.Generic;
 
 namespace RealLifeOverhaul.Tech
 {
-    /// <summary>One of the player's tech firms: a business of the sector's types, or the game's web agency or graphic designer.</summary>
-    public sealed class Firm
+    /// <summary>
+    /// A record kept under a firm's place, its building. Each place given is counted, for each kind of record by itself, so that a look-up kept by place (ListIndex, ListGroups)
+    /// is made again after a move, whoever followed it, and never answers for the building a firm has left. Game-free. COST: one addition when a place is given.
+    /// </summary>
+    public abstract class PlaceRecord<TRecord>
     {
-        public string Place = string.Empty;
+        private string _place = string.Empty;
+
+        /// <summary>The places given to records of this kind so far: the stamp of the look-ups by place.</summary>
+        public static int Given { get; private set; }
+
+        public string Place
+        {
+            get => _place;
+            set
+            {
+                _place = value;
+                Given++;
+            }
+        }
+    }
+
+    /// <summary>One of the player's tech firms: a business of the sector's types, or the game's web agency or graphic designer.</summary>
+    public sealed class Firm : PlaceRecord<Firm>
+    {
         public int Kind;                 // FirmKind
         public int Founded;              // day
         public int Focus;                // Focus
@@ -38,11 +59,10 @@ namespace RealLifeOverhaul.Tech
         public FirmKind K => (FirmKind)Kind;
     }
 
-    /// <summary>One product of a firm's.</summary>
-    public sealed class Product
+    /// <summary>One product of a firm's, under the firm's place.</summary>
+    public sealed class Product : PlaceRecord<Product>
     {
         public int Id;
-        public string Place = string.Empty;   // the firm that makes it
         public string Name = string.Empty;
         public int Kind, Segment;
         public int Stage;                     // 0 being built, 1 on sale, 2 withdrawn
@@ -69,6 +89,7 @@ namespace RealLifeOverhaul.Tech
         public int Put = -1;                  // the engineering points the firm's day gave it, as its last day gave them; -1 until a day has; not saved
         public ProductDay Last;               // its last day on sale under the sector, for the page; not saved (empty until the next day after a load)
         public int LastDay = -1;              // the day Last is of
+        public ResearchEffect Edge;           // what its firm's lab has learned for products of its kind (ResearchRules.EffectOf), set each morning by the director; not saved, none with research off
 
         public ProductKind K => (ProductKind)Kind;
         public Segment S => (Segment)Segment;
@@ -169,6 +190,7 @@ namespace RealLifeOverhaul.Tech
         public int Seats;            // professionals at the firm (the software they use is paid by the seat)
         public int Faults;           // thousandths: how often their work needs doing again, on average (TalentRules.Faults)
         public long Wages;           // their day's pay, cents (for the research and development relief)
+        public long Lab;             // thousandths of a point a day the lab is given by its scientists, machine learning engineers and data scientists, by their role (ResearchCatalogue.LabWeight)
         public long SecurityBrought; // what the security people at work bring, thousandths summed with no per person top (the sector's curve; TeamNeedRules reads it)
         public long ReliabilityBrought;   // ...and the site reliability and DevOps people at work
         public int SecurityWorking, ReliabilityWorking;   // how many of them worked yesterday (those the sums above are of)
@@ -217,6 +239,8 @@ namespace RealLifeOverhaul.Tech
         public readonly List<Firm> Firms = new List<Firm>(8);
         public readonly List<Product> Products = new List<Product>(FirmsCatalogue.ProductsMost);
         public readonly List<Contract> Contracts = new List<Contract>(FirmsCatalogue.ContractsMost);
+        private readonly NumberIndex<Product> _byId = new NumberIndex<Product>(p => p.Id);
+        private readonly ListGroups<Product> _byFirm = new ListGroups<Product>(p => p.Place);
 
         public Firm FirmAt(string place)
         {
@@ -230,16 +254,20 @@ namespace RealLifeOverhaul.Tech
             return null;
         }
 
-        public Product ProductOf(int id)
+        /// <summary>The product with an id; null if none. COST: one look-up, never a walk: nothing limits the products across the firms, and the day asks for each of them.</summary>
+        public Product ProductOf(int id) => _byId.Of(Products, id);
+
+        /// <summary>
+        /// Where a firm's first product is in <see cref="Products"/>, -1 for none; <see cref="NextAt"/> gives its others, in the list's order. The day works every firm's products
+        /// one firm after the other, so it goes along each firm's own and never past all the others' for each. COST: one look-up, made again once a product is added, gone or moved.
+        /// </summary>
+        public int FirstAt(string place) => _byFirm.First(Products, place, Product.Given);
+
+        /// <summary>Where the same firm's next product is, after the one at a place in the list; -1 after its last.</summary>
+        public int NextAt(int at)
         {
-            for (int i = 0; i < Products.Count; i++)
-            {
-                if (Products[i].Id == id)
-                {
-                    return Products[i];
-                }
-            }
-            return null;
+            int next = _byFirm.Next(at);
+            return next < Products.Count ? next : -1;
         }
 
         public Contract ContractOf(int id)

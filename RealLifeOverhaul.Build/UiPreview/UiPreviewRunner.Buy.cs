@@ -28,7 +28,7 @@ public static partial class UiPreviewRunner
             CheckoutInput(screen, st);
             screens.Add(screen);
         }
-        string[] vehicle = { "13.jpg", "11.jpg", "08.jpg", "13.jpg" };
+        string[] vehicle = { "13.jpg", "11.jpg", "08.jpg", "13.jpg", "13.jpg" };
         for (int i = 0; i < UiSamples.VehicleBuyStates.Length; i++)
         {
             string st = UiSamples.VehicleBuyStates[i];

@@ -41,6 +41,7 @@
 10 reallife_flare_test_followers
 10 reallife_guide_economy_rota
 10 reallife_guide_tech_people
+10 reallife_guide_tech_research
 10 reallife_justice_parole_open
 10 reallife_opt_tip_economy_estate_rent
 10 reallife_street_number_later_3
@@ -48,6 +49,7 @@
 # 11: Ordinary words in their everyday sense: a bridge, a fishing hook, a swimming pool, a travel or estate agent, a bundle of flyers, mesh alloy wheels, baking.
 11 reallife_changes_006_0
 11 reallife_changes_027_2
+11 reallife_changes_next
 11 reallife_civic_labour_go
 11 reallife_civic_party_8
 11 reallife_civic_volunteer_status
@@ -74,6 +76,7 @@
 11 reallife_travel_button_agent
 11 reallife_travel_day_miami_1
 11 reallife_travel_prompt_agent
+11 reallife_travel_ring_agent
 11 reallife_travel_room_body_single
 11 reallife_ui_bizops_buy_note_agent
 11 reallife_ui_bizops_buy_note_free
@@ -92,6 +95,7 @@
 12 reallife_changes_006_1
 12 reallife_changes_007_4
 12 reallife_changes_011_3
+12 reallife_changes_next
 12 reallife_civic_policy_parking_down_say
 12 reallife_civic_policy_parking_up_say
 12 reallife_econ_debt_civil
@@ -131,10 +135,11 @@
 12 reallife_transaction_licence_fee_label
 12 reallife_travel_ev_explore_12
 
-# 13: Not about guns, or the game's own gun shop and licence: a film shoot, a photo shoot.
+# 13: Not about guns, or the game's own gun shop and licence: a film shoot, a photo shoot, shooting a basketball at a hoop.
 13 reallife-firearms-unit
 13 reallife-gunshop
 13 reallife_changes_027_0
+13 reallife_changes_next
 13 reallife_event_film_watched
 13 reallife_event_name_film
 13 reallife_event_open_film_b
@@ -143,6 +148,20 @@
 13 reallife_events_test_film
 13 reallife_flare_dm_invite_maybe_influencer
 13 reallife_guide_events
+13 reallife_guide_leisure
+13 reallife_guide_uptown_amenities
+13 reallife_leisure_hoops_meter
+13 reallife_leisure_hoops_no_court
+13 reallife_leisure_hoops_prompt
+13 reallife_leisure_hoops_ready
+13 reallife_leisure_hoops_title
+13 reallife_leisure_hoops_too_close
+13 reallife_leisure_hoops_too_far
+13 reallife_leisure_offer_hoops
+13 reallife_leisure_opt_hoops
+13 reallife_leisure_records_hoops
+13 reallife_leisure_test_hoops
+13 reallife_opt_tip_leisure_hoops
 13 reallife_opt_tip_phone_camera_grid
 13 reallife_opt_tip_street_events
 13 reallife_transaction_gun_licence
@@ -173,3 +192,81 @@
 11 reallife_textsai_key_placeholder
 11 reallife_guide_textsai_about
 11 reallife_guide_textsai
+
+# 12: "soccer" for the sport, the word the game's New York setting and the players use ("football" there is the American game). The one the schools' league is called by.
+12 reallife_guide_schools
+12 reallife_opt_tip_schools_sport
+12 reallife_schools_line_league_none
+12 reallife_schools_row_season_soccer
+12 reallife_schools_row_strength_soccer
+12 reallife_schools_sec_league_soccer
+12 reallife_schools_sport_enabled
+12 reallife_schools_sport_soccer
+12 reallife_schools_val_go
+12 reallife_schools_val_style
+12 reallife_schools_val_titles
+
+# 10 and 11: the holding company's own words. "Synergy" is the player's word for what linked businesses give each other, and "the pool" is the shared ledger of the group, not a software pool.
+10 reallife_hold_desk_board_integrate_trade
+10 reallife_hold_board_held
+10 reallife_hold_capture_value
+10 reallife_hold_ov_capture
+10 reallife_guide_economy_holding
+10 reallife_hold_tab_synergies
+10 reallife_hold_col_synergy
+10 reallife_hold_syn_intro
+10 reallife_hold_syn_not_seated
+10 reallife_hold_syn_unsigned
+11 reallife_hold_test_made
+11 reallife_hold_test_pooled
+11 reallife_hold_test_strained
+11 reallife_hold_test_strained_already
+11 reallife_hold_test_strained_not
+11 reallife_hold_note_strain
+11 reallife_hold_note_recovered
+11 reallife_hold_note_joined
+11 reallife_hold_note_joined_many
+11 reallife_hold_note_pool_in
+11 reallife_hold_note_pool_out
+11 reallife_hold_note_pool_already_in
+11 reallife_hold_note_pool_already_out
+11 reallife_hold_sign_incorporate
+11 reallife_hold_desk_board_about
+11 reallife_hold_desk_board_integrate_trade
+11 reallife_hold_row_pool
+11 reallife_hold_pool_in
+11 reallife_hold_pool_out
+11 reallife_hold_status_pooled
+11 reallife_hold_pool_about_in
+11 reallife_hold_pool_about_out
+11 reallife_hold_pool_about_unsigned
+11 reallife_hold_pool_in_button
+11 reallife_hold_pool_out_button
+11 reallife_hold_companies_intro
+11 reallife_hold_col_pool
+11 reallife_hold_headline
+11 reallife_hold_ov_intro
+11 reallife_hold_ov_ledger
+11 reallife_hold_ov_strained
+11 reallife_hold_log_pool_in
+11 reallife_hold_log_pool_out
+11 reallife_hold_log_strained
+11 reallife_hold_log_recovered
+11 reallife_hold_log_cover
+11 reallife_hold_plan_strain_what
+11 reallife_guide_economy_holding_about
+11 reallife_guide_economy_holding
+11 reallife_hold_row_pool_state
+11 reallife_hold_merge_list_intro
+11 reallife_hold_merge_why_pool
+11 reallife_hold_demerge_about
+11 reallife_hold_why_ineligible
+11 reallife_hold_sign_demerge
+11 reallife_hold_syn_purchasing
+11 reallife_hold_syn_hosting_none
+11 reallife_hold_syn_intro
+11 reallife_guide_tech_research
+11 reallife_hold_syn_lab
+11 reallife_hold_test_lab
+11 reallife_hold_test_lab_done
+11 reallife_hold_test_no_labs

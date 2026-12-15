@@ -153,8 +153,13 @@ namespace RealLifeOverhaul.GameUi
             return found;
         }
 
-        /// <summary>A button of the game's with nothing left on it of what it did there, and the given click.</summary>
-        public static Button Rewire(Component under, Action click)
+        /// <summary>
+        /// A button of the game's with nothing left on it of what it did there, and the given click. A press is the player's own
+        /// doing in a window of the mod, so it tells the game's autosave there is something to save (<see cref="SaveMarks.Player"/>);
+        /// every button, tab and row of the apps' boxes is wired here, so this is the old interface's one place for it. The
+        /// phone's own tiles (an app's icon, a folder, the page turner) only open or turn something: they pass false.
+        /// </summary>
+        public static Button Rewire(Component under, Action click, bool marks = true)
         {
             Button button = under != null ? under.GetComponent<Button>() : null;
             if (button == null)
@@ -164,7 +169,14 @@ namespace RealLifeOverhaul.GameUi
             button.onClick = new Button.ButtonClickedEvent();   // drops the calls saved with the game's object too
             if (click != null)
             {
-                button.onClick.AddListener(() => Safe(click));
+                button.onClick.AddListener(() =>
+                {
+                    if (marks)
+                    {
+                        SaveMarks.Player();
+                    }
+                    Safe(click);
+                });
             }
             return button;
         }
@@ -230,13 +242,13 @@ namespace RealLifeOverhaul.GameUi
                 localised.Arguments = null;
                 localised.Prefix = string.Empty;
                 localised.Suffix = string.Empty;
-                localised.SetValue(words ?? string.Empty, true);   // clears the key: a language change must not write over it
+                localised.SetValue(RealNamesBook.Text(words ?? string.Empty), true);   // clears the key: a language change must not write over it
                 return;
             }
             var plain = text.GetComponent<TMP_Text>();
             if (plain != null)
             {
-                plain.text = words ?? string.Empty;
+                plain.text = RealNamesBook.Text(words ?? string.Empty);
             }
         }
 

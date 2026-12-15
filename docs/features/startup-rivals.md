@@ -31,6 +31,7 @@ All of them run once a day, on the host, seeded with `TechRandom`.
 | Sold to a listed company | A city startup with a rival product is sold (the sale in `VentureRules.Day`, or a deliberate buy below). | The buyer is a listed company that sells software in its market, seeded. The product goes on after the startup is gone, with more spend: half the buyer's marketing and a quarter of its team's points, and its price at the lowest for 90 days. The sale itself is the venture part's: the waterfall pays everyone. City startups only; the player's own firm being bought belongs to the exits part. |
 | A listed company comes in | A niche has got big (at least 1.5 times the average niche of its kind of buyer) and has a startup with customers or a firm of the player's. | Daily 5 per mille, at most two per niche: a company that does not sell in the market starts a product there with the market's best features, no customers, and its own team, marketing and name. It is not settled at a market share. |
 | A listed company buys | The same big niche, a rival startup at seed or later. | Daily 4 per mille: `VentureRules.Sell` at the greater of 3 to 9 years of its recurring revenue and half its value. It then goes on as above. |
+| Partnered | The city's own backings and alliances (the partnerships feature, [Partnerships between tech firms](tech-partnerships.md)): a listed company backs a funded startup, or two listed companies build together. | A backing adds part of the backer's reach and team to the startup (less than a buy) and may end in a buy; an alliance lends each company part of the other's team. A rival whose company or startup is a partner of one of the player's firms does not copy that firm's lead. |
 
 ## Bake offs
 
@@ -50,7 +51,7 @@ The rivals are the host's. Competition runs on the host or a lone player only (a
 
 ## The save line
 
-`reallife:tech_rivals`, version 1: parts h (the day first run, the next bake off number), n (the day each niche last held a bake off), r (what is kept of each rival product: entrant, niche, buyer, peak share, war chest, copy), s (where the player's firms stood at the last look), l (the reactions for the pages, 30 at most), b (bake offs) and e (who entered them). `reallife:tech_ventures` and `reallife:tech_sector` keep their fields.
+`reallife:tech_rivals`, version 1: parts h (the day first run, the next bake off number), n (the day each niche last held a bake off), r (what is kept of each rival product: entrant, niche, buyer, peak share, war chest, copy), s (where the player's firms stood at the last look), l (the reactions for the pages, 30 at most), b (bake offs), e (who entered them) and y (the city's allies, from partnerships; the next ally's number is the header's third field). `reallife:tech_ventures` and `reallife:tech_sector` keep their fields.
 
 ## Not built
 
@@ -61,3 +62,5 @@ The rivals are the host's. Competition runs on the host or a lone player only (a
 ## Where the code is
 
 `Scripts/Tech/Rivals/` (`RivalryCatalogue`, `RivalryModel`, `RivalryStore`, `NichePool`, `RivalryRules` with `.Reactions` and `.Bake`, `RivalryBridges`, `RivalryView`, `BakeGame`), `TechDirector.Rivalry.cs`, `TechDirector.BakeOff.cs`, `Wiring/Wiring.BakeLinks.cs`, `Ui/Tech/TechLive.Rivals.cs`, and small hooks in `TechDirector.Sector.cs`, `TechDirector.Founding.cs`, `TechDirector.Venture.cs` and `SectorRules.Rivals.cs`. Checks: `EconomyCheck --startup-rivals`.
+
+The rivals of a firm that sells software also research, in labs of their own: [Tech research](tech-research.md), The rivals.

@@ -46,6 +46,11 @@ namespace RealLifeOverhaul.Ui
             float owed = DebtRows(rows, sums, file, save);
             o.Debts = FinanceKitTables.Make(FinanceKitTables.DebtColumns(w), rows, -1, w.T("reallife_fin_no_debts", "You owe nothing"), string.Empty, UiIcon.Bank);
             o.Cash = Money(save.Money);
+            PocketReadout cash = RealLifeOverhaul.Economy.Pocket.Read();
+            o.PocketOn = cash.Active;
+            o.PocketCash = cash.Active ? Money(cash.Pocket) : null;
+            o.PocketFree = cash.Active ? Money(cash.Free) : null;
+            o.PocketHeld = cash.Active && cash.Held > 0L ? Money(cash.Held) : null;
             o.Owed = Money(owed);
             o.Worth = Money(Books.NetWorth());
             Obligations due = Books.Tomorrow(file);

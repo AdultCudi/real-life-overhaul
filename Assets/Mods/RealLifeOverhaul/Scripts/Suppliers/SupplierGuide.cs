@@ -21,7 +21,7 @@ namespace RealLifeOverhaul.Suppliers
                 .Test("reallife_supply_test_btn_show", "reallife_supply_test_btn_sign", "reallife_supply_test_btn_deliver", "reallife_supply_test_btn_late",
                     "reallife_supply_test_btn_short", "reallife_supply_test_btn_under", "reallife_supply_test_btn_rivals", "reallife_supply_test_btn_back")
                 .Fact("supply_firms", () => SupplierCatalogue.Firms.Length.ToString(Inv))
-                .Fact("supply_terms", () => SupplierCatalogue.TermWeeks[0].ToString(Inv) + ", " + SupplierCatalogue.TermWeeks[1].ToString(Inv) + " or "
+                .Fact("supply_terms", () => SupplierCatalogue.TermWeeks[0].ToString(Inv) + " / " + SupplierCatalogue.TermWeeks[1].ToString(Inv) + " / "
                     + SupplierCatalogue.TermWeeks[2].ToString(Inv))
                 .Fact("supply_discount_least", () => Share(SupplierCatalogue.TermDiscount[0]))
                 .Fact("supply_discount_most", () => Share(SupplierCatalogue.TermDiscount[SupplierCatalogue.TermDiscount.Length - 1]))

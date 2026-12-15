@@ -411,7 +411,7 @@ namespace RealLifeOverhaul
                 .Replace("{project}", CivicWorks.ProjectName(site)).Replace("{address}", CivicWorks.PlaceText(site))
                 .Replace("{contractor}", CivicWorks.ContractorName(site)).Replace("{phase}", (site.Phase + 1).ToString()).Replace("{phases}", CivicCatalogue.PhasesPerKind.ToString())
                 .Replace("{doing}", CivicWorks.PhaseName(site)).Replace("{days}", works.DaysLeft(site, Day, Hour).ToString())
-                .Replace("{opens}", CivicCatalogue.SiteOpens(works.Permits).ToString()).Replace("{shuts}", CivicCatalogue.SiteShuts(works.Permits).ToString());
+                .Replace("{opens}", Ui.UiClock.Hour(CivicCatalogue.SiteOpens(works.Permits))).Replace("{shuts}", Ui.UiClock.Hour(CivicCatalogue.SiteShuts(works.Permits)));
             if (withDistance)
             {
                 text += "\n" + CivicText.T("reallife_civic_site_distance", "metres", Mathf.RoundToInt(Mathf.Sqrt(CivicCity.Flat(new Vector3(site.X, site.Y, site.Z) - player))).ToString());

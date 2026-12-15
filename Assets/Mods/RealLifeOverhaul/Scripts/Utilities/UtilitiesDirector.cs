@@ -34,6 +34,9 @@ namespace RealLifeOverhaul.Utilities
         /// <summary>Counts every change the app's pages would show (an account paid, a plan bought, the day's books), so the kit's face reads again only then.</summary>
         public int Revision { get; private set; }
 
+        /// <summary>The line tenders changed something the Lines page shows (a tender opened or closed, a bid placed, a line went live): the pages read it again.</summary>
+        internal void Changed() => Touch();
+
         // Something the Utilities pages show changed: the old panel writes itself again if it is showing, and the kit's face reads again.
         private void Touch()
         {
@@ -70,6 +73,7 @@ namespace RealLifeOverhaul.Utilities
         private PhoneApp _app;
         private UtilitiesApp _view;
         private BroadbandCompany _company;
+        private LineMarketDirector _lines;
 
         /// <summary>The accounts while a save is running; null otherwise.</summary>
         public UtilitiesState State => _loaded ? _state : null;
@@ -79,6 +83,9 @@ namespace RealLifeOverhaul.Utilities
 
         /// <summary>The player's broadband company while a save is running; null otherwise.</summary>
         public BroadbandCompany Company => _loaded ? _company : null;
+
+        /// <summary>The line tenders of the player's broadband company while a save is running; null otherwise.</summary>
+        public LineMarketDirector Lines => _loaded ? _lines : null;
 
         public UtilitiesOffice Office => _office;
 
@@ -171,6 +178,7 @@ namespace RealLifeOverhaul.Utilities
             _window = new DeskList("RealLifeOverhaul Utilities Desk", 1100f, 120f);
             _onDesk = _door.Press(DeskClicked);
             _company = new BroadbandCompany(this);
+            _lines = new LineMarketDirector(this);
         }
 
         private void OnDestroy()
@@ -280,7 +288,13 @@ namespace RealLifeOverhaul.Utilities
             {
                 _state.Seed = UnityEngine.Random.Range(1, int.MaxValue);   // the internet's outages and prices are drawn from it, the same on every reload
             }
+            if (_state.LineSince == 0)
+            {
+                _state.LineSince = today;   // the rival line providers begin with their small footprint on the day this save first meets them, and lay more from there
+            }
+            _lineSeen = today;   // a load tells no news of fibre laid
             _loaded = true;
+            _lines.Load(save.modData);
             _hour = save.Hour;
             _office = new UtilitiesOffice(Logger);
             _office.Tick();   // looked for before the first notices, so they send the player to the office or to the app as it is
@@ -294,6 +308,7 @@ namespace RealLifeOverhaul.Utilities
             }
             MeetSpeed(today);
             BroadbandRules.Apply(_state.Network, today);   // the company as a provider, as this save has it
+            LineSync();
             Logger?.Info("Utilities: " + (fresh ? "started in this save" : "read from the save (line v" + version + ")") + ": " + _state.Accounts.Count + " account(s) for "
                          + _places.Count + " place(s); the month began on day " + _state.MonthStart
                          + (_state.Network.Exists ? "; a broadband company (" + _state.Network.State + ")" : string.Empty) + ".");
@@ -318,13 +333,17 @@ namespace RealLifeOverhaul.Utilities
             }
             _view = null;
             _loaded = false;
+            LineSync();   // the line tender session leaves the desk with the save
             _save = null;
             _state = null;
             _graceSeen = -1;
+            _lineSeen = -1;
+            _lineCities.Clear();
             BroadbandRules.Apply(null, 0);   // no company of this save's is a provider of the next one
             _places.Clear();
             _toldClosed.Clear();   // told again in the next save: its places are other ones, the same addresses
             _company.Reset();
+            _lines.Reset();
             Logger?.Info("Utilities: stopped (" + why + ").");
         }
 
@@ -351,6 +370,7 @@ namespace RealLifeOverhaul.Utilities
                 if (_loaded && _save != null && _save.modData != null)
                 {
                     _save.modData[UtilitiesStore.Key] = UtilitiesStore.Write(_state);
+                    _lines.Save(_save.modData);
                 }
             }
             catch (Exception e)
@@ -473,6 +493,8 @@ namespace RealLifeOverhaul.Utilities
             int level = Prices.Level;
             Sync(today, false);
             _company.Morning(today);
+            LineDigs(today);
+            _lines.Morning(today);
             int from = Math.Max(_state.LastDay + 1, today - CatchUpDays);
             int bills = 0, billed = 0;
             for (int d = from; d < today; d++)
@@ -504,6 +526,7 @@ namespace RealLifeOverhaul.Utilities
                     }
                 }
                 _company.Day(d, level, billing);
+                _lines.Day(d, level, billing);
                 if (d + 1 - _state.MonthStart >= monthDays)
                 {
                     NewMonth(d + 1, level);
@@ -541,6 +564,7 @@ namespace RealLifeOverhaul.Utilities
             }
             Unconnected();
             Effects();
+            LineSync();
             Touch();
             if (Meta.Dev.Verbose)
             {
@@ -568,6 +592,7 @@ namespace RealLifeOverhaul.Utilities
             }
             Refresh();   // a place given up since the morning closes now, never closed or billed again
             Effects();
+            LineSync();
             MeetSpeed(UtilitiesGame.Today);
             if (_heldUntil >= 0 && UtilitiesGame.Today * 24 + SaveGameManager.Current.Hour >= _heldUntil)
             {
@@ -683,7 +708,7 @@ namespace RealLifeOverhaul.Utilities
                 { "place", place.Name },
                 { "service", (account != null ? UtilitiesText.Service(account.Service) : UtilitiesText.Service(Service.Power)).ToLowerInvariant() },   // mid-sentence
                 { "office", OfficeName() },
-                { "time", account != null && account.OutageUntil > hour ? (account.OutageUntil % 24).ToString("00") + ":00" : string.Empty }
+                { "time", account != null && account.OutageUntil > hour ? Ui.UiClock.Hour(account.OutageUntil % 24) : string.Empty }
             };
         }
 

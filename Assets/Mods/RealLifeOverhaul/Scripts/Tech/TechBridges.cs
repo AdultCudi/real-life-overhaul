@@ -109,6 +109,60 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
+        /// <summary>
+        /// What the holding company's pool lets a firm's account lean on (Wiring/HoldingLinks), in cents at today's prices (the firm's own money is turned to the start's prices by it),
+        /// by the firm's place; 0 for a firm the pool does not cover.
+        /// Default: none.
+        /// </summary>
+        public static Func<string, long> GroupCover;
+
+        /// <summary><see cref="GroupCover"/> asked: nothing with no answer, or if the group faults.</summary>
+        public static long GroupCoverAt(string place)
+        {
+            try
+            {
+                return GroupCover != null && !string.IsNullOrEmpty(place) ? Math.Max(0L, GroupCover(place)) : 0L;
+            }
+            catch (Exception)
+            {
+                return 0L;
+            }
+        }
+
+        /// <summary>
+        /// What the holding company's group takes off a linked firm's hosting at a place (Wiring/HoldingLinks), thousandths of the list price; 0 for a firm with no link. Default: none.
+        /// </summary>
+        public static Func<string, int> GroupHosting;
+
+        /// <summary>What a firm's hosting fell by through the group's link, in cents at today's prices, counted for the group's Synergies tab. Default: nothing.</summary>
+        public static Action<string, long> GroupSaved;
+
+        /// <summary><see cref="GroupHosting"/> asked: nothing with no answer, or if the group faults.</summary>
+        public static int GroupHostingAt(string place)
+        {
+            try
+            {
+                return GroupHosting != null && !string.IsNullOrEmpty(place) ? Math.Max(0, GroupHosting(place)) : 0;
+            }
+            catch (Exception)
+            {
+                return 0;
+            }
+        }
+
+        /// <summary><see cref="GroupSaved"/> told; a fault in the group changes nothing here.</summary>
+        public static void GroupSavedAt(string place, long cents)
+        {
+            try
+            {
+                GroupSaved?.Invoke(place, cents);
+            }
+            catch (Exception)
+            {
+                // the group's count only
+            }
+        }
+
         /// <summary>A desk session's record at a business: the day last held (-1 never) and whether a manager takes it; false while sessions are off.</summary>
         public delegate bool DeskAsk(string place, string session, out int held, out bool delegated);
 
@@ -157,6 +211,12 @@ namespace RealLifeOverhaul.Tech
         /// <summary>Files the investors' civil claim for money of a firm that was spent elsewhere:
         /// the sum in whole money, the firm, the lead investor; the suit's number or 0. Default: none.</summary>
         public static Func<long, string, string, int> InvestorClaim;
+
+        /// <summary>Files a client's civil claim over a product that failed it: the sum in whole money, the firm, the client and the product; the suit's number or 0. Default: none.</summary>
+        public static Func<long, string, string, string, int> ClientClaim;
+
+        /// <summary>Takes a client's claim back unheard (the test put back): the suit's number; true if there was one. Default: none.</summary>
+        public static Func<int, bool> ClientWithdraw;
 
         /// <summary>Opens the criminal case for investor fraud on a summons: the sum in whole money and the audit's evidence, 0 to 1; the case's number or 0. Default: none.</summary>
         public static Func<int, float, int> InvestorFraud;
@@ -209,6 +269,38 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
+        /// <summary>The partnership talks session put in (true) or taken out of the sessions' registry as the partnerships part starts and stops. Default: nothing.</summary>
+        public static Action<bool> PartnerSessions;
+
+        /// <summary><see cref="PartnerSessions"/> told; a fault in the sessions changes nothing here.</summary>
+        public static void PartnerSessionsNow(bool on)
+        {
+            try
+            {
+                PartnerSessions?.Invoke(on);
+            }
+            catch (Exception)
+            {
+                // the sessions' fault: a partner is then asked for on the product's page and signed there is nothing to hold, so no deal is made
+            }
+        }
+
+        /// <summary>The research review's session put in (true) or taken out of the sessions' registry as the research part starts and stops. Default: nothing.</summary>
+        public static Action<bool> ResearchSessions;
+
+        /// <summary><see cref="ResearchSessions"/> told; a fault in the sessions changes nothing here.</summary>
+        public static void ResearchSessionsNow(bool on)
+        {
+            try
+            {
+                ResearchSessions?.Invoke(on);
+            }
+            catch (Exception)
+            {
+                // the sessions' fault: the lab is then reviewed from nowhere but its own page, which holds no review
+            }
+        }
+
         /// <summary>A loss at a business the company's liability cover may meet: the business and the loss in whole money. Default: nobody is told.</summary>
         public static Action<BuildingRegistration, int> Claim;
 
@@ -256,11 +348,14 @@ namespace RealLifeOverhaul.Tech
             public int Mbps, MonthCents, Days;
         }
 
-        /// <summary>The leased line steps the carriers sell: 0 the smallest, 1 the largest (Utilities/LeasedLineCatalogue). Default: none, so no page speaks of one.</summary>
-        public static Func<int, LineQuote> LineStep;
+        /// <summary>
+        /// The leased line steps sold to a data centre's building: 0 the smallest, 1 the largest that its racks could ever fill, as the Utilities app offers them
+        /// (Utilities/LeasedLineRules.Useful). Default: none, so no page speaks of one.
+        /// </summary>
+        public static Func<BuildingRegistration, int, LineQuote> LineStep;
 
         /// <summary><see cref="LineStep"/> asked: false with no answer, or if the utilities fault.</summary>
-        public static bool LineAt(int which, out LineQuote quote)
+        public static bool LineAt(BuildingRegistration reg, int which, out LineQuote quote)
         {
             quote = default(LineQuote);
             try
@@ -269,7 +364,7 @@ namespace RealLifeOverhaul.Tech
                 {
                     return false;
                 }
-                quote = LineStep(which);
+                quote = LineStep(reg, which);
                 return quote.Mbps > 0;
             }
             catch (Exception)
@@ -519,6 +614,49 @@ namespace RealLifeOverhaul.Tech
 
         public static int ComfortAt(string place) => Ask(Comfort, place, 0, 100);
 
+        /// <summary>
+        /// The thousandths of a firm's own research points that the labs of its holding add to its day (the firm's place asked; at most <see cref="ResearchCatalogue.PoolMost"/>). A lab
+        /// asks once a day. Default: none, as with no holding.
+        /// </summary>
+        public static Func<string, int> LabPool;
+
+        public static int LabPoolAt(string place) => Ask(LabPool, place, 0, ResearchCatalogue.PoolMost);
+
+        /// <summary>
+        /// The research points (thousandths of a point) a firm's lab was given by its holding's pool today, told after the lab's day for the group's Synergies tab. Default: nothing.
+        /// </summary>
+        public static Action<string, long> LabPoolGave;
+
+        public static void LabPoolGaveAt(string place, long milli)
+        {
+            try
+            {
+                LabPoolGave?.Invoke(place, milli);
+            }
+            catch (Exception)
+            {
+                // the group's fault: the lab was given its points all the same
+            }
+        }
+
+        /// <summary>
+        /// Whether a rival product is partnered with the player's firm at a place (the rival and the firm's place asked): such a rival does not learn from that firm's lab. Default: none
+        /// is, as with no partnerships. The partnerships part sets it.
+        /// </summary>
+        public static Func<RivalProduct, string, bool> ResearchPartnered;
+
+        public static bool ResearchPartneredWith(RivalProduct rival, string place)
+        {
+            try
+            {
+                return ResearchPartnered != null && ResearchPartnered(rival, place);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
         /// <summary>The esteem candidates feel: the player's as an employer and their best office's, -10 to 10.</summary>
         public static int HiringEsteem()
         {
@@ -574,6 +712,9 @@ namespace RealLifeOverhaul.Tech
             UtilitiesByPhone = null;
             Esteem = null;
             Comfort = null;
+            LabPool = null;
+            LabPoolGave = null;
+            ResearchPartnered = null;
             Office = null;
             OfficeBid = null;
             Rival = null;
@@ -589,10 +730,16 @@ namespace RealLifeOverhaul.Tech
             SessionDesk = null;
             Prosecute = null;
             InvestorClaim = null;
+            ClientClaim = null;
+            ClientWithdraw = null;
             InvestorFraud = null;
+            GroupHosting = null;
+            GroupSaved = null;
             Skill = null;
             Learn = null;
             BoardSessions = null;
+            PartnerSessions = null;
+            ResearchSessions = null;
             Claim = null;
             Fame = null;
             Ipo = null;

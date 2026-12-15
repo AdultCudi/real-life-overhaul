@@ -13,15 +13,23 @@ namespace RealLifeOverhaul.Construction
     {
         private static void WriteNew(StringBuilder t, BuildState s)
         {
-            bool any = false;
+            // A project that is not one of those from before the height zones needs the "z" record (below) to be read as such: a line with none of them, and a line with no projects, has
+            // no record and reads as before.
+            bool zones = false;
+            for (int i = 0; i < s.Projects.Count && i < BuildCatalogue.ProjectsMost && !zones; i++)
+            {
+                zones = !s.Projects[i].BeforeZones;
+            }
+            bool any = zones;
             for (int i = 0; i < s.Projects.Count && !any; i++)
             {
                 any = ProjectHasNew(s.Projects[i]);
             }
             for (int i = 0; i < s.Rivals.Length && !any; i++)
             {
-                any = RivalHasNew(s.Rivals[i]);
+                any = RivalHasNew(s.Rivals[i]) || RivalOwned(s.Rivals[i]);
             }
+            any = any || TalksHaveNew(s);
             if (any)
             {
                 t.Append("^n:");
@@ -35,7 +43,7 @@ namespace RealLifeOverhaul.Construction
                     }
                     t.Append(first ? string.Empty : ";").Append("p|");
                     first = false;
-                    Join(t, p.Id, p.Finish, p.FinishBy, p.FinishFixed ? 1 : 0, p.FinishRented ? 1 : 0, (int)p.Variance, p.VarianceDay, p.VarianceFloors, p.VarianceAyes, p.VarianceNoes);
+                    Join(t, p.Id, p.Finish, p.FinishBy, p.FinishFixed ? 1 : 0, p.FinishRented ? 1 : 0, (int)p.Variance, p.VarianceDay, p.VarianceFloors, p.VarianceAyes, p.VarianceNoes, p.Arm ? 1 : 0);
                 }
                 for (int i = 0; i < s.Rivals.Length; i++)
                 {
@@ -48,6 +56,21 @@ namespace RealLifeOverhaul.Construction
                     first = false;
                     Join(t, i, r.VarianceAsked, r.VarianceGranted);
                     t.Append('|').Append(r.Gained.ToString(Inv));
+                }
+                WriteOwners(t, s, ref first);   // the builders the player owns, or that are part of another's group (BuildStore.Absorb)
+                WriteTalks(t, s, ref first);    // the builders' deals with each other: the next look, the deals struck, the talks under way
+                if (zones)
+                {
+                    // The projects whose plans were drawn before the height zones, by number: they keep their floors (HeightLimitOf). A line with no "z" record is from before the
+                    // zones, or has none that is not one of them: every project in it is one of them.
+                    t.Append(first ? string.Empty : ";").Append('z');
+                    for (int i = 0; i < s.Projects.Count && i < BuildCatalogue.ProjectsMost; i++)
+                    {
+                        if (s.Projects[i].BeforeZones)
+                        {
+                            t.Append('|').Append(s.Projects[i].Id.ToString(Inv));
+                        }
+                    }
                 }
             }
             if (s.Auctions.Count > 0 || s.NextAuctionDay > 0)
@@ -79,9 +102,22 @@ namespace RealLifeOverhaul.Construction
             }
         }
 
-        private static bool ProjectHasNew(ProjectFile p) => p.Finish > 0 || p.FinishBy > 0 || p.FinishFixed || p.Variance != VarianceState.None;
+        private static bool ProjectHasNew(ProjectFile p) => p.Finish > 0 || p.FinishBy > 0 || p.FinishFixed || p.Variance != VarianceState.None || p.Arm;
 
         private static bool RivalHasNew(RivalFile r) => r.Gained != 0L || r.VarianceAsked > 0 || r.VarianceGranted > 0;
+
+        // A line from before the height zones has no "z" record: all its projects had their plans drawn, or were asked for, before the zones.
+        private static void BeforeTheZones(BuildState s)
+        {
+            if (s.ZonesRead)
+            {
+                return;
+            }
+            for (int i = 0; i < s.Projects.Count; i++)
+            {
+                s.Projects[i].BeforeZones = true;
+            }
+        }
 
         // The later features' parts; false for a part of another's.
         private static bool ReadNew(char part, string body, BuildState s)
@@ -96,7 +132,7 @@ namespace RealLifeOverhaul.Construction
                         if (kind == "p")
                         {
                             ProjectFile p = s.Project(r.I(0));
-                            int finish = r.I(0), by = r.I(0), fixedIt = r.I(0), rented = r.I(0), variance = r.I(0), day = r.I(0), floors = r.I(0), ayes = r.I(0), noes = r.I(0);
+                            int finish = r.I(0), by = r.I(0), fixedIt = r.I(0), rented = r.I(0), variance = r.I(0), day = r.I(0), floors = r.I(0), ayes = r.I(0), noes = r.I(0), arm = r.I(0);
                             if (p != null)
                             {
                                 p.Finish = BuildCatalogue.Clamp(finish, 0, FinishRules.Tiers);
@@ -108,6 +144,27 @@ namespace RealLifeOverhaul.Construction
                                 p.VarianceFloors = BuildCatalogue.Clamp(floors, 0, 60);
                                 p.VarianceAyes = Math.Max(-1, ayes);
                                 p.VarianceNoes = Math.Max(-1, noes);
+                                p.Arm = arm == 1;
+                            }
+                        }
+                        else if (kind == "a")
+                        {
+                            ReadOwner(r, s);
+                        }
+                        else if (kind == "g")
+                        {
+                            ReadTalks(r, s);
+                        }
+                        else if (kind == "z")
+                        {
+                            s.ZonesRead = true;
+                            while (r.More)
+                            {
+                                ProjectFile before = s.Project(r.I(0));
+                                if (before != null)
+                                {
+                                    before.BeforeZones = true;
+                                }
                             }
                         }
                         else if (kind == "r")

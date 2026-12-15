@@ -683,6 +683,7 @@ namespace RealLifeOverhaul.GameUi
                 return;
             }
             UiClone.Deselect(_root.transform);
+            SaveMarks.Player();   // the player picked a place on the map
             _pickWith = pick;
             _pickId = row.Id;
             UiClone.Safe(_pickNow ??= () => _pickWith?.Invoke(_pickId));   // made once: a pick allocates nothing

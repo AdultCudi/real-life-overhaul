@@ -293,8 +293,9 @@ namespace RealLifeOverhaul
         /// <summary>The type name a vehicle is written into the save under: the game car a car of the mod's is built on, any other name as it is.</summary>
         public static string OnDisk(string typeName)
         {
-            ModCarDef def = IsOurs(typeName) ? Find(typeName) : null;
-            return def != null ? def.Donor : typeName;
+            string model = RoofCargoRules.Base(typeName);   // a car with roof boxes is written as its model
+            ModCarDef def = IsOurs(model) ? Find(model) : null;
+            return def != null ? def.Donor : model;
         }
 
         /// <summary>

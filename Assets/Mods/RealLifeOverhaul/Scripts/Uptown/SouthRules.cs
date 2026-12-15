@@ -74,6 +74,15 @@ namespace RealLifeOverhaul.Uptown
         /// </summary>
         public static int Plan(IList<DesignEntry> designs, List<FrontFill> into)
         {
+            return Plan(designs, into, false);
+        }
+
+        /// <summary>
+        /// As above; with <paramref name="zones"/> on, each block's frontage is cut into buildings no taller than its block's height zone (HeightRules, the row-1 block
+        /// above the stretch), under a softer cap where the designs that low cannot make up the frontage (HeightRules.Relax); off, as before the zones.
+        /// </summary>
+        public static int Plan(IList<DesignEntry> designs, List<FrontFill> into, bool zones)
+        {
             if (designs == null)
             {
                 return 0;
@@ -81,24 +90,41 @@ namespace RealLifeOverhaul.Uptown
             int before = into.Count;
             var slots = new List<int>(designs.Count);
             var which = new List<int>(designs.Count);
+            for (int k = 0; k < Columns.Length; k++)
+            {
+                Strip(Columns[k], out float x0, out float x1);
+                float cap = zones ? HeightRules.CapOfBlock(100 + Columns[k]) : 0f;
+                for (int pass = 0; pass < HeightRules.Passes(cap); pass++)
+                {
+                    Candidates(designs, HeightRules.Relax(cap, pass), slots, which);
+                    if (slots.Count > 0 && Fill(designs, slots, which, Columns[k], x0, x1, into))
+                    {
+                        break;
+                    }
+                }
+            }
+            return into.Count - before;
+        }
+
+        // The designs a row's building may be, no taller than the cap (0: any), with the half metres of frontage each takes.
+        private static void Candidates(IList<DesignEntry> designs, float cap, List<int> slots, List<int> which)
+        {
+            slots.Clear();
+            which.Clear();
             for (int i = 0; i < designs.Count; i++)
             {
                 float across = FrontageRules.Across(designs[i]);
-                if (FrontageRules.Deep(designs[i]) <= Depth && across >= LeastPiece && across <= WidestPiece && NewBuildingsRules.Copyable(designs[i]) && !designs[i].Whole)
+                if (FrontageRules.Deep(designs[i]) <= Depth && across >= LeastPiece && across <= WidestPiece && NewBuildingsRules.Copyable(designs[i]) && !designs[i].Whole
+                    && (cap <= 0f || designs[i].Height <= cap))
                 {
                     slots.Add((int)Math.Ceiling((across + FrontageRules.FillerSpare) / Unit));
                     which.Add(i);
                 }
             }
-            for (int k = 0; k < Columns.Length && slots.Count > 0; k++)
-            {
-                Strip(Columns[k], out float x0, out float x1);
-                Fill(designs, slots, which, Columns[k], x0, x1, into);
-            }
-            return into.Count - before;
         }
 
-        private static void Fill(IList<DesignEntry> designs, List<int> slots, List<int> which, int column, float x0, float x1, List<FrontFill> into)
+        // One block's frontage cut into buildings; false when the designs given cannot make up the frontage (nothing is put into the list then).
+        private static bool Fill(IList<DesignEntry> designs, List<int> slots, List<int> which, int column, float x0, float x1, List<FrontFill> into)
         {
             int units = (int)Math.Floor((x1 - x0 + 0.01f) / Unit);
             int slack = (int)Math.Round(Slack / Unit);
@@ -113,7 +139,7 @@ namespace RealLifeOverhaul.Uptown
             }
             if (!fillable[units])
             {
-                return;
+                return false;
             }
             float z = Front - Depth * 0.5f;
             int left = units, piece = 0;
@@ -150,6 +176,7 @@ namespace RealLifeOverhaul.Uptown
                 into.Add(new FrontFill { Design = which[chosen[i]], Lot = new MadeLot(at + width * 0.5f, z, 0f, width, Depth) });
                 at += width;
             }
+            return true;
         }
     }
 }

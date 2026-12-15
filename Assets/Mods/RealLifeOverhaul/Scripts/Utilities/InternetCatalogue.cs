@@ -1,3 +1,5 @@
+using System;
+
 namespace RealLifeOverhaul.Utilities
 {
     /// <summary>One internet provider: who it is, where it reaches, how reliable it is and its plans.</summary>
@@ -84,14 +86,40 @@ namespace RealLifeOverhaul.Utilities
             Mbps = LeasedLineCatalogue.Mbps, MonthCents = LeasedLineCatalogue.MonthCents
         };
 
+        /// <summary>
+        /// The three rival line providers (<see cref="LineProviderCatalogue"/>) as providers of their own so the plan pickers list them beside the carriers': the carriers' steps up to the
+        /// largest line each sells, at the list price (what is quoted is <see cref="LineProviderRules.Share"/> of it, held when the line is ordered). They reach no district by their
+        /// <see cref="Provider.Districts"/>, which is empty: where a rival has fibre is the save's own (<see cref="LineProviderRules.Reaches"/>). They stand outside
+        /// <see cref="InternetRules.Count"/> like <see cref="Leased"/>, and are never an account's own provider.
+        /// </summary>
+        public static readonly Provider LineFibreway = Challenger(LineProviderCatalogue.Fibreway), LineWirecastle = Challenger(LineProviderCatalogue.Wirecastle),
+            LineSignalhill = Challenger(LineProviderCatalogue.Signalhill);
+
+        private static Provider Challenger(int maker)
+        {
+            int steps = LineProviderRules.Steps(maker);
+            var mbps = new int[steps];
+            var cents = new int[steps];
+            Array.Copy(LeasedLineCatalogue.Mbps, mbps, steps);
+            Array.Copy(LeasedLineCatalogue.MonthCents, cents, steps);
+            return new Provider
+            {
+                Id = LineProviderCatalogue.Id[maker - 1], NameKey = LineProviderCatalogue.NameKey[maker - 1], KindKey = "reallife_net_kind_leased", Districts = new string[0],
+                OutagePerMille = 0, Mbps = mbps, MonthCents = cents
+            };
+        }
+
         /// <summary>The leased lines' place among the providers a picker offers; never an account's own provider.</summary>
         public const int LeasedIndex = 99;
 
         /// <summary>The company's own line's place among them, beside the carriers'.</summary>
         public const int OwnLineIndex = 98;
 
-        /// <summary>True for a place in a picker that is a line for a data centre, the carriers' or the company's own.</summary>
-        public static bool IsLine(int provider) => provider == LeasedIndex || provider == OwnLineIndex;
+        /// <summary>The first of the three rival line providers' places (Fibreway, Wirecastle, Signalhill: 95 to 97), below the company's and the carriers'.</summary>
+        public const int ChallengerFirst = 95;
+
+        /// <summary>True for a place in a picker that is a line for a data centre: a rival's, the carriers' or the company's own.</summary>
+        public static bool IsLine(int provider) => provider >= ChallengerFirst && provider <= LeasedIndex;
 
         /// <summary>The providers that fix what a district has today: Kestrel's cable and Brightvein's fibre (indexes of <see cref="Providers"/>, held by a check).</summary>
         public const int CableIndex = 0, FibreIndex = 1;

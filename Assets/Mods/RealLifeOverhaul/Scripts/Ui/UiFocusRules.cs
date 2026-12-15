@@ -133,7 +133,7 @@ namespace RealLifeOverhaul.Ui
                     continue;   // leaving a list sideways or past its end never lands on another of its own rows
                 }
                 s.NodeBox(i, out float cx, out float cy, out float cw, out float ch);
-                if (c.Clip >= 0 && !Visible(s, c.Clip, cy, ch))
+                if (c.Clip >= 0 && !Visible(s, c.Clip, cy, ch) && !AtEdge(s, i, ref cy))
                 {
                     continue;
                 }
@@ -176,6 +176,74 @@ namespace RealLifeOverhaul.Ui
         {
             ref UiClip c = ref s.Clips[clip];
             return y + h > c.Y + 0.5f && y < c.Y + c.H - 0.5f;
+        }
+
+        // A card whose lines scroll (a pane, UiFactCard) and that shows none of its targets: the one nearest to what it shows stands at the pane's edge, so the pad gets into the card and the
+        // host scrolls to it. While one of them shows, the rest are reached from that one, as a list's rows are.
+        private static bool AtEdge(UiScene s, int node, ref float y)
+        {
+            short clip = s.Nodes[node].Clip;
+            ref UiClip c = ref s.Clips[clip];
+            if (c.Pane <= 0)
+            {
+                return false;
+            }
+            int nearest = -1;
+            float least = float.MaxValue;
+            for (int i = 0; i < s.NodeCount; i++)
+            {
+                if (s.Nodes[i].Clip != clip || s.Nodes[i].Disabled)
+                {
+                    continue;
+                }
+                s.NodeBox(i, out _, out float iy, out _, out float ih);
+                if (Visible(s, clip, iy, ih))
+                {
+                    return false;
+                }
+                float away = iy < c.Y ? c.Y - (iy + ih) : iy - (c.Y + c.H);
+                if (away < least)
+                {
+                    least = away;
+                    nearest = i;
+                }
+            }
+            if (nearest != node)
+            {
+                return false;
+            }
+            y = y < c.Y ? c.Y : Math.Max(c.Y, c.Y + c.H - s.Nodes[node].H);
+            return true;
+        }
+
+        /// <summary>Whether a target stands in a scrolling card (a pane) that shows nothing of it: the ring goes round the card's lines instead, and a press brings the target back first.</summary>
+        public static bool PaneHides(UiScene s, int node)
+        {
+            if (node < 0 || node >= s.NodeCount || s.Nodes[node].Clip < 0 || s.Clips[s.Nodes[node].Clip].Pane <= 0)
+            {
+                return false;
+            }
+            s.NodeBox(node, out _, out float y, out _, out float h);
+            return !Visible(s, s.Nodes[node].Clip, y, h);
+        }
+
+        /// <summary>
+        /// The scroll region of the card a step up or down scrolls on, so the lines past its last target that way are read with the keys and the pad too; -1 when
+        /// another of its targets lies that way, when it shows its end, or when the target is in no such card.
+        /// </summary>
+        public static int PaneMore(UiScene s, int from, int dy)
+        {
+            if (dy == 0 || from < 0 || from >= s.NodeCount || s.Nodes[from].Clip < 0 || s.Nodes[from].List < 0)
+            {
+                return -1;
+            }
+            ref UiClip c = ref s.Clips[s.Nodes[from].Clip];
+            int want = s.Nodes[from].Index + dy;
+            if (c.Pane <= 0 || want >= 0 && want < s.Lists[s.Nodes[from].List].Count)
+            {
+                return -1;
+            }
+            return (dy > 0 ? c.Offset + c.H < c.ContentHeight - 0.5f : c.Offset > 0.5f) ? s.Nodes[from].Clip : -1;
         }
 
         /// <summary>

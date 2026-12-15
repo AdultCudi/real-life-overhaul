@@ -163,8 +163,8 @@ internal static partial class Program
         }
         // The Car Showroom deals in them: its model list lets the mod's own through, and its promise takes a car standing as its game car.
         string dealer = ModSource(@"Economy\Dealer\DealerGame.cs");
-        Check(dealer.Contains("(VehicleTypeHelper.IsModVehicleType(names[i]) && !ModCars.Stocked(names[i]))")
-              && dealer.Contains("(!ModCarCatalogue.IsOurs(type) || ModCars.Stocked(type))")
+        Check(dealer.Contains("(VehicleTypeHelper.IsModVehicleType(names[i]) && !(ModCarCatalogue.IsOurs(names[i]) ? ModCars.Stocked(names[i]) : OtherCarStocked(names[i])))")
+              && dealer.Contains("(ModCarCatalogue.IsOurs(type) ? ModCars.Stocked(type) : !VehicleTypeHelper.IsModVehicleType(type) || OtherCarStocked(type))")
               && Block(ModSource(@"Garage\ModCars.cs"), "public static bool Stocked(string typeName)").Contains("Settings.GarageModCars && !GoingPublic.InSession && !_stoodDown"),
               "mod cars: the Car Showroom lists the mod's own cars while they are sold, and none in a Going Public session or with the sale off");
         for (int i = 0; i < ModCarCatalogue.All.Length; i++)
@@ -258,10 +258,10 @@ internal static partial class Program
         string open = Block(cars, "private static bool Open()");
         Check(open.Contains("if (_bundleTried)") && InOrder(open, "_bundleTried = true;", "File.Exists(file)", "Directory.Exists(folder)", "StandDown("),
             "mod cars source: the files are looked for once a run of the game; the bundle first, then the plain files");
-        Check(InOrder(Block(cars, "public static bool Buy(ModCarDef d, BikePlace place)"), "new TransactionInfo(\"ba:transaction_vehiclebought\"", "if (d.TaxDeductible)", "bill.SetTaxDeductibleName(TaxHelper.TaxDeductibleVehicleKey);", "BizBooks.Book(-d.Price, bill"),
+        Check(InOrder(Block(cars, "public static bool Buy(ModCarDef d, BikePlace place, DealOrder order = null)"), "new TransactionInfo(\"ba:transaction_vehiclebought\"", "if (d.TaxDeductible)", "bill.SetTaxDeductibleName(TaxHelper.TaxDeductibleVehicleKey);", "BizBooks.Book(-d.Price, bill"),
             "mod cars source: a working vehicle bought at a stand is booked as a tax deductible vehicle, as the game's own stands do");
         // A car the game would not make is refunded, and the deduction its bill made goes with the refund: the game counts charges alone, so a refund alone leaves the deduction standing.
-        string buy = Block(cars, "public static bool Buy(ModCarDef d, BikePlace place)");
+        string buy = Block(cars, "public static bool Buy(ModCarDef d, BikePlace place, DealOrder order = null)");
         Check(InOrder(buy, "if (car == null)", "BizBooks.Book(d.Price, back", "if (returned && d.TaxDeductible)", "LowerDeduction(d.TypeName, d.Price);")
               && InOrder(Block(cars, "private static void LowerDeduction(string typeName, float price)"), "TaxHelper.TaxDeductibleVehicleKey", "CityAdjust.Lowered(e.amount, ref left)"),
             "mod cars source: a refunded car takes its tax deduction off with the price");
@@ -270,7 +270,7 @@ internal static partial class Program
         Check(Block(cars, "public static bool Offered(ModCarDef d, BikePlace place)").Contains("Settings.GarageModCars") && !Block(cars, "public static void Start(ModContext context)").Contains("Settings."),
             "mod cars source: the option stops the sale only; the types are registered whatever it says, so a car owned stays a car");
         Check(Block(cars, "public static void Start(ModContext context)").Contains("SaveHook.KeepEssential(SaveStep);"), "mod cars source: the save's step runs even when the garage is switched off after its faults");
-        Check(InOrder(Block(cars, "private static void OnSave()"), "ModCarCatalogue.OnDisk(v.vehicleTypeName)", "v.vehicleTypeName = disk;", "save.modData[ModCarCatalogue.Key]", "_armed = true;"),
+        Check(InOrder(Block(cars, "private static void OnSave()"), "ModCarCatalogue.OnDisk(named)", "v.vehicleTypeName = disk;", "save.modData[ModCarCatalogue.Key]", "_armed = true;"),
             "mod cars source: at a save each car takes its game car's name, the line is written, and the names are waited for");
         Check(Block(cars, "public static void Ready(GameInstance save, bool early)").Contains("!GoingPublic.InSession") && Block(cars, "public static bool Offered(ModCarDef d, BikePlace place)").Contains("!GoingPublic.InSession"),
             "mod cars source: in a Going Public session no car is turned back and none is sold, so nothing another player's game does not know goes over the network");

@@ -19,7 +19,7 @@ namespace RealLifeOverhaul.Rivals
             for (int k = 0; k < count; k++)
             {
                 Tycoon t = f.Tycoons[(start + k) % count];
-                if (!t.Active || day < t.QuietUntil)
+                if (!t.Active || day < t.QuietUntil)   // (a tycoon the player sits on the board of still draws, but only moves that are not against the player: see Available)
                 {
                     continue;
                 }
@@ -103,6 +103,10 @@ namespace RealLifeOverhaul.Rivals
         /// <summary>Whether a tycoon could make a kind of move today.</summary>
         public static bool Available(RivalFile f, Tycoon t, RivalMoveKind kind, RivalWorld w, int day, int tier)
         {
+            if (Seated(f, t, w) && RivalCatalogue.Hostile[(int)kind])
+            {
+                return false;   // (a seat ends what is aimed at the player; the tycoon's own loans and blocks of listed companies go on)
+            }
             bool shops = w.Shops.Count > 0;
             switch (kind)
             {

@@ -129,6 +129,15 @@ namespace RealLifeOverhaul.Family
                     Costs = e => e.Pays(DialogButton.Confirm, "reallife_ui_dialog_cost_week", "amount",
                         FamilyText.Money(FamilyBalance.PocketMoney((s().Children[child].Pocket + 1) % FamilyBalance.PocketLevels)))   // the next level's, a week
                 });
+                list.Add(new Choice(() => Settings.FamilySchoolRide && Has(child) && Children.Schooled(s().Children[child]) && s().Children[child].Age < FamilyBalance.GrownUp,
+                    () => FamilyText.Say("reallife_family_do_ride",
+                        Args.Us.Kid(s().Children[child].Name).With(FamilyText.T(Children.RideName(Children.RideOf(s().Children[child]))))),
+                    "reallife_family_ride_change", () => Children.RideStep(child, SchoolRideRules.Next(Children.RideOf(s().Children[child])))));
+                list.Add(new Choice(() => Has(child) && Outings.CanOffer(child),
+                    () => FamilyText.Say("reallife_family_do_outing", Args.Us.Kid(s().Children[child].Name)), "reallife_family_do_outing_yes", () => Outings.Offer(child, 0)));
+                list.Add(new Choice(() => Has(child) && Outings.ArmedFor(child),
+                    () => FamilyText.Say("reallife_family_do_outing_armed", Args.Us.Kid(s().Children[child].Name).With(Outings.Describe())), "reallife_family_do_outing_off",
+                    () => Outings.CallOff(child)));
                 list.Add(new Choice(() => Has(child),
                     () => FamilyText.Say("reallife_family_do_fund",
                         Args.Us.Kid(s().Children[child].Name).Cost(s().Children[child].Fund).With(FamilyText.Money(FamilyBalance.FundStep))),
@@ -137,6 +146,9 @@ namespace RealLifeOverhaul.Family
                     Costs = e => e.Pays(DialogButton.Confirm, "reallife_ui_dialog_cost_now", "amount", FamilyText.Money(FamilyBalance.FundStep))
                 });
             }
+            list.Add(new Choice(() => Settings.FamilyOutings && Settings.FamilyChildren && Settings.Holidays && FamilyState.AtHome() > 0,
+                () => FamilyText.Say(FamilyState.Together ? "reallife_family_do_trip" : "reallife_family_do_kids_trip"),   // a single parent's offer names no partner
+                "reallife_family_do_show_way", () => Way(FamilyPlaces.TravelAgency, "reallife_family_way_trip")));
             list.Add(new Choice(() => ShoppingErrand() != null, () => FamilyText.Say("reallife_family_do_shopping"), "reallife_family_do_show_way", () =>
             {
                 Errand errand = ShoppingErrand();

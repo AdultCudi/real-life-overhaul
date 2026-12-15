@@ -130,9 +130,9 @@ namespace RealLifeOverhaul.Tech
         }
 
         /// <summary>The soft landing: a failing firm's team taken for a small price. Null while the firm is not failing, or by the day's seeded roll.</summary>
-        public static ExitOffer Hire(ExitFile f, FirmExit e, Cap c, long burnPerDay, int day, IList<ExitBuyer> buyers)
+        public static ExitOffer Hire(ExitFile f, FirmExit e, Cap c, long burnPerDay, int day, IList<ExitBuyer> buyers, long cover = 0)
         {
-            if (!Failing(c, burnPerDay) || e.Offers.Count >= ExitCatalogue.OffersMost || e.Stage == ListStage.Listed || buyers == null || buyers.Count == 0 || HasKind(e, KindHire))
+            if (!Failing(c, burnPerDay, cover) || e.Offers.Count >= ExitCatalogue.OffersMost || e.Stage == ListStage.Listed || buyers == null || buyers.Count == 0 || HasKind(e, KindHire))
             {
                 return null;
             }
@@ -263,9 +263,9 @@ namespace RealLifeOverhaul.Tech
         }
 
         /// <summary>A firm whose account has little left at its burn: investors' money in it, burning, and days of it left under the limit.</summary>
-        public static bool Failing(Cap c, long burnPerDay)
+        public static bool Failing(Cap c, long burnPerDay, long cover = 0)
         {
-            return c != null && StartupMoney.Has(c) && burnPerDay > 0 && StartupMoney.Balance(c) / burnPerDay < ExitCatalogue.FailingDays;
+            return c != null && StartupMoney.Has(c) && burnPerDay > 0 && (StartupMoney.Balance(c) + Math.Max(0L, cover)) / burnPerDay < ExitCatalogue.FailingDays;
         }
 
         /// <summary>What a buyer pays for a failing firm's team: the share of what was put in that the city's own acqui-hires pay.</summary>

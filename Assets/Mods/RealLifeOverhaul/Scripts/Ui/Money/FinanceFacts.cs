@@ -122,6 +122,8 @@ namespace RealLifeOverhaul.Ui
     {
         public string Player;
         public string Cash, Owed, Worth, Leaves, LeavesNote;
+        public bool PocketOn;                 // Cash and ATMs is on: the cash in three parts
+        public string PocketCash, PocketFree, PocketHeld;   // cash on you, free in the account, held for investors (null: nothing is held)
         public string RiseNote;               // "Your variable debts cost $X more a month after the last rise", or null
         public UiDataTableModel Debts;
         public string[] NextLabels = new string[0];

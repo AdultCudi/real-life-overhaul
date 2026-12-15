@@ -20,7 +20,7 @@ namespace RealLifeOverhaul.Construction
                 return;
             }
             var g = new RingFile { Tender = t.Id };
-            g.Members = RingRules.Ring(_state.Seed, t.Id, out g.Leader);
+            g.Members = RingRules.Ring(_state.Seed, t.Id, out g.Leader, OutMask());
             g.Asked = _state.Firm.Founded > 0 && RingRules.Approach(_state.Seed, t.Id, Licensed, _state.Firm.Reputation);
             _state.Rings.Add(g);
             _state.Tidy();
@@ -98,6 +98,32 @@ namespace RealLifeOverhaul.Construction
             }
         }
 
+        // A builder bought after the ring formed puts in no bid, so it leaves the ring at the award. A ring that loses its leader, or is left with the leader alone, is
+        // no ring: nobody is in it, a cover the player gave does not stand (no cut for it and no case if the inquiry looks) and the tender is awarded on its own bids.
+        private void RingTidy(RingFile g)
+        {
+            if (g == null || g.Awarded > 0 || g.Members == 0)
+            {
+                return;
+            }
+            int left = g.Members;
+            for (int r = 0; r < BuildCatalogue.RivalCount; r++)
+            {
+                left &= Owner(r) != AbsorbRules.Free ? ~(1 << r) : -1;
+            }
+            if (left == g.Members)
+            {
+                return;
+            }
+            bool broken = !RingRules.Member(left, g.Leader) || RingRules.Count(left) < 2;
+            Logger?.Info("Construction: a builder of the ring on tender " + g.Tender + " was bought; " + (broken ? "the ring is broken" : "the ring goes on with " + RingRules.Count(left)) + ".");
+            g.Members = broken ? 0 : left;
+            if (broken && g.Answer == RingFile.Joined)
+            {
+                g.Answer = RingFile.Refused;
+            }
+        }
+
         // The award's rival bids as the ring has them: a member's own price put up (the leader) or a cover, or struck out when
         // the ring was reported. The bids kept, counted.
         private int RingBids(TenderFile t, int days, Speciality need, int count)
@@ -136,6 +162,10 @@ namespace RealLifeOverhaul.Construction
             }
             g.Awarded = day;
             g.LeaderWon = won.Bidder == g.Leader;
+            if (g.Members == 0)
+            {
+                return;   // a broken ring (RingTidy): nobody bid as one, nothing to pay and nothing for the inquiry to find
+            }
             if (g.Answer == RingFile.Reported)
             {
                 RingFound(g, t, day);
@@ -155,7 +185,7 @@ namespace RealLifeOverhaul.Construction
             for (int i = 0; i < _state.Rings.Count; i++)
             {
                 RingFile g = _state.Rings[i];
-                if (g.Found == 0 && g.Awarded > 0 && g.Answer != RingFile.Reported && RingRules.Found(_state.Seed, g.Tender, g.Awarded, day))
+                if (g.Found == 0 && g.Awarded > 0 && g.Members != 0 && g.Answer != RingFile.Reported && RingRules.Found(_state.Seed, g.Tender, g.Awarded, day))
                 {
                     RingFound(g, _state.Tender(g.Tender), day);
                 }

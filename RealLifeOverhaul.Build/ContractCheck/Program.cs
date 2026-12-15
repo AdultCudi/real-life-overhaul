@@ -22,14 +22,11 @@ internal static partial class Program
 {
     private const string DefaultManaged = @"G:\Steam\steamapps\common\Big Ambitions\Big Ambitions_Data\Managed";
 
-    private static int _failed, _run;
-
     private static void Check(bool ok, string what)
     {
-        _run++;
-        if (!ok)
+        if (!Counted(ok, what))   // counted there; a stopwatch that failed waits for a second look (Shared/SecondLook.cs)
         {
-            _failed++;
+            _counted++;
             Console.WriteLine("FAIL  " + what);
         }
     }

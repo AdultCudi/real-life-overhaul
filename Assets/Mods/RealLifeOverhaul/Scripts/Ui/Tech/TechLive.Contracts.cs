@@ -28,6 +28,11 @@ namespace RealLifeOverhaul.Ui
                         ContractPage(pick);
                         return;
                     }
+                    if (Pick(pick, TechApp.UseRow) != null)
+                    {
+                        UsePage(pick);
+                        return;
+                    }
                     _v.Pick = null;
                 }
                 var rows = new List<UiDataRow>(16);
@@ -56,6 +61,7 @@ namespace RealLifeOverhaul.Ui
                     rows.Add(row);
                     keys.Add("work:" + w.Id);
                 }
+                UseRows(rows, keys);   // the products at work for clients follow the contracts
                 _m.Shape = TechShape.Table;
                 _m.Table = new UiDataTableModel
                 {
@@ -76,6 +82,10 @@ namespace RealLifeOverhaul.Ui
                 for (int i = 0; i < _f.Contracts.Count; i++)
                 {
                     waitingCount += _f.Contracts[i].Stage == (int)WorkStage.Offered || _f.Contracts[i].Stage == (int)WorkStage.Tender ? 1 : 0;
+                }
+                for (int i = 0; i < _d.DeployDeals.Count; i++)
+                {
+                    waitingCount += _d.DeployDeals[i].Open ? 1 : 0;
                 }
                 _m.Next = waitingCount > 0 ? TechText.T("reallife_ui_tech_next_contracts", "count", waitingCount.ToString(Inv)) : TechText.Fill("reallife_tech_contracts_about", "upfront",
                     TechText.Mille(FirmsCatalogue.UpfrontShare), "late", TechText.Mille(FirmsCatalogue.LatePenalty), "every", FirmsCatalogue.TenderEvery.ToString());
@@ -343,7 +353,16 @@ namespace RealLifeOverhaul.Ui
                         EmptyBody = TechText.T("reallife_tech_rivals_how"), EmptyIcon = UiIcon.Flag
                 };
                 _m.RowKeys = keys.ToArray();
+                TechCard side = PartnersCity(place);   // beside the table: the firm's partners, and the city's backings and alliances
                 _m.Next = TechText.T("reallife_tech_rivals_title", "firm", _firm.File.Name);
+                if (_d.ResearchHas(_firm))
+                {
+                    // what the rival companies' and startups' labs have learned, beside the table of who they are: under the partners' lines when there are some, so neither card is lost
+                    TechCard labs = side != null ? side.Section(TechText.T("reallife_research_card_rivals")) : new TechCard(_runs, TechText.T("reallife_research_card_rivals"));
+                    RivalLabRows(labs, place, _d.ResearchStudiosFor(place));
+                    side = labs;
+                }
+                _m.Side = side?.Build();
             }
 
             private void RivalPage(string both)

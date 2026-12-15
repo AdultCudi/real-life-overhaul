@@ -79,6 +79,9 @@ namespace RealLifeOverhaul.Roommates
         /// <summary>True while the cast has somebody out: the director then gives it its frame.</summary>
         public bool Out => _cast.Out;
 
+        /// <summary>The roommate's character, for the detailed people (Character/CharacterBridges).</summary>
+        internal RoommateCast Cast => _cast;
+
         public bool TakesKey => _door.TakesKey;
 
         public void Frame(float delta)

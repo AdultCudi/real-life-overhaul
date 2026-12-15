@@ -982,8 +982,8 @@ namespace RealLifeOverhaul.Ui
             int found = 0;
             for (int i = 0; i < s.NodeCount; i++)
             {
-                // A window's close is the host's own Back, and the status bar's app row the frame's (UiDraw.IsChrome).
-                if (s.Nodes[i].Command != UiDraw.CloseCommand && !UiDraw.IsChrome(s.Nodes[i].Command) && Array.IndexOf(known, s.Nodes[i].Command) < 0)
+                // A window's close is the host's own Back, a scrolling card's stop the host's scroll, and the status bar's app row the frame's (UiDraw.IsChrome).
+                if (s.Nodes[i].Command != UiDraw.CloseCommand && s.Nodes[i].Command != UiFactCard.PaneStop && !UiDraw.IsChrome(s.Nodes[i].Command) && Array.IndexOf(known, s.Nodes[i].Command) < 0)
                 {
                     found++;
                     say?.Invoke(s.Name + ": target " + i + " runs command " + s.Nodes[i].Command + ", which its template answers nowhere");

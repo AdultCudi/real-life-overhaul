@@ -165,6 +165,15 @@ namespace RealLifeOverhaul.Construction
             return _state != null && lot != null && (_state.Lot(lot) != null || _state.OnLot(lot) != null || _state.Development(lot) != null);
         }
 
+        /// <summary>True for a lot the city's builders hold (a car park, a grown building, a redevelopment), which <see cref="Claimed"/> does not see.</summary>
+        public bool TakenFromCity(string lot)
+        {
+            return _state != null && lot != null && (ParkOf(lot) != null || GrowOf(lot) != null || _state.CityRedevOn(lot) != null);
+        }
+
+        /// <summary>True once the company's records of this save are read, so <see cref="Claimed"/> answers from them (the parks and courts on empty land wait for it).</summary>
+        public bool ClaimsKnown => _state != null;
+
         // ------------------------------------------------------------------ the asks
 
         internal static bool LandmarkHeld(string lot)

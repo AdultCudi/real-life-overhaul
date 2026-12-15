@@ -35,6 +35,14 @@ namespace RealLifeOverhaul
         /// </summary>
         public static VehicleInstance LeftBehind(VehicleController driven)
         {
+            if (driven is ScooterController && TwoWheelerRules.Rides(Settings.TwoWheelerOffences, Settings.TwoWheelerCrashes))
+            {
+                // A bicycle, the game's scooter or a motorbike is no car for a parking space: it stays where it stopped, as the game leaves any scooter.
+                // The rider's options bring this in with them (a hospital stay or custody after a crash or a stop on two wheels); with both off it is as it was.
+                // One of the player's own bikes comes back through "My vehicles, Bring it here"; a scooter hired from a stand goes back by the game's clock.
+                Logger?.Info("Tow: the vehicle being ridden is a scooter, bicycle or motorbike; it is left where it stopped.");
+                return null;
+            }
             bool has = driven != null && driven.vehicleInstance != null && driven.vehicleType != null;
             bool carried = has && driven.vehicleType.spawnInPlayerObject;
             bool mine = has && GoingPublic.MineVehicle(driven);
@@ -167,7 +175,7 @@ namespace RealLifeOverhaul
         // Kerbside spaces are generated per parking lane on demand, so ask each nearby lane for its spaces.
         private static bool TryParkNear(VehicleController vehicle, Vector3 near, Func<Vector3, bool> refuse = null)
         {
-            float length = VehicleHelper.GetVehicleColliderCenterAndSize(vehicle.vehicleInstance.vehicleTypeName).Item2.z;
+            float length = VehicleHelper.GetVehicleColliderCenterAndSize(RoofCargoRules.Base(vehicle.vehicleInstance.vehicleTypeName)).Item2.z;
             int count = Physics.OverlapSphereNonAlloc(near, SearchRadius, Lanes, LayerHelper.parkingAreaLayerMask, QueryTriggerInteraction.Collide);
 
             // Nearest lanes first; the list is short, so a simple selection pass is enough.
