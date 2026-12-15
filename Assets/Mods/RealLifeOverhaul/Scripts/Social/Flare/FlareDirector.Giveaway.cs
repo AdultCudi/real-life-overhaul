@@ -32,6 +32,10 @@ namespace RealLifeOverhaul.Flare
             var s = new FlareGiveSheet();
             if (!GiveOn || _file == null || Save == null)
             {
+                if (!GiveOn && _file != null && Running && Settings.Wealth && Settings.WealthGiveaway)
+                {
+                    s.Line = FlareText.T("reallife_wealth_give_off");   // the option is on but Flare in the city does not run here (or this is a guest): say so
+                }
                 return s;
             }
             int day = Save.Day, level = Prices.Level;

@@ -214,6 +214,8 @@ namespace RealLifeOverhaul.Economy.Holding
                     return w("reallife_hold_why_takeover");
                 case Refuse.Firm:
                     return w("reallife_hold_why_firm");
+                case Refuse.NoDesks:
+                    return w("reallife_hold_why_desks");
                 default:
                     return w("reallife_hold_why_none");
             }

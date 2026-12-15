@@ -100,7 +100,7 @@ With Developer diagnostics on, every gift, hint, no, offer for time, offer of si
 
 ## The giveaway on Flare
 
-The player can post a cash giveaway on Flare from their own account, and a rival tycoon now and then gives one away from theirs. It is its own option, **Giveaways on Flare** (`wealth_giveaway`, on by default; it needs `wealth` and Flare), with its own Guide page (`reallife_guide_wealth_give`) and no save line: a giveaway is a post of the player's.
+The player can post a cash giveaway on Flare from their own account, and a rival tycoon now and then gives one away from theirs. It is its own option, **Giveaways on Flare** (`wealth_giveaway`, on by default; it needs `wealth`, Flare, Living population and Flare in the city, and the options row says so), with its own Guide page (`reallife_guide_wealth_give`) and no save line: a giveaway is a post of the player's.
 
 ### Where the code is
 

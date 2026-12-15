@@ -17,6 +17,46 @@ internal static partial class Program
         CrossScreensDesks();
         CrossScreensOptions();
         CrossScreensGuide();
+        CrossScreensRound2();
+    }
+
+    // Round 2: the group is signed at a desk (no desks, no paper), the giveaway runs only with Flare in the city, the game's work panel tells the player's names, the guides of the
+    // districts name the height zones, the names' section stands with the markets, and the Going Public page lists what stands down.
+    private static void CrossScreensRound2()
+    {
+        Dictionary<string, string> en = ClockWords("en");
+        TreeRow hold = OptionsTree.Row("economy_holding"), give = OptionsTree.Row("wealth_giveaway");
+        Check(hold != null && hold.Needs.Contains("living_population") && hold.Needs.Contains("living_desks") && give != null && give.Needs.Contains("living_flare") && give.Needs.Contains("living_population"),
+            "cross screens: the group's row needs Living population and Desk sessions, the player's giveaway needs Living population and Flare in the city");
+        string deals = ModSource(@"Economy\Holding\HoldingDirector.Deals.cs");
+        string incorporate = MemberText(deals, "public bool DraftIncorporate(out string why)"), reseat = MemberText(deals, "public bool DraftReseat(out string why)");
+        string put = MemberText(deals, "public bool PutDraft(int kind");
+        string evaluate = MemberText(deals, "internal Refuse Evaluate(out long priceNow)");
+        Check(incorporate.IndexOf("!HoldingGame.DesksOn", StringComparison.Ordinal) > 0 && incorporate.IndexOf("!HoldingGame.DesksOn", StringComparison.Ordinal) < incorporate.IndexOf("HoldingRules.DraftIncorporate(", StringComparison.Ordinal)
+              && reseat.IndexOf("!HoldingGame.DesksOn", StringComparison.Ordinal) > 0 && reseat.IndexOf("!HoldingGame.DesksOn", StringComparison.Ordinal) < reseat.IndexOf("HoldingRules.DraftReseat(", StringComparison.Ordinal)
+              && put.IndexOf("!HoldingGame.DesksOn", StringComparison.Ordinal) > 0 && put.IndexOf("!HoldingGame.DesksOn", StringComparison.Ordinal) < put.IndexOf("HoldingRules.PutDraft(", StringComparison.Ordinal)
+              && evaluate.Contains("Refuse.NoDesks") && ModSource(@"Economy\Holding\HoldingGame.cs").Contains("DesksOn => RealLifeOverhaul.Sessions.SessionDirector.On")
+              && ModSource(@"Economy\Holding\HoldingDirector.Facts.cs").Contains("f.NoDesks = !HoldingGame.DesksOn;") && ModSource(@"Economy\Holding\HoldingView.cs").Contains("case Refuse.NoDesks:"),
+            "cross screens: with Desk sessions off no paper of the group is drafted or signed, and the pages say why");
+        Check(en.TryGetValue("reallife_hold_why_desks", out string why) && why.Length <= 240 && en["reallife_opt_tip_economy_holding"].Contains("Needs Desk sessions")
+              && en["reallife_guide_economy_holding"].Contains("so those also need <b>Living population</b> and <b>Desk sessions</b> on.") && en["reallife_opt_tip_wealth_giveaway"].Contains("Needs Flare in the city")
+              && en["reallife_guide_wealth_give"].Contains("needs <b>Flare in the city</b>"),
+            "cross screens: the group's and the giveaway's tips and Guide pages name what they need");
+        string giveaway = ModSource(@"Social\Flare\FlareDirector.Giveaway.cs");
+        string sheet = MemberText(giveaway, "public FlareGiveSheet GiveSheet(int chosen, FlareTone tone)");
+        Check(sheet.Contains("s.Line = FlareText.T(\"reallife_wealth_give_off\")"), "cross screens: the compose sheet says giveaways are not running when the option is on and Flare in the city is not");
+        Check(MemberText(ModSource(@"Careers\DeskGame.cs"), "public static LabelInfo Label(string text, int colour)").Contains("RealNamesBook.Text(")
+              && ModSource(@"Core\GameUi\WorldPanel.cs").Split(new[] { "RealNamesBook.Text(" }, StringSplitOptions.None).Length - 1 == 3,
+            "cross screens: the game's work panel tells the player's names in the labels the mod builds (desk sessions and the mod's own panels)");
+        Check(OptionsTree.Group("money").Sections.Any(s => s.Rows.Any(r => r.Id == "real_names")) && !OptionsTree.Group("around").Sections.Any(s => s.Rows.Any(r => r.Id == "real_names")),
+            "cross screens: the real company names section stands in the money group with the markets and not under getting around");
+        Check(en["reallife_guide_uptown"].Contains("height zone") && en["reallife_guide_construction"].Contains("height zone can allow fewer") && en["reallife_guide_construction"].Contains("the lower of the building code's limit in force and the block's height zone"),
+            "cross screens: the Uptown and Construction pages say that a block's height zone can be lower than the building code's limit");
+        string waits = en["reallife_guide_multiplayer"];
+        int at = waits.IndexOf("# Waits, or is not offered", StringComparison.Ordinal), end = waits.IndexOf("# Going Public's add-ons", StringComparison.Ordinal);
+        string list = at >= 0 && end > at ? waits.Substring(at, end - at) : string.Empty;
+        Check(list.Contains("The group (the holding company) stands down") && list.Contains("Roof boxes") && list.Contains("giveaway on Flare") && en["reallife_guide_economy_dealer"].Contains("Not in a Going Public session."),
+            "cross screens: the Going Public page lists the group, the roof boxes, the other cars at the Car Showroom and a guest's giveaway among what stands down");
     }
 
     // Partnerships and line tenders are held at the owner's desk, a desk session: without Desk sessions none can be asked for, and each page says so.

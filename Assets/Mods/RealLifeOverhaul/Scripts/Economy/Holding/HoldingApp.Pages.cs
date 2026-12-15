@@ -30,6 +30,10 @@ namespace RealLifeOverhaul.Economy.Holding
             {
                 box.Line(HoldingText.T("reallife_hold_why_session"), CellTone.Yellow);
             }
+            else if (f.NoDesks)
+            {
+                box.Line(HoldingText.T("reallife_hold_why_desks"), CellTone.Yellow);
+            }
             Transform buttons;
             if (f.Founding)
             {

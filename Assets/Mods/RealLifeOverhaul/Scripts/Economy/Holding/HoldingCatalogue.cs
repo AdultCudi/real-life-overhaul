@@ -61,7 +61,8 @@ namespace RealLifeOverhaul.Economy.Holding
         InSession = 9,      // a Going Public session: the group stands down
         Ineligible = 10,    // a merger or demerger the rules no longer allow (a rest, the pool, the size of the company)
         Takeover = 11,      // the game's own takeover would refuse a rival's business now (an office business without its diploma, a rival landlord's building)
-        Firm = 12           // the firm a startup was to be folded into has no live product in the startup's market any more
+        Firm = 12,          // the firm a startup was to be folded into has no live product in the startup's market any more
+        NoDesks = 13        // desk sessions are off: no paper can be signed at a desk
     }
 
     /// <summary>

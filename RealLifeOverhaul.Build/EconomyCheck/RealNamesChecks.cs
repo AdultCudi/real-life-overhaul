@@ -568,7 +568,7 @@ internal static partial class Program
             @"Core\GameUi\InfoBox.Parts.cs", @"Core\GameUi\UiClone.cs", @"Core\GameUi\DataTable.cs", @"Ui\UiView.Slots.cs", @"Outlook\OutlookKit.cs", @"Planner\PlannerTable.cs", @"Planner\PlannerWeek.cs",
             @"Core\RealLifeOverhaulMod.cs", @"Tech\Sites\SiteProps.cs", @"Core\SpecialNameBook.cs", @"Core\SpecialBuildings.cs", @"Markets\StocksMath.cs", @"Core\RealNamesRules.cs", @"Core\RealNamesGame.cs",
             @"Wiring\RealNamesTables.cs", @"Wiring\Wiring.RealNamesLinks.cs", @"Meta\FeatureList.Life.cs", @"Core\GameUi\NoticeLook.cs",
-            @"Core\GameConfirm.cs", @"Social\Flare\FlareKit.cs", @"Social\Flare\FlareApp.Shown.cs", @"Core\MapPlaces.cs", @"Core\MapPlaces.Names.cs"
+            @"Core\GameConfirm.cs", @"Careers\DeskGame.cs", @"Core\GameUi\WorldPanel.cs", @"Social\Flare\FlareKit.cs", @"Social\Flare\FlareApp.Shown.cs", @"Core\MapPlaces.cs", @"Core\MapPlaces.Names.cs"
         };
         var allowed = new HashSet<string>(tellers, StringComparer.OrdinalIgnoreCase);
         var strays = new List<string>();
