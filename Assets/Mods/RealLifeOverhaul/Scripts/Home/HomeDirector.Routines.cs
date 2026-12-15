@@ -300,7 +300,8 @@ namespace RealLifeOverhaul
                 new { minutes = wait.Minutes, price = JobText.Money(price) });
             bool asked = GameConfirm.TryShow(header, body, () =>
             {
-                if (DoctorFast.Pay(price))
+                // The question box leaves the clock running: the wallet is asked again for the price and the fee together, and the way in must be free (one Later at a time).
+                if (_later == null && DoctorFast.Pay(price, HomeBalance.ConsultationFee))
                 {
                     Later(DoctorVisit.Open, 3);
                 }

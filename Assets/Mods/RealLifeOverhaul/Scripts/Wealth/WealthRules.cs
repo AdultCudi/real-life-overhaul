@@ -156,7 +156,10 @@ namespace RealLifeOverhaul.Wealth
         /// </summary>
         public static bool FastOffered(int seed, int day, int minutes, long fee, long price, long money, long reserved)
         {
-            return minutes >= WealthCatalogue.FastWaitFrom && price > 0 && !DeskStrict(seed, day) && money - Math.Max(0L, reserved) >= fee + price;
+            return minutes >= WealthCatalogue.FastWaitFrom && price > 0 && !DeskStrict(seed, day) && FastCovers(money, reserved, fee, price);
         }
+
+        /// <summary>Whether the cash over the investors' floor holds the visit's fee and the fast lane's price: asked when the question is put and again at the yes.</summary>
+        public static bool FastCovers(long money, long reserved, long fee, long price) => money - Math.Max(0L, reserved) >= Math.Max(0L, fee) + price;
     }
 }

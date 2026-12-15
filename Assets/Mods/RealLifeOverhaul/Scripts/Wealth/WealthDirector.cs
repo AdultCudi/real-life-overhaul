@@ -203,6 +203,33 @@ namespace RealLifeOverhaul.Wealth
             }
         }
 
+        // ---- somebody let go
+
+        /// <summary>
+        /// The player lost touch with whoever had this place in the social life's cast (Wiring: SocialLinks.WealthForget), or the played heir left it: what money did between them
+        /// (the gifts and their window, the paid plans, the night they knew of) goes before somebody new takes the slot. Works on the save's line while the option is off, so that
+        /// nothing comes back with it. True when anything was dropped.
+        /// </summary>
+        public bool ForgetPerson(int person)
+        {
+            if (_loaded && _state != null)
+            {
+                return WealthStore.Drop(_state, person);
+            }
+            GameInstance save = SaveGameManager.Current;
+            if (save == null || save.modData == null || !save.modData.ContainsKey(WealthStore.Key))
+            {
+                return false;
+            }
+            WealthState line = WealthStore.Load(save.modData, out _);
+            if (line == null || !WealthStore.Drop(line, person))
+            {
+                return false;
+            }
+            save.modData[WealthStore.Key] = WealthStore.Write(line);
+            return true;
+        }
+
         // ---- a night somebody knows of, and the City Ledger
 
         /// <summary>
@@ -248,10 +275,13 @@ namespace RealLifeOverhaul.Wealth
             return offered ? price : 0;
         }
 
-        /// <summary>The fast lane is paid for: the price through the one money door. False, nothing taken, when the wallet cannot hold it by now.</summary>
-        public bool FastPay(int price)
+        /// <summary>
+        /// The fast lane is paid for: the price through the one money door. False, nothing taken, when the wallet cannot hold the price and the visit's fee by now (the question box
+        /// leaves the clock running).
+        /// </summary>
+        public bool FastPay(int price, int fee)
         {
-            if (!Running || price <= 0 || price != WealthRules.FastPrice(WealthGame.Level))
+            if (!Running || price <= 0 || price != WealthRules.FastPrice(WealthGame.Level) || !WealthRules.FastCovers(WealthGame.Cash, WealthGame.ReservedNow, fee, price))
             {
                 return false;
             }

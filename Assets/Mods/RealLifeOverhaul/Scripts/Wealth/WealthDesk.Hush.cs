@@ -112,7 +112,7 @@ namespace RealLifeOverhaul.Wealth
         /// it. A no is not asked again for a week. An insult costs warmth and puts the secret at risk (half of the insulted tell at once), and an envious or greedy person insulted tells.
         /// A paid knower is quiet for 120 days, and a greedy one will come back for more.
         /// </summary>
-        public static HushResult Hush(WealthState st, IWealthWorld w, SocialPerson p, int step)
+        public static HushResult Hush(WealthState st, IWealthWorld w, SocialPerson p, int step, int shown = 0)
         {
             step = WealthCatalogue.Clamp(step, 0, WealthCatalogue.HushStep.Length - 1);
             var r = new HushResult { Step = step };
@@ -133,7 +133,7 @@ namespace RealLifeOverhaul.Wealth
             }
             WealthKnower k = st.KnowerOf(p.Index);
             int day = w.Day;
-            r.Price = HushPrice(w, step);
+            r.Price = shown > 0 ? shown : HushPrice(w, step);   // the figure the button showed, when there is one: the money taken is the money shown
             if (r.Price > w.Spare)
             {
                 r.Outcome = HushOutcome.Short;
@@ -200,6 +200,7 @@ namespace RealLifeOverhaul.Wealth
             w.Gossiped(k.Person, k.Since);
             if (p != null && p.Met)
             {
+                w.NightOut(p);   // the one notice of every way a night comes out, the day pass too (the person's own text may fall in the quiet hours)
                 w.Text(p, WealthKeys.Pick(WealthKeys.KnowerTold, st.Seed, p.Index, k.Since, 40));
                 w.Log("Wealth check (" + p.Name + " told of the night of day " + k.Since + "): it is out: PASS");
             }

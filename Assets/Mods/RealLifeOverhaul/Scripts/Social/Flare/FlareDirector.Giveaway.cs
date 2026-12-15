@@ -49,7 +49,8 @@ namespace RealLifeOverhaul.Flare
             s.Sizes = FlareGiveRules.Shown(FlareGame.Spare, level);
             if (s.Sizes == 0)
             {
-                s.Line = FlareText.Fill("reallife_wealth_give_poor", "pool", FlareText.Money(FlareGiveRules.Pool(1, level) * FlareGiveRules.SpareTimes));
+                s.Line = FlareText.Fill("reallife_wealth_give_poor", "pool", FlareText.Money(FlareGiveRules.Pool(1, level)),
+                    "spare", FlareText.Money(FlareGiveRules.Pool(1, level) * FlareGiveRules.SpareTimes));
                 return s;
             }
             s.Shown = true;

@@ -124,21 +124,21 @@ namespace RealLifeOverhaul.Wealth
             DialogEntry entry = _host.Ask(WealthKeys.HushAsk[step], data);
             entry.ConfirmTextOverride = WealthKeys.HushButton[step].Localize(data);
             entry.Pays(DialogButton.Confirm, "reallife_ui_dialog_cost_now", "amount", SocialLife.Money(price));
-            entry.OnConfirm = () => Quiet(step);
+            entry.OnConfirm = () => Quiet(step, price);
             entry.SecondOptionTextOverride = "reallife_social_btn_else";
             entry.OnSecondOption = () => HushMenu(at + 1);
             return entry;
         }
 
         // The offer is made: the person answers, and only when they take it is money taken.
-        private DialogEntry Quiet(int step)
+        private DialogEntry Quiet(int step, int shown)
         {
             WealthDirector dir = Dir;
             if (dir == null)
             {
                 return _host.Close("reallife_wealth_off", SocialLife.Data(_p));
             }
-            HushResult r = WealthDesk.Hush(dir.State, WealthGame.World, _p, step);
+            HushResult r = WealthDesk.Hush(dir.State, WealthGame.World, _p, step, shown);
             Dictionary<string, string> data = SocialLife.Data(_p, "amount", SocialLife.Money(r.Price));
             WealthKnower k = dir.State.KnowerOf(_p.Index);
             int moves = k != null ? k.Since * 4 + step : step;
@@ -153,10 +153,6 @@ namespace RealLifeOverhaul.Wealth
                     return _host.End(WealthKeys.Pick(WealthKeys.HushDeclines, dir.State.Seed, _p.Index, moves, 81), data);
                 case HushOutcome.Offended:
                 case HushOutcome.Exposes:
-                    if (r.Talked)
-                    {
-                        WealthGame.Tell(NotificationType.Warning, "reallife_wealth_hush_out", data);
-                    }
                     return _host.End(WealthKeys.Pick(r.Outcome == HushOutcome.Exposes ? WealthKeys.HushExposes : WealthKeys.HushOffended, dir.State.Seed, _p.Index, moves, 82), data);
                 default:
                     return _host.Close("reallife_wealth_off", data);
@@ -320,7 +316,6 @@ namespace RealLifeOverhaul.Wealth
             int moves = k != null ? k.Since : 0;
             if (o == DemandOutcome.Talked)
             {
-                WealthGame.Tell(NotificationType.Warning, "reallife_wealth_hush_out", data);
                 return _host.End(WealthKeys.Pick(WealthKeys.DemandTalked, dir.State.Seed, _p.Index, moves, 45), data);
             }
             return o == DemandOutcome.LetGo ? _host.End(WealthKeys.Pick(WealthKeys.DemandLetGo, dir.State.Seed, _p.Index, moves, 46), data) : _host.Close("reallife_wealth_ask_sorted", data);

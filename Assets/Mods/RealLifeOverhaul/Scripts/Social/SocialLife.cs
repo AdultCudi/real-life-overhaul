@@ -94,6 +94,9 @@ namespace RealLifeOverhaul
         /// <summary>Parties: the player lost touch with the person in this slot; their invitations and what parties gave them go with them.</summary>
         public static Action<int> PartiesForget;
 
+        /// <summary>Wealth: the player lost touch with the person in this slot; the gifts, the paid plans and the night they knew of go with them.</summary>
+        public static Action<int> WealthForget;
+
         /// <summary>The networking life: somebody has just been met, and who brought them along (null for nobody).</summary>
         public static Action<SocialPerson, SocialPerson> Met;
 

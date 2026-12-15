@@ -26,6 +26,7 @@ internal static partial class Program
         public bool NightsAreOn = true;
         public int Recog = 60, Dents, GossipLost;
         public readonly List<string> Told = new List<string>();
+        public readonly List<int> Out = new List<int>();
         public long[] RivalWorths = { -1, -1, -1 };
         public long RivalFloor;
 
@@ -111,6 +112,7 @@ internal static partial class Program
         public void Dent(int points) => Dents += points;
         public void Gossip(int lost, int gained) => GossipLost += lost;
         public void Gossiped(int person, int nightDay) => Told.Add(person + ":" + nightDay);
+        public void NightOut(SocialPerson person) => Out.Add(person.Index);
         public long RivalWorth(int tycoon) => tycoon >= 0 && tycoon < RivalWorths.Length ? RivalWorths[tycoon] : -1L;
 
         public long RivalPay(int tycoon, long amount)
@@ -147,6 +149,7 @@ internal static partial class Program
         WealthPaidChecks();
         WealthHushChecks();
         WealthRivalChecks();
+        WealthMendChecks();
         WealthSourceChecks();
         WealthTextChecks();
     }

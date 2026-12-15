@@ -41629,7 +41629,7 @@
   "reallife_wealth_give_cost": "It costs {pool}. About {entrants} will enter and about {followers} will follow you.",
   "reallife_wealth_give_wait_days": "Your next giveaway can go up in {days} days.",
   "reallife_wealth_give_counted_line": "Your first {count} posts today are made. A giveaway now would bring nobody new, so try tomorrow.",
-  "reallife_wealth_give_poor": "A giveaway starts at {pool}. You need that much to spare, and as much again.",
+  "reallife_wealth_give_poor": "The smallest giveaway costs {pool}. You need {spare} spare to post it.",
   "reallife_wealth_give_off": "Giveaways are not running here.",
   "reallife_wealth_give_wait": "Your last giveaway was less than a week ago.",
   "reallife_wealth_give_counted": "Your first posts of the day are made. A giveaway now would bring nobody new.",

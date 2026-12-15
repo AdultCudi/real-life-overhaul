@@ -33,6 +33,29 @@ namespace RealLifeOverhaul.Wealth
             return SaveLines.Checked(data, Key, Read(text, out version), version, Version);   // (a line that cannot be read is kept as it is: Core/SaveLines)
         }
 
+        /// <summary>Lets go of what money did with the person in a cast slot: their gifts and plans, and the night they knew of. True when anything was there.</summary>
+        public static bool Drop(WealthState s, int person)
+        {
+            bool any = false;
+            for (int i = s.People.Count - 1; i >= 0; i--)
+            {
+                if (s.People[i].Person == person)
+                {
+                    s.People.RemoveAt(i);
+                    any = true;
+                }
+            }
+            for (int i = s.Knowers.Count - 1; i >= 0; i--)
+            {
+                if (s.Knowers[i].Person == person)
+                {
+                    s.Knowers.RemoveAt(i);
+                    any = true;
+                }
+            }
+            return any;
+        }
+
         public static string Write(WealthState s)
         {
             var t = new StringBuilder(96 + s.People.Count * 40);

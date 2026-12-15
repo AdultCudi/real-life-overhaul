@@ -45,6 +45,7 @@ namespace RealLifeOverhaul
                 WealthBridges.RivalPay = GivingLinks.RivalPay;
                 WealthBridges.RivalName = GivingLinks.RivalName;
                 SocialPhone.WealthAsk = Asked;
+                SocialLinks.WealthForget = Forgot;
                 DoctorFast.Offer = FastOffer;
                 DoctorFast.Pay = FastPay;
                 LoveLinks.NightKnown = NightKnown;
@@ -59,6 +60,7 @@ namespace RealLifeOverhaul
                 LoveLinks.NightKnown = null;
                 DoctorFast.Pay = null;
                 DoctorFast.Offer = null;
+                SocialLinks.WealthForget = null;
                 SocialPhone.WealthAsk = null;
                 WealthBridges.Reset();
             }
@@ -181,12 +183,29 @@ namespace RealLifeOverhaul
                 }
             }
 
-            private static bool FastPay(int price)
+            // The player left the cast's slot (Social's lose touch, the played heir leaving it): what money did with them goes, in the save's line too while the option is off.
+            private static void Forgot(int person)
             {
                 try
                 {
                     WealthDirector director = WealthDirector.Instance;
-                    return Settings.Wealth && director != null && director.FastPay(price);
+                    if (director != null)
+                    {
+                        director.ForgetPerson(person);
+                    }
+                }
+                catch (Exception e)
+                {
+                    Fault("WealthLinks.Forgot", e);
+                }
+            }
+
+            private static bool FastPay(int price, int fee)
+            {
+                try
+                {
+                    WealthDirector director = WealthDirector.Instance;
+                    return Settings.Wealth && director != null && director.FastPay(price, fee);
                 }
                 catch (Exception e)
                 {

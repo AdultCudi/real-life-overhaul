@@ -77,6 +77,9 @@ namespace RealLifeOverhaul.Wealth
         void Dent(int points);
         void Gossip(int lost, int gained);
 
+        /// <summary>A night the person knew of is out: the player is told so in a notice, whatever the hour (the person's own text may be held back by the quiet hours).</summary>
+        void NightOut(SocialPerson person);
+
         /// <summary>The person who knows of the night of that day tells it: the love life does what a night that got around does.</summary>
         void Gossiped(int person, int nightDay);
 

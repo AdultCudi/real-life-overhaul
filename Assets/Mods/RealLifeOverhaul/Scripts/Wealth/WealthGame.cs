@@ -153,6 +153,8 @@ namespace RealLifeOverhaul.Wealth
 
         public void Gossiped(int person, int nightDay) => WealthBridges.Gossiped?.Invoke(person, nightDay);
 
+        public void NightOut(SocialPerson person) => Tell(NotificationType.Warning, "reallife_wealth_hush_out", SocialLife.Data(person));
+
         public long RivalWorth(int tycoon) => WealthBridges.RivalWorth != null ? WealthBridges.RivalWorth(tycoon) : -1L;
 
         public long RivalPay(int tycoon, long amount) => WealthBridges.RivalPay != null ? WealthBridges.RivalPay(tycoon, amount) : 0L;
