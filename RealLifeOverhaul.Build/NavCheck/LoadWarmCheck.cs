@@ -127,6 +127,11 @@ internal static partial class Program
             "load warm: whole only behind the loading screen; behind a black screen in play, a slice of a millisecond a frame");
         (string file, string[] words, string what)[] handed =
         {
+            // Six runs of 5 Dec 2026 with Flare's director compiled ahead: its first look's step still 40.0 to 42.1 ms, Mono compiling the code
+            // its bridges to RLO Texts reach (a delegate's target, which no walk follows) and making the cards' table in the frame.
+            (@"Wiring\TextsLinks.cs", new[] { "LoadWarm.Add(\"RLO Texts: a request's code compiled\", new[] { typeof(TextsLinks), typeof(TextsHub), typeof(TextsMemory) });",
+                "ScenePrewarm.Add(\"RLO Texts: the cards' table made\", MakeCards);", "RuntimeHelpers.RunClassConstructor(typeof(TextIntents).TypeHandle);" },
+                "a request of RLO Texts and the cards' table"),
             (@"Traffic\Drivers\CityDrivers.cs", new[] { "LoadWarm.Add(\"traffic: the city drivers' look compiled\",",
                 "new[] { typeof(CityDrivers), typeof(DriverGame), typeof(DriverBrakes), typeof(DriverRules), typeof(TrafficTools) }" }, "the city drivers' look"),
             (@"Traffic\Solid\SolidStreets.cs", new[] { "LoadWarm.Add(\"traffic: the look for people in the road compiled\",",
@@ -136,7 +141,8 @@ internal static partial class Program
             (@"Performance\Tweaks\FarDistricts.cs", new[] { "LoadWarm.Now(\"performance: the far squares' survey compiled\", new[] { typeof(FarDistricts) });" }, "the far squares' survey"),
             (@"Construction\ConstructionDirector.BareGround.cs", new[] { "LoadWarm.Add(", "nameof(BareGroundFrame), nameof(BareGroundSaid), nameof(FactsOf));" },
                 "the bare ground check and a column's facts"),
-            (@"Social\Flare\FlareDirector.cs", new[] { "LoadWarm.Add(\"Flare: its first load after the save compiled\",", "typeof(FlareDirector), nameof(Slow), nameof(StartUp)," }, "Flare's first load"),
+            // The owner's logs of 30 Nov to 4 Dec 2026, without it: Flare's first tick 44 to 74 ms in a step; with it (29 Nov) 0.9 ms.
+            (@"Social\Flare\FlareDirector.cs", new[] { "LoadWarm.Add(\"flare: the director's first tick compiled\", new[] { typeof(FlareDirector) });" }, "Flare's first tick"),
             (@"Tech\TechDirector.cs", new[] { "LoadWarm.Add(\"tech: its first load after the save compiled\",", "typeof(TechDirector), nameof(Slow), nameof(StartPeople)," },
                 "the tech sector's first load"),
             (@"Careers\CareersDirector.cs", new[] { "LoadWarm.Add(\"careers: its first load after the save compiled\",", "nameof(Slow), nameof(StartStudy), nameof(StartWork)," },

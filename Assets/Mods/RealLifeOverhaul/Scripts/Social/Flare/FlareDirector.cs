@@ -53,6 +53,9 @@ namespace RealLifeOverhaul.Flare
         {
             Instance = this;
             GameSprites.Want(AppGlyphs);   // asked for before the one look behind the loading screen (GameSprites.Prewarm)
+            // Core/LoadWarm, measured: without it the first tick's dearest step was 44 to 74 ms ('the photos, comments and held words', every log of
+            // 30 Nov to 4 Dec 2026, Mono compiling the code the tick calls); with it 0.9 ms (29 Nov), for some 160 ms behind the loading screen.
+            LoadWarm.Add("flare: the director's first tick compiled", new[] { typeof(FlareDirector) });
             _onSave = OnSave;
             _onHour = Guard.Wrap(OnHour);
             _onDay = Guard.Wrap(OnDay);
@@ -66,10 +69,6 @@ namespace RealLifeOverhaul.Flare
             CityShareRegister();   // Flare in the city's own part (FlareDirector.Residents)
             FlareFacePainter.HoldAtLoad();   // the likeliest faces are drawn while the loading screen is up (Core/LoadHold)
             StartCoroutine(Guard.Routine(Tick()));
-            // Its first load after a save compiled behind the loading screen (Core/LoadWarm): a session's first cost 55 to 87 ms in play, a later one next to nothing
-            // (fifteen sessions of 1.0.50, Dec 2026).
-            LoadWarm.Add("Flare: its first load after the save compiled", new[] { typeof(FlareStore) }, typeof(FlareDirector), nameof(Slow), nameof(StartUp), nameof(ReadPeople),
-                nameof(Install), nameof(ShareStart), nameof(LiveStart), nameof(LiveDay), nameof(PhotosStart), nameof(PhotosSecond), nameof(ToLetQueue), nameof(CityStart), nameof(CitySecond));
         }
 
         private void OnDestroy()
