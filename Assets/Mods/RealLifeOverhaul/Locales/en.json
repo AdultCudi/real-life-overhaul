@@ -41540,5 +41540,6 @@
   "reallife_pocket_test_emptied": "Put {amount} back in the account.",
   "reallife_pocket_test_nothing": "There was nothing in your pocket to take.",
   "reallife_pocket_test_pass": "Cash adds up. {pocket} on you, {free} free in the account and {held} held for your investors.",
-  "reallife_pocket_test_fail": "Cash does not add up. Player.log has the figures."
+  "reallife_pocket_test_fail": "Cash does not add up. Player.log has the figures.",
+  "reallife_opt_tip_economy_pocket": "Carry part of your account as cash. Street stalls, chess and fishing take only cash, and thieves take only what you carry. Off: the game as it is."
 }

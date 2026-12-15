@@ -32,7 +32,6 @@ namespace RealLifeOverhaul.Economy
         private void Awake()
         {
             Instance = this;
-            PocketGame.Logger = Logger;
             _onSave = OnSaveGame;
             Pocket.Enabled = () => PocketGame.On;
             Pocket.Money = PocketGame.Money;

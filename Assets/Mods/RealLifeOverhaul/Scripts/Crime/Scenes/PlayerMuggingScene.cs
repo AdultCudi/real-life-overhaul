@@ -28,7 +28,7 @@ namespace RealLifeOverhaul
 
         protected override bool Stage(in CrimeSetup setup, float now)
         {
-            if (PlayerHelper.IsUsingVehicle || HudConfirm.isOpen || Crime.Cash < Prices.At(Least) * 2
+            if (PlayerHelper.IsUsingVehicle || HudConfirm.isOpen || Crime.Carried < Prices.At(Least) * 2
                 || !StreetSpots.PavementAround(setup.Player, 10f, 18f, true, out Vector3 from)
                 || !First.Enter(from, ActorLook.Civilian, 3f, onRoad: true))
             {

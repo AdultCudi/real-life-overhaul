@@ -30,14 +30,17 @@ namespace RealLifeOverhaul
             }
         }
 
-        /// <summary>The whole account, never negative: what a break-in repair, a scam call or a hold-up at the player's own till reaches.</summary>
-        public static float Account => SaveGameManager.Current != null ? Mathf.Max(0f, SaveGameManager.Current.Money) : 0f;
+        /// <summary>
+        /// What the player has to pay with, never negative: the whole account, as it always was. Fines, bail, fees, the courts, a break-in repair, a
+        /// scam call and a hold-up at the player's own till read this, whatever Cash and ATMs says.
+        /// </summary>
+        public static float Cash => SaveGameManager.Current != null ? Mathf.Max(0f, SaveGameManager.Current.Money) : 0f;
 
         /// <summary>
-        /// What the player has in hand, never negative: the cash on them while Cash and ATMs is on (money left in the account is out of a thief's
+        /// What a thief can reach, never negative: the cash on the player while Cash and ATMs is on (money left in the account is out of a thief's
         /// reach), else the whole account as it always was.
         /// </summary>
-        public static float Cash => RealLifeOverhaul.Economy.Pocket.Active ? RealLifeOverhaul.Economy.Pocket.Carried : Account;
+        public static float Carried => RealLifeOverhaul.Economy.Pocket.Active ? RealLifeOverhaul.Economy.Pocket.Carried : Cash;
 
         /// <summary>A police fine, charged in full even into the red (as the game allows), always with a toast naming the amount.</summary>
         public static void Fine(int amount, string messageKey)
@@ -74,7 +77,7 @@ namespace RealLifeOverhaul
                 RealLifeOverhaul.Economy.Pocket.Stolen(took);
                 return took;
             }
-            float cash = Account;
+            float cash = Cash;
             int amount = Mathf.RoundToInt(Mathf.Clamp(cash * share, Prices.At(atLeast), Prices.At(atMost)) / 5f) * 5;
             amount = Mathf.Min(amount, WholeMoney.Floor(cash));
             if (amount <= 0)
@@ -96,7 +99,7 @@ namespace RealLifeOverhaul
             {
                 return 0;
             }
-            int amount = CrimeRules.TillTake(BusinessGame.DailyRevenue(shop), Account, Prices.Level);
+            int amount = CrimeRules.TillTake(BusinessGame.DailyRevenue(shop), Cash, Prices.Level);
             if (amount <= 0)
             {
                 return 0;

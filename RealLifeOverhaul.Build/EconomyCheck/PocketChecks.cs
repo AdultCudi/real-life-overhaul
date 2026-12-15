@@ -381,7 +381,7 @@ internal static partial class Program
         Check(PocketKeys.Of("reallife_transaction_coffee") == PocketKind.Only && PocketKeys.Of("reallife_transaction_bus_fare") == PocketKind.First && PocketKeys.Of("reallife_transaction_job_busker") == PocketKind.In
               && PocketKeys.Of("reallife_transaction_rent") == PocketKind.None && PocketKeys.Of(null) == PocketKind.None && PocketKeys.Of(string.Empty) == PocketKind.None,
             "pocket: each key is what the table says, any other key or none is nothing");
-        Dictionary<string, string> en = LoadWords(Path.Combine(DesignLocales, "en.json"));
+        Dictionary<string, string> en = LoadWords(System.IO.Path.Combine(DesignLocales, "en.json"));
         var needles = new List<string>();
         foreach (string k in seen)
         {
@@ -442,9 +442,14 @@ internal static partial class Program
         Check(Regex.Matches(ModSource(@"Crime\Scenes\PlayerMuggingScene.cs"), @"Crime\.Rob\([^;]*carried: true\);").Count == 2
               && Regex.Matches(ModSource(@"Crime\Scenes\PlayerPickpocketScene.cs"), @"Crime\.Rob\([^;]*carried: true\);").Count == 1,
             "pocket: the mugging and the pickpocket take what is carried (three calls pass carried: true)");
-        Check(crime.Contains("if (carried && RealLifeOverhaul.Economy.Pocket.Active)") && crime.Contains("float cash = Account;") && crime.Contains("CrimeRules.TillTake(BusinessGame.DailyRevenue(shop), Account, Prices.Level)")
-              && ModSource(@"Crime\OffscreenCrimes.cs").Contains("Crime.Account < ScamLeast") && !ModSource(@"Crime\OffscreenCrimes.cs").Contains("carried: true"),
+        Check(crime.Contains("if (carried && RealLifeOverhaul.Economy.Pocket.Active)") && crime.Contains("float cash = Cash;") && crime.Contains("CrimeRules.TillTake(BusinessGame.DailyRevenue(shop), Cash, Prices.Level)")
+              && ModSource(@"Crime\OffscreenCrimes.cs").Contains("Crime.Cash < ScamLeast") && !ModSource(@"Crime\OffscreenCrimes.cs").Contains("carried: true"),
             "pocket: a break-in repair, a scam call and a hold-up at the player's own till still reach the account");
+        // only the two scenes' gates and the director's need read what is carried: every other reader of Crime.Cash (the courts, bail, fines, fees) means the whole account
+        Check(crime.Contains("public static float Cash => SaveGameManager.Current != null") && crime.Contains("public static float Carried => ")
+              && ModSource(@"Crime\Scenes\PlayerMuggingScene.cs").Contains("Crime.Carried < Prices.At(Least) * 2") && ModSource(@"Crime\Scenes\PlayerPickpocketScene.cs").Contains("Crime.Carried < Prices.At(Least) * 3")
+              && ModSource(@"Crime\CrimeDirector.cs").Contains("Crime.Carried >= Prices.At(CashLeast)"),
+            "pocket: the thieves' gates read the cash carried and the courts, bail and fines still read the whole account");
     }
 
     // ------------------------------------------------------------------------------------------------- 7. the save's line
@@ -508,10 +513,10 @@ internal static partial class Program
             "pocket: the investors' floor reaches the pocket through the wiring, and lets go with it");
         // only the game file and the director name the wallet; the rules, the table, the state and the facade know no game
         var named = new List<string>();
-        foreach (string path in Directory.EnumerateFiles(Path.Combine(BizScripts(), "Economy", "Pocket"), "*.cs"))
+        foreach (string path in Directory.EnumerateFiles(System.IO.Path.Combine(BizScripts(), "Economy", "Pocket"), "*.cs"))
         {
             string text = File.ReadAllText(path);
-            string name = Path.GetFileName(path);
+            string name = System.IO.Path.GetFileName(path);
             if (text.Contains("SaveGameManager.Current") && name != "PocketGame.cs" && name != "PocketDirector.cs" && name != "PocketDirector.Tests.cs")
             {
                 named.Add(name);
@@ -540,7 +545,7 @@ internal static partial class Program
 
     private static void PocketTexts()
     {
-        Dictionary<string, string> en = LoadWords(Path.Combine(DesignLocales, "en.json"));
+        Dictionary<string, string> en = LoadWords(System.IO.Path.Combine(DesignLocales, "en.json"));
         var keys = new List<string>();
         foreach (string k in en.Keys)
         {

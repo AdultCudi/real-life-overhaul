@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using BAModAPI;
 using Extensions;
 using UI.Notification;
 using UnityEngine;
@@ -12,8 +11,6 @@ namespace RealLifeOverhaul.Economy
     /// </summary>
     public static class PocketGame
     {
-        public static IModLogger Logger;
-
         /// <summary>The option is on and the economy it needs is too.</summary>
         public static bool On => Settings.Economy && Settings.EconomyPocket;
 

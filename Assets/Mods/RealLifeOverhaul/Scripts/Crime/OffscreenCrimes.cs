@@ -296,7 +296,7 @@ namespace RealLifeOverhaul
 
         private bool ScamCall()
         {
-            if (HudConfirm.isOpen || !LifeEvents.IsSafeForEvent() || Crime.Account < ScamLeast)
+            if (HudConfirm.isOpen || !LifeEvents.IsSafeForEvent() || Crime.Cash < ScamLeast)
             {
                 return false;
             }

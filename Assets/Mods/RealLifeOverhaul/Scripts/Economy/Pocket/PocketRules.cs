@@ -76,8 +76,9 @@ namespace RealLifeOverhaul.Economy
                 w.Verdict = WithdrawVerdict.OverDay;
                 return w;
             }
-            long needed = asked > long.MaxValue - fee ? long.MaxValue : asked + fee;
-            if (needed > Math.Max(0L, money - pocket))
+            bool wraps = asked > long.MaxValue - fee;   // the sum and its fee together are more than any account can hold
+            long needed = wraps ? long.MaxValue : asked + fee;
+            if (wraps || needed > Math.Max(0L, money - pocket))
             {
                 w.Verdict = WithdrawVerdict.Short;
                 return w;
