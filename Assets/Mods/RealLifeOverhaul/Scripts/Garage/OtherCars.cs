@@ -28,7 +28,7 @@ namespace RealLifeOverhaul
         {
             public string Type;
             public OtherCarVerdict Verdict;
-            public OtherCarFacts Facts;
+            public OtherCarFacts Facts = new OtherCarFacts();   // never null: a type the game has none for is read as a car with nothing to it
             public bool Matched, Paints;
             public int Materials, Shaders, Repointed, Left;
             public List<BundleShaders.ShaderSwap> Swaps;
@@ -40,7 +40,7 @@ namespace RealLifeOverhaul
         private static readonly List<BundleShaders.ShaderSwap> Held = new List<BundleShaders.ShaderSwap>(16);   // swaps in place now
         private static readonly List<string> Stock = new List<string>(8);                                     // the offered, in ordinal order
         private static GameInstance _for;
-        private static bool _stoodDown;
+        private static bool _stoodDown, _read;
         private static int _stamp;
         private static readonly int TintId = GarageCar.TintId;   // the vehicle shader's own paint, which the game's car features set
 
@@ -52,6 +52,15 @@ namespace RealLifeOverhaul
 
         /// <summary>Cars of other mods the last load found, offered or not.</summary>
         public static int Installed => All.Count;
+
+        /// <summary>True when the last load read the cars of other mods (the option and the showroom were on at it); the tests say so when they were not.</summary>
+        public static bool Read => _read;
+
+        /// <summary>True while something is borrowed or remembered: a swap in place, a verdict or a car found.</summary>
+        public static bool Holding => Held.Count > 0 || Verdicts.Count > 0 || All.Count > 0;
+
+        // The showroom's own switches and this one: the cars of other mods are read and offered only where the Car Showroom itself runs (a child option stays set while its parent is off).
+        private static bool Wanted => Settings.Economy && Settings.EconomyDealer && Settings.EconomyDealerOtherCars;
 
         /// <summary>Cars of other mods that pass and are in the market's draw.</summary>
         public static int OfferedCount => Stock.Count;
@@ -65,7 +74,7 @@ namespace RealLifeOverhaul
         /// <summary>True when the Car Showroom may deal in this model now: the option is on, it is not a Going Public session, and the car passed at the last load.</summary>
         public static bool Stocked(string typeName)
         {
-            return Settings.EconomyDealerOtherCars && !GoingPublic.InSession && !_stoodDown && typeName != null
+            return Wanted && !GoingPublic.InSession && !_stoodDown && typeName != null
                    && Verdicts.TryGetValue(typeName, out OtherCarVerdict verdict) && verdict == OtherCarVerdict.Offered;
         }
 
@@ -81,7 +90,7 @@ namespace RealLifeOverhaul
             }
             _for = save;
             Release();
-            if (_stoodDown || !Settings.EconomyDealerOtherCars)
+            if (_stoodDown || !Wanted)
             {
                 return;
             }
@@ -90,6 +99,7 @@ namespace RealLifeOverhaul
                 StandDown("this build of the game lacks " + GameContract.OtherCarMatch.Why);
                 return;
             }
+            _read = true;
             List<string> names = Foreign();
             if (names.Count == 0)
             {
@@ -117,9 +127,13 @@ namespace RealLifeOverhaul
             }
             if (failed)
             {
-                BundleShaders.Restore(Held, null, null);
+                GiveBack();   // every swap made so far, the held ones and those of the car the fault stopped at, whichever list they are in
                 Verdicts.Clear();
                 Stock.Clear();
+                for (int i = 0; i < All.Count; i++)
+                {
+                    All[i].Verdict = All[i].Verdict == OtherCarVerdict.Offered ? OtherCarVerdict.Faulted : All[i].Verdict;
+                }
             }
             _stamp++;
             Meta.Dev.Always(ModCars.Logger, OtherCarRules.Summary(names.Count, Stock.Count, failed));
@@ -128,14 +142,37 @@ namespace RealLifeOverhaul
         /// <summary>Puts every material back as its mod made it and forgets what was found: at the head of each load, when the option goes off, and when the showroom stops.</summary>
         public static void Release()
         {
-            bool held = Held.Count > 0 || Verdicts.Count > 0;
-            BundleShaders.Restore(Held, null, null);
+            bool held = Holding;
+            _read = false;
+            GiveBack();
             Verdicts.Clear();
             All.Clear();
             Stock.Clear();
             if (held)
             {
                 _stamp++;
+            }
+        }
+
+        // Every material put back as its mod made it, the last car's first (a material two cars share is put back to the shader it had before either), then the held list.
+        private static void GiveBack()
+        {
+            for (int i = All.Count - 1; i >= 0; i--)
+            {
+                BundleShaders.Restore(All[i].Swaps, null, null);
+            }
+            BundleShaders.Restore(Held, null, null);
+        }
+
+        /// <summary>
+        /// Once a second from the Garage's walk: when the Car Showroom or the Economy goes off (the option of other mods' cars gives its own back as it is switched),
+        /// every swap is put back. Switching a switch on again reads the cars at the next load, behind its loading screen. Two bool reads and a list count.
+        /// </summary>
+        public static void Follow()
+        {
+            if (!Wanted && Holding)
+            {
+                Release();
             }
         }
 
@@ -170,8 +207,9 @@ namespace RealLifeOverhaul
             var passed = new List<string>(names.Count);
             for (int i = 0; i < names.Count; i++)
             {
-                Found car = Examine(names[i]);
-                All.Add(car);
+                var car = new Found { Type = names[i], Swaps = new List<BundleShaders.ShaderSwap>(4) };
+                All.Add(car);   // in the list before it is read: a fault part-way still finds its swaps there and gives them back
+                Examine(car);
                 if (car.Verdict == OtherCarVerdict.Offered)
                 {
                     passed.Add(car.Type);
@@ -209,14 +247,14 @@ namespace RealLifeOverhaul
             }
         }
 
-        private static Found Examine(string typeName)
+        private static void Examine(Found car)
         {
-            var car = new Found { Type = typeName, Swaps = new List<BundleShaders.ShaderSwap>(4) };
+            string typeName = car.Type;
             VehicleType type = VehicleTypeHelper.GetVehicleType(typeName);
             if (type == null)
             {
                 car.Verdict = OtherCarVerdict.NotACar;
-                return car;
+                return;
             }
             OtherCarFacts facts = FactsOf(typeName, type);
             GameObject prefab = facts.Motor ? PrefabOf(typeName) : null;
@@ -233,7 +271,7 @@ namespace RealLifeOverhaul
             car.Verdict = OtherCarRules.Fit(facts);
             if (car.Verdict != OtherCarVerdict.Offered)
             {
-                return car;
+                return;
             }
             BundleShaders.ShaderMatch match = BundleShaders.Match(new UnityEngine.Object[] { prefab }, car.Swaps);
             car.Matched = true;
@@ -244,7 +282,6 @@ namespace RealLifeOverhaul
             car.Worn = match.Worn;
             car.Paints = Paints(looks);
             car.Verdict = OtherCarRules.Look(car.Paints, match.Left);
-            return car;
         }
 
         private static string LineOf(Found car)

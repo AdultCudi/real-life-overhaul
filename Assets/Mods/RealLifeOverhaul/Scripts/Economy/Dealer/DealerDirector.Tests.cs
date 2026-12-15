@@ -169,7 +169,7 @@ namespace RealLifeOverhaul.Economy.Dealership
             }
             if (OtherCars.Installed == 0)
             {
-                TestRefusals.TellKey(Logger, test, "reallife_dealer_test_other_none");
+                TestRefusals.TellKey(Logger, test, OtherCars.Read ? "reallife_dealer_test_other_none" : "reallife_dealer_test_other_unread");   // the cars are read at a load
                 return false;
             }
             return true;

@@ -284,7 +284,7 @@ namespace RealLifeOverhaul
             int after = seen != null ? seen.maxCargoCapacity : -1;
             string prefab = car.vehicleInstance.vehicleTypeName.Split('_').Length > 1 ? car.vehicleInstance.vehicleTypeName.Split('_')[1] : string.Empty;
             bool pass = after == model.maxCargoCapacity + RoofCargoRules.Extra && car.vehicleType != null && car.vehicleType.maxCargoCapacity == after
-                        && prefab == model.vehicleTypeName.Split('_')[1] && before == model.maxCargoCapacity;
+                        && prefab == model.vehicleTypeName.Split('_')[1];   // a car that already wears boxes starts at the room with them: only the end is held
             Meta.Dev.Always(Logger, "Roof cargo check (car): " + car.name + ", room " + before + " -> " + after + ", " + RoofCargoGame.Describe(car) + ", prefab id "
                                     + (prefab == model.vehicleTypeName.Split('_')[1] ? "the model's" : "NOT the model's") + ": " + (pass ? "PASS" : "FAIL"));
             Notifications.Show(pass ? NotificationType.Success : NotificationType.Warning, pass ? "reallife_garage_test_roof_done" : "reallife_garage_test_roof_fail",

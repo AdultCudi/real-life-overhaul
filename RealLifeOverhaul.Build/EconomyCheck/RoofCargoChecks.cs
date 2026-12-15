@@ -205,6 +205,8 @@ internal static partial class Program
         Check(InOrder(walk, "GoingPublic.MineVehicle(vehicle)", "RoofCargoGame.Align(vehicle)", "GarageCar.Of(vehicle, build != null)")
               && InOrder(walk, "RoofCargoGame.AlignInstances(save)", "RoofCargoGame.Texts();") && walk.Contains("int roofStamp = RoofCargoGame.Stamp;"),
             "roof cargo source: the walk gives the player's own cars their type once a second, the save's vehicles theirs when the builds, the option or a session change, and the texts follow the language");
+        Check(InOrder(walk, "if (roofStamp != _roofStamp && !ModCars.Waiting)", "_roofStamp = roofStamp;", "RoofCargoGame.AlignInstances(save)"),
+            "roof cargo source: the stamp of the instance pass is taken only when the pass can run, not in the window of a save's write where it does nothing");
         Check(Block(director, "public static void LetGo()").Contains("RoofCargoGame.RevertAll(SaveGameManager.Current);")
               && Block(director, "private void PutEverythingBack(bool leaving)").Contains("RoofCargoGame.RevertAll(SaveGameManager.Current);"),
             "roof cargo source: the Garage letting go, switching itself off or leaving the city gives every car its model's type back");
@@ -301,6 +303,8 @@ internal static partial class Program
               && Block(tests, "public void TestRoofSave()").Contains("\"reallife_garage_test_roof_save_none\"") && Block(tests, "public void TestRoofOff()").Contains("Roof cargo check (off):")
               && Block(tests, "public void TestRoofOff()").Contains("RoofCargoRules.CanTakeOff(held, room)"),
             "roof cargo source: the three tests each work when pressed or say why not, and write one check line");
+        Check(!Block(tests, "public void TestRoofBoxes()").Contains("before == model.maxCargoCapacity") && Block(tests, "public void TestRoofBoxes()").Contains("after == model.maxCargoCapacity + RoofCargoRules.Extra"),
+            "roof cargo source: the test of fitting boxes holds the room at the end, so a car that already wears boxes passes it again");
         Check(ModSource(@"Core\GameContract.cs").Contains("ContractBook.Part(\"roof_cargo\", \"garage\"") && ModSource(@"Core\GameContract.cs").Contains("RoofRoom = Optional(Field(RoofCargo, Game, \"Vehicles.VehicleTypes.VehicleType\", \"maxCargoCapacity\"")
               && ModSource(@"Core\GameContract.cs").Contains("RoofTypeLookup = Optional(StaticMethod(RoofCargo,"), "roof cargo source: the game contract names the part and the members it reads");
         // The prop.
@@ -343,6 +347,7 @@ internal static partial class Program
         Check(en.TryGetValue("reallife_guide_garage", out string guide) && en.TryGetValue("reallife_garage_body_roof", out string name) && guide.Contains("<b>" + name + "</b>")
               && guide.Contains("{roof_cargo_extra}") && guide.Contains("{roof_cargo_price}") && guide.Contains("Going Public session"),
             "roof cargo texts: the Guide's page of the custom shop tells of the boxes by their own name, the room and the price from the code's facts, and the session rule");
+        Check(guide.Contains("braking, weight, cargo room, ride height and grip."), "roof cargo texts: the Guide lists the figures in the order of the Figures page, cargo room after weight");
         string docs = System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, @"..\..\..\..\..\docs\features\garage.md"));
         string page = File.Exists(docs) ? File.ReadAllText(docs) : string.Empty;
         Check(page.Contains("## Roof boxes and the room of a car") && page.Contains("RoofCargoRules") && page.Contains("RoofCargoGame") && page.Contains("car_roof_box") && page.Contains("garage_roof_cargo"),

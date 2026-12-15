@@ -173,19 +173,28 @@ internal static partial class Program
         Check(!rules.Contains("using UnityEngine") && !rules.Contains("using BAModAPI") && !rules.Contains("Vehicles.VehicleTypes"), "other cars source: the rules know no Unity or game type");
         Check(cars.Contains("COST: nothing per frame") && rules.Contains("Nothing here runs per frame"), "other cars source: the class summaries say what they cost per frame");
         string stocked = Block(cars, "public static bool Stocked(string typeName)");
-        Check(stocked.Contains("Settings.EconomyDealerOtherCars") && stocked.Contains("!GoingPublic.InSession") && stocked.Contains("!_stoodDown") && stocked.Contains("OtherCarVerdict.Offered"),
+        Check(stocked.Contains("Wanted &&") && cars.Contains("private static bool Wanted => Settings.Economy && Settings.EconomyDealer && Settings.EconomyDealerOtherCars;")
+              && stocked.Contains("!GoingPublic.InSession") && stocked.Contains("!_stoodDown") && stocked.Contains("OtherCarVerdict.Offered"),
             "other cars source: a car is stocked only with the option on, outside a Going Public session, and when it passed at the load");
         string ready = Block(cars, "public static void Ready(GameInstance save, bool early)");
-        Check(InOrder(ready, "ReferenceEquals(_for, save)", "_for = save;", "Release();", "Settings.EconomyDealerOtherCars", "Foreign()", "BundleShaders.Begin();", "Judge(names);", "BundleShaders.End();"),
+        Check(InOrder(ready, "ReferenceEquals(_for, save)", "_for = save;", "Release();", "!Wanted", "Foreign()", "BundleShaders.Begin();", "Judge(names);", "BundleShaders.End();"),
             "other cars source: a load gives back what the last one changed, then reads the cars once, the second call for the same save does nothing, and the shader search is shared by the batch");
-        Check(Block(cars, "public static void Release()").Contains("BundleShaders.Restore(Held, null, null);") && Block(cars, "public static void Release()").Contains("Verdicts.Clear();"),
+        Check(Block(cars, "public static void Release()").Contains("GiveBack();") && Block(cars, "public static void Release()").Contains("Verdicts.Clear();"),
             "other cars source: releasing puts every swap back and forgets the verdicts");
-        Check(ready.Contains("catch (MissingMemberException") && ready.Contains("StandDown(") && ready.Contains("BundleShaders.Restore(Held, null, null);") && ready.Contains("failed"),
-            "other cars source: a build of the game without a member it needs stands the feature down once, and a fault leaves nothing offered and nothing changed");
+        string giveBack = Block(cars, "private static void GiveBack()");
+        Check(InOrder(giveBack, "for (int i = All.Count - 1; i >= 0; i--)", "BundleShaders.Restore(All[i].Swaps, null, null);", "BundleShaders.Restore(Held, null, null);"),
+            "other cars source: every swap of every car found, the last first, and then the held ones, is put back (a fault part-way gives back what the cars before it, and the car it stopped at, changed)");
+        Check(ready.Contains("catch (MissingMemberException") && ready.Contains("StandDown(") && InOrder(ready, "if (failed)", "GiveBack();", "Verdicts.Clear();", "OtherCarVerdict.Faulted") && ready.Contains("failed"),
+            "other cars source: a build of the game without a member it needs stands the feature down once, and a fault gives every swap back and leaves nothing offered");
+        Check(cars.Contains("public OtherCarFacts Facts = new OtherCarFacts();") && !cars.Contains("public OtherCarFacts Facts;"),
+            "other cars source: a car's facts are never null, so a type the game has none for is told in its line and does not stop the reading of the others");
+        Check(Block(cars, "public static void Follow()").Contains("!Wanted && Holding") && Block(cars, "public static void Follow()").Contains("Release();")
+              && Block(ModSource(@"Garage\GarageDirector.cs"), "private void Slow(GameManager gm)").Contains("OtherCars.Follow();"),
+            "other cars source: the Garage's walk gives the swaps back once a second when the Car Showroom or the Economy is off, not only when the option itself is");
         string judge = Block(cars, "private static void Judge(List<string> names)");
-        Check(InOrder(judge, "OtherCarRules.Pick(", "OtherCarVerdict.Capped", "worn.Add(", "Held.AddRange(car.Swaps);", "BundleShaders.Restore(car.Swaps, worn, Held);", "Verdicts[car.Type] = car.Verdict;"),
+        Check(InOrder(judge, "All.Add(car);", "Examine(car);", "OtherCarRules.Pick(", "OtherCarVerdict.Capped", "worn.Add(", "Held.AddRange(car.Swaps);", "BundleShaders.Restore(car.Swaps, worn, Held);", "Verdicts[car.Type] = car.Verdict;"),
             "other cars source: a car left out, or capped, is put back as its mod made it, but for a material a car in the draw wears");
-        Check(Block(cars, "private static Found Examine(string typeName)").Contains("BundleShaders.Match(new UnityEngine.Object[] { prefab }, car.Swaps)")
+        Check(Block(cars, "private static void Examine(Found car)").Contains("BundleShaders.Match(new UnityEngine.Object[] { prefab }, car.Swaps)")
               && cars.Contains("PrefabHelper.LoadPrefabAssetByName(\"Vehicles/PlayerVehicles/\" + id)") && cars.Contains("VehicleHelper.TryGetBodyColliderBounds(") && cars.Contains("GarageCar.TintId"),
             "other cars source: the one prefab every spawn path copies is matched in place, found as the game finds it, its body read as the game reads it, its paint tested by the game's own property");
         Check(ModSource(@"Garage\GarageCar.cs").Contains("internal static readonly int TintId = Shader.PropertyToID(\"Color_3d0f0cdbe6b74be28a1a5be5bab71dea\");"),
@@ -243,6 +252,7 @@ internal static partial class Program
         string tests = ModSource(@"Economy\Dealer\DealerDirector.Tests.cs");
         Check(Block(tests, "public void TestOtherCars()").Contains("OtherCars.LogAll(Logger);") && Block(tests, "public void TestOtherCars()").Contains("\"reallife_dealer_test_other_report\"")
               && Block(tests, "private bool TestOtherReady(string test)").Contains("TestRefusal.FeatureOff") && Block(tests, "private bool TestOtherReady(string test)").Contains("\"reallife_dealer_test_other_none\"")
+              && Block(tests, "private bool TestOtherReady(string test)").Contains("OtherCars.Read ? ")
               && Block(tests, "public void TestOtherCar()").Contains("Arrive(y, type, colour, 5, 1000, 0, 0, (int)DealerGame.ListPrice(type), CarSource.Wholesale, out CarMaking making)")
               && Block(tests, "public void TestOtherCar()").Contains("\"reallife_dealer_test_other_none_offered\"") && Block(tests, "public void TestOtherCar()").Contains("OtherCars.OfferedAfter(_otherNext)"),
             "other cars source: both tests work when pressed or say why not, and the car is made through the showroom's own way");
@@ -250,7 +260,7 @@ internal static partial class Program
         // The texts: in English (the other languages come from the translators), within the limits, and the Guide names the option.
         Dictionary<string, string> en = LocaleFile("en");
         string[] keys = { "reallife_dealer_other_cars", "reallife_opt_tip_economy_dealer_other_cars", "reallife_dealer_test_other_cars", "reallife_dealer_test_other_car", "reallife_dealer_test_other_none",
-                          "reallife_dealer_test_other_none_offered", "reallife_dealer_test_other_report", "reallife_dealer_test_other_made", "reallife_dealer_test_other_not" };
+                          "reallife_dealer_test_other_none_offered", "reallife_dealer_test_other_unread", "reallife_dealer_test_other_report", "reallife_dealer_test_other_made", "reallife_dealer_test_other_not" };
         bool all = true, limits = true;
         foreach (string key in keys)
         {
@@ -265,7 +275,9 @@ internal static partial class Program
               && en.TryGetValue("reallife_dealer_test_other_made", out string made) && made.Contains("{car}") && made.Contains("{name}")
               && en.TryGetValue("reallife_dealer_test_other_not", out string not) && not.Contains("{car}") && not.Contains("{name}"), "other cars texts: the notices keep their places");
         Check(en.TryGetValue("reallife_guide_economy_dealer", out string guide) && en.TryGetValue("reallife_dealer_other_cars", out string label) && guide.Contains("<b>" + label + "</b>")
-              && guide.Contains("A car this mod cannot draw as the game's own cars are drawn is left out"), "other cars texts: the Guide's page of the showroom tells of the option by its own label and of the cars left out");
+              && guide.Contains("A car this mod cannot draw as the game's own cars are drawn is left out")
+              && guide.Contains("Switching the option off takes effect at once, and switching it on at the next load.") && tip.Contains("Switching on takes effect at the next load."),
+            "other cars texts: the Guide's page of the showroom tells of the option by its own label and of the cars left out, and the Guide and the tip say when a switch takes effect");
         Check(ModSource(@"Economy\Dealer\DealerGame.cs").Contains("CarName(string type)") && File.Exists(System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, @"..\..\..\..\..\docs\features\garage.md")))
               && System.IO.File.ReadAllText(System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, @"..\..\..\..\..\docs\features\garage.md"))).Contains("## Other mods' cars"),
             "other cars: the Garage's docs page has its section on the cars of other mods");
