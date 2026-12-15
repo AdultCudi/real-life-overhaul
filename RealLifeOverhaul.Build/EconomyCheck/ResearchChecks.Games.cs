@@ -82,7 +82,7 @@ internal static partial class Program
         {
             texted &= texts.ContainsKey(ResearchCatalogue.ChannelKeys[(int)c]);
         }
-        foreach (string key in new[] { "reallife_research_why_engine", "reallife_research_published", "reallife_research_published_quiet", "reallife_research_patented", "reallife_research_patent_short",
+        foreach (string key in new[] { "reallife_research_why_engine", "reallife_research_published", "reallife_research_published_quiet", "reallife_research_patented", "reallife_research_patented_free", "reallife_research_patent_short",
                                        "reallife_research_kept", "reallife_research_news_published", "reallife_research_news_patented", "reallife_research_news_tree" })
         {
             texted &= texts.TryGetValue(key, out string said) && said.Length > 0 && said.IndexOf('!') < 0 && said.IndexOf(';') < 0 && said.IndexOf(" - ", StringComparison.Ordinal) < 0

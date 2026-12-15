@@ -191,9 +191,9 @@ internal static partial class Program
             same &= guest.Rivals[i].Lab == host.Rivals[i].Lab && ResearchRules.Held(guest.Rivals[i]) == ResearchRules.Held(host.Rivals[i]) && ResearchRules.RivalEdge(guest.Rivals[i]).Appeal == ResearchRules.RivalEdge(host.Rivals[i]).Appeal;
         }
         Check(same, "research learn: what the rivals learned goes to a guest in the rival record and gives the same steps and the same edge");
-        // sixty four rivals and thirty two labs: a pass costs under half a millisecond
+        // sixty four rivals and forty labs (forty firms of sixteen products, as the joined branch allows): a pass costs under half a millisecond
         SectorFile many = LearnWorld(5000, 1, out ResearchFile mf);
-        for (int i = 1; i < ResearchCatalogue.FirmsMost; i++)
+        for (int i = 1; i < 40; i++)
         {
             var l = new LabFirm { Place = "lab" + i, Publish = i % 3 };
             l.Spent[0] = 100 * i;

@@ -105,7 +105,7 @@ internal static partial class UiSamples
         }
         card.Say(w.Line(v.Standing), TechInk(v.Standing.Tone));
         card.Say(w.Line(v.Work), TechInk(v.Work.Tone));
-        card.Step(W(t, "reallife_research_share", "Research share"), v.Share == 0 ? W(t, "reallife_research_share_none", "No engineers")
+        card.Step(W(t, "reallife_research_share", "Research share"), v.Share == 0 ? W(t, "reallife_research_share_none", "Nothing")
             : w.Say("reallife_research_share_value", "pct", w.Mille(v.Share * ResearchCatalogue.ShareStep)), w.Line(v.Slower), v.Share > 0, v.Share < ResearchCatalogue.ShareMost, () => true, () => true);
         for (int i = 0; i < v.Running.Count; i++)
         {

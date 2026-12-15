@@ -55,6 +55,14 @@ internal static partial class Program
         Check(moved == 1 && lab.Since == 40 && lab.Reviewed == 70 && lab.Until == 84 && lab.SteerUntil == 84 && lab.HardUntil == 0 && project.Start == 120 && project.Done == 160
               && ResearchRules.Shift(file, 0) == 0 && ResearchRules.Shift(file, -4) == 0 && ResearchRules.Shift(null, 5) == 0 && project.Done == 160,
             "research off: the days the part stood still move every project's end and every review's day on by as many, and a day never set stays unset");
+        // a review told as due is not told again when the part stood still: the day it was told for moves with the review
+        var toldLab = new LabFirm { Place = "t", Since = 10, Share = 1, Told = ResearchCatalogue.ToldAfford };
+        int firstNote = ResearchRules.Remind(toldLab, 24, 150, true);
+        var toldFile = new ResearchFile { LastDay = 24 };
+        toldFile.Labs.Add(toldLab);
+        ResearchRules.Shift(toldFile, 40);
+        Check(firstNote == ResearchRules.NoteDue && toldLab.DueTold == 50 && ResearchRules.Remind(toldLab, 64, 150, true) == ResearchRules.NoteNone,
+            "research off: a review told as due is told once, and not again for the same review after the part stood still (" + toldLab.DueTold + ")");
         // the director's way: read as text
         string director = ResearchSrc(@"Tech\TechDirector.Research.cs"), main = ResearchSrc(@"Tech\TechDirector.cs"), sector = ResearchSrc(@"Tech\TechDirector.Sector.cs"), firms = ResearchSrc(@"Tech\TechDirector.Firms.cs");
         string stop = MemberText(director, "private void StopResearch(bool keep)"), forget = MemberText(director, "public void ForgetResearch()"), edge = MemberText(director, "private ResearchEffect ResearchEdgeOf(Product p)");
@@ -200,6 +208,15 @@ internal static partial class Program
         string director = ResearchSrc(@"Tech\TechDirector.Research.cs");
         Check(director.Contains("if (lab == null && Save != null && _research.Labs.Count < ResearchCatalogue.FirmsMost)\n            {\n                lab = ResearchRules.NewLab(place, Save.Day, ResearchFeatures(place));"),
             "research exploits: a lab is made only where there is none, so its heritage is made once");
+        // a day of many labs: a project that ends syncs only its own firm's games and the apps are written once after the firms, never a walk over every product for every firm
+        string refresh = MemberText(director, "private void ResearchRefresh(string place)"), startAll = MemberText(director, "private void StartResearch()");
+        Check(refresh.Contains("SyncGameEdges(place);") && !refresh.Contains("ChangedTech()") && refresh.Contains("_researchWrite = true;")
+              && ResearchSrc(@"Tech\TechDirector.Firms.cs").Contains("if (_researchWrite)\n            {\n                _researchWrite = false;\n                ChangedTech();")
+              && ResearchSrc(@"Tech\TechDirector.ResearchGames.cs").Contains("(place == null || p.Place == place) ? _studio.GameOf(p.Id)"),
+            "research exploits: a project that ends at one firm syncs the games of that firm only, and the apps are written once after the firms' day");
+        Check(startAll.Contains("_researchToldDay = _researchAffordDay = -1;") && ResearchSrc(@"Tech\TechDirector.ResearchPage.cs").Contains("&& !(firm.File.K == FirmKind.Games && !StudioRuns(firm.File.K));")
+              && ResearchSrc(@"Tech\TechDirector.ResearchGames.cs").Contains("\"reallife_research_patented_free\""),
+            "research exploits: a second save starts with no day told, a game studio with the studio part off has no lab page on either interface, and a patent that cost nothing says so");
         // a bulk is cheaper by a price, never a loop: three levels at once cost 90 per cent of three singles, and the top is the top
         LabFirm a = ResearchLab(100000, 101, 1);
         long singles = 0;

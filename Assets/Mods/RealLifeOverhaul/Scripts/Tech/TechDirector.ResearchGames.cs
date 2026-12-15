@@ -16,13 +16,13 @@ namespace RealLifeOverhaul.Tech
 
         // ---------------------------------------------------------------- what a studio's lab has learned, on its games
 
-        // Every game of the studio carries what its product does: the same figures the products' pages read.
-        private void SyncGameEdges()
+        // Every game of the studio (or only those of the firm at <place>, when a project ended there) carries what its product does: the same figures the products' pages read.
+        private void SyncGameEdges(string place = null)
         {
             for (int i = 0; _studioOn && _studio != null && _firmsFile != null && i < _firmsFile.Products.Count; i++)
             {
                 Product p = _firmsFile.Products[i];
-                GameDev g = p.K == ProductKind.Game ? _studio.GameOf(p.Id) : null;
+                GameDev g = p.K == ProductKind.Game && (place == null || p.Place == place) ? _studio.GameOf(p.Id) : null;
                 if (g != null)
                 {
                     g.Edge = p.Edge;
@@ -83,10 +83,11 @@ namespace RealLifeOverhaul.Tech
                     return r;
                 }
                 bool fresh = lab.Fresh > 0;
+                long pay = 0;
                 if (r.Choice == ResearchRules.Patent)
                 {
                     r.Cents = ResearchRules.PatentFee(lab);
-                    long pay = r.Cents * (Prices.Level > 0 ? Prices.Level : 1000) / 1000;
+                    pay = r.Cents * (Prices.Level > 0 ? Prices.Level : 1000) / 1000;
                     if (pay > 0 && !ResearchGame.Pay(pay, firm.Reg, firm.File.Name))
                     {
                         r.Why = ResearchWhy.NoCash;
@@ -97,11 +98,11 @@ namespace RealLifeOverhaul.Tech
                         return r;
                     }
                     firm.File.RnD += pay;   // a patent is research and development in the tax's own words
-                    r.Pairs = new[] { "firm", firm.File.Name, "money", TechText.Cents(pay) };
+                    r.Pairs = pay > 0 ? new[] { "firm", firm.File.Name, "money", TechText.Cents(pay) } : null;
                 }
                 r.Name = ResearchRules.SetPublish(lab, firm.File, r.Choice);
                 r.Done = true;
-                r.Key = r.Choice == ResearchRules.Patent ? "reallife_research_patented" : r.Choice == ResearchRules.Publish
+                r.Key = r.Choice == ResearchRules.Patent ? pay > 0 ? "reallife_research_patented" : "reallife_research_patented_free" : r.Choice == ResearchRules.Publish
                     ? r.Name > 0 ? "reallife_research_published" : "reallife_research_published_quiet" : "reallife_research_kept";
                 r.Pairs = r.Pairs ?? new[] { "firm", firm.File.Name };
                 if (fresh && r.Choice == ResearchRules.Publish)

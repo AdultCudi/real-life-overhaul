@@ -61,7 +61,7 @@ The player's labs, technologies, projects and reviews are the player's own and n
 
 ## Cost
 
-Nothing per frame. The day is one pass over the labs (at most 32 firms, 60 technologies, 4 projects) timed under "Tech: day, research", one table walk a product a morning and one over the rivals. A page is written when it changes, a click does a quote.
+Nothing per frame. The day is one pass over the labs (one a firm, at most 512 firms, 60 technologies and 4 projects each) timed under "Tech: day, research", one table walk a product a morning and one over the rivals. A page is written when it changes, a click does a quote.
 
 ## Tests
 

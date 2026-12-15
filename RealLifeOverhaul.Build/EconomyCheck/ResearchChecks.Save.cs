@@ -129,13 +129,41 @@ internal static partial class Program
         Check(levels && benches && dup && pace,
             "research save: a level past a technology's top is its top, a technology or a firm the tables do not know is let go, a bench over four and a second project on one technology are let go, a pace past the last is the last"
             + " (levels " + levels + ", benches " + benches + ", second project " + dup + ", pace " + pace + ")");
+        // forty firms whose labs own whole trees (60 technologies and 4 projects each, 2,600 records) all come back; a file past the most firms is cut at the most
         var many2 = new ResearchFile();
         for (int i = 0; i < 40; i++)
         {
-            many2.Labs.Add(new LabFirm { Place = "P" + i, Bank = 5 });
+            LabFirm rich = ResearchLab(100000, 101, 1);
+            rich.Place = "P" + i;
+            for (int n = 0; n < ResearchCatalogue.Nodes.Length; n++)
+            {
+                rich.SetLevel(ResearchCatalogue.Nodes[n].Id, 1);
+            }
+            for (int b = 0; b < ResearchCatalogue.BenchesMost; b++)
+            {
+                rich.Projects.Add(new ResearchProject { Id = ResearchCatalogue.Nodes[b].Id, From = 1, To = 2, Start = 1, Done = 9, Pace = 0, Rp = 10, Cents = 10 });
+            }
+            many2.Labs.Add(rich);
         }
-        Check(ResearchStore.Read(ResearchStore.Write(many2), out _).Labs.Count == ResearchCatalogue.FirmsMost && ResearchStore.Read("v=1~h:-5|1~f:", out _).LastDay == 0,
-            "research save: no more labs than the firms' file keeps, and a header that cannot be true is put right");
+        ResearchFile big = ResearchStore.Read(ResearchStore.Write(many2), out _);
+        bool forty = big.Labs.Count == 40 && big.LabAt("P39") != null && big.LabAt("P39").Nodes.Count == ResearchCatalogue.Nodes.Length && big.LabAt("P39").Projects.Count == ResearchCatalogue.BenchesMost;
+        var flood = new ResearchFile();
+        for (int i = 0; i < ResearchCatalogue.FirmsMost + 20; i++)
+        {
+            flood.Labs.Add(new LabFirm { Place = "P" + i, Bank = 5 });
+        }
+        Check(forty && ResearchStore.Read(ResearchStore.Write(flood), out _).Labs.Count == ResearchCatalogue.FirmsMost && ResearchStore.Read("v=1~h:-5|1~f:", out _).LastDay == 0,
+            "research save: forty labs of whole trees come back whole, no more labs than the firms' file keeps, and a header that cannot be true is put right (" + big.Labs.Count + " labs)");
+        // a damaged line never breaks a lab: a generation, a bank, a last price and a spend too large to be true are put to a top that cannot overflow what is done with them
+        var wildLab = new LabFirm { Place = "W", Bank = long.MaxValue, LastRp = long.MaxValue };
+        wildLab.Spent[0] = long.MaxValue;
+        wildLab.Gen[0] = 2000000000;
+        var gens = new ResearchFile();
+        gens.Labs.Add(wildLab);
+        LabFirm genBack = ResearchStore.Read(ResearchStore.Write(gens), out _).Labs[0];
+        bool tops = genBack.Bank <= long.MaxValue / 4 && genBack.LastRp <= ResearchCatalogue.GenerationMost * 2 && ResearchRules.PatentFee(genBack) > 0 && genBack.Spent[0] <= ResearchCatalogue.GenerationMost * 100;
+        Check(tops && genBack.Gen[0] == ResearchCatalogue.GensMost && ResearchRules.EffectOf(genBack, 1).Pace >= 0 && ResearchRules.EffectOf(genBack, 1).Pace <= ResearchCatalogue.GenerationPace * ResearchCatalogue.GensMost + 100000,
+            "research save: a damaged line's bank, last price and generation are put to a top, so a patent is never free by overflow and a pace never wraps negative");
         // the rivals' record: the lab is the 18th field, appended; a record from before reads it as none, and the first seventeen read as they did
         SectorFile sector = SectorFresh(5);
         for (int i = 0; i < sector.Rivals.Count; i++)

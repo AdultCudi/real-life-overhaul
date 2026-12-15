@@ -156,6 +156,8 @@ namespace RealLifeOverhaul.Tech
                 lab.Until = Later(lab.Until, days);
                 lab.SteerUntil = Later(lab.SteerUntil, days);
                 lab.HardUntil = Later(lab.HardUntil, days);
+                lab.DueTold = Later(lab.DueTold, days);     // the day of the review each notice was told for moves with it, so the same review is not told twice
+                lab.DriftTold = Later(lab.DriftTold, days);
                 for (int p = 0; p < lab.Projects.Count; p++)
                 {
                     lab.Projects[p].Start += days;

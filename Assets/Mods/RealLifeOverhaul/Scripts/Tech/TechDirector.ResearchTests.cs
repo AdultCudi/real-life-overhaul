@@ -84,6 +84,7 @@ namespace RealLifeOverhaul.Tech
                 int ended = ResearchRules.Finish(lab, Save.Day, _researchDone);
                 ResearchTell(firm, _researchDone);
                 ResearchRefresh(firm.File.Place);
+                ChangedTech();
                 Logger?.Info("Tech check (research test): " + ended + " project(s) of " + firm.File.Name + " ended today: PASS");
                 Notifications.Show(NotificationType.Success, "reallife_research_test_finish_done", Data("firm", firm.File.Name, "count", ended.ToString(CultureInfo.InvariantCulture)), 10f);
             }

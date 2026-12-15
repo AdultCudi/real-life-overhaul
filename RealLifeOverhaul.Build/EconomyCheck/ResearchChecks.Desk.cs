@@ -249,6 +249,10 @@ internal static partial class Program
         Check(fmt.Say(ResearchViews.StateLine(v.Rows.First(r => r.Node.Id == 102), fmt)).Contains("Day 309") && fmt.Say(ResearchViews.LevelLine(v.Rows.First(r => r.Node.Id == 101))) == "Level 2 of 3"
               && fmt.Say(ResearchViews.StateLine(v.Rows.First(r => r.Node.Id == 109), fmt)) == "Owned", "research page: the words of a row say the level, the day a project ends and what is owned");
         Check(v.Next == null && v.Card != null && v.Card.Id == 103, "research page: the generation row waits for a finished tree");
+        // a technology picked at another firm (of a tree this firm makes nothing of) is no pick here: no card with a price and a dead Accept
+        int licenceNode = ResearchCatalogue.Nodes[ResearchCatalogue.TreeFirst[(int)ResearchTree.Licence - 1]].Id;
+        Check(ResearchViews.Lab(lab, ResearchFacts(), 1, licenceNode, 1, 0, fmt).Card == null && ResearchViews.Lab(lab, ResearchFacts(), 1, 0, 0, 0, fmt).Card == null,
+            "research page: a technology picked at another firm, of a tree this firm does not make, shows no card");
         LabFirm done = ResearchTreeDone((int)ResearchTree.Service, 100000);
         done.Gen[0] = 2;
         ResearchLabView g = ResearchViews.Lab(done, ResearchFacts(), 1, ResearchCatalogue.GenerationId(1), 0, 0, fmt);
@@ -413,7 +417,7 @@ internal static partial class Program
         var listed = new HashSet<string>(Regex.Matches(keys, "\"(reallife_[a-z0-9_]+)\"").Cast<Match>().Select(m => m.Groups[1].Value));
         var page = new HashSet<string>(en.Keys.Where(k => k.StartsWith("reallife_research_", StringComparison.Ordinal) && !k.StartsWith("reallife_research_note_", StringComparison.Ordinal) && !k.StartsWith("reallife_research_news_", StringComparison.Ordinal)
             && !k.StartsWith("reallife_research_desk_", StringComparison.Ordinal) && !k.StartsWith("reallife_research_test_", StringComparison.Ordinal) && !k.StartsWith("reallife_research_transaction", StringComparison.Ordinal) && k != "reallife_research_opt"
-            && k != "reallife_research_published" && k != "reallife_research_published_quiet" && k != "reallife_research_patented" && k != "reallife_research_patent_short" && k != "reallife_research_kept"));
+            && k != "reallife_research_published" && k != "reallife_research_published_quiet" && k != "reallife_research_patented" && k != "reallife_research_patented_free" && k != "reallife_research_patent_short" && k != "reallife_research_kept"));
         page.Add("reallife_ui_tech_sec_research");
         page.Add("reallife_econ_day");
         for (int mk = 0; mk < (int)SectorMarket.Count; mk++)

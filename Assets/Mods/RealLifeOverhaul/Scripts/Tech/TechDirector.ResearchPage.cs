@@ -17,8 +17,11 @@ namespace RealLifeOverhaul.Tech
 
         // ---------------------------------------------------------------- what a page reads
 
-        /// <summary>True when a firm of the player's has a lab page: the part runs and the firm makes products of a kind a tree is made for.</summary>
-        internal bool ResearchHas(FirmPlace firm) => _researchOn && firm != null && ResearchCatalogue.Researches(firm.File.Kind);
+        /// <summary>
+        /// True when a firm of the player's has a lab page: the part runs and the firm makes products of a kind a tree is made for. A game studio's lab is the studio's, so with the
+        /// studio part off it has none (as <see cref="ResearchLab"/> says) and neither interface shows the section.
+        /// </summary>
+        internal bool ResearchHas(FirmPlace firm) => _researchOn && firm != null && ResearchCatalogue.Researches(firm.File.Kind) && !(firm.File.K == FirmKind.Games && !StudioRuns(firm.File.K));
 
         /// <summary>True when the firm at a place has a lab page.</summary>
         internal bool ResearchHas(string place) => ResearchHas(FirmOf(place));

@@ -84,8 +84,8 @@ namespace RealLifeOverhaul.Tech
         public const int ProductChannels = 15;        // the channels of the four trees of products (the first fifteen); the Game tree's ten follow them
         public const int TreeNodes = 12;              // nodes in a tree: three branches of a root, two second nodes and a third that needs two
         public const int NodesMost = 60;              // nodes a firm can own: five trees of twelve
-        public const int FirmsMost = 32;              // firms the part keeps a lab for: as many as the firms' record reads back
-        public const int Stored = 2500;               // records the save reads back: 32 firms of a lab, sixty nodes and four projects, with room
+        public const int FirmsMost = 512;             // firms the part keeps a lab for: the firms' own most once the product limit is gone
+        public const int GensMost = 100;              // generations a tree reaches at the most: a generation's price stops growing near the eighty-fifth, so a saved figure past this is a damaged line
 
         /// <summary>Every node of the five trees, in tree order, twelve a tree.</summary>
         public static readonly ResearchNode[] Nodes = Index(ResearchTable.All());
@@ -196,6 +196,7 @@ namespace RealLifeOverhaul.Tech
         public const int ToldAfford = 1;              // the notice that the bank can pay for a first technology has been told (a bit of LabFirm.Told)
         public const int DebtCareful = 400;           // thousandths of technical debt over which a manager's review is careful, never a crash
         public const int BenchPeople = 15;            // professionals at a firm for each bench beyond the first
+        public const int Stored = FirmsMost * (NodesMost + BenchesMost + 1);   // records the save reads back: a lab, its sixty nodes and its projects for every firm
         public const int BenchesMost = 4;             // projects a lab runs at once, at the most
         public const int PoolMost = 500;              // thousandths of a firm's own points that labs pooled by a holding may add at the most
         public const int HeritagePerFeature = 20;     // research points a firm's first lab is given for each feature of its products: the work they took counts as learning

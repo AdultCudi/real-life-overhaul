@@ -156,7 +156,7 @@ namespace RealLifeOverhaul.Tech
                 v.Next = new ResearchRow { Node = null, Level = lab.Gen[v.Tree - 1], State = gen != null ? ResearchState.Working : ResearchState.Available };
                 v.Next.Done = gen != null ? gen.Done : 0;
             }
-            if (pick > 0)
+            if (pick > 0 && v.Trees.Contains(ResearchCatalogue.TreeOfNode(pick)))   // a pick left from another firm's tree is no pick here
             {
                 v.Card = Card(lab, f, pick, to, pace, fmt);
             }

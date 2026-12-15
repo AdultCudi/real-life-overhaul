@@ -20,6 +20,7 @@ namespace RealLifeOverhaul.Tech
         private bool _researchOn;
         private Func<string, bool> _keepLab;
         private int _researchToldDay = -1;               // the day a rival's step was last told: one a day
+        private bool _researchWrite;                     // a project ended in the firms' day: the apps are written again once, after the last firm
         private readonly List<ResearchDone> _researchDone = new List<ResearchDone>(4);
         private static readonly int HotDayResearch = HotSpots.Slot("Tech: day, research");
         private static readonly TechApp.StudioWords ResearchWords = new TechApp.StudioWords();
@@ -38,6 +39,8 @@ namespace RealLifeOverhaul.Tech
             ResearchFile file = ResearchStore.Load(save.modData, out int version);
             _research = file ?? new ResearchFile();
             _research.FirstDay = _research.FirstDay > 0 ? _research.FirstDay : save.Day;
+            _researchToldDay = _researchAffordDay = -1;   // the director lives across saves: no day told for another save counts here
+            _researchWrite = false;
             _keepLab = place => _firmsFile != null && _firmsFile.FirmAt(place) != null;
             _researchOn = true;
             _sector.Research = true;
@@ -131,7 +134,7 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
-        // A project ended at a firm: its products carry it from now, and the apps are written again.
+        // A project ended at a firm: its products (and its games) carry it from now. The apps are written again once, by the caller, after the day's firms.
         private void ResearchRefresh(string place)
         {
             for (int i = 0; i < _firmsFile.Products.Count; i++)
@@ -141,8 +144,8 @@ namespace RealLifeOverhaul.Tech
                     _firmsFile.Products[i].Edge = ResearchEdgeOf(_firmsFile.Products[i]);
                 }
             }
-            SyncGameEdges();
-            ChangedTech();
+            SyncGameEdges(place);
+            _researchWrite = true;
         }
 
         // ---------------------------------------------------------------- the day

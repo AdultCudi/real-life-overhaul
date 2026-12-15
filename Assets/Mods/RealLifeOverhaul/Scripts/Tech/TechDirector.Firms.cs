@@ -647,6 +647,11 @@ namespace RealLifeOverhaul.Tech
             }
             _taken.Clear();
             _behind.Clear();
+            if (_researchWrite)
+            {
+                _researchWrite = false;
+                ChangedTech();   // one write of the apps for every lab that finished a project today
+            }
             _firmsFile.LastDay = day;
             TechBridges.Books?.Invoke(day - 1);
             if (Verbose)

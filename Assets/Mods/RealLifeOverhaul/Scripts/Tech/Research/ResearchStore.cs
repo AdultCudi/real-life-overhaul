@@ -77,24 +77,25 @@ namespace RealLifeOverhaul.Tech
             {
                 var lab = new LabFirm
                 {
-                    Place = x.Place(), Bank = Math.Max(0L, x.Long()), Share = Clamp(x.Int(), 0, ResearchCatalogue.ShareMost), Heritage = x.Bool(), Reviewed = Math.Max(0, x.Int()),
+                    Place = x.Place(), Bank = Math.Min(long.MaxValue / 4, Math.Max(0L, x.Long())), Share = Clamp(x.Int(), 0, ResearchCatalogue.ShareMost),
+                    Heritage = x.Bool(), Reviewed = Math.Max(0, x.Int()),
                     Until = Math.Max(0, x.Int()), Steer = Clamp(x.Int(-1), -1, (int)ResearchBranch.Count - 1), SteerUntil = Math.Max(0, x.Int()),
                     Hard = Clamp(x.Int(), 0, ResearchCatalogue.Hards - 1), HardUntil = Math.Max(0, x.Int())
                 };
                 for (int t = 0; t < lab.Spent.Length; t++)
                 {
-                    lab.Spent[t] = Math.Max(0L, x.Long());
+                    lab.Spent[t] = Math.Min(ResearchCatalogue.GenerationMost * 100, Math.Max(0L, x.Long()));   // Learn times it by a thousand
                 }
                 for (int t = 0; t < lab.Gen.Length; t++)
                 {
-                    lab.Gen[t] = Math.Max(0, x.Int());
+                    lab.Gen[t] = Clamp(x.Int(), 0, ResearchCatalogue.GensMost);
                 }
                 lab.Since = Math.Max(0, x.Int());
                 lab.Frac = Clamp(x.Int(), 0, 999);
                 lab.Carry = Clamp(x.Int(), 0, 999);
                 lab.Publish = Clamp(x.Int(), 0, ResearchRules.PublishChoices - 1);
-                lab.LastRp = Math.Max(0L, x.Long());
-                lab.Fresh = Math.Max(0, x.Int());
+                lab.LastRp = Math.Min(ResearchCatalogue.GenerationMost * 2, Math.Max(0L, x.Long()));
+                lab.Fresh = Clamp(x.Int(), 0, 1000000);
                 if (lab.Place.Length > 0 && file.LabAt(lab.Place) == null && file.Labs.Count < ResearchCatalogue.FirmsMost && ++records <= ResearchCatalogue.Stored)
                 {
                     file.Labs.Add(lab);
