@@ -9,10 +9,12 @@ using RealLifeOverhaul;
 //
 // On models: every list of up to eight people against every state of three bodies; walks in and out and standing on the
 // edge at four angles of the camera; turns past somebody; black screens of 1 to 60 frames with steps that take their
-// time, a list that changes while the screen is black, and looks that change between screens.
-// Over the sources: the work is done in the one step a frame behind a loading or black screen and nowhere else; nothing in
-// the frame's work makes, looks up or searches for anything; the hair finish is taken up before the parts are kept off the
-// picture; the casts' bodies are stamped as the casts themselves stamp them, and a fault there switches no cast off.
+// time, a list that changes while the screen is black, and looks that change between screens; a camera that draws behind
+// the screens and one that does not, for the first draw of whoever is dressed.
+// Over the sources: the work is done in the one step a frame behind a loading or black screen and nowhere else, and so is the
+// first draw; nothing in the frame's work makes, looks up, searches for or switches on anything; the hair finish is taken up
+// before the parts are kept off the picture, waited for only while it can come, and freed with the copy; a dressing that fails
+// leaves nothing standing; the casts' bodies are stamped as the casts themselves stamp them, and a fault there switches no cast off.
 internal static partial class Program
 {
     private const float FootAngle = 55f, GameAngle = 63f;   // degrees: the on-foot camera's own, and the game's
@@ -150,9 +152,13 @@ internal static partial class Program
         float nearGame = PersonDoubleRules.Reach(PersonDoubleRules.NearShare, GameAngle), leaveGame = PersonDoubleRules.Reach(PersonDoubleRules.LeaveShare, GameAngle);
         Check(Near(nearFoot, 18.7f, 0.06f) && Near(leaveFoot, 24.0f, 0.06f), "detailed people: from 18.7 m until 24.0 m at 55 degrees (" + nearFoot + ", " + leaveFoot + ")");
         Check(Near(nearGame, 15.9f, 0.06f) && Near(leaveGame, 20.4f, 0.06f), "detailed people: from 15.9 m until 20.4 m at 63 degrees (" + nearGame + ", " + leaveGame + ")");
+        Check(Near(PersonDoubleRules.Reach(PersonDoubleRules.FirstShare, FootAngle), 3.4f, 0.06f), "detailed people: for the first draw they stand 3.4 m before the camera at 55 degrees");
         foreach (float angle in new[] { 25f, 49f, 55f, 63f })
         {
             float reachIn = PersonDoubleRules.Reach(PersonDoubleRules.NearShare, angle), reachOut = PersonDoubleRules.Reach(PersonDoubleRules.LeaveShare, angle);
+            float stand = PersonDoubleRules.Reach(PersonDoubleRules.FirstShare, angle), seen = 2f * stand * (float)Math.Tan(angle * Math.PI / 360.0);
+            Check(stand > 2f && stand < reachIn && seen > 3f, "detailed people: at " + angle + " degrees they stand nearer for the first draw than they are drawn from, "
+                  + "with over 3 m of height in the picture, so that somebody tall is whole in it (" + stand + " m, " + seen + " m)");
             float share = PersonDoubleRules.Height / (2f * reachIn * (float)Math.Tan(angle * Math.PI / 360.0));
             Check(Near(share, PersonDoubleRules.NearShare, 1e-4f) && reachOut > reachIn + 2f, "detailed people: at " + angle
                   + " degrees somebody is that share of the picture's height at the distance, whatever its lines, and the two distances stand well apart");
@@ -242,11 +248,13 @@ internal static partial class Program
         public int FromFrame;   // (the wedding's people come out some frames in)
     }
 
-    // A detailed body of the model: whose body it is on, and the look it was dressed in.
+    // A detailed body of the model: whose body it is on, the look it was dressed in, and whether a camera has drawn it since.
     private sealed class DoubleModel
     {
         public int Body;
         public int Look;
+        public bool Ahead;   // it stands before the camera in this frame
+        public bool Drawn;
     }
 
     private sealed class ScreenModel
@@ -255,10 +263,52 @@ internal static partial class Program
         public readonly List<string> Steps = new List<string>();   // what each covered frame of this screen did, for whom
         public double Spent;
         public double LastBegan;   // milliseconds spent when the last step began
+        public double Limit = PersonDoubleRules.MostBlackMs;
         public bool WrongOrder, Beyond;
+        public bool Draws = true;   // the camera draws behind this screen
+        public int Tries;           // frames in a row it drew nobody who stood before it
+        public int Stood;           // frames of this screen in which somebody stood there
 
-        // One covered frame, as PersonDoubles.StepOne has it: the list, the rules, one step that costs its time. False if there was nothing to do.
+        public void Begin()
+        {
+            Spent = 0.0;
+            Steps.Clear();
+            WrongOrder = Beyond = false;
+            Tries = Stood = 0;
+        }
+
+        // One covered frame, as PersonDoubles.Tick has it: whoever stood before the camera is taken back, a step is made, and whoever is
+        // dressed and was never drawn stands there for this frame. False if no step was due.
         public bool Frame(List<KnownModel> people, Func<double> takes, int nextBody)
+        {
+            TakeBack();
+            bool built = Work(people, takes, nextBody);
+            if (PersonDoubleRules.FirstDue(Undrawn(), Tries))
+            {
+                Stood++;
+                Doubles.ForEach(d => d.Ahead = d.Body != 0 && !d.Drawn);
+            }
+            return built;
+        }
+
+        // The start of every frame, and so of the first one in play after a screen too.
+        public void TakeBack()
+        {
+            if (Doubles.Exists(d => d.Ahead))
+            {
+                Tries = PersonDoubleRules.Tries(Tries, Draws ? Doubles.FindAll(d => d.Ahead).Count : 0);
+                Doubles.ForEach(d => d.Drawn |= d.Ahead && Draws);
+                Doubles.ForEach(d => d.Ahead = false);
+            }
+        }
+
+        public int Undrawn()
+        {
+            return Doubles.FindAll(d => d.Body != 0 && !d.Drawn).Count;
+        }
+
+        // The step, as PersonDoubles.StepOne has it: the list, the rules, one step that costs its time. False if there was nothing to do.
+        private bool Work(List<KnownModel> people, Func<double> takes, int nextBody)
         {
             int count = Math.Min(people.Count, PersonDoubleRules.MostListed);
             int[] bodies = new int[PersonDoubleRules.MostListed], given = new int[PersonDoubleRules.MostListed], on = new int[PersonDoubleRules.Most];
@@ -276,7 +326,7 @@ internal static partial class Program
             {
                 settled[i] = given[i] >= 0 && Doubles[given[i]].Body == people[i].Body && Doubles[given[i]].Look == people[i].Look;
             }
-            PersonStep step = PersonDoubleRules.Next(bodies, count, given, settled, Doubles.Count, Spent, PersonDoubleRules.MostBlackMs, out int who);
+            PersonStep step = PersonDoubleRules.Next(bodies, count, given, settled, Doubles.Count, Spent, Limit, out int who);
             if (step == PersonStep.None)
             {
                 return false;
@@ -301,19 +351,21 @@ internal static partial class Program
             {
                 Doubles[given[who]].Body = people[who].Body;
                 Doubles[given[who]].Look = people[who].Look;
+                Doubles[given[who]].Drawn = false;
             }
             return true;
         }
 
+        // Drawn in detail in play: dressed as they are now, and drawn once behind a screen.
         public bool InDetail(KnownModel person)
         {
-            return person.Body != 0 && Doubles.Exists(d => d.Body == person.Body && d.Look == person.Look);
+            return person.Body != 0 && Doubles.Exists(d => d.Body == person.Body && d.Look == person.Look && d.Drawn && !d.Ahead);
         }
     }
 
     private static void PeopleScreens()
     {
-        PeopleFault order = new PeopleFault(), beyond = new PeopleFault(), over = new PeopleFault(), done = new PeopleFault(), amid = new PeopleFault();
+        PeopleFault order = new PeopleFault(), beyond = new PeopleFault(), over = new PeopleFault(), done = new PeopleFault(), amid = new PeopleFault(), first = new PeopleFault();
         var dice = new Random(4711);
         int nextBody = 5000, screens = 0, amidSeen = 0;
         for (int round = 0; round < 400; round++)
@@ -330,9 +382,7 @@ internal static partial class Program
             for (int door = 0; door < 6; door++)
             {
                 screens++;
-                city.Spent = 0.0;
-                city.Steps.Clear();
-                city.WrongOrder = city.Beyond = false;
+                city.Begin();
                 int frames = dice.Next(1, 61), thisDoor = door;
                 foreach (KnownModel person in known)
                 {
@@ -347,6 +397,9 @@ internal static partial class Program
                     idle = !city.Frame(now, takes, nextBody++);
                     over.Unless(idle || city.LastBegan < 250.0, () => "a step begun at " + city.LastBegan + " ms");
                 }
+                city.TakeBack();   // the first frame after it
+                first.Unless(city.Undrawn() == 0 && city.Stood <= frames && !city.Doubles.Exists(d => d.Ahead),
+                    () => "round " + thisRound + ", door " + thisDoor + ": " + city.Undrawn() + " of " + city.Doubles.Count);
                 order.Unless(!city.WrongOrder, () => "round " + thisRound + ", door " + thisDoor + ": " + string.Join(", ", city.Steps));
                 beyond.Unless(!city.Beyond && city.Doubles.Count <= PersonDoubleRules.Most, () => "round " + thisRound + ", door " + thisDoor);
                 if (!idle || city.Spent >= 250.0)
@@ -363,8 +416,9 @@ internal static partial class Program
             // Nothing more changes: whatever was left is done behind the doors that follow, however short each is.
             for (int door = 0; door < 40; door++)
             {
-                city.Spent = 0.0;
+                city.Begin();
                 city.Frame(known, takes, nextBody++);
+                city.TakeBack();
             }
             for (int i = 0; i < Math.Min(known.Count, PersonDoubleRules.Most); i++)
             {
@@ -378,6 +432,7 @@ internal static partial class Program
         Check(amidSeen > 100 && amid.Times == 0,
             "detailed people: somebody who comes out while the screen is black is made ready behind that very screen while its time lasts (" + amidSeen + " seen)" + amid);
         Check(done.Times == 0, "detailed people: what one black screen had no time for is done behind the next ones" + done);
+        Check(first.Times == 0, "detailed people: whoever is dressed behind a black screen is drawn for the first time behind that very screen, if only one frame of it is left" + first);
         Check(Near((float)PersonDoubleRules.MostBlackMs, 250f), "detailed people: a quarter of a second behind one black screen");
 
         // The wedding by itself: the partner is out, Mom only from the third frame, and both are in detail at the fade in.
@@ -389,6 +444,55 @@ internal static partial class Program
         }
         Check(day.InDetail(partner) && day.InDetail(mother) && string.Join(", ", day.Steps) == "Make 1, Dress 1, Make 2, Dress 2",
             "detailed people: at the wedding the partner and then Mom, out three frames later, are ready behind the one black screen (" + string.Join(", ", day.Steps) + ")");
+        PeopleFirstDraws();
+    }
+
+    // A camera that draws nothing behind a screen: nobody is in detail in play, the tries end, and the next screen it draws behind puts it right.
+    // And the loading screen, which is held until the steps and the first draws are done: never for longer than the tries.
+    private static void PeopleFirstDraws()
+    {
+        Check(PersonDoubleRules.MostTries == 5 && !PersonDoubleRules.FirstDue(0, 0) && PersonDoubleRules.FirstDue(1, 4) && !PersonDoubleRules.FirstDue(3, 5)
+              && PersonDoubleRules.Tries(3, 0) == 4 && PersonDoubleRules.Tries(4, 1) == 0,
+            "detailed people: five frames in a row that draw nobody end the tries of a screen, and one that draws somebody starts the count again");
+        var blind = new ScreenModel { Draws = false };
+        var two = new List<KnownModel> { new KnownModel { Id = 1, Body = 1 }, new KnownModel { Id = 2, Body = 2 } };
+        for (int frame = 0; frame < 40; frame++)
+        {
+            blind.Frame(two, () => 30.0, 9);
+        }
+        blind.TakeBack();
+        Check(string.Join(", ", blind.Steps) == "Make 1, Dress 1, Make 2, Dress 2" && blind.Stood == PersonDoubleRules.MostTries && !two.Exists(blind.InDetail),
+            "detailed people: where no camera draws behind a screen nobody is drawn in detail in play, and it is tried five times (" + blind.Stood + ")");
+        blind.Begin();
+        blind.Draws = true;
+        blind.Frame(two, () => 30.0, 9);
+        blind.TakeBack();
+        Check(blind.Steps.Count == 0 && blind.Stood == 1 && two.TrueForAll(blind.InDetail),
+            "detailed people: ...and one covered frame of the next screen is enough for everybody, with nothing made again");
+
+        foreach (bool draws in new[] { true, false })
+        {
+            for (int people = 0; people <= PersonDoubleRules.Most; people++)
+            {
+                var load = new ScreenModel { Limit = double.MaxValue, Draws = draws };
+                var waiting = new List<KnownModel>();
+                for (int i = 0; i < people; i++)
+                {
+                    waiting.Add(new KnownModel { Id = i + 1 });
+                }
+                int frames = 0, stood;
+                bool built;
+                do
+                {
+                    stood = load.Stood;
+                    built = load.Frame(waiting, () => 30.0, 100 + frames++);
+                }
+                while ((built || load.Stood > stood) && frames < 1000);
+                int steps = load.Steps.Count, most = steps + (draws || people == 0 ? 1 : PersonDoubleRules.MostTries);   // the last one finds nothing left to do
+                Check(steps == people * 3 && frames <= most && waiting.TrueForAll(p => load.InDetail(p) == draws), "detailed people: the loading screen is held for " + people + " of them until "
+                      + (draws ? "each has been drawn once" : "the tries are used up, where no camera draws there") + ", and no longer (" + steps + " steps, " + frames + " frames)");
+            }
+        }
     }
 
     // ---------------------------------------------------------------- the sources
@@ -425,15 +529,36 @@ internal static partial class Program
         Check(gathered >= 0 && assigned > gathered && step.IndexOf("PersonDoubleRules.Next(", StringComparison.Ordinal) > assigned, "detailed people: the step goes by the rules checked here");
         Check(stepped.Contains("Random.State dice = Random.state;") && PeopleAfter(stepped, "finally", "Random.state = dice;"), "detailed people: the engine's dice are put back after every step");
 
-        // A frame's work: nothing made, nothing looked up, nothing searched for, no string and no lambda.
+        // The first draw: in the covered frame of the dressing, taken back as the next frame begins, and nobody in play before it.
+        string draws = Body(all, "private void FirstDraws("), back = Body(all, "private void TakeBack(");
+        string ahead = Body(one, "internal void StandAhead("), stepBack = Body(one, "internal bool StepBack(");
+        int taken = tick.IndexOf("TakeBack();", StringComparison.Ordinal), followed = tick.IndexOf("Follow(on);", StringComparison.Ordinal);
+        Check(taken >= 0 && followed > taken && followed < fading && Regex.IsMatch(tick, @"if \(_ahead\)\s*\{\s*TakeBack\(\);"),
+            "detailed people: whoever stood before the camera is taken back before anything else of the next frame, whatever the screen does by then");
+        Check(Count(all, " FirstDraws();") == 2 && Regex.IsMatch(tick, @"\sCovered\(\);\s*FirstDraws\(\);")
+              && Regex.IsMatch(tick, @"if \(_screen && _loading && UI\.Load\.LoadScene\.isLoading\)\s*\{\s*FirstDraws\(\);\s*return;"),
+            "detailed people: the first draw is asked for in the covered frame of the dressing and behind the loading screen while that is up, and nowhere else");
+        Check(Regex.IsMatch(draws, @"^\{\s*if \(!PersonDoubleRules\.FirstDue\(Undrawn\(\), _tries\) \|\| !SceneFinds\.Black \|\| \(!_loading && !ScreenshotController\.uiIsVisible\)\)\s*\{\s*return;"),
+            "detailed people: nobody stands before the camera but on a frame that is black, with the interface that makes it black on the screen");
+        Check(Count(together, ".StandAhead(") == 1 && draws.Contains(".StandAhead(") && Count(together, ".StepBack(") == 1 && back.Contains(".StepBack("),
+            "detailed people: ...and only there");
+        Check(one.Contains("internal bool Out => _usable && !_undrawn && !_body.Lost") && Body(one, "internal bool Dress(").Contains("_usable = _undrawn = Why == null;")
+              && Count(one, "_undrawn = ") == 3 && stepBack.Contains("_undrawn = !seen;") && stepBack.Contains(".isVisible"),
+            "detailed people: after every dressing they stay in the simple model until a camera has drawn the detailed one behind a screen");
+        Check(ahead.Contains("allowOcclusionWhenDynamic = false") && stepBack.Contains("allowOcclusionWhenDynamic = true") && stepBack.Contains("forceRenderingOff = true"),
+            "detailed people: a wall does not leave the first draw out, and it is off the picture again after it");
+        Check(Body(all, "private void ScreenOver(").Contains("blind ? \"FAIL"), "detailed people: a black screen behind which no camera draws is a FAIL in the log, as nobody would ever be in detail");
+
+        // A frame's work: nothing made, nothing looked up, nothing searched for, no string, no lambda, and no object switched on or off (a body is a few hundred of them).
         foreach ((string code, string member) in new[]
                  {
                      (one, "internal void Follow("), (one, "private void Draw("), (one, "private void Pose("), (one, "internal void PutAway("), (all, "private void Follow("),
-                     (all, "private bool Eye("), (all, "private void Tick(")
+                     (all, "private bool Eye("), (all, "private void Tick("), (one, "internal void StandAhead("), (one, "internal bool StepBack("), (all, "private void FirstDraws("),
+                     (all, "private void TakeBack("), (all, "private int Undrawn(")
                  })
         {
-            string body = Body(code, member).Replace("SceneFinds.Covered", string.Empty);   // (a property's name, not a search)
-            foreach (string never in new[] { "new ", "Find", "GetComponent", "=>", "\"", "foreach" })
+            string body = Body(code, member).Replace("SceneFinds.Covered", string.Empty).Replace("SceneFinds.Black", string.Empty);   // (a property's name, not a search)
+            foreach (string never in new[] { "new ", "Find", "GetComponent", "=>", "\"", "foreach", "SetActive(" })
             {
                 Check(body.Length > 0 && !body.Contains(never), "detailed people: " + member + " has no " + never.Trim() + ", being asked every frame");
             }
@@ -447,6 +572,11 @@ internal static partial class Program
         int dressed = wear.IndexOf(".SetAppearance(", StringComparison.Ordinal), on = wear.IndexOf("forceRenderingOff = false", StringComparison.Ordinal);
         Check(dressed >= 0 && finish > dressed && off > finish, "detailed people: the hair finish is taken up before the parts are kept off the picture (hair that is not drawn is not seen as hair)");
         Check(on >= 0 && dressed > on, "detailed people: the last person's parts may draw again before the next are dressed");
+        int swept = wear.IndexOf("GetComponentsInChildren(false, SwitchedOn)", StringComparison.Ordinal);
+        Check(swept > dressed && off > swept && PeopleAfter(wear, "GetComponentsInChildren(false, SwitchedOn)", "SwitchedOn[i].enabled = false;")
+              && PeopleAfter(wear, "SwitchedOn[i].enabled = false;", "_parts.Add(part);"),
+            "detailed people: whatever of the copy draws is one of its parts or switched off, as it stays switched on while it is not to be seen");
+        PeopleLetGo(one, all, scripts);
         int kept = face.IndexOf("PersonLooks.TryGet(seed", StringComparison.Ordinal), rolled = face.IndexOf(".RandomizeElements(", StringComparison.Ordinal);
         int cleared = face.IndexOf("ResetAllBlendShapes()", StringComparison.Ordinal), scratch = face.IndexOf("_look.data = _roll;", StringComparison.Ordinal);
         Check(kept >= 0 && scratch > kept && cleared > scratch && rolled > cleared && PeopleAfter(face, "finally", "Random.state = dice;"),
@@ -478,6 +608,46 @@ internal static partial class Program
               && Count(links, "KnownOut(") == 2, "detailed people: somebody from the social life only once met, the partner and Mom, never an officiant or a guest");
         Check(Source(scripts, @"Family\FamilyCast.cs").Contains("_known[slot] = look == FamilyLook.Partner || look == FamilyLook.PartnerFormal || look == FamilyLook.Mother;"),
             "detailed people: who a family slot holds is noted as they are put out");
+    }
+
+    // Every way a copy ends: a dressing that fails or throws, letting go, destroying it with the hair finish's materials, and a hair finish
+    // or a feature that has been switched off.
+    private static void PeopleLetGo(string one, string all, string scripts)
+    {
+        string dress = Body(one, "internal bool Dress("), go = Body(one, "internal void LetGo("), destroy = Body(one, "internal void Destroy(");
+        Check(Regex.IsMatch(dress, @"try\s*\{[^{}]*\bWear\([^{}]*\}\s*finally\s*\{\s*if \(!_usable\)\s*\{\s*_object\.SetActive\(false\);"),
+            "detailed people: a dressing that fails or throws leaves nothing switched on");
+        Check(Regex.IsMatch(go, @"if \(_object != null\)\s*\{\s*_object\.SetActive\(false\);") && !go.Contains("return"), "detailed people: one let go is switched off whatever state it is in");
+        Check(Body(all, "private void StandDown(").Contains(".LetGo();") && Body(all, "private void DestroyAll(").Contains(".Destroy();") && destroy.Contains("LetGo();"),
+            "detailed people: everybody is let go when this stands down, and before they are destroyed");
+
+        string quality = Source(scripts, @"Character\CharacterQuality.cs"), hair = Source(scripts, @"Character\HairLook.cs");
+        string ended = Body(quality, "internal void OtherGone("), forget = Body(hair, "public static void Forget(");
+        string prune = Body(quality, "private void PruneOthers("), other = Body(quality, "internal void Other(");
+        int told = destroy.IndexOf(".OtherGone(_look)", StringComparison.Ordinal), gone = destroy.IndexOf("Object.Destroy(_holder)", StringComparison.Ordinal);
+        Check(told >= 0 && gone > told, "detailed people: the hair finish is told of a copy before the engine is (its renderers are gone only at the end of the frame)");
+        Check(Regex.IsMatch(destroy, @"finally\s*\{\s*if \(_holder != null\)\s*\{\s*Object\.Destroy\(_holder\);"), "detailed people: a fault in giving one back leaves no copy behind");
+        Check(ended.Contains("visualsUpdated -= ") && ended.Contains("_others.RemoveAt(i);") && ended.Contains("HairLook.Forget(character);") && forget.Contains(".IsChildOf(root)")
+              && PeopleAfter(forget, ".IsChildOf(root)", "Drop(All[i]);") && PeopleAfter(forget, "Drop(All[i]);", "All.RemoveAt(i);"),
+            "detailed people: the finished materials of every style a copy has worn go with it");
+        Check(PeopleAfter(prune, "_others.RemoveAt(i);", "HairLook.Prune();"), "detailed people: the finished materials of anybody else who has gone are freed as they are noticed");
+
+        Match settled = Regex.Match(quality, @"internal bool HairSettled => ([^;]*);");
+        foreach (string way in new[] { "_hairOn", "_stopped", "!enabled", "!Settings.CharacterHair", "HairTests.FinishOff", "_hairFailed" })
+        {
+            Check(settled.Success && Array.IndexOf(settled.Groups[1].Value.Split(new[] { " || " }, StringSplitOptions.None), way) >= 0,
+                "detailed people: the hair finish is not waited for once it is in or cannot come (" + way + ")");
+        }
+        Check(Regex.IsMatch(other, @"^\{\s*if \(character == null \|\| _stopped \|\|") && Regex.IsMatch(other, @"if \(_hairOn && _othersFound <= OthersLogged\)"),
+            "detailed people: a hair finish that has stopped takes nobody on, and one that is off is not said to be on them");
+        string covered = Body(all, "private void Covered("), load = Body(all, "private bool LoadStep(");
+        Check(Body(all, "private static bool HairComing(").Contains("return quality == null ? loading : !quality.HairSettled;") && covered.Contains("if (HairComing(false) || ")
+              && load.Contains("if (HairComing(true))") && Body(all, "public string Describe(").Contains("HairComing(false)"),
+            "detailed people: a hair finish whose part never started is waited for behind the loading screen only, and the F9 report says when somebody waits");
+        Check(Regex.IsMatch(load, @"^\{\s*try\s*\{\s*if \(FrameGuard\.Off \|\| !Settings\.CharacterHighDetailPeople \|\| _down\)\s*\{\s*return true;"),
+            "detailed people: nothing is made behind the loading screen once the guard has switched the feature off");
+        Check(load.Contains("return !Step(double.MaxValue) && !PersonDoubleRules.FirstDue(Undrawn(), _tries);") && Count(all, "Tries(_tries, ") == 2,
+            "detailed people: the loading screen is held until everybody dressed is drawn once, or the tries are used up (no camera at all uses them up too)");
     }
 
     // Whether the second text comes after the first in this code.
