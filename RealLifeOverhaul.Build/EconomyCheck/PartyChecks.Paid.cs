@@ -719,7 +719,7 @@ internal static partial class Program
             "party paid wiring: every bridge set on connect is put back on disconnect, the listener is added and taken off by one delegate made once, and the party's own links call both");
         Check(links.Contains("PartyDirector.On && wealth != null && wealth.PartyOn") && director.Contains("public bool PartyOn => Running && Settings.WealthParty;")
               && links.Contains("if (!PayOn() || party.Quality < PartyCatalogue.GoodFrom || (party.Tier != PartyTier.Lavish && !party.Table)") && links.Contains("SchemeDirector.Hosted(guest.Index)")
-              && links.Contains("FameDirector.Instance?.PrivateScandal(1, 0);") && links.Contains("FlareDirector.Instance?.Gossip(3, 0);") && links.Contains("Fault(\"WealthPartyLinks.Lavish\", e);"),
+              && links.Contains("WealthBridges.Dent?.Invoke(1);") && links.Contains("WealthBridges.Gossip?.Invoke(3, 0);") && links.Contains("Fault(\"WealthPartyLinks.Lavish\", e);"),
             "party paid wiring: every answer reads the options on each call, the lavish door is for a good party that was lavish or had a table and asks the schemes' hosted door for each friend who came, and a fault is said once");
         Check(settings.Contains("public const string WealthPartyId = \"wealth_party\";") && settings.Contains("public static bool WealthParty = true;")
               && settings.Contains("WealthParty = Bool(modId, WealthPartyId, WealthParty);") && mod.Contains("Settings.WealthPartyId, \"reallife_party_pay_enabled\"")

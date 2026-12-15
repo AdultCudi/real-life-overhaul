@@ -1,6 +1,4 @@
 using System;
-using RealLifeOverhaul.Fame;
-using RealLifeOverhaul.Flare;
 using RealLifeOverhaul.Parties;
 using RealLifeOverhaul.Schemes;
 using RealLifeOverhaul.Wealth;
@@ -77,8 +75,8 @@ namespace RealLifeOverhaul
                     {
                         return;
                     }
-                    FameDirector.Instance?.PrivateScandal(1, 0);
-                    FlareDirector.Instance?.Gossip(3, 0);
+                    WealthBridges.Dent?.Invoke(1);
+                    WealthBridges.Gossip?.Invoke(3, 0);
                     Say("word got out that the guests were paid, " + extras + " strangers hired: the player told, a point of customers' regard and three per mille of the followers lost");
                     WealthGame.Tell(NotificationType.Warning, "reallife_party_note_found", WealthGame.Data("count", extras.ToString(System.Globalization.CultureInfo.InvariantCulture)));
                 }
