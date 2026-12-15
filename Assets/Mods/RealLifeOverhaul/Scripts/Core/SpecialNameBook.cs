@@ -107,6 +107,8 @@ namespace RealLifeOverhaul
         public bool Board;         // its feature stood a board of its own at the door: that is its one sign
 
         internal string Name;      // NameKey in the current language, made when first asked for
+        internal string[] TenantsShown;     // Tenants as the player's names file tells them: made again when the names change
+        internal int TenantsStamp = -1;     // RealNamesBook.Stamp when TenantsShown was made
     }
 
     /// <summary>
@@ -332,7 +334,10 @@ namespace RealLifeOverhaul
             return !string.IsNullOrEmpty(id) && _byId.TryGetValue(id, out SpecialEntry entry) ? entry : null;
         }
 
-        /// <summary>The name at an address in the current language; null if not shown or the player's (<paramref name="players"/>).</summary>
+        /// <summary>
+        /// The name at an address in the current language, as the player's names file tells it (<see cref="RealNamesBook"/>);
+        /// null if not shown or the player's (<paramref name="players"/>).
+        /// </summary>
         public string NameAt(string street, int number, bool players, Func<string, string> localise)
         {
             if (players)
@@ -349,7 +354,7 @@ namespace RealLifeOverhaul
                 string name = localise != null ? localise(entry.NameKey) : entry.NameKey;
                 entry.Name = string.IsNullOrEmpty(name) ? entry.NameKey : name;
             }
-            return entry.Name;
+            return RealNamesBook.Shown(entry.Name);   // the entry keeps the mod's own name; one flag test when the names are off
         }
 
         /// <summary>True if a feature may make a building its own: no player rents or owns it, the same on every machine.</summary>

@@ -180,7 +180,7 @@ namespace RealLifeOverhaul.Planner
         {
             if (text != null)
             {
-                text.text = words ?? string.Empty;
+                text.text = RealNamesBook.Text(words ?? string.Empty);   // the player's names file's names (nothing when off)
             }
         }
 

@@ -48,7 +48,7 @@ namespace RealLifeOverhaul
         }
 
         // The explorer started itself on Windows: an escaped file address is read in the system's code page, which mangles accented or Chinese user folders.
-        private static bool Explore(string folder)
+        internal static bool Explore(string folder)
         {
             if (Application.platform != RuntimePlatform.WindowsPlayer && Application.platform != RuntimePlatform.WindowsEditor)
             {

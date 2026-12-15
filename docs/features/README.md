@@ -55,6 +55,7 @@ Every feature runs in the New York the mod knows, a New York with districts a fr
 - [Car suppliers](car-suppliers.md): a supplier for each kind of new car at the Car Showroom, standing orders a manager fills, the other dealers' suppliers.
 - [Walking](walking.md): the walk key on foot.
 - [Minimap and GPS](navigation.md): a minimap and a route along the roads.
+- [Real company names](real-names.md): the mod's company names told as the player's own names file gives them.
 
 ## Work and careers
 

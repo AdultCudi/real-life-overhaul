@@ -61,6 +61,7 @@ namespace RealLifeOverhaul
             Guard.Step("the car dealership's business type", () => Economy.Dealership.DealerType.Register());   // before any save is read
             Guard.Step("the mod's own cars", () => ModCars.Start(context));   // their vehicle types, before any save is read
             Meta.Dev.Gated(context);   // the option has been read now
+            Guard.Step("the player's company names", () => RealNamesGame.Start(context.Logger, Wiring.RealNamesLinks.Register));   // the options page makes the names file in the main menu too
             Guard.Start(context.Logger);   // the game contract, the game's build and the notice for an older game
             Tech.TechTypes.Logger = context.Logger;
             Guard.Step("the tech sector's business types", () => Tech.TechTypes.Register());   // before any save that holds one is loaded
@@ -148,6 +149,10 @@ namespace RealLifeOverhaul
                     v => Settings.MapPlacesShown = v)
                 .AddToggle(Settings.SpecialNamesId, "reallife_special_names", Settings.SpecialNames,
                     v => { Settings.SpecialNames = v; SpecialNames.Changed(); })
+                .AddToggle(Settings.RealNamesId, "reallife_real_names_enabled", Settings.RealNames,
+                    v => { Settings.RealNames = v; RealNamesGame.OptionChanged(v); })
+                .AddButton("reallife_real_names_file", RealNamesGame.OpenFolder)
+                .AddButton("reallife_real_names_reload", RealNamesGame.Reload)
                 .AddSplitter()
                 .AddHeader("reallife_visuals_header")
                 .AddToggle(Settings.VisualsEnabledId, "reallife_visuals_enabled", Settings.VisualsEnabled,

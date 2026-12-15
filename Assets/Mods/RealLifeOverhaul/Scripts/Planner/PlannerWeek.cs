@@ -224,7 +224,7 @@ namespace RealLifeOverhaul.Planner
             }
             if (chip.Words != null)
             {
-                chip.Words.text = words ?? string.Empty;
+                chip.Words.text = RealNamesBook.Text(words ?? string.Empty);   // the player's names file's names (nothing when off)
                 if (references != null)
                 {
                     chip.Words.color = chosen ? (Color)references.colors.midnight : (Color)references.colors.white;

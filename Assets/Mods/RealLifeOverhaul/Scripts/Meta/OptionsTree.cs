@@ -377,6 +377,8 @@ namespace RealLifeOverhaul.Meta
                     .Opt("nav_other_route", "nav_gps").Also("map route satnav directions destination names building buildings blocks tilt flat perspective"),
                 S("citymap").Guide("navigation").Opts("map_places_shown", "special_names")
                     .Also("map city places filters route satnav directions destination names search building buildings blocks tilt flat perspective"),
+                S("realnames").For("real_names").Main("real_names").Buttons("reallife_real_names_file", "reallife_real_names_reload")
+                    .Also("company companies names real world brands stock market tickers tech firms file text swap rename"),
                 S("districtview").For("districtview").Opts("district_view")
                     .Also("district districts neighbourhood neighbourhoods neighborhood map layer layers stats statistics wealth rent prices footfall crime standing coverage "
                         + "internet competition council"),

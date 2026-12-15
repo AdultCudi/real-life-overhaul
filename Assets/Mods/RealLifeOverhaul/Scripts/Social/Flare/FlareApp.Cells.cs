@@ -305,7 +305,7 @@ namespace RealLifeOverhaul.Flare
                 _avatar.Show(App, key, name, pad, pad, av);
                 float y = pad - 4f;
                 FlareKit.Set(_name, name);
-                float nameW = Mathf.Min(tw * 0.6f, _name.GetPreferredValues(name, 4000f, 0f).x + 4f);
+                float nameW = Mathf.Min(tw * 0.6f, _name.GetPreferredValues(FlareKit.Tell(name), 4000f, 0f).x + 4f);
                 FlareKit.Place(_name.rectTransform, x0, y, nameW, 42f);
                 bool official = p.Author == FlareAuthor.Official || p.Author == FlareAuthor.Ledger;
                 FlareKit.Show(_check, official);
@@ -609,7 +609,7 @@ namespace RealLifeOverhaul.Flare
                 FlareDm m = row.Dm;
                 string words = App._director.DmWords(m) ?? FlareText.DmWords(m, m.Name ?? App._director.AccountName(m.With));
                 float most = width * 0.7f;
-                float tw = Mathf.Min(most - 56f, _words.GetPreferredValues(words, most - 56f, 0f).x + 4f);
+                float tw = Mathf.Min(most - 56f, _words.GetPreferredValues(FlareKit.Tell(words), most - 56f, 0f).x + 4f);
                 float th = FlareKit.Height(_words, words, tw);
                 float bw = tw + 56f, bh = th + 40f;
                 float x = m.Mine ? width - bw : 0f;

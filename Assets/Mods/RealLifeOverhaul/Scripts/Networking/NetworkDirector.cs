@@ -397,6 +397,8 @@ namespace RealLifeOverhaul.Networking
             {
                 return string.Empty;
             }
+            // the mod's own name, always: a text that goes into a phone thread is kept in the game's save with its words, so no name from the
+            // player's names file may be in it (the notices and the screens tell the name as the file gives it on their way out)
             return c.Org.StartsWith("reallife_", System.StringComparison.Ordinal) ? NetworkGame.T(c.Org) : c.Org;
         }
 

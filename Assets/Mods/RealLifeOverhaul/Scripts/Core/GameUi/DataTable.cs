@@ -351,7 +351,7 @@ namespace RealLifeOverhaul.GameUi
                 {
                     if (_cells[i] != null)
                     {
-                        _cells[i].text = row.TextAt(i) ?? string.Empty;
+                        _cells[i].text = RealNamesBook.Text(row.TextAt(i) ?? string.Empty);   // the player's names file's names (nothing when off)
                     }
                 }
                 Look(false);

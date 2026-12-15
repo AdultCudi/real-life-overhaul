@@ -242,13 +242,13 @@ namespace RealLifeOverhaul.GameUi
                 localised.Arguments = null;
                 localised.Prefix = string.Empty;
                 localised.Suffix = string.Empty;
-                localised.SetValue(words ?? string.Empty, true);   // clears the key: a language change must not write over it
+                localised.SetValue(RealNamesBook.Text(words ?? string.Empty), true);   // clears the key: a language change must not write over it
                 return;
             }
             var plain = text.GetComponent<TMP_Text>();
             if (plain != null)
             {
-                plain.text = words ?? string.Empty;
+                plain.text = RealNamesBook.Text(words ?? string.Empty);
             }
         }
 

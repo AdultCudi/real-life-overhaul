@@ -26,8 +26,8 @@ namespace RealLifeOverhaul
 
         public static int Count => Book.Count;
 
-        /// <summary>Changes whenever the book or its names do.</summary>
-        public static int Stamp => unchecked((Book.Stamp * 31 + FindableTypes.Count) * 31 + _aliasStamp);
+        /// <summary>Changes whenever the book or its names do, or the names the player's names file gives (<see cref="RealNamesBook"/>).</summary>
+        public static int Stamp => unchecked((Book.Stamp * 31 + FindableTypes.Count) * 31 + _aliasStamp) + RealNamesBook.Stamp;
 
         /// <summary>True while names are given at all: the option is on and some building is in the book.</summary>
         public static bool Active => Settings.SpecialNames && Book.Count > 0;
@@ -222,7 +222,28 @@ namespace RealLifeOverhaul
         public static string[] TenantsOf(string street, int number)
         {
             SpecialEntry entry = Book.Count > 0 ? Book.At(street, number) : null;
-            return entry != null ? entry.Tenants : null;
+            return entry != null ? TenantsShown(entry) : null;
+        }
+
+        // The tenants as the player's names file tells them: the entry's own array while the names are off, else a copy made once for each change of them.
+        private static string[] TenantsShown(SpecialEntry entry)
+        {
+            string[] own = entry.Tenants;
+            if (own == null || !RealNamesBook.Active)
+            {
+                return own;
+            }
+            if (entry.TenantsShown == null || entry.TenantsStamp != RealNamesBook.Stamp)
+            {
+                var told = new string[own.Length];
+                for (int i = 0; i < own.Length; i++)
+                {
+                    told[i] = RealNamesBook.Shown(own[i]);
+                }
+                entry.TenantsShown = told;
+                entry.TenantsStamp = RealNamesBook.Stamp;
+            }
+            return entry.TenantsShown;
         }
 
         /// <summary>The same for a building in the street; null for the player's.</summary>
