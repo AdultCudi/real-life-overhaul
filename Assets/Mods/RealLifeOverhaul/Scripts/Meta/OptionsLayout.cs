@@ -31,7 +31,7 @@ namespace RealLifeOverhaul.Meta
             public string Words;                   // more words for the search
             public bool IsSwitch;
             public bool On;
-            public bool HasNeeds;                  // something must be on before it does anything
+            public bool HasNeeds;                  // something must be on (or off) before it does anything
             public bool Needed;                    // another row needs it
             public Func<bool> Present;             // null: always on the page
             public Feature AsideOf;                // the feature that may say it does nothing for now
@@ -403,6 +403,13 @@ namespace RealLifeOverhaul.Meta
                         needed.Needed = true;
                     }
                 }
+                foreach (string off in OptionsPlan.NeedsOffOf(row.Id))
+                {
+                    if (ById.TryGetValue(off, out Row switched))
+                    {
+                        switched.Needed = true;   // switching it on or off greys or frees the row that needs it off
+                    }
+                }
             }
 
             _plain = Emit(false);
@@ -445,7 +452,7 @@ namespace RealLifeOverhaul.Meta
                     owner.RowPresent.TryGetValue(id, out row.Present);
                     row.AsideOf = owner.AsideWhy != null && owner.AsideOptions.Contains(id) ? owner : null;
                 }
-                row.HasNeeds = OptionsPlan.NeedsOf(id).Length > 0;
+                row.HasNeeds = OptionsPlan.NeedsOf(id).Length > 0 || OptionsPlan.NeedsOffOf(id).Length > 0;
                 if (row.HasNeeds || row.AsideOf != null)
                 {
                     Needy.Add(row);

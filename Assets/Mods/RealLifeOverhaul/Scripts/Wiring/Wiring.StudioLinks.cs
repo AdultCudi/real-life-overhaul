@@ -101,7 +101,8 @@ namespace RealLifeOverhaul
                         {
                             S("reallife_studio_pitch_step_ambition", C("reallife_studio_pitch_lean", 0), C("reallife_studio_pitch_planned", 15), C("reallife_studio_pitch_bold", 30)),
                             S("reallife_studio_pitch_step_funding", C("reallife_studio_pitch_self", 0), C("reallife_studio_pitch_publisher", 15)),
-                            S("reallife_studio_pitch_step_drm", C("reallife_studio_pitch_no_drm", 0), C("reallife_studio_pitch_drm", 0))
+                            S("reallife_studio_pitch_step_drm", C("reallife_studio_pitch_no_drm", 0), C("reallife_studio_pitch_drm", 0)),
+                            S("reallife_studio_pitch_step_build", C("reallife_studio_pitch_in_house", 0), C("reallife_studio_pitch_outsource", StudioCatalogue.OutsourceMinutes))
                         };
                         break;
                     case StudioRules.SessionMilestone:

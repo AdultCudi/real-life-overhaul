@@ -326,6 +326,7 @@ namespace RealLifeOverhaul.Economy.Dealership
                 return;
             }
             _view = view;
+            _app.SetWhy("reallife_alert_dealer_deals");
             RealLifeOverhaul.Ui.UiShell.Face(_app, def);   // the kit's face over the app, once its switch is on (Ui/Shell/UiShell.Tick)
             Badge();
         }

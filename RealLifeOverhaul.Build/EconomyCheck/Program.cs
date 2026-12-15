@@ -75,6 +75,18 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--roles-badge")
+        {
+            RolesBadge48();
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--firstdays")
+        {
+            FirstDaysChecks();   // the first days' checks alone (FirstDaysChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--company")
         {
             CompanyAll();   // the Company app's new logic and its screens alone (CompanyRunChecks.cs)
@@ -161,6 +173,12 @@ internal static partial class Program
         if (args.Length == 1 && args[0] == "--flare-moments")
         {
             Flare();   // Flare's rules and the life moments: engaged, married, a new job, a car, a diploma, and a business's first open hour (FlareChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--flare-life")
+        {
+            FlareLifeChecks();   // Flare's moments of life, the second round: the game's diplomas, moving in, a child, the friends' milestones (FlareLifeChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -774,6 +792,13 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--job-reach")
+        {
+            JobReach();
+            StockerFixes();
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--stocker")
         {
             StockerFixes();
@@ -910,6 +935,15 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--avail-hours")
+        {
+            Life24Tables();   // (a part-timer's set hours alone, on the rota and on the game's own screens, while working on them: Life24Checks.cs)
+            Life24Windows();
+            Life24AvailSchedule();
+            Life24AvailSources();
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--life24")
         {
             Life24Checks();   // (part-timers with set hours, family holidays that rest every need and the Black card tier alone, while working on them: Life24Checks.cs)
@@ -975,6 +1009,12 @@ internal static partial class Program
         if (args.Length >= 1 && args[0] == "--studio")
         {
             Studio();       // (the game studio alone, while working on it: StudioChecks.cs; "studio" after it prints the bands and the ten years)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--outsource")
+        {
+            StudioOutsource();   // (the pitch's outsourcing of a big game alone: StudioChecks.More.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -1184,6 +1224,12 @@ internal static partial class Program
         if (args.Length == 1 && args[0] == "--sale-terms")
         {
             SaleTermChecks();   // (the terms a firm's sale is accepted on, while working on them: SaleTermChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--sale-review")
+        {
+            SaleReviewChecks();   // (the lawyer's reading of an offer for a firm, while working on it: SaleReviewChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -1403,6 +1449,12 @@ internal static partial class Program
         if (args.Length == 1 && args[0] == "--bare-ground")
         {
             BuildGroundChecks();   // (the build mode grid's bare ground alone, while working on it: BuildGroundChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
+        if (args.Length == 1 && args[0] == "--to-let")
+        {
+            ToLetChecks();   // (the Property app's to let table alone: ToLetChecks.cs)
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
@@ -1889,6 +1941,7 @@ internal static partial class Program
             Wages();
             StaffWageChecks();
             StaffLeaving();
+            RolesBadge48();
             RivalOffers();
             StartupRivalsChecks();
             TechMoves();
@@ -2206,6 +2259,7 @@ internal static partial class Program
         ExitBasisChecks();   // shares bought back carry their cost, and the whole listed company's founder is taxed on a sale or a won bid (ExitBasisChecks.cs)
         ExitJobChecks();
         SaleTermChecks();   // the terms a firm's sale is accepted on: shares, a slice, an earn-out, a contract; never more than their rules, nothing twice, a lock that holds (SaleTermChecks.cs)
+        SaleReviewChecks();   // the lawyer reads an offer for a firm: every case, a contract's loss, Law 39 against 40, nothing changed, the session and the texts (SaleReviewChecks.cs)
         StartupRivalsChecks();
         Firms();
         Competitors();
@@ -2236,6 +2290,7 @@ internal static partial class Program
         UiGarageHostChecks();   // the Garage's lists as the garage strip (UiGarageHostChecks.cs)
         UiKit2Checks();      // the kit's second pass: a table cell's card, a row's blocks, any column sorted, a chart's least span, the search's suggestion (UiKit2Checks.cs)
         StockerFixes();      // the shelf to stock shown as soon as a box is carried in, its marker cleared on the way out (StockerFixChecks.cs)
+        JobReach();          // the cleaner's dirt only where the mop goes and a floor left a patch still done, the stocker's shelf looked for at once and by the clock (JobReachChecks.cs)
         TypingKeys();        // no shortcut fires while a text field has the keyboard: every key reader asks, every field stands on the game's layer (TypingChecks.cs)
         ScrollHints();       // the wheel over a list's rows reaches the list, the phone folds with the HUD on, the key chips keep left of the phone (ScrollHintsChecks.cs)
         AppDeckChecks();     // the player's bar and favourites: rules, stored line, frame's list, sources (AppDeckChecks.cs)
@@ -2291,6 +2346,7 @@ internal static partial class Program
         SectorChecks(); // the other tech firms: the shared markets from the city, the curves for the old clamps, rivals by the same rules, IT work, data centres and the cloud, the desk sessions, old saves, the save and the shared part, the screens, ten years, the costs (SectorChecks.cs)
         QuitGuards();   // the game is left or the save list opened only from the death card, never by a tab sharing its command number (QuitGuardChecks.cs)
         NewsAuditChecks();   // the News audit: the Newsstand's Reading tab, fixing a loan's rate, the Economy app's unemployment, a business that opens (NewsAuditChecks.cs)
+        FirstDaysChecks();   // the day-one list, "Your first days" and its hint on the second city day: ticks, hint, save line, texts, sources (FirstDaysChecks.cs)
         BugReports();   // "Report a bug": report.txt, the user folder taken out, a log's tail, the mod's lines, nothing sent (BugReportChecks.cs)
         Rivals();       // the rival tycoons: growth, pace, bounds, counters, a takeover, a seed, the save and the texts (RivalChecks.cs)
         Wages();        // wages the mod raises: the report's 30 days reproduced, the cap, one rise a period, the repair on load, every write bounded (WageChecks.cs)
@@ -2429,6 +2485,7 @@ internal static partial class Program
         ConstructionKitChecks();   // the Construction app's licence by floors, the land's monthly asks, the quotes' risk and their save (ConstructionKitChecks.cs)
         BuildModeChecks();   // build mode: the zoning cells on the real plan, sites, prices, rows, the state machine, colours, warnings, demand and the market, whole buildings, the store, the sources, the texts (BuildModeChecks.cs)
         BuildRentChecks();   // build mode's rent a square metre by the building's district, shown and tinted from one figure (BuildRentChecks.cs)
+        ToLetChecks();   // the Property app's to let table: the size bands, the rent a square metre, the fixed order, one read, nothing written, the texts (ToLetChecks.cs)
         BuildGroundChecks();   // no ground of a block left unexplained: every spot a square, a held ground or the plan's margin, every column a building, for sale or held, each rule made to fail once (BuildGroundChecks.cs)
         GrowChecks();   // buildings that grow: zoning per square and its tools, the council's zoning, the developer's pick, the steady pace on the real plan, the tiers, tenants, condition, the store, the sources, the texts (GrowChecks.cs)
         PlotJoinChecks();   // leftover plots: the fit rule that leaves a single space, the join the Place tool offers, the city's growth leaving no stretch nothing fills, the sources, the texts (PlotJoinChecks.cs)

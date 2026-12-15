@@ -10,11 +10,11 @@ namespace RealLifeOverhaul
     /// <summary>
     /// The game's own dirt on a client's floor: a list of the floor's cells, dirtied with the game's <c>SetDirtiness</c> and hung
     /// on the client's registration while the player is inside, so the game draws, mops and counts it. Never a rented business;
-    /// the registration's own list is put back on leaving, at the end and during a save, so no job dirt is saved.
+    /// the registration's own list is put back on leaving, at the end and during a save, so no job dirt is saved. Dirt lies only on
+    /// cells the game's own click test says the mop can go to (<see cref="DirtReach"/>), chosen by <see cref="DirtRules"/>.
     /// </summary>
     public sealed class JobDirt
     {
-        private const int FewestCells = 8;          // a floor with fewer cells than this is not a floor to clean
         private const int CellsPerUnit = 6;         // dirty cells at most, for each unit of the job
         private const float CoverLeast = 0.25f;     // share of the floor that is dirty, at least...
         private const float CoverMost = 0.55f;      // ...and at most, before the cap on cells
@@ -38,6 +38,26 @@ namespace RealLifeOverhaul
 
         /// <summary>The mean dirtiness of the cells that were dirtied, as laid.</summary>
         public float Mean { get; private set; }
+
+        /// <summary>What the laying found of the floor's reach, for the job's log line: how many cells were asked and how many the mop cannot go to.</summary>
+        public string ReachNote { get; private set; } = "";
+
+        /// <summary>How many of the dirtied cells still show dirt (as the game draws it, 5 or more).</summary>
+        public int Left
+        {
+            get
+            {
+                int left = 0;
+                for (int k = 0; _order != null && k < _order.Length; k++)
+                {
+                    if (_spots[_order[k]].dirtiness >= Visible)
+                    {
+                        left++;
+                    }
+                }
+                return left;
+            }
+        }
 
         /// <summary>The game's own cleanliness of the floor now, 0 to 100. Only while the list is in place.</summary>
         public float Cleanliness => _inPlace ? _registration.Cleanliness.GetCleanliness() : 100f;
@@ -67,7 +87,7 @@ namespace RealLifeOverhaul
             List<DirtSpot> cells = registration.dirtSpots != null && registration.dirtSpots.Count > 0
                 ? registration.dirtSpots
                 : BuildingCleanlinessHelper.GetDirtSpotsForBuilding(manager.building);
-            if (cells == null || cells.Count < FewestCells)
+            if (cells == null || cells.Count < DirtRules.FewestCells)
             {
                 why = "the floor has " + (cells == null ? 0 : cells.Count) + " cells";
                 return false;
@@ -83,6 +103,11 @@ namespace RealLifeOverhaul
             {
                 _spots.Add(new DirtSpot { x = cells[i].x, z = cells[i].z, dirtiness = 0f });
             }
+            if (!Plan(Mathf.Max(1, units), dice, Reach(manager, cells), out why))
+            {
+                Discard();
+                return false;
+            }
             Adopt();
             if (!_inPlace)
             {
@@ -93,6 +118,23 @@ namespace RealLifeOverhaul
             Spoil(Mathf.Max(1, units), dice);
             Refresh();
             return true;
+        }
+
+        // The game's click test for the floor's cells, or null (said in the note) where it cannot be made: then every cell is taken as workable.
+        private DirtReach Reach(BuildingManager manager, List<DirtSpot> cells)
+        {
+            DirtReach reach = null;
+            string why = null;
+            try
+            {
+                reach = DirtReach.For(manager, cells, out why);
+            }
+            catch (Exception e)
+            {
+                why = e.GetType().Name;
+            }
+            ReachNote = reach == null ? "the mop's reach was not tested (" + why + ")" : "";
+            return reach;
         }
 
         // The floor objects the player stands on: the game's own cleaning finds a cell by the same ray.
@@ -112,46 +154,51 @@ namespace RealLifeOverhaul
         }
 
         // Patches rather than cells, as spills are, so one click of the mop (it takes the cells round the one clicked) cleans several.
-        private void Spoil(int units, System.Random dice)
+        // Only cells the player's click can act on are chosen; false with the reason if too few are. Nothing of the game is touched.
+        private bool Plan(int units, System.Random dice, DirtReach reach, out string why)
         {
+            why = null;
             int count = _spots.Count;
-            int cap = Mathf.Max(FewestCells, units * CellsPerUnit);
+            int cap = Mathf.Max(DirtRules.FewestCells, units * CellsPerUnit);
             float cover = CoverLeast + (float)dice.NextDouble() * (CoverMost - CoverLeast);
-            int cells = Mathf.Clamp(Mathf.RoundToInt(count * cover), FewestCells, Mathf.Min(cap, count));
-            int centres = Mathf.Max(2, cells / 5);
-            var at = new int[centres];
-            for (int c = 0; c < centres; c++)
-            {
-                at[c] = dice.Next(count);
-            }
-            var distance = new float[count];
-            var index = new int[count];
+            int cells = Mathf.Clamp(Mathf.RoundToInt(count * cover), DirtRules.FewestCells, Mathf.Min(cap, count));
+            var x = new int[count];
+            var z = new int[count];
             for (int i = 0; i < count; i++)
             {
-                float nearest = float.MaxValue;
-                for (int c = 0; c < centres; c++)
-                {
-                    float dx = _spots[i].x - _spots[at[c]].x;
-                    float dz = _spots[i].z - _spots[at[c]].z;
-                    nearest = Mathf.Min(nearest, dx * dx + dz * dz);
-                }
-                distance[i] = nearest + (float)dice.NextDouble() * 0.5f;   // a little give, so the edge of a patch is not a ruler
-                index[i] = i;
+                x[i] = _spots[i].x;
+                z[i] = _spots[i].z;
             }
-            Array.Sort(distance, index);
-            _order = new int[cells];
+            var chosen = new int[cells];
+            int picked = DirtRules.Pick(x, z, cells, Mathf.Max(2, cells / 5), dice, reach != null ? (Func<int, bool>)reach.CanMop : null, chosen,
+                out int asked, out int refused);
+            if (reach != null)
+            {
+                ReachNote = "the mop's reach was asked of " + asked + " cells and " + refused + " are out of it" + (reach.Faults > 0 ? " (" + reach.Faults + " could not be asked)" : "");
+            }
+            if (picked < DirtRules.FewestCells)
+            {
+                why = "only " + picked + " of the floor's " + count + " cells can be mopped (" + ReachNote + ")";
+                return false;
+            }
+            _order = new int[picked];
+            Array.Copy(chosen, _order, picked);
+            return true;
+        }
+
+        // The chosen cells get their dirt, the game's own, from the middle of a patch out.
+        private void Spoil(int units, System.Random dice)
+        {
             float strength = StrengthBase + StrengthPerUnit * (units - 8);
             float total = 0f;
             BuildingCleanliness game = _registration.Cleanliness;
-            for (int k = 0; k < cells; k++)
+            for (int k = 0; k < _order.Length; k++)
             {
-                int cell = index[k];
                 float dirt = Mathf.Clamp(strength * (1f - Spread + 2f * Spread * (float)dice.NextDouble()), Visible + 5f, BuildingCleanliness.MaxDirtiness);
-                game.SetDirtiness(cell, dirt);
-                _order[k] = cell;
+                game.SetDirtiness(_order[k], dirt);
                 total += dirt;
             }
-            Mean = total / cells;
+            Mean = total / _order.Length;
         }
 
         /// <summary>Puts the job's list on the client's registration (the player is inside) and has the floor redrawn.</summary>

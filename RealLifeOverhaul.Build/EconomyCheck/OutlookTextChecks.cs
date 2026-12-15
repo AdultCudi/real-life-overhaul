@@ -55,6 +55,8 @@ internal static partial class Program
         keys.Add(OutlookInsights.HeadKeys[OutlookInsights.Shortage] + "_soon");
         keys.Add(OutlookInsights.HeadKeys[OutlookInsights.Glut] + "_soon");
         keys.Add(OutlookInsights.HeadKeys[OutlookInsights.Deficit] + "_surplus");   // (and a council in surplus whose reserve is still below zero)
+        keys.Add(OutlookInsights.HeadKeys[OutlookInsights.Deficit] + "_flat");   // (and one whose books balance to the unit with the reserve still below zero)
+        keys.Add(OutlookInsights.DeficitFlatMeanKey);
         keys.Add(OutlookRules.VerdictLineKeys[(int)OutlookVerdict.Growing] + "_steady");
         keys.Add(OutlookRules.VerdictLineKeys[(int)OutlookVerdict.Slowing] + "_steady");
         // The keys the options and the Guide make from an option's id and a feature's id.

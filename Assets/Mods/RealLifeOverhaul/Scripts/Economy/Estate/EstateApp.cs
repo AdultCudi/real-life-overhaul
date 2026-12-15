@@ -88,6 +88,7 @@ namespace RealLifeOverhaul.Economy
                 _wantPick = null;
             }
             _ready = _director.AppOpened();
+            EstateGame.ToLetStale();   // what is to let is read again for each opening: a building taken since must not show
             Refresh();
         }
 
@@ -120,6 +121,11 @@ namespace RealLifeOverhaul.Economy
             if (row == null || !row.Pick)
             {
                 _table.ClearSelection();
+                return;
+            }
+            if (ToLetShowing)
+            {
+                GoToLet(row);   // a building to let is looked at on the map, not picked
                 return;
             }
             _pick = row.Id;
@@ -218,7 +224,7 @@ namespace RealLifeOverhaul.Economy
                     }
                 }
                 box.Done();
-                _table.Show(state == null || SaveGameManager.Current == null ? EstateTables.Off : Specs[_tab], _rows, selected);
+                _table.Show(state == null || SaveGameManager.Current == null ? EstateTables.Off : ToLetShowing ? EstateTables.ToLet : Specs[_tab], _rows, selected);
                 if (Meta.Dev.Verbose)
                 {
                     Logger?.Info("Estate: tab " + _tab + " written, " + _rows.Count + " row(s)" + (_pick != null ? ", picked " + _pick : string.Empty) + "; "
@@ -319,6 +325,11 @@ namespace RealLifeOverhaul.Economy
 
         private void WriteMarket(InfoBox box, EstateState state, ref string selected)
         {
+            if (ToLetShowing)
+            {
+                WriteToLet(box, ref selected);
+                return;
+            }
             EstateClimate c = _director.Climate;
             GameInstance save = SaveGameManager.Current;
             CityBuilding picked = null;
@@ -408,6 +419,7 @@ namespace RealLifeOverhaul.Economy
                 box.Row("reallife_estate_market_level", EstateText.Share(state.Real));
                 box.Line(EstateText.T("reallife_estate_market_heading", "cycle", EstateText.Cycle(c.Cycle), "target", EstateText.Share(EstateRules.RealTarget(c.Cycle, c.Quarters))));
                 box.Row("reallife_estate_market_prices", EstateText.Share(c.Index));
+                InfoBox.Button(box.ButtonRow(), InfoBox.Additional, "reallife_estate_tolet_tab", OpenToLet);
                 box.Section("reallife_ibox_sec_how");
                 box.Note(EstateText.T("reallife_estate_market_what"));
                 box.Note(EstateText.T("reallife_estate_market_rents"));
