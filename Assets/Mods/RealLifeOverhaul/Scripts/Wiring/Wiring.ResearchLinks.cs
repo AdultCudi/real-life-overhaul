@@ -59,7 +59,7 @@ namespace RealLifeOverhaul
                 var def = new SessionDef
                 {
                     Id = Id, TitleKey = D + "title", AboutKey = D + "about", Types = Types(), EveryDays = ResearchCatalogue.ReviewDays, Hour = 11, BaseMinutes = 30, Delegable = true, OwnDesk = true,
-                    DesksLeast = 1,
+                    DesksLeast = 1, Reminds = false,   // the lab tells a review due in its own words, with the way to its page (ResearchNotes): the 09:00 reminder would say it twice the same morning
                     Steps = new[]
                     {
                         new SessionStep { TitleKey = D + "step_push", Choices = new[] { C("push_build", 15), C("push_run", 15), C("push_grow", 15) } },

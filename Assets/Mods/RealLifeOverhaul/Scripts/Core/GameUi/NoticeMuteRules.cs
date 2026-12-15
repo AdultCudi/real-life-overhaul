@@ -65,6 +65,13 @@ namespace RealLifeOverhaul.GameUi
             "hold_note_drafted",         // ...a paper drafted (for a group's deal, a seat or a business)
             "hold_note_discarded",       // ...a paper put away
             "hold_join_set",             // ...the way two companies join, chosen
+            "research_note_started",     // the lab's answer to Accept on a technology or a generation (started, started_generation)
+            "research_note_desk",        // ...and to "Show me the desk" (desk, desk_here)
+            "research_desk_done",        // the review's result at the desk (the words of a held session)
+            "research_published",        // the review's third question: published, published_quiet
+            "research_patented",        // ...patented, patented_free
+            "research_kept",            // ...kept back
+            "people_cost_",              // the detailed people's cost test: armed, done, untimed, unsure, stopped, nobody
             "gp_",                       // Going Public: what it changes in this session, whose city it is and what of it is shared, and why
                                          // something the player asked for waits while a session is on
             "camera_other_toast",        // which other mod has the camera, when the camera's key does nothing

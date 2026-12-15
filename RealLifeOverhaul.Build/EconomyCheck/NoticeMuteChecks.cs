@@ -59,7 +59,10 @@ internal static partial class Program
         "reallife_lic_fee_returned", "reallife_planner_reminder", "reallife_planner_reminder_leave", "reallife_planner_welcome", "reallife_firstdays_hint",
         "reallife_ui_note_interface_off", "reallife_xh_go_set", "reallife_xh_go_none",
         "reallife_hold_note_pool_in", "reallife_hold_note_pool_out", "reallife_hold_note_pool_already_in", "reallife_hold_note_pool_cancelled", "reallife_hold_note_route",
-        "reallife_hold_note_drafted", "reallife_hold_note_drafted_reseat", "reallife_hold_note_drafted_deal", "reallife_hold_note_discarded", "reallife_hold_join_set"
+        "reallife_hold_note_drafted", "reallife_hold_note_drafted_reseat", "reallife_hold_note_drafted_deal", "reallife_hold_note_discarded", "reallife_hold_join_set",
+        "reallife_research_note_started", "reallife_research_note_started_generation", "reallife_research_note_desk", "reallife_research_note_desk_here", "reallife_research_desk_done",
+        "reallife_research_published", "reallife_research_patented_free", "reallife_research_kept",
+        "reallife_people_cost_armed", "reallife_people_cost_done", "reallife_people_cost_untimed", "reallife_people_cost_unsure", "reallife_people_cost_stopped"
     };
 
     // What is owed, the end of a life and the morning line's news, each key named here, never read from the rules' own table:
@@ -253,7 +256,9 @@ internal static partial class Program
         Check(NoticeMuteRules.Muted("reallife_hold_note_dividend", false, NoticeMuteRules.Bit(NoticeKind.Business)) && !NoticeMuteRules.Muted("reallife_hold_note_dividend", false, NoticeMuteRules.Bit(NoticeKind.Other))
               && NoticeMuteRules.Muted("reallife_dep_note_offered", false, NoticeMuteRules.Bit(NoticeKind.Tech)) && NoticeMuteRules.Muted("reallife_dealwork_done", false, NoticeMuteRules.Bit(NoticeKind.Road))
               && NoticeMuteRules.Muted("reallife_wealth_hush_notice", false, NoticeMuteRules.Bit(NoticeKind.People)) && !NoticeMuteRules.Always("reallife_hold_note_dividend")
-              && !NoticeMuteRules.Always("reallife_hold_note_held_gone") && !NoticeMuteRules.Always("reallife_dep_note_offered"),
+              && !NoticeMuteRules.Always("reallife_hold_note_held_gone") && !NoticeMuteRules.Always("reallife_dep_note_offered")
+              && NoticeMuteRules.Muted("reallife_research_note_done", false, NoticeMuteRules.Bit(NoticeKind.Tech)) && !NoticeMuteRules.Muted("reallife_research_note_done", false, NoticeMuteRules.Bit(NoticeKind.Other))
+              && NoticeMuteRules.Muted("reallife_research_note_due", false, NoticeMuteRules.Bit(NoticeKind.Tech)) && !NoticeMuteRules.Always("reallife_research_note_due") && !NoticeMuteRules.Always("reallife_research_note_done"),
             "notice mute: the group's dividend, a deal's offer, the car shop's charge and the money's reach are quieted by the Business, Tech, Road and People switches and not by Other");
         Check(NoticeMuteRules.Muted("reallife_staff_batch_hired", false, all) && NoticeMuteRules.Muted("reallife_staff_offer_gave_way", false, all)
               && NoticeMuteRules.Muted("reallife_planner_note_done", false, all) && NoticeMuteRules.Muted("reallife_lic_granted", false, all)

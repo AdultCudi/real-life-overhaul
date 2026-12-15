@@ -20,10 +20,13 @@ namespace RealLifeOverhaul.Tech
 
         public readonly List<TechStory> Stories = new List<TechStory>(Most);
 
-        /// <summary>A story for the paper of a day; dropped if that day already has its share. The oldest goes when the list is full.</summary>
+        /// <summary>
+        /// A story for the paper of a day; dropped if that day already has its share, unless it tells what the player's own lab did (<see cref="Own"/>): that one
+        /// takes the place of the day's latest story that is not such (the paper promises it). The oldest goes when the list is full.
+        /// </summary>
         public bool Add(int day, string key, string aName, string a, string bName = "", string b = "")
         {
-            int that = 0;
+            int that = 0, give = -1;
             for (int i = 0; i < Stories.Count; i++)
             {
                 if (Stories[i].Day == day)
@@ -33,11 +36,16 @@ namespace RealLifeOverhaul.Tech
                         return false;
                     }
                     that++;
+                    give = Own(Stories[i].Key) ? give : i;
                 }
             }
             if (that >= PerDayMost)
             {
-                return false;
+                if (!Own(key) || give < 0)
+                {
+                    return false;
+                }
+                Stories.RemoveAt(give);
             }
             if (Stories.Count >= Most)
             {
@@ -45,6 +53,12 @@ namespace RealLifeOverhaul.Tech
             }
             Stories.Add(new TechStory { Day = day, Key = key ?? string.Empty, AName = aName ?? string.Empty, A = a ?? string.Empty, BName = bName ?? string.Empty, B = b ?? string.Empty });
             return true;
+        }
+
+        /// <summary>True for a story of the player's own lab's work, which the day's share does not drop.</summary>
+        public static bool Own(string key)
+        {
+            return key == "reallife_research_news_published" || key == "reallife_research_news_patented" || key == "reallife_research_news_tree";
         }
 
         public void For(int day, List<TechStory> into)
