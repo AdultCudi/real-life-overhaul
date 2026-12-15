@@ -7,21 +7,24 @@ namespace RealLifeOverhaul.GameUi
         public float Facing;     // cosine between the player's facing and the way to the place: 1 ahead, -1 behind
         public bool Meet;        // the place is a person the player came to meet
         public bool Game;        // the game's own panel for a place the player stands in (a pump, a repair bay, a lift), or another mod's
+        public bool Round;       // the place is all round the player (a sight to take in from anywhere near it), not a spot of its own
 
-        public PanelClaim(float distance, float facing, bool meet, bool game)
+        public PanelClaim(float distance, float facing, bool meet, bool game, bool round = false)
         {
             Distance = distance;
             Facing = facing;
             Meet = meet;
             Game = game;
+            Round = round;
         }
     }
 
     /// <summary>
     /// Who has the game's one panel box when two places want it: each counts by its flat distance, longer the further from
     /// the player's facing (<see cref="BehindWeight"/>), a person come to meet nearest within <see cref="TalkRange"/>; a panel
-    /// takes the box only by a margin, so it never goes to and fro, and never from the game's own. One press of the
-    /// interact key runs one thing (<see cref="KeyToPanel"/>, <see cref="KeyFree"/>). Game-free; checked offline (NavCheck).
+    /// takes the box only by a margin, so it never goes to and fro, and never from the game's own. What is all round the player
+    /// gives way to every place with a spot of its own (<see cref="RoundCounts"/>). One press of the interact key runs one thing
+    /// (<see cref="KeyToPanel"/>, <see cref="KeyFree"/>). Game-free; checked offline (NavCheck).
     /// </summary>
     public static class PanelPickRules
     {
@@ -30,6 +33,7 @@ namespace RealLifeOverhaul.GameUi
         public const float KeepMetres = 0.75f;   // counted metres a panel must be nearer than the one in the box: about a step...
         public const float KeepShare = 0.2f;     // ...or this share of the other's count, whichever is more, so a sway of the body is no turn
         public const float AtPlace = 0.3f;       // metres within which the player stands at the place: their facing is not asked
+        public const float RoundCounts = 100f;   // metres a place all round the player counts: farther than any panel is offered from, its margin off
         public const float StandClear = 0.6f;    // metres a waiting person stands outside every other panel's reach, where the street allows
 
         /// <summary>A claim's counted metres, what is behind the player made longer; 0 for the nearest of all.</summary>
@@ -38,6 +42,10 @@ namespace RealLifeOverhaul.GameUi
             if (claim.Game || (claim.Meet && claim.Distance <= TalkRange))
             {
                 return 0f;
+            }
+            if (claim.Round)
+            {
+                return RoundCounts;
             }
             float distance = claim.Distance > 0f ? claim.Distance : 0f;
             if (distance <= AtPlace)

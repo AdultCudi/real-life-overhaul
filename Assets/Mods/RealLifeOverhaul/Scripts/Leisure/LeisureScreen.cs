@@ -163,6 +163,7 @@ namespace RealLifeOverhaul.Leisure
                 panel.Button(i + 1, has ? ButtonText : null, _choiceArgs[i], has ? _choose[i] : null, true, false);
             }
             panel.Follow = null;
+            panel.Round = false;   // what is being done keeps its place in the box by the player
             _door.Show(player, player, 2.1f, () => "activity");
         }
 
@@ -255,8 +256,8 @@ namespace RealLifeOverhaul.Leisure
             return Mathf.Clamp(Mathf.RoundToInt(fraction * 100f), 0, 100).ToString();
         }
 
-        /// <summary>The game's panel over a place where something can be started.</summary>
-        public void Offer(string text, Vector3 place, Vector3 player)
+        /// <summary>The game's panel over a place where something can be started; one that is <paramref name="round"/> the player (a sight) gives way to every place with a spot of its own.</summary>
+        public void Offer(string text, Vector3 place, Vector3 player, bool round)
         {
             if (_suppressed)
             {
@@ -274,6 +275,7 @@ namespace RealLifeOverhaul.Leisure
             panel.Button(2, null, null, false, false);
             panel.Button(3, null, null, false, false);
             panel.Follow = null;
+            panel.Round = round;
             _offerUp = _door.Show(place, player, 2.2f, () => "an activity on offer");
         }
 
