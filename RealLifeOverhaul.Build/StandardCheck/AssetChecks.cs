@@ -74,6 +74,8 @@ internal static partial class Program
         ("Ui/UiFaces.cs", "made", "Let(gone)", "a person's round copy of the game's picture of them, kept by the picture for the session, the oldest destroyed past 160"),
         ("Ui/Buy/BuyKits.cs", "sprite", "Squares[rgb] = sprite", "a colour's square for the buying screens' swatches, drawn once a session for each colour the game's cars and clothes offer"),
         ("Tech/Sites/SiteProps.cs", "made", "Tech/Sites/ServerRoomView.cs|UnityEngine.Object.Destroy(_setA)", "the server room's status lights, destroyed when the room's view ends"),
+        ("Traffic/ParkingRows.cs", "_mark", "private static Mesh _mark", "a patrol car's size as a box, made once a session: the game's parking rows read its bounds"),
+        ("Uptown/LifeGame.Names.cs", "entry", "NameEntries[name] = entry", "a shop name's entry in the game's list of its AI businesses, once a name for the whole run"),
         ("Traffic/TrafficEffects.cs", "clip", "Object.Destroy(_wailClip)", "the sirens' two sounds, made once a session and destroyed in Dispose"),
         ("Ui/BizMan/BizManScreen.Logo.cs", "sprite", "CodeAssets.DropSprite(_preview)", "the logo editor's picture of the logo, painted again at each pick with the old one dropped first"),
     };

@@ -49,6 +49,7 @@ namespace RealLifeOverhaul.Law
         private readonly GameObject[] _cars = new GameObject[Cars];
         private readonly bool[] _carOut = new bool[Cars];
         private readonly Vector3[] _carAt = new Vector3[Cars];
+        private readonly GameObject[] _rowMarks = new GameObject[Cars];   // what tells the game's parking row of each car that stands in one (ParkingRows)
         private readonly Transform[] _bollards = new Transform[Bollards];
         private readonly Transform[] _lamps = new Transform[2];
         private readonly MeshRenderer[] _lampGlass = new MeshRenderer[3];   // the two on the wall and the sign's (stand-ins only)
@@ -96,6 +97,7 @@ namespace RealLifeOverhaul.Law
         private int _bollardsOut;
         private float _nextOfficers;
         private float _nextCars;
+        private float _nextCrowd;
         private float _nextFront;
         private int _carSearches;
         private bool _night;
@@ -147,6 +149,7 @@ namespace RealLifeOverhaul.Law
             _waits = 0;
             _nextOfficers = 0f;
             _nextCars = 0f;
+            _nextCrowd = 0f;
             _nextFront = 0f;
             _carSearches = 0;
             _bollardsOut = 0;
@@ -205,6 +208,11 @@ namespace RealLifeOverhaul.Law
                 KeepSignsOff();
                 Light();
             }
+            if (now >= _nextCrowd)
+            {
+                _nextCrowd = now + 4f;
+                ClearCrowded();
+            }
             if (now >= _nextCars && !_carsFailed && _carSearches < CarSearches && TrafficTools.Ready && CarsOut() < Cars)
             {
                 _nextCars = now + 6f;
@@ -231,6 +239,7 @@ namespace RealLifeOverhaul.Law
                         _cars[i].SetActive(false);
                     }
                     _carOut[i] = false;
+                    ParkingRows.Leave(ref _rowMarks[i]);
                 }
                 Off(_sign);
                 Off(_fascia);

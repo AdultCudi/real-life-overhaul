@@ -42,6 +42,8 @@ namespace RealLifeOverhaul
         private readonly ActorRole _post = new ActorRole();
 
         private GameObject _car;            // built once, switched off between sites
+        private GameObject _rowMark;        // what tells the game's parking row of it (ParkingRows), or null
+        private float _nextCrowd;           // when the place is looked at next for a car of the game's
         private NavMeshObstacle _carBox;
         private float _halfWidth = 1f;
         private float _halfLength = 2.6f;
@@ -190,6 +192,14 @@ namespace RealLifeOverhaul
                 _driver.Tick(now);
                 _partner.Tick(now);
                 bool far = (_carAt - origin).sqrMagnitude > LostDistance * LostDistance;
+                if (now >= _nextCrowd)
+                {
+                    _nextCrowd = now + CheckInterval;
+                    if (_rowMark != null && ParkingRows.Crowded(_car, _halfWidth, _halfLength))
+                    {
+                        _carUntil = now;   // the game has parked one of its own there: ours leaves as soon as nobody looks
+                    }
+                }
                 if (far || (now >= _carUntil && !StreetSpots.IsInView(_carAt)))
                 {
                     RemoveCar();
@@ -225,6 +235,15 @@ namespace RealLifeOverhaul
             {
                 return;
             }
+            // A free spot in the game's own parking rows first: most streets have no other room at the kerb.
+            if (ParkingRows.FreeSpot(origin, MinDistance, MaxDistance, _halfWidth, _halfLength, out RowSpot spot) && !StreetSpots.IsInView(spot.At))
+            {
+                if (Park(spot.At, spot.Facing, spot.Kerb, origin, now))
+                {
+                    _rowMark = ParkingRows.Tell(in spot, _halfWidth, _halfLength);
+                }
+                return;
+            }
             TrafficManager traffic = TrafficManager.Instance;
             for (int attempt = 0; attempt < Attempts; attempt++)
             {
@@ -241,30 +260,38 @@ namespace RealLifeOverhaul
                 {
                     continue;
                 }
-                // The officers first: a patrol car with nobody near it is only put out as what is left of a site.
-                if (!_driver.EnterPresence(kerb, ActorLook.Officer, 1.5f, onRoad: false))
-                {
-                    return;   // the pool has nobody to spare just now
-                }
-                _roadward = at - kerb;
-                _roadward.y = 0f;
-                _roadward = _roadward.sqrMagnitude < 0.01f ? facing * Vector3.left : _roadward.normalized;
-                _driver.Stand(kerb + _roadward * 6f - Vector3.Cross(Vector3.up, _roadward) * 5f);
-                _crewDue = Random.value < SecondOfficerChance;
-
-                _car.SetActive(false);   // moved while off, so the navigation mesh is cut once, in the right place
-                _car.transform.SetPositionAndRotation(at, facing);
-                _car.SetActive(true);
-                MeshCuts.Note("a patrol car parked at the kerb");
-                _carOut = true;
-                _carAt = at;
-                _kerb = kerb;
-                _carUntil = now + Random.Range(240f, 420f);
-                _nextRadio = now + Random.Range(10f, 30f);
-                _nextTick = now;
-                Logger?.Info($"Police presence: patrol car parked at the kerb {Mathf.Sqrt(sqr):F0} m away, {(_crewDue ? "two officers" : "one officer")} by it.");
+                Park(at, facing, kerb, origin, now);
                 return;
             }
+        }
+
+        // The car stands there with its officers by it; false when nobody could be had for them.
+        private bool Park(Vector3 at, Quaternion facing, Vector3 kerb, Vector3 origin, float now)
+        {
+            // The officers first: a patrol car with nobody near it is only put out as what is left of a site.
+            if (!_driver.EnterPresence(kerb, ActorLook.Officer, 1.5f, onRoad: false))
+            {
+                return false;   // the pool has nobody to spare just now
+            }
+            _roadward = at - kerb;
+            _roadward.y = 0f;
+            _roadward = _roadward.sqrMagnitude < 0.01f ? facing * Vector3.left : _roadward.normalized;
+            _driver.Stand(kerb + _roadward * 6f - Vector3.Cross(Vector3.up, _roadward) * 5f);
+            _crewDue = Random.value < SecondOfficerChance;
+
+            _car.SetActive(false);   // moved while off, so the navigation mesh is cut once, in the right place
+            _car.transform.SetPositionAndRotation(at, facing);
+            _car.SetActive(true);
+            MeshCuts.Note("a patrol car parked at the kerb");
+            _carOut = true;
+            _carAt = at;
+            _kerb = kerb;
+            _carUntil = now + Random.Range(240f, 420f);
+            _nextCrowd = now + CheckInterval;
+            _nextRadio = now + Random.Range(10f, 30f);
+            _nextTick = now;
+            Logger?.Info($"Police presence: patrol car parked at the kerb {Vector3.Distance(at, origin):F0} m away, {(_crewDue ? "two officers" : "one officer")} by it.");
+            return true;
         }
 
         // A stretch of lane with nothing about it: one way in, one way on, open, not in a junction, and the same for its neighbours.
@@ -389,6 +416,7 @@ namespace RealLifeOverhaul
             {
                 _car.SetActive(false);
             }
+            ParkingRows.Leave(ref _rowMark);
         }
 
         private void PlacePost(Vector3 origin, float now)

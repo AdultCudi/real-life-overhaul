@@ -148,6 +148,16 @@ namespace RealLifeOverhaul.Law
 
         private void PlaceCars(bool force)
         {
+            // A free spot in the game's own parking rows first, one car a search, all of them under a dark screen: most streets have no other room at the kerb.
+            bool parked = ParkInRow(force);
+            while (parked && force && FreeCar() >= 0)
+            {
+                parked = ParkInRow(true);
+            }
+            if (parked)
+            {
+                return;
+            }
             TrafficManager traffic = TrafficManager.Instance;
             if (traffic == null)
             {
@@ -177,6 +187,33 @@ namespace RealLifeOverhaul.Law
             }
         }
 
+        // The next car in a free spot of the game's parking rows near the door, the rows told of it; false when there is none for it.
+        private bool ParkInRow(bool force)
+        {
+            int slot = FreeCar();
+            if (slot < 0 || (_cars[slot] == null && !BuildCar(slot)) || !ParkingRows.FreeSpot(_front, 0f, CarWithin, _halfWidth, _halfLength, out RowSpot spot)
+                || NearKerbPiece(spot.At, spot.Facing * Vector3.forward, spot.Facing * Vector3.right) || !Park(slot, spot.At, spot.Facing, force))
+            {
+                return false;
+            }
+            _rowMarks[slot] = ParkingRows.Tell(in spot, _halfWidth, _halfLength);
+            return true;
+        }
+
+        // The game fills its rows again far from the player and does not look at what stands there: a patrol car with one of its cars in it goes as soon as nobody looks.
+        private void ClearCrowded()
+        {
+            for (int i = 0; i < Cars; i++)
+            {
+                if (_carOut[i] && _rowMarks[i] != null && _cars[i] != null && ParkingRows.Crowded(_cars[i], _halfWidth, _halfLength) && !StreetSpots.IsInView(_carAt[i]))
+                {
+                    _cars[i].SetActive(false);
+                    _carOut[i] = false;
+                    ParkingRows.Leave(ref _rowMarks[i]);
+                }
+            }
+        }
+
         private void TryCar(TrafficManager traffic, Waypoint point, bool force)
         {
             int slot = FreeCar();
@@ -184,22 +221,26 @@ namespace RealLifeOverhaul.Law
             {
                 return;
             }
-            if (!FindKerbPlace(traffic, point, out Vector3 at, out Quaternion facing))
+            if (FindKerbPlace(traffic, point, out Vector3 at, out Quaternion facing))
             {
-                return;
+                Park(slot, at, facing, force);
             }
+        }
+
+        private bool Park(int slot, Vector3 at, Quaternion facing, bool force)
+        {
             // Clear of the others by more than a car's length, and never while somebody looks at the spot.
             float apart = _halfLength * 2f + 1.4f;
             for (int other = 0; other < Cars; other++)
             {
                 if (other != slot && _carOut[other] && CitySpots.Flat(at - _carAt[other]) < apart * apart)
                 {
-                    return;
+                    return false;
                 }
             }
             if (!force && StreetSpots.IsInView(at))
             {
-                return;
+                return false;
             }
             GameObject car = _cars[slot];
             car.SetActive(false);   // moved while off, so the navigation mesh is cut once, in the right place
@@ -210,6 +251,7 @@ namespace RealLifeOverhaul.Law
             _carOut[slot] = true;
             _carAt[slot] = at;
             _logger?.Info($"Law: {_dressed.Name}: patrol car {slot + 1} parked at the kerb {Mathf.Sqrt(CitySpots.Flat(at - _dressed.Door)):F0} m from the door.");
+            return true;
         }
 
         // A plain stretch of lane: one way in, one way on, open, not in a junction, and the same for its neighbours.
