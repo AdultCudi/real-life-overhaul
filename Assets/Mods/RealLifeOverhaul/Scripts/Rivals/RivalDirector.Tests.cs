@@ -262,6 +262,84 @@ namespace RealLifeOverhaul.Rivals
             });
         }
 
+        /// <summary>
+        /// "Test: a seat on a rival's board": the first tycoon forward the player does not sit with has the seat at once, with no shares needed, through the code a click on
+        /// the page goes through: the moves they have announced or running end, and the notice says how many. The next rivals' day takes the seat back unless the player holds
+        /// the least of their holding, as for any seat.
+        /// </summary>
+        public void TestBoard()
+        {
+            const string Test = "A seat on a rival's board";
+            if (!TestReady(Test))
+            {
+                return;
+            }
+            if (!Settings.RivalsBoard)
+            {
+                TestRefusals.Tell(Logger, Test, TestRefusal.FeatureOff);
+                return;
+            }
+            TestGuard(Test, () =>
+            {
+                int day = Save.Day;
+                Tycoon t = null;
+                bool forward = false;
+                for (int i = 0; i < _file.Tycoons.Length; i++)
+                {
+                    Tycoon c = _file.Tycoons[i];
+                    forward |= c.Active;
+                    t = t == null && c.Active && !c.Seated ? c : t;
+                }
+                if (t == null && forward)
+                {
+                    TestRefusals.TellKey(Logger, Test, "reallife_rival_test_board_all");
+                    return;
+                }
+                RivalGame.Read(_world);
+                Keep();
+                t = t ?? TestTycoon(day);
+                if (t == null)
+                {
+                    TestRefusals.TellKey(Logger, Test, "reallife_rival_test_none");
+                    return;
+                }
+                RivalCounterNote note = RivalRules.TakeBoard(_file, t.Index, day, out int stopped);
+                Released(null);
+                RivalGame.Tell(NotificationType.Success, "reallife_rival_test_board_done", RivalText.Data("rival", t.Def.Name, "holding", t.Def.Holding,
+                    "needed", RivalText.Percent(RivalCatalogue.BoardBp), "count", stopped.ToString()), _openPage);
+                TestDone("a seat on " + t.Def.Name + "'s board, " + stopped + " move(s) of theirs called off" + (note != null && note.Move > 0 ? " (the first move " + note.Move + ")" : string.Empty));
+            });
+        }
+
+        /// <summary>"Test: lose the board seat": the first seat held is gone as if the stake had been sold, and the board closes its doors for its rest.</summary>
+        public void TestBoardLost()
+        {
+            const string Test = "Lose the board seat";
+            if (!TestReady(Test))
+            {
+                return;
+            }
+            TestGuard(Test, () =>
+            {
+                int day = Save.Day;
+                Tycoon t = null;
+                for (int i = 0; i < _file.Tycoons.Length && t == null; i++)
+                {
+                    t = _file.Tycoons[i].Seated ? _file.Tycoons[i] : null;
+                }
+                if (t == null)
+                {
+                    TestRefusals.TellKey(Logger, Test, "reallife_rival_test_board_none");
+                    return;
+                }
+                Keep();
+                RivalRules.BoardLose(t, day, true);
+                RivalGame.Tell(NotificationType.Info, "reallife_rival_test_board_lost_done", RivalText.Data("rival", t.Def.Name, "holding", t.Def.Holding,
+                    "days", RivalCatalogue.BoardRestDays.ToString()), _openPage);
+                TestDone("the seat on " + t.Def.Name + "'s board is gone, the board closed to the player until day " + t.BoardRestUntil);
+            });
+        }
+
         /// <summary>"Test: put the rivals back": the file as it was before the first test of the session.</summary>
         public void TestBack()
         {

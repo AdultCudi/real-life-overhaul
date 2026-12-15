@@ -192,6 +192,12 @@ namespace RealLifeOverhaul.Ui
                 values.Add(RivalText.Fill("reallife_rival_holding_value", "held", RivalText.N(held), "most", RivalText.N(most), "price", RivalText.MoneyCents(mid)));
                 r.CanHolding = RivalBridges.OpenStock != null;
                 r.HoldingLabel = RivalText.T("reallife_rival_open_holding");
+                string board = director.BoardLine(who);   // (empty with the option off)
+                if (board.Length > 0)
+                {
+                    labels.Add(RivalText.T("reallife_rival_label_board"));
+                    values.Add(board);
+                }
             }
             string head = RivalBridges.HeadLine != null ? RivalBridges.HeadLine(who) : null;
             if (!string.IsNullOrEmpty(head))
@@ -303,7 +309,7 @@ namespace RealLifeOverhaul.Ui
             for (int k = 0; k < (int)RivalCounter.Count; k++)
             {
                 var kind = (RivalCounter)k;
-                if (live == null && kind != RivalCounter.Takeover)
+                if (live == null && kind != RivalCounter.Takeover && kind != RivalCounter.Board)
                 {
                     continue;
                 }
@@ -314,8 +320,8 @@ namespace RealLifeOverhaul.Ui
                 }
                 list.Add(new FinanceAnswer
                 {
-                    Title = RivalText.CounterName(kind), Hint = RivalText.CounterAbout(kind) + " " + w.F("reallife_fin_costs", "Costs {money}.",
-                        "money", Money(cost)), Act = FinanceAct.Counter, Arg = k, On = true
+                    Title = RivalText.CounterName(kind), Hint = kind == RivalCounter.Board ? RivalText.CounterAbout(kind) : RivalText.CounterAbout(kind) + " "
+                        + w.F("reallife_fin_costs", "Costs {money}.", "money", Money(cost)), Act = FinanceAct.Counter, Arg = k, On = true
                 });
             }
             return list.ToArray();
@@ -472,6 +478,10 @@ namespace RealLifeOverhaul.Ui
                 director.TakeoverQuote(who, out long _, out long back);
                 body = "reallife_rival_confirm_takeover".Localize(new { holding = d.Holding, cost = RivalText.Money(cost),
                     back = RivalText.Money(back), days = RivalCatalogue.BreakUpDays.ToString() });
+            }
+            else if (kind == RivalCounter.Board)
+            {
+                body = "reallife_rival_confirm_board".Localize(new { holding = d.Holding, rival = d.Name, needed = RivalText.Percent(RivalCatalogue.BoardBp) });
             }
             else
             {

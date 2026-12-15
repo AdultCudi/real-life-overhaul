@@ -25,7 +25,8 @@ namespace RealLifeOverhaul.Rivals
         Press = 2,      // a piece in the City Ledger about the rival: a move it has announced never comes, or its next waits
         Lobby = 3,      // lobbies the council back: a rival's lobbying ends, and it may not lobby or buy up buildings for a while
         Takeover = 4,   // with the most of the rival's holding the market lets one holder have, buys the rest: the rival is out
-        Count = 5
+        Board = 5,      // a seat on the rival's board, for a stake of at least BoardBp held for BoardWaitDays: while it is kept the rival starts nothing against the player
+        Count = 6
     }
 
     /// <summary>Where a move stands. Saved as a number: never renumber, add at the end.</summary>
@@ -192,16 +193,22 @@ namespace RealLifeOverhaul.Rivals
         /// <summary>How long each kind of move runs once it has come, in days (0: it is over the day it comes; its own feature carries it from there).</summary>
         public static readonly int[] MoveDays = { PropertyDays, OutletDays, 0, 0, 0, LobbyDays, 0, 0, 14, 0, 0 };
 
+        /// <summary>
+        /// Whether each kind of move (<see cref="RivalMoveKind"/> order) is aimed at the player, so a seat on the tycoon's board ends it: the nine acts against the player's
+        /// businesses, staff and company. A loan of the tycoon's own and a block of a listed company they buy are their own business, and a seat never touches them.
+        /// </summary>
+        public static readonly bool[] Hostile = { true, true, true, true, true, true, true, true, true, false, false };
+
         /// <summary>What a counter costs, per ten thousand of the player's worth, between the least and the most below (a takeover is priced by the market).</summary>
-        public static readonly int[] CounterShare = { 20, 10, 5, 10, 0 };
-        public static readonly long[] CounterLeast = { 50000L, 25000L, 10000L, 25000L, 0L };
-        public static readonly long[] CounterMost = { 20000000L, 10000000L, 5000000L, 10000000L, 0L };
+        public static readonly int[] CounterShare = { 20, 10, 5, 10, 0, 0 };
+        public static readonly long[] CounterLeast = { 50000L, 25000L, 10000L, 25000L, 0L, 0L };
+        public static readonly long[] CounterMost = { 20000000L, 10000000L, 5000000L, 10000000L, 0L, 0L };
 
         /// <summary>What the most above is multiplied by at each tier: an answer costs its share of the worth at the top, not a rounding error of it.</summary>
-        public static readonly int[] CounterTierScale = { 1, 1, 5, 25, 100 };
+        public static readonly int[] CounterTierScale = { 1, 1, 5, 25, 100, 1 };   // (a takeover and a board seat are not priced by the worth)
 
         /// <summary>Days before the same counter can be used against the same tycoon again (and each is used once against one move at most).</summary>
-        public static readonly int[] CounterRestDays = { 7, 30, 14, 30, 0 };
+        public static readonly int[] CounterRestDays = { 7, 30, 14, 30, 0, 0 };   // (a seat's own rest, after a loss, is BoardRestDays)
 
         public const int PoachQuietDays = 10;      // a counter-poach: the rival's next move waits this many days...
         public const int PoachSlowDays = 30;       // ...and their fortune grows at half the pace for this many
@@ -212,6 +219,10 @@ namespace RealLifeOverhaul.Rivals
         public const int TakeoverPremiumBp = 2500; // the player's bid for a holding: this far over its price
         public const int BreakUpPermille = 900;    // what the holding's parts fetch, per mille of what the shares bought were worth at its price
         public const int BreakUpDays = 7;          // ...paid to the player this many days after the takeover
+
+        public const int BoardBp = Markets.ExtrasCatalogue.DiscloseStepBp;   // per ten thousand of a holding's shares the player must hold for a seat: the market's own first disclosure step (5%)
+        public const int BoardWaitDays = 7;        // ...for this many rivals' days in a row before the seat can be asked (a stake bought and sold in a day buys nothing)
+        public const int BoardRestDays = 30;       // a seat lost by selling is not given again for this many days (the board closes ranks: no buying and selling for the shield)
 
         public const int PiecesMost = 2;           // the rivals' pieces in one morning's paper
         public const int RichListDay = 0;          // the rich list is printed on the days whose number divides by seven with this left over
@@ -235,7 +246,8 @@ namespace RealLifeOverhaul.Rivals
 
         public static readonly string[] CounterNames =
         {
-            "reallife_rival_counter_outbid", "reallife_rival_counter_poach", "reallife_rival_counter_press", "reallife_rival_counter_lobby", "reallife_rival_counter_takeover"
+            "reallife_rival_counter_outbid", "reallife_rival_counter_poach", "reallife_rival_counter_press", "reallife_rival_counter_lobby", "reallife_rival_counter_takeover",
+            "reallife_rival_counter_board"
         };
 
         public static readonly string[] StateNames =

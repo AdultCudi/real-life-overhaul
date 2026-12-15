@@ -865,6 +865,8 @@ namespace RealLifeOverhaul
                 .AddDropdown(Settings.RivalsHoldingsId, "reallife_rival_holdings",
                     new[] { "reallife_rival_holdings_game", "reallife_rival_holdings_new", "reallife_rival_holdings_all" }, Settings.RivalsHoldings,
                     v => Settings.RivalsHoldings = v)
+                .AddToggle(Settings.RivalsBoardId, "reallife_rival_board_opt", Settings.RivalsBoard,
+                    v => Settings.RivalsBoard = v)
                 .AddButton("reallife_rival_test_property", () => Rivals.RivalDirector.Instance?.TestMove(Rivals.RivalMoveKind.Property))
                 .AddButton("reallife_rival_test_outlet", () => Rivals.RivalDirector.Instance?.TestMove(Rivals.RivalMoveKind.Outlet))
                 .AddButton("reallife_rival_test_poach", () => Rivals.RivalDirector.Instance?.TestMove(Rivals.RivalMoveKind.Poach))
@@ -879,6 +881,8 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_rival_test_holdings", () => Economy.EstateDirector.Instance?.TestHoldings())
                 .AddButton("reallife_rival_test_list", () => Rivals.RivalDirector.Instance?.TestList())
                 .AddButton("reallife_rival_test_takeover", () => Rivals.RivalDirector.Instance?.TestTakeover())
+                .AddButton("reallife_rival_test_board", () => Rivals.RivalDirector.Instance?.TestBoard())
+                .AddButton("reallife_rival_test_board_lost", () => Rivals.RivalDirector.Instance?.TestBoardLost())
                 .AddButton("reallife_rival_test_back", () => Rivals.RivalDirector.Instance?.TestBack())
                 .AddButton("reallife_testshops_all", () => TestShops.TestShopsGame.Run(true))
                 .AddButton("reallife_testshops_nearest", () => TestShops.TestShopsGame.Run(false))

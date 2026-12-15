@@ -5,7 +5,7 @@ namespace RealLifeOverhaul.Rivals
 {
     /// <summary>
     /// The rivals, part: the player's counters from the rivals' page (outbid, hire away, a piece in the paper, lobby back,
-    /// take over), each confirmed with the game's own question, paid and done here. On a click only.
+    /// take over, a seat on the board), each confirmed with the game's own question, paid and done here. On a click only.
     /// </summary>
     public sealed partial class RivalDirector
     {
@@ -20,6 +20,10 @@ namespace RealLifeOverhaul.Rivals
             if (kind == RivalCounter.Takeover)
             {
                 return TakeoverQuote(tycoon, out cost, out long _);
+            }
+            if (kind == RivalCounter.Board)
+            {
+                return BoardQuote(tycoon, out int _);   // (free: the cost is the stake)
             }
             RivalWhy why = RivalRules.CanCounter(_file, tycoon, kind, Save.Day, out RivalMove _);
             cost = RivalRules.CounterCost(kind, RivalGame.Worth(), Prices.Level);
@@ -73,6 +77,10 @@ namespace RealLifeOverhaul.Rivals
                 if (kind == RivalCounter.Takeover)
                 {
                     return TakeOver(tycoon, day);
+                }
+                if (kind == RivalCounter.Board)
+                {
+                    return TakeBoard(tycoon, day);
                 }
                 if (!RivalGame.Take(cost, RivalGame.CounterKey, d.Holding))
                 {
