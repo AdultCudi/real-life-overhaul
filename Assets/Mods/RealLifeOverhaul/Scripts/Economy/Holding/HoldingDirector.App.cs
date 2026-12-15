@@ -41,6 +41,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 return;
             }
             _view = view;
+            _app.SetWhy(WhyKeys, WaitingParts);
             PhoneApp.Wants[AppId] = RealLifeOverhaul.Ui.HoldingLive.WantFrom;
             RealLifeOverhaul.Ui.UiShell.Face(_app, def);   // the kit's face over the app, once its switch is on
             Badge();

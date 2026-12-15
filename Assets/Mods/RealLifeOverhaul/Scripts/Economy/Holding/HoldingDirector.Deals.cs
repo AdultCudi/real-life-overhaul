@@ -4,7 +4,9 @@ using UI.Notification;
 
 namespace RealLifeOverhaul.Economy.Holding
 {
-    /// <summary>The group's one paper: drafted in the app, signed at the HQ's desk. The incorporation and a new seat are signed here; a deal of another kind is signed by the feature that owns it.</summary>
+    /// <summary>
+    /// The group's one paper: drafted in the app, signed at the HQ's desk. The incorporation and a new seat are signed here; a deal of another kind is signed by the feature that owns it.
+    /// </summary>
     public sealed partial class HoldingDirector
     {
 

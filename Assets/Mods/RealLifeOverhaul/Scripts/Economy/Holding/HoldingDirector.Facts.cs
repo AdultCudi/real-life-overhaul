@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using RealLifeOverhaul.GameUi;
 
 namespace RealLifeOverhaul.Economy.Holding
 {
@@ -42,7 +43,9 @@ namespace RealLifeOverhaul.Economy.Holding
             _unlockKnown = true;
         }
 
-        /// <summary>Fills the facts the pages show from the state and the last read of the game. False, with the reason in <see cref="HoldingFacts.OffKey"/>, while the feature is not running.</summary>
+        /// <summary>
+        /// Fills the facts the pages show from the state and the last read of the game. False, with the reason in <see cref="HoldingFacts.OffKey"/>, while the feature is not running.
+        /// </summary>
         public bool Facts(HoldingFacts f)
         {
             f.SubList.Clear();
@@ -226,17 +229,27 @@ namespace RealLifeOverhaul.Economy.Holding
             }
         }
 
+        private static readonly string[] WhyKeys = { "reallife_alert_holding_paper", "reallife_alert_holding_board", "reallife_alert_holding_seat" };
+        private readonly int[] _parts = new int[3];
+
         /// <summary>How many things wait for the player: a paper to sign, a board to hold, a seat to find.</summary>
         public int Waiting()
         {
+            Array.Clear(_parts, 0, _parts.Length);
+            WaitingParts(_parts);
+            return PhoneApp.Sum(_parts);
+        }
+
+        /// <summary>What the number is made of, for the badge and for the app button's tooltip: the paper in the tray, a board that is due and a seat to find.</summary>
+        private void WaitingParts(int[] n)
+        {
             if (!_running || _file == null || Save == null)
             {
-                return 0;
+                return;
             }
-            int n = _file.Draft.Any ? 1 : 0;
-            n += HoldingRules.BoardDue(_file, Save.Day) ? 1 : 0;
-            n += _file.State == GroupState.Unseated ? 1 : 0;
-            return n;
+            n[0] = _file.Draft.Any ? 1 : 0;
+            n[1] = HoldingRules.BoardDue(_file, Save.Day) ? 1 : 0;
+            n[2] = _file.State == GroupState.Unseated ? 1 : 0;
         }
 
         // ------------------------------------------------------------------------------------------------- what other features ask

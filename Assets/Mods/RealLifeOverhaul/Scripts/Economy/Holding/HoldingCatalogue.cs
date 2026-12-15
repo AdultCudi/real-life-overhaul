@@ -111,7 +111,7 @@ namespace RealLifeOverhaul.Economy.Holding
         public const int BoardEveryDays = 30;       // a meeting a month, at the owner's desk
         public const int BoardHour = 10;            // the hour of the day it is due
         public const int BoardLapseDays = 45;       // a board not held in this many days counts as Steady with no town hall
-        public const int IntegrateCostMille = 20;   // the integrate course costs this per mille of the pooled 30 day takings
+        public const int IntegrateCostMille = 2;    // the integrate course costs this per mille of the pooled 30 day takings: 0.2%
         public const int IntegrateCapture = 100;    // per mille of capture the integrate course adds for its month
         public const int TrimCapture = 100;         // per mille of capture the trim course takes for its month
         public const int MoodTownHall = 2;          // the game's mood points each employee of the group's businesses gains from a town hall

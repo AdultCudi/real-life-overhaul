@@ -44,12 +44,10 @@ namespace RealLifeOverhaul.Economy.Holding
         private string _beforeTests;        // the group's line before the first test tool changed it; null with no test change in place
         private bool _running;
         private bool _broken;               // a fault: off for the session
-        private bool _read;                 // the businesses have been read at least once
         private bool _question, _taxLate;
         private bool _unlockWas, _unlockKnown;
         private Action _onSave, _onDay;
         private int _revision;
-        private int _readDay = -1;
 
         /// <summary>True while the group's part is running: the option is on and nothing has failed.</summary>
         public bool Running => _running;
@@ -188,7 +186,6 @@ namespace RealLifeOverhaul.Economy.Holding
             }
             _file = file;
             _running = true;
-            _read = false;
             _unlockKnown = false;
             _inSession = HoldingGame.InSession;
             HoldingBridges.Sessions?.Invoke(true);
@@ -242,8 +239,6 @@ namespace RealLifeOverhaul.Economy.Holding
             HoldingGame.ReadHqs(_hqs);
             _question = SafeBool(HoldingBridges.Question);
             _taxLate = SafeBool(HoldingBridges.TaxLate);
-            _read = true;
-            _readDay = day;
         }
 
         private static bool SafeBool(Func<bool> f)

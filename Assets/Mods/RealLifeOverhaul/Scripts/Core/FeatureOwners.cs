@@ -29,7 +29,8 @@ namespace RealLifeOverhaul
         // The rest by namespace: RealLifeOverhaul.X.
         private static readonly Dictionary<string, string> ByNamespace = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            { "RealLifeOverhaul.Economy", "economy" }, { "RealLifeOverhaul.Economy.Ventures", "ventures" }, { "RealLifeOverhaul.Economy.Brands", "economy_brands" }, { "RealLifeOverhaul.Economy.Holding", "economy_holding" },
+            { "RealLifeOverhaul.Economy", "economy" }, { "RealLifeOverhaul.Economy.Ventures", "ventures" }, { "RealLifeOverhaul.Economy.Brands", "economy_brands" },
+            { "RealLifeOverhaul.Economy.Holding", "economy_holding" },
             { "RealLifeOverhaul.Economy.Dealership", "economy_dealer" }, { "RealLifeOverhaul.Tech", "tech_sector" }, { "RealLifeOverhaul.Markets", "markets" },
             { "RealLifeOverhaul.Ledger", "ledger" }, { "RealLifeOverhaul.Family", "family" }, { "RealLifeOverhaul.Leisure", "leisure" },
             { "RealLifeOverhaul.Utilities", "utilities" }, { "RealLifeOverhaul.Flare", "flare" }, { "RealLifeOverhaul.Fame", "standing" },

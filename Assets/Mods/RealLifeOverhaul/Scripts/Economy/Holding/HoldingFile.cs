@@ -112,7 +112,7 @@ namespace RealLifeOverhaul.Economy.Holding
         public int HeadPaidDay = -1;            // the last day the head office cost was settled
 
         public readonly List<HoldingSub> Subs = new List<HoldingSub>(8);
-        public readonly List<HoldingEntity> Entities = new List<HoldingEntity>(8);
+        public readonly List<HoldingEntity> Concerns = new List<HoldingEntity>(8);
         public readonly HoldingDraft Draft = new HoldingDraft();
         public readonly long[] Ring = new long[HoldingCatalogue.PoolWindow];
         public int RingAt;
@@ -138,11 +138,11 @@ namespace RealLifeOverhaul.Economy.Holding
 
         public HoldingEntity Entity(int id)
         {
-            for (int i = 0; i < Entities.Count; i++)
+            for (int i = 0; i < Concerns.Count; i++)
             {
-                if (Entities[i].Id == id)
+                if (Concerns[i].Id == id)
                 {
-                    return Entities[i];
+                    return Concerns[i];
                 }
             }
             return null;
@@ -215,9 +215,9 @@ namespace RealLifeOverhaul.Economy.Holding
                 HqPlace = to;
                 n++;
             }
-            for (int i = 0; i < Entities.Count; i++)
+            for (int i = 0; i < Concerns.Count; i++)
             {
-                List<string> members = Entities[i].Members;
+                List<string> members = Concerns[i].Members;
                 int at = members.IndexOf(from);
                 if (at >= 0 && !members.Contains(to))
                 {

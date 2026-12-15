@@ -72,7 +72,10 @@ namespace RealLifeOverhaul.Economy.Holding
             string careDone = HoldingText.T(k == Care.TownHall ? "reallife_hold_care_done_hall" : k == Care.Note ? "reallife_hold_care_done_note" : "reallife_hold_care_done_nothing",
                 "staff", Num(staff), "shops", Num(shops), "points", Num(points));
             string paid = cost > 0 ? HoldingText.T("reallife_hold_board_paid", "amount", HoldingGame.Money(cost)) : string.Empty;
-            pairs = new[] { "course", HoldingText.T(HoldingView.CourseKeys[(int)c]), "care", careDone, "paid", paid, "capture", HoldingView.Percent(capture), "days", Num(HoldingCatalogue.BoardEveryDays) };
+            pairs = new[]
+            {
+                "course", HoldingText.T(HoldingView.CourseKeys[(int)c]), "care", careDone, "paid", paid, "capture", HoldingView.Percent(capture), "days", Num(HoldingCatalogue.BoardEveryDays)
+            };
             key = "reallife_hold_board_held";
             BuildAlerts(day);
             Changed();

@@ -263,7 +263,8 @@ namespace RealLifeOverhaul.Tech
                 {
                     value = StockWorth(place, value);
                 }
-                ExitOffer o = ExitRules.Offer(_exits, e, day, mood, mrr, value, growthBp, _buyers, traded) ?? ExitRules.Hire(_exits, e, c, BurnOf(firm), day, _buyers, Base(TechBridges.GroupCoverAt(place)));
+                ExitOffer o = ExitRules.Offer(_exits, e, day, mood, mrr, value, growthBp, _buyers, traded)
+                              ?? ExitRules.Hire(_exits, e, c, BurnOf(firm), day, _buyers, Base(TechBridges.GroupCoverAt(place)));
                 if (o != null)
                 {
                     TellTech(NotificationType.Info, o.Hire ? "reallife_exit_note_hire" : "reallife_exit_note_offer",

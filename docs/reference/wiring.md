@@ -31,6 +31,7 @@ An adapter never throws into its caller: a fault is logged once per place (`Wiri
 | `CityLinks.cs` | `CityBridges`: the season and weather, business pressure's footfall, copycat rivals and morning roll |
 | `CompanyLinks.cs` | `CompanyBridges`: business pressure's footfall, closures, disputes, rivals, resignations (once, `Core/StaffLeave`), audits and inspections; a tax case with Justice; one rival's offer to an employee at a time: `CompanyBridges.Held` (the tech sector's offers and notices) and `BusinessDirector.Held` (the company's and the tech sector's, for business pressure's poaching) |
 | `BrandLinks.cs` | `BrandsBridges`: business pressure's footfall |
+| `Wiring.HoldingLinks.cs` | `HoldingBridges` and the group's hooks: `CompanyBridges.Covered` (a covered business's loss row and finance top-up), `TechBridges.GroupCover` (a firm's days of cash), business pressure's mood move, the two desk session kinds at an HQ, the Planner's rows |
 | `EstateLinks.cs` | `EstateBridges`: the council's rent policy |
 | `OnlineLinks.cs` | `OnlineBridges`: the company's campaigns |
 | `ServicesLinks.cs` | `ServicesBridges`: what buying every investor out of a business costs |

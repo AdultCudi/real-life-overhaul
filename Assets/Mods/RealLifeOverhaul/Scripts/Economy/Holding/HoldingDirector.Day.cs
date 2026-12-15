@@ -27,7 +27,11 @@ namespace RealLifeOverhaul.Economy.Holding
                 float started = UnityEngine.Time.realtimeSinceStartup;
                 _dayDone = day;
                 ReadGame(day);
-                if (_file != null)
+                if (_file != null && HoldingGame.InSession)
+                {
+                    _file.LastDay = day;   // a shared game: the group stands down, nothing is charged and the days are not counted
+                }
+                else if (_file != null)
                 {
                     DayGroup(day);
                 }
@@ -126,7 +130,7 @@ namespace RealLifeOverhaul.Economy.Holding
                     }
                 }
             }
-            DayOutcome o = HoldingRules.StepDay(f, day);
+            GroupDay o = HoldingRules.StepDay(f, day);
             for (int i = 0; pendingNames != null && i < pendingNames.Length; i++)
             {
                 string place = pendingNames[i].Substring(0, pendingNames[i].Length - 1);

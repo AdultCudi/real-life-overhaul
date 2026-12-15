@@ -41,7 +41,7 @@ namespace RealLifeOverhaul.Economy.Holding
 
         public static string Write(HoldingFile f)
         {
-            var t = new StringBuilder(512 + f.Subs.Count * 80 + f.Entities.Count * 120 + f.Log.Count * 60);
+            var t = new StringBuilder(512 + f.Subs.Count * 80 + f.Concerns.Count * 120 + f.Log.Count * 60);
             t.Append("v=").Append(HoldingCatalogue.Version).Append("^h:");
             t.Append(f.Seed.ToString(Inv)).Append('|').Append(Clean(f.HqPlace)).Append('|');
             Join(t, f.Incorporated, (int)f.State, f.UnseatedFrom, (int)f.Course, f.CourseUntil, f.NextBoard, f.LastBoard, f.NegDays, f.CalmDays, f.HeadUnpaid);
@@ -57,9 +57,9 @@ namespace RealLifeOverhaul.Economy.Holding
                 Join(t, (int)s.Came, s.Pending);
             }
             t.Append("^e:");
-            for (int i = 0; i < f.Entities.Count && i < HoldingCatalogue.SubsMost; i++)
+            for (int i = 0; i < f.Concerns.Count && i < HoldingCatalogue.SubsMost; i++)
             {
-                HoldingEntity e = f.Entities[i];
+                HoldingEntity e = f.Concerns[i];
                 t.Append(i > 0 ? ";" : string.Empty);
                 Join(t, e.Id);
                 t.Append('|').Append(Clean(e.Name)).Append('|');
@@ -168,7 +168,10 @@ namespace RealLifeOverhaul.Economy.Holding
                                 int id = I(c, 0);
                                 if (id > 0 && f.Held.Count < HoldingCatalogue.HeldMost)
                                 {
-                                    f.Held.Add(new HeldStartup { Id = id, Paid = Math.Max(0, L(c, 1)), Day = Math.Max(0, I(c, 2)), LastDividend = Math.Max(0, I(c, 3)), Name = c.Length > 4 ? c[4] : string.Empty });
+                                    f.Held.Add(new HeldStartup
+                                    {
+                                        Id = id, Paid = Math.Max(0, L(c, 1)), Day = Math.Max(0, I(c, 2)), LastDividend = Math.Max(0, I(c, 3)), Name = c.Length > 4 ? c[4] : string.Empty
+                                    });
                                 }
                             }
                             break;
@@ -243,7 +246,7 @@ namespace RealLifeOverhaul.Economy.Holding
         private static void ReadEntity(HoldingFile f, string[] c)
         {
             int id = I(c, 0);
-            if (c.Length < 4 || id <= 0 || f.Entity(id) != null || f.Entities.Count >= HoldingCatalogue.SubsMost)
+            if (c.Length < 4 || id <= 0 || f.Entity(id) != null || f.Concerns.Count >= HoldingCatalogue.SubsMost)
             {
                 return;
             }
@@ -260,7 +263,7 @@ namespace RealLifeOverhaul.Economy.Holding
                     e.Members.Add(members[i]);
                 }
             }
-            f.Entities.Add(e);
+            f.Concerns.Add(e);
         }
 
         private static void ReadDraft(HoldingDraft d, string[] c)
@@ -309,18 +312,18 @@ namespace RealLifeOverhaul.Economy.Holding
                     {
                         e = new HoldingEntity { Id = f.NextId++, Created = s.Joined };
                         e.Members.Add(s.Place);
-                        f.Entities.Add(e);
+                        f.Concerns.Add(e);
                     }
                     s.Entity = e.Id;
                 }
                 f.NextId = Math.Max(f.NextId, s.Entity + 1);
             }
-            for (int i = f.Entities.Count - 1; i >= 0; i--)
+            for (int i = f.Concerns.Count - 1; i >= 0; i--)
             {
-                f.NextId = Math.Max(f.NextId, f.Entities[i].Id + 1);
-                if (f.MembersOf(f.Entities[i].Id) == 0)
+                f.NextId = Math.Max(f.NextId, f.Concerns[i].Id + 1);
+                if (f.MembersOf(f.Concerns[i].Id) == 0)
                 {
-                    f.Entities.RemoveAt(i);
+                    f.Concerns.RemoveAt(i);
                 }
             }
         }

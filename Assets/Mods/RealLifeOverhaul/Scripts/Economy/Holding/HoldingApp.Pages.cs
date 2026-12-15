@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using RealLifeOverhaul.GameUi;
+using UnityEngine;
 
 namespace RealLifeOverhaul.Economy.Holding
 {
@@ -55,8 +56,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 return;
             }
             box.Note(HoldingText.T("reallife_hold_ov_ledger"));
-            box.Note(HoldingText.T("reallife_hold_ov_capture", "percent", HoldingView.Percent(f.Capture), "span", HoldingText.T("reallife_hold_ov_capture_span", "n", f.SpanLoss.ToString()),
-                "clash", HoldingText.T("reallife_hold_ov_capture_clash", "n", f.ClashLoss.ToString())));
+            box.Note(HoldingView.CaptureNote(f, HoldingText.Words));
             if (f.State == GroupState.Unseated)
             {
                 box.Line(HoldingText.T("reallife_hold_ov_unseated", "days", f.UnseatLeft.ToString()), CellTone.Red);

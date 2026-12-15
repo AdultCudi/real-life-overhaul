@@ -32,7 +32,7 @@ namespace RealLifeOverhaul.Ui
     /// <summary>
     /// The Group pages on the kit: the overview with the requirements or the group's figures, the companies, the deals and the paper in the tray, and the log. A page shows only what the
     /// rules allow, and every number comes from <see cref="HoldingFacts"/>, which the director fills from the state and the game; the lines are the old app's own
-    /// (<see cref="HoldingView"/>). Game-free.
+    /// (<see cref="HoldingView"/>). Game-free. COST: nothing per frame; a page is written when the director's revision moves or on a press.
     /// </summary>
     public static class HoldingPages
     {
@@ -71,7 +71,11 @@ namespace RealLifeOverhaul.Ui
                 }
                 : new[]
                 {
-                    new UiFigureModel { Label = T(w, "reallife_hold_req_shops"), Value = w.F("reallife_hold_of", "reallife_hold_of", "have", f.ShopsNow.ToString(), "need", HoldingCatalogue.UnlockShops.ToString()) },
+                    new UiFigureModel
+                    {
+                        Label = T(w, "reallife_hold_req_shops"),
+                        Value = w.F("reallife_hold_of", "reallife_hold_of", "have", f.ShopsNow.ToString(), "need", HoldingCatalogue.UnlockShops.ToString())
+                    },
                     new UiFigureModel { Label = w.F("reallife_hold_req_takings", "reallife_hold_req_takings", "days", HoldingCatalogue.UnlockDays.ToString()), Value = w.Money(f.TakingsNow) },
                     new UiFigureModel { Label = T(w, "reallife_hold_row_fee"), Value = w.Money(f.Fee) }
                 };
@@ -143,9 +147,7 @@ namespace RealLifeOverhaul.Ui
             else
             {
                 right.Add(VentBlock.Note(T(w, "reallife_hold_ov_ledger")));
-                right.Add(VentBlock.Note(w.F("reallife_hold_ov_capture", "reallife_hold_ov_capture", "percent", HoldingView.Percent(f.Capture),
-                    "span", w.F("reallife_hold_ov_capture_span", "reallife_hold_ov_capture_span", "n", f.SpanLoss.ToString()),
-                    "clash", w.F("reallife_hold_ov_capture_clash", "reallife_hold_ov_capture_clash", "n", f.ClashLoss.ToString()))));
+                right.Add(VentBlock.Note(HoldingView.CaptureNote(f, hw)));
                 if (f.State == GroupState.Unseated)
                 {
                     right.Add(VentBlock.Note(w.F("reallife_hold_ov_unseated", "reallife_hold_ov_unseated", "days", f.UnseatLeft.ToString()), UiRole.Warn));
@@ -213,7 +215,8 @@ namespace RealLifeOverhaul.Ui
             if (picked == null)
             {
                 right.Add(VentBlock.Section(T(w, "reallife_hold_sec_how")));
-                right.Add(VentBlock.Note(w.F(f.Signed ? "reallife_hold_companies_intro" : "reallife_hold_companies_unsigned", f.Signed ? "reallife_hold_companies_intro" : "reallife_hold_companies_unsigned",
+                string introKey = f.Signed ? "reallife_hold_companies_intro" : "reallife_hold_companies_unsigned";
+                right.Add(VentBlock.Note(w.F(introKey, introKey,
                     "days", HoldingCatalogue.UnlockDays.ToString())));
             }
             else
@@ -224,7 +227,8 @@ namespace RealLifeOverhaul.Ui
                 right.Add(VentBlock.Row(T(w, "reallife_hold_col_company"), s.Company));
                 right.Add(VentBlock.Row(T(w, "reallife_hold_col_culture"), HoldingView.CultureWord(s.Culture, hw)));
                 right.Add(VentBlock.Row(T(w, "reallife_hold_col_takings"), w.Money(s.Takings30)));
-                right.Add(VentBlock.Row(w.F("reallife_hold_sub_profit", "reallife_hold_sub_profit", "days", HoldingCatalogue.PoolWindow.ToString()), w.Money(s.Profit30), s.Profit30 < 0 ? UiRole.Warn : UiRole.Text));
+                right.Add(VentBlock.Row(w.F("reallife_hold_sub_profit", "reallife_hold_sub_profit", "days", HoldingCatalogue.PoolWindow.ToString()), w.Money(s.Profit30),
+                    s.Profit30 < 0 ? UiRole.Warn : UiRole.Text));
                 right.Add(VentBlock.Row(T(w, "reallife_hold_col_result"), s.HasBooks ? w.Money(s.Result) : T(w, "reallife_hold_no_books"), s.Result < 0 ? UiRole.Warn : UiRole.Text));
                 right.Add(VentBlock.Row(T(w, "reallife_hold_sub_joined"), HoldingText.Day(s.Joined)));
                 if (s.RestLeft > 0)

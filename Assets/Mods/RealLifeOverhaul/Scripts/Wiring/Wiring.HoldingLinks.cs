@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
+using Entities;
 using RealLifeOverhaul.Economy;
 using RealLifeOverhaul.Economy.Holding;
 using RealLifeOverhaul.Planner;
 using RealLifeOverhaul.Sessions;
 using RealLifeOverhaul.Tech;
-using Entities;
 
 namespace RealLifeOverhaul
 {
@@ -209,7 +209,8 @@ namespace RealLifeOverhaul
                         }
                     }
                 };
-                def.Blocked = ask => Safe(() => HoldingDirector.Instance?.BoardBlocked(ask.Place) ?? "reallife_hold_desk_board_why_none", "reallife_hold_desk_board_why_none", "HoldingLinks.BoardBlocked");
+                def.Blocked = ask => Safe(() => HoldingDirector.Instance?.BoardBlocked(ask.Place) ?? "reallife_hold_desk_board_why_none",
+                    "reallife_hold_desk_board_why_none", "HoldingLinks.BoardBlocked");
                 def.Pick = (ask, step) => step == 0 ? 1 : 1;
                 def.Apply = (ask, choices) =>
                 {

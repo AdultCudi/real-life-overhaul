@@ -142,8 +142,8 @@ namespace RealLifeOverhaul.Economy.Holding
                 BeforeTest();
                 int day = Save.Day;
                 Sync(day, false);
-                DayOutcome o = HoldingRules.StepDay(_file, day);
-                TestDone(HoldingText.T("reallife_hold_test_pool", "pool", HoldingGame.Money(o.Pool), "result", HoldingGame.Money(o.Result), "n", Num(o.Pooled)), TabOverview);
+                GroupDay o = HoldingRules.StepDay(_file, day);
+                TestDone(HoldingText.T("reallife_hold_test_pooled", "pool", HoldingGame.Money(o.Pool), "result", HoldingGame.Money(o.Result), "n", Num(o.Pooled)), TabOverview);
             });
         }
 
@@ -179,7 +179,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 {
                     f.Add(LogKind.Strained, day, string.Empty, f.Pool30());
                 }
-                TestDone(HoldingText.T("reallife_hold_test_strain", "pool", HoldingGame.Money(f.Pool30()), "days", Num(HoldingCatalogue.StrainDays)), TabOverview);
+                TestDone(HoldingText.T("reallife_hold_test_strained", "pool", HoldingGame.Money(f.Pool30()), "days", Num(HoldingCatalogue.StrainDays)), TabOverview);
             });
         }
 
@@ -207,7 +207,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 if (BoardSession(_file.HqPlace, string.Empty, 0, 0, out string key, out string[] pairs))
                 {
                     HoldingGame.Tell(NotificationType.Info, key, HoldingGame.Data(pairs), () => Open(TabOverview));
-                    TestDone(HoldingText.T("reallife_hold_test_board"), TabOverview);
+                    TestDone(HoldingText.T("reallife_hold_test_boarded"), TabOverview);
                 }
                 else
                 {
@@ -256,7 +256,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 }
                 ReadGame(Save.Day);
                 Sync(Save.Day, false);
-                TestDone(HoldingText.T("reallife_hold_test_back"), TabOverview);
+                TestDone(HoldingText.T("reallife_hold_test_restored"), TabOverview);
             }
             catch (Exception e)
             {

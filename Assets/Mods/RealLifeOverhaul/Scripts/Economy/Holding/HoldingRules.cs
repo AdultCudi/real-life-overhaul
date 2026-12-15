@@ -25,7 +25,7 @@ namespace RealLifeOverhaul.Economy.Holding
     }
 
     /// <summary>What a day of the group changed, for the director to tell.</summary>
-    public struct DayOutcome
+    public struct GroupDay
     {
         public bool StrainBegan, StrainEnded;
         public int Switched;            // subsidiaries whose pool switch was made this morning
@@ -75,7 +75,7 @@ namespace RealLifeOverhaul.Economy.Holding
             }
             var e = new HoldingEntity { Id = f.NextId++, Name = name ?? string.Empty, Created = day };
             e.Members.Add(place);
-            f.Entities.Add(e);
+            f.Concerns.Add(e);
             var s = new HoldingSub
             {
                 Place = place, Entity = e.Id, InPool = inPool, PoolSince = day, RestUntil = 0, Culture = HoldingCatalogue.Clamp(culture, 0, 4), Joined = day, Value = Math.Max(0, value), Came = came,
@@ -100,7 +100,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 e.Members.Remove(place);
                 if (f.MembersOf(e.Id) == 0)
                 {
-                    f.Entities.Remove(e);
+                    f.Concerns.Remove(e);
                 }
             }
             return true;
@@ -144,9 +144,9 @@ namespace RealLifeOverhaul.Economy.Holding
         /// The group's day: yesterday's results of the pooled members go into the ring, the strain's counters are moved, and the pool switches asked for are made. Returns what changed.
         /// Called once for a day, after the results are read (<see cref="HoldingSub.Result"/> of each seen subsidiary).
         /// </summary>
-        public static DayOutcome StepDay(HoldingFile f, int day)
+        public static GroupDay StepDay(HoldingFile f, int day)
         {
-            var o = new DayOutcome();
+            var o = new GroupDay();
             long result = 0;
             for (int i = 0; i < f.Subs.Count; i++)
             {
@@ -240,9 +240,9 @@ namespace RealLifeOverhaul.Economy.Holding
             }
             int companies = f.Companies();
             long unitsBp = 0;   // companies and their further members, in basis points of one company's cost
-            for (int i = 0; i < f.Entities.Count; i++)
+            for (int i = 0; i < f.Concerns.Count; i++)
             {
-                int members = f.MembersOf(f.Entities[i].Id);
+                int members = f.MembersOf(f.Concerns[i].Id);
                 if (members > 0)
                 {
                     unitsBp += 10000 + (long)(members - 1) * HoldingCatalogue.MergedMemberHeadBp;
@@ -265,11 +265,11 @@ namespace RealLifeOverhaul.Economy.Holding
         public static int ClashLoss(HoldingFile f, int day)
         {
             int worst = 0;
-            for (int i = 0; f != null && i < f.Entities.Count; i++)
+            for (int i = 0; f != null && i < f.Concerns.Count; i++)
             {
-                if (day < f.Entities[i].ClashUntil)
+                if (day < f.Concerns[i].ClashUntil)
                 {
-                    worst = Math.Max(worst, f.Entities[i].ClashDistance * HoldingCatalogue.ClashCapture);
+                    worst = Math.Max(worst, f.Concerns[i].ClashDistance * HoldingCatalogue.ClashCapture);
                 }
             }
             return Math.Min(HoldingCatalogue.ClashCaptureMost, worst);

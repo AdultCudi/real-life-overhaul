@@ -94,6 +94,15 @@ namespace RealLifeOverhaul.Economy.Holding
             return f.Course == Course.Steady || f.CourseLeft <= 0 ? w(CourseKeys[0]) : w("reallife_hold_course_left", "course", course, "days", N(f.CourseLeft));
         }
 
+        /// <summary>What the group captures of its synergies, with what takes from it said after: the span of its companies and a culture clash that runs.</summary>
+        public static string CaptureNote(HoldingFacts f, HoldingWords w)
+        {
+            string text = w("reallife_hold_ov_capture", "percent", Percent(f.Capture));
+            text += f.SpanLoss > 0 ? " " + w("reallife_hold_ov_capture_span", "n", N(f.SpanLoss)) : string.Empty;
+            text += f.ClashLoss > 0 ? " " + w("reallife_hold_ov_capture_clash", "n", N(f.ClashLoss)) : string.Empty;
+            return text;
+        }
+
         public static string CareWord(HoldingFacts f, HoldingWords w) => w(CareKeys[(int)f.Care]);
 
         public static string CultureWord(int culture, HoldingWords w) => w(CultureKeys[HoldingCatalogue.Clamp(culture, 0, CultureKeys.Length - 1)]);
@@ -160,7 +169,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 case Refuse.Lapsed:
                     return w("reallife_hold_why_lapsed");
                 case Refuse.PriceMoved:
-                    return w("reallife_hold_why_price", "now", N(f.DraftPriceNow));
+                    return w("reallife_hold_why_price");
                 case Refuse.NoCash:
                     return w("reallife_hold_why_cash");
                 case Refuse.Strained:
@@ -192,7 +201,7 @@ namespace RealLifeOverhaul.Economy.Holding
             {
                 return w("reallife_hold_pool_about_unsigned");
             }
-            return s.InPool ? w("reallife_hold_pool_about_in") : w("reallife_hold_pool_about_out");
+            return s.InPool ? w("reallife_hold_pool_about_in") : w("reallife_hold_pool_about_out", "rest", N(HoldingCatalogue.PoolRestDays));
         }
     }
 }

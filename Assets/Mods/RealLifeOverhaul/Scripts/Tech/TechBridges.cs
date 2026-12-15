@@ -110,7 +110,8 @@ namespace RealLifeOverhaul.Tech
         }
 
         /// <summary>
-        /// What the holding company's pool lets a firm's account lean on (Wiring/HoldingLinks), in cents at today's prices (the firm's own money is turned to the start's prices by it), by the firm's place; 0 for a firm the pool does not cover.
+        /// What the holding company's pool lets a firm's account lean on (Wiring/HoldingLinks), in cents at today's prices (the firm's own money is turned to the start's prices by it),
+        /// by the firm's place; 0 for a firm the pool does not cover.
         /// Default: none.
         /// </summary>
         public static Func<string, long> GroupCover;

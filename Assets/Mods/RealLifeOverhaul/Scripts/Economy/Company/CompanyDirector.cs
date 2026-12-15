@@ -634,7 +634,8 @@ namespace RealLifeOverhaul.Economy
             // A loss three days running by the game's own statements, whatever parts are on.
             for (int i = 0; i < _shops.Count; i++)
             {
-                if (LossRunRules.Shows(_shops[i].File.LossRun, _shops[i].HasBooks, _shops[i].Profit) && !CompanyBridges.CoveredAt(_shops[i].File.Place))   // a business the group's pool covers is not alarmed about
+                // a business the group's pool covers is not alarmed about
+                if (LossRunRules.Shows(_shops[i].File.LossRun, _shops[i].HasBooks, _shops[i].Profit) && !CompanyBridges.CoveredAt(_shops[i].File.Place))
                 {
                     Alert(1, PlaceNumber(_shops[i].File.Place), day, CompanyText.T("reallife_co_plan_loss_title", "business", _shops[i].Name),
                         CompanyText.T("reallife_co_plan_loss_what", "days", _shops[i].File.LossRun.ToString(), "amount", FinanceText.Money(-_shops[i].Profit)),
