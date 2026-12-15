@@ -516,6 +516,8 @@ namespace RealLifeOverhaul.Meta
                 S("techsector").For("tech_sector").Opt("tech_sector", "tech_people").Opt("tech_offer_notes", "tech_sector").Opt("tech_infra_offer", "tech_sector")
                     .Opt("tech_deal_kinds", "tech_sector")
                     .Also("tech software saas app game studio consultancy cybersecurity security breach outage product subscription contract tender developer"),
+                S("techdeploy").For("tech_deploy").Opt("tech_deployments", "tech_sector")
+                    .Also("deploy deployment deployments client clients licence royalty exclusive pilot meeting department company marks accuracy reliability product"),
                 S("startups").For("tech_startups").Opt("tech_startups", "tech_sector")
                     .Also("startup startups venture capital vc angel fund pitch term sheet valuation equity round board shares options dilution"),
                 S("techsites").For("tech_sites").Opt("tech_site_rooms", "tech_sector").Opts("tech_site_hq").Opt("tech_site_cloud", "tech_sector").Opt("tech_site_offices", "tech_sector")

@@ -174,6 +174,15 @@ namespace RealLifeOverhaul.Tech
             {
                 StopPartners(true);
             }
+            bool deploy = Settings.TechDeploy && _firmsOn;
+            if (deploy && !_deployOn)
+            {
+                StartDeploy();
+            }
+            else if (!deploy && _deployOn)
+            {
+                StopDeploy(true);
+            }
             _interview?.Watch();
             _pitch?.Watch();
             if (_ventureOn)
@@ -269,6 +278,11 @@ namespace RealLifeOverhaul.Tech
                     FirmsDay(Save.Day);
                     InfraDay(Save.Day);
                 }
+                if (_deployOn)
+                {
+                    using var deploy = HotSpots.Time(HotDayDeploy);   // the products at work for clients, after the firms' day
+                    DeployDay(Save.Day);
+                }
                 if (_ventureOn)
                 {
                     using var venture = HotSpots.Time(HotDayVenture);   // a sale's money is paid out to the player
@@ -324,6 +338,10 @@ namespace RealLifeOverhaul.Tech
                 if (_partnersOn)
                 {
                     WritePartners(Save.modData);
+                }
+                if (_deployOn)
+                {
+                    WriteDeploy(Save.modData);
                 }
                 if (_ventureOn)
                 {
@@ -433,6 +451,7 @@ namespace RealLifeOverhaul.Tech
             _studio = null;
             _sector = null;
             _partners = null;
+            _deploy = null;
             _venture = null;
             _infra = null;
             _news = new TechNews();

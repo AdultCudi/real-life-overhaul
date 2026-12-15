@@ -1546,6 +1546,14 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_tech_test_desk_seat", () => Tech.TechDirector.Instance?.TestDeskSeat())
                 .AddToggle(Settings.TechStartupsId, "reallife_vc_enabled", Settings.TechStartups,
                     v => Settings.TechStartups = v)
+                .AddToggle(Settings.TechDeployId, "reallife_dep_opt", Settings.TechDeploy,
+                    v => Settings.TechDeploy = v)
+                .AddButton("reallife_dep_test_offer", () => Tech.TechDirector.Instance?.TestDeployOffer())
+                .AddButton("reallife_dep_test_sign", () => Tech.TechDirector.Instance?.TestDeploySign())
+                .AddButton("reallife_dep_test_month", () => Tech.TechDirector.Instance?.TestDeployMonth())
+                .AddButton("reallife_dep_test_rival", () => Tech.TechDirector.Instance?.TestDeployRival())
+                .AddButton("reallife_dep_test_hack", () => Tech.TechDirector.Instance?.TestDeployHack())
+                .AddButton("reallife_dep_test_claim", () => Tech.TechDirector.Instance?.TestDeployClaim())
                 .AddButton("reallife_vc_test_pitch", () => Tech.TechDirector.Instance?.TestPitch())
                 .AddButton("reallife_vc_test_sale", () => Tech.TechDirector.Instance?.TestSale())
                 .AddButton("reallife_vc_test_round", () => Tech.TechDirector.Instance?.TestRound())

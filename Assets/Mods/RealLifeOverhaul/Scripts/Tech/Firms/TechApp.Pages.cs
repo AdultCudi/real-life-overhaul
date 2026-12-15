@@ -653,6 +653,7 @@ namespace RealLifeOverhaul.Tech
                 WriteMove(box, p);
             }
             WritePartnerCard(box, p);
+            WriteDeployCard(box, p);   // what clients see of it: its marks and who would take it
             Transform buttons = box.ButtonRow();
             if (FirmsRules.CanLaunch(p))
             {
@@ -772,9 +773,14 @@ namespace RealLifeOverhaul.Tech
                 row.Kind = waiting ? TechColumns.Waiting : w.Stage == (int)WorkStage.Active ? TechColumns.UnderWay : TechColumns.Finished;
                 picked = id == w.Id.ToString() ? w : picked;
             }
+            Deployment deal = DeployRows(Picked(_picked, UseRow), day);   // the products at work for clients follow the contracts in the table
             if (picked != null)
             {
                 WriteContract(box, f, picked, day);
+            }
+            else if (deal != null)
+            {
+                WriteUse(box, deal, day);
             }
             else
             {

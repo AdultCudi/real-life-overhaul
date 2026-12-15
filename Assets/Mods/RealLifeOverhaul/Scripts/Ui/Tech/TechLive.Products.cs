@@ -227,10 +227,15 @@ namespace RealLifeOverhaul.Ui
                 ProductLines(now, p, firm);
                 _m.Left = new[] { now.Build() };
                 UiFactCardModel move = p.K == ProductKind.Model ? MoveCard(p) : null, partner = PartnerCard(p);
-                var right = new List<UiFactCardModel>(3) { ProductSettings(p) };
+                UiFactCardModel clients = DeployCard(p);   // what clients see of it, while the part runs
+                var right = new List<UiFactCardModel>(4) { ProductSettings(p) };
                 if (move != null)
                 {
                     right.Add(move);
+                }
+                if (clients != null)
+                {
+                    right.Add(clients);
                 }
                 if (partner != null)
                 {
