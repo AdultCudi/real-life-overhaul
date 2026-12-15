@@ -94,8 +94,19 @@ namespace RealLifeOverhaul.Universities
             }
         }
 
-        /// <summary>The sound choices a manager makes: the teaching focus, fair marking, no lectures.</summary>
-        public static int TermPick(SessionAsk ask, int step) => step == 1 ? (int)UniMarking.Fair : 0;
+        /// <summary>
+        /// The sound choices a manager makes: the university's own focus and marking as the owner set them (a research or careers college stays one, a marking the
+        /// owner chose stays), and no lectures. A university with no file here (a session that cannot see it) is a teaching one marked fairly.
+        /// </summary>
+        public static int TermPick(SessionAsk ask, int step)
+        {
+            UniFile f = _loaded ? _state.Charter(ask.Place) : null;
+            if (step == 0)
+            {
+                return f != null ? UniversityRules.FocusOf(f.Focus) : (int)UniFocus.Teaching;
+            }
+            return step == 1 ? (f != null ? SchoolRules.Clamp(f.Marking, 0, 2) : (int)UniMarking.Fair) : 0;
+        }
 
         /// <summary>The term board held: the focus and the marking set, the dean's lectures counted and taught to the player.</summary>
         public static SessionOutcome TermApply(SessionAsk ask, int[] choices)
@@ -112,9 +123,9 @@ namespace RealLifeOverhaul.Universities
             int lecture = ask.ByManager ? 0 : UniversityRules.LectureMinutes[SchoolRules.Clamp(choices != null && choices.Length > 2 ? choices[2] : 0, 0, 2)];
             f.Focus = focus;
             f.Marking = marking;
-            f.Lecture = lecture;
+            f.Lecture = Math.Min(UniversityRules.LectureYearMost, f.Lecture + lecture);   // the year's lectures: results day counts them over its terms
             f.BoardTerm = SchoolRules.TermOf(ask.Day, UniversityGame.Year);
-            f.Head = UniversityRules.DeanSkill(UniversityBridges.TeachingNow(), lecture);
+            f.Head = UniversityRules.DeanSkill(UniversityBridges.TeachingNow(), UniversityRules.TermLectures(f));
             if (lecture > 0)
             {
                 UniversityBridges.Taught?.Invoke(lecture);
@@ -174,8 +185,7 @@ namespace RealLifeOverhaul.Universities
             }
             UniAcademy a = AcademyOf(ask.Place, true);
             int address = SchoolRules.Clamp(choices != null && choices.Length > 0 ? choices[0] : 0, 0, 2);
-            StandMove add = UniversityRules.GraduationAdd(address, UniversityRules.StandingOf(f));
-            ApplyStanding(add, a != null ? a.District : null);
+            StandMove add = ApplyStanding(UniversityRules.GraduationAdd(address, UniversityRules.StandingOf(f)), a != null ? a.District : null);   // what Standing took
             f.GraduatedYear = f.Year;
             Written();
             string name = a != null ? a.Name : NameOfPlace(ask.Place);

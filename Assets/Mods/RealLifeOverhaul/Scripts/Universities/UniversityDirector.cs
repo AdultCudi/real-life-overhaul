@@ -178,6 +178,7 @@ namespace RealLifeOverhaul.Universities
             }
             UniState state = UniversityStore.Load(save.modData, UniversityStore.Key, out int version);
             _unread = state == null;
+            Offered.Clear();
             _state = state ?? new UniState();
             _beforeTests = save.modData.TryGetValue(UniversityStore.TestKey, out string before) && !string.IsNullOrEmpty(before) ? before : null;
             _save = save;

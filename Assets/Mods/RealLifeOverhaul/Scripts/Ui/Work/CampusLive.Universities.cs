@@ -20,6 +20,7 @@ namespace RealLifeOverhaul.Ui
 
         private readonly List<UniAcademy> _uniAcademies = new List<UniAcademy>(4);
         private readonly List<UniFile> _uniFiles = new List<UniFile>(4);
+        private readonly List<string> _uniPlaces = new List<string>(4);   // the places of the rows the page was built with: a press means the row the player saw
 
         // The reason the universities do not run, in the player's words with the English beside it.
         private static string UniWhy(UtilitiesWords w, string key)
@@ -29,6 +30,9 @@ namespace RealLifeOverhaul.Ui
                 case "reallife_university_why_careers": return w.T(key, "Private universities need Studying and the family, tutoring and academies option. Switch both on.");
                 case "reallife_university_why_living": return w.T(key, "Private universities need Living population. Switch it on in the options.");
                 case "reallife_university_why_desks": return w.T(key, "Private universities need Desk sessions. Switch them on in the options.");
+                case "reallife_university_why_unread": return w.T(key, "This save's universities line cannot be read, so the universities are kept as they are and do nothing.");
+                case "reallife_university_why_broken": return w.T(key, "The universities hit a fault and are switched off until the game is started again. Nothing of yours is lost.");
+                case "reallife_university_why_starting": return w.T(key, "The universities are starting up. Try again in a moment.");
                 default: return w.T("reallife_university_why_off", "Private universities are off. Switch them on in the options.");
             }
         }
@@ -72,14 +76,25 @@ namespace RealLifeOverhaul.Ui
                 WorkBuilder.Col(w.T("reallife_university_col_students", "Students"), UiCellKind.Text, 120), WorkBuilder.Col(w.T("reallife_university_col_results", "Results"), UiCellKind.Meter, 160),
                 WorkBuilder.Col(w.T("reallife_university_col_accreditation", "Accreditation"), UiCellKind.Chip, 200),
                 WorkBuilder.Col(w.T("reallife_university_col_rank", "Rank"), UiCellKind.Text, 100) };
-            string needs = UniversityDirector.Needs();
-            if (needs != null || !UniversityDirector.Running)
+            string why = UniversityDirector.WhyNot();
+            _uniPlaces.Clear();
+            if (why != null)
             {
-                t.EmptyBody = UniWhy(w, needs);
+                t.EmptyBody = UniWhy(w, why);
                 return t;
             }
             UniversityDirector.Listed(_uniAcademies, _uniFiles);
+            for (int i = 0; i < _uniAcademies.Count; i++)
+            {
+                _uniPlaces.Add(_uniAcademies[i].Place);
+            }
             UniState state = UniversityDirector.State;
+            if (_uniAcademies.Count == 0)
+            {
+                // the league's rows are always there, so the empty body never shows: the way to start one is said under the table
+                t.NoteLead = w.T("reallife_university_sec_charter", "What a charter asks");
+                t.NoteText = t.EmptyBody;
+            }
             int students = 0, places = 0, best = -1, bestRank = 0, bestOf = 0;
             for (int i = 0; i < _uniAcademies.Count; i++)
             {
@@ -227,6 +242,7 @@ namespace RealLifeOverhaul.Ui
             row.Figures.Add(new KeyValuePair<string, string>(w.T("reallife_university_row_day", "Takings a day"), CareersText.Money(UniversityGame.Today(fees + grants))));
             var facts = new WorkSection { Part = WorkPart.Pairs, Title = w.T("reallife_university_sec_figures", "The university") };
             facts.Pairs.Add(new KeyValuePair<string, string>(w.T("reallife_university_row_focus", "Focus"), UniFocus(w, f.Focus)));
+            facts.Pairs.Add(new KeyValuePair<string, string>(w.T("reallife_university_row_offered", "Places offered"), f.Places.ToString(Inv)));
             facts.Pairs.Add(new KeyValuePair<string, string>(w.T("reallife_university_row_waiting", "Turned away"), f.Waiting.ToString(Inv)));
             facts.Pairs.Add(new KeyValuePair<string, string>(w.T("reallife_university_row_scholar", "Scholarships"), f.Scholar.ToString(Inv) + "%"));
             facts.Pairs.Add(new KeyValuePair<string, string>(w.T("reallife_university_row_marking", "Marking"), UniMarking(w, f.Marking)));
@@ -259,9 +275,9 @@ namespace RealLifeOverhaul.Ui
                 row.Sections.Add(new WorkSection { Part = WorkPart.Note, NoteIcon = UiIcon.Warning, Lead = w.T("reallife_university_grad_title", "Graduation day"),
                     Text = w.T("reallife_university_line_audit", "This year's results were found out as inflated by the council's auditors.") });
             }
-            row.Sentence = w.F("reallife_university_line_places", "No more than {per} students to a member of staff: {staff} staff teach up to {cap}.",
-                "per", UniversityRules.PlacesPerStaff.ToString(Inv),
-                "staff", f.Staff.ToString(Inv), "cap", Math.Min(UniversityRules.PlacesMost, f.Staff * UniversityRules.PlacesPerStaff).ToString(Inv));
+            row.Sentence = w.F("reallife_university_line_places", "You offer {offered} places and your focus makes that {open}. No more than {per} students go to a member of staff: "
+                + "{staff} staff teach up to {cap}.", "offered", f.Places.ToString(Inv), "open", open.ToString(Inv), "per", UniversityRules.PlacesPerStaff.ToString(Inv),
+                "staff", f.Staff.ToString(Inv), "cap", UniversityRules.StaffCap(f).ToString(Inv));
             row.Hint = w.T("reallife_university_line_desk", "The charter, the term board and graduation day are held at the owner's desk in the academy.");
             row.Acts.Add(new WorkAct { Kind = UniFeeUp, Arg = index, Label = w.T("reallife_university_button_fee_up", "Raise the fee"), Icon = UiIcon.Plus });
             row.Acts.Add(new WorkAct { Kind = UniFeeDown, Arg = index, Label = w.T("reallife_university_button_fee_down", "Lower the fee"), Icon = UiIcon.Minus });
@@ -276,8 +292,7 @@ namespace RealLifeOverhaul.Ui
         private bool UniDo(WorkDo act, out string why)
         {
             why = null;
-            UniversityDirector.Listed(_uniAcademies, _uniFiles);
-            string place = act.Arg >= 0 && act.Arg < _uniAcademies.Count ? _uniAcademies[act.Arg].Place : null;
+            string place = act.Arg >= 0 && act.Arg < _uniPlaces.Count ? _uniPlaces[act.Arg] : null;   // the row the page showed, not the list as it is by now
             if (place == null)
             {
                 why = "reallife_university_why_no_academy";

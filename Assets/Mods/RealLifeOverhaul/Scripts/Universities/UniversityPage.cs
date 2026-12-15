@@ -42,12 +42,12 @@ namespace RealLifeOverhaul.Universities
         /// </summary>
         public static TableSpec Write(InfoBox box, Func<string, TableRow> row, string picked, Action<Func<string>> act)
         {
-            string needs = UniversityDirector.Needs();
+            string why = UniversityDirector.WhyNot();
             UniState s = UniversityDirector.State;
-            if (needs != null || !UniversityDirector.Running || s == null)
+            if (why != null || s == null)
             {
                 box.Title(UniversityText.T(UniversityText.BoxTitle));
-                box.Line(UniversityText.T(needs ?? UniversityText.WhyOff), CellTone.Yellow);
+                box.Line(UniversityText.T(why ?? UniversityText.WhyStarting), CellTone.Yellow);
                 Meta.Guide.Point(box, Guide);
                 return Off;
             }
@@ -191,6 +191,7 @@ namespace RealLifeOverhaul.Universities
             box.Section(UniversityText.SecFigures);
             box.Row(UniversityText.RowFocus, UniversityText.Focus(f.Focus));
             box.Row(UniversityText.RowStudents, f.Students.ToString(Plain) + " / " + UniversityRules.PlacesOpen(f).ToString(Plain));
+            box.Row(UniversityText.RowOffered, f.Places.ToString(Plain));
             box.Row(UniversityText.RowWaiting, f.Waiting.ToString(Plain), f.Waiting > 0 ? CellTone.Green : CellTone.Plain);
             box.Row(UniversityText.RowFee, UniversityText.Money(UniversityGame.Today(f.Fee)));
             box.Row(UniversityText.RowScholar, f.Scholar.ToString(Plain) + "%");
@@ -209,8 +210,8 @@ namespace RealLifeOverhaul.Universities
             Year(box, f);
             box.Section(UniversityText.SecRunning);
             box.Line(UniversityText.T(UniversityText.LineYours), CellTone.Green);
-            box.Line(UniversityText.Fill(UniversityText.LinePlaces, "per", UniversityRules.PlacesPerStaff.ToString(Plain), "staff", f.Staff.ToString(Plain),
-                "cap", Math.Min(UniversityRules.PlacesMost, f.Staff * UniversityRules.PlacesPerStaff).ToString(Plain)), CellTone.Plain);
+            box.Line(UniversityText.Fill(UniversityText.LinePlaces, "offered", f.Places.ToString(Plain), "open", UniversityRules.PlacesOpen(f).ToString(Plain),
+                "per", UniversityRules.PlacesPerStaff.ToString(Plain), "staff", f.Staff.ToString(Plain), "cap", UniversityRules.StaffCap(f).ToString(Plain)), CellTone.Plain);
             string place = a.Place;
             Pair(box, UniversityText.ButtonFeeUp, () => UniversityDirector.Fee(place, +1), UniversityText.ButtonFeeDown, () => UniversityDirector.Fee(place, -1), act);
             Pair(box, UniversityText.ButtonPlacesUp, () => UniversityDirector.Places(place, +1), UniversityText.ButtonPlacesDown, () => UniversityDirector.Places(place, -1), act);

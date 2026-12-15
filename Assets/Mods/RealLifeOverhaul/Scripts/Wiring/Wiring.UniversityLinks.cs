@@ -154,39 +154,43 @@ namespace RealLifeOverhaul
                 }
             }
 
-            // A part of Standing moved by a university's results: a fall in integrity is a scandal, the rest a university's own cause.
-            private static void Standing(UniPart part, int points, string district)
+            // A part of Standing moved by a university's results: a fall in integrity is a scandal, the rest a university's own cause. Answers what Standing took.
+            private static int Standing(UniPart part, int points, string district)
             {
                 try
                 {
                     FameDirector fame = FameDirector.Instance;
                     if (fame == null || points == 0)
                     {
-                        return;
+                        return 0;
                     }
                     switch (part)
                     {
-                        case UniPart.Neighbourhood: fame.Moved(FamePart.Neighbourhood, FameCause.University, points, district); break;
-                        case UniPart.Customers: fame.Moved(FamePart.Customers, FameCause.University, points); break;
-                        case UniPart.Workers: fame.Moved(FamePart.Workers, FameCause.University, points); break;
-                        default: fame.Moved(FamePart.Integrity, points < 0 ? FameCause.Scandal : FameCause.University, points); break;
+                        case UniPart.Neighbourhood: return fame.Moved(FamePart.Neighbourhood, FameCause.University, points, district);
+                        case UniPart.Customers: return fame.Moved(FamePart.Customers, FameCause.University, points);
+                        case UniPart.Workers: return fame.Moved(FamePart.Workers, FameCause.University, points);
+                        default: return fame.Moved(FamePart.Integrity, points < 0 ? FameCause.Scandal : FameCause.University, points);
                     }
                 }
                 catch (Exception e)
                 {
                     Fault("UniversityLinks.Standing", e);
+                    return 0;
                 }
             }
 
-            private static void Press(int tenths)
+            // What the papers made of it, in tenths: answers the tenths the press's figure took.
+            private static int Press(int tenths)
             {
                 try
                 {
-                    FameDirector.Instance?.Publicised(tenths, FameCause.University);
+                    FameDirector fame = FameDirector.Instance;
+                    return fame != null ? fame.Publicised(tenths, FameCause.University) : 0;
                 }
                 catch (Exception e)
                 {
                     Fault("UniversityLinks.Press", e);
+                    return 0;
                 }
             }
 

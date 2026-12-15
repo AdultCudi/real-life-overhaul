@@ -199,8 +199,10 @@ internal static partial class Program
         // admit
         UniFile adm = UniMade("1 A Street", 5, 60, 50, 0);
         adm.Places = 90;
+        adm.Lecture = 90;
         UniversityRules.Admit(adm, 120, 4);
-        Check(adm.Students == 90 && adm.Waiting == 30 && adm.Term == 4 && adm.Lecture == 0, "universities market: 120 applicants for 90 places: 90 join, 30 wait, the term is kept (" + adm.Students + ", " + adm.Waiting + ")");
+        Check(adm.Students == 90 && adm.Waiting == 30 && adm.Term == 4, "universities market: 120 applicants for 90 places: 90 join, 30 wait, the term is kept (" + adm.Students + ", " + adm.Waiting + ")");
+        Check(adm.Lecture == 90, "universities market: a new term's start leaves the year's lectures as they are (a lecture sat in any term still counts on results day)");
         UniversityRules.Admit(adm, 40, 5);
         Check(adm.Students == 40 && adm.Waiting == 0, "universities market: fewer applicants than places: all join, nobody waits");
         adm.Accreditation = (int)UniAccreditation.Probation;
@@ -224,6 +226,28 @@ internal static partial class Program
         bool grantDown = UniversityRules.StepScholar(lever, -1);
         Check(!up && !down && !placesDown && !placesUp && !grantUp && !grantDown && lever.Fee == UniversityRules.FeeLeast && lever.Places == UniversityRules.PlacesMost && lever.Scholar == 0,
             "universities market: every lever stops at its end and says nothing moved");
+        UniFile ends = UniMade("1 A Street", 30, 60, 50, 0);
+        ends.Fee = UniversityRules.FeeMost;
+        ends.Places = UniversityRules.PlacesMost;
+        ends.Scholar = UniversityRules.ScholarMost;
+        Check(UniversityRules.StopOf(ends, UniLever.Fee, +1) == UniStop.Most && UniversityRules.StopOf(ends, UniLever.Places, +1) == UniStop.Most && UniversityRules.StopOf(ends, UniLever.Scholar, +1) == UniStop.Most
+              && UniversityRules.StopOf(ends, UniLever.Fee, -1) == UniStop.None && UniversityRules.StopOf(ends, UniLever.Places, -1) == UniStop.None && UniversityRules.StopOf(ends, UniLever.Scholar, -1) == UniStop.None,
+            "universities market: at the top of a lever's range a step up says so, and a step down is free");
+        ends.Fee = UniversityRules.FeeLeast;
+        ends.Places = 0;
+        ends.Scholar = 0;
+        Check(UniversityRules.StopOf(ends, UniLever.Fee, -1) == UniStop.Least && UniversityRules.StopOf(ends, UniLever.Places, -1) == UniStop.Least && UniversityRules.StopOf(ends, UniLever.Scholar, -1) == UniStop.Least
+              && UniversityRules.StopOf(ends, UniLever.Fee, +1) == UniStop.None && UniversityRules.StopOf(ends, UniLever.Scholar, +1) == UniStop.None,
+            "universities market: at the bottom of a lever's range a step down says so, and a step up is free");
+        UniFile held = UniMade("1 A Street", 5, 60, 50, 0);
+        held.Places = 90;
+        Check(UniversityRules.PlacesOpen(held) == 90 && UniversityRules.StaffHolds(held) && UniversityRules.StopOf(held, UniLever.Places, +1) == UniStop.Staff && UniversityRules.StopOf(held, UniLever.Places, -1) == UniStop.None,
+            "universities market: with the staff's cap already holding the places (5 staff, 90 offered, 99 wanted) offering more says the staff hold them");
+        held.Staff = 20;
+        Check(!UniversityRules.StaffHolds(held) && UniversityRules.StopOf(held, UniLever.Places, +1) == UniStop.None && UniversityRules.PlacesOpen(held) == 99,
+            "universities market: with more staff hired the offer is what holds the places again, and offering more changes them (99 then 110)");
+        UniversityRules.StepPlaces(held, +1);
+        Check(UniversityRules.PlacesOpen(held) == 110, "universities market: a step of places is ten offered and eleven open under a teaching focus");
         lever.Fee = 100;
         lever.Places = 90;
         lever.Scholar = 10;
@@ -343,6 +367,27 @@ internal static partial class Program
         Check(UniversityRules.DeanSkill(80, 0) == 40 && UniversityRules.DeanSkill(80, 120) == 80 && UniversityRules.DeanSkill(80, 60) == 60 && UniversityRules.DeanSkill(80, 999) == 80
               && UniversityRules.DeanSkill(0, 120) == 0 && UniversityRules.DeanSkill(500, 120) == 100 && UniversityRules.DeanSkill(-5, 0) == 0,
             "universities results: the dean teaches half their Teaching with no lectures and all of it with two hours, bounded 0 to 100");
+        // the year's lectures: any term's count on results day
+        UniFile lecturer = UniMade("6 F Street");
+        lecturer.Lecture = 0;
+        bool shared = UniversityRules.TermLectures(lecturer) == 0;
+        lecturer.Lecture = UniversityRules.LectureMost;
+        shared &= UniversityRules.TermLectures(lecturer) == UniversityRules.LectureMost / UniversityRules.LectureTerms;
+        lecturer.Lecture = UniversityRules.LectureYearMost;
+        shared &= UniversityRules.TermLectures(lecturer) == UniversityRules.LectureMost;
+        lecturer.Lecture = int.MaxValue;
+        shared &= UniversityRules.TermLectures(lecturer) == UniversityRules.LectureMost;
+        Check(shared && UniversityRules.LectureYearMost == UniversityRules.LectureMost * UniversityRules.LectureTerms && UniversityRules.LectureTerms == 3,
+            "universities results: the year's lectures are shared over its three terms, two hours in each the most a term counts");
+        UniFile idle = UniMade("6 F Street"), taught = UniMade("6 F Street");
+        taught.Lecture = 2 * UniversityRules.LectureMost;   // two hours at the first term's board and two at the third, none at the second's: results day still counts them
+        idle.Head = UniversityRules.DeanSkill(80, UniversityRules.TermLectures(idle));
+        taught.Head = UniversityRules.DeanSkill(80, UniversityRules.TermLectures(taught));
+        Check(taught.Head > idle.Head && UniversityRules.Teaching(taught) > UniversityRules.Teaching(idle) && UniversityRules.EarnedOf(taught) >= UniversityRules.EarnedOf(idle),
+            "universities results: lectures sat in terms other than the one that holds results day lift the teaching the results are judged on (" + idle.Head + " against " + taught.Head + ")");
+        taught.Lecture = 90;
+        UniversityRules.MarkOf(taught, 240, 360);
+        Check(taught.Lecture == 0, "universities results: results day counts the year's lectures and the next year's begin afresh");
         // the audit
         UniFile audit = UniMade("6 F Street");
         audit.Marking = (int)UniMarking.Generous;
@@ -473,8 +518,22 @@ internal static partial class Program
         UniFile calm = UniMade("9 I Street");
         UniversityRules.ResultsDayFor(calm, 240, 360);
         StandMove kept = UniversityRules.StandingOf(calm);
-        Check(kept.Neighbourhood == calm.StandNeighbourhood && kept.Customers == calm.StandCustomers && kept.PressTenths == calm.StandPress && kept.Integrity == 0,
+        Check(kept.Neighbourhood == calm.StandNeighbourhood && kept.Customers == calm.StandCustomers && kept.PressTenths == calm.StandPress && kept.Integrity == calm.StandIntegrity && kept.Integrity == 0,
             "universities standing: the move of a results day is kept in the file and read back");
+        // what Standing really took replaces what the table asked for, in the file, where the notice and the tab read it
+        var asked = new StandMove { Neighbourhood = 3, Customers = 2, PressTenths = 15, Integrity = -4 };
+        calm.StandNeighbourhood = asked.Neighbourhood;
+        calm.StandCustomers = asked.Customers;
+        calm.StandPress = asked.PressTenths;
+        calm.StandIntegrity = asked.Integrity;
+        UniversityRules.Applied(calm, new StandMove { Neighbourhood = 1, Customers = 0, PressTenths = 0, Integrity = 0 });
+        StandMove took = UniversityRules.StandingOf(calm);
+        Check(took.Neighbourhood == 1 && took.Customers == 0 && took.PressTenths == 0 && took.Integrity == 0 && took.Workers == 0,
+            "universities standing: what a results day moved is what Standing took (a part held back, or Standing off, reads as less or nothing), not what the table asked");
+        UniversityRules.Applied(calm, new StandMove { Neighbourhood = 99, Customers = -99, PressTenths = 5000, Integrity = -99 });
+        took = UniversityRules.StandingOf(calm);
+        Check(took.Neighbourhood == UniversityRules.FameDayMost && took.Customers == -UniversityRules.FameDayMost && took.PressTenths == 1000 && took.Integrity == -UniversityRules.FameDayMost,
+            "universities standing: a figure the file keeps stays inside what the line can hold");
     }
 
     // ---------------------------------------------------------------- a day's pass
@@ -590,14 +649,19 @@ internal static partial class Program
             Check(keys, "universities sessions: " + d.Id + "'s texts are keys of the universities, each choice with its trade-off");
             Check(!d.Id.Any(ch => "#^|%".IndexOf(ch) >= 0), "universities sessions: " + d.Id + "'s id holds no reserved character");
         }
+        Check(kinds[0].Offer && !kinds[1].Offer && !kinds[2].Offer,
+            "universities sessions: the charter is an offer, never a reminder; the term board and graduation day are duties the desk reminds of");
         Check(!kinds[0].Delegable && kinds[1].Delegable && !kinds[2].Delegable, "universities sessions: only the term board is for a manager; the founding and the graduation address are the owner's");
         Check(kinds[0].DesksLeast == UniversityRules.CharterDesks && kinds[0].Steps.Length == 1 && kinds[1].Steps.Length == 3 && kinds[2].Steps.Length == 1,
             "universities sessions: the charter asks six workstations and one step, the term board three steps, graduation one");
         Check(kinds[1].Steps[2].Choices.Select(c => c.Minutes).SequenceEqual(UniversityRules.LectureMinutes) && UniversityRules.LectureMinutes[2] == UniversityRules.LectureMost,
             "universities sessions: the lecture step's minutes are none, one hour and two hours, and the most the dean counts");
         string source = ModSource(@"Universities\UniversityDirector.Sessions.cs");
-        Check(Regex.IsMatch(source, @"TermPick\(SessionAsk ask, int step\) => step == 1 \? \(int\)UniMarking\.Fair : 0;") && source.Contains("ask.ByManager ? 0 :"),
-            "universities sessions: a manager takes the sound choices (the teaching focus, fair marking) and never lectures");
+        Check(Regex.IsMatch(source, @"TermPick\(SessionAsk ask, int step\)[\s\S]*?_state\.Charter\(ask\.Place\)[\s\S]*?UniversityRules\.FocusOf\(f\.Focus\)[\s\S]*?f\.Marking") && source.Contains("ask.ByManager ? 0 :"),
+            "universities sessions: a manager keeps the university's own focus and marking as the owner set them and never lectures");
+        Check(Regex.IsMatch(source, @"f\.Lecture = Math\.Min\(UniversityRules\.LectureYearMost, f\.Lecture \+ lecture\)") && source.Contains("UniversityRules.TermLectures(f)")
+              && Regex.IsMatch(source, @"StandMove add = ApplyStanding\(UniversityRules\.GraduationAdd\("),
+            "universities sessions: the term board adds its lectures to the year's, and graduation day tells what Standing took");
         Check(source.Contains("CharterPick(SessionAsk ask, int step) => (int)UniFocus.Teaching") && source.Contains("GraduationPick(SessionAsk ask, int step) => 0"),
             "universities sessions: the sound choices of the founding and the graduation, for a Going Public session that takes them unseen");
         Check(Regex.IsMatch(source, @"CharterApply[\s\S]*?UniversityGame\.Pay\(UniversityRules\.CharterFee[\s\S]*?Found\(a, focus\)") && source.Contains("Done = false, Key = why"),
@@ -621,6 +685,7 @@ internal static partial class Program
         a.Audit = 1;
         a.GraduatedYear = 1;
         a.Lecture = 60;
+        a.StandIntegrity = -4;
         a.BoardTerm = 3;
         a.Term = 3;
         a.Gone = 2;
@@ -633,7 +698,7 @@ internal static partial class Program
         UniFile b = back != null ? back.Find("1 Elm Street") : null;
         Check(b != null && b.Staff == 7 && b.Skill == 66 && b.Head == 44 && b.Students == 120 && b.Focus == (int)UniFocus.Research && b.Fee == 130 && b.Places == 140 && b.Scholar == 15
               && b.Marking == (int)UniMarking.Generous && b.Results == a.Results && b.Earned == a.Earned && b.Accreditation == a.Accreditation && b.Audit == 1 && b.GraduatedYear == 1
-              && b.Lecture == 60 && b.BoardTerm == 3 && b.Term == 3 && b.Gone == 2 && b.StandCustomers == a.StandCustomers && b.StandPress == a.StandPress,
+              && b.Lecture == 60 && b.BoardTerm == 3 && b.Term == 3 && b.Gone == 2 && b.StandCustomers == a.StandCustomers && b.StandPress == a.StandPress && b.StandIntegrity == -4,
             "universities store: every figure of a university comes back");
         Check(UniversityStore.Read("v=1", out _) != null && UniversityStore.Read("garbage", out _) == null && UniversityStore.Read(null, out _) == null && UniversityStore.Read("", out _) == null
               && UniversityStore.Read("v=0", out _) == null && UniversityStore.Read("v=x", out _) == null, "universities store: an empty line is a fresh one, a strange one unread");
@@ -654,12 +719,12 @@ internal static partial class Program
         Check(league != null && league.Files.Count == 2 && league.Find("#2") == null, "universities store: a record of the league's own ('#') is passed over");
         UniState twice = UniversityStore.Read(line.Replace(files, files + ";" + files.Substring(2).Split(';')[0]), out _);
         Check(twice != null && twice.Files.Count == 2, "universities store: a place repeated is read once");
-        string wild = "v=1^a:-5|999999999999^u:5 Pine Lane|-9|77|-5|99999|-1|5|-4|900|-9|-9|9|5000|500|500|9|-1|900|-9|-5|-1|-3|-2|-1|-7|-2|99|9999|0";
+        string wild = "v=1^a:-5|999999999999^u:5 Pine Lane|-9|77|-5|99999|-1|5|-4|900|-9|-9|9|5000|500|500|9|-1|900|-9|-5|-1|-3|-2|-1|-7|-2|99|9999|-99";
         UniState bounded = UniversityStore.Read(wild, out _);
         UniFile w = bounded != null && bounded.Files.Count == 1 ? bounded.Files[0] : null;
         Check(w != null && w.Chartered == 0 && w.Focus == (int)UniFocus.Careers && w.Places == 0 && w.Students == UniversityRules.PlacesMost && w.Waiting == 0 && w.Fee == UniversityRules.FeeLeast
               && w.Staff == 0 && w.Skill == 100 && w.Head == 0 && w.Scholar == 0 && w.Marking == (int)UniMarking.Generous, "universities store: every figure of a record is bounded on reading");
-        Check(w != null && w.Name == 1000 && w.Results == 100 && w.Earned == 100 && w.Accreditation == (int)UniAccreditation.Probation && w.Probation == 0 && w.Lecture == UniversityRules.LectureMost
+        Check(w != null && w.Name == 1000 && w.Results == 100 && w.Earned == 100 && w.Accreditation == (int)UniAccreditation.Probation && w.Probation == 0 && w.Lecture == UniversityRules.LectureYearMost && w.StandIntegrity == -UniversityRules.FameDayMost
               && w.BoardTerm == -1 && w.Term == -1 && w.Year == 0 && w.ResultsOn == 0 && w.Audit == 0 && w.Gone == 0 && w.StandNeighbourhood == -2 && w.StandCustomers == UniversityRules.FameDayMost
               && w.StandPress == 1000 && bounded.Opened == 0 && bounded.LastDay == 0, "universities store: names, results, lectures and what Standing moved are bounded, a negative or huge day is none");
         var many = new StringBuilder();
@@ -744,6 +809,32 @@ internal static partial class Program
               && wiring.Contains("SessionRegistry.Remove(UniversityRules.SessionCharter)") && wiring.Contains("SessionRegistry.Remove(UniversityRules.SessionTerm)") && wiring.Contains("SessionRegistry.Remove(UniversityRules.SessionGraduation)"),
             "universities sources: the three kinds are listed while the universities run and taken out when they stop");
         Check(wiring.Contains("FameCause.University") && wiring.Contains("FameCause.Scandal") && wiring.Contains("Publicised(tenths, FameCause.University)"), "universities sources: Standing moves by the university's own cause, a fall in integrity as a scandal");
+        Check(wiring.Contains("private static int Standing(UniPart part, int points, string district)") && wiring.Contains("return fame.Moved(FamePart.Neighbourhood, FameCause.University, points, district);")
+              && wiring.Contains("private static int Press(int tenths)") && wiring.Contains("fame.Publicised(tenths, FameCause.University)")
+              && Regex.IsMatch(code["UniversityBridges.cs"], @"Func<UniPart, int, string, int> Standing;") && Regex.IsMatch(code["UniversityBridges.cs"], @"Func<int, int> Press;"),
+            "universities sources: the bridges to Standing answer the points it really took, not the points asked");
+        string day = code["UniversityDirector.Day.cs"];
+        Check(Regex.IsMatch(day, @"StandMove move = ApplyStanding\(UniversityRules\.StandingOf\(f\), a\.District\);\s*UniversityRules\.Applied\(f, move\);") && day.Contains("internal static StandMove ApplyStanding(")
+              && Regex.IsMatch(day, @"applied\.Neighbourhood = Push\(") && Regex.IsMatch(day, @"applied\.PressTenths = press\(m\.PressTenths\)"),
+            "universities sources: results day keeps and tells what Standing took of the table's move, never the table's own figures");
+        Check(Regex.IsMatch(day, @"OfferTold\(academies\)") && day.Contains("UniversityText.NoticeOffer") && day.Contains("Offered.Add(a.Place)"),
+            "universities sources: an academy that meets the charter's terms is told once a session, the charter being an offer and not a daily reminder");
+        Check(ModSource(@"Sessions\SessionRules.cs").Contains("public bool Offer;") && Regex.IsMatch(ModSource(@"Sessions\SessionDirector.Day.cs"), @"if \(def\.Offer\)\s*\{\s*continue;")
+              && ModSource(@"Sessions\SessionDirector.Desk.cs").Contains("if (!Due(def) || def.Offer)"),
+            "universities sources: an offer is left out of the desk sessions' one reminder a day and out of the desk's marker");
+        string market = code["UniversityDirector.Market.cs"];
+        Check(market.Contains("public static string WhyNot()") && market.Contains("_broken ? UniversityText.WhyBroken : _unread && _loaded ? UniversityText.WhyUnread : UniversityText.WhyStarting")
+              && !market.Contains("UniversityText.WhyOff") && code["UniversityPage.cs"].Contains("UniversityDirector.WhyNot()") && !code["UniversityPage.cs"].Contains("UniversityText.WhyOff")
+              && ModSource(@"Ui\Work\CampusLive.Universities.cs").Contains("UniversityDirector.WhyNot()"),
+            "universities sources: when the universities do not run for a reason other than their option and needs, every surface and refusal says that reason, never that the option is off");
+        Check(Regex.IsMatch(market, @"UniversityRules\.StopOf\(f, lever, way\)[\s\S]*?return stop;") && market.Contains("UniLever.Places, way"),
+            "universities sources: a lever at the end of its range, or places the staff already hold, answers why instead of passing in silence");
+        string kit = ModSource(@"Ui\Work\CampusLive.Universities.cs");
+        Check(kit.Contains("_uniPlaces[act.Arg]") && !Regex.IsMatch(Regex.Match(kit, @"private bool UniDo\([\s\S]*").Value, @"Listed\(") && kit.Contains("_uniPlaces.Add(_uniAcademies[i].Place)"),
+            "universities sources: a press on the kit's tab means the academy of the row the player saw, not the list as it is by then");
+        Check(Regex.IsMatch(kit, @"_uniAcademies\.Count == 0[\s\S]*?t\.NoteText = t\.EmptyBody") && kit.Contains("\"reallife_university_row_offered\"") && code["UniversityPage.cs"].Contains("UniversityText.RowOffered")
+              && code["UniversityPage.cs"].Contains("\"offered\", f.Places") && kit.Contains("\"offered\", f.Places"),
+            "universities sources: both interfaces say how to start a university with no academy, and show the places offered beside the places open");
         string wire = ModSource(@"Wiring\Wiring.cs");
         int connectSchools = wire.IndexOf("Step(\"the schools\", SchoolLinks.Connect);", StringComparison.Ordinal), connectUni = wire.IndexOf("Step(\"the universities\", UniversityLinks.Connect);", StringComparison.Ordinal);
         int disconnectSchools = wire.IndexOf("Step(\"the schools\", SchoolLinks.Disconnect);", StringComparison.Ordinal), disconnectUni = wire.IndexOf("Step(\"the universities\", UniversityLinks.Disconnect);", StringComparison.Ordinal);
@@ -775,7 +866,7 @@ internal static partial class Program
         Check(code["UniversityDirector.Day.cs"].Contains("UniversityGame.Academies") && game.Contains("TalentGame.Businesses(Mine)") && ModSource(@"Tech\People\TalentGame.cs").Contains("GoingPublic.Mine(reg)"),
             "universities sources: only the player's own academies are read (the tech firms' list of the player's businesses, which leaves other players' out)");
         Check(director.Contains("UniversityGame.InSession") && director.Contains("Needs()") && Regex.IsMatch(director, @"Needs\(\)\s*\{\s*if \(!Settings\.PrivateUniversity\)"), "universities sources: the option decides first, and a session says so in the log");
-        Check(Regex.IsMatch(code["UniversityDirector.Market.cs"], @"NotNow\(\)[\s\S]*?Needs\(\)") && Regex.IsMatch(code["UniversityDirector.Sessions.cs"], @"CharterBlocked[\s\S]*?NotNow\(\)") && code["UniversityDirector.Sessions.cs"].Contains("TermBlocked")
+        Check(Regex.IsMatch(code["UniversityDirector.Market.cs"], @"WhyNot\(\)[\s\S]*?Needs\(\)[\s\S]*?NotNow\(\) => WhyNot\(\)") && Regex.IsMatch(code["UniversityDirector.Sessions.cs"], @"CharterBlocked[\s\S]*?NotNow\(\)") && code["UniversityDirector.Sessions.cs"].Contains("TermBlocked")
               && code["UniversityDirector.Sessions.cs"].Contains("GraduationBlocked"), "universities sources: every lever and every kind answers the option first, and says why not");
     }
 
@@ -864,7 +955,7 @@ internal static partial class Program
         foreach (string key in new[] { "reallife_university_notice_chartered", "reallife_university_notice_term", "reallife_university_notice_term_2", "reallife_university_notice_term_3", "reallife_university_notice_term_4",
                      "reallife_university_notice_results", "reallife_university_notice_results_2", "reallife_university_notice_results_3", "reallife_university_notice_results_4", "reallife_university_notice_audit",
                      "reallife_university_notice_graduation_2", "reallife_university_notice_graduation_3", "reallife_university_notice_withdrawn",
-                     "reallife_university_notice_lapsed", "reallife_university_notice_board", "reallife_university_notice_graduation" })
+                     "reallife_university_notice_lapsed", "reallife_university_notice_board", "reallife_university_notice_graduation", "reallife_university_notice_offer" })
         {
             string text = words[0].TryGetValue(key, out string v) ? v : string.Empty;
             var named = Regex.Matches(text, @"\{([a-z_]+)\}").Select(m => m.Groups[1].Value).Distinct().ToList();

@@ -59,7 +59,7 @@ namespace RealLifeOverhaul.Universities
         public int GraduatedYear;             // the year whose graduation day was held
         public int Audit;                     // the year an audit of grade inflation found it out; 0 none
         public int Gone;                      // days in a row its academy was not found
-        public int StandNeighbourhood, StandCustomers, StandPress;   // what the last results day moved in Standing (the figures applied)
+        public int StandNeighbourhood, StandCustomers, StandPress, StandIntegrity;   // what the last results day moved in Standing (the figures applied)
         public long Cash;                     // a league university's account at the start's prices (the player's is the game's own books)
         public int Rank, Rivals;              // its place in the league on the last results day, and how many were ranked then; 0 before the first
         public int Feed;                      // pupils of the player's own schools this day (read from the game, never saved): they lift the intake

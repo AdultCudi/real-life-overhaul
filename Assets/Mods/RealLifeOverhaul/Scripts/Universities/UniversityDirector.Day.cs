@@ -17,6 +17,7 @@ namespace RealLifeOverhaul.Universities
         private static readonly List<UniAcademy> Academies = new List<UniAcademy>(4);
         private static readonly List<UniAcademy> Spare = new List<UniAcademy>(4);
         private static float _readAt = -100f;
+        private static readonly HashSet<string> Offered = new HashSet<string>(StringComparer.Ordinal);   // academies told this session that a charter is open to them
 
         /// <summary>The player's academies as the game shows them now, read at most every two real seconds (a page, a panel and a day's pass share the read).</summary>
         public static List<UniAcademy> Read(bool fresh = false)
@@ -86,7 +87,7 @@ namespace RealLifeOverhaul.Universities
             _state.LastDay = day;
             UniversityLeague.Ensure(_state);
             int year = UniversityGame.Year;
-            List<UniAcademy> academies = _state.Files.Count > 0 ? Read(true) : null;
+            List<UniAcademy> academies = Read(true);
             int teaching = UniversityBridges.TeachingNow(), feed = UniversityBridges.FeederNow();
             for (int i = 0; i < _state.Files.Count; i++)
             {
@@ -126,6 +127,7 @@ namespace RealLifeOverhaul.Universities
                 }
                 Told(f, a, (UniDayFlags)flags[i]);
             }
+            OfferTold(academies);
             if (_state.Opened == 0)
             {
                 for (int i = 0; i < _state.Files.Count && _state.Opened == 0; i++)
@@ -139,6 +141,22 @@ namespace RealLifeOverhaul.Universities
             }
         }
 
+        // The charter is an offer, not a duty: the desk sessions never remind the player of it. An academy that first meets every term of it (the furniture apart, which
+        // only the desk can count) is told so once a session, with where to go; the Universities tab always lists the terms.
+        private static void OfferTold(List<UniAcademy> academies)
+        {
+            for (int i = 0; i < academies.Count; i++)
+            {
+                UniAcademy a = academies[i];
+                if (_state.Charter(a.Place) != null || UniversityRules.CharterMet(AskOf(a)) != CharterNeed.None || !Offered.Add(a.Place))
+                {
+                    continue;
+                }
+                UniversityGame.Tell(NotificationType.Info, UniversityText.NoticeOffer, "university", a.Name);
+                Logger?.Info("Universities: " + a.Name + " meets the charter's terms: the player was told it may found a university at its desk.");
+            }
+        }
+
         /// <summary>
         /// An academy's staff, skill and the dean's teaching copied into its file (the dean from the player's Teaching and this term's lectures), and the pupils of
         /// the player's own schools that feed its intake.
@@ -147,7 +165,7 @@ namespace RealLifeOverhaul.Universities
         {
             f.Staff = a.Staff;
             f.Skill = a.Skill;
-            f.Head = UniversityRules.DeanSkill(teaching, f.Lecture);
+            f.Head = UniversityRules.DeanSkill(teaching, UniversityRules.TermLectures(f));
             f.Feed = feed;
         }
 
@@ -196,11 +214,14 @@ namespace RealLifeOverhaul.Universities
             }
         }
 
-        /// <summary>A results day's effects at one academy: Standing moved, the player told. The marks themselves are the rules'.</summary>
+        /// <summary>
+        /// A results day's effects at one academy: Standing moved, the player told. The marks themselves are the rules'. The file then keeps, and the player is told,
+        /// what Standing took of the table's move, not what the table asked for.
+        /// </summary>
         private static void ResultsTold(UniFile f, UniAcademy a, UniDayFlags flags)
         {
-            StandMove move = UniversityRules.StandingOf(f);
-            ApplyStanding(move, a.District);
+            StandMove move = ApplyStanding(UniversityRules.StandingOf(f), a.District);
+            UniversityRules.Applied(f, move);
             if ((flags & UniDayFlags.Audited) != 0)
             {
                 UniversityGame.Tell(NotificationType.Error, UniversityText.NoticeAudit, "university", a.Name, "score", f.Results.ToString(Plain), "earned", f.Earned.ToString(Plain));
@@ -220,29 +241,32 @@ namespace RealLifeOverhaul.Universities
                          + (f.Probation > 0 ? " (probation " + f.Probation + ")" : string.Empty) + ", Standing " + UniversityText.Move(move) + ".");
         }
 
-        /// <summary>A move in Standing, each part through its bridge (the game's Standing holds the day's most itself).</summary>
-        internal static void ApplyStanding(StandMove m, string district)
+        /// <summary>
+        /// A move in Standing, each part through its bridge (the game's Standing holds the day's most itself). Returns the move Standing really made: nothing of it
+        /// while Standing is off, less where the day's most or the end of a scale held it back.
+        /// </summary>
+        internal static StandMove ApplyStanding(StandMove m, string district)
         {
-            Action<UniPart, int, string> standing = UniversityBridges.Standing;
+            var applied = new StandMove();
+            Func<UniPart, int, string, int> standing = UniversityBridges.Standing;
             if (standing != null)
             {
-                Push(standing, UniPart.Neighbourhood, m.Neighbourhood, district);
-                Push(standing, UniPart.Customers, m.Customers, null);
-                Push(standing, UniPart.Workers, m.Workers, null);
-                Push(standing, UniPart.Integrity, m.Integrity, null);
+                applied.Neighbourhood = Push(standing, UniPart.Neighbourhood, m.Neighbourhood, district);
+                applied.Customers = Push(standing, UniPart.Customers, m.Customers, null);
+                applied.Workers = Push(standing, UniPart.Workers, m.Workers, null);
+                applied.Integrity = Push(standing, UniPart.Integrity, m.Integrity, null);
             }
-            if (m.PressTenths != 0)
+            Func<int, int> press = UniversityBridges.Press;
+            if (m.PressTenths != 0 && press != null)
             {
-                UniversityBridges.Press?.Invoke(m.PressTenths);
+                applied.PressTenths = press(m.PressTenths);
             }
+            return applied;
         }
 
-        private static void Push(Action<UniPart, int, string> standing, UniPart part, int points, string district)
+        private static int Push(Func<UniPart, int, string, int> standing, UniPart part, int points, string district)
         {
-            if (points != 0)
-            {
-                standing(part, points, district);
-            }
+            return points != 0 ? standing(part, points, district) : 0;
         }
 
         // A first admission for a university just chartered: its share of the city's students beside the league's and every other chartered one of the player's.

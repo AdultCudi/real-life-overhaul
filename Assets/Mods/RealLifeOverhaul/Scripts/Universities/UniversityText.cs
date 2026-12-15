@@ -36,6 +36,7 @@ namespace RealLifeOverhaul.Universities
         public const string SecYear = "reallife_university_sec_year";
         public const string RowFocus = "reallife_university_row_focus";
         public const string RowStudents = "reallife_university_row_students";
+        public const string RowOffered = "reallife_university_row_offered";
         public const string RowWaiting = "reallife_university_row_waiting";
         public const string RowFee = "reallife_university_row_fee";
         public const string RowScholar = "reallife_university_row_scholar";
@@ -98,6 +99,16 @@ namespace RealLifeOverhaul.Universities
         public const string WhyGraduation = "reallife_university_why_graduation";
         public const string WhyNoAcademy = "reallife_university_why_no_academy";
         public const string WhyNoRoute = "reallife_university_why_no_route";
+        public const string WhyUnread = "reallife_university_why_unread";         // why they do not run when their option and what they need are on
+        public const string WhyBroken = "reallife_university_why_broken";
+        public const string WhyStarting = "reallife_university_why_starting";
+        public const string WhyFeeLeast = "reallife_university_why_fee_least";    // a lever at the end of its range, or the staff holding the places
+        public const string WhyFeeMost = "reallife_university_why_fee_most";
+        public const string WhyPlacesLeast = "reallife_university_why_places_least";
+        public const string WhyPlacesMost = "reallife_university_why_places_most";
+        public const string WhyPlacesStaff = "reallife_university_why_places_staff";
+        public const string WhyScholarLeast = "reallife_university_why_scholar_least";
+        public const string WhyScholarMost = "reallife_university_why_scholar_most";
 
         public const string NoticeChartered = "reallife_university_notice_chartered";   // notices: 240 characters at most in en
         public const string NoticeTerm = "reallife_university_notice_term";
@@ -105,6 +116,7 @@ namespace RealLifeOverhaul.Universities
         public const string NoticeAudit = "reallife_university_notice_audit";
         public const string NoticeWithdrawn = "reallife_university_notice_withdrawn";
         public const string NoticeLapsed = "reallife_university_notice_lapsed";
+        public const string NoticeOffer = "reallife_university_notice_offer";
         public const string NoticeBoard = "reallife_university_notice_board";
         public const string NoticeGraduation = "reallife_university_notice_graduation";
 

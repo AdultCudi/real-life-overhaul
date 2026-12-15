@@ -11,12 +11,23 @@ namespace RealLifeOverhaul.Universities
     /// </summary>
     public sealed partial class UniversityDirector
     {
-        // Why the universities cannot be touched now; null when they can.
-        private static string NotNow()
+        /// <summary>
+        /// Why the universities cannot be touched now, as a locale key, or null when they can: <see cref="Needs"/> (their option and what they need), and otherwise
+        /// the real reason they are not running (this save's line cannot be read, a fault switched them off for the session, or they have not started yet),
+        /// never "switch them on" for an option that is on.
+        /// </summary>
+        public static string WhyNot()
         {
             string why = Needs();
-            return why ?? (Running ? null : UniversityText.WhyOff);
+            return why ?? (Running ? null : Stopped());
         }
+
+        private static string Stopped()
+        {
+            return _broken ? UniversityText.WhyBroken : _unread && _loaded ? UniversityText.WhyUnread : UniversityText.WhyStarting;
+        }
+
+        private static string NotNow() => WhyNot();
 
         /// <summary>What an academy is judged on for a charter, from the game and the bridges now. The desks are not known here (the desk's own panel counts the furniture).</summary>
         public static CharterAsk AskOf(UniAcademy a)
@@ -80,15 +91,31 @@ namespace RealLifeOverhaul.Universities
         // ---------------------------------------------------------------- the player's levers (each returns why not, or null)
 
         /// <summary>The fee a step up (+1) or down (-1).</summary>
-        public static string Fee(string place, int way) => Lever(place, f => UniversityRules.StepFee(f, way), "fee " + way);
+        public static string Fee(string place, int way) => Lever(place, UniLever.Fee, way, f => UniversityRules.StepFee(f, way), "fee " + way);
 
         /// <summary>The places offered a step up (+1) or down (-1); the staff's cap holds them whatever is offered.</summary>
-        public static string Places(string place, int way) => Lever(place, f => UniversityRules.StepPlaces(f, way), "places " + way);
+        public static string Places(string place, int way) => Lever(place, UniLever.Places, way, f => UniversityRules.StepPlaces(f, way), "places " + way);
 
         /// <summary>Scholarships a step up (+1) or down (-1).</summary>
-        public static string Scholar(string place, int way) => Lever(place, f => UniversityRules.StepScholar(f, way), "scholarships " + way);
+        public static string Scholar(string place, int way) => Lever(place, UniLever.Scholar, way, f => UniversityRules.StepScholar(f, way), "scholarships " + way);
 
-        private static string Lever(string place, Func<UniFile, bool> step, string what)
+        /// <summary>The locale key that says why a lever cannot step (the end of its range, or the staff already holding the places).</summary>
+        public static string StopKey(UniLever lever, UniStop stop)
+        {
+            switch (stop)
+            {
+                case UniStop.Least:
+                    return lever == UniLever.Fee ? UniversityText.WhyFeeLeast : lever == UniLever.Places ? UniversityText.WhyPlacesLeast : UniversityText.WhyScholarLeast;
+                case UniStop.Most:
+                    return lever == UniLever.Fee ? UniversityText.WhyFeeMost : lever == UniLever.Places ? UniversityText.WhyPlacesMost : UniversityText.WhyScholarMost;
+                case UniStop.Staff:
+                    return UniversityText.WhyPlacesStaff;
+                default:
+                    return null;
+            }
+        }
+
+        private static string Lever(string place, UniLever lever, int way, Func<UniFile, bool> step, string what)
         {
             string why = NotNow();
             if (why != null)
@@ -99,6 +126,11 @@ namespace RealLifeOverhaul.Universities
             if (f == null)
             {
                 return UniversityText.WhyNone;
+            }
+            string stop = StopKey(lever, UniversityRules.StopOf(f, lever, way));
+            if (stop != null)
+            {
+                return stop;   // a step that would change nothing the player could see says why instead of passing in silence
             }
             if (step(f))
             {

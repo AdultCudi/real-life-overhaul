@@ -15,6 +15,23 @@ namespace RealLifeOverhaul.Universities
         Capped = 16         // students left because its staff or places no longer held them
     }
 
+    /// <summary>A lever the player has on a university of theirs.</summary>
+    public enum UniLever
+    {
+        Fee = 0,
+        Places = 1,
+        Scholar = 2
+    }
+
+    /// <summary>Why a lever's step would change nothing: the end of its range it is at, or the staff already holding the places.</summary>
+    public enum UniStop
+    {
+        None = 0,
+        Least = 1,
+        Most = 2,
+        Staff = 3
+    }
+
     /// <summary>What a charter still lacks, in the order the terms are looked at.</summary>
     public enum CharterNeed
     {
@@ -70,6 +87,8 @@ namespace RealLifeOverhaul.Universities
         public const int GrantDay = 12;             // a student's day of research grants while its focus is research
         public const int GraduationDays = 5;        // days after results day graduation day may be held
         public const int LectureMost = 120;         // minutes of the dean's lectures a term counts
+        public const int LectureTerms = 3;          // terms from one results day to the next: their lectures are added up, and results day counts their average
+        public const int LectureYearMost = LectureMost * LectureTerms;   // what a file keeps of them between two results days
         public const int AuditGap = 8;              // points its results must stand over what it earned before an audit is rolled
         public const int AuditChance = 35;          // per cent
         public const int AuditName = 80;            // tenths of the name a found audit costs
@@ -214,16 +233,25 @@ namespace RealLifeOverhaul.Universities
         /// <summary>Places a university can hold this term: what the owner offers, the focus's way with them, and never more than its staff can teach.</summary>
         public static int PlacesOpen(UniFile f)
         {
+            long cap = (long)Math.Max(0, f.Staff) * PlacesPerStaff;
+            return (int)Math.Min(PlacesMost, Math.Min(cap, Focused(f)));
+        }
+
+        // What the owner's offer comes to with the focus's way with places (research a tenth fewer, teaching a tenth more), before the staff's cap.
+        private static long Focused(UniFile f)
+        {
             int offered = Math.Max(0, Math.Min(PlacesMost, f.Places));
             int pct = f.Focus == (int)UniFocus.Research ? 90 : f.Focus == (int)UniFocus.Teaching ? 110 : 100;
-            long cap = (long)Math.Max(0, f.Staff) * PlacesPerStaff;
-            return (int)Math.Min(PlacesMost, Math.Min(cap, (long)offered * pct / 100));
+            return (long)offered * pct / 100;
         }
+
+        /// <summary>True when the staff's cap, not the places the owner offers, is what holds the places open now: offering more would change nothing until more staff are hired.</summary>
+        public static bool StaffHolds(UniFile f) => Focused(f) >= StaffCap(f);
 
         /// <summary>The most students a university's staff can teach at all, whatever it offers: <see cref="PlacesPerStaff"/> to a member of staff.</summary>
         public static int StaffCap(UniFile f) => (int)Math.Min(PlacesMost, (long)Math.Max(0, f.Staff) * PlacesPerStaff);
 
-        /// <summary>A term's start for one university: its applicants (halved on probation) take the places, the rest wait; this term's lectures begin afresh.</summary>
+        /// <summary>A term's start for one university: its applicants (halved on probation) take the places, the rest wait. The dean's lectures are kept: they are the year's.</summary>
         public static void Admit(UniFile f, int applicants, int term)
         {
             int apps = f.Accreditation == (int)UniAccreditation.Probation ? applicants / 2 : applicants;
@@ -231,7 +259,6 @@ namespace RealLifeOverhaul.Universities
             f.Students = Math.Max(0, Math.Min(places, apps));
             f.Waiting = Math.Max(0, apps - places);
             f.Term = term;
-            f.Lecture = 0;
         }
 
         // ---------------------------------------------------------------- teaching and results
@@ -266,7 +293,13 @@ namespace RealLifeOverhaul.Universities
             return SchoolRules.Clamp(45 + 2 * SchoolRules.Clamp(f.Scholar, 0, ScholarMost) + choice + feed, 0, 100);
         }
 
-        /// <summary>The dean's own teaching, 0 to 100: the player's Teaching points, half of them with no lectures, all with two hours of them in the term.</summary>
+        /// <summary>
+        /// The minutes of lectures a term counts for a file: the year's lectures (those sat at the term boards since the last results day) shared over its
+        /// <see cref="LectureTerms"/> terms, so a lecture in any term of the year lifts the results, and two hours in every term lift them most.
+        /// </summary>
+        public static int TermLectures(UniFile f) => SchoolRules.Clamp(f.Lecture / LectureTerms, 0, LectureMost);
+
+        /// <summary>The dean's own teaching, 0 to 100: the player's Teaching points, half of them with no lectures, all with two hours of them in each term.</summary>
         public static int DeanSkill(int teachingPoints, int lectureMinutes)
         {
             int lectured = SchoolRules.Clamp(lectureMinutes, 0, LectureMost);
@@ -577,6 +610,7 @@ namespace RealLifeOverhaul.Universities
                 f.Name = Math.Max(0, f.Name - AuditName);
                 flags |= UniDayFlags.Audited;
             }
+            f.Lecture = 0;   // the year's lectures were counted in this mark: the next year's begin afresh
             return flags;
         }
 
@@ -595,6 +629,7 @@ namespace RealLifeOverhaul.Universities
             f.StandNeighbourhood = move.Neighbourhood;
             f.StandCustomers = move.Customers;
             f.StandPress = move.PressTenths;
+            f.StandIntegrity = move.Integrity;
             if (f.Probation >= 2)
             {
                 f.Chartered = 0;   // the council withdraws it: the academy is an academy again
@@ -707,10 +742,22 @@ namespace RealLifeOverhaul.Universities
             return m;
         }
 
-        /// <summary>The move a file's last results day made, as the file kept it (an audit's scandal reads back as Integrity -4 and Customers -2).</summary>
+        /// <summary>
+        /// The move a file's last results day made, as the file kept it: what the table asked for when the rules settled the day, then what Standing took of it
+        /// (the director keeps the figures applied, which are less when Standing is off, the day's most is used or the press is at its cap).
+        /// </summary>
         public static StandMove StandingOf(UniFile f)
         {
-            return new StandMove { Neighbourhood = f.StandNeighbourhood, Customers = f.StandCustomers, PressTenths = f.StandPress, Integrity = f.Audit == f.Year && f.Audit > 0 ? -4 : 0 };
+            return new StandMove { Neighbourhood = f.StandNeighbourhood, Customers = f.StandCustomers, PressTenths = f.StandPress, Integrity = f.StandIntegrity };
+        }
+
+        /// <summary>Keeps the figures Standing applied for a results day in the file, in place of the table's: what the player is told and shown afterwards.</summary>
+        public static void Applied(UniFile f, StandMove applied)
+        {
+            f.StandNeighbourhood = SchoolRules.Clamp(applied.Neighbourhood, -FameDayMost, FameDayMost);
+            f.StandCustomers = SchoolRules.Clamp(applied.Customers, -FameDayMost, FameDayMost);
+            f.StandPress = SchoolRules.Clamp(applied.PressTenths, -1000, 1000);
+            f.StandIntegrity = SchoolRules.Clamp(applied.Integrity, -FameDayMost, FameDayMost);
         }
 
         // ---------------------------------------------------------------- money
@@ -725,6 +772,28 @@ namespace RealLifeOverhaul.Universities
         }
 
         // ---------------------------------------------------------------- the player's levers (each is the step a trust's policy would take)
+
+        /// <summary>
+        /// Why a lever cannot be stepped, as the end it is at: the least or the most of its range, or for the places the staff's cap already holding them. None when it can.
+        /// A step that would change nothing the player could see says so instead of passing in silence.
+        /// </summary>
+        public static UniStop StopOf(UniFile f, UniLever lever, int way)
+        {
+            bool up = way >= 0;
+            switch (lever)
+            {
+                case UniLever.Fee:
+                    return up ? (f.Fee >= FeeMost ? UniStop.Most : UniStop.None) : (f.Fee <= FeeLeast ? UniStop.Least : UniStop.None);
+                case UniLever.Places:
+                    if (up)
+                    {
+                        return f.Places >= PlacesMost ? UniStop.Most : StaffHolds(f) ? UniStop.Staff : UniStop.None;
+                    }
+                    return f.Places <= 0 ? UniStop.Least : UniStop.None;
+                default:
+                    return up ? (f.Scholar >= ScholarMost ? UniStop.Most : UniStop.None) : (f.Scholar <= 0 ? UniStop.Least : UniStop.None);
+            }
+        }
 
         public static bool StepFee(UniFile f, int way)
         {

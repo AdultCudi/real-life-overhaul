@@ -19,7 +19,8 @@ namespace RealLifeOverhaul.Universities
         public const string TestKey = "reallife:universities_before_tests";
         public const int Version = 1;
 
-        // A university's record in version 1: the place and 28 figures (the last spare); a 30th is its account (league only), a 31st and 32nd its rank and the league's size.
+        // A university's record in version 1: the place and 28 figures (the last is what the last results day moved of integrity);
+        // a 30th is its account (league only), a 31st and 32nd its rank and the league's size.
         private const int Fields = 29;
         private const int FilesMost = 24;  // the player's academies are few: a damaged line may not make thousands
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -150,7 +151,7 @@ namespace RealLifeOverhaul.Universities
                 Earned = Whole(f, 14, -1, -1, 100),
                 Accreditation = Whole(f, 15, 0, 0, (int)UniAccreditation.Probation),
                 Probation = Whole(f, 16, 0, 0, 10000),
-                Lecture = Whole(f, 17, 0, 0, UniversityRules.LectureMost),
+                Lecture = Whole(f, 17, 0, 0, UniversityRules.LectureYearMost),
                 BoardTerm = Whole(f, 18, -1, -1, int.MaxValue),
                 Term = Whole(f, 19, -1, -1, int.MaxValue),
                 Year = Whole(f, 20, 0, 0, int.MaxValue),
@@ -161,6 +162,7 @@ namespace RealLifeOverhaul.Universities
                 StandNeighbourhood = Whole(f, 25, 0, -UniversityRules.FameDayMost, UniversityRules.FameDayMost),
                 StandCustomers = Whole(f, 26, 0, -UniversityRules.FameDayMost, UniversityRules.FameDayMost),
                 StandPress = Whole(f, 27, 0, -1000, 1000),
+                StandIntegrity = Whole(f, 28, 0, -UniversityRules.FameDayMost, UniversityRules.FameDayMost),
                 Cash = Money(f, 29),
                 Rank = Whole(f, 30, 0, 0, 1000),
                 Rivals = Whole(f, 31, 0, 0, 1000)
@@ -206,13 +208,13 @@ namespace RealLifeOverhaul.Universities
             return t.ToString();
         }
 
-        // One university's record: its place, the figures in order, the spare, and its account.
+        // One university's record: its place, the figures in order, integrity's, and its account.
         private static void Record(StringBuilder t, UniFile u)
         {
             t.Append(Clean(u.Place));
             Add(t, u.Chartered, u.Focus, u.Places, u.Students, u.Waiting, u.Fee, u.Staff, u.Skill, u.Head, u.Scholar, u.Marking, u.Name, u.Results, u.Earned, u.Accreditation,
                 u.Probation, u.Lecture, u.BoardTerm, u.Term, u.Year, u.ResultsOn, u.GraduatedYear, u.Audit, u.Gone, u.StandNeighbourhood, u.StandCustomers, u.StandPress);
-            t.Append('|').Append("0");   // field 28: spare, for the next version's first figure
+            t.Append('|').Append(u.StandIntegrity.ToString(Inv));   // field 28: what the last results day moved of integrity (the line's own spare until then)
             t.Append('|').Append(u.Cash.ToString(Inv)).Append('|').Append(u.Rank.ToString(Inv)).Append('|').Append(u.Rivals.ToString(Inv));
         }
 

@@ -36,11 +36,14 @@ namespace RealLifeOverhaul.Universities
         /// <summary>The council's money for universities (Civic's grants lever, as the schools read it): +1 more, -1 less, 0 as the city came. Default: 0.</summary>
         public static Func<int> Council;
 
-        /// <summary>A part of Standing moved by points in a district (the district's own id; null for the city), the district named for the neighbourhood. Default: nothing moves.</summary>
-        public static Action<UniPart, int, string> Standing;
+        /// <summary>
+        /// A part of Standing moved by points in a district (the district's own id; null for the city), the district named for the neighbourhood. Answers the points
+        /// Standing really took (none while Standing is off, less at the day's most or at either end of the scale). Default: nothing moves.
+        /// </summary>
+        public static Func<UniPart, int, string, int> Standing;
 
-        /// <summary>What the papers made of it, in tenths of a point of recognition. Default: nothing.</summary>
-        public static Action<int> Press;
+        /// <summary>What the papers made of it, in tenths of a point of recognition. Answers the tenths really added (none at the press's cap). Default: nothing.</summary>
+        public static Func<int, int> Press;
 
         /// <summary>The desk sessions' kinds put into their registry (true) while the universities run and taken out (false) when they stop. Default: nothing.</summary>
         public static Action<bool> Kinds;

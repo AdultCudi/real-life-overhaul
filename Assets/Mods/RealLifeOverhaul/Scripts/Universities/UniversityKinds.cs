@@ -15,13 +15,16 @@ namespace RealLifeOverhaul.Universities
 
         private static SessionChoice C(string key, int minutes) => new SessionChoice { NameKey = key, TradeKey = key + "_trade", Minutes = minutes };
 
-        /// <summary>Founding the university: one step, the kind of university, which is its first focus. Held once; the charter fee is paid when the sitting is whole.</summary>
+        /// <summary>
+        /// Founding the university: one step, the kind of university, which is its first focus. Held once; the charter fee is paid when the sitting is whole. An offer
+        /// (<see cref="SessionDef.Offer"/>): an academy that meets its terms is not reminded of it every morning, and the owner who does not want one is left alone.
+        /// </summary>
         public static SessionDef Charter(Func<SessionAsk, string> blocked, Func<SessionAsk, int[], SessionOutcome> apply, Func<SessionAsk, int, int> pick)
         {
             return new SessionDef
             {
                 Id = UniversityRules.SessionCharter, TitleKey = "reallife_university_charter_title", AboutKey = "reallife_university_charter_about", Types = Types, EveryDays = 1,
-                Hour = 10, BaseMinutes = 30, Delegable = false, OwnDesk = true, DesksLeast = UniversityRules.CharterDesks,
+                Hour = 10, BaseMinutes = 30, Delegable = false, OwnDesk = true, DesksLeast = UniversityRules.CharterDesks, Offer = true,
                 Steps = new[]
                 {
                     new SessionStep
