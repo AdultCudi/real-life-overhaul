@@ -11,9 +11,13 @@ namespace RealLifeOverhaul.Exchange
         /// </summary>
         public static Func<bool> OthersPicked;
 
+        /// <summary>True for a building (street, number) that is a rival's head office (RivalsSeen): the house is never filed in one.</summary>
+        public static Func<string, int, bool> HeadOffice;
+
         public static void Reset()
         {
             OthersPicked = null;
+            HeadOffice = null;
         }
     }
 }

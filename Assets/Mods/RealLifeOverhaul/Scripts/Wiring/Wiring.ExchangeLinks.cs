@@ -21,6 +21,7 @@ namespace RealLifeOverhaul
             {
                 SpecialBuildings.Reserve(ExchangeCatalogue.HomeId, ExchangeCatalogue.HomeStreet, ExchangeCatalogue.HomeNumber, () => Settings.ExchangeHouse, SpecialKind.Civic);
                 ExchangeBridges.OthersPicked = OfficeLinks.CityOfficesPicked;
+                ExchangeBridges.HeadOffice = (street, number) => RivalsSeen.SeenDirector.Instance != null && RivalsSeen.SeenDirector.Instance.IsHead(street, number);
                 PaperDesk.Open = Open;
                 PaperDesk.Go = Go;
                 PaperDesk.Where = Where;
