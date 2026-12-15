@@ -37,7 +37,7 @@ namespace RealLifeOverhaul.Ui
     /// camera, as a game's vehicle panel stands beside the car: its strip, the vehicle's name with what it is and its price
     /// as the large figure, its specs as rows, its colours as a swatch row that recolours the car, delivery as a switch
     /// with the warehouse beside it, and Cancel and Buy with their keys. With the lot walked, the cars on it step at the
-    /// panel's foot. A car the custom shop works on has a Custom work button above Cancel and Buy, with a line of what was ordered. Commands from
+    /// panel's foot. A car the custom shop works on has a Custom work button under the delivery, with a line of what was ordered. Commands from
     /// <see cref="SwatchCommand"/>. Game-free. Cost: a layout a change.
     /// </summary>
     public static class UiVehicleBuy
@@ -78,8 +78,10 @@ namespace RealLifeOverhaul.Ui
         private static float HeadH(UiVehicleBuyModel m) => UiDraw.Snap(UiTokens.S4 * 2f + UiTextRules.LineHeight(UiStyle.Hero)
             + (string.IsNullOrEmpty(m.Facts) ? 0f : UiTokens.S1 + UiTextRules.LineHeight(UiStyle.Small)) + UiTokens.S2 + UiTextRules.LineHeight(UiStyle.Display));
 
-        // The work line (when there is one) and the Custom work button, over Cancel and Buy.
-        private static float WorkH(UiVehicleBuyModel m) => UiTokens.S2 + (string.IsNullOrEmpty(m.WorkLine) ? 0f : UiTextRules.LineHeight(UiStyle.Small) + UiTokens.S1) + UiTokens.Control;
+        // The work line (when there is one) and the Custom work button, between the delivery and the lot's stepper, so that Cancel and Buy stay the way up to the stepper's two ends.
+        private static float WorkH(UiVehicleBuyModel m) => UiTokens.S2 + (string.IsNullOrEmpty(m.WorkLine) ? 0f : WorkLineH) + UiTokens.Control + UiTokens.S2;
+
+        private static float WorkLineH => UiDraw.Snap(UiTextRules.LineHeight(UiStyle.Small) + UiTokens.S1);
 
         private static float DeliveryH() => UiTokens.S2 * 2f + UiTokens.Control + UiTokens.S2 + UiTokens.Control + UiTokens.S1;
 
@@ -155,20 +157,20 @@ namespace RealLifeOverhaul.Ui
                 warehouseY = ry;
                 cy += dh + UiTokens.S1;
             }
-            if (!string.IsNullOrEmpty(m.Lot))
-            {
-                cy = Lot(s, on, m, x, cy);
-            }
             if (m.Work != null)
             {
                 float wy = cy + UiTokens.S2;
                 if (!string.IsNullOrEmpty(m.WorkLine))
                 {
                     UiDraw.Text(s, on, ix, wy, iw, UiStyle.Small, UiRole.Text2, m.WorkLine, UiFlags.Truncate | UiFlags.Middle);
-                    wy += UiTextRules.LineHeight(UiStyle.Small) + UiTokens.S1;
+                    wy += WorkLineH;
                 }
                 UiDraw.Button(s, on, ix, wy, iw, UiTokens.Control, UiButtonKind.Secondary, m.Work, UiIcon.Wrench, UiAction.Confirm, keys, WorkCommand, 0, !m.WorkEnabled);
-                cy = wy + UiTokens.Control;
+                cy = wy + UiTokens.Control + UiTokens.S2;
+            }
+            if (!string.IsNullOrEmpty(m.Lot))
+            {
+                cy = Lot(s, on, m, x, cy);
             }
             // Cancel and Buy with their keys, Buy the one primary and the wider.
             float by2 = cy + UiTokens.S4;
