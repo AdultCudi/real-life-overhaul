@@ -15,6 +15,7 @@ internal static partial class Program
 {
     private static void RoofCargo()
     {
+        Small50Roof();
         string table = ModSource(@"Garage\GarageFit.cs");
         var names = new List<string>(24);
         foreach (Match m in Regex.Matches(table, "\\{ \"([a-z0-9:_]+)\", new CarFit\\("))

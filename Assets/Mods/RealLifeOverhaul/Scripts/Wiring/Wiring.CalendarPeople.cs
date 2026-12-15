@@ -89,7 +89,7 @@ namespace RealLifeOverhaul
                     {
                         return;
                     }
-                    for (int day = MonthViewRules.FirstFrom(Math.Max(today, s.LastWeekDay + 7), 7, fromDay); day <= toDay; day += 7)
+                    for (int day = MonthViewRules.FirstFrom(Math.Max(today, (s.LastWeekDay > 0 ? s.LastWeekDay : today + 1) + 7), 7, fromDay); day <= toDay; day += 7)
                     {
                         CalendarEntry e = into.Add(Id, 100, day, CalendarGroup.Money, day);
                         if (e != null)

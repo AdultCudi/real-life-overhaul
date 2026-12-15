@@ -201,7 +201,11 @@ namespace RealLifeOverhaul.Family
                 {
                     EnergyHelper.SpentEnergyOnce(6f);   // the hours of the day spent on them
                 }
-                if (day - s.LastWeekDay >= 7)
+                if (s.LastWeekDay <= 0)
+                {
+                    s.LastWeekDay = day;   // no week begun yet: it begins on the first midnight with a child and bills nothing
+                }
+                else if (day - s.LastWeekDay >= 7)
                 {
                     s.LastWeekDay = day;
                     Weekly();

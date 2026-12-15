@@ -19,6 +19,7 @@ internal static partial class Program
 
     private static void AmenityChecks()
     {
+        Small50Amenity();
         AmenityPlotChecks();
         AmenityFitChecks();
         AmenityWalkChecks();
@@ -532,9 +533,9 @@ internal static partial class Program
         Check(director.Contains("Guard.For(\"uptown_amenities\", \"AmenityDirector\", typeof(AmenityDirector))") && MethodText(director, "private void Update()").Contains("using var hotSpot = HotSpots.Time(HotUpdate);")
               && MethodText(director, "private void Update()").Contains("if (now < _next)") && MethodText(director, "private void Update()").Contains("Guard.Fail(FrameGuard, e, this)"),
             "amenities sources: the director's frame is one time comparison, timed, behind the guard");
-        Check(director.Contains("ScenePrewarm.AddLate(") && MethodText(director, "private void Look(bool atLoad)").Contains("AmenityGame.Remove(_claimed)") && MethodText(director, "private void Look(bool atLoad)").Contains("AmenityGame.Standing <= 0")
+        Check(director.Contains("ScenePrewarm.AddLate(") && MethodText(director, "private bool Look(bool atLoad)").Contains("AmenityGame.Remove(_claimed)") && MethodText(director, "private bool Look(bool atLoad)").Contains("AmenityGame.Standing <= 0")
               && !director.Contains("Instantiate"), "amenities sources: the first look is made behind the loading screen, nothing is looked at while nothing stands, and pieces are only ever taken away in play");
-        string lookText = MethodText(director, "private void Look(bool atLoad)");
+        string lookText = MethodText(director, "private bool Look(bool atLoad)");
         Check(lookText.IndexOf("if (!Settings.UptownAmenities)", StringComparison.Ordinal) > lookText.IndexOf("AmenityGame.Standing <= 0", StringComparison.Ordinal) && lookText.Contains("AmenityGame.RemoveAll();")
               && lookText.IndexOf("AmenityGame.RemoveAll();", StringComparison.Ordinal) < lookText.IndexOf("if (!Ready())", StringComparison.Ordinal) && !MethodText(director, "private static bool Ready()").Contains("Settings.")
               && MethodText(game, "private static int Take(IReadOnlyList<bool> claimed)").Contains("claimed != null && !AmenityRules.Gone(s.Piece, claimed)") && game.Contains("return Take(null);"),

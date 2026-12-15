@@ -102,16 +102,21 @@ namespace RealLifeOverhaul.Economy.PricePage
         /// <summary>What one try of the test found.</summary>
         internal sealed class TrialResult
         {
+            internal float Before;         // the game's lowest before the price was put under it
             internal float Held;           // the game's lowest after the price was put under it
             internal float Shown;          // the figure the row's model carried after the look
             internal string Text;          // the figure the row's cell showed after the look
             internal string Wanted;        // the figure the game would write there
             internal bool MarkJudged;      // the yellow and red marks could be judged on this good (its price is not above its usual one)
             internal bool MarkClear;       // the row showed neither mark while priced under the lowest, as the game's own page would
-            internal bool Right => !PricePageRules.Differs(Shown, Held) && Text == Wanted && (!MarkJudged || MarkClear);
+            internal bool Moved => PricePageRules.Differs(Before, Held);   // the business took part: the game's lowest came down to its price
+            internal bool Right => Moved && !PricePageRules.Differs(Shown, Held) && Text == Wanted && (!MarkJudged || MarkClear);
         }
 
-        /// <summary>The player's own businesses with goods on their shelves, in BizMan's order, at most <paramref name="most"/>: the ones the test may open.</summary>
+        /// <summary>
+        /// The player's own businesses with goods on their shelves, in BizMan's order, at most <paramref name="most"/>: the ones the test may open. One closed for the day, or without a name,
+        /// is left out: the game's lowest price does not count it, so a price put under it would move nothing.
+        /// </summary>
         internal static void Businesses(List<Address> into, int most)
         {
             into.Clear();
@@ -120,6 +125,7 @@ namespace RealLifeOverhaul.Economy.PricePage
             {
                 BuildingRegistration reg = all[i];
                 if (reg != null && reg.RentedByPlayer && reg.HasEstablishedBusiness && reg.HasValidAddress && GoingPublic.Mine(reg) && GameRegistrations.Found(reg)
+                    && !reg.temporarilyClosed && !string.IsNullOrEmpty(reg.BusinessName)
                     && reg.cachedAvailableProducts != null && reg.cachedAvailableProducts.Count > 0)
                 {
                     into.Add(reg.Address);
@@ -233,6 +239,7 @@ namespace RealLifeOverhaul.Economy.PricePage
                 ItemHelper.GetLowestMarketPrice(g.Item.itemName, district, forceUpdate: true);   // what the game's own edit does
                 g.MarketPrice = lowest;   // the figure the row carried before the edit
                 Look(business, PricePageRules.MaxPerLook, out _);
+                result.Before = lowest;
                 result.Held = ItemHelper.GetLowestMarketPrice(g.Item.itemName, district);
                 result.Shown = g.MarketPrice;
                 result.Text = cell.marketPrice != null ? cell.marketPrice.text : null;

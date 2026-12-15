@@ -232,7 +232,7 @@ namespace RealLifeOverhaul
         // The travel agent's text on the phone when the agent is a contact, else a notification: either way once.
         private void Deliver(string key, Dictionary<string, string> data, NotificationType type)
         {
-            Contact agent = TravelPhone.Agent;
+            Contact agent = Settings.PhoneContacts ? TravelPhone.Agent : null;   // a contact switched off in the options is not one the player can see
             if (agent != null)
             {
                 try

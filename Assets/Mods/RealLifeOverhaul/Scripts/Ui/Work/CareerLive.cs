@@ -29,7 +29,7 @@ namespace RealLifeOverhaul.Ui
         private int _local;
         private int _wanted = -1, _pickId = -1, _pickTab = -1;
         private CareerFacts _facts = new CareerFacts();
-        private int _readGeneration = -1;
+        private int _readGeneration = -1, _readTab = -1;
         // by the post's address and by the home the distance is from (never by post number, which a loaded save issues again)
         private readonly Dictionary<long, int> _metres = new Dictionary<long, int>(64);
 
@@ -49,7 +49,7 @@ namespace RealLifeOverhaul.Ui
             get
             {
                 GameInstance save = SaveGameManager.Current;
-                return DaySeriesDirector.Generation + _local + (save != null ? save.Day * 24 + save.Hour : 0);
+                return DaySeriesDirector.Generation + _local + GameUi.PhoneApp.OpenCount + (save != null ? save.Day * 24 + save.Hour : 0);   // the app opened is read afresh, not at the next hour
             }
         }
 
@@ -111,6 +111,11 @@ namespace RealLifeOverhaul.Ui
 
         public WorkPage Page(WorkView view)
         {
+            if (view.Tab != _readTab)
+            {
+                _readTab = view.Tab;
+                _readGeneration = -1;   // a tab opened is read afresh, whatever the hour
+            }
             Read();
             CareersDirector d = CareersDirector.Instance;
             GameInstance save = SaveGameManager.Current;

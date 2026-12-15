@@ -135,6 +135,20 @@ namespace RealLifeOverhaul.Utilities
         public void Box(string id, LineBoxView box)
         {
             box.Clear();
+            if (RowBox(id, box))
+            {
+                if (_file != null && !Settings.UtilitiesLineMarket)
+                {
+                    box.Notes.Add(UtilitiesText.T("reallife_net_lines_box_off"));   // old rows stand after the option is off: the row says no new tender will come
+                }
+                return;
+            }
+            TabBox(box);
+        }
+
+        // The box of a tender, a line or a result; false when the id names none of them.
+        private bool RowBox(string id, LineBoxView box)
+        {
             int number = -1;
             if (_file != null && id != null && id.Length > 2 && id[1] == '|' && int.TryParse(id.Substring(2), System.Globalization.NumberStyles.Integer, Inv, out number))
             {
@@ -144,7 +158,7 @@ namespace RealLifeOverhaul.Utilities
                     if (t != null)
                     {
                         TenderBox(t, box);
-                        return;
+                        return true;
                     }
                 }
                 else if (id[0] == 'l')
@@ -154,12 +168,12 @@ namespace RealLifeOverhaul.Utilities
                         if (_file.Lines[i].TenderId == number)
                         {
                             HeldBox(_file.Lines[i], box);
-                            return;
+                            return true;
                         }
                     }
                 }
             }
-            TabBox(box);
+            return false;
         }
 
         private void TabBox(LineBoxView box)

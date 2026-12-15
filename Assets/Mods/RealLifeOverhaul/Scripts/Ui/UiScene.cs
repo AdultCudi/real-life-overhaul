@@ -96,6 +96,7 @@ namespace RealLifeOverhaul.Ui
         public short List;             // the list it shows, or -1
         public bool Window;            // laid between WindowBegin and WindowEnd: it moves with the window the player drags
         public bool Choice;            // an open drop-down list's rows: the host scrolls it itself, whatever the screen under it does (UiChoiceScroll)
+        public int Pane;               // from 1: the lines of a card of facts that outgrew its room, held and scrolled by the host (UiPanes), or 0
     }
 
     /// <summary>A scroll thumb as drawn: its item (read where it stands now, as a layout may be moved whole), its track's height, and the content it stands for and where that is.</summary>
@@ -197,10 +198,14 @@ namespace RealLifeOverhaul.Ui
         /// <summary>The open drop-down list's held scroll, kept between layouts so the wheel, a drag and the keys move it for every screen alike (UiChoiceScroll).</summary>
         public UiChoiceScroll Choices;
 
+        /// <summary>The scroll of the cards of facts that outgrew their room, held between layouts and moved by the host (UiPanes).</summary>
+        public readonly UiPanes Panes = new UiPanes();
+
         /// <summary>Empties the scene for a new layout at a size, keeping its arrays.</summary>
         public void Begin(string name, float width, float height, bool dark)
         {
             Choices.Begin(Name != name);
+            Panes.Begin(Name != name);
             Name = name;
             Width = width;
             Height = height;

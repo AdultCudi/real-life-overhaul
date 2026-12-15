@@ -382,7 +382,7 @@ internal static partial class Program
         Check(ta.Contains("TenderFirmKey") && tk.Contains("TenderFirmKey") && ta.Contains("TenderNeedsFirm(t, out _)") && tk.Contains("TenderNeedsFirm(t, out _)"),
             "absorb arm sources: both interfaces tell the firm that is licensed for a tender above the company's licence");
         string ra = ModSource(@"Construction\ConstructionApp.Rivals.cs"), rk = ModSource(@"Construction\Live\ConstructionLive.Rivals.cs");
-        Check(ra.Contains("TalkWords()") && rk.Contains("TalkWords()") && ra.Contains("TalkNow(out int buyer, out int target, out _)") && rk.Contains("TalkNow(out int buyer, out int target, out _)"),
+        Check(ra.Contains("TalkWords()") && rk.Contains("TalkWords()") && ra.Contains("TalkNow(out int buyer, out int target, out _)") && rk.Contains("TalkNow(out _, out _, out _)"),
             "absorb arm sources: both interfaces show the talks under way on the Rivals tab");
         Check(ra.Contains("_director.TalksShown() ? _director.TalkWords()") && rk.Contains("Director.TalksShown() ? Director.TalkWords()") && ra.Contains("_director.TalksShown() && _director.TalkNow(")
               && rk.Contains("Director.TalksShown() && Director.TalkNow(") && ModSource(@"Construction\ConstructionDirector.AbsorbNpc.cs").Contains("internal bool TalksShown() => _state != null && TalksTold();"),

@@ -216,6 +216,8 @@
 11 reallife_hold_test_made
 11 reallife_hold_test_pooled
 11 reallife_hold_test_strained
+11 reallife_hold_test_strained_already
+11 reallife_hold_test_strained_not
 11 reallife_hold_note_strain
 11 reallife_hold_note_recovered
 11 reallife_hold_note_joined

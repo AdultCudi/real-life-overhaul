@@ -15,7 +15,7 @@ namespace RealLifeOverhaul.Ui
 
         private readonly UiReaderModel _page = new UiReaderModel();
         private readonly List<GuideTopic> _topics = new List<GuideTopic>(128);
-        private readonly List<string> _body = new List<string>(128);
+        private readonly GuideBodyCache _bodies = new GuideBodyCache();   // the pages' filled texts, for as long as their facts can live (GuideBodyCache)
         private readonly List<int> _shown = new List<int>(128);
         private readonly List<string> _words = new List<string>(4);
         private UiNavEntry[] _nav = new UiNavEntry[0];
@@ -27,6 +27,7 @@ namespace RealLifeOverhaul.Ui
         private string _query = string.Empty;
         private bool _ready;
         private bool _dirty = true;
+        private bool _restore;   // the page was read again under a new stamp: it stays where the player had scrolled it
 
         public static IUiScreen Make()
         {
@@ -95,7 +96,13 @@ namespace RealLifeOverhaul.Ui
             {
                 UiDraw.Search(s, at, x, y, Math.Min(UiSettingsList.SearchWidth, w), T("reallife_guide_find"), _query, null, UiSettingsList.SearchCommand);
                 float top = y + UiTokens.Control + UiTokens.S4;
+                float keep = _page.Offset;
                 BuildPage();
+                if (_restore)
+                {
+                    _page.Offset = keep;
+                }
+                _restore = false;
                 UiReader.Lay(s, at, _page, x, top, w, bottom - top, keys);
                 Place = _page.Title;
             }
@@ -205,13 +212,22 @@ namespace RealLifeOverhaul.Ui
 
         private void Ensure()
         {
+            if (_bodies.Keep(GameUi.PhoneApp.OpenCount, Today(), T("reallife_guide_app")))
+            {
+                // An app of the mod was opened (the Guide itself, or another where an option may have moved), the day turned or the language changed since the
+                // pages were filled: they are read again, titles too. The facts are live, so a page read once never keeps yesterday's price.
+                _topics.Clear();
+                _built = -1;
+                _ready = false;
+                _restore = true;
+            }
             if (_topics.Count == 0)
             {
                 List<GuideTopic> topics = Guide.Topics();
                 for (int i = 0; i < topics.Count; i++)
                 {
                     _topics.Add(topics[i]);
-                    _body.Add(null);
+                    _bodies.Add();
                 }
             }
             if (!string.IsNullOrEmpty(_want))
@@ -228,6 +244,7 @@ namespace RealLifeOverhaul.Ui
                 _want = null;
                 _query = string.Empty;   // the page asked for is shown, not the hits of an old search
                 _ready = false;
+                _restore = false;
             }
             if (_ready)
             {
@@ -296,19 +313,21 @@ namespace RealLifeOverhaul.Ui
         private string BodyOf(int index)
         {
             GuideTopic topic = _topics[index];
-            if (_body[index] == null && topic.Body != null)
+            string text = _bodies.Of(index);
+            if (text == null && topic.Body != null)
             {
                 try
                 {
-                    _body[index] = Guide.Fill(topic.Body()) ?? string.Empty;
+                    text = Guide.Fill(topic.Body()) ?? string.Empty;
                 }
                 catch (Exception e)
                 {
                     MetaLog.Error(e);
-                    _body[index] = string.Empty;
+                    text = string.Empty;
                 }
+                _bodies.Set(index, text);
             }
-            return _body[index] ?? string.Empty;
+            return text ?? string.Empty;
         }
 
         private int ShownIndex()
@@ -339,7 +358,7 @@ namespace RealLifeOverhaul.Ui
             FirstDaysGame.PageRead(topic.Id);   // a step of "Your first days"
             if (topic.Id == "firstdays")
             {
-                _body[_pageAt] = null;   // its ticks are as they are now, not as the search first read them
+                _bodies.Drop(_pageAt);   // its ticks are as they are now, not as the search first read them
             }
             _page.Title = topic.Title ?? T(topic.TitleKey);
             _page.Blocks = UiReaderRules.Parse(BodyOf(_pageAt));
@@ -446,6 +465,18 @@ namespace RealLifeOverhaul.Ui
                 return UiIcon.Coin;
             }
             return UiIcon.Info;
+        }
+
+        private static int Today()
+        {
+            try
+            {
+                return TimeHelper.CurrentDay;
+            }
+            catch (Exception)
+            {
+                return -1;   // no save is loaded: the pages are filled again when one is
+            }
         }
 
         private static string T(string key) => UiText.T(key);

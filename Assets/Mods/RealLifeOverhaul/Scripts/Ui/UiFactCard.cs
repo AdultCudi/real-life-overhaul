@@ -103,6 +103,26 @@ namespace RealLifeOverhaul.Ui
         private const float StepLabel = 0.36f;   // of a card's width, a step's name
         private const int SentenceLines = 8;
 
+        /// <summary>Lines of a drawn card that did not fit its height and were left out, counted since the last <see cref="ResetLeftOut"/> (the screens check reads it).</summary>
+        public static int LeftOut { get; private set; }
+
+        /// <summary>The first line left out since the last reset, as the card's title and the line's words, for the check's message.</summary>
+        public static string LeftOutFirst { get; private set; }
+
+        /// <summary>The height, in pixels, of the lines left out since the last reset.</summary>
+        public static float LeftOutPx { get; private set; }
+
+        /// <summary>Cards drawn with their lines in a scroll region of their own (they outgrew the room), counted since the last reset.</summary>
+        public static int Scrolled { get; private set; }
+
+        public static void ResetLeftOut()
+        {
+            Scrolled = 0;
+            LeftOut = 0;
+            LeftOutFirst = null;
+            LeftOutPx = 0f;
+        }
+
         /// <summary>Draws the card; returns the height it takes (never more than <paramref name="limit"/>).</summary>
         public static float Lay(UiScene s, UiAt at, UiFactCardModel c, float x, float y, float w, float limit, IUiKeys keys, bool band, bool fill = false)
         {
@@ -160,21 +180,161 @@ namespace RealLifeOverhaul.Ui
                 cy += UiTokens.PairRow;
             }
             cy += UiTokens.S2;
+            float room = foot + (c.Actions.Length > 0 ? 0f : pad) - cy, need = 0f;
             for (int i = 0; i < c.Lines.Length; i++)
             {
-                float h = LineHeight(c.Lines[i], iw);
-                if (cy + h > foot + (c.Actions.Length > 0 ? 0f : pad))
+                need += LineHeight(c.Lines[i], iw);
+            }
+            if (need > room + 0.5f)
+            {
+                Pane(s, on, c, x0, cy, iw, room);   // the lines do not fit: they scroll in the room the card has, none is left out
+            }
+            else
+            {
+                for (int i = 0; i < c.Lines.Length; i++)
                 {
-                    break;
+                    Draw(s, on, c.Lines[i], x0, cy, iw);
+                    cy += LineHeight(c.Lines[i], iw);
                 }
-                Draw(s, on, c.Lines[i], x0, cy, iw);
-                cy += h;
             }
             if (c.Actions.Length > 0)
             {
                 Actions(s, on, c.Actions, x0, foot, iw, keys);
             }
             return height;
+        }
+
+        // The lines in a scroll region of their own under the title and above the buttons, the wheel, a drag and the pad moving it (the host holds its offset: UiPanes). A target in it is a stop of
+        // a list, so the pad reaches it and the host scrolls it into view. With no room for even a line nothing can be shown: the lines are counted as left out.
+        private static void Pane(UiScene s, UiAt on, UiFactCardModel c, float x, float y, float w, float room)
+        {
+            float view = UiDraw.SnapDown(room);
+            if (view < UiTokens.S8)
+            {
+                for (int i = 0; i < c.Lines.Length; i++)
+                {
+                    LeftOutOne(c, c.Lines[i], LineHeight(c.Lines[i], w));
+                }
+                return;
+            }
+            float pw = w - UiTokens.S3, content = 0f;
+            bool acts = false;
+            for (int i = 0; i < c.Lines.Length; i++)
+            {
+                content += LineHeight(c.Lines[i], pw);
+                UiFactKind k = c.Lines[i].Kind;
+                acts |= k == UiFactKind.Link || k == UiFactKind.Switch || k == UiFactKind.Step;
+            }
+            int pane = s.Panes.Lay(c.Title, out float offset);
+            offset = Math.Max(0f, Math.Min(offset, Math.Max(0f, content - view)));
+            s.Panes.Set(pane, offset);
+            short clip = s.AddClip(x - UiTokens.S2, y, w + UiTokens.S4, view, offset);   // a link's or a step's face reaches a little past its row
+            s.Clips[clip].ContentHeight = content;
+            s.Clips[clip].Pane = pane;
+            short list = acts ? s.AddList(0, 0, 0, clip, -1) : (short)-1;
+            var inside = new UiAt { Parent = -1, Clip = clip, Layer = on.Layer, Order = -1, Region = on.Region };
+            float ly = 0f;
+            int stops = 0;
+            for (int i = 0; i < c.Lines.Length; i++)
+            {
+                int before = s.NodeCount;
+                Draw(s, inside, c.Lines[i], UiTokens.S2, ly, pw);
+                for (int n = before; list >= 0 && n < s.NodeCount; n++)
+                {
+                    s.Nodes[n].List = list;
+                    s.Nodes[n].Index = stops++;
+                }
+                ly += LineHeight(c.Lines[i], pw);
+            }
+            if (list >= 0)
+            {
+                s.Lists[list].Count = stops;
+                s.Lists[list].Shown = stops;
+            }
+            UiDraw.ScrollThumb(s, on, x + pw + UiTokens.S1, y, view, offset, content);
+            Scrolled++;
+        }
+
+        private static void LeftOutOne(UiFactCardModel c, UiFactLine line, float height)
+        {
+            LeftOutPx += height;
+            if (line.Kind != UiFactKind.Gap)
+            {
+                LeftOut++;
+                LeftOutFirst = LeftOutFirst ?? (c.Title ?? string.Empty) + " / " + (line.Label ?? line.Value ?? line.Kind.ToString());
+            }
+        }
+
+        /// <summary>
+        /// A column of cards from <paramref name="y"/> to <paramref name="bottom"/>, a gap between them. Where the room holds them all each stands whole. Where it does not, a card that needs
+        /// less than an equal share of what there is keeps what it needs, and the rest share what is left, each scrolling its lines in its share (<see cref="Lay"/>), so none is dropped
+        /// for the one before it. A card with no room for even a line is counted as left out (<see cref="Dropped"/>).
+        /// </summary>
+        public static void Column(UiScene s, UiAt at, UiFactCardModel[] cards, float x, float y, float w, float bottom, IUiKeys keys)
+        {
+            int n = cards.Length;
+            if (n == 0)
+            {
+                return;
+            }
+            var need = new float[n];
+            var limit = new float[n];
+            var settled = new bool[n];
+            float total = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                need[i] = Height(cards[i], w, keys, true);
+                total += need[i] + UiTokens.S3;
+            }
+            float rest = bottom - y - UiTokens.S3 * n;
+            int open = n;
+            if (total <= bottom - y + 0.5f)
+            {
+                for (int i = 0; i < n; i++)
+                {
+                    limit[i] = need[i];
+                }
+                open = 0;
+            }
+            for (bool moved = open > 0; moved && open > 0;)
+            {
+                moved = false;
+                float share = rest / open;
+                for (int i = 0; i < n; i++)
+                {
+                    if (!settled[i] && need[i] <= share)
+                    {
+                        settled[i] = true;
+                        limit[i] = need[i];
+                        rest -= need[i];
+                        open--;
+                        moved = true;
+                    }
+                }
+            }
+            for (int i = 0; i < n && open > 0; i++)
+            {
+                limit[i] = settled[i] ? limit[i] : rest / open;
+            }
+            float cy = y;
+            for (int i = 0; i < n; i++)
+            {
+                if (limit[i] < UiTokens.S16)
+                {
+                    Dropped(cards[i]);   // no room at all for the card: counted, so the screens check names the page
+                    continue;
+                }
+                cy += Lay(s, at, cards[i], x, cy, w, limit[i], keys, true) + UiTokens.S3;
+            }
+        }
+
+        /// <summary>A card a column had no room left for at all, so none of its lines is shown: counted as lines left out.</summary>
+        public static void Dropped(UiFactCardModel c)
+        {
+            for (int i = 0; c != null && i < c.Lines.Length; i++)
+            {
+                LeftOutOne(c, c.Lines[i], 0f);
+            }
         }
 
         internal static float ChipWidth(string words) => UiDraw.Snap(UiTokens.S2 * 3f + UiTokens.StatusDot + UiTextRules.Width(words, UiStyle.SmallStrong) + UiTokens.S1);

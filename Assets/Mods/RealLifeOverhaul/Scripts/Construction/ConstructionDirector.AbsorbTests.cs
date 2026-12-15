@@ -7,7 +7,7 @@ namespace RealLifeOverhaul.Construction
     /// The test of buying a rival builder (Options > Tests, Construction; docs/features/construction.md, "Buying a rival builder"). It works from
     /// anywhere at any time, with or without a company: it buys the city's builders free of charge, one at a time through the real code and with
     /// no word to the stock market, until the field rule refuses the next, checks who owns whom, the field, the Rivals page's words, the keep and
-    /// that the builders bought are gone from a project's quotes, writes one "Construction check (absorb: ...)" line ending PASS or FAIL, and
+    /// that the builders bought quote at cost as the player's firms, writes one "Construction check (absorb: ...)" line ending PASS or FAIL, and
     /// puts every owner back as it was. A public static method, so a test runner can call it without a press of its own.
     /// </summary>
     public sealed partial class ConstructionDirector
@@ -88,14 +88,17 @@ namespace RealLifeOverhaul.Construction
                 keepSum += AbsorbRules.KeepDay(BuildCatalogue.RivalCrews[r], ConstructionGame.Prices);
                 int count = Quotes(project, _quotes);
                 int cheapest = CommissionRules.Cheapest(_quotes, count), fastest = CommissionRules.Fastest(_quotes, count), best = TenderRules.Winner(_quotes, count);
-                quotes &= count == builders && TenderRules.IsNoBid(_quotes[r]) && cheapest >= 0 && fastest >= 0 && best >= 0 && !TenderRules.IsNoBid(_quotes[best]) && Owner(cheapest) == 0;
+                // a firm of the player's quotes at cost (its own arm, ArmBids): its quote stands in the place of the free builder's, and the free builders still quote beside it
+                bool special = BuildCatalogue.RivalSpeciality[r] == NeedFor(project);
+                bool atCost = !TenderRules.IsNoBid(_quotes[r]) && _quotes[r].Bidder == r && _quotes[r].Price == AbsorbRules.ArmPrice(project.Estimate, special);
+                quotes &= count == builders && atCost && cheapest >= 0 && fastest >= 0 && best >= 0 && !TenderRules.IsNoBid(_quotes[best]);
                 keep &= KeepOf(r) == AbsorbRules.KeepDay(BuildCatalogue.RivalCrews[r], ConstructionGame.Prices) * AbsorbRules.KeepEvery;
             }
             bool refusal = refused == "reallife_bld_answer_absorb_field" && Field() == AbsorbRules.FieldLeast && bought == free - AbsorbRules.FieldLeast;
             keep &= FirmsKeepDay() == keepSum && FirmCount() == bought;
             string line = bought + " builder(s) bought free of charge from the " + free + " independent, the field left at " + Field() + ", " + (refusal ? "the next refused for the field"
                 : "the next not refused for the field (" + (refused ?? "none") + ")") + ", " + (ownersRight ? "owners" : "wrong owners") + ", " + (tags ? "tags and prices" : "wrong tags or prices")
-                + ", " + (quotes ? "gone from a project's quotes" : "still in a project's quotes")
+                + ", " + (quotes ? "quoting at cost as a firm, the free builders beside it" : "not quoting at cost as a firm")
                 + ", " + (keep ? "the keep " + keepSum.ToString(CultureInfo.InvariantCulture) + " a day" : "wrong keep");
             bool pass = bought > 0 && refusal && ownersRight && tags && quotes && keep;
             for (int r = 0; r < builders; r++)
@@ -307,7 +310,8 @@ namespace RealLifeOverhaul.Construction
             bool builds = _state.Rivals[firm].Built == was.Built[firm] + 1;
             p.DefectDay = 0;   // a test's building comes to light with no fault
             p.DefectClaim = 0L;
-            bool pass = quoted && rivalsQuote >= BuildCatalogue.RivalCount - FirmCount() - 1 && atCost && paidWhole && counted && builds;
+            bool pass = quoted && rivalsQuote == Field() &&   // every independent builder quotes; the firms and the builders another builder owns do not
+                        atCost && paidWhole && counted && builds;
             Logger?.Warn(AbsorbCheck + test + "): project " + p.Id + (made ? " (made for the test)" : string.Empty) + " given to " + BuilderName(firm)
                          + (bought ? " (bought for the test)" : string.Empty) + ", " + (quoted ? "quoted at cost " + price : "NOT quoted at cost") + " beside " + rivalsQuote + " rival quote(s), "
                          + late + " day(s) late: "

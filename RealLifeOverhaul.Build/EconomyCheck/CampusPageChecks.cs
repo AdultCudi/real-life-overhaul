@@ -10,6 +10,7 @@ internal static partial class Program
 {
     private static void CampusPageChecks()
     {
+        Small50Campus();
         // The rule, game-free.
         var council = new SpecialFacts { OwnerName = "the city council", PageLine = "Run by the council" };
         var trust = new SpecialFacts { OwnerName = "Meridian Schools", PageLine = "Run by Meridian Schools" };

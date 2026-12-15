@@ -16,6 +16,7 @@ internal static partial class Program
 {
     private static void NetTenders()
     {
+        Small50Net();
         NetTenderTable();
         NetTenderRules();
         NetTenderChoice();

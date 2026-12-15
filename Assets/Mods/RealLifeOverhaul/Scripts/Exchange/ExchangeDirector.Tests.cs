@@ -21,8 +21,10 @@ namespace RealLifeOverhaul.Exchange
                 Logger?.Info("Exchange check (go): the destination is set at " + HouseName() + ": PASS.");
                 return;
             }
-            ExchangeText.Toast(NotificationType.Warning, ExchangeText.T("reallife_xh_test_none"), 10f);
-            Logger?.Warn("Exchange check (go): no building holds the Exchange House, so no destination was set: FAIL.");
+            bool housed = _office.Building != null;   // Ready() holds the office: with a building it was the game that would not take the destination
+            ExchangeText.Toast(NotificationType.Warning, housed ? ExchangeText.T("reallife_xh_go_none", "address", HouseName()) : ExchangeText.T("reallife_xh_test_none"), 10f);
+            Logger?.Warn(housed ? "Exchange check (go): the game would not take a destination at " + HouseName() + ", the reason the app gives: FAIL."
+                : "Exchange check (go): no building holds the Exchange House, so no destination was set: FAIL.");
         }
 
         /// <summary>Test: the desk's list opened wherever the player stands, as the door's button would.</summary>

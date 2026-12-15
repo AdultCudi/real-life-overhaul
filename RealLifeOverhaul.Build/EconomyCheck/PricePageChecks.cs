@@ -10,6 +10,7 @@ internal static partial class Program
 {
     private static void PricePageAll()
     {
+        Small50PricePage();
         int before = _run, failedBefore = _failed;
         PricePageRulesChecks();
         PricePageSources();

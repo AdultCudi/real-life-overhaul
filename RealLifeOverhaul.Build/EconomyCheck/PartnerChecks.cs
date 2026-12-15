@@ -11,6 +11,7 @@ internal static partial class Program
 {
     private static void PartnerChecks()
     {
+        Small50Partners();
         PartnerShareChecks();
         PartnerWorkedChecks();
         PartnerPointsChecks();

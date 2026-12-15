@@ -165,7 +165,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 HoldingFile f = _file;
                 int day = Save.Day;
                 long loss = PriceRules.At(TestLoss, HoldingGame.Level);
-                bool began = false;
+                bool began = false, was = f.Strained;
                 for (int d = 0; d < HoldingCatalogue.StrainDays; d++)
                 {
                     for (int i = 0; i < f.Subs.Count; i++)
@@ -179,7 +179,8 @@ namespace RealLifeOverhaul.Economy.Holding
                 {
                     f.Add(LogKind.Strained, day, string.Empty, f.Pool30());
                 }
-                TestDone(HoldingText.T("reallife_hold_test_strained", "pool", HoldingGame.Money(f.Pool30()), "days", Num(HoldingCatalogue.StrainDays)), TabOverview);
+                string said = began ? "reallife_hold_test_strained" : was ? "reallife_hold_test_strained_already" : "reallife_hold_test_strained_not";   // what the days did, not what was hoped
+                TestDone(HoldingText.T(said, "pool", HoldingGame.Money(f.Pool30()), "days", Num(HoldingCatalogue.StrainDays)), TabOverview);
             });
         }
 

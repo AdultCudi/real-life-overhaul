@@ -115,6 +115,8 @@ internal static partial class Program
     // The kit's window once showed the raw text, {sale_days} and all. No screen of the kit may read a topic's Body() without Guide.Fill.
     private static void GuideFillChecks()
     {
+        Small50Guide();
+        Small50Cards();
         string ui = System.IO.Path.GetFullPath(System.IO.Path.Combine(System.AppContext.BaseDirectory, @"..\..\..\..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui"));
         int calls = 0, filled = 0;
         string offender = null;

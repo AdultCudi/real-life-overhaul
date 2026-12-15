@@ -1,4 +1,5 @@
 using System;
+using Buildings;
 using Helpers;
 using UnityEngine;
 
@@ -54,7 +55,7 @@ namespace RealLifeOverhaul.Family
             bool buses = Settings.Buses;
             if (_day != day || _buses != buses || _street != s.HomeStreet || _number != s.HomeNumber)
             {
-                float measured = Measure(s.HomeStreet, s.HomeNumber);
+                float measured = Measure();
                 if (!SchoolRideRules.Remember(measured))
                 {
                     Forget();   // the stops are not laid out yet: no answer to keep, ask again next time
@@ -92,8 +93,8 @@ namespace RealLifeOverhaul.Family
         {
             try
             {
-                FamilySave s = FamilyState.S;
-                return FamilyPlaces.At(s.HomeStreet, s.HomeNumber, out Venue home) && home.Building != null && home.Building.building != null
+                HomeAddress(out string street, out int number);
+                return FamilyPlaces.At(street, number, out Venue home) && home.Building != null && home.Building.building != null
                        && home.Building.building.Neighbourhood == Hamptons;
             }
             catch (Exception)
@@ -102,9 +103,36 @@ namespace RealLifeOverhaul.Family
             }
         }
 
-        private static float Measure(string street, int number)
+        // The home's address: the one moved into together, else the home the player has (a parent who never moved in with a partner has none stored).
+        private static void HomeAddress(out string street, out int number)
+        {
+            FamilySave s = FamilyState.S;
+            street = s.HomeStreet;
+            number = s.HomeNumber;
+            if (!string.IsNullOrEmpty(street))
+            {
+                return;
+            }
+            try
+            {
+                BuildingRegistration registration = FamilyPlaces.Home();
+                Building b = registration != null ? BuildingHelper.GetBuilding(registration.Address) : null;
+                if (b != null)
+                {
+                    street = b.StreetName;
+                    number = b.StreetNumber;
+                }
+            }
+            catch (Exception)
+            {
+                // a registration the game has no building for is nobody's home
+            }
+        }
+
+        private static float Measure()
         {
             Func<Vector3, float, float> ask = FamilyBridges.BusStopWithin;
+            HomeAddress(out string street, out int number);
             if (ask == null || !FamilyPlaces.At(street, number, out Venue home))
             {
                 return -1f;

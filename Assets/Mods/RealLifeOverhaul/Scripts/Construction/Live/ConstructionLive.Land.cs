@@ -205,6 +205,7 @@ namespace RealLifeOverhaul.Construction
             box.RowPair("reallife_bld_row_spaces", ConstructionText.T("reallife_bld_value_spaces", "count", run.Spaces.ToString(), "width", run.Width.ToString(), "depth",
                 first.Depth.ToString()), "reallife_bld_row_traffic", ConstructionText.N(first.Traffic));
             box.Row("reallife_bld_row_zoned", ConstructionText.ZonesWords(Director.ClassZones(first.Class)));
+            ZoneRow(box, first.Id);   // a run lies along one side of one block, so its first space names the zone of all of them
             box.Note(ConstructionText.T("reallife_bld_land_run_note"));
             CityOfferBox(box, first.Id);   // ConstructionLive.Auction.cs: the auction it is up at, or an offer under its list price
             // How many of its spaces side by side to buy, from its first: one site, one building that fills it.

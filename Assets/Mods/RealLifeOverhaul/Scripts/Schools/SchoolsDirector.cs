@@ -239,8 +239,12 @@ namespace RealLifeOverhaul.Schools
         }
 
         // The line into the save in memory now, so what the city loads next (the district's lift) reads it.
+        /// <summary>Counts every change of the schools' record (a name, a sale, a rule), so a page of the Campus app can tell its rows are old.</summary>
+        public static int Revision { get; private set; }
+
         private static void Written()
         {
+            Revision++;
             GameInstance save = SaveGameManager.Current;
             if (!_loaded || _unread || save == null || !ReferenceEquals(_save, save))
             {

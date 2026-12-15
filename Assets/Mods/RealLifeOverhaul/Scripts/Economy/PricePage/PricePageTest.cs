@@ -139,7 +139,8 @@ namespace RealLifeOverhaul.Economy.PricePage
                 bool ok = result.Right;
                 string mark = result.MarkJudged ? (result.MarkClear ? ", no yellow or red mark" : ", still marked") : ", the mark not judged";
                 PricePageWatch.Logger?.Info("Lowest price check (the pricing page): the row's figure was " + F(result.Shown) + " and its cell showed " + result.Text
-                                            + ", the game held " + F(result.Held) + " (" + result.Wanted + ")" + mark + (ok ? ": PASS." : ": FAIL (the row was not put right)."));
+                                            + ", the game held " + F(result.Held) + " (" + result.Wanted + ")" + mark + (ok ? ": PASS." : result.Moved ? ": FAIL (the row was not put right)."
+                                            : ": FAIL (the game's lowest stayed at " + F(result.Before) + ", so this business takes no part and nothing was proved)."));
                 var data = new Dictionary<string, string>(2)
                 {
                     { "shown", result.Text ?? F(result.Shown) },

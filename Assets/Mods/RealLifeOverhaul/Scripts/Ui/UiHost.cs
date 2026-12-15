@@ -700,7 +700,7 @@ namespace RealLifeOverhaul.Ui
             }
             ref UiNode n = ref _scene.Nodes[node];
             int command = n.Command, arg = n.Arg;
-            if (n.List >= 0 && n.Clip >= 0 && !InView(node) && !RevealChoice(n.List, n.Index))
+            if (n.List >= 0 && n.Clip >= 0 && !InView(node) && !RevealChoice(n.List, n.Index) && !RevealPane(node))
             {
                 _screen.Reveal(n.List, n.Index);
             }
@@ -1251,6 +1251,10 @@ namespace RealLifeOverhaul.Ui
             {
                 return;   // an open drop-down list takes the wheel itself: the page under it never hears it
             }
+            if (notches != 0f && ScrollPane(clip, -notches * UiTokens.S16))
+            {
+                return;   // so does a card of facts whose lines outgrew its room, until it is at its end that way
+            }
             if (notches != 0f)
             {
                 _screen.Wheel(clip, notches);
@@ -1270,6 +1274,39 @@ namespace RealLifeOverhaul.Ui
             }
             ref UiClip c = ref _scene.Clips[clip];
             _scene.Choices.Set(Math.Max(0f, Math.Min(c.Offset + px, Math.Max(0f, c.ContentHeight - c.H))));
+            Layout();
+            return true;
+        }
+
+        // The lines of a card of facts that outgrew its room, moved by px (positive shows later lines) and the page laid again. False when the region is not one, or it cannot move that way.
+        private bool ScrollPane(int clip, float px)
+        {
+            if (clip < 0 || clip >= _scene.ClipCount || _scene.Clips[clip].Pane <= 0)
+            {
+                return false;
+            }
+            ref UiClip c = ref _scene.Clips[clip];
+            float to = Math.Max(0f, Math.Min(c.Offset + px, Math.Max(0f, c.ContentHeight - c.H)));
+            if (Math.Abs(to - c.Offset) < 0.01f)
+            {
+                return false;
+            }
+            _scene.Panes.Set(c.Pane, to);
+            Layout();
+            return true;
+        }
+
+        // Focus has gone to a target of such a card that its pane holds out of view: the pane scrolls just far enough, for the keys and the pad. False when the target is not in one.
+        private bool RevealPane(int node)
+        {
+            ref UiNode n = ref _scene.Nodes[node];
+            if (n.Clip < 0 || n.Clip >= _scene.ClipCount || _scene.Clips[n.Clip].Pane <= 0)
+            {
+                return false;
+            }
+            ref UiClip c = ref _scene.Clips[n.Clip];
+            float offset = n.Y < c.Offset ? n.Y : n.Y + n.H > c.Offset + c.H ? n.Y + n.H - c.H : c.Offset;
+            _scene.Panes.Set(c.Pane, Math.Min(offset, Math.Max(0f, c.ContentHeight - c.H)));
             Layout();
             return true;
         }

@@ -144,6 +144,26 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
+        /// <summary>
+        /// At a press that asks where a bank is (the nearest machine, a stall's refusal): the rest of the list read at once, so it never answers "none" because the quiet reading
+        /// has not got there yet. About fourteen hundred buildings, once, on a press: a null check each.
+        /// </summary>
+        public void Complete()
+        {
+            if (_failed || _searched)
+            {
+                return;
+            }
+            try
+            {
+                Search(int.MaxValue);
+            }
+            catch (Exception e)
+            {
+                Fail(e);
+            }
+        }
+
         /// <summary>Once a second while the player is on foot out of doors: the machines near put up, made solid, and which one the player stands at.</summary>
         public void Tick(Vector3 player)
         {
@@ -285,7 +305,7 @@ namespace RealLifeOverhaul.Economy
             _placed--;
         }
 
-        private void Search()
+        private void Search(int most = AtmCatalogue.PerTick)
         {
             if (!PropLibrary.Settled)
             {
@@ -306,7 +326,7 @@ namespace RealLifeOverhaul.Economy
                 return;
             }
             _city = city;
-            for (int looked = 0; looked < AtmCatalogue.PerTick && _next < buildings.Length; looked++, _next++)
+            for (int looked = 0; looked < most && _next < buildings.Length; looked++, _next++)
             {
                 CityBuildingController building = buildings[_next];
                 if (building == null || building.building == null || building.building.SpecialService == null || GameMembers.Fenced(building.building)
