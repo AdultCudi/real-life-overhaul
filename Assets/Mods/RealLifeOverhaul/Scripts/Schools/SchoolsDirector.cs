@@ -361,7 +361,8 @@ namespace RealLifeOverhaul.Schools
         {
             SchoolFile c = _state.Campus;
             return "Birchwood School opened on day " + _state.Opened + ", run by " + OwnerWords(c.Owner) + ", " + c.Pupils + " of " + c.Places + " places, fee " + c.Fee
-                   + ", " + c.Teachers + " teachers, name " + c.Reputation + "; " + _state.Children.Count + " of the player's children there";
+                   + ", " + c.Teachers + " teachers, name " + c.Reputation + "; " + _state.Children.Count + " of the player's children there; the player runs "
+                   + SchoolRules.Held(_state, SchoolOwner.Player) + " school(s)";
         }
 
         private static string OwnerWords(int owner) => owner == SchoolOwner.Player ? "the player" : owner == SchoolOwner.Council ? "the council" : "trust " + owner;

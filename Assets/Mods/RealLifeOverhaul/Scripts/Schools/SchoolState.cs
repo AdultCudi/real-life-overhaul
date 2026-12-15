@@ -54,6 +54,10 @@ namespace RealLifeOverhaul.Schools
         public long Cash;              // a trust's or the council's account at the school; the player's money is the game's own
         public long Week;              // the player's school: its money of the week so far, booked to the game at the week's end
         public int LossWeeks;          // weeks in a row it lost money: a trust sells a school that keeps losing
+        public int Independent;        // 1 for a council school a buyer took: it then charges a fee and takes the families who choose it (SchoolRules.Convert)
+        public string Name = string.Empty;   // the player's own name for the school they own; empty for the catalogue's (never saved for another owner's)
+        public int Group = 1;          // schools its owner holds, counted once a day (SchoolRules.Network); 1 for a school on its own
+        public int Shared;             // teaching points its owner's strongest school lends it, 0 to SchoolRules.SharedMost
     }
 
     /// <summary>A piece of the City Ledger the market has to print: its kind, its day and what fills it.</summary>
@@ -78,6 +82,7 @@ namespace RealLifeOverhaul.Schools
         public int OfferBy = -1;       // the trust that made it
         public int OfferEnd;           // the day it lapses
         public int OwnedSince;         // the day the player took the school; 0 when not theirs
+        public string NetName = string.Empty;   // the player's own name for their schools together ("Run by ..."); empty for none
         public readonly List<string> Children = new List<string>(4);   // the player's children at the campus, by name
         public readonly List<SchoolNews> News = new List<SchoolNews>(16);
 

@@ -15,7 +15,7 @@ namespace RealLifeOverhaul.Ui
     /// family and the schools. Read from the careers' own records; every button goes to the director that owns it. Enrol and the classes are not starts:
     /// the classes begin at the desk. Nothing a frame.
     /// </summary>
-    public sealed class CampusLive : IWorkSource
+    public sealed partial class CampusLive : IWorkSource
     {
         public static readonly CampusLive Instance = new CampusLive();
 
@@ -931,76 +931,6 @@ namespace RealLifeOverhaul.Ui
             }
         }
 
-        // The city's schools as a market (Scripts/Schools): league order, pupils against places, results and the inspection's grade.
-        private WorkTab Schools(CareersDirector d)
-        {
-            UtilitiesWords w = W;
-            var t = new WorkTab { Shape = WorkShape.Table, EmptyTitle = w.T("reallife_work_schools_empty_title", "No school is open yet"),
-                EmptyBody = w.T("reallife_work_no_schools", "The city's schools open as it grows.") };
-            t.Columns = new[] { WorkBuilder.Col(w.T("reallife_campus_col_school", "School"), UiCellKind.Tile), WorkBuilder.Col(w.T("reallife_career_col_where", "Where"), UiCellKind.Text, 160),
-                WorkBuilder.Col(w.T("reallife_work_col_pupils", "Pupils"), UiCellKind.Text, 120), WorkBuilder.Col(w.T("reallife_work_col_results", "Results"), UiCellKind.Meter, 160),
-                WorkBuilder.Col(w.T("reallife_work_col_inspection", "Inspection"), UiCellKind.Chip, 184) };
-            RealLifeOverhaul.Schools.SchoolState s = RealLifeOverhaul.Schools.SchoolsDirector.State;
-            if (!RealLifeOverhaul.Schools.SchoolsDirector.Running || s == null)
-            {
-                return t;
-            }
-            int[] order = RealLifeOverhaul.Schools.SchoolRules.League(s);
-            int pupils = 0, places = 0, best = -1;
-            for (int r = 0; r < order.Length; r++)
-            {
-                RealLifeOverhaul.Schools.SchoolFile f = s.Files[order[r]];
-                RealLifeOverhaul.Schools.SchoolDef def = RealLifeOverhaul.Schools.SchoolRules.Def(f.Id);
-                string name = RealLifeOverhaul.Schools.SchoolsGame.Name(f.Id), grade = RealLifeOverhaul.Schools.SchoolsText.Grade(f.Grade);
-                UiRole tone = f.Grade <= (int)RealLifeOverhaul.Schools.SchoolGrade.Good ? UiRole.Ok : UiRole.Warn;
-                var row = new WorkRow { Id = f.Id, Icon = UiIcon.Building, Name = name, Sub = RealLifeOverhaul.Schools.SchoolsText.Owner(f.Owner),
-                    Status = grade, Tone = tone, Chip = grade, ChipTone = tone,
-                    Cells = new[] { null, RealLifeOverhaul.Schools.SchoolsGame.District(def.District),
-                        f.Pupils.ToString(Inv) + " / " + f.Places.ToString(Inv), f.Results >= 0 ? f.Results.ToString(Inv) + "%" : WorkBuilder.NotYet(w), grade },
-                    Values = new[] { 0, 0, 0, Math.Max(0, f.Results), 0 }, HeadSub = RealLifeOverhaul.Schools.SchoolsGame.District(def.District) };
-                row.Figures.Add(new KeyValuePair<string, string>(w.T("reallife_work_col_pupils", "Pupils"), f.Pupils.ToString(Inv) + " / " + f.Places.ToString(Inv)));
-                row.Figures.Add(new KeyValuePair<string, string>(w.T("reallife_work_col_results", "Results"), f.Results >= 0 ? f.Results.ToString(Inv) + "%" : WorkBuilder.NotYet(w)));
-                var facts = new WorkSection { Part = WorkPart.Pairs, Title = w.T("reallife_work_the_school", "The school") };
-                facts.Pairs.Add(new KeyValuePair<string, string>(w.T("reallife_work_owner", "Owner"), RealLifeOverhaul.Schools.SchoolsText.Owner(f.Owner)));
-                facts.Pairs.Add(new KeyValuePair<string, string>(w.T("reallife_work_teachers", "Teachers"), f.Teachers.ToString(Inv)));
-                facts.Pairs.Add(new KeyValuePair<string, string>(w.T("reallife_work_waiting", "Families waiting"), f.Waiting.ToString(Inv)));
-                facts.Pairs.Add(new KeyValuePair<string, string>(w.T("reallife_work_school_fee", "A pupil's day"), f.Fee > 0 ? CareersText.Money(f.Fee) : w.T("reallife_work_school_free", "Free")));
-                facts.Pairs.Add(new KeyValuePair<string, string>(w.T("reallife_work_scholarships", "Scholarships"), f.Scholar.ToString(Inv) + "%"));
-                if (f.Inspected > 0)
-                {
-                    facts.Pairs.Add(new KeyValuePair<string, string>(w.T("reallife_work_last_inspected", "Last inspected"), CareersText.Day(f.Inspected)));
-                }
-                row.Sections.Add(facts);
-                var marks = new WorkSection { Part = WorkPart.Bars, Title = w.T("reallife_work_how_it_does", "How it does") };
-                marks.Bars.Add(new WorkBar { Label = w.T("reallife_work_col_results", "Results"), Value = Math.Max(0, Math.Min(100, f.Results)) });
-                marks.Bars.Add(new WorkBar { Label = w.T("reallife_work_teachers_skill", "Teachers' skill"), Value = Math.Max(0, Math.Min(100, f.Skill)) });
-                marks.Bars.Add(new WorkBar { Label = w.T("reallife_work_places_filled", "Places filled"), Value = f.Places > 0 ? Math.Min(100, f.Pupils * 100 / f.Places) : 0 });
-                row.Sections.Add(marks);
-                if (f.Head != 0)
-                {
-                    var head = new WorkSection { Part = WorkPart.People, Title = w.T("reallife_work_the_head", "The head") };
-                    head.People.Add(new WorkPerson { Name = RealLifeOverhaul.Schools.SchoolsGame.Person(f.Head), Role = w.F("reallife_work_head_skill_line",
-                        "Head teacher, skill {n}", "n", f.HeadSkill.ToString(Inv)) });
-                    row.Sections.Add(head);
-                }
-                if (f.Id == RealLifeOverhaul.Schools.SchoolRules.CampusId)
-                {
-                    row.Locate = new WorkAct { Kind = ShowMain, Arg = f.Id, Label = w.T("reallife_work_show_school", "Show school"), Opens = true };
-                    row.Acts.Add(new WorkAct { Kind = ShowMain, Arg = f.Id, Label = w.T("reallife_work_show_school", "Show school"),
-                        Style = UiButtonKind.Primary, Icon = UiIcon.Locate, Opens = true });
-                }
-                t.Rows.Add(row);
-                pupils += f.Pupils;
-                places += f.Places;
-                best = Math.Max(best, f.Results);
-            }
-            t.Stats.Add(new KeyValuePair<string, string>(w.T("reallife_work_stat_pupils", "Pupils in all"), pupils.ToString("N0", Inv)));
-            t.Stats.Add(new KeyValuePair<string, string>(w.T("reallife_work_stat_places", "Places"), places.ToString("N0", Inv)));
-            t.Stats.Add(new KeyValuePair<string, string>(w.T("reallife_work_stat_best_results", "Best results"), best >= 0 ? best.ToString(Inv) + "%" : WorkBuilder.NotYet(w)));
-            CampusBands.SchoolsBands(w, t);
-            return t;
-        }
-
         // ------------------------------------------------------------------------------------------------- doing
 
         public bool Do(WorkDo act, WorkView view)
@@ -1039,7 +969,12 @@ namespace RealLifeOverhaul.Ui
                     case ShowSchool: why = d.ShowCourse(act.Arg / 4 - 1, act.Arg % 4); break;
                     case OpenTeacher: why = RealLifeOverhaul.Careers.PeoplePoolGame.Open(act.Arg) ? null : "reallife_career_why_route"; break;
                     case ShowMain: why = RealLifeOverhaul.Schools.SchoolsGame.Guide() ? null : "reallife_career_why_route"; break;
-                    default: return false;
+                    default:
+                        if (!SchoolDo(act, out why))   // the Schools tab's own actions, from 200 (CampusLive.Schools.cs)
+                        {
+                            return false;
+                        }
+                        break;
                 }
                 if (why != null)
                 {

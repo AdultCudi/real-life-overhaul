@@ -46,6 +46,7 @@ namespace RealLifeOverhaul.Schools
         public const string AllKinds = "reallife_schools_all_kinds";
         public const string KindPrivate = "reallife_schools_kind_private";
         public const string KindCouncil = "reallife_schools_kind_council";
+        public const string AllStatus = "reallife_schools_all_status";
 
         public const string BoxTitle = "reallife_schools_box_title";
         public const string BoxAbout = "reallife_schools_box_about";
@@ -116,6 +117,63 @@ namespace RealLifeOverhaul.Schools
         public const string NoticeAge = "reallife_schools_notice_age";
         public const string NoticeNoCampus = "reallife_schools_notice_no_campus";
 
+        // The network and the names (stage 1 of the school network): each key is written whole here so the text checks find it.
+        public const string ChipForSale = "reallife_schools_chip_for_sale";
+        public const string ChipYours = "reallife_schools_chip_yours";
+        public const string SecNetwork = "reallife_schools_sec_network";
+        public const string RowNetSchools = "reallife_schools_row_net_schools";
+        public const string RowNetPupils = "reallife_schools_row_net_pupils";
+        public const string RowNetSaving = "reallife_schools_row_net_saving";
+        public const string RowNetShared = "reallife_schools_row_net_shared";
+        public const string RowNetDay = "reallife_schools_row_net_day";
+        public const string RowNetName = "reallife_schools_row_net_name";
+        public const string RowShared = "reallife_schools_row_shared";
+        public const string NetUnnamed = "reallife_schools_net_unnamed";
+        public const string LineNetNone = "reallife_schools_line_net_none";
+        public const string LineNetOne = "reallife_schools_line_net_one";
+        public const string LineNetMany = "reallife_schools_line_net_many";
+        public const string LineBuyCouncil = "reallife_schools_line_buy_council";
+        public const string LineNotForSale = "reallife_schools_line_not_for_sale";
+        public const string ConfirmBuyTitle = "reallife_schools_confirm_buy_title";
+        public const string ConfirmBuyBody = "reallife_schools_confirm_buy_body";
+        public const string ConfirmBuyCouncilBody = "reallife_schools_confirm_buy_council_body";
+        public const string ConfirmSellTitle = "reallife_schools_confirm_sell_title";
+        public const string ConfirmSellBody = "reallife_schools_confirm_sell_body";
+        public const string ButtonRename = "reallife_schools_button_rename";
+        public const string ButtonRenameNet = "reallife_schools_button_rename_net";
+        public const string NamePlaceholder = "reallife_schools_name_placeholder";
+        public const string NetPlaceholder = "reallife_schools_net_placeholder";
+        public const string NoticeBoughtSchool = "reallife_schools_notice_bought_school";
+        public const string NoticeBoughtCouncil = "reallife_schools_notice_bought_council";
+        public const string NoticeSoldSchool = "reallife_schools_notice_sold_school";
+        public const string NoticeNoBuyer = "reallife_schools_notice_no_buyer";
+        public const string NoticeNotForSale = "reallife_schools_notice_not_for_sale";
+        public const string NoticeWeekSchool = "reallife_schools_notice_week_school";
+        public const string NoticeWeekNet = "reallife_schools_notice_week_net";
+        public const string NoticeOfferSchool = "reallife_schools_notice_offer_school";
+        public const string NoticeOfferGoneSchool = "reallife_schools_notice_offer_gone_school";
+        public const string NoticeResultsSchool = "reallife_schools_notice_results_school";
+        public const string NoticeInspectedSchool = "reallife_schools_notice_inspected_school";
+        public const string NoticePoachedFromSchool = "reallife_schools_notice_poached_from_school";
+        public const string NoticePoachedBySchool = "reallife_schools_notice_poached_by_school";
+        public const string NoticeHeadSchool = "reallife_schools_notice_head_school";
+        public const string NoticeFullSchool = "reallife_schools_notice_full_school";
+        public const string NoticeEnrolledSchool = "reallife_schools_notice_enrolled_school";
+        public const string NoticeLeftSchool = "reallife_schools_notice_left_school";
+        public const string NoticeNamed = "reallife_schools_notice_named";
+        public const string NoticeNamedNet = "reallife_schools_notice_named_net";
+        public const string NoticeNameShort = "reallife_schools_notice_name_short";
+        public const string NoticeNameTaken = "reallife_schools_notice_name_taken";
+        public const string NoticeNoInput = "reallife_schools_notice_no_input";
+        public const string WhyLimit = "reallife_schools_why_limit";
+        public const string ButtonHireNamed = "reallife_schools_button_hire_named";
+        public const string ButtonEnrolChild = "reallife_schools_button_enrol_child";
+        public const string ButtonLeaveChild = "reallife_schools_button_leave_child";
+        public const string TestNetwork = "reallife_schools_test_network";
+        public const string TestName = "reallife_schools_test_name";
+        public const string TestNoOwned = "reallife_schools_test_no_owned";
+        public const string TestNoSale = "reallife_schools_test_no_sale";
+
         public const string PaperOpened = "reallife_schools_paper_opened";        // the City Ledger
         public const string PaperSold = "reallife_schools_paper_sold";
         public const string PaperSoldPlayer = "reallife_schools_paper_sold_player";
@@ -163,11 +221,22 @@ namespace RealLifeOverhaul.Schools
         /// <summary>A trust's name in the player's language.</summary>
         public static string Trust(int trust) => T(SchoolRules.TrustKeys[SchoolRules.Clamp(trust, 0, SchoolRules.Trusts - 1)]);
 
-        /// <summary>Who runs a school, in words.</summary>
-        public static string Owner(int owner) => owner == SchoolOwner.Player ? T(OwnerPlayer) : owner == SchoolOwner.Council ? T(OwnerCouncil) : Trust(owner);
+        /// <summary>The name the player gave their schools together; empty for none.</summary>
+        public static string Network
+        {
+            get
+            {
+                SchoolState state = SchoolsDirector.State;
+                return state != null && !string.IsNullOrEmpty(state.NetName) ? state.NetName : string.Empty;
+            }
+        }
 
-        /// <summary>The card's line for who runs the main school: "Run by you", "Run by the council", "Run by Meridian Schools".</summary>
-        public static string CardRun(int owner) => owner == SchoolOwner.Player ? T(CardRunPlayer) : owner == SchoolOwner.Council ? T(CardRunCouncil) : Fill(CardRunTrust, "who", Trust(owner));
+        /// <summary>Who runs a school, in words: the player is "You", or their network's name once they have given it one.</summary>
+        public static string Owner(int owner) => owner == SchoolOwner.Player ? (Network.Length > 0 ? Network : T(OwnerPlayer)) : owner == SchoolOwner.Council ? T(OwnerCouncil) : Trust(owner);
+
+        /// <summary>The card's line for who runs the main school: "Run by you" (or by the network's name), "Run by the council", "Run by Meridian Schools".</summary>
+        public static string CardRun(int owner) => owner == SchoolOwner.Player && Network.Length == 0 ? T(CardRunPlayer)
+            : owner == SchoolOwner.Council ? T(CardRunCouncil) : Fill(CardRunTrust, "who", Owner(owner));
 
         /// <summary>The name of who owns the main school for BizMan's owner line: the council or a trust by name; null for the player (the page names the player itself).</summary>
         public static string PageOwner(int owner) => owner == SchoolOwner.Player ? null : owner == SchoolOwner.Council ? T(OwnerNameCouncil) : Trust(owner);

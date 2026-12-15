@@ -209,8 +209,7 @@ namespace RealLifeOverhaul.Schools
         // the precincts'), open or closed by the school's own hours and who runs it in the card's own lines. Once a load; the card asks once a second.
         private void FileCard(MadeBuilding main)
         {
-            if (main == null || main.Controller == null
-                || !SpecialBuildings.Set(SchoolsGame.MainId, main.Controller, SpecialKind.Campus, SchoolsText.Campus, SchoolsText.CardType, () => Settings.Schools))
+            if (main == null || main.Controller == null || !CardSet(main))
             {
                 Logger?.Info("Schools: the main school is not on the game's card as a school (the special buildings' book refused it).");
                 return;
@@ -219,6 +218,43 @@ namespace RealLifeOverhaul.Schools
             if (Verbose)
             {
                 Logger?.Info("Schools check (card): the game's building card at 1 Birchwood Green reads " + CardWords(SchoolsGame.Day, SchoolsGame.Hour, _state.Campus.Owner) + ": PASS.");
+            }
+        }
+
+        // The card's name: the catalogue's key while the player has not named the school (it follows the language), their own words once they have.
+        private static bool CardSet(MadeBuilding main)
+        {
+            string own = _state.Campus.Name;
+            return string.IsNullOrEmpty(own)
+                ? SpecialBuildings.Set(SchoolsGame.MainId, main.Controller, SpecialKind.Campus, SchoolsText.Campus, SchoolsText.CardType, () => Settings.Schools)
+                : SpecialBuildings.SetNamed(SchoolsGame.MainId, main.Controller, SpecialKind.Campus, own, SchoolsText.CardType, () => Settings.Schools);
+        }
+
+        // Birchwood School's name changed (the player named it, or it left them): the card and BizMan's page, the floors' host and place and the map's marker read it
+        // again. The lift's list of floors reads the place's name when it is made, so a new name shows at the next visit.
+        private void CampusNamed()
+        {
+            if (!_campusStood)
+            {
+                return;
+            }
+            FileCard(SchoolsGame.Main);
+            NameFloors();
+            _places.Clear();
+            Map();
+        }
+
+        private void NameFloors()
+        {
+            string own = _state.Campus.Name;
+            if (_host != null)
+            {
+                _host.Name = SchoolsGame.Name(SchoolRules.CampusId);
+            }
+            if (_floors != null)
+            {
+                _floors.NameKey = string.IsNullOrEmpty(own) ? SchoolsText.Campus : own;
+                _floors.Literal = !string.IsNullOrEmpty(own);
             }
         }
 
@@ -242,7 +278,7 @@ namespace RealLifeOverhaul.Schools
         /// <summary>The card as words for the log: the name, the kind, the state by the hours and who runs it.</summary>
         internal static string CardWords(int day, int hour, int owner)
         {
-            return "'" + SchoolsText.T(SchoolsText.Campus) + "', '" + SchoolsText.T(SchoolsText.CardType) + "', " + (SchoolRules.Open(day, hour) ? "open" : "closed")
+            return "'" + SchoolsGame.Name(SchoolRules.CampusId) + "', '" + SchoolsText.T(SchoolsText.CardType) + "', " + (SchoolRules.Open(day, hour) ? "open" : "closed")
                    + " (" + SchoolRules.HoursToChange(day, hour, out int at) + " h to " + at.ToString("00") + ":00 at day " + day + ", " + hour.ToString("00") + ":00), " + SchoolsText.CardRun(owner);
         }
 
@@ -298,7 +334,7 @@ namespace RealLifeOverhaul.Schools
             _host.Building = main.Controller;
             float turn = main.DoorFacing * Mathf.Deg2Rad;
             _host.Door = new Vector3(main.DoorX + Mathf.Sin(turn) * 1.2f, main.DoorY, main.DoorZ + Mathf.Cos(turn) * 1.2f);
-            _host.Name = SchoolsText.T(SchoolsText.Campus);
+            NameFloors();
             _host.Own.Clear();
             _host.Own.Add(_floors);
             FloorsDirector.Hold(_host);
@@ -398,7 +434,7 @@ namespace RealLifeOverhaul.Schools
             }
             SchoolGrounds.Gate(out float x, out float z, out _);
             _places.Clear();
-            _places.Add(new MapPlace(new Vector3(x, UptownLots.GroundY, z), SchoolsText.T(SchoolsText.Campus)));
+            _places.Add(new MapPlace(new Vector3(x, UptownLots.GroundY, z), SchoolsGame.Name(SchoolRules.CampusId)));
             if (_map == null)
             {
                 _map = MapPlaces.Register("schools", "reallife_schools_map_row", MapColour, MapIcon.Paper, true, inStreet: true);   // Paper: the Mortarboard is the university's own
