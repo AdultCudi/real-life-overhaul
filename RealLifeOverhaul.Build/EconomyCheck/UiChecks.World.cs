@@ -24,6 +24,7 @@ internal static partial class Program
                     WorldCallerChecks();
                     WorldRuleChecks();
                     WorldFeatureChecks();
+                    WorldListWordChecks();
                 }
                 WorldBox(def, cases, "a tower's door, four floors on the game's four keys, one greyed",
                     (s, f, d, k, t) => UiSamples.WorldPromptScene(s, f, d, k, t, UiSamples.WorldDoor(t, k), 0.62f, 0.58f));
@@ -47,6 +48,8 @@ internal static partial class Program
                     Lay = (s, f, d, k, t) => UiSamples.WorldPickerScene(s, f, d, k, UiSamples.WorldDesk(t, true)) });
                 cases.Add(new UiScreenCase { Def = def, Name = def.Id + " (custody, locked, the charge sheet whole)", Title = "Holding cell", Commands = PickerCommands,
                     Lay = (s, f, d, k, t) => UiSamples.WorldPickerScene(s, f, d, k, UiSamples.WorldCustody(t, true), true) });
+                cases.Add(new UiScreenCase { Def = def, Name = def.Id + " (a driving school's desk, every fee read)", Title = "Driving school", Commands = PickerCommands,
+                    Lay = (s, f, d, k, t) => UiSamples.WorldPickerScene(s, f, d, k, UiSamples.WorldSchool(t, f, UiWords("en"))) });
                 cases.Add(new UiScreenCase { Def = def, Name = def.Id + " (nothing to choose)", Title = "Front desk", Commands = PickerCommands,
                     Lay = (s, f, d, k, t) => UiSamples.WorldPickerScene(s, f, d, k, UiSamples.WorldNothing(t)) });
                 break;
@@ -271,6 +274,65 @@ internal static partial class Program
     }
 
     // ---------------------------------------------------------------- the pieces on the world's screens and where they come from
+
+    // A list's entry says all it has to say: a row grows with the words under its name. "You cannot see the fee for each option" (a player, 15 Nov
+    // 2026, of the driving school's desk, whose every row ended in an ellipsis before its fee).
+    private static void WorldListWordChecks()
+    {
+        foreach (string lang in ModLanguages.All)
+        {
+            UiWords t = UiWords(lang);
+            foreach (float[] size in TaxiPickSizes)
+            {
+                var frame = new UiFrame { Width = size[0], Height = size[1], Band = UiFrame.BandHeight };
+                UiPickerModel m = UiSamples.WorldSchool(t, frame, t);
+                int fees = 0, rows = 0;
+                string fault = null;
+                for (m.Page = 0; m.Page < UiPicker.Pages(m); m.Page++)
+                {
+                    var s = new UiScene();
+                    UiWorld.PickerLay(s, m, frame, true, UiDefaultKeys.Keyboard);
+                    ref UiItem panel = ref s.Items[PickPanel(s)];
+                    if (panel.Y < 0f || panel.Y + panel.H > frame.BandY + 0.01f)
+                    {
+                        fault = fault ?? "page " + (m.Page + 1) + " does not stand whole on the screen";
+                    }
+                    float under = float.MinValue;
+                    for (int n = 0; n < s.NodeCount; n++)
+                    {
+                        if (s.Nodes[n].Command != UiPicker.EntryCommand)
+                        {
+                            continue;
+                        }
+                        rows++;
+                        s.NodeBox(n, out float x, out float y, out float w, out float h);
+                        string words = m.Entries[s.Nodes[n].Arg].Detail;
+                        int item = Enumerable.Range(0, s.ItemCount).First(i => s.Items[i].Text == words || (s.Items[i].Kind == UiKind.Text && s.Items[i].Style == UiStyle.Small
+                            && s.Items[i].Y > y && s.Items[i].Y < y + h && s.Items[i].X > x + w * 0.1f));
+                        UiItem said = s.Items[item];
+                        int lines = UiTextRules.Lines(words, said.Style, said.W, 0, out float _);
+                        fees += words.Contains("$1,250.00") ? 1 : 0;
+                        if (said.Text != words || lines > said.Value + 0.01f)
+                        {
+                            fault = fault ?? "row " + rows + " is cut (" + lines + " lines in " + said.Value + "): " + words;
+                        }
+                        if (said.Y < y || said.Y + said.H > y + h + 0.01f || y < under)
+                        {
+                            fault = fault ?? "row " + rows + " does not hold its words, or stands on the row over it";
+                        }
+                        under = y + h;
+                    }
+                }
+                Check(fault == null && rows == m.Entries.Length && fees >= rows - 1, "world list: " + lang + " " + (int)size[0] + "x" + (int)size[1]
+                    + ": the driving school's " + rows + " offers are read whole, " + fees + " with their fee" + (fault == null ? "" : " (" + fault + ")"));
+            }
+        }
+        // A short line keeps its row as it was.
+        UiPickerModel desk = UiSamples.WorldDesk(UiWords("en"), false);
+        float plain = UiPicker.Height(desk);
+        desk.Entries[0].Detail = "Open until 20:00";
+        Check(Math.Abs(UiPicker.Height(desk) - plain) < 0.01f, "world list: a line that fits leaves its row as high as it was");
+    }
 
     private static void WorldFeatureChecks()
     {

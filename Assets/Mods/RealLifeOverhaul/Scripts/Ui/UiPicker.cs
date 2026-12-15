@@ -70,6 +70,7 @@ namespace RealLifeOverhaul.Ui
         private const float Number = UiTokens.S4; // px: an entry's number's column
         private const float Row = UiTokens.Row;   // px: an entry, its tile with room round it
         private const int NoteLines = 14;         // a note's words under its heading, at most, before they end in an ellipsis (a bill, a charge sheet)
+        private const int DetailLines = 5;        // an entry's words under its name, at most, before they end in an ellipsis (a driving lesson and its fee)
         private const float Foot = UiTokens.Control + UiTokens.S2;   // px: the pages' bar
         private const byte ListRegion = 1, FootRegion = 2;
 
@@ -124,14 +125,19 @@ namespace RealLifeOverhaul.Ui
         }
 
         /// <summary>
-        /// An entry's height: a row for an entry, and for a note with words under its heading (a bill, a charge sheet, what
-        /// a desk's records say) as many lines as its words take, up to <see cref="NoteLines"/>.
+        /// An entry's height: a row, and as many more lines as the words under its name take, up to <see cref="DetailLines"/>,
+        /// so what a desk asks for something is always read. A note with words under its heading (a bill, a charge sheet,
+        /// what a desk's records say) takes as many lines as its words do, up to <see cref="NoteLines"/>.
         /// </summary>
-        public static float EntryHeight(ref UiPickEntry e)
+        private static float EntryHeight(UiPickerModel m, ref UiPickEntry e, bool tiles)
         {
-            if (!e.Note || string.IsNullOrEmpty(e.Detail))
+            if (string.IsNullOrEmpty(e.Detail))
             {
                 return Row;
+            }
+            if (!e.Note)
+            {
+                return Row + UiDraw.Snap(UiTextRules.WrappedHeight(e.Detail, UiStyle.Small, WordsWidth(ref e, tiles, m.Numbered), DetailLines) - UiTextRules.LineHeight(UiStyle.Small));
             }
             float w = NoteWidth;
             float h = UiTextRules.WrappedHeight(e.Detail, UiStyle.Small, w, NoteLines) + (string.IsNullOrEmpty(e.Name) ? 0f : UiTextRules.LineHeight(UiStyle.BodyStrong) + UiTokens.S1);
@@ -141,14 +147,37 @@ namespace RealLifeOverhaul.Ui
         // A note's words: the entry's width less the room its words keep from its edges.
         private const float NoteWidth = Width - UiTokens.S2 * 2f - UiTokens.S4;
 
+        // An entry's words start after its number and its tile, and end before its figure or the reason it is greyed.
+        private static float WordsLeft(bool tiles, bool numbered)
+        {
+            float left = numbered ? UiTokens.S2 + Number + UiTokens.S2 : UiTokens.S2;
+            return tiles ? left + UiTokens.IconTile + UiTokens.S3 : numbered ? left + UiTokens.S1 : UiTokens.S3;
+        }
+
+        private static float WordsWidth(ref UiPickEntry e, bool tiles, bool numbered)
+        {
+            float side = e.Disabled && !string.IsNullOrEmpty(e.Reason) ? ReasonWidth(e.Reason) + UiTokens.S3 : !string.IsNullOrEmpty(e.Figure) ? FigureWidth(e.Figure) + UiTokens.S3 : 0f;
+            return EntryWidth - UiTokens.S3 - side - WordsLeft(tiles, numbered);
+        }
+
+        private const float EntryWidth = Width - UiTokens.S2 * 2f;
+
+        private const float ReasonMost = 280f;    // px: the reason's chip, at most
+
+        private static float ReasonWidth(string reason) => Math.Min(Math.Min(UiDraw.SnapDown(EntryWidth * 0.42f), ReasonMost),
+            UiDraw.Snap(UiTokens.S2 + UiTokens.StatusDot + UiTokens.S2 + UiTextRules.Width(reason, UiStyle.SmallStrong) + UiTokens.S1 + UiTokens.S2));
+
+        private static float FigureWidth(string figure) => Math.Min(UiTextRules.Width(figure, UiStyle.BodyStrong) + UiTokens.S1, EntryWidth * 0.3f);
+
         // The entries of the page shown, one under another.
         private static float PageHeight(UiPickerModel m)
         {
             int first = Math.Max(0, Math.Min(m.Page, Pages(m) - 1)) * Math.Max(1, m.PerPage), shown = Shown(m);
             float h = 0f;
+            bool tiles = Differ(m);
             for (int i = 0; i < shown; i++)
             {
-                h += EntryHeight(ref m.Entries[first + i]);
+                h += EntryHeight(m, ref m.Entries[first + i], tiles);
             }
             return h;
         }
@@ -156,6 +185,7 @@ namespace RealLifeOverhaul.Ui
         /// <summary>The most a page shows (at most <paramref name="most"/>) so that every page of the entries stands in <paramref name="room"/> px.</summary>
         public static int PerPageFor(UiPickerModel m, int most, float room)
         {
+            bool tiles = Differ(m);
             for (int per = Math.Max(1, most); per > 1; per--)
             {
                 bool fits = true;
@@ -164,7 +194,7 @@ namespace RealLifeOverhaul.Ui
                     float h = 0f;
                     for (int i = first; i < Math.Min(m.Entries.Length, first + per); i++)
                     {
-                        h += EntryHeight(ref m.Entries[i]);
+                        h += EntryHeight(m, ref m.Entries[i], tiles);
                     }
                     fits = h <= room;
                 }
@@ -175,6 +205,13 @@ namespace RealLifeOverhaul.Ui
             }
             return 1;
         }
+
+        /// <summary>The room a page's entries have on a screen: what is over the bar, less the panel's own parts and its pages' bar.</summary>
+        public static float Room(UiPickerModel m, UiFrame frame) => frame.BandY - UiTokens.S8 * 2f - Foot + Row - Height(new UiPickerModel
+        {
+            Title = m.Title, Icon = m.Icon, Said = m.Said, Speaker = m.Speaker, Locked = m.Locked, LockWords = m.LockWords, FootNote = m.FootNote, Context = m.Context,
+            Choose = m.Choose, Second = m.Second, Entries = new[] { new UiPickEntry { Name = string.Empty } }, PerPage = 1,
+        });
 
         private static int Shown(UiPickerModel m)
         {
@@ -253,8 +290,9 @@ namespace RealLifeOverhaul.Ui
             for (int i = 0; i < shown; i++)
             {
                 bool counted = m.Numbered && !m.Entries[first + i].Note;
-                Entry(s, list, ref m.Entries[first + i], first + i, x + UiTokens.S2, ey, Width - UiTokens.S2 * 2f, tiles, counted ? ++number : 0, m.Surfaces, m.Chosen == first + i);
-                ey += EntryHeight(ref m.Entries[first + i]);
+                float high = EntryHeight(m, ref m.Entries[first + i], tiles);
+                Entry(s, list, ref m.Entries[first + i], first + i, x + UiTokens.S2, ey, high, tiles, counted ? ++number : 0, m.Surfaces, m.Chosen == first + i);
+                ey += high;
             }
             float foot = y + h;
             if (Footed(m))
@@ -301,10 +339,11 @@ namespace RealLifeOverhaul.Ui
         }
 
         // An entry: its glyph on a tile, its name over its line, its figure at the right, or the reason it is greyed as a chip.
-        private static void Entry(UiScene s, UiAt at, ref UiPickEntry e, int index, float x, float y, float w, bool tiles, int number, bool surfaces, bool chosen)
+        private static void Entry(UiScene s, UiAt at, ref UiPickEntry e, int index, float x, float y, float high, bool tiles, int number, bool surfaces, bool chosen)
         {
+            const float w = EntryWidth;
             float tile = UiTokens.IconTile;
-            float Row = surfaces ? UiPicker.Row - UiTokens.S2 : UiPicker.Row;   // on surfaces, a grid step between the rows
+            float Row = surfaces ? high - UiTokens.S2 : high;   // on surfaces, a grid step between the rows
             if (e.Note && !string.IsNullOrEmpty(e.Detail))
             {
                 // A note with words under its heading: the heading, then every line of its words in the quiet ink.
@@ -327,19 +366,17 @@ namespace RealLifeOverhaul.Ui
             UiRole ground = chosen && !e.Disabled ? UiRole.RowSel : surfaces ? UiRole.Row : UiRole.None;
             int face = UiDraw.Box(s, at, x, y, w, Row, ground, UiRole.None, UiTokens.RadiusLarge, chosen && !e.Disabled ? UiFlags.Selected : UiFlags.None);
             UiAt inside = at.In(face);
-            float tx = x + UiTokens.S2, nx = x + UiTokens.S3;
+            float tx = x + UiTokens.S2, nx = x + WordsLeft(tiles, number > 0);
             if (number > 0)
             {
                 // Its number on the page in the cyan, which its number key chooses, before its tile.
                 UiDraw.TextMiddle(s, inside, tx, y, Row, Number, UiStyle.BodyStrong, UiRole.AccentText, number.ToString(System.Globalization.CultureInfo.InvariantCulture),
                     UiFlags.Centre);
                 tx += Number + UiTokens.S2;
-                nx = tx + UiTokens.S1;
             }
             if (tiles && !string.IsNullOrEmpty(e.Face))
             {
                 UiDraw.Portrait(s, inside, tx, y + (Row - tile) / 2f, tile, e.Face, e.Hue, UiRole.None);
-                nx = tx + tile + UiTokens.S3;
             }
             else if (tiles)
             {
@@ -357,32 +394,29 @@ namespace RealLifeOverhaul.Ui
                 {
                     UiDraw.Icon(s, inside.In(t), tx + (tile - UiTokens.Icon) / 2f, y + (Row - UiTokens.Icon) / 2f, UiTokens.Icon, e.Icon, UiRole.None, UiFlags.Middle | UiFlags.Centre, true);
                 }
-                nx = tx + tile + UiTokens.S3;
             }
             float right = x + w - UiTokens.S3;
             if (e.Disabled && !string.IsNullOrEmpty(e.Reason))
             {
-                float most = Math.Min(UiDraw.SnapDown(w * 0.42f), 280f);
-                float cw = UiDraw.Snap(UiTokens.S2 + UiTokens.StatusDot + UiTokens.S2 + UiTextRules.Width(e.Reason, UiStyle.SmallStrong) + UiTokens.S1 + UiTokens.S2);
-                cw = Math.Min(cw, most);
-                float chipH = UiTokens.Badge + UiTokens.S1;
-                UiDraw.Chip(s, inside, right - cw, y + (Row - chipH) / 2f, e.Reason, UiRole.Warn, most);
-                right -= cw + UiTokens.S3;
+                float cw = ReasonWidth(e.Reason), chipH = UiTokens.Badge + UiTokens.S1;
+                UiDraw.Chip(s, inside, right - cw, y + (Row - chipH) / 2f, e.Reason, UiRole.Warn, Math.Min(UiDraw.SnapDown(w * 0.42f), ReasonMost));
             }
             else if (!string.IsNullOrEmpty(e.Figure))
             {
-                float fw = Math.Min(UiTextRules.Width(e.Figure, UiStyle.BodyStrong) + UiTokens.S1, w * 0.3f);
+                float fw = FigureWidth(e.Figure);
                 UiDraw.TextMiddle(s, inside, right - fw, y, Row, fw, UiStyle.BodyStrong, UiRole.Text, e.Figure, UiFlags.Right | UiFlags.Truncate);
-                right -= fw + UiTokens.S3;
             }
-            float nw = right - nx;
+            float nw = WordsWidth(ref e, tiles, number > 0);
             bool detail = !string.IsNullOrEmpty(e.Detail);
-            float nh = UiTextRules.LineHeight(UiStyle.Title), dh = detail ? UiTextRules.LineHeight(UiStyle.Small) : 0f;
+            float line = UiTextRules.LineHeight(UiStyle.Small);
+            float nh = UiTextRules.LineHeight(UiStyle.Title), dh = detail ? UiTextRules.WrappedHeight(e.Detail, UiStyle.Small, nw, DetailLines) : 0f;
             float block = nh + (detail ? UiTokens.S1 + dh : 0f), ny = y + (Row - block) / 2f;
             UiDraw.Text(s, inside, nx, ny, nw, UiStyle.Title, UiRole.Text, e.Name, UiFlags.Truncate | UiFlags.Middle);
             if (detail)
             {
-                UiDraw.Text(s, inside, nx, ny + nh + UiTokens.S1, nw, UiStyle.Small, ground == UiRole.RowSel ? UiRole.Text : UiRole.Text2, e.Detail, UiFlags.Truncate | UiFlags.Middle);
+                bool more = dh > line + 0.01f;   // its words take several lines: the row has grown by them
+                UiDraw.Text(s, inside, nx, ny + nh + UiTokens.S1, nw, UiStyle.Small, ground == UiRole.RowSel ? UiRole.Text : UiRole.Text2, e.Detail,
+                    (more ? UiFlags.Wrap : UiFlags.Truncate) | UiFlags.Middle, more ? DetailLines : 1);
             }
             UiAction key = number > 0 && number <= 9 ? (UiAction)((int)UiAction.Pick1 + number - 1) : UiAction.Count;
             int node = UiDraw.Node(s, at, x, y, w, Row, EntryCommand, index, face, e.Disabled, -1, 0, key);

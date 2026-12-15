@@ -129,7 +129,7 @@ namespace RealLifeOverhaul.Ui
                 _m.Page = page;
             }
             // The room a page's entries have: the screen above the bar less the panel's own parts and its pages' bar.
-            float room = frame.BandY - UiTokens.S8 * 2f - UiPicker.Height(Empty(_m)) + UiTokens.Row - (UiTokens.Control + UiTokens.S2);
+            float room = UiPicker.Room(_m, frame);
             if (room != _room)
             {
                 _room = room;
@@ -145,13 +145,6 @@ namespace RealLifeOverhaul.Ui
             _chosenLaid = _m.Chosen;
             UiWorld.PickerLay(s, _m, frame, dark, keys);
         }
-
-        // The panel without its entries: what a page's entries have left of the screen.
-        private static UiPickerModel Empty(UiPickerModel m) => new UiPickerModel
-        {
-            Title = m.Title, Icon = m.Icon, Said = m.Said, Locked = m.Locked, LockWords = m.LockWords, FootNote = m.FootNote, Context = m.Context,
-            Entries = new[] { new UiPickEntry { Name = string.Empty } }, PerPage = 1,
-        };
 
         // The cell's entries by what each does (Law/CustodyList: sit it out, bail, a lawyer, the duty doctor).
         private UiIcon CustodyIcon(int id) => id == 0 ? UiIcon.Clock : id == 1 ? UiIcon.Key : id == 2 ? UiIcon.Scales : id == 3 ? UiIcon.Heart : _m.Icon;
