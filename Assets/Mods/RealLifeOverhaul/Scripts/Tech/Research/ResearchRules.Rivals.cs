@@ -174,7 +174,7 @@ namespace RealLifeOverhaul.Tech
             {
                 for (int tree = 1; tree <= ResearchCatalogue.Trees; tree++)
                 {
-                    plans[style][tree - 1] = ResearchCatalogue.Stands(tree) ? Plan(style, tree) : new RivalPlan();
+                    plans[style][tree - 1] = ResearchCatalogue.Stands(tree) && tree != (int)ResearchTree.Game ? Plan(style, tree) : new RivalPlan();   // no rival company makes games the labs know of
                 }
             }
         }

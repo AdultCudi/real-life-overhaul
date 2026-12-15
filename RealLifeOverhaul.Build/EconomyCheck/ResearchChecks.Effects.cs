@@ -185,7 +185,7 @@ internal static partial class Program
         Check(plain == 600 && quick == 660 && slow == 588 && usual == 600 && bugs0 == 500 + 90 - 125 && bugs1 == 500 + 72 - 125 && seen.Add(ResearchChannel.Pace) && seen.Add(ResearchChannel.Faults),
             "research effects: the feature points a day are the boost's, a boost may be below nothing, and the bugs they leave are the crew's faults times the change (" + plain + ", " + quick + " and " + slow
             + " points; " + bugs0 + " then " + bugs1 + " bugs)");
-        Check(seen.Count == (int)ResearchChannel.Count, "research effects: every one of the fifteen channels has a check that moves its own figure (" + seen.Count + ")");
+        Check(seen.Count == ResearchCatalogue.ProductChannels, "research effects: every one of the fifteen channels of the products has a check that moves its own figure (" + seen.Count + ")");
         // the rivals have a figure for eight of them; their effects move the rival's own
         ResearchRivalEffects();
     }

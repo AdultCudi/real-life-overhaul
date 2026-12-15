@@ -527,6 +527,24 @@ namespace RealLifeOverhaul.Tech
 
         public static int LabPoolAt(string place) => Ask(LabPool, place, 0, ResearchCatalogue.PoolMost);
 
+        /// <summary>
+        /// Whether a rival product is partnered with the player's firm at a place (the rival and the firm's place asked): such a rival does not learn from that firm's lab. Default: none
+        /// is, as with no partnerships. The partnerships part sets it.
+        /// </summary>
+        public static Func<RivalProduct, string, bool> ResearchPartnered;
+
+        public static bool ResearchPartneredWith(RivalProduct rival, string place)
+        {
+            try
+            {
+                return ResearchPartnered != null && ResearchPartnered(rival, place);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
         /// <summary>The esteem candidates feel: the player's as an employer and their best office's, -10 to 10.</summary>
         public static int HiringEsteem()
         {
@@ -583,6 +601,7 @@ namespace RealLifeOverhaul.Tech
             Esteem = null;
             Comfort = null;
             LabPool = null;
+            ResearchPartnered = null;
             Office = null;
             OfficeBid = null;
             Rival = null;

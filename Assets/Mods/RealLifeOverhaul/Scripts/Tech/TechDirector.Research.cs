@@ -37,6 +37,7 @@ namespace RealLifeOverhaul.Tech
             GameInstance save = Save;
             ResearchFile file = ResearchStore.Load(save.modData, out int version);
             _research = file ?? new ResearchFile();
+            _research.FirstDay = _research.FirstDay > 0 ? _research.FirstDay : save.Day;
             _keepLab = place => _firmsFile != null && _firmsFile.FirmAt(place) != null;
             _researchOn = true;
             _sector.Research = true;
@@ -107,6 +108,7 @@ namespace RealLifeOverhaul.Tech
             {
                 _firmsFile.Products[i].Edge = ResearchEdgeOf(_firmsFile.Products[i]);
             }
+            SyncGameEdges();
         }
 
         // The part is off: no product of the player's and no rival carries anything, so every figure is run as it was without research.
@@ -120,6 +122,11 @@ namespace RealLifeOverhaul.Tech
             {
                 _sector.Rivals[i].Edge = default(ResearchEffect);
             }
+            SyncGameEdges();
+            if (_studio != null)
+            {
+                _studio.EdgeFrom = -1;
+            }
         }
 
         // A project ended at a firm: its products carry it from now, and the apps are written again.
@@ -132,6 +139,7 @@ namespace RealLifeOverhaul.Tech
                     _firmsFile.Products[i].Edge = ResearchEdgeOf(_firmsFile.Products[i]);
                 }
             }
+            SyncGameEdges();
             ChangedTech();
         }
 
@@ -210,9 +218,9 @@ namespace RealLifeOverhaul.Tech
         internal LabFirm ResearchLab(string place)
         {
             FirmPlace firm = _researchOn ? FirmOf(place) : null;
-            if (firm == null || !ResearchCatalogue.Researches(firm.File.Kind))
+            if (firm == null || !ResearchCatalogue.Researches(firm.File.Kind) || firm.File.K == FirmKind.Games && !StudioRuns(firm.File.K))
             {
-                return null;
+                return null;   // a game studio's lab is the studio's: with the studio part off its games are the old path's and learn nothing
             }
             LabFirm lab = _research.LabAt(place);
             if (lab == null && Save != null && _research.Labs.Count < ResearchCatalogue.FirmsMost)
@@ -230,7 +238,8 @@ namespace RealLifeOverhaul.Tech
             for (int i = 0; i < _firmsFile.Products.Count; i++)
             {
                 Product p = _firmsFile.Products[i];
-                features += p.Place == place && p.Stage < 2 && ResearchCatalogue.Stands(ResearchCatalogue.TreeOf(p.K)) ? Math.Max(0, p.Features) : 0;
+                features += p.Place == place && p.Stage < 2 && ResearchCatalogue.Stands(ResearchCatalogue.TreeOf(p.K))
+                    ? p.K == ProductKind.Game ? ResearchCatalogue.HeritageGame : Math.Max(0, p.Features) : 0;
             }
             return features;
         }
@@ -249,7 +258,11 @@ namespace RealLifeOverhaul.Tech
             {
                 return new ResearchQuote { Why = _researchOn ? ResearchWhy.NoLab : ResearchWhy.Off, Node = node };
             }
-            return ResearchRules.Quote(lab, node, to, pace, Save.Day, firm.People, ResearchGame.Cash, Prices.Level);
+            if (!ResearchCatalogue.MakesTree(firm.File.Kind, ResearchCatalogue.TreeOfNode(node)))
+            {
+                return new ResearchQuote { Why = ResearchWhy.Unknown, Node = node };   // a firm researches the trees of the products it makes, and no others
+            }
+            return ResearchRules.Quote(lab, node, to, pace, Save.Day, firm.People, ResearchGame.Cash, Prices.Level, ResearchEngineReady(place));
         }
 
         /// <summary>
@@ -335,6 +348,7 @@ namespace RealLifeOverhaul.Tech
                 {
                     continue;
                 }
+                ResearchTreeNews(firm, d);
                 TellTech(NotificationType.Success, "reallife_research_note_done",
                     Data("firm", name, "node", TechText.T(node.NameKey), "level", d.To.ToString(CultureInfo.InvariantCulture),
                          "effects", EffectsWords(ResearchViews.Effects(node, d.From, d.To, ResearchWords))),
