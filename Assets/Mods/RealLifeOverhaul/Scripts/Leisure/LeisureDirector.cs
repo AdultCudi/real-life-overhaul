@@ -341,7 +341,7 @@ namespace RealLifeOverhaul.Leisure
             _stoodStill = (position - _lastPosition).sqrMagnitude < 0.02f;
             _lastPosition = position;
             if (_activity != null || !on || unscaled < _noOfferUntil || JobDirector.OnShift || PlayerHelper.IsUsingVehicle || PhotoMode.Active
-                || UiOpen())
+                || UiOpen() || PoliceAttention.IsBusy)
             {
                 SetOffer(LeisureKind.None, default, null);
                 return;

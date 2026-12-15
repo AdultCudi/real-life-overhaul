@@ -243,6 +243,20 @@ internal static partial class Program
             "crowds: a court with one hoop given way has no people, and with nothing standing none has");
         Check(within < 4 || BitCount(near) == 4, "crowds: four squares have people at once when four are near");
         Check(AmenityCrowds.Choose(true, court.X, court.Z, all) == near && AmenityCrowds.ZonesMost == 4 && AmenityCrowds.Near == 220f, "crowds: the same player in the same place gets the same squares twice");
+
+        // The game's zone puts a person only where its pedestrian mesh lies within 2 m of a point of the zone (decompiled AiSpawnerZone.GetPosition), and the mesh the mod grew held
+        // no amenity ground: every square needs ground of its own over all of its bounds, inside its plot (the walkers' ground never reaches a plot's neighbours), 2 m or less
+        // from any point the zone may pick.
+        bool covered = true, within2 = true;
+        foreach (CrowdSquare s in squares)
+        {
+            AmenityCrowds.Ground(s, out float gx0, out float gz0, out float gx1, out float gz1);
+            AmenityPlot plot = AmenityRules.Plots[s.Plot];
+            covered &= gx0 <= s.X - s.Width * 0.5f && gx1 >= s.X + s.Width * 0.5f && gz0 <= s.Z - s.Depth * 0.5f && gz1 >= s.Z + s.Depth * 0.5f;
+            within2 &= gx0 >= plot.X0 - AmenityCrowds.GroundMargin && gx1 <= plot.X1 + AmenityCrowds.GroundMargin && gz0 >= plot.Z0 - AmenityCrowds.GroundMargin && gz1 <= plot.Z1 + AmenityCrowds.GroundMargin
+                       && AmenityCrowds.GroundMargin < 2f;
+        }
+        Check(covered && within2, "crowds: every square has pedestrians' walking ground over all of its bounds and stays inside its plot (the game's zone finds people only within 2 m of that mesh)");
     }
 
     private static int BitCount(int v)
@@ -332,6 +346,22 @@ internal static partial class Program
               && MethodText(ModSource(@"Amenities\AmenityDirector.cs"), "private void Update()").Contains("Crowds();") && ModSource(@"Amenities\AmenityDirector.cs").Contains("DropCrowds();")
               && ModSource(@"Amenities\AmenityCrowdGame.cs").Contains("PeopleGame.Zone(") && ModSource(@"Amenities\AmenityCrowdGame.cs").Contains("PeopleGame.Unzone(ref zone);"), "crowds sources: once a second the squares are chosen, the zones made afresh only when they change, all taken away with the option off and when the city goes");
         Check(!ModSource(@"Amenities\AmenityCrowds.cs").Contains("UnityEngine") && !crowds.Contains("GoingPublic") && !crowds.Contains("modData"), "crowds sources: the rules know no game, nothing is saved or sent");
+        string npcPlan = MethodText(ModSource(@"Uptown\LayoutPlans.cs"), "public static GroundPlan NpcGround()"), playerPlan = MethodText(ModSource(@"Uptown\LayoutPlans.cs"), "public static GroundPlan PlayerGround()");
+        string crowdGame = ModSource(@"Amenities\AmenityCrowdGame.cs"), amenityDirector = ModSource(@"Amenities\AmenityDirector.cs");
+        string groundOf = MethodText(crowds, "public static void CrowdGround(List<GroundBox> into)");
+        Check(npcPlan.Contains("CrowdGround?.Invoke(plan.Boxes);") && !playerPlan.Contains("CrowdGround") && amenityDirector.Contains("LayoutPlans.CrowdGround = CrowdGround;")
+              && groundOf.Contains("Settings.UptownAmenities") && groundOf.Contains("AmenityCrowds.Stands(squares[i], AmenityGame.Stands)") && groundOf.Contains("AmenityCrowds.Ground(squares[i]"),
+            "crowds sources: the squares of the pieces that stand are walking ground of the pedestrians' plan (option on only), and the player's plan is not changed by them");
+        string crowdZone = MethodText(crowdGame, "public static StationaryAiSpawner Crowd(CrowdSquare square, out string why)");
+        Check(crowdZone.Contains("NavMesh.SamplePosition(") && crowdZone.Contains("2f, NavMeshHelper.NpcNavMeshFilter") && crowdZone.IndexOf("NavMesh.SamplePosition(", StringComparison.Ordinal) < crowdZone.IndexOf("PeopleGame.Zone(", StringComparison.Ordinal),
+            "crowds sources: a zone is made only where the game's pedestrian mesh lies within 2 m of the square, the reason said in the log otherwise");
+        Check(Regex.IsMatch(MethodText(amenityDirector, "private void Update()"), @"enabled = AmenityGame\.Standing > 0;[^}]*\{\s*DropCrowds\(\);") && crowds.Contains("_saidNoPeople"),
+            "crowds sources: the last piece going lets the zones go too, and a square without people is said once");
+        string hoopTick = MethodText(hoops, "public override void Tick(float now)");
+        Check(hoopTick.Contains("!HoopStands()") && hoopTick.Contains("Finish(false)") && hoopTick.Contains("Conclude(now)") && MethodText(hoops, "private bool HoopStands()").Contains("LeisureBridges.Hoops(_hoop.Rim"),
+            "hoops sources: a game under way ends when the hoop it began at is no longer standing, with what was thrown");
+        Check(Regex.IsMatch(director, @"PhotoMode\.Active\s*\|\|\s*UiOpen\(\) \|\| PoliceAttention\.IsBusy\)\s*\{\s*SetOffer\(LeisureKind\.None"),
+            "hoops sources: no activity is offered while the police have business with the player (the press would answer not now)");
     }
 
     // ---------------------------------------------------------------- the texts
@@ -381,7 +411,7 @@ internal static partial class Program
             "hoops texts: every fact the two Guide pages name is given by its entry (" + string.Join(", ", facts) + "; " + string.Join(", ", crowdFacts) + ")");
         Check(guide.Contains("<b>Call it a game</b>") && words[0]["reallife_leisure_hoops_stop"] == "Call it a game" && guide.Contains("holds you on the spot") && !guide.Contains("within {hoop_range} m"),
             "hoops texts: the Guide says how to stop a game (the panel's own button, by its text), that shooting holds the player, and the nearest and farthest stand");
-        Check(guide.Contains("<b>Shoot hoops at the city's courts</b>") && words[0]["reallife_leisure_opt_hoops"] == "Shoot hoops at the city's courts" && amn.Contains("<b>Uptown: people at the parks and courts</b>")
+        Check(guide.Contains("<b>Shoot hoops at the new courts</b>") && words[0]["reallife_leisure_opt_hoops"] == "Shoot hoops at the new courts" && amn.Contains("<b>Uptown: people at the parks and courts</b>")
               && words[0]["reallife_uptown_amenities_crowd_check"] == "Uptown: people at the parks and courts", "hoops texts: the Guide names the option and the test by the texts they have");
         Check(Regex.Matches(words[0]["reallife_leisure_hoops_ready"] + words[0]["reallife_leisure_hoops_status"] + words[0]["reallife_leisure_hoops_result"] + words[0]["reallife_leisure_offer_hoops"]
                             + words[0]["reallife_leisure_hoops_result_run"] + words[0]["reallife_leisure_hoops_result_before"] + words[0]["reallife_leisure_records_hoops"], "\\{([a-z]+)\\}").Cast<Match>()
