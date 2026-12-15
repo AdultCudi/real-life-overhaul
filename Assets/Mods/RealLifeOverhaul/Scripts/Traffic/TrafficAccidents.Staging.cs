@@ -571,7 +571,8 @@ namespace RealLifeOverhaul
                 }
             }
             wreck.Effects.Clear();
-            if (wreck.RescueCheck != null)
+            // The game's check signs on with its controller, which is gone once the game itself closes.
+            if (wreck.RescueCheck != null && InstanceBehavior<AiCarRescueCheckController>.Instance != null)
             {
                 wreck.RescueCheck.enabled = true;
             }

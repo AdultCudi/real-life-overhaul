@@ -64,7 +64,7 @@ namespace RealLifeOverhaul
             if (held != before && !Limp && agent != null && agent.enabled)
             {
                 // Under way already: the pace changes now, not at the next order.
-                Character.SetWalkingSpeed(ToGame(held > 0f ? Pace.Walk : _pace));
+                GamePace(ToGame(held > 0f ? Pace.Walk : _pace));
                 if (held > 0f)
                 {
                     agent.speed = held;
@@ -96,7 +96,7 @@ namespace RealLifeOverhaul
             NavMeshAgent agent = Character.navmeshAgent;
             if (paced && agent != null && agent.enabled)
             {
-                Character.SetWalkingSpeed(ToGame(_pace));
+                GamePace(ToGame(_pace));
             }
         }
 
@@ -119,7 +119,7 @@ namespace RealLifeOverhaul
             _conveyed = true;
             Character.LookTarget = Vector3.zero;
             _pace = Pace.Walk;
-            Character.SetWalkingSpeed(ThirdPersonCharacter.WalkingSpeed.Walk);
+            GamePace(ThirdPersonCharacter.WalkingSpeed.Walk);
             Tune(Pace.Walk);
             if (_clips != null)
             {

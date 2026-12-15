@@ -148,7 +148,7 @@ namespace RealLifeOverhaul
             {
                 pace = Pace.Walk;
             }
-            Character.SetWalkingSpeed(ToGame(pace));
+            GamePace(ToGame(pace));
             if (held > 0f)
             {
                 agent.speed = held;
@@ -567,9 +567,18 @@ namespace RealLifeOverhaul
             Character.capsuleCollider.enabled = true;
             bool placed = agent.Warp(position) && agent.isOnNavMesh;
             Character.LookTarget = Vector3.zero;
-            Character.SetWalkingSpeed(ThirdPersonCharacter.WalkingSpeed.Walk);
+            GamePace(ThirdPersonCharacter.WalkingSpeed.Walk);
             Tune(Pace.Walk);
             return placed;
+        }
+
+        // The game's own pace on their agent. It reads its speeds off the game's references, which are gone once the game itself closes: nobody walks on then.
+        private void GamePace(ThirdPersonCharacter.WalkingSpeed speed)
+        {
+            if (InstanceBehavior<GlobalReferences>.Instance != null)
+            {
+                Character.SetWalkingSpeed(speed);
+            }
         }
 
         internal void ResetForReuse()
