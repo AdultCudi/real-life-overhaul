@@ -4883,7 +4883,7 @@
   "reallife_justice_toast_probation_over": "Denetimli serbestlik süreniz doldu.",
   "reallife_justice_toast_licence_back": "Ehliyet askıya alma işleminiz sona erdi.",
   "reallife_justice_toast_not_now": "Mahkeme şu an sizi kabul edemez. Birazdan tekrar deneyin.",
-  "reallife_text_justice_date": "MAHKEME BİLDİRİMİ. Dosya {number}: Gün {day} tarihinde, 9:00 ile 17:00 arasında, {place} konumunda hazır bulunmanız gerekiyor. O zamana kadar bir avukat bulun: bu numarayı arayın. Gelmezseniz hakkınızda yakalama kararı çıkarılacaktır.",
+  "reallife_text_justice_date": "MAHKEME BİLDİRİMİ. Dosya {number}: Gün {day} tarihinde, 9:00 ile 17:00 arasında, {place} konumunda hazır olmanız gerekiyor. O zamana kadar bir avukat bulun: bu numarayı arayın. Gelmezseniz hakkınızda yakalama kararı çıkarılacaktır.",
   "reallife_text_justice_tomorrow": "HATIRLATMA. Dosya {number} yarın, 9:00 ile 17:00 arasında, {place} konumunda görülecektir.",
   "reallife_text_justice_today": "BUGÜN. Dosya {number} saat 9:00 ile 17:00 arasında, {place} konumunda görülecektir.",
   "reallife_text_justice_dropped": "Dosya {number}: İnceleme sonucunda savcı, kanıt yetersizliği nedeniyle şu suçlamaları düşürdü: {charges}. Diğerleri geçerliliğini koruyor.",

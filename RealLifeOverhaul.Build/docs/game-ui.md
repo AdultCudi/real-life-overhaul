@@ -202,7 +202,7 @@ same layout (`AppShell.RowLayout`, `AppShell.Width`) so that cells stand under t
   game's `common_today`, `common_tomorrow`, `common_setdestination`, `common_cancel`, `common_close`,
   `common_confirm`, `menu_save`, `filebrowser_delete`, `bizman_status`, `bizman_menu_settings` are reused, so those
   words follow the game's language.
-- Times: `hour.GetFormattedTime(minute)` (TimeHelper) follows the game's 12/24 hour option (`TimeHelper.use12h`).
+- Times: `hour.GetFormattedTime(minute)` (TimeHelper) follows the game's 12/24 hour option (`TimeHelper.use12h`). A time the code writes goes through `UiClock` (`Hour`, `At`, `AtMinute`; `Short` and `ShortSpan` for the rota's narrow columns: "9a-5p"), never by hand ("{hour}:00"). A placeholder holds the whole time. A time typed into a text ("between 9:00 and 17:00") is listed in `UiClockTextRules.Keys` and written on the 12 hour clock in the game's language tables by `Meta/ClockTextsGame` while the option is on; a text that is not a time of day (a ratio, a stopped clock) is in `LeftAlone`.
 - Money: `amount.ToCurrencyFormat()`.
 
 ## 4. Pictures

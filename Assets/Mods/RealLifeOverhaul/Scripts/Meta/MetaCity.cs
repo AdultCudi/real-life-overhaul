@@ -30,6 +30,7 @@ namespace RealLifeOverhaul.Meta
                 SettingsApp.Begin(_generation);
                 StaffApp.Begin(_generation);
                 StaffHelpGame.Begin();
+                ClockTextsGame.Begin();
                 MetaUi.Instance.Run(Watch(_generation));
                 MetaUi.Instance.Run(HintWatch(_generation));
                 if (GameBuild.CityDue)
@@ -52,6 +53,7 @@ namespace RealLifeOverhaul.Meta
             SettingsApp.End();
             StaffApp.End();
             StaffHelpGame.End();
+            ClockTextsGame.End();
             try
             {
                 if (MetaUi.Exists)

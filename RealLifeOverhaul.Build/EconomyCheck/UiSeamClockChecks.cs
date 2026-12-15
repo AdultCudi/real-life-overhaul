@@ -18,6 +18,7 @@ internal static partial class Program
         ClockRulesTwinChecks();
         ClockTextChecks();
         ClockSourceChecks();
+        ClockTypedTextChecks();
     }
 
     // ------------------------------------------------------------------------------------------------- the rota's short hours
@@ -389,5 +390,178 @@ internal static partial class Program
         }
         Check(absent == 0, "clock hands: each player-facing line that wrote a time by hand writes it through the clock option now (" + places.Length + " files"
             + (absent > 0 ? "; " + absentFirst : string.Empty) + ")");
+    }
+
+    // ------------------------------------------------------------------------------------------------- the texts with a time typed in
+
+    // A colon time of a text as the rules read it: one or two figures, a colon, two figures, with no figure, colon, point or brace before it and no figure or colon after it.
+    private static readonly Regex ClockTyped = new Regex(@"(?<![\w:.{])(\d{1,2}):(\d\d)(?![\d:])");
+
+    // Phone pages and dialogues the notices' length does not apply to: this one is a page of a conversation, nearly 240 characters long as it stands.
+    private static readonly string[] ClockLongPages = { "reallife_civic_volunteer_offer" };
+
+    private static Dictionary<string, string> ClockWords(string language)
+    {
+        var words = new Dictionary<string, string>();
+        string path = System.IO.Path.Combine(ClockRoot(), "Locales", language + ".json");
+        using (JsonDocument doc = JsonDocument.Parse(File.ReadAllText(path)))
+        {
+            foreach (JsonProperty p in doc.RootElement.EnumerateObject())
+            {
+                if (p.Value.ValueKind == JsonValueKind.String)
+                {
+                    words[p.Name] = p.Value.GetString();
+                }
+            }
+        }
+        return words;
+    }
+
+    private static void ClockTypedTextChecks()
+    {
+        Dictionary<string, string> en = ClockWords("en");
+        var listed = new HashSet<string>(UiClockTextRules.Keys);
+        var left = new HashSet<string>(UiClockTextRules.LeftAlone);
+        var missing = new List<string>();
+        var stale = new List<string>();
+        foreach (KeyValuePair<string, string> pair in en)
+        {
+            bool typed = !pair.Key.StartsWith("reallife_changes", StringComparison.Ordinal) && ClockTyped.IsMatch(pair.Value);
+            if (typed && !listed.Contains(pair.Key) && !left.Contains(pair.Key))
+            {
+                missing.Add(pair.Key);
+            }
+        }
+        foreach (string key in UiClockTextRules.Keys)
+        {
+            if (!en.TryGetValue(key, out string text) || !ClockTyped.IsMatch(text) || left.Contains(key))
+            {
+                stale.Add(key);
+            }
+        }
+        foreach (string key in UiClockTextRules.LeftAlone)
+        {
+            if (!en.TryGetValue(key, out string text) || !ClockTyped.IsMatch(text))
+            {
+                stale.Add(key);
+            }
+        }
+        Check(missing.Count == 0 && stale.Count == 0 && UiClockTextRules.Keys.Length == listed.Count,
+            "clock texts: the list holds exactly the texts of en.json with a typed time, apart from the three named; missing: " + string.Join(", ", missing) + "; stale: " + string.Join(", ", stale));
+
+        Check(UiClockTextRules.Twelve("between 9:00 and 17:00, {place}.") == "between 09:00 AM and 05:00 PM, {place}." && UiClockTextRules.Twelve("12:00") == "12:00 PM"
+              && UiClockTextRules.Twelve("00:00") == "12:00 AM" && UiClockTextRules.Twelve("24:00") == "12:00 AM" && UiClockTextRules.Twelve("until 23:59.") == "until 11:59 PM."
+              && UiClockTextRules.Twelve("at 9:05") == "at 09:05 AM" && UiClockTextRules.Twelve("0:30 and 12:30") == "12:30 AM and 12:30 PM",
+            "clock texts: midnight is 12:00 AM, noon 12:00 PM, the end of a day 24:00 is 12:00 AM, and a time in a sentence is written whole");
+        string[] same = { "{hour}:00", "ratio 1:1 and 16:9x", "12:345", "1:1:1", "25:00", "9:60", "24:30", "no time", "9:00.5", "1.9:00", string.Empty, "1:5" };
+        bool unchanged = true;
+        foreach (string text in same)
+        {
+            unchanged &= ReferenceEquals(UiClockTextRules.Twelve(text), text);
+        }
+        Check(unchanged && UiClockTextRules.Twelve(null) == null,
+            "clock texts: a placeholder, a ratio, a figure with more digits beside it, an hour past 24 and a minute past 59 are left alone, and a text with no time is returned as it came");
+
+        var kept = new Dictionary<string, string>();
+        var table = new Dictionary<string, string>();
+        foreach (string key in UiClockTextRules.Keys)
+        {
+            table[key] = en[key];
+        }
+        foreach (string key in UiClockTextRules.Keys)
+        {
+            string turned = UiClockTextRules.Twelve(table[key]);
+            if (turned != table[key])
+            {
+                kept[key] = table[key];
+                table[key] = turned;
+            }
+        }
+        bool turnedAll = kept.Count == UiClockTextRules.Keys.Length;
+        foreach (KeyValuePair<string, string> pair in kept)
+        {
+            table[pair.Key] = pair.Value;
+        }
+        bool back = true;
+        foreach (string key in UiClockTextRules.Keys)
+        {
+            back &= table[key] == en[key];
+        }
+        Check(turnedAll && back, "clock texts: every listed text is turned in English, and putting the kept originals back gives each word for word");
+
+        string[] languages = { "en", "pt", "zh-cn", "de", "fr", "es", "ru", "nl", "tr", "pl", "ko" };
+        int bare = 0, lostHolders = 0, tooLong = 0, turnedTexts = 0;
+        string firstBare = string.Empty, firstLong = string.Empty;
+        var other = new List<string>();
+        var holder = new Regex(@"\{\w+\}");
+        foreach (string language in languages)
+        {
+            Dictionary<string, string> words = ClockWords(language);
+            int own = 0;
+            foreach (string key in UiClockTextRules.Keys)
+            {
+                if (!words.TryGetValue(key, out string text))
+                {
+                    continue;
+                }
+                string turned = UiClockTextRules.Twelve(text);
+                turnedTexts += turned != text ? 1 : 0;
+                own += turned == text ? 1 : 0;
+                foreach (Match m in ClockTyped.Matches(turned))
+                {
+                    int after = m.Index + m.Length;
+                    if (!(turned.Length >= after + 3 && (turned.Substring(after, 3) == " AM" || turned.Substring(after, 3) == " PM")))
+                    {
+                        bare++;
+                        firstBare = firstBare.Length == 0 ? language + " " + key : firstBare;
+                    }
+                }
+                lostHolders += holder.Matches(text).Count == holder.Matches(turned).Count && Same(holder.Matches(text), holder.Matches(turned)) ? 0 : 1;
+                if (text.Length <= 240 && turned.Length > 240 && Array.IndexOf(ClockLongPages, key) < 0)
+                {
+                    tooLong++;
+                    firstLong = firstLong.Length == 0 ? language + " " + key : firstLong;
+                }
+            }
+            if (own > 0)
+            {
+                other.Add(language + " " + own);
+            }
+        }
+        Check(bare == 0 && lostHolders == 0 && turnedTexts > 600,
+            "clock texts: in all eleven languages no colon time is left without AM or PM and every placeholder is kept (" + turnedTexts + " texts turned" + (bare > 0 ? "; bare: "
+                + firstBare : string.Empty) + ")");
+        Check(tooLong == 0, "clock texts: a text that fitted 240 characters still does after its times are written on the 12 hour clock" + (tooLong > 0 ? "; first: " + firstLong : string.Empty));
+        Console.WriteLine("clock texts: texts that keep their own form (no colon time) by language: " + string.Join(", ", other));
+
+        string city = ModSource(@"Meta\MetaCity.cs"), game = ModSource(@"Meta\ClockTextsGame.cs");
+        Check(Has(city, "ClockTextsGame.Begin();", "ClockTextsGame.End();")
+            && city.IndexOf("ClockTextsGame.Begin();", StringComparison.Ordinal) < city.IndexOf("public static void End()", StringComparison.Ordinal),
+            "clock texts: they are turned at the city's load and put back at its end");
+        Check(Has(game, "LocalizorManager.OnLanguageChanged = (Action)Delegate.Combine(LocalizorManager.OnLanguageChanged, _onLanguage);",
+            "LocalizorManager.OnLanguageChanged = (Action)Delegate.Remove(LocalizorManager.OnLanguageChanged, _onLanguage);",
+                  "_onLanguage = Guard.Wrap(OnLanguage);", "Kept.Clear();"),
+            "clock texts: they are turned again at each change of language, by a handler behind the guard, taken off at the end");
+        Check(Has(game, "Guard.Routine(Watch(_generation))", "yield return Look;", "Twelve() != _twelve", "TimeHelper.use12h", "GameContract.LocaleTables.Field", "Set(false);",
+            "table[key] = original;")
+              && !game.Contains("void Update(") && !game.Contains("LateUpdate") && game.Contains("new WaitForSecondsRealtime(1f)"),
+            "clock texts: the option is looked at once a second behind the guard, with nothing per frame, turning the texts when it is on and putting the originals back when it is off");
+    }
+
+    private static bool Same(MatchCollection a, MatchCollection b)
+    {
+        var left = new List<string>();
+        var right = new List<string>();
+        foreach (Match m in a)
+        {
+            left.Add(m.Value);
+        }
+        foreach (Match m in b)
+        {
+            right.Add(m.Value);
+        }
+        left.Sort(StringComparer.Ordinal);
+        right.Sort(StringComparer.Ordinal);
+        return string.Join("|", left) == string.Join("|", right);
     }
 }
