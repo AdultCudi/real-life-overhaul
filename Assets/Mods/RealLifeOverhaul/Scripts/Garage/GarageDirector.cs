@@ -340,7 +340,14 @@ namespace RealLifeOverhaul
                 if (leaving)
                 {
                     GarageBay.Remove();
-                    _bikes.Dispose();
+                    try
+                    {
+                        _bikes.Dispose();
+                    }
+                    catch (Exception e)
+                    {
+                        Logger?.Warn("Garage: the two-wheelers could not be let go of, each bike is still put back. " + e);   // on its own: a fault here never skips the loop below
+                    }
                 }
                 else
                 {
@@ -354,16 +361,23 @@ namespace RealLifeOverhaul
                     {
                         continue;
                     }
-                    GarageCar car = all[i].GetComponent<GarageCar>();
-                    if (car != null)
+                    try
                     {
-                        car.Clear();
-                        Destroy(car);
+                        GarageCar car = all[i].GetComponent<GarageCar>();
+                        if (car != null)
+                        {
+                            car.Clear();
+                            Destroy(car);
+                        }
+                        BikeMount mount = all[i].GetComponent<BikeMount>();
+                        if (mount != null)
+                        {
+                            mount.Detach();
+                        }
                     }
-                    BikeMount mount = all[i].GetComponent<BikeMount>();
-                    if (mount != null)
+                    catch (Exception e)
                     {
-                        mount.Detach();
+                        Logger?.Warn("Garage: one vehicle could not be put back, the rest go on. " + e);   // each vehicle on its own: one failing never leaves the next dressed
                     }
                 }
             }
