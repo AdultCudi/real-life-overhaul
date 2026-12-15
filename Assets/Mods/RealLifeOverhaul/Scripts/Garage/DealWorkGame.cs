@@ -188,7 +188,10 @@ namespace RealLifeOverhaul
                 {
                     return;   // the game hides the panel under the map and gives it back
                 }
-                DealWork.Drop("the purchase panel was closed", null);
+                if (DealWork.Order != null && DealWork.Order.Source == DealSource.Showcase)
+                {
+                    DealWork.Drop("the purchase panel was closed", null);   // a stand's order and the showroom's are not the panel's
+                }
                 Refresh();
             }
             catch (Exception e)
@@ -281,26 +284,57 @@ namespace RealLifeOverhaul
         private static bool Offered(ShowcaseVehicleController show, out string type, out CarKind kind, out int price, out float seconds, out float top)
         {
             type = show.vehicleName;
-            kind = CarKind.Untouched;
             price = 0;
-            seconds = top = -1f;
-            VehicleType t = !string.IsNullOrEmpty(type) ? VehicleTypeHelper.GetVehicleType(type) : null;
-            if (t == null)
+            if (!Standard(type, out kind, out seconds, out top))
             {
                 return false;
             }
-            CarSpec spec = CarCatalogue.For(t.vehicleTypeName, new CarTraits(t.IsMotorVehicle, t.spawnInPlayerObject, t.maxSpeed, t.maxCargoCapacity, t.isLuxuryCar, 1200f));
-            if (!DealWorkRules.Offer(t.IsMotorVehicle, spec.Kind))
+            price = Mathf.CeilToInt(show.GetPurchasePrice());
+            return true;
+        }
+
+        /// <summary>
+        /// Whether a car of this type is a car the shop works on, and if so its kind and the standard 0 to 100 km/h time and top speed of a new one (-1 each with car tuning off).
+        /// The type is read from the game's own list, as the panel's car is; a car of the mod's own stands as a motor car of the table's kind when the game does not list it yet.
+        /// </summary>
+        internal static bool Standard(string type, out CarKind kind, out float seconds, out float top)
+        {
+            kind = CarKind.Untouched;
+            seconds = top = -1f;
+            VehicleType t = !string.IsNullOrEmpty(type) ? VehicleTypeHelper.GetVehicleType(type) : null;
+            CarTraits traits = t != null ? new CarTraits(t.IsMotorVehicle, t.spawnInPlayerObject, t.maxSpeed, t.maxCargoCapacity, t.isLuxuryCar, 1200f)
+                : new CarTraits(true, false, 70, 8, false, 1200f);
+            if (t == null && !ModCarCatalogue.IsOurs(type))
+            {
+                return false;
+            }
+            CarSpec spec = CarCatalogue.For(t != null ? t.vehicleTypeName : type, traits);
+            if (!DealWorkRules.Offer(t != null ? t.IsMotorVehicle : true, spec.Kind))
             {
                 return false;
             }
             kind = spec.Kind;
-            price = Mathf.CeilToInt(show.GetPurchasePrice());
             if (Settings.CarTuning)
             {
                 CarTuning.Targets(spec, out seconds, out top);
             }
             return true;
+        }
+
+        /// <summary>Whether the phone's full menu is open (the Car Showroom's order closes it for its pages and opens it again).</summary>
+        internal static bool PhoneUp()
+        {
+            return UI.Smartphone.FullMenu.IsOpen;
+        }
+
+        /// <summary>The phone's full menu closed, so that the order's pages do not close themselves for "another screen came up".</summary>
+        internal static void ClosePhone()
+        {
+            UIs uis = InstanceBehavior<UIs>.Instance;
+            if (uis != null && uis.fullMenu != null && UI.Smartphone.FullMenu.IsOpen)
+            {
+                uis.fullMenu.Toggle(false);
+            }
         }
 
         // ---- the button

@@ -73,7 +73,7 @@ namespace RealLifeOverhaul.Ui
                     "reallife_ui_prompt_back", "common_cancel", "reallife_garage_list_open", "reallife_garage_list_order", "reallife_garage_list_back", "reallife_garage_list_fit",
                     "reallife_garage_list_remove", "reallife_garage_list_next", "reallife_garage_list_bring", "reallife_garage_summary_show", "reallife_bike_button_buy",
                     "reallife_bike_button_sell", "reallife_tuning_list_read",
-                    "reallife_garage_sounds_rev", "reallife_dealwork_list_keep"
+                    "reallife_garage_sounds_rev", "reallife_dealwork_list_keep", "reallife_dealwork_stand_choose"
                 }).Switch(UiScreenSwitches.Buy),
             });
         }

@@ -47,8 +47,38 @@ namespace RealLifeOverhaul
             Notifications.Show(NotificationType.Success, "reallife_dealwork_test_order_done", data, 9f);
         }
 
+        /// <summary>
+        /// "Order work at a stand": with a stand's list open at a motorbike stand that sells the mod's cars, the first car gets a full random build kept as its order and the list
+        /// shows it on the car's rows. Its Buy row then pays car and work together. Says why not when no such list is open.
+        /// </summary>
+        public void TestStandOrder()
+        {
+            if (!ModState.Loaded || !GarageState.Loaded || SaveGameManager.Current == null || _failed)
+            {
+                TestRefusals.Tell(Logger, "Stand order", TestRefusal.NotLoaded);
+                return;
+            }
+            if (!DealWork.Active)
+            {
+                TestRefusals.Tell(Logger, "Stand order", TestRefusal.FeatureOff, 0, "the option \"Order custom shop work with a car\" or the Garage is off");
+                return;
+            }
+            if (_bikes == null || !_bikes.TestOrderWork(out string car, out int work, out int choices))
+            {
+                Logger?.Info("Stand order test: not started (no list of a stand that sells cars is open: stand by a motorbike stand where the mod's cars are sold and press Browse).");
+                Notifications.Show(NotificationType.Warning, "reallife_dealwork_test_no_stand", null, 8f);
+                return;
+            }
+            DealOrder order = DealWork.Order;
+            bool right = order != null && order.Kept && order.Source == DealSource.Stand && order.Bill == work && work > 0 && DealWork.KeptFor(DealSource.Stand, order.Type, 0) == order;
+            Logger?.Info("Garage check (stand order test): " + DealWork.Describe(order) + "; " + choices + " choices, the car " + car + ", work " + work
+                         + "; press its Buy row to have car and work paid together and the work fitted: " + (right ? "PASS" : "FAIL") + ".");
+            var data = new Dictionary<string, string>(3) { { "n", choices.ToString(CultureInfo.InvariantCulture) }, { "car", car }, { "amount", GarageText.Money(work) } };
+            Notifications.Show(NotificationType.Success, "reallife_dealwork_test_stand_done", data, 9f);
+        }
+
         // How many things a build changes from stock, for the notice.
-        private static int Choices(GarageBuild b)
+        internal static int Choices(GarageBuild b)
         {
             int n = (b.Paint >= 0 ? 1 : 0) + (b.Finish != PaintFinish.Gloss ? 1 : 0) + (b.Lamps != LampTint.Stock ? 1 : 0) + (b.Glow >= 0 ? 1 : 0) + (b.Spoiler ? 1 : 0) + (b.Rack ? 1 : 0)
                     + (b.RoofCargo && b.Rack ? 1 : 0) + (b.Bar ? 1 : 0) + (b.Wheels.Length > 0 ? 1 : 0);

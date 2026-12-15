@@ -30,6 +30,7 @@ internal static partial class Program
         DealerSave();
         DealerBalance();
         DealerBusiness();
+        DealerWork();   // the custom shop's work ordered with a new car: what the showroom pays, what it is worth, the line of the save and the sources (DealerWorkChecks.cs)
     }
 
     private static void DealerWorth()

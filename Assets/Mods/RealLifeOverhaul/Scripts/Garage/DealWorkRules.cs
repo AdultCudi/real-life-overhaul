@@ -13,8 +13,16 @@ namespace RealLifeOverhaul
         NotACar     // not a car the custom shop works on
     }
 
+    /// <summary>Where a work order is made: at the game's dealership (the showcase car), at a stand that sells the mod's own cars, or in the Car Showroom's market.</summary>
+    public enum DealSource : byte
+    {
+        Showcase,
+        Stand,
+        Showroom
+    }
+
     /// <summary>
-    /// Work ordered with a car at the game's dealership: the rules, with no Unity or game types, linked into the offline checkers. The
+    /// Work ordered with a car at the game's dealership, at the mod's own stands and in the Car Showroom: the rules, with no Unity or game types, linked into the offline checkers. The
     /// bill is the custom shop's own (<see cref="GarageCatalogue.Price"/> from a stock car, with the shop's palette test), the figures
     /// are the shop's own sums on the car's standard, the new car is the one id the save did not hold before the press, and the
     /// showcase's frame is compared with the shop's body table before any fitted part is drawn on it. COST: nothing per frame; a few
@@ -41,6 +49,19 @@ namespace RealLifeOverhaul
         public static int Bill(GarageBuild build, CarKind kind)
         {
             return build == null ? 0 : GarageCatalogue.Price(new GarageBuild(), build, kind, build.Paint < 0 || GarageCatalogue.InPalette(build.Paint));
+        }
+
+        /// <summary>
+        /// What the work on a car is worth to the one who sells it on. A car sold at the game's item panel pays half of what the shop was paid (the shop's resale), and
+        /// the Car Showroom values the work at the shop's list price, aged as the car is.
+        /// </summary>
+        public static int WorthAfter(DealSource source, int bill, float resale)
+        {
+            if (bill <= 0)
+            {
+                return 0;
+            }
+            return source == DealSource.Showroom ? bill : (int)Math.Round(bill * resale);   // as Mathf.RoundToInt does, half to the even
         }
 
         /// <summary>Whether the order may be made and kept: the first reason that stops it, or Ok.</summary>

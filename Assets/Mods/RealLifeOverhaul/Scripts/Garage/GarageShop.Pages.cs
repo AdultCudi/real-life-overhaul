@@ -16,7 +16,8 @@ namespace RealLifeOverhaul
             {
                 // Work ordered with a car: the first row keeps the order (nothing paid until the game has made the car).
                 Row(list, bill > 0 ? GarageText.T("reallife_dealwork_keep", "amount", GarageText.Money(bill)) : GarageText.T("reallife_dealwork_keep_none"),
-                    GarageText.T(bill > 0 ? "reallife_dealwork_keep_note" : "reallife_dealwork_keep_none_note"), "reallife_dealwork_list_keep", true, _keep);
+                    GarageText.T(bill > 0 ? _deal.Source == DealSource.Showroom ? "reallife_dealwork_keep_note_showroom" : "reallife_dealwork_keep_note" : "reallife_dealwork_keep_none_note"),
+                    "reallife_dealwork_list_keep", true, _keep);
             }
             else
             {
@@ -445,10 +446,11 @@ namespace RealLifeOverhaul
             GarageModifiers will = _cart.Modifiers();
             Figure(list, "reallife_tuning_fig_costs", TuningRules.CompareAny(0f, was.Wear + was.Insurance, will.Wear + will.Insurance, 0.001f),
                 Costs(0f, 0f), Costs(was.Wear, was.Insurance), Costs(will.Wear, will.Insurance));
-            if (Settings.GarageResale)
+            if (Settings.GarageResale || (_deal != null && _deal.Source == DealSource.Showroom))   // the Car Showroom values the work whatever the item panel's resale
             {
                 int worthNow = _deal != null ? 0 : GarageBridges.ValueAdded(_car.vehicleInstance.id);
-                int worthAfter = _cart.IsStock ? 0 : Mathf.RoundToInt((_saved.Spent + Bill()) * GarageCatalogue.Resale);   // as Pay keeps it
+                int worthAfter = _cart.IsStock ? 0 : _deal != null ? DealWorkRules.WorthAfter(_deal.Source, Bill(), GarageCatalogue.Resale)
+                    : Mathf.RoundToInt((_saved.Spent + Bill()) * GarageCatalogue.Resale);   // as Pay keeps it
                 Figure(list, "reallife_tuning_fig_worth", TuningRules.Compare(0f, worthNow, worthAfter, 0.5f),
                     GarageText.Money(0), GarageText.Money(worthNow), GarageText.Money(worthAfter));
             }

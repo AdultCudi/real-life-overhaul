@@ -65,7 +65,8 @@ namespace RealLifeOverhaul.Economy.Dealership
 
         // A car onto a free place of a lot as a game vehicle; null if it cannot be made, and why (CarStandRules: no place, or a model the game cannot
         // stand as it was paid for). Places held for deliveries stay free unless it is one (held).
-        private StockCar Arrive(DealerYard y, string type, string colour, int km, int condition, int faults, int known, int cost, CarSource source, out CarMaking why, bool held = false)
+        private StockCar Arrive(DealerYard y, string type, string colour, int km, int condition, int faults, int known, int cost, CarSource source, out CarMaking why, bool held = false,
+            int work = 0)
         {
             BuildingRegistration reg = RegOf(y);
             int spot = y.FreeSpot();
@@ -82,7 +83,7 @@ namespace RealLifeOverhaul.Economy.Dealership
             var car = new StockCar
             {
                 Id = _state.Next(), VehicleId = id, Type = type, Colour = colour, Km = km, Condition = condition, Faults = faults, Known = known, Cost = cost,
-                Bought = Save.Day, Source = source, Spot = spot
+                Bought = Save.Day, Source = source, Spot = spot, Work = work
             };
             car.Asking = DealerRules.Asking(Worth(car, Prices.Level));
             y.Cars.Add(car);
@@ -92,8 +93,12 @@ namespace RealLifeOverhaul.Economy.Dealership
             return car;
         }
 
-        /// <summary>The player buys a new car, or a used one at the price agreed (asking, or the owner's counter).</summary>
-        public bool Buy(int listing, string yardPlace, int price)
+        /// <summary>
+        /// The player buys a new car, or a used one at the price agreed (asking, or the owner's counter). <paramref name="withWork"/>: for a new car, the custom shop's work kept for it
+        /// (DealWork) is bought with it, in the same transaction: the showroom pays the shop's list price less its respected showroom's perk, and the car stands on the lot wearing the work
+        /// (for a car that comes later, the work is fitted when it arrives). Never more is charged than the page showed.
+        /// </summary>
+        public bool Buy(int listing, string yardPlace, int price, bool withWork = false)
         {
             DealerListing l = _state != null ? _state.Listing(listing) : null;
             if (l == null || l.Gone || l.Kind == ListingKind.Auction)
@@ -110,35 +115,88 @@ namespace RealLifeOverhaul.Economy.Dealership
                 return Unavailable(l.Type);   // the game has not the model: nothing is charged, for a car at once or one on order
             }
             BuildingRegistration reg = RegOf(y);
+            GarageBuild work = null;
+            int workList = 0, workCost = 0;
             if (l.Kind == ListingKind.Wholesale)
             {
                 int supplier = SupplierOf(l);
                 price = NewPrice(l, y);   // the kind's supplier, and a respected showroom's perk; the app shows the same
+                workCost = withWork ? WorkFor(l, y, out work, out workList) : 0;
                 if (CarSupplyRules.Ships(supplier))
                 {
-                    return BuyShipped(l, y, reg, price, supplier);   // it comes in a few days: its place is held (DealerDirector.Supply)
+                    return BuyShipped(l, y, reg, price, supplier, work, workList, workCost);   // it comes in a few days: its place is held (DealerDirector.Supply)
                 }
             }
-            if (!DealerGame.Take(price, DealerLines.BoughtType, DealerGame.Bought(l.Type), reg, false))
+            int paid = price + workCost;   // the car and the work, one transaction
+            if (!DealerGame.Take(paid, DealerLines.BoughtType, DealerGame.Bought(l.Type), reg, false))
             {
                 return Refuse(DealerRefusal.Cash);
             }
-            StockCar car = Arrive(y, l.Type, l.Colour, l.Km, l.Condition, l.Faults, l.Inspected ? l.Faults : 0, price, l.Kind == ListingKind.Wholesale ? CarSource.Wholesale : CarSource.Used,
-                out CarMaking making);
+            StockCar car = Arrive(y, l.Type, l.Colour, l.Km, l.Condition, l.Faults, l.Inspected ? l.Faults : 0, paid, l.Kind == ListingKind.Wholesale ? CarSource.Wholesale : CarSource.Used,
+                out CarMaking making, false, workList);
             if (car == null)
             {
-                DealerGame.Give(CarStandRules.Refund(price), DealerLines.BoughtType, DealerGame.Bought(l.Type), reg);   // the whole price back: the car paid for could not be made
+                DealerGame.Give(CarStandRules.Refund(paid), DealerLines.BoughtType, DealerGame.Bought(l.Type), reg);   // the whole price back, the work with it: the car paid for could not be made
                 Logger?.Warn("Dealership: the game could not stand a '" + l.Type + "' on the lot of '" + y.Name + "' (" + making + "); the money was given back.");
-                return StandNot(l.Type, price, making);
+                return StandNot(l.Type, paid, making);
             }
             l.Gone = true;
-            Book(y, 0, price, 0, 0);
-            Logger?.Info("Dealership: a " + l.Type + " bought " + (l.Kind == ListingKind.Wholesale ? "new" : "used") + " for " + price + " onto the lot of '" + y.Name
-                         + "', asked at " + car.Asking + ".");
-            Tell(NotificationType.Info, "reallife_dealer_note_bought",
-                new Dictionary<string, string>(3) { { "car", DealerGame.CarName(l.Type) }, { "name", y.Name }, { "price", DealerText.Money(price) } }, TabStock, CarRow(car));
+            Book(y, 0, paid, 0, 0);
+            if (workList > 0)
+            {
+                DealerGame.FitWork(car.VehicleId, work, workList);
+                DealerGame.WorkBought(l);
+            }
+            Logger?.Info("Dealership: a " + l.Type + " bought " + (l.Kind == ListingKind.Wholesale ? "new" : "used") + " for " + price
+                         + (workList > 0 ? " with custom work for " + workCost : string.Empty) + " onto the lot of '" + y.Name + "', asked at " + car.Asking + ".");
+            Tell(NotificationType.Info, workList > 0 ? "reallife_dealwork_note_bought" : "reallife_dealer_note_bought",
+                new Dictionary<string, string>(3) { { "car", DealerGame.CarName(l.Type) }, { "name", y.Name }, { "price", DealerText.Money(paid) } }, TabStock, CarRow(car));
             Changed();
             return true;
+        }
+
+        /// <summary>
+        /// The custom work kept for a new car's listing, at the showroom's price: what the shop's own prices make of the order (<paramref name="list"/>) and what this showroom pays
+        /// for it. Zero, with nothing kept, when the Garage's option is off or the car is not one the shop works on.
+        /// </summary>
+        internal int WorkFor(DealerListing l, DealerYard y, out GarageBuild build, out int list)
+        {
+            build = null;
+            list = 0;
+            if (l == null || l.Kind != ListingKind.Wholesale || !DealerGame.WorkOn)
+            {
+                return 0;
+            }
+            build = DealerGame.WorkKept(l);
+            list = build != null ? DealerGame.WorkList(build, l.Type) : 0;
+            if (list <= 0)
+            {
+                build = null;
+                return 0;
+            }
+            return DealerRules.WorkCost(list, y != null ? y.Rep : 0);
+        }
+
+        /// <summary>
+        /// "Fit out" on a new car's page: the custom shop's pages for this car in the game's list window, with the phone closed behind them (the shop closes itself under a menu) and
+        /// opened again on this car's page by Keep or Cancel. False, with the reason as a notice, when the pages cannot be opened.
+        /// </summary>
+        public bool FitOut(int listing, string yardPlace)
+        {
+            DealerListing l = _state != null ? _state.Listing(listing) : null;
+            if (l == null || l.Gone || l.Kind != ListingKind.Wholesale || !_running)
+            {
+                return Refuse(_running ? DealerRefusal.Gone : DealerRefusal.Off);
+            }
+            DealerYard y = yardPlace != null ? _state.Yard(yardPlace) : null;
+            int price = NewPrice(l, y);
+            int id = l.Id;
+            bool opened = DealerGame.FitOut(l, price, () => Open(TabMarket, "list:" + id));
+            if (!opened)
+            {
+                Notifications.ShowError("reallife_dealwork_showroom_unready");
+            }
+            return opened;
         }
 
         internal static string CarRow(StockCar car) => "car:" + car.Id;

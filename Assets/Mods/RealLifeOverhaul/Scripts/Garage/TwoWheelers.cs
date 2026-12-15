@@ -41,6 +41,7 @@ namespace RealLifeOverhaul
         private readonly Action<int> _onPick;
         private readonly Action _onListClosed;
         private BikePlace _panelPlace;
+        private bool _ordering;   // a work order's pages are taking this list's window: the list is not being left (TwoWheelers.Shop)
         private string _listClosing;
 
         // the game's panel at a dock, a rack or a stand

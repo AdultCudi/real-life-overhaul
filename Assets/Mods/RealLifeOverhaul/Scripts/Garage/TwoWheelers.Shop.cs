@@ -65,8 +65,18 @@ namespace RealLifeOverhaul
                 ModCarDef car = ModCarCatalogue.All[i];
                 if (ModCars.Offered(car, place))
                 {
+                    DealOrder kept = DealWork.KeptFor(DealSource.Stand, car.TypeName, 0);
+                    int work = DealWork.BillOf(kept);
                     Row(list, GarageText.T(car.TypeName), GarageText.T("reallife_bike_list_price", "price", GarageText.Money(car.Price)) + " "
-                        + GarageText.T("reallife_cars_facts", "kind", GarageText.T(car.KindKey), "cargo", car.Cargo.ToString()), "reallife_bike_button_buy", true, () => BuyCar(car));
+                        + GarageText.T("reallife_cars_facts", "kind", GarageText.T(car.KindKey), "cargo", car.Cargo.ToString())
+                        + (work > 0 ? " " + GarageText.T("reallife_dealwork_stand_with", "work", GarageText.Money(work), "total", GarageText.Money(car.Price + work)) : string.Empty),
+                        "reallife_bike_button_buy", true, () => BuyCar(car));
+                    if (DealWork.Active && DealWorkGame.Standard(car.TypeName, out CarKind _, out float _, out float _))
+                    {
+                        Row(list, GarageText.T("reallife_dealwork_stand_row", "car", GarageText.T(car.TypeName)), work > 0
+                            ? GarageText.T("reallife_dealwork_stand_kept", "what", GarageSummary.Words(kept.Build), "work", GarageText.Money(work))
+                            : GarageText.T("reallife_dealwork_stand_none"), "reallife_dealwork_stand_choose", true, () => ChooseWork(car, place));
+                    }
                 }
             }
             if (motor)
@@ -116,11 +126,81 @@ namespace RealLifeOverhaul
             }
         }
 
+        /// <summary>
+        /// For the test button: the first of the mod's cars on the open stand list gets a full random build kept as its order, and the list is written again with it. False, with nothing
+        /// changed, when no stand list is open, the stand sells no car or work cannot be ordered.
+        /// </summary>
+        internal bool TestOrderWork(out string car, out int work, out int choices)
+        {
+            car = null;
+            work = choices = 0;
+            BikePlace place = _panelPlace;
+            if (place == null || !PanelOpen || place.Kind != BikePlaceKind.MotorbikeStand || !DealWork.Active)
+            {
+                return false;
+            }
+            for (int i = 0; i < ModCarCatalogue.All.Length; i++)
+            {
+                ModCarDef def = ModCarCatalogue.All[i];
+                DealOrder order = ModCars.Offered(def, place) ? DealWork.Begin(DealSource.Stand, def.TypeName, GarageText.T(def.TypeName), def.Price, place, 0, () => OpenPanel(place)) : null;
+                if (order == null)
+                {
+                    continue;
+                }
+                GarageBuild build = GarageShop.RandomBuild(def.TypeName, order.Kind);
+                DealWork.Keep(build, DealWorkRules.Bill(build, order.Kind));
+                car = GarageText.T(def.TypeName);
+                work = DealWork.BillOf(order);
+                choices = GarageDirector.Choices(build);
+                OpenPanel(place);   // the car's rows say what is kept
+                return true;
+            }
+            return false;
+        }
+
+        // The stand's second row for a car: the custom shop's pages in this list's window, for the car before it is bought. Keep and the pages' Cancel lead back to this list.
+        private void ChooseWork(ModCarDef car, BikePlace place)
+        {
+            GarageDirector director = GarageDirector.Instance;
+            DealOrder order = DealWork.KeptFor(DealSource.Stand, car.TypeName, 0)
+                              ?? DealWork.Begin(DealSource.Stand, car.TypeName, GarageText.T(car.TypeName), car.Price, place, 0, null);
+            if (order == null || director == null || !GarageDirector.Working)
+            {
+                Notifications.Show(NotificationType.Warning, "reallife_dealwork_stand_unready", null, 7f);
+                return;
+            }
+            order.Place = place;
+            order.Back = () => OpenPanel(place);
+            order.CarPrice = car.Price;
+            _ordering = true;   // the order's pages take this list's window: that is not the list being left
+            bool opened;
+            try
+            {
+                opened = director.Shop.OpenOrder(order, null);
+            }
+            finally
+            {
+                _ordering = false;
+            }
+            if (!opened)
+            {
+                DealWork.Drop("the order's pages could not be opened", null);
+                if (!PanelOpen)
+                {
+                    OpenPanel(place);
+                }
+            }
+        }
+
         private void ListClosed()
         {
             if (Meta.Dev.Verbose)
             {
                 Logger?.Info("Garage check (stand list): closed (" + (_listClosing ?? "cancelled by the player, or another list of the Garage was opened") + ").");
+            }
+            if (!_ordering && DealWork.Order != null && DealWork.Order.Source == DealSource.Stand)
+            {
+                DealWork.Drop("the stand's list was closed", null);   // a work order is for the car at this stand only while the player is here
             }
             _listClosing = null;
             _panelPlace = null;
@@ -174,7 +254,7 @@ namespace RealLifeOverhaul
         private void BuyCar(ModCarDef car)
         {
             BikePlace place = _panelPlace;
-            if (place != null && ModCars.Buy(car, place))
+            if (place != null && ModCars.Buy(car, place, DealWork.KeptFor(DealSource.Stand, car.TypeName, 0)))
             {
                 _listClosing = "a " + car.Id + " was bought";
                 ClosePanel();

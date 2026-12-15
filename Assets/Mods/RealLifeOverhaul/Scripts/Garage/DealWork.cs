@@ -24,6 +24,11 @@ namespace RealLifeOverhaul
         public int Bill;                     // the shop's price of the kept build
         public bool Kept;
         public readonly HashSet<string> Before = new HashSet<string>();   // the ids of the player's vehicles before the car is bought
+        public DealSource Source;            // where the order was made: the game's dealership, a stand, the Car Showroom
+        public BikePlace Place;              // a stand: where it stands, so that the pages close when the player walks away
+        public int Want;                     // the Car Showroom: the listing the order is for
+        public Action Back;                  // where Keep and the pages' own Cancel lead back to: the stand's list, the showroom's page of the car
+        public float Since;                  // unscaled time of the last change (begun, kept), for the Car Showroom's phone
     }
 
     /// <summary>
@@ -32,7 +37,8 @@ namespace RealLifeOverhaul
     /// (its price, its car, its showcase animation): this only sees that a new car of the model appeared in the player's save, then pays the work
     /// with the shop's own transaction and writes the build, which the Garage's director puts on the car. No money moves for the work before the
     /// car exists. Every touch of the game's panel is in <see cref="DealWorkGame"/>. COST: nothing per frame; one null comparison every quarter
-    /// of a second with no order, and with an order kept a money comparison and, while the panel is open, one pass over the save's vehicle ids.
+    /// of a second with no order, and with an order kept a money comparison and, while the panel is open, one pass over the save's vehicle ids. An order
+    /// made at a stand or in the Car Showroom has no panel and no snapshot: the new car's id is in hand when it is made, and its tick is two comparisons.
     /// </summary>
     public static class DealWork
     {
@@ -51,6 +57,99 @@ namespace RealLifeOverhaul
 
         /// <summary>The option and the Garage on, and the Garage not stood down.</summary>
         public static bool Active => Settings.Garage && Settings.GarageOrderWork && GarageDirector.Working;
+
+        /// <summary>
+        /// The order for a car bought at a stand or in the Car Showroom's market: made when the player presses Choose or Fit out, and ended by the purchase, by the
+        /// player leaving, or by the option going off. <paramref name="back"/> is where Keep and the pages' Cancel lead back to. Null when the order cannot be made.
+        /// </summary>
+        public static DealOrder Begin(DealSource source, string type, string name, int carPrice, BikePlace place, int want, Action back)
+        {
+            if (source == DealSource.Showcase || !Active || !DealWorkGame.Standard(type, out CarKind kind, out float seconds, out float top))
+            {
+                return null;
+            }
+            if (_order != null)
+            {
+                Drop("another order was begun", null);
+            }
+            _order = new DealOrder
+            {
+                Asset = (object)place ?? new object(), Type = type, Name = name, Kind = kind, CarPrice = carPrice, StandardSeconds = seconds, StandardTopKmh = top, Source = source,
+                Place = place, Want = want, Back = back, Since = Time.unscaledTime
+            };
+            if (Meta.Dev.Verbose)
+            {
+                Logger?.Info("Garage check (dealership order): an order begun at a " + (source == DealSource.Stand ? "stand" : "Car Showroom") + " for " + type + " (" + kind + ", "
+                             + carPrice + "): PASS.");
+            }
+            return _order;
+        }
+
+        /// <summary>The kept order of this source for this car, or null: what a stand's Buy row and the Car Showroom's page read.</summary>
+        public static DealOrder KeptFor(DealSource source, string type, int want)
+        {
+            DealOrder o = _order;
+            return o != null && o.Kept && o.Source == source && o.Type == type && (source != DealSource.Showroom || o.Want == want) && Active ? o : null;
+        }
+
+        /// <summary>What an order costs now, at the shop's prices today: the stand's and the showroom's pages and purchases read it, so the price shown is the price paid.</summary>
+        public static int BillOf(DealOrder order)
+        {
+            return order != null && order.Kept ? DealWorkRules.Bill(order.Build, order.Kind) : 0;
+        }
+
+        /// <summary>
+        /// The car bought at a stand or in the Car Showroom exists and is the player's: the order's build goes on it (what was spent is what the shop's list asks), and the
+        /// director puts it on the car at once. The money is the buyer's own business (a stand pays the work with the shop's transaction, the Car Showroom takes it with the car).
+        /// </summary>
+        public static void Fit(string vehicleId, GarageBuild order, int spent)
+        {
+            if (vehicleId == null || order == null)
+            {
+                return;
+            }
+            GarageBuild build = order.Copy();
+            build.Spent = spent;   // as the shop's Pay keeps it: the car sells on at the shop's half
+            GarageState.Set(vehicleId, build);
+            GarageDirector.WalkNow();
+        }
+
+        /// <summary>The order of a stand or the Car Showroom is over because the car was bought: nothing is closed, nothing given back.</summary>
+        public static void Done(DealOrder order)
+        {
+            if (order != null && ReferenceEquals(order, _order))
+            {
+                _order = null;
+            }
+        }
+
+        /// <summary>
+        /// The order's pages left by the player (Keep, or the list's own Cancel): back to where the order was made. A Cancel with nothing kept ends the order.
+        /// A stand's list or the Car Showroom's page of the car opens again, so the player is where they were.
+        /// </summary>
+        internal static void Returned(DealOrder deal, bool cancelled)
+        {
+            if (deal == null || !ReferenceEquals(deal, _order))
+            {
+                return;
+            }
+            Action back = deal.Back;
+            deal.Back = null;   // used once: the way back that opens a list must not run again for the list it closes
+            deal.Since = Time.unscaledTime;
+            if (cancelled && !deal.Kept)
+            {
+                _order = null;
+            }
+            try
+            {
+                back?.Invoke();
+            }
+            catch (Exception e)
+            {
+                Logger?.Warn("Garage: the way back from the order's pages did not work. " + e);
+                Drop("the way back failed", null);
+            }
+        }
 
         /// <summary>The order of this panel's car, made at the first look and kept while the panel stays open on that car.</summary>
         public static DealOrder Prepare(object asset, string type, string name, CarKind kind, int carPrice, float standardSeconds, float standardTopKmh)
@@ -87,8 +186,12 @@ namespace RealLifeOverhaul
             _order.Build = any ? cart.Copy() : new GarageBuild();
             _order.Bill = any ? bill : 0;
             _order.Kept = any;
+            _order.Since = Time.unscaledTime;
             _armed = false;
-            DealWorkGame.Snapshot(_order.Before);
+            if (_order.Source == DealSource.Showcase)
+            {
+                DealWorkGame.Snapshot(_order.Before);
+            }
             DealWorkGame.Refresh();
             Logger?.Info("Garage: the order for " + _order.Type + " is " + (any ? "kept: [" + _order.Build.Write() + "] for " + bill : "empty, so none") + ".");
         }
@@ -133,7 +236,7 @@ namespace RealLifeOverhaul
         /// <summary>The player pressed Buy with an order kept: the next ticks look for the new car. Called after the game's own Buy has run.</summary>
         public static void Arm()
         {
-            if (_order == null || !_order.Kept || !Active)
+            if (_order == null || !_order.Kept || !Active || _order.Source != DealSource.Showcase)
             {
                 return;
             }
@@ -156,6 +259,11 @@ namespace RealLifeOverhaul
                 if (!Active)
                 {
                     Drop("the option or the Garage was switched off", null);
+                    return;
+                }
+                if (_order.Source != DealSource.Showcase)
+                {
+                    Away();   // a stand's order and the showroom's have no panel to follow
                     return;
                 }
                 if (!DealWorkGame.Showing(_order.Asset))
@@ -181,6 +289,24 @@ namespace RealLifeOverhaul
                 Drop("a fault", null);
             }
         }
+
+        // An order made at a stand or in the Car Showroom: it lives while its pages or the place it leads back to are up. A stand's list closes with the stand's own tick; the
+        // phone is closed for the pages and opened again by Keep, so an order whose pages and phone are both gone for a moment is over.
+        private static void Away()
+        {
+            DealOrder o = _order;
+            bool pages = GarageList.Shop != null && GarageList.Shop.IsOrder;
+            if (pages)
+            {
+                return;
+            }
+            if (o.Source == DealSource.Stand ? !GarageList.IsOpen : !DealWorkGame.PhoneUp() && Time.unscaledTime - o.Since > AwayGrace)
+            {
+                Drop(o.Source == DealSource.Stand ? "the stand's list was closed" : "the Car Showroom's phone was closed", null);
+            }
+        }
+
+        private const float AwayGrace = 1.5f;   // seconds: the phone is opened again in the frame Keep runs in, so this is a margin
 
         private static void Await()
         {
@@ -277,7 +403,7 @@ namespace RealLifeOverhaul
         /// <summary>Whether this panel's car is offered work now (what the button shows for).</summary>
         public static bool Offering(object asset)
         {
-            return _order != null && Active && ReferenceEquals(_order.Asset, asset) && !DealWorkGame.Delivery();
+            return _order != null && _order.Source == DealSource.Showcase && Active && ReferenceEquals(_order.Asset, asset) && !DealWorkGame.Delivery();
         }
 
         /// <summary>The work in numbers for a check line: the figures a page would show, in the invariant culture.</summary>

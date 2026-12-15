@@ -102,6 +102,13 @@ namespace RealLifeOverhaul.Economy.Dealership
             int price = _director.NewPrice(l, to);   // the kind's supplier and a respected showroom's perk, as the director charges it
             box.Line(DealerText.Fill("reallife_dealer_new_money", "price", DealerText.Money(price), "worth", DealerText.Money(worth), "asking", DealerText.Money(DealerRules.Asking(worth))));
             WriteNewSupply(box, l);
+            int work = _director.WorkFor(l, to, out GarageBuild kept, out int list);   // the custom shop's work kept for this car, at this showroom's price
+            if (work > 0)
+            {
+                int fitted = worth + DealerRules.WorkWorth(list, l.Km, l.Condition);
+                box.Line(DealerText.Fill("reallife_dealwork_showroom_line", "work", DealerText.Money(work), "what", DealerGame.WorkWords(kept), "total", DealerText.Money(price + work)));
+                box.Line(DealerText.Fill("reallife_dealwork_showroom_worth", "worth", DealerText.Money(fitted), "asking", DealerText.Money(DealerRules.Asking(fitted))));
+            }
             if (to != null && DealerRules.WholesalePrice(l.Asking, to.Rep) < l.Asking)
             {
                 box.Line(DealerText.T("reallife_dealer_new_perk", "price", DealerText.Money(l.Asking)), CellTone.Green);
@@ -114,13 +121,17 @@ namespace RealLifeOverhaul.Economy.Dealership
             if (yard != null)
             {
                 InfoBox.Button(buttons, InfoBox.Positive, "reallife_dealer_button_buy", () => Confirm("reallife_dealer_q_buy_title",
-                    _director.NewQuestion(l, price), () =>
+                    _director.NewQuestion(l, price, work), () =>
                     {
-                        if (_director.Buy(l.Id, yard, price))
+                        if (_director.Buy(l.Id, yard, price, work > 0))
                         {
                             Pick(null);
                         }
                     }, false));
+                if (DealerGame.WorkOffered(l.Type))
+                {
+                    InfoBox.Button(buttons, InfoBox.Negative, "reallife_dealwork_fitout", () => _director.FitOut(l.Id, yard));   // the shop's pages for this car, then back to this page
+                }
             }
             InfoBox.Button(buttons, InfoBox.Additional, "common_close", ClosePick);
             Meta.Guide.Point(box, GuideTitle);

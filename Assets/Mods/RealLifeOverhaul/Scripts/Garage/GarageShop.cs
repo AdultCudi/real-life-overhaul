@@ -107,6 +107,9 @@ namespace RealLifeOverhaul
         /// <summary>True while the shop's pages are open for work ordered with a car at the game's dealership (<see cref="OpenOrder"/>): no car, no turntable, no payment.</summary>
         public bool IsOrder => _deal != null;
 
+        /// <summary>True while the pages are an order made at the game's dealership, where the kit's purchase panel stands at the left and the pages stand beside it.</summary>
+        public bool BesideBuyPanel => _deal != null && _deal.Source == DealSource.Showcase;
+
         /// <summary>What the open shop has chosen so far: for the showcase car to be shown it again after the player clicked a colour cell.</summary>
         public GarageBuild Cart => _cart;
 
@@ -201,8 +204,13 @@ namespace RealLifeOverhaul
                 : GarageList.MenuUp ? "another screen came up" : null;
             if (why != null)
             {
+                DealOrder order = _deal;
                 _listClosing = why;
                 Close(false);
+                if (order != null && order.Source != DealSource.Showcase)
+                {
+                    DealWork.Drop(why, null);   // a stand's order and the showroom's have no panel to wait in: they end with their pages
+                }
                 return;
             }
             if (_mixing && !CustomColorPicker.isOpen)
@@ -290,13 +298,24 @@ namespace RealLifeOverhaul
             }
         }
 
-        // Why an order's pages must close, or null: the panel it is for is gone, the option went off, a menu came up.
+        // Why an order's pages must close, or null: the panel it is for is gone (a stand's or the Car Showroom's order has none: it is the order that was replaced), the option
+        // went off, a menu came up, or the player walked away from the stand.
         private string OrderWhy()
         {
             return !Settings.Garage ? "the Garage was switched off" : !DealWork.Active ? "the option was switched off"
-                : !ReferenceEquals(DealWork.Order, _deal) || !DealWorkGame.Showing(_deal.Asset) ? "the purchase panel was closed"
+                : !ReferenceEquals(DealWork.Order, _deal) || (_deal.Source == DealSource.Showcase && !DealWorkGame.Showing(_deal.Asset)) ? "the purchase panel was closed"
                 : LoadScene.isLoading ? "the city is loading"
-                : GarageList.MenuUp ? "another screen came up" : null;
+                : GarageList.MenuUp ? "another screen came up"
+                : _deal.Source == DealSource.Stand ? StandWhy() : null;
+        }
+
+        // A stand's order: the stand's own reasons to close its list, for the pages that stand in its place.
+        private string StandWhy()
+        {
+            GameManager gm = InstanceBehavior<GameManager>.Instance;
+            return !Settings.TwoWheelers ? "two-wheelers were switched off" : gm != null && gm.selectedVehicle != null ? "the player got on something"
+                : gm != null && gm.playerController != null && _deal.Place != null && (gm.playerController.transform.position - _deal.Place.Position).sqrMagnitude > 7f * 7f ? "the player walked away"
+                : null;
         }
 
         /// <summary>
@@ -362,8 +381,13 @@ namespace RealLifeOverhaul
             {
                 return;
             }
+            DealOrder deal = _deal;
             DealWork.Keep(_cart, Bill());
             Close(true);
+            if (deal.Source != DealSource.Showcase)
+            {
+                DealWork.Returned(deal, false);   // the stand's list or the showroom's page of the car opens again
+            }
         }
 
         /// <summary>Every way out. <paramref name="keep"/>: the cart has been paid for and is the car's build now (for an order: it has been kept).</summary>
@@ -551,12 +575,17 @@ namespace RealLifeOverhaul
             {
                 Logger?.Info("Garage check (custom shop list): closed (" + (_listClosing ?? "cancelled by the player: the car goes back as it came in") + ").");
             }
+            DealOrder deal = _open && _listClosing == null ? _deal : null;   // the player's own Cancel on the pages of a stand's or the showroom's order leads back
             _listClosing = null;
             _acts.Clear();
             _swatches.Clear();
             if (_open)
             {
                 Close(false);
+            }
+            if (deal != null && deal.Source != DealSource.Showcase)
+            {
+                DealWork.Returned(deal, true);
             }
         }
 
@@ -582,7 +611,8 @@ namespace RealLifeOverhaul
                 _info.Append(GarageText.T("reallife_dealwork_totals", "car", GarageText.Money(_deal.CarPrice), "work", GarageText.Money(bill), "total", GarageText.Money(_deal.CarPrice + bill)));
                 if (_moneyShown < _deal.CarPrice + bill)
                 {
-                    _info.Append("\n").Append(GarageText.T("reallife_dealwork_short", "amount", GarageText.Money(_deal.CarPrice + bill - _moneyShown)));
+                    _info.Append("\n").Append(GarageText.T(_deal.Source == DealSource.Showcase ? "reallife_dealwork_short" : "reallife_dealwork_short_here", "amount",
+                        GarageText.Money(_deal.CarPrice + bill - _moneyShown)));
                 }
             }
             else

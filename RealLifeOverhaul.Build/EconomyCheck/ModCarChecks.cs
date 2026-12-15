@@ -258,10 +258,10 @@ internal static partial class Program
         string open = Block(cars, "private static bool Open()");
         Check(open.Contains("if (_bundleTried)") && InOrder(open, "_bundleTried = true;", "File.Exists(file)", "Directory.Exists(folder)", "StandDown("),
             "mod cars source: the files are looked for once a run of the game; the bundle first, then the plain files");
-        Check(InOrder(Block(cars, "public static bool Buy(ModCarDef d, BikePlace place)"), "new TransactionInfo(\"ba:transaction_vehiclebought\"", "if (d.TaxDeductible)", "bill.SetTaxDeductibleName(TaxHelper.TaxDeductibleVehicleKey);", "BizBooks.Book(-d.Price, bill"),
+        Check(InOrder(Block(cars, "public static bool Buy(ModCarDef d, BikePlace place, DealOrder order = null)"), "new TransactionInfo(\"ba:transaction_vehiclebought\"", "if (d.TaxDeductible)", "bill.SetTaxDeductibleName(TaxHelper.TaxDeductibleVehicleKey);", "BizBooks.Book(-d.Price, bill"),
             "mod cars source: a working vehicle bought at a stand is booked as a tax deductible vehicle, as the game's own stands do");
         // A car the game would not make is refunded, and the deduction its bill made goes with the refund: the game counts charges alone, so a refund alone leaves the deduction standing.
-        string buy = Block(cars, "public static bool Buy(ModCarDef d, BikePlace place)");
+        string buy = Block(cars, "public static bool Buy(ModCarDef d, BikePlace place, DealOrder order = null)");
         Check(InOrder(buy, "if (car == null)", "BizBooks.Book(d.Price, back", "if (returned && d.TaxDeductible)", "LowerDeduction(d.TypeName, d.Price);")
               && InOrder(Block(cars, "private static void LowerDeduction(string typeName, float price)"), "TaxHelper.TaxDeductibleVehicleKey", "CityAdjust.Lowered(e.amount, ref left)"),
             "mod cars source: a refunded car takes its tax deduction off with the price");

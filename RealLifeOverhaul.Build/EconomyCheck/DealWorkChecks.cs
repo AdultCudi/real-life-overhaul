@@ -21,6 +21,7 @@ internal static partial class Program
         DealWorkOption();
         DealWorkInterface();
         DealWorkTexts();
+        DealWorkStands();   // stage 2: the stands that sell the mod's own cars, and the Car Showroom's pages (the showroom's rules and money are DealerWorkChecks.cs)
     }
 
     private static void DealWorkRulesOnce()
@@ -200,7 +201,7 @@ internal static partial class Program
         Check(GarageCardRules.KeepKey == "reallife_dealwork_list_keep" && keep.Main && keep.Button == "<reallife_dealwork_list_keep>" && keep.Enabled,
             "deal work ui: the first row of an order is the strip's one main card with the list's own word");
         string screen = ModSource(@"Ui\Garage\GarageShopScreen.cs"), buy = ModSource(@"Ui\Buy\VehicleBuyScreen.cs");
-        Check(screen.Contains("GarageList.Shop != null && GarageList.Shop.IsOrder") && screen.Contains("_m.Left += UiVehicleBuy.Width + UiTokens.S4;"),
+        Check(screen.Contains("GarageList.Shop != null && GarageList.Shop.BesideBuyPanel") && screen.Contains("_m.Left += UiVehicleBuy.Width + UiTokens.S4;"),
             "deal work ui: the strip of an order stands to the right of the purchase panel, which docks at the top left as the strip does");
         Check(GarageCardRules.IconFor(UiGarageKind.Shop) == UiIcon.Wrench && ModSource(@"Garage\GarageBay.cs").Contains("_owner is GarageShop ? GarageListKind.Shop"),
             "deal work ui: an order's list is the shop's list for the interface: the same kind and the same glyph");
@@ -254,5 +255,85 @@ internal static partial class Program
         string iface = System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, @"..\..\..\..\..\docs\reference\game-interface.md"));
         string face = File.Exists(iface) ? File.ReadAllText(iface) : string.Empty;
         Check(face.Contains("Custom work") && face.Contains("DealWorkGame"), "deal work: the page of the game's own screens the mod touches names the button in the vehicle purchase panel");
+    }
+
+    // Stage 2: the same order made at a stand and in the Car Showroom's market: where it is made and ended, the money order at a stand, the way back, the texts.
+    private static void DealWorkStands()
+    {
+        string work = ModSource(@"Garage\DealWork.cs"), stand = ModSource(@"Garage\TwoWheelers.Shop.cs"), cars = ModSource(@"Garage\ModCars.cs"), shop = ModSource(@"Garage\GarageShop.cs");
+        string pages = ModSource(@"Garage\GarageShop.Pages.cs"), game = ModSource(@"Garage\DealWorkGame.cs"), dealer = ModSource(@"Economy\Dealer\DealerGame.cs");
+        Check(DealWorkRules.WorthAfter(DealSource.Showroom, 3240, 0.5f) == 3240 && DealWorkRules.WorthAfter(DealSource.Stand, 3240, 0.5f) == 1620 && DealWorkRules.WorthAfter(DealSource.Showcase, 3241, 0.5f) == 1620
+              && DealWorkRules.WorthAfter(DealSource.Showroom, 0, 0.5f) == 0 && DealWorkRules.WorthAfter(DealSource.Stand, -3, 0.5f) == 0 && (int)DealSource.Showcase == 0,
+            "deal work stands: the Car Showroom values the work at the shop's list price and the item panel at the shop's half, none for no work, and the game's dealership is the first source");
+        string row = Block(stand, "private void OpenPanel(BikePlace place)");
+        Check(row.Contains("DealWork.KeptFor(DealSource.Stand, car.TypeName, 0)") && row.Contains("\"reallife_dealwork_stand_choose\", true, () => ChooseWork(car, place)") && row.Contains("DealWork.Active && DealWorkGame.Standard(car.TypeName")
+              && row.Contains("\"reallife_dealwork_stand_with\"") && InOrder(row, "\"reallife_bike_button_buy\", true, () => BuyCar(car));", "\"reallife_dealwork_stand_row\""),
+            "deal work stands: each of the mod's cars at a stand has a second row to choose its work, under its Buy row, which says what is kept and the sum");
+        string choose = Block(stand, "private void ChooseWork(ModCarDef car, BikePlace place)");
+        Check(choose.Contains("DealWork.Begin(DealSource.Stand, car.TypeName") && choose.Contains("order.Back = () => OpenPanel(place);") && choose.Contains("_ordering = true;") && choose.Contains("finally")
+              && choose.Contains("_ordering = false;") && choose.Contains("director.Shop.OpenOrder(order, null)") && choose.Contains("DealWork.Drop(\"the order's pages could not be opened\", null);") && choose.Contains("OpenPanel(place);"),
+            "deal work stands: Choose opens the order's pages in the stand list's window, keeps the way back to the stand's list, and gives the list back if the pages cannot open");
+        Check(Block(stand, "private void ListClosed()").Contains("!_ordering && DealWork.Order != null && DealWork.Order.Source == DealSource.Stand") && Block(stand, "private void ListClosed()").Contains("DealWork.Drop(")
+              && stand.Contains("ModCars.Buy(car, place, DealWork.KeptFor(DealSource.Stand, car.TypeName, 0))"),
+            "deal work stands: a stand's order ends when the stand's list is left, but not when its own pages take the window, and only the car it was kept for is bought with it");
+        string buy = Block(cars, "public static bool Buy(ModCarDef d, BikePlace place, DealOrder order = null)");
+        Check(buy.Contains("DealWorkGame.Money() < d.Price + work") && buy.Contains("\"reallife_garage_cannot_afford\"") && buy.Contains("DealWork.BillOf(order)")
+              && InOrder(buy, "DealWorkGame.Money() < d.Price + work", "BizBooks.Book(-d.Price", "WholeCar.Spawn(", "if (car == null)", "return false;", "FitWork(d, order, car, work);", "return true;")
+              && Count(buy, "Crime.Pay(") == 0 && Count(cars, "Crime.Pay(work,") == 1,
+            "deal work stands: the car and the work are both covered before any money moves, the car is paid and made first, and the work is paid only once the car stands");
+        string fit = Block(cars, "private static void FitWork(ModCarDef d, DealOrder order, VehicleController car, int work)");
+        Check(InOrder(fit, "Crime.Pay(work, \"reallife_transaction_garage\")", "\"reallife_dealwork_not_paid\"", "DealWork.Done(order);", "return;", "DealWork.Fit(id, order.Build, work);", "DealWork.Done(order);", "\"reallife_dealwork_done\"")
+              && !Block(buy, "if (car == null)").Contains("Crime.") && !Block(buy, "if (car == null)").Contains("work"),
+            "deal work stands: the work is paid with the shop's own transaction and written to the new car's build; a car that could not be made books nothing for the work");
+        Check(Block(shop, "private void Keep()").Contains("DealWork.Returned(deal, false);") && Block(shop, "private void ListClosed()").Contains("DealWork.Returned(deal, true);")
+              && Block(shop, "private void ListClosed()").Contains("_open && _listClosing == null ? _deal : null") && Block(shop, "public void Tick(GameManager gm)").Contains("DealWork.Drop(why, null);")
+              && Block(shop, "private string OrderWhy()").Contains("StandWhy()") && Block(shop, "private string StandWhy()").Contains("the player walked away") && Block(shop, "private string StandWhy()").Contains("Settings.TwoWheelers"),
+            "deal work stands: Keep and the pages' own Cancel lead back to where the order was made, a forced close ends the order, and a stand's pages close when the player walks off");
+        string back = Block(work, "internal static void Returned(DealOrder deal, bool cancelled)");
+        Check(back.Contains("deal.Back = null;") && InOrder(back, "Action back = deal.Back;", "deal.Back = null;", "if (cancelled && !deal.Kept)", "_order = null;", "back?.Invoke();"),
+            "deal work stands: the way back is used once, so the list it opens cannot call it again, and a Cancel with nothing kept ends the order");
+        Check(Block(work, "public static DealOrder Begin(").Contains("!Active || !DealWorkGame.Standard(type, out CarKind kind") && Block(work, "private static void Away()").Contains("GarageList.Shop != null && GarageList.Shop.IsOrder")
+              && Block(work, "private static void Away()").Contains("DealWorkGame.PhoneUp() && Time.unscaledTime - o.Since > AwayGrace") && Block(work, "public static void Tick(GameManager gm)").Contains("Away();")
+              && Block(work, "public static void Arm()").Contains("_order.Source != DealSource.Showcase") && Block(work, "public static bool Offering(object asset)").Contains("_order.Source == DealSource.Showcase")
+              && Block(game, "internal static void PanelHidden()").Contains("DealWork.Order.Source == DealSource.Showcase"),
+            "deal work stands: an order of a stand or the showroom is never armed by the game's purchase panel and never ended by it, and ends with its pages and the place they lead back to");
+        Check(Block(work, "public static void Keep(GarageBuild cart, int bill)").Contains("if (_order.Source == DealSource.Showcase)") && Block(work, "public static void Fit(string vehicleId, GarageBuild order, int spent)").Contains("build.Spent = spent;")
+              && Block(work, "public static void Fit(string vehicleId, GarageBuild order, int spent)").Contains("GarageDirector.WalkNow();") && Count(work, "Crime.Pay(") == 1,
+            "deal work stands: only a purchase at the game's dealership takes the snapshot, a hand-over writes what the shop was paid and walks the cars, and the order's owner still pays in one place");
+        Check(shop.Contains("public bool BesideBuyPanel => _deal != null && _deal.Source == DealSource.Showcase;") && ModSource(@"Ui\Garage\GarageShopScreen.cs").Contains("GarageList.Shop.BesideBuyPanel")
+              && pages.Contains("\"reallife_dealwork_keep_note_showroom\"") && shop.Contains("\"reallife_dealwork_short_here\"") && pages.Contains("DealWorkRules.WorthAfter(_deal.Source, Bill(), GarageCatalogue.Resale)"),
+            "deal work stands: the kit's strip stands beside the purchase panel only at the game's dealership, and the pages say what is true at a stand and at the showroom");
+        Check(Block(dealer, "public static bool FitOut(DealerListing l, int carPrice, Action back)").Contains("DealWork.Begin(DealSource.Showroom") && Block(dealer, "public static bool WorkOffered(string type)").Contains("DealWork.Active"),
+            "deal work stands: the showroom's order is made through the dealer's one game file, only while the option is on and for a car the shop works on");
+        Dictionary<string, string> en = LocaleFile("en");
+        string[] keys =
+        {
+            "reallife_dealwork_stand_row", "reallife_dealwork_stand_none", "reallife_dealwork_stand_kept", "reallife_dealwork_stand_choose", "reallife_dealwork_stand_with", "reallife_dealwork_stand_unready",
+            "reallife_dealwork_short_here", "reallife_dealwork_keep_note_showroom", "reallife_dealwork_fitout", "reallife_dealwork_showroom_line", "reallife_dealwork_showroom_worth",
+            "reallife_dealwork_showroom_q_buy", "reallife_dealwork_showroom_q_order", "reallife_dealwork_note_bought", "reallife_dealwork_showroom_unready", "reallife_dealwork_test_stand",
+            "reallife_dealwork_test_showroom", "reallife_dealwork_test_no_stand", "reallife_dealwork_test_stand_done", "reallife_dealwork_test_showroom_done", "reallife_dealwork_test_showroom_fail", "reallife_dealwork_stock_work"
+        };
+        bool present = true, limits = true;
+        foreach (string key in keys)
+        {
+            bool has = en.TryGetValue(key, out string text) && !string.IsNullOrWhiteSpace(text);
+            present &= has;
+            text = has ? text : string.Empty;
+            limits &= text.Length <= 240 && text.IndexOf('\u2014') < 0 && text.IndexOf('\u2013') < 0 && text.IndexOf('!') < 0 && text.IndexOf(';') < 0 && text.IndexOf(" - ", StringComparison.Ordinal) < 0;
+        }
+        Check(present && limits, "deal work stands: every new text is in en, in plain sentences with no dash, exclamation mark or semicolon, a notice within 240 characters");
+        Check(en["reallife_dealwork_stand_row"].Contains("{car}") && en["reallife_dealwork_stand_kept"].Contains("{what}") && en["reallife_dealwork_stand_kept"].Contains("{work}") && en["reallife_dealwork_stand_with"].Contains("{work}")
+              && en["reallife_dealwork_stand_with"].Contains("{total}") && en["reallife_dealwork_short_here"].Contains("{amount}") && en["reallife_dealwork_showroom_line"].Contains("{what}")
+              && en["reallife_dealwork_showroom_worth"].Contains("{asking}") && en["reallife_dealwork_showroom_q_buy"].Contains("{total}") && en["reallife_dealwork_showroom_q_order"].Contains("{when}")
+              && en["reallife_dealwork_showroom_q_order"].Contains("{supplier}") && en["reallife_dealwork_note_bought"].Contains("{price}") && en["reallife_dealwork_test_stand_done"].Contains("{n}")
+              && en["reallife_dealwork_test_showroom_done"].Contains("{work}"), "deal work stands: the lines keep the places of their names");
+        string guide = en.TryGetValue("reallife_guide_garage", out string g) ? g : string.Empty, dealerGuide = en.TryGetValue("reallife_guide_economy_dealer", out string d) ? d : string.Empty;
+        Check(guide.Contains("<b>" + en["reallife_dealwork_stand_choose"] + "</b>") && guide.Contains("<b>" + en["reallife_dealwork_fitout"] + "</b>") && guide.Contains("A delivery to a warehouse cannot carry work")
+              && dealerGuide.Contains("<b>" + en["reallife_dealwork_fitout"] + "</b>") && dealerGuide.Contains("<b>" + en["reallife_dealwork_list_keep"] + "</b>") && dealerGuide.Contains("fades with kilometres and condition"),
+            "deal work stands: the Guide's pages of the custom shop and of the Car Showroom tell of Choose and Fit out by their own names, what is paid and what it is worth");
+        string docs = System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, @"..\..\..\..\..\docs\features\garage.md"));
+        string page = File.Exists(docs) ? File.ReadAllText(docs) : string.Empty;
+        Check(page.Contains("### At a stand") && page.Contains("### In the Car Showroom") && page.Contains("DealerRules.Work") && page.Contains("DealerWorkChecks") && page.Contains("WorthAfter") && page.Contains("StockCar.Work"),
+            "deal work stands: the Garage's docs page tells of the stands and the Car Showroom, their rules and where they are held");
     }
 }

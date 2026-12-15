@@ -116,9 +116,9 @@ internal static partial class Program
             "showroom stand: a model is the one its object names and the game knows");
 
         string buy = MemberText(actions, "public bool Buy(");
-        int knows = buy.IndexOf("DealerGame.Knows(l.Type)", StringComparison.Ordinal), take = buy.IndexOf("DealerGame.Take(price", StringComparison.Ordinal);
-        int arrive = buy.IndexOf("Arrive(y, l.Type", StringComparison.Ordinal), refund = buy.IndexOf("DealerGame.Give(CarStandRules.Refund(price)", StringComparison.Ordinal);
-        int said = buy.IndexOf("return StandNot(l.Type, price, making);", StringComparison.Ordinal);
+        int knows = buy.IndexOf("DealerGame.Knows(l.Type)", StringComparison.Ordinal), take = buy.IndexOf("DealerGame.Take(paid", StringComparison.Ordinal);
+        int arrive = buy.IndexOf("Arrive(y, l.Type", StringComparison.Ordinal), refund = buy.IndexOf("DealerGame.Give(CarStandRules.Refund(paid)", StringComparison.Ordinal);
+        int said = buy.IndexOf("return StandNot(l.Type, paid, making);", StringComparison.Ordinal);
         Check(knows > 0 && take > knows && arrive > take && refund > arrive && said > refund && buy.Contains("return Unavailable(l.Type);") && Occurs(buy, "DealerLines.BoughtType") == 2,
             "showroom stand: a model the game has not is refused before any money moves; a car that cannot be made is paid back whole, under the line it was paid, and the notice says why");
         string arrives = MemberText(actions, "private StockCar Arrive(");
@@ -126,7 +126,7 @@ internal static partial class Program
             "showroom stand: every car that is made, at once, on its way or in part exchange, says why when it is not");
 
         string arrivals = MemberText(business, "private void Arrivals(");
-        int unknown = arrivals.IndexOf("_models.Count > 0 && !DealerGame.Knows(q.Type)", StringComparison.Ordinal), made = arrivals.IndexOf("out making, true)", StringComparison.Ordinal);
+        int unknown = arrivals.IndexOf("_models.Count > 0 && !DealerGame.Knows(q.Type)", StringComparison.Ordinal), made = arrivals.IndexOf("out making, true, q.Work)", StringComparison.Ordinal);
         int fault = arrivals.IndexOf("CarStandRules.ModelFault(making)", StringComparison.Ordinal), unplaced = arrivals.IndexOf("if (!AnyShowroom())", StringComparison.Ordinal);
         Check(unknown > 0 && made > unknown && fault > made && unplaced > fault && arrivals.Contains("Unstood(q, CarMaking.UnknownModel);") && arrivals.Contains("Unstood(q, making);"),
             "showroom stand: a car on its way whose model the game has not, or cannot stand as paid for, is paid back before it is made to wait or sold on, and a lot with no place still waits");

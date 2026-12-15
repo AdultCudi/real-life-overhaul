@@ -942,6 +942,8 @@ namespace RealLifeOverhaul
                 .AddButton("reallife_garage_test_roof_off", () => GarageDirector.Instance?.TestRoofOff())
                 .AddButton("reallife_dealwork_test_order", () => GarageDirector.Instance?.TestDealOrder())
                 .AddButton("reallife_dealwork_test_check", () => GarageDirector.Instance?.TestDealCheck())
+                .AddButton("reallife_dealwork_test_stand", () => GarageDirector.Instance?.TestStandOrder())
+                .AddButton("reallife_dealwork_test_showroom", () => Economy.Dealership.DealerDirector.Instance?.TestWorkOrder())
 
                 .AddButton("reallife_garage_test_vehicles", () => { if (GarageDirector.Instance != null) { GarageSummary.Toggle(); } })
                 .AddButton("reallife_garage_test_bicycle", () => GarageDirector.Instance?.TestBike(BikeKind.CityBicycle))

@@ -23,6 +23,7 @@ internal static partial class Program
         DealWorkModel();
         DealWorkFrames();
         DealWorkNewCars();
+        DealWorkStands(scripts);
     }
 
     private static void DealWorkOffered()
@@ -243,5 +244,33 @@ internal static partial class Program
         var nulls = new List<string> { null, "i" };
         var nullTypes = new List<string> { "ba:vehicletype_bima320", null };
         Check(DealWorkRules.NewCar(before, nulls, nullTypes, "ba:vehicletype_bima320", out int hole) == -1 && hole == 0, "deal work: a hole in the save's list is passed over");
+    }
+
+    // ---- stage 2: the stands, and a car sold by the Car Showroom.
+    private static void DealWorkStands(string scripts)
+    {
+        Check(DealWorkRules.WorthAfter(DealSource.Showroom, 3240, GarageCatalogue.Resale) == 3240 && DealWorkRules.WorthAfter(DealSource.Stand, 3240, GarageCatalogue.Resale) == (int)Math.Round(3240 * GarageCatalogue.Resale)
+              && DealWorkRules.WorthAfter(DealSource.Showcase, 1000, GarageCatalogue.Resale) == 500 && DealWorkRules.WorthAfter(DealSource.Stand, 0, GarageCatalogue.Resale) == 0,
+            "deal work: what the work is worth after is the shop's list price in the Car Showroom and the shop's resale at the item panel");
+        // The Car Showroom's sale line carries the car's name and the showroom's, never the vehicle type, so the Garage never takes a showroom's sale for a car sold at the item panel and pays its work again.
+        string[] types = { "ba:vehicletype_bima320", "ba:vehicletype_honzamimic", "ba:vehicletype_vordpony" };
+        bool never = true;
+        foreach (string type in types)
+        {
+            string name = type.Substring(type.LastIndexOf('_') + 1);
+            never &= !TuningRules.IsSale(TuningRules.SoldType, RoofCargoRules.Base(name + " (Main Street Motors)"), 21000f, RoofCargoRules.Base(type), 21000f)
+                     && !TuningRules.IsSale(TuningRules.SoldType, RoofCargoRules.Base(type + " (Main Street Motors)"), 21000f, RoofCargoRules.Base(type), 21000f)
+                     && TuningRules.IsSale(TuningRules.SoldType, RoofCargoRules.Base(type), 21000f, RoofCargoRules.Base(type), 21000f);   // the item panel's own line still is a sale
+        }
+        Check(never, "deal work: a sale line shaped as the Car Showroom's (the car's name and the showroom's in brackets) is never a sale at the item panel, and the panel's own line still is");
+        string cars = File.ReadAllText(Path.Combine(scripts, @"Garage\ModCars.cs"));
+        int at = cars.IndexOf("public static bool Buy(ModCarDef d, BikePlace place, DealOrder order = null)", StringComparison.Ordinal);
+        string buy = at >= 0 ? cars.Substring(at, Math.Min(cars.Length - at, 6000)) : string.Empty;
+        int cover = buy.IndexOf("DealWorkGame.Money() < d.Price + work", StringComparison.Ordinal), pay = buy.IndexOf("BizBooks.Book(-d.Price", StringComparison.Ordinal);
+        int spawn = buy.IndexOf("WholeCar.Spawn(", StringComparison.Ordinal), failed = buy.IndexOf("if (car == null)", StringComparison.Ordinal), fit = buy.IndexOf("FitWork(d, order, car, work);", StringComparison.Ordinal);
+        Check(cover > 0 && pay > cover && spawn > pay && failed > spawn && fit > failed, "deal work: at a stand both prices are checked before either moves, the car is paid and made, and only then is the work paid");
+        int refund = buy.IndexOf("ba:transaction_itemsold", StringComparison.Ordinal), fitStart = buy.IndexOf("return false;", failed, StringComparison.Ordinal);
+        Check(refund > failed && fitStart > refund && fit > fitStart && !buy.Substring(failed, fitStart - failed).Contains("work"),
+            "deal work: a car the game could not make at a stand gives back its price and books nothing for the work, which is paid after the car stands");
     }
 }

@@ -586,7 +586,9 @@ namespace RealLifeOverhaul.Ui
                 "reallife_carsup_price_under", "reallife_carsup_price_over", "reallife_carsup_delivery_now", "reallife_carsup_delivery_days",
                 "reallife_carsup_terms", "reallife_carsup_rivals_part", "reallife_carsup_name_0", "reallife_carsup_name_1", "reallife_carsup_name_2",
                 "reallife_carsup_about_0", "reallife_carsup_about_1", "reallife_carsup_about_2", "reallife_carsup_link", "reallife_dealer_carkind_1",
-                "reallife_dealer_carkind_2", "reallife_dealer_carkind_3", "reallife_dealer_carkind_4", "reallife_dealer_carkind_5", "reallife_dealer_carkind_6"
+                "reallife_dealer_carkind_2", "reallife_dealer_carkind_3", "reallife_dealer_carkind_4", "reallife_dealer_carkind_5", "reallife_dealer_carkind_6",
+                // custom shop work fitted out with a new car (Garage/DealWork, DealerLive.Market)
+                "reallife_dealwork_fitout", "reallife_dealwork_showroom_line", "reallife_dealwork_showroom_worth", "reallife_dealwork_stock_work"
             };
         }
     }

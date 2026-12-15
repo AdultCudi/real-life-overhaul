@@ -193,6 +193,11 @@ namespace RealLifeOverhaul.Ui
                     labels.Add(DealerText.T("reallife_dealer_car_faults"));
                     values.Add(DealerText.Faults(car.Known));
                 }
+                if (car.Work > 0)
+                {
+                    labels.Add(DealerText.T("reallife_dealwork_stock_work"));   // the custom shop's work fitted when it was bought, at the shop's list price
+                    values.Add(Money(car.Work));
+                }
                 // What the other dealers ask for the same model, and who has looked at this car: rows, as the figures above, never a paragraph.
                 var inks = new List<UiRole>(12) { UiRole.None, UiRole.None, UiRole.None, margin >= 0 ? UiRole.OkText : UiRole.DangerText };
                 int rival;
