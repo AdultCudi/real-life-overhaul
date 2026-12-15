@@ -40,7 +40,9 @@ namespace RealLifeOverhaul.Tech
             return d.K == DeployClass.Own ? OwnLift(up) : up;
         }
 
-        /// <summary>The lift an own business can show: whole per cent of customers (a tenth of the thousandths), at most 6 per cent, so what the page says and what is written are one figure.</summary>
+        /// <summary>
+        /// The lift an own business can show: whole per cent of customers (a tenth of the thousandths), at most 6 per cent, so what the page says and what is written are one figure.
+        /// </summary>
         public static int OwnLift(int lift) => Math.Min(Math.Max(0, lift), DeployCatalogue.OwnFootfallMost * 10) / 10 * 10;
 
         /// <summary>What the lift gains the client in a day, cents (the covered year spread over the money year).</summary>
