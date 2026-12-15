@@ -28,7 +28,7 @@ namespace RealLifeOverhaul.SelfTest
             new[] { "people", "reallife_ui_test_people" }, new[] { "newsstand", "reallife_ui_test_newsstand" }, new[] { "ledger", "reallife_ui_test_ledger" },
             new[] { "ending", "reallife_ui_test_ending" }, new[] { "construction", "reallife_ui_test_construction" }, new[] { "estate", "reallife_ui_test_estate" },
             new[] { "dealer", "reallife_ui_test_dealer" }, new[] { "services", "reallife_ui_test_services" }, new[] { "tech", "reallife_ui_test_tech" },
-            new[] { "ventures", "reallife_ui_test_ventures" }, new[] { "brands", "reallife_ui_test_brands" }, new[] { "webshop", "reallife_ui_test_webshop" },
+            new[] { "ventures", "reallife_ui_test_ventures" }, new[] { "brands", "reallife_ui_test_brands" }, new[] { "holding", "reallife_ui_test_holding" }, new[] { "webshop", "reallife_ui_test_webshop" },
             new[] { "population", "reallife_ui_test_population" }, new[] { "studio", "reallife_ui_test_firm" }, new[] { "all_apps", "reallife_ui_test_all_apps" },
             new[] { "question_box", "reallife_ui_test_question" }, new[] { "acknowledge_box", "reallife_ui_test_acknowledge" }, new[] { "text_box", "reallife_ui_test_text_box" },
             new[] { "mod_box", "reallife_ui_test_mod_box" }, new[] { "notice_cards", "reallife_ui_test_notices" }, new[] { "bizops", "reallife_ui_test_bizops_schedule" },

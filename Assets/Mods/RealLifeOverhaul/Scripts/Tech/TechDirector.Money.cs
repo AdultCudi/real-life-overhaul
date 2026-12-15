@@ -564,6 +564,20 @@ namespace RealLifeOverhaul.Tech
 
         // ---------------------------------------------------------------- the board's question
 
+        /// <summary>True while any of the player's firms has a question of the investors' board open: the holding company is not made then.</summary>
+        internal bool AnyBoardQuestion()
+        {
+            for (int i = 0; _ventureOn && i < _venture.Caps.Count; i++)
+            {
+                Cap c = _venture.Caps[i];
+                if (c != null && StartupMoney.Has(c) && c.Acc.Step != StartupMoney.StepNone)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         /// <summary>Why the board's question cannot be held at a firm now (a key), or null when it is open.</summary>
         internal string BoardBlocked(string place)
         {

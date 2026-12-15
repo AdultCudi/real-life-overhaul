@@ -51,6 +51,7 @@ namespace RealLifeOverhaul.Ui
             Row("Bank apps", SweepState.Kit, "banks", "an app window over the city", "Economy/Banking/BankApps/BanksDirector.cs"),
             Row("Finance app", SweepState.Kit, "finance", "an app window over the city", "Economy/Banking/EconomyDirector.App.cs"),
             Row("Brands app", SweepState.Kit, "brands", "an app window over the city", "Economy/Brands/BrandsDirector.cs"),
+            Row("Group app", SweepState.Kit, "holding", "an app window over the city", "Economy/Holding/HoldingDirector.App.cs"),
             Row("Company app", SweepState.Kit, "company", "an app window over the city", "Economy/Company/CompanyDirector.cs"),
             Row("Car Showroom app", SweepState.Kit, "dealer", "an app window over the city", "Economy/Dealer/DealerDirector.cs", "Economy/Dealer/DealerReportPage.cs"),
             Row("Property app", SweepState.Kit, "estate", "an app window over the city", "Economy/Estate/EstateDirector.cs"),

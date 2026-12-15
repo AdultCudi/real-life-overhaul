@@ -146,6 +146,41 @@ namespace RealLifeOverhaul.Ui
                 "reallife_ui_prompt_select"
                 // KEYS END
             }).Switch(UiScreenSwitches.Ventures));
+            screens.Add(new UiScreenDef("holding", UiTemplate.AppWindow, "VentScreen", new[]
+            {
+                // KEYS BEGIN
+                "reallife_hold_alone", "reallife_hold_app", "reallife_hold_board_due", "reallife_hold_board_in", "reallife_hold_board_none", "reallife_hold_capture_value",
+                "reallife_hold_care_hall", "reallife_hold_care_note", "reallife_hold_care_nothing", "reallife_hold_clear", "reallife_hold_col_company",
+                "reallife_hold_col_culture", "reallife_hold_col_deal", "reallife_hold_col_result", "reallife_hold_col_takings", "reallife_hold_companies_intro",
+                "reallife_hold_companies_unsigned", "reallife_hold_companies_value", "reallife_hold_course_integrate", "reallife_hold_course_left", "reallife_hold_course_steady",
+                "reallife_hold_course_trim", "reallife_hold_cover_off", "reallife_hold_cover_on", "reallife_hold_cover_strained", "reallife_hold_culture_food",
+                "reallife_hold_culture_industry", "reallife_hold_culture_leisure", "reallife_hold_culture_office", "reallife_hold_culture_retail", "reallife_hold_days_left",
+                "reallife_hold_deals_empty", "reallife_hold_deals_ready", "reallife_hold_deals_sign", "reallife_hold_deals_signed", "reallife_hold_deals_unsigned",
+                "reallife_hold_discard", "reallife_hold_draft_again", "reallife_hold_draft_button", "reallife_hold_draft_deal", "reallife_hold_draft_incorporate",
+                "reallife_hold_draft_other", "reallife_hold_draft_reseat", "reallife_hold_empty_log", "reallife_hold_go_business", "reallife_hold_go_hq", "reallife_hold_item_sub",
+                "reallife_hold_log_board", "reallife_hold_log_board_lapsed", "reallife_hold_log_cover", "reallife_hold_log_dissolved", "reallife_hold_log_draft",
+                "reallife_hold_log_draft_lapsed", "reallife_hold_log_head_unpaid", "reallife_hold_log_incorporated", "reallife_hold_log_intro", "reallife_hold_log_joined",
+                "reallife_hold_log_left", "reallife_hold_log_pool_in", "reallife_hold_log_pool_out", "reallife_hold_log_recovered", "reallife_hold_log_reseated",
+                "reallife_hold_log_signed", "reallife_hold_log_strained", "reallife_hold_log_unseated", "reallife_hold_no", "reallife_hold_no_books", "reallife_hold_none",
+                "reallife_hold_of", "reallife_hold_off_option", "reallife_hold_off_title", "reallife_hold_off_waiting", "reallife_hold_offer_blocked", "reallife_hold_offer_none",
+                "reallife_hold_ov_capture", "reallife_hold_ov_capture_clash", "reallife_hold_ov_capture_span", "reallife_hold_ov_intro", "reallife_hold_ov_ledger",
+                "reallife_hold_ov_strained", "reallife_hold_ov_title", "reallife_hold_ov_title_signed", "reallife_hold_ov_unpaid", "reallife_hold_ov_unseated",
+                "reallife_hold_ov_waiting", "reallife_hold_ov_where", "reallife_hold_pool_about_in", "reallife_hold_pool_about_out", "reallife_hold_pool_about_unsigned",
+                "reallife_hold_pool_cancel", "reallife_hold_pool_in", "reallife_hold_pool_in_button", "reallife_hold_pool_out", "reallife_hold_pool_out_button",
+                "reallife_hold_pool_to_in", "reallife_hold_pool_to_out", "reallife_hold_price_deal", "reallife_hold_price_hall", "reallife_hold_price_register",
+                "reallife_hold_price_reseat", "reallife_hold_question_open", "reallife_hold_quote_lapsed", "reallife_hold_quote_stands", "reallife_hold_req_clear",
+                "reallife_hold_req_desks", "reallife_hold_req_diploma", "reallife_hold_req_hq", "reallife_hold_req_session", "reallife_hold_req_shops",
+                "reallife_hold_req_takings", "reallife_hold_reseat_button", "reallife_hold_row_board", "reallife_hold_row_capture", "reallife_hold_row_companies",
+                "reallife_hold_row_course", "reallife_hold_row_cover", "reallife_hold_row_fee", "reallife_hold_row_head", "reallife_hold_row_no_subs",
+                "reallife_hold_row_not_signed", "reallife_hold_row_pool", "reallife_hold_row_pool_state", "reallife_hold_row_quote", "reallife_hold_row_result",
+                "reallife_hold_row_seat", "reallife_hold_row_takings", "reallife_hold_row_tray", "reallife_hold_row_unseated", "reallife_hold_sec_how",
+                "reallife_hold_sec_on_offer", "reallife_hold_shared", "reallife_hold_status_covered", "reallife_hold_status_out", "reallife_hold_status_pooled",
+                "reallife_hold_status_strained", "reallife_hold_sub_joined", "reallife_hold_sub_profit", "reallife_hold_sub_rest", "reallife_hold_tab_companies",
+                "reallife_hold_tab_deals", "reallife_hold_tab_log", "reallife_hold_tab_overview", "reallife_hold_tax_late", "reallife_hold_tray_empty", "reallife_hold_why_cash",
+                "reallife_hold_why_gone", "reallife_hold_why_lapsed", "reallife_hold_why_none", "reallife_hold_why_not_met", "reallife_hold_why_price", "reallife_hold_why_seat",
+                "reallife_hold_why_session", "reallife_hold_why_strained", "reallife_hold_yes", "reallife_ui_prompt_back", "reallife_ui_prompt_move", "reallife_ui_prompt_select"
+                // KEYS END
+            }).Switch(UiScreenSwitches.Ventures));
             screens.Add(new UiScreenDef("health", UiTemplate.AppWindow, "VentScreen", new[]
             {
                 // KEYS BEGIN

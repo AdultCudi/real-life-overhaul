@@ -81,6 +81,7 @@ namespace RealLifeOverhaul.Meta
             new Line("economy_sale", CityScope.AnyCity, "selling the player's business"),
             new Line("office_space", CityScope.NewYork, "New York's empty shops it converts and holds"),
             new Line("economy_brands", CityScope.AnyCity, "the player's brands, by the game's own districts"),
+            new Line("economy_holding", CityScope.AnyCity, "the player's own businesses and their HQ, from the game's own statements"),
             new Line("home", CityScope.AnyCity, "the player's home life"),
             new Line("law", CityScope.NewYork, "a precinct claimed in each of New York's districts"),
             new Line("transport", CityScope.NewYork, "buses between the game's subway stations of New York"),

@@ -91,6 +91,21 @@ namespace RealLifeOverhaul.Economy
         /// <summary>Files a criminal case for tax kept back; the court's number, or 0 with no court.</summary>
         public static Func<int, int> TaxCase;
 
+        /// <summary>True while the holding company's pool covers the business at a place (the loss row stays quiet, its manager's budget is topped up a step higher). Null: never.</summary>
+        public static Func<string, bool> Covered;
+
+        internal static bool CoveredAt(string place)
+        {
+            try
+            {
+                return Covered != null && !string.IsNullOrEmpty(place) && Covered(place);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
         /// <summary>
         /// Flare answers the waiting reviews of one of the player's businesses for its manager, by the rule "Answer all" uses: the place, and whether the manager's
         /// mistake today leaves them all unanswered. Ok is false where Flare cannot (it is off, or the place is not the player's). Null: the duty does nothing.

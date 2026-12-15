@@ -758,7 +758,8 @@ namespace RealLifeOverhaul.Economy
         private bool TopUp(ManagedPlace mp, int level, string who, int day, int hour)
         {
             PlaceWatch w = _hier.Watch(mp.Place.Place, true);
-            int amount = CompanyCatalogue.AtPrices(PolicyCatalogue.Value(PolicyField.FinanceMost, Rule(mp, PolicyField.FinanceMost)), _index);
+            int step = PolicyCatalogue.CoveredStep(PolicyField.FinanceMost, Rule(mp, PolicyField.FinanceMost), CompanyBridges.CoveredAt(mp.Place.Place));   // a step higher while the group's pool covers it
+            int amount = CompanyCatalogue.AtPrices(PolicyCatalogue.Value(PolicyField.FinanceMost, step), _index);
             if (w == null || mp.Own == null || amount <= 0 || w.TopUpOf(_mgr.MonthFrom) > 0)
             {
                 return false;

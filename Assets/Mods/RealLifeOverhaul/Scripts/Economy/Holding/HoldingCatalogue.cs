@@ -1,0 +1,136 @@
+using System;
+
+namespace RealLifeOverhaul.Economy.Holding
+{
+    /// <summary>What the group's draft is. Saved as a number: never renumber. A feature that adds a deal takes a value from <see cref="HoldingCatalogue.ExtraKind"/> up.</summary>
+    public enum DraftKind
+    {
+        None = 0,
+        Incorporate = 1,    // the HQ becomes the group's head office (stage A)
+        Merge = 2,          // two companies of the group become one (stage C)
+        Demerge = 3,        // a merged company is split again (stage C)
+        BuyBusiness = 4,    // a rival's business bought (stage B)
+        BuyStartup = 5,     // a startup of the city bought out (stage B)
+        Reseat = 6          // the group moves its head office to another HQ of the player's
+    }
+
+    /// <summary>The board's course for a month. Saved as a number.</summary>
+    public enum Course
+    {
+        Steady = 0,         // nothing pushed, nothing trimmed
+        Integrate = 1,      // the group's synergies are pushed for a month, at a cost
+        Trim = 2            // the head office is run lean for a month, at the cost of synergy
+    }
+
+    /// <summary>What the board did for the staff at the month's meeting. Saved as a number.</summary>
+    public enum Care
+    {
+        Nothing = 0,
+        Note = 1,           // a written note to every business
+        TownHall = 2        // the owner told them in person
+    }
+
+    /// <summary>Where the group stands. Saved as a number.</summary>
+    public enum GroupState
+    {
+        Seated = 0,         // the group runs from its head office
+        Unseated = 1,       // its HQ is gone: the pool and the deals wait for a new seat
+        Dissolved = 2       // the seat was not found in time: the group is no more
+    }
+
+    /// <summary>How a subsidiary came to the group. Saved as a number.</summary>
+    public enum HowCame
+    {
+        Own = 0,            // a business the player already ran
+        Bought = 1,         // a rival's business bought through the group (stage B)
+        BoughtMerged = 2    // bought and merged straight into a company (stage B)
+    }
+
+    /// <summary>Why a draft cannot be signed. None: it can.</summary>
+    public enum Refuse
+    {
+        None = 0,
+        NoDraft = 1,
+        Lapsed = 2,         // its quote has run out
+        PriceMoved = 3,     // the price moved by more than the drift: a new quote is made
+        NoCash = 4,
+        Strained = 5,       // the group is strained: no new deal
+        NotMet = 6,         // the requirements are no longer met
+        Gone = 7,           // the thing it was about is no longer there
+        NotSeated = 8,      // the group has no seat
+        InSession = 9       // a Going Public session: the group stands down
+    }
+
+    /// <summary>
+    /// Every number of the holding company, with its unit and why. Money is whole money at the start's prices (<see cref="PriceRules"/> scales it); shares are per mille or basis
+    /// points as named. Game-free. A later stage that needs a number adds it here, never as a literal in a rule.
+    /// </summary>
+    public static class HoldingCatalogue
+    {
+        public const string Key = "reallife:economy_holding";
+        public const string TestKey = "reallife:economy_holding_before_tests";
+        public const int Version = 1;
+
+        /// <summary>The first draft kind a feature outside the group may add (<see cref="DraftKind"/> ends below it).</summary>
+        public const int ExtraKind = 20;
+
+        // The requirements (HoldingRules.Unlock): the poster's "number of companies or total revenue".
+        public const int UnlockShops = 4;           // businesses with a month of books, counted once each: where one owner starts to need a head office
+        public const int UnlockDays = 30;           // days of statements a business needs: a real figure, not a one week wonder
+        public const int UnlockTakings = 120000;    // takings of those businesses over the last UnlockDays days, at the start's prices: about four businesses of 1,000 a day each
+        public const int UnlockWorkstations = 2;    // computer workstations at the HQ: the owner's desk and one more
+        public const int IncorporateFee = 20000;    // once, at the signing: between a premium accountant's year and a small business's value
+
+        // The head office.
+        public const int HeadDay = 40;              // a day for each company, at the start's prices: about a premium accountant's month for each company a month
+        public const int MergedMemberHeadBp = 4000; // a further member of a merged company is a shared head office: 40% of a company's cost
+        public const int SpanFree = 6;              // companies the group holds with no penalty
+        public const int SpanStepBp = 1000;         // each company beyond adds this to the head cost of every company, basis points
+        public const int SpanMostBp = 10000;        // at most double
+        public const int SpanCapture = 30;          // per mille of every synergy lost for each company beyond SpanFree
+        public const int SpanCaptureMost = 300;     // at most
+        public const int BoardTrimBp = 2000;        // the trim course takes this off the head cost for its month
+
+        // The pool: a ledger of the pooled members' daily results, never a movement of money.
+        public const int PoolWindow = 30;           // days the ledger remembers: a bad month does not follow a business for ever
+        public const int PoolRestDays = 30;         // a business that has switched in or out waits this long before it can switch again
+        public const int StrainDays = 14;           // a fortnight of shared loss is a trend
+        public const int StrainOutDays = 7;         // a week of recovery is a recovery
+        public const int StrainHeadBp = 5000;       // strain adds this to the head cost
+        public const int StrainCapture = 100;       // per mille of every synergy lost while strained
+        public const int HeadUnpaidDays = 7;        // days the head office cost could not be paid in a row that also strain the group
+        public const int CoverShareBp = 5000;       // the share of a positive pool a tech firm's account may lean on, basis points
+
+        // What the group captures of every synergy.
+        public const int CaptureLeast = 400;        // per mille, never under
+        public const int CaptureMost = 1100;        // never over
+        public const int ClashCapture = 100;        // per mille of capture lost for each point of culture distance of a clash that is running
+        public const int ClashCaptureMost = 200;    // at most
+
+        // The board.
+        public const int BoardEveryDays = 30;       // a meeting a month, at the owner's desk
+        public const int BoardHour = 10;            // the hour of the day it is due
+        public const int BoardLapseDays = 45;       // a board not held in this many days counts as Steady with no town hall
+        public const int IntegrateCostMille = 20;   // the integrate course costs this per mille of the pooled 30 day takings
+        public const int IntegrateCapture = 100;    // per mille of capture the integrate course adds for its month
+        public const int TrimCapture = 100;         // per mille of capture the trim course takes for its month
+        public const int MoodTownHall = 2;          // the game's mood points each employee of the group's businesses gains from a town hall
+        public const int MoodNote = 1;              // ... from a written note
+        public const int TownHallFeeBp = 300;       // a town hall at a signing costs this much of the deal's fee more
+
+        // The draft.
+        public const int QuoteDays = 14;            // a quote lasts a fortnight
+        public const int QuoteDriftBp = 1000;       // a price that has moved by more than this needs a new quote
+        public const int UnseatDays = 30;           // time to sign a new seat when the HQ has gone
+
+        // The records.
+        public const int SubsMost = 24;             // subsidiaries a group keeps
+        public const int EntityMost = 4;            // businesses in one company (stage C)
+        public const int LogMost = 30;              // the log's events
+        public const int HeldMost = 12;             // startups held outright (stage B)
+
+        public static int Clamp(int v, int least, int most) => v < least ? least : v > most ? most : v;
+
+        public static long Clamp(long v, long least, long most) => v < least ? least : v > most ? most : v;
+    }
+}

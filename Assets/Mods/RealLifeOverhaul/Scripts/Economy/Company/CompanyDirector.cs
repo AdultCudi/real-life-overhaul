@@ -617,7 +617,7 @@ namespace RealLifeOverhaul.Economy
             // A loss three days running by the game's own statements, whatever parts are on.
             for (int i = 0; i < _shops.Count; i++)
             {
-                if (_shops[i].File.LossRun >= CompanyCatalogue.LossRunDays)
+                if (_shops[i].File.LossRun >= CompanyCatalogue.LossRunDays && !CompanyBridges.CoveredAt(_shops[i].File.Place))   // a business the group's pool covers is not alarmed about
                 {
                     Alert(1, PlaceNumber(_shops[i].File.Place), day, CompanyText.T("reallife_co_plan_loss_title", "business", _shops[i].Name),
                         CompanyText.T("reallife_co_plan_loss_what", "days", _shops[i].File.LossRun.ToString(), "amount", FinanceText.Money(-_shops[i].Profit)),
@@ -633,6 +633,13 @@ namespace RealLifeOverhaul.Economy
             {
                 _alerts.Add(new CompanyAlert { A = a, B = b, Day = day, Title = title, What = what, Money = money, IfMissed = ifMissed });
             }
+        }
+
+        /// <summary>True while a tax return of the player's is waiting past its last day: the holding company does not reward a player in trouble with the tax office.</summary>
+        public bool TaxLate()
+        {
+            GameInstance save = SaveGameManager.Current;
+            return _state != null && On(CompanyPart.Tax) && _state.Tax.ReturnWaiting && save != null && save.Day > _state.Tax.ReturnDue;
         }
 
         /// <summary>A number that is always the same for a place or an id: the second half of a Planner row's id.</summary>

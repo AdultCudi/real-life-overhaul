@@ -248,7 +248,7 @@ namespace RealLifeOverhaul.Tech
                     ChangedTech();
                 }
                 long mrr = FirmsRules.Arr(_firmsFile, place) / 12;
-                if (Contracted(place) || (mrr < ExitCatalogue.OfferMrrLeast && !ExitRules.Failing(c, BurnOf(firm))))
+                if (Contracted(place) || (mrr < ExitCatalogue.OfferMrrLeast && !ExitRules.Failing(c, BurnOf(firm), Base(TechBridges.GroupCoverAt(place)))))
                 {
                     continue;   // a firm held by a contract is its owner's: no one else bids for it
                 }
@@ -263,7 +263,7 @@ namespace RealLifeOverhaul.Tech
                 {
                     value = StockWorth(place, value);
                 }
-                ExitOffer o = ExitRules.Offer(_exits, e, day, mood, mrr, value, growthBp, _buyers, traded) ?? ExitRules.Hire(_exits, e, c, BurnOf(firm), day, _buyers);
+                ExitOffer o = ExitRules.Offer(_exits, e, day, mood, mrr, value, growthBp, _buyers, traded) ?? ExitRules.Hire(_exits, e, c, BurnOf(firm), day, _buyers, Base(TechBridges.GroupCoverAt(place)));
                 if (o != null)
                 {
                     TellTech(NotificationType.Info, o.Hire ? "reallife_exit_note_hire" : "reallife_exit_note_offer",

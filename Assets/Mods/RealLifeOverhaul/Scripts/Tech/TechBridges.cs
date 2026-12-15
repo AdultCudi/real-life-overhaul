@@ -109,6 +109,25 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
+        /// <summary>
+        /// What the holding company's pool lets a firm's account lean on (Wiring/HoldingLinks), in cents at today's prices (the firm's own money is turned to the start's prices by it), by the firm's place; 0 for a firm the pool does not cover.
+        /// Default: none.
+        /// </summary>
+        public static Func<string, long> GroupCover;
+
+        /// <summary><see cref="GroupCover"/> asked: nothing with no answer, or if the group faults.</summary>
+        public static long GroupCoverAt(string place)
+        {
+            try
+            {
+                return GroupCover != null && !string.IsNullOrEmpty(place) ? Math.Max(0L, GroupCover(place)) : 0L;
+            }
+            catch (Exception)
+            {
+                return 0L;
+            }
+        }
+
         /// <summary>A desk session's record at a business: the day last held (-1 never) and whether a manager takes it; false while sessions are off.</summary>
         public delegate bool DeskAsk(string place, string session, out int held, out bool delegated);
 
