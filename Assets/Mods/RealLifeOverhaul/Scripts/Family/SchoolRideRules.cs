@@ -23,6 +23,7 @@ namespace RealLifeOverhaul.Family
         public const float YouRunsUntil = 12f;      // years: the player's own run is for the younger children
         public const int MorningFrom = 7;           // hours: the school run's morning
         public const int MorningTo = 9;
+        public const int RunYears = (int)YouRunsUntil;   // as a whole number of years, for the texts
         public const int Choices = 3;
         public const float UnknownMetres = -2f;     // the bus network's answer while its stops are not laid out yet: not an answer, never kept
 
@@ -30,6 +31,12 @@ namespace RealLifeOverhaul.Family
         public static bool Remember(float metres)
         {
             return metres > UnknownMetres + 0.5f;
+        }
+
+        /// <summary>Whether a child of this age goes to school alone: from <see cref="YouRunsUntil"/> the player is never asked to take them, so "with you" runs nothing.</summary>
+        public static bool GoesAlone(float age)
+        {
+            return age >= YouRunsUntil;
         }
 
         /// <summary>Whether a choice ran every school morning of the week it is told for (the weekly word says "all week" only then).</summary>
@@ -53,6 +60,17 @@ namespace RealLifeOverhaul.Family
                 case Ride.Bus: return age >= BusFrom && stopNear;
                 default: return true;
             }
+        }
+
+        /// <summary>
+        /// Why the bus is refused, as the text key of the offer: too young, the city buses switched off in the options, the bus network's stops not laid
+        /// out yet, or no stop near the home. Each says what is really wrong, so that the player is never told to move house for the first three.
+        /// </summary>
+        public static string BusRefusalKey(float age, bool busesOn, bool stopsPending)
+        {
+            return age < BusFrom ? "reallife_family_ride_offer_bus_young"
+                : !busesOn ? "reallife_family_ride_offer_bus_off"
+                : stopsPending ? "reallife_family_ride_offer_bus_wait" : "reallife_family_ride_offer_bus_far";
         }
 
         /// <summary>What applies this morning: the choice when it can run, else the player's own run. The stored choice is never changed by this.</summary>

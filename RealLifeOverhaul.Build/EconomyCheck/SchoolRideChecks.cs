@@ -73,6 +73,25 @@ internal static partial class Program
             "school ride: the weekly word says all week only when the driver or the bus ran every school morning of it");
         Check(SchoolRideRules.TellToday(40, 0) && !SchoolRideRules.TellToday(40, 39) && !SchoolRideRules.TellToday(46, 40) && SchoolRideRules.TellToday(47, 40),
             "school ride: a fallback is told the first time and then at most once in seven days");
+        string young = SchoolRideRules.BusRefusalKey(8f, true, false), off = SchoolRideRules.BusRefusalKey(10f, false, false), wait = SchoolRideRules.BusRefusalKey(10f, true, true),
+            far = SchoolRideRules.BusRefusalKey(10f, true, false);
+        Dictionary<string, string> en = LocaleFile("en");
+        Check(new HashSet<string> { young, off, wait, far }.Count == 4 && SchoolRideRules.BusRefusalKey(8f, false, true) == young && SchoolRideRules.BusRefusalKey(10f, false, true) == off
+              && en.ContainsKey(young) && en.ContainsKey(off) && en.ContainsKey(wait) && en.ContainsKey(far),
+            "school ride: the bus is refused with four different words, too young, the buses switched off, the stops not laid out yet, and no stop near the home, so a player is told to move house only for the last");
+        string ride = ModSource(@"Family\Children.Ride.cs");
+        Check(ride.Contains("SchoolRideRules.BusRefusalKey(c.Age, Settings.Buses, SchoolRideGame.Pending)") && ride.Contains("!Settings.Buses ? \"reallife_family_ride_fell_bus_off\"")
+              && !ride.Contains("\"reallife_family_ride_offer_bus_far\""),
+            "school ride: the offer and the weekly fallback word name the real reason the bus cannot run, and the options' switch is never put down to the home");
+        Check(!SchoolRideRules.GoesAlone(SchoolRideRules.YouRunsUntil - 0.01f) && SchoolRideRules.GoesAlone(SchoolRideRules.YouRunsUntil) && SchoolRideRules.GoesAlone(17f)
+              && SchoolRideRules.RunYears == 12 && ride.Contains("SchoolRideRules.GoesAlone(c.Age) ? \"reallife_family_ride_offer_you_old\"")
+              && ride.Contains("alone && choice == Ride.You ? \"reallife_family_page_ride_old\"") && ride.Contains("\"reallife_family_page_ride_fell_old\"") && ride.Contains("\"reallife_family_ride_fell_old_bus\"")
+              && en["reallife_family_ride_offer_you_old"].Contains("{n}") && en["reallife_family_page_ride_old"].Contains("{n}")
+              && en["reallife_guide_family"].Contains("{school_you_until}") && ModSource(@"Meta\FeatureList.Life.cs").Contains(".Fact(\"school_you_until\""),
+            "school ride: from twelve a child goes in alone, and the offer of the player's own run, the Family page, the fallback words and the Guide say there is no school run to take at that age");
+        Check(ride.Contains("ShareOf(c) < 1f ? \"reallife_family_ride_offer_bus_shared\"") && !en["reallife_family_ride_offer_bus_shared"].Contains("a week")
+              && en["reallife_family_ride_offer_bus_shared"].Contains("{amount} a school day") && en["reallife_family_ride_offer_bus_shared"].Contains("your share"),
+            "school ride: a child whose costs the player shares gets an offer that says the player pays a share, so the day's fare shown never stands against a smaller week's figure as if it were the player's");
     }
 
     // The money and the closeness: a bus pupil costs little, the driver nothing extra, the player's own run does the most for the child.
@@ -123,7 +142,7 @@ internal static partial class Program
         Check(away > 0 && rideField > away && rideField < closeRecord && held > 0 && told > held && told < endSave && !state.Contains("Version = 2"),
             "school ride: the child's choice is the last field of a child's record and the day it was last told the last of the family's, so an older save loads with 0, the player's own run");
         Check(ride.Contains("if (!Settings.FamilySchoolRide || choice == Ride.You)") && ride.Contains("return Ride.You;") && ride.Contains("if (!Settings.FamilySchoolRide || !Schooled(c)")
-              && ride.Contains("bool asked = Random.value < SchoolRideRules.YouChance;") && ride.Contains("c.Age < SchoolRideRules.YouRunsUntil")
+              && ride.Contains("bool asked = Random.value < SchoolRideRules.YouChance;") && ride.Contains("!SchoolRideRules.GoesAlone(c.Age)")
               && ride.Contains("AtSchool(Errands.Add(Errands.SchoolRun, day, hour, 10, i), c);"),
             "school ride: with the option off every child is on the player's own run, and that run is the old one: one roll at 35 percent, the first child under twelve, an errand to the school");
         Check(children.Contains("s.LastRunDay != day") && children.Contains("RunMorning(s, day, hour);") && !children.Contains("Random.value < 0.35f")
@@ -183,7 +202,7 @@ internal static partial class Program
             "school ride: the Family contact has a line and a Change button for each child at school, and the Family page says how each one gets there");
         string rides = ModSource(@"Family\Children.Ride.cs");
         Check(rides.Contains("\"reallife_family_plan_choose\"") && rides.Contains("\"reallife_ui_dialog_cost_week\"") && rides.Contains("reallife_family_ride_offer_driver_no")
-              && rides.Contains("reallife_family_ride_offer_bus_young") && rides.Contains("reallife_family_ride_offer_bus_far"),
+              && ModSource(@"Family\SchoolRideRules.cs").Contains("reallife_family_ride_offer_bus_young") && ModSource(@"Family\SchoolRideRules.cs").Contains("reallife_family_ride_offer_bus_far"),
             "school ride: each offer says what it needs and costs, the bus's week of fares on its button, and a choice that cannot run says why instead of choosing");
         Check(list.Contains(".Fact(\"school_bus_fare\"") && list.Contains(".Fact(\"school_bus_age\"") && list.Contains(".Fact(\"school_bus_metres\"") && list.Contains(".Fact(\"school_bus_close\"")
               && list.Contains(".Fact(\"school_driver_close\"") && list.Contains(".Fact(\"school_you_close\""),
