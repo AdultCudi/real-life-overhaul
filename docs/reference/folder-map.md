@@ -30,7 +30,7 @@ Entry points, settings, per-save state, shared HUD, the modelled props (PropLibr
 | `Guard.cs`, `GuardCalls.cs`, `FeatureGuard.cs` | the guard round every entry point ([After a game update](../contributing/after-a-game-update.md)) |
 | `GameContract.cs`, `GameMembers.cs`, `GameConfirm.cs`, `GameBuild.cs` | the game members read by name, the ones older builds lack, the question box, the build the mod is made for |
 | `ModImage.cs`, `ModScan.cs` | the mod's own compiled references, asked of the running game at start |
-| `SaveHook.cs`, `SaveLines.cs`, `ModState.cs` | the one handler on the game's save event, unreadable lines kept, per-save state and moods |
+| `SaveHook.cs`, `SaveLines.cs`, `SaveMarks.cs`, `ModState.cs` | the one handler on the game's save event, unreadable lines kept, what the player does marked for the game's autosave, per-save state and moods |
 | `EventHold.cs` | handlers kept on the game's event fields without taking them off and on |
 | `HotSpots.cs`, `SceneFinds.cs`, `SearchPace.cs`, `MeshCuts.cs` | the timing of the mod's scripts, whole-scene searches, navigation mesh cuts ([Performance](performance.md)) |
 | `StartRules.cs`, `StartLine.cs`, `LoadHold.cs` | the directors' first loads, one a frame |

@@ -47,6 +47,7 @@ namespace RealLifeOverhaul.GameUi
             return () =>
             {
                 _keyFrame = Time.frameCount;
+                SaveMarks.Player();   // a press of the door panel is the player's own
                 action();
             };
         }

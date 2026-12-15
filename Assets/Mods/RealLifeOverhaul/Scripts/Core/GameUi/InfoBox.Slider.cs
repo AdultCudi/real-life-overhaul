@@ -50,6 +50,7 @@ namespace RealLifeOverhaul.GameUi
                 }
                 shown = to;
                 row.text = text(to);
+                SaveMarks.Player();   // a step the player moved the slider to (set without notice when the box is drawn)
                 changed(to);
             }));
             _headerText = null;

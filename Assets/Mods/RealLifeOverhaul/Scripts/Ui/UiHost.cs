@@ -616,6 +616,10 @@ namespace RealLifeOverhaul.Ui
                 else if (key == UiAction.Alt || key == UiAction.Option)
                 {
                     bool done = _screen.Act(key);
+                    if (done)
+                    {
+                        SaveMarks.Player();   // a screen key (Alt, Option) the player pressed
+                    }
                     _sound?.Play(done ? UiCue.Confirm : UiCue.Error);
                 }
             }
@@ -763,6 +767,10 @@ namespace RealLifeOverhaul.Ui
             UiRefusals.Begin();
             bool done = _screen.Press(n.Command, n.Arg);
             _lastPressDone = done;   // read by the developer self-test (Diagnostics/SelfTest)
+            if (done)
+            {
+                SaveMarks.Player();   // the player's own press: the game's autosave has something to save (tabs and pages too, which cost one static bool)
+            }
             if (!done)
             {
                 // The error sound alone says nothing: the screen, the control and the reason go to Player.log, once.
@@ -990,6 +998,7 @@ namespace RealLifeOverhaul.Ui
                 return false;
             }
             stepping.Step(_scene.Nodes[node].Command, _scene.Nodes[node].Arg, dx);
+            SaveMarks.Player();   // a slider, a choice or an amount the player stepped
             _sound?.Play(UiCue.Move);
             if (_screen.Dirty)
             {
@@ -1135,6 +1144,7 @@ namespace RealLifeOverhaul.Ui
             {
                 return false;
             }
+            SaveMarks.Player();   // what the player holds chosen moved by a key
             _sound?.Play(UiCue.Move);
             if (_screen.Dirty)
             {
@@ -1227,6 +1237,10 @@ namespace RealLifeOverhaul.Ui
             if (_screen is IUiDragging dragging)
             {
                 dragging.DragEnd(cancelled);
+                if (!cancelled)
+                {
+                    SaveMarks.Player();   // a slider or a shift let go where the player put it
+                }
             }
         }
 
@@ -1347,6 +1361,10 @@ namespace RealLifeOverhaul.Ui
             if (_typing && _screen is IUiTyping typing)
             {
                 typing.Typed(text);
+                if (typing is IUiTypingSubmit)
+                {
+                    SaveMarks.Player();   // words entered in a box (a search field is no entry, and marks nothing)
+                }
             }
         }
 
@@ -1362,6 +1380,7 @@ namespace RealLifeOverhaul.Ui
             {
                 submit.Typed(text);
                 submit.Submitted(text);
+                SaveMarks.Player();   // Enter in a box of words
             }
         }
 

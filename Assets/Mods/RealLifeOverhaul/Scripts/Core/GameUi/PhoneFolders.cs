@@ -176,7 +176,7 @@ namespace RealLifeOverhaul.GameUi
             {
                 UnityEngine.Object.DestroyImmediate(selected.gameObject);
             }
-            if (UiClone.Rewire(copy.transform, click) == null)
+            if (UiClone.Rewire(copy.transform, click, false) == null)
             {
                 UnityEngine.Object.Destroy(dormant.gameObject);
                 return null;

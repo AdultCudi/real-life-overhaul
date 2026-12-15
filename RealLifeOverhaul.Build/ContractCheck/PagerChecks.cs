@@ -614,7 +614,7 @@ internal static partial class Program
         Check(more != null && more.Contains("PagerRules.ButtonShown(Pages)") && Body(pager, "internal string MoreSays(out bool ok)")?.Contains("PhoneLayoutRules.MoreTile(_strip, Tiles)") == true
               && Body(pager, "public string PageCheck()")?.Contains("MoreSays(out bool moreOk)") == true,
             "the More apps button stands on the page's last tile in every view, home and folder alike, only while there are pages, and the page check says where it stands");
-        Check(Body(pager, "private void NextPage()")?.Contains("PagerRules.Next(_page, Pages)") == true && pager.Contains("UiClone.Rewire(copy.transform, NextPage)"),
+        Check(Body(pager, "private void NextPage()")?.Contains("PagerRules.Next(_page, Pages)") == true && pager.Contains("UiClone.Rewire(copy.transform, NextPage, false)"),
             "the button goes to the next page and round, through the mod's guarded click");
         string make = Body(pager, "private bool MakeMore()");
         Check(make != null && make.Contains("UiClone.Asleep(_template.gameObject") && make.Contains("UiClone.StripGameScripts(copy, KeptOnMore)") && make.Contains("MoreIcon(picture.sprite)"),

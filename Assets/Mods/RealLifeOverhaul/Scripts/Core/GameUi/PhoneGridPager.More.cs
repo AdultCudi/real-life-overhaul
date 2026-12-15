@@ -157,7 +157,7 @@ namespace RealLifeOverhaul.GameUi
             {
                 DestroyImmediate(selected.gameObject);
             }
-            if (UiClone.Rewire(copy.transform, NextPage) == null)
+            if (UiClone.Rewire(copy.transform, NextPage, false) == null)
             {
                 UiClone.Fallback("the phone's app button has no Button, so the pages have no More apps button (the wheel still turns them)");
                 Destroy(dormant.gameObject);

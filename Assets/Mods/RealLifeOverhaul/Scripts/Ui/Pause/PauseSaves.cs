@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
+using Scenes.MainMenu;
 using UI.Load;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -12,7 +13,8 @@ namespace RealLifeOverhaul.Ui
     /// This city's saves for the pause menu's recent saves card, read and loaded through the game's own calls: the list as
     /// the main menu's load screen reads it (SaveGamePathHelper.GetAllSaveGamesFromVersion), kept to this character's, the
     /// latest first; a save loaded after the game's own question box, by way of the main menu as the game leaves a city
-    /// (<see cref="Load"/>). Saving over one is
+    /// (<see cref="Load"/>), and then handed to the main menu's own load screen (LoadGame.Load), which asks the two questions
+    /// of its own: a "(Modded)" copy for a save made without mods, and whether to load one made with other mods. Saving over one is
     /// the menu's own Save with that name typed in, so the game's "it exists, save over it?" question asks first.
     /// COST: one read of the saves' folder as the menu opens (behind the paused game, as a game's load list reads it); nothing per frame.
     /// </summary>
@@ -80,7 +82,8 @@ namespace RealLifeOverhaul.Ui
         /// Whether a save may be loaded from the city now: not in a shared session (its host decides the city), not while
         /// the game is saving or loading, not while one is already on its way.
         /// </summary>
-        internal static bool CanLoad => !GoingPublic.InSession && !LoadScene.isLoading && _pending == null;
+        internal static bool CanLoad => !GoingPublic.InSession && !LoadScene.isLoading && _pending == null
+                                        && !GameContract.PauseLoadScreen.Missing && !GameContract.PauseLoadFrom.Missing;   // the load screen's own Load is the way in
 
         private const float MenuWait = 120f;   // real seconds the main menu is given to stand; a slow disk takes most of a minute
 
@@ -149,9 +152,27 @@ namespace RealLifeOverhaul.Ui
                 }
                 yield return new WaitForSecondsRealtime(0.25f);
             }
-            UiDirector.Logger?.Info("UI: the main menu stands; the save \"" + s.name + "\" handed over as its load screen hands one.");
-            TransitionToSave.saveToLoadData = s;
-            LoadScene.LoadTransitionToSave();
+            LoadGame screen = LoadScreen(menu);
+            if (screen == null)
+            {
+                UiDirector.Logger?.Warn("UI: the main menu's load screen could not be reached, so the save \"" + s.name + "\" was not loaded; the player loads it from the menu.");
+                yield break;
+            }
+            UiDirector.Logger?.Info("UI: the main menu stands; the save \"" + s.name + "\" handed to its load screen's own Load, which asks its questions first.");
+            Hand(screen, s);
+        }
+
+        // The load screen the main menu keeps in a private field; null when it is not there.
+        private static LoadGame LoadScreen(MainMenuController menu)
+        {
+            System.Reflection.FieldInfo field = GameContract.PauseLoadScreen.Field;
+            return field != null && menu != null ? field.GetValue(menu) as LoadGame : null;
+        }
+
+        // The game's own Load, in a method of its own: a game that has no such member fails this one call, caught by the guard of the routine.
+        private static void Hand(LoadGame screen, SaveGameManager.SaveGameStruct s)
+        {
+            screen.Load(s);
         }
 
         // Its start view up, no scene loading, and the menu's own loading screen gone: one made while that one still fades

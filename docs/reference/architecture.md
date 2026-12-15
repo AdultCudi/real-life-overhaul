@@ -37,6 +37,7 @@ Every feature works alone. It talks to the others only through small optional br
 - New fields are appended at the end of a record, so a save without them still loads.
 - A line no store can read is kept in the save as it was read (`Core/SaveLines.cs`).
 - One handler on the game's save event serves the whole mod (`Core/SaveHook.cs`).
+- The game's autosave writes only when something changed since the last save. What the player does in the mod's windows is marked as a change by one helper, `SaveMarks.Player()` (`Core/SaveMarks.cs`), at the shared places where a press, a switch, a slider, an entry or an answer is carried out in both interfaces, and never by anything that happens by itself.
 - Phone contacts the mod adds have ids starting `reallife-`, notifications keys starting `reallife_`, and the mod's moods types starting `reallife_happinessmodifier_`. The save tools remove them all; see [Save tools](../features/meta.md#save-tools-what-is-removed-and-how-that-was-checked-against-the-game).
 - Nothing goes into the save that the base game cannot load without the mod.
 

@@ -1804,6 +1804,14 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--save-fixes")
+        {
+            SaveFixChecks();     // the six faults around saving: the autosave's mark, its hold, the pause menu's line, load and save over, the Permadeath question (SaveFixChecks.cs)
+            PauseMenuChecks();   // the pause menu's checks that the fixes touch (PauseMenuChecks.cs)
+            LoadPaths();         // the load paths' checks, which name the pause menu's hand-over (LoadPathChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--loadpaths")
         {
             LoadPaths();   // (the load paths' checks alone, while working on them: LoadPathChecks.cs)
@@ -2347,6 +2355,7 @@ internal static partial class Program
         BlueprintsUiChecks();   // the pause menu's blueprints window (UiChecks.Blueprints.cs)
         HelpUiChecks();         // the game's help window (UiChecks.Blueprints.cs)
         PauseMenuChecks();   // the pause menu: the time played in the save, a save's age and the time in words, the game's save list and loading (PauseMenuChecks.cs)
+        SaveFixChecks();     // the six faults around saving: the autosave's mark and hold, the pause menu's line, load and save over, the Permadeath question (SaveFixChecks.cs)
         TooltipChecks();   // the tooltip card: placing, customers shared, the days of net worth and its card, the live code's promises (TooltipChecks.cs)
         DesignerItemChecks();   // the interior designer's RLO fit-out tab, the facts on a tile and the old floor sold back (DesignerItemChecks.cs)
         UiGrids();      // the app window's page shapes (diary, board, reader, settings list, conversation, message list, feed, edition) and the kit's links (UiGridChecks.cs)

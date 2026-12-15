@@ -614,6 +614,7 @@ namespace RealLifeOverhaul.GameUi
             if (IsOpen && pick != null)
             {
                 UiClone.Deselect(_root.transform);
+                SaveMarks.Player();   // the player picked a row of the list
                 int id = row.Id;
                 UiClone.Safe(() => pick(id));
             }

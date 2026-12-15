@@ -686,7 +686,7 @@ namespace RealLifeOverhaul.GameUi
             {
                 script.SetIcon(icon);
             }
-            if (UiClone.Rewire(button, click) == null)
+            if (UiClone.Rewire(button, click, false) == null)
             {
                 UiClone.Fallback("an app button without a Button: '" + button.name + "' cannot be clicked");
             }
