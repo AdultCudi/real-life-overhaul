@@ -12,7 +12,8 @@ namespace RealLifeOverhaul.Economy
 {
     /// <summary>
     /// The cash machines at the banks' doors: one beside the door of every bank building of the city, against the wall on the pavement, the same places in every
-    /// game (the city's list order) and in every Going Public session. The list is read once a city load, a hundred and fifty buildings a second, whatever the
+    /// game (the city's list order) and in every Going Public session (the first search ray is square to the wall:
+    /// CitySpots.WallBearing). The list is read once a city load, a hundred and fifty buildings a second, whatever the
     /// player is doing (<see cref="Survey"/>), so the layer knows whether the city has a bank at all before the first walk outside. A machine is put up when the
     /// player is within <see cref="AtmCatalogue.RetryReach"/> of its bank, where its street is in play; a bank whose frontage is blocked (a car at the door, the pavement
     /// full of people) is asked again every <see cref="AtmCatalogue.RetryEvery"/> seconds, then every <see cref="AtmCatalogue.RetrySlow"/>. A machine is solid to everyone
@@ -394,8 +395,10 @@ namespace RealLifeOverhaul.Economy
             }
             for (int side = 1; side >= -1; side -= 2)
             {
-                // Measured 0.75 m out from the wall with 0.6 m of room, so the machine's strip is inside what was found clear.
-                if (!CitySpots.Shopfront(front + along * (side * AtmCatalogue.Aside), AtmCatalogue.FromWall + 0.45f, 0.6f, out stand, out outward))
+                // Measured 0.75 m out from the wall with 0.6 m of room, so the machine's strip is inside what was found clear. The first search ray is square to the
+                // wall (the rays otherwise start at a random turn, which put a machine anywhere along the wall, now and then by the bank's own door).
+                Vector3 beside = front + along * (side * AtmCatalogue.Aside);
+                if (!CitySpots.Shopfront(beside, AtmCatalogue.FromWall + 0.45f, 0.6f, out stand, out outward, CitySpots.WallBearing(beside, along)))
                 {
                     continue;
                 }

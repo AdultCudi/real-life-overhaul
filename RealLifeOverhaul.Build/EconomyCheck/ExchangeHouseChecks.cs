@@ -433,6 +433,20 @@ internal static partial class Program
         }
         Check(yawOk, "exchange house crowd: a square's width lies along the pavement whichever way the wall runs");
 
+        // The squares stand out from the wall: the door's front is at the wall, so a middle on its line has the wall inside its metre of room (read at 13 10th Street:
+        // 0.34 m, so none of the squares could stand). The step is at right angles to the wall, clear of the room, and either way.
+        ExchangeRules.CrowdOut(0f, 2f, ExchangeCatalogue.CrowdOut, out float outX1, out float outZ1);
+        ExchangeRules.CrowdOut(3f, 4f, -ExchangeCatalogue.CrowdOut, out float outX2, out float outZ2);
+        ExchangeRules.CrowdOut(0f, 0f, ExchangeCatalogue.CrowdOut, out float outX3, out float outZ3);
+        Check(ExchangeCatalogue.CrowdOut >= ExchangeCatalogue.CrowdRoom + 0.5f
+              && Math.Abs(outX1 - -ExchangeCatalogue.CrowdOut) < 0.001f && Math.Abs(outZ1) < 0.001f
+              && Math.Abs(outX2 - 0.8f * ExchangeCatalogue.CrowdOut) < 0.001f && Math.Abs(outX2 * 3f + outZ2 * 4f) < 0.001f
+              && Math.Abs(Math.Sqrt(outX2 * outX2 + outZ2 * outZ2) - ExchangeCatalogue.CrowdOut) < 0.001f && outX3 == 0f && outZ3 == 0f,
+            "exchange house crowd: a square's middle stands the catalogue's metres out from the wall at right angles to it, more than the room it asks for, either side, none without a direction");
+        string crowdSource = ModSource(@"Exchange\ExchangeDirector.Crowd.cs");
+        Check(crowdSource.Contains("ExchangeRules.CrowdOut(ax, az, ExchangeCatalogue.CrowdOut") && crowdSource.Contains("_spots[2 * i] + outX * away") && crowdSource.Contains("turn < 3"),
+            "exchange house crowd: each square is tried out from the wall on either side and then on the door's own line");
+
         // Nothing allocated and cheap: the key and the squares for a hundred thousand days.
         var sw = Stopwatch.StartNew();
         long sum = 0;

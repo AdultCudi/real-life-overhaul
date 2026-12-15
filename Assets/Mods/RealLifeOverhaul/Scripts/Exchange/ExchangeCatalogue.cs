@@ -29,6 +29,7 @@ namespace RealLifeOverhaul.Exchange
         public const float CrowdDepth = 3.0f;      // m of a square across the pavement
         public const float CrowdAside = 4.0f;      // m from the door's front to the first square along the wall; the next pair a further step on
         public const float CrowdRoom = 1.0f;       // m of clear pavement a square's middle asks for (CitySpots.Stand)
+        public const float CrowdOut = 1.7f;        // m a square's middle stands out from the door's wall: the front is at the wall, whose collider is inside the room (0.34 m at the tower)
         public const int RegisterMost = 8;         // lines of the register on the desk
 
         public const float DeskWidth = 1100f;      // the desk window's width in the HUD's units (the game's own list is 775)

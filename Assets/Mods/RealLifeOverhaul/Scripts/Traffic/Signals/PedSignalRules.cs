@@ -183,7 +183,7 @@ namespace RealLifeOverhaul.Signals
         /// <summary>Metres across a figure: it leaves a dark border, as a real signal does.</summary>
         public const float FigureSide = 0.30f;
 
-        /// <summary>Metres a figure stands off its face: clear of it, and well inside the visor (3.6 cm deep).</summary>
+        /// <summary>Metres a figure stands off its face: clear of it, and well inside the visor (3.1 cm deep: the visor stands out 0.0312 m from each face, read in the scene file's mesh).</summary>
         public const float Proud = 0.012f;
 
         /// <summary>The pole's levels of detail a figure is drawn with: in the third the faces are elsewhere.</summary>
@@ -512,6 +512,23 @@ namespace RealLifeOverhaul.Signals
                    + " by a walkway over a lane at lights), put up in " + milliseconds.ToString("F1", Plain) + " ms "
                    + (hidden ? "behind a dark screen." : "a little a frame.");
         }
+
+        /// <summary>
+        /// The name Unity gives the one mesh it makes of a scene's static objects when it batches them (the player has these unreadable). Three of the city's 315 signal poles have
+        /// their second level of detail as such a mesh (read in the scene file, level5: "Combined Mesh (root: scene)" 18, 19 and 26), so the mod cannot read their corners.
+        /// </summary>
+        public const string StaticBatch = "Combined Mesh";
+
+        /// <summary>True for a mesh the engine made by batching static objects: what a pole whose own mesh was merged into it shows when asked for its mesh.</summary>
+        public static bool IsStaticBatch(string meshName) => meshName != null && meshName.StartsWith(StaticBatch, StringComparison.Ordinal);
+
+        /// <summary>
+        /// Whether a pole whose mesh could not be measured is taken as the model the others of the city were measured on: its mesh is an unreadable static batch (the
+        /// pole itself is the same object, with its four levels and child, which only the batching changed), and a readable pole of the city was found to have its faces
+        /// where they were measured. With no readable pole as measured, or another unreadable mesh, it stays as the game made it (a game that moved the faces moves
+        /// them on the readable poles too, which then say so).
+        /// </summary>
+        public static bool TakenAsMeasured(string meshName, bool readable, bool modelMeasured) => !readable && modelMeasured && IsStaticBatch(meshName);
 
         /// <summary>The self-check of the same: every face accounted for, and the whole of the city's poles as they were measured.</summary>
         public static string CheckLine(in SignalCount c, int made, bool crossingsListed)
