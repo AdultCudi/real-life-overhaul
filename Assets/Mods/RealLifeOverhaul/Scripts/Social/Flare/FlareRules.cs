@@ -25,7 +25,7 @@ namespace RealLifeOverhaul.Flare
     {
         public static readonly int[] TierFrom = { 0, 500, 5000, 25000, 100000 };   // followers: Newcomer, Local, Known, Influencer, Celebrity
 
-        public const FlareSource LastSource = FlareSource.Diploma;   // the highest kind of post this version knows: a new kind goes at the end and moves this, with the save's and the session's bounds
+        public const FlareSource LastSource = FlareSource.Parent;   // the highest kind of post this version knows: a new kind goes at the end and moves this, with the save's and the session's bounds
 
         public const int FollowFromStage = 1;      // acquaintances and closer follow the player
         public const int ReputationStart = 50;     // 0 to 100
@@ -41,7 +41,7 @@ namespace RealLifeOverhaul.Flare
         public static readonly int[] SourceQuality =
         {
             0, 600, 750, 700, 1000, 1000, 850, 500, 650, 750, 900, 400, 800, 0, 0, 0, 0, 0, 0, 0, 0, 0, 700, 0, 0, 650, 800, 950,
-            850, 650, 600, 700, 0, 0, 0, 0, 0, 0, 800, 950, 750, 700, 800   // ...Answer, then Engaged, Married, NewJob, NewCar, Diploma
+            850, 650, 600, 700, 0, 0, 0, 0, 0, 0, 800, 950, 750, 700, 800, 700, 900   // ...Answer, then Engaged, Married, NewJob, NewCar, Diploma, MovedIn, Parent
         };
         public const int WithFriend = 250;         // a friend tagged in it
         public const int InsideShop = 100;         // a picture taken in one of the player's businesses
@@ -91,7 +91,9 @@ namespace RealLifeOverhaul.Flare
             { 1150, 1150,  950,  900 },   // Married
             { 1050, 1150,  950,  900 },   // NewJob: a thing to be proud of
             { 1150, 1050,  950, 1000 },   // NewCar: cheerful, and cheek is fine
-            { 1100, 1150,  950,  900 }    // Diploma
+            { 1100, 1150,  950,  900 },   // Diploma
+            { 1100, 1150,  950,  900 },   // MovedIn: glad news, a little under an engagement
+            { 1150, 1150,  950,  850 }    // Parent: glad news; cheek reads badly about a child
         };
         public const int BadFit = 650;             // a fit under this goes badly
         public const int GoodFit = 1150;           // ...one at or over this is well liked: a point of reputation
@@ -121,6 +123,8 @@ namespace RealLifeOverhaul.Flare
 
         public const int FriendPostChance = 300;   // per mille a day for a friend who follows
         public const int FlakyPostChance = 150;   // per mille a day
+        public const int MilestoneChance = 40;    // per mille of a friend's posts that are a milestone of their own (a job, a car, a course, a flat): about one in 80 days a friend
+        public const int MilestoneKinds = 8;      // the milestone lines there are (FlareText.LifeKeys): a job, a car, a course and a flat, two wordings each
 
         public static FlareTier TierOf(int followers)
         {

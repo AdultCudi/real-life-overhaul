@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using RealLifeOverhaul.GameUi;
 using UI.Notification;
 
 namespace RealLifeOverhaul.Economy
@@ -100,9 +101,20 @@ namespace RealLifeOverhaul.Economy
         /// <summary>How many things wait for an answer from the player.</summary>
         public int Waiting()
         {
+            Array.Clear(_waitParts, 0, _waitParts.Length);
+            WaitingParts(_waitParts);
+            return PhoneApp.Sum(_waitParts);
+        }
+
+        private static readonly string[] WhyKeys = { "reallife_alert_estate_property", "reallife_alert_estate_agency", "reallife_alert_estate_hotel" };
+        private readonly int[] _waitParts = new int[3];
+
+        /// <summary>What the number is made of, for the badge and for the app button's tooltip: matters on the buildings and flats, the agency's offers, the hotels' asks.</summary>
+        private void WaitingParts(int[] n)
+        {
             if (!_running || _state == null || Save == null)
             {
-                return 0;
+                return;
             }
             int day = Save.Day, waiting = 0;
             if (On(EstatePart.Property))
@@ -115,14 +127,14 @@ namespace RealLifeOverhaul.Economy
                 }
                 for (int i = 0; i < _state.Agency.Open.Count; i++)
                 {
-                    waiting += _state.Agency.Open[i].Stage == (int)InstructionStage.Offered ? 1 : 0;
+                    n[1] += _state.Agency.Open[i].Stage == (int)InstructionStage.Offered ? 1 : 0;
                 }
             }
             for (int i = 0; On(EstatePart.Hotel) && i < _state.Hotels.Count; i++)
             {
-                waiting += _state.Hotels[i].AskRooms > 0 ? 1 : 0;
+                n[2] += _state.Hotels[i].AskRooms > 0 ? 1 : 0;
             }
-            return waiting + FlatsWaiting();
+            n[0] = waiting + FlatsWaiting();
         }
 
         partial void PropertyAlerts(int day);

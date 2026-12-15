@@ -25,6 +25,12 @@ namespace RealLifeOverhaul.Markets
         /// <summary>The player's own businesses' takings and profit over the statement days from one day up to, not with, another.</summary>
         public static Func<int, int, OwnBooks> Books;
 
+        /// <summary>
+        /// The player's own businesses' statements over the days from one up to, not with, another, by business and by kind of cost (the company's page, Markets/MarketBreakdown);
+        /// the same businesses and days <see cref="Books"/> reads. Known false: nothing read.
+        /// </summary>
+        public static Func<int, int, OwnMix> Mix;
+
         /// <summary>What the advisers and the auditors read of the player; null: nothing known.</summary>
         public static Func<ListingFacts> Facts;
 
@@ -79,6 +85,7 @@ namespace RealLifeOverhaul.Markets
             Old = null;
             Poll = null;
             Books = null;
+            Mix = null;
             Facts = null;
             Businesses = null;
             HandOver = null;

@@ -60,6 +60,23 @@ namespace RealLifeOverhaul.Economy
             .Order(3, true)
             .Empty("reallife_estate_empty_market");
 
+        // The to let table's second filter: the four uses, as EstateUse numbers them. (The game's frame holds two filters; the size band is a column to sort, and the kit's table filters by it too.)
+        private static readonly string[] ToLetKinds = { "reallife_estate_use_homes", "reallife_estate_use_shops", "reallife_estate_use_offices", "reallife_estate_use_storage" };
+
+        /// <summary>To let: 0 building, 1 district, 2 use, 3 size in m2, 4 rent a day, 5 rent a square metre a day, 6 traffic.</summary>
+        public static readonly TableSpec ToLet = new TableSpec("Property", "To let")
+            .Column("reallife_estate_col_building", 460f, TableSort.Text, flexible: true)
+            .Column("reallife_co_col_district", 340f, TableSort.Text)
+            .Column("reallife_estate_col_use", 220f, TableSort.Text)
+            .Column("reallife_estate_col_tolet_size", 180f, TableSort.Number)
+            .Column("reallife_estate_col_tolet_rent", 240f, TableSort.Money)
+            .Column("reallife_estate_col_tolet_sqm", 240f, TableSort.Number)
+            .Column("reallife_estate_col_tolet_traffic", 200f, TableSort.Number, right: true)
+            .Filter("reallife_tab_all_districts")
+            .Filter("reallife_tab_all_kinds", ToLetKinds)
+            .Order(5, true)
+            .Empty("reallife_estate_empty_tolet");
+
         /// <summary>Mine: 0 what, 1 kind, 2 state, 3 worth, 4 paid, 5 coming in a day, 6 in this year, 7 costs this year.</summary>
         public static readonly TableSpec Mine = new TableSpec("Property", "Mine")
             .Column("reallife_estate_col_building", 420f, TableSort.Text, flexible: true)

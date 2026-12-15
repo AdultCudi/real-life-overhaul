@@ -177,6 +177,7 @@ namespace RealLifeOverhaul.Landmarks
                 save.modData = new Dictionary<string, string>();
             }
             LandmarkState state = LandmarkStore.Load(save.modData, LandmarkStore.Key, out int version);
+            Array.Clear(DesignAskedOn, 0, DesignAskedOn.Length);   // a wait belongs to one save
             _unread = state == null;
             _state = state ?? new LandmarkState();
             _beforeTests = save.modData.TryGetValue(LandmarkStore.TestKey, out string before) && !string.IsNullOrEmpty(before) ? before : null;
@@ -193,6 +194,7 @@ namespace RealLifeOverhaul.Landmarks
         public static void Forget()
         {
             _loaded = false;
+            Array.Clear(DesignAskedOn, 0, DesignAskedOn.Length);
             _beforeTests = null;
             ForgetTests();
             Instance?.LeaveStreet("its line was removed");

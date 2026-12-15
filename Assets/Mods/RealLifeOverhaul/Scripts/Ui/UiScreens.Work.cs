@@ -58,7 +58,7 @@ namespace RealLifeOverhaul.Ui
                 "reallife_hustle_button_book", "reallife_hustle_button_cancel", "reallife_hustle_button_cancel_plan",
                 "reallife_hustle_button_counter", "reallife_hustle_button_decline", "reallife_hustle_button_helper",
                 "reallife_hustle_button_plan_clean", "reallife_hustle_button_plan_fix", "reallife_hustle_button_plan_shop",
-                "reallife_hustle_button_reprice", "reallife_hustle_button_unlist", "reallife_hustle_button_way", "reallife_hustle_condition_good",
+                "reallife_hustle_button_reprice", "reallife_hustle_button_unlist", "reallife_hustle_button_way", "reallife_hustle_button_map", "reallife_hustle_condition_good",
                 "reallife_hustle_gig_detailing", "reallife_hustle_gig_handyman", "reallife_hustle_gig_moving", "reallife_hustle_state_asked",
                 "reallife_hustle_state_booked", "reallife_hustle_state_delivering", "reallife_hustle_state_helper", "reallife_hustle_state_kept",
                 "reallife_hustle_state_listed", "reallife_hustle_state_to_collect_by", "reallife_hustle_state_to_fix",

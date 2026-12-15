@@ -349,6 +349,7 @@ namespace RealLifeOverhaul.Economy.Brands
                 return;
             }
             _view = view;
+            _app.SetWhy(WhyKeys, WaitingParts);
             PhoneApp.Wants[AppId] = RealLifeOverhaul.Ui.BrandsLive.WantFrom;
             RealLifeOverhaul.Ui.UiShell.Face(_app, def);   // the kit's face over the app, once its switch is on
             Badge();
@@ -593,16 +594,26 @@ namespace RealLifeOverhaul.Economy.Brands
         /// <summary>How many things wait for the player's answer: applicants, and what franchisees ask (a bid among them).</summary>
         public int Waiting()
         {
+            Array.Clear(_parts, 0, _parts.Length);
+            WaitingParts(_parts);
+            return PhoneApp.Sum(_parts);
+        }
+
+        private static readonly string[] WhyKeys = { "reallife_alert_brands_applicants", "reallife_alert_brands_asks" };
+        private readonly int[] _parts = new int[2];
+
+        /// <summary>What the number is made of, for the badge and for the app button's tooltip: franchise applicants and franchisees' asks.</summary>
+        private void WaitingParts(int[] n)
+        {
             if (!_running)
             {
-                return 0;
+                return;
             }
-            int waiting = _state.Applicants.Count;
+            n[0] = _state.Applicants.Count;
             for (int i = 0; i < _state.Franchises.Count; i++)
             {
-                waiting += _state.Franchises[i].Ask != Ask.None ? 1 : 0;
+                n[1] += _state.Franchises[i].Ask != Ask.None ? 1 : 0;
             }
-            return waiting;
         }
 
         /// <summary>The shop at a place among today's shops: a look-up in an index made again with each read.</summary>

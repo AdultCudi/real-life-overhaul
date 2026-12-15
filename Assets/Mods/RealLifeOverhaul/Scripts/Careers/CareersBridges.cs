@@ -329,6 +329,12 @@ namespace RealLifeOverhaul.Careers
             }
         }
 
+        /// <summary>
+        /// The player finished a diploma or a certificate (0) or graduated (1), by its name in words; told once as it happens, for Flare's moments.
+        /// Default: nothing.
+        /// </summary>
+        public static Action<int, string> Finished;
+
         /// <summary>The Campus app's Universities tab, written by the universities (Wiring.UniversityLinks). Default: the tab says the universities are away.</summary>
         public static UniversityTabWriter UniversityTab;
 
@@ -337,6 +343,7 @@ namespace RealLifeOverhaul.Careers
 
         public static void Reset()
         {
+            Finished = null;
             UniversityTab = null;
             Chartered = null;
             Precincts = null;

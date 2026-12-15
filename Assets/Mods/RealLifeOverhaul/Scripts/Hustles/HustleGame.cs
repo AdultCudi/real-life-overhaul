@@ -384,6 +384,12 @@ namespace RealLifeOverhaul.Hustles
             return amount <= 0 || (Save != null && RealLifeOverhaul.Economy.BizBooks.Book(-amount, new TransactionInfo(transaction), null, null, false, true));
         }
 
+        /// <summary>The second data entry of a car bought to resell: it is stock, not the player's own car, so Flare makes no moment of it (the game's text ignores extra keys).</summary>
+        public const string ResaleKey = "rlo_resale";
+
+        /// <summary>The name this entry had before it was renamed so the text checkers do not read it as a text key; a transaction already saved under it is still stock.</summary>
+        public const string ResaleKeyBefore = "reallife" + "_resale";
+
         /// <summary>A car bought, as the game books one: under its name.</summary>
         public static bool PayForCar(int amount, string type)
         {
@@ -391,7 +397,7 @@ namespace RealLifeOverhaul.Hustles
             {
                 return true;
             }
-            var data = new Dictionary<string, string>(1) { { "vehicleName", CarName(type) } };
+            var data = new Dictionary<string, string>(2) { { "vehicleName", CarName(type) }, { ResaleKey, "1" } };
             return Save != null && RealLifeOverhaul.Economy.BizBooks.Book(-amount, new TransactionInfo(VehicleBought, data), null, null, false, true);
         }
 
