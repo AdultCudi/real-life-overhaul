@@ -77,7 +77,8 @@ namespace RealLifeOverhaul.Tech
         /// <summary>The days a term runs: its billing months, the one clock.</summary>
         public static int TermDays(int term) => PartnerCatalogue.TermMonths[Clamp(term)] * CalendarRules.BillingMonthDays;
 
-        /// <summary>The work already built into a product, thousandths of a point: its features' cost and the progress on the next. A partner joining a finished product starts with a small share.</summary>
+        /// <summary>The work already built into a product, thousandths of a point: its features' cost and the progress on the next.
+        /// A partner joining a finished product starts with a small share.</summary>
         public static long HeadOf(int features, int progress)
         {
             long points = Math.Max(0, progress);
@@ -262,7 +263,8 @@ namespace RealLifeOverhaul.Tech
             return d.Low >= PartnerCatalogue.LowDays ? PartnerEnd.Name : PartnerEnd.None;
         }
 
-        /// <summary>What the firm owes back when a deal ends, cents at the start's prices: what the advance has not earned back, for a deal the player ends or a product or firm that is gone; a deal run out, or left by the partner, forgives it.</summary>
+        /// <summary>What the firm owes back when a deal ends, cents at the start's prices: what the advance has not earned back,
+        /// for a deal the player ends or a product or firm that is gone; a deal run out, or left by the partner, forgives it.</summary>
         public static long OwedAt(int why, Partnership d)
         {
             return d != null && (why == PartnerEnd.Called || why == PartnerEnd.Gone) ? d.Owed : 0;

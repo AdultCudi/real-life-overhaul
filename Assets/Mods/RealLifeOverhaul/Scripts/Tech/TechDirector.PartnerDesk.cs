@@ -179,7 +179,7 @@ namespace RealLifeOverhaul.Tech
             Grow(TalentCatalogue.Relationships, PartnerCatalogue.GrowSigned);
             Grow(TalentCatalogue.Law, PartnerCatalogue.GrowLaw);
             int points = PartnerRules.Points(PartnerCap(d), own, terms.Help);
-            string extraKey = PartnerText.ExtraKeys[terms.Brings == PartnerCatalogue.BringsPeople ? 0 : terms.Brings == PartnerCatalogue.BringsMoney ? 1 : advance > 0 ? 2 : 3];
+            string extraKey = PartnerText.Extra(terms.Brings, advance > 0);
             key = PartnerText.Pick(PartnerText.SignedKeys, _partners.Seed, p.Id, day);
             pairs = new[]
             {
@@ -188,7 +188,8 @@ namespace RealLifeOverhaul.Tech
             };
             if (Verbose)
             {
-                Logger?.Info("Tech check (partner desk, day " + day + "): " + partner + " signs on " + p.Name + " at " + firm.File.Name + ", odds " + odds + ", " + points + " point(s) a day, advance " + advance
+                Logger?.Info("Tech check (partner desk, day " + day + "): " + partner + " signs on " + p.Name + " at " + firm.File.Name + ", odds " + odds + ", " + points + " point(s) a day, "
+                             + "advance " + advance
                              + ", fee " + fee + ", term " + PartnerRules.TermDays(terms.Term) + " day(s): PASS");
             }
             ChangedTech();
@@ -207,7 +208,8 @@ namespace RealLifeOverhaul.Tech
             pairs = new[] { "firm", firm.File.Name, "partner", partner, "product", p.Name, "days", PartnerCatalogue.RefusedDays.ToString(CultureInfo.InvariantCulture) };
             if (Verbose)
             {
-                Logger?.Info("Tech check (partner desk, day " + day + "): " + partner + " refuses " + p.Name + " at " + firm.File.Name + ", odds " + odds + " (relationships " + relationships + "): PASS");
+                Logger?.Info("Tech check (partner desk, day " + day + "): " + partner + " refuses " + p.Name + " at " + firm.File.Name + ", odds " + odds
+                             + " (relationships " + relationships + "): PASS");
             }
             ChangedTech();
             return true;

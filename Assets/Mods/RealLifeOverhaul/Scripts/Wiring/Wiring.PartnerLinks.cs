@@ -108,13 +108,21 @@ namespace RealLifeOverhaul
 
             private static SessionOutcome Apply(SessionAsk ask, int[] choices)
             {
-                TechDirector tech = TechDirector.Instance;
-                if (tech == null)
+                try
                 {
+                    TechDirector tech = TechDirector.Instance;
+                    if (tech == null)
+                    {
+                        return new SessionOutcome { Done = false, Key = "reallife_tech_desk_partner_why_off" };
+                    }
+                    bool done = tech.PartnerSession(ask.Place, ask.Name, choices, out string key, out string[] pairs);
+                    return new SessionOutcome { Done = done, Key = key, Pairs = pairs };
+                }
+                catch (Exception e)
+                {
+                    Fault("PartnerLinks.Apply", e);
                     return new SessionOutcome { Done = false, Key = "reallife_tech_desk_partner_why_off" };
                 }
-                bool done = tech.PartnerSession(ask.Place, ask.Name, choices, out string key, out string[] pairs);
-                return new SessionOutcome { Done = done, Key = key, Pairs = pairs };
             }
         }
     }

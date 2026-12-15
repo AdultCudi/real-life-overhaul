@@ -91,7 +91,8 @@ namespace RealLifeOverhaul.Tech
             {
                 var e = new PartnerEnded
                 {
-                    Day = x.Int(), Place = x.Place(), Called = x.Text(), Product = x.Text(), Why = Clamp(x.Int(), 0, PartnerEnd.Count - 1), Paid = Math.Max(0L, x.Long()), Carried = Math.Max(0L, x.Long())
+                    Day = x.Int(), Place = x.Place(), Called = x.Text(), Product = x.Text(), Why = Clamp(x.Int(), 0, PartnerEnd.Count - 1),
+                    Paid = Math.Max(0L, x.Long()), Carried = Math.Max(0L, x.Long())
                 };
                 if (file.Log.Count < PartnerCatalogue.LogMost)
                 {

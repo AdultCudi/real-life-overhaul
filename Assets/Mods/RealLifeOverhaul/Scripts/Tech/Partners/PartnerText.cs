@@ -58,8 +58,11 @@ namespace RealLifeOverhaul.Tech
             "reallife_tech_desk_partner_refused_ask_1", "reallife_tech_desk_partner_refused_ask_2", "reallife_tech_desk_partner_refused_ask_3"
         };
 
-        /// <summary>What a signed deal says it brings, one sentence for each thing brought: people only, money up front, sales as well.</summary>
-        public static readonly string[] ExtraKeys = { "reallife_tech_desk_partner_extra_people", "reallife_tech_desk_partner_extra_money", "reallife_tech_desk_partner_extra_reach" };
+        /// <summary>What a signed deal says it brings, one sentence for each thing brought: people only, money up front, sales and money, sales alone (a startup has no money to put up).</summary>
+        public static readonly string[] ExtraKeys =
+        {
+            "reallife_tech_desk_partner_extra_people", "reallife_tech_desk_partner_extra_money", "reallife_tech_desk_partner_extra_reach", "reallife_tech_desk_partner_extra_sales"
+        };
 
         // ---------------------------------------------------------------- the end of a deal, by why (PartnerEnd), with the sentence for what was owed or let go
         public static readonly string[] EndKeys =
@@ -81,6 +84,12 @@ namespace RealLifeOverhaul.Tech
                 return string.Empty;
             }
             return money ? EndMoneyKeys[why] : EndKeys[why];
+        }
+
+        /// <summary>The sentence of what a signed deal brings: people only, money up front, sales with money, or sales alone (a startup has no money to put up, so it asks for sales alone).</summary>
+        public static string Extra(int brings, bool advance)
+        {
+            return ExtraKeys[brings == PartnerCatalogue.BringsPeople ? 0 : brings == PartnerCatalogue.BringsMoney ? 1 : advance ? 2 : 3];
         }
 
         /// <summary>A line of several, chosen by the save's seed, the product and the day: the same on every machine and for every reload.</summary>

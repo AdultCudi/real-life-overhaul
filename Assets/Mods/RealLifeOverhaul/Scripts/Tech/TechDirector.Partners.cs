@@ -22,6 +22,7 @@ namespace RealLifeOverhaul.Tech
         private long _partnerPointsDay, _partnerPaidDay, _partnerCarriedDay;
 
         private static readonly CultureInfo PartnerInv = CultureInfo.InvariantCulture;
+        private static readonly int HotDayPartners = HotSpots.Slot("Tech: day, partnerships");
 
         /// <summary>What partnerships keep; null while the part is off.</summary>
         public PartnerFile Partnerships => _partnersOn ? _partners : null;
@@ -164,6 +165,7 @@ namespace RealLifeOverhaul.Tech
         /// </summary>
         private void PartnersBegin(int day)
         {
+            using var hotSpot = HotSpots.Time(HotDayPartners);
             PartnerFile f = _partners;
             _partnerDeals = _partnerWorking = 0;
             _partnerPointsDay = _partnerPaidDay = _partnerCarriedDay = 0;
@@ -302,10 +304,12 @@ namespace RealLifeOverhaul.Tech
             long sum = owed > 0 ? owed : forgiven;
             string key = PartnerText.EndKey(why, sum > 0);
             TellTech(why == PartnerEnd.Name ? NotificationType.Warning : NotificationType.Info, key,
-                Data("partner", d.Called, "firm", firm != null ? firm.File.Name : string.Empty, "product", d.Named, "amount", TechText.Cents(Level(sum))), TabProducts, TechApp.ProductRow + d.ProductId);
+                Data("partner", d.Called, "firm", firm != null ? firm.File.Name : string.Empty, "product", d.Named, "amount", TechText.Cents(Level(sum))),
+                TabProducts, TechApp.ProductRow + d.ProductId);
             if (Verbose)
             {
-                Logger?.Info("Tech check (partner ends, day " + day + "): " + d.Called + " on " + d.Named + " ended by " + why + ", owed " + owed + ", let go " + forgiven + ", paid " + d.Paid + ", carried "
+                Logger?.Info("Tech check (partner ends, day " + day + "): " + d.Called + " on " + d.Named + " ended by " + why + ", owed " + owed + ", let go " + forgiven + ", paid "
+                             + d.Paid + ", carried "
                              + d.Carried + " (cents at the start's prices): PASS");
             }
             ChangedTech();
@@ -378,7 +382,8 @@ namespace RealLifeOverhaul.Tech
                 why = why != PartnerWhy.None ? why : x == null ? PartnerWhy.Product : x.Why;
                 if (why != PartnerWhy.None)
                 {
-                    Notifications.Show(NotificationType.Warning, PartnerWhy.Key(why), Data("partner", x != null ? x.Name : string.Empty, "product", p.Name, "day", TechText.Day(x != null ? x.Until : 0)), 8f);
+                    Notifications.Show(NotificationType.Warning, PartnerWhy.Key(why),
+                        Data("partner", x != null ? x.Name : string.Empty, "product", p.Name, "day", TechText.Day(x != null ? x.Until : 0)), 8f);
                     return why;
                 }
                 name = x.Name;

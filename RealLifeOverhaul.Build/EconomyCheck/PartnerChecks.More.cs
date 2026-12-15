@@ -140,10 +140,10 @@ internal static partial class Program
             "partners: a record from before the term and the product's name were kept reads with the usual term and no name");
         Check(PartnerStore.Read("v=1~h:5", out _).Deals.Count == 0 && PartnerStore.Read("v=1", out _).NextId == 1 && PartnerStore.Read("v=1~z:1|2|3", out _).Deals.Count == 0, "partners: an empty line and an unknown part read as nothing");
         // hostile and doubled records
-        string twice = "v=1~d:1|A~1|9|0|2|X|0|10|0|1|1|0|0|0|0|0|0|0|0|0|-1|1;2|B~1|9|0|2|Y|0|10|0|1|1|0|0|0|0|0|0|0|0|0|-1|1;1|C~1|10|0|2|Z|0|10|0|1|1|0|0|0|0|0|0|0|0|0|-1|1";
+        string twice = "v=1~d:1|A%7E1|9|0|2|X|0|10|0|1|1|0|0|0|0|0|0|0|0|0|-1|1;2|B%7E1|9|0|2|Y|0|10|0|1|1|0|0|0|0|0|0|0|0|0|-1|1;1|C%7E1|10|0|2|Z|0|10|0|1|1|0|0|0|0|0|0|0|0|0|-1|1";
         PartnerFile dup = PartnerStore.Read(twice, out _);
         Check(dup.Deals.Count == 1 && dup.Deals[0].Called == "X" && dup.NextId == 2, "partners: two deals on one product, or one id twice, keep the first only");
-        string wild = "v=1~d:3|A~1|9|7|-4|X|0|10|-5|9|-9|99|-5|900|-1|-1|-1|-1|-1|-3|-1|99";
+        string wild = "v=1~d:3|A%7E1|9|7|-4|X|0|10|-5|9|-9|99|-5|900|-1|-1|-1|-1|-1|-3|-1|99";
         Partnership w = PartnerStore.Read(wild, out _).Deals.FirstOrDefault();
         Check(w != null && w.Kind == 1 && w.Who == 0 && w.Help == 2 && w.Brings == 0 && w.Costs == 2 && w.Advance == 0 && w.Recouped == 0 && w.Mine == 0 && w.Theirs == 0 && w.Low == 0 && w.Term == 2 && w.Notice == 0,
             "partners: numbers out of range in a saved record are brought into it");
@@ -339,6 +339,12 @@ internal static partial class Program
         {
             keys.Add(key);
         }
+        bool extras = true;
+        for (int b = 0; b < PartnerCatalogue.Terms; b++)
+        {
+            extras &= keys.Contains(PartnerText.Extra(b, false)) && keys.Contains(PartnerText.Extra(b, true));
+        }
+        Check(extras && PartnerText.Extra(PartnerCatalogue.BringsReach, false) != PartnerText.Extra(PartnerCatalogue.BringsReach, true), "partners texts: every kind of signing has its own sentence, a startup's sales alone too");
         var missing = keys.Where(k => !en.Contains("\"" + k + "\":")).ToList();
         Check(missing.Count == 0 && keys.Count > 80, "partners texts: every key of the part (" + keys.Count + ") is in en.json (" + string.Join(", ", missing.Take(3)) + ")");
         var words = new Dictionary<string, string>();
