@@ -1151,6 +1151,8 @@ namespace RealLifeOverhaul
                     v => Settings.EconomyCleaning = v)
                 .AddToggle(Settings.EconomySaleId, "reallife_svc_sale_enabled", Settings.EconomySale,
                     v => Settings.EconomySale = v)
+                .AddToggle(Settings.PricePageLiveId, "reallife_price_page_live", Settings.PricePageLive,
+                    v => Settings.PricePageLive = v)
                 .AddToggle(Settings.OfficeConversionId, "reallife_offices_enabled", Settings.OfficeConversion,
                     v => Settings.OfficeConversion = v)
                 .AddButton("reallife_offices_test_list", () => Offices.Conversions.Instance?.TestList())
@@ -1883,6 +1885,8 @@ namespace RealLifeOverhaul
             Guard.Step("GameUi.ConversationWatch", () => Guard.Add<GameUi.ConversationWatch>(_root));
             Guard.Step("GameUi.GuideMark", () => GameUi.GuideMark.Logger = context.Logger);
             Guard.Step("GameUi.GuideMarkWatch", () => Guard.Add<GameUi.GuideMarkWatch>(_root));   // one time comparison a frame
+            Guard.Step("PricePageWatch", () => Economy.PricePage.PricePageWatch.Logger = context.Logger);
+            Guard.Step("PricePageWatch", () => Guard.Add<Economy.PricePage.PricePageWatch>(_root));   // one time comparison a frame; a look twice a second while BizMan's Pricing tab is open
             Guard.Step("DayRollGuard", () => DayRollGuard.Logger = context.Logger);
             Guard.Step("DayRollGuard", () => Guard.Add<DayRollGuard>(_root));   // no Update, one comparison a game hour
             Guard.Step("FoundingWatch", () => FoundingWatch.Logger = context.Logger);

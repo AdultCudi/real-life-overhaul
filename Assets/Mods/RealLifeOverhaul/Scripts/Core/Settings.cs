@@ -269,6 +269,7 @@
         public const string ParkingSpacesId = "parking_spaces";
         public const string EconomyCleaningId = "economy_cleaning";
         public const string EconomySaleId = "economy_sale";
+        public const string PricePageLiveId = "price_page_live";
         public const string OfficeConversionId = "office_conversion";
         public const string EconomyBankId = "economy_bank";
         public const string EconomyBranchId = "economy_bank_branch";
@@ -735,6 +736,7 @@
         public static bool EconomyCleaning = true;       // the cleaning service (off: no round, no contracts, nothing cleaned or charged by it)
         public static bool OfficeConversion = true;      // some empty shops in the districts with offices are offices to rent while the mod runs
         public static bool EconomySale = true;           // selling a business (off: nothing is offered, paid or charged by it)
+        public static bool PricePageLive = true;         // the game's own pricing page keeps the lowest market price and its yellow mark current while it is open (off: the game's page as it is)
         public static bool EconomyBank = true;           // the player's own bank (off: it stands still, nothing is run, booked or charged)
         public static bool EconomyBranch = true;         // bank branches of the player's own bank (off: branches do nothing)
         public static int EconomyBankRisk = 0;           // how hard the player's bank is held to the economy: 0 off (as before), 1 standard, 2 hard
@@ -1263,6 +1265,7 @@
             ParkingSpaces = Bool(modId, ParkingSpacesId, ParkingSpaces);
             EconomyCleaning = Bool(modId, EconomyCleaningId, EconomyCleaning);
             EconomySale = Bool(modId, EconomySaleId, EconomySale);
+            PricePageLive = Bool(modId, PricePageLiveId, PricePageLive);
             OfficeConversion = Bool(modId, OfficeConversionId, OfficeConversion);
             EconomyBank = Bool(modId, EconomyBankId, EconomyBank);
             EconomyBranch = Bool(modId, EconomyBranchId, EconomyBranch);
