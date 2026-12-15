@@ -756,7 +756,7 @@ namespace RealLifeOverhaul.Tech
         public static long Arr(FirmsFile f, string place)
         {
             long arr = 0;
-            for (int i = 0; i < f.Products.Count; i++)
+            for (int i = f.FirstAt(place); i >= 0; i = f.NextAt(i))
             {
                 Product p = f.Products[i];
                 arr += p.Place == place && p.Live ? MonthlyRevenue(p) * 12 : 0;

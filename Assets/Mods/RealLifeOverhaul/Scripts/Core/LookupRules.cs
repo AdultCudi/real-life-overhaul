@@ -6,7 +6,8 @@ namespace RealLifeOverhaul
     /// <summary>
     /// The place of the first item of a list with a key, as a walk along it would find it, kept in a dictionary and made
     /// again when the list, its length, its last item or the caller's stamp changes. Only for keys an item never changes
-    /// (an address); an item with a null key is not listed. Game-free, checked by EconomyCheck.
+    /// (an address), or with a stamp that changes when one does; an item with a null key is not listed. Game-free, checked
+    /// by EconomyCheck.
     /// COST: one walk when the list changes, then a dictionary look-up an asking; nothing allocated once grown.
     /// </summary>
     public sealed class ListIndex<TItem, TKey> where TItem : class where TKey : class
@@ -74,6 +75,139 @@ namespace RealLifeOverhaul
             _list = list;
             _count = list.Count;
             _last = _count > 0 ? list[_count - 1] : null;
+            _stamp = stamp;
+            Built++;
+        }
+    }
+
+    /// <summary>
+    /// The item of a list with a number of its own (a product by its id), as a walk along the list would find it, kept in a
+    /// dictionary. Only for lists whose items are added at the end and taken out, and whose numbers never change: the
+    /// length and the last item then tell every change. What was added is taken in by itself, so a list filled between the
+    /// askings is not read again each time; after something was taken out the whole list is read again. Game-free, checked
+    /// by EconomyCheck. COST: a dictionary look-up an asking; nothing allocated once grown.
+    /// </summary>
+    public sealed class NumberIndex<TItem> where TItem : class
+    {
+        private readonly Dictionary<int, TItem> _items = new Dictionary<int, TItem>();   // the first item with each number
+        private readonly Func<TItem, int> _numberOf;
+        private object _list;
+        private int _count;
+        private TItem _last;
+
+        /// <summary>Items read in all, for the checks.</summary>
+        public long Walked { get; private set; }
+
+        public NumberIndex(Func<TItem, int> numberOf)
+        {
+            _numberOf = numberOf;
+        }
+
+        /// <summary>The first item of the list with this number; null if none.</summary>
+        public TItem Of(List<TItem> list, int number)
+        {
+            int count = list != null ? list.Count : 0;
+            if (count == 0)
+            {
+                return null;
+            }
+            if (!ReferenceEquals(list, _list) || count != _count || !ReferenceEquals(list[count - 1], _last))
+            {
+                Follow(list, count);
+            }
+            return _items.TryGetValue(number, out TItem item) ? item : null;
+        }
+
+        // The old last item still at its place: nothing before it was taken out, so only what came after it is new.
+        private void Follow(List<TItem> list, int count)
+        {
+            int from = ReferenceEquals(list, _list) && _count > 0 && count > _count && ReferenceEquals(list[_count - 1], _last) ? _count : 0;
+            if (from == 0)
+            {
+                _items.Clear();
+            }
+            for (int i = from; i < count; i++)
+            {
+                TItem item = list[i];
+                int number = item != null ? _numberOf(item) : 0;
+                if (item != null && !_items.ContainsKey(number))
+                {
+                    _items.Add(number, item);
+                }
+            }
+            Walked += count - from;
+            _list = list;
+            _count = count;
+            _last = list[count - 1];
+        }
+    }
+
+    /// <summary>
+    /// The items of a list that share a key (one firm's products), each group a chain through the list in the list's own
+    /// order: going along it meets the same items in the same order as a walk along the whole list that passes the others
+    /// over. Made again when the list, its length, its last item or the caller's stamp changes; the stamp must change with
+    /// every key that does. An item with a null key is in no group. Game-free, checked by EconomyCheck.
+    /// COST: one walk when the list changes, then a dictionary look-up a group and an array read an item; nothing allocated
+    /// once grown.
+    /// </summary>
+    public sealed class ListGroups<TItem> where TItem : class
+    {
+        private readonly Dictionary<string, int> _first = new Dictionary<string, int>(StringComparer.Ordinal);
+        private readonly Func<TItem, string> _keyOf;
+        private int[] _next = Array.Empty<int>();   // by place in the list: the place of the group's next item, -1 after its last
+        private object _list;
+        private int _count = -1;
+        private TItem _last;
+        private int _stamp;
+
+        /// <summary>How many times the chains were made, for the checks.</summary>
+        public int Built { get; private set; }
+
+        public ListGroups(Func<TItem, string> keyOf)
+        {
+            _keyOf = keyOf;
+        }
+
+        /// <summary>Where in the list the first item with this key is; -1 if none.</summary>
+        public int First(List<TItem> list, string key, int stamp)
+        {
+            if (list == null || key == null)
+            {
+                return -1;
+            }
+            int count = list.Count;
+            TItem last = count > 0 ? list[count - 1] : null;
+            if (!ReferenceEquals(list, _list) || count != _count || !ReferenceEquals(last, _last) || stamp != _stamp)
+            {
+                Build(list, stamp);
+            }
+            return _first.TryGetValue(key, out int at) ? at : -1;
+        }
+
+        /// <summary>Where the next item with the same key is, after the one at a place First or Next gave; -1 after the last.</summary>
+        public int Next(int at) => at >= 0 && at < _count ? _next[at] : -1;
+
+        // From the end, so that each item finds the one after it and the first of a key is the last one set.
+        private void Build(List<TItem> list, int stamp)
+        {
+            int count = list.Count;
+            if (_next.Length < count)
+            {
+                _next = new int[Math.Max(count, _next.Length * 2)];
+            }
+            _first.Clear();
+            for (int i = count - 1; i >= 0; i--)
+            {
+                string key = list[i] != null ? _keyOf(list[i]) : null;
+                _next[i] = key != null && _first.TryGetValue(key, out int after) ? after : -1;
+                if (key != null)
+                {
+                    _first[key] = i;
+                }
+            }
+            _list = list;
+            _count = count;
+            _last = count > 0 ? list[count - 1] : null;
             _stamp = stamp;
             Built++;
         }

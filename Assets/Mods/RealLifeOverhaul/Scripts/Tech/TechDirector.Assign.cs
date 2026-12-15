@@ -114,7 +114,7 @@ namespace RealLifeOverhaul.Tech
                     });
                 }
                 int need = 0, offers = 0, live = 0;
-                for (int k = 0; k < _firmsFile.Products.Count; k++)
+                for (int k = _firmsFile.FirstAt(file.Place); k >= 0; k = _firmsFile.NextAt(k))
                 {
                     Product pr = _firmsFile.Products[k];
                     if (pr.Place == file.Place && pr.Live)

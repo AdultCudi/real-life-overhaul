@@ -47,9 +47,8 @@ namespace RealLifeOverhaul.Tech
     /// A startup of the player's founding: the problem and niche it chose, its articles and where its first money came from, its co-founders, and where it stands in going to
     /// market. One for each firm. Game-free.
     /// </summary>
-    public sealed class FoundedFirm
+    public sealed class FoundedFirm : PlaceRecord<FoundedFirm>
     {
-        public string Place = string.Empty;
         public int Day;                     // founded, or the day an older save's firm was placed
         public bool Placed;                 // an older save's running firm, put at the stage it already was
         public bool Engaged;                // a placed firm whose player has started to use it: its niche, fit and sessions count from then
@@ -90,18 +89,10 @@ namespace RealLifeOverhaul.Tech
         public int NextNo = 1;
         public readonly List<FoundedFirm> Items = new List<FoundedFirm>(4);
         public readonly List<int> Taken = new List<int>(4);     // population persons already co-founders
+        private readonly ListIndex<FoundedFirm, string> _of = new ListIndex<FoundedFirm, string>(f => f.Place, System.StringComparer.Ordinal);
 
-        public FoundedFirm Of(string place)
-        {
-            for (int i = 0; i < Items.Count; i++)
-            {
-                if (Items[i].Place == place)
-                {
-                    return Items[i];
-                }
-            }
-            return null;
-        }
+        /// <summary>The firm's record; null if none. COST: one look-up, never a walk: the day asks several times for each product.</summary>
+        public FoundedFirm Of(string place) => _of.First(Items, place, FoundedFirm.Given);
 
         public CoFounder Cofounder(string place, int no)
         {

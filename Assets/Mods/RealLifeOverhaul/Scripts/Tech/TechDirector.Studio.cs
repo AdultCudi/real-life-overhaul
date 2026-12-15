@@ -366,7 +366,7 @@ namespace RealLifeOverhaul.Tech
             Array.Clear(_crewRead, 0, _crewRead.Length);
             int shares = 0;
             bool building = false;
-            for (int i = 0; i < _firmsFile.Products.Count; i++)
+            for (int i = _firmsFile.FirstAt(file.Place); i >= 0; i = _firmsFile.NextAt(i))   // the studio's own products only, in the list's order
             {
                 Product p = _firmsFile.Products[i];
                 GameDev g = p.Place == file.Place && p.Stage < 2 ? _studio.GameOf(p.Id) : null;
@@ -386,7 +386,7 @@ namespace RealLifeOverhaul.Tech
             int spend = FirmsRules.CycleSpend[TalentCatalogue.Clamp(cycle, 0, 3)], season = StudioRules.Season(day, year);
             long wages = firm.Crew.Wages * 1000 / Math.Max(1, level);   // the builders' day of pay at the start's prices
             long tickets = 0;
-            for (int i = 0; i < _firmsFile.Products.Count; i++)
+            for (int i = _firmsFile.FirstAt(file.Place); i >= 0; i = _firmsFile.NextAt(i))
             {
                 Product p = _firmsFile.Products[i];
                 GameDev g = p.Place == file.Place ? _studio.GameOf(p.Id) : null;

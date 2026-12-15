@@ -1239,6 +1239,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--day-cost")
+        {
+            DayCost();   // (what forty tech firms cost at midnight and at the Exchange House's desk, alone: DayCostChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--pocket")
         {
             PocketChecks();   // (cash on you: the pocket, its hook in BizBooks, the machine's rules, the thieves' take and the save's line alone, while working on them: PocketChecks.cs)
@@ -2461,6 +2467,7 @@ internal static partial class Program
         Construction();   // the rebuild and plot kinds in the save, in the host's line and in the texts (ConstructionChecks.cs)
         SaveLinesKept();
         Morning();
+        DayCost();      // forty tech firms: the day's look-ups by number and by firm against the walks they replace, their time and growth, a press at the Exchange House's desk (DayCostChecks.cs)
         EndScale();     // the end game at scale: each venture's costs, upkeep, staff and income by size, the payback, old saves phased in, the option off (EndScaleChecks.cs)
         Sessions();     // the desk sessions: the registry, the schedule and furniture, managers' seeded choices, reminders, the save's line, the weekly team meeting and its week, the sources, the texts (SessionChecks.cs)
         HoldMeeting(false);   // "Hold meeting" at the owner's desk: the sessions table, every state of what a firm can lack, a stuck save, the panel's redraw and walk, the texts (HoldMeetingChecks.cs)

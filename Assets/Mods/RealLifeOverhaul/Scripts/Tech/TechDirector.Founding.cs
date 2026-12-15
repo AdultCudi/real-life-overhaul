@@ -154,7 +154,7 @@ namespace RealLifeOverhaul.Tech
         {
             building = false;
             Product best = null;
-            for (int i = 0; i < _firmsFile.Products.Count; i++)
+            for (int i = _firmsFile.FirstAt(place); i >= 0; i = _firmsFile.NextAt(i))
             {
                 Product p = _firmsFile.Products[i];
                 if (p.Place != place || p.K == ProductKind.Game)

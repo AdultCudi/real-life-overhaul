@@ -64,6 +64,7 @@ namespace RealLifeOverhaul.Tech
         public readonly List<PartnerApproach> Approaches = new List<PartnerApproach>(2);
         public readonly List<PartnerRefusal> Refusals = new List<PartnerRefusal>(4);
         public readonly List<PartnerEnded> Log = new List<PartnerEnded>(PartnerCatalogue.LogMost);
+        private readonly NumberIndex<Partnership> _dealFor = new NumberIndex<Partnership>(d => d.ProductId);
 
         public int Next() => NextId++;
 
@@ -79,18 +80,8 @@ namespace RealLifeOverhaul.Tech
             return null;
         }
 
-        /// <summary>The deal on a product, or null: a product has at most one.</summary>
-        public Partnership DealFor(int productId)
-        {
-            for (int i = 0; i < Deals.Count; i++)
-            {
-                if (Deals[i].ProductId == productId)
-                {
-                    return Deals[i];
-                }
-            }
-            return null;
-        }
+        /// <summary>The deal on a product, or null: a product has at most one. COST: one look-up, never a walk: the day asks several times for each product.</summary>
+        public Partnership DealFor(int productId) => _dealFor.Of(Deals, productId);
 
         /// <summary>True when a deal, an approach, a refusal or a line of the log names the place (the firm's building).</summary>
         public bool HoldsPlace(string place)
