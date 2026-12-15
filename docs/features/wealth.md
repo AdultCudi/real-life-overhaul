@@ -97,3 +97,42 @@ The city's people do not give each other presents in the mod (the social life ke
 - **Put gifts back as before the tests**.
 
 With Developer diagnostics on, every gift, hint, no, offer for time, offer of silence, demand, secret of a rival and offer at the desk writes one `Wealth check (...)` line with PASS or the reason.
+
+## The giveaway on Flare
+
+The player can post a cash giveaway on Flare from their own account, and a rival tycoon now and then gives one away from theirs. It is its own option, **Giveaways on Flare** (`wealth_giveaway`, on by default; it needs `wealth` and Flare), with its own Guide page (`reallife_guide_wealth_give`) and no save line: a giveaway is a post of the player's.
+
+### Where the code is
+
+- Rules, game-free: `Scripts/Social/Flare/FlareGiveRules.cs` (compiled by EconomyCheck). Director: `FlareDirector.Giveaway.cs` (the sheet's chips and line, the pool, the entrants, the draw, the rival's pool, the tests), with a few lines in `FlareDirector.Posting.cs` (`Compose` pays the pool before anything is posted and puts it back if the post never went up; `Built` counts the entrants right after `FlareRules.Post` and before the residents hear the post) and `FlareDirector.Live.cs` (the draw in the hour's existing `Out` step beside the invitations, and the rival's post in `Tycoons`).
+- The one game file for the money is `FlareGame.cs` (`PayGiveaway`, `RefundGiveaway`): through `BizBooks.Book`, from the cash over the investors' floor, as the transaction `reallife_transaction_wealth_giveaway`.
+- Bridges: `FlareBridges.Give.cs` (`Reserved`, `TycoonPay`, `Press`, `FriendWon`), wired in `Scripts/Wiring/Wiring.WealthFlareLinks.cs` to Giving's floor and rival pay, Standing's press and the social life. Each reads the option on every call.
+- Both interfaces: the kit's compose sheet (`Ui/Flare/FlareScreen.Compose.cs`, group 23, with `FlareScreen.Sheet.cs` letting a giveaway post with no typed words) and the old Flare's (`FlareApp.Compose.cs`, after the tags).
+- Checks: EconomyCheck `--wealth-give` (`WealthChecks.Give.cs`), and the same checks in the whole run.
+
+### What the player does
+
+1. **Post.** In Flare, **Post**, a post of now (not a moment, a report, a review, an announcement or a reply) has a **Giveaway** group of chips after the poll: none, then the sizes the player can afford (spare cash of twice the pool): 3 winners of 25, 5 of 100, 10 of 250, 25 of 1,000 and 100 of 5,000 at the start's prices. The line under it says what it costs and what it should bring. Words the player types stay theirs; with none the post says what is won ("Like and share this and win ...").
+2. **Refused in the sheet**, with the reason where the chips would be: a second giveaway within seven days, a day whose three counted posts are made (a fourth would bring nobody new), a guest of a session, Flare in the city off, or too little spare cash.
+3. **The pool is taken when Post is pressed**, as a promotion is, before anything is posted. The post goes up as an ordinary post with the tag `giveaway`.
+4. **The city chases it.** The entrants are the post's reach plus one stranger for each 8 of pool (at most 20,000). 40% of them follow to enter and 70% of those stay: new followers, never more than three times the account's followers plus 100. A post that went down badly gains nobody and the prize is spent all the same. A prize under 40 in front of 200 or more entrants is doubted by most and a fifth of the new followers back out. The city's replies are 3 to 12, most of them "pick me". A pool of 50,000 or more is talked of as showing off (Standing's press).
+5. **The draw**, six game hours after the post, in a notice: how many won and what the post brought. One giveaway in six is partly taken by bots (a fifth of the winners are fake accounts: the notice says so and the money is spent all the same). A friend who liked the post and is 21 or over may be one of the winners: they come two points closer and send a text.
+
+### A giveaway is a post
+
+Its `Arg` is the size plus 100 while it waits for the draw and plus 200 once drawn. 10 to 29 would have been read as a friend's life topic by the comment threads, so a giveaway never uses them. The one-a-week rule, the draw and the replies key on the `Arg`, never on the tag (anybody can type #giveaway). A game saved between the post and the draw draws it at the next hour step after the load, because the state is the `Arg`; a post older than three days is no longer drawn. A guest's older RLO reads it as an ordinary post with typed words.
+
+### The NPC side
+
+A rival tycoon who posts and has no move to announce gives away on 8 days in 100 of those they post. The size is the largest of 3 and 4 whose pool is at most 5 in 10,000 of their worth and no more than what they can spare over the worth that grows back to (so it is never made up the next morning); never the biggest. The pool is taken through Giving's rival pay when the post is made, and **if less than the pool could be taken, or the option is off, the post is one of their ordinary lines**, never a claim that is not true. Each of the three has three lines of their own. The paper does not print it. Rivals rest in a session, so none gives there. The city's influencers have no wallet in the mod (their giveaways for a business remain the paid campaign), and the people the player knows and the city's well known people have no giveaways among themselves: there is no money between two of them in the mod.
+
+### Going Public
+
+A giveaway is the player's own account on their own machine. Its words are typed words and its `Arg` a plain number, which the session already carries for every post. A guest posts none and draws none; the host's machine does.
+
+### Tests (Options, Tests)
+
+- **Post a giveaway and draw it now**: the smallest giveaway posted for real and drawn at once, or a notice saying why not.
+- **A rival tycoon gives a prize away now**: the first rival's prize paid from their worth, or a notice saying why not.
+
+With Developer diagnostics on, a giveaway going up, its draw and a rival's each write one `Flare check (...)` line with PASS or the reason.

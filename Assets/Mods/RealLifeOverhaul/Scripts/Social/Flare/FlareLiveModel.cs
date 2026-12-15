@@ -80,7 +80,8 @@ namespace RealLifeOverhaul.Flare
         Doubt = 3,
         Angry = 4,       // a pile-on
         Love = 5,
-        Question = 6
+        Question = 6,
+        Chase = 7        // under a giveaway: "pick me"
     }
 
     /// <summary>An account's answer in character. Saved as a number.</summary>
@@ -261,6 +262,8 @@ namespace RealLifeOverhaul.Flare
         public int Index;
         public string Name;
         public int Move = -1;
+        public long Worth;     // what they are worth now, whole money (0 when not known)
+        public long Spare;     // ...and of it what they can give away without it being made up the next day: over the floor their worth grows back to
     }
 
     /// <summary>The police or a cleaning crew in a district until a day: what each machine applies to its own (FlareLiveRules).</summary>

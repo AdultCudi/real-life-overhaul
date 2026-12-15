@@ -273,11 +273,14 @@ namespace RealLifeOverhaul.Flare
             {
                 return;
             }
-            FlarePost p = FlareLiveRules.TycoonPost(_file, _tycoonsIn, day);
+            FlarePost p = FlareLiveRules.TycoonPost(_file, _tycoonsIn, day, Prices.Level);
             if (p != null)
             {
+                TycoonGave(p, day);   // a rival's giveaway is paid from their worth first, or is only a line
                 _file.Posts.Add(p);
-                Logger?.Info("Flare: " + p.Name + " posts on day " + day + (p.Arg >= FlareLiveRules.TycoonMoveArg ? " about their move (" + (p.Arg - FlareLiveRules.TycoonMoveArg) + ")." : "."));
+                bool gives = FlareGiveRules.IsTycoonGive(p.Arg);
+                Logger?.Info("Flare: " + p.Name + " posts on day " + day + (gives ? ", giving a prize away (size " + (p.Arg - FlareGiveRules.TycoonGiveArg) + ")."
+                    : p.Arg >= FlareLiveRules.TycoonMoveArg ? " about their move (" + (p.Arg - FlareLiveRules.TycoonMoveArg) + ")." : "."));
             }
         }
 
@@ -346,6 +349,7 @@ namespace RealLifeOverhaul.Flare
             else if (step == FlareHourSteps.Out)
             {
                 Invitations(day, hour);
+                Draws(day, hour);   // the player's giveaways six hours old (FlareDirector.Giveaway)
                 Watched(day);
             }
             else if (step == FlareHourSteps.Unread)

@@ -1181,11 +1181,19 @@ internal static partial class UiSamples
         string[] poll = { t("reallife_flare_kit_no_poll", "No poll"), t("reallife_flare_kit_poll_yes_no", "Yes or no") };
         if (!promote)
         {
-            k.Groups = new[] { t("reallife_flare_kit_chip_photo", "Photo"), t("reallife_flare_kit_chip_place", "Tag a place"), t("reallife_flare_kit_chip_poll", "Poll") };
-            k.Chips = new[] { photos, places, poll };
-            k.Chosen = new[] { 0, 0, 0 };
-            k.Confirm = t("reallife_flare_post", "Post");
-            k.ConfirmOff = true;
+            string[] give =
+            {
+                t("reallife_wealth_give_none", "No giveaway"), t("reallife_wealth_give_chip", "{winners} winners of {prize}").Replace("{winners}", "3").Replace("{prize}", "$25"),
+                t("reallife_wealth_give_chip", "{winners} winners of {prize}").Replace("{winners}", "5").Replace("{prize}", "$100"),
+                t("reallife_wealth_give_chip", "{winners} winners of {prize}").Replace("{winners}", "10").Replace("{prize}", "$250")
+            };
+            k.Groups = new[] { t("reallife_flare_kit_chip_photo", "Photo"), t("reallife_flare_kit_chip_place", "Tag a place"), t("reallife_flare_kit_chip_poll", "Poll"), t("reallife_wealth_give_group", "Giveaway") };
+            k.Chips = new[] { photos, places, poll, give };
+            k.Chosen = new[] { 0, 0, 0, 2 };
+            k.Note = t("reallife_wealth_give_cost", "It costs {pool}. About {entrants} will enter and about {followers} will follow you.").Replace("{pool}", "$500")
+                .Replace("{entrants}", "420").Replace("{followers}", "117");
+            k.Confirm = t("reallife_flare_kit_post_pay", "Post and pay {money}").Replace("{money}", "$500");
+            k.ConfirmOff = false;
             return;
         }
         string[] steps =

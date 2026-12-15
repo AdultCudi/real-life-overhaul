@@ -85,6 +85,7 @@ namespace RealLifeOverhaul.Flare
             }
             y = Mentions(file, c, y, width);
             y = Tags(file, c, y, width);
+            y = Giveaway(c, y, width);
             string typed = c.Text;
             float fh = Mathf.Max(150f, FlareKit.Height(_fieldText, typed ?? "M", width - 64f) + 56f);
             FlareKit.Place(_field.rectTransform, 0f, y, width, fh);
@@ -157,6 +158,7 @@ namespace RealLifeOverhaul.Flare
             _compose.Draft = -1;
             _compose.Place = _compose.Name = null;
             _compose.Arg = 0;
+            _compose.Give = 0;
             if (kind == FlareSource.Photo && file != null && file.Drafts.Count > 0)
             {
                 FlareDraft d = file.Drafts[file.Drafts.Count - 1];
@@ -408,6 +410,42 @@ namespace RealLifeOverhaul.Flare
             return y + ChipHeight + 24f;
         }
 
+        // A giveaway for a post of now: the chips of its sizes when the rules allow one now, else the one line that says why not; what the chosen one costs and brings under them.
+        private float Giveaway(FlareCompose c, float y, float width)
+        {
+            if (c.Kind != FlareSource.Life || c.Draft >= 0)
+            {
+                c.Give = 0;
+                return y;
+            }
+            FlareTone tone = c.ToneChosen ? c.Tone : FlareRules.BestTone(FlareSource.Life);
+            FlareGiveSheet g = _director.GiveSheet(c.Give, tone);
+            if (!g.Shown)
+            {
+                c.Give = 0;
+                return g.Line != null ? Label(g.Line, y, width) : y;
+            }
+            if (c.Give > g.Sizes)
+            {
+                c.Give = g.Sizes;   // money fell since it was chosen: the dearest that can still be paid
+                g = _director.GiveSheet(c.Give, tone);
+            }
+            y = Label(FlareText.T("reallife_wealth_give_group"), y, width);
+            string[] chips = _director.GiveChips(g.Sizes);
+            float x = 0f;
+            for (int i = 0; i < chips.Length; i++)
+            {
+                int size = i;
+                Chip(chips[i], c.Give == size, () =>
+                {
+                    _compose.Give = size;
+                    WriteSheet();
+                }, ref x, ref y, width);
+            }
+            y += ChipHeight + 24f;
+            return g.Line != null ? Label(g.Line, y, width) : y;
+        }
+
         private static string Without(string tags, string tag)
         {
             if (string.IsNullOrEmpty(tags))
@@ -445,11 +483,20 @@ namespace RealLifeOverhaul.Flare
             }
             string tagged = d != null && c.Tag ? _director.PersonName(d.Person) : null;
             string words = FlareText.Built(p, _director.MyName) ?? FlareText.Post(p, tagged, null, null);
+            if (c.Give > 0 && c.Kind == FlareSource.Life && c.Draft < 0 && string.IsNullOrWhiteSpace(c.Text))
+            {
+                words = FlareDirector.GiveWords(c.Give);   // a giveaway with no words of the player's says what it is
+            }
             return FlareText.Fill("reallife_flare_compose_preview", "words", words);
         }
 
         private string Why(FlareFile file, FlareCompose c)
         {
+            string giveaway = c.Kind == FlareSource.Life && c.Give > 0 ? _director.GiveWhy(c) : null;
+            if (giveaway != null)
+            {
+                return FlareText.T(giveaway);
+            }
             switch (c.Kind)
             {
                 case FlareSource.Reply:
