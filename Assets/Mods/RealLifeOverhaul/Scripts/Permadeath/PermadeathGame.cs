@@ -331,6 +331,39 @@ namespace RealLifeOverhaul.Permadeath
             }
         }
 
+        /// <summary>
+        /// A placement ended and the open activity cancelled, as the game's own death does first (FuneralHelper.DeathScene) and its
+        /// trip to hospital does (PlayerController). The game holds its autosave back while either runs (GameManager.preventAutoSave)
+        /// and clears the hold only as one ends, so a death that left for the main menu in the middle of a desk's work, a class or a
+        /// session carried the hold into the next city. Each step is apart: one that fails is logged and the other still runs.
+        /// </summary>
+        public static void EndActivities()
+        {
+            try
+            {
+                if (BigAmbitions.PlacementSystem.PlacementSystem.IsInPlacementMode)
+                {
+                    Buildings.Indoors.InteriorDesign.PlacementHelper.CancelPlacementMode();
+                }
+            }
+            catch (Exception e)
+            {
+                PermadeathDirector.Logger?.Error(e);
+            }
+            try
+            {
+                UIs uis = InstanceBehavior<UIs>.Instance;
+                if (PlayerActivity.PlayerActivityUI.IsPanelOpen && uis != null && uis.playerActivityUI != null)
+                {
+                    uis.playerActivityUI.CancelActivity();
+                }
+            }
+            catch (Exception e)
+            {
+                PermadeathDirector.Logger?.Error(e);
+            }
+        }
+
         /// <summary>A question of the game's left open would hold the keys: it is closed as if dismissed.</summary>
         public static void CloseQuestion()
         {

@@ -29,6 +29,7 @@ namespace RealLifeOverhaul.GameUi
             {
                 if (_picked != null)
                 {
+                    SaveMarks.Player();   // the player's own choice from the list
                     _picked(option);
                 }
             }));

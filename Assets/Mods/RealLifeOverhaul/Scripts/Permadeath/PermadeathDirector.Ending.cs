@@ -74,6 +74,7 @@ namespace RealLifeOverhaul.Permadeath
                 }
                 Sync(false);
                 Logger?.Info("Permadeath: " + (_story.Name.Length > 0 ? _story.Name : "the character") + " has died (" + cause + ") on day " + _story.Day + ", aged " + _story.Age + ".");
+                PermadeathGame.EndActivities();   // after the death is written: an activity ending may play a midnight save the game kept waiting, and it holds the death
             }
             // Walking is held at once, the game's own death only once the screen is black, so a fall or a crash is seen
             // into the fade.

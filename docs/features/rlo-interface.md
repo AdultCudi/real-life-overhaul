@@ -121,6 +121,13 @@ Ui/                         game-free unless named: the offline checks and the p
   the interface off the design window cannot change the use, and the designer has none of these. A sign's saved
   colours are removed with the "Remove a saved colour" button in the sign editor (the game's right click, which a pad
   has no equal of).
+- **The pause menu**: the game's own menu with the day and time, the save's name and when the game last saved. The line
+  under the name gives the autosave interval, and says "autosave held back" instead while an activity or a placement is
+  running (the game holds its autosave back for as long). Beside it the city's card and the latest saves of this
+  character: Load leaves for the main menu as the game leaves a city and hands the save to the main menu's own load
+  screen (`LoadGame.Load`), which asks its own two questions, the "(Modded)" copy for a save made without mods and the
+  question when the mods differ. Save over types the older save's name into the game's field and presses the game's Save,
+  so the game asks first; the field's own text is put back when the question ends without a yes and when the menu closes.
 - **The gallery**: every component on seven pages, the last an icon style sheet.
 - **Every script**: the face, Overpass, holds Latin and Cyrillic letters. Korean, Chinese, Japanese and Greek, and a
   name typed in any script the game can write, are drawn by the game's own fonts at the face's line height, each
@@ -228,3 +235,11 @@ Checks: EconomyCheck `--age-driver` (`AgeDriverChecks.cs`).
 
 Nothing is saved in the save, and nothing is shared: the kit only draws. The player's bar and favourites are kept with the
 game's settings on this computer, never sent.
+
+The game's autosave writes only when something changed since the last save, and the mod's own windows change things the game
+does not see. So the one place where a press, a switch, a slider let go, a key or words entered in a box are handed to a screen
+(`Ui/UiHost.cs`), and the old interface's shared places (`UiClone.Rewire`, the box's switches and slider, the lists' picks,
+the text box, the door panel, a dialog's answers), call `SaveMarks.Player()` (`Core/SaveMarks.cs`), which sets the game's own
+"changed" mark (`SaveGameManager.MarkChange`). Opening a field, closing, scrolling and a cancelled drag mark nothing, and
+nothing that happens by itself does, so a player who does nothing is not saved over again and again. The mark is local: nothing
+is sent over Going Public's network. Checks: EconomyCheck `--save-fixes` (`SaveFixChecks.cs`).

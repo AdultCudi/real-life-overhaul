@@ -19,7 +19,9 @@ namespace RealLifeOverhaul
         public static readonly GameMember PauseBlueprintsOpen = Prop(UiPauseMenu, Game, "BlueprintsUI.BlueprintsPanel", "IsOpen", "Boolean", true);
 
         // The recent saves card: the game's list of saves as its load screen reads it, each save's own fields, and loading
-        // one by way of the main menu, as the game leaves a city and its load screen loads one (Ui/Pause/PauseSaves).
+        // one by way of the main menu, as the game leaves a city and its load screen loads one (Ui/Pause/PauseSaves): the save
+        // is handed to the load screen's own Load, which asks its two questions first (a "(Modded)" copy of a save made without
+        // mods, and whether to load one made with other mods), so the main menu's controller holds that screen in a private field.
         private const string SaveEntry = "SaveGameManager+SaveGameStruct";
         public static readonly GameMember PauseSaveList = StaticMethod(UiPauseMenu, Game, "SaveGamePathHelper", "GetAllSaveGamesFromVersion", "List<SaveGameManager.SaveGameStruct>", "String");
         public static readonly GameMember PauseSaveName = Field(UiPauseMenu, Game, SaveEntry, "name", "String");
@@ -29,8 +31,8 @@ namespace RealLifeOverhaul
         public static readonly GameMember PauseSaveRecover = Field(UiPauseMenu, Game, SaveEntry, "isRecoverSave", "Boolean");
         public static readonly GameMember PauseSaveTemporary = Field(UiPauseMenu, Game, SaveEntry, "isTemporary", "Boolean");
         public static readonly GameMember PauseLeaveCity = StaticMethod(UiPauseMenu, Game, "UI.Load.LoadScene", "LoadMainMenuFromCity", "IEnumerator", "Boolean");
-        public static readonly GameMember PauseSaveToLoad = StaticField(UiPauseMenu, Game, "TransitionToSave", "saveToLoadData", "SaveGameManager.SaveGameStruct");
-        public static readonly GameMember PauseLoadSave = StaticMethod(UiPauseMenu, Game, "UI.Load.LoadScene", "LoadTransitionToSave", "Void");
+        public static readonly GameMember PauseLoadScreen = Optional(Field(UiPauseMenu, Game, "MainMenuController", "loadGame", "LoadGame"));
+        public static readonly GameMember PauseLoadFrom = Optional(Method(UiPauseMenu, Game, "Scenes.MainMenu.LoadGame", "Load", "Void", "SaveGameManager.SaveGameStruct"));
 
         // The city's card: the game's own count of employees and the weekday.
         public static readonly GameMember PauseStaff = StaticMethod(UiPauseMenu, Game, "Helpers.EmployeeHelper", "GetEmployeeInstances", "List<EmployeeInstance>",

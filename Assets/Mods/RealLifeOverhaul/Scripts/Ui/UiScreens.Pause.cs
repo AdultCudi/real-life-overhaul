@@ -14,7 +14,8 @@ namespace RealLifeOverhaul.Ui
                 {
                     "reallife_ui_pause_title", "reallife_ui_pause_when", "reallife_ui_pause_name", "reallife_ui_pause_back", "reallife_ui_pause_unsaved",
                     "reallife_ui_pause_saved_now", "reallife_ui_pause_saved_minute", "reallife_ui_pause_saved_minutes", "reallife_ui_pause_saved_hour",
-                    "reallife_ui_pause_saved_hours", "reallife_ui_pause_autosave", "reallife_ui_pause_autosave_minute", "reallife_ui_pause_saved_line", "common_name",
+                    "reallife_ui_pause_saved_hours", "reallife_ui_pause_autosave", "reallife_ui_pause_autosave_minute", "reallife_ui_pause_autosave_held",
+                    "reallife_ui_pause_saved_line", "common_name",
                     "menu_save", "menu_options", "common_blueprints", "menu_main_menu", "menu_save_and_exit_to_desktop", "menu_exit_to_desktop", "common_wishlist_now",
                     "reallife_ui_pause_save_game", "reallife_ui_pause_main_menu", "reallife_ui_pause_quit", "reallife_ui_pause_city", "reallife_ui_pause_money",
                     "reallife_ui_pause_worth", "reallife_ui_pause_businesses", "reallife_ui_pause_employees", "reallife_ui_pause_day", "reallife_ui_pause_played",
