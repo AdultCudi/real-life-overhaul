@@ -93,7 +93,7 @@ internal static partial class Program
         Check(black.Contains("Offer the Black card") && black.Contains("Rewards on what is spent") && black.Contains("Savers who qualify by wealth") && black.Contains("Open the card business first."),
             "money37 cards: the Black card's page shows its switch, its four terms and its books in a full window");
 
-        // A card cut short for room keeps its switch when the switch is asked first, and loses it only when it is not.
+        // A card short of room scrolls: a switch asked first stands in sight at once, one asked last is reached by its scroll. Neither is dropped.
         var card = new UtilitiesCard { Title = "Credit cards", Sub = "Bank", SwitchLabel = "Issue cards", SwitchFirst = true, Lines = new[] { BankParts.Pair("A", "1"), BankParts.Pair("B", "2"), BankParts.Pair("C", "3") },
             Steps = new[] { new UtilitiesStep { Label = "Rate", Value = "5%" }, new UtilitiesStep { Label = "Fee", Value = "None" } } };
         var s = new UiScene();
@@ -101,7 +101,8 @@ internal static partial class Program
         card.SwitchFirst = false;
         var s2 = new UiScene();
         UtilitiesFace.Card(s2, UiAt.Screen, card, 0f, 0f, 480f, 150f, 1, 2, 3, UiDefaultKeys.Keyboard, true, true);
-        Check(TextsOf(s).Contains("Issue cards") && !TextsOf(s2).Contains("Issue cards"), "money37 cards: a short card draws a switch asked first and drops one asked last");
+        int first = SwitchSight(s, "Issue cards"), last = SwitchSight(s2, "Issue cards");
+        Check(first == 1 && last == 2, "money37 cards: a short card shows a switch asked first at once and one asked last by its scroll (" + first + ", " + last + ")");
 
         // The cards that do not fit at the right of a short table stand under it: all are laid and their controls are targets.
         var scene = new UiScene();
@@ -198,5 +199,24 @@ internal static partial class Program
               && WhatsNewHas(en, "shows the switch that starts issuing cards"), "money37 texts: What's new tells of the three fixes");
         string keys = ModSource(@"Ui\UiScreens.Money.Bank.cs");
         Check(keys.Contains("\"reallife_ob_card_business_off\"") && keys.Contains("\"reallife_ibox_sec_now\""), "money37 texts: the Your bank screen lists the keys the cards page now writes");
+    }
+
+    // Where a text of a short card stands: 0 nowhere, 1 in sight at once, 2 under the edge of a region that scrolls to it.
+    private static int SwitchSight(UiScene s, string words)
+    {
+        for (int i = 0; i < s.ItemCount; i++)
+        {
+            if (s.Items[i].Text != words)
+            {
+                continue;
+            }
+            int clip = s.Items[i].Clip;
+            if (clip < 0 || s.Items[i].Y + s.Items[i].H <= s.Clips[clip].H)
+            {
+                return 1;
+            }
+            return s.Items[i].Y + s.Items[i].H <= s.Clips[clip].ContentHeight + 0.5f ? 2 : 0;
+        }
+        return 0;
     }
 }
