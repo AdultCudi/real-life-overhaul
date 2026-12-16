@@ -1,35 +1,39 @@
-1.0.50
-
-New
-- A holding company: sign four or more businesses into one at your HQ's desk. The Group app pools, merges, splits and buys companies.
-- The Exchange House in Lower Manhattan, where you charter your bank and take your company to the market.
-- Tech research: a lab for each tech firm earns points for new technologies, and the rivals research too.
-- Partnerships on a tech product with a listed company, a startup or a game studio.
-- Clients for your software, AI and security: the city's companies, its departments and your own businesses.
-- 16 products for each tech firm, and 400 Gbps lines for the biggest data centres.
-- Three rival network providers, and line tenders your own broadband company can bid for.
-- A seat on a rival tycoon's board once you hold a twentieth of their holding for a week.
-- Buy one of the city's eight builders whole, and it builds your projects at cost.
-- The game's own pricing page keeps the lowest market price right while it is open.
-- Buy any school that is for sale, run them as a network and lead your side in the city's league.
-- Your training academy can become a private university.
-- The school run with you, your driver or the city bus, and days out with a child.
-- Gifts, paid plans, paid silence, paid party guests and cash giveaways on Flare.
-- Holidays leave from the Hamptons Airport or the harbour, booked for a day and an hour.
-- Off until you switch them on: cash and cash machines, detailed models for people you know, and your own names for the companies.
-- Custom shop work ordered with a car where you buy it.
-- Roof boxes for four more stacks of cargo, and cars of other mods in the Car Showroom.
-- Scooters, bicycles and motorbikes obey the road.
-- The pedestrian signals light up, green to cross and red to wait.
-- Uptown and Cedar Heights keep to a height for each block, with parks and courts on the empty land.
-- Police on the street no longer need People at accidents and scenes, and patrols can be set to 0.
-- Suppliers offer paper bags to the shops whose customers need them.
+1.0.51
 
 Fixed
-- The driving school's fees can be read on the RLO interface.
-- Hotel loyalty stamps are added as each night begins.
-- Every time of day follows the game's 12 hour clock.
-- The autosave counts what you do in the mod's apps, and the load card and Save over work on the RLO interface.
-- The first weekly bill for a child comes a week after they arrive, not on the first night.
-- On the RLO interface a card with more lines than it has room for scrolls.
-- The Guide names every page and option in your own language.
+- The game could close by itself when Flare's camera took a picture of the city, most likely just after loading a save.
+- On the mod's questions before a reset of its data or a removal, the two buttons were swapped: Cancel did the work and the other did nothing. Esc was safe.
+- No company group could be founded, because your desk at the headquarters never offered the paper to sign. It does now, and the board's monthly meeting too.
+- No licence covered a building of more than 12 floors. The top one now covers 60, so tall rebuilds, jobs on tall buildings and Summit Tower can be yours. A rebuild job now names the floors its building really has.
+- The height limits of 1.0.50 took floor space and homes away from buildings in Uptown and Cedar Heights. They keep what they had before, in older saves too.
+- Far fewer blank walls and gaps stand in Uptown's streets while the height limits are on.
+- Some of the shops behind Uptown Galleria were never built. They stand from the next load on.
+- A shop of one of the mod's own trades that a rival runs caused an error every day, and the game never worked out what it was worth.
+- The parcel firm's sign-on desk was missing in many cities. It now stands in every city, also when the firm's office opens later.
+- Parked patrol cars were hardly ever seen. They now take free parking spaces in the streets and near the police stations.
+- A police station had no desk and no furniture after you loaded a save made inside it.
+- Near a landmark you have not been to yet, the panels of travel agencies, hotels and airports did not show.
+- A cash machine was missing beside a bank when people stood where it belongs. It now takes another place along the wall.
+- Your own bank's cash machine charged you another bank's fee.
+- The Banks app's money cards left lines out when they were full, and now and then a whole card. They scroll now.
+- In the Campus app, the settings of your own school or university ran into each other. Each is now on its own line.
+- After a night slept past seven, the City Ledger on your phone often said that the city had little to report. It now waits for the morning's news.
+- A search in the Guide held the game up once one of the mod's apps had been opened.
+- The game stuttered a few seconds after every load, and in the first seconds of a session's first load.
+- With RLO Texts on a graphics card, the game froze for a moment soon after the first load.
+- In some sessions the mod's signs and panels came up in the wrong font.
+- A short hitch at midnight on days a freelance job was offered.
+- A home counted as large as its whole building. The family page showed the wrong size, no home was ever too small, and home insurance cost too much.
+- In the Parties app, pressing a person's row now puts them on the guest list. Only the plus at its end did.
+- Photos in Flare's posts were drawn small in the middle of their frame. They fill it now.
+- With the RLO interface off, the Parties app showed the column names of a staff list.
+- On the Rivals page of the Finance app, the last answer to a rival could be missing, such as the seat on the board, and the bottom buttons covered a corner of the chart.
+- With one of your cars bumper to bumper with a parked patrol car at midnight, the game could stop in the middle of the day's change, and that day's accounts stayed undone.
+- After a change of the clock or the units in the options, some of the mod's texts showed times like 07:00 AM AM until the game was started again.
+- After a save was loaded, a game proposed at your studio's desk was said to have nobody to build it until the Tech app had been opened once.
+- At the Exchange House, the reason why a paper could not be signed was cut off after a few words. It stands in full under the paper's name now.
+- In the stock market, a trading firm's hiring note and the questions before money goes in or out were cut off.
+- In the Construction app's Land list, prices were cut off beside the card, and the price of a square metre was missing for Uptown's free spaces.
+- After you bought land, the Construction app went back to the whole list. The new site stays open now, with its button to plan a building.
+- In the Utilities app, what came of a line you had put out to tender was cut off.
+- On the Rivals page of the Finance app, the line of your shares in a rival's company was cut off before the price of a share.
