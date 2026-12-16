@@ -196,6 +196,10 @@ namespace RealLifeOverhaul.Tech
             {
                 StopDeploy(true);
             }
+            if (_crewsDue && _firmsOn)
+            {
+                Crews();   // the firms were just read from the save: a desk or a manager may ask for their crews before the Tech app opens or the next day comes
+            }
             _interview?.Watch();
             _pitch?.Watch();
             if (_ventureOn)

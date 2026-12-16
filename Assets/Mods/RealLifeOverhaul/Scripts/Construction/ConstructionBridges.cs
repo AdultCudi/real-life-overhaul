@@ -553,6 +553,7 @@ namespace RealLifeOverhaul.Construction
             RivalNearest = null;
             Designs = null;
             Footprint = null;
+            StandingHeight = null;
             StartPlot = null;
             StartLot = null;
             GroundGiven = null;

@@ -232,6 +232,7 @@ namespace RealLifeOverhaul.Tech
         /// </summary>
         private void ReadFirms(int day)
         {
+            _crewsDue = true;
             FollowMoves();
             FirmsGame.Firms(_firmRegs);
             _firms.Clear();
@@ -271,6 +272,19 @@ namespace RealLifeOverhaul.Tech
             });
         }
 
+        private bool _crewsDue;   // the firms were read and what their people can do is not counted yet: each reads as a firm with nobody in it
+
+        /// <summary>
+        /// The firms as they are now, each with its crew counted: for whatever looks at them between two days (the app's opening, the player's own desk, a test). The reading alone leaves
+        /// every crew empty: no security, no sellers and no engineers, so a product was too weak for any client and a game had nobody to build it.
+        /// </summary>
+        private void ReadFirmsNow()
+        {
+            ReadPeople(Save.Day);
+            ReadFirms(Save.Day);
+            Crews();
+        }
+
         /// <summary>The places of firms held this session for want of a reading of their business.</summary>
         internal bool Held(string place) => _held.Contains(place);
 
@@ -297,6 +311,7 @@ namespace RealLifeOverhaul.Tech
         /// <summary>What each firm's people can do on the day, counted from their files.</summary>
         private void Crews()
         {
+            _crewsDue = false;
             for (int f = 0; f < _firms.Count; f++)
             {
                 FirmPlace firm = _firms[f];

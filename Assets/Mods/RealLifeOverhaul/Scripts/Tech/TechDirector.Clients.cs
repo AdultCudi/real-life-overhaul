@@ -107,7 +107,7 @@ namespace RealLifeOverhaul.Tech
                 Notifications.ShowError("reallife_tech_test_off");
                 return;
             }
-            ReadFirms(Save.Day);
+            ReadFirmsNow();
             int made = 0;
             for (int i = 0; i < _firms.Count && made == 0; i++)
             {

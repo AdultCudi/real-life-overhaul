@@ -53,9 +53,7 @@ namespace RealLifeOverhaul.Tech
                     if (FirmOf(place) == null)
                     {
                         // a firm founded since the morning is taken in, as opening the Tech app takes it in
-                        ReadPeople(Save.Day);
-                        ReadFirms(Save.Day);
-                        Crews();
+                        ReadFirmsNow();
                     }
                     FirmsGame.Desks(_desks);
                     _deskLookAt = Time.realtimeSinceStartup + DeskLookSeconds;
@@ -461,9 +459,7 @@ namespace RealLifeOverhaul.Tech
                 Notifications.ShowError("reallife_tech_test_off");
                 return;
             }
-            ReadPeople(Save.Day);
-            ReadFirms(Save.Day);
-            Crews();
+            ReadFirmsNow();
             BuildingRegistration inside = FirmsGame.InsideFirm();
             FirmPlace firm = inside != null ? FirmOf(TalentGame.Place(inside)) : null;
             firm = firm ?? (_firms.Count > 0 ? _firms[0] : null);

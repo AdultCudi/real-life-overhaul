@@ -353,6 +353,23 @@ internal static partial class Program
             "own desk sources: the morning reads yesterday's minutes and the player as Careers has them now");
         Check(MethodText(firms, "private void FirmsDay(int day)").Contains("Crews();\r\n            OwnShareChecked(day);") || MethodText(firms, "private void FirmsDay(int day)").Contains("Crews();\n            OwnShareChecked(day);"),
             "own desk sources: one self-check line a morning for each firm the owner worked at");
+        // A reading of the firms leaves every crew empty until it is counted: after it the test of an offer called any product too weak for a client, and after a load a game pitched at
+        // the desk had nobody to build it. Only the day's work and the start read without counting at once; the start's count follows in the same look of the timer.
+        string now = MethodText(firms, "private void ReadFirmsNow()"), alone = string.Empty;
+        foreach (string path in System.IO.Directory.GetFiles(System.IO.Path.Combine(KerbScripts(), "Tech"), "*.cs", System.IO.SearchOption.AllDirectories))
+        {
+            string text = System.IO.File.ReadAllText(path);
+            int calls = System.Text.RegularExpressions.Regex.Matches(text, @"(?<!void )\bReadFirms\(").Count;
+            int known = path.EndsWith("TechDirector.Firms.cs", StringComparison.Ordinal) ? 3 : 0;   // the start, the day, and the one that counts after it
+            alone += calls != known ? " " + System.IO.Path.GetFileName(path) + " (" + calls + ")" : string.Empty;
+        }
+        Check(alone.Length == 0 && now.IndexOf("ReadPeople(Save.Day);", StringComparison.Ordinal) is int people && people > 0
+              && people < now.IndexOf("ReadFirms(Save.Day);", StringComparison.Ordinal) && now.IndexOf("ReadFirms(Save.Day);", StringComparison.Ordinal) < now.IndexOf("Crews();", StringComparison.Ordinal),
+            "own desk sources: whatever reads the firms between two days counts their crews too (" + (alone.Length == 0 ? "all do" : alone.Trim()) + ")");
+        Check(MethodText(firms, "private void ReadFirms(int day)").Contains("_crewsDue = true;") && crews.Contains("_crewsDue = false;")
+              && MethodText(director, "private void Slow()").IndexOf("if (_crewsDue && _firmsOn)", StringComparison.Ordinal) is int due && due > 0
+              && due > MethodText(director, "private void Slow()").IndexOf("StartDeploy();", StringComparison.Ordinal),
+            "own desk sources: after a load the crews are counted as soon as the sector's parts have started");
         Check(MethodText(app, "internal FirmFacts FactsOf(FirmPlace firm, int kind)").Contains("OwnDeskRules.Count(ref facts, firm.OwnMinutes, firm.OwnRole, kind, firm.File.K);"),
             "own desk sources: a firm whose owner worked yesterday is not told of as idle");
         Check(director.Contains("KeepWarehouses();\r\n                DeskSecond();") || director.Contains("KeepWarehouses();\n                DeskSecond();"),
