@@ -475,8 +475,10 @@ internal static partial class UiSamples
             FactValues = new[] { FM(tycoons ? 40000000 : fresh ? 27880000 : 31420000), fresh ? string.Empty : "+" + FM(640000), fresh ? "Starts later" : "+" + FM(7420000) + " over 7 days" },
             Rating = -1
         };
-        r.Labels = new[] { "Their holding", "Your shares in it" };
-        r.Values = new[] { fresh ? "Brooks Fresh Markets" : "Burger Barn (HSF)", "0 of 120,000" };
+        // The rows as the live page has them: the holding's line is longer than its column is wide beside its label.
+        r.Labels = tycoons ? new[] { "Your shares in Karen Aerospace & Motors", "Board seat", "Head office" } : new[] { "Their holding", "Your shares in it" };
+        r.Values = tycoons ? new[] { "144,574 of the most 144,574 one holder may have, at $28.33 a share", "You hold 10%. You can take a seat.", "32 Lake Street, Uptown" }
+            : new[] { fresh ? "Brooks Fresh Markets" : "Burger Barn (HSF)", "0 of 120,000" };
         r.MovesTitle = "Their latest moves";
         r.MovesNone = "No moves yet.";
         r.Moves = fresh ? new FinanceRivalMove[0] : new[]

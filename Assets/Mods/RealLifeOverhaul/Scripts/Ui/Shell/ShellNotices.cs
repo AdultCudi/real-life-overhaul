@@ -574,6 +574,10 @@ namespace RealLifeOverhaul.Ui
             {
                 UiMinimapBox.Read(_frameW, _frameH, out float cx, out float cy, out float cw, out float ch);   // the card moved: the cards are laid again beside it
                 long sig = _stack.childCount * 31 + UiMinimapBox.Stamp(cx, cy, cw, ch);
+                if (_slots.Count > 0)
+                {
+                    sig = sig * 31 + Mathf.RoundToInt(_stack.position.y);   // a panel of the HUD's came or went over them, and the game's stack moved: the cards go with it
+                }
                 for (int i = 0; i < _stack.childCount; i++)
                 {
                     Transform t = _stack.GetChild(i);

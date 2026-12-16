@@ -290,7 +290,7 @@ internal static partial class Program
             "cleared ground: a site offers a design of its own spaces, or of fewer that fills its frontage, never one wider");
         string lots = ModSource(@"Uptown\LifeDirector.Lots.cs"), land = ModSource(@"Construction\ConstructionApp.Land.cs"), demolish = ModSource(@"Construction\ConstructionDirector.Demolish.cs");
         string tests = ModSource(@"Construction\ConstructionDirector.RedevelopTests.cs"), guide = ModSource(@"Construction\ConstructionGuide.cs");
-        Check(lots.Contains("spanned,\r\n                Cleared(lotId) || worn);") || lots.Contains("spanned,\n                Cleared(lotId) || worn);"),
+        Check(Regex.IsMatch(MethodText(lots, "private static bool FinishOver("), @"spanned,\s+Cleared\(lotId\) \|\| worn \|\| clear\);"),
             "cleared ground: the district takes a building of any size that fits on a lot knocked down (and under a corner building's model)");
         Check(MethodText(demolish, "public bool ClearedGround(").Contains("_state.Lot(lot) != null && AskCleared(lot)") && land.Contains("_director.ClearedGround(lot.Id) ? \"reallife_bld_land_state_cleared\""),
             "cleared ground: the Land tab says the player's ground is cleared and ready to build on");

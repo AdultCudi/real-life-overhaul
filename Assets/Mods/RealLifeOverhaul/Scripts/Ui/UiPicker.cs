@@ -53,7 +53,8 @@ namespace RealLifeOverhaul.Ui
     /// <summary>
     /// The picker: a slate panel centred over the running game for choosing one of a list (where to travel, which desk,
     /// which station, which item): its title strip (no close while locked), two rows of context on a band, the entries as
-    /// rows (a glyph on its tile, the name over its line, the figure at the right, or the reason it is greyed as a chip),
+    /// rows (a glyph on its tile, the name over its line, the figure at the right, or the reason it is greyed as a chip; a
+    /// reason longer than a chip stands whole under the line),
     /// and, when the list is long, the pages in a bar fixed at its foot with the dimmed arrow where no page lies; a foot of
     /// its own may carry its note and its buttons (F Choose, P a second). Commands: <see cref="EntryCommand"/> (an entry's
     /// index), <see cref="PageCommand"/> (-1 or 1), <see cref="ChooseCommand"/>, <see cref="SecondCommand"/> and the
@@ -71,6 +72,7 @@ namespace RealLifeOverhaul.Ui
         private const float Row = UiTokens.Row;   // px: an entry, its tile with room round it
         private const int NoteLines = 14;         // a note's words under its heading, at most, before they end in an ellipsis (a bill, a charge sheet)
         private const int DetailLines = 5;        // an entry's words under its name, at most, before they end in an ellipsis (a driving lesson and its fee)
+        private const int ReasonLines = 5;        // why an entry is greyed, set under its words, at most, before it ends in an ellipsis (what the bank's regulator asks)
         private const float Foot = UiTokens.Control + UiTokens.S2;   // px: the pages' bar
         private const byte ListRegion = 1, FootRegion = 2;
 
@@ -126,18 +128,20 @@ namespace RealLifeOverhaul.Ui
 
         /// <summary>
         /// An entry's height: a row, and as many more lines as the words under its name take, up to <see cref="DetailLines"/>,
-        /// so what a desk asks for something is always read. A note with words under its heading (a bill, a charge sheet,
+        /// and the reason it is greyed where that is longer than its chip, so what a desk asks for something is always read. A
+        /// note with words under its heading (a bill, a charge sheet,
         /// what a desk's records say) takes as many lines as its words do, up to <see cref="NoteLines"/>.
         /// </summary>
         private static float EntryHeight(UiPickerModel m, ref UiPickEntry e, bool tiles)
         {
+            if (!e.Note)
+            {
+                float words = WordsWidth(ref e, tiles, m.Numbered);   // a row has room for the name and one line under it
+                return Row + UiDraw.Snap(Math.Max(0f, DetailHeight(ref e, words) + ReasonHeight(ref e, words) - UiTokens.S1 - UiTextRules.LineHeight(UiStyle.Small)));
+            }
             if (string.IsNullOrEmpty(e.Detail))
             {
                 return Row;
-            }
-            if (!e.Note)
-            {
-                return Row + UiDraw.Snap(UiTextRules.WrappedHeight(e.Detail, UiStyle.Small, WordsWidth(ref e, tiles, m.Numbered), DetailLines) - UiTextRules.LineHeight(UiStyle.Small));
             }
             float w = NoteWidth;
             float h = UiTextRules.WrappedHeight(e.Detail, UiStyle.Small, w, NoteLines) + (string.IsNullOrEmpty(e.Name) ? 0f : UiTextRules.LineHeight(UiStyle.BodyStrong) + UiTokens.S1);
@@ -156,16 +160,31 @@ namespace RealLifeOverhaul.Ui
 
         private static float WordsWidth(ref UiPickEntry e, bool tiles, bool numbered)
         {
-            float side = e.Disabled && !string.IsNullOrEmpty(e.Reason) ? ReasonWidth(e.Reason) + UiTokens.S3 : !string.IsNullOrEmpty(e.Figure) ? FigureWidth(e.Figure) + UiTokens.S3 : 0f;
+            float side = ReasonChip(ref e) ? ReasonWidth(e.Reason) + UiTokens.S3 : !string.IsNullOrEmpty(e.Figure) ? FigureWidth(e.Figure) + UiTokens.S3 : 0f;
             return EntryWidth - UiTokens.S3 - side - WordsLeft(tiles, numbered);
         }
+
+        // The words under an entry's name and the reason it is greyed, each with the grid step over it; nothing for none.
+        private static float DetailHeight(ref UiPickEntry e, float width) =>
+            string.IsNullOrEmpty(e.Detail) ? 0f : UiTokens.S1 + UiTextRules.WrappedHeight(e.Detail, UiStyle.Small, width, DetailLines);
+
+        private static float ReasonHeight(ref UiPickEntry e, float width) =>
+            ReasonUnder(ref e) ? UiTokens.S1 + UiTextRules.WrappedHeight(e.Reason, UiStyle.SmallStrong, width, ReasonLines) : 0f;
 
         private const float EntryWidth = Width - UiTokens.S2 * 2f;
 
         private const float ReasonMost = 280f;    // px: the reason's chip, at most
 
-        private static float ReasonWidth(string reason) => Math.Min(Math.Min(UiDraw.SnapDown(EntryWidth * 0.42f), ReasonMost),
-            UiDraw.Snap(UiTokens.S2 + UiTokens.StatusDot + UiTokens.S2 + UiTextRules.Width(reason, UiStyle.SmallStrong) + UiTokens.S1 + UiTokens.S2));
+        private static float ReasonWidth(string reason) =>
+            UiDraw.Snap(UiTokens.S2 + UiTokens.StatusDot + UiTokens.S2 + UiTextRules.Width(reason, UiStyle.SmallStrong) + UiTokens.S1 + UiTokens.S2);
+
+        // A word or two of reason ("You are fine") stands as a chip at the entry's right, where its figure would; a sentence stands whole under the
+        // entry's words, for nothing else on the list says it: cut on the chip it could not be read anywhere.
+        private static bool ReasonChip(ref UiPickEntry e) => Greyed(ref e) && ReasonWidth(e.Reason) <= Math.Min(UiDraw.SnapDown(EntryWidth * 0.42f), ReasonMost);
+
+        private static bool ReasonUnder(ref UiPickEntry e) => Greyed(ref e) && !ReasonChip(ref e);
+
+        private static bool Greyed(ref UiPickEntry e) => e.Disabled && !string.IsNullOrEmpty(e.Reason);
 
         private static float FigureWidth(string figure) => Math.Min(UiTextRules.Width(figure, UiStyle.BodyStrong) + UiTokens.S1, EntryWidth * 0.3f);
 
@@ -396,7 +415,7 @@ namespace RealLifeOverhaul.Ui
                 }
             }
             float right = x + w - UiTokens.S3;
-            if (e.Disabled && !string.IsNullOrEmpty(e.Reason))
+            if (ReasonChip(ref e))
             {
                 float cw = ReasonWidth(e.Reason), chipH = UiTokens.Badge + UiTokens.S1;
                 UiDraw.Chip(s, inside, right - cw, y + (Row - chipH) / 2f, e.Reason, UiRole.Warn, Math.Min(UiDraw.SnapDown(w * 0.42f), ReasonMost));
@@ -409,14 +428,18 @@ namespace RealLifeOverhaul.Ui
             float nw = WordsWidth(ref e, tiles, number > 0);
             bool detail = !string.IsNullOrEmpty(e.Detail);
             float line = UiTextRules.LineHeight(UiStyle.Small);
-            float nh = UiTextRules.LineHeight(UiStyle.Title), dh = detail ? UiTextRules.WrappedHeight(e.Detail, UiStyle.Small, nw, DetailLines) : 0f;
-            float block = nh + (detail ? UiTokens.S1 + dh : 0f), ny = y + (Row - block) / 2f;
+            float nh = UiTextRules.LineHeight(UiStyle.Title), dh = DetailHeight(ref e, nw), rh = ReasonHeight(ref e, nw);
+            float block = nh + dh + rh, ny = y + (Row - block) / 2f;
             UiDraw.Text(s, inside, nx, ny, nw, UiStyle.Title, UiRole.Text, e.Name, UiFlags.Truncate | UiFlags.Middle);
             if (detail)
             {
-                bool more = dh > line + 0.01f;   // its words take several lines: the row has grown by them
+                bool more = dh > UiTokens.S1 + line + 0.01f;   // its words take several lines: the row has grown by them
                 UiDraw.Text(s, inside, nx, ny + nh + UiTokens.S1, nw, UiStyle.Small, ground == UiRole.RowSel ? UiRole.Text : UiRole.Text2, e.Detail,
                     (more ? UiFlags.Wrap : UiFlags.Truncate) | UiFlags.Middle, more ? DetailLines : 1);
+            }
+            if (rh > 0f)
+            {
+                UiDraw.Text(s, inside, nx, ny + nh + dh + UiTokens.S1, nw, UiStyle.SmallStrong, UiRole.WarnText, e.Reason, UiFlags.Wrap | UiFlags.Middle, ReasonLines);
             }
             UiAction key = number > 0 && number <= 9 ? (UiAction)((int)UiAction.Pick1 + number - 1) : UiAction.Count;
             int node = UiDraw.Node(s, at, x, y, w, Row, EntryCommand, index, face, e.Disabled, -1, 0, key);

@@ -59,6 +59,7 @@ namespace RealLifeOverhaul.Construction
                 long each = Director.SitePrice(r.First.Id, 1);
                 row.Set(3, each > 0 ? ConstructionText.T("reallife_bld_value_a_space", "amount", ConstructionText.Money(each)) : "-", each);
                 row.Set(4, ConstructionText.T(GoingPublic.InSession ? "reallife_bld_land_state_session" : "reallife_bld_land_state_sale"));
+                SqmCell(row, each, r.First.Width * r.First.Depth);
                 if (row.Id == selected)
                 {
                     pickedRun = r;
@@ -228,10 +229,21 @@ namespace RealLifeOverhaul.Construction
             else
             {
                 KitBox.Button(buttons, KitBox.Positive, "reallife_bld_button_buy_site", () =>
-                    Confirm("reallife_bld_confirm_site", "reallife_bld_confirm_site_body", Director.LotWords(id), price, () => Director.BuySite(id, spaces), false));
+                    Confirm("reallife_bld_confirm_site", "reallife_bld_confirm_site_body", Director.LotWords(id), price, () => Bought(id, Director.BuySite(id, spaces)), false));
             }
             KitBox.Button(buttons, KitBox.Additional, "reallife_bld_back", () => Back());
             Guide(box);
+        }
+
+        // Land just bought stays in front on its own page, where it is planned on, joined and sold: the row it was bought from is gone, and the app fell back to the
+        // whole list, its new site somewhere down it. A purchase that was refused leaves the page as it is.
+        private string Bought(string lotId, string answer)
+        {
+            if (Director.State.Lot(lotId) != null)
+            {
+                Jump(ConstructionDirector.TabLand, "own:" + lotId);
+            }
+            return answer;
         }
 
         // The lot's height zone (Uptown's HeightRules: "Low rise block, up to 5 storeys") as a row, where its block has one.
@@ -283,7 +295,7 @@ namespace RealLifeOverhaul.Construction
                 {
                     string id = lot.Id;
                     KitBox.Button(box.ButtonRow(), KitBox.Positive, "reallife_bld_button_buy_lot", () =>
-                        Confirm("reallife_bld_confirm_lot", "reallife_bld_confirm_lot_body", Director.LotWords(id), price, () => Director.BuyLot(id), false));
+                        Confirm("reallife_bld_confirm_lot", "reallife_bld_confirm_lot_body", Director.LotWords(id), price, () => Bought(id, Director.BuyLot(id)), false));
                 }
                 BackButton(box);
                 return;

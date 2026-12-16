@@ -197,24 +197,39 @@ namespace RealLifeOverhaul.Ui
             return at.In(band);
         }
 
-        /// <summary>A band with a title and rows of a label and its value; the rows that would not fit are left out. Returns its height.</summary>
+        /// <summary>
+        /// A band with a title and rows of a label and its value, a long value under its label as on a card; the rows that would not fit are left out. Returns its height.
+        /// </summary>
         private static float Facts(UiScene s, UiAt at, string title, string[] labels, string[] values, float x, float y, float w, float limit, UiRole[] inks = null)
         {
             int rows = Math.Min(labels.Length, values.Length);
-            float want = UiTokens.S2 + (string.IsNullOrEmpty(title) ? 0f : UiTokens.Control) + rows * (UiTokens.PairRow + UiTokens.S1) + UiTokens.S3;
+            if (rows == 0)
+            {
+                return 0f;
+            }
+            float pad = UiTokens.S4, ix = x + pad, iw = w - pad * 2f, head = UiTokens.S2 + (string.IsNullOrEmpty(title) ? 0f : UiTokens.Control), want = head + UiTokens.S3;
+            var lines = new UtilitiesLine[rows];
+            for (int i = 0; i < rows; i++)
+            {
+                lines[i] = new UtilitiesLine { Label = labels[i] ?? string.Empty, Value = values[i], Ink = inks != null && i < inks.Length ? inks[i] : UiRole.None };
+                want += UtilitiesFace.LineHeight(lines[i], iw) + UiTokens.S1;
+            }
             float h = UiDraw.Snap(Math.Min(limit, want));
-            float least = UiTokens.S2 + (string.IsNullOrEmpty(title) ? 0f : UiTokens.Control) + UiTokens.PairRow + UiTokens.S3;
-            if (rows == 0 || h < least)
+            if (h < head + UtilitiesFace.LineHeight(lines[0], iw) + UiTokens.S3)
             {
                 return 0f;
             }
             UiAt on = Band(s, at, x, y, w, h);
-            float pad = UiTokens.S4, ix = x + pad, iw = w - pad * 2f;
             float cy = Title(s, on, title, ix, y + UiTokens.S2, iw);
-            for (int i = 0; i < rows && cy + UiTokens.PairRow <= y + h; i++)
+            for (int i = 0; i < rows; i++)
             {
-                UiDraw.InfoRow(s, on, ix, cy, iw, labels[i], values[i], false, -1, 0, inks != null && i < inks.Length && inks[i] != UiRole.None ? inks[i] : UiRole.Text);
-                cy += UiTokens.PairRow + UiTokens.S1;
+                float tall = UtilitiesFace.LineHeight(lines[i], iw);
+                if (cy + tall > y + h)
+                {
+                    break;
+                }
+                UtilitiesFace.Line(s, on, lines[i], ix, cy, iw);
+                cy += tall + UiTokens.S1;
             }
             return h;
         }

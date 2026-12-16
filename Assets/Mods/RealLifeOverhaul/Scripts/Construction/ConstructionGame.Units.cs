@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using BigAmbitions.Items;
+using BigAmbitions.Tags;
 using Blueprints;
 using Buildings;
 using BusinessLayoutSets;
@@ -279,10 +280,33 @@ namespace RealLifeOverhaul.Construction
         internal static void PiecesOf(UnitView u, string design, out int inUnit, out int inDesign)
         {
             BuildingRegistration reg = BuildingHelper.GetBuildingRegistration(new Address(u.Street, u.Number));
-            inUnit = reg != null && reg.itemInstances != null ? reg.itemInstances.Count : 0;
+            inUnit = 0;
+            if (reg != null && reg.itemInstances != null)
+            {
+                foreach (ItemInstance piece in reg.itemInstances.Values)
+                {
+                    inUnit += piece != null && Laid(piece.itemName) ? 1 : 0;
+                }
+            }
             BusinessLayoutSet set = string.IsNullOrEmpty(design) ? null
                 : InteriorInstallationFirmHelper.GetInteriorDesignLayout(design, u.Type, new BuildingSizeInfo(u.Size, u.Version), u.Business);
-            inDesign = set != null && set.Items != null ? set.Items.Count : -1;
+            inDesign = set != null && set.Items != null ? 0 : -1;
+            for (int i = 0; inDesign >= 0 && i < set.Items.Count; i++)
+            {
+                inDesign += set.Items[i] != null && Laid(set.Items[i].itemName) ? 1 : 0;
+            }
+        }
+
+        // A piece the game's designs lay. The stands the game puts up by itself once a design is down (the hand truck's, a warehouse's flatbed's) count on
+        // neither side, nor what carries its tag for being left out of every design.
+        private static bool Laid(string name)
+        {
+            if (string.IsNullOrEmpty(name) || name == "ba:itemname_handtruckspawner" || name == "ba:itemname_flatbedspawner")
+            {
+                return false;
+            }
+            BigAmbitions.Items.Item item = ItemsGetter.GetByName(name);
+            return item != null && !item.HasTag(TagRef.Itemtag.ignoredbylayoutset);
         }
     }
 }

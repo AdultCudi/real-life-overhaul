@@ -158,7 +158,7 @@ namespace RealLifeOverhaul.Ui
             }
             if (r.Labels.Length > 0 && bottom - ry > UiTokens.S12)
             {
-                ry += Facts(s, ron, null, r.Labels, r.Values, rx, ry, rw, Math.Min(UiTokens.S16 * 2f, bottom - ry)) + UiTokens.S3;
+                ry += Facts(s, ron, null, r.Labels, r.Values, rx, ry, rw, Math.Min(UiTokens.S16 * 3f, bottom - ry)) + UiTokens.S3;
             }
             ry = Sentence(s, ron, r.Reading, rx, ry, rw, UiRole.Text, 4);
             // The answers come first: each is a numbered choice with what it does and its forecast, as many hints as the column holds. What is left

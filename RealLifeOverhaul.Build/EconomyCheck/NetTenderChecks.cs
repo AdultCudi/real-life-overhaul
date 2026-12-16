@@ -831,5 +831,48 @@ internal static partial class Program
         Check(empty.Contains("No line tenders yet") && empty.Contains("Tenders open: 0. Lines held: 0.") && empty.Contains("A bid is made at your headquarters' desk"), "net tenders: with no tender the tab says so and where a bid will be made");
         Check(Array.IndexOf(UtilitiesFace.Commands, UtilitiesFace.LinesDesk) >= 0 && Array.IndexOf(UtilitiesFace.Commands, UtilitiesFace.LinesBase + UiDataTable.Row) >= 0 && !screen.Press(UtilitiesFace.LinesBase + UiDataTable.Row, 99)
               && !screen.Press(UiAppWindow.NavCommand, 4), "net tenders: the new commands are in the screen's list, a row that is not there is refused and so is a fifth tab");
+        NetTenderWords();
+    }
+
+    // What became of a line is read whole under the buyer's name: one row held "...went to The carriers at $120,000.00 a" and neither the month nor the day.
+    private static void NetTenderWords()
+    {
+        foreach (string lang in ModLanguages.All)
+        {
+            Dictionary<string, string> file = LocaleFile(lang);
+            string fault = null;
+            int wrapped = 0;
+            foreach (string key in new[] { "reallife_net_lines_result_intro", "reallife_net_lines_tender_intro", "reallife_net_lines_renewal_intro", "reallife_net_lines_held_intro" })
+            {
+                string words = Regex.Replace(file[key].Replace("{buyer}", "Codeharbour Software").Replace("{speed}", "100 Gbps").Replace("{district}", "Garment District").Replace("{winner}", "Wirecastle Broadband")
+                    .Replace("{price}", "$120,000.00"), @"\{[a-z]+\}", "171");
+                foreach (float width in new[] { 560f, 660f, 900f })
+                {
+                    var card = new UtilitiesCard { Title = "Codeharbour Software", Sub = words, Chip = "Went to The carriers", Lines = new[] { new UtilitiesLine { Label = "Quote", Value = "$120,000.00" } } };
+                    var s = new UiScene();
+                    s.Begin("tender card", 1920f, 1080f, true);
+                    float h = UtilitiesFace.Card(s, UiAt.Screen, card, 100f, 100f, width, 800f, -1, -1, -1, UiDefaultKeys.Keyboard, true, true);
+                    int said = -1, under = -1;
+                    for (int i = 0; i < s.ItemCount; i++)
+                    {
+                        said = said < 0 && s.Items[i].Text == words ? i : said;
+                        under = under < 0 && s.Items[i].Text == "Quote" ? i : under;
+                    }
+                    if (said < 0 || under < 0)
+                    {
+                        fault = fault ?? "cut at " + width + " px: " + words;
+                        continue;
+                    }
+                    int lines = UiTextRules.Lines(words, UiStyle.Body, s.Items[said].W, 0, out float _);
+                    wrapped += lines > 1 ? 1 : 0;
+                    if (lines > Math.Max(1f, s.Items[said].Value) + 0.01f || s.Items[said].Y + s.Items[said].H > s.Items[under].Y + 0.01f || s.Items[under].Y + s.Items[under].H > 100f + h + 0.01f)
+                    {
+                        fault = fault ?? lines + " lines at " + width + " px do not stand over the card's first row: " + words;
+                    }
+                }
+            }
+            Check(fault == null && (wrapped > 0 || lang == "zh-cn" || lang == "ko"), "net tenders: " + lang + ": the words under a tender's buyer are read whole, " + wrapped + " of 12 over more than one row"
+                + (fault == null ? "" : " (" + fault + ")"));
+        }
     }
 }

@@ -14,7 +14,8 @@ namespace RealLifeOverhaul.Ui
         public const int ActionCommand = EstateFace.ActionCommand, StepLess = EstateFace.StepLess, StepMore = EstateFace.StepMore, BackCommand = EstateFace.BackCommand;
         public const int TableBase = UiDataTable.First;
         private const float HeadHeight = 64f, TileBig = 56f, ProjectRow = 84f, DayRow = 32f, SideWidth = 520f, TableSideWidth = 400f, MinSide = 300f,
-            NameLeast = 200f, TwoColumnsFrom = 1000f, ThreeColumnsFrom = 1100f, TrackLeast = 360f, TrackMost = 380f;
+            NameLeast = 200f, StateLeast = 112f, DrawnLeast = 96f, TwoColumnsFrom = 1000f, ThreeColumnsFrom = 1100f, TrackLeast = 360f, TrackMost = 380f;
+        private const int ManyColumns = 5;   // a table of more columns than these has the cards beside it narrower, so its names and figures stay whole
         private const byte RegionHead = 1, RegionLead = 2, RegionLeft = 3, RegionRight = 4, RegionTable = 5, RegionWeek = 6, RegionCards = 7;
 
         /// <summary>Every command the screen answers, for the checks.</summary>
@@ -331,7 +332,8 @@ namespace RealLifeOverhaul.Ui
             }
             bool stack = m.Side.Length > 0;
             bool side = m.Card != null || stack;
-            float sw = side ? Math.Max(MinSide, Math.Min(stack ? SideWidth : TableSideWidth, UiDraw.SnapDown(w * (stack ? 0.38f : 0.3f)))) : 0f;
+            float part = !stack ? 0.3f : m.Table != null && m.Table.Columns.Length > ManyColumns ? 0.33f : 0.38f;
+            float sw = side ? Math.Max(MinSide, Math.Min(stack ? SideWidth : TableSideWidth, UiDraw.SnapDown(w * part))) : 0f;
             float tw = w - (sw > 0f ? sw + UiTokens.S4 : 0f), th = bottom - y;
             float footH = m.Foot != null ? UiFactCard.Height(m.Foot, tw, keys, true) : 0f;
             if (footH > 0f)
@@ -381,40 +383,79 @@ namespace RealLifeOverhaul.Ui
             }
         }
 
-        // The fixed columns of a table beside a card are narrowed together, to as little as two thirds, when the room is less than they ask for with
-        // a name column of its own left over;
-        // the widths are the table's own again after the lay. Returns the widths to put back, or null when the table stands as it is.
+        // The widths of a table beside a card, when the room is less than its columns ask for: a name keeps its words up to NameLeast, a figure all of them, a state
+        // what a short one needs and a column of words its head's, and what is left goes to those that want more, each by how much. Narrowed all alike, the land's list
+        // cut every price ("$12,809,0...") beside a column with nothing in it. Every column has a width of its own for the lay, so the table's widening for a long head
+        // takes nothing from the names. Returns the widths to put back, or null when the table stands as it is. Cost: a measure of the rows' words a lay.
         private static float[] Narrow(UiDataTableModel t, float w)
         {
-            float fixedW = 0f;
-            int flex = 0;
-            for (int c = 0; c < t.Columns.Length; c++)
+            int n = t.Columns.Length, name = -1;
+            float own = 0f, whole = 0f;
+            for (int c = 0; c < n; c++)
             {
-                if (t.Columns[c].Width > 0f)
+                ref UiDataColumn col = ref t.Columns[c];
+                if (col.Width <= 0f)
                 {
-                    fixedW += t.Columns[c].Width;
+                    name = name < 0 ? c : name;
+                    whole += NameLeast;
+                    continue;
                 }
-                else
-                {
-                    flex++;
-                }
+                own += col.Width;
+                whole += Math.Max(col.Width, HeadWhole(ref col));
             }
-            float need = fixedW + UiTokens.S4 * (t.Columns.Length + 1) + (flex > 0 ? NameLeast : 0f);
-            if (fixedW <= 0f || need <= w)
+            float room = w - UiTokens.S4 * n;   // the steps between the columns and the row's two edges
+            if (own <= 0f || whole <= room)
             {
                 return null;
             }
-            float keep = Math.Max(0.5f, (w - UiTokens.S4 * (t.Columns.Length + 1) - (flex > 0 ? NameLeast : 0f)) / fixedW);
-            var saved = new float[t.Columns.Length];
-            for (int c = 0; c < saved.Length; c++)
+            var saved = new float[n];
+            var least = new float[n];
+            var more = new float[n];
+            float leastSum = 0f, moreSum = 0f;
+            for (int c = 0; c < n; c++)
             {
-                saved[c] = t.Columns[c].Width;
-                if (t.Columns[c].Width > 0f)
+                ref UiDataColumn col = ref t.Columns[c];
+                saved[c] = col.Width;
+                float need = UiDataTableWidths.Need(t, c), head = UiDataTableWidths.HeadNeed(col.Title, col.Sortable), most;
+                if (col.Width <= 0f)
                 {
-                    t.Columns[c].Width = UiDraw.SnapDown(t.Columns[c].Width * Math.Min(1f, keep));
+                    least[c] = Math.Min(NameLeast, need);
+                    most = need;
                 }
+                else if (!UiDataTableWidths.Measured(col.Kind))
+                {
+                    least[c] = Math.Min(col.Width, Math.Max(head, DrawnLeast));   // a bar or a line, drawn from its values
+                    most = col.Width;
+                }
+                else if (col.Kind == UiCellKind.Chip)
+                {
+                    least[c] = Math.Max(head, Math.Min(need, StateLeast));
+                    most = Math.Min(need, col.Width);
+                }
+                else
+                {
+                    bool figures = UiDataTableWidths.Firm(col.Kind);
+                    least[c] = figures ? need : head;
+                    most = figures ? need : Math.Min(need, col.Width);
+                }
+                more[c] = Math.Max(0f, most - least[c]);
+                leastSum += least[c];
+                moreSum += more[c];
             }
+            float over = room - leastSum, part = over < 0f ? Math.Max(0f, room) / leastSum : 1f, share = moreSum > 0f ? Math.Min(1f, Math.Max(0f, over) / moreSum) : 0f, left = room;
+            for (int c = 0; c < n; c++)
+            {
+                t.Columns[c].Width = Math.Max(UiTokens.S8, UiDraw.SnapDown(least[c] * part + more[c] * share));
+                left -= t.Columns[c].Width;
+            }
+            t.Columns[Math.Max(0, name)].Width += Math.Max(0f, UiDraw.SnapDown(left));   // what nobody asked for widens the names, so the last column ends at the row's edge
             return saved;
+        }
+
+        // A head on one line with the sort's arrow, px: what the table widens a column with a width of its own to.
+        private static float HeadWhole(ref UiDataColumn col)
+        {
+            return UiDraw.Snap(UiTextRules.Width(col.Title, UiStyle.SectionHeader) + UiTokens.S1 + (col.Sortable ? UiTokens.IconSmall + UiTokens.S1 : 0f));
         }
 
         // ------------------------------------------------------------------------------------------------- one thing's page

@@ -6,6 +6,7 @@ namespace RealLifeOverhaul.Ui
     {
         private const float StepBox = 160f;      // px: the figure between a stepper's minus and plus, at least
         private const float StepLabel = 0.34f;   // of a card's width, a step's name
+        private const int SubLines = 4;          // the words under a card's title, at most
 
         /// <summary>
         /// A card of facts and what to do about them, on its band: a title with its state chip, a line under it, the lines
@@ -48,9 +49,16 @@ namespace RealLifeOverhaul.Ui
             {
                 if (draw)
                 {
-                    UiDraw.TextMiddle(s, on, x0, cy, UiTokens.PairRow, iw, UiStyle.Body, UiRole.Text2, c.Sub, UiFlags.Truncate);
+                    if (SubWraps(c, iw))
+                    {
+                        UiDraw.Text(s, on, x0, cy, iw, UiStyle.Body, UiRole.Text2, c.Sub, UiFlags.Wrap, SubLines);
+                    }
+                    else
+                    {
+                        UiDraw.TextMiddle(s, on, x0, cy, UiTokens.PairRow, iw, UiStyle.Body, UiRole.Text2, c.Sub, UiFlags.Truncate);
+                    }
                 }
-                cy += UiTokens.PairRow;
+                cy += SubHeight(c, iw);
             }
             cy += UiTokens.S2;
             float need = Body(s, on, c, x0, cy, iw, switchCommand, lessCommand, moreCommand, false), gap = c.Actions.Length > 0 ? UiTokens.S3 : 0f;
@@ -141,7 +149,7 @@ namespace RealLifeOverhaul.Ui
             float pad = band ? UiTokens.S4 : 0f, iw = w - pad * 2f;
             float cy = pad;
             cy += string.IsNullOrEmpty(c.Title) ? 0f : UiTokens.S8;
-            cy += string.IsNullOrEmpty(c.Sub) ? 0f : UiTokens.PairRow;
+            cy += SubHeight(c, iw);
             cy += UiTokens.S2;
             for (int i = 0; i < c.Lines.Length; i++)
             {
@@ -156,15 +164,29 @@ namespace RealLifeOverhaul.Ui
             return UiDraw.Snap(cy + pad);
         }
 
+        // The words under a card's title: a row, or as high as they are wrapped. What became of a line put out to tender is two sentences, which one row cut
+        // before its price and the day.
+        private static bool SubWraps(UtilitiesCard c, float w) => UiTextRules.Width(c.Sub, UiStyle.Body) > w;
+
+        private static float SubHeight(UtilitiesCard c, float w) => string.IsNullOrEmpty(c.Sub) ? 0f
+            : SubWraps(c, w) ? UiDraw.Snap(UiTextRules.WrappedHeight(c.Sub, UiStyle.Body, w, SubLines)) + UiTokens.S1 : UiTokens.PairRow;
+
         internal static float ChipWidth(string words) => UiDraw.Snap(UiTokens.S2 * 3f + UiTokens.StatusDot + UiTextRules.Width(words, UiStyle.SmallStrong) + UiTokens.S1);
 
         // Whether a value is too long for its place at the right of its label (a leased line with the one that follows it, a carrier's quote): it stands under the label then,
-        // wrapped, where the row cut its end off.
-        private static bool Under(UtilitiesLine l, float w) =>
-            !string.IsNullOrEmpty(l.Value) && UiTextRules.Width(l.Value, UiStyle.Body) + UiTokens.S1 > UiDraw.SnapDown(w * UiDraw.ValuePart);
+        // wrapped, where the row cut its end off. So does one that leaves its label too little room.
+        private static bool Under(UtilitiesLine l, float w)
+        {
+            if (string.IsNullOrEmpty(l.Value))
+            {
+                return false;
+            }
+            float value = UiTextRules.Width(l.Value, UiStyle.Body) + UiTokens.S1;
+            return value > UiDraw.SnapDown(w * UiDraw.ValuePart) || UiTextRules.Width(l.Label, UiStyle.Body) + UiTokens.S3 + value > w;
+        }
 
         // A line's height: a row of a label and its value, or a sentence wrapped to four lines at most.
-        private static float LineHeight(UtilitiesLine l, float w)
+        internal static float LineHeight(UtilitiesLine l, float w)
         {
             if (l.Label != null)
             {
@@ -174,7 +196,7 @@ namespace RealLifeOverhaul.Ui
             return UiDraw.Snap(UiTextRules.WrappedHeight(l.Value ?? string.Empty, UiStyle.Body, room, 4)) + UiTokens.S1;
         }
 
-        private static void Line(UiScene s, UiAt at, UtilitiesLine l, float x, float y, float w)
+        internal static void Line(UiScene s, UiAt at, UtilitiesLine l, float x, float y, float w)
         {
             if (l.Label != null)
             {

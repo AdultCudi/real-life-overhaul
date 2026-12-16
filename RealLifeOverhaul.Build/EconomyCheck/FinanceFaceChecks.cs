@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using RealLifeOverhaul;
 using RealLifeOverhaul.DaySeries;
 using RealLifeOverhaul.Ui;
 
@@ -354,6 +356,28 @@ internal static partial class Program
                 }
             }
             Check(pressed > 40 && silent == 0, "finance: every button of every state does something (" + pressed + " pressed, " + silent + " silent; " + quiet + ")");
+        }
+    }
+
+    // The Rivals page's rows about a tycoon stand whole in every language: the holding's line lost its price a share, and its label the company's name.
+    private static void FinanceRivalRowChecks()
+    {
+        foreach (string lang in ModLanguages.All)
+        {
+            UiWords t = UiWords(lang);
+            FinanceFacts f = UiSamples.FinanceFactsOf((key, english) => english, "rivals_move");
+            string label = t("reallife_fin_your_shares", null).Replace("{holding}", "Karen Aerospace & Motors");
+            string value = t("reallife_rival_holding_value", null).Replace("{held}", "144,574").Replace("{most}", "1,445,740").Replace("{price}", "$128.33");
+            f.Rivals.Labels = new[] { label, t("reallife_rival_label_head", null) };
+            f.Rivals.Values = new[] { value, "32 Lake Street, Uptown" };
+            var s = new UiScene();
+            var view = new FinanceView { Tab = FinanceFace.Rivals };
+            FinanceFace.Lay(s, f, view, UiSamples.FinanceWordsOf((key, english) => english), new FinanceLayout(), UiFrame.FullMenu(16f / 9f, "Finance"), true, UiDefaultKeys.Keyboard);
+            var said = Enumerable.Range(0, s.ItemCount).Where(i => s.Items[i].Kind == UiKind.Text && s.Items[i].Text != null).ToArray();
+            bool names = said.Any(i => s.Items[i].Text == label && UiTextRules.Width(label, s.Items[i].Style) <= s.Items[i].W + 0.5f);
+            bool holds = said.Any(i => s.Items[i].Text == value && UiTextRules.Lines(value, s.Items[i].Style, s.Items[i].W, 9, out float _) <= 3);
+            Check(names && holds, "finance, rivals, " + lang + ": your shares in a tycoon's holding are named whole, with the price a share" + (names ? string.Empty : ", the name is cut")
+                + (holds ? string.Empty : ", the value is cut"));
         }
     }
 

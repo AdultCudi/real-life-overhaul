@@ -24,6 +24,8 @@ internal static partial class Program
     // row that opens the list, the list shows every notice with its full text, and a notice the game dropped for its duplicate id is written into the list.
     private static void NoticeQueueChecks()
     {
+        Check(MethodText(ModSource(@"Ui\Shell\ShellNotices.cs"), "private long Signature()").Contains("_stack.position.y"),
+            "notice cards: they are laid again when the game's stack moves, so a card never stays over a panel that came up beneath it");
         Check(UiNoticeQueue.Hold(4f, 10) == 4f && UiNoticeQueue.Hold(4f, 240) > 12f && UiNoticeQueue.Hold(4f, 240) <= UiNoticeQueue.MostHold && UiNoticeQueue.Hold(4f, 100000) == UiNoticeQueue.MostHold
               && UiNoticeQueue.Hold(30f, 5) == UiNoticeQueue.MostHold && UiNoticeQueue.Hold(0f, 0) == UiNoticeQueue.LeastHold,
             "notice cards: a toast is held for what its sender asked or long enough to read its words, never past " + UiNoticeQueue.MostHold + " seconds, never under " + UiNoticeQueue.LeastHold);

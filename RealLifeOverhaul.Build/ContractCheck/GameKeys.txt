@@ -124,6 +124,7 @@ ba:itemname_expensivegift
 ba:itemname_expensivejewelry
 ba:itemname_fabriccheap
 ba:itemname_fabricexpensive
+ba:itemname_flatbedspawner
 ba:itemname_flavorsyrup
 ba:itemname_floorlamp
 ba:itemname_flowercheapseeds
@@ -136,6 +137,7 @@ ba:itemname_grapes
 ba:itemname_groundbeef
 ba:itemname_groundcoffeebeans
 ba:itemname_haircareformula
+ba:itemname_handtruckspawner
 ba:itemname_headphones01
 ba:itemname_hops
 ba:itemname_hotdog
