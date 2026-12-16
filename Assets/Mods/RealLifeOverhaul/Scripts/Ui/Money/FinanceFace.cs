@@ -174,6 +174,12 @@ namespace RealLifeOverhaul.Ui
             return UiDraw.Snap(s.Items[id].Y + s.Items[id].H) + UiTokens.S2;
         }
 
+        /// <summary>How much room <see cref="Sentence"/> takes for these words, the gap under them with it; nothing for none.</summary>
+        private static float SentenceHeight(string words, float w, int lines = 3)
+        {
+            return string.IsNullOrEmpty(words) ? 0f : UiDraw.Snap(UiTextRules.WrappedHeight(words, UiStyle.Body, w, lines)) + UiTokens.S2;
+        }
+
         /// <summary>A line with words at the left and others at the right, each in a box of its own so they never overlap.</summary>
         private static void Pair(UiScene s, UiAt at, float x, float y, float h, float w, UiStyle leftStyle, UiRole leftInk, string left, UiStyle rightStyle, UiRole rightInk, string right)
         {
@@ -191,40 +197,87 @@ namespace RealLifeOverhaul.Ui
             return at.In(band);
         }
 
-        /// <summary>A band with a title and rows of a label and its value; the rows that would not fit are left out. Returns its height.</summary>
+        /// <summary>
+        /// A band with a title and rows of a label and its value, a long value under its label as on a card; the rows that would not fit are left out. Returns its height.
+        /// </summary>
         private static float Facts(UiScene s, UiAt at, string title, string[] labels, string[] values, float x, float y, float w, float limit, UiRole[] inks = null)
         {
             int rows = Math.Min(labels.Length, values.Length);
-            float want = UiTokens.S2 + (string.IsNullOrEmpty(title) ? 0f : UiTokens.Control) + rows * (UiTokens.PairRow + UiTokens.S1) + UiTokens.S3;
+            if (rows == 0)
+            {
+                return 0f;
+            }
+            float pad = UiTokens.S4, ix = x + pad, iw = w - pad * 2f, head = UiTokens.S2 + (string.IsNullOrEmpty(title) ? 0f : UiTokens.Control), want = head + UiTokens.S3;
+            var lines = new UtilitiesLine[rows];
+            for (int i = 0; i < rows; i++)
+            {
+                lines[i] = new UtilitiesLine { Label = labels[i] ?? string.Empty, Value = values[i], Ink = inks != null && i < inks.Length ? inks[i] : UiRole.None };
+                want += UtilitiesFace.LineHeight(lines[i], iw) + UiTokens.S1;
+            }
             float h = UiDraw.Snap(Math.Min(limit, want));
-            float least = UiTokens.S2 + (string.IsNullOrEmpty(title) ? 0f : UiTokens.Control) + UiTokens.PairRow + UiTokens.S3;
-            if (rows == 0 || h < least)
+            if (h < head + UtilitiesFace.LineHeight(lines[0], iw) + UiTokens.S3)
             {
                 return 0f;
             }
             UiAt on = Band(s, at, x, y, w, h);
-            float pad = UiTokens.S4, ix = x + pad, iw = w - pad * 2f;
             float cy = Title(s, on, title, ix, y + UiTokens.S2, iw);
-            for (int i = 0; i < rows && cy + UiTokens.PairRow <= y + h; i++)
+            for (int i = 0; i < rows; i++)
             {
-                UiDraw.InfoRow(s, on, ix, cy, iw, labels[i], values[i], false, -1, 0, inks != null && i < inks.Length && inks[i] != UiRole.None ? inks[i] : UiRole.Text);
-                cy += UiTokens.PairRow + UiTokens.S1;
+                float tall = UtilitiesFace.LineHeight(lines[i], iw);
+                if (cy + tall > y + h)
+                {
+                    break;
+                }
+                UtilitiesFace.Line(s, on, lines[i], ix, cy, iw);
+                cy += tall + UiTokens.S1;
             }
             return h;
         }
 
         private static float Buttons(UiScene s, UiAt at, UiActionModel[] actions, float x, float y, float w, IUiKeys keys)
         {
-            float right = x + w;
-            for (int i = actions.Length - 1; i >= 0; i--)
+            for (int from = 0, to; from < actions.Length; from = to)
+            {
+                to = LineEnd(actions, from, w, keys);
+                float right = x + w;
+                for (int i = to - 1; i >= from; i--)
+                {
+                    ref UiActionModel a = ref actions[i];
+                    float bw = Math.Min(w, UiDraw.ButtonWidth(a.Kind, a.Label, a.Icon, a.Key, keys));
+                    right -= bw;
+                    UiDraw.Button(s, at, right, y, bw, UiTokens.Control, a.Kind, a.Label, a.Icon, a.Key, keys, a.Command, a.Arg, a.Disabled);
+                    right -= UiTokens.S3;
+                }
+                y += UiTokens.Control + (to < actions.Length ? UiTokens.S2 : 0f);
+            }
+            return y;
+        }
+
+        // How high those buttons stand: one line, or as many as a narrow column or long words need.
+        private static float ButtonsHeight(UiActionModel[] actions, float w, IUiKeys keys)
+        {
+            float h = 0f;
+            for (int from = 0; from < actions.Length; from = LineEnd(actions, from, w, keys))
+            {
+                h += UiTokens.Control + (from > 0 ? UiTokens.S2 : 0f);
+            }
+            return h;
+        }
+
+        // The first button that no longer fits on the line that begins with this one: a button never stands over what is beside its column.
+        private static int LineEnd(UiActionModel[] actions, int from, float w, IUiKeys keys)
+        {
+            float used = 0f;
+            for (int i = from; i < actions.Length; i++)
             {
                 ref UiActionModel a = ref actions[i];
-                float bw = Math.Min(w, UiDraw.ButtonWidth(a.Kind, a.Label, a.Icon, a.Key, keys));
-                right -= bw;
-                UiDraw.Button(s, at, right, y, bw, UiTokens.Control, a.Kind, a.Label, a.Icon, a.Key, keys, a.Command, a.Arg, a.Disabled);
-                right -= UiTokens.S3;
+                used += Math.Min(w, UiDraw.ButtonWidth(a.Kind, a.Label, a.Icon, a.Key, keys)) + (i > from ? UiTokens.S3 : 0f);
+                if (i > from && used > w)
+                {
+                    return i;
+                }
             }
-            return y + UiTokens.Control;
+            return actions.Length;
         }
 
         private static UiActionModel Act(string label, UiButtonKind kind, UiIcon icon, UiAction key, FinanceAct act, int arg = 0, bool disabled = false)

@@ -115,7 +115,7 @@ namespace RealLifeOverhaul.Uptown
             {
                 float across = FrontageRules.Across(designs[i]);
                 if (FrontageRules.Deep(designs[i]) <= Depth && across >= LeastPiece && across <= WidestPiece && NewBuildingsRules.Copyable(designs[i]) && !designs[i].Whole
-                    && (cap <= 0f || designs[i].Height <= cap))
+                    && (cap <= 0f || HeightRules.Of(designs[i]) <= cap))
                 {
                     slots.Add((int)Math.Ceiling((across + FrontageRules.FillerSpare) / Unit));
                     which.Add(i);

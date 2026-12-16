@@ -144,6 +144,27 @@ namespace RealLifeOverhaul.Uptown
             }
         }
 
+        // What a pick weighs where no low design is whole (FrontageRules.Plan takes the design with the least of it): a cap a quarter over the block's own is 1. A blank
+        // wall on a road weighs more than any cap, an end nothing can dress beside an open lot and a hole in a street's front each a little more than that quarter.
+        public const float BlankRoad = 9f;
+        public const float BlankEnd = 1.5f;
+        public const float Hole = 1.5f;
+
+        /// <summary>What the cap of a pick's pass weighs against a blank wall or a hole: nothing for the block's own, more the softer it is.</summary>
+        public static float Softness(int pass)
+        {
+            return pass <= 0 ? 0f : pass == 1 ? 1f : pass == 2 ? 2f : pass == 3 ? 4f : 8f;
+        }
+
+        /// <summary>
+        /// The height a design has in a zone: the building's own, without what stands on its roof (a water tank, a mast, a sign), as a city's height rules
+        /// measure one; the game's census of the designs and the game itself agree on this figure, where the whole height takes in the roof in the game alone.
+        /// </summary>
+        public static float Of(NewBuildings.DesignEntry d)
+        {
+            return d == null ? 0f : d.BoxTop > 0f ? d.BoxTop : d.Height;
+        }
+
         // ---- the table
 
         private static void Table()

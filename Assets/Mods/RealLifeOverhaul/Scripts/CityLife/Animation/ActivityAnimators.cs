@@ -90,7 +90,6 @@ namespace RealLifeOverhaul
             Players.Clear();
             Stepping.Clear();
             Reaching.Clear();
-            ActivityAnimator.FreeMasks();   // no graph is left that reads them
             if (_instance != null)
             {
                 _instance.enabled = false;

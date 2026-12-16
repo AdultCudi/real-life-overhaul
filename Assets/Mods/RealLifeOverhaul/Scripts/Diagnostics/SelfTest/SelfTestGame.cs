@@ -141,7 +141,8 @@ namespace RealLifeOverhaul.SelfTest
 
         /// <summary>
         /// The kit screen a player would be looking at: the topmost that is not one of the HUD's own pieces (the status bar, the
-        /// goals and the notices stand over every city while the interface is on); of that screen id when one is named.
+        /// goals and the notices stand over every city while the interface is on); of that screen id when one is named. The notice cards are
+        /// named apart: their template is a decision's, and closing them as a screen left the cards drawn with nothing behind them.
         /// </summary>
         public static UiHost Standing(string id)
         {
@@ -153,7 +154,7 @@ namespace RealLifeOverhaul.SelfTest
             for (int i = hosts.Count - 1; i >= 0; i--)
             {
                 UiScreenDef def = UiScreens.Find(hosts[i].Screen.Id);
-                if (def == null || (def.Template != UiTemplate.Hud && def.Template != UiTemplate.Phone))
+                if (def == null || (def.Template != UiTemplate.Hud && def.Template != UiTemplate.Phone && def.Id != "notice_cards"))
                 {
                     return hosts[i];
                 }

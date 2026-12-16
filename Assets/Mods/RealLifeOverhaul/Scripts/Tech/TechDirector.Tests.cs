@@ -467,7 +467,7 @@ namespace RealLifeOverhaul.Tech
                 Notifications.ShowError("reallife_tech_test_off");
                 return;
             }
-            ReadFirms(Save.Day);
+            ReadFirmsNow();
             for (int i = 0; i < _firms.Count; i++)
             {
                 Firm firm = _firms[i].File;
@@ -498,7 +498,7 @@ namespace RealLifeOverhaul.Tech
                 Notifications.ShowError("reallife_tech_test_off");
                 return;
             }
-            ReadFirms(Save.Day);
+            ReadFirmsNow();
             bool integration = false, managed = false;
             for (int i = 0; i < _firms.Count; i++)
             {

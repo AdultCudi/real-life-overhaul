@@ -441,7 +441,7 @@ namespace RealLifeOverhaul
         // A traffic car that has stopped for a collider keeps waiting unless it is told the collider went away.
         private static void TellTraffic(Collider collider)
         {
-            if (collider != null && TrafficManager.HasInstance && TrafficManager.IsInitialized)
+            if (collider != null && TrafficTools.Listens)
             {
                 Manager.TriggerColliderRemovedEvent(collider);
             }

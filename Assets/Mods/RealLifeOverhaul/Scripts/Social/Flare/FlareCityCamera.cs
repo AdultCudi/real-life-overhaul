@@ -11,8 +11,8 @@ namespace RealLifeOverhaul.Flare
 {
     /// <summary>
     /// The camera of the city's photos: an off-screen camera at 320 by 180 with the player's camera's settings, two renders
-    /// so the automatic exposure settles, one a frame, the pixels read back without waiting and a worker writing the small
-    /// copy. Cost: nothing per frame between photos; one small render a frame for two frames a photo; the costly passes are
+    /// so the automatic exposure settles, one a frame and each at the frame's end (<see cref="FrameEnd"/>), the pixels read back
+    /// without waiting and a worker writing the small copy. Cost: nothing per frame between photos; one small render a frame for two frames a photo; the costly passes are
     /// left out and everything made is let go on every path.
     /// </summary>
     internal static class FlareCityCamera
@@ -70,6 +70,7 @@ namespace RealLifeOverhaul.Flare
                 {
                     yield return null;   // one render a frame: the two in one frame were 11 to 38 ms of it
                 }
+                yield return FrameEnd.Wait;   // never in the middle of a frame: somebody's animation may just have been thrown away
                 bool rendered = false;
                 try
                 {

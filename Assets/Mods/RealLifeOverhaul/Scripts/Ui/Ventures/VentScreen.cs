@@ -216,6 +216,10 @@ namespace RealLifeOverhaul.Ui
                 return false;
             }
             int at = command - table.Base;
+            if (at == UiDataTable.Row && table.RowGo)
+            {
+                at = UiDataTable.Act;
+            }
             if (at == UiDataTable.Row)
             {
                 if (arg < 0 || arg >= table.RowKeys.Length || string.IsNullOrEmpty(table.RowKeys[arg]))

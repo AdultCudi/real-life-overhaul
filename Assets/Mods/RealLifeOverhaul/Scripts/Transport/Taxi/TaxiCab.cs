@@ -444,10 +444,7 @@ namespace RealLifeOverhaul
                     car.presetPath = null;
                 }
             }
-            if (_rescue != null)
-            {
-                _rescue.enabled = true;
-            }
+            TrafficTools.ResumeRescue(_rescue);
             if (held && running)
             {
                 if (takeOff)
@@ -486,10 +483,7 @@ namespace RealLifeOverhaul
                     TrafficTools.Remove(car, "a called taxi that was no longer held");
                 }
             }
-            if (_rescue != null)
-            {
-                _rescue.enabled = true;
-            }
+            TrafficTools.ResumeRescue(_rescue);
             Forget();
         }
 

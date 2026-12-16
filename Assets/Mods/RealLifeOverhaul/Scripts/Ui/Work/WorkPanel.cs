@@ -12,6 +12,8 @@ namespace RealLifeOverhaul.Ui
     {
         public const float Least = 400f, Most = 480f, Share = 0.3f;
         private const float PersonLine = 48f;
+        private const float LeverWidth = 176f;   // px of a lever's figure with its minus and plus
+        private const int TextLines = 8;         // the most lines of a section's paragraph: the panel scrolls, so a longer translation is whole
 
         public static float WidthFor(float w) => Math.Max(Least, Math.Min(Most, UiDraw.SnapDown(w * Share)));
 
@@ -63,13 +65,21 @@ namespace RealLifeOverhaul.Ui
                 }
                 else
                 {
-                    float view = UiDraw.SnapDown(limit - iy);
-                    float offset = Math.Max(0f, Math.Min(scroll.Offset, Math.Max(0f, content - view)));
+                    float view = UiDraw.SnapDown(limit - iy), offset = scroll.Offset;
+                    int pane = Controls(r, hold) ? s.Panes.Lay("work " + scroll.Place + " " + (string.IsNullOrEmpty(r.Title) ? r.Name : r.Title), out offset) : 0;
+                    offset = Math.Max(0f, Math.Min(offset, Math.Max(0f, content - view)));
                     scroll.Offset = offset;
                     short clip = s.AddClip(ix - UiTokens.S2, iy, iw + UiTokens.S4, view, offset);
                     var inClip = new UiAt { Parent = -1, Clip = clip, Layer = at.Layer, Order = -1, Region = at.Region };
+                    int before = s.NodeCount;
                     float end = Body(s, inClip, r, UiTokens.S2, 0f, iw, 0f, true, hold, amounts, keys);
                     s.Clips[clip].ContentHeight = Math.Max(content, end);
+                    if (pane > 0)
+                    {
+                        s.Panes.Set(pane, offset);
+                        s.Clips[clip].Pane = pane;   // the host holds its scroll and follows the keys and the pad down its rows, as in a card of facts (UiFactCard)
+                        UiPaneRows.Rows(s, clip, before);
+                    }
                     UiDraw.ScrollThumb(s, at, ix + iw + UiTokens.S1, iy, view, offset, Math.Max(content, end));
                     scroll.Clip = clip;
                     scroll.Content = Math.Max(content, end);
@@ -118,6 +128,20 @@ namespace RealLifeOverhaul.Ui
                 }
             }
             return bottom;
+        }
+
+        // Whether the sections that scroll hold a control of their own: a lever, a person's button or an amount.
+        private static bool Controls(WorkRow r, bool held)
+        {
+            for (int i = 0; i < r.Sections.Count; i++)
+            {
+                WorkSection sec = r.Sections[i];
+                if ((sec.Part == WorkPart.Rows || sec.Part == WorkPart.Amount) && !(held && sec.Pinned))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private const float ScrollLeast = 120f;   // px of the detail's own sections that must stay in view: with less, a pinned section scrolls with the rest
@@ -311,7 +335,13 @@ namespace RealLifeOverhaul.Ui
                 case WorkPart.People: return head + sec.People.Count * PersonLine;
                 case WorkPart.Amount: return head + UiTokens.Control;
                 case WorkPart.Note: return NoteHeight(sec.Lead, sec.Text, w);
-                default: return head + UiTextRules.WrappedHeight(sec.Text ?? string.Empty, UiStyle.Body, w, 4);
+                case WorkPart.Rows:
+                    for (int i = 0; i < sec.Rows.Count; i++)
+                    {
+                        head += RowHeight(sec.Rows[i]);
+                    }
+                    return head;
+                default: return head + UiTextRules.WrappedHeight(sec.Text ?? string.Empty, UiStyle.Body, w, TextLines);
             }
         }
 
@@ -395,12 +425,44 @@ namespace RealLifeOverhaul.Ui
                     }
                     y += UiTokens.Control;
                     break;
+                case WorkPart.Rows:
+                    for (int i = 0; i < sec.Rows.Count; i++)
+                    {
+                        Control(s, at, sec.Rows[i], x, y, w, keys);
+                        y += RowHeight(sec.Rows[i]);
+                    }
+                    break;
                 default:
-                    int id = UiDraw.Text(s, at, x, y, w, UiStyle.Body, UiRole.Text2, sec.Text, UiFlags.Wrap | UiFlags.Truncate, 4);
+                    int id = UiDraw.Text(s, at, x, y, w, UiStyle.Body, UiRole.Text2, sec.Text, UiFlags.Wrap | UiFlags.Truncate, TextLines);
                     y = UiDraw.Snap(s.Items[id].Y + s.Items[id].H);
                     break;
             }
             return y;
+        }
+
+        private static float RowHeight(WorkFormRow r) => (r.Person != null ? PersonLine : UiTokens.Control) + UiTokens.S1;
+
+        // A row with a control of its own: a lever's words and its figure between the minus and the plus (greyed at its end), or a person and what can be done with them.
+        private static void Control(UiScene s, UiAt at, WorkFormRow r, float x, float y, float w, IUiKeys keys)
+        {
+            if (r.Person == null)
+            {
+                string label = r.Label ?? string.Empty;
+                float room = w - LeverWidth - UiTokens.S3, high = Math.Min(UiTokens.Control, UiTextRules.WrappedHeight(label, UiStyle.Body, room, 2));
+                UiDraw.Text(s, at, x, y + UiDraw.SnapDown((UiTokens.Control - high) / 2f), room, UiStyle.Body, UiRole.Text, label, UiFlags.Wrap | UiFlags.Truncate, 2);
+                UiDraw.Stepper(s, at, x + w - LeverWidth, y, LeverWidth, r.Value, r.Act != null && r.Act.Why == null, r.Act2 != null && r.Act2.Why == null, WorkCmd.NudgeLess,
+                    WorkCmd.Read, WorkCmd.NudgeMore, r.ActAt, false);
+                return;
+            }
+            float bw = 0f;
+            if (r.Act != null)
+            {
+                bw = UiDraw.Snap(Math.Min(w * 0.5f, UiDraw.ButtonWidth(r.Act.Style, r.Act.Label, r.Act.Icon, UiAction.Count, keys)));
+                UiDraw.Button(s, at, x + w - bw, y + (PersonLine - UiTokens.Control) / 2f, bw, UiTokens.Control, r.Act.Style, r.Act.Label, r.Act.Icon, UiAction.Count, keys,
+                    UiAppWindow.ActionCommand, r.ActAt, r.Act.Why != null);
+                bw += UiTokens.S3;
+            }
+            PersonRow(s, at, r.Person, x, y, w - bw);
         }
 
         /// <summary>A capitals label at the left and a quiet note at the right, the way a section opens.</summary>

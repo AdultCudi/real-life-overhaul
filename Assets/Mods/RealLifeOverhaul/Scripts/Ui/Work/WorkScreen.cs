@@ -223,15 +223,22 @@ namespace RealLifeOverhaul.Ui
             return start < 0 ? null : WorkWalk.Walk(s, start, n => Commits(s.Nodes[n]), MainNode(s));
         }
 
-        /// <summary>A button that does something once pressed (anything but the page's main one, a chip or a stepper): the walk does not end on one while a quieter target is left.</summary>
+        /// <summary>
+        /// A button that does something once pressed (anything but the page's main one, a chip, a stepper of a form, or a pencil, which opens a box to write in; a lever's minus or plus in
+        /// a detail changes the thing itself): the walk does not end on one while a quieter target is left.
+        /// </summary>
         public bool Commits(UiNode n)
         {
+            if (n.Command == WorkCmd.NudgeLess || n.Command == WorkCmd.NudgeMore)
+            {
+                return true;
+            }
             if (_page == null || n.Command != UiAppWindow.ActionCommand || n.Arg < 0 || n.Arg >= _page.Model.Actions.Length)
             {
                 return false;
             }
             UiButtonKind k = _page.Model.Actions[n.Arg].Kind;
-            return k == UiButtonKind.Secondary || k == UiButtonKind.Destructive || k == UiButtonKind.Armed;
+            return (k == UiButtonKind.Secondary && _page.Model.Actions[n.Arg].Icon != UiIcon.Pencil) || k == UiButtonKind.Destructive || k == UiButtonKind.Armed;
         }
 
         private void AddPrompt(UiAppModel m, UiAction action, string key, string english)

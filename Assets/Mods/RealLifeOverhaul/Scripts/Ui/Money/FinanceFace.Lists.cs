@@ -158,19 +158,21 @@ namespace RealLifeOverhaul.Ui
             }
             if (r.Labels.Length > 0 && bottom - ry > UiTokens.S12)
             {
-                ry += Facts(s, ron, null, r.Labels, r.Values, rx, ry, rw, Math.Min(UiTokens.S16 * 2f, bottom - ry)) + UiTokens.S3;
+                ry += Facts(s, ron, null, r.Labels, r.Values, rx, ry, rw, Math.Min(UiTokens.S16 * 3f, bottom - ry)) + UiTokens.S3;
             }
             ry = Sentence(s, ron, r.Reading, rx, ry, rw, UiRole.Text, 4);
             // The answers come first: each is a numbered choice with what it does and its forecast, as many hints as the column holds. What is left
             // is for the moves.
-            float footH = r.CanHolding || r.CanHead || !string.IsNullOrEmpty(r.ListLabel) ? UiTokens.Control + UiTokens.S2 : 0f;
+            UiActionModel[] foot = RivalFoot(r);
+            float buttonsH = ButtonsHeight(foot, rw, keys);
+            float footH = foot.Length > 0 ? buttonsH + UiTokens.S2 : 0f;
             int shown = Math.Min(r.Answers.Length, 9);
-            float movesMin = r.Moves.Length > 0 ? UiTokens.Control + 2f * (UiTokens.PairRow + UiTokens.S1) : 0f;
+            float movesMin = r.Moves.Length > 0 ? UiTokens.Control + Math.Min(2, r.Moves.Length) * MoveRow + UiTokens.S3 : 0f;
             float extra = bottom - footH - ry - movesMin - (shown > 0 ? UiTokens.Control + shown * UiTokens.Control : 0f);
             var hint = new float[shown];
             for (int i = 0; i < shown; i++)
             {
-                hint[i] = string.IsNullOrEmpty(r.Answers[i].Hint) ? 0f : UiDraw.Snap(UiTextRules.WrappedHeight(r.Answers[i].Hint, UiStyle.Body, rw, 3)) + UiTokens.S2;
+                hint[i] = SentenceHeight(r.Answers[i].Hint, rw);
                 if (hint[i] <= extra)
                 {
                     extra -= hint[i];
@@ -189,16 +191,23 @@ namespace RealLifeOverhaul.Ui
             if (shown > 0)
             {
                 ry = Title(s, ron, r.AnswersTitle, rx, ry, rw);
+                bool tight = ry + shown * UiTokens.Control > bottom - footH;   // no line for each: as many side by side as the column is wide, never one left out
+                float ax = rx;
                 for (int i = 0; i < shown; i++)
                 {
                     FinanceAnswer a = r.Answers[i];
                     var key = (UiAction)((int)UiAction.Pick1 + i);
                     float bw = Math.Min(rw, UiDraw.ButtonWidth(UiButtonKind.Secondary, a.Title, UiIcon.None, key, keys));
-                    if (ry + UiTokens.Control > bottom - footH)
+                    if (tight && i > 0 && ax + bw <= rx + rw)
                     {
-                        break;
+                        ry -= UiTokens.Control;
                     }
-                    UiDraw.Button(s, ron, rx, ry, bw, UiTokens.Control, UiButtonKind.Secondary, a.Title, UiIcon.None, key, keys, Answer, i, !a.On);
+                    else
+                    {
+                        ax = rx;
+                    }
+                    UiDraw.Button(s, ron, ax, ry, bw, UiTokens.Control, UiButtonKind.Secondary, a.Title, UiIcon.None, key, keys, Answer, i, !a.On);
+                    ax += bw + UiTokens.S2;
                     ry += UiTokens.Control;
                     if (hint[i] > 0f)
                     {
@@ -206,7 +215,15 @@ namespace RealLifeOverhaul.Ui
                     }
                 }
             }
-            // Their holding in the Stocks app and the rich list as the paper prints it: the way on from this page.
+            if (foot.Length > 0 && bottom - buttonsH >= ry)
+            {
+                Buttons(s, ron, foot, rx, bottom - buttonsH, rw, keys);
+            }
+        }
+
+        // The way on from this page: their head office on the map, their holding in the Stocks app and the rich list as the paper prints it.
+        private static UiActionModel[] RivalFoot(FinanceRivalsFacts r)
+        {
             var foot = new System.Collections.Generic.List<UiActionModel>(3);
             if (r.CanHead)
             {
@@ -220,16 +237,15 @@ namespace RealLifeOverhaul.Ui
             {
                 foot.Add(Act(r.ListLabel, UiButtonKind.Secondary, UiIcon.Newspaper, UiAction.Count, FinanceAct.ShowList));
             }
-            if (foot.Count > 0 && bottom - UiTokens.Control >= ry)
-            {
-                Buttons(s, ron, foot.ToArray(), rx, bottom - UiTokens.Control, rw, keys);
-            }
+            return foot.ToArray();
         }
 
-        // What they did lately, dated, the live one marked.
+        private const float MoveRow = UiTokens.PairRow + UiTokens.S1;   // px: one dated move with its gap
+
+        // What they did lately, dated, the live one marked. It ends above the limit with its gap: the answers begin there, and the last of them was lost when this took a few pixels more.
         private static float Moves(UiScene s, UiAt at, FinanceRivalsFacts r, float x, float y, float w, float limit)
         {
-            if (r.Profile == null || limit - y < UiTokens.Control + UiTokens.PairRow)
+            if (r.Profile == null || y + UiTokens.Control + (r.Moves.Length == 0 ? SentenceHeight(r.MovesNone, w, 2) : MoveRow + UiTokens.S3) > limit)
             {
                 return y;
             }
@@ -239,7 +255,7 @@ namespace RealLifeOverhaul.Ui
                 return Sentence(s, at, r.MovesNone, x, y, w, UiRole.Text2, 2);
             }
             float dayW = UiDraw.SnapDown(UiTokens.S16 * 1.4f);
-            for (int i = 0; i < r.Moves.Length && y + UiTokens.PairRow <= limit; i++)
+            for (int i = 0; i < r.Moves.Length && y + MoveRow + UiTokens.S3 <= limit; i++)
             {
                 FinanceRivalMove m = r.Moves[i];
                 if (m.Live)
@@ -251,7 +267,7 @@ namespace RealLifeOverhaul.Ui
                     UiDraw.TextMiddle(s, at, x, y, UiTokens.PairRow, dayW, UiStyle.SmallStrong, UiRole.Text2, m.Day, UiFlags.Truncate);
                 }
                 UiDraw.TextMiddle(s, at, x + dayW + UiTokens.S3, y, UiTokens.PairRow, w - dayW - UiTokens.S3, UiStyle.Body, UiRole.Text, m.What, UiFlags.Truncate);
-                y += UiTokens.PairRow + UiTokens.S1;
+                y += MoveRow;
             }
             return y + UiTokens.S3;
         }

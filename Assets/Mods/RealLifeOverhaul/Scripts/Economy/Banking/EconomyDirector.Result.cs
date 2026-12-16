@@ -10,6 +10,7 @@ namespace RealLifeOverhaul.Economy
         private const float ResultGiveUp = 8f;    // s that the panel is waited for; it may never come (a job's own summary, a death)
         private const int ResultFrames = 6;       // frames after the panel is ready that the labels are looked at again, whichever of the game and the mod writes last
         private bool _resultShown;                // the top bar shows the day's result with the mod's money, not the game's figure
+        private int _resultDay;                   // the newest day whose result is being written: two days may turn at once (a skip of the game's clock)
         private float _resultGame;                // ...and the game's own figure it goes back to
 
         // The day has ended and its statement is up to date: the panel and the top bar are written when the game has written them.
@@ -42,6 +43,7 @@ namespace RealLifeOverhaul.Economy
 
         private IEnumerator DayResultRoutine(int day, bool panel)
         {
+            _resultDay = panel ? System.Math.Max(_resultDay, day) : day;
             var step = new WaitForSecondsRealtime(ResultStep);
             float waited = 0f;
             if (panel)
@@ -57,7 +59,7 @@ namespace RealLifeOverhaul.Economy
             {
                 yield return new WaitForSecondsRealtime(1f);   // the top bar sets itself when the game is loaded
             }
-            if (!Settings.EconomyDayResult || !DayResult.Compute(day, out DayFigure figure, out string problem))
+            if (day < _resultDay || !Settings.EconomyDayResult || !DayResult.Compute(day, out DayFigure figure, out string problem))
             {
                 yield break;
             }

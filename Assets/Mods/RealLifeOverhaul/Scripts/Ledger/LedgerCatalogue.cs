@@ -10,6 +10,7 @@ namespace RealLifeOverhaul.Ledger
 
         public const int WeekDays = 7;              // days
         public const int DeliveryHour = 6;          // hour of the day: the round, once the city's paper is out
+        public const int PaperLooks = 10;           // looks (one a second) an edition first due past that hour still waits for the city's paper
         public const int KioskOpenHour = 6, KioskCloseHour = 20;   // hours of the day
 
         public const int KiosksWanted = 2;

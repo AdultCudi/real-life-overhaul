@@ -238,7 +238,7 @@ namespace RealLifeOverhaul.Construction
                 Id = _state.NewId(), Source = TenderSource.Client, CivicKind = 4, Street = b.Street, Number = b.Number, Use = use >= 0 ? (BuildUse)use : BuildUse.Shops,
                 Area = Math.Max(1, b.TotalSqm), Client = random.Range(0, BuildCatalogue.ClientKeys.Length), Opened = day * 24 + 8
             };
-            int storeys = Math.Max(1, t.Area / 300);
+            int storeys = StandingFloors(t.Street, t.Number, t.Area);
             t.Hours = PlansRules.Hours(t.Use, t.Area, storeys, ProjectKind.Rebuild);
             Exchange(_exchange);
             t.Value = TenderRules.BuildingValue(PlansRules.Estimate(ProjectKind.Rebuild, t.Use, t.Area, storeys, false, 1, ConstructionGame.Prices, _exchange).Total);
@@ -526,7 +526,7 @@ namespace RealLifeOverhaul.Construction
             {
                 Id = _state.NewId(), Kind = ProjectKind.Contract, Source = t.Source, CivicKind = t.CivicKind, Created = day, Street = t.Street, Number = t.Number, Lot = t.Lot,
                 Use = t.Use, Area = Math.Max(1, t.Area), Hours = t.Hours, ClientValue = t.WinningPrice, Client = t.Client, Tender = t.Id, Quality = 70, PlansDone = true, Engineered = true,
-                Planning = PlanningState.Granted, Storeys = Math.Max(1, t.Area / 300)
+                Planning = PlanningState.Granted, Storeys = Math.Max(1, TenderFloors(t))
             };
             if (t.Source == TenderSource.CityWorks)
             {

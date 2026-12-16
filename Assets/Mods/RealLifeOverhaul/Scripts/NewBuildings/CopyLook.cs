@@ -32,6 +32,7 @@ namespace RealLifeOverhaul.NewBuildings
         private Vector3 _at;            // where it stands (a copy stays where it was put): read once, at its Start
         private static int _inMapLook;   // copies drawn as for the map now (the map check, RLO-PERF-022)
         private static readonly MapParts.Look MapLookCall = MapLook;   // made once
+        private static readonly List<Collider> Solids = new List<Collider>(32);   // a copy's colliders while its check counts them
         private ViewBlockingEntity _lentTo;   // the building whose look it wears, which takes its hovers and clicks; null for none
 
         // Every copy standing, switched for the map by one handler on the game's map event, on while any copy stands.
@@ -266,26 +267,33 @@ namespace RealLifeOverhaul.NewBuildings
             }
         }
 
-        /// <summary>True when the game's fade finds this copy from each of its parts' colliders, as its manager looks (the hit or its parent), and has something to fade.</summary>
-        internal bool FadeLinked(out int parts)
+        /// <summary>
+        /// True when the game's fade finds this copy as its manager looks (the solid the camera's ray meets, or that solid's parent) and has something to fade or to hide, and each part the
+        /// pointer finds names the copy, or the building whose look it wears. <paramref name="solids"/>: how many of its solids find it. Counted by the solids and not by the listed parts:
+        /// a good part of the city's buildings list no part at all, and some only hide, and the game takes those out of the camera's way just the same.
+        /// </summary>
+        internal bool FadeLinked(out int solids)
         {
-            parts = 0;
+            solids = 0;
             for (int i = 0; i < cityBuildingParts.Count; i++)
             {
                 ViewBlockingEntityPart part = cityBuildingParts[i];
-                if (part == null || part.GetComponent<Collider>() == null)
-                {
-                    continue;
-                }
-                Transform hit = part.transform;
-                bool found = hit.GetComponent<ViewBlockingEntity>() == this || (hit.parent != null && hit.parent.GetComponent<ViewBlockingEntity>() == this);
-                if (!found || (part.cityBuildingController != this && (_lentTo == null || part.cityBuildingController != _lentTo)))
+                if (part != null && part.cityBuildingController != this && (_lentTo == null || part.cityBuildingController != _lentTo))
                 {
                     return false;
                 }
-                parts++;
             }
-            return parts > 0 && renderersToFade.Count > 0;
+            GetComponentsInChildren(false, Solids);
+            for (int i = 0; i < Solids.Count; i++)
+            {
+                Transform hit = Solids[i].transform;
+                if (!Solids[i].isTrigger && (hit.GetComponent<ViewBlockingEntity>() == this || (hit.parent != null && hit.parent.GetComponent<ViewBlockingEntity>() == this)))
+                {
+                    solids++;
+                }
+            }
+            Solids.Clear();
+            return solids > 0 && renderersToFade.Count + renderersToHide.Count > 0;
         }
     }
 }

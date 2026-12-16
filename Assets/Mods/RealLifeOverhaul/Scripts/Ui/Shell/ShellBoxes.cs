@@ -253,11 +253,12 @@ namespace RealLifeOverhaul.Ui
 
             public bool Press(int command, int arg)
             {
-                if (command != UiCard.ButtonCommand || (arg != 0 && arg != 1))
+                int answer = command == UiCard.ButtonCommand ? UiCard.AnswerAt(_m, arg) : -1;   // by its own number: a box without its way back has the confirm in the first place
+                if (answer < 0)
                 {
                     return false;
                 }
-                return UiWidgets.Press((arg == 0 ? GameContract.AskCancel : GameContract.AskConfirm).Field?.GetValue(_box) as Button);
+                return UiWidgets.Press((answer == 0 ? GameContract.AskCancel : GameContract.AskConfirm).Field?.GetValue(_box) as Button);
             }
 
             public void Focused(int command, int arg)
@@ -404,7 +405,8 @@ namespace RealLifeOverhaul.Ui
                     Toggle toggle = Toggle();
                     return toggle != null && UiWidgets.Set(toggle, !toggle.isOn);
                 }
-                return command == UiCard.ButtonCommand && UiWidgets.Press(arg == 0 ? _no : _yes);
+                int answer = command == UiCard.ButtonCommand ? UiCard.AnswerAt(_m, arg) : -1;
+                return answer >= 0 && UiWidgets.Press(answer == 0 ? _no : _yes);
             }
 
             public void Focused(int command, int arg)

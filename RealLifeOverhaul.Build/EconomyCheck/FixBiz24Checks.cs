@@ -130,7 +130,7 @@ internal static partial class Program
         Check(LevelRules.LevelFor(1) == 0 && LevelRules.LevelFor(6) == 0 && LevelRules.LevelFor(7) == 1 && LevelRules.LevelFor(8) == 1 && LevelRules.LevelFor(9) == 2 && LevelRules.LevelFor(12) == 3
               && LevelRules.LevelFor(99) == LevelRules.Levels - 1,
             "biz24: the licence level a building's floors need is the lowest that covers them, the top for any taller");
-        for (int floors = 1; floors <= 12; floors++)
+        for (int floors = 1; floors <= LevelRules.MostFloors; floors++)
         {
             int level = LevelRules.LevelFor(floors);
             Check(LevelRules.Allows(level, floors) && (level == 0 || !LevelRules.Allows(level - 1, floors)), "biz24: " + floors + " floors: the level named covers them and the one under it does not");

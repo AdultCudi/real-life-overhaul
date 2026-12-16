@@ -209,10 +209,7 @@ namespace RealLifeOverhaul
             {
                 return;
             }
-            if (job.Rescue != null)
-            {
-                job.Rescue.enabled = true;
-            }
+            TrafficTools.ResumeRescue(job.Rescue);
             if (car.rb != null)
             {
                 car.rb.interpolation = job.Interpolation;

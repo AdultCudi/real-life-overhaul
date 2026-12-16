@@ -36,7 +36,7 @@ namespace RealLifeOverhaul.RivalsSeen
         // was shown again (or before this feature started) would have no head office row. The flag is cleared when the page is not showing, so the next opening reads again.
         private static void Shown()
         {
-            RivalsApp app = InstanceBehavior<RivalsApp>.Instance;
+            RivalsApp app = App();
             if (app == null || !app.isActiveAndEnabled)
             {
                 _paged = false;
@@ -52,6 +52,13 @@ namespace RealLifeOverhaul.RivalsSeen
             {
                 Write(seen, app);
             }
+        }
+
+        // The app once it has woken, which it does when it is first opened. Asked for by the game's Instance before that, it is looked for among everything in the scene, about 90 ms:
+        // until 1.0.50 the first look after every load cost that, in play.
+        private static RivalsApp App()
+        {
+            return InstanceBehavior<RivalsApp>.IsInitialized ? InstanceBehavior<RivalsApp>.Instance : null;
         }
 
         public static void Stop()
@@ -87,7 +94,7 @@ namespace RealLifeOverhaul.RivalsSeen
                 return;
             }
             SeenDirector seen = SeenDirector.Instance;
-            RivalsApp app = InstanceBehavior<RivalsApp>.Instance;
+            RivalsApp app = App();
             if (seen == null || !seen.Running || app == null)
             {
                 return;

@@ -219,7 +219,7 @@ namespace RealLifeOverhaul.Tech
                 FollowMoves();
                 if (_firmsOn)
                 {
-                    ReadFirms(Save.Day);
+                    ReadFirmsNow();
                 }
                 Changed();
             }

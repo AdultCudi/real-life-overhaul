@@ -20,6 +20,7 @@ namespace RealLifeOverhaul.Tech
         {
             if (_sectorOn && Save != null && _firmsFile != null)
             {
+                ReadFirmsNow();   // a firm started a moment ago counts, with no page of the app opened since
                 return true;
             }
             Notifications.Show(NotificationType.Warning, SectorWanted ? "reallife_tech_mkt_test_not_ready" : "reallife_tech_mkt_test_off", null, 8f);

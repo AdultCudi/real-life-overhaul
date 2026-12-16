@@ -1367,6 +1367,7 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\UiWheelCarry.cs" Link="Mod\UiWheelCarry.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\UiChoiceScroll.cs" Link="Mod\UiChoiceScroll.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\UiPanes.cs" Link="Mod\UiPanes.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\UiPaneRows.cs" Link="Mod\UiPaneRows.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\UiFaultCount.cs" Link="Mod\UiFaultCount.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\Money\IUiTabWant.cs" Link="Mod\IUiTabWant.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\UiClockRules.cs" Link="Mod\UiClockRules.cs" />

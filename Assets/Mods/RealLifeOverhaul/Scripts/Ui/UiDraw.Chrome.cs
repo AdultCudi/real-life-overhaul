@@ -202,6 +202,9 @@ namespace RealLifeOverhaul.Ui
             return h;
         }
 
+        /// <summary>The part of an <see cref="InfoRow"/>'s width its value has at most; the rest is the label's.</summary>
+        public const float ValuePart = 0.62f;
+
         /// <summary>
         /// A compact row: its label at the left in the quiet grey blue, its value at the right in soft white, or a cyan link
         /// with its magnifier that opens the thing or moves the camera to it. No rule between rows. Returns the height.
@@ -210,7 +213,7 @@ namespace RealLifeOverhaul.Ui
             UiRole ink = UiRole.Text)
         {
             float h = UiTokens.PairRow;
-            float vw = ValueRoom(value, link, w * 0.62f);
+            float vw = ValueRoom(value, link, w * ValuePart);
             TextMiddle(s, at, x, y, h, w - vw - UiTokens.S3, UiStyle.Body, UiRole.Text2, label, UiFlags.Label | UiFlags.Truncate);
             Value(s, at, x + w - vw, y, h, vw, value, link, command, arg, ink);
             return h;

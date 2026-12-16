@@ -333,8 +333,7 @@ namespace RealLifeOverhaul.Careers
                 {
                     w.Contracts.RemoveAt(i);
                 }
-            }
-            OfferContract(day, 0, false);
+            }   // the day's offer comes after the job board's renewal, which reads the same employers (VacanciesStep): read here, they took 17 ms of the midnight's frame
         }
 
         /// <summary>

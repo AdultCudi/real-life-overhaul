@@ -49,6 +49,9 @@ namespace RealLifeOverhaul.Careers
             _onDay = Guard.Wrap(OnDay);
             _vacanciesStep = VacanciesStep;
             StartCoroutine(Guard.Routine(Tick()));
+            // Its first load after a save compiled behind the loading screen (Core/LoadWarm): 22 to 29 ms in play at a session's first, 5 at a later one (1.0.50, Dec 2026).
+            LoadWarm.Add("careers: its first load after the save compiled", new[] { typeof(CareersStore) }, typeof(CareersDirector), nameof(Slow), nameof(StartStudy), nameof(StartWork),
+                nameof(CampusTick));
         }
 
         private void OnDestroy()

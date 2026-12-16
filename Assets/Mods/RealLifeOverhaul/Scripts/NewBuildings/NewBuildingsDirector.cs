@@ -445,7 +445,7 @@ namespace RealLifeOverhaul.NewBuildings
             }
             // The registration first: whether the record may carry its service depends on whose the save says the lot is. A district building's record and
             // registration were made at the load's first step (MadeGame.RegisterEarly) and are claimed here; any other is made now.
-            int designArea = spec.DesignArea ? CopyGame.SourceArea(design) : 0;
+            int designArea = !spec.DesignArea ? 0 : spec.Area > 0 ? spec.Area : CopyGame.SourceArea(design);
             Building record;
             BuildingRegistration registration;
             bool fresh;

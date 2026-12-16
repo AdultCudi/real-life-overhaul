@@ -755,7 +755,7 @@ internal static partial class Program
               && measure.Contains("into.Parks = ") && MemberText(copy, "public static bool Describe(").Contains("MeasureEntrances(c, unturn, origin, yaw, into);"),
             "gates sources: every design is measured for its garage doors and its car park from the building itself, once, behind the loading screen");
         Check(frontage.Contains("Gates = spec.Type == GateRules.WarehouseType") && frontage.Contains("want.Takes(designs[i])") && frontage.Contains("return want.Takes(d) && ")
-              && Occurs(frontage, "want.Alone()") >= 2 && frontage.Contains("return (Cap <= 0f || d.Height <= Cap) && (!Gates || (GateRules.Serves(d) && (Blocked == null || !Blocked.Contains(d))));")
+              && Occurs(frontage, "want.Alone()") >= 2 && frontage.Contains("return (Cap <= 0f || HeightRules.Of(d) <= Cap) && (!Gates || (GateRules.Serves(d) && (Blocked == null || !Blocked.Contains(d))));")
               && frontage.Contains("want.Blocked = StopBlocked(designs, ") && frontage.Contains("MouthRules.TakesStop(d, ground, bays, poleX, poleZ)") && frontage.Contains("alone.Blocked = null;")
               && frontage.Contains("GateRules.Bays(spec.Size)") && frontage.Contains("bool few = d.Gates.Length < bays;"),
             "gates sources: a warehouse's lot asks for a look whose doors serve its street and keep clear of a bus stop in every pick (the look, the widest that fits), and a filler beside or behind it does not");

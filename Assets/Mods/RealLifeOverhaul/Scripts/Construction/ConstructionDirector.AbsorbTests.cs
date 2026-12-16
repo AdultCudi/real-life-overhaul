@@ -66,9 +66,9 @@ namespace RealLifeOverhaul.Construction
             }
             var project = new ProjectFile { Id = -1, Kind = ProjectKind.Plot, Use = BuildUse.Offices, Area = 1800, Storeys = 4, Estimate = 4000000L * ConstructionGame.Prices / 1000L };
             string refused = null;
-            int bought = 0, first = -1;
+            int bought = 0, first = -1, had = FirmCount();   // (a builder the player owns already is one of their firms from the start)
             bool tags = true, quotes = true, keep = true, ownersRight = true;
-            long keepSum = 0L;
+            long keepSum = FirmsKeepDay();
             for (int r = 0; r < builders && refused == null; r++)
             {
                 if (Owner(r) != AbsorbRules.Free)
@@ -95,7 +95,7 @@ namespace RealLifeOverhaul.Construction
                 keep &= KeepOf(r) == AbsorbRules.KeepDay(BuildCatalogue.RivalCrews[r], ConstructionGame.Prices) * AbsorbRules.KeepEvery;
             }
             bool refusal = refused == "reallife_bld_answer_absorb_field" && Field() == AbsorbRules.FieldLeast && bought == free - AbsorbRules.FieldLeast;
-            keep &= FirmsKeepDay() == keepSum && FirmCount() == bought;
+            keep &= FirmsKeepDay() == keepSum && FirmCount() == had + bought;
             string line = bought + " builder(s) bought free of charge from the " + free + " independent, the field left at " + Field() + ", " + (refusal ? "the next refused for the field"
                 : "the next not refused for the field (" + (refused ?? "none") + ")") + ", " + (ownersRight ? "owners" : "wrong owners") + ", " + (tags ? "tags and prices" : "wrong tags or prices")
                 + ", " + (quotes ? "quoting at cost as a firm, the free builders beside it" : "not quoting at cost as a firm")
@@ -292,13 +292,13 @@ namespace RealLifeOverhaul.Construction
             }
             int day = ConstructionGame.Day, site = p.SiteId, before = _state.Firm.Finished, lateBefore = _state.Firm.Late;
             long price = p.ContractorPrice;
+            p.DueDay = day - late;   // its day gone by before the works: the firm is late, also when a small site hands itself over with its last inspection
             for (int k = 0; k < (int)Inspection.Count; k++)
             {
                 AdvanceSiteNow(site);
                 HiredStage(p, (WorkStage)Math.Min(k + 1, (int)WorkStage.Envelope));
                 Passed(p, k, true, day);
             }
-            p.DueDay = day - late;   // its day gone by: the firm is late
             if (!FinishSite(site) && p.Stage == ProjectStage.Building)
             {
                 Handover(p, day);

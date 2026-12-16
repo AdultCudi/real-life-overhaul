@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using RealLifeOverhaul;
 using RealLifeOverhaul.Ui;
@@ -302,6 +303,8 @@ internal static partial class Program
         var table = UiSamples.Construction((k, e) => e, "land");
         Check(table.RowKeys.Length == table.Table.RowCount, "construction: a table's rows each carry the key a press opens");
 
+        ConstructionLandWidths();
+
         // Nothing here quits the game or loads a save.
         string root = ConstructionSourceRoot();
         string danger = "none";
@@ -344,6 +347,47 @@ internal static partial class Program
             }
         }
         Check(constructionRoot != null && oldFrame == 0, "construction: the kit's live source opens no page of the old frame (" + frameAt + ")");
+    }
+
+    // The land's list beside its card says every price whole, whatever stands in the other columns, and names and short states too: narrowed all alike, each
+    // price of Uptown's free spaces lost its last figures and its "a space", beside a column that was empty for them.
+    private static void ConstructionLandWidths()
+    {
+        foreach (string lang in ModLanguages.All)
+        {
+            UiWords t = UiWords(lang);
+            string each(string amount) => t("reallife_bld_value_a_space", null).Replace("{amount}", amount);
+            string spaces(string count, string width) => t("reallife_bld_value_spaces", null).Replace("{count}", count).Replace("{width}", width).Replace("{depth}", "35");
+            string size = t("reallife_bld_value_size", null).Replace("{width}", "60").Replace("{depth}", "60"), sale = t("reallife_bld_land_state_sale", null);
+            string[][] cells =
+            {
+                new[] { "Selftest Studio", "422 m2", "Offices", string.Empty, string.Empty, t("reallife_bld_land_state_empty", null) },
+                new[] { "Uptown Galleria", size, t("reallife_lmk_land_zoned", null), string.Empty, string.Empty, t("reallife_lmk_words_planned", null) },
+                new[] { "1002 7th Street", spaces("5", "40"), "Homes, Shops", each("$12,809,000"), "$45,746", sale },
+                new[] { "16 Willow Street", spaces("2", "16"), "Homes, Shops", each("$13,140,000"), "$46,929", sale },
+                new[] { "2 Maple Street", spaces("5", "36"), "Homes, Shops, Warehouses", each("$11,207,600"), "$45,746", sale },
+                new[] { "1016 Uptown Avenue", spaces("5", "41"), "Homes, Shops, Offices", each("$19,835,000"), "$70,839", sale }
+            };
+            ConstructionModel land = UiSamples.Construction(t, "land");
+            UiDataRow first = land.Table.Rows[0];
+            land.Table.Rows = cells.Select(c => new UiDataRow { Cells = c, Values = first.Values, Tones = first.Tones }).ToArray();
+            land.Table.RowCount = cells.Length;
+            land.RowKeys = cells.Select((c, i) => "run:" + i).ToArray();
+            float[] own = land.Table.Columns.Select(c => c.Width).ToArray();
+            var s = new UiScene();
+            ConstructionFace.Lay(s, land, UiFrame.FullMenu(16f / 9f, "Construction"), true, UiDefaultKeys.Keyboard);
+            var said = new HashSet<string>(Enumerable.Range(0, s.ItemCount).Where(i => s.Items[i].Kind == UiKind.Text && s.Items[i].Text != null
+                && UiTextRules.Width(s.Items[i].Text, s.Items[i].Style) <= s.Items[i].W + 0.5f).Select(i => s.Items[i].Text), StringComparer.Ordinal);
+            string[] lost = cells.SelectMany(c => new[] { c[0], c[3], c[4] }).Concat(new[] { sale }).Where(c => c.Length > 0 && !said.Contains(c)).Distinct().ToArray();
+            Check(lost.Length == 0, "construction: " + lang + ": the land's list beside its card says each place, price and price of a square metre whole, and that it is for sale"
+                + (lost.Length == 0 ? "" : " (cut: " + string.Join(" | ", lost) + ")"));
+            Check(land.Table.Columns.Select(c => c.Width).SequenceEqual(own), "construction: " + lang + ": the land's list has its own widths again after the lay");
+        }
+        string live = File.ReadAllText(System.IO.Path.Combine(ModScripts(), "Construction", "Live", "ConstructionLive.Land.cs"));
+        Check(live.Contains("SqmCell(row, each, r.First.Width * r.First.Depth);") && live.Contains("SqmCell(row, price, lot.Width * lot.Depth);"),
+            "construction: a run of free spaces says what a square metre of it costs, as a lot does");
+        Check(live.Contains("() => Bought(id, Director.BuySite(id, spaces))") && live.Contains("() => Bought(id, Director.BuyLot(id))") && MethodText(live, "private string Bought(")
+              .Contains("Jump(ConstructionDirector.TabLand, \"own:\" + lotId);"), "construction: land just bought stays in front on its own page, where it is planned on");
     }
 
     private static string ConstructionSourceRoot()

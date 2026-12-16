@@ -59,6 +59,7 @@ namespace RealLifeOverhaul.Ui
             tm.Selected = at;
             tm.Offset = v.Offset;
             m.Scroll.Offset = v.DetailOffset;
+            m.Scroll.Place = v.Tab * 1000 + at;
             b.Page.Scroll = m.Scroll;
             tm.Reveal = v.Reveal;
             tm.EmptyIcon = t.EmptyIcon;
@@ -90,6 +91,7 @@ namespace RealLifeOverhaul.Ui
                 {
                     panelActs.Add(b.ModelAt(b.Act(chosen.Acts[i], chosen.Id, i)));
                 }
+                WireRows(b, chosen);
                 m.Detail = chosen;
             }
             var pageActs = new List<UiActionModel>(2);
@@ -114,6 +116,29 @@ namespace RealLifeOverhaul.Ui
             m.Why = page.Why;
             page.Body = (s, ats, x, y, cw, bottom, keys) => WorkTable.Lay(s, ats, m, x, y, cw, bottom, keys);
             return page;
+        }
+
+        // The rows of a detail with a control of their own (WorkPart.Rows): their acts stand in the page's list after the detail's buttons, and no key is theirs. A lever at its
+        // end is drawn greyed and says all by that, so its reason is not said under the page; a person's button that cannot be pressed gives its reason there as any button does.
+        private static void WireRows(WorkBuilder b, WorkRow r)
+        {
+            for (int i = 0; i < r.Sections.Count; i++)
+            {
+                List<WorkFormRow> rows = r.Sections[i].Rows;
+                for (int k = 0; k < rows.Count; k++)
+                {
+                    WorkAct a = rows[k].Act, more = rows[k].Act2;
+                    if (a == null)
+                    {
+                        continue;
+                    }
+                    rows[k].ActAt = b.Button(a.Label, a.Style, a.Icon, UiAction.Count, more != null && a.Why != null ? WorkDo.None : WorkBuilder.Do(a.Kind, a.Arg, a.Why, a.Opens));
+                    if (more != null)
+                    {
+                        b.Button(more.Label, more.Style, more.Icon, UiAction.Count, more.Why != null ? WorkDo.None : WorkBuilder.Do(more.Kind, more.Arg, null, more.Opens));
+                    }
+                }
+            }
         }
 
         /// <summary>The row a table or a catalogue shows its detail for under this view, or null: what a source steps a choice of its own for.</summary>
@@ -283,6 +308,7 @@ namespace RealLifeOverhaul.Ui
             m.Chips = Chips(b, t, v, w, out m.ChosenChip);
             m.Below = BelowOf(t, shown);
             m.Scroll.Offset = v.DetailOffset;
+            m.Scroll.Place = v.Tab * 1000 + at;
             b.Page.Scroll = m.Scroll;
             var panelActs = new List<UiActionModel>(4);
             if (chosen != null)
@@ -291,6 +317,7 @@ namespace RealLifeOverhaul.Ui
                 {
                     panelActs.Add(b.ModelAt(b.Act(chosen.Acts[i], chosen.Id, i)));
                 }
+                WireRows(b, chosen);
                 m.Detail = chosen;
             }
             m.Amounts = t.Amounts.ToArray();

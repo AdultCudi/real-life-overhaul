@@ -42,7 +42,7 @@ namespace RealLifeOverhaul.Uptown
                 {
                     if (pieces[i].Design != null && !pieces[i].Back)
                     {
-                        counted.Add(HeightCensus.Of(pieces[i].Ground, pieces[i].Design.Height));
+                        counted.Add(HeightCensus.Of(pieces[i].Ground, HeightRules.Of(pieces[i].Design)));
                     }
                 }
                 HeightReport r = HeightCensus.Count(counted, HeightCensus.JumpFactor);

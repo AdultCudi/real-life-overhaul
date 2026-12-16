@@ -6,12 +6,15 @@ namespace RealLifeOverhaul.Ui
     {
         private const float StepBox = 160f;      // px: the figure between a stepper's minus and plus, at least
         private const float StepLabel = 0.34f;   // of a card's width, a step's name
+        private const int SubLines = 4;          // the words under a card's title, at most
 
         /// <summary>
         /// A card of facts and what to do about them, on its band: a title with its state chip, a line under it, the lines
         /// (a label and its value, or a sentence with its tick), the steps (an amount between a minus and a plus, with what
-        /// it means under it), a switch, and the buttons at the foot, the main one last. Lines that would not fit the height
-        /// given are left out, never spilled. Returns the height the card takes; draws nothing when <paramref name="draw"/> is false.
+        /// it means under it), a switch, and the buttons at the foot, the main one last. What does not fit the height given
+        /// scrolls between the title and the buttons (<see cref="UiPaneRows"/>), never spilled and never left out; only a card
+        /// with no room for even a line says how many it left out (<see cref="UiFactCard.LeaveOut"/>). Returns the height the
+        /// card takes; draws nothing when <paramref name="draw"/> is false.
         /// </summary>
         internal static float Card(UiScene s, UiAt at, UtilitiesCard c, float x, float y, float w, float limit, int switchCommand, int lessCommand, int moreCommand,
             IUiKeys keys, bool band, bool draw)
@@ -26,7 +29,7 @@ namespace RealLifeOverhaul.Ui
                 on = at.In(box);
             }
             float actionsH = ActionsHeight(c.Actions, iw, keys);
-            float foot = y + Math.Max(0f, limit) - pad - actionsH;
+            float foot = y + UiDraw.SnapDown(Math.Max(0f, limit)) - pad - actionsH;
             float cy = y + pad;
             if (!string.IsNullOrEmpty(c.Title))
             {
@@ -46,55 +49,47 @@ namespace RealLifeOverhaul.Ui
             {
                 if (draw)
                 {
-                    UiDraw.TextMiddle(s, on, x0, cy, UiTokens.PairRow, iw, UiStyle.Body, UiRole.Text2, c.Sub, UiFlags.Truncate);
+                    if (SubWraps(c, iw))
+                    {
+                        UiDraw.Text(s, on, x0, cy, iw, UiStyle.Body, UiRole.Text2, c.Sub, UiFlags.Wrap, SubLines);
+                    }
+                    else
+                    {
+                        UiDraw.TextMiddle(s, on, x0, cy, UiTokens.PairRow, iw, UiStyle.Body, UiRole.Text2, c.Sub, UiFlags.Truncate);
+                    }
                 }
-                cy += UiTokens.PairRow;
+                cy += SubHeight(c, iw);
             }
             cy += UiTokens.S2;
-            bool switchDone = false;
-            if (c.SwitchFirst && !string.IsNullOrEmpty(c.SwitchLabel) && cy + UiTokens.Control <= foot)
+            float need = Body(s, on, c, x0, cy, iw, switchCommand, lessCommand, moreCommand, false), gap = c.Actions.Length > 0 ? UiTokens.S3 : 0f;
+            // The gap after a last line is not needed, and a card in its own box may come a little nearer to its lower edge before it scrolls for a few pixels.
+            bool lineLast = c.Lines.Length > 0 && c.Steps.Length == 0 && (c.SwitchFirst || string.IsNullOrEmpty(c.SwitchLabel));
+            float slack = band ? pad - UiTokens.S2 : 0f;
+            if (cy + need + gap - (lineLast ? UiTokens.S1 : 0f) > foot + slack)
             {
                 if (draw)
                 {
-                    SwitchRow(s, on, c, x0, cy, iw, switchCommand);
+                    float view = UiDraw.SnapDown(foot + (gap > 0f ? -gap : slack) - cy);
+                    if (view < UiTokens.S8)
+                    {
+                        UiFactCard.LeaveOut(c.Title, c.Lines.Length + c.Steps.Length, need);
+                    }
+                    else
+                    {
+                        // The last cash movements of the Banks page stood as two of six beside a tall account card, the rest dropped without a word.
+                        float within = UiPaneRows.WidthIn(iw), content = Body(s, on, c, 0f, 0f, within, switchCommand, lessCommand, moreCommand, false);
+                        UiPaneRows.Pane pane = UiPaneRows.Open(s, on, c.Title, x0, cy, iw, view, content);
+                        Body(s, pane.At, c, UiTokens.S2, 0f, within, switchCommand, lessCommand, moreCommand, true);
+                        UiPaneRows.Close(s, on, pane);
+                    }
+                    if (c.Actions.Length > 0)
+                    {
+                        Actions(s, on, c.Actions, x0, foot, iw, keys);
+                    }
                 }
-                cy += UiTokens.Control;
-                switchDone = true;
+                return limit;
             }
-            for (int i = 0; i < c.Lines.Length; i++)
-            {
-                float h = LineHeight(c.Lines[i], iw);
-                if (cy + h > foot)
-                {
-                    break;
-                }
-                if (draw)
-                {
-                    Line(s, on, c.Lines[i], x0, cy, iw);
-                }
-                cy += h + UiTokens.S1;
-            }
-            for (int i = 0; i < c.Steps.Length; i++)
-            {
-                float h = StepHeight(c.Steps[i], iw);
-                if (cy + h > foot)
-                {
-                    break;
-                }
-                if (draw)
-                {
-                    Step(s, on, c.Steps[i], i, x0, cy, iw, lessCommand, moreCommand);
-                }
-                cy += h;
-            }
-            if (!switchDone && !string.IsNullOrEmpty(c.SwitchLabel) && cy + UiTokens.Control <= foot)
-            {
-                if (draw)
-                {
-                    SwitchRow(s, on, c, x0, cy, iw, switchCommand);
-                }
-                cy += UiTokens.Control;
-            }
+            cy += Body(s, on, c, x0, cy, iw, switchCommand, lessCommand, moreCommand, draw);
             if (c.Actions.Length > 0)
             {
                 float ay = cy + UiTokens.S3;
@@ -105,6 +100,41 @@ namespace RealLifeOverhaul.Ui
                 cy = ay + actionsH;
             }
             return Math.Min(limit, UiDraw.Snap(cy - y + pad));
+        }
+
+        // What stands between a card's title and its buttons, from y down: the switch where it comes first, the lines, the steps, the switch; returns the height it all takes.
+        private static float Body(UiScene s, UiAt at, UtilitiesCard c, float x, float y, float w, int switchCommand, int lessCommand, int moreCommand, bool draw)
+        {
+            float cy = y;
+            bool hasSwitch = !string.IsNullOrEmpty(c.SwitchLabel);
+            for (int part = 0; part < 2; part++)
+            {
+                if (hasSwitch && c.SwitchFirst == (part == 0))
+                {
+                    if (draw)
+                    {
+                        SwitchRow(s, at, c, x, cy, w, switchCommand);
+                    }
+                    cy += UiTokens.Control;
+                }
+                for (int i = 0; part == 0 && i < c.Lines.Length; i++)
+                {
+                    if (draw)
+                    {
+                        Line(s, at, c.Lines[i], x, cy, w);
+                    }
+                    cy += LineHeight(c.Lines[i], w) + UiTokens.S1;
+                }
+                for (int i = 0; part == 0 && i < c.Steps.Length; i++)
+                {
+                    if (draw)
+                    {
+                        Step(s, at, c.Steps[i], i, x, cy, w, lessCommand, moreCommand);
+                    }
+                    cy += StepHeight(c.Steps[i], w);
+                }
+            }
+            return cy - y;
         }
 
         private static void SwitchRow(UiScene s, UiAt at, UtilitiesCard c, float x, float y, float w, int switchCommand)
@@ -119,7 +149,7 @@ namespace RealLifeOverhaul.Ui
             float pad = band ? UiTokens.S4 : 0f, iw = w - pad * 2f;
             float cy = pad;
             cy += string.IsNullOrEmpty(c.Title) ? 0f : UiTokens.S8;
-            cy += string.IsNullOrEmpty(c.Sub) ? 0f : UiTokens.PairRow;
+            cy += SubHeight(c, iw);
             cy += UiTokens.S2;
             for (int i = 0; i < c.Lines.Length; i++)
             {
@@ -134,24 +164,49 @@ namespace RealLifeOverhaul.Ui
             return UiDraw.Snap(cy + pad);
         }
 
+        // The words under a card's title: a row, or as high as they are wrapped. What became of a line put out to tender is two sentences, which one row cut
+        // before its price and the day.
+        private static bool SubWraps(UtilitiesCard c, float w) => UiTextRules.Width(c.Sub, UiStyle.Body) > w;
+
+        private static float SubHeight(UtilitiesCard c, float w) => string.IsNullOrEmpty(c.Sub) ? 0f
+            : SubWraps(c, w) ? UiDraw.Snap(UiTextRules.WrappedHeight(c.Sub, UiStyle.Body, w, SubLines)) + UiTokens.S1 : UiTokens.PairRow;
+
         internal static float ChipWidth(string words) => UiDraw.Snap(UiTokens.S2 * 3f + UiTokens.StatusDot + UiTextRules.Width(words, UiStyle.SmallStrong) + UiTokens.S1);
 
+        // Whether a value is too long for its place at the right of its label (a leased line with the one that follows it, a carrier's quote): it stands under the label then,
+        // wrapped, where the row cut its end off. So does one that leaves its label too little room.
+        private static bool Under(UtilitiesLine l, float w)
+        {
+            if (string.IsNullOrEmpty(l.Value))
+            {
+                return false;
+            }
+            float value = UiTextRules.Width(l.Value, UiStyle.Body) + UiTokens.S1;
+            return value > UiDraw.SnapDown(w * UiDraw.ValuePart) || UiTextRules.Width(l.Label, UiStyle.Body) + UiTokens.S3 + value > w;
+        }
+
         // A line's height: a row of a label and its value, or a sentence wrapped to four lines at most.
-        private static float LineHeight(UtilitiesLine l, float w)
+        internal static float LineHeight(UtilitiesLine l, float w)
         {
             if (l.Label != null)
             {
-                return UiTokens.PairRow;
+                return UiTokens.PairRow + (Under(l, w) ? UiDraw.Snap(UiTextRules.WrappedHeight(l.Value, UiStyle.Body, w, 3)) + UiTokens.S1 : 0f);
             }
             float room = w - (l.Check ? UiTokens.Icon + UiTokens.S2 : 0f);
             return UiDraw.Snap(UiTextRules.WrappedHeight(l.Value ?? string.Empty, UiStyle.Body, room, 4)) + UiTokens.S1;
         }
 
-        private static void Line(UiScene s, UiAt at, UtilitiesLine l, float x, float y, float w)
+        internal static void Line(UiScene s, UiAt at, UtilitiesLine l, float x, float y, float w)
         {
             if (l.Label != null)
             {
-                UiDraw.InfoRow(s, at, x, y, w, l.Label, l.Value, false, -1, 0, l.Ink == UiRole.None ? UiRole.Text : l.Ink);
+                UiRole ink = l.Ink == UiRole.None ? UiRole.Text : l.Ink;
+                bool under = Under(l, w);
+                UiDraw.InfoRow(s, at, x, y, w, l.Label, under ? null : l.Value, false, -1, 0, ink);
+                if (under)
+                {
+                    UiDraw.Text(s, at, x, y + UiTokens.PairRow, w, UiStyle.Body, ink, l.Value, UiFlags.Wrap | UiFlags.Label, 3);
+                }
                 return;
             }
             float tx = x;

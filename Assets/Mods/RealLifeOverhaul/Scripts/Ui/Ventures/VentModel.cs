@@ -50,6 +50,7 @@ namespace RealLifeOverhaul.Ui
         public int Base = UiDataTable.First;      // the table's commands start here; a page with two tables gives the second another base
         public string[] RowKeys = new string[0];  // by row of the table or the items: what the page picks when it is pressed
         public int[] RowRuns = new int[0];        // by row of the table: the run of the row's own action button, or -1
+        public bool RowGo;                        // a press anywhere on a row goes the way of the row's own button: a list whose rows open no page (a party's guests)
         public VentItem[] Items = new VentItem[0];
         public int Run = -1, Run2 = -1;           // a switch, a link or a choice: its run; a stepper's minus (Run) and plus (Run2)
         public bool On, CanLess = true, CanMore = true, Disabled;

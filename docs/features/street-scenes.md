@@ -20,6 +20,8 @@ Staged traffic accidents with an ambulance and police response, the tow truck, h
 | `ResponseWords` | what the player is told when help is sent for: the line (one of four, by a seeded roll) and when it comes, from the rules |
 | `EmergencyDriver` | drives a unit along the road points: closes up and stops short of vehicles and people, never leaves the road or forces through; says what holds it up |
 | `RouteGates` | red lights and closed lane points for a vehicle the mod drives like anybody else (the bus's rules, for the called taxi) |
+| `ParkingRows` | a free spot in the game's own parking rows for a car the mod leaves at a kerb (the parked patrol cars, the stations' too): a street has room at the kerb nowhere else as a rule. The row is told of the car by a switched-off mesh collider its size, so the game's parking help is laid round it, and lays its spots again as the car goes |
+| `ParkedCarPools` | the one way a car of the mod's is put on the game's layer of parked vehicles. The game gives what stands in the way of a player's car on that layer back to the pool of its name (a car bought or fetched, and every one of them at midnight, `VehicleHelper.DestroyBlockingVehicles`), and a name without a pool is an error that ends that midnight half done: so the car has a pool of its name, which puts it away, and its owner takes back the rest at the next look |
 | `SceneParking` | the free-space tests (what a pose touches; a unit's whole body against every solid layer; a strip of road), and where a unit pulls up when a scene has no lane for it to stand in |
 | `SceneCordon` | closes the road round a scene (the traffic system's own switch) with an apron for the response vehicles, says where they stand; tape and barriers with a wall along each, an opening wherever the ambulance crew's way crosses it and nothing standing on that way (SetCorridor), the cone taper, the gate (its hold line 24 m before the scene; held shut for a leaving unit, and for the crew), debris and evidence markers at the point of impact |
 | `TrafficWatch` | self-check: stops a vehicle that bounces on the spot, and reports and removes a response vehicle left standing with its crew aboard or after its scene |
@@ -71,7 +73,7 @@ Staged traffic accidents with an ambulance and police response, the tow truck, h
 | `RoadsideStop` | the crew of a patrol car at a stopped car: a ticket at the window, or an arrest (Crime/ArrestSequence) |
 | `StreetCrime` | the old name for street incidents; forwards to Crime/CrimeDirector |
 | `BeatPatrol` | a pair of officers walking a beat near the player, most of the time |
-| `PolicePresence` | a patrol car parked at the kerb with its officers by it, and an officer at a junction |
+| `PolicePresence` | a patrol car parked at the kerb with its officers by it, in a free spot of the game's parking rows (`ParkingRows`) or else beside a lane, and an officer at a junction |
 | `ICasualty` | someone lying at a scene who is not one of its cast (a person hit by a car) |
 
 ### `Scripts/Ragdoll`

@@ -643,5 +643,17 @@ namespace RealLifeOverhaul
             rescue.enabled = false;
             return rescue;
         }
+
+        /// <summary>Switches a suspended check back on. It signs on with the game's controller, gone once the city is unloading: the car goes with the city then.</summary>
+        public static void ResumeRescue(AiCarRescueCheck rescue)
+        {
+            if (rescue != null && InstanceBehavior<AiCarRescueCheckController>.Instance != null)
+            {
+                rescue.enabled = true;
+            }
+        }
+
+        /// <summary>The game's traffic can be told that a collider has gone. Not while the city is unloading: its cars' parts go in no order, and one already gone is an error of the game's.</summary>
+        public static bool Listens => TrafficManager.HasInstance && TrafficManager.IsInitialized && !GameManager.isCitySceneBeingUnloaded;
     }
 }

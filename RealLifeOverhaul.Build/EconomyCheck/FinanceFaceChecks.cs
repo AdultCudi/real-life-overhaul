@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using RealLifeOverhaul;
 using RealLifeOverhaul.DaySeries;
 using RealLifeOverhaul.Ui;
 
@@ -176,6 +178,102 @@ internal static partial class Program
                 "finance: answers show only with a move to answer, with what the rival did, the Flare campaign with its forecast, and only ones that do something");
             string quiet = TextsOf(LayFinance(ScreenWith(FinanceFace.Rivals, "rivals_new")));
             Check(!quiet.Contains("How do you answer"), "finance: with no move to answer, Rivals shows no answers");
+            foreach (string state in new[] { "rivals_move", "rivals_cut", "rivals_blocked", "rivals" })
+            {
+                foreach (float shape in new[] { 16f / 9f, 16f / 10f, 4f / 3f })
+                {
+                    UiScene foot = new UiScene();
+                    ScreenWith(FinanceFace.Rivals, state).Lay(foot, UiFrame.FullMenu(shape, "Finance"), true, UiDefaultKeys.Keyboard);
+                    float edge = float.MinValue, least = float.MaxValue;
+                    int three = 0, over = 0;
+                    for (int i = 0; i < foot.NodeCount; i++)
+                    {
+                        ref UiNode a = ref foot.Nodes[i];
+                        if (a.Command == FinanceFace.TableA + UiDataTable.Row)
+                        {
+                            edge = Math.Max(edge, a.X + a.W);   // the rich list's right edge is the chart's too
+                        }
+                        if (a.Command != FinanceFace.CardAct)
+                        {
+                            continue;
+                        }
+                        three++;
+                        least = Math.Min(least, a.X);
+                        for (int j = i + 1; j < foot.NodeCount; j++)
+                        {
+                            ref UiNode b = ref foot.Nodes[j];
+                            over += (b.Command == FinanceFace.CardAct || b.Command == FinanceFace.Answer) && a.X < b.X + b.W && b.X < a.X + a.W && a.Y < b.Y + b.H && b.Y < a.Y + a.H ? 1 : 0;
+                        }
+                    }
+                    Check(three == 3 && edge > 0f && least > edge && over == 0, "finance: the three ways on from a rival stay in their own column, beside the chart and clear of each other ("
+                        + state + " at " + Math.Round(shape, 2) + ": " + three + " from " + Math.Round(least) + ", the list ends at " + Math.Round(edge) + ", " + over + " crossing)");
+                }
+            }
+        }
+
+        // However many answers there are, however long their words and whatever the rival did lately, every one of them is on the page. The last was left out without a word when the
+        // column was just full: a seat on the board could not be taken while a move of the rival's had four answers of its own.
+        {
+            string[] hints = { "Costs $100.", "You hire away their best people: their next move waits, and their fortune grows at half the pace for a while. Costs $26,130.",
+                string.Join(" ", System.Linq.Enumerable.Repeat("A move they have announced never comes and their worth falls.", 5)) };
+            string[] titles = { "Outbid them", "Hire away their people", "A piece in the paper", "Lobby the council", "Take a seat on the board", "Buy the company from its other holders",
+                "Cut your prices 5% for 14 days", "Run a Flare campaign at the Corner Store on 5th Avenue" };
+            int laid = 0, missing = 0, crossing = 0, below = 0;
+            string first = "none";
+            for (int mix = 0; mix < 9 * 5 * 3 * 2 * 4; mix++)
+            {
+                int answers = mix % 9, moves = mix / 9 % 5, words = mix / 45 % 3, reading = mix / 135 % 2, shape = mix / 270;
+                FinanceFacts facts = UiSamples.FinanceFactsOf((key, english) => english, "rivals_move");
+                FinanceRivalsFacts r = facts.Rivals;
+                r.Answers = new FinanceAnswer[answers];
+                for (int i = 0; i < answers; i++)
+                {
+                    r.Answers[i] = new FinanceAnswer { Title = titles[(i + mix) % titles.Length], Hint = hints[(words + i % 2) % 3], Act = FinanceAct.Counter, Arg = i, On = true };
+                }
+                r.Moves = new FinanceRivalMove[moves];
+                for (int i = 0; i < moves; i++)
+                {
+                    r.Moves[i] = new FinanceRivalMove { Day = "Day " + (61 - i), What = "buying up buildings in Garment District", Live = i == 0 };
+                }
+                r.Reading = reading == 0 ? hints[1] : hints[2];
+                var screen = new FinanceScreen(new FinanceSampleStub(facts), UiSamples.FinanceWordsOf((key, english) => english));
+                screen.Press(UiAppWindow.NavCommand, FinanceFace.Rivals);
+                var page = new UiScene();
+                screen.Lay(page, UiFrame.FullMenu(shape == 0 ? 16f / 9f : shape == 1 ? 16f / 10f : shape == 2 ? 4f / 3f : 21f / 9f, "Finance"), true, UiDefaultKeys.Keyboard);
+                int found = 0, ways = 0, over = 0;
+                float foot = float.MaxValue, last = 0f;
+                for (int i = 0; i < page.NodeCount; i++)
+                {
+                    ref UiNode a = ref page.Nodes[i];
+                    if (a.Command == FinanceFace.CardAct)
+                    {
+                        ways++;
+                        foot = Math.Min(foot, a.Y);
+                    }
+                    if (a.Command != FinanceFace.Answer)
+                    {
+                        continue;
+                    }
+                    found++;
+                    last = Math.Max(last, a.Y + a.H);
+                    for (int j = 0; j < page.NodeCount; j++)
+                    {
+                        ref UiNode b = ref page.Nodes[j];
+                        over += j != i && (b.Command == FinanceFace.CardAct || b.Command == FinanceFace.Answer) && a.X < b.X + b.W && b.X < a.X + a.W && a.Y < b.Y + b.H && b.Y < a.Y + a.H ? 1 : 0;
+                    }
+                }
+                laid++;
+                bool short_ = found != answers || ways != 3;
+                missing += short_ ? 1 : 0;
+                crossing += over > 0 ? 1 : 0;
+                below += last > foot ? 1 : 0;
+                if (first == "none" && (short_ || over > 0 || last > foot))
+                {
+                    first = answers + " answers, " + moves + " moves, words " + words + ", reading " + reading + ", shape " + shape + ": " + found + " drawn, " + ways + " ways on, " + over + " crossing";
+                }
+            }
+            Check(laid == 1080 && missing == 0 && crossing == 0 && below == 0, "finance: every answer to a rival is on the page, whatever else stands in its column (" + laid + " pages, " + missing
+                + " with one missing, " + crossing + " with two crossing, " + below + " into the ways on; the first: " + first + ")");
         }
 
         // The charts: a day before the save began is not a zero.
@@ -261,6 +359,28 @@ internal static partial class Program
         }
     }
 
+    // The Rivals page's rows about a tycoon stand whole in every language: the holding's line lost its price a share, and its label the company's name.
+    private static void FinanceRivalRowChecks()
+    {
+        foreach (string lang in ModLanguages.All)
+        {
+            UiWords t = UiWords(lang);
+            FinanceFacts f = UiSamples.FinanceFactsOf((key, english) => english, "rivals_move");
+            string label = t("reallife_fin_your_shares", null).Replace("{holding}", "Karen Aerospace & Motors");
+            string value = t("reallife_rival_holding_value", null).Replace("{held}", "144,574").Replace("{most}", "1,445,740").Replace("{price}", "$128.33");
+            f.Rivals.Labels = new[] { label, t("reallife_rival_label_head", null) };
+            f.Rivals.Values = new[] { value, "32 Lake Street, Uptown" };
+            var s = new UiScene();
+            var view = new FinanceView { Tab = FinanceFace.Rivals };
+            FinanceFace.Lay(s, f, view, UiSamples.FinanceWordsOf((key, english) => english), new FinanceLayout(), UiFrame.FullMenu(16f / 9f, "Finance"), true, UiDefaultKeys.Keyboard);
+            var said = Enumerable.Range(0, s.ItemCount).Where(i => s.Items[i].Kind == UiKind.Text && s.Items[i].Text != null).ToArray();
+            bool names = said.Any(i => s.Items[i].Text == label && UiTextRules.Width(label, s.Items[i].Style) <= s.Items[i].W + 0.5f);
+            bool holds = said.Any(i => s.Items[i].Text == value && UiTextRules.Lines(value, s.Items[i].Style, s.Items[i].W, 9, out float _) <= 3);
+            Check(names && holds, "finance, rivals, " + lang + ": your shares in a tycoon's holding are named whole, with the price a share" + (names ? string.Empty : ", the name is cut")
+                + (holds ? string.Empty : ", the value is cut"));
+        }
+    }
+
     // A player's report of 28 Nov 2026: "See what you can borrow" on Overview and Accounts did nothing. The button ran the same command and argument as the
     // sidebar's Borrow row, and a press is told by what its target is (UiPress): the release was judged against the sidebar row, found first, and dropped.
     private static void FinanceBorrowLinkChecks()
@@ -324,6 +444,11 @@ internal static partial class Program
         public FinanceSampleStub(string sample)
         {
             _facts = UiSamples.FinanceFactsOf((key, english) => english, sample);
+        }
+
+        public FinanceSampleStub(FinanceFacts facts)
+        {
+            _facts = facts;
         }
 
         public int Generation => 0;

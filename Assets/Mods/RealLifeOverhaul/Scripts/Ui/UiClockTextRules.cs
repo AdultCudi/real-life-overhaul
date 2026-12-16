@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text;
 
 namespace RealLifeOverhaul.Ui
@@ -88,6 +89,61 @@ namespace RealLifeOverhaul.Ui
                 return text;
             }
             return made.Append(text, copied, text.Length - copied).ToString();
+        }
+
+        /// <summary>A text as <see cref="Set"/> wrote it on the 12 hour clock, and as it was before.</summary>
+        public readonly struct Written
+        {
+            public readonly string Before, Now;
+
+            public Written(string before, string now)
+            {
+                Before = before;
+                Now = now;
+            }
+        }
+
+        /// <summary>
+        /// The texts of <see cref="Keys"/> in every table written on the 12 hour clock (true) or put back as they were (false); <paramref name="kept"/> holds what was
+        /// written over, by language and key, and is this method's alone. It can be asked again after any change of the game's options: a text that still reads as it
+        /// was written here is this mod's and is never turned a second time, and one that does not has come with a table made anew and is the one to start from.
+        /// Returns how many texts it turned or put back.
+        /// </summary>
+        public static int Set(Dictionary<string, Dictionary<string, string>> tables, Dictionary<(string, string), Written> kept, bool twelve)
+        {
+            int changed = 0;
+            foreach (KeyValuePair<string, Dictionary<string, string>> language in tables)
+            {
+                Dictionary<string, string> table = language.Value;
+                for (int k = 0; table != null && k < Keys.Length; k++)
+                {
+                    string key = Keys[k];
+                    if (!table.TryGetValue(key, out string now))
+                    {
+                        continue;
+                    }
+                    (string, string) id = (language.Key, key);
+                    bool ours = kept.TryGetValue(id, out Written written) && now == written.Now;
+                    if (ours && twelve)
+                    {
+                        continue;   // already turned
+                    }
+                    if (ours)
+                    {
+                        table[key] = written.Before;
+                        changed++;
+                    }
+                    kept.Remove(id);
+                    string turned = twelve ? Twelve(now) : now;
+                    if (turned != now)
+                    {
+                        kept[id] = new Written(now, turned);
+                        table[key] = turned;
+                        changed++;
+                    }
+                }
+            }
+            return changed;
         }
 
         private static bool IsDigit(char c) => c >= '0' && c <= '9';

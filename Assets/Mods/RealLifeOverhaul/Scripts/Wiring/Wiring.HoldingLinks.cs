@@ -229,7 +229,9 @@ namespace RealLifeOverhaul
                         }
                     }
                 };
-                def.Blocked = ask => Safe(() => HoldingDirector.Instance?.SignBlocked(ask.Place) ?? "reallife_hold_desk_sign_why_none", "reallife_hold_desk_sign_why_none", "HoldingLinks.SignBlocked");
+                // No reason (null) is the answer that lets the paper be signed, so a default for a missing director must never stand in for it.
+                def.Blocked = ask => Safe(() => HoldingDirector.Instance != null ? HoldingDirector.Instance.SignBlocked(ask.Place) : "reallife_hold_desk_sign_why_none",
+                    "reallife_hold_desk_sign_why_none", "HoldingLinks.SignBlocked");
                 def.Pick = (ask, step) => 0;
                 def.Refuses = (ask, choices) => Safe(() => HoldingDirector.Instance?.SignEarly(choices != null && choices.Length > 0 ? choices[0] : 0), null, "HoldingLinks.SignEarly");
                 def.Apply = (ask, choices) =>
@@ -276,7 +278,7 @@ namespace RealLifeOverhaul
                         }
                     }
                 };
-                def.Blocked = ask => Safe(() => HoldingDirector.Instance?.BoardBlocked(ask.Place) ?? "reallife_hold_desk_board_why_none",
+                def.Blocked = ask => Safe(() => HoldingDirector.Instance != null ? HoldingDirector.Instance.BoardBlocked(ask.Place) : "reallife_hold_desk_board_why_none",
                     "reallife_hold_desk_board_why_none", "HoldingLinks.BoardBlocked");
                 def.Pick = (ask, step) => step == 0 ? 1 : 1;
                 def.Refuses = (ask, choices) => Safe(() => HoldingDirector.Instance?.BoardEarly(choices != null && choices.Length > 0 ? choices[0] : 1), null, "HoldingLinks.BoardEarly");

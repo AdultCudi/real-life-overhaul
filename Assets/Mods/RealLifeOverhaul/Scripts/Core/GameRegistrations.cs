@@ -41,6 +41,13 @@ namespace RealLifeOverhaul
         /// <summary>True if the registration's building is found, so its district, address and type can be read.</summary>
         public static bool Found(BuildingRegistration reg) => BuildingOf(reg) != null;
 
+        /// <summary>
+        /// True when two records are of one building. The game keeps two copies of each building's record: the city scene's (CityBuildingController.building, what a walk through the door
+        /// hands the building manager) and its own list's (BuildingHelper.GetBuilding, what a save loaded indoors and the hospital's way in hand it). So one building is not always one object.
+        /// </summary>
+        public static bool Same(Building a, Building b) =>
+            ReferenceEquals(a, b) || (a != null && b != null && a.StreetNumber == b.StreetNumber && string.Equals(a.StreetName, b.StreetName, StringComparison.Ordinal));
+
         /// <summary>The district the registration's building stands in, as the game names it; null if its building is not found.</summary>
         public static string District(BuildingRegistration reg)
         {

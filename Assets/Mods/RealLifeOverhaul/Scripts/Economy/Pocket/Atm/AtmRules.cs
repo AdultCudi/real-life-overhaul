@@ -11,6 +11,8 @@ namespace RealLifeOverhaul.Economy
         public const float Reach = 1.5f;           // metres from a machine's front within which the panel offers it (as a help-wanted board: the door beside it keeps its own key)
         public const float PanelUp = 1.9f;         // metres over the machine's foot the panel stands
         public const float Aside = 3.0f;           // metres along the wall from the bank's door: further than a help-wanted board, so the two do not meet
+        public static readonly float[] Along = { Aside, -Aside, 4.6f, -4.6f, 6.2f, -6.2f, 8f, -8f };   // the places tried, in turn: where people stand outside a shop all day, or a car is
+                                                                                                        // left, the machine goes a little further along the same wall
         public const float FromWall = 0.30f;       // metres from the wall to the machine's middle: its back stands 0.1 m off
         public const float HalfWidth = 0.45f;      // metres along the wall
         public const float HalfDepth = 0.20f;      // metres

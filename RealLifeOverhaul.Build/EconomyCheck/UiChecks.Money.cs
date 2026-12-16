@@ -32,6 +32,7 @@ internal static partial class Program
             {
                 _financeFaceChecked = true;
                 FinanceFaceChecks();
+                FinanceRivalRowChecks();
             }
         }
         else if (def.Id == "banks")

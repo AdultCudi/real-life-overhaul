@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using RealLifeOverhaul.Flare;
 using RealLifeOverhaul.Ledger;
 using RealLifeOverhaul.Texts;
@@ -19,8 +21,11 @@ namespace RealLifeOverhaul
         {
             private const double LedgerSeconds = 120.0;   // real seconds an edition's briefs may take: written at dawn, read later
 
+            private const double FirstAskWantedMs = 2.0;   // ms the session's first Flare request that goes to a model may take in its frame
+
             private static readonly HashSet<int> LedgerShown = new HashSet<int>();   // the editions (by day) a piece of which has been shown
             private static Action<NewsKind, UnityEngine.Vector3> _onNews;
+            private static bool _cardsSaid, _firstAskSaid;   // the check lines, once a session each
 
             internal static void Connect()
             {
@@ -46,6 +51,33 @@ namespace RealLifeOverhaul
                 TextsPhone.Connect();
                 TextsCalls.Connect();
                 TextsCity.Connect();
+                if (Settings.Texts)
+                {
+                    // A request's code compiled behind the loading screen (Core/LoadWarm) and the cards' table made there: the code the bridges
+                    // above reach, which a feature's own walk cannot follow (CodeWarm reads calls, not a delegate's target). Flare's first look
+                    // after a load asks for the words of what is due within half an hour; with its director's own code compiled ahead, that
+                    // look's step ('the photos, comments and held words') was still 40.0 to 42.1 ms in six runs of 5 Dec 2026. Offline under
+                    // the game's Mono the session's first request through the hub took some 200 ms after the director's warm alone, most of it
+                    // TextIntents' type initialiser making the cards, and 0.5 to 1.4 ms after this one (some 0.02 ms each request after).
+                    LoadWarm.Add("RLO Texts: a request's code compiled", new[] { typeof(TextsLinks), typeof(TextsHub), typeof(TextsMemory) });
+                    ScenePrewarm.Add("RLO Texts: the cards' table made", MakeCards);
+                }
+            }
+
+            // The cards of every intent, made once a session by TextIntents' type initialiser: behind the loading screen, not in the
+            // frame of the session's first request. It makes data only; nothing of the game or the save is read.
+            private static bool MakeCards()
+            {
+                long began = Stopwatch.GetTimestamp();
+                RuntimeHelpers.RunClassConstructor(typeof(TextIntents).TypeHandle);
+                if (Meta.Dev.Verbose && !_cardsSaid)
+                {
+                    _cardsSaid = true;
+                    Logger?.Info("RLO Texts check (the cards' table): " + TextIntents.All.Count + " cards made in "
+                                 + ((Stopwatch.GetTimestamp() - began) * 1000.0 / Stopwatch.Frequency).ToString("F1", CultureInfo.InvariantCulture)
+                                 + " ms behind the loading screen, not in the frame of the session's first request.");
+                }
+                return true;
             }
 
             internal static void Disconnect()
@@ -80,6 +112,7 @@ namespace RealLifeOverhaul
             {
                 try
                 {
+                    long began = _firstAskSaid ? 0L : Stopwatch.GetTimestamp();
                     SocialPerson friend = null;
                     if (r != null && r.Speaker != null && r.Speaker.Length > 1 && (r.Speaker[0] == 'f' || r.Speaker[0] == 'p')
                         && int.TryParse(r.Speaker.Substring(1), NumberStyles.Integer, CultureInfo.InvariantCulture, out int index) && SocialState.Loaded)
@@ -89,6 +122,10 @@ namespace RealLifeOverhaul
                     TextsMemory.Fill(r, friend);
                     bool asked = TextsDirector.Words.Ask(r, TextClock.Now);
                     TextsMemory.Spoke(r, "dm");
+                    if (asked && !_firstAskSaid)
+                    {
+                        FirstAsk(r, began);
+                    }
                     return asked;
                 }
                 catch (Exception e)
@@ -96,6 +133,21 @@ namespace RealLifeOverhaul
                     Fault("RLO Texts, a Flare request", e);
                     return false;
                 }
+            }
+
+            // The session's first Flare request that went to a model, timed whole in its frame: its memory, its card and its place in the
+            // queue. Compiled and with the cards made behind the loading screen (Connect), it is a fraction of a millisecond.
+            private static void FirstAsk(TextRequest r, long began)
+            {
+                _firstAskSaid = true;
+                if (!Meta.Dev.Verbose)
+                {
+                    return;
+                }
+                CultureInfo c = CultureInfo.InvariantCulture;
+                double ms = (Stopwatch.GetTimestamp() - began) * 1000.0 / Stopwatch.Frequency;
+                Logger?.Info("RLO Texts check (Flare's first request): " + r.Intent + " asked in " + ms.ToString("F2", c) + " ms with its memory, its card and its place in the queue (wanted under "
+                             + FirstAskWantedMs.ToString("F0", c) + " ms in its frame): " + (ms <= FirstAskWantedMs ? "PASS" : "FAIL") + ".");
             }
 
             // The player's own crash, arrest or knock-down, for the people of their life to hear of.

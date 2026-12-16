@@ -375,7 +375,8 @@ namespace RealLifeOverhaul.Ui
                 int tile = UiDraw.Box(s, inRow, cx, cy, cw, ph, UiRole.Tile, UiRole.None, UiTokens.RadiusLarge);
                 var pic = new UiItem
                 {
-                    Kind = UiKind.Picture, Flags = UiFlags.Middle | UiFlags.Centre, X = cx, Y = cy, W = cw, H = ph, Text = PictureKey(r.Picture, PictureAspect), Value = PictureAspect,
+                    Kind = UiKind.Picture, Flags = UiFlags.Middle | UiFlags.Centre | UiFlags.Cover, X = cx, Y = cy, W = cw, H = ph,   // a small copy fills the frame
+                    Text = PictureKey(r.Picture, PictureAspect), Value = PictureAspect,
                     Clip = inRow.Clip, Node = -1, Layer = inRow.Layer, Order = inRow.Order, Parent = tile, Alpha = 1f
                 };
                 s.Add(ref pic);

@@ -367,5 +367,8 @@ internal static partial class Program
             "day spread: Ventures finishes its look before the hour, the next day, the save and standing down, and drops it with its city");
         Check(careers.Contains("DaySpread.Shared.Drop(this)") && careers.Contains("DaySpread.Shared.Flush(this)") && careers.Contains("VacanciesLater(day)"),
             "day spread: Careers finishes its board before the hour, the next day, the save and the app's opening, and drops it with its city");
+        string own = System.IO.File.ReadAllText(System.IO.Path.Combine(scripts, @"Careers\CareersDirector.Own.cs"));
+        Check(!MemberText(own, "private void OwnDay(int day)").Contains("OfferContract(") && MemberText(careers, "private bool VacanciesStep()").Contains("OfferContract(_vacanciesDay, 0, false);"),
+            "day spread: the day's freelance offer follows the job board's renewal, whose employers it draws its client from, and reads nothing in the midnight's frame");
     }
 }

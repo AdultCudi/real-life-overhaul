@@ -95,6 +95,8 @@ namespace RealLifeOverhaul
             });
             // The map's search list of every building, made behind the loading screen: the first opening of the map then only finds it made.
             ScenePrewarm.AddLate("names: the city map's search list made with the special buildings' names", PrewarmSearch);
+            // The once-a-second look's code (Core/LoadWarm): the session's first look cost 16 to 29 ms in play, the next 1 (1.0.50, Dec 2026).
+            LoadWarm.Add("names: the look at the cards and signs compiled", new[] { typeof(SpecialNames) });
             try
             {
                 LocalizorManager.OnLanguageChanged = (Action)Delegate.Combine(LocalizorManager.OnLanguageChanged, _onLanguage);

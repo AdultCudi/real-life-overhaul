@@ -11,8 +11,14 @@ namespace RealLifeOverhaul.Construction
     {
         public const int Levels = 4;
 
+        /// <summary>
+        /// The floors the top level covers: more than any building of the city has (56 storeys, the tallest) and more than its code can allow (40 in Midtown, a third more with
+        /// fast-track permits, and a variance's floors over that). A licence that ended below them left every taller rebuild, client's job and landmark to no builder at all.
+        /// </summary>
+        public const int MostFloors = 60;
+
         /// <summary>The floors each level is licensed to.</summary>
-        public static readonly int[] Floors = { 6, 8, 10, 12 };
+        public static readonly int[] Floors = { 6, 8, 10, MostFloors };
 
         /// <summary>The builds a level asks for, and the standing it asks for with them.</summary>
         public static readonly int[] BuildsFrom = { 0, 2, 5, 9 };

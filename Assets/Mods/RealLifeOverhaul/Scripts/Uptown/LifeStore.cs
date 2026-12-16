@@ -20,6 +20,7 @@ namespace RealLifeOverhaul.Uptown
         public bool Settled;         // its first load's setting up is done (the deed, or let to the city): never done twice
         public string[] Over;        // the other lots of its block it stands over too (a landmark's), or null: its own lot alone
         public string Look;          // a look another feature wears over it (Scripts/Corners: a corner building's model id), or null for the copy engine's own
+        public int Sqm;              // with no storeys of its own: its floor area, m2, where that is not its design's (a height zone gave it another look); 0: its design's
     }
 
     /// <summary>What the district keeps in the save: the buildings the construction game finished.</summary>
@@ -154,7 +155,8 @@ namespace RealLifeOverhaul.Uptown
     /// the lots whose building was knocked down, "^w:count" the buildings last told not whole, "^m:level,day" the market level
     /// the last day's pass left, and "^g:2" the plan's generation its lots are of (none: the first plan,
     /// LifeStore.PlanOf), records divided by ';'
-    /// and fields by '|' (lot, size, version, type, design, storeys, owner, price, day, settled, the other lots it stands over joined by ','), in the order
+    /// and fields by '|' (lot, size, version, type, design, storeys, owner, price, day, settled, the other lots it stands over joined by ',', its other
+    /// feature's look, its floor area where that is not its design's), in the order
     /// <see cref="Write"/> joins them. A newer version adds fields at the end of a record, or a part with a new letter: this
     /// reader skips what it does not know, bounds every figure and caps the list. The line names Uptown's lots, never an
     /// address of the game's part of the save, which the district save keeps clear (it is in the mod's own section). The
@@ -169,6 +171,7 @@ namespace RealLifeOverhaul.Uptown
         public const int OpenedMost = 512;     // lots a later opening pass is marked for at most: more than the band holds
         public const int ClearedMost = 512;    // lots marked cleared at most: more than the band holds
         public const int PinnedMost = 64;      // M1 lots the rebalance leaves as stores at most: more than the plan has to swap
+        public const int SqmMost = 1000000;    // m2 of floor area read for a building at most: more than the game's largest has
         public const int SplitGeneration = 1;  // the split's generation (DistrictSplit): a line without it is of the one-district band
 
         private const int Fields = 10;
@@ -337,7 +340,8 @@ namespace RealLifeOverhaul.Uptown
                 Day = Whole(f[8], 0, 0, int.MaxValue),
                 Settled = f[9] == "1",
                 Over = f.Length > Fields ? Lots(f[Fields]) : null,
-                Look = f.Length > Fields + 1 && IsId(f[Fields + 1]) ? f[Fields + 1] : null   // after the lots it stands over: an older line has none
+                Look = f.Length > Fields + 1 && IsId(f[Fields + 1]) ? f[Fields + 1] : null,   // after the lots it stands over: an older line has none
+                Sqm = f.Length > Fields + 2 ? Whole(f[Fields + 2], 0, 0, SqmMost) : 0   // after the look, the same way
             };
         }
 
@@ -412,16 +416,20 @@ namespace RealLifeOverhaul.Uptown
                  .Append(f.Day.ToString(Inv)).Append('|')
                  .Append(f.Settled ? '1' : '0');
                 bool look = IsId(f.Look);
-                if ((f.Over != null && f.Over.Length > 0) || look)
+                if ((f.Over != null && f.Over.Length > 0) || look || f.Sqm > 0)
                 {
                     t.Append('|');
                     for (int k = 0; f.Over != null && k < f.Over.Length; k++)
                     {
                         t.Append(k > 0 ? "," : string.Empty).Append(Clean(f.Over[k]).Replace(',', ' '));
                     }
-                    if (look)
+                    if (look || f.Sqm > 0)
                     {
-                        t.Append('|').Append(f.Look);   // after the lots it stands over (empty for none): an older reader stops before it
+                        t.Append('|').Append(look ? f.Look : string.Empty);   // after the lots it stands over (empty for none): an older reader stops before it
+                    }
+                    if (f.Sqm > 0)
+                    {
+                        t.Append('|').Append(f.Sqm.ToString(Inv));   // after the look (empty for none), the same way
                     }
                 }
             }

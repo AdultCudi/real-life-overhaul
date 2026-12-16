@@ -7,6 +7,10 @@ namespace RealLifeOverhaul.Ui
     {
         public const int Pick = 40, Switch = 41, Less = 42, More = 43, Type = 44, Ok = 45, Cancel = 46, Extra = 47, Plain = 48;
         public const float Width = 1040f, SideWidth = 296f;
+
+        // A sheet's words, a note among its fields and over its buttons what a press comes to or why it is refused, take the lines they need while the card
+        // still stands in the window: cut after two or three, what a trading firm takes and what it may lose could be read nowhere.
+        private const int MostLines = 12, LeastLines = 3;
         private const float Emblem = 72f;
 
         public static void Lay(UiScene s, StocksSheetModel m, UiFrame frame, IUiKeys keys)
@@ -21,15 +25,24 @@ namespace RealLifeOverhaul.Ui
             int n = m.Fields.Length;
             bool two = n > 8 && inner > UiTokens.S16 * 8f;
             float colW = two ? UiDraw.SnapDown((inner - UiTokens.S6) / 2f) : inner;
-            int split = two ? Split(m, colW) : n;
             float head = (string.IsNullOrEmpty(m.Kicker) ? 0f : Line(UiStyle.SectionHeader) + UiTokens.S2) + Line(UiStyle.AppTitle) + UiTokens.S4;
-            float left = Column(null, at, m, 0, split, 0f, 0f, colW);
-            float right = two ? Column(null, at, m, split, n, 0f, 0f, colW) : 0f;
-            float reasonH = string.IsNullOrEmpty(m.Reason) ? 0f : UiDraw.Snap(UiTextRules.WrappedHeight(m.Reason, UiStyle.Body, inner, 2)) + UiTokens.S3;
             float foot = TwoRows(m, inner, keys) ? UiTokens.Control * 2f + UiTokens.S2 : UiTokens.Control;
-            float body = head + Math.Max(left, right) + reasonH + UiTokens.S4 + foot;
             float sideH = side ? SideHeight(m, sideW) : 0f;
-            float ch = UiDraw.Snap(Math.Max(body, sideH) + UiTokens.S8 * 2f);
+            int split, lines = MostLines;
+            float left, right, reasonH, ch;
+            for (;; lines--)
+            {
+                split = two ? Split(m, colW, lines) : n;
+                left = Column(null, at, m, 0, split, 0f, 0f, colW, lines);
+                right = two ? Column(null, at, m, split, n, 0f, 0f, colW, lines) : 0f;
+                reasonH = string.IsNullOrEmpty(m.Reason) ? 0f : UiDraw.Snap(UiTextRules.WrappedHeight(m.Reason, UiStyle.Body, inner, lines - 1)) + UiTokens.S3;
+                float body = head + Math.Max(left, right) + reasonH + UiTokens.S4 + foot;
+                ch = UiDraw.Snap(Math.Max(body, sideH) + UiTokens.S8 * 2f);
+                if (lines <= LeastLines || ch <= wh - UiTokens.S2 * 2f)
+                {
+                    break;
+                }
+            }
             float cx = wx + UiDraw.SnapDown((ww - cw) / 2f), cy = wy + UiDraw.SnapDown(Math.Max(UiTokens.S2, (wh - ch) / 2f));
             int card = UiDraw.Box(s, at, cx, cy, cw, ch, UiRole.Panel, UiRole.PanelEdge, UiTokens.RadiusPanel, UiFlags.Panel);
             UiAt on = at.In(card);
@@ -47,15 +60,15 @@ namespace RealLifeOverhaul.Ui
             UiDraw.Text(s, on, x, y, inner, UiStyle.AppTitle, UiRole.AccentText, m.Title, UiFlags.Label | UiFlags.Truncate);
             y += Line(UiStyle.AppTitle) + UiTokens.S4;
             int first = s.NodeCount;
-            Column(s, on, m, 0, split, x, y, colW);
+            Column(s, on, m, 0, split, x, y, colW, lines);
             if (two)
             {
-                Column(s, on, m, split, n, x + colW + UiTokens.S6, y, colW);
+                Column(s, on, m, split, n, x + colW + UiTokens.S6, y, colW, lines);
             }
             y += Math.Max(left, right);
             if (reasonH > 0f)
             {
-                UiDraw.Text(s, on, x, y, inner, UiStyle.Body, m.ReasonGood ? UiRole.OkText : UiRole.DangerText, m.Reason, UiFlags.Wrap | UiFlags.Truncate, 2);
+                UiDraw.Text(s, on, x, y, inner, UiStyle.Body, m.ReasonGood ? UiRole.OkText : UiRole.DangerText, m.Reason, UiFlags.Wrap | UiFlags.Truncate, lines - 1);
                 y += reasonH;
             }
             Buttons(s, on, m, x, cy + ch - UiTokens.S8 - foot, inner, keys);
@@ -68,24 +81,24 @@ namespace RealLifeOverhaul.Ui
 
         private static float Line(UiStyle style) => UiDraw.Snap(UiTextRules.LineHeight(style));
 
-        private static float FieldHeight(in StocksFieldModel f, float w)
+        private static float FieldHeight(in StocksFieldModel f, float w, int lines)
         {
             switch (f.Kind)
             {
                 case StocksFieldKind.Head: return UiTokens.PairRow + UiTokens.S2;
                 case StocksFieldKind.Fact: return UiTokens.PairRow;
-                case StocksFieldKind.Note: return UiDraw.Snap(UiTextRules.WrappedHeight(f.Value, UiStyle.Small, w, 3)) + UiTokens.S2;
+                case StocksFieldKind.Note: return UiDraw.Snap(UiTextRules.WrappedHeight(f.Value, UiStyle.Small, w, lines)) + UiTokens.S2;
                 default: return UiTokens.Control + UiTokens.S2;
             }
         }
 
         // The first field of the right column: where the two columns stand nearest level.
-        private static int Split(StocksSheetModel m, float w)
+        private static int Split(StocksSheetModel m, float w, int lines)
         {
             float total = 0f;
             for (int i = 0; i < m.Fields.Length; i++)
             {
-                total += FieldHeight(m.Fields[i], w);
+                total += FieldHeight(m.Fields[i], w, lines);
             }
             float run = 0f;
             for (int i = 0; i < m.Fields.Length; i++)
@@ -94,30 +107,30 @@ namespace RealLifeOverhaul.Ui
                 {
                     return i;
                 }
-                run += FieldHeight(m.Fields[i], w);
+                run += FieldHeight(m.Fields[i], w, lines);
             }
             return m.Fields.Length;
         }
 
         // The fields from one to another down a column: laid when s is given, else only measured. Returns the height.
-        private static float Column(UiScene s, UiAt at, StocksSheetModel m, int from, int to, float x, float y, float w)
+        private static float Column(UiScene s, UiAt at, StocksSheetModel m, int from, int to, float x, float y, float w, int lines)
         {
             float cy = y;
             float labelW = UiDraw.SnapDown(w * 0.44f);
             for (int i = from; i < to; i++)
             {
                 ref StocksFieldModel f = ref m.Fields[i];
-                float h = FieldHeight(f, w);
+                float h = FieldHeight(f, w, lines);
                 if (s != null)
                 {
-                    Field(s, at, ref f, i, x, cy, w, labelW);
+                    Field(s, at, ref f, i, x, cy, w, labelW, lines);
                 }
                 cy += h;
             }
             return cy - y;
         }
 
-        private static void Field(UiScene s, UiAt at, ref StocksFieldModel f, int index, float x, float y, float w, float labelW)
+        private static void Field(UiScene s, UiAt at, ref StocksFieldModel f, int index, float x, float y, float w, float labelW, int lines)
         {
             float h = UiTokens.Control;
             float cx = x + labelW + UiTokens.S2, cw = w - labelW - UiTokens.S2;
@@ -135,7 +148,7 @@ namespace RealLifeOverhaul.Ui
                     break;
                 }
                 case StocksFieldKind.Note:
-                    UiDraw.Text(s, at, x, y, w, UiStyle.Small, f.Tone < 0 ? UiRole.DangerText : f.Tone > 0 ? UiRole.OkText : UiRole.Text2, f.Value, UiFlags.Wrap | UiFlags.Truncate, 3);
+                    UiDraw.Text(s, at, x, y, w, UiStyle.Small, f.Tone < 0 ? UiRole.DangerText : f.Tone > 0 ? UiRole.OkText : UiRole.Text2, f.Value, UiFlags.Wrap | UiFlags.Truncate, lines);
                     break;
                 case StocksFieldKind.Stepper:
                     UiDraw.TextMiddle(s, at, x, y, h, labelW, UiStyle.Body, UiRole.Text2, f.Label, UiFlags.Label | UiFlags.Truncate);

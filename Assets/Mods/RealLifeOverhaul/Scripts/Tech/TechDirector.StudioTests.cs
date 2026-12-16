@@ -18,6 +18,7 @@ namespace RealLifeOverhaul.Tech
                 Notifications.Show(NotificationType.Warning, StudioWanted ? "reallife_studio_test_not_ready" : "reallife_studio_test_off", null, 8f);
                 return null;
             }
+            ReadFirmsNow();   // a studio started a moment ago counts, with no page of the app opened since
             for (int i = 0; i < _firms.Count; i++)
             {
                 if (_firms[i].File.K == FirmKind.Games)

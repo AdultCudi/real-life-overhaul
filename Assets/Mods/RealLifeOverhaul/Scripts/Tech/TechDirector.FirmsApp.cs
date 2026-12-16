@@ -72,9 +72,7 @@ namespace RealLifeOverhaul.Tech
             }
             try
             {
-                ReadPeople(Save.Day);
-                ReadFirms(Save.Day);
-                Crews();
+                ReadFirmsNow();
                 TechBadge();
                 return true;
             }

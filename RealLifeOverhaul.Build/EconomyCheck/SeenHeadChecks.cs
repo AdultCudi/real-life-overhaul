@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 using RealLifeOverhaul;
 using RealLifeOverhaul.RivalsSeen;
 
@@ -265,10 +266,11 @@ internal static partial class Program
               && ModSource(@"Core\GameContract.Persona.cs").Contains("\"neighborhoodLocalization\""),
             "head offices: the game's own Rivals app gets a head office line and Show on map on the old interface, copied once beside the game's own district text and Open in Contacts button, written on the game's own event for a rival chosen, never per frame, and the copies go with the feature and with the layout the kit hides");
         string shown = MemberText(row, "private static void Shown()"), writes = MemberText(row, "private static void Write(SeenDirector seen, RivalsApp app)");
-        Check(shown.Contains("InstanceBehavior<RivalsApp>.Instance") && shown.Contains("isActiveAndEnabled") && shown.Contains("_paged = false;") && shown.Contains("Write(seen, app);")
+        Check(shown.Contains("RivalsApp app = App();") && shown.Contains("isActiveAndEnabled") && shown.Contains("_paged = false;") && shown.Contains("Write(seen, app);")
               && row.Contains("Shown();") && MemberText(row, "public static void Keep()").Contains("Shown();") && writes.Contains("app.selectedRival") && MemberText(row, "private static void OnEvent(string name)").Contains("Write(seen, app);")
-              && !shown.Contains("FindObject"),
-            "head offices: the game's own Rivals app writes the head office row for the rival already selected when its page is first shown, once an opening and on the one-second look, as well as on the event of a click");
+              && !shown.Contains("FindObject") && Regex.Matches(row, @"InstanceBehavior<RivalsApp>\.Instance").Count == 1
+              && MemberText(row, "private static RivalsApp App()").Contains("InstanceBehavior<RivalsApp>.IsInitialized ?"),
+            "head offices: the game's own Rivals app writes the head office row for the rival already selected when its page is first shown, once an opening and on the one-second look, as well as on the event of a click; an app never opened yet is not searched for in the scene (90 ms after every load until 1.0.50)");
         string game = ModSource(@"RivalsSeen\SeenGame.cs"), map = ModSource(@"RivalsSeen\SeenMap.cs"), head = ModSource(@"RivalsSeen\SeenDirector.Head.cs"), dir = ModSource(@"RivalsSeen\SeenDirector.cs");
         Check(head.Contains("&& !HeldByMod(key)") && head.Contains("SpecialBuildings.Holds(key.Substring(0, cut), number)"),
             "head offices: a head office whose building a feature of the mod has since filed or reserved (the Exchange House) is let go and chosen again elsewhere");

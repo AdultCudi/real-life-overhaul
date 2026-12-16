@@ -102,7 +102,7 @@ namespace RealLifeOverhaul.Leisure
             }
             if (_activity == null)
             {
-                _screen.Offer(_offerText, place, _lastPosition);
+                _screen.Offer(_offerText, place, _lastPosition, kind == LeisureKind.Sightseeing);
             }
         }
 

@@ -50,7 +50,7 @@ namespace RealLifeOverhaul.Uptown
             /// </summary>
             public bool Takes(DesignEntry d)
             {
-                return (Cap <= 0f || d.Height <= Cap) && (!Gates || (GateRules.Serves(d) && (Blocked == null || !Blocked.Contains(d))));
+                return (Cap <= 0f || HeightRules.Of(d) <= Cap) && (!Gates || (GateRules.Serves(d) && (Blocked == null || !Blocked.Contains(d))));
             }
 
             /// <summary>The same wants for a piece that is no warehouse (a filler beside or behind one: its look alone, its doors shut).</summary>
@@ -185,6 +185,15 @@ namespace RealLifeOverhaul.Uptown
         public static int Filler(IList<DesignEntry> designs, float most, float depth, string key, Want want)
         {
             int pick = -1;
+            // A finished side under a softer cap before a blank one under the block's own, as far as the cap weighs less than the wall.
+            float blank = want.Cap <= 0f || !want.Sides || !want.Ends.Any ? 0f
+                : want.Ends.Low && want.Ends.LowRoad || want.Ends.High && want.Ends.HighRoad ? HeightRules.BlankRoad : HeightRules.BlankEnd;
+            for (int pass = 0; pick < 0 && pass < HeightRules.Passes(want.Cap) && HeightRules.Softness(pass) < blank; pass++)
+            {
+                Want finished = want;
+                finished.Cap = HeightRules.Relax(want.Cap, pass);
+                pick = FillerOf(designs, most, depth, key, finished, true);
+            }
             for (int pass = 0; pick < 0 && pass < HeightRules.Passes(want.Cap); pass++)
             {
                 Want softer = want;
@@ -350,7 +359,9 @@ namespace RealLifeOverhaul.Uptown
 
         /// <summary>
         /// As above; with <paramref name="zones"/> on, every look and filler of a lot keeps to the height of its block's zone (HeightRules.CapOfBlock, softened
-        /// where no design is that low); off, the pick as it was before the zones (the option "Uptown building heights" off).
+        /// where no design is that low); off, the pick as it was before the zones (the option "Uptown building heights" off). A zone changes how a building
+        /// looks and nothing of what it holds: its floor area (MadeSpec.Area) stays that of the look it wears with the zones off, so its flats and their
+        /// people, its floors, its rents and its value are the same in a save from before the zones and on every machine of a session, whatever its option says.
         /// </summary>
         public static int Plan(IList<BuildingsLot> lots, Func<string, MadeSpec> specOf, IList<DesignEntry> designs, List<FrontFill> fills, out int filled, bool sides, bool zones)
         {
@@ -386,17 +397,44 @@ namespace RealLifeOverhaul.Uptown
                 {
                     want.Blocked = StopBlocked(designs, Ground(lot, along, lot.Width + 0.01f, lot.Depth, 0f), GateRules.Bays(spec.Size), ref poleX, ref poleZ);
                 }
-                // The look that fills the lot's spaces, else its size's that fits best, else the widest of any size: all three under the block's cap, and only where none
-                // is to be had under it, all three again under a softer one (HeightRules.Relax), so a lot is never left unbuilt for want of a low design.
+                // The look that fills the lot's spaces, else its size's that fits best, else the widest of any size, under the block's cap; where that is none, or one that
+                // leaves a blank wall or a hole to see (Shows), all three again under a softer cap (HeightRules.Relax), and of them the one that shows least.
                 int look = -1, pick = -1;
                 bool declared = !string.IsNullOrEmpty(spec.Design);
-                for (int pass = 0; !declared && look < 0 && pick < 0 && pass < HeightRules.Passes(want.Cap); pass++)
+                if (want.Cap > 0f && !declared)
+                {
+                    // First the look it has with the zones off: its structure and its floor area are that one's, and only the look is then picked again under the cap.
+                    Want uncapped = want;
+                    uncapped.Cap = 0f;
+                    int holds = Look(designs, spec.Size, spec.Version, spec.Type, lot.Width, lot.Depth, spec.Id, uncapped);
+                    holds = holds >= 0 ? holds : DesignOf(spec, lot, designs, uncapped);
+                    holds = holds >= 0 ? holds : Widest(designs, spec, lot, uncapped);
+                    if (holds >= 0)
+                    {
+                        spec.Others = null;
+                        spec.DesignArea &= designs[holds].Size == spec.Size;
+                        spec.Area = spec.DesignArea ? designs[holds].Sqm : 0;
+                    }
+                }
+                float least = float.MaxValue;
+                for (int pass = 0; !declared && pass < HeightRules.Passes(want.Cap) && HeightRules.Softness(pass) < least; pass++)
                 {
                     Want softer = want;
                     softer.Cap = HeightRules.Relax(want.Cap, pass);
-                    look = Look(designs, spec.Size, spec.Version, spec.Type, lot.Width, lot.Depth, spec.Id, softer);
-                    pick = look >= 0 ? -1 : DesignOf(spec, lot, designs, softer);
-                    pick = look >= 0 || pick >= 0 ? pick : Widest(designs, spec, lot, softer);
+                    int whole = Look(designs, spec.Size, spec.Version, spec.Type, lot.Width, lot.Depth, spec.Id, softer);
+                    int part = whole >= 0 ? -1 : DesignOf(spec, lot, designs, softer);
+                    part = whole >= 0 || part >= 0 ? part : Widest(designs, spec, lot, softer);
+                    if (whole < 0 && part < 0)
+                    {
+                        continue;
+                    }
+                    float shows = HeightRules.Softness(pass) + (want.Cap > 0f ? Shows(designs, designs[whole >= 0 ? whole : part], lot, want) : 0f);
+                    if (shows < least)
+                    {
+                        least = shows;
+                        look = whole;
+                        pick = part;
+                    }
                 }
                 if (declared)
                 {
@@ -432,6 +470,18 @@ namespace RealLifeOverhaul.Uptown
                 placed++;
             }
             return placed;
+        }
+
+        // What a design would leave to see on its lot: its open ends nothing can be done with, those on a road apart, and a hole in the street's front where it does not
+        // fill the lot and no filler is narrow enough to stand beside it.
+        private static float Shows(IList<DesignEntry> designs, DesignEntry d, BuildingsLot lot, Want want)
+        {
+            int onRoad = 0;
+            int blank = want.Sides && want.Ends.Any ? LookRules.Unfinished(d, want.Ends, want.Facing, out onRoad) : 0;
+            float left = lot.Width - Across(d);
+            bool hole = left >= SliverMost && !SpacesRules.Fills(Across(d), lot.Width)
+                        && Filler(designs, left, lot.Depth, lot.Id + "|beside", new Want { Facing = lot.Facing, Depth = lot.Depth, Cap = want.Cap }) < 0;
+            return onRoad * HeightRules.BlankRoad + (blank - onRoad) * HeightRules.BlankEnd + (hole ? HeightRules.Hole : 0f);
         }
 
         // The designs a warehouse of the given vehicle slots does not wear, of those that serve the street and fit the ground: those with
@@ -530,10 +580,10 @@ namespace RealLifeOverhaul.Uptown
         }
 
         // A declaration given its look by name and its ground; a look of another size keeps its record's floor area its own
-        // size's, as the interior the game loads is that size's.
+        // size's, as the interior the game loads is that size's. One with a floor area of its own (Area) keeps that one.
         private static void Wear(MadeSpec spec, DesignEntry d, MadeLot ground)
         {
-            spec.DesignArea &= d.Size == spec.Size;
+            spec.DesignArea &= spec.Area > 0 || d.Size == spec.Size;
             spec.Design = d.Name;
             spec.Lots = new[] { ground };
             spec.Preferred = 0;

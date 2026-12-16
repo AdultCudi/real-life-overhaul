@@ -53,6 +53,9 @@ namespace RealLifeOverhaul.Flare
         {
             Instance = this;
             GameSprites.Want(AppGlyphs);   // asked for before the one look behind the loading screen (GameSprites.Prewarm)
+            // Core/LoadWarm, measured: without it the first tick's dearest step was 44 to 74 ms ('the photos, comments and held words', every log of
+            // 30 Nov to 4 Dec 2026, Mono compiling the code the tick calls); with it 0.9 ms (29 Nov), for some 160 ms behind the loading screen.
+            LoadWarm.Add("flare: the director's first tick compiled", new[] { typeof(FlareDirector) });
             _onSave = OnSave;
             _onHour = Guard.Wrap(OnHour);
             _onDay = Guard.Wrap(OnDay);

@@ -1536,6 +1536,10 @@ internal static partial class Program
                         for (int r = 0; r < block.RowRuns.Length; r++)
                         {
                             targets.Add((block.Base + UiDataTable.Act, r, "row action " + r));
+                            if (block.RowGo)
+                            {
+                                targets.Add((block.Base + UiDataTable.Row, r, "a guest's whole row " + r));   // (the row goes the way of its button: it did nothing)
+                            }
                         }
                         break;
                 }
@@ -2052,6 +2056,8 @@ internal static partial class Program
         string director = ModSource(@"Parties\PartyDirector.cs"), game = ModSource(@"Parties\PartyGame.cs"), links = ModSource(@"Wiring\Wiring.PartyLinks.cs");
         string live = ModSource(@"Ui\Parties\PartiesLive.cs"), mod = ModSource(@"Core\RealLifeOverhaulMod.cs"), tree = ModSource(@"Meta\OptionsTree.cs"), guide = ModSource(@"Parties\PartyGuide.cs");
         string app = ModSource(@"Parties\PartyApp.cs"), tests = ModSource(@"Parties\PartyDirector.Tests.cs");
+        Check(app.Contains("_shell.List.gameObject.SetActive(false);") && !app.Contains("SetColumns"),
+            "parties wiring: the page in the game's own look is a panel alone, so the copied staff table and its column names are put away");
         Check(director.Contains("public static bool On => Settings.LivingPopulation && Settings.LivingParties")
             && game.Contains("public bool On => Settings.LivingPopulation && Settings.LivingParties;")
               && game.Contains("public bool Guest => GoingPublic.IsGuest;") && ModSource(@"Core\Settings.cs").Contains("public static bool LivingParties = true;")

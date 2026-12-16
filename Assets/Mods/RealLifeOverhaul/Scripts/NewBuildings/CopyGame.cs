@@ -170,6 +170,7 @@ namespace RealLifeOverhaul.NewBuildings
             {
                 DesignEntry d = Designs[i];
                 ByKey[d.Name + "|" + d.Size] = i;
+                d.Sqm = SourceArea(i);   // here, not as it was measured: the building a design is measured from is settled once all are
                 _batched += d.Batched ? 1 : 0;
                 strays += !d.Batched && d.Strays ? 1 : 0;
                 doorsBack += !d.Batched && !d.Strays && NewBuildingsRules.DoorBehind(d) > NewBuildingsRules.DoorBackMost ? 1 : 0;

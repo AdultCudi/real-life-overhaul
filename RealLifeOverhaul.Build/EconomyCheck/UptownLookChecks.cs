@@ -35,7 +35,7 @@ internal static partial class Program
 
     // The plan laid out as a load lays it (FrontageRules.Plan on the real designs, the south row after it), the pieces made from the
     // declarations and the fillers; with <fixedUp> off, the pick and the layout of before 27 Oct 2026.
-    private static LookWorld UptownLookWorld(bool fixedUp)
+    private static LookWorld UptownLookWorld(bool fixedUp, bool zones = false)
     {
         List<FrontDesign> fixture = UptownPlaceFixture();
         if (fixture == null)
@@ -72,10 +72,10 @@ internal static partial class Program
                 Lots = new[] { new MadeLot(lot.X, lot.Z, lot.Facing, lot.Width, lot.Depth) }, Others = others, Design = BuildingsRules.LookOf(lot.Class)
             };
         }
-        FrontageRules.Plan(w.Plan, id => w.Specs.TryGetValue(id, out MadeSpec s) ? s : null, w.Designs, w.Fills, out _, fixedUp);
+        FrontageRules.Plan(w.Plan, id => w.Specs.TryGetValue(id, out MadeSpec s) ? s : null, w.Designs, w.Fills, out _, fixedUp, zones);
         if (fixedUp)
         {
-            w.South = SouthRules.Plan(w.Designs, w.Fills);
+            w.South = SouthRules.Plan(w.Designs, w.Fills, zones);
         }
         foreach (KeyValuePair<string, MadeSpec> s in w.Specs)
         {

@@ -18,6 +18,7 @@ internal static partial class Program
         PanelPickNearer();
         PanelPickSteady();
         PanelPickMeet();
+        PanelPickRound();
         PanelPickKey();
         PanelPickSpot();
         PanelPickTimed();
@@ -136,6 +137,18 @@ internal static partial class Program
         Check(PanelPickRules.TalkRange >= 3.4f, "panel pick: talking range reaches as far as an outing's hello is offered (3.4 m)");
     }
 
+    // A sight can be taken in from anywhere within 35 to 70 m of it, so its offer is where the player is. Counted as 0 m it kept the box over every door near a sight not yet
+    // seen: at the travel agency by Times Square only "Take in the view" stood, and the agency's own panel never came.
+    private static void PanelPickRound()
+    {
+        var sight = new PanelClaim(0f, 1f, false, false, round: true);
+        Check(PanelPickRules.Takes(sight, Ahead(0f, 0f)) && PanelPickRules.Takes(sight, Ahead(2f, 0f)) && PanelPickRules.Takes(sight, Ahead(7.5f, 180f))
+              && PanelPickRules.Takes(sight, Ahead(3f, 120f, true)), "panel pick: a door the player stands at, a stop, a subway entrance behind and a person met all take the box from a sight");
+        Check(!PanelPickRules.Takes(Ahead(0f, 0f), sight) && !PanelPickRules.Takes(Ahead(7.5f, 180f), sight) && !PanelPickRules.Takes(Ahead(3f, 0f, true), sight) && !PanelPickRules.Takes(sight, sight),
+            "panel pick: a sight never takes the box from a place with a spot of its own, nor from another sight");
+        Check(!PanelPickRules.Takes(new PanelClaim(0f, 1f, false, true), sight), "panel pick: the game's own panel keeps the box over a sight");
+    }
+
     // The game sends the key to the box's own panel alone; a panel's button runs only while it is in the box, and the mod's own key yields to it.
     private static void PanelPickKey()
     {
@@ -209,6 +222,9 @@ internal static partial class Program
         Check(Regex.Matches(panel, @"OverlayUI\.Show\(this\)").Count == 2 && rule >= 0 && rule < panel.LastIndexOf("OverlayUI.Show(this)", StringComparison.Ordinal),
             "panel sources: WorldPanel puts itself in the box only after the rule, or to rewrite what it already shows");
 
+        string leisure = Read(@"Leisure\LeisureScreen.cs");
+        Check(leisure.Contains("panel.Round = round;") && leisure.Contains("panel.Round = false;") && Read(@"Leisure\LeisureDirector.Offer.cs").Contains("kind == LeisureKind.Sightseeing)"),
+            "panel sources: a sight's offer says that it is all round the player, and an activity under way that it is not");
         string door = Read(@"Core\GameUi\DoorPanel.cs");
         string job = Read(@"Jobs\JobPanel.cs");
         Check(door.Contains("Panel.For(place);"), "panel sources: every DoorPanel is measured from its own place");

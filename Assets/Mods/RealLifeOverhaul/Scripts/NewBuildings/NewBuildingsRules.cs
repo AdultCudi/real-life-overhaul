@@ -23,10 +23,12 @@ namespace RealLifeOverhaul.NewBuildings
         public float MinX, MaxX;    // m: its footprint across, round its root
         public float MinZ, MaxZ;    // m: its footprint along its root's forward
         public float Height;        // m: from its root up to its highest point
+        public float BoxTop;        // m: the top of the building itself over its root, what stands on its roof (tanks, masts, signs) apart; 0 when it was not measured
         public float DoorX, DoorZ;  // m: its first door round its root
         public float DoorY;         // m: that door's height above its root: the root stands this far below the ground at the door
         public float DoorFacing;    // degrees: the way its first door faces out, from its root's forward, squared to the root's nearest right angle
         public int Source;          // the caller's index of the game's building it is copied from
+        public int Sqm;             // m2: that building's floor area (CopyGame sets it once every building is measured); 0 where it is not known
         public bool Whole;          // one of the game's special buildings copied whole, its workings with it (NewBuildingsRules.Whole): only ever named, never picked by size
         public float Front = -1f;   // degrees from its root's forward of the side stood to the street; below 0, its door's (NewBuildingsRules.FrontOf)
         public float BoxMinX, BoxMaxX, BoxMinZ, BoxMaxZ;   // m: its box alone, round its root: what a part straying from it is measured against
@@ -106,6 +108,7 @@ namespace RealLifeOverhaul.NewBuildings
         public Func<bool> Wanted;  // the declaring feature's own option; null for always
         public bool Life;          // a district's building in the game's own simulation: its registration the save's (the district save keeps it), never claimed
         public bool DesignArea;    // its record's floor area that of the game's building its design copies (it is as large as it looks), not its size's times Floors
+        public int Area;           // with DesignArea: the floor area it has, m2, where that is not its look's own (a height zone gave it another look); 0: its look's
         public MadeStructure[] Others;   // structures to take in order when no design of its own size fits a lot (a district's lot takes any of its class's); null for none
         public bool Whole;         // its Design is one of the game's special buildings copied whole, its workings with it (NewBuildingsRules.Whole)
         // A place of the game's own kind (a bank, an agency, a store, an importer): a copy of one of the game's special services
@@ -354,7 +357,7 @@ namespace RealLifeOverhaul.NewBuildings
             into.MaxX = into.BoxMaxX = maxX;
             into.MinZ = into.BoxMinZ = minZ;
             into.MaxZ = into.BoxMaxZ = maxZ;
-            into.Height = top;
+            into.Height = into.BoxTop = top;
             into.Strays = false;
         }
 

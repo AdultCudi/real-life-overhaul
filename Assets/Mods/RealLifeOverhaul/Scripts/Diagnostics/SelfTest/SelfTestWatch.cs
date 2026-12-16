@@ -30,6 +30,7 @@ namespace RealLifeOverhaul.SelfTest
         private readonly Dictionary<string, float> _minutesAt = new Dictionary<string, float>(StringComparer.Ordinal);
         private readonly Dictionary<string, float> _moneyAt = new Dictionary<string, float>(StringComparer.Ordinal);
         private float _windowMinutes, _windowMoney;
+        private float _minutesLast = -1f, _minutesIn = -1f;   // the clock at the last step, and at the first step with a game after one without (a save loaded from the menu)
         private readonly List<string> _notices = new List<string>(64);   // every notice shown since the plan began: "[Type] key: its words"
         private readonly Dictionary<string, int> _noticeStarts = new Dictionary<string, int>(StringComparer.Ordinal);
         private int _noticeWindow;
@@ -127,6 +128,11 @@ namespace RealLifeOverhaul.SelfTest
             }
             _noticeStarts[label] = _notices.Count;
             float minutes = SelfTestGame.Minutes(), money = SelfTestGame.MoneyNow();
+            if (_minutesLast < 0f && minutes >= 0f)
+            {
+                _minutesIn = minutes;
+            }
+            _minutesLast = minutes;
             _minutesAt[label] = minutes;
             _moneyAt[label] = money;
             if (!assert)
@@ -214,8 +220,15 @@ namespace RealLifeOverhaul.SelfTest
             return lines;
         }
 
-        /// <summary>The game's minutes when the named step began, else when the assert window began.</summary>
-        public float MinutesAt(string label) => label != null && _minutesAt.TryGetValue(label, out float m) ? m : _windowMinutes;
+        /// <summary>
+        /// The game's minutes when the named step began, else when the assert window began. A step that began at the main menu has none: then the minutes the save loaded after it stood
+        /// at, so what the save kept from before (its notices, its transactions) is not counted as new.
+        /// </summary>
+        public float MinutesAt(string label)
+        {
+            float at = label != null && _minutesAt.TryGetValue(label, out float m) ? m : _windowMinutes;
+            return at < 0f ? _minutesIn : at;
+        }
 
         /// <summary>The player's money when the named step began, else when the assert window began.</summary>
         public float MoneyAt(string label) => label != null && _moneyAt.TryGetValue(label, out float m) ? m : _windowMoney;

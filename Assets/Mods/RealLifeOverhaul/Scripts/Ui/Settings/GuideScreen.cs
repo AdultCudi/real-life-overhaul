@@ -7,7 +7,7 @@ namespace RealLifeOverhaul.Ui
     /// <summary>
     /// The Guide on the kit: its pages grouped down the sidebar, one page in the reader, with search, the headings
     /// on the page and what to read next. What's new carries the day each version went out. A page is built when it
-    /// is opened. Nothing per frame.
+    /// is opened. Nothing per frame, but a slice of a search until it has been through the pages (<see cref="GuideSearch"/>).
     /// </summary>
     public sealed class GuideScreen : IUiScreen, IUiTyping, IUiPaging
     {
@@ -16,6 +16,7 @@ namespace RealLifeOverhaul.Ui
         private readonly UiReaderModel _page = new UiReaderModel();
         private readonly List<GuideTopic> _topics = new List<GuideTopic>(128);
         private readonly GuideBodyCache _bodies = new GuideBodyCache();   // the pages' filled texts, for as long as their facts can live (GuideBodyCache)
+        private readonly GuideSearch _search;
         private readonly List<int> _shown = new List<int>(128);
         private readonly List<string> _words = new List<string>(4);
         private UiNavEntry[] _nav = new UiNavEntry[0];
@@ -25,9 +26,15 @@ namespace RealLifeOverhaul.Ui
         private int _pageAt;
         private int _built = -1;
         private string _query = string.Empty;
-        private bool _ready;
+        private bool _ready;   // the list was made, or its search begun, for what is typed now
         private bool _dirty = true;
         private bool _restore;   // the page was read again under a new stamp: it stays where the player had scrolled it
+        private int _looked = -1;   // the frame of the search's last slice
+
+        public GuideScreen()
+        {
+            _search = new GuideSearch(Hit, Alone);
+        }
 
         public static IUiScreen Make()
         {
@@ -59,7 +66,15 @@ namespace RealLifeOverhaul.Ui
 
         public string Id => ScreenId;
 
-        public bool Dirty => _dirty;
+        /// <summary>True when the page must be laid out again. The host asks in every frame the Guide shows, and that is where a search goes on: its hits are laid out once it is through.</summary>
+        public bool Dirty
+        {
+            get
+            {
+                _dirty |= _ready && Look();
+                return _dirty;
+            }
+        }
 
         public int TypingCommand => UiSettingsList.SearchCommand;
 
@@ -88,14 +103,15 @@ namespace RealLifeOverhaul.Ui
             UiAt at = UiAppWindow.ShellFooted(s, frame, T("reallife_guide_app"), UiIcon.Info, _nav, ShownIndex(), ref offset, null, 0, keys,
                 out float x, out float y, out float w, out float bottom);
             _navOffset = offset;
+            // The field stays while nothing is found too: it used to go with the last hit, in the middle of a word.
+            UiDraw.Search(s, at, x, y, Math.Min(UiSettingsList.SearchWidth, w), T("reallife_guide_find"), _query, null, UiSettingsList.SearchCommand);
+            float top = y + UiTokens.Control + UiTokens.S4;
             if (_shown.Count == 0)
             {
-                UiDraw.EmptyState(s, at, x, y, w, bottom - y, UiIcon.Search, T("reallife_guide_none"), T("reallife_guide_none_body"));
+                UiDraw.EmptyState(s, at, x, top, w, bottom - top, UiIcon.Search, T("reallife_guide_none"), T("reallife_guide_none_body"));
             }
             else
             {
-                UiDraw.Search(s, at, x, y, Math.Min(UiSettingsList.SearchWidth, w), T("reallife_guide_find"), _query, null, UiSettingsList.SearchCommand);
-                float top = y + UiTokens.Control + UiTokens.S4;
                 float keep = _page.Offset;
                 BuildPage();
                 if (_restore)
@@ -229,6 +245,11 @@ namespace RealLifeOverhaul.Ui
                     _topics.Add(topics[i]);
                     _bodies.Add();
                 }
+                if (!ListHolds())
+                {
+                    _search.Begin(_topics.Count, false);
+                    ListFound();   // another language has other titles in another order: every page stands there until the words typed have been looked for again
+                }
             }
             if (!string.IsNullOrEmpty(_want))
             {
@@ -250,23 +271,39 @@ namespace RealLifeOverhaul.Ui
             {
                 return;
             }
+            _ready = true;
+            OptionsFind.Split(_query, _words);   // no words from fewer than two letters: every page is listed
+            _search.Begin(_topics.Count, _words.Count > 0);
+            if (!_search.Going)
+            {
+                ListFound();
+            }
+        }
+
+        // Goes on with a search, a slice a frame however often the host asks: true when it is through and the sidebar has its hits. Until then the list before it stands there.
+        private bool Look()
+        {
+            if (!_search.Going || _looked == UnityEngine.Time.frameCount)
+            {
+                return false;
+            }
+            _looked = UnityEngine.Time.frameCount;
+            WorkSlice slice = WorkSlice.Of(GuideSearch.SliceMs, 1);
+            if (!_search.Step(ref slice))
+            {
+                return false;
+            }
+            ListFound();
+            return true;
+        }
+
+        // The sidebar's entries for the pages found.
+        private void ListFound()
+        {
             _shown.Clear();
-            bool searching = _query.Trim().Length >= OptionsFind.ShortestQuery;
-            if (searching)
-            {
-                OptionsFind.Split(_query, _words);
-            }
+            _shown.AddRange(_search.Found);
             string group = null;
-            int navCount = 0;
-            for (int i = 0; i < _topics.Count; i++)
-            {
-                if (searching && !Hit(i))
-                {
-                    continue;
-                }
-                _shown.Add(i);
-                navCount++;
-            }
+            int navCount = _shown.Count;
             if (_nav.Length != navCount)
             {
                 _nav = new UiNavEntry[navCount];
@@ -297,16 +334,29 @@ namespace RealLifeOverhaul.Ui
                 _pageAt = _shown[0];
                 _built = -1;
             }
-            _ready = true;
+        }
+
+        // Whether each entry of the sidebar still opens the page it names, so that it may stand there while the pages are searched again.
+        private bool ListHolds()
+        {
+            bool holds = _nav.Length == _shown.Count;
+            for (int s = 0; holds && s < _shown.Count; s++)
+            {
+                holds = _shown[s] < _topics.Count && _nav[s].Label == (_topics[_shown[s]].Title ?? T(_topics[_shown[s]].TitleKey));
+            }
+            return holds;
         }
 
         private bool Hit(int index)
         {
             GuideTopic topic = _topics[index];
             string title = (topic.Title ?? T(topic.TitleKey)).ToLowerInvariant();
-            string body = BodyOf(index).ToLowerInvariant();
+            string body = _bodies.Small(index, BodyOf(index));
             return OptionsFind.Matches(_words, title, body, topic.Group);
         }
+
+        // What's new is the texts of some 250 versions, more than a quarter of all the letters: it is read as the first of a slice, with no other page before it.
+        private bool Alone(int index) => _topics[index].Id == "whatsnew" && _bodies.Of(index) == null;
 
         // A page's text with its {facts} filled in, as the Guide's old page and the set-up check read it (Guide.Fill); made once a topic.
         // The search and the page both read this, never the topic's raw Body(), so no {name} reaches the player.

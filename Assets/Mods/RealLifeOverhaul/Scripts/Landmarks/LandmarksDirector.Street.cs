@@ -100,7 +100,9 @@ namespace RealLifeOverhaul.Landmarks
         }
 
         private float _pendingNext;
-        private const float PendingEvery = 10f;   // s of real time between two asks that a landmark built be handed to the district
+        private float _pendingRest = PendingEvery;
+        private const float PendingEvery = 10f;   // s of real time before the next ask that a landmark built be handed to the district, twice as long after each that changes nothing
+        private const float PendingMost = 320f;
 
         // A landmark built but not the district's yet (its design was being measured, the district not standing): asked again now and then, not only at the next day.
         private void Pending()
@@ -110,7 +112,7 @@ namespace RealLifeOverhaul.Landmarks
             {
                 return;
             }
-            _pendingNext = now + PendingEvery;
+            bool waits = false;
             for (int k = 0; k < _state.Files.Length; k++)
             {
                 LandmarkFile f = _state.Files[k];
@@ -122,8 +124,11 @@ namespace RealLifeOverhaul.Landmarks
                         _streetStale = true;
                         Written();
                     }
+                    waits |= !f.InDistrict;
                 }
             }
+            _pendingNext = now + _pendingRest;
+            _pendingRest = waits ? Mathf.Min(PendingMost, _pendingRest * 2f) : PendingEvery;
         }
 
         // ---------------------------------------------------------------- the pieces

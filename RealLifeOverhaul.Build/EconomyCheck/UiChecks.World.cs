@@ -25,6 +25,7 @@ internal static partial class Program
                     WorldRuleChecks();
                     WorldFeatureChecks();
                     WorldListWordChecks();
+                    WorldListReasonChecks();
                 }
                 WorldBox(def, cases, "a tower's door, four floors on the game's four keys, one greyed",
                     (s, f, d, k, t) => UiSamples.WorldPromptScene(s, f, d, k, t, UiSamples.WorldDoor(t, k), 0.62f, 0.58f));
@@ -274,6 +275,86 @@ internal static partial class Program
     }
 
     // ---------------------------------------------------------------- the pieces on the world's screens and where they come from
+
+    // Why a line is greyed is read whole: a word or two as a chip at its right, a sentence under its words. At the Exchange House 51 of the 63 reasons
+    // ended in an ellipsis after four words ("The regulator wants a qualified...") and stood nowhere else.
+    private static void WorldListReasonChecks()
+    {
+        const string words = "The licence costs $500,000, and $1,000,000 of your own money goes in as capital. You pick the bank's name at the desk.";
+        foreach (string lang in ModLanguages.All)
+        {
+            UiWords t = UiWords(lang);
+            string[] why = LocaleFile(lang).Where(p => p.Key.StartsWith("reallife_ob_why_", StringComparison.Ordinal) || p.Key.StartsWith("reallife_lst_why_", StringComparison.Ordinal)
+                || p.Key.StartsWith("reallife_exit_market_", StringComparison.Ordinal)).Select(p => Regex.Replace(p.Value, @"\{[a-z]+\}", "$123,456")).Distinct().ToArray();
+            foreach (float[] size in TaxiPickSizes)
+            {
+                var frame = new UiFrame { Width = size[0], Height = size[1], Band = UiFrame.BandHeight };
+                UiPickerModel m = UiSamples.WorldDesk(t, false);
+                m.Surfaces = true;
+                m.Entries = why.Select((w, i) => new UiPickEntry
+                {
+                    Icon = UiIcon.Bank, Name = "Charter a bank", Detail = i % 4 == 3 ? null : words, Disabled = true, Reason = w, Figure = i % 3 == 0 ? "$500,000" : null,
+                }).ToArray();
+                m.PerPage = UiPicker.PerPageFor(m, 8, UiPicker.Room(m, frame));
+                int rows = 0, under = 0, chips = 0, figures = 0;
+                string fault = null;
+                for (m.Page = 0; m.Page < UiPicker.Pages(m); m.Page++)
+                {
+                    var s = new UiScene();
+                    UiWorld.PickerLay(s, m, frame, true, UiDefaultKeys.Keyboard);
+                    ref UiItem panel = ref s.Items[PickPanel(s)];
+                    if (panel.Y < 0f || panel.Y + panel.H > frame.BandY + 0.01f)
+                    {
+                        fault = fault ?? "page " + (m.Page + 1) + " does not stand whole on the screen";
+                    }
+                    for (int n = 0; n < s.NodeCount; n++)
+                    {
+                        if (s.Nodes[n].Command != UiPicker.EntryCommand)
+                        {
+                            continue;
+                        }
+                        rows++;
+                        s.NodeBox(n, out float x, out float y, out float w, out float h);
+                        UiPickEntry e = m.Entries[s.Nodes[n].Arg];
+                        int[] inside = Enumerable.Range(0, s.ItemCount).Where(i => s.Items[i].Kind == UiKind.Text && s.Items[i].Y >= y - 0.01f && s.Items[i].Y + s.Items[i].H <= y + h + 0.01f
+                            && s.Items[i].X >= x && s.Items[i].X + s.Items[i].W <= x + w + 0.01f).ToArray();
+                        int at = Array.Find(inside.Select(i => i + 1).ToArray(), i => s.Items[i - 1].Text == e.Reason) - 1;
+                        if (at < 0)
+                        {
+                            fault = fault ?? "not whole in its row: " + e.Reason;
+                            continue;
+                        }
+                        UiItem said = s.Items[at];
+                        int lines = UiTextRules.Lines(e.Reason, said.Style, said.W, 0, out float widest);
+                        if (lines > Math.Max(1f, said.Value) + 0.01f || widest > said.W + 0.5f || said.Alpha < 0.99f)
+                        {
+                            fault = fault ?? lines + " lines in " + said.Value + ", or dimmed: " + e.Reason;
+                        }
+                        bool chip = said.X > x + w / 2f;
+                        chips += chip ? 1 : 0;
+                        under += chip ? 0 : 1;
+                        int detail = Array.Find(inside.Select(i => i + 1).ToArray(), i => s.Items[i - 1].Text == e.Detail) - 1;
+                        if (e.Detail != null && (detail < 0 || (!chip && s.Items[detail].Y + s.Items[detail].H > said.Y + 0.01f)))
+                        {
+                            fault = fault ?? "the line's words are cut, or the reason stands on them: " + e.Reason;
+                        }
+                        figures += e.Figure != null && inside.Any(i => s.Items[i].Text == e.Figure) ? 1 : 0;
+                        if (e.Figure != null && !chip && !inside.Any(i => s.Items[i].Text == e.Figure))
+                        {
+                            fault = fault ?? "its figure is gone: " + e.Reason;
+                        }
+                    }
+                }
+                Check(fault == null && rows == why.Length && rows >= 50 && under > 0 && under + chips == rows && figures > 0, "world list: " + lang + " " + (int)size[0] + "x" + (int)size[1]
+                    + ": why a line is greyed is read whole, " + under + " sentences under their line's words and " + chips + " as a chip" + (fault == null ? "" : " (" + fault + ")"));
+            }
+        }
+        // A word or two keeps its chip and the row its height.
+        UiPickerModel desk = UiSamples.WorldDesk(UiWords("en"), false);
+        float plain = UiPicker.Height(desk);
+        desk.Entries[3].Reason = "None is held";
+        Check(Math.Abs(UiPicker.Height(desk) - plain) < 0.01f, "world list: a reason of a few words leaves its row as high as it was");
+    }
 
     // A list's entry says all it has to say: a row grows with the words under its name. "You cannot see the fee for each option" (a player, 15 Nov
     // 2026, of the driving school's desk, whose every row ended in an ellipsis before its fee).

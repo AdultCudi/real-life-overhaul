@@ -87,8 +87,49 @@ namespace RealLifeOverhaul.Construction
             {
                 return Math.Max(1, Math.Min(BuildCatalogue.UptownHeightLimit, Math.Max(1, t.Area) / Math.Max(1, site.Width * site.Depth)));
             }
-            return Math.Max(1, t.Area / 300);
+            return t.Source == TenderSource.Client ? StandingFloors(t.Street, t.Number, t.Area) : AreaFloors(t.Area);   // a refit is works in a unit, whatever tower is over it
         }
+
+        // The area's rule: a floor for each 300 m2, never more than the top licence covers.
+        private static int AreaFloors(int area) => Math.Max(1, Math.Min(LevelRules.MostFloors, area / 300));
+
+        /// <summary>
+        /// The floors of the standing building a client has rebuilt: its own, counted from its height without what stands on its roof. The game gives a building of a few storeys the
+        /// floor area of a tower (278 of its 885 would be over twelve floors by area, one of them 463), so the area's rule, a floor for each 300 m2, is only for a building whose height
+        /// cannot be read now, and never gives more floors than the top licence covers.
+        /// </summary>
+        private int StandingFloors(string street, int number, int area)
+        {
+            int byArea = AreaFloors(area);
+            if (string.IsNullOrEmpty(street) || ConstructionBridges.StandingHeight == null || Down("StandingHeight"))
+            {
+                return byArea;
+            }
+            string place = ConstructionGame.Place(street, number);
+            if (_standingFloors.TryGetValue(place, out int known))
+            {
+                return known;
+            }
+            float height = 0f;
+            try
+            {
+                height = ConstructionBridges.StandingHeight(street, number);
+            }
+            catch (Exception e)
+            {
+                Faulty("StandingHeight", e);
+            }
+            if (!(height > 0f))
+            {
+                return byArea;   // not in the city now, or no box to read: asked again
+            }
+            int floors = Math.Min(LevelRules.MostFloors, PlansRules.Storeys(height));
+            _standingFloors[place] = floors;
+            return floors;
+        }
+
+        // The floors of the clients' buildings, by place, each measured once a session: the tenders' page asks for them again and again.
+        private readonly System.Collections.Generic.Dictionary<string, int> _standingFloors = new System.Collections.Generic.Dictionary<string, int>(8);
 
         /// <summary>The words a refusal for floors fills in: the building's floors, what the licence covers, and what the licence that covers them asks and the company has.</summary>
         private string[] FloorsPairs(int floors)

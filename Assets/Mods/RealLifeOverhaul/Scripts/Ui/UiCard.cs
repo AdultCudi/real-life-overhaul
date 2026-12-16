@@ -39,6 +39,30 @@ namespace RealLifeOverhaul.Ui
         private const float Emblem = 56f;     // px: the emblem's tile
         private const int TitleLines = 2;     // a long translation of a header takes a second line, never a cut word
 
+        /// <summary>
+        /// The buttons of a question given the doing answer first and the way back last (Meta/MetaUi's order), as the card stands them: the way back first,
+        /// the doing one last. The card hands back a button's PLACE on it, which is the other way round, so each keeps its answer's number in Arg and
+        /// <see cref="AnswerAt"/> reads it. (Taken for the answer's number, Cancel ran the reset and the reset button nothing, from 2 Nov to 1.0.50.)
+        /// </summary>
+        public static UiActionModel[] Answers(string[] labels, bool danger)
+        {
+            var buttons = new UiActionModel[labels.Length];
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                bool doing = i == buttons.Length - 1;
+                int answer = buttons.Length - 1 - i;
+                buttons[i] = new UiActionModel
+                {
+                    Label = labels[answer], Kind = !doing ? UiButtonKind.Secondary : danger && buttons.Length > 1 ? UiButtonKind.Destructive : UiButtonKind.Primary,
+                    Key = doing ? UiAction.Alt : i == 0 ? UiAction.Back : UiAction.Count, Command = ButtonCommand, Arg = answer
+                };
+            }
+            return buttons;
+        }
+
+        /// <summary>The number its maker gave the button at a place of the card (its Arg); -1 where the card has no such button.</summary>
+        public static int AnswerAt(UiCardModel m, int place) => m.Buttons != null && place >= 0 && place < m.Buttons.Length ? m.Buttons[place].Arg : -1;
+
         // The header's height: one line, or two for a long translation.
         private static float TitleHeight(UiCardModel m, float inner) => UiDraw.Snap(UiTextRules.WrappedHeight(m.Title, UiStyle.AppTitle, inner, TitleLines));
 

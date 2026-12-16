@@ -193,7 +193,7 @@ namespace RealLifeOverhaul.Family
         public static bool Inside(in Venue venue)
         {
             return BuildingManager.IsInsideBuilding && venue.Building != null
-                   && ReferenceEquals(InstanceBehavior<BuildingManager>.Instance.building, venue.Building.building);
+                   && GameRegistrations.Same(InstanceBehavior<BuildingManager>.Instance.building, venue.Building.building);
         }
 
         /// <summary>True while the player is on foot outside within a few steps of its door.</summary>
@@ -303,19 +303,8 @@ namespace RealLifeOverhaul.Family
             }
         }
 
-        /// <summary>Floor area of a home in square metres; 0 if the game does not say.</summary>
-        public static int Sqm(BuildingRegistration home)
-        {
-            try
-            {
-                Building b = home != null ? BuildingHelper.GetBuilding(home.Address) : null;
-                return b != null ? b.totalSqm : 0;
-            }
-            catch (Exception)
-            {
-                return 0;
-            }
-        }
+        /// <summary>Floor area of a home in square metres (the home's own, never the whole building's: Core/HomeFloor); 0 if the game does not say.</summary>
+        public static int Sqm(BuildingRegistration home) => HomeFloor.Of(home);
 
         /// <summary>Whether a home has room for the household plus so many more. A home whose size is unknown has room.</summary>
         public static bool HasRoom(BuildingRegistration home, int extraChildren)

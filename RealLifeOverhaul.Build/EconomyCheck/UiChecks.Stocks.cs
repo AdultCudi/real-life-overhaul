@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using RealLifeOverhaul;
 using RealLifeOverhaul.Markets;
 using RealLifeOverhaul.Ui;
 
@@ -29,6 +31,74 @@ internal static partial class Program
         {
             _stocksChecked = true;
             StocksRules();
+            StocksSheetWordChecks();
+        }
+    }
+
+    // What a press on a sheet comes to, or why it is refused, is read whole, and so is a note among its fields; the card stands in the window all the while.
+    // Two lines held "Add $50,000 to the firm?" and half a sentence of what that means; three lines of the hiring note ended before what the firm takes.
+    private static void StocksSheetWordChecks()
+    {
+        var whole = new System.Text.RegularExpressions.Regex("^reallife_(mkt|lst|stx|stk)_(.*_)?why_|^reallife_mkt_(bot|drv|bond)_confirm_[a-z_]+$|^reallife_lst_box_(not_ready|met|board_lost)$");
+        foreach (string lang in ModLanguages.All)
+        {
+            Dictionary<string, string> file = LocaleFile(lang);
+            string Plainly(string key) => System.Text.RegularExpressions.Regex.Replace(System.Text.RegularExpressions.Regex.Replace(file[key], @"\{[a-z]+\}", "$123,456"), "<[^>]+>", "");
+            string hire = Plainly("reallife_mkt_bot_confirm_hire") + "\n" + Plainly("reallife_mkt_bot_confirm_hire_body");
+            string[] all = file.Keys.Where(k => whole.IsMatch(k)).Select(k => k.EndsWith("_body", StringComparison.Ordinal) && file.ContainsKey(k.Substring(0, k.Length - 5))
+                ? Plainly(k.Substring(0, k.Length - 5)) + "\n" + Plainly(k) : Plainly(k)).Distinct().ToArray();
+            foreach (float[] size in TaxiPickSizes.Where(z => z[1] >= 1080f))   // a frame of the kit is never lower than that
+            {
+                var frame = new UiFrame { Width = size[0], Height = size[1], Band = UiFrame.BandHeight };
+                frame.Window(out float _, out float wy, out float _, out float wh);
+                int cut = 0, most = 0;
+                string fault = null;
+                for (int i = -1; i < all.Length; i++)
+                {
+                    // The hiring sheet: its eight settings and its note. Any other: the settings of a firm already hired, its four buttons, and the question over them.
+                    var fields = new List<StocksFieldModel>();
+                    for (int k = 0; k < 8; k++)
+                    {
+                        fields.Add(new StocksFieldModel { Kind = StocksFieldKind.Choice, Id = k, Label = "Largest holding", Value = "10% of its worth", Count = 3 });
+                    }
+                    if (i < 0)
+                    {
+                        fields.Add(new StocksFieldModel { Kind = StocksFieldKind.Note, Value = hire });
+                    }
+                    var m = new StocksSheetModel
+                    {
+                        Kicker = "Bots", Title = "Trading firm", Back = "Back", Name = "Meridian Trend Partners", Big = "$108,400", Sub = "Trend following", About = "Buys when the average rises.",
+                        Fields = fields.ToArray(), Reason = i < 0 ? null : all[i], Confirm = i < 0 ? "Hire" : null,
+                        Extras = i < 0 ? new UiActionModel[0] : new[] { "Add", "Take out", "Sell up", "Dismiss" }.Select(n => new UiActionModel { Label = n, Key = UiAction.Count }).ToArray(),
+                    };
+                    string words = i < 0 ? hire : all[i];
+                    var s = new UiScene();
+                    s.Begin("stocks sheet", frame.Width, frame.Height, true);
+                    StocksSheetLay.Lay(s, m, frame, UiDefaultKeys.Keyboard);
+                    UiItem card = s.Items[Enumerable.Range(0, s.ItemCount).First(k => s.Items[k].Fill == UiRole.Panel)];
+                    if (card.Y < wy - 0.01f || card.Y + card.H > wy + wh + 0.01f)
+                    {
+                        fault = fault ?? "the card runs out of the window by " + (card.Y + card.H - wy - wh) + ": " + words;
+                    }
+                    int whole1 = Enumerable.Range(0, s.ItemCount).FirstOrDefault(k => s.Items[k].Kind == UiKind.Text && s.Items[k].Text == words, -1);
+                    if (whole1 < 0)
+                    {
+                        cut++;
+                        fault = fault ?? "cut: " + words;   // its last line was cut as it was drawn, so the whole text stands nowhere
+                        continue;
+                    }
+                    UiItem said = s.Items[whole1];
+                    int lines = UiTextRules.Lines(words, said.Style, said.W, 0, out float _);
+                    most = Math.Max(most, lines);
+                    if (lines > said.Value + 0.01f)
+                    {
+                        cut++;
+                        fault = fault ?? lines + " lines in " + said.Value + ": " + words;
+                    }
+                }
+                Check(fault == null && all.Length > 60, "stocks sheet: " + lang + " " + (int)size[0] + "x" + (int)size[1] + ": what a press comes to, why it is refused and the note of "
+                    + "hiring a firm are read whole, " + (all.Length + 1) + " texts of up to " + most + " lines" + (cut > 0 ? ", " + cut + " cut" : "") + (fault == null ? "" : " (" + fault + ")"));
+            }
         }
     }
 

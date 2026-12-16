@@ -17,7 +17,7 @@ namespace RealLifeOverhaul.Tech
                 Notifications.ShowError("reallife_dep_test_off");
                 return false;
             }
-            ReadFirms(Save.Day);
+            ReadFirmsNow();
             return true;
         }
 

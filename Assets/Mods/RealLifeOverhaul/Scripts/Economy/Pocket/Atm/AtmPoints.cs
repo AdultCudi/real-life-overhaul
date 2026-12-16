@@ -335,7 +335,7 @@ namespace RealLifeOverhaul.Economy
                     continue;
                 }
                 _banks.Add(building);
-                _settings.Add(settings);
+                _settings.Add(Listed(building.building) ?? settings);
                 _addresses.Add(building.building.Address.ToFormattedString());
                 _places.Add(PlaceName(building.building.SpecialService, building.building.Address.ToFormattedString()));
                 _doors.Add(door);
@@ -366,6 +366,12 @@ namespace RealLifeOverhaul.Economy
             _logger?.Info("Cash on you: " + n + " bank(s) in the city's list"
                           + (n == 0 ? "; no cash machine can stand, so the layer stays off." : "; a cash machine is put up beside each as the player comes near."));
         }
+
+        // The bank's terms as the game's own list of special buildings holds them, the list the house bank is found in (BankTerms.Find). The city's scene carries copies of those records, so
+        // the settings read off a building of the scene are never the same object: every machine took the fee of another bank's, the player's own bank's too.
+        private static BankSettings Listed(Building own) =>
+            BuildingHelper.SpecialServiceBuildings.TryGetValue(own.Address, out Building listed) && listed != null && listed.SpecialService != null
+                ? listed.SpecialService.settings as BankSettings : null;
 
         // What is over the door: the bank's own name, else its address.
         private static string PlaceName(SpecialService service, string address)
@@ -403,7 +409,8 @@ namespace RealLifeOverhaul.Economy
             }
         }
 
-        // Against the wall a step to one side of the door, facing the pavement, where nothing else stands. The side is tried the help-wanted board does not take first.
+        // Against the wall a step to one side of the door, facing the pavement, where nothing else stands: the first of AtmCatalogue.Along that will do. The side the help-wanted board does
+        // not take first is tried first. With the two nearest alone a machine never came after a load beside a bank whose people stood there until they went home.
         private bool Find(CityBuildingController building, out Vector3 at, out Vector3 stand, out Vector3 outward)
         {
             at = default;
@@ -413,11 +420,11 @@ namespace RealLifeOverhaul.Economy
             {
                 return false;
             }
-            for (int side = 1; side >= -1; side -= 2)
+            for (int i = 0; i < AtmCatalogue.Along.Length; i++)
             {
                 // Measured 0.75 m out from the wall with 0.6 m of room, so the machine's strip is inside what was found clear. The first search ray is square to the
                 // wall (the rays otherwise start at a random turn, which put a machine anywhere along the wall, now and then by the bank's own door).
-                Vector3 beside = front + along * (side * AtmCatalogue.Aside);
+                Vector3 beside = front + along * AtmCatalogue.Along[i];
                 if (!CitySpots.Shopfront(beside, AtmCatalogue.FromWall + 0.45f, 0.6f, out stand, out outward, CitySpots.WallBearing(beside, along)))
                 {
                     continue;

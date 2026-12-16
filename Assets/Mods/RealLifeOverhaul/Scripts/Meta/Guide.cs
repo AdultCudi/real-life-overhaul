@@ -259,29 +259,52 @@ namespace RealLifeOverhaul.Meta
                 case "data": return LogPlaceRules.Folder(Application.consoleLogPath, Application.persistentDataPath);   // Player.log's folder: a Mac keeps it apart from the game's data
                 case "controls": return Controls();
             }
+            if (!Named().TryGetValue(name, out Func<string> value))
+            {
+                return null;
+            }
+            try
+            {
+                return value();
+            }
+            catch (Exception e)
+            {
+                MetaLog.Error(e);
+                return "?";
+            }
+        }
+
+        private static Dictionary<string, Func<string>> _named;
+        private static int _namedOf;   // how many features it was made of
+
+        // Every fact by its name: the keys' first ("key_interact"), then each feature's; of two with one name the first stands. The pages name some 3,800 facts, and asking feature after feature
+        // for each was most of what a search of the Guide took. Made as the first fact is asked for, and again if a feature was added since.
+        private static Dictionary<string, Func<string>> Named()
+        {
+            IReadOnlyList<Feature> features = Features.All;
+            if (_named != null && _namedOf == features.Count)
+            {
+                return _named;
+            }
+            var named = new Dictionary<string, Func<string>>(4096);
             for (int i = 0; i < Keys.Count; i++)
             {
-                if (name == Keys.PrefsId((KeyAction)i))
-                {
-                    return Keys.Label((KeyAction)i);
-                }
+                var action = (KeyAction)i;
+                named[Keys.PrefsId(action)] = () => Keys.Label(action);
             }
-            foreach (Feature feature in Features.All)
+            for (int i = 0; i < features.Count; i++)
             {
-                if (feature.Facts.TryGetValue(name, out Func<string> value))
+                foreach (KeyValuePair<string, Func<string>> fact in features[i].Facts)
                 {
-                    try
+                    if (!named.ContainsKey(fact.Key))
                     {
-                        return value();
-                    }
-                    catch (Exception e)
-                    {
-                        MetaLog.Error(e);
-                        return "?";
+                        named.Add(fact.Key, fact.Value);
                     }
                 }
             }
-            return null;
+            _named = named;
+            _namedOf = features.Count;
+            return named;
         }
 
         // Every action with the key it is on now.

@@ -460,7 +460,7 @@ namespace RealLifeOverhaul
             {
                 return;   // destroyed with the mod's root object
             }
-            if (TrafficManager.HasInstance && TrafficManager.IsInitialized)
+            if (TrafficTools.Listens)
             {
                 Manager.TriggerColliderRemovedEvent(_lineBox[slot]);
             }
@@ -477,7 +477,7 @@ namespace RealLifeOverhaul
             {
                 if (_line[i] != null)
                 {
-                    if (_lineOut[i] && TrafficManager.HasInstance && TrafficManager.IsInitialized && _lineBox[i] != null)
+                    if (_lineOut[i] && TrafficTools.Listens && _lineBox[i] != null)
                     {
                         Manager.TriggerColliderRemovedEvent(_lineBox[i]);
                     }

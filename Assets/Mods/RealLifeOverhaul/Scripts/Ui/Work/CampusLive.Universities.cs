@@ -240,6 +240,9 @@ namespace RealLifeOverhaul.Ui
             row.Figures.Add(new KeyValuePair<string, string>(w.T("reallife_university_row_results", "Good degrees"), f.Results >= 0 ? f.Results.ToString(Inv) + "%" : WorkBuilder.NotYet(w)));
             row.Figures.Add(new KeyValuePair<string, string>(w.T("reallife_university_row_fee", "A student's day"), CareersText.Money(UniversityGame.Today(f.Fee))));
             row.Figures.Add(new KeyValuePair<string, string>(w.T("reallife_university_row_day", "Takings a day"), CareersText.Money(UniversityGame.Today(fees + grants))));
+            var run = new WorkSection { Part = WorkPart.Rows, Title = w.T("reallife_university_sec_running", "Running it") };
+            UniLevers(w, run, f, index);
+            row.Sections.Add(run);
             var facts = new WorkSection { Part = WorkPart.Pairs, Title = w.T("reallife_university_sec_figures", "The university") };
             facts.Pairs.Add(new KeyValuePair<string, string>(w.T("reallife_university_row_focus", "Focus"), UniFocus(w, f.Focus)));
             facts.Pairs.Add(new KeyValuePair<string, string>(w.T("reallife_university_row_offered", "Places offered"), f.Places.ToString(Inv)));
@@ -279,13 +282,27 @@ namespace RealLifeOverhaul.Ui
                 + "{staff} staff teach up to {cap}.", "offered", f.Places.ToString(Inv), "open", open.ToString(Inv), "per", UniversityRules.PlacesPerStaff.ToString(Inv),
                 "staff", f.Staff.ToString(Inv), "cap", UniversityRules.StaffCap(f).ToString(Inv));
             row.Hint = w.T("reallife_university_line_desk", "The charter, the term board and graduation day are held at the owner's desk in the academy.");
-            row.Acts.Add(new WorkAct { Kind = UniFeeUp, Arg = index, Label = w.T("reallife_university_button_fee_up", "Raise the fee"), Icon = UiIcon.Plus });
-            row.Acts.Add(new WorkAct { Kind = UniFeeDown, Arg = index, Label = w.T("reallife_university_button_fee_down", "Lower the fee"), Icon = UiIcon.Minus });
-            row.Acts.Add(new WorkAct { Kind = UniPlacesUp, Arg = index, Label = w.T("reallife_university_button_places_up", "Offer more places"), Icon = UiIcon.Plus });
-            row.Acts.Add(new WorkAct { Kind = UniPlacesDown, Arg = index, Label = w.T("reallife_university_button_places_down", "Offer fewer places"), Icon = UiIcon.Minus });
-            row.Acts.Add(new WorkAct { Kind = UniScholarUp, Arg = index, Label = w.T("reallife_university_button_scholar_up", "More scholarships"), Icon = UiIcon.Plus });
-            row.Acts.Add(new WorkAct { Kind = UniScholarDown, Arg = index, Label = w.T("reallife_university_button_scholar_down", "Fewer scholarships"), Icon = UiIcon.Minus });
             row.Acts.Add(new WorkAct { Kind = UniGo, Arg = index, Label = w.T("reallife_university_button_go", "Go to the desk"), Style = UiButtonKind.Primary, Icon = UiIcon.Locate, Opens = true });
+        }
+
+        // The three levers, each the figure it stands at between its minus and plus, greyed where a step would change nothing (the end of its range, the staff holding the places).
+        private static void UniLevers(UtilitiesWords w, WorkSection run, UniFile f, int index)
+        {
+            run.Rows.Add(CampusBands.Lever(w.T("reallife_university_row_fee", "A student's day"), CareersText.Money(UniversityGame.Today(f.Fee)),
+                UniStep(f, UniLever.Fee, -1, UniFeeDown, index, w.T("reallife_university_button_fee_down", "Lower the fee")),
+                UniStep(f, UniLever.Fee, +1, UniFeeUp, index, w.T("reallife_university_button_fee_up", "Raise the fee"))));
+            run.Rows.Add(CampusBands.Lever(w.T("reallife_university_row_offered", "Places offered"), f.Places.ToString(Inv),
+                UniStep(f, UniLever.Places, -1, UniPlacesDown, index, w.T("reallife_university_button_places_down", "Offer fewer places")),
+                UniStep(f, UniLever.Places, +1, UniPlacesUp, index, w.T("reallife_university_button_places_up", "Offer more places"))));
+            run.Rows.Add(CampusBands.Lever(w.T("reallife_university_row_scholar", "Scholarships"), f.Scholar.ToString(Inv) + "%",
+                UniStep(f, UniLever.Scholar, -1, UniScholarDown, index, w.T("reallife_university_button_scholar_down", "Fewer scholarships")),
+                UniStep(f, UniLever.Scholar, +1, UniScholarUp, index, w.T("reallife_university_button_scholar_up", "More scholarships"))));
+        }
+
+        private static WorkAct UniStep(UniFile f, UniLever lever, int way, int kind, int index, string label)
+        {
+            UniStop stop = UniversityRules.StopOf(f, lever, way);
+            return new WorkAct { Kind = kind, Arg = index, Label = label, Icon = way > 0 ? UiIcon.Plus : UiIcon.Minus, Why = stop == UniStop.None ? null : UniversityDirector.StopKey(lever, stop) };
         }
 
         // A press on this tab: the director's own step for the academy at that row, or the way to its desk. Returns false for a kind that is not this tab's.

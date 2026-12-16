@@ -43,6 +43,7 @@ namespace RealLifeOverhaul.Uptown
             "Ragdoll/RagdollRig.cs|3|a falling body's bones, drawn with it",
             "Schools/CampusLook.cs|1|the campus buildings' bodies, drawn",
             "Traffic/Drivers/DriverGame.cs|1|a hold line, a trigger",
+            "Traffic/ParkingRows.cs|1|a car's size for the game's parking row to read, switched off",
             "Traffic/Solid/SolidGame.cs|1|a person ahead, a trigger",
             "Traffic/Tow/TowTruck.cs|1|the tow truck, drawn",
             "Transport/BusVehicle.cs|1|the bus, drawn",

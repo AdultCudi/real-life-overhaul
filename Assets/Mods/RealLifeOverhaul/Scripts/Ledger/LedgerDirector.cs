@@ -39,6 +39,7 @@ namespace RealLifeOverhaul.Ledger
         private BuildingRegistration _homeReg;
         private float _homeLook;
         private int _sinceFor = -1, _sinceDay = -1;   // the day of the last print, and the first day of market news it took: a reprint keeps that window
+        private int _waitDay = -1, _waitLooks;        // the day whose edition waits for the city's paper, and the looks it has waited
 
         /// <summary>True while a kiosk's counter holds the game's interact key, and in the frame it was pressed.</summary>
         public static bool TakesInteractKey => Instance != null && Instance._kiosks != null && Instance._kiosks.TakesInteractKey;
@@ -235,7 +236,10 @@ namespace RealLifeOverhaul.Ledger
                 else
                 {
                     OwnAgain(day);
-                    Print(day, hour, false);
+                    if (!Waiting(day, hour))
+                    {
+                        Print(day, hour, false);
+                    }
                     Reprint(day, hour);
                 }
                 Round(day, hour);
@@ -282,6 +286,7 @@ namespace RealLifeOverhaul.Ledger
             {
                 ShareReset();   // another save or the menu: a stop of the same save (the option off, Clean up) goes on with what the session held
                 _sinceFor = _sinceDay = -1;
+                _waitDay = -1;
             }
             _kiosks = null;
             _home = null;
@@ -366,7 +371,7 @@ namespace RealLifeOverhaul.Ledger
             StandDown(false);
         }
 
-        // Today's edition once the city's paper is out, or an hour after the round without it; 'again' writes it anew.
+        // Today's edition, with the city's paper if that is out (the look waits for it: Waiting); 'again' writes it anew.
         private void Print(int day, int hour, bool again)
         {
             int paperDay = LedgerBridges.PaperDay != null ? LedgerBridges.PaperDay() : 0;
@@ -375,7 +380,7 @@ namespace RealLifeOverhaul.Ledger
             {
                 return;
             }
-            if (hour < LedgerCatalogue.DeliveryHour || (paperDay != day && hour < LedgerCatalogue.DeliveryHour + 1))
+            if (hour < LedgerCatalogue.DeliveryHour)
             {
                 return;
             }
@@ -435,6 +440,19 @@ namespace RealLifeOverhaul.Ledger
             SharedCity.Changed(LedgerShare.Part);   // to a session's guests with the next update
             Logger?.Info("City Ledger: the edition of day " + day + (again ? " written again" : string.Empty) + " has " + e.Pieces.Count + " pieces"
                          + (e.HasMarket ? ", the market's close of day " + e.MarketDay + " (" + e.Quotes.Count + " companies)" : ", no market report") + ".");
+        }
+
+        // Whether the day's edition (a guest's pieces for the host's) waits for the city's paper at this look; each look past the round's hour counts.
+        private bool Waiting(int day, int hour)
+        {
+            if (_waitDay != day)
+            {
+                _waitDay = day;
+                _waitLooks = 0;
+            }
+            bool waits = LedgerRules.Waits(day, hour, LedgerBridges.PaperDay != null ? LedgerBridges.PaperDay() : 0, _waitLooks);
+            _waitLooks += waits && hour > LedgerCatalogue.DeliveryHour ? 1 : 0;
+            return waits;
         }
 
         private void Round(int day, int hour)

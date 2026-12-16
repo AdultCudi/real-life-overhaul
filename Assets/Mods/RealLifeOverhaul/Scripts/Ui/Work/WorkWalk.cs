@@ -35,13 +35,20 @@ namespace RealLifeOverhaul.Ui
             {
                 return false;
             }
-            if (n.Clip >= 0)
+            return InView(s, node);
+        }
+
+        // Not held out of view by the pane or the list it scrolls in.
+        private static bool InView(UiScene s, int node)
+        {
+            int clip = s.Nodes[node].Clip;
+            if (clip < 0)
             {
-                s.NodeBox(node, out float _, out float y, out float _, out float h);
-                ref UiClip c = ref s.Clips[n.Clip];
-                return y + h > c.Y + 0.5f && y < c.Y + c.H - 0.5f;
+                return true;
             }
-            return true;
+            s.NodeBox(node, out float _, out float y, out float _, out float h);
+            ref UiClip c = ref s.Clips[clip];
+            return y + h > c.Y + 0.5f && y < c.Y + c.H - 0.5f;
         }
 
         /// <summary>
@@ -330,7 +337,10 @@ namespace RealLifeOverhaul.Ui
             return x ? nx + nw / 2f : ny + nh / 2f;
         }
 
-        /// <summary>The fewest d-pad presses from one target to another through the real links, or -1 when more than <see cref="HopAcross"/> + 1 are needed.</summary>
+        /// <summary>
+        /// The fewest d-pad presses from one target to another through the real links, or -1 when more than <see cref="HopAcross"/> + 1 are needed. A press onto a row that its pane
+        /// holds out of view is not counted: the row scrolls into view and is a stop of its own, read on the way out of the pane.
+        /// </summary>
         public static int Distance(UiScene s, int from, int to)
         {
             if (from == to)
@@ -358,7 +368,7 @@ namespace RealLifeOverhaul.Ui
                             return depth;
                         }
                         seen[m] = true;
-                        next.Add(m);
+                        (InView(s, m) ? next : frontier).Add(m);   // from a row out of view the walk goes on within the same count
                     }
                 }
                 List<int> swap = frontier;

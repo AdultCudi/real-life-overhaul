@@ -7,9 +7,9 @@ namespace RealLifeOverhaul.Ui
 {
     /// <summary>
     /// Campus on the kit, its Schools tab: the city's twelve schools as a market (Scripts/Schools) with everything the old interface's page does. A school for sale has
-    /// a Buy button (after the game's question box), one the player runs has its levers, a headteacher's hire, its name and its sale, and Birchwood School also the
-    /// player's children and the way there. Every button calls the same static method of the schools' director the old page calls, so the rules stay in one place; one
-    /// that cannot work is drawn dimmed with its reason. Written when the app reads, never a frame.
+    /// a Buy button (after the game's question box). One the player runs has its levers first, each figure between its minus and plus, then the children (Birchwood
+    /// School) and the headteacher's hire, and its name and its sale at the foot. Every button calls the same static method of the schools' director the old page
+    /// calls, so the rules stay in one place; one that cannot work is drawn dimmed. Written when the app reads, never a frame.
     /// </summary>
     public sealed partial class CampusLive
     {
@@ -112,6 +112,10 @@ namespace RealLifeOverhaul.Ui
                 Values = new[] { 0, 0, 0, Math.Max(0, f.Results), 0 }, HeadSub = where };
             row.Figures.Add(new KeyValuePair<string, string>(w.T("reallife_work_col_pupils", "Pupils"), f.Pupils.ToString(Inv) + " / " + f.Places.ToString(Inv)));
             row.Figures.Add(new KeyValuePair<string, string>(w.T("reallife_work_col_results", "Results"), f.Results >= 0 ? f.Results.ToString(Inv) + "%" : WorkBuilder.NotYet(w)));
+            if (mine)
+            {
+                Running(w, s, row, f);
+            }
             var facts = new WorkSection { Part = WorkPart.Pairs, Title = w.T("reallife_work_the_school", "The school") };
             facts.Pairs.Add(new KeyValuePair<string, string>(w.T("reallife_work_owner", "Owner"), SchoolsText.Owner(f.Owner)));
             facts.Pairs.Add(new KeyValuePair<string, string>(w.T("reallife_work_teachers", "Teachers"), f.Teachers.ToString(Inv) + " (" + SchoolRules.Need(f).ToString(Inv) + ")"));
@@ -141,7 +145,7 @@ namespace RealLifeOverhaul.Ui
             {
                 SportSections(s, row, f);
             }
-            if (f.Head != 0)
+            if (f.Head != 0 && !mine)
             {
                 var head = new WorkSection { Part = WorkPart.People, Title = w.T("reallife_work_the_head", "The head") };
                 head.People.Add(new WorkPerson { Name = SchoolsGame.Person(f.Head), Role = w.F("reallife_work_head_skill_line", "Head teacher, skill {n}", "n", f.HeadSkill.ToString(Inv)) });
@@ -231,12 +235,14 @@ namespace RealLifeOverhaul.Ui
             net.Pairs.Add(new KeyValuePair<string, string>(SchoolsText.T(SchoolsText.RowNetSaving), n.Saving.ToString(Inv) + "%"));
             net.Pairs.Add(new KeyValuePair<string, string>(SchoolsText.T(SchoolsText.RowNetShared), n.SharedMost.ToString(Inv)));
             net.Pairs.Add(new KeyValuePair<string, string>(SchoolsText.T(SchoolsText.RowNetDay), SchoolsText.Money(SchoolsDirector.SignedMoney(n.Day))));
-            net.Note = n.Schools >= 2 ? SchoolsText.Fill(SchoolsText.LineNetMany, "count", n.Schools.ToString(Inv), "saving", n.Saving.ToString(Inv))
-                : SchoolsText.Fill(SchoolsText.LineNetOne, "step", SchoolRules.BackOfficeStep.ToString(Inv), "most", SchoolRules.BackOfficeMost.ToString(Inv));
             row.Sections.Add(net);
+            row.Sections.Add(new WorkSection { Part = WorkPart.Text, Text = n.Schools >= 2
+                ? SchoolsText.Fill(SchoolsText.LineNetMany, "count", n.Schools.ToString(Inv), "saving", n.Saving.ToString(Inv))
+                : SchoolsText.Fill(SchoolsText.LineNetOne, "step", SchoolRules.BackOfficeStep.ToString(Inv), "most", SchoolRules.BackOfficeMost.ToString(Inv)) });
         }
 
-        // The buttons of a school by its state: for sale, the Buy and what it costs; the player's, its sale, name, levers and heads; Birchwood School's, its children.
+        // The buttons at the foot of a school by its state: for sale, the Buy and what it costs; the player's, its sale, its name and the network's. What runs it stands in the detail
+        // itself (Running): as buttons at the foot its levers alone took eleven rows and stood over the school's own figures.
         private static void SchoolActs(UtilitiesWords w, SchoolState s, WorkRow row, SchoolFile f, bool mine, bool sale)
         {
             int id = f.Id;
@@ -270,51 +276,64 @@ namespace RealLifeOverhaul.Ui
             row.Acts.Add(SchoolAct(SellSchool, id, 0, SchoolsText.T(SchoolsText.ButtonSell), UiButtonKind.Secondary, UiIcon.Coin, session));
             row.Acts.Add(SchoolAct(RenameSchool, id, 0, SchoolsText.T(SchoolsText.ButtonRename), UiButtonKind.Secondary, UiIcon.Pencil));
             row.Acts.Add(SchoolAct(RenameNet, id, 0, SchoolsText.T(SchoolsText.ButtonRenameNet), UiButtonKind.Secondary, UiIcon.Pencil));
-            string limitWhy = SchoolsText.T(SchoolsText.WhyLimit);
-            Lever(row, f, SchoolFee, SchoolLever.Fee, SchoolsText.ButtonFeeUp, SchoolsText.ButtonFeeDown, limitWhy);
-            Lever(row, f, SchoolClass, SchoolLever.Class, SchoolsText.ButtonClassOpen, SchoolsText.ButtonClassClose, limitWhy);
-            Lever(row, f, SchoolPay, SchoolLever.Pay, SchoolsText.ButtonPayUp, SchoolsText.ButtonPayDown, limitWhy);
-            Lever(row, f, SchoolScholar, SchoolLever.Scholar, SchoolsText.ButtonScholarUp, SchoolsText.ButtonScholarDown, limitWhy);
+        }
+
+        // A school the player runs, first in its detail: its levers, each the figure it stands at between its minus and plus, its children (Birchwood School) and its head.
+        private static void Running(UtilitiesWords w, SchoolState s, WorkRow row, SchoolFile f)
+        {
+            var run = new WorkSection { Part = WorkPart.Rows, Title = SchoolsText.T(SchoolsText.SecRunning) };
+            Lever(run, f, SchoolFee, SchoolLever.Fee, SchoolsText.T(SchoolsText.RowFee), SchoolsText.Money(SchoolsGame.Today(f.Fee)), SchoolsText.ButtonFeeUp, SchoolsText.ButtonFeeDown);
+            Lever(run, f, SchoolClass, SchoolLever.Class, w.T("reallife_campus_col_classes", "Classes"), (f.Places / SchoolRules.ClassSize).ToString(Inv), SchoolsText.ButtonClassOpen,
+                SchoolsText.ButtonClassClose);
+            Lever(run, f, SchoolPay, SchoolLever.Pay, SchoolsText.T(SchoolsText.RowPay), (f.PayBp / 100).ToString(Inv) + "%", SchoolsText.ButtonPayUp, SchoolsText.ButtonPayDown);
+            Lever(run, f, SchoolScholar, SchoolLever.Scholar, SchoolsText.T(SchoolsText.RowScholar), f.Scholar.ToString(Inv) + "%", SchoolsText.ButtonScholarUp, SchoolsText.ButtonScholarDown);
             if (SchoolsDirector.SportOn)
             {
-                Lever(row, f, SportFundAct, SchoolLever.Fund, SchoolsText.ButtonFundUp, SchoolsText.ButtonFundDown, limitWhy);
-                Lever(row, f, SportScholarAct, SchoolLever.SportScholar, SchoolsText.ButtonSportScholarUp, SchoolsText.ButtonSportScholarDown, limitWhy);
+                Lever(run, f, SportFundAct, SchoolLever.Fund, SchoolsText.T(SchoolsText.RowFund), f.Sport.Fund.ToString(Inv) + " / " + SportRules.FundMost.ToString(Inv), SchoolsText.ButtonFundUp,
+                    SchoolsText.ButtonFundDown);
+                Lever(run, f, SportScholarAct, SchoolLever.SportScholar, SchoolsText.T(SchoolsText.RowSportScholar), f.Sport.Scholar.ToString(Inv) + "%", SchoolsText.ButtonSportScholarUp,
+                    SchoolsText.ButtonSportScholarDown);
+            }
+            row.Sections.Add(run);
+            if (f.Id == SchoolRules.CampusId)
+            {
+                Children(s, row);
             }
             Heads(w, row, f);
-            if (id == SchoolRules.CampusId)
-            {
-                Children(w, s, row);
-            }
         }
 
-        // A lever's two buttons, each dimmed at its bound with the reason.
-        private static void Lever(WorkRow row, SchoolFile f, int kind, SchoolLever lever, string upKey, string downKey, string limitWhy)
+        // A lever: what it is, where it stands and its two steps, each greyed at its bound.
+        private static void Lever(WorkSection run, SchoolFile f, int kind, SchoolLever lever, string label, string figure, string upKey, string downKey)
         {
-            row.Acts.Add(SchoolAct(kind, f.Id, 1, SchoolsText.T(upKey), UiButtonKind.Secondary, UiIcon.Plus, SchoolRules.CanStep(f, lever, +1) ? null : limitWhy));
-            row.Acts.Add(SchoolAct(kind, f.Id, 0, SchoolsText.T(downKey), UiButtonKind.Secondary, UiIcon.Minus, SchoolRules.CanStep(f, lever, -1) ? null : limitWhy));
+            string limitWhy = SchoolsText.T(SchoolsText.WhyLimit);
+            run.Rows.Add(CampusBands.Lever(label, figure,
+                SchoolAct(kind, f.Id, 0, SchoolsText.T(downKey), UiButtonKind.Secondary, UiIcon.Minus, SchoolRules.CanStep(f, lever, -1) ? null : limitWhy),
+                SchoolAct(kind, f.Id, 1, SchoolsText.T(upKey), UiButtonKind.Secondary, UiIcon.Plus, SchoolRules.CanStep(f, lever, +1) ? null : limitWhy)));
         }
 
-        // The week's three candidates for the headship, told with their skill and what the search costs; a button for each who is better than the head there is.
+        // The head there is, then the week's three candidates with their skill and what the search costs; a button for each who is better than the head.
         private static void Heads(UtilitiesWords w, WorkRow row, SchoolFile f)
         {
             int week = SchoolsGame.Day / 7;
-            var heads = new WorkSection { Part = WorkPart.Pairs, Title = w.T("reallife_work_the_head", "The head") };
+            var heads = new WorkSection { Part = WorkPart.Rows, Title = w.T("reallife_work_the_head", "The head") };
+            if (f.Head != 0)
+            {
+                heads.Rows.Add(CampusBands.Person(SchoolsGame.Person(f.Head), w.F("reallife_work_head_skill_line", "Head teacher, skill {n}", "n", f.HeadSkill.ToString(Inv)), null, null));
+            }
             for (int n = 0; n < 3; n++)
             {
                 SchoolRules.Candidate(f.Id, week, n, out int seed, out int skill);
-                string person = SchoolsGame.Person(seed);
-                heads.Pairs.Add(new KeyValuePair<string, string>(person + " (" + skill.ToString(Inv) + ")", SchoolsText.Money(SchoolsGame.Today(SchoolRules.HireCost(skill)))));
-                if (skill > f.HeadSkill)
-                {
-                    row.Acts.Add(SchoolAct(SchoolHead, f.Id, n, SchoolsText.Fill(SchoolsText.ButtonHireNamed, "name", person), UiButtonKind.Secondary, UiIcon.Person));
-                }
+                WorkAct hire = skill > f.HeadSkill ? SchoolAct(SchoolHead, f.Id, n, w.T("reallife_co_acc_hire", "Hire"), UiButtonKind.Secondary, UiIcon.None) : null;
+                heads.Rows.Add(CampusBands.Person(SchoolsGame.Person(seed), w.F("reallife_work_head_skill_line", "Head teacher, skill {n}", "n", skill.ToString(Inv)),
+                    SchoolsText.Money(SchoolsGame.Today(SchoolRules.HireCost(skill))), hire));
             }
             row.Sections.Add(heads);
         }
 
         // Birchwood School's children: each of school age with a button that enrols them or takes them out.
-        private static void Children(UtilitiesWords w, SchoolState s, WorkRow row)
+        private static void Children(SchoolState s, WorkRow row)
         {
+            var own = new WorkSection { Part = WorkPart.Rows, Title = SchoolsText.T(SchoolsText.SecChildren) };
             List<SchoolChild> kids = SchoolsDirector.Children();
             for (int i = 0; i < kids.Count; i++)
             {
@@ -324,9 +343,13 @@ namespace RealLifeOverhaul.Ui
                     continue;
                 }
                 bool there = s.Children.Contains(SchoolStore.Clean(k.Name));
-                row.Acts.Add(new WorkAct { Kind = there ? LeaveChild : EnrolChild, Arg = i + 1, Style = UiButtonKind.Secondary, Icon = UiIcon.Baby,
-                    Label = SchoolsText.Fill(there ? SchoolsText.ButtonLeaveChild : SchoolsText.ButtonEnrolChild, "child", k.Name),
-                    Why = !there && !SchoolRules.HasPlace(s.Campus) ? SchoolsText.T(SchoolsText.LineFull) : null });
+                own.Rows.Add(CampusBands.Person(k.Name, UiText.Fill("reallife_ui_pop_age", "age", k.Age.ToString(Inv)), null, new WorkAct { Kind = there ? LeaveChild : EnrolChild, Arg = i + 1,
+                    Style = UiButtonKind.Secondary, Icon = UiIcon.None, Label = SchoolsText.T(there ? SchoolsText.ButtonLeave : SchoolsText.ButtonEnrol),
+                    Why = !there && !SchoolRules.HasPlace(s.Campus) ? SchoolsText.T(SchoolsText.LineFull) : null }));
+            }
+            if (own.Rows.Count > 0)
+            {
+                row.Sections.Add(own);
             }
         }
 

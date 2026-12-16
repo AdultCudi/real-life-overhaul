@@ -115,6 +115,7 @@ namespace RealLifeOverhaul
                 ConstructionBridges.RivalNearest = RivalNearest;
                 ConstructionBridges.Designs = Designs;
                 ConstructionBridges.Footprint = Footprint;
+                ConstructionBridges.StandingHeight = StandingHeight;
                 ConstructionBridges.StartPlot = StartPlot;
                 ConstructionBridges.StartLot = StartLot;
                 ConstructionBridges.GroundGiven = ParkGroundGiven;
@@ -245,6 +246,7 @@ namespace RealLifeOverhaul
                 ConstructionBridges.Holdings = null;
                 ConstructionBridges.Designs = null;
                 ConstructionBridges.Footprint = null;
+                ConstructionBridges.StandingHeight = null;
                 ConstructionBridges.StartPlot = null;
                 ConstructionBridges.StartLot = null;
                 ConstructionBridges.GroundGiven = null;
@@ -1047,6 +1049,19 @@ namespace RealLifeOverhaul
                 {
                     Fault("ConstructionLinks.Footprint", e);
                     return false;
+                }
+            }
+
+            private static float StandingHeight(string street, int number)
+            {
+                try
+                {
+                    return BuildingCopies.StandingHeight(CivicCity.Find(street, number));
+                }
+                catch (Exception e)
+                {
+                    Fault("ConstructionLinks.StandingHeight", e);
+                    return 0f;
                 }
             }
 

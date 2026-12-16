@@ -24,6 +24,9 @@ namespace RealLifeOverhaul.GameUi
         /// <summary>The panel is over a person come to meet: within <see cref="PanelPickRules.TalkRange"/> the nearest place of all. Set by its owner.</summary>
         public bool Meet;
 
+        /// <summary>The panel is for something all round the player, not for a spot (a sight to take in): every other panel has the box first. Set by its owner.</summary>
+        public bool Round;
+
         /// <summary>The place this panel is for, measured from the player when another panel wants the box; set before <see cref="Show"/>.</summary>
         public void For(Vector3 place)
         {
@@ -45,7 +48,7 @@ namespace RealLifeOverhaul.GameUi
             float distance = Mathf.Sqrt(dx * dx + dz * dz);
             float ahead = Mathf.Sqrt(facing.x * facing.x + facing.z * facing.z);
             float cosine = distance > 0.001f && ahead > 0.001f ? (dx * facing.x + dz * facing.z) / (distance * ahead) : 1f;
-            return new PanelClaim(distance, cosine, Meet, false);
+            return new PanelClaim(distance, cosine, Meet, false, Round);
         }
 
         // From Show, while another panel is in the box: this one takes it by the rule.
@@ -109,6 +112,10 @@ namespace RealLifeOverhaul.GameUi
         private static string Measured(in PanelClaim claim)
         {
             float degrees = Mathf.Acos(Mathf.Clamp(claim.Facing, -1f, 1f)) * Mathf.Rad2Deg;
+            if (claim.Round)
+            {
+                return "all round the player, so behind every place of its own";
+            }
             return claim.Distance.ToString("F1", CultureInfo.InvariantCulture) + " m, " + degrees.ToString("F0", CultureInfo.InvariantCulture)
                    + " degrees off the way the player faces" + (claim.Meet && claim.Distance <= PanelPickRules.TalkRange ? ", the person met, in talking range" : string.Empty);
         }

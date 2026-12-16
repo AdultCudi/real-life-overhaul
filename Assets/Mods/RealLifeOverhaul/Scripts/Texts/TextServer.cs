@@ -160,7 +160,7 @@ namespace RealLifeOverhaul.Texts
         private Process _process;
         private IntPtr _job;
         private Thread _thread;
-        private volatile bool _stop;
+        private volatile bool _stop, _ahead, _read;
         private volatile TextServerState _state = TextServerState.Off;
         private volatile bool _quiet = true;
         private int _port;
@@ -221,6 +221,15 @@ namespace RealLifeOverhaul.Texts
         {
             set => _quiet = value;
         }
+
+        /// <summary>Started ahead of play, behind the loading screen: the speed test, which is of play, waits until this is taken back. Set by the game's thread, read by the worker.</summary>
+        public bool Ahead
+        {
+            set => _ahead = value;
+        }
+
+        /// <summary>The model is read and its first reply made, or the start has failed: the large work of the start is off the graphics card.</summary>
+        public bool ModelRead => _read || _state == TextServerState.Failed;
 
         /// <summary>Wakes the worker for a new request rather than at its next quarter second.</summary>
         public void Nudge()
@@ -313,9 +322,9 @@ namespace RealLifeOverhaul.Texts
         {
             _watch = new TextStartWatch();
             _dog = new Timer(Watchdog, null, DogMs, DogMs);
-            bool ready = Stage(TextStartStage.Launch, LaunchSeconds, Launch) && Stage(TextStartStage.Load, _start.LoadSeconds, WaitReady)
-                         && Stage(TextStartStage.WarmUp, WarmLimit(_start), WarmUp) && Stage(TextStartStage.Head, _start.WarmSeconds + SaveSeconds, KeepHead)
-                         && (!first || Stage(TextStartStage.Speed, TextSpeed.TestSeconds + RestoreSeconds, SpeedTest));
+            _read = Stage(TextStartStage.Launch, LaunchSeconds, Launch) && Stage(TextStartStage.Load, _start.LoadSeconds, WaitReady)
+                    && Stage(TextStartStage.WarmUp, WarmLimit(_start), WarmUp) && Stage(TextStartStage.Head, _start.WarmSeconds + SaveSeconds, KeepHead);
+            bool ready = _read && (!first || (InPlay() && Stage(TextStartStage.Speed, TextSpeed.TestSeconds + RestoreSeconds, SpeedTest)));
             Interlocked.Exchange(ref _dog, null)?.Dispose();
             if (!ready)
             {
@@ -326,6 +335,16 @@ namespace RealLifeOverhaul.Texts
             }
             _state = TextServerState.Ready;
             return true;
+        }
+
+        // A start ahead of play waits here for the city, so the speed measured is that of play; a speed known from before needs no wait. False when stopped.
+        private bool InPlay()
+        {
+            while (_ahead && _start.Known == null && !_stop)
+            {
+                _wake.WaitOne(WakeMs);
+            }
+            return !_stop;
         }
 
         // After a missed reply, the server's slot is looked at until it is free or the probe's time is up. True when the server

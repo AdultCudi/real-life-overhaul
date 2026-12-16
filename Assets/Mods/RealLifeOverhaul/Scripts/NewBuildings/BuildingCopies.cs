@@ -197,6 +197,22 @@ namespace RealLifeOverhaul.NewBuildings
             return width > 0f && depth > 0f;
         }
 
+        /// <summary>
+        /// How high a building of the city stands now, m over its ground: by its own box (the one the game draws its shadow and the map with), which leaves out the tanks, masts and signs on
+        /// its roof; a building that wears another look by that look's box. Asks nothing of the copy engine, so it knows every building, also with the copies switched off. 0 without a box.
+        /// </summary>
+        public static float StandingHeight(CityBuildingController building)
+        {
+            if (building == null)
+            {
+                return 0f;
+            }
+            CopyHandle worn = Over(building);
+            bool changed = worn != null && worn.Look != null && worn.Look.Box != null;
+            MeshRenderer box = changed ? worn.Look.Box : building.lodVersion;
+            return box != null ? Mathf.Max(0f, box.bounds.max.y - (changed ? worn.Look.transform : building.transform).position.y) : 0f;
+        }
+
         private static float Covers(DesignEntry d)
         {
             NewBuildingsRules.DoorFrame(d, out float uMin, out float uMax, out float vMin, out float vMax);

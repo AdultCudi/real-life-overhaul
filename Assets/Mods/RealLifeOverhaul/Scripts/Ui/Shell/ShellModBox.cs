@@ -119,28 +119,12 @@ namespace RealLifeOverhaul.Ui
                 _m.BodyLines = 28;       // its explanations run long (what a reset keeps and what it ends), each line of it read
                 _m.Title = title;
                 _m.Body = body;
-                _m.Buttons = new UiActionModel[_buttons.Length];
-                for (int i = 0; i < _buttons.Length; i++)
+                var labels = new string[_buttons.Length];
+                for (int i = 0; i < labels.Length; i++)
                 {
-                    bool last = i == _buttons.Length - 1;
-                    bool back = _buttons.Length > 1 && i == 0;
-                    _m.Buttons[i] = new UiActionModel
-                    {
-                        Label = LocalizorManager.GetLocalization(_buttons[i].Key), Kind = last ? UiButtonKind.Primary : UiButtonKind.Secondary,
-                        Key = last ? UiAction.Alt : back ? UiAction.Back : UiAction.Count, Command = UiCard.ButtonCommand, Arg = i
-                    };
+                    labels[i] = LocalizorManager.GetLocalization(_buttons[i].Key);
                 }
-                if (_buttons.Length > 1)
-                {
-                    // MetaUi.Confirm gives the doing button first and Cancel last: the way back goes first on the card, the doing one last.
-                    Array.Reverse(_m.Buttons);
-                    for (int i = 0; i < _m.Buttons.Length; i++)
-                    {
-                        bool last = i == _m.Buttons.Length - 1;
-                        _m.Buttons[i].Kind = last ? (danger ? UiButtonKind.Destructive : UiButtonKind.Primary) : UiButtonKind.Secondary;
-                        _m.Buttons[i].Key = last ? UiAction.Alt : i == 0 ? UiAction.Back : UiAction.Count;
-                    }
-                }
+                _m.Buttons = UiCard.Answers(labels, danger);   // MetaUi.Confirm gives the doing button first and Cancel last: the card stands them the other way round
                 _m.Focus = danger && _m.Buttons.Length > 1 ? 0 : -1;   // what cannot be undone is never where the keys start
                 _m.Prompts = new[]
                 {
@@ -160,11 +144,12 @@ namespace RealLifeOverhaul.Ui
 
             public bool Press(int command, int arg)
             {
-                if (command != UiCard.ButtonCommand || _buttons == null || arg < 0 || arg >= _buttons.Length)
+                int answer = command == UiCard.ButtonCommand && _buttons != null ? UiCard.AnswerAt(_m, arg) : -1;   // the button's own answer, not its place on the card
+                if (answer < 0 || answer >= _buttons.Length)
                 {
                     return false;
                 }
-                Action work = _buttons[arg].Value;
+                Action work = _buttons[answer].Value;
                 Closing?.Invoke();
                 work?.Invoke();
                 return true;

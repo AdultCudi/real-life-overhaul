@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using RealLifeOverhaul;
 using RealLifeOverhaul.Construction;
 using RealLifeOverhaul.Landmarks;
+using RealLifeOverhaul.NewBuildings;
 using RealLifeOverhaul.Uptown;
 
 // Uptown's landmarks (Scripts/Landmarks): their sites on the real plan of the first block (none built from the first day,
@@ -66,6 +67,60 @@ internal static partial class Program
         return LandmarkRules.Site(kind, lots, claimed, held, site) ? site : null;
     }
 
+    // Each of the mall's side lots gets a shop. The plan gives some of them to homes, sizes the game has no shop in, and held to those sizes their shops never stood: the district
+    // was asked again every ten seconds for as long as the game ran.
+    private static void LandmarkShopChecks(LandmarkSite mall)
+    {
+        const string shop = "ba:buildingtype_retail";
+        List<FrontDesign> designs = UptownPlaceFixture();
+        List<BuildingsLot> plan = UptownRealPlan();
+        if (designs == null)
+        {
+            Check(false, "landmarks: the game's designs are read for the mall's shops");
+            return;
+        }
+        int none = 0, homes = 0, refused = 0;
+        string what = string.Empty;
+        foreach (string id in mall.Units)
+        {
+            BuildingsLot lot = plan.Find(l => l.Id == id);
+            var fits = new List<DesignEntry>();
+            foreach (FrontDesign d in designs)
+            {
+                if (d.Now.Type == shop && NewBuildingsRules.Copyable(d.Now) && NewBuildingsRules.Fits(d.Now, lot.Width, lot.Depth))
+                {
+                    fits.Add(d.Now);
+                }
+            }
+            fits.Sort((a, b) => LandmarkCovers(b).CompareTo(LandmarkCovers(a)));
+            homes += fits.Exists(d => BuildingsRules.TakesSize(lot, d.Size)) ? 0 : 1;
+            int pick = LandmarkRules.ShopFor(lot.Spaces, fits.ConvertAll(d => SpacesRules.SpacesOf(d.Size, d.Version)));
+            if (pick < 0)
+            {
+                none++;
+                continue;
+            }
+            DesignEntry its = fits[pick];
+            refused += BuildingsRules.FinishRefusal(lot, true, false, its.Size, its.Version, its.Type, 0, FinishOwner.City, 0, true, true, false, false, true) == null ? 0 : 1;
+            what += (what.Length > 0 ? ", " : string.Empty) + its.Size.Substring(its.Size.Length - 1) + its.Version + " on " + lot.Spaces + " space(s)";
+        }
+        Check(homes >= 1, "landmarks: " + homes + " of the mall's " + mall.Units.Count + " side lots is planned for a size no shop of the game's has, so the plan's size cannot be asked of its shop");
+        Check(none == 0 && refused == 0, "landmarks: each of the mall's side lots gets a shop of the game's that fits its ground and its spaces, and the district takes it (" + what + "; " + none
+            + " without one, " + refused + " refused)");
+        Check(LandmarkRules.ShopFor(2, new List<int> { 0, 3, 2, 1 }) == 2 && LandmarkRules.ShopFor(0, new List<int> { 2, 1 }) == 1 && LandmarkRules.ShopFor(1, new List<int> { 2, 3, 0 }) == -1
+              && LandmarkRules.ShopFor(1, null) == -1, "landmarks: a side lot's shop is the first that stands on no more spaces than the lot holds, and never one out of the grid");
+        string works = ModSource(@"Landmarks\LandmarksDirector.Works.cs"), street = ModSource(@"Landmarks\LandmarksDirector.Street.cs");
+        Check(works.Contains("DistrictBuildings.FinishClear(lotId, design, size, version, type,") && works.Contains("if (!done && ShopsSaid.Add(lotId + \"|\" + why))")
+              && street.Contains("Mathf.Min(PendingMost, _pendingRest * 2f)") && street.Contains("_pendingNext = now + _pendingRest;"),
+            "landmarks source: the mall's shops are finished on ground kept clear for them, a refusal is said once, and a landmark the district cannot have yet is asked for less and less often");
+    }
+
+    private static float LandmarkCovers(DesignEntry d)
+    {
+        NewBuildingsRules.DoorFrame(d, out float uMin, out float uMax, out float vMin, out float vMax);
+        return (uMax - uMin) * (vMax - vMin);
+    }
+
     private static void LandmarkSiteChecks(List<SiteLot> lots)
     {
         var held = new List<int>();
@@ -122,6 +177,8 @@ internal static partial class Program
         PlotRules.Frame(mall.Plot.Width, mall.Plot.Depth, out minX, out maxX, out minZ, out maxZ);
         Check(Math.Min(maxX - minX, mall.AnchorGround.Width) >= 26f && Math.Min(maxZ - minZ, mall.AnchorGround.Depth) >= 33f,
             "landmarks: an M store of the city's fits the mall's frame and its main building's ground (" + mall.AnchorGround.Width + " by " + mall.AnchorGround.Depth + " m)");
+
+        LandmarkShopChecks(mall);
 
         // A lot somebody has moves the site to the next block in its order; every block claimed leaves none; any order of the lots gives the same.
         LandmarkSite moved = SiteOf(LandmarkKind.Tower, lots, id => id == tower.Lots[2], null);

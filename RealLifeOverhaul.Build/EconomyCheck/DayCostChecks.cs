@@ -5,7 +5,9 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using RealLifeOverhaul;
+using RealLifeOverhaul.Meta;
 using RealLifeOverhaul.Tech;
+using RealLifeOverhaul.Ui;
 
 // What the features cost once they meet in a late save: forty tech firms of sixteen products, with nothing limiting the
 // products across the firms, some sold with partners, all founded by the player and ready for the market. The firms' day is
@@ -13,7 +15,8 @@ using RealLifeOverhaul.Tech;
 // its place, never by going through every product for each (Core/LookupRules, FirmsFile, SectorFile, StudioFile,
 // FoundedFile, PartnerFile): each look-up gives exactly what the walk it replaced gave. A press at the Exchange House's desk
 // asks each provider once, asks a firm's worth (a walk over a year of every business's statements) on that firm's page only,
-// and makes a long list's entries over the frames that follow it.
+// and makes a long list's entries over the frames that follow it. A search of the Guide after an app was opened fills every
+// feature's page again, a slice a frame (Ui/Settings/GuideBodyCache), each of its facts found in one look-up.
 internal static partial class Program
 {
     private const int DayCostFirms = 40, DayCostEach = 16;   // the late save: its firms, and the products of each (SectorCatalogue.ProductsPerFirm)
@@ -33,6 +36,10 @@ internal static partial class Program
         DayCostReady();
         DayCostDesk();
         DayCostList();
+        DayCostGuide();
+        DayCostGuideTime();
+        DayCostGuideFills();
+        DayCostGuideScreen();
     }
 
     // ---------------------------------------------------------------- the look-ups themselves
@@ -675,5 +682,194 @@ internal static partial class Program
     {
         Match m = Regex.Match(source, pattern);
         return m.Success ? int.Parse(m.Groups[1].Value) : 0;
+    }
+
+    // ---------------------------------------------------------------- a search of the Guide
+
+    // A search over pages of which a table says which have the words, and which are a frame's work by themselves.
+    private sealed class DcGuide
+    {
+        public readonly GuideSearch Search;
+        public bool[] Has = new bool[0];
+        public int[] Asked = new int[0];
+        public int Behind;   // pages that wanted a slice of their own and were asked behind another
+        private bool[] _alone = new bool[0];
+        private int _inSlice;
+
+        public DcGuide()
+        {
+            Search = new GuideSearch(Hit, page => _alone[page]);
+        }
+
+        private bool Hit(int page)
+        {
+            Asked[page]++;
+            Behind += _alone[page] && _inSlice > 0 ? 1 : 0;
+            _inSlice++;
+            return Has[page];
+        }
+
+        public void Type(int pages, Random r)
+        {
+            Has = new bool[pages];
+            _alone = new bool[pages];
+            Asked = new int[pages];
+            for (int i = 0; i < pages; i++)
+            {
+                Has[i] = r.Next(3) == 0;
+                _alone[i] = r.Next(12) == 0;
+            }
+            Search.Begin(pages, true);
+        }
+
+        // A frame's slice with no end, of one page, or cut by the clock after a few microseconds; false if what it says of the search is not so.
+        public bool Frame(int how, Random r)
+        {
+            _inSlice = 0;
+            WorkSlice slice = how == 0 ? WorkSlice.Whole : how == 1 ? WorkSlice.Of(0.0, 1) : WorkSlice.Of(r.Next(1, 9) * 0.0005, r.Next(1, 4));
+            return Search.Step(ref slice) != Search.Going && _inSlice > 0;
+        }
+    }
+
+    private static void DayCostGuide()
+    {
+        var r = new Random(50);
+        int wrong = 0, notOnce = 0, behind = 0, frames = 0;
+        for (int round = 0; round < 3000; round++)
+        {
+            var g = new DcGuide();
+            int pages = r.Next(40);
+            if (r.Next(3) == 0)
+            {
+                g.Type(pages, r);
+                for (int n = r.Next(4); n > 0 && g.Search.Going; n--)   // another letter comes while the search is under way
+                {
+                    wrong += g.Frame(round % 3, r) ? 0 : 1;
+                }
+            }
+            g.Type(pages, r);
+            for (; g.Search.Going && frames < 1000000; frames++)
+            {
+                wrong += g.Frame(round % 3, r) ? 0 : 1;
+            }
+            var walk = new List<int>();
+            for (int page = 0; page < pages; page++)
+            {
+                notOnce += g.Asked[page] == 1 ? 0 : 1;
+                if (g.Has[page])
+                {
+                    walk.Add(page);
+                }
+            }
+            wrong += string.Join(",", g.Search.Found) == string.Join(",", walk) ? 0 : 1;
+            behind += g.Behind;
+        }
+        Check(wrong == 0 && notOnce == 0 && behind == 0, "day cost, the Guide: a search cut into slices finds what one walk over the pages finds, in their order, each page asked once, also when"
+                                                         + " another letter came midway (3,000 searches in " + frames + " slices: " + wrong + " wrong, " + notOnce + " pages not asked once, " + behind
+                                                         + " that want a slice of their own asked behind another)");
+        var all = new GuideSearch(page => throw new InvalidOperationException(), page => true);
+        all.Begin(5, false);
+        Check(!all.Going && string.Join(",", all.Found) == "0,1,2,3,4", "day cost, the Guide: with nothing typed every page is listed at once and none is read");
+    }
+
+    // Pages of half a millisecond each. However busy the machine is, a slice is over once the pages that fill it are done, and it always holds one.
+    private static void DayCostGuideTime()
+    {
+        const double Page = 0.5;
+        int inOne = 0, most = 0, least = int.MaxValue;
+        var search = new GuideSearch(page =>
+        {
+            inOne++;
+            long began = Stopwatch.GetTimestamp();
+            while (DcSince(began) < Page)
+            {
+            }
+            return true;
+        }, page => false);
+        search.Begin(24, true);
+        while (search.Going)
+        {
+            inOne = 0;
+            WorkSlice slice = WorkSlice.Of(GuideSearch.SliceMs, 1);
+            search.Step(ref slice);
+            most = Math.Max(most, inOne);
+            least = Math.Min(least, inOne);
+        }
+        Check(GuideSearch.SliceMs > 0.0 && GuideSearch.SliceMs + Page <= SpreadWatch.WantedMs && least >= 1 && most <= (int)Math.Ceiling(GuideSearch.SliceMs / Page),
+            "day cost, the Guide: a frame gives the search " + GuideSearch.SliceMs.ToString("0.0") + " ms, so with a last page of half a millisecond it stays within "
+            + SpreadWatch.WantedMs.ToString("0") + " (" + most + " such pages in a slice at most, " + least + " at least)");
+    }
+
+    // The way the screen reads a page for the search (GuideScreen.Hit): its filled text kept for as long as the facts can live, its small letters beside it.
+    private static void DayCostGuideFills()
+    {
+        var cache = new GuideBodyCache();
+        var words = new List<string>();
+        int fills = 0, price = 2;
+        string Body(int page)
+        {
+            if (cache.Of(page) == null)
+            {
+                fills++;
+                cache.Set(page, "Page " + page + ". Bread costs $" + price);
+            }
+            return cache.Of(page);
+        }
+        var search = new GuideSearch(page => OptionsFind.Matches(words, "a title", cache.Small(page, Body(page)), null), page => false);
+        int Find(string typed)
+        {
+            while (cache.Count < 40)
+            {
+                cache.Add();
+            }
+            OptionsFind.Split(typed, words);
+            search.Begin(cache.Count, words.Count > 0);
+            while (search.Going)
+            {
+                WorkSlice slice = WorkSlice.Of(0.0, 1);
+                search.Step(ref slice);
+            }
+            return search.Found.Count;
+        }
+        cache.Keep(1, 10, "Guide");
+        bool once = Find("br") == 40 && Find("bre") == 40 && Find("bread $2") == 40 && fills == 40;
+        Check(once && ReferenceEquals(cache.Small(3, Body(3)), cache.Small(3, Body(3))), "day cost, the Guide: the first letters fill each page once and make its small letters once, and the"
+                                                                                         + " letters typed after them fill none (" + fills + " filled, wanted 40)");
+        price = 3;
+        bool opened = cache.Keep(2, 10, "Guide") && Find("bread $2") == 0 && Find("bread $3") == 40 && fills == 80;
+        price = 4;
+        cache.Drop(7);
+        bool dropped = Find("$4") == 1 && search.Found[0] == 7 && fills == 81;
+        Check(opened && dropped, "day cost, the Guide: after an app was opened the search finds the pages by today's figures and not by the old ones, and so for one page that was dropped ("
+                                 + fills + " filled, wanted 81)");
+    }
+
+    // The layout only begins a search, and leaves the list before it up where its entries still open the pages they name; the frames after it go on with it, a slice each however often the host asks.
+    private static bool DcSearchSpread(string dirty, string ensure, string look, string hit) =>
+        dirty.Contains("_dirty |= _ready && Look();") && ensure.Contains("_search.Begin(_topics.Count, _words.Count > 0);") && !ensure.Contains("Hit(") && !ensure.Contains("Step(")
+        && !ensure.Contains("Look(") && !ensure.Contains("_shown.Clear()") && InOrder(ensure, "if (!ListHolds())", "_search.Begin(_topics.Count, false);", "ListFound();")
+        && hit.Contains("_bodies.Small(index, BodyOf(index))")
+        && InOrder(look, "_looked == UnityEngine.Time.frameCount", "_looked = UnityEngine.Time.frameCount;", "WorkSlice.Of(GuideSearch.SliceMs, 1)", "if (!_search.Step(ref slice))", "return false;",
+            "ListFound();");
+
+    private static bool DcFactLooked(string fact, string named) =>
+        fact.Contains("Named().TryGetValue(name, out Func<string> value)") && !fact.Contains("Features.All") && !fact.Contains("Keys.PrefsId(") && !fact.Contains("Keys.Count")
+        && InOrder(named, "_namedOf == features.Count", "return _named;", "named[Keys.PrefsId(action)]", "in features[i].Facts)", "!named.ContainsKey(fact.Key)", "_namedOf = features.Count;");
+
+    private static void DayCostGuideScreen()
+    {
+        string screen = ModSource(@"Ui\Settings\GuideScreen.cs"), guide = ModSource(@"Meta\Guide.cs");
+        string dirty = MethodText(screen, "public bool Dirty"), ensure = MethodText(screen, "private void Ensure()"), look = MethodText(screen, "private bool Look()");
+        string hit = MethodText(screen, "private bool Hit(int index)"), fact = MethodText(guide, "private static string Fact(string name)");
+        string named = MethodText(guide, "private static Dictionary<string, Func<string>> Named()");
+        Check(DcSearchSpread(dirty, ensure, look, hit), "day cost, the Guide: the letter typed is laid out with no page read for it, and the frames after it search a slice each, the list before it up"
+                                                        + " until the search is through");
+        Check(!DcSearchSpread(dirty, ensure.Replace("_search.Begin(_topics.Count, _words.Count > 0);", "for (int i = 0; i < _topics.Count; i++) { if (Hit(i)) { _shown.Add(i); } }"), look, hit)
+              && !DcSearchSpread(dirty, ensure, look.Replace("WorkSlice.Of(GuideSearch.SliceMs, 1)", "WorkSlice.Whole"), hit),
+            "day cost, the Guide: a layout that asks every page, or a search that asks them all in one frame, is caught (wrong cases)");
+        Check(DcFactLooked(fact, named), "day cost, the Guide: a fact is found by its name in one look-up, a key's name before a feature's and the first feature's before another's, made again when a"
+                                         + " feature was added");
+        Check(!DcFactLooked(fact.Replace("Named().TryGetValue(name, out Func<string> value)", "Features.All[0].Facts.TryGetValue(name, out Func<string> value)"), named),
+            "day cost, the Guide: a fact asked of feature after feature is caught (wrong case)");
     }
 }

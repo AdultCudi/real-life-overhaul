@@ -87,15 +87,17 @@ namespace RealLifeOverhaul.Uptown
         /// <summary>The name a city's shop of one of the mod's kinds trades under (by its type's word), picked by the lot's hash; null for a type with none.</summary>
         public static string ShopName(string type, string lotId, string seed)
         {
-            string[] names = type == null ? null
-                             : type.EndsWith("icecreamparlour", StringComparison.Ordinal) ? IceCreamNames
-                             : type.EndsWith("teabar", StringComparison.Ordinal) ? TeaNames
-                             : type.EndsWith("tobacconist", StringComparison.Ordinal) ? TobaccoNames : null;
-            if (names == null)
-            {
-                return null;
-            }
-            return names[(int)(Order(lotId, "name", seed) % (uint)names.Length)];
+            IReadOnlyList<string> names = ShopNames(type);
+            return names.Count == 0 ? null : names[(int)(Order(lotId, "name", seed) % (uint)names.Count)];
+        }
+
+        /// <summary>Every name a city's shop of one of the mod's kinds can trade under, by its type's word; none for a type that keeps the game's names.</summary>
+        public static IReadOnlyList<string> ShopNames(string type)
+        {
+            return type == null ? Array.Empty<string>()
+                   : type.EndsWith("icecreamparlour", StringComparison.Ordinal) ? IceCreamNames
+                   : type.EndsWith("teabar", StringComparison.Ordinal) ? TeaNames
+                   : type.EndsWith("tobacconist", StringComparison.Ordinal) ? TobaccoNames : Array.Empty<string>();
         }
 
         public const int SharePoints = 5;          // points a type's share free to rent may stand from the third once the game's own days have let and filled units

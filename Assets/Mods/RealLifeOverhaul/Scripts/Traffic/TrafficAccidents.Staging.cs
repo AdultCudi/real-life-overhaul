@@ -571,10 +571,7 @@ namespace RealLifeOverhaul
                 }
             }
             wreck.Effects.Clear();
-            if (wreck.RescueCheck != null)
-            {
-                wreck.RescueCheck.enabled = true;
-            }
+            TrafficTools.ResumeRescue(wreck.RescueCheck);
             if (wreck.Car != null)
             {
                 SceneObstacles.Remove(wreck.Car);

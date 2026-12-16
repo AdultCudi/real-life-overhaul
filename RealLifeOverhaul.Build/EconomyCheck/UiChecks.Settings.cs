@@ -117,6 +117,7 @@ internal static partial class Program
     {
         Small50Guide();
         Small50Cards();
+        PaneChecks();
         string ui = System.IO.Path.GetFullPath(System.IO.Path.Combine(System.AppContext.BaseDirectory, @"..\..\..\..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui"));
         int calls = 0, filled = 0;
         string offender = null;

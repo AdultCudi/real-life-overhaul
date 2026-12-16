@@ -48,6 +48,10 @@ namespace RealLifeOverhaul.Tech
             _onRegChange = Guard.Wrap<Address>(OnRegistrationChange);
             _places = new PlaceDays(TechBridges.ComfortAt, TechBridges.TeamWeekAt, PullOfPlace);
             StartCoroutine(Guard.Routine(Tick()));
+            // Its first load after a save compiled behind the loading screen (Core/LoadWarm): 45 to 52 ms in play at a session's first (1.0.50, Dec 2026).
+            LoadWarm.Add("tech: its first load after the save compiled", new[] { typeof(TechNews) }, typeof(TechDirector), nameof(Slow), nameof(StartPeople), nameof(StartHiring),
+                nameof(StartFirms), nameof(StartStudio), nameof(StartSector), nameof(StartResearch), nameof(StartVenture), nameof(StartInfra), nameof(StartMoney), nameof(StartPartners),
+                nameof(StartDeploy), nameof(StartExits), nameof(StartGains), nameof(StartExitStock), nameof(StartFounding), nameof(StartRivalry));
         }
 
         private void OnDestroy()
@@ -191,6 +195,10 @@ namespace RealLifeOverhaul.Tech
             else if (!deploy && _deployOn)
             {
                 StopDeploy(true);
+            }
+            if (_crewsDue && _firmsOn)
+            {
+                Crews();   // the firms were just read from the save: a desk or a manager may ask for their crews before the Tech app opens or the next day comes
             }
             _interview?.Watch();
             _pitch?.Watch();

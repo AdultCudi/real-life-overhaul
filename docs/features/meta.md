@@ -190,6 +190,10 @@ There is no "all saves" variant.
 
   The left box says which page and has "All pages".
   The texts, the `{facts}` and `Changelog` are as they were (`Guide.Fill`, `Guide.Check`).
+  A fact is found by its name in one look-up over every feature's (`Guide.Named`, made when the first is asked for).
+
+- On the RLO interface (`Ui/Settings/GuideScreen.cs`) the Guide has a search over the words of every page as the player reads them, the facts filled in. The filled texts are kept until an app of the mod is opened, the day turns or the language changes (`GuideBodyCache`), since the facts are live, so the first search after that fills every page again.
+  It goes through the pages a slice of 1.5 ms a frame (`GuideSearch`), and the list in the sidebar stays as it was until the last page was asked, so it never shows half a search. Checks: `EconomyCheck --day-cost` and `--ui-screens`.
 
 - Asked for from the options page, the contact's call or a click on the welcome notice: the app opens at once if no menu of the game's is up; under one a notification says it opens when the menu is closed, and it does (a quarter-second timer that lasts only while the request waits).
   In the main menu there is no phone: a notification says so.
@@ -198,7 +202,7 @@ There is no "all saves" variant.
 - The first start of the mod on a save (not an update) has the welcome open **Getting started**, which begins with a "What to do on day one" list (`reallife_guide_dayone`); an update or a beta still opens What changed.
 - **Your first days** is the Guide's second page: eight first steps, each "Done" or "To do", ticked from facts the mod already keeps (presets chosen or read, the Property, Finance and Calendar apps opened, a course, a job applied for or held, a Marketplace deal or gig, a feature page read). Rules and store are game-free in `Meta/FirstDaysRules.cs`, the game side in `FirstDaysGame.cs`; one save line `reallife:first_days` (`v=1~f:bits|hinted`), a save without it starts with nothing ticked. On the second city day, with fewer than 4 of 8 ticked, one notification points to the page, once per save (a save past day 8 or half done is marked without a word); "Show hints for your first days" under Start here switches it off. A guest in another player's city neither reads nor writes the line. Checks: `EconomyCheck --firstdays`.
 - Removed: the guide's keyboard search, the welcome panel, and their canvas panels.
-  `MetaUi` stays for the options page's messages and questions (reset, import, preset questions, the set-up check): that page is also in the main menu, where there is no phone and no HUD, so `MetaUi.AnyOpen` stays and the camera still counts it.
+  `MetaUi` stays for the options page's messages and questions (reset, import, preset questions, the set-up check): that page is also in the main menu, where there is no phone and no HUD, so `MetaUi.AnyOpen` stays and the camera still counts it. On a question the way back stands first on the card and the answer that does something last, so a press is read through `UiCard.AnswerAt` (the answer's own number), never by the button's place on the card.
 - If the phone is not built as expected, the app is left off with one line in Player.log; the texts remain in the mod.
 - Log lines: "Meta check (guide app): the Guide is on the phone: PASS", "opened on the list of 40 pages, 40 rows ...: PASS", "Meta check (welcome notice): ...: PASS".
 - Not checked in the game: the app's look (row heights are a guess at the line length: a screenshot of a long page settles it), the icon, the notice's click, and the wait for the menus.

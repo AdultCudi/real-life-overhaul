@@ -9,6 +9,14 @@ namespace RealLifeOverhaul.Ui
     /// </summary>
     public static class CampusBands
     {
+        /// <summary>A lever of a school or a university as a row of its detail: what it is, where it stands, and its minus and plus (an act with a reason is at its end and greyed).</summary>
+        public static WorkFormRow Lever(string label, string figure, WorkAct less, WorkAct more) =>
+            new WorkFormRow { Field = WorkField.Nudge, Label = label, Value = figure, Act = less, Act2 = more };
+
+        /// <summary>A person of a detail with what can be done with them at their right (null for nothing): a candidate for the headship, a child of school age.</summary>
+        public static WorkFormRow Person(string name, string line, string right, WorkAct act) =>
+            new WorkFormRow { Field = WorkField.Person, Person = new WorkPerson { Name = name, Role = line, Right = right }, Act = act };
+
         /// <summary>The level of a skill in a word: the four steps of its points.</summary>
         public static string Level(UtilitiesWords w, int points)
         {

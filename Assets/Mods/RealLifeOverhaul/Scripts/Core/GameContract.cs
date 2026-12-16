@@ -635,6 +635,9 @@ namespace RealLifeOverhaul
             "Dictionary<String,HashSet<String>>");
         public static readonly GameMember DistrictZones = Field(UptownDistrict, Game, "CityMapNeighborhoodZones", "zones", "CityMapNeighborhoodZones.CityMapNeighborhoodZone[]");
         public static readonly GameMember StartBusiness = Optional(StaticMethod(UptownDistrict, Game, "Helpers.CompetitionHelper", "StartNewBusiness", "Int32", "List<Building>", "String"));
+        // Uptown/LifeGame.Names: the game's list of its AI businesses (CompetitionHelper.cs 50), which its daily valuation looks a rival's business up in by its
+        // name. Optional: without it the mod's own shops run by a rival are not valued, and each writes an error a day.
+        public static readonly GameMember AiBusinesses = Optional(StaticField(UptownDistrict, Game, "Helpers.CompetitionHelper", "BusinessDefaultsCached", "AiBusinessDefault[]"));
         // Uptown/LifeGame.BigPlaces, for two tests alone: the game's own delivery of one wholesale contract (BusinessHelper.cs 324, which its 8 o'clock pass
         // calls), and the filling station overlay's station and its fill-up (GasStationOverlay.cs 27, 202). Optional: without them the tests say so.
         public static readonly GameMember WholesaleDeliver = Optional(StaticMethod(UptownBigTests, Game, "Helpers.BusinessHelper", "DeliverWholesaleContract", "Boolean", "DeliveryContract"));

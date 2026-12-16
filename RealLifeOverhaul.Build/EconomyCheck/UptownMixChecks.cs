@@ -59,6 +59,17 @@ internal static partial class Program
               && MixRules.ShopName("reallife_teabar", "x", "s") != null && MixRules.ShopName("ba:businesstype_florist", "x", "s") == null
               && MixRules.ShopName("reallife_tobacconist", "uptown_1_02_01", "s") == MixRules.ShopName("reallife_tobacconist", "uptown_1_02_01", "s"),
             "uptown mix: the city's shops of the mod's kinds trade under a proper name picked by the lot, the game's own keep theirs");
+        bool listed = MixRules.ShopNames(null).Count == 0 && MixRules.ShopNames("ba:businesstype_florist").Count == 0;
+        foreach (string type in new[] { "reallife_icecreamparlour", "reallife_tobacconist", "reallife_teabar" })
+        {
+            var all = new HashSet<string>(MixRules.ShopNames(type), StringComparer.Ordinal);
+            listed &= all.Count == MixRules.ShopNames(type).Count && all.Count > 0;
+            for (int i = 0; i < 60; i++)
+            {
+                listed &= all.Contains(MixRules.ShopName(type, "uptown_2_01_" + i, "seed" + i % 3));
+            }
+        }
+        Check(listed, "uptown mix: every name a shop of the mod's kinds is given is in the list the game is told of, each once");
         Check(MixRules.Spread(new Dictionary<string, int> { { "ba:businesstype_florist", 2 }, { "reallife_tobacconist", 3 }, { "ba:businesstype_bookstore", 2 } })
               == "reallife_tobacconist 3, bookstore 2, florist 2" && MixRules.Spread(null) == "none",
             "uptown mix: the census names each kind with its count, the most first, ties by name");
@@ -93,6 +104,11 @@ internal static partial class Program
         string firstLife = MemberText(director, "private static bool FirstLife()");
         Check(firstLife.IndexOf("LifeGame.Mix(Standing, Standing, Another, save", StringComparison.Ordinal) > firstLife.IndexOf("Leases(save, out int renamed)", StringComparison.Ordinal)
               && firstLife.Contains("!_state.Mixed"), "uptown mix: the mix pass runs once a save, after the leases");
+        string names = Read("Uptown/LifeGame.Names.cs");
+        Check(firstLife.IndexOf("LifeGame.KnowShopNames(", StringComparison.Ordinal) > firstLife.IndexOf("OpenLater(save)", StringComparison.Ordinal)
+              && names.Contains("entry.businessTypeName = string.Empty;") && names.Contains("entry.buildingLayout = string.Empty;") && names.Contains("entry.corporationRivalId = Nobody;")
+              && MemberText(mix, "private static bool Fitting(AiBusinessDefault d, Building record, BuildingSizeInfo size)").Contains("!string.IsNullOrEmpty(d.corporationRivalId)"),
+            "uptown mix: at every load, after the shops stand, the game's list knows their names by entries nothing opens a shop by, so its daily valuation finds each");
         string open = MemberText(mix, "private static bool Open(MadeBuilding made, string seed, GameInstance save)");
         string letGo = MemberText(mix, "private static void LetGo(MadeBuilding made, string seed)");
         Check(open.Contains("UnityEngine.Random.InitState(") && open.Contains("UnityEngine.Random.state = was") && open.Contains("MixRules.Kind(Kinds, KindCounts")

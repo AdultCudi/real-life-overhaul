@@ -56,6 +56,7 @@ namespace RealLifeOverhaul.Texts
         private static int _runDevice = -1, _runThreads = -1;   // the options the server was started with
         private static int _budgetStep;                    // the budget's step last told in the log
         private static List<TextDevice> _devices;
+        private static bool _readTold;                     // the line on the model read behind the loading screen written: once a session
         private static readonly System.Text.StringBuilder Changes = new System.Text.StringBuilder(1024);
 
         private float _next, _last, _nextHook, _frameTime;
@@ -83,6 +84,13 @@ namespace RealLifeOverhaul.Texts
                 _onQuit = Guard.Wrap(StopOnQuit);   // made once and kept: the game's process ends the server with it either way
                 Application.quitting += _onQuit;
             }
+            // A graphics card that reads the model holds the game's own frames up meanwhile: 60 to 143 ms in one frame a second after a session's first load (eleven sessions of
+            // sixteen of 1.0.50, Dec 2026). So the packs are looked for at once, and the loading screen waits for the model (Core/LoadHold, two seconds at most for everything).
+            if (Settings.Texts && !_found)
+            {
+                Find();
+            }
+            LoadHold.Add("RLO Texts: the model read", ReadStep, ReadEnd);
             SharedCity.Register(new SharedCityPart
             {
                 Id = TextsShare.Part, Name = "RLO Texts' shared words",
@@ -207,6 +215,7 @@ namespace RealLifeOverhaul.Texts
             if (_server != null)
             {
                 _server.Quiet = quiet;
+                _server.Ahead = false;   // play: a speed not known yet is measured from here
                 if (_server.State == TextServerState.Ready && !_speedTold)
                 {
                     Measured();
@@ -375,6 +384,33 @@ namespace RealLifeOverhaul.Texts
             }
         }
 
+        // A frame of the loading screen's hold: the model started as soon as the packs are known. True when there is nothing to wait for (no pack, the processor's own, the model read).
+        private static bool ReadStep()
+        {
+            if (!Settings.Texts || _aside)
+            {
+                return true;
+            }
+            if (!_found)
+            {
+                return false;   // the packs are being looked for
+            }
+            Run();
+            return _server == null || _device == null || _server.ModelRead;
+        }
+
+        // The hold over: where the graphics card was with the model.
+        private static void ReadEnd(bool done)
+        {
+            if (_readTold || _server == null || _device == null)
+            {
+                return;
+            }
+            _readTold = true;
+            Logger?.Info("Texts check (the model read ahead): " + (done ? "on the graphics card before the loading screen went: PASS."
+                         : "still being read as the loading screen's hold ended, so a frame of play may wait for it (the card's shaders are built at the first start with a pack or a driver)."));
+        }
+
         // The server for the options as they are: started, or started again when the device or threads change.
         private static void Run()
         {
@@ -463,6 +499,7 @@ namespace RealLifeOverhaul.Texts
             }, Log);
             Hub.Runner = _server;
             Hub.Data = _pack.Data;   // the intents its model learnt
+            _server.Ahead = LoadScene.isLoading;
             _server.Start();
             Logger?.Info("RLO Texts: starting the model on " + (device != null ? "the GPU (" + _deviceLabel + ")" : "the processor") + " with " + threads + " thread(s) of "
                          + _cores + " core(s); the written lines are used until it is ready.");

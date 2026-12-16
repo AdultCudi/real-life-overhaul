@@ -830,7 +830,7 @@ internal static partial class Program
               && declare.IndexOf("MadeSpec kept = FinishedSpec(lot, f);", StringComparison.Ordinal) > 0
               && declare.IndexOf("MadeSpec kept = FinishedSpec(lot, f);", StringComparison.Ordinal) < declare.IndexOf("Others.Clear();", StringComparison.Ordinal)
               && ModSource(@"Uptown\StandRules.cs").Contains("public static MadeSpec Spec(BuildingsLot ground, FinishedBuilding f, int traffic, Func<bool> wanted)")
-              && ModSource(@"Uptown\StandRules.cs").Contains("return Spec(ground, structure, null, f.Design, f.Storeys, traffic, wanted);")
+              && ModSource(@"Uptown\StandRules.cs").Contains("MadeSpec spec = Spec(ground, structure, null, f.Design, f.Storeys, traffic, wanted);")
               && ModSource(@"Uptown\StandRules.cs").Contains("Others = instead"),
             "uptown fill: each day-one building is declared with its other structures (offices alone for a leased office), a finished one with none");
     }

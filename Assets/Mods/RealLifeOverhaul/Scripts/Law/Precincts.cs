@@ -135,7 +135,7 @@ namespace RealLifeOverhaul.Law
             }
             for (int i = 0; i < _all.Count; i++)
             {
-                if (_all[i].Building != null && ReferenceEquals(_all[i].Building.building, building))
+                if (_all[i].Building != null && GameRegistrations.Same(_all[i].Building.building, building))   // a save loaded inside a station hands over the list's record of it, not the scene's
                 {
                     return _all[i];
                 }

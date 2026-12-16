@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using BigAmbitions.SaveSystem;
 using Helpers;
@@ -12,7 +13,8 @@ namespace RealLifeOverhaul.Economy.Dealership
 {
     /// <summary>
     /// A car's picture for the Stock tab: the game's icon of its type, else a photo taken once a type and colour while such a car
-    /// is on the floor, else the game's vehicle picture. Nothing per frame: a photo is a few small renders.
+    /// is on the floor, else the game's vehicle picture. Nothing per frame: a photo is a few small renders, made at the end of the frame
+    /// its page is opened in (<see cref="FrameEnd"/>) and put where the game's picture stands.
     /// </summary>
     internal static class ShowroomPhotos
     {
@@ -41,16 +43,18 @@ namespace RealLifeOverhaul.Economy.Dealership
                     Put(box, icon);
                     return;
                 }
-                Texture2D shot = Shot(car);
-                if (shot != null)
+                string key = car.Type + "|" + (car.Colour ?? string.Empty);
+                if (Shots.TryGetValue(key, out Texture2D shot) && shot != null)
                 {
-                    Fit(box.Picture(shot, BoxWide, BoxHigh), shot.width, shot.height, new Rect(0f, 0f, 1f, 1f));
+                    Whole(box.Picture(shot, BoxWide, BoxHigh), shot);
                     return;
                 }
                 GlobalReferences refs = InstanceBehavior<GlobalReferences>.Instance;
-                if (refs != null && refs.vehiclePOIIcon != null)
+                RawImage place = refs != null && refs.vehiclePOIIcon != null ? Put(box, refs.vehiclePOIIcon) : null;
+                VehicleController controller = DealerGame.Controller(car.VehicleId);
+                if (controller != null && controller.isActiveAndEnabled && DealerDirector.Instance != null)
                 {
-                    Put(box, refs.vehiclePOIIcon);
+                    DealerDirector.Instance.StartCoroutine(Guard.Routine(Photo(key, car, controller, place)));
                 }
             }
             catch (Exception e)
@@ -74,16 +78,24 @@ namespace RealLifeOverhaul.Economy.Dealership
             return icon;
         }
 
-        private static void Put(InfoBox box, Sprite sprite)
+        private static RawImage Put(InfoBox box, Sprite sprite)
         {
             Texture texture = sprite.texture;
             if (texture == null)
             {
-                return;
+                return null;
             }
             Rect r = sprite.textureRect;
             var uv = new Rect(r.x / texture.width, r.y / texture.height, r.width / texture.width, r.height / texture.height);
-            Fit(box.Picture(texture, BoxWide, BoxHigh), r.width, r.height, uv);
+            RawImage image = box.Picture(texture, BoxWide, BoxHigh);
+            Fit(image, r.width, r.height, uv);
+            return image;
+        }
+
+        // A photo shown whole in its place.
+        private static void Whole(RawImage image, Texture2D shot)
+        {
+            Fit(image, shot.width, shot.height, new Rect(0f, 0f, 1f, 1f));
         }
 
         // The picture's part of its texture, at the shape of that part, within the box's room for it.
@@ -103,26 +115,25 @@ namespace RealLifeOverhaul.Economy.Dealership
             }
         }
 
-        // The photo of the car's type and colour: taken now if the car is on the floor and none was, else none.
-        private static Texture2D Shot(StockCar car)
+        // The photo of a car on the floor, once a type and colour, put where the game's picture stands if the page still shows it.
+        private static IEnumerator Photo(string key, StockCar car, VehicleController controller, RawImage place)
         {
-            string key = car.Type + "|" + (car.Colour ?? string.Empty);
-            if (Shots.TryGetValue(key, out Texture2D shot) && shot != null)
+            yield return FrameEnd.Wait;   // never in the middle of a frame: somebody's animation may just have been thrown away
+            if (!Shots.TryGetValue(key, out Texture2D shot) || shot == null)
             {
-                return shot;
-            }
-            VehicleController controller = DealerGame.Controller(car.VehicleId);
-            if (controller == null || !controller.isActiveAndEnabled)
-            {
-                return null;
-            }
-            shot = Take(controller);
-            if (shot != null)
-            {
+                shot = controller != null && controller.isActiveAndEnabled ? Take(controller) : null;
+                if (shot == null)
+                {
+                    yield break;
+                }
                 Shots[key] = shot;
                 DealerApp.Logger?.Info("Car Showroom: a photo of the " + car.Type + " in " + (car.Colour ?? "its colour") + " taken for the app (" + Shots.Count + " this session).");
             }
-            return shot;
+            if (place != null)
+            {
+                place.texture = shot;
+                Whole(place, shot);
+            }
         }
 
         // A photo of a car where it stands: its front three quarters, a little from above, framed to its body.
