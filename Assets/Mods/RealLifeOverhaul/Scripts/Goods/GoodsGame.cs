@@ -430,7 +430,8 @@ namespace RealLifeOverhaul.Goods
             {
                 BuildingRegistration reg = all[r];
                 Building building = reg != null && reg.businessTypeName == ImportType ? GameRegistrations.BuildingOf(reg) : null;
-                if (building == null || !(building.SpecialService != null && building.SpecialService.settings is ImportExportSettings settings) || settings.itemsAvailable == null || !seen.Add(settings))
+                if (building == null || !(building.SpecialService != null && building.SpecialService.settings is ImportExportSettings settings)
+                    || settings.itemsAvailable == null || !seen.Add(settings))
                 {
                     continue;
                 }
