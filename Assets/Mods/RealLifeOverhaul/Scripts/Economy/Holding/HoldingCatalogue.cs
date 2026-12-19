@@ -182,6 +182,35 @@ namespace RealLifeOverhaul.Economy.Holding
         public const long HeldPaused = -2;          // ...and for a startup it cannot read now (the venture part is switched off, or not up yet): nothing is known, so nothing is let go of
         public const int BoughtKeepMille = 600;     // per mille of a bought startup's customers who come over to a firm's product (Tech's VentureCatalogue.BoughtKeep; a check holds them equal)
 
+        // The boards' talks (stage D): a merger of two companies one or both of which have outside owners on a cap table. The group's own merger rules stay as they were for businesses with none.
+        public const int TalksSittingsMost = 3;     // sittings of the boards for one proposal: the third no ends it
+        public const int TalksGapDays = 7;          // days between two sittings, so a sweetener is a day's wait and not a click
+        public const int TalksLastDays = 45;        // a proposal stands this long, then the boards lose interest
+        public const int TalksNoticeDays = 14;      // the notice shareholders of a listed firm are given before they vote
+        public const int TalksRestFailedDays = 60;  // both companies rest this long after the boards said no for good
+        public const int TalksRestWalkedDays = 30;  // ...and this long after the player walked away
+        public const int OpinionFeeBp = 50;         // a fairness opinion costs this much of the two firms' combined worth: 0.5%
+        public const int OpinionFeeLeast = 5000;    // never under this, at the start's prices
+        public const int OpinionDays = 30;          // an opinion is good for this long
+        public const int FairBandBp = 500;          // the band of a premium the opinion calls fair, either way (Tech's CapMerge.FairBandBp; a check holds them equal)
+        public const int OpinionBonus = 60;         // thousandths of chance every outside owner gives a deal inside the band that an opinion backs
+        public const int UnadvisedPublic = -40;     // ...and the public's distrust of a deal with no opinion behind it
+        public const int PremiumStepBp = 500;       // a sweetener on the exchange: the joining firm's owners get this much more
+        public const int PremiumMostBp = 2000;
+        public const int PremiumLeastBp = -1000;
+        public const int CashStepBp = 1000;         // a sweetener in cash: this much more of the joining firm's outside owners' new shares is bought for cash
+        public const int CashMostBp = 4000;
+        public const int ConsentMille = 200;        // an investor with this share of either firm needs to agree even without a seat
+        public const int LeanFactor = 4;            // thousandths of chance for each point of lean
+        public const int ChanceLeast = 50;
+        public const int ChanceMost = 950;
+        public const int EmphasisMost = 60;         // the most a case made at the sitting adds to a chance
+        public const int TrimIntegrationBp = 7000;  // cutting the posts the two firms share costs this much of the integration
+        public const int TrimMood = 3;              // ...and each employee of both companies loses this many mood points more
+        public const int TrimProfitBp = 300;        // ...and the owners expect this much more profit of the joint firm
+        public const int StaffNoMood = 2;           // staff who were against it lose this many mood points more
+        public const int FoldKeepMille = 600;       // per mille of a folded line's customers that move to the stronger one (Tech's VentureCatalogue.BoughtKeep; a check holds them equal)
+
         public static int Clamp(int v, int least, int most) => v < least ? least : v > most ? most : v;
 
         public static long Clamp(long v, long least, long most) => v < least ? least : v > most ? most : v;

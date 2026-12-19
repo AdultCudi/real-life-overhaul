@@ -49,6 +49,7 @@ namespace RealLifeOverhaul.Economy.Holding
         public bool TownHall;           // a town hall was held at the signing
         public int ClashDistance;       // the culture distance of the clash that is running, 0 to 2
         public long IntegrationDay;     // what the integration costs a day, whole money at the prices of the merger, until IntegrationEnd
+        public int TalksRest;           // the boards' talks about it ended badly: no talks before this day
     }
 
     /// <summary>The group's one draft: a paper prepared in the app and signed at the HQ's desk.</summary>
@@ -118,6 +119,7 @@ namespace RealLifeOverhaul.Economy.Holding
         public readonly List<HoldingSub> Subs = new List<HoldingSub>(8);
         public readonly List<HoldingEntity> Concerns = new List<HoldingEntity>(8);
         public readonly HoldingDraft Draft = new HoldingDraft();
+        public BoardTalks Talks;                // the boards' talks about a merger with outside owners; null when none stand
         public readonly long[] Ring = new long[HoldingCatalogue.PoolWindow];
         public int RingAt;
         public readonly List<HeldStartup> Held = new List<HeldStartup>(2);
@@ -237,6 +239,16 @@ namespace RealLifeOverhaul.Economy.Holding
             if (string.Equals(Draft.TechPlace, from, StringComparison.Ordinal))
             {
                 Draft.TechPlace = to;   // the firm a bought startup is to be folded into
+                n++;
+            }
+            if (Talks != null && string.Equals(Talks.PlaceS, from, StringComparison.Ordinal))
+            {
+                Talks.PlaceS = to;
+                n++;
+            }
+            if (Talks != null && string.Equals(Talks.PlaceO, from, StringComparison.Ordinal))
+            {
+                Talks.PlaceO = to;
                 n++;
             }
             return n;

@@ -1,0 +1,634 @@
+using System;
+using System.Collections.Generic;
+
+namespace RealLifeOverhaul.Tech
+{
+    /// <summary>Why two cap tables cannot be merged, or Ok.</summary>
+    public enum MergeNo
+    {
+        Ok = 0, NoValue = 1, NoShares = 2, Raising = 3, BothPublic = 4, PublicOther = 5, TooManyLines = 6
+    }
+
+    /// <summary>The terms a merger of two cap tables is made on. Game-free.</summary>
+    public struct MergeTerms
+    {
+        public int PremiumBp;     // what the other firm's holders are given over the fair exchange, basis points (negative: they take less)
+        public int CashBp;        // the share of the other firm's outside holders' new shares the player buys from them for cash, basis points
+        public bool Seat;         // the other firm's largest venture holder without a seat is given one
+    }
+
+    /// <summary>
+    /// One body of owners as the boards meet them: the owners of one kind on either firm's cap table (the player, one venture firm, the angels and funds, the staff), counted once even when
+    /// they sit on both. Cents at the start's prices.
+    /// </summary>
+    public sealed class MergeGroup
+    {
+        public int Kind, Who;
+        public int Sides;                 // 1 it holds in the firm that runs the joint company, 2 in the firm that joins it, 3 in both
+        public int Seats;                 // board seats it holds in the two boards
+        public long SharesBefore, SharesAfter;
+        public long ValueBefore, ValueAfter;   // what its lines are worth in a sale of the whole, by the waterfall, before (in both firms) and after
+        public long CashIn;               // what the player pays it for shares bought
+        public long PrefBefore, PrefAfter;     // the preference its lines carry
+        public int ShareBeforeMille;      // of the shares of the firm it holds in (of the two, the larger share)
+        public int ShareAfterMille;       // of the joint firm's shares
+        public int SeatsAfter;
+    }
+
+    /// <summary>What a merger of two cap tables does: the joint table, each owner's figures before and after, the cash and who loses control. Game-free.</summary>
+    public sealed class MergeFigures
+    {
+        public MergeNo Why;
+        public Cap Joint;                 // the merged table (made new; the two tables are not touched)
+        public readonly List<MergeGroup> Groups = new List<MergeGroup>(12);
+        public long ValueS, ValueO, TotalS, TotalO;
+        public long Issued;               // shares made for the other firm's lines
+        public long Made;                 // shares anti-dilution gave the survivor's lines
+        public long Cash;                 // paid by the player to outside owners of the other firm
+        public long Bought;               // shares the player bought with it
+        public int RatioMille;            // survivor shares for 1000 of the other firm's, rounded
+        public int PlayerBeforeS, PlayerBeforeO, PlayerAfter;   // the player's share, thousandths
+        public bool ControlLost;          // the player holds under half of the joint firm
+        public long PrefS, PrefO, PrefJoint;   // preferences carried
+        public int CoverS, CoverO, CoverJoint; // value over preferences, thousandths, at most 5000 (5000 when none)
+
+        public bool Ok => Why == MergeNo.Ok;
+    }
+
+    /// <summary>
+    /// The merger of two firms' cap tables, one into the other (the boards' talks, stage D of the group): the other firm's holders swap into the survivor's shares at the exchange the two worths
+    /// fix, moved by the premium; outside holders may be bought out for cash by the player; preferences, terms and rounds stay on the lines; anti-dilution protects the survivor's lines if the
+    /// exchange prices the new shares lower; the staff pools join; the player's lines become one. Every share and every cent is counted: <see cref="Verify"/> says where they do not add up.
+    /// Game-free and made once on a click or a sitting, never per frame. COST: a few waterfalls over at most 24 lines.
+    /// </summary>
+    public static class CapMerge
+    {
+        public const int LinesMost = 24;          // lines a cap table keeps (the save's own limit)
+        public const int FairBandBp = 500;        // a premium within this of nothing is inside a fairness opinion's band
+        public const int CoverMost = 5000;
+
+        private static bool Outside(int kind) => kind == (int)HolderKind.Vc || kind == (int)HolderKind.Angel || kind == (int)HolderKind.Fund;
+
+        /// <summary>True if a cap table has a line of the public: its firm's shares trade.</summary>
+        public static bool Public(Cap c)
+        {
+            for (int i = 0; c != null && i < c.Holders.Count; i++)
+            {
+                if (c.Holders[i].Kind == (int)HolderKind.Public && c.Holders[i].Shares > 0)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>The player's share of a table's shares, thousandths.</summary>
+        public static int PlayerMille(IList<Holder> lines)
+        {
+            long total = 0, mine = 0;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                total += lines[i].Shares;
+                mine += lines[i].Kind == (int)HolderKind.Player ? lines[i].Shares : 0;
+            }
+            return total > 0 ? (int)(mine * 1000 / total) : 0;
+        }
+
+        private static Holder Copy(Holder h)
+        {
+            return new Holder
+            {
+                Kind = h.Kind, Who = h.Who, Shares = h.Shares, Invested = h.Invested, Preference = h.Preference, Round = h.Round, ProRata = h.ProRata, Board = h.Board, Paid = 0, T = h.T != null ? h.T.Copy() : null
+            };
+        }
+
+        private static long Total(IList<Holder> lines)
+        {
+            long t = 0;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                t += lines[i].Shares;
+            }
+            return t;
+        }
+
+        private static long Prefs(IList<Holder> lines)
+        {
+            long t = 0;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                t += Math.Max(0, lines[i].Preference);
+            }
+            return t;
+        }
+
+        private static int Cover(long value, long prefs) => prefs <= 0 ? CoverMost : (int)Math.Min(CoverMost, Math.Max(0, value) * 1000 / prefs);
+
+        private static bool SameTerms(Holder a, Holder b)
+        {
+            Terms x = a.T, y = b.T;
+            if (x == null || y == null)
+            {
+                return x == y || (x ?? y).Standard;
+            }
+            return x.Pref == y.Pref && x.Participating == y.Participating && x.Anti == y.Anti && x.Vest == y.Vest && x.Info == y.Info && x.Provision == y.Provision;
+        }
+
+        /// <summary>
+        /// The exchange: survivor shares for one share of the other firm, as a decimal, from the two worths and share counts and the premium. Zero where a figure is missing.
+        /// </summary>
+        public static decimal Ratio(long valueS, long totalS, long valueO, long totalO, int premiumBp)
+        {
+            if (valueS <= 0 || valueO <= 0 || totalS <= 0 || totalO <= 0)
+            {
+                return 0m;
+            }
+            decimal priceS = (decimal)valueS / totalS;
+            decimal priceO = (decimal)valueO * (10000 + premiumBp) / 10000m / totalO;
+            return priceO / priceS;
+        }
+
+        /// <summary>The cap table a firm with no investors stands on: the player holds it all.</summary>
+        public static Cap Plain(string place) => VentureRules.NewCap(place);
+
+        /// <summary>Works out a merger of <paramref name="o"/> into <paramref name="s"/> at the firms' worths (cents at the start's prices) and the terms. Neither table is changed.</summary>
+        public static MergeFigures Plan(Cap s, Cap o, long valueS, long valueO, MergeTerms t)
+        {
+            var f = new MergeFigures { ValueS = valueS, ValueO = valueO, TotalS = s.Total, TotalO = o.Total };
+            if (valueS <= 0 || valueO <= 0)
+            {
+                f.Why = MergeNo.NoValue;
+                return f;
+            }
+            if (f.TotalS <= 0 || f.TotalO <= 0)
+            {
+                f.Why = MergeNo.NoShares;
+                return f;
+            }
+            if (s.RaiseUntil > 0 || o.RaiseUntil > 0 || s.Sheets.Count > 0 || o.Sheets.Count > 0)
+            {
+                f.Why = MergeNo.Raising;
+                return f;
+            }
+            bool pubS = Public(s), pubO = Public(o);
+            if (pubS && pubO)
+            {
+                f.Why = MergeNo.BothPublic;
+                return f;
+            }
+            if (pubO)
+            {
+                f.Why = MergeNo.PublicOther;
+                return f;
+            }
+            t.PremiumBp = Math.Max(-9000, Math.Min(20000, t.PremiumBp));
+            t.CashBp = Math.Max(0, Math.Min(10000, t.CashBp));
+            decimal ratio = Ratio(valueS, f.TotalS, valueO, f.TotalO, t.PremiumBp);
+            f.RatioMille = (int)Math.Min(int.MaxValue, Math.Round(ratio * 1000m));
+            long valueDeal = (long)((decimal)valueO * (10000 + t.PremiumBp) / 10000m);
+            long[] before = VentureRules.Waterfall(s.Holders, valueS), beforeO = VentureRules.Waterfall(o.Holders, valueO), dealO = VentureRules.Waterfall(o.Holders, valueDeal);
+            f.PlayerBeforeS = PlayerMille(s.Holders);
+            f.PlayerBeforeO = PlayerMille(o.Holders);
+            f.PrefS = Prefs(s.Holders);
+            f.PrefO = Prefs(o.Holders);
+            f.CoverS = Cover(valueS, f.PrefS);
+            f.CoverO = Cover(valueO, f.PrefO);
+
+            // the joint table: the survivor's lines, anti-dilution on them, then the other firm's lines swapped
+            var lines = new List<Holder>(s.Holders.Count + o.Holders.Count);
+            for (int i = 0; i < s.Holders.Count; i++)
+            {
+                lines.Add(Copy(s.Holders[i]));
+            }
+            var swapped = new long[o.Holders.Count];
+            long issued = 0;
+            for (int i = 0; i < o.Holders.Count; i++)
+            {
+                swapped[i] = (long)Math.Floor(o.Holders[i].Shares * ratio);
+                issued += swapped[i];
+            }
+            if (issued > 0)
+            {
+                long preEquivalent = (long)((decimal)valueO * f.TotalS / issued);
+                f.Made = VentureTerms.AntiDilute(lines, f.TotalS, preEquivalent, valueO);
+            }
+            f.Issued = issued;
+            var cashIn = new long[o.Holders.Count];
+            long playerNew = 0, poolNew = 0;
+            for (int i = 0; i < o.Holders.Count; i++)
+            {
+                Holder h = o.Holders[i];
+                long take = swapped[i];
+                if (take <= 0)
+                {
+                    continue;
+                }
+                if (h.Kind == (int)HolderKind.Player)
+                {
+                    playerNew += take;
+                    continue;
+                }
+                if (h.Kind == (int)HolderKind.Pool)
+                {
+                    poolNew += take;
+                    continue;
+                }
+                long bought = Outside(h.Kind) ? take * t.CashBp / 10000 : 0;
+                long keep = take - bought;
+                if (bought > 0)
+                {
+                    cashIn[i] = (long)((decimal)dealO[i] * bought / take);
+                    f.Cash += cashIn[i];
+                    f.Bought += bought;
+                    playerNew += bought;
+                }
+                if (keep > 0)
+                {
+                    Holder n = Copy(h);
+                    n.Shares = keep;
+                    n.Preference = take > 0 ? (long)((decimal)h.Preference * keep / take) : h.Preference;
+                    n.Invested = take > 0 ? (long)((decimal)h.Invested * keep / take) : h.Invested;
+                    lines.Add(n);
+                }
+            }
+            AddTo(lines, HolderKind.Player, playerNew, o);
+            AddTo(lines, HolderKind.Pool, poolNew, o);
+            MergeLines(lines);
+            if (lines.Count > LinesMost)
+            {
+                f.Why = MergeNo.TooManyLines;
+                return f;
+            }
+            if (t.Seat)
+            {
+                GiveSeat(lines, o);
+            }
+
+            // the joint table's scalars: the survivor's, the other's brought in
+            Cap j = new Cap { Place = s.Place, Stage = Math.Max(s.Stage, o.Stage), Post = valueS + valueO, Ceo = s.Ceo, Meetings = s.Meetings + o.Meetings, Bridge = s.Bridge + o.Bridge,
+                BridgeDay = s.Bridge > 0 ? s.BridgeDay : o.BridgeDay, LastMrr = s.LastMrr + o.LastMrr, TargetMrr = s.TargetMrr + o.TargetMrr, TargetDay = s.TargetDay > 0 ? s.TargetDay : o.TargetDay,
+                Unassigned = s.Unassigned + o.Unassigned, OptionsChecked = s.OptionsChecked & o.OptionsChecked };
+            for (int i = 0; i < lines.Count; i++)
+            {
+                j.Holders.Add(lines[i]);
+            }
+            for (int i = 0; i < s.Sites.Count; i++)
+            {
+                j.Sites.Add(s.Sites[i]);
+            }
+            j.Sites.Add(o.Place);
+            for (int i = 0; i < o.Sites.Count; i++)
+            {
+                j.Sites.Add(o.Sites[i]);
+            }
+            long total = j.Total;
+            long pool = 0;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                pool += lines[i].Kind == (int)HolderKind.Pool ? lines[i].Shares : 0;
+            }
+            j.OptionsGranted = total > 0 ? (int)Math.Min(1000, pool * 1000 / total) : 0;
+            f.PlayerAfter = PlayerMille(lines);
+            f.ControlLost = f.PlayerAfter < 500;
+            int playerSeats = Math.Max(1, Math.Max(s.BoardSeats - s.VcSeats, o.BoardSeats - o.VcSeats));
+            Seats(j, lines, playerSeats, f.ControlLost);
+            f.Joint = j;
+            f.PrefJoint = Prefs(lines);
+            f.CoverJoint = Cover(valueS + valueO, f.PrefJoint);
+            long[] after = VentureRules.Waterfall(lines, valueS + valueO);
+
+            // the owners, side by side, before and after
+            Collect(f, s, 0, before, null);
+            Collect(f, o, 1, beforeO, cashIn);
+            CollectAfter(f, lines, after);
+            return f;
+        }
+
+        private static void AddTo(List<Holder> lines, HolderKind kind, long shares, Cap o)
+        {
+            if (shares <= 0)
+            {
+                return;
+            }
+            for (int i = 0; i < lines.Count; i++)
+            {
+                if (lines[i].Kind == (int)kind)
+                {
+                    lines[i].Shares += shares;
+                    return;
+                }
+            }
+            lines.Add(new Holder { Kind = (int)kind, Shares = shares });
+        }
+
+        // The player's, the staff's and the public's lines are one line each; a venture firm's lines stay as they were, each on its own terms.
+        private static void MergeLines(List<Holder> lines)
+        {
+            for (int i = 0; i < lines.Count; i++)
+            {
+                for (int j = lines.Count - 1; j > i; j--)
+                {
+                    Holder a = lines[i], b = lines[j];
+                    // only lines with no preference are made one: two preferred lines may choose differently whether to take their preference, so a merged line would be worth another sum
+                    bool same = a.Kind == b.Kind && a.Who == b.Who && a.Round == b.Round && a.Board == b.Board && a.ProRata == b.ProRata && SameTerms(a, b) && a.Preference == 0 && b.Preference == 0
+                                && (a.Kind == (int)HolderKind.Player || a.Kind == (int)HolderKind.Pool || a.Kind == (int)HolderKind.Public);
+                    if (!same)
+                    {
+                        continue;
+                    }
+                    a.Shares += b.Shares;
+                    a.Invested += b.Invested;
+                    a.Preference += b.Preference;
+                    lines.RemoveAt(j);
+                }
+            }
+        }
+
+        private static void GiveSeat(List<Holder> lines, Cap o)
+        {
+            int best = -1;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                Holder h = lines[i];
+                if (h.Kind == (int)HolderKind.Vc && !h.Board && (best < 0 || h.Shares > lines[best].Shares))
+                {
+                    bool theirs = false;
+                    for (int k = 0; k < o.Holders.Count && !theirs; k++)
+                    {
+                        theirs = o.Holders[k].Kind == (int)HolderKind.Vc && o.Holders[k].Who == h.Who;
+                    }
+                    best = theirs ? i : best;
+                }
+            }
+            if (best >= 0)
+            {
+                lines[best].Board = true;
+            }
+        }
+
+        // The board's seats follow the lines that hold one. A player who has lost the half gives the venture holders the majority: seats go to their largest lines until they have it.
+        private static void Seats(Cap j, List<Holder> lines, int playerSeats, bool lost)
+        {
+            int vc = 0;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                vc += lines[i].Kind == (int)HolderKind.Vc && lines[i].Board ? 1 : 0;
+            }
+            while (lost && vc > 0 && vc <= playerSeats)
+            {
+                int best = -1;
+                for (int i = 0; i < lines.Count; i++)
+                {
+                    if (lines[i].Kind == (int)HolderKind.Vc && !lines[i].Board && (best < 0 || lines[i].Shares > lines[best].Shares))
+                    {
+                        best = i;
+                    }
+                }
+                if (best < 0)
+                {
+                    break;
+                }
+                lines[best].Board = true;
+                vc++;
+            }
+            if (lost && vc > 0 && vc <= playerSeats)
+            {
+                playerSeats = Math.Max(1, vc - 1);   // no line is left to seat: the chair's seats are cut so that the venture holders have more
+            }
+            j.VcSeats = vc;
+            j.BoardSeats = vc + playerSeats;
+        }
+
+        private static int GroupAt(List<MergeGroup> groups, int kind, int who)
+        {
+            for (int i = 0; i < groups.Count; i++)
+            {
+                if (groups[i].Kind == kind && groups[i].Who == who)
+                {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        private static void Collect(MergeFigures f, Cap own, int side, long[] before, long[] cashIn)
+        {
+            long ownTotal = own.Total;
+            for (int i = 0; i < own.Holders.Count; i++)
+            {
+                Holder h = own.Holders[i];
+                int who = h.Kind == (int)HolderKind.Vc ? h.Who : 0;
+                int at = GroupAt(f.Groups, h.Kind, who);
+                if (at < 0)
+                {
+                    f.Groups.Add(new MergeGroup { Kind = h.Kind, Who = who });
+                    at = f.Groups.Count - 1;
+                }
+                MergeGroup g = f.Groups[at];
+                g.Sides |= side == 0 ? 1 : 2;
+                g.SharesBefore += h.Shares;
+                g.ValueBefore += before[i];
+                g.PrefBefore += h.Preference;
+                g.Seats += h.Kind == (int)HolderKind.Vc && h.Board ? 1 : 0;
+                g.CashIn += cashIn != null ? cashIn[i] : 0;
+                int mille = ownTotal > 0 ? (int)(h.Shares * 1000 / ownTotal) : 0;
+                g.ShareBeforeMille = Math.Max(g.ShareBeforeMille, mille);
+            }
+        }
+
+        private static void CollectAfter(MergeFigures f, List<Holder> joint, long[] after)
+        {
+            long jointTotal = Total(joint);
+            for (int i = 0; i < joint.Count; i++)
+            {
+                Holder h = joint[i];
+                int who = h.Kind == (int)HolderKind.Vc ? h.Who : 0;
+                int at = GroupAt(f.Groups, h.Kind, who);
+                if (at < 0)
+                {
+                    f.Groups.Add(new MergeGroup { Kind = h.Kind, Who = who });
+                    at = f.Groups.Count - 1;
+                }
+                MergeGroup g = f.Groups[at];
+                g.SharesAfter += h.Shares;
+                g.ValueAfter += after[i];
+                g.PrefAfter += h.Preference;
+                g.SeatsAfter += h.Kind == (int)HolderKind.Vc && h.Board ? 1 : 0;
+            }
+            for (int k = 0; k < f.Groups.Count; k++)
+            {
+                f.Groups[k].ShareAfterMille = jointTotal > 0 ? (int)(f.Groups[k].SharesAfter * 1000 / jointTotal) : 0;
+            }
+        }
+
+        /// <summary>
+        /// Counts every share and every cent of a plan: the groups' shares add up to the joint table, the waterfalls pay out the whole worth before and after, the cash is the sum of what was
+        /// paid, the seats follow the lines, and the joint table is within the lines a save keeps. Null when it all adds up; else the first thing that does not.
+        /// </summary>
+        public static string Verify(MergeFigures f, Cap s, Cap o)
+        {
+            if (!f.Ok)
+            {
+                return null;
+            }
+            long total = f.Joint.Total;
+            if (total != f.TotalS + f.Made + f.Issued)
+            {
+                return "shares: the joint table holds " + total + " but " + f.TotalS + " + " + f.Made + " made by anti-dilution + " + f.Issued + " swapped is " + (f.TotalS + f.Made + f.Issued);
+            }
+            long[] lineAfter = VentureRules.Waterfall(f.Joint.Holders, f.ValueS + f.ValueO);
+            long paid = 0;
+            for (int i = 0; i < lineAfter.Length; i++)
+            {
+                paid += lineAfter[i];
+            }
+            if (paid != f.ValueS + f.ValueO)
+            {
+                return "value: the joint waterfall pays " + paid + " of " + (f.ValueS + f.ValueO);
+            }
+            long[] bs = VentureRules.Waterfall(s.Holders, f.ValueS), bo = VentureRules.Waterfall(o.Holders, f.ValueO);
+            long ps = 0, po = 0;
+            for (int i = 0; i < bs.Length; i++)
+            {
+                ps += bs[i];
+            }
+            for (int i = 0; i < bo.Length; i++)
+            {
+                po += bo[i];
+            }
+            if (ps != f.ValueS || po != f.ValueO)
+            {
+                return "value: the waterfalls before pay " + ps + " of " + f.ValueS + " and " + po + " of " + f.ValueO;
+            }
+            long before = 0, afterAll = 0, cash = 0, sharesAfter = 0;
+            for (int i = 0; i < f.Groups.Count; i++)
+            {
+                MergeGroup g = f.Groups[i];
+                before += g.ValueBefore;
+                cash += g.CashIn;
+                afterAll += g.ValueAfter;
+                sharesAfter += g.SharesAfter;
+            }
+            if (before != f.ValueS + f.ValueO)
+            {
+                return "value: the groups before add to " + before + ", not " + (f.ValueS + f.ValueO);
+            }
+            if (afterAll != f.ValueS + f.ValueO)
+            {
+                return "value: the groups after add to " + afterAll + ", not " + (f.ValueS + f.ValueO);
+            }
+            if (sharesAfter != total)
+            {
+                return "shares: the groups after add to " + sharesAfter + ", not " + total;
+            }
+            if (cash != f.Cash)
+            {
+                return "cash: the groups were paid " + cash + ", not " + f.Cash;
+            }
+            int vc = 0;
+            for (int i = 0; i < f.Joint.Holders.Count; i++)
+            {
+                vc += f.Joint.Holders[i].Kind == (int)HolderKind.Vc && f.Joint.Holders[i].Board ? 1 : 0;
+            }
+            if (vc != f.Joint.VcSeats || f.Joint.BoardSeats < f.Joint.VcSeats + 1)
+            {
+                return "seats: " + vc + " venture seats on the lines, " + f.Joint.VcSeats + " of " + f.Joint.BoardSeats + " on the table";
+            }
+            if (f.Joint.Holders.Count > LinesMost)
+            {
+                return "lines: " + f.Joint.Holders.Count + " lines";
+            }
+            if (f.PlayerAfter != PlayerMille(f.Joint.Holders) || f.ControlLost != (f.PlayerAfter < 500))
+            {
+                return "control: the player's share is " + PlayerMille(f.Joint.Holders) + " and the plan says " + f.PlayerAfter;
+            }
+            return null;
+        }
+
+        // ------------------------------------------------------------------------------------------------- the firm account
+
+        /// <summary>
+        /// The firm accounts become one: the survivor's takes what the other's holds (money raised, its own takings less costs, what was lawfully taken out, what was taken and not repaid, a
+        /// director's loan, dividends) and its worst step on the board's ladder. A survivor with no account opens one on <paramref name="day"/> with the other's. Returns the balance of the two before.
+        /// </summary>
+        public static long JoinAccounts(Cap joint, Cap s, Cap o, int day)
+        {
+            FirmAccount a = joint.Acc, x = s.Acc, y = o.Acc;
+            bool ox = x.Open && !x.Wound, oy = y.Open && !y.Wound;
+            long balance = (ox ? StartupMoney.Balance(s) : 0L) + (oy ? StartupMoney.Balance(o) : 0L);
+            if (!ox && !oy)
+            {
+                return 0L;
+            }
+            FirmAccount basis = ox ? x : y;
+            a.Open = true;
+            a.Wound = false;
+            a.Opened = basis.Opened;
+            a.GraceTo = Math.Max(ox ? x.GraceTo : 0, oy ? y.GraceTo : 0);
+            a.FounderDay = basis.FounderDay;
+            a.Raised = (ox ? x.Raised : 0L) + (oy ? y.Raised : 0L);
+            a.Own = (ox ? x.Own : 0L) + (oy ? y.Own : 0L);
+            a.Out = (ox ? x.Out : 0L) + (oy ? y.Out : 0L);
+            a.Taken = (ox ? x.Taken : 0L) + (oy ? y.Taken : 0L);
+            a.Synced = ox ? x.Synced : Math.Max(day, 0);   // a survivor with no account counts its own books from today: what the other firm made is already in Own
+            a.Band = Math.Max(ox ? x.Band : 0L, oy ? y.Band : 0L);
+            a.SalaryFrom = basis.SalaryFrom;
+            a.SalaryDrawn = basis.SalaryDrawn;
+            a.Loan = (ox ? x.Loan : 0L) + (oy ? y.Loan : 0L);
+            a.LoanDay = ox && x.Loan > 0 ? x.LoanDay : (oy ? y.LoanDay : 0);
+            a.LoanUsed = (ox && x.LoanUsed) || (oy && y.LoanUsed);
+            a.Dividends = (ox ? x.Dividends : 0L) + (oy ? y.Dividends : 0L);
+            a.PackDay = basis.PackDay;
+            a.PackLast = Math.Max(ox ? x.PackLast : 0, oy ? y.PackLast : 0);
+            a.DelayUsed = basis.DelayUsed;
+            a.DelayDay = basis.DelayDay;
+            a.Step = Math.Max(ox ? x.Step : 0, oy ? y.Step : 0);
+            a.StepDay = ox && x.Step >= (oy ? y.Step : 0) ? x.StepDay : y.StepDay;
+            a.AskDay = basis.AskDay;
+            a.Stonewalled = (ox && x.Stonewalled) || (oy && y.Stonewalled);
+            a.Calm = Math.Max(ox ? x.Calm : 0, oy ? y.Calm : 0);
+            a.Event = Math.Max(ox ? x.Event : 0, oy ? y.Event : 0);
+            a.WarnDay = Math.Max(ox ? x.WarnDay : 0, oy ? y.WarnDay : 0);
+            a.Suit = ox && x.Suit != 0 ? x.Suit : (oy ? y.Suit : 0);
+            a.Case = ox && x.Case != 0 ? x.Case : (oy ? y.Case : 0);
+            a.RelatedDeals = (ox ? x.RelatedDeals : 0) + (oy ? y.RelatedDeals : 0);
+            a.RelatedPaid = (ox ? x.RelatedPaid : 0L) + (oy ? y.RelatedPaid : 0L);
+            a.RelatedOver = (ox ? x.RelatedOver : 0L) + (oy ? y.RelatedOver : 0L);
+            a.Gone = 0;
+            a.CapDay = Math.Max(ox ? x.CapDay : 0, oy ? y.CapDay : 0);
+            a.Name = ox && !string.IsNullOrEmpty(x.Name) ? x.Name : y.Name;
+            a.Misuse.Clear();
+            a.Related.Clear();
+            for (int i = 0; ox && i < x.Misuse.Count; i++)
+            {
+                a.Misuse.Add(x.Misuse[i]);
+            }
+            for (int i = 0; oy && i < y.Misuse.Count && a.Misuse.Count < MoneyCatalogue.MisuseKept; i++)
+            {
+                a.Misuse.Add(y.Misuse[i]);
+            }
+            for (int i = 0; ox && i < x.Related.Count; i++)
+            {
+                a.Related.Add(x.Related[i]);
+            }
+            for (int i = 0; oy && i < y.Related.Count && a.Related.Count < MoneyCatalogue.RelatedKept; i++)
+            {
+                a.Related.Add(y.Related[i]);
+            }
+            return balance;
+        }
+
+        /// <summary>The board's say over a firm (the provision's approvals, breaches and salary vote) follows the survivor into the joint table; the other firm's is dropped.</summary>
+        public static void JoinRights(Cap joint, Cap s)
+        {
+            CapRights to = joint.Rt, from = s.Rt;
+            to.Breaches = from.Breaches;
+            to.BreachDay = from.BreachDay;
+            to.Approved = from.Approved;
+            to.ApprovedUntil = from.ApprovedUntil;
+            to.RefusedUntil = from.RefusedUntil;
+            to.RaiseStage = from.RaiseStage;
+            to.SlipDay = from.SlipDay;
+        }
+    }
+}

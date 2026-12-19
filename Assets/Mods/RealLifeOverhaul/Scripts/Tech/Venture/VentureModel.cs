@@ -106,6 +106,7 @@ namespace RealLifeOverhaul.Tech
         public long LastMrr;             // the recurring revenue a month when the target was set
         public long Unassigned;          // staff option shares nobody has been given yet, handed out when the firm has people
         public int OptionsChecked;       // 1 once the cap's options have been looked over for shares nobody holds
+        public readonly List<string> Sites = new List<string>(2);   // the places of firms a merger of boards folded into this table: their own tables are gone and this one stands for them (CapMerge)
         public readonly FirmAccount Acc = new FirmAccount();   // the firm account over the player's wallet; open once the firm has investors
         public readonly CapRights Rt = new CapRights();        // the board's say over big spends and the salary (TermsStore keeps it)
 

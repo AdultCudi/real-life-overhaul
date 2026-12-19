@@ -878,6 +878,7 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Venture\VentureStore.cs" Link="Mod\VentureStore.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Venture\FirmAccount.cs" Link="Mod\FirmAccount.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Venture\VentureTerms.cs" Link="Mod\VentureTerms.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Venture\CapMerge.cs" Link="Mod\CapMerge.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Venture\TermsStore.cs" Link="Mod\TermsStore.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Founding\NicheCatalogue.cs" Link="Mod\Founding\NicheCatalogue.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Tech\Founding\NicheRules.cs" Link="Mod\Founding\NicheRules.cs" />
@@ -1786,6 +1787,8 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Holding\HoldingRules.Deals.cs" Link="Mod\HoldingRules.Deals.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Holding\HoldingRules.Price.cs" Link="Mod\HoldingRules.Price.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Holding\HoldingRules.Lab.cs" Link="Mod\HoldingRules.Lab.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Holding\HoldingBoards.cs" Link="Mod\HoldingBoards.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Holding\BoardRules.cs" Link="Mod\BoardRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Holding\HoldingStore.cs" Link="Mod\HoldingStore.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Holding\HoldingFacts.cs" Link="Mod\HoldingFacts.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Economy\Holding\HoldingView.cs" Link="Mod\HoldingView.cs" />

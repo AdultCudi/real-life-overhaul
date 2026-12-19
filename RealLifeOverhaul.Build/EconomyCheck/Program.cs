@@ -86,6 +86,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--board-merger")
+        {
+            BoardMergerAll();   // the boards' talks: merging two cap tables, what the owners say, the sitting, the vote and the save alone (BoardMergerChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--holding")
         {
             HoldingAll();   // the holding company's group, pool and head office alone (HoldingChecks.cs)
@@ -2375,6 +2381,7 @@ internal static partial class Program
         Services();
         Brands();
         HoldingAll();
+        BoardMergerAll();   // the boards' talks: two cap tables made one, what the owners say, the sitting and the vote (BoardMergerChecks.cs)
         Tables();
         Roommates();
         Banks();
