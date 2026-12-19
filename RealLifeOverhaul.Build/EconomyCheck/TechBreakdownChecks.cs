@@ -4,7 +4,7 @@ using RealLifeOverhaul;
 using RealLifeOverhaul.Tech;
 using GamePart = RealLifeOverhaul.Tech.Part;
 
-// The team plan, the parts a studio leaves behind, the whole-market choice, moving roles by any number and the tech income options (0.5.2, players' threads of 19 Dec 2026):
+// The team plan, the parts a studio leaves behind, the whole-market choice, moving roles by any number and the tech income options (1.0.52, players' threads of 19 Dec 2026):
 // PlanRules and PlanViews, StudioBehind, Product.Wide and Firm.Want in the save, RoleMoveRules.Typed, TechProfitRules. Every figure is held to the rule it reads by running that
 // rule (FirmsRules.Build, StudioRules.Build), and each check has a twin that feeds its comparison a wrong answer and wants it refused. Run alone with --techbreakdown52.
 internal static partial class Program

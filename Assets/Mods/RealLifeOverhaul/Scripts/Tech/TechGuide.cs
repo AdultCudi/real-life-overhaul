@@ -158,7 +158,7 @@ namespace RealLifeOverhaul.Tech
         }
 
         // Who a product is sold to, with what the figure of customers is: today's buyers where the tech markets run (they have no limit but the city), the fixed limit where they
-        // are off, and the line that says which. Then what a product's pages offer since 0.5.2 (the team plan, the whole market, the income options), in the page's own bullets: the
+        // are off, and the line that says which. Then what a product's pages offer since 1.0.52 (the team plan, the whole market, the income options), in the page's own bullets: the
         // page's text is left as it is, so its eleven languages keep the facts they name.
         private static string Segments()
         {
