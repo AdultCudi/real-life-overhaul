@@ -81,7 +81,8 @@ namespace RealLifeOverhaul.Tech
                     continue;
                 }
                 Startup s = w.Venture != null ? w.Venture.StartupOf(r.Startup) : null;
-                if (s == null || !s.Alive || RivalryBridges.HeldNow(s.Id) || s.Stage < (int)RoundStage.Seed || VentureRules.Runway(s.Cash, s.Burn, VentureRules.Takes(s)) < RivalryCatalogue.FundedRunway
+                if (s == null || !s.Alive || RivalryBridges.HeldNow(s.Id) || s.Stage < (int)RoundStage.Seed
+                    || VentureRules.Runway(s.Cash, s.Burn, VentureRules.Takes(s)) < RivalryCatalogue.FundedRunway
                     || (!force && TechRandom.Mille(w.Seed, s.Id, day, RivalryCatalogue.AllyBackRoll) >= RivalryCatalogue.AllyChance))
                 {
                     continue;

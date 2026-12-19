@@ -226,7 +226,9 @@ namespace RealLifeOverhaul.Tech
         /// <summary>The count a stepper shows: its words are "All" and then 1 up to how many can move; the number asked for is that word's index, 0 meaning all.</summary>
         public static int Asked(int stepAt, int able) => stepAt <= 0 ? 0 : Math.Min(stepAt, Math.Max(0, able));
 
-        /// <summary>The size of a press on the kit's plus and minus: one for a small firm, more for a large one so the figure is reached in about twenty presses (a number can also be typed).</summary>
+        /// <summary>
+        /// The size of a press on the kit's plus and minus: one for a small firm, more for a large one so the figure is reached in about twenty presses (a number can also be typed).
+        /// </summary>
         public static int StepFor(int able) => Math.Max(1, able / 20);
 
         /// <summary>The most digits a typed count is read from: more than any firm holds, so a long string of digits cannot overflow.</summary>

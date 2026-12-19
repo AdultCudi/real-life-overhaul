@@ -65,7 +65,8 @@ namespace RealLifeOverhaul.Tech
             RivalProduct r = _sectorOn && _sector != null ? _sector.StartupProduct(s.Id) : null;
             return new StartupOffer
             {
-                Id = s.Id, Name = s.Name, Founder = s.Founder, Sector = s.Sector, Stage = s.Stage, Raising = s.State == (int)StartupState.Raising, Mrr = Whole(s.Mrr), Cash = Whole(s.Cash),
+                Id = s.Id, Name = s.Name, Founder = s.Founder, Sector = s.Sector, Stage = s.Stage, Raising = s.State == (int)StartupState.Raising,
+                Mrr = Whole(VentureRules.Takes(s)), Cash = Whole(s.Cash),   // what it takes in a month, at the profit option: the dividend a holding is paid follows it
                 Price = Whole(price), Multiple = multiple, Back = Whole(back), Market = StartupMarketOf(s), Customers = r != null ? (int)Math.Min(int.MaxValue, Math.Max(0, r.Customers)) : 0
             };
         }
@@ -211,7 +212,7 @@ namespace RealLifeOverhaul.Tech
                 return HeldPausedAnswer;
             }
             Startup s = _venture.StartupOf(id);
-            return s != null && s.Alive && VentureRules.HeldWhole(s) ? Whole(s.Mrr) : HeldGoneAnswer;
+            return s != null && s.Alive && VentureRules.HeldWhole(s) ? Whole(VentureRules.Takes(s)) : HeldGoneAnswer;
         }
 
         /// <summary>True while the venture part runs: the startups of the city can be read and bought, and a startup held can be told gone.</summary>

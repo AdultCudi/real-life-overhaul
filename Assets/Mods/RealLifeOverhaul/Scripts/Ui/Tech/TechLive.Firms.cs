@@ -173,7 +173,7 @@ namespace RealLifeOverhaul.Ui
                     row.Sub = TechText.T("reallife_ui_tech_stake_sub", "share", TechText.Mille(share), "sector", TechText.VentureName((Venture)s.Sector));
                     row.Values[0] = (int)TechGlyphs.Startup;
                     row.Cells[1] = TechText.RoundName((RoundStage)s.Stage);
-                    row.Cells[2] = Cents(_d.Level(s.Mrr));
+                    row.Cells[2] = Cents(_d.Level(VentureRules.Takes(s)));
                     row.Tones[2] = UiRole.OkText;
                     row.Cells[3] = string.Empty;
                     row.Cells[4] = "-";

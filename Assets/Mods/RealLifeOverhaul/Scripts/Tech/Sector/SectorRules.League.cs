@@ -20,7 +20,10 @@ namespace RealLifeOverhaul.Tech
         /// What a rival's product takes a month, cents: its customers at the price its tier asks in its market, by the same sums as the player's products (a licence's upkeep,
         /// an app's share after the store's cut, a subscription's month). The rivals' takings are not kept, so the league works them out from what the sector keeps of them.
         /// </summary>
-        public static long RivalMonthly(RivalProduct r) => TechProfitRules.Scale(RivalRuleMonthly(r), NicheRules.IsAi(Clamp(r.Market, 0, (int)SectorMarket.Count - 1)) ? TechProfitRules.Ai : TechProfitRules.Other);
+        public static long RivalMonthly(RivalProduct r)
+        {
+            return TechProfitRules.Scale(RivalRuleMonthly(r), NicheRules.IsAi(Clamp(r.Market, 0, (int)SectorMarket.Count - 1)) ? TechProfitRules.Ai : TechProfitRules.Other);
+        }
 
         // The rules' own figure, before the profit options.
         private static long RivalRuleMonthly(RivalProduct r)

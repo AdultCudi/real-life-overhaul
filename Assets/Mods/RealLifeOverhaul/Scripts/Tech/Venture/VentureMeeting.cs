@@ -251,8 +251,8 @@ namespace RealLifeOverhaul.Tech
             {
                 case TopicRevenue:
                     s.Revealed |= 1;
-                    return TechText.Fill(s.ClaimBp > 1000 ? "reallife_vc_heard_revenue_less" : "reallife_vc_heard_revenue", "claimed", TechText.Cents(VentureRules.Claimed(s)),
-                        "true", TechText.Cents(s.Mrr));
+                    return TechText.Fill(s.ClaimBp > 1000 ? "reallife_vc_heard_revenue_less" : "reallife_vc_heard_revenue", "claimed", TechText.Cents(VentureRules.Shown(s, false)),
+                        "true", TechText.Cents(VentureRules.Takes(s)));
                 case TopicTeam:
                     s.Revealed |= 2;
                     return TechText.T(s.Quality >= 700 ? "reallife_vc_heard_team_strong" : s.Quality >= 400 ? "reallife_vc_heard_team_fair" : "reallife_vc_heard_team_weak", "founder", s.Founder);

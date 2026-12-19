@@ -150,7 +150,7 @@ namespace RealLifeOverhaul.Tech
         /// <summary>How badly a city startup is doing, 0 to 1000: little runway and weak founders.</summary>
         public static int Weak(Startup s)
         {
-            int runway = VentureRules.Runway(s.Cash, s.Burn, s.Mrr);
+            int runway = VentureRules.Runway(s.Cash, s.Burn, VentureRules.Takes(s));
             int w = (180 - Math.Min(180, runway)) * 4 + (1000 - TalentCatalogue.Clamp(s.Quality, 0, 1000)) / 4;
             return TalentCatalogue.Clamp(w, 0, 1000);
         }
