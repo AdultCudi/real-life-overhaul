@@ -69,7 +69,7 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
-        // A support company's page: who worked, what to do next, its team, its pool, products, contracts and offers, and the city's other providers. The sector's page (markets,
+        // A support company's page: who worked, what to do next, its team, its pool, products, contracts and offers, its team plan, and the city's other providers. The sector's page (markets,
         // products, tenders) says nothing of a firm that makes no product. With the part off the page says so: the firm answers nobody then.
         private void WriteSupportFirm(InfoBox box, FirmPlace firm, int day)
         {
@@ -83,6 +83,11 @@ namespace RealLifeOverhaul.Tech
             if (_director.SupportFirmCardFor(place))
             {
                 WriteSupportCard(box, _director.SupportFirmCard(place));
+                ViewSection plan = _director.SupportPlanSection(place, _studioWords);
+                if (plan != null)
+                {
+                    DrawPlan(box, plan, place);   // the team its tickets need, with the number set as on a product's plan (TechApp.Plan)
+                }
                 WriteSupportCard(box, _director.SupportRivalsCard(place));
             }
             else

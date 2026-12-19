@@ -14,14 +14,28 @@ namespace RealLifeOverhaul.Tech
         private const int StreamOffer = 101, StreamPick = 102, StreamLevel = 103, StreamWindow = 104, StreamBuys = 105, StreamRival = 107, StreamKind = 201, StreamRivalPick = 202;
         public const int WorldSeed = 52052;
 
-        /// <summary>A month's fee for a client, cents at the start's prices: its tickets at the level (billed at the outside rate), and a retainer for the account.</summary>
+        /// <summary>
+        /// A month's fee for a client, cents at the start's prices: its tickets at the level (billed at the outside rate), and a retainer for the account. It is money a tech firm takes in
+        /// from outside, so it stands at the income option (<see cref="TechProfitRules.OfOther"/>). What a support company bills the player's own firms is a transfer and is left
+        /// (<see cref="BillDay"/>).
+        /// </summary>
         public static long FeeOf(int volume, int size, int level, int term)
         {
             int l = TalentCatalogue.Clamp(level, 0, SupportCatalogue.Levels - 1), t = TalentCatalogue.Clamp(term, 0, SupportCatalogue.TermMonths.Length - 1);
             long tickets = (long)volume * FirmsCatalogue.MonthDays * SupportCatalogue.TicketFee[l] * SupportCatalogue.OutsidePremium / 1000;
             long retainer = (long)SupportCatalogue.SizeRetainer[TalentCatalogue.Clamp(size, 0, 2)] * SupportCatalogue.LevelRetainer[l] / 1000;
-            return (tickets + retainer) * SupportCatalogue.TermFee[t] / 1000;
+            return TechProfitRules.OfOther((tickets + retainer) * SupportCatalogue.TermFee[t] / 1000);
         }
+
+        /// <summary>What an outside client pays for one ticket at a level on a year's term, cents at the start's prices, at the income option: for the Guide (the fee adds the retainer).</summary>
+        public static long OutsideTicket(int level) =>
+            TechProfitRules.OfOther((long)SupportCatalogue.TicketFee[TalentCatalogue.Clamp(level, 0, SupportCatalogue.Levels - 1)] * SupportCatalogue.OutsidePremium / 1000);
+
+        /// <summary>
+        /// A month of a contract, cents at the start's prices, for a page: a signed one's as it was agreed, and an offer's at what it would be signed for today on the year's term it is
+        /// quoted on (the income option may have moved since the client asked), so what a page says and what is signed are the same sum.
+        /// </summary>
+        public static long FeeNow(SupportContract c) => c == null ? 0 : c.Open ? FeeOf(c.Volume, c.Size, c.Level, 1) : c.Fee;
 
         /// <summary>Whether a client is shopping for a provider on a day: a window of a few days in each cycle, placed by a hash of the client.</summary>
         public static bool Shopping(int kind, int client, int day)

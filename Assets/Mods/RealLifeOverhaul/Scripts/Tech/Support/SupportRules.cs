@@ -429,7 +429,11 @@ namespace RealLifeOverhaul.Tech
                     {
                         continue;
                     }
-                    into.Items.Add(new SupportItem { Kind = 0, Id = p.Id, Segment = p.Segment, Level = r.Level, Demand = Demand(FirmsRules.TicketsMilli(p), r.Level, cut), Customers = p.Users });
+                    long tickets = FirmsRules.TicketsMilli(p);
+                    into.Items.Add(new SupportItem
+                    {
+                        Kind = 0, Id = p.Id, Segment = p.Segment, Level = r.Level, Demand = Demand(tickets, r.Level, cut), Load = Demand(tickets, r.Level, 0), Customers = p.Users
+                    });
                     into.ItemRec.Add(i);
                 }
                 for (int i = 0; i < f.Contracts.Count; i++)
@@ -439,7 +443,10 @@ namespace RealLifeOverhaul.Tech
                     {
                         continue;
                     }
-                    into.Items.Add(new SupportItem { Kind = 1, Id = c.Id, Segment = c.Segment, Level = c.Level, Demand = Demand(c.Volume * 1000L, c.Level, cut), Customers = c.Customers });
+                    into.Items.Add(new SupportItem
+                    {
+                        Kind = 1, Id = c.Id, Segment = c.Segment, Level = c.Level, Demand = Demand(c.Volume * 1000L, c.Level, cut), Load = Demand(c.Volume * 1000L, c.Level, 0), Customers = c.Customers
+                    });
                     into.ItemRec.Add(i);
                 }
                 if (!pv.Support)
@@ -467,12 +474,14 @@ namespace RealLifeOverhaul.Tech
                     SupportItem it = into.Items[i];
                     asked += it.Kind == 0 ? ManagersAsked(it.Customers, it.Segment, it.Level) : 0;
                     pool.Demand += it.Demand;
+                    pool.Load += it.Load;
                     pool.Given += it.Given;
                     pool.SegDemand[it.Segment] += it.Demand;
                     pool.SegGiven[it.Segment] += it.Given;
                     pool.Products += it.Kind == 0 ? 1 : 0;
                     pool.Contracts += it.Kind == 1 ? 1 : 0;
                 }
+                pool.ManagersAsked = asked;
                 pool.AccountCover = asked <= 0 ? 1000 : (int)Math.Min(1000, (long)pv.Crew.AccountMgrs * 1000 * 1000 / asked);
                 for (int i = 0; i < into.Items.Count; i++)
                 {

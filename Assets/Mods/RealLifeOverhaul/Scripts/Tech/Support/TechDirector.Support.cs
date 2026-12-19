@@ -660,7 +660,8 @@ namespace RealLifeOverhaul.Tech
         internal string SupportTalksSubject(string place)
         {
             SupportContract c = SupportLead(place);
-            return c == null ? string.Empty : TechText.Fill("reallife_sup_desk_talks_subject", "client", c.Name, "level", TechText.T(LevelKey(c.Level)), "fee", TechText.Cents(Level(c.Fee)));
+            return c == null ? string.Empty : TechText.Fill("reallife_sup_desk_talks_subject", "client", c.Name, "level", TechText.T(LevelKey(c.Level)),
+                                                              "fee", TechText.Cents(Level(SupportRules.FeeNow(c))));
         }
 
         /// <summary>

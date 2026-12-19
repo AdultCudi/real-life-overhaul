@@ -196,6 +196,16 @@ namespace RealLifeOverhaul.Tech
             return new ViewLine { Key = "reallife_sup_next_fine", Tone = ViewTone.Plain, Pairs = Array.Empty<string>() };
         }
 
+        /// <summary>
+        /// A support company's team plan as a section of its page (SupportPlanViews): the people at work a day its tickets need, or a number the player wants to be ready for, beside who was at
+        /// work yesterday. The number is kept with the firm as a product's pace is (<see cref="SetWant"/>). Null at any other firm and with the part off.
+        /// </summary>
+        internal ViewSection SupportPlanSection(string place, IStudioFormat fmt)
+        {
+            FirmPlace f = IsSupportAt(place) ? FirmOf(place) : null;
+            return f != null ? SupportPlanViews.Section(SupportRules.Plan(f.Crew, SupportPoolAt(place), f.File.Want), fmt) : null;
+        }
+
         // True while the weekly queue review waits for the owner at the desk: never held, or a week since, and no manager holding it. Days: until the next one is due.
         private bool SupportReviewDue(string place, out int days)
         {
@@ -442,7 +452,7 @@ namespace RealLifeOverhaul.Tech
                 if (shown++ < PageRows)
                 {
                     card.Say("reallife_sup_firm_offer", ViewTone.Good, "client", c.Name, "who", TechText.T(SegmentKey(c.Segment)), "level", TechText.T(LevelKey(c.Level)),
-                             "tickets", c.Volume.ToString(Inv2), "fee", TechText.Cents(Level(c.Fee)), "days", Math.Max(0, c.OfferEnd - day).ToString(Inv2),
+                             "tickets", c.Volume.ToString(Inv2), "fee", TechText.Cents(Level(SupportRules.FeeNow(c))), "days", Math.Max(0, c.OfferEnd - day).ToString(Inv2),
                              "provider", SupportRules.ProviderName(SupportRules.ProviderOf(c.Kind, c.Client, day)));
                 }
             }

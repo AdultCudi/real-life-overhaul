@@ -16,7 +16,7 @@ namespace RealLifeOverhaul.Ui
                 return sec != null ? PlanCard(sec, firm.File.Place) : null;
             }
 
-            // A plan's section (PlanViews) as a card, on a product's page and a studio's alike: the pace wanted as a step between a minus and a plus over "your team now" and the
+            // A plan's section (PlanViews) as a card, on a product's page, a studio's and a support company's alike: the pace wanted as a step between a minus and a plus over "your team now" and the
             // steps, a number typed in the game's box where the steps are too coarse, then the rules' lines.
             private UiFactCardModel PlanCard(ViewSection sec, string place)
             {
@@ -30,10 +30,10 @@ namespace RealLifeOverhaul.Ui
                         Do(() => _d.SetWant(place, PlanRules.Above(want))));
                     if (GameUi.TextBox.CanType)
                     {
-                        string now = want > 0 ? want.ToString(CultureInfo.InvariantCulture) : string.Empty;
+                        string now = want > 0 ? want.ToString(CultureInfo.InvariantCulture) : string.Empty, hint = c.TypeKey ?? "reallife_plan_type_placeholder";
                         card.Button(TechText.T("reallife_plan_button_type"), UiButtonKind.Secondary, UiAction.Count, () =>
                         {
-                            GameUi.TextBox.Ask("reallife_plan_type_placeholder", "common_confirm", text => UiClone.Safe(() =>
+                            GameUi.TextBox.Ask(hint, "common_confirm", text => UiClone.Safe(() =>
                             {
                                 _d.SetWant(place, PlanRules.Typed(text));
                                 _live.Touch();

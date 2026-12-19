@@ -59,7 +59,7 @@ namespace RealLifeOverhaul.Tech
         public long Fee;                          // a month's fee, cents at the start's prices
         public long Owed;                         // what its days of service have earned since the last bill
         public int LastBill;                      // the day of the last bill
-        public int Missed;                        // days in a row its cover fell under what its level asks
+        public int Missed;                        // the count of days its cover fell under what its level asks: a day under adds one, a good day takes one off (SupportCatalogue.MissEase)
         public int Told;                          // bits of the notices given
         public int LostTo = -1;                   // the provider the client is with instead, once its offer lapsed or was turned down (an index of SupportCatalogue.RivalProviders), or -1
         public int Cover = 1000;                  // the share of its tickets answered on the last day worked, thousandths
@@ -145,6 +145,7 @@ namespace RealLifeOverhaul.Tech
         public int Segment;
         public int Level;
         public long Demand;      // milli-tickets a day, after the engineers' cut and the level's effort
+        public long Load;        // ...and before the cut
         public long Given;       // milli-tickets answered
         public int Cover;        // thousandths
         public long Customers;
@@ -158,6 +159,8 @@ namespace RealLifeOverhaul.Tech
         public int Agents, Leads, Fixers, Managers;
         public long Capacity;                     // milli-tickets a day
         public long Demand, Given;
+        public long Load;                         // what was asked before the engineers took their share out, milli-tickets a day at each level's effort
+        public long ManagersAsked;                // account managers its products ask for, thousandths of a person
         public int Cut;                           // thousandths of the tickets the engineers took out
         public int AccountCover = 1000;
         public readonly long[] SegDemand = new long[3];
@@ -174,7 +177,7 @@ namespace RealLifeOverhaul.Tech
         public void Clear()
         {
             Agents = Leads = Fixers = Managers = 0;
-            Capacity = Demand = Given = 0;
+            Capacity = Demand = Given = Load = ManagersAsked = 0;
             Cut = 0;
             AccountCover = 1000;
             for (int i = 0; i < 3; i++)

@@ -13,7 +13,8 @@ using ProductKind = RealLifeOverhaul.Tech.ProductKind;
 // The support companies (Tech/Support): a kind of tech firm that answers customers for the player's other firms and for outside clients. A player asked for a company the products'
 // support can be handed to, with service levels, a pool of tickets by customer type, contracts for outside clients and products left on support only. Checked here: the team's day, the
 // sharing out, satisfaction and churn, the money between the player's own firms (a cost and a credit, never sales), the contracts and the offers, the city's own providers and what
-// bought support does to a rival's product, the records' mending and moving, the save, the roles and the desk, the day's cost, the texts and the sources.
+// bought support does to a rival's product, the records' mending and moving, the save, the roles and the desk, the income options and the team plan (SupportChecks.Plan), the day's cost,
+// the texts and the sources.
 internal static partial class Program
 {
     private static void Support()
@@ -26,6 +27,7 @@ internal static partial class Program
         SupPleased();
         SupSale();
         SupMoney();
+        SupProfit();
         SupPool();
         SupContract();
         SupOffers();
@@ -35,6 +37,7 @@ internal static partial class Program
         SupSave();
         SupBooks();
         SupRoles();
+        SupPlan();
         SupCost();
         SupSectorPage();
         SupTexts();

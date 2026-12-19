@@ -55,7 +55,9 @@ namespace RealLifeOverhaul.Tech
                 .Fact("sup_contracts_most", () => Whole(SupportCatalogue.ContractsMost))
                 .Fact("sup_term_short", () => Whole(SupportCatalogue.TermMonths[0]))
                 .Fact("sup_term_long", () => Whole(SupportCatalogue.TermMonths[2]))
-                .Fact("sup_outside_more", () => Mille(SupportCatalogue.OutsidePremium - 1000))
+                .Fact("sup_outside_basic", () => Outside(SupportCatalogue.Basic))
+                .Fact("sup_outside_standard", () => Outside(SupportCatalogue.Standard))
+                .Fact("sup_outside_premium", () => Outside(SupportCatalogue.Premium))
                 .Fact("sup_floor_basic", () => Mille(SupportCatalogue.ServiceFloor[0]))
                 .Fact("sup_floor_standard", () => Mille(SupportCatalogue.ServiceFloor[1]))
                 .Fact("sup_floor_premium", () => Mille(SupportCatalogue.ServiceFloor[2]))
@@ -68,6 +70,9 @@ namespace RealLifeOverhaul.Tech
                 .Fact("sup_rival_keeps", () => Mille(1000 - SupportCatalogue.RivalChurnLeast))
                 .Fact("sup_rival_loses", () => Mille(SupportCatalogue.RivalChurnMost - 1000));
         }
+
+        // What an outside client pays for a ticket at a level, at today's prices and at the income option (SupportRules.OutsideTicket).
+        private static string Outside(int level) => Guide.Money(Prices.At((int)SupportRules.OutsideTicket(level)) / 100f);
 
         private static string Whole(int value) => value.ToString(Inv);
 

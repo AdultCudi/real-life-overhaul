@@ -289,6 +289,8 @@
 11 reallife_sup_next_short
 11 reallife_sup_firm_team
 11 reallife_sup_note_product
+11 reallife_sup_plan_fixers
+11 reallife_sup_plan_thumb
 11 reallife_sup_why_nobody
 11 reallife_sup_talks_level_1_trade
 11 reallife_sup_talks_level_2_trade

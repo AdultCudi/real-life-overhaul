@@ -87,8 +87,8 @@ namespace RealLifeOverhaul.Tech
         public const int RivalTicketsPerThousand = 4;   // a rival product's tickets a day for each thousand customers, all segments alike (its volume is capped by the bounds below)
         public const int RivalTicketsLeast = 12, RivalTicketsMost = 300;
         public static readonly int[] ServiceFloor = { 600, 750, 900 };   // the cover a client of each level expects, thousandths
-        public const int MissLimit = 6;           // days in a row under it that make the client leave
-        public const int MissEase = 1;            // days a good day takes off the count
+        public const int MissLimit = 6;           // the count of days under it that makes the client leave...
+        public const int MissEase = 1;            // ...and what a day at it takes off that count
         public const int NameLost = 40;           // a firm's name lost when a client leaves for bad service
         public const int NameEnded = 20;          // ...and when the owner ends a contract early
         public const int NameGood = 6;            // gained when a contract runs its term with good service

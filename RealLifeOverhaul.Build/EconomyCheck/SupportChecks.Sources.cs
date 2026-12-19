@@ -13,6 +13,7 @@ internal static partial class Program
     {
         @"Tech\Support\SupportBridges.cs", @"Tech\Support\SupportCatalogue.cs", @"Tech\Support\SupportFile.cs", @"Tech\Support\SupportGame.cs", @"Tech\Support\SupportGuide.cs",
         @"Tech\Support\SupportRules.cs", @"Tech\Support\SupportRules.Offers.cs", @"Tech\Support\SupportRules.Rivals.cs", @"Tech\Support\SupportStore.cs", @"Tech\Support\SupportCard.cs",
+        @"Tech\Support\SupportRules.Plan.cs", @"Tech\Support\SupportPlanViews.cs",
         @"Tech\Support\TechApp.Support.cs", @"Tech\Support\TechDirector.Support.cs", @"Tech\Support\TechDirector.Support.Tests.cs", @"Tech\Support\TechDirector.SupportPage.cs",
         @"Ui\Tech\TechLive.Support.cs", @"Wiring\Wiring.SupportLinks.cs", @"Staffing\StaffTable.Support.cs"
     };
@@ -207,7 +208,8 @@ internal static partial class Program
               && !all.Contains("InvokeRepeating"), "support sources: nothing of the feature has an Update or a coroutine, so nothing runs a frame");
         string rules = ModSource(@"Tech\Support\SupportCatalogue.cs") + ModSource(@"Tech\Support\SupportFile.cs") + ModSource(@"Tech\Support\SupportRules.cs")
                        + ModSource(@"Tech\Support\SupportRules.Offers.cs") + ModSource(@"Tech\Support\SupportRules.Rivals.cs") + ModSource(@"Tech\Support\SupportStore.cs")
-                       + ModSource(@"Tech\Support\SupportCard.cs") + ModSource(@"Staffing\StaffTable.Support.cs");
+                       + ModSource(@"Tech\Support\SupportCard.cs") + ModSource(@"Tech\Support\SupportRules.Plan.cs") + ModSource(@"Tech\Support\SupportPlanViews.cs")
+                       + ModSource(@"Staffing\StaffTable.Support.cs");
         Check(!rules.Contains("UnityEngine") && !rules.Contains("BuildingRegistration") && !rules.Contains("using UI.") && !rules.Contains("Settings.") && !rules.Contains("SaveGameManager")
               && !rules.Contains("DateTime") && !rules.Contains("System.Random") && !rules.Contains("using System.Linq"),
             "support sources: the rules, the catalogue, the store and the views know no Unity or game type, read no option, no clock and no dice of their own, and use no LINQ");

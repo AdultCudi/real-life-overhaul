@@ -41,6 +41,7 @@ namespace RealLifeOverhaul.Tech
     public sealed class ViewChoice
     {
         public string LabelKey;
+        public string TypeKey;           // the words in the box a number is typed in, for a choice that takes one (a plan's); null: the page's own
         public int Act;
         public int Picked;
         public bool Slider;              // a slider of steps (a budget, a price), else a selector

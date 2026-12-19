@@ -5,8 +5,8 @@ using RealLifeOverhaul.Tech;
 namespace RealLifeOverhaul.Ui
 {
     /// <summary>
-    /// The support companies on the kit: the support card of a product's sheet, and a support company's own pages (its overview, and its Support section with its card and the card of the
-    /// city's other providers). The lines, steps and buttons are the director's (<see cref="SupportCard"/>, the same data the old interface draws); every press is the director's
+    /// The support companies on the kit: the support card of a product's sheet, and a support company's own pages (its overview, and its Support section with its card, its team plan and the card
+    /// of the city's other providers). The lines, steps and buttons are the director's (<see cref="SupportCard"/>, the same data the old interface draws); every press is the director's
     /// <c>SupportAct</c> and the page is written again. Nothing is read in a frame. No coloured bar down any edge: the state is words and figures.
     /// </summary>
     public sealed partial class TechLive
@@ -49,7 +49,7 @@ namespace RealLifeOverhaul.Ui
             // A product's sheet: the support card, for a product on sale that is not a support company's.
             private UiFactCardModel SupportProductCard(Product p) => _d.SupportCardFor(p) ? SupportCardOf(_d.SupportProductCard(p))?.Build() : null;
 
-            // A support company's Support section: its card on the left and the city's other providers on the right. With the part off, the line that says so.
+            // A support company's Support section: its card on the left, its team plan and the city's other providers on the right. With the part off, the line that says so.
             private void SupportSection(List<UiFactCardModel> left, List<UiFactCardModel> right, string place)
             {
                 TechCard card = _d.SupportFirmCardFor(place) ? SupportCardOf(_d.SupportFirmCard(place)) : null;
@@ -60,6 +60,11 @@ namespace RealLifeOverhaul.Ui
                     return;
                 }
                 left.Add(card.Build());   // each card is built before the director writes the next into the same object
+                ViewSection plan = _d.SupportPlanSection(place, W);
+                if (plan != null)
+                {
+                    right.Add(PlanCard(plan, place));   // the team its tickets need, with the number set as on a product's plan (TechLive.Plan)
+                }
                 TechCard rivals = SupportCardOf(_d.SupportRivalsCard(place));
                 if (rivals != null)
                 {
@@ -169,7 +174,7 @@ namespace RealLifeOverhaul.Ui
                             Icon = c.Kind == 1 ? UiIcon.Package : UiIcon.Briefcase, Tint = UiRole.None, Grade = -1,
                             Cells = new[]
                             {
-                                c.Name, TechText.T(TechDirector.LevelKey(c.Level)), Cents(Level(c.Fee)), c.Running ? TechText.Mille(c.Cover) : "-",
+                                c.Name, TechText.T(TechDirector.LevelKey(c.Level)), Cents(Level(SupportRules.FeeNow(c))), c.Running ? TechText.Mille(c.Cover) : "-",
                                 c.Open ? TechText.T("reallife_sup_state_asking", "days", Math.Max(0, c.OfferEnd - _day).ToString(Inv))
                                     : TechText.T("reallife_sup_state_running", "days", Math.Max(0, c.End - _day).ToString(Inv))
                             }
