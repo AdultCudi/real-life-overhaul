@@ -133,8 +133,8 @@ namespace RealLifeOverhaul.Economy.Holding
                 t.Append("^b:");
                 Join(t, k.Id, k.A, k.B);
                 t.Append('|').Append(Clean(k.PlaceS)).Append('|').Append(Clean(k.PlaceO)).Append('|');
-                Join(t, k.PremiumBp, k.CashBp, k.Seat ? 1 : 0, k.Staff, k.Lines, k.Opened, k.Expires, k.Opinion, k.Sittings, k.Next, (int)k.State, k.VoteDay, (int)k.Last, k.LastKind, k.LastWho, k.LastWant,
-                    k.LastDay);
+                Join(t, k.PremiumBp, k.CashBp, k.Seat ? 1 : 0, k.Staff, k.Lines, k.Opened, k.Expires, k.Opinion, k.Sittings, k.Next, (int)k.State, k.VoteDay,
+                    (int)k.Last, k.LastKind, k.LastWho, k.LastWant, k.LastDay);
             }
             t.Append("^l:");
             for (int i = 0; i < f.Log.Count && i < HoldingCatalogue.LogMost; i++)

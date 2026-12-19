@@ -20,6 +20,7 @@ internal static partial class Program
         BoardSayChecks();
         BoardShareChecks();
         BoardLogChecks();
+        BoardNoticeChecks();
         BoardPageSources();
     }
 
@@ -379,6 +380,74 @@ internal static partial class Program
             "board log: the four kinds keep their saved numbers");
     }
 
+    // ---------------------------------------------------------------- the notices, filled
+
+    // Every notice of the talks as the code fills it, with two names of 28 letters, the dearest figures and the longest words an owner can say: at most 240 characters in every
+    // language the mod's texts are written in, and no name left open.
+    private static void BoardNoticeChecks()
+    {
+        const string firm = "Harbour Softworks and Studio", money = "$1,234,567,890", address = "123 West Broadway Avenue";
+        Check(firm.Length == 28, "board notices: the names these checks fill in have 28 letters");
+        foreach (string code in new[] { "en", "pt", "zh-cn" })
+        {
+            Dictionary<string, string> texts = LoadWords(System.IO.Path.Combine(DesignLocales, code + ".json"));
+            if (texts == null || !texts.ContainsKey("reallife_board_note_folded"))
+            {
+                Check(false, "board notices: the texts are there in " + code);
+                continue;
+            }
+            HoldingWords w = BoardWords(texts);
+            string who = VentureCatalogue.Firms.Select(d => d.Name).Concat(Enumerable.Range(0, BoardView.OwnerKeys.Length).Select(k => BoardView.OwnerName(k, string.Empty, w)))
+                .OrderByDescending(x => x.Length).First();
+            string[] Longest(bool votes) => Enumerable.Range(-1, (int)BoardWant.Count + 1).SelectMany(want => new[] { 1, 2 }.Select(pull => new[]
+                { w(BoardView.SayKey(want, false)), w(BoardView.ActKey(want, pull, votes)) })).OrderByDescending(x => x[0].Length + x[1].Length).First();
+            string[] board = Longest(false), holders = Longest(true);
+            string names = w("reallife_hold_merge_names", "a", firm, "b", firm);
+            var said = new List<string[]>
+            {
+                new[] { "reallife_board_note_opened", "a", firm, "b", firm, "days", "45", "most", "3" },
+                new[] { "reallife_board_note_opinion_stands", "days", "30" },
+                new[] { "reallife_board_note_opinion_fair", "fee", money, "days", "30", "band", "5", "premium", "+20%" },
+                new[] { "reallife_board_note_opinion_unfair", "fee", money, "days", "30", "band", "5", "premium", "+20%" },
+                new[] { "reallife_board_why_opinion_cash", "fee", money },
+                new[] { "reallife_board_note_walked", "name", names, "days", "30" },
+                new[] { "reallife_board_sit_notice", "a", firm, "b", firm, "days", "14", "day", w("reallife_econ_day", "day", "12345"), "chance", "88.8" },
+                new[] { "reallife_board_sit_refused", "a", firm, "b", firm, "who", who, "want", board[0], "act", board[1], "days", "60" },
+                new[] { "reallife_board_sit_adjourned", "who", who, "want", board[0], "act", board[1], "days", "7", "left", "2" },
+                new[] { "reallife_board_vote_lost", "a", firm, "b", firm, "chance", "88.8", "want", holders[0], "act", holders[1], "days", "60" },
+                new[] { "reallife_board_note_mood", "a", firm, "b", firm, "staff", "1234", "shops", "4", "points", "14" },
+                new[] { "reallife_board_note_folded", "a", firm, "b", firm, "lines", "9", "moved", "1234567" },
+                new[] { "reallife_board_note_merged", "a", firm, "b", firm, "paid", money, "share", "88.8", "daily", "$12,345,678", "days", "60" },
+                new[] { "reallife_board_note_merged_lost", "a", firm, "b", firm, "paid", money, "share", "48.8", "daily", "$12,345,678", "days", "60" },
+                new[] { "reallife_board_note_gone", "name", names },
+                new[] { "reallife_board_note_lapsed", "name", names, "days", "30" },
+                new[] { "reallife_board_note_vote_house", "name", names, "address", address, "days", "14" },
+                new[] { "reallife_board_note_vote_app", "name", names, "address", address, "days", "14" },
+                new[] { "reallife_board_note_sit_again", "name", names, "hq", firm, "left", "2" },
+                new[] { "reallife_board_note_moved", "firm", firm },
+                new[] { "reallife_board_why_sold_sites", "firm", firm },
+                new[] { "reallife_board_why_site", "firm", firm, "main", firm }
+            };
+            foreach (string key in new[] { "reallife_board_vote_why_none", "reallife_board_vote_why_notice", "reallife_board_why_agreed", "reallife_board_why_cash", "reallife_board_why_market",
+                "reallife_board_demerge_why_joined", "reallife_board_desk_why_none", "reallife_board_desk_why_seat", "reallife_board_desk_why_off", "reallife_board_desk_why_notice",
+                "reallife_board_desk_why_wait", "reallife_board_desk_why_plan", "reallife_board_desk_why_cash" }.Concat(((BoardWhy[])Enum.GetValues(typeof(BoardWhy))).Select(BoardView.WhyKey)).Distinct())
+            {
+                said.Add(new[] { key, "days", "60", "most", "4", "pool", "30" });
+            }
+            string over = null, open = null;
+            int most = 0;
+            foreach (string[] one in said)
+            {
+                string text = w(one[0], one.Skip(1).ToArray());
+                open = open ?? (text.StartsWith("?", StringComparison.Ordinal) || text.IndexOf('{') >= 0 ? one[0] + ": " + text : null);
+                over = text.Length > 240 ? (over != null ? over + ", " : string.Empty) + one[0] + " " + text.Length : over;
+                most = Math.Max(most, text.Length);
+            }
+            Check(open == null, "board notices (" + code + "): all " + said.Count + " are filled by what the code gives them (" + (open ?? "none open") + ")");
+            Check(over == null, "board notices (" + code + "): none is over 240 characters with long names and the dearest figures (" + (over ?? "the longest " + most) + ")");
+        }
+    }
+
     // ---------------------------------------------------------------- the sources that carry it
 
     private static void BoardPageSources()
@@ -393,6 +462,9 @@ internal static partial class Program
             "board tests (sources): a test that cannot start tells its reason with the days and limits filled, never the bare text");
         Check(talks.Contains("if (points > 0 && staff > 0)") && talks.Contains("\"reallife_board_note_mood\""),
             "board merger (sources): the staff's lost mood is told in a notice of its own, and only when somebody lost some");
+        Check(talks.Contains("if (made.Lines > 0)") && talks.Contains("\"reallife_board_note_folded\"") && talks.Contains("\"paid\", HoldingGame.Money(fee + made.Cash)")
+              && talks.Contains("f.Add(LogKind.TalksMerged, day, nameRun + \" + \" + nameJoin, fee + made.Cash, made.PlayerAfter);"),
+            "board merger (sources): the products folded are told in a notice of their own, and the notice of the merger names the same sum as the log, the fee and the cash part together");
         string kinds = ModSource(@"Core\GameUi\NoticeKinds.cs");
         Check(kinds.Contains("\"hold_\", \"board_\""), "board notices (sources): the boards' notices have the businesses' kind, as the group's have, so the player's notice settings reach them");
         string pages = ModSource(@"Ui\Ventures\HoldingPages.cs"), app = ModSource(@"Economy\Holding\HoldingApp.Pages.cs");

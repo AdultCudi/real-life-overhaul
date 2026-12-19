@@ -319,7 +319,10 @@ namespace RealLifeOverhaul.Tech
             return kind == (int)HolderKind.Vc ? VentureCatalogue.Firms[TalentCatalogue.Clamp(who, 0, VentureCatalogue.FirmCount - 1)].Diligence : 500;
         }
 
-        /// <summary>The plan of merging the cap table of the firm at <paramref name="placeO"/> into the one at <paramref name="placeS"/> at terms. Null when either is not a firm of the player's.</summary>
+        /// <summary>
+        /// The plan of merging the cap table of the firm at <paramref name="placeO"/> into the one at <paramref name="placeS"/> at terms. Null when either is not a firm of the
+        /// player's.
+        /// </summary>
         internal MergeFigures BoardFigures(string placeS, string placeO, MergeTerms t, out BoardRead rs, out BoardRead ro)
         {
             rs = BoardLook(placeS);
@@ -440,8 +443,8 @@ namespace RealLifeOverhaul.Tech
             done.Moved = moved;
             done.Name = fs.File.Name;
             Story("reallife_board_news_merged", "a", fs.File.Name, "b", fo.File.Name);
-            Logger?.Info("Tech: the cap table of " + fo.File.Name + " was merged into that of " + fs.File.Name + " on day " + day + ": " + f.Issued + " new shares for the other firm's holders, cash " + TechText.Cents(Level(f.Cash))
-                         + ", the player holds " + f.PlayerAfter + " thousandths" + (f.ControlLost ? ", control lost" : string.Empty) + ".");
+            Logger?.Info("Tech: the cap table of " + fo.File.Name + " was merged into that of " + fs.File.Name + " on day " + day + ": " + f.Issued + " new shares for the other firm's holders, cash "
+                         + TechText.Cents(Level(f.Cash)) + ", the player holds " + f.PlayerAfter + " thousandths" + (f.ControlLost ? ", control lost" : string.Empty) + ".");
             ChangedTech();
             return done;
         }

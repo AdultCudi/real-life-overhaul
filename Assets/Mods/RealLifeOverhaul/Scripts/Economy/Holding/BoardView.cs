@@ -339,7 +339,8 @@ namespace RealLifeOverhaul.Economy.Holding
             }
             Row(into, w("reallife_board_row_worth"), w("reallife_board_worth_value", "a", money(p.S.Value), "b", money(p.O.Value)));
             Row(into, w("reallife_board_row_exchange"), w("reallife_board_exchange_value", "ratio", N(p.RatioMille), "premium", HoldingView.Signed(t.PremiumBp)));
-            Row(into, w("reallife_board_row_cash"), t.CashBp <= 0 ? w("reallife_board_cash_none") : w("reallife_board_cash_value", "cash", money(p.Cash), "percent", HoldingView.Percent(t.CashBp / 10)));
+            Row(into, w("reallife_board_row_cash"),
+                t.CashBp <= 0 ? w("reallife_board_cash_none") : w("reallife_board_cash_value", "cash", money(p.Cash), "percent", HoldingView.Percent(t.CashBp / 10)));
             Row(into, w("reallife_board_row_seat"), w(t.Seat ? "reallife_board_seat_yes" : "reallife_board_seat_no"));
             Row(into, w("reallife_board_row_staff"), w(t.Staff == 1 ? "reallife_board_staff_cut" : "reallife_board_staff_keep"));
             if (p.Overlap)
@@ -360,8 +361,9 @@ namespace RealLifeOverhaul.Economy.Holding
             {
                 Row(into, w("reallife_board_row_cash_due"), money(b.Cash));
             }
-            Row(into, w("reallife_board_row_opinion"), b.Backed ? w("reallife_board_opinion_fair") : b.Advised ? w("reallife_board_opinion_unfair", "band", HoldingView.Percent(HoldingCatalogue.FairBandBp / 10))
-                : w("reallife_board_opinion_none", "fee", money(b.OpinionFee)), b.Backed ? HoldingTone.Good : b.Advised ? HoldingTone.Warn : HoldingTone.Plain);
+            string opinion = b.Backed ? w("reallife_board_opinion_fair")
+                : b.Advised ? w("reallife_board_opinion_unfair", "band", HoldingView.Percent(HoldingCatalogue.FairBandBp / 10)) : w("reallife_board_opinion_none", "fee", money(b.OpinionFee));
+            Row(into, w("reallife_board_row_opinion"), opinion, b.Backed ? HoldingTone.Good : b.Advised ? HoldingTone.Warn : HoldingTone.Plain);
         }
 
         /// <summary>
@@ -379,7 +381,8 @@ namespace RealLifeOverhaul.Economy.Holding
                 b.Overall >= 600 ? HoldingTone.Good : b.Overall < 300 ? HoldingTone.Bad : HoldingTone.Warn);
             if (b.PublicToo)
             {
-                Row(into, w("reallife_board_row_chance_vote"), HoldingView.Percent(b.ChanceVote) + "%", b.ChanceVote >= 600 ? HoldingTone.Good : b.ChanceVote < 300 ? HoldingTone.Bad : HoldingTone.Warn);
+                Row(into, w("reallife_board_row_chance_vote"), HoldingView.Percent(b.ChanceVote) + "%",
+                    b.ChanceVote >= 600 ? HoldingTone.Good : b.ChanceVote < 300 ? HoldingTone.Bad : HoldingTone.Warn);
             }
             if (!each)
             {

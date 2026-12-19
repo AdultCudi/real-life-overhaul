@@ -191,10 +191,16 @@ namespace RealLifeOverhaul.Economy.Holding
         /// </summary>
         public static Func<List<string>, BoardFirmPick> BoardPick;
 
-        /// <summary>The plan of merging the cap table of the talks' joining firm into the running firm's at the talks' terms, from the cap tables and the firms' books. Null when it cannot be read. Default: none.</summary>
+        /// <summary>
+        /// The plan of merging the cap table of the talks' joining firm into the running firm's at the talks' terms, from the cap tables and the firms' books. Null when it cannot
+        /// be read. Default: none.
+        /// </summary>
         public static Func<BoardTalks, BoardPlan> BoardPlanner;
 
-        /// <summary>Makes the merger of two firms' cap tables at the talks' terms: pays the cash to the other firm's outside owners, makes one table, and folds product lines if asked. Default: refused.</summary>
+        /// <summary>
+        /// Makes the merger of two firms' cap tables at the talks' terms: pays the cash to the other firm's outside owners, makes one table, and folds product lines if asked.
+        /// Default: refused.
+        /// </summary>
         public static Func<BoardTalks, BoardMade> BoardMerge;
 
         /// <summary>True for a business whose tech firm stands on one cap table with another's since their boards merged them: its company is not split. Null with the tech sector off.</summary>

@@ -35,6 +35,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 .Fact("board_trim_profit", () => Percent(HoldingCatalogue.TrimProfitBp))
                 .Fact("board_trim_mood", () => Whole(HoldingCatalogue.TrimMood))
                 .Fact("board_staff_mood", () => Whole(HoldingCatalogue.StaffNoMood))
+                .Fact("board_fold_keep", () => Tenths(HoldingCatalogue.FoldKeepMille))
                 .Fact("board_rival_most", () => Percent(Markets.ExtrasCatalogue.MergerMostBp))
                 .Fact("board_rival_held", () => Whole(Markets.ExtrasCatalogue.MergerHeldDays))
                 .Fact("board_rival_notice", () => Whole(Markets.ExtrasCatalogue.MergerNoticeDays))

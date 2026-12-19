@@ -91,7 +91,10 @@ namespace RealLifeOverhaul.Economy.Holding
 
         private static int Mean(int sides, int s, int o) => sides == 1 ? s : sides == 2 ? o : (s + o) / 2;
 
-        /// <summary>The six scores of a body of owners, -100 to 100, from real figures: what its lines are worth, the profit and growth and debt of the joint firm against its own, its say, its cover.</summary>
+        /// <summary>
+        /// The six scores of a body of owners, -100 to 100, from real figures: what its lines are worth, the profit and growth and debt of the joint firm against its own, its say,
+        /// its cover.
+        /// </summary>
         public static int[] Scores(BoardPlan p, BoardGroup g, bool trim)
         {
             var sc = new int[(int)BoardWant.Count];
@@ -246,7 +249,8 @@ namespace RealLifeOverhaul.Economy.Holding
 
         /// <summary>
         /// A sitting of the boards: each body whose say is needed rolls its chance. All agree, or the one with the least chance among those that did not is named, with the want
-        /// that weighs against the terms with it (-1 when none does: the terms did too little for it). The staff are asked too, and do not block it. <paramref name="sitting"/> is the sitting's number (1 for the first).
+        /// that weighs against the terms with it (-1 when none does: the terms did too little for it). The staff are asked too, and do not block it.
+        /// <paramref name="sitting"/> is the sitting's number (1 for the first).
         /// </summary>
         public static SittingOutcome Sit(List<BoardVerdict> verdicts, int seed, int talks, int sitting, out bool staffNo)
         {

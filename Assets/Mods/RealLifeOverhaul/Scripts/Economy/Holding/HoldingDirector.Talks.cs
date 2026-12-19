@@ -179,7 +179,10 @@ namespace RealLifeOverhaul.Economy.Holding
                 TellWhy(why, PairRest(a, b, day));
                 return false;
             }
-            var t = new BoardTalks { Id = f.NextId, A = a, B = b, PlaceS = pa.Place, PlaceO = pb.Place, Opened = day, Expires = day + HoldingCatalogue.TalksLastDays, Next = day, State = TalksState.Open };
+            var t = new BoardTalks
+            {
+                Id = f.NextId, A = a, B = b, PlaceS = pa.Place, PlaceO = pb.Place, Opened = day, Expires = day + HoldingCatalogue.TalksLastDays, Next = day, State = TalksState.Open
+            };
             BoardPlan p = PlanOf(t);
             if (p != null && (p.Why == BoardWhy.PublicOther || (p.Ok && !p.PublicS && p.O.Value > p.S.Value)))
             {
@@ -876,20 +879,23 @@ namespace RealLifeOverhaul.Economy.Holding
                 HoldingGame.Tell(NotificationType.Warning, "reallife_board_note_mood", HoldingGame.Data("a", a, "b", b, "staff", Num(staff), "shops", Num(shops), "points", Num(points)),
                     () => Open(TabCompanies));
             }
+            if (made.Lines > 0)
+            {
+                HoldingGame.Tell(NotificationType.Info, "reallife_board_note_folded", HoldingGame.Data("a", a, "b", b, "lines", Num(made.Lines), "moved", Num(made.Moved)), () => Open(TabCompanies));
+            }
             f.Add(LogKind.TalksMerged, day, nameRun + " + " + nameJoin, fee + made.Cash, made.PlayerAfter);
             f.Talks = null;
             key = made.ControlLost ? "reallife_board_note_merged_lost" : "reallife_board_note_merged";
             pairs = new[]
             {
-                "a", a, "b", b, "fee", HoldingGame.Money(fee), "cash", HoldingGame.Money(made.Cash), "share", HoldingView.Percent(made.PlayerAfter), "daily", HoldingGame.Money(done.Daily),
-                "days", Num(HoldingCatalogue.IntegrationDays), "staff", Num(staff), "shops", Num(shops), "points", Num(points), "lines", Num(made.Lines), "moved", Num(made.Moved),
-                "accounts", HoldingGame.Money(made.Accounts)
+                "a", a, "b", b, "paid", HoldingGame.Money(fee + made.Cash), "share", HoldingView.Percent(made.PlayerAfter), "daily", HoldingGame.Money(done.Daily),
+                "days", Num(HoldingCatalogue.IntegrationDays)
             };
             if (Verbose)
             {
                 Logger?.Info("Holding check (boards' merger): " + nameRun + " + " + nameJoin + " on day " + day + ", fee " + fee + ", cash part " + made.Cash + ", the player holds " + made.PlayerAfter
                              + " thousandths" + (made.ControlLost ? " (control lost)" : string.Empty) + ", " + done.Members + " business(es) in one company, " + made.Lines
-                             + " product line(s) folded: PASS");
+                             + " product line(s) folded with " + made.Moved + " customer(s), the two firms' accounts together " + made.Accounts + ": PASS");
             }
             Changed();
             return true;
@@ -1248,7 +1254,8 @@ namespace RealLifeOverhaul.Economy.Holding
                 return;
             }
             Ask("reallife_board_confirm_opinion_title", "reallife_board_confirm_opinion",
-                new { fee = HoldingText.Money(b.OpinionFee), days = HoldingCatalogue.OpinionDays.ToString(), band = HoldingView.Percent(HoldingCatalogue.FairBandBp / 10) }, () => d.BuyOpinion(), false);
+                new { fee = HoldingText.Money(b.OpinionFee), days = HoldingCatalogue.OpinionDays.ToString(), band = HoldingView.Percent(HoldingCatalogue.FairBandBp / 10) },
+                () => d.BuyOpinion(), false);
         }
 
         public static void Walk()

@@ -7,7 +7,8 @@ namespace RealLifeOverhaul.Markets
     /// A rival tycoon's listed holding and a listed company of the city merge the way the player's own companies do (Economy/Holding/BoardRules): the two boards agree terms, a price
     /// over the company's close; its shareholders are given notice and vote; their chance of saying yes comes from the two companies' figures alone (what they are paid against
     /// what their shares are worth, and the profit, the growth and the debt of the two together against their own) and one draw of the vote day's secret. On yes the company's
-    /// holders are paid, the holding takes its turnover and its debt on with what it paid, and it leaves the market; on no the holding rests before it asks anybody again (and after a merger made, as long).
+    /// holders are paid, the holding takes its turnover and its debt on with what it paid, and it leaves the market; on no the holding rests before it asks anybody again (and
+    /// after a merger made, as long).
     /// A proposal is a bid whose bidder is a holding (<see cref="IsMerger"/>), so the save and the tape carry nothing new. Game-free; asked on a tycoon's look, at a close and
     /// when a news line is written, never per frame.
     /// </summary>

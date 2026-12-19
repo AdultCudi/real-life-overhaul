@@ -101,7 +101,8 @@ namespace RealLifeOverhaul.Tech
         {
             return new Holder
             {
-                Kind = h.Kind, Who = h.Who, Shares = h.Shares, Invested = h.Invested, Preference = h.Preference, Round = h.Round, ProRata = h.ProRata, Board = h.Board, Paid = 0, T = h.T != null ? h.T.Copy() : null
+                Kind = h.Kind, Who = h.Who, Shares = h.Shares, Invested = h.Invested, Preference = h.Preference, Round = h.Round, ProRata = h.ProRata, Board = h.Board, Paid = 0,
+                T = h.T != null ? h.T.Copy() : null
             };
         }
 
@@ -650,7 +651,8 @@ namespace RealLifeOverhaul.Tech
 
         /// <summary>
         /// The firm accounts become one: the survivor's takes what the other's holds (money raised, its own takings less costs, what was lawfully taken out, what was taken and not repaid, a
-        /// director's loan, dividends) and its worst step on the board's ladder. A survivor with no account opens one on <paramref name="day"/> with the other's. Returns the balance of the two before.
+        /// director's loan, dividends) and its worst step on the board's ladder. A survivor with no account opens one on <paramref name="day"/> with the other's. Returns the
+        /// balance of the two before.
         /// </summary>
         public static long JoinAccounts(Cap joint, Cap s, Cap o, int day)
         {

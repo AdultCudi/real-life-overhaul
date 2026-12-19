@@ -94,7 +94,8 @@ namespace RealLifeOverhaul.Tech
             {
                 if (IsSite(place))
                 {
-                    Notifications.Show(NotificationType.Warning, "reallife_board_why_site", Data("firm", string.IsNullOrEmpty(firm) ? SiteName(place) : firm, "main", SiteMain(place)), 8f, null, null, true, false);
+                    Notifications.Show(NotificationType.Warning, "reallife_board_why_site", Data("firm", string.IsNullOrEmpty(firm) ? SiteName(place) : firm, "main", SiteMain(place)),
+                        8f, null, null, true, false);
                     return true;
                 }
                 return false;

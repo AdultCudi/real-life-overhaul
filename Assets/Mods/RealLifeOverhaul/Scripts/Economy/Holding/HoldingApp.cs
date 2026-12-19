@@ -8,8 +8,8 @@ namespace RealLifeOverhaul.Economy.Holding
 {
     /// <summary>
     /// The Group app in the game's frame (GameUi.AppShell), for a player with the RLO interface off: Overview, Companies, Deals, Synergies, Log and Boards tabs over a table, and the
-    /// white box with what to do. The same facts (<see cref="HoldingFacts"/>) and the same lines (<see cref="HoldingView"/>) and the same director calls as the kit's pages. Nothing runs while it is closed;
-    /// nothing per frame when it is open: a page is written again on a click or when the director says so.
+    /// white box with what to do. The same facts (<see cref="HoldingFacts"/>) and the same lines (<see cref="HoldingView"/>) and the same director calls as the kit's pages.
+    /// Nothing runs while it is closed; nothing per frame when it is open: a page is written again on a click or when the director says so.
     /// </summary>
     public sealed partial class HoldingApp
     {
