@@ -44480,7 +44480,7 @@
   "reallife_tech_profit_ai": "AI lab income (%)",
   "reallife_tech_profit_other": "Other tech company income (%)",
   "reallife_opt_tip_tech_profit_ai": "What AI models take in, as a share of normal. Rival AI startups follow it. Deals already agreed keep their value. At 100 nothing changes.",
-  "reallife_opt_tip_tech_profit_other": "What every other tech company takes in, as a share of normal: products, games and contracts. Rival startups follow it. At 100 nothing changes.",
+  "reallife_opt_tip_tech_profit_other": "What every other tech company takes in, as a share of normal: products, games, contracts and data centres. Rival startups follow it. At 100 nothing changes.",
   "reallife_tech_new_made_for": "Made for",
   "reallife_tech_new_made_niche": "The firm's industry ({niche})",
   "reallife_tech_new_made_wide": "The whole market",
