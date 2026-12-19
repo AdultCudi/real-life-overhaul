@@ -11,9 +11,11 @@ namespace RealLifeOverhaul.Economy
         public bool Frozen;       // frozen, else chilled
         public int Built;         // the day it was fitted out
         public int Serviced;      // the day it was last serviced (its fitting out counts)
-        public int BrokenUntil;   // the first day it works again; 0 or a past day when it works
-        public int Told;          // the last day a notice of its breakdown or its cut was given (not a state of the room: stops a notice every day)
-        public int Paid;          // the last day its electricity was booked by the mod itself (where the city's power bill does not carry it)
+        public int BrokenUntil;   // the first day it works again after a failure; 0 or a day not after today when it works
+        public int Told;          // the last day a notice of its breakdown or its cut was given (not a state of the room: stops a second notice that day)
+        public int Paid;          // the last day its day was looked at: the failure's roll, and the day before's electricity where the city's power bill does not carry it
+        public int Looked = -1;   // not saved: the absolute game hour it was last looked at
+        public bool Cut;          // not saved: its power was cut at that look, so the cut is told once
     }
 
     /// <summary>What a place's cold room keeps cold now: its pieces (0 for a room that has failed or whose power is cut) and whether it is frozen.</summary>
@@ -51,15 +53,23 @@ namespace RealLifeOverhaul.Economy
         /// <summary>Each size's share of the building's floor, per cent.</summary>
         public static readonly int[] FloorShare = { 0, 10, 25, 50, 100 };
 
-        // How much cold room a raw ingredient takes against a finished piece, in tenths: a meal's ingredients are many pieces of little each, so a salad's
-        // 600 pieces of the recipe take what 200 salads do (the least of the recipes it goes into: lettuce, tomato and onion 3, meat, dough, cheese and
-        // potatoes 4, milk 5, butter 6). Everything else takes a whole place.
+        // How much cold room a raw ingredient takes against a finished piece, in tenths. A meal's ingredients are many pieces of little each: the game's salad
+        // takes 400 pieces that spoil (lettuce, tomato, onion) for 200 salads, its burger 440 for 200, its pizza 500 for 200. By these weights the ingredients of
+        // every recipe of the game take less room than the pieces they make (the offline check walks the recipes): leaves and vegetables 3, meat, dough, cheese
+        // and potatoes 4, milk 5, butter 6. Everything else, a finished piece too, takes a whole place.
         private static readonly Dictionary<string, int> Weights = new Dictionary<string, int>(StringComparer.Ordinal)
         {
-            { "ba:itemname_lettuce", 3 }, { "ba:itemname_tomato", 3 }, { "ba:itemname_onion", 3 }, { "ba:itemname_slicedonions", 3 },
+            { "ba:itemname_lettuce", 3 }, { "ba:itemname_tomato", 3 }, { "ba:itemname_onion", 3 }, { "ba:itemname_slicedonions", 3 }, { "ba:itemname_grapes", 3 },
             { "ba:itemname_groundbeef", 4 }, { "ba:itemname_chickenbreast", 4 }, { "ba:itemname_rawsausage", 4 }, { "ba:itemname_dough", 4 },
             { "ba:itemname_cheese", 4 }, { "ba:itemname_russetpotatoes", 4 }, { "ba:itemname_milk", 5 }, { "ba:itemname_butter", 6 }
         };
+
+        /// <summary>
+        /// The share of a rival shop's sales, thousandths, that goes on the electricity of the cold store its fresh goods are kept in: its fresh share of sales times
+        /// <see cref="RivalPowerMille"/>. A rival has no building of ours to fit out, so it pays as a player's room does, by what it keeps cold, and stands clear of
+        /// the weekly spoilage loss (SpoilRules.RivalLoss), which a cold room would only lower.
+        /// </summary>
+        public static int RivalCold(string businessType) => SpoilRules.RivalFresh(businessType) * RivalPowerMille / 1000;
 
         /// <summary>The room a piece of a product takes in tenths of a finished piece, 10 for a finished piece or any product not listed.</summary>
         public static int Weight(string item) => item != null && Weights.TryGetValue(item, out int w) ? w : RoomTenths;
@@ -159,6 +169,40 @@ namespace RealLifeOverhaul.Economy
 
         /// <summary>Whether the room is out of use on a day (failed and not yet mended).</summary>
         public static bool Broken(ColdRoom r, int day) => r != null && r.BrokenUntil > day;
+
+        /// <summary>
+        /// Whether the room ran on a day, for that day's electricity: fitted by then, and the day not one of the <see cref="RepairDays"/> a failure took it out
+        /// for (a room serviced back early keeps the day it came back as <see cref="ColdRoom.BrokenUntil"/>, so the days it was out are still known).
+        /// </summary>
+        public static bool Ran(ColdRoom r, int day) => r != null && r.Size > 0 && day >= r.Built && !(r.BrokenUntil > 0 && day < r.BrokenUntil && day >= r.BrokenUntil - RepairDays);
+
+        /// <summary>
+        /// The day's look at a room, once a day: a room whose days out are over is mended by itself, which counts as a service, and a room past its service
+        /// may fail today (<see cref="Fails"/>), out of use from today for <see cref="RepairDays"/> days. True when it failed today.
+        /// </summary>
+        public static bool Day(ColdRoom r, int seed, int today)
+        {
+            if (r.BrokenUntil > 0 && today >= r.BrokenUntil && r.Serviced < r.BrokenUntil)
+            {
+                r.Serviced = r.BrokenUntil;
+            }
+            if (Broken(r, today) || !Fails(r, seed, today))
+            {
+                return false;
+            }
+            r.BrokenUntil = today + RepairDays;
+            return true;
+        }
+
+        /// <summary>A service: the timer starts again, and a room that has failed works again from today.</summary>
+        public static void Service(ColdRoom r, int today)
+        {
+            if (Broken(r, today))
+            {
+                r.BrokenUntil = today;
+            }
+            r.Serviced = today;
+        }
 
         /// <summary>The roll of a place's seed and a day, 0 to 2 billion.</summary>
         public static int Roll(int seed, int day)

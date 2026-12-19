@@ -136,6 +136,7 @@ namespace RealLifeOverhaul.Meta
             new Line("studio", CityScope.AnyCity, "the player's game studios and the rival studios' market"),
             new Line("schemes", CityScope.AnyCity, "the player's own businesses, the people they know and the courts of whatever city it is"),
             new Line("trips", CityScope.AnyCity, "the player's logistics routes, warehouses and places, and the rival shops of whatever city it is"),
+            new Line("coldstore", CityScope.AnyCity, "the player's own warehouses, factories and shops and their orders, and the rival shops of whatever city it is"),
             new Line("parties", CityScope.AnyCity, "the player's home, businesses and the people they know, and venues found among whatever city's open buildings"),
             new Line("parties_paid", CityScope.AnyCity, "the people the player knows and the venues their parties are held at"),
             new Line("firms", CityScope.AnyCity, "the player's tech firms and the shared markets, sized from whatever city the population measures"),

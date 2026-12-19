@@ -100,5 +100,20 @@ namespace RealLifeOverhaul.Economy
             int days = life > 0 ? Math.Min(life, Math.Max(1, gapDays)) : Math.Max(1, gapDays);
             return useMilli <= 0 ? 0 : (int)Math.Min(int.MaxValue / 2, Math.Max(1L, (useMilli * days + 999) / 1000));
         }
+
+        /// <summary>
+        /// The most worth ordering of a product a week when its deliveries come on the days of a mask (an order's amount is the week's, in equal parts on those days):
+        /// what the place uses in a week, and never more a delivery than it uses before the goods expire or the next delivery comes.
+        /// </summary>
+        public static int PerWeek(long useMilli, int life, int mask)
+        {
+            if (useMilli <= 0)
+            {
+                return 0;
+            }
+            int deliveries = Math.Max(1, DeliveryDayRules.Count(DeliveryDayRules.MaskFor(mask)));
+            long week = (useMilli * 7 + 999) / 1000, byLife = (long)PerDelivery(useMilli, life, DeliveryDayRules.Longest(DeliveryDayRules.MaskFor(mask))) * deliveries;
+            return (int)Math.Min(int.MaxValue / 2, Math.Max(1L, Math.Min(week, byLife)));
+        }
     }
 }

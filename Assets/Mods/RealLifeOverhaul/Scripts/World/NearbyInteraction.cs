@@ -65,6 +65,7 @@ namespace RealLifeOverhaul
             if (JobDirector.TakesInteractKey || TransitDirector.TakesInteractKey || CarOwnership.TakesInteractKey || HomeDirector.TakesInteractKey
                 || GarageDirector.TakesInteractKey || Leisure.LeisureDirector.TakesInteractKey || SocialDirector.TakesInteractKey || TravelDirector.TakesInteractKey
                 || Justice.TakesInteractKey || LicenceDirector.TakesInteractKey || CivicDirector.TakesInteractKey || Family.FamilyDirector.TakesInteractKey
+                || Economy.LogisticsDirector.TakesInteractKey
                 || Law.LawDirector.TakesInteractKey || Roommates.RoommateDirector.TakesInteractKey || Ledger.LedgerDirector.TakesInteractKey
                 || Careers.CareersDirector.TakesInteractKey || Tech.TechSites.TakesInteractKey || Street.StreetDirector.TakesInteractKey
                 || Construction.ConstructionDirector.TakesInteractKey || Hustles.HustleDirector.TakesInteractKey || Economy.EstateDirector.TakesInteractKey

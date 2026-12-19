@@ -76,12 +76,14 @@ namespace RealLifeOverhaul.Economy
             P + "bld_arm_keep", P + "bld_crews", P + "bld_plant", P + "bld_fees", P + "bld_interest", P + "bld_land_tax", P + "bld_vacant_tax", P + "bld_cover",
             P + "fire_repair", P + "holdup_till",
             P + "trips_fuel",   // a delivery trip's fuel, at its warehouse
+            P + "cold_power", P + "cold_service",   // a cold room's electricity where the city's bill does not carry it, and its service, at its warehouse or factory
             P + "parties_staff"   // a company event for the staff, at their business (its refund is the same key, the other way)
         };
 
         /// <summary>Capital, financing, deposits and sales of assets: no income and no running cost, so not in the statement.</summary>
         public static readonly string[] CapitalKeys =
         {
+            P + "cold_fit",   // a cold room fitted out: the building's fittings, not a running cost
             P + "tech_investment_racks", P + "tech_investment_fitout", P + "tech_relief", P + "tech_write_down",
             P + "tech_investment_racks_sale",   // a closed data centre's racks sold back
             P + "tech_refund",   // training paid twice after a firm was lost at a load, paid back once: no sale, so not in the statement

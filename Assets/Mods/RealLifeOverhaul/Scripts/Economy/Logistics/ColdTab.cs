@@ -14,18 +14,19 @@ using UnityEngine.UI;
 namespace RealLifeOverhaul.Economy
 {
     /// <summary>
-    /// The Cold store tab of BizMan: the week's figures on the left (members, their visits, what the cards cost and brought), the
-    /// scheme and its few choices on the right. The game shows a tab only while its name is in BizMan's private "_tabs", made
-    /// again whenever a business opens, so the tab, a copy of the "Marketing" button, is put back after the Interior tab (or
-    /// after "Marketing" without it) each time. The columns are BizMan's own scroll views holding MyEmployees' parts, as the
-    /// Interior tab's are. Cost: nothing while BizMan is closed, one flag test a frame while it shows a business.
+    /// The Cold store tab of BizMan, for the player's shops, warehouses and factories: the planner on the left (what will spoil before it is
+    /// used, and the three presses that prevent it), the cold room and the delivery days on the right (ColdPage writes both). The game shows a
+    /// tab only while its name is in BizMan's private "_tabs", made again whenever a business opens, so the tab, a copy of the "Marketing"
+    /// button (of "Insight" or "Settings" where a warehouse has none), is put back each time: after the Loyalty, Interior or Marketing tab
+    /// where one shows, else before "Settings". The columns are BizMan's own scroll views holding MyEmployees' parts, as the Interior tab's
+    /// are. Cost: nothing while BizMan is closed, one flag test a frame while it shows a business.
     /// </summary>
     internal static class ColdTab
     {
         public const string Id = "RealLifeCold";
         private const string InteriorId = "RealLifeInteriors", LoyaltyId = "RealLifeLoyalty";   // the Interior and Loyalty tabs' buttons, where they are there
         private const float BoxWidth = 1150f, BoxGap = 90f;       // pixels: two columns over the 2,390 of the game's Settings page
-        
+
         private static BizManBusiness _business;
         private static Transform _menu, _containers;
         private static GameObject _button, _page;

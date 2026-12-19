@@ -24,7 +24,7 @@ namespace RealLifeOverhaul.Ui
     /// </summary>
     public sealed partial class BizManScreen
     {
-        private const int ModFirst = 11, ModRuns = 12, ModGap = 13;
+        private const int ModFirst = 11, ModRuns = 12, ModGap = 13, ModDays = 14;
         private const int StopsNamedMost = 3;   // stops of a trip on the road named in its line
 
         private readonly List<TripRun> _routeTrips = new List<TripRun>(4);
@@ -65,6 +65,15 @@ namespace RealLifeOverhaul.Ui
                 gaps[i] = UiText.Fill("reallife_trips_gap_value", "count", UiText.Whole(TripRules.GapChoices[i]));
             }
             ModChoice(ModGap, UiText.T("reallife_trips_gap"), gaps, Math.Max(0, Array.IndexOf(TripRules.GapChoices, r.Gap)), !mine || r.Runs <= 1);
+            if (trips.DaysOn)
+            {
+                var days = new string[Economy.DeliveryDayRules.Presets.Length];
+                for (int i = 0; i < days.Length; i++)
+                {
+                    days[i] = Economy.ColdPage.Words(Economy.DeliveryDayRules.Presets[i]);
+                }
+                ModChoice(ModDays, UiText.T("reallife_trips_days"), days, Math.Max(0, Economy.DeliveryDayRules.PresetOf(trips.RouteDays(r))), !mine);
+            }
             int next = trips.NextRun(route);
             InfoLine(UiText.T("reallife_trips_next"), next >= 0 ? When(next) : null);
             trips.RouteWeek(route.id, out int week, out int pieces, out int fuel, out int wages);
@@ -79,6 +88,7 @@ namespace RealLifeOverhaul.Ui
             NoteLine(_routeRuns.Count > 0 ? LastOutcome(_routeRuns[0]) : null);
             NoteLine(NotSent(trips, route));
             NoteLine(UiText.T("reallife_trips_note"));
+            NoteLine(UiText.T("reallife_trips_covers"));
         }
 
         // What the last run came to: what the stops took of what was loaded, and what stayed behind and why.
@@ -205,6 +215,7 @@ namespace RealLifeOverhaul.Ui
                 case ModFirst: trips.SetTimes(route, Mathf.Clamp(pick, 0, 23), r.Runs, r.Gap); break;
                 case ModRuns: trips.SetTimes(route, r.First, TripRules.RunChoices[Mathf.Clamp(pick, 0, TripRules.RunChoices.Length - 1)], r.Gap); break;
                 case ModGap: trips.SetTimes(route, r.First, r.Runs, TripRules.GapChoices[Mathf.Clamp(pick, 0, TripRules.GapChoices.Length - 1)]); break;
+                case ModDays: trips.SetRouteDays(route, Economy.DeliveryDayRules.Presets[Mathf.Clamp(pick, 0, Economy.DeliveryDayRules.Presets.Length - 1)]); break;
                 default: return false;
             }
             UiDirector.Logger?.Info("BizMan (kit): a route's departures changed from its page");

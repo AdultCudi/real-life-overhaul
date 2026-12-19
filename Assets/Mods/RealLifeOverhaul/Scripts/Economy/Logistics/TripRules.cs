@@ -265,13 +265,16 @@ namespace RealLifeOverhaul.Economy
         /// What comes off a rival's day, cents: its trip, the delay and the spoiled share of its sales (thousandths, from
         /// SpoilRules.RivalLoss), never more than <see cref="RivalShareMost"/> of the day nor anything when it made nothing.
         /// </summary>
-        public static int RivalDay(int dayCents, int tripCents, int delayMille, int spoilMille)
+        public static int RivalDay(int dayCents, int tripCents, int delayMille, int spoilMille) => RivalDay(dayCents, tripCents, delayMille, spoilMille, 0);
+
+        /// <summary>The same with the electricity of the cold store a rival's fresh goods are kept in (thousandths of its sales, ColdRoomRules.RivalCold).</summary>
+        public static int RivalDay(int dayCents, int tripCents, int delayMille, int spoilMille, int coldMille)
         {
             if (dayCents <= 0)
             {
                 return 0;
             }
-            long cost = Math.Max(0, tripCents) + (long)dayCents * (Math.Max(0, delayMille) + Math.Max(0, spoilMille)) / 1000;
+            long cost = Math.Max(0, tripCents) + (long)dayCents * (Math.Max(0, delayMille) + Math.Max(0, spoilMille) + Math.Max(0, coldMille)) / 1000;
             return (int)Math.Min(cost, (long)dayCents * RivalShareMost / 1000);
         }
 

@@ -6,7 +6,9 @@ namespace RealLifeOverhaul.Economy
     /// <summary>
     /// The days of the week a delivery comes, as a mask of seven bits (Monday the lowest). The game delivers the importers' and the wholesalers'
     /// orders on a Monday at 08:00 and gives the next delivery day as the next Monday after each; a mask other than Monday alone moves that day to the
-    /// next chosen one. A route's departures use the same masks. Game-free; checked offline (EconomyCheck, LogisticsChecks.Cold.cs).
+    /// next chosen one. The amount set on an order stays the week's: it comes in equal parts on the chosen days (<see cref="Part"/>), so more days bring
+    /// fresher goods and not more of them, and the game's weekly buying limits hold as before. A route's departures use the same masks. Game-free;
+    /// checked offline (EconomyCheck, LogisticsChecks.Cold.cs).
     /// </summary>
     public static class DeliveryDayRules
     {
@@ -119,6 +121,24 @@ namespace RealLifeOverhaul.Economy
             }
             int next = Next(mask, day, hour);
             return next < 0 ? current : next;
+        }
+
+        /// <summary>The days a place's orders come on: the player's choice, Monday alone where none was made (0).</summary>
+        public static int MaskFor(int chosen) => Clean(chosen) == 0 ? Weekly : Clean(chosen);
+
+        /// <summary>
+        /// The part of a week's amount that comes on a day: the amount in equal parts over the chosen days of a week, Monday first, the odd pieces spread
+        /// so that a week's parts add up to the amount exactly. Nothing on a day that is not chosen, and the whole amount for a single day a week.
+        /// </summary>
+        public static int Part(int amount, int mask, int day)
+        {
+            mask = Clean(mask);
+            if (amount <= 0 || !On(mask, day))
+            {
+                return 0;
+            }
+            int n = Count(mask), before = Count(mask & ((1 << Weekday(day)) - 1));   // the chosen days of the week before this one
+            return (int)((long)amount * (before + 1) / n - (long)amount * before / n);
         }
     }
 }

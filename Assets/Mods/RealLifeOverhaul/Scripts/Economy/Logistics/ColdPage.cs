@@ -17,19 +17,22 @@ namespace RealLifeOverhaul.Economy
     /// </summary>
     internal static class ColdPage
     {
-        public const string GuideTitle = "reallife_meta_title_trips";   // the Guide's page of delivery trips and spoilage, where the cold store is described
-        private const int ListMost = 8;                                   // products the planner lists
+        public const string GuideTitle = "reallife_meta_title_coldstore";   // the Guide's page of the cold store, the planner and the delivery days
+        private const int ListMost = 8;                                       // products the planner lists
 
         private static readonly List<PlanLine> Lines_ = new List<PlanLine>(8);
 
         /// <summary>Set by the game's tab: written afresh after a press, when its boxes are showing.</summary>
         public static Action Changed;
 
-        /// <summary>A place the page is for: one of the player's own businesses, warehouses or factories (never a home), while spoilage or delivery days run.</summary>
+        /// <summary>
+        /// A place the page is for: one of the player's own shops, warehouses or factories (a place the game delivers orders to, never a home or an office), while
+        /// spoilage or delivery days run.
+        /// </summary>
         public static bool Wanted(BuildingRegistration reg)
         {
             LogisticsDirector d = LogisticsDirector.Instance;
-            return d != null && d.Running && reg != null && reg.RentedByPlayer && GoingPublic.Mine(reg) && LogisticsGame.IsShop(reg) && (d.SpoilOn || d.DaysOn);
+            return d != null && d.Running && reg != null && GoingPublic.Mine(reg) && LogisticsGame.TakesOrders(reg) && (d.SpoilOn || d.DaysOn);
         }
 
         public static void Lines(BuildingRegistration reg, IInteriorLines left, IInteriorLines right)
@@ -110,13 +113,15 @@ namespace RealLifeOverhaul.Economy
 
         private static string Use(int milli) => milli < 100 ? (milli / 1000f).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : Ui.UiText.Whole((milli + 500) / 1000);
 
-        private static void Send(LogisticsDirector d, BuildingRegistration reg)
+        /// <summary>Send more often, and the notice of what it did.</summary>
+        public static void Send(LogisticsDirector d, BuildingRegistration reg)
         {
             int n = d.FixSend(reg);
             Notifications.Show(n > 0 ? NotificationType.Info : NotificationType.Warning, n > 0 ? "reallife_cold_sent" : "reallife_cold_sent_none", null, 8f, null, null, true, false);
         }
 
-        private static void Order(LogisticsDirector d, BuildingRegistration reg)
+        /// <summary>Order less, and the notice of what it did.</summary>
+        public static void Order(LogisticsDirector d, BuildingRegistration reg)
         {
             int n = d.FixOrder(reg);
             Notifications.Show(n > 0 ? NotificationType.Info : NotificationType.Warning, n > 0 ? "reallife_cold_ordered" : "reallife_cold_ordered_none",
@@ -178,9 +183,7 @@ namespace RealLifeOverhaul.Economy
             if (next > 0)
             {
                 bool frozen = r != null && r.Frozen;
-                b.Line(Ui.UiText.Fill("reallife_cold_room_next", "sqm", Ui.UiText.Whole(ColdRoomRules.Sqm(floor, next)), "pieces", Ui.UiText.Whole(ColdRoomRules.Pieces(floor, next)),
-                    "cost", Ui.UiText.Money(d.RoomCost(reg, next, frozen) / 100f), "amount", Ui.UiText.Money(ColdRoomRules.PowerCents(ColdRoomRules.PowerMilli(ColdRoomRules.Sqm(floor, next), frozen),
-                        Prices.Level) / 100f)));
+                b.Line(NextWords(d, reg, floor, next, frozen));
                 b.Button(InfoBox.Positive, r == null ? "reallife_cold_btn_fit" : "reallife_cold_btn_bigger", () => AskRoom(d, reg, next, frozen));
             }
             if (r != null)
@@ -197,16 +200,24 @@ namespace RealLifeOverhaul.Economy
             b.Note("reallife_cold_room_note".GetLocalization());
         }
 
+        /// <summary>The next size in words: its floor, the pieces it keeps, what fitting it out costs from what the place has, and its electricity a day.</summary>
+        public static string NextWords(LogisticsDirector d, BuildingRegistration reg, int floor, int size, bool frozen)
+        {
+            int sqm = ColdRoomRules.Sqm(floor, size);
+            return Ui.UiText.Fill("reallife_cold_room_next", "sqm", Ui.UiText.Whole(sqm), "pieces", Ui.UiText.Whole(ColdRoomRules.Pieces(floor, size)),
+                "cost", Ui.UiText.Money(d.RoomCost(reg, size, frozen) / 100f), "amount", Ui.UiText.Money(ColdRoomRules.PowerCents(ColdRoomRules.PowerMilli(sqm, frozen), Prices.Level) / 100f));
+        }
+
         public static string Kind(bool frozen) => (frozen ? "reallife_cold_kind_frozen" : "reallife_cold_kind_chilled").GetLocalization();
 
         /// <summary>The question before a room is fitted, resized or taken out: what it costs, then the press.</summary>
         public static void AskRoom(LogisticsDirector d, BuildingRegistration reg, int size, bool frozen)
         {
             long cents = d.RoomCost(reg, size, frozen);
-            int floor = LogisticsGame.Floor(reg);
+            int floor = LogisticsGame.Floor(reg), sqm = ColdRoomRules.Sqm(floor, size);
             string body = size == 0 ? "reallife_cold_q_remove_body".GetLocalization()
-                : Ui.UiText.Fill("reallife_cold_q_fit_body", "kind", Kind(frozen), "sqm", Ui.UiText.Whole(ColdRoomRules.Sqm(floor, size)), "pieces", Ui.UiText.Whole(ColdRoomRules.Pieces(floor, size)),
-                    "cost", Ui.UiText.Money(cents / 100f), "amount", Ui.UiText.Money(ColdRoomRules.PowerCents(ColdRoomRules.PowerMilli(ColdRoomRules.Sqm(floor, size), frozen), Prices.Level) / 100f));
+                : Ui.UiText.Fill("reallife_cold_q_fit_body", "kind", Kind(frozen), "sqm", Ui.UiText.Whole(sqm), "pieces", Ui.UiText.Whole(ColdRoomRules.Pieces(floor, size)),
+                    "cost", Ui.UiText.Money(cents / 100f), "amount", Ui.UiText.Money(ColdRoomRules.PowerCents(ColdRoomRules.PowerMilli(sqm, frozen), Prices.Level) / 100f));
             GameConfirm.Show((size == 0 ? "reallife_cold_q_remove_title" : "reallife_cold_q_fit_title").GetLocalization(), body,
                 () => UiClone.Safe(() => Press(() => Told(d.SetRoom(reg, size, frozen), cents))), null, null, null, false, size == 0);
         }
@@ -222,9 +233,15 @@ namespace RealLifeOverhaul.Economy
         {
             if (why == ColdRefusal.None)
             {
-                Notifications.Show(NotificationType.Info, "reallife_cold_done", new Dictionary<string, string> { { "amount", Ui.UiText.Money(cents / 100f) } }, 8f, null, null, true, false);
+                Notifications.Show(NotificationType.Info, cents > 0 ? "reallife_cold_done_paid" : "reallife_cold_done",
+                    cents > 0 ? new Dictionary<string, string> { { "amount", Ui.UiText.Money(cents / 100f) } } : null, 8f, null, null, true, false);
                 return;
             }
+            Refused(why);
+        }
+
+        private static void Refused(ColdRefusal why)
+        {
             string key = why == ColdRefusal.Cash ? "reallife_cold_refused_cash" : why == ColdRefusal.Floor ? "reallife_cold_refused_floor" : why == ColdRefusal.Same ? "reallife_cold_refused_same"
                 : "reallife_cold_refused_off";
             Notifications.Show(NotificationType.Warning, key, null, 8f, null, null, true, false);
@@ -240,23 +257,45 @@ namespace RealLifeOverhaul.Economy
                 b.Line("reallife_cold_days_off".GetLocalization());
                 return;
             }
-            int orders = d.OrdersAt(reg), mask = d.DaysAt(reg), next = d.NextDelivery(reg);
-            b.Line(Ui.UiText.Fill(orders > 0 ? "reallife_cold_days_orders" : "reallife_cold_days_no_orders", "count", Ui.UiText.Whole(orders), "days", Words(mask)));
+            b.Line(DaysWords(d, reg));
+            int next = d.NextDelivery(reg);
             if (next >= 0)
             {
                 b.Line(Ui.UiText.Fill("reallife_cold_days_next", "day", CalendarText.Weekday(next), "date", Ui.UiText.Whole(next)));
             }
-            b.Button(InfoBox.Additional, "reallife_cold_btn_days", () => Press(() => Told(d.SetDays(reg, DeliveryDayRules.NextPreset(mask)), 0)));
+            b.Button(InfoBox.Additional, "reallife_cold_btn_days", () => Press(() => NextDays(d, reg)));
             b.Note("reallife_cold_days_note".GetLocalization());
+        }
+
+        /// <summary>The place's orders and their days in a line.</summary>
+        public static string DaysWords(LogisticsDirector d, BuildingRegistration reg)
+        {
+            int orders = d.OrdersAt(reg);
+            return Ui.UiText.Fill(orders > 0 ? "reallife_cold_days_orders" : "reallife_cold_days_no_orders", "count", Ui.UiText.Whole(orders), "days", Words(d.DaysAt(reg)));
+        }
+
+        /// <summary>The next choice of days put on the place's orders, and the notice of it.</summary>
+        public static void NextDays(LogisticsDirector d, BuildingRegistration reg)
+        {
+            int mask = DeliveryDayRules.NextPreset(d.DaysAt(reg));
+            ColdRefusal why = d.SetDays(reg, mask);
+            if (why != ColdRefusal.None)
+            {
+                Refused(why);
+                return;
+            }
+            Notifications.Show(NotificationType.Info, "reallife_cold_days_set", new Dictionary<string, string> { { "name", LogisticsGame.NameOf(reg) }, { "days", Words(mask) } },
+                8f, null, null, true, false);
         }
 
         /// <summary>The days of a mask in words: the names of the days, or every day.</summary>
         public static string Words(int mask)
         {
             mask = DeliveryDayRules.Clean(mask);
-            if (mask == DeliveryDayRules.Every)
+            int preset = DeliveryDayRules.PresetOf(mask);
+            if (preset >= 0)
             {
-                return "reallife_cold_days_every".GetLocalization();
+                return ("reallife_cold_days_p" + preset.ToString(System.Globalization.CultureInfo.InvariantCulture)).GetLocalization();
             }
             var t = new StringBuilder(48);
             for (int i = 0; i < 7; i++)

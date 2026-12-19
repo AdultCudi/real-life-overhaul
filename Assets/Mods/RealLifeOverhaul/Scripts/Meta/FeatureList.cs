@@ -53,6 +53,7 @@ namespace RealLifeOverhaul.Meta
             Networking.NetworkGuide.Register();
             Shops.ShopsGuide.Register();
             Loyalty.LoyaltyGuide.Register();
+            Economy.ColdGuide.Register();
             Outlook.OutlookGuide.Register();
             Population.PopulationGuide.Register();
             Population.PopDemandGuide.Register();

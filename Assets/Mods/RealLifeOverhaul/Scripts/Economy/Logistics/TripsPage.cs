@@ -30,8 +30,8 @@ namespace RealLifeOverhaul.Economy
         private const float Gap = 16f;                   // the game's units between this button and the two beside it, where it stands between them
         private const float Least = 180f;                // and the width it must keep to read, or it stands under Show warehouse instead
 
-        private const int PageMenu = 0, PageFirst = 1, PageRuns = 2, PageGap = 3;
-        private const int RowFirst = 1, RowRuns = 2, RowGap = 3, RowSend = 4, RowBack = -1;
+        private const int PageMenu = 0, PageFirst = 1, PageRuns = 2, PageGap = 3, PageDays = 4;
+        private const int RowFirst = 1, RowRuns = 2, RowGap = 3, RowSend = 4, RowDays = 5, RowBack = -1;
 
         private static readonly DeskList Window = new DeskList("RealLife Departures", 1000f, 124f);
         private static readonly object Owner = new object();
@@ -266,19 +266,32 @@ namespace RealLifeOverhaul.Economy
                 list.Add(RowFirst, Ui.UiText.T("reallife_trips_first"), Hour(r.First), Select, true);
                 list.Add(RowRuns, Ui.UiText.T("reallife_trips_runs"), Ui.UiText.Whole(r.Runs), Select, true);
                 list.Add(RowGap, Ui.UiText.T("reallife_trips_gap"), Hours(r.Gap), Select, r.Runs > 1);
+                if (trips.DaysOn)
+                {
+                    list.Add(RowDays, Ui.UiText.T("reallife_trips_days"), ColdPage.Words(trips.RouteDays(r)), Select, true);
+                }
                 bool sentToday = !SendNowLimit.Allowed(plan.id, LogisticsGame.Day);
                 list.Add(RowSend, Ui.UiText.T("reallife_ui_bizops_send_now"), Ui.UiText.T(sentToday ? "reallife_ui_bizops_sent_today" : "reallife_trips_send_body"),
                     "reallife_ui_bizops_send_now", !sentToday && LogisticsGame.CanSendNow(plan));
+                string covers = Ui.UiText.T("reallife_trips_covers");   // what a trip does and does not cover, to read
+                list.AddNote(Ui.UiText.T("reallife_trips_covers_head"), covers, list.HeightFor((int)(covers.Length * 1.3f), false));
             }
             else
             {
-                list.Begin(Ui.UiText.T(page == PageFirst ? "reallife_trips_first" : page == PageRuns ? "reallife_trips_runs" : "reallife_trips_gap"), title);
+                list.Begin(Ui.UiText.T(page == PageFirst ? "reallife_trips_first" : page == PageRuns ? "reallife_trips_runs" : page == PageDays ? "reallife_trips_days" : "reallife_trips_gap"), title);
                 list.Add(RowBack, Ui.UiText.T("common_back"), null, "common_back", true);
                 if (page == PageFirst)
                 {
                     for (int h = 0; h < 24; h++)
                     {
                         list.Add(h, Hour(h), null, Select, h != r.First);   // the one it is now is not offered again
+                    }
+                }
+                else if (page == PageDays)
+                {
+                    for (int i = 0; i < DeliveryDayRules.Presets.Length; i++)
+                    {
+                        list.Add(i, ColdPage.Words(DeliveryDayRules.Presets[i]), null, Select, DeliveryDayRules.Presets[i] != trips.RouteDays(r));
                     }
                 }
                 else
@@ -325,7 +338,16 @@ namespace RealLifeOverhaul.Economy
                     Send(route);
                     return;
                 }
-                Fill(id == RowFirst ? PageFirst : id == RowRuns ? PageRuns : PageGap);
+                Fill(id == RowFirst ? PageFirst : id == RowRuns ? PageRuns : id == RowDays ? PageDays : PageGap);
+                return;
+            }
+            if (_page == PageDays)
+            {
+                if (id >= 0 && id < DeliveryDayRules.Presets.Length)
+                {
+                    trips.SetRouteDays(plan, DeliveryDayRules.Presets[id]);
+                }
+                Fill(PageMenu);
                 return;
             }
             int first = r.First, runs = r.Runs, gap = r.Gap;

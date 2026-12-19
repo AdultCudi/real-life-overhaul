@@ -16,6 +16,11 @@ namespace RealLifeOverhaul.Economy
         Floor        // the floor has no room for it
     }
 
+    /// <summary>
+    /// The cold store's side of the director: the cold rooms at the player's warehouses and factories (fitted, serviced, failing, their electricity), the planner of what
+    /// will spoil with its three presses, and the days the game's orders are delivered on, held to their parts for the hour of the game's own deliveries. One room is
+    /// looked at a second, each once a game hour; the orders are read once a game hour, inside the game's own hour. Nothing a frame.
+    /// </summary>
     public sealed partial class LogisticsDirector
     {
         private ColdState _cold;
@@ -25,13 +30,14 @@ namespace RealLifeOverhaul.Economy
         private readonly List<BuildingRegistration> _stores = new List<BuildingRegistration>(8);
         private readonly List<string> _roomKeys = new List<string>(8);
         private readonly List<PlanLine> _plan = new List<PlanLine>(8);
-        private readonly List<Buildings.Office.Headquarters.LogisticsManagerPlan> _feeding = new List<Buildings.Office.Headquarters.LogisticsManagerPlan>(4);
-        private int _coldAt, _coldHour = -1;
+        private readonly List<LogisticsManagerPlan> _feeding = new List<LogisticsManagerPlan>(4);
+        private int _coldAt, _coldHour = -1, _storesHour = -1;
+        private int _heldOrders;           // order amounts held for the game's deliveries of this hour
 
         /// <summary>Whether cold rooms run now: the option on and goods spoiling.</summary>
         public bool ColdOn => _running && _coldOn && _spoilOn;
 
-        /// <summary>Whether the chosen delivery days are put on the game's orders now.</summary>
+        /// <summary>Whether the chosen delivery days are put on the game's orders and the routes now.</summary>
         public bool DaysOn => _running && _daysOn;
 
         public static bool ColdWanted => SpoilWanted && Settings.LivingColdRooms;
@@ -42,17 +48,22 @@ namespace RealLifeOverhaul.Economy
         public int ColdChanges => _coldChanges;
         private int _coldChanges;
 
+        /// <summary>The cold store's panel at a door has the interact key for the frame its button ran, so the same press does not also walk in.</summary>
+        public static bool TakesInteractKey => Instance != null && Instance._visit != null && Instance._visit.TakesKey;
+
         private void ColdStart()
         {
             _coldAt = 0;
             _coldHour = -1;
+            _storesHour = -1;
+            _heldOrders = 0;
             _cover = CoverFor;
             _maskOf = MaskOf;
             LogisticsGame.CoverOf = _cover;
             UtilitiesBridges.ExtraPower = ColdUse;
             if (_daysOn)
             {
-                DaysHour(LogisticsGame.Day, Save.Hour);   // a load keeps the days the player chose on the orders
+                DaysHour(LogisticsGame.Day, Save.Hour, false);   // a load keeps the days the player chose on the orders
             }
         }
 
@@ -74,7 +85,22 @@ namespace RealLifeOverhaul.Economy
             _maskOf = null;
         }
 
-        private int MaskOf(string key) => _cold != null && _cold.Days.TryGetValue(key, out int m) ? m : 0;
+        private int MaskOf(string key) => _cold != null && _cold.Days.TryGetValue(key, out int m) ? DeliveryDayRules.Clean(m) : 0;
+
+        /// <summary>The days a route departs on: its own while delivery days are on, every day otherwise.</summary>
+        public int RouteDays(RouteTimes r) => DaysOn && r != null && DeliveryDayRules.Clean(r.Days) != 0 ? DeliveryDayRules.Clean(r.Days) : DeliveryDayRules.Every;
+
+        /// <summary>The player's own warehouses and factories, read again each game hour (the door's panel asks every second).</summary>
+        internal List<BuildingRegistration> StoresNow()
+        {
+            int hour = LogisticsGame.Now / 60;
+            if (hour != _storesHour)
+            {
+                _storesHour = hour;
+                LogisticsGame.Stores(_stores);
+            }
+            return _stores;
+        }
 
         // ------------------------------------------------------------------------------------------------- the rooms
 
@@ -92,19 +118,15 @@ namespace RealLifeOverhaul.Economy
             return new ColdCover { Pieces = ColdRoomRules.Pieces(LogisticsGame.Floor(reg), r.Size), Frozen = r.Frozen };
         }
 
-        // The utilities' own bill carries a room's power: thousandths of a kWh a room uses on a day, none when it is out of use.
+        // The utilities' own bill carries a room's power: thousandths of a kWh a room used on a day, none on a day it was out of use.
         private long ColdUse(BuildingRegistration reg, int day)
         {
-            if (!_coldOn || _cold == null || reg == null || reg.Address == null)
+            if (!_coldOn || _cold == null || reg == null || reg.Address == null || _cold.Rooms.Count == 0)
             {
                 return 0;
             }
             ColdRoom r = _cold.Room(LogisticsGame.Key(reg.Address));
-            if (r == null || day < r.Built || (r.BrokenUntil > 0 && day < r.BrokenUntil && day >= r.BrokenUntil - ColdRoomRules.RepairDays))
-            {
-                return 0;
-            }
-            return ColdRoomRules.PowerMilli(ColdRoomRules.Sqm(LogisticsGame.Floor(reg), r.Size), r.Frozen);
+            return ColdRoomRules.Ran(r, day) ? ColdRoomRules.PowerMilli(ColdRoomRules.Sqm(LogisticsGame.Floor(reg), r.Size), r.Frozen) : 0;
         }
 
         /// <summary>A place's cold room; null when it has none (or cold rooms are off).</summary>
@@ -172,7 +194,7 @@ namespace RealLifeOverhaul.Economy
             string key = LogisticsGame.Key(reg.Address);
             int floor = LogisticsGame.Floor(reg), day = LogisticsGame.Day;
             size = Math.Max(0, Math.Min(ColdRoomRules.Sizes - 1, size));
-            _cold.Rooms.TryGetValue(key, out ColdRoom had);
+            ColdRoom had = _cold.Room(key);
             if (size > 0 && ColdRoomRules.Sqm(floor, size) <= 0)
             {
                 return ColdRefusal.Floor;
@@ -191,7 +213,7 @@ namespace RealLifeOverhaul.Economy
             {
                 _cold.Rooms.Remove(key);
             }
-            else if (had == null || had.Size == 0)
+            else if (had == null)
             {
                 _cold.Rooms[key] = new ColdRoom { Size = size, Frozen = frozen, Built = day, Serviced = day, Paid = day };
             }
@@ -200,6 +222,7 @@ namespace RealLifeOverhaul.Economy
                 had.Size = size;
                 had.Frozen = frozen;
             }
+            _coldHour = -1;   // the list of rooms is read again
             _coldChanges++;
             _changes++;
             Logger?.Info("Cold rooms: " + LogisticsGame.NameOf(reg) + " fitted " + (size == 0 ? "without a cold room" : "with a " + (frozen ? "frozen" : "chilled") + " room of size " + size
@@ -219,22 +242,20 @@ namespace RealLifeOverhaul.Economy
             {
                 return ColdRefusal.Cash;
             }
-            r.Serviced = LogisticsGame.Day;
-            r.BrokenUntil = 0;
+            ColdRoomRules.Service(r, LogisticsGame.Day);
             _coldChanges++;
             _changes++;
             Logger?.Info("Cold rooms: " + LogisticsGame.NameOf(reg) + "'s room serviced.");
             return ColdRefusal.None;
         }
 
-        /// <summary>The next size and temperature a press of More cold room would fit: a larger room, then frozen; false when the floor has no more.</summary>
+        /// <summary>The next size a press of More cold room would fit, at the temperature the place has; false when the floor has no more.</summary>
         public bool MoreRoom(BuildingRegistration reg, out int size, out bool frozen)
         {
             ColdRoom r = RoomAt(reg);
-            int floor = LogisticsGame.Floor(reg);
             size = r != null ? r.Size : 0;
             frozen = r != null && r.Frozen;
-            int next = ColdRoomRules.NextSize(floor, size);
+            int next = ColdRoomRules.NextSize(LogisticsGame.Floor(reg), size);
             if (CanHaveRoom(reg) && next > 0)
             {
                 size = next;
@@ -243,7 +264,7 @@ namespace RealLifeOverhaul.Economy
             return false;
         }
 
-        // The day's work for the rooms, one a second: the electricity of the days gone by that the city's bill does not carry, the day's roll of a failure, a failed room mended by itself.
+        // One room a second, each once a game hour: its day's look when a day has turned, and whether its power is cut.
         private void ColdSecond(int today)
         {
             if (!ColdOn || _cold.Rooms.Count == 0)
@@ -270,52 +291,69 @@ namespace RealLifeOverhaul.Economy
                 _coldAt = 0;
             }
             string at = _roomKeys[_coldAt++];
-            if (_cold.Rooms.TryGetValue(at, out ColdRoom room) && room.Paid < today - 1)
+            if (_cold.Rooms.TryGetValue(at, out ColdRoom room) && room.Looked != hour)
             {
-                ColdDays(at, room, today);
+                room.Looked = hour;
+                ColdLook(at, room, today);
             }
         }
 
-        // The completed days after the last one looked at, at most two weeks of them: each day's failure roll, its electricity when the mod books it itself.
-        private void ColdDays(string key, ColdRoom r, int today)
+        // A room looked at. Once a day: the day before's electricity where the city's power bill does not carry it, a failed room mended by itself when its days are over,
+        // and the day's roll of a failure. Each hour: whether its power is cut, told once when it is.
+        private void ColdLook(string key, ColdRoom r, int today)
         {
             BuildingRegistration reg = LogisticsGame.Reg(key);
-            if (reg == null)
+            if (reg == null || !reg.RentedByPlayer)
             {
+                _cold.Rooms.Remove(key);   // the place was given up: its fittings went with it
+                _coldHour = -1;
+                _coldChanges++;
+                Logger?.Info("Cold rooms: the room at " + key + " went with the place, which is no longer rented.");
                 return;
             }
-            bool billed = UtilitiesDirector.Bills(reg);
-            int floor = LogisticsGame.Floor(reg), sqm = ColdRoomRules.Sqm(floor, r.Size), seed = ColdRoomRules.Seed(key), level = Prices.Level;
-            long cents = 0;
-            int from = Math.Max(r.Paid + 1, today - 14), failed = -1;
-            for (int d = from; d < today; d++)
+            if (!GoingPublic.Mine(reg))
             {
-                if (r.BrokenUntil > 0 && d >= r.BrokenUntil)
+                return;   // another player's place: theirs to run
+            }
+            bool changed = false;
+            if (r.Paid < today)
+            {
+                if (ColdRoomRules.Ran(r, today - 1) && !UtilitiesDirector.Bills(reg))
                 {
-                    r.Serviced = Math.Max(r.Serviced, r.BrokenUntil);   // mended by itself, which counts as a service
-                    r.BrokenUntil = 0;
+                    long milli = ColdRoomRules.PowerMilli(ColdRoomRules.Sqm(LogisticsGame.Floor(reg), r.Size), r.Frozen);
+                    LogisticsGame.Run(reg, ColdRoomRules.PowerCents(milli, Prices.Level), LogisticsGame.ColdPowerKey);
                 }
-                if (!ColdRoomRules.Broken(r, d) && ColdRoomRules.Fails(r, seed, d))
+                if (ColdRoomRules.Day(r, ColdRoomRules.Seed(key), today))
                 {
-                    r.BrokenUntil = d + ColdRoomRules.RepairDays;
-                    failed = d;
+                    Logger?.Info("Cold rooms: " + LogisticsGame.NameOf(reg) + "'s room failed, " + ColdRoomRules.Overdue(r, today) + " day(s) past its service; out of use for "
+                                 + ColdRoomRules.RepairDays + " day(s) unless it is serviced.");
+                    if (r.Told < today)
+                    {
+                        r.Told = today;
+                        Notifications.Show(NotificationType.Warning, "reallife_cold_failed", new Dictionary<string, string>
+                        {
+                            { "name", LogisticsGame.NameOf(reg) }, { "days", ColdRoomRules.RepairDays.ToString(System.Globalization.CultureInfo.InvariantCulture) }
+                        }, 9f, null, null, true, false);
+                    }
                 }
-                if (!billed && !ColdRoomRules.Broken(r, d))
+                r.Paid = today;
+                changed = true;   // the days to its service moved with the day
+            }
+            bool cut = !UtilitiesDirector.Supplied(reg, Service.Power);
+            if (cut != r.Cut)
+            {
+                r.Cut = cut;
+                changed = true;
+                if (cut && r.Told < today)
                 {
-                    cents += ColdRoomRules.PowerCents(ColdRoomRules.PowerMilli(sqm, r.Frozen), level);
+                    r.Told = today;
+                    Notifications.Show(NotificationType.Warning, "reallife_cold_cut", new Dictionary<string, string> { { "name", LogisticsGame.NameOf(reg) } }, 9f, null, null, true, false);
                 }
             }
-            r.Paid = today - 1;
-            LogisticsGame.Run(reg, cents, LogisticsGame.ColdPowerKey);
-            if (failed >= 0 && r.Told < today)
+            if (changed)
             {
-                r.Told = today;
-                Notifications.Show(NotificationType.Warning, "reallife_cold_failed", new Dictionary<string, string>
-                {
-                    { "name", LogisticsGame.NameOf(reg) }, { "days", ColdRoomRules.RepairDays.ToString(System.Globalization.CultureInfo.InvariantCulture) }
-                }, 9f, null, null, true, false);
+                _coldChanges++;
             }
-            _coldChanges++;
         }
 
         // ------------------------------------------------------------------------------------------------- the planner
@@ -342,8 +380,7 @@ namespace RealLifeOverhaul.Economy
                 int life = p.Lives.TryGetValue(kv.Key, out int l) ? l : SpoilRules.Life(kv.Key, LogisticsGame.Weighed(kv.Key), false);
                 int coldLife = p.ColdLives.TryGetValue(kv.Key, out int cl) ? cl : 0, chilled = p.Chilled.TryGetValue(kv.Key, out int c) ? c : 0;
                 int rate = p.Used.TryGetValue(kv.Key, out WeekRing ring) ? SpoilPlanRules.RateMilli(ring, today, out int _) : -1;
-                int first;
-                int doomed = rate >= 0 ? SpoilPlanRules.Doomed(kv.Value, life, coldLife, chilled, today, rate, out first) : SpoilPlanRules.Doomed(kv.Value, life, coldLife, chilled, today, -1, out first);
+                int doomed = SpoilPlanRules.Doomed(kv.Value, life, coldLife, chilled, today, rate, out int first);   // none while the rate is not known
                 int keeps = chilled >= held && coldLife > 0 ? coldLife : life;
                 into.Add(new PlanLine { Item = kv.Key, Held = held, UseMilli = rate, Doomed = doomed, FirstDays = first, Safe = SpoilPlanRules.Safe(rate, keeps), Life = keeps });
             }
@@ -372,10 +409,13 @@ namespace RealLifeOverhaul.Economy
             return n;
         }
 
-        /// <summary>Send more often: the routes that feed a place run one more step a day (smaller loads, more of them), else its orders come on more days a week. Returns what was moved.</summary>
+        /// <summary>
+        /// Send more often: each route that feeds a place departs on more days of the week, or once more a day where it departs every day already, and the place's
+        /// orders come on more days (the week's amount in more and smaller parts). Returns the routes and the place's days moved.
+        /// </summary>
         public int FixSend(BuildingRegistration place)
         {
-            if (place == null || place.Address == null)
+            if (place == null || place.Address == null || !GoingPublic.Mine(place))
             {
                 return 0;
             }
@@ -387,10 +427,15 @@ namespace RealLifeOverhaul.Economy
                 for (int i = 0; i < _feeding.Count; i++)
                 {
                     RouteTimes r = Times(_feeding[i]);
-                    int more = NextRunChoice(r.Runs);
-                    if (more > r.Runs)
+                    int days = RouteDays(r), moreDays = DeliveryDayRules.MorePreset(days), moreRuns = NextRunChoice(r.Runs);
+                    if (DaysOn && moreDays != days)
                     {
-                        SetTimes(_feeding[i], r.First, more, r.Gap);
+                        SetRouteDays(_feeding[i], moreDays);
+                        n++;
+                    }
+                    else if (moreRuns > r.Runs)
+                    {
+                        SetTimes(_feeding[i], r.First, moreRuns, r.Gap);
                         n++;
                     }
                 }
@@ -398,11 +443,7 @@ namespace RealLifeOverhaul.Economy
             if (DaysOn && LogisticsGame.OrdersTo(key) > 0)
             {
                 int mask = _cold.DaysOf(key), more = DeliveryDayRules.MorePreset(mask);
-                if (more != DeliveryDayRules.Clean(mask))
-                {
-                    SetDays(place, more);
-                    n++;
-                }
+                n += more != mask && SetDays(place, more) == ColdRefusal.None ? 1 : 0;
             }
             return n;
         }
@@ -420,30 +461,31 @@ namespace RealLifeOverhaul.Economy
         }
 
         /// <summary>
-        /// Order less: each product the planner says will spoil has its route stops' targets and its orders' amounts at the place lowered to what the place uses in the days the goods keep. Returns
-        /// how many targets and orders were lowered.
+        /// Order less: each product the planner says will spoil has the targets of the route stops at the place lowered to what the place uses in the days the goods keep,
+        /// and its orders' amounts to what it uses in a week (never more a delivery than it uses before the goods spoil). Returns how many targets and orders were lowered.
         /// </summary>
         public int FixOrder(BuildingRegistration place)
         {
-            if (!Plan(place, _plan))
+            if (!GoingPublic.Mine(place) || !Plan(place, _plan))
             {
                 return 0;
             }
             string key = LogisticsGame.Key(place.Address);
             LogisticsGame.RoutesTo(key, _feeding);
-            int n = 0, gap = DeliveryDayRules.Longest(_cold != null ? _cold.DaysOf(key) : DeliveryDayRules.Weekly);
+            int n = 0, mask = DaysOn ? _cold.DaysOf(key) : DeliveryDayRules.Weekly;
             for (int i = 0; i < _plan.Count; i++)
             {
                 PlanLine line = _plan[i];
                 if (line.Doomed <= 0 || line.UseMilli <= 0)
                 {
-                    continue;
+                    continue;   // nothing was used in the days known: no rate to order by
                 }
                 for (int k = 0; k < _feeding.Count; k++)
                 {
                     n += LogisticsGame.LowerTarget(_feeding[k], key, line.Item, Math.Max(line.Safe, 1)) > 0 ? 1 : 0;
                 }
-                n += LogisticsGame.LowerOrders(key, line.Item, SpoilPlanRules.PerDelivery(line.UseMilli, line.Life, gap));
+                n += LogisticsGame.LowerOrders(key, line.Item, SpoilPlanRules.PerWeek(line.UseMilli, line.Life, mask),
+                    SpoilPlanRules.PerDelivery(line.UseMilli, line.Life, DeliveryDayRules.Longest(mask)));
             }
             if (n > 0)
             {
@@ -456,18 +498,21 @@ namespace RealLifeOverhaul.Economy
         // ------------------------------------------------------------------------------------------------- delivery days
 
         /// <summary>The days orders are delivered to a place, a mask: the player's choice, else Monday alone (the game's own).</summary>
-        public int DaysAt(BuildingRegistration reg) => reg != null && reg.Address != null && _cold != null ? _cold.DaysOf(LogisticsGame.Key(reg.Address)) : DeliveryDayRules.Weekly;
+        public int DaysAt(BuildingRegistration reg) => DaysOn && reg != null && reg.Address != null ? _cold.DaysOf(LogisticsGame.Key(reg.Address)) : DeliveryDayRules.Weekly;
 
-        /// <summary>The day the next order is delivered to a place, by the game's own dates; -1 when no repeating order goes there.</summary>
-        public int NextDelivery(BuildingRegistration reg) => reg != null && reg.Address != null ? LogisticsGame.NextOrderDay(LogisticsGame.Key(reg.Address)) : -1;
+        /// <summary>The day the next order is delivered to a place, by the game's own dates and the place's days; -1 when no repeating order goes there.</summary>
+        public int NextDelivery(BuildingRegistration reg) => _running && reg != null && reg.Address != null ? LogisticsGame.NextOrderDay(LogisticsGame.Key(reg.Address), _maskOf) : -1;
 
         /// <summary>Repeating orders that go to a place.</summary>
         public int OrdersAt(BuildingRegistration reg) => reg != null && reg.Address != null ? LogisticsGame.OrdersTo(LogisticsGame.Key(reg.Address)) : 0;
 
-        /// <summary>Chooses the days orders come to a place and puts them on its orders now; Monday alone gives the orders the game's own next Monday back.</summary>
+        /// <summary>
+        /// Chooses the days orders come to a place and puts them on its orders now; Monday alone gives the orders the game's own next Monday back. The amounts on the
+        /// orders are not touched: they are the week's, and each chosen day brings its part.
+        /// </summary>
         public ColdRefusal SetDays(BuildingRegistration reg, int mask)
         {
-            if (!DaysOn || reg == null || reg.Address == null || !reg.RentedByPlayer || !GoingPublic.Mine(reg))
+            if (!DaysOn || reg == null || reg.Address == null || !GoingPublic.Mine(reg) || !LogisticsGame.IsShop(reg))
             {
                 return ColdRefusal.Off;
             }
@@ -485,27 +530,47 @@ namespace RealLifeOverhaul.Economy
             else
             {
                 _cold.Days[key] = mask;
-                LogisticsGame.Retarget(_maskOf, Save.Day, Save.Hour == DeliveryDayRules.DeliveryHour ? DeliveryDayRules.DeliveryHour - 1 : Save.Hour);
             }
+            LogisticsGame.Retarget(_maskOf, Save.Day, Save.Hour);   // also after Monday alone: a partnership that delivers to another place with chosen days keeps those
             _coldChanges++;
             _changes++;
             Logger?.Info("Delivery days: orders to " + LogisticsGame.NameOf(reg) + " now come on days " + mask + " (a mask, Monday the lowest bit).");
             return ColdRefusal.None;
         }
 
-        // The game's hour: at 08:00, before its own deliveries, an order due today is written for today when today is a chosen day; at every other hour the next chosen day.
-        private void DaysHour(int day, int hour)
+        // The chosen days written on the game's orders: on a load, and each game hour. Inside the game's own hour (before, true) the hour of its deliveries counts today as
+        // still to come, and the orders it is about to deliver are held to today's part of their week's amount.
+        private void DaysHour(int day, int hour, bool before)
         {
             if (_cold == null || _cold.Days.Count == 0)
             {
                 return;
             }
-            LogisticsGame.Retarget(_maskOf, day, hour == DeliveryDayRules.DeliveryHour ? DeliveryDayRules.DeliveryHour - 1 : hour);
+            bool delivering = before && hour == DeliveryDayRules.DeliveryHour;
+            LogisticsGame.Retarget(_maskOf, day, delivering ? DeliveryDayRules.DeliveryHour - 1 : hour);
+            if (delivering)
+            {
+                _heldOrders = LogisticsGame.HoldOrders(_maskOf, day, false);
+            }
+        }
+
+        private void OrdersReleased(string when)
+        {
+            int n = LogisticsGame.ReleaseOrders();
+            if (n > 0 && (Verbose || when != "the end of the game's hour"))
+            {
+                Logger?.Info("Delivery days check (the morning's deliveries): " + n + " order amount(s) held to the day's part and put back at " + when + ": "
+                             + (n == _heldOrders ? "PASS" : "FAIL"));
+            }
+            _heldOrders = 0;
         }
 
         // ------------------------------------------------------------------------------------------------- options > tests
 
-        /// <summary>Options > Tests: the player's warehouses and factories read for cold rooms, and the days put on the game's orders; nothing is paid, one line each in the log.</summary>
+        /// <summary>
+        /// Options > Tests: the player's warehouses and factories read for cold rooms, and the orders of the places with chosen days held to today's part and put back at
+        /// once; nothing is paid or delivered, one line each in the log.
+        /// </summary>
         public void TestCold()
         {
             if (!ColdOn && !DaysOn)
@@ -514,6 +579,7 @@ namespace RealLifeOverhaul.Economy
                 return;
             }
             LogisticsGame.Stores(_stores);
+            _storesHour = LogisticsGame.Now / 60;
             int places = 0, ok = 0;
             for (int i = 0; i < _stores.Count; i++)
             {
@@ -523,13 +589,23 @@ namespace RealLifeOverhaul.Economy
                 bool pass = r == null || pieces == ColdRoomRules.Pieces(LogisticsGame.Floor(reg), r.Size);
                 places++;
                 ok += pass ? 1 : 0;
-                Logger?.Info("Cold store check (the test, " + LogisticsGame.NameOf(reg) + "): " + (r == null ? "no cold room" : (r.Frozen ? "frozen" : "chilled") + " room of " + pieces
-                             + " piece(s), " + (working ? "working" : cut ? "power cut" : "failed")) + ", " + doomed + " piece(s) would spoil at the present rate, deliveries on days " + mask
-                             + " (" + OrdersAt(reg) + " order(s)): " + (pass ? "PASS" : "FAIL"));
+                Logger?.Info("Cold store check (the test, " + LogisticsGame.NameOf(reg) + "): floor " + LogisticsGame.Floor(reg) + " m2, " + (r == null ? "no cold room"
+                             : (r.Frozen ? "frozen" : "chilled") + " room of " + pieces + " piece(s), " + (working ? "working" : cut ? "power cut" : "failed")) + ", " + doomed
+                             + " piece(s) would spoil at the present rate, deliveries on days " + mask + " (" + OrdersAt(reg) + " order(s), next on day " + NextDelivery(reg) + "): "
+                             + (pass ? "PASS" : "FAIL"));
             }
-            Logger?.Info("Cold store check (the test): " + places + " warehouse(s) or factory(ies), " + _cold.Rooms.Count + " cold room(s), " + _cold.Days.Count + " place(s) with chosen delivery days: "
-                         + (ok == places ? "PASS" : "FAIL"));
-            Tell("reallife_cold_test_done", places, ok);
+            bool orders = true, held0 = DaysOn && !LogisticsGame.HoldingOrders;
+            if (held0)
+            {
+                long before = LogisticsGame.OrderSum();
+                int held = LogisticsGame.HoldOrders(_maskOf, LogisticsGame.Day, true), back = LogisticsGame.ReleaseOrders();
+                orders = held == back && before == LogisticsGame.OrderSum();
+                Logger?.Info("Delivery days check (the test): " + held + " order amount(s) of the places with chosen days held to today's part and " + back + " put back, the amounts "
+                             + (before == LogisticsGame.OrderSum() ? "as they were" : "NOT as they were") + ": " + (orders ? "PASS" : "FAIL"));
+            }
+            Logger?.Info("Cold store check (the test): " + places + " warehouse(s) or factory(ies), " + _cold.Rooms.Count + " cold room(s), " + _cold.Days.Count
+                         + " place(s) with chosen delivery days: " + (ok == places && orders ? "PASS" : "FAIL"));
+            Tell("reallife_cold_test_done", places + (held0 ? 1 : 0), ok + (held0 && orders ? 1 : 0));   // the orders' dry run is one more thing read
         }
     }
 }
