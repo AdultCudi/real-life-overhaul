@@ -11,7 +11,7 @@ namespace RealLifeOverhaul.Pets
         Bird = 3
     }
 
-    /// <summary>What a press at a pet does. The panel at a pet offers six at most, by <see cref="PetRules.Actions"/>.</summary>
+    /// <summary>What a press at a pet does. The panel at a pet offers three to a page, by <see cref="PetRules.Action"/>.</summary>
     public enum PetAct : byte
     {
         None = 0,
@@ -91,19 +91,19 @@ namespace RealLifeOverhaul.Pets
             new PetKindDef { Id = "terrier", Species = PetSpecies.Dog, Rig = "dog_terrier", Shelter = 110, Shop = 700, LifeMin = 13, LifeMax = 16, Food = 24, Fun = 30, Coat = 4, Mess = 11,
                 VetFee = 60, JabFee = 40, Tint = 0xF7F2E6, Food10 = 45, Speed = 1.5f, Size = 0.32f },
             new PetKindDef { Id = "shepherd", Species = PetSpecies.Dog, Rig = "dog_shepherd", Shelter = 150, Shop = 900, LifeMin = 10, LifeMax = 13, Food = 32, Fun = 26, Coat = 6, Mess = 15,
-                VetFee = 75, JabFee = 45, Tint = 0x8C6642, Food10 = 80, Speed = 1.7f, Size = 0.62f },
+                VetFee = 75, JabFee = 45, Tint = 0xCC9457, Food10 = 80, Speed = 1.7f, Size = 0.58f },
             new PetKindDef { Id = "ginger", Species = PetSpecies.Cat, Rig = "cat", Shelter = 90, Shop = 450, LifeMin = 13, LifeMax = 17, Food = 22, Fun = 16, Coat = 4, Mess = 9,
                 VetFee = 55, JabFee = 40, Tint = 0xE68C40, Food10 = 35, Speed = 1.3f, Size = 0.28f },
             new PetKindDef { Id = "tabby", Species = PetSpecies.Cat, Rig = "cat", Shelter = 80, Shop = 520, LifeMin = 13, LifeMax = 17, Food = 22, Fun = 16, Coat = 4, Mess = 9,
-                VetFee = 55, JabFee = 40, Tint = 0x8C8C94, Food10 = 35, Speed = 1.3f, Size = 0.28f },
+                VetFee = 55, JabFee = 40, Tint = 0x99999E, Food10 = 35, Speed = 1.3f, Size = 0.28f },
             new PetKindDef { Id = "black", Species = PetSpecies.Cat, Rig = "cat", Shelter = 70, Shop = 400, LifeMin = 13, LifeMax = 17, Food = 22, Fun = 16, Coat = 4, Mess = 9,
-                VetFee = 55, JabFee = 40, Tint = 0x1A1A1C, Food10 = 35, Speed = 1.3f, Size = 0.28f },
+                VetFee = 55, JabFee = 40, Tint = 0x212124, Food10 = 35, Speed = 1.3f, Size = 0.28f },
             new PetKindDef { Id = "hamster", Species = PetSpecies.Hamster, Rig = "hamster", Shelter = 15, Shop = 30, LifeMin = 2, LifeMax = 3, Food = 16, Fun = 14, Coat = 1, Mess = 8,
                 VetFee = 25, JabFee = 0, Tint = 0xDB9E4D, Food10 = 8, Speed = 0.3f, Size = 0.10f },
             new PetKindDef { Id = "budgie", Species = PetSpecies.Bird, Rig = "budgie", Shelter = 20, Shop = 45, LifeMin = 6, LifeMax = 9, Food = 20, Fun = 16, Coat = 1, Mess = 9,
-                VetFee = 35, JabFee = 0, Tint = 0xFFFFFF, Food10 = 10, Speed = 0.3f, Size = 0.20f },
+                VetFee = 35, JabFee = 0, Tint = 0xFFFFFF, Food10 = 10, Speed = 0.3f, Size = 0.18f },
             new PetKindDef { Id = "parrot", Species = PetSpecies.Bird, Rig = "parrot", Shelter = 0, Shop = 650, LifeMin = 25, LifeMax = 35, Food = 22, Fun = 20, Coat = 1, Mess = 11,
-                VetFee = 50, JabFee = 0, Tint = 0xFFFFFF, Food10 = 25, Speed = 0.3f, Size = 0.36f }
+                VetFee = 50, JabFee = 0, Tint = 0xFFFFFF, Food10 = 25, Speed = 0.3f, Size = 0.34f }
         };
 
         // ---- the traits (per mille: 1000 is as an ordinary pet)
@@ -129,12 +129,12 @@ namespace RealLifeOverhaul.Pets
         // ---- the home
 
         public const int MostPets = 4;                 // living in one home at the most: a bowl and a place each
-        public const int SqmFirst = 30;                // square metres that hold the first pet; one more for each so many beyond
+        public const int SqmFirst = 30;                // square metres that hold a dog or two small animals; room for one more small animal with each so many beyond
         public const int SqmEach = 40;
+        public const int UnitsMost = 8;                // the room of the largest home, in units (a dog takes two, another animal one)
         public const int SqmUnknown = 90;              // a home whose size the game does not say
         public const int HomeNoneChance = 18;          // per cent of rented homes whose landlord allows no pet at all
         public const int HomeNoDogsChance = 14;        // ...and, of the rest, whose landlord allows no dog
-        public const int RentExtraPercent = 4;         // the rent's rise for a rented home that allows pets, per cent of a day's rent a day for the first, charged as a pet deposit once
         public const int DepositDays = 3;              // days of the rent kept as a pet deposit at the first pet in a rented home, given back with the last pet's going
 
         // ---- needs (points 0 to 100; 100 is as well as can be)
@@ -149,11 +149,9 @@ namespace RealLifeOverhaul.Pets
         public const int CleanBelow = 20;              // a clean-up is wanted from this mess up
         public const int WalkFun = 60;                 // a walk of a full distance gives this much fun
         public const int StrokeBond = 2;
-        public const int ActionGap = 3;                // game minutes before a pet will do the same again, so the key is not a counter
         public const int MoodHappy = 70, MoodFine = 45, MoodSad = 25;
         public const int MessSick = 85;                // a mess this deep makes a pet ill
         public const int FoodStarving = 12;
-        public const int ActionHoursMax = 6;           // an action takes so many game minutes at the most
 
         // ---- bond (0 to 1000)
 
@@ -165,15 +163,13 @@ namespace RealLifeOverhaul.Pets
         public const int BondWalk = 9;
         public const int BondDropDays = 3;             // days of being left alone before the bond starts to fall
         public const int BondDrop = 2;                 // a day, per mille factor of the trait applied
-        public const int BondFamous = 150;             // under this a pet is a stranger; at 350 familiar; at 650 a friend; at 900 devoted
-        public static readonly int[] BondSteps = { 150, 350, 650, 900 };
+        public static readonly int[] BondSteps = { 150, 350, 650, 900 };   // under the first a pet is a stranger, then familiar, a friend, close, and devoted from the last
 
         // ---- age and health
 
         public const int YoungYears = 1;               // a pet is young under this many of the game's years
         public const int SeniorPercent = 72;           // per cent of its life from which a pet is old
         public const int WarnPercent = 92;             // per cent of its life from which it is told that it is slowing
-        public const int LastPercent = 100;            // at its whole life it dies of old age, unless it never ages
         public const int HealthMax = 100;
         public const int HealthMend = 3;               // a day of good care
         public const int HealthNeglect = 6;            // a day of hunger or filth
@@ -208,14 +204,15 @@ namespace RealLifeOverhaul.Pets
         public const int WalkMetres = 250;             // a full walk, as the pushchair walk is
         public const int WalkLeast = 60;               // metres before the walk may be ended by the key
         public const int WalkPart = 100;               // metres from which a short walk is still a walk
-        public const int WalkLeash = 250;              // centimetres of the lead
         public const int StopEvery = 34;               // seconds of walking between the dog's stops, about
         public const int StopFor = 5;                  // seconds it stands sniffing
         public const int MeetEvery = 120;              // seconds of walking between the chances of meeting another owner
         public const int MeetChance = 55;              // per cent that a chance is a meeting
         public const int WalkMessCuts = 100;           // per cent of a dog's mess a full walk takes away
         public const int WalkCityMost = 2;             // dogs walked by the city's people at once, near the player: a pool
-        public const int WalkFar = 60;                 // metres of the lead's end from the player at which the walk ends
+        public const int WalkSights = 4;               // the lines a walk's sights are drawn from
+        public const int MeetLines = 3;                // the lines another owner says
+        public const int MeetFun = 6;                  // points of fun a meeting with another dog gives
 
         // ---- shows
 
@@ -227,7 +224,8 @@ namespace RealLifeOverhaul.Pets
         public const int ShowTrainLeast = 20;          // training points a dog needs to be entered
         public const int ShowField = 9;                // dogs in the ring besides the player's
         public static readonly int[] ShowPrize = { 0, 600, 250, 120 };
-        public const int ShowHour = 17;                // the hour the placings are given
+        public const int ShowHour = 17;                // the hour the ring closes: a dog entered and not shown by then has missed it
+        public const int ShowFrom = 9;                 // the hour the ring opens on the day
 
         // ---- training (a dog and a parrot learn tricks)
 
@@ -246,13 +244,17 @@ namespace RealLifeOverhaul.Pets
         public const int CounterGroomShare = 40;                               // per cent of the goods' sales again, for the grooming
         public const int CounterAnimalLevel = 3;                               // from this level the shop sells animals
         public const int CounterAnimalMargin = 220;                            // a day's sale of animals, at the start's prices
-        public const int CounterRivalCut = 9;                                  // per cent less a day for each rival tycoon who sells pet goods in the district
+        public const int CounterRivalCut = 9;                                  // per cent less a day for each rival tycoon in business who sells pet goods
+        public const int CounterGroomFee = 35;                                 // a customer's dog groomed by the player's own hand, at the start's prices
+        public const int CounterGroomsADay = 3;                                // customers' dogs the player may groom by hand in a day
+        public const int CounterGroomSeconds = 6;                              // seconds the player is at the table for one
         public const int CounterLoveFrom = 70, CounterLoveTo = 140;            // a district's love of pets, per cent
         public static readonly string[] CounterKinds = { "giftshop", "supermarket", "fruitandvegetablestore", "florist", "hairdresser" };
 
         // ---- the rivals
 
-        public const int RivalsWithShops = 2;          // of the six tycoons, so many sell pet goods, picked from the save's seed
+        public const int RivalsWithShops = 2;          // of the three tycoons, so many sell pet goods, the one who does not drawn from the save's seed
+        public const int RivalRingDogs = 3;            // the first dogs of a show's ring are the tycoons' own, one each while they are in business
 
         // ---- the city's people and the family
 
@@ -261,7 +263,9 @@ namespace RealLifeOverhaul.Pets
         public const int CarerFeedHour = 8;            // the hour a carer feeds a pet that is hungry
         public const int CarerWalkHour = 18;           // the hour a carer walks a dog
         public const int CarerWalkFunBelow = 55;
-        public const int CarerFoodCost = 6;            // a carer buys a meal when there is none, at the start's prices, a meal
+        public const int CarerFoodCost = 6;            // a carer buys a meal when the cupboard is empty, at the start's prices, from the player's money
+        public const int ChildBond = 1;                // points of bond a day a child at home adds to a pet they play with
+        public const int ClaimsKept = 8;               // the vet's bills an insurer answered, kept for the Insurance app's claims
 
         // ---- food and the pet shop's goods
 

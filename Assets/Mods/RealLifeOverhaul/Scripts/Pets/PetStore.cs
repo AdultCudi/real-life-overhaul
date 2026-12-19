@@ -8,16 +8,19 @@ namespace RealLifeOverhaul.Pets
     /// <summary>
     /// The pets in the save: one line of modData under <see cref="Key"/>, game-free.
     ///
-    ///     v=1^h:seed|lastDay|lastStamp|nextId|meals|due|dueDay|...^p:pet;pet^m:memory;memory^i:insurance^s:shows^c:counter
+    ///     v=1^h:seed|lastDay|lastStamp|nextId|meals|due|dueDay|...^p:pet;pet^m:memory;memory^i:insurance^s:shows^c:counter^k:claim;claim
     ///
-    /// Parts are divided by '^' and begin with a letter and a colon; records inside a part by ';', fields by '|', and a name is escaped so no name can break a record. A newer
-    /// version adds fields at the end of a record or a part with a new letter: this reader takes what it knows and puts every figure inside its bounds. A save from before the
-    /// feature has no line at all. Every number is written and read in the invariant culture.
+    /// Parts are divided by '^' and begin with a letter and a colon; records inside a part by ';', fields by '|', and a name is escaped so no name can break a record. Every
+    /// field has its place for good: a pet's name is its 34th field and a memory's its 7th, so a newer version adds fields at the end of a record, or a part with a new letter,
+    /// and this reader takes what it knows and puts every figure inside its bounds. A save from before the feature has no line at all. Every number is written and read in the
+    /// invariant culture.
     /// </summary>
     public static class PetStore
     {
         public const string Key = "reallife:pets";
         public const int Version = 1;
+        public const int PetFields = 34, NameAt = 33;
+        public const int PlaceMost = 96;
 
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
@@ -33,9 +36,9 @@ namespace RealLifeOverhaul.Pets
 
         public static string Write(PetSave s)
         {
-            var t = new StringBuilder(160 + s.Pets.Count * 120 + s.Memories.Count * 48);
+            var t = new StringBuilder(200 + s.Pets.Count * 130 + s.Memories.Count * 48 + s.Claims.Count * 32);
             t.Append("v=").Append(Version).Append("^h:");
-            Join(t, s.Seed, s.LastDay, s.LastStamp, s.NextId, s.Meals, s.Due, s.DueDay, s.Told, s.RemarkDay, s.Metres, s.Lost, s.Deposit);
+            Join(t, s.Seed, s.LastDay, s.LastStamp, s.NextId, s.Meals, s.Due, s.DueDay, s.Told, s.RemarkDay, s.Metres, s.Lost, s.Deposit, s.Helpers);
             if (s.Pets.Count > 0)
             {
                 t.Append("^p:");
@@ -63,10 +66,22 @@ namespace RealLifeOverhaul.Pets
             t.Append("^i:");
             Join(t, s.Plan, s.PlanSince, s.PlanDue, s.PlanMissed, s.PlanYear, s.PlanPaid);
             t.Append("^s:");
-            Join(t, s.ShowDay, s.ShowPet, s.ShowLast, s.Trophies);
+            Join(t, s.ShowDay, s.ShowPet, s.ShowLast, s.Trophies, s.ShowPlace);
             t.Append("^c:");
             Join(t, s.CounterLevel, s.CounterDay);
-            t.Append('|').Append(s.CounterTotal.ToString(Inv)).Append('|').Append(Uri.EscapeDataString(s.CounterPlace ?? string.Empty));
+            t.Append('|').Append(s.CounterTotal.ToString(Inv)).Append('|').Append(Uri.EscapeDataString(s.CounterPlace ?? string.Empty)).Append('|');
+            Join(t, s.CounterGroomDay, s.CounterGrooms);
+            if (s.Claims.Count > 0)
+            {
+                t.Append("^k:");
+                for (int i = 0; i < s.Claims.Count; i++)
+                {
+                    PetClaim c = s.Claims[i];
+                    t.Append(i > 0 ? ";" : string.Empty);
+                    Join(t, c.Day, c.Bill, c.Paid);
+                    t.Append('|').Append(Uri.EscapeDataString(c.Name ?? string.Empty));
+                }
+            }
             return t.ToString();
         }
 
@@ -120,7 +135,14 @@ namespace RealLifeOverhaul.Pets
                     case 'c':
                         Counter(s, body);
                         break;
+                    case 'k':
+                        Claims(s, body);
+                        break;
                 }
+            }
+            if (s.ShowPet != 0 && s.Find(s.ShowPet) == null)
+            {
+                s.ShowDay = s.ShowPet = 0;   // the dog entered is no longer in the line
             }
             return s;
         }
@@ -149,6 +171,7 @@ namespace RealLifeOverhaul.Pets
             s.Metres = N(f, 9, 0, 0);
             s.Lost = N(f, 10, 0, 0);
             s.Deposit = N(f, 11, 0, 0, 1000000);
+            s.Helpers = N(f, 12, PetRules.HelpAll, 0, PetRules.HelpAll);
         }
 
         private static void Pets(PetSave s, string body)
@@ -157,7 +180,7 @@ namespace RealLifeOverhaul.Pets
             for (int r = 0; r < records.Length && s.Pets.Count < PetCatalogue.MostPets; r++)
             {
                 string[] f = records[r].Split('|');
-                if (f.Length < 34)
+                if (f.Length < PetFields)
                 {
                     continue;
                 }
@@ -193,10 +216,10 @@ namespace RealLifeOverhaul.Pets
                     Ageless = N(f, 27) == 1,
                     Shows = N(f, 28, 0, 0),
                     Wins = N(f, 29, 0, 0),
-                    Carer = N(f, 30, 0, 0, 3),
+                    Carer = N(f, 30, 0, 0, 4),
                     WarnedOld = N(f, 31, 0, 0, 2),
                     Ate = N(f, 32, 0, 0),
-                    Name = SafeName(f[f.Length - 1])
+                    Name = Words(f[NameAt], PetRules.NameMost)
                 };
                 if (p.TraitB == p.TraitA)
                 {
@@ -223,7 +246,7 @@ namespace RealLifeOverhaul.Pets
                 s.Memories.Add(new PetMemory
                 {
                     Kind = N(f, 0, 0, 0, PetCatalogue.KindCount - 1), Born = N(f, 1, 0, -1000000), Died = N(f, 2, 0, 0), Bond = N(f, 3, 0, 0, PetCatalogue.BondMax),
-                    Wins = N(f, 4, 0, 0), Cause = N(f, 5, 0, 0, 1), Name = SafeName(f[6])
+                    Wins = N(f, 4, 0, 0), Cause = N(f, 5, 0, 0, 2), Name = Words(f[6], PetRules.NameMost)
                 });
             }
         }
@@ -246,6 +269,7 @@ namespace RealLifeOverhaul.Pets
             s.ShowPet = N(f, 1, 0, 0);
             s.ShowLast = N(f, 2, 0, 0);
             s.Trophies = N(f, 3, 0, 0);
+            s.ShowPlace = N(f, 4, 0, 0, 100);
         }
 
         private static void Counter(PetSave s, string body)
@@ -254,19 +278,37 @@ namespace RealLifeOverhaul.Pets
             s.CounterLevel = N(f, 0, 0, 0, PetCatalogue.CounterLevels);
             s.CounterDay = N(f, 1, 0, 0);
             s.CounterTotal = f.Length > 2 && long.TryParse(f[2], NumberStyles.Integer, Inv, out long total) ? Math.Max(-1000000000L, Math.Min(1000000000000L, total)) : 0L;
-            s.CounterPlace = f.Length > 3 ? SafeName(f[3]) : string.Empty;
-            if (s.CounterLevel == 0)
+            s.CounterPlace = f.Length > 3 ? Words(f[3], PlaceMost) : string.Empty;
+            s.CounterGroomDay = N(f, 4, 0, 0);
+            s.CounterGrooms = N(f, 5, 0, 0, PetCatalogue.CounterGroomsADay);
+            if (s.CounterLevel == 0 || s.CounterPlace.Length == 0)
             {
                 s.CounterPlace = string.Empty;
+                s.CounterLevel = 0;
             }
         }
 
-        private static string SafeName(string text)
+        private static void Claims(PetSave s, string body)
+        {
+            string[] records = body.Split(';');
+            for (int r = 0; r < records.Length && s.Claims.Count < PetCatalogue.ClaimsKept; r++)
+            {
+                string[] f = records[r].Split('|');
+                if (f.Length < 4)
+                {
+                    continue;
+                }
+                s.Claims.Add(new PetClaim { Day = N(f, 0, 0, 0), Bill = N(f, 1, 0, 0, 100000000), Paid = N(f, 2, 0, 0, 100000000), Name = Words(f[3], PetRules.NameMost) });
+            }
+        }
+
+        // A text as it was written, never longer than its field allows; empty for one that cannot be read.
+        private static string Words(string text, int most)
         {
             try
             {
-                string name = Uri.UnescapeDataString(text ?? string.Empty);
-                return name.Length > PetRules.NameMost ? name.Substring(0, PetRules.NameMost) : name;
+                string words = Uri.UnescapeDataString(text ?? string.Empty);
+                return words.Length > most ? words.Substring(0, most) : words;
             }
             catch (UriFormatException)
             {

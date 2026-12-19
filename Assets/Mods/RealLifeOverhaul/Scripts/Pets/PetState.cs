@@ -23,7 +23,7 @@ namespace RealLifeOverhaul.Pets
         public int Toys;            // 0 to 3
         public bool Ageless;        // this pet never grows old (set on its page)
         public int Shows, Wins;     // dog shows entered and won
-        public int Carer;           // who fed it last: 0 the player, 1 the partner, 2 the household's staff, 3 a roommate
+        public int Carer;           // who fed it last: 0 the player, 1 the partner, 2 the household's staff, 3 a roommate, 4 a child
         public int WarnedOld;       // 1 once it was told that this pet is old, 2 once that it is slowing
         public int Ate;             // the hour stamp of its last meal: the walk does not ask a pet that has just eaten to run
 
@@ -39,6 +39,13 @@ namespace RealLifeOverhaul.Pets
         public int Cause;           // 0 old age, 1 an illness
     }
 
+    /// <summary>A vet's bill the pets' insurer answered: kept for the Insurance app's claims.</summary>
+    public sealed class PetClaim
+    {
+        public string Name = string.Empty;
+        public int Day, Bill, Paid;   // the bill and what the insurer paid of it, whole money as it was paid
+    }
+
     /// <summary>The player's pets in the save, with what goes with them: the cupboard, the insurance, the show and the counter at their shop.</summary>
     public sealed class PetSave
     {
@@ -48,18 +55,23 @@ namespace RealLifeOverhaul.Pets
         public int NextId = 1;
         public readonly List<PetRecord> Pets = new List<PetRecord>(PetCatalogue.MostPets);
         public readonly List<PetMemory> Memories = new List<PetMemory>(8);
+        public readonly List<PetClaim> Claims = new List<PetClaim>(PetCatalogue.ClaimsKept);
         public int Meals;           // meals in the cupboard
         public int Due, DueDay;     // meals on their way and the day they come
         public int Plan;            // <see cref="PetCatalogue.PlanBasic"/> or full; 0 none
         public int PlanSince, PlanDue, PlanMissed, PlanYear, PlanPaid;
         public int ShowDay;         // the day of the show the player entered, 0 for none
         public int ShowPet;         // the pet's id
-        public int ShowLast;        // the last show's day
+        public int ShowLast;        // the last show's day the player's dog was in the ring
+        public int ShowPlace;       // ...and the place it took there
         public int Trophies;
         public string CounterPlace = string.Empty;   // the shop with the pet counter ("street~number"), empty for none
         public int CounterLevel;
         public int CounterDay;      // the last day the counter was reckoned
         public long CounterTotal;   // what it has taken, net of its stock
+        public int CounterGroomDay; // the last day the player groomed a customer's dog at the counter by hand
+        public int CounterGrooms;   // ...and how many that day
+        public int Helpers = PetRules.HelpAll;   // who may feed and walk the pets: bits (PetRules.HelpPartner and the others), the player's own choice
         public int Deposit;         // the rent kept for a pet in a rented home, the start's money, given back when the last pet goes
         public int Told;            // bits of the remarks made once (<see cref="PetRules.Told"/>)
         public int RemarkDay;       // the last day the home remarked on the mess or the noise

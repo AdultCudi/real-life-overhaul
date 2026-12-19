@@ -42,6 +42,19 @@ namespace RealLifeOverhaul.Pets
     {
         public int Score, Place, Prize;
         public bool Trophy;
+        public int Winner;      // the tycoon (by index) whose dog took the ring, -1 when the ring went to the player's dog or to nobody they know
+    }
+
+    /// <summary>What a pet at home does next when it is left to itself.</summary>
+    public enum PetWish : byte
+    {
+        Rest = 0,      // to its bed, and it lies down
+        Eat = 1,       // to its bowl, and it waits there
+        Wander = 2,    // to another spot of the home
+        Come = 3,      // to the player
+        Play = 4,      // with its toy, where it is
+        Hide = 5,      // away from the player, to the far spot
+        Stay = 6       // a caged animal: it is where it lives
     }
 
     /// <summary>
@@ -56,6 +69,16 @@ namespace RealLifeOverhaul.Pets
 
         // The remarks made once.
         public const int ToldPartner = 1, ToldKids = 2, ToldRoommates = 4, ToldLandlord = 8, ToldWalk = 16, ToldVet = 32, ToldOld = 64, ToldShow = 128;
+
+        // Who may feed and walk the pets beside the player (the save's Helpers; the same bits say who is at home).
+        public const int HelpPartner = 1, HelpStaff = 2, HelpMate = 4, HelpChild = 8, HelpAll = 15;
+
+        /// <summary>Who of the people at home sees to the pets at a carer's hour: the partner first, then the staff, a roommate, a child; 0 nobody. 1 to 4 as a pet's Carer.</summary>
+        public static int Helper(int atHome, int allowed)
+        {
+            int can = atHome & allowed;
+            return (can & HelpPartner) != 0 ? 1 : (can & HelpStaff) != 0 ? 2 : (can & HelpMate) != 0 ? 3 : (can & HelpChild) != 0 ? 4 : 0;
+        }
 
         // ---- the draw
 
@@ -203,23 +226,68 @@ namespace RealLifeOverhaul.Pets
 
         public static bool Groomable(PetKindDef d) => d.Species == PetSpecies.Dog || d.Species == PetSpecies.Cat;
 
-        /// <summary>The actions the panel at a pet offers, three to a page and a fourth button for "more": the first page feeds, plays and grooms (or what the animal takes in the grooming's place).</summary>
+        /// <summary>
+        /// The actions the panel at a pet offers, three to a page and a fourth button for "more". The first page feeds, plays and grooms (a stroke for an animal that is not
+        /// groomed); where there is a mess to clear, the clean-up takes the third place and the grooming waits on the second page.
+        /// </summary>
         public static PetAct Action(PetKindDef d, int mess, int page, int slot)
         {
             bool dirty = mess >= PetCatalogue.CleanBelow;
+            PetAct coat = Groomable(d) ? PetAct.Groom : PetAct.Stroke;
             if (page == 0)
             {
-                return slot == 0 ? PetAct.Feed : slot == 1 ? PetAct.Play : Groomable(d) ? PetAct.Groom : PetAct.Stroke;
+                return slot == 0 ? PetAct.Feed : slot == 1 ? PetAct.Play : slot == 2 ? (dirty ? PetAct.Clean : coat) : PetAct.None;
             }
             switch (slot)
             {
                 case 0:
-                    return Walkable(d) ? PetAct.Walk : Trainable(d) ? PetAct.Train : PetAct.Stroke;
+                    return Walkable(d) ? PetAct.Walk : Trainable(d) ? PetAct.Train : Groomable(d) ? PetAct.Stroke : PetAct.None;
                 case 1:
-                    return Walkable(d) && Trainable(d) ? PetAct.Train : Groomable(d) ? PetAct.Stroke : PetAct.None;
+                    return Walkable(d) && Trainable(d) ? PetAct.Train : PetAct.None;
+                case 2:
+                    return dirty ? coat : PetAct.Clean;
                 default:
-                    return dirty || d.Species != PetSpecies.Dog && d.Species != PetSpecies.Cat ? PetAct.Clean : PetAct.Clean;
+                    return PetAct.None;
             }
+        }
+
+        /// <summary>
+        /// What a pet at home does next, left to itself: its needs first (an ill animal rests, a hungry one waits at its bowl, everybody sleeps at night), then its traits: a loyal or
+        /// greedy one comes to the player, a curious or playful one is about the home, a lazy or calm one rests, a shy one keeps away from somebody it does not know well yet.
+        /// <paramref name="roll"/> is the caller's draw, 0 to 999; the rule itself draws nothing.
+        /// </summary>
+        public static PetWish Wish(PetRecord p, int hour, bool playerNear, int roll)
+        {
+            PetKindDef d = p.Def;
+            if (d.Species == PetSpecies.Hamster || d.Species == PetSpecies.Bird)
+            {
+                return PetWish.Stay;
+            }
+            if (p.Ill == (int)PetIllness.Serious)
+            {
+                return PetWish.Rest;
+            }
+            PetTraitDef a = PetCatalogue.Traits[p.TraitA], b = PetCatalogue.Traits[p.TraitB];
+            int greed = a.FoodPm * b.FoodPm / 1000;
+            if (p.Food < (greed >= 1200 ? 60 : 35))
+            {
+                return PetWish.Eat;
+            }
+            if (hour >= 22 || hour < 6)
+            {
+                return PetWish.Rest;
+            }
+            int comes = a.ComePm * b.ComePm / 1000, wanders = a.WanderPm * b.WanderPm / 1000;
+            int level = BondLevel(p.Bond);
+            if (playerNear && comes < 600 && level < 2)
+            {
+                return PetWish.Hide;
+            }
+            int come = playerNear ? 130 * comes / 1000 * (2 + level) / 3 : 0;
+            int wander = 260 * wanders / 1000;
+            int play = p.Toys > 0 && p.Fun < 80 ? 90 * wanders / 1000 : 0;
+            int r = Math.Max(0, Math.Min(999, roll));
+            return r < come ? PetWish.Come : r < come + wander ? PetWish.Wander : r < come + wander + play ? PetWish.Play : PetWish.Rest;
         }
 
         /// <summary>Does what a press asks of a pet and says what happened. Nothing is charged here: the meal is taken from the cupboard by the director before a feed.</summary>
@@ -340,6 +408,9 @@ namespace RealLifeOverhaul.Pets
 
         /// <summary>Whether a stop of the dog's falls after so many walked seconds, by a draw of the save's own.</summary>
         public static bool Stop(int seed, int petId, int n) => Roll(seed, petId, 41, n, 100) < 70;
+
+        /// <summary>Which of the walk's sights is told, of so many lines.</summary>
+        public static int Sight(int seed, int petId, int day, int n, int lines) => Roll(seed, petId, 72 + n, day, lines);
 
         /// <summary>Whether a chance of meeting another owner is a meeting.</summary>
         public static bool Meet(int seed, int petId, int day, int n) => Roll(seed, petId, 42 + n, day, 100) < PetCatalogue.MeetChance;
@@ -517,7 +588,7 @@ namespace RealLifeOverhaul.Pets
         public static int Capacity(int sqm)
         {
             int s = sqm > 0 ? sqm : PetCatalogue.SqmUnknown;
-            return Math.Min(8, 2 + Math.Max(0, (s - PetCatalogue.SqmFirst) / 30));
+            return Math.Min(PetCatalogue.UnitsMost, 2 + Math.Max(0, (s - PetCatalogue.SqmFirst) / PetCatalogue.SqmEach));
         }
 
         public static int Used(PetSave s)
@@ -648,18 +719,34 @@ namespace RealLifeOverhaul.Pets
             return p.Training * 3 + p.Bond / 4 + p.Coat * 2 + p.Health + groomed + BreedBonus(p.Def) + Roll(seed, p.Id, day, 101, 60);
         }
 
-        /// <summary>The placing: the dogs of the ring drawn from the save, the day and the show, so every machine gives the same.</summary>
-        public static ShowResult Show(PetRecord p, int day, int seed)
+        /// <summary>The score of one of the ring's other dogs. The first of them are the tycoons' own (<see cref="PetCatalogue.RivalRingDogs"/>), trained as a rich owner's dog is.</summary>
+        public static int RingScore(int seed, int dog, int day) => 250 + Roll(seed, 102 + dog, day, 0, 500) + (dog < PetCatalogue.RivalRingDogs ? 60 : 0);
+
+        /// <summary>
+        /// The placing: the dogs of the ring drawn from the save, the day and the show, so every machine gives the same. <paramref name="rivals"/> has a bit for each tycoon
+        /// in business: theirs are the ring's first dogs, and one who is not has no dog there.
+        /// </summary>
+        public static ShowResult Show(PetRecord p, int day, int seed, int rivals = 0)
         {
             int score = ShowScore(p, day, seed);
-            int place = 1;
+            int place = 1, best = score, winner = -1;
             for (int i = 0; i < PetCatalogue.ShowField; i++)
             {
-                int other = 250 + Roll(seed, 102 + i, day, 0, 500);
+                bool theirs = i < PetCatalogue.RivalRingDogs;
+                if (theirs && (rivals & (1 << i)) == 0)
+                {
+                    continue;
+                }
+                int other = RingScore(seed, i, day);
                 place += other > score ? 1 : 0;
+                if (other > best)
+                {
+                    best = other;
+                    winner = theirs ? i : -1;
+                }
             }
             int prize = place < PetCatalogue.ShowPrize.Length ? PetCatalogue.ShowPrize[place] : 0;
-            return new ShowResult { Score = score, Place = place, Prize = prize, Trophy = place == 1 };
+            return new ShowResult { Score = score, Place = place, Prize = prize, Trophy = place == 1, Winner = place == 1 ? -1 : winner };
         }
 
         // ---- the pet counter
@@ -697,13 +784,14 @@ namespace RealLifeOverhaul.Pets
             animals = l >= PetCatalogue.CounterAnimalLevel ? PetCatalogue.CounterAnimalMargin * (60 + Roll(seed, 112, day, 0, 81)) / 100 * cut / 100 : 0;
         }
 
-        /// <summary>Whether a tycoon (0 to 5) sells pet goods: two of the six, from the save's seed.</summary>
+        /// <summary>Whether a tycoon (0 to 2) sells pet goods in their shops: two of the three do, and the one who does not is drawn from the save's seed.</summary>
         public static bool RivalSells(int seed, int tycoon)
         {
-            int a = Roll(seed, 121, 0, 0, 6);
-            int b = (a + 1 + Roll(seed, 122, 0, 0, 5)) % 6;
-            return tycoon == a || tycoon == b;
+            return tycoon >= 0 && tycoon < 3 && tycoon != Roll(seed, 121, 0, 0, 3);
         }
+
+        /// <summary>The share of the pet counter's trade a tycoon's pet goods take while they are in business, per cent; 0 for one who sells none.</summary>
+        public static int RivalCut(int seed, int tycoon) => RivalSells(seed, tycoon) ? PetCatalogue.CounterRivalCut : 0;
 
         // ---- the people round the player
 
