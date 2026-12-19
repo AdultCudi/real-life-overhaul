@@ -6,8 +6,9 @@ namespace RealLifeOverhaul
 {
     /// <summary>
     /// Plays what the game's midnight left for later: the steps in <see cref="DaySpread.Shared"/>, a slice of
-    /// <see cref="SliceMs"/> ms a frame (at least one step), from the frame after the day turned, and the Info lines the
-    /// day held (<see cref="DayLines"/>), half a millisecond a frame. Each step is timed under its own name in the
+    /// <see cref="SliceMs"/> ms a frame (at least one step), from the frame after the day turned, and the lines the
+    /// day held (<see cref="DayLines"/>), half a millisecond a frame by the clock read after every line (late in a long
+    /// session one line is several milliseconds of the game's own log). Each step is timed under its own name in the
     /// session record. Disabled while nothing waits: it is switched on by the first step or line queued, and writes the
     /// lines still held when the game ends. COST: nothing while idle (disabled); at work a clock read and one list entry
     /// a step.
@@ -78,7 +79,7 @@ namespace RealLifeOverhaul
             }
             if (DayLines.Waiting > 0)
             {
-                WorkSlice lines = WorkSlice.Of(DayLines.SliceMs, 4);
+                WorkSlice lines = WorkSlice.Of(DayLines.SliceMs, 1);
                 DayLines.Write(ref lines);
             }
             if (!steps.Busy && DayLines.Waiting == 0)

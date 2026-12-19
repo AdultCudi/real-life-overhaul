@@ -6,22 +6,24 @@ using UnityEngine;
 namespace RealLifeOverhaul
 {
     /// <summary>
-    /// The mod's Info lines of the frame the game turns the day in, held and written in the frames after it. With Developer
-    /// diagnostics on, every day handler writes its "check" lines in that frame (a player's log: 108 to 126 of the mod's lines
-    /// between the first and the last day handler), and each line is a call into the game's log with its record kept in
-    /// memory. The lines are diagnostics: written a few a frame, in their order, a frame or three late, with nothing else
-    /// changed. A warning or an error, a save and the end of the game write what is held first, so the log is in order and
-    /// complete. Info lines from another thread are written at once. The day is seen turning when the save's day moves on
-    /// within the same save (the game's NewDay moves it before it calls any handler). COST: with diagnostics off nothing (the
-    /// logger drops the line before it gets here); on, a comparison of the save and its day a line, and a queue entry in the
-    /// frame the day turns.
+    /// The mod's Info lines and warnings of the frame the game turns the day in, held and written in the frames after it.
+    /// With Developer diagnostics on, every day handler writes its "check" lines in that frame (a player's log: 108 to 126
+    /// of the mod's lines between the first and the last day handler), and each line is a call into the game's log, which
+    /// goes through every line it has kept this session to find the last ten (DebugLogCollector.HandleLog): the 60,000th
+    /// line of a session cost about 5 ms. The lines are diagnostics: written in their order, a frame or more late, with
+    /// nothing else changed. A warning waits its turn among them (written at once it brought every line held with it, 30 to
+    /// 330 ms of a player's midnight). An error, a save and the end of the game write what is held first, so the log is in
+    /// order and complete. Lines from another thread are written at once. The day is seen turning when the save's day
+    /// moves on within the same save (the game's NewDay moves it before it calls any handler). COST: outside the day's
+    /// frames a comparison of the save and its day a line; in them a queue entry a line, and the writing by the clock
+    /// (<see cref="SliceMs"/>, at least a line a frame).
     /// </summary>
     public static class DayLines
     {
         /// <summary>Milliseconds of lines the player writes in a frame.</summary>
         public const double SliceMs = 0.5;
 
-        private static readonly Queue<string> Held = new Queue<string>(256);
+        private static readonly LineHold Held = new LineHold();
         private static IModLogger _inner;
         private static int _main = -1;          // the game's main thread
         private static GameInstance _save;      // the save the day below belongs to
@@ -49,8 +51,9 @@ namespace RealLifeOverhaul
         /// <summary>
         /// True if the line was taken to be written later (the caller writes nothing); false to write it now. Lines are
         /// taken in the frame the day turns in, and in the frames after it while any earlier one is still held.
+        /// <paramref name="level"/> is <see cref="LineHold.Info"/> or <see cref="LineHold.Warn"/>.
         /// </summary>
-        public static bool Hold(IModLogger inner, string message)
+        public static bool Hold(IModLogger inner, string message, byte level = LineHold.Info)
         {
             if (_writing > 0 || _main < 0 || Wake == null || Thread.CurrentThread.ManagedThreadId != _main)
             {
@@ -64,7 +67,7 @@ namespace RealLifeOverhaul
             }
             _inner = inner;
             bool wake = Held.Count == 0;
-            Held.Enqueue(message);
+            Held.Add(level, message);
             _heldNow++;
             if (wake)
             {
@@ -99,7 +102,15 @@ namespace RealLifeOverhaul
             {
                 while (Held.Count > 0 && slice.More())
                 {
-                    _inner?.Info(Held.Dequeue());
+                    Held.Next(out byte level, out string message);
+                    if (level == LineHold.Warn)
+                    {
+                        _inner?.Warn(message);
+                    }
+                    else
+                    {
+                        _inner?.Info(message);
+                    }
                 }
             }
             finally
@@ -109,7 +120,7 @@ namespace RealLifeOverhaul
             return Held.Count > 0;
         }
 
-        /// <summary>Writes every line held, now: before a warning or an error, a save, the end of the game.</summary>
+        /// <summary>Writes every line held, now: before an error, a save, the end of the game.</summary>
         public static void Flush()
         {
             if (Held.Count == 0 || Thread.CurrentThread.ManagedThreadId != _main)

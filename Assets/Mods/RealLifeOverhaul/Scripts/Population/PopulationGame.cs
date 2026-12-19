@@ -263,7 +263,11 @@ namespace RealLifeOverhaul.Population
             }
         }
 
-        /// <summary>A registration by its address key, or null.</summary>
+        /// <summary>
+        /// A registration by its address key, or null: null too for an address the city has no building at. The game's look-up makes
+        /// a registration for an address that has none and reads its building for it, so a business whose building had gone threw
+        /// there, and the population stood down for the session (a player's log, day 900 of a save).
+        /// </summary>
         public static BuildingRegistration Registration(string key)
         {
             int cut = key != null ? key.LastIndexOf('|') : -1;
@@ -271,7 +275,8 @@ namespace RealLifeOverhaul.Population
             {
                 return null;
             }
-            return BuildingHelper.GetBuildingRegistration(new Address(key.Substring(0, cut), number));
+            var address = new Address(key.Substring(0, cut), number);
+            return BuildingHelper.GetBuilding(address) != null ? BuildingHelper.GetBuildingRegistration(address) : null;
         }
 
         /// <summary>A registration's business name as the game shows it, or the key's address.</summary>

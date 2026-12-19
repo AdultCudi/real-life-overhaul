@@ -736,6 +736,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--midnight")
+        {
+            MidnightAll();   // the midnight of two players' reports alone: the newest transaction, the population's links, the held lines, the work budget (MidnightChecks.cs)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--dayspread")
         {
             DaySpreadAll();   // the game's midnight spread over frames alone (DaySpreadChecks.cs)
@@ -2660,6 +2666,7 @@ internal static partial class Program
         PricePageAll(); // the lowest market price kept current on the game's own pricing page: the rules, the sources, the texts (PricePageChecks.cs)
         BizPaceAll();   // what the mod adds to BizMan's open, switch and tab change: the rules, the book, the registration filter and the start screen's walk timed on a large save, the sources, the texts (BizPaceChecks.cs)
         DaySpreadAll(); // the game's midnight spread over frames: a step queued is played in a later frame, a slice a frame equals the job at once, the save and the next day finish it, the weekly look of the investors (DaySpreadChecks.cs)
+        MidnightAll();  // the midnight of two players' reports: the newest transaction by one copy, the population's links found in one look-up and left as the walks left them, the held lines in order, the budget by the clock (MidnightChecks.cs)
         Money37();      // the bank's Cards page whole and truthful, EconoView's business page telling where the money came in, the listing page's requirements and name (Money37Checks.cs)
         BizIncome();    // BizMan's income: every money line through BizBooks.Book, every key of the mod's businesses in one list of BizLines, the day's refresh, the self-check line (BizIncomeChecks.cs)
         DayResults();   // the day-end panel and the top bar show the game's profit or loss with the mod's money, transfers left out: the counting rules, the self-check line, the option and the texts (DayResultChecks.cs)

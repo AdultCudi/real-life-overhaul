@@ -393,6 +393,37 @@ namespace RealLifeOverhaul
     }
 
     /// <summary>
+    /// The newest item of a queue the game adds to at its end (its transactions). A queue shows only its head, and a walk to its
+    /// end opens every item: the day's 200 looks at 35,000 transactions were 120 ms of a player's midnight. The queue's own copy
+    /// to an array moves the references in one or two blocks instead, in its order, and the last of them is the newest.
+    /// Game-free, checked by EconomyCheck. COST: one block copy an asking; nothing allocated once the array has grown.
+    /// </summary>
+    public sealed class QueueEnd<T> where T : class
+    {
+        private const int Spare = 1024;   // room for what is added before the array must grow again
+
+        private T[] _items = Array.Empty<T>();
+
+        /// <summary>The queue's last item, as a walk over all of it would end with; null for none.</summary>
+        public T Of(Queue<T> queue)
+        {
+            int count = queue != null ? queue.Count : 0;
+            if (count == 0)
+            {
+                return null;
+            }
+            if (_items.Length < count)
+            {
+                _items = new T[count + Spare];
+            }
+            queue.CopyTo(_items, 0);
+            T last = _items[count - 1];
+            Array.Clear(_items, 0, count);   // nothing the game drops is kept alive here
+            return last;
+        }
+    }
+
+    /// <summary>
     /// Runs of profit by business over the last days of the game's statements, newest day first, in one pass: a loss or
     /// nothing on a day ends a business's run; its first statement of a day counts. Game-free, checked by EconomyCheck.
     /// </summary>

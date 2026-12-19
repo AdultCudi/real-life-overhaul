@@ -225,14 +225,16 @@ namespace RealLifeOverhaul.Meta
             public void Warn(string message)
             {
                 Counted();
-                DayLines.Flush();   // what was held comes first: the log stays in order
-                _inner.Warn(message);
+                if (!DayLines.Hold(_inner, message, LineHold.Warn))   // in the day's frames a warning waits its turn among the lines held: the log stays in order
+                {
+                    _inner.Warn(message);
+                }
             }
 
             public void Error(string message)
             {
                 Counted();
-                DayLines.Flush();
+                DayLines.Flush();   // what was held comes first: the log stays in order
                 _inner.Error(message);
             }
 
@@ -261,8 +263,10 @@ namespace RealLifeOverhaul.Meta
             if (logger is GatedLogger gated)
             {
                 Counted();
-                DayLines.Flush();
-                gated.Inner.Info(message);
+                if (!DayLines.Hold(gated.Inner, message))   // (in the day's frames it waits its turn, as a line of the switch's does)
+                {
+                    gated.Inner.Info(message);
+                }
             }
             else
             {
