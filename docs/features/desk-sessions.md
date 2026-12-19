@@ -61,6 +61,8 @@ A kind with `Quiet` set is held only by the player's own sitting: no manager tak
 
 The universities hold three kinds at the player's academy (its business type `reallife:businesstype_academy`), in the registry while they run: **Found the university** (once, at six computer workstations, the owner's alone), the **Term board** (once a term, which a manager may take with the sound choices) and **Graduation day** (open five days after results day, the owner's alone). See [Private universities](universities.md).
 
+The holding company holds three at the group's HQ: the paper in the tray, the board's monthly meeting and **The boards' talks** (while two companies' boards talk, the owner's alone). The last shows the kind's own words on its pages (`SessionDef.Lines`: the terms, the chance and what the hardest owners say, and beside each answer the chance it would leave). See [The holding company](economy-holding.md#the-boards-talks).
+
 ## Going Public
 
 Only the player's own firms (`GoingPublic.Mine`) and professionals are touched; the rolls are seeded from the save; nothing is sent. Going Public hides the activity panel in a session and presses the button named Start: the session then begins with the sound choices, and a notice says so.
