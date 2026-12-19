@@ -263,7 +263,13 @@ namespace RealLifeOverhaul.Population
             }
         }
 
-        /// <summary>A registration by its address key, or null.</summary>
+        /// <summary>
+        /// A registration by its address key, or null: the game's own answer wherever it has one. The game's look-up makes a
+        /// registration for an address that has none and reads the city's building for it, so a business whose building had gone
+        /// threw there, and the population stood down for the session (a player's log, day 900 of a save). Only that one fault is
+        /// "none" here: with a building there the game is asked as before, and without one it still answers with a registration
+        /// it holds for the address.
+        /// </summary>
         public static BuildingRegistration Registration(string key)
         {
             int cut = key != null ? key.LastIndexOf('|') : -1;
@@ -271,7 +277,19 @@ namespace RealLifeOverhaul.Population
             {
                 return null;
             }
-            return BuildingHelper.GetBuildingRegistration(new Address(key.Substring(0, cut), number));
+            var address = new Address(key.Substring(0, cut), number);
+            if (BuildingHelper.GetBuilding(address) != null)
+            {
+                return BuildingHelper.GetBuildingRegistration(address);
+            }
+            try
+            {
+                return BuildingHelper.GetBuildingRegistration(address);   // one the game holds for the address, building or none
+            }
+            catch (NullReferenceException)
+            {
+                return null;   // it holds none and has no building to make one for
+            }
         }
 
         /// <summary>A registration's business name as the game shows it, or the key's address.</summary>

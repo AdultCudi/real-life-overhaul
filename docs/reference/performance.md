@@ -408,7 +408,7 @@ fixes for the base game's frame rate, and the measuring that decides them.
 | `Tweaks/` | the tweaks themselves, one small class each |
 | `PerfSampler` | frame times, main/render/GPU split, engine counters over a window; off unless measuring |
 | `PerfLoop` | where the main thread's frame goes: a timestamp in front of each of the engine's frame steps, and per camera; off unless measuring |
-| `PerfProbe` | F7: ten seconds measured, then RealLifeOverhaul_perf_HHmmss.txt with the step table and a census of the scene |
+| `PerfProbe` | F7: ten seconds measured, then RealLifeOverhaul_perf_HHmmss.txt with the step table and a census of the scene. Its part "WHOSE SCRIPTS" names the mod's own parts over the ten seconds (the scopes of `HotSpots`, timed for the probe with Developer diagnostics on or off), counts the game's two queues of the frames after midnight (retail prices and valuations, ten businesses a frame) and sets the frames in which the game worked them against the others; the census gives the scripts with an Update by assembly, so another mod's share shows |
 | `PerfCensus` | what is in the scene and how the engine is set up (report time only) |
 | `PerfBench` | Shift+F7: every tweak, trial (one render-pipeline feature off, or a picture setting at a set value) and reference measured off/ON/off/ON in one-second windows, paired so drift cancels; a feature the game has off already, or a setting at the game's value, is listed as not measured; RealLifeOverhaul_bench_HHmmss.txt |
 | `ModCulling`, `CullRules`, `CullBook` | the mod's own things drawn by distance, with the game's bands; the inventory of every kind of thing the mod puts in the world; the culling group's slots |

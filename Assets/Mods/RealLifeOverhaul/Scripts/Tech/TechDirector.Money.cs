@@ -183,17 +183,12 @@ namespace RealLifeOverhaul.Tech
             return day > c.Acc.Gone;
         }
 
+        private static readonly QueueEnd<Transaction> Newest = new QueueEnd<Transaction>();
+
+        // The transaction the money event is about: the game enqueues it, then raises the event.
         private static Transaction LastTransaction(GameInstance save)
         {
-            Transaction last = null;
-            if (save.Transactions != null)
-            {
-                foreach (Transaction x in save.Transactions)
-                {
-                    last = x;
-                }
-            }
-            return last;
+            return Newest.Of(save.Transactions);
         }
 
         // The funded firm a transaction was booked at, by its address.

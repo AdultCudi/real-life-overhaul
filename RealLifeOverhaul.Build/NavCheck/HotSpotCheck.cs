@@ -21,6 +21,7 @@ internal static partial class Program
         HotOff();
         HotFrames();
         HotStretch();
+        HotWindow();
         HotHeap();
         HotGame();
         HotCost();
@@ -210,6 +211,91 @@ internal static partial class Program
         _hotFrame = 15;
         HotSpots.Settle(15);
         Check(HotSpots.FrameTop(14, 0, out int closed, out _) && closed == a, "hot spots: a scope open when the record stops still closes");
+    }
+
+    // The probe's window: every frame closed while it is open, whatever the minute's reader keeps, and nothing of the frames
+    // before it opened or after it closed. Nobody settles the frames here, as with the record off: the first scope of a frame
+    // closes the one before.
+    private static void HotWindow()
+    {
+        HotUse();
+        int a = HotSpots.Slot("Check: A.Update");
+        int b = HotSpots.Slot("Check: B.Update");
+        _hotFrame = 200;
+        using (HotSpots.Time(b))   // a long frame before the window
+        {
+            Spin(5.0);
+        }
+        _hotFrame = 201;
+        HotSpots.Settle(201);
+        Check(!HotSpots.WindowIsOpen, "hot window: shut until it is opened");
+        HotSpots.WindowOpen();
+        for (int f = 201; f < 206; f++)
+        {
+            _hotFrame = f;
+            using (HotSpots.Time(a))
+            {
+                Spin(f == 203 ? 1.5 : 0.2);
+                if (f == 204)
+                {
+                    using (HotSpots.Time(b))   // inside A: under both names, once in the total
+                    {
+                        Spin(0.4);
+                    }
+                }
+            }
+        }
+        _hotFrame = 206;
+        using (HotSpots.Time(a))   // the frame under way as the window closes
+        {
+            Spin(5.0);
+        }
+        HotSpots.WindowClose();
+        _hotFrame = 207;
+        using (HotSpots.Time(b))   // and a long one after it
+        {
+            Spin(5.0);
+        }
+        _hotFrame = 208;
+        HotSpots.Settle(208);
+        bool one = HotSpots.WindowTop(0, out int top, out double topMs, out double topWorst);
+        bool two = HotSpots.WindowTop(1, out int next, out double nextMs, out double nextWorst);
+        Check(HotSpots.WindowFrames == 5, "hot window: the frames that closed while it was open, and no other (" + HotSpots.WindowFrames + ", wanted 5)");
+        Check(one && two && top == a && next == b && !HotSpots.WindowTop(2, out _, out _, out _), "hot window: its parts, the most first, nothing more than ran");
+        Check(topMs >= 2.65 && topMs < 4.5 && topWorst >= 1.45 && topWorst < topMs, "hot window: a part's sum over its frames and its worst frame (" + topMs.ToString("F2") + " and " + topWorst.ToString("F2") + " ms)");
+        Check(nextMs >= 0.39 && nextMs < 4.0 && Math.Abs(nextMs - nextWorst) < 1e-6,
+            "hot window: nothing of the frames before it opened, under way as it closed or after it (" + nextMs.ToString("F2") + " ms, and 5 ms each in those)");
+        Check(Math.Abs(HotSpots.WindowTotalMs - topMs) < 1e-6 && HotSpots.WindowWorstFrameMs >= 1.45 && HotSpots.WindowWorstFrameMs <= topMs,
+            "hot window: the total counts a part inside another once (" + HotSpots.WindowTotalMs.ToString("F2") + " ms)");
+        Check(HotSpots.Frames == 0 && HotSpots.TotalMs == 0.0, "hot window: the minute is the reader's own: it kept none of these frames and has none");
+
+        // The record starting or stopping inside a window forgets its own figures, not the window's; a new window starts from nothing.
+        HotSpots.Reset();
+        Check(HotSpots.WindowFrames == 5 && Math.Abs(HotSpots.WindowTotalMs - topMs) < 1e-6, "hot window: the record's start or stop leaves a window's figures");
+        HotSpots.WindowOpen();
+        Check(HotSpots.WindowIsOpen && HotSpots.WindowFrames == 0 && HotSpots.WindowTotalMs == 0.0 && !HotSpots.WindowTop(0, out _, out _, out _), "hot window: opened again, it starts from nothing");
+        _hotFrame = 300;
+        using (HotSpots.Time(b))
+        {
+            Spin(0.2);
+        }
+        HotSpots.On = false;   // the timing stops inside the window (the record switched off): what was closed stays
+        _hotFrame = 301;
+        using (HotSpots.Time(a))
+        {
+            Spin(0.2);
+        }
+        HotSpots.On = true;
+        _hotFrame = 302;
+        using (HotSpots.Time(a))
+        {
+            Spin(0.2);
+        }
+        _hotFrame = 303;
+        HotSpots.Settle(303);
+        HotSpots.WindowClose();
+        Check(HotSpots.WindowFrames == 2 && HotSpots.WindowTop(0, out _, out _, out _) && HotSpots.WindowTop(1, out _, out _, out _),
+            "hot window: frames while the timing was off are not in it, the ones round them are (" + HotSpots.WindowFrames + ", wanted 2)");
     }
 
     // The minute: only the frames the reader keeps, each slot's sum and worst, the most first.

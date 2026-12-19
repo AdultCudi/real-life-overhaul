@@ -45,7 +45,10 @@ namespace RealLifeOverhaul.Population
         private volatile bool _readDone;
         private string _readWhy;
         private string _readLine;                  // the line the worker reads: kept in the save if it cannot be decoded
-        private int _attentionCursor = -1;         // the day's look at what people hear of each business, before the sim's turn (-2: the businesses read first; -1: none)
+        // The day's look at what people hear of each business, before the sim's turn: the business it is at; -1 for none. Under it the turn's other
+        // steps, each a call of its own so that none shares its frame with another: the businesses read (-2), a month's look at the city (-3), the
+        // staff linked (-4), the other systems' people linked (-5), the sim's day begun (-6).
+        private int _attentionCursor = -1;
         private int _jobDay = -1;                  // the day the job under way lives
         private bool _generating;
         private DistrictSaveZip _zip;
@@ -388,6 +391,29 @@ namespace RealLifeOverhaul.Population
                     Attention();
                     return false;
                 }
+                if (_attentionCursor == -4)
+                {
+                    LinkStaff(_state, _jobDay);
+                    _attentionCursor = -5;
+                    return false;
+                }
+                if (_attentionCursor == -5)
+                {
+                    if (PopulationBridges.People != null)
+                    {
+                        _asks.Clear();
+                        PopulationBridges.People(_asks);
+                        PopulationLinks.People(_state, _asks, _jobDay);
+                    }
+                    _attentionCursor = -6;
+                    return false;
+                }
+                if (_attentionCursor == -6)
+                {
+                    _attentionCursor = -1;
+                    _sim.BeginDay(_jobDay, Inputs(_state), new List<BusinessSeed>(_seeds));
+                    return false;
+                }
                 WorkSlice slice = WorkSlice.Of(StepMs, 1);
                 if (!_sim.Step(ref slice) || !DemandStep(ref slice))
                 {
@@ -466,7 +492,7 @@ namespace RealLifeOverhaul.Population
             }
         }
 
-        // A slice of the look at what people hear of each business; then the staff linked and the sim's turn begun.
+        // A slice of the look at what people hear of each business; after the last, the staff are linked, then the others' people, then the sim's turn begins.
         private void Attention()
         {
             PopulationState s = _state;
@@ -482,19 +508,10 @@ namespace RealLifeOverhaul.Population
                     Logger?.Warn("Living population: the attention source '" + name + "' failed and is left out.");
                 }) : 0;
             }
-            if (_attentionCursor < bt.Count)
+            if (_attentionCursor >= bt.Count)
             {
-                return;
+                _attentionCursor = -4;
             }
-            _attentionCursor = -1;
-            LinkStaff(s, _jobDay);
-            if (PopulationBridges.People != null)
-            {
-                _asks.Clear();
-                PopulationBridges.People(_asks);
-                PopulationLinks.People(s, _asks, _jobDay);
-            }
-            _sim.BeginDay(_jobDay, Inputs(s), new List<BusinessSeed>(_seeds));
         }
 
         // The job is done: its figures in use, the city economy fed, the guests told, the player's customers drawn again.

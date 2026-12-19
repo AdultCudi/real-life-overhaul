@@ -30,7 +30,10 @@ namespace RealLifeOverhaul.Population
     /// id. A new one is a resident of a fitting age and sex (one out of work first), the same on every machine for the same city; the link keeps that
     /// person out of the population's own ending, moving and hiring (their system owns them), and is how later work moves those systems onto the residents.
     /// A member of the game's staff is in the job the game gives them, at the game's pay; one the game no longer has is out of work again. Game-free.
-    /// COST: nothing per frame; once a game day a pass over the links and, for a new one, a walk over the people from a seeded start.
+    /// COST: nothing per frame; once a game day a pass over the links and, for a new one, a walk over the people from a seeded start. The day's two
+    /// passes (<see cref="Staff"/>, <see cref="People"/>) find each link in one look-up and each link's person in its slot: a walk over the links for
+    /// every member of staff, and over the people for every link a load had read, was a second of one frame in a save with 6,400 employees (a player's
+    /// log, day 899). What they leave is what the walks left, link for link (EconomyCheck).
     /// </summary>
     public static class PopulationLinks
     {
@@ -50,6 +53,10 @@ namespace RealLifeOverhaul.Population
         {
             var seen = new HashSet<string>(StringComparer.Ordinal);
             int made = 0;
+            Settle(s);
+            var first = new Dictionary<(int, string), int>(s.Links.Count);
+            FirstOf(s, first, true);
+            List<int> gone = null;
             for (int i = 0; staff != null && i < staff.Count; i++)
             {
                 StaffRef r = staff[i];
@@ -57,7 +64,7 @@ namespace RealLifeOverhaul.Population
                 {
                     continue;
                 }
-                int p = Linked(s, LinkKind.Employee, r.Id);
+                int p = Found(s, first, LinkKind.Employee, r.Id, ref gone);
                 if (p < 0)
                 {
                     p = Link(s, LinkKind.Employee, r.Id, r.Age, r.Female, day);
@@ -85,6 +92,7 @@ namespace RealLifeOverhaul.Population
                 pt.Pay[p] = Math.Max(0, r.Pay);
                 pt.Hours[p] = (byte)PopulationCatalogue.Clamp(r.Hours, 1, 80);
             }
+            Drop(s, gone);
             for (int i = s.Links.Count - 1; i >= 0; i--)
             {
                 PersonLink link = s.Links[i];
@@ -92,7 +100,7 @@ namespace RealLifeOverhaul.Population
                 {
                     continue;
                 }
-                int p = SlotOf(s, link);
+                int p = Known(s, link);
                 if (p >= 0)
                 {
                     s.People.Flags[p] = (byte)(s.People.Flags[p] & ~PersonFlags.Linked);
@@ -114,6 +122,10 @@ namespace RealLifeOverhaul.Population
         {
             var seen = new HashSet<string>(StringComparer.Ordinal);
             int made = 0;
+            Settle(s);
+            var first = new Dictionary<(int, string), int>(s.Links.Count);
+            FirstOf(s, first, false);
+            List<int> gone = null;
             for (int i = 0; asks != null && i < asks.Count; i++)
             {
                 LinkAsk a = asks[i];
@@ -121,11 +133,12 @@ namespace RealLifeOverhaul.Population
                 {
                     continue;
                 }
-                if (Linked(s, a.Kind, a.Key) < 0 && Link(s, a.Kind, a.Key, a.Age, a.Female, day, a.Prefer) >= 0)
+                if (Found(s, first, a.Kind, a.Key, ref gone) < 0 && Link(s, a.Kind, a.Key, a.Age, a.Female, day, a.Prefer) >= 0)
                 {
                     made++;
                 }
             }
+            Drop(s, gone);
             for (int i = s.Links.Count - 1; i >= 0; i--)
             {
                 PersonLink link = s.Links[i];
@@ -133,7 +146,7 @@ namespace RealLifeOverhaul.Population
                 {
                     continue;
                 }
-                int p = SlotOf(s, link);
+                int p = Known(s, link);
                 if (p >= 0)
                 {
                     s.People.Flags[p] = (byte)(s.People.Flags[p] & ~PersonFlags.Linked);
@@ -160,16 +173,22 @@ namespace RealLifeOverhaul.Population
             return true;
         }
 
-        /// <summary>The slot of the person a link names, or -1 (the person is gone).</summary>
+        /// <summary>The slot of the person a link names, or -1 (the person is gone). One asking: a walk over the links (the day's passes do not use it).</summary>
         public static int Linked(PopulationState s, LinkKind kind, string key)
         {
             for (int i = 0; i < s.Links.Count; i++)
             {
-                if (s.Links[i].Kind == kind && string.Equals(s.Links[i].Key, key, StringComparison.Ordinal))
+                PersonLink link = s.Links[i];
+                if (link.Kind == kind && string.Equals(link.Key, key, StringComparison.Ordinal))
                 {
-                    int p = SlotOf(s, s.Links[i]);
+                    int p = SlotOf(s, link);
                     if (p >= 0)
                     {
+                        if (link.Slot != p)
+                        {
+                            link.Slot = p;   // found by a walk over the people (a load reads no slots): kept, so the next asking is one look
+                            s.Links[i] = link;
+                        }
                         return p;
                     }
                     s.Links.RemoveAt(i);   // the person it named is gone: linked again below
@@ -177,6 +196,90 @@ namespace RealLifeOverhaul.Population
                 }
             }
             return -1;
+        }
+
+        // Every link's slot made sure of before a day's pass: a link whose slot does not hold its person (a load reads no slots) is given the slot a
+        // walk over the people would find, all of them from one walk; -1 for a person who is gone. Nothing of it is saved.
+        private static void Settle(PopulationState s)
+        {
+            PersonTable pt = s.People;
+            Dictionary<int, int> byId = null;
+            for (int i = 0; i < s.Links.Count; i++)
+            {
+                PersonLink link = s.Links[i];
+                if (link.Slot >= 0 && link.Slot < pt.Count && pt.Id[link.Slot] == link.Person)
+                {
+                    continue;
+                }
+                if (byId == null)
+                {
+                    byId = new Dictionary<int, int>(pt.Count);
+                    for (int p = 0; p < pt.Count; p++)
+                    {
+                        if (!byId.ContainsKey(pt.Id[p]))
+                        {
+                            byId.Add(pt.Id[p], p);   // the first slot with an id, as the walk finds it
+                        }
+                    }
+                }
+                link.Slot = byId.TryGetValue(link.Person, out int slot) ? slot : -1;
+                s.Links[i] = link;
+            }
+        }
+
+        // The place in the list of the first link of each kind and key (the staff's alone, or every one), as a walk from its start finds them.
+        private static void FirstOf(PopulationState s, Dictionary<(int, string), int> first, bool staffOnly)
+        {
+            for (int i = 0; i < s.Links.Count; i++)
+            {
+                PersonLink link = s.Links[i];
+                if (link.Key == null || (staffOnly && link.Kind != LinkKind.Employee))
+                {
+                    continue;
+                }
+                var key = ((int)link.Kind, link.Key);
+                if (!first.ContainsKey(key))
+                {
+                    first.Add(key, i);
+                }
+            }
+        }
+
+        // A day's pass asks for a link as <see cref="Linked"/> does, in one look-up: the person's slot, or -1 with no link or with its person gone.
+        // A link whose person is gone is noted in <paramref name="gone"/> and taken out after the pass (Drop): the places of the others hold till then.
+        private static int Found(PopulationState s, Dictionary<(int, string), int> first, LinkKind kind, string key, ref List<int> gone)
+        {
+            if (!first.TryGetValue(((int)kind, key), out int at))
+            {
+                return -1;
+            }
+            int p = Known(s, s.Links[at]);
+            if (p < 0)
+            {
+                gone = gone ?? new List<int>(8);
+                gone.Add(at);
+            }
+            return p;
+        }
+
+        // The links noted as gone taken out, from the list's end so each one's place still holds; the others keep their order.
+        private static void Drop(PopulationState s, List<int> gone)
+        {
+            if (gone == null)
+            {
+                return;
+            }
+            gone.Sort();
+            for (int i = gone.Count - 1; i >= 0; i--)
+            {
+                s.Links.RemoveAt(gone[i]);
+            }
+        }
+
+        // The slot of a link's person during a day's pass, after Settle: its slot while the id there is theirs, else they are gone.
+        private static int Known(PopulationState s, PersonLink link)
+        {
+            return link.Slot >= 0 && link.Slot < s.People.Count && s.People.Id[link.Slot] == link.Person ? link.Slot : -1;
         }
 
         /// <summary>
