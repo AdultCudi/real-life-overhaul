@@ -15,10 +15,14 @@ namespace RealLifeOverhaul.Family
         public const string Tired = "reallife_happinessmodifier_broken_night";
         public const string Heartache = "reallife_happinessmodifier_heartache";
         public const string Honeymoon = "reallife_happinessmodifier_honeymoon";
+        public const string PetCompany = "reallife_happinessmodifier_pet_company";   // a pet at home that is well and fond of the player (Pets)
+        public const string PetWalk = "reallife_happinessmodifier_pet_walk";         // a walk with a dog
+        public const string PetGrief = "reallife_happinessmodifier_pet_grief";       // a pet has died
 
         internal static readonly (string type, int amount, int hours)[] Defs =
         {
-            (Together, 5, 72), (Engaged, 8, 72), (Married, 10, 72), (Joy, 6, 12), (NewParent, 8, 72), (Tired, -4, 10), (Heartache, -8, 48), (Honeymoon, 12, 96)
+            (Together, 5, 72), (Engaged, 8, 72), (Married, 10, 72), (Joy, 6, 12), (NewParent, 8, 72), (Tired, -4, 10), (Heartache, -8, 48), (Honeymoon, 12, 96),
+            (PetCompany, 3, 36), (PetWalk, 4, 12), (PetGrief, -8, 96)
         };
 
         private static bool _registered;

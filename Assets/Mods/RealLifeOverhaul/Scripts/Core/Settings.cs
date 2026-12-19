@@ -35,6 +35,9 @@
         public const string MouseSensitivityId = "camera_sensitivity";
         public const string EnterWithKeyId = "enter_with_key";
         public const string WalkToggleId = "walk_toggle";
+        public const string PetsId = "pets";
+        public const string PetsAgelessId = "pets_ageless";
+        public const string PetsCityId = "pets_city";
         public const string MealsSeatedId = "meals_seated";
         public const string MealsCookedId = "meals_cooked";
         public const string MealsDanceId = "meals_dance";
@@ -542,6 +545,9 @@
         public static bool MouseLook = true;     // GTA-style: mouse steers the camera, cursor locked
         public static int MouseSensitivity = 6;
         public static bool EnterWithKey = true;  // E/F near a door enters the building
+        public static bool Pets = true;          // pets in the family: adoption, care at home, walks, the vet, shows (Pets)
+        public static bool PetsAgeless;          // ...no pet grows old or dies
+        public static bool PetsCity = true;      // ...the city's people walk dogs
         public static bool WalkToggle = true;    // on foot, the walk key walks and gives back the game's own pace
         public static bool MealsSeated = true;   // a meal is eaten at a free seat nearby, with the food in front
         public static bool MealsCooked = true;   // a meal cooked at home is carried to a seat and eaten there
@@ -1104,6 +1110,9 @@
             MouseLook = Bool(modId, MouseLookId, MouseLook);
             MouseSensitivity = Int(modId, MouseSensitivityId, MouseSensitivity);
             EnterWithKey = Bool(modId, EnterWithKeyId, EnterWithKey);
+            Pets = Bool(modId, PetsId, Pets);
+            PetsAgeless = Bool(modId, PetsAgelessId, PetsAgeless);
+            PetsCity = Bool(modId, PetsCityId, PetsCity);
             WalkToggle = Bool(modId, WalkToggleId, WalkToggle);
             MealsSeated = Bool(modId, MealsSeatedId, MealsSeated);
             MealsCooked = Bool(modId, MealsCookedId, MealsCooked);

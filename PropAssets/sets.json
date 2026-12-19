@@ -48,6 +48,21 @@
    "mask_divisor": 2,
    "decals": false,
    "disk_kb": 1024
+  },
+  {
+   "name": "pets",
+   "bundle": "reallife_props_pets",
+   "build": "build_pets",
+   "open": false,
+   "source": "models_pets/<id>/: the pets and the things of their homes, made by scripts/make_pets.py (README, \"The pets' bundle\")",
+   "models": "models_pets",
+   "modules": [],
+   "skinned": true,
+   "triangles": 45000,
+   "atlas": {"width": 2048, "height": 2048, "grows": true},
+   "mask_divisor": 2,
+   "decals": false,
+   "disk_kb": 6144
   }
  ]
 }

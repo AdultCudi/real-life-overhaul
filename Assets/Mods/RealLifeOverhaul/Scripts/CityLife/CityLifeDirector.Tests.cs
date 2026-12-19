@@ -92,6 +92,62 @@ namespace RealLifeOverhaul
             }
         }
 
+        /// <summary>A feature's test button: one named entry just ahead of the player, in view, in place of whatever is out. True if it started.</summary>
+        public bool TestOne(string entryId)
+        {
+            if (_failed)
+            {
+                return false;
+            }
+            try
+            {
+                PlayerController player = PlayerHelper.PlayerController;
+                if (player == null || !ModState.Loaded || BuildingManager.IsInsideBuilding || PlayerHelper.IsUsingVehicle)
+                {
+                    return false;
+                }
+                while (_people.Warm(player.transform.position + Vector3.down * 40f))
+                {
+                    // A test cannot wait for the pool to fill a person at a time.
+                }
+                _warm = true;
+                if (!Ready())
+                {
+                    return false;
+                }
+                CityEntry wanted = null;
+                foreach (CityEntry entry in CityCatalogue.All)
+                {
+                    wanted = entry.Id == entryId ? entry : wanted;
+                }
+                if (wanted == null)
+                {
+                    return false;
+                }
+                EndAll();
+                Vector3 origin = player.transform.position;
+                Camera camera = GameManager.GetMainCamera();
+                Vector3 ahead = camera != null ? camera.transform.forward : player.transform.forward;
+                ahead.y = 0f;
+                ahead = ahead.sqrMagnitude > 0.01f ? ahead.normalized : Vector3.forward;
+                for (int attempt = 0; attempt < 10; attempt++)
+                {
+                    Vector3 place = origin + Quaternion.Euler(0f, (attempt % 5 - 2) * 22f, 0f) * ahead * (5f + (attempt / 5) * 4f);
+                    _site.Refusal = CityRefusal.None;
+                    if (CitySpots.Pavement(place, 4f, out Vector3 anchor) && Open(wanted, anchor, origin, Time.time, RainHelper.isRaining, true))
+                    {
+                        return true;
+                    }
+                }
+                return false;
+            }
+            catch (Exception e)
+            {
+                Fail(e);
+                return false;
+            }
+        }
+
         public void TestClear()
         {
             EndAll();

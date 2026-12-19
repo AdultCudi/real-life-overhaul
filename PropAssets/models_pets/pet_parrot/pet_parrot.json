@@ -1,0 +1,8 @@
+{
+ "budget": 3600,
+ "material": "lit",
+ "pivot": "see the note",
+ "note": "A red parrot with blue and yellow wings, 0.34 m tall on its feet, one skin moved by five bones (make_pets.py). Origin: the perch under its feet.",
+ "bones": "parrot",
+ "triangles": 2842
+}

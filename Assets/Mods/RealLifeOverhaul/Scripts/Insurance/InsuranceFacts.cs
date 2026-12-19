@@ -36,6 +36,24 @@ namespace RealLifeOverhaul.Insurance
         public int LastBillDay;
     }
 
+    /// <summary>The pets' cover as a page shows it: the Pets feature's own figures, handed over by the wiring. One policy covers every animal of the home.</summary>
+    public sealed class PetCoverFact
+    {
+        public const int Plans = 2;
+        public const int Line = 4;           // the line a vet's bill carries in the history of claims, after CoverLine's four
+
+        public bool On;                      // Pets runs
+        public int Animals;                  // the animals the home holds
+        public int Plan;                     // 0 none, 1 basic, 2 full
+        public readonly string[] Names = { string.Empty, string.Empty };
+        public readonly int[] Premium = new int[Plans];    // a month for the animals of now, by plan
+        public readonly int[] Share = new int[Plans];      // thousandths of a covered bill over the excess
+        public readonly int[] Excess = new int[Plans];     // what the holder pays first of each visit
+        public readonly int[] YearCap = new int[Plans];
+        public int NextDue, Missed, WaitUntil;             // the day of the next premium, premiums missed running, the last of the first days (0 once they are over)
+        public long PaidYear;
+    }
+
     /// <summary>A home and its policy as a page shows them.</summary>
     public sealed class HomeCoverFact
     {
@@ -91,6 +109,7 @@ namespace RealLifeOverhaul.Insurance
         public bool BusinessOn;              // the Company's cover runs
         public readonly List<CarCoverFact> Cars = new List<CarCoverFact>(4);
         public readonly HealthCoverFact Health = new HealthCoverFact();
+        public readonly PetCoverFact Pets = new PetCoverFact();
         public readonly List<HomeCoverFact> Homes = new List<HomeCoverFact>(2);
         public readonly List<BizCoverFact> Business = new List<BizCoverFact>(12);
         public readonly string[] Insurers = { string.Empty, string.Empty, string.Empty };

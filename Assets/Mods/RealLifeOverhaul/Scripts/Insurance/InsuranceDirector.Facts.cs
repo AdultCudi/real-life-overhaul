@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace RealLifeOverhaul.Insurance
 {
     /// <summary>
-    /// What the pages read: the state, the Garage's cars, the player's homes, Health's plan and the Company's cover gathered into <see cref="InsuranceFacts"/> when a
+    /// What the pages read: the state, the Garage's cars, the player's homes, Health's plan, the pets' and the Company's cover gathered into <see cref="InsuranceFacts"/> when a
     /// page is written (a press or a changed revision), never per frame.
     /// </summary>
     public sealed partial class InsuranceDirector
@@ -77,6 +77,20 @@ namespace RealLifeOverhaul.Insurance
                 inForce++;
             }
 
+            PetCoverFact pets = f.Pets;
+            Func<PetCoverFact, bool> petCover = InsuranceBridges.Pets;
+            pets.On = petCover != null && petCover(pets);
+            if (!pets.On)
+            {
+                pets.Plan = 0;
+            }
+            else if (pets.Plan > 0 && pets.Plan <= PetCoverFact.Plans)
+            {
+                premiums += pets.Premium[pets.Plan - 1];
+                paid += pets.PaidYear;
+                inForce++;
+            }
+
             SyncHomes(day);
             for (int i = 0; i < _homeLooks.Count; i++)
             {
@@ -132,6 +146,10 @@ namespace RealLifeOverhaul.Insurance
             for (int i = own; i < f.Claims.Count; i++)
             {
                 paid += f.Claims[i].Stage == 0 && InsuranceRules.YearOf(f.Claims[i].Day, yearDays) == year ? f.Claims[i].Payout : 0;
+            }
+            if (pets.On)
+            {
+                InsuranceBridges.PetClaims?.Invoke(f.Claims);   // (what they paid this year is in the pets' own figure above)
             }
             f.Claims.Sort(NewestFirst);
             f.PremiumsMonth = premiums;

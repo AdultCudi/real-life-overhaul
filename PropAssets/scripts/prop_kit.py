@@ -397,12 +397,17 @@ def write_mesh(prop):
     }
     if counts:
         data["submeshes"] = counts
+    skin = getattr(prop, "skin", None)            # a skinned model (skins.py): its bones, their joints and what carries each point
+    if skin:
+        data.update(skin)
     with open(os.path.join(BUILD, "meshes", prop.name + ".json"), "w") as f:
         json.dump(data, f, separators=(",", ":"))
     low, high = unity.min(axis=0), unity.max(axis=0)
     print("mesh %-22s %5d vertices %5d triangles  %.3f x %.3f x %.3f m" % (prop.name, len(vertices), len(triangles), *(high - low)))
     row = {"id": prop.name, "mesh": prop.name, "material": prop.material, "triangles": int(len(triangles)), "vertices": int(len(vertices)),
            "size": np.round(high - low, 4).tolist(), "centre": np.round((high + low) / 2, 4).tolist(), "pivot": prop.pivot, "note": prop.note}
+    if skin:
+        row["bones"] = len(skin["bones"])
     if counts:
         row["parts"] = [dict(part, triangles=counts[k]) for k, part in enumerate(prop.parts)]
     return row

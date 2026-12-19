@@ -395,13 +395,13 @@ namespace RealLifeOverhaul.Family
             }
         }
 
-        /// <summary>Children still at home (not grown up).</summary>
-        public static int AtHome()
+        /// <summary>Children still at home (not grown up), from an age in years on (0: every one).</summary>
+        public static int AtHome(float from = 0f)
         {
             int count = 0;
             for (int i = 0; i < S.Children.Count; i++)
             {
-                if (!S.Children[i].Grown && !S.Children[i].Away)
+                if (!S.Children[i].Grown && !S.Children[i].Away && S.Children[i].Age >= from)
                 {
                     count++;
                 }

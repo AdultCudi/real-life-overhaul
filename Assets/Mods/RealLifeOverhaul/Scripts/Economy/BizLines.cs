@@ -63,7 +63,7 @@ namespace RealLifeOverhaul.Economy
         private static readonly string[] Domain =
         {
             P + "tech_", P + "broadband_", P + "ownbank_", P + "bld_", P + "study_academy", P + "fire_repair", P + "holdup_till", P + "trips_", P + "parties_", P + "estate_agency_", P + "love_",
-            P + "university_"
+            P + "university_", P + "pet_counter_"
         };
 
         /// <summary>Takings: the sales of the business (a refund is the same key, negative).</summary>
@@ -75,7 +75,8 @@ namespace RealLifeOverhaul.Economy
             P + "study_academy", P + "bld_contract", P + "estate_agency_fee", P + "estate_agency_letting",
             P + "ownbank_cards", P + "ownbank_desk",   // a bank's cards and its trading desk
             P + "broadband_lines", P + "broadband_lines_install",   // the lines the broadband company sells the cloud firms, and their installations
-            P + "university_fees", P + "university_grants"   // a chartered academy's students' fees and its research grants
+            P + "university_fees", P + "university_grants",   // a chartered academy's students' fees and its research grants
+            P + "pet_counter_takings", P + "pet_counter_grooming"   // a pet counter in a shop of the player's: its goods and animals sold, and the dogs groomed by hand
         };
 
         /// <summary>Running costs.</summary>
@@ -105,7 +106,8 @@ namespace RealLifeOverhaul.Economy
             P + "fire_repair", P + "holdup_till",
             P + "trips_fuel",   // a delivery trip's fuel, at its warehouse
             P + "cold_power", P + "cold_service",   // a cold room's electricity where the city's bill does not carry it, and its service, at its warehouse or factory
-            P + "parties_staff"   // a company event for the staff, at their business (its refund is the same key, the other way)
+            P + "parties_staff",   // a company event for the staff, at their business (its refund is the same key, the other way)
+            P + "pet_counter_stock"   // what a pet counter's goods and animals cost the shop that holds it
         };
 
         /// <summary>Capital, financing, deposits and sales of assets: no income and no running cost, so not in the statement.</summary>
@@ -134,7 +136,8 @@ namespace RealLifeOverhaul.Economy
             P + "bld_materials", P + "bld_plant_buy", P + "bld_plant_sale", P + "bld_refit", P + "bld_refit_back", P + "bld_repay",
             P + "bld_ring_cut", P + "bld_sales", P + "bld_show", P + "bld_show_fit", P + "bld_test_furnish", P + "bld_test_land",
             P + "love_support", P + "love_mishap",   // a child's monthly support and a night's small mishap: the player's own money, never a business's
-            P + "university_charter"   // the fee for chartering an academy as a university, paid once: capital at the academy
+            P + "university_charter",   // the fee for chartering an academy as a university, paid once: capital at the academy
+            P + "pet_counter_fitout"   // a pet counter set up or built on in a shop: capital at the shop
         };
 
         private static readonly Dictionary<string, BizLine> Lines = Build();

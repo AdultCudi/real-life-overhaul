@@ -78,6 +78,8 @@ namespace RealLifeOverhaul
                 "put out 45 to 95 m away out of view, taken away beyond 175 m"),
             new Thing("street people of the mod (crowds, staff, officers, crews)", Way.OutOfView, Kind.Count, "CityLife/CityPeople.cs People/ActorPool.cs",
                 "their pools stop drawing whoever is out of view"),
+            new Thing("the player's pets, the city's dogs and the shelter's and shops' animals", Way.OwnDistance, Kind.Count, "Pets/PetBody.cs",
+                "not drawn beyond 60 m of the player and their bones not moved out of view; at most four out in the street"),
             new Thing("police stations, offices, server rooms, the showroom, the garage, campus rooms, home life", Way.Indoors, Kind.Count,
                 "Law/StationInterior.cs Tech/Sites/OfficeView.cs Tech/Sites/ServerRoomView.cs Economy/Dealer/Floor/ShowroomGame.cs Garage/GarageCar.cs",
                 "inside buildings"),

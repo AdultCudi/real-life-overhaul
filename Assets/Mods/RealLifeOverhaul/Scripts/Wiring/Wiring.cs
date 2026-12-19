@@ -124,6 +124,7 @@ namespace RealLifeOverhaul
             Step("the stock market's extras", StockExtrasLinks.Connect);   // after the listing's and the rivals': it wraps the company's books and adds to the rivals' page
             Step("rivals seen", SeenLinks.Connect);   // after giving's: its society lines go on top of its piece of the paper
             Step("the dynasty", DynastyLinks.Connect);   // after giving's: its piece of the paper and its debt go on top of theirs
+            Step("pets", PetLinks.Connect);   // after family life's, the rivals' and insurance's: it wraps nothing, and its page of cover joins insurance's
             Step("Uptown's shops of the mod's own kinds", UptownShopsLinks.Connect);   // wraps nothing
             Step("the living population", PopulationLinks.Connect);   // after the business features: their levers become what people hear of a business
             Step("Flare in the city", FlareCityLinks.Connect);   // after the living population: its residents follow, hear and go where they heard good things
@@ -155,6 +156,7 @@ namespace RealLifeOverhaul
             Step("the living population", PopulationLinks.Disconnect);
             Step("Uptown's shops of the mod's own kinds", UptownShopsLinks.Disconnect);
             Step("the stock market's extras", StockExtrasLinks.Disconnect);   // first: the books it wrapped go back before the listing's own
+            Step("pets", PetLinks.Disconnect);   // before insurance's: its page of cover is taken off first
             Step("insurance", InsuranceLinks.Disconnect);   // before health's: what it wrapped of the rivals' bills goes back first
             Step("health", HealthLinks.Disconnect);   // before giving's: what it wrapped goes back first
             Step("the smaller business asks", BizAsksLinks.Disconnect);

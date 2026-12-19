@@ -70,7 +70,7 @@ namespace RealLifeOverhaul
                 || Careers.CareersDirector.TakesInteractKey || Tech.TechSites.TakesInteractKey || Street.StreetDirector.TakesInteractKey
                 || Construction.ConstructionDirector.TakesInteractKey || Hustles.HustleDirector.TakesInteractKey || Economy.EstateDirector.TakesInteractKey
                 || SideJobs.SideJobDirector.TakesInteractKey || Exchange.ExchangeDirector.TakesInteractKey
-                || Schools.SchoolsDirector.TakesInteractKey)
+                || Schools.SchoolsDirector.TakesInteractKey || Pets.PetDirector.TakesInteractKey)
             {
                 return;
             }

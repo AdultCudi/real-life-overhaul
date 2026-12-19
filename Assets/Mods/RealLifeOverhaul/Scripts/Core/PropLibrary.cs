@@ -11,8 +11,8 @@ namespace RealLifeOverhaul
 {
     /// <summary>
     /// The modelled props (PropAssets/README.md), from the asset bundles beside the DLL (PropAssets/sets.json): each
-    /// holds static meshes, its own atlas and a catalogue, and all are read once a session in the background, behind the
-    /// loading screen. A prop is drawn with one of two instanced materials made here from the game's lit shader on its
+    /// holds meshes (static ones; the pets' animals also carry the weights of their bones, see Pets/PetBody), its own atlas
+    /// and a catalogue, and all are read once a session in the background, behind the loading screen. A prop is drawn with one of two instanced materials made here from the game's lit shader on its
     /// own bundle's atlas: "lit", and "glow" for what should still read at night. Callers ask <see cref="TryGet"/> by id,
     /// whichever bundle holds it, and fall back to a plain shape. The first bundle must be there; a later one missing
     /// (an older install) leaves its props out with one warning. Props remade since the first bundle was built may ship
@@ -23,7 +23,7 @@ namespace RealLifeOverhaul
     {
         // In the order of PropAssets/sets.json, which StandardCheck holds this list to (RLO-PERF-016). Where two hold the
         // same id, the earlier one's is used; the build allows no such pair.
-        private static readonly string[] BundlePaths = { "Bundles/reallife_props", "Bundles/reallife_props_2", "Bundles/reallife_props_site" };
+        private static readonly string[] BundlePaths = { "Bundles/reallife_props", "Bundles/reallife_props_2", "Bundles/reallife_props_site", "Bundles/reallife_props_pets" };
         private const string NewerPath = "Bundles/props_newer";
         private const string CatalogueName = "catalogue";
         private const string BaseTexture = "props_base";

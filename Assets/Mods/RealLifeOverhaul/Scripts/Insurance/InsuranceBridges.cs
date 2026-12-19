@@ -61,6 +61,16 @@ namespace RealLifeOverhaul.Insurance
         /// <summary>Cancels the health plan by Health's own call. Null: nothing.</summary>
         public static Action CancelHealth;
 
+        // ---- the pets' cover
+        /// <summary>Fills in the pets' policy and the two on offer; false while Pets does not run.</summary>
+        public static Func<PetCoverFact, bool> Pets;
+
+        /// <summary>Takes or changes the pets' policy (1 basic, 2 full) or ends it (0) by the Pets feature's own call, which says what happened. Null: nothing.</summary>
+        public static Action<int> TakePets;
+
+        /// <summary>Adds the vet's bills the pets' policy answered (paid, on the pets' own line) to a list.</summary>
+        public static Action<List<ClaimFact>> PetClaims;
+
         // ---- the Company's business cover
         /// <summary>Fills in each business's three kinds of cover and the insurers' names; false while the Company's cover does not run.</summary>
         public static Func<List<BizCoverFact>, string[], bool> Business;
@@ -111,6 +121,9 @@ namespace RealLifeOverhaul.Insurance
             Health = null;
             TakeHealth = null;
             CancelHealth = null;
+            Pets = null;
+            TakePets = null;
+            PetClaims = null;
             Business = null;
             BusinessClaims = null;
             BuyBusiness = null;

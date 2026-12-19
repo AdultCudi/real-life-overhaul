@@ -1,0 +1,8 @@
+{
+ "budget": 4080,
+ "material": "lit",
+ "pivot": "see the note",
+ "note": "A grey tabby cat, 0.25 m at the shoulder, one skin moved by 21 bones (make_pets.py). Origin: the ground under its middle.",
+ "bones": "cat",
+ "triangles": 3702
+}

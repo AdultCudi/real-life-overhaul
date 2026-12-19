@@ -14,6 +14,9 @@ namespace RealLifeOverhaul.Ui
         /// <summary>Takes or changes the health plan (1 to 3) by Health's own call.</summary>
         void TakeHealth(int plan);
         void CancelHealth();
+
+        /// <summary>Takes or changes the pets' policy (1 basic, 2 full) or ends it (0) by the Pets feature's own call.</summary>
+        void TakePets(int plan);
         void BuyHome(string place, int tier);
         void ChangeHome(string place, int tier);
         void CancelHome(string place);
@@ -27,18 +30,21 @@ namespace RealLifeOverhaul.Ui
     }
 
     /// <summary>
-    /// The Insurance pages: the cars, the health plan, the homes, the businesses and the claims. Each opens on what is held and what it costs, with the terms of the
+    /// The Insurance pages: the cars, the health plan, the homes, the businesses, the claims and the pets. Each opens on what is held and what it costs, with the terms of the
     /// picked cover beside it, and ends on a sentence of how it works and where the Guide explains it. A page shows only what the rules allow, and every number comes
     /// from <see cref="InsuranceFacts"/>, which the director fills from the state and the game. Game-free.
     /// </summary>
     public static class InsurePages
     {
-        public const int TabCars = 0, TabHealth = 1, TabHomes = 2, TabBusiness = 3, TabClaims = 4, Tabs = 5;
-        public const string CarKey = "c:", PlanKey = "h:", HomeKey = "m:", BizKey = "b:", ClaimKey = "k:";
+        public const int TabCars = 0, TabHealth = 1, TabHomes = 2, TabBusiness = 3, TabClaims = 4, TabPets = 5, Tabs = 6;
+        public const string CarKey = "c:", PlanKey = "h:", HomeKey = "m:", BizKey = "b:", ClaimKey = "k:", PetKey = "p:";
 
-        private static readonly UiIcon[] LineIcons = { UiIcon.Car, UiIcon.Heartbeat, UiIcon.Home, UiIcon.Store };
-        private static readonly string[] LineEnglish = { "Car cover", "Health cover", "Home cover", "Business cover" };
-        private static readonly string[] LineKeys = { "reallife_ins_line_car", "reallife_ins_line_health", "reallife_ins_line_home", "reallife_ins_line_business" };
+        private static readonly UiIcon[] LineIcons = { UiIcon.Car, UiIcon.Heartbeat, UiIcon.Home, UiIcon.Store, UiIcon.TennisBall };
+        private static readonly string[] LineEnglish = { "Car cover", "Health cover", "Home cover", "Business cover", "Pets' cover" };
+        private static readonly string[] LineKeys =
+        {
+            "reallife_ins_line_car", "reallife_ins_line_health", "reallife_ins_line_home", "reallife_ins_line_business", "reallife_ins_line_pets"
+        };
         private static readonly string[] CarTierEnglish = { "Third party", "Standard", "Full" };
         private static readonly string[] HomeTierEnglish = { "Basic", "Standard", "Complete" };
         private static readonly string[] ClaimEnglish = { "Car repair", "Damages to another car", "Tow", "Repair at home", "Repair to your things" };
@@ -60,7 +66,8 @@ namespace RealLifeOverhaul.Ui
                 new UiNavEntry { Icon = UiIcon.Heartbeat, Label = w.T("reallife_ins_tab_health", "Health") },
                 new UiNavEntry { Icon = UiIcon.Home, Label = w.T("reallife_ins_tab_homes", "Homes") },
                 new UiNavEntry { Icon = UiIcon.Store, Label = w.T("reallife_ins_tab_business", "Businesses") },
-                new UiNavEntry { Icon = UiIcon.Receipt, Label = w.T("reallife_ins_tab_claims", "Claims"), Count = open > 0 ? open.ToString() : null }
+                new UiNavEntry { Icon = UiIcon.Receipt, Label = w.T("reallife_ins_tab_claims", "Claims"), Count = open > 0 ? open.ToString() : null },
+                new UiNavEntry { Icon = UiIcon.TennisBall, Label = w.T("reallife_ins_tab_pets", "Pets") }
             };
             m.Tab = Math.Max(0, Math.Min(Tabs - 1, v.Tab));
             if (!f.Ready)
@@ -83,6 +90,7 @@ namespace RealLifeOverhaul.Ui
                 case TabHomes: Homes(m, v, f, act, w, runs); break;
                 case TabBusiness: Business(m, v, f, act, w, runs); break;
                 case TabClaims: Claims(m, v, f, act, w, runs); break;
+                case TabPets: Pets(m, v, f, act, w, runs); break;
                 default: Cars(m, v, f, act, w, runs); break;
             }
             m.Runs = runs.ToArray();
@@ -311,6 +319,76 @@ namespace RealLifeOverhaul.Ui
             right.Add(VentBlock.Buttons(actions.ToArray()));
             right.Add(VentBlock.Note(w.T("reallife_ins_health_foot",
                 "Health plans follow Health's rules: nothing that began before the plan or in its first days is covered. The Health app shows your bills and care.")));
+            right.Add(Guide(w));
+            m.Left = left.ToArray();
+            m.Right = right.ToArray();
+        }
+
+        // ---- the pets: one policy for every animal of the home, kept by the Pets feature
+
+        private static void Pets(VentModel m, VentView v, InsuranceFacts f, IInsureActions act, VentWords w, VentRuns runs)
+        {
+            PetCoverFact p = f.Pets;
+            var left = new List<VentBlock>(4);
+            var right = new List<VentBlock>(12);
+            left.Add(VentBlock.Section(w.T("reallife_ins_sec_pets", "Cover for your animals")));
+            if (!p.On)
+            {
+                left.Add(VentBlock.Note(w.T("reallife_ins_pets_off", "Pets is switched off, so there is no cover for animals."), UiRole.Warn));
+                right.Add(Guide(w));
+                m.Left = left.ToArray();
+                m.Right = right.ToArray();
+                return;
+            }
+            int picked = p.Plan > 0 ? Math.Min(PetCoverFact.Plans, p.Plan) - 1 : PetCoverFact.Plans - 1;
+            for (int i = 0; i < PetCoverFact.Plans; i++)
+            {
+                picked = v.Pick == PetKey + i ? i : picked;
+            }
+            var items = new VentItem[PetCoverFact.Plans];
+            for (int i = 0; i < items.Length; i++)
+            {
+                string key = PetKey + i;
+                items[i] = new VentItem
+                {
+                    Icon = UiIcon.TennisBall, Title = p.Names[i], Sub = w.F("reallife_ins_pet_plan_sub", "Of a vet's bill: {terms}", "terms", Terms(w, p.Share[i], p.Excess[i])),
+                    Chip = p.Plan == i + 1 ? w.T("reallife_ins_plan_yours", "Yours") : null, ChipTone = UiRole.Ok,
+                    Amount = w.F("reallife_ins_month", "{amount} a month", "amount", w.Money(p.Premium[i])), Run = runs.Add(() => { v.Pick = key; return true; })
+                };
+            }
+            left.Add(new VentBlock { Kind = VentBlockKind.Items, Items = items });
+            if (p.Animals == 0)
+            {
+                left.Add(VentBlock.Note(w.T("reallife_ins_pets_none", "You have no animal to insure.")));
+            }
+            int k = picked;
+            bool yours = p.Plan == k + 1;
+            right.Add(VentBlock.Section(p.Names[k]));
+            right.Add(VentBlock.Row(w.T("reallife_ins_row_p_premium", "A month, for your animals"), w.Money(p.Premium[k])));
+            right.Add(VentBlock.Row(w.T("reallife_ins_row_p_animals", "Animals covered"), p.Animals.ToString()));
+            right.Add(VentBlock.Row(w.T("reallife_ins_row_p_vet", "Of a vet's bill"), Terms(w, p.Share[k], p.Excess[k])));
+            right.Add(VentBlock.Row(w.T("reallife_ins_row_cap", "Pays at most in a year"), w.Money(p.YearCap[k])));
+            if (yours)
+            {
+                right.Add(VentBlock.Row(w.T("reallife_ins_row_next", "Next premium"), w.F("reallife_ins_day_value", "Day {day}", "day", p.NextDue.ToString()),
+                    p.Missed > 0 ? UiRole.Warn : UiRole.Text));
+                right.Add(VentBlock.Row(w.T("reallife_ins_row_paid_year", "Paid this year"), w.Money(p.PaidYear)));
+                if (p.WaitUntil > 0)
+                {
+                    right.Add(VentBlock.Note(w.F("reallife_ins_status_wait", "In force. Pays from day {day}", "day", (p.WaitUntil + 1).ToString()), UiRole.Warn));
+                }
+            }
+            var actions = new List<UiActionModel>(2);
+            if (p.Plan > 0)
+            {
+                actions.Add(new UiActionModel { Label = w.T("reallife_ins_btn_end_pets", "End the animals' cover"), Kind = UiButtonKind.Secondary, Icon = UiIcon.Close,
+                    Arg = runs.Add(() => { act.TakePets(0); return true; }) });
+            }
+            actions.Add(new UiActionModel { Label = w.T("reallife_ins_btn_take_pets", "Take this cover"), Kind = UiButtonKind.Primary, Icon = UiIcon.Check, Key = UiAction.Alt,
+                Disabled = yours || p.Animals == 0 || p.Premium[k] > f.Cash, Arg = runs.Add(() => { act.TakePets(k + 1); return true; }) });
+            right.Add(VentBlock.Buttons(actions.ToArray()));
+            right.Add(VentBlock.Note(w.T("reallife_ins_pets_foot", "One policy covers every animal of your home. Basic cover pays for an illness's cure. Full cover pays for the"
+                + " yearly check and the jabs too. Nothing that began before the policy or in its first days is covered. The Pets app shows each animal and its bills.")));
             right.Add(Guide(w));
             m.Left = left.ToArray();
             m.Right = right.ToArray();

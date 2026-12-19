@@ -50,6 +50,7 @@ public static class PropBundleBuilder
         public string mesh;
         public string material;     // lit | glow
         public int triangles;
+        public int bones;           // a skinned model (the pets): how many bones carry it; 0 for every other prop
         public float[] size;
         public PartEntry[] parts;   // a building: what each submesh is drawn with (null for a prop of one material)
     }
@@ -73,7 +74,13 @@ public static class PropBundleBuilder
         public float[] uv;
         public int[] triangles;
         public int[] submeshes;     // a building: the triangles of each submesh, in order (they sum to the triangles above)
+        public string[] bones;      // a skinned model (skins.py): its bones' names, in the order the mod makes them
+        public float[] joints;      // each bone's joint at rest
+        public int[] boneIndex;     // for each point the four bones that carry it...
+        public float[] boneWeight;  // ...and their shares, which sum to one
     }
+
+    private const int WeightsPerVertex = 4;
 
     // ---------------------------------------------------------------- entry points
 
@@ -231,6 +238,7 @@ public static class PropBundleBuilder
                     // One submesh per material: a prop is drawn with one, a building with the parts its catalogue row lists (README, "Buildings").
                     int wanted = item.parts != null && item.parts.Length > 1 ? item.parts.Length : 1;
                     Check(mesh.subMeshCount == wanted, "prop '" + item.id + "': the mesh has " + mesh.subMeshCount + " submeshes, its catalogue row wants " + wanted);
+                    VerifySkin(mesh, item);
                     for (int part = 0; part < wanted && wanted > 1; part++)
                     {
                         Check(part > 0 || string.IsNullOrEmpty(item.parts[0].game), "prop '" + item.id + "': part 0 is the atlas's, it names no game material");
@@ -301,11 +309,78 @@ public static class PropBundleBuilder
         {
             mesh.SetTriangles(file.triangles, 0, false);
         }
+        bool skinned = file.bones != null && file.bones.Length > 0;
+        if (skinned)
+        {
+            AddSkin(mesh, file, count, name);       // before Optimize, which reorders the points with what carries them
+        }
         mesh.RecalculateBounds();
         mesh.RecalculateTangents();
         mesh.Optimize();
-        mesh.UploadMeshData(true);      // static: no copy kept in main memory
+        if (!skinned)
+        {
+            mesh.UploadMeshData(true);      // static: no copy kept in main memory
+        }
         return mesh;
+    }
+
+    // A skinned model: every bone rests unturned at its joint, so its bind pose is the way back from there.
+    private static void AddSkin(Mesh mesh, MeshFile file, int count, string name)
+    {
+        int bones = file.bones.Length;
+        Check(file.joints != null && file.joints.Length == bones * 3, name + ": its joints do not match its bones");
+        Check(file.boneIndex != null && file.boneIndex.Length == count * WeightsPerVertex, name + ": boneIndex must be 4 per vertex");
+        Check(file.boneWeight != null && file.boneWeight.Length == count * WeightsPerVertex, name + ": boneWeight must be 4 per vertex");
+        var weights = new BoneWeight[count];
+        for (int i = 0; i < count; i++)
+        {
+            int o = i * WeightsPerVertex;
+            float total = 0f;
+            for (int k = 0; k < WeightsPerVertex; k++)
+            {
+                Check(file.boneIndex[o + k] >= 0 && file.boneIndex[o + k] < bones && file.boneWeight[o + k] >= 0f, name + ": point " + i + " is carried by a bone there is not");
+                total += file.boneWeight[o + k];
+            }
+            Check(Mathf.Abs(total - 1f) < 0.002f, name + ": the shares of point " + i + " sum to " + total);
+            weights[i] = new BoneWeight
+            {
+                boneIndex0 = file.boneIndex[o], weight0 = file.boneWeight[o] / total, boneIndex1 = file.boneIndex[o + 1], weight1 = file.boneWeight[o + 1] / total,
+                boneIndex2 = file.boneIndex[o + 2], weight2 = file.boneWeight[o + 2] / total, boneIndex3 = file.boneIndex[o + 3], weight3 = file.boneWeight[o + 3] / total
+            };
+        }
+        mesh.boneWeights = weights;
+        var bindposes = new Matrix4x4[bones];
+        for (int i = 0; i < bones; i++)
+        {
+            bindposes[i] = Matrix4x4.Translate(new Vector3(-file.joints[i * 3], -file.joints[i * 3 + 1], -file.joints[i * 3 + 2]));
+        }
+        mesh.bindposes = bindposes;
+    }
+
+    // What the mod's renderer needs of a skinned model, read back from the bundle: a bind pose for each bone, and every point carried whole.
+    private static void VerifySkin(Mesh mesh, Item item)
+    {
+        if (item.bones <= 0)
+        {
+            Check(mesh.bindposes == null || mesh.bindposes.Length == 0, "prop '" + item.id + "': the mesh has bones, its catalogue row has none");
+            return;
+        }
+        Check(mesh.isReadable, "prop '" + item.id + "': a skinned mesh must stay readable");
+        Check(mesh.bindposes.Length == item.bones, "prop '" + item.id + "': the mesh has " + mesh.bindposes.Length + " bind poses, its catalogue row wants " + item.bones);
+        BoneWeight[] weights = mesh.boneWeights;
+        Check(weights.Length == mesh.vertexCount, "prop '" + item.id + "': " + weights.Length + " points of " + mesh.vertexCount + " are carried by bones");
+        var carries = new bool[item.bones];
+        for (int i = 0; i < weights.Length; i++)
+        {
+            BoneWeight w = weights[i];
+            Check(Mathf.Abs(w.weight0 + w.weight1 + w.weight2 + w.weight3 - 1f) < 0.01f, "prop '" + item.id + "': the shares of point " + i + " do not sum to one");
+            Check(w.boneIndex0 < item.bones && w.boneIndex1 < item.bones && w.boneIndex2 < item.bones && w.boneIndex3 < item.bones, "prop '" + item.id + "': point " + i + " names a bone there is not");
+            carries[w.boneIndex0] = true;
+        }
+        for (int i = 0; i < carries.Length; i++)
+        {
+            Check(carries[i], "prop '" + item.id + "': its bone " + i + " carries nothing");
+        }
     }
 
     private static int TriangleCount(Mesh mesh)

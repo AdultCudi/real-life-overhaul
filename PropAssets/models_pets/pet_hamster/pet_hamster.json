@@ -1,0 +1,8 @@
+{
+ "budget": 2600,
+ "material": "lit",
+ "pivot": "see the note",
+ "note": "A golden hamster, 0.15 m long, one skin moved by six bones (make_pets.py). Origin: the ground under its middle.",
+ "bones": "hamster",
+ "triangles": 2064
+}
