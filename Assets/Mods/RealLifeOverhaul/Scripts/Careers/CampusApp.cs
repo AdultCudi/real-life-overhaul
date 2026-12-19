@@ -231,12 +231,20 @@ namespace RealLifeOverhaul.Careers
         {
             CourseDef picked = null;
             int id = PickedId(_picked, CourseRow);
+            bool hide = CampusView.HideCompleted;
+            int completed = 0;   // the passed courses on offer, hidden or not
             for (int i = 0; i < StudyCatalogue.All.Length; i++)
             {
                 CourseDef c = StudyCatalogue.All[i];
                 if (!CareersDirector.Offered(c))
                 {
                     continue;
+                }
+                CourseState state = CampusCards.StateOf(f, c);
+                completed += state == CourseState.Completed ? 1 : 0;
+                if (!CampusCards.Listed(hide, state) && c.Id != id)
+                {
+                    continue;   // the switch: a passed course is left off the table (and so off its filters), unless it is the one picked
                 }
                 TableRow row = Row(CourseRow + c.Id);
                 int fee = Prices.At(StudyRules.Fee(c, _director.GrantFor(c)));
@@ -250,7 +258,8 @@ namespace RealLifeOverhaul.Careers
                 row.Set(6, CareersText.Money(fee), fee);
                 row.Set(7, CareersText.Fill("reallife_campus_row_teaches", "a", CareersText.Skill(c.SkillA), "b", CareersText.Skill(c.SkillB)));
                 bool live = f.Live(c.Id) != null, held = f.Holds(c.Id), ok = StudyRules.Qualified(f, c);
-                row.Set(8, CareersText.T(live ? "reallife_campus_state_on" : held ? "reallife_campus_state_held" : ok ? "reallife_campus_state_open" : "reallife_campus_state_locked"),
+                row.Set(8, state != CourseState.None ? (state == CourseState.Completed ? "\u2713 " : string.Empty) + CareersText.T(CampusCards.Key(state))
+                    : CareersText.T(held ? "reallife_campus_state_held" : ok ? "reallife_campus_state_open" : "reallife_campus_state_locked"),
                     live || held ? TableRow.Green : ok ? TableRow.Plain : TableRow.Yellow);
                 row.Kind = (int)c.Kind;
                 row.Kind2 = live || held ? CampusColumns.Taken : ok ? CampusColumns.Open : CampusColumns.Locked;
@@ -264,6 +273,17 @@ namespace RealLifeOverhaul.Careers
             _picked = null;
             box.Title(CareersText.T("reallife_campus_courses_title"));
             box.Note(CareersText.T("reallife_campus_courses_about"));
+            if (completed > 0)
+            {
+                // the switch, in the box beside the table: its button says what pressing it does and how many it holds back; kept on this computer (CampusView)
+                Transform view = box.ButtonRow();
+                InfoBox.Button(view, InfoBox.Additional, hide ? "reallife_campus_show_done" : "reallife_campus_hide_done", () =>
+                {
+                    CampusView.Flip();
+                    Refresh();
+                });
+                box.Line(CareersText.T("reallife_campus_done_count", "n", completed.ToString()), CellTone.Plain);
+            }
             box.Section("reallife_ibox_sec_now");
             int council = CareersDirector.Council;
             if (council != 0)

@@ -541,13 +541,13 @@ internal static partial class Program
         Check(game.Contains("Application.persistentDataPath, \"RealLifeOverhaul\", \"RealNames\"") && Times(game, "Application.persistentDataPath") == 1, "real names: the folder is RealLifeOverhaul/RealNames in the game's data folder, named once");
         string load = MemberText(game, "internal static void Load(bool say)");
         int off = load.IndexOf("if (!Settings.RealNames)", StringComparison.Ordinal);
-        Check(off >= 0 && off < load.IndexOf("ReadFile()", StringComparison.Ordinal) && load.IndexOf("return;", off, StringComparison.Ordinal) < load.IndexOf("ReadFile()", StringComparison.Ordinal),
+        Check(off >= 0 && off < load.IndexOf("ReadAll(", StringComparison.Ordinal) && load.IndexOf("return;", off, StringComparison.Ordinal) < load.IndexOf("ReadAll(", StringComparison.Ordinal),
             "real names: with the option off the file is not read and the disc is not touched");
         string made = MemberText(game, "private static bool Made(string folder)");
         Check(made.Contains("if (!File.Exists(path))") && made.IndexOf("File.WriteAllText", StringComparison.Ordinal) > made.IndexOf("if (!File.Exists(path))", StringComparison.Ordinal) && Times(game, "File.WriteAllText") == 1,
             "real names: the button makes the file only where there is none: a file the player wrote is never overwritten");
         Check(game.Contains("MostBytes + 4") && game.Contains("stream.Read("), "real names: the file is read to its cap and no further");
-        Check(game.Contains("GigMusicGame.Explore(folder)") && game.Contains("Application.OpenURL(Meta.BugReportRules.FileUrl(folder))"), "real names: the folder opens as the gig music folder does");
+        Check(game.Contains("GigMusicGame.Explore(folder, FilePath)") && game.Contains("Application.OpenURL(Meta.BugReportRules.FileUrl(folder))"), "real names: the folder opens as the gig music folder does");
         Check(Times(game, "Notifications.Show(") == 1 && game.Contains("NotificationType.Info, \"reallife_real_names_empty\"") && game.Contains("_emptySaid"), "real names: a missing file is said once a session, through the game's notifications");
         string say = MemberText(game, "private static bool Say(");
         Func<string, bool> holdsBack = t => t.Contains("Notifications.onShow == null || Notifications.onShow == _onNotice") && t.IndexOf("return false;", StringComparison.Ordinal) < t.IndexOf("Notifications.Show(", StringComparison.Ordinal);
@@ -556,9 +556,9 @@ internal static partial class Program
         Check(settings.Contains("public const string RealNamesId = \"real_names\";") && settings.Contains("public static bool RealNames = false;") && settings.Contains("RealNames = Bool(modId, RealNamesId, RealNames);"),
             "real names: the option is real_names, off until the player has a file, and is read with the others");
         Check(mod.Contains("AddToggle(Settings.RealNamesId, \"reallife_real_names_enabled\"") && mod.Contains("RealNamesGame.OptionChanged(v)") && mod.Contains("AddButton(\"reallife_real_names_file\", RealNamesGame.OpenFolder)")
-              && mod.Contains("AddButton(\"reallife_real_names_reload\", RealNamesGame.Reload)"), "real names: the switch and the two buttons are on the page and wired");
-        Check(tree.Contains("S(\"realnames\").For(\"real_names\").Main(\"real_names\").Buttons(\"reallife_real_names_file\", \"reallife_real_names_reload\")"), "real names: the options page has its own section with the switch and the two buttons");
-        Check(captions.Contains("\"reallife_real_names_file\", CaptionOpen") && captions.Contains("\"reallife_real_names_reload\""), "real names: both buttons have their caption on the options page");
+              && mod.Contains("AddButton(\"reallife_real_names_open\", RealNamesGame.OpenFile)") && mod.Contains("AddButton(\"reallife_real_names_reload\", RealNamesGame.Reload)"), "real names: the switch and the three buttons are on the page and wired");
+        Check(tree.Contains("S(\"realnames\").For(\"real_names\").Main(\"real_names\").Buttons(\"reallife_real_names_file\", \"reallife_real_names_open\", \"reallife_real_names_reload\")"), "real names: the options page has its own section with the switch and the three buttons");
+        Check(captions.Contains("\"reallife_real_names_file\", CaptionOpen") && captions.Contains("\"reallife_real_names_open\", CaptionOpen") && captions.Contains("\"reallife_real_names_reload\""), "real names: the buttons have their caption on the options page");
         Check(list.Contains("Features.Add(\"real_names\"") && list.Contains(".Owns(Settings.RealNamesId)") && list.Contains("RealNamesGame.TestSwap") && cities.Contains("new Line(\"real_names\", CityScope.AnyCity"),
             "real names: the feature is registered with its option, its test and its line for the cities");
         Check(wiring.Contains("RealNamesLinks.Connect") && wiring.Contains("RealNamesLinks.Disconnect"), "real names: the names are made known and the file read at each load, and let go at each unload");
@@ -628,7 +628,7 @@ internal static partial class Program
         Dictionary<string, string> en = langs[0];
         var keys = new List<string>
         {
-            "reallife_real_names_enabled", "reallife_opt_tip_real_names", "reallife_real_names_file", "reallife_real_names_reload", "reallife_opt_sec_realnames", "reallife_meta_title_real_names",
+            "reallife_real_names_enabled", "reallife_opt_tip_real_names", "reallife_real_names_file", "reallife_real_names_open", "reallife_real_names_path", "reallife_real_names_files", "reallife_real_names_json_bad", "reallife_real_names_reload", "reallife_opt_sec_realnames", "reallife_meta_title_real_names",
             "reallife_real_names_read", "reallife_real_names_refused", "reallife_real_names_big", "reallife_real_names_empty", "reallife_real_names_no_folder", "reallife_real_names_off",
             "reallife_real_names_test_say", "reallife_real_names_test_on", "reallife_real_names_test_off", "reallife_real_names_readme", "reallife_real_names_head_tech",
             "reallife_real_names_head_listed", "reallife_real_names_head_names", "reallife_guide_real_names_about", "reallife_guide_real_names"

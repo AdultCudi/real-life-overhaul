@@ -456,7 +456,7 @@ namespace RealLifeOverhaul.Meta
                     .Also("split reverse consolidation index fund tracker etf units block trade stake rival holding bank lab studio listing float ipo"),
                 S("buildersmarket").For("markets_builders").Opt("markets_builders", "ventures_market")
                     .Also("builder builders construction contractor tender shares stock cement steel bricks timber hedge hedging materials project exposure"),
-                S("realnames").For("real_names").Main("real_names").Buttons("reallife_real_names_file", "reallife_real_names_reload")
+                S("realnames").For("real_names").Main("real_names").Buttons("reallife_real_names_file", "reallife_real_names_open", "reallife_real_names_reload")
                     .Also("company companies names real world brands stock market tickers tech firms file text swap rename"),
                 S("exchange").For("exchange_house").Opts("exchange_house")
                     .Also("exchange house stock exchange bank charter listing prospectus advisers audit bankers desk register financial building lower manhattan")),

@@ -153,6 +153,7 @@ namespace RealLifeOverhaul
                 .AddToggle(Settings.RealNamesId, "reallife_real_names_enabled", Settings.RealNames,
                     v => { Settings.RealNames = v; RealNamesGame.OptionChanged(v); })
                 .AddButton("reallife_real_names_file", RealNamesGame.OpenFolder)
+                .AddButton("reallife_real_names_open", RealNamesGame.OpenFile)
                 .AddButton("reallife_real_names_reload", RealNamesGame.Reload)
                 .AddSplitter()
                 .AddHeader("reallife_visuals_header")

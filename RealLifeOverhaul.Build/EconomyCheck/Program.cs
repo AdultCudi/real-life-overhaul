@@ -248,6 +248,12 @@ internal static partial class Program
             Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
             return _failed == 0 ? 0 : 1;
         }
+        if (args.Length == 1 && args[0] == "--small")
+        {
+            Small();   // sweep 52: the names file's folder and .json, the Open Roles request for a raise, the Campus cards and the careers' events (SmallChecks.cs and its partners)
+            Console.WriteLine(_failed == 0 ? "ALL CHECKS PASSED (" + _run + ")" : _failed + " of " + _run + " CHECKS FAILED");
+            return _failed == 0 ? 0 : 1;
+        }
         if (args.Length == 1 && args[0] == "--real-names")
         {
             RealNames();   // the player's own company names: the file's reading, dealing and limits, the book, the catalogues, the market with and without names, the sources and texts (RealNamesChecks.cs)
@@ -2529,6 +2535,7 @@ internal static partial class Program
         CartQueue();
         GigMusic();     // the player's own gig music (GigMusicChecks.cs)
         RealNames();    // the player's own company names, told on screen only (RealNamesChecks.cs)
+        Small();        // sweep 52, small: the names file, the Open Roles raise, the Campus cards, the careers' events (SmallChecks.cs)
         GigPay();       // what gigs pay: the table by effort and skill, a day's tiredness, a first week, the earnings of three ways to play, a rota shift's whole wage for work done early (GigPayChecks.cs)
         CartSound();    // the drinks cart heard: the order cue, its one reminder, the till, the option and the texts (CartSoundChecks.cs)
         HairFog();      // hair in a street lamp's haze (HairFogChecks.cs)

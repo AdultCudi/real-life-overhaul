@@ -41,6 +41,11 @@ namespace RealLifeOverhaul.Ui
                 }
                 y += UiTokens.Control + UiTokens.S2;
             }
+            if (j.Matter != null && j.Matter.Buttons[0].Label != null)
+            {
+                // An office matter waits: told in full over its two answers, each with what it may bring and cost (the phone's notice opens this page).
+                y += CareerMatterBlock.Lay(s, at, j.Matter, x, y, cw, keys);
+            }
             if (j.DeskFallback != null)
             {
                 // No desk could be had: where it is, why not, and what stops a shift being begun from here.
@@ -68,6 +73,11 @@ namespace RealLifeOverhaul.Ui
                     ly += UiTokens.PairRow + UiTokens.S1;
                 }
                 ly += UiTokens.S3;
+            }
+            if (j.Recent.Count > 0 && bottom - ly > UiTokens.S16 * 2f)
+            {
+                // the last few office matters settled, with what came of each
+                ly += CareerMatterBlock.LayRecent(s, at, j.Recent, w.T("reallife_work_recent_matters", "Recent at work"), x, ly, lw, bottom - (j.Mine.Length >= 2 ? UiTokens.S16 * 3f : 0f));
             }
             // the chart's axis labels need their height: with the desk's note above it, which takes some of the column, it is drawn only where there is room for them
             if (j.Mine.Length >= 2 && bottom - ly >= UiTokens.S16 * (j.DeskFallback != null ? 3f : 2f))

@@ -256,16 +256,47 @@ namespace RealLifeOverhaul.Tech
             }
         }
 
-        // The balancing's raise handling in the people's own review: whether the manager will answer this person's request this morning, so the player is not asked as well.
-        private bool ManagerHandles(Profile p)
+        // Whether the firm has a manager with the raises duty who is not the one asking: such a request is answered, or left to the player, after the managers' round of the
+        // same morning. The notice that asks the player waits for that round (AskedAfterManagers), so it is never sent for a request the manager settled by themself.
+        private bool ManagerMayAnswer(Profile p)
         {
             ManagerPost post = ManagerOf(p.Place);
-            if (post == null || !post.Has(FirmManagerCatalogue.DutyRaises) || post.Id == p.Id || ManagerNameAt(p.Place) == null)
+            return post != null && post.Has(FirmManagerCatalogue.DutyRaises) && post.Id != p.Id;
+        }
+
+        private readonly List<string> _askLater = new List<string>(8);   // people whose review asked for a raise this morning at a firm with a manager: told after the round
+
+        /// <summary>
+        /// After the managers' round of the morning: the player is asked about each request for a rise that is still open (the manager could not answer it: too big,
+        /// a rise lately, off sick, on notice, or the duty off). Those the manager settled are not told, so no notice leads to a request that is no longer there.
+        /// At most <see cref="TalentCatalogue.NoticesMost"/> by name, the rest in one notice with their number, as the reviews are.
+        /// </summary>
+        private void AskedAfterManagers()
+        {
+            int told = 0, more = 0;
+            for (int i = 0; i < _askLater.Count; i++)
             {
-                return false;
+                Person person = PersonOf(_askLater[i]);
+                Profile p = person != null ? person.File : null;
+                if (p == null || p.RaiseAsk <= 0 || p.NoticeEnd > 0)
+                {
+                    continue;   // answered by the manager, or gone, or on notice
+                }
+                if (++told <= TalentCatalogue.NoticesMost)
+                {
+                    Tell(p.Rating <= 2 ? NotificationType.Warning : NotificationType.Info, "reallife_talent_note_review_ask",
+                        Data("name", person.Name, "rating", p.Rating.ToString(), "percent", (p.RaiseAsk / 100).ToString()), TabTeam, Row(p));
+                }
+                else
+                {
+                    more++;
+                }
             }
-            int limit = RivalMatchRules.Limit(Settings.EconomyCompanyAgreeUpTo, Economy.CompanyCatalogue.AgreeUpToMost) * 100;
-            return p.RaiseAsk > 0 && p.RaiseAsk <= FirmManagerRules.Ceiling(limit) && Save != null && TalentRules.CanRise(p, Save.Day);
+            _askLater.Clear();
+            if (more > 0)
+            {
+                Tell(NotificationType.Info, "reallife_talent_note_reviews_many", Data("count", more.ToString()), TabTeam, null);
+            }
         }
 
         // Somebody left the firm: the week's report counts them under why (a rival's offer, burning out, or the game's own complaint resigning them), and the manager with the hiring duty means to
