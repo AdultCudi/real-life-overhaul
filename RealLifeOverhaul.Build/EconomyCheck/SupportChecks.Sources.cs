@@ -281,6 +281,9 @@ internal static partial class Program
               && appPages.Contains("WriteSupportProduct(box, p);") && appPages.Contains("WriteSupportFirm(box, firm, day);") && liveProducts.Contains("SupportProductCard(p);")
               && liveFirm.Contains("SupportOverview();") && liveFirm.Contains("SupportSection(left, right, place);"),
             "support sources: the old interface and the new one draw the same card of a product, of a support company and of the city's providers, and every press is the director's one act");
+        Check(FirmsCatalogue.MakesProducts[(int)FirmKind.Support] == 0 && Regex.IsMatch(liveFirm, @"if \(m\.K != FirmKind\.Support\)[^\r\n]*\s*\{\s*Add\(TechSection\.Products, ")
+              && Occurs(liveFirm, "Add(TechSection.Products, ") == 1,
+            "support sources: a support company's side list has no products page, since it makes none");
         Check(app.Contains("GameConfirm.Show(title, body,") && live.Contains("Ask(b.ConfirmTitle, b.ConfirmBody,") && page.Contains("Key = \"reallife_sup_button_end\", Act = SupportActs.End, Arg = pickRunning.Id, Danger = true,"),
             "support sources: ending a client's contract early asks first, on both interfaces");
         string drawn = app + live + ModSource(@"Tech\Support\SupportCard.cs");

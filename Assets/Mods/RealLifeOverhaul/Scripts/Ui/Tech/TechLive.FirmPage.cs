@@ -45,7 +45,10 @@ namespace RealLifeOverhaul.Ui
                     keys.Add("sec:" + section);
                 }
                 Add(TechSection.Overview, UiIcon.Grid, TechText.T("reallife_ui_tech_sec_overview"), 0);
-                Add(TechSection.Products, studio ? UiIcon.GameController : UiIcon.Package, TechText.T(studio ? "reallife_ui_tech_sec_games" : "reallife_tech_tab_products"), products);
+                if (m.K != FirmKind.Support)   // a support company makes none: those it answers for stand on its own pages
+                {
+                    Add(TechSection.Products, studio ? UiIcon.GameController : UiIcon.Package, TechText.T(studio ? "reallife_ui_tech_sec_games" : "reallife_tech_tab_products"), products);
+                }
                 Add(TechSection.Team, UiIcon.People, TechText.T("reallife_ui_tech_sec_team"), _firm.People);
                 Add(TechSection.Market, _d.SupportPageFor(_firm) ? UiIcon.Headset : UiIcon.Globe, TechText.T(_d.SupportPageFor(_firm) ? "reallife_sup_nav" : "reallife_ui_tech_sec_market"),
                     _d.SupportPageFor(_firm) ? _d.SupportWaitingAt(m.Place) : 0);

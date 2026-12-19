@@ -6,7 +6,7 @@ A support company is a kind of tech firm that answers customers: the player open
 
 ## Where the code is
 
-- Rules, figures and save, game-free: `Scripts/Tech/Support/`. `SupportCatalogue.cs` (every figure, with its unit and reason), `SupportFile.cs` (a product's record, a company's desk, a contract), `SupportRules.cs` (the team's day, the sharing out, satisfaction, churn, the money, the mending of records, the day), `SupportRules.Offers.cs` (fees, shopping, offers, signing, ending), `SupportRules.Rivals.cs` (the city's providers and what bought support does to a rival's product), `SupportStore.cs` (the save line), `SupportCard.cs` (what a card shows: lines, steps, buttons).
+- Rules, figures and save, game-free: `Scripts/Tech/Support/`. `SupportCatalogue.cs` (every figure, with its unit and reason), `SupportFile.cs` (a product's record, a company's desk, a contract), `SupportRules.cs` (the team's day, the sharing out, satisfaction, churn, the money, the mending of records, the day), `SupportRules.Offers.cs` (fees, shopping, offers, signing, ending), `SupportRules.Rivals.cs` (the city's providers and what bought support does to a rival's product), `SupportRules.Plan.cs` (the team plan), `SupportStore.cs` (the save line), `SupportCard.cs` (what a card shows: lines, steps, buttons), `SupportPlanViews.cs` (the plan as a section).
 - The game's side: `TechDirector.Support.cs` (start and stop, the day inside the firms' day, the booking, the notices, the hand-over, the level, support only, signing, the desk sessions' results), `TechDirector.SupportPage.cs` (the three cards, what to do next, a press), `TechDirector.Support.Tests.cs`, and `SupportGame.cs`, the one file that touches the game's types (dated transactions and the statement's rows).
 - The pages: the game's own frame `TechApp.Support.cs` and the RLO interface `Scripts/Ui/Tech/TechLive.Support.cs`. Both draw the same `SupportCard` and press the same `TechDirector.SupportAct`.
 - Wiring: `Wiring/Wiring.SupportLinks.cs` (the two desk sessions), and the support company named where the office sessions list their business types.
@@ -21,6 +21,17 @@ A support company is a kind of tech firm that answers customers: the player open
 - A support engineer takes 2.5 per cent of the tickets out for good, up to 30 per cent with all of them (`Cut`).
 - An account manager looks after 1,000 business customers or 25 enterprise customers of products at standard service; premium asks for twice as many (`ManagersAsked`). People, basic service and outside contracts ask for none.
 - The owner's own work at a desk counts as the firm's people do: IT support as an agent, a seller once they are an account manager (`OwnRules.DeskRank`).
+
+### The team plan
+
+A support company's page has the **Team plan** of the other firms' products ([Tech firms](tech-firms.md)), by this feature's own sums (`SupportRules.Plan`, the section in `SupportPlanViews.Section`). It is for the work asked of the company now (`SupportPool.Load`: basic tickets before the engineers take any out), for a hundred tickets where nothing is asked yet, or for the number the player sets: **Tickets a day wanted**, the same slider, steps and **Type a number** as a product's pace, kept in the same field (`Firm.Want`).
+
+- **Agents and leads** (`TeamFor`): the fewest people at work a day whose `Capacity` in a usual week answers the tickets left after the engineers' cut. A lead is planned from the seventh agent of a group, since with fewer to coach one more agent does more.
+- **Account managers**: those the products handed over ask for now. A number of tickets says nothing about whose accounts they are, so it does not scale them.
+- **Support engineers** count as they are, with what one more would save, in agents, until they take out the most they can.
+- Each role stands beside who was at work yesterday, with the people to take on or those beyond the plan; a line says how much of the plan's tickets yesterday's team answers in a usual week, and the rule of thumb gives the agents a hundred tickets take at each level.
+
+A product on support only has no plan (`TechDirector.PlanSection`), and takes no share of the points another product's plan says it will get, as on the firms' day.
 
 ## A product's support
 
@@ -40,12 +51,13 @@ Each provider's team shares its day out between what asks it (`SupportRules.Run`
 
 - A support company bills the maker for each ticket answered (6, 9 and 15 dollars at the start's prices) and a month's account work for each customer (`BillDay`, `AccountFee`). Between two firms of the player's this is one sum a pair a day, booked as a cost at the maker (`reallife_transaction_tech_support_fee`, row `reallife_books_tech_support`) and as a credit at the support company (`reallife_transaction_tech_support_recharge`, row `reallife_books_tech_support_recharge`). It is no sale: neither side is takings or marked for tax, so the group's, the company's and the tax pages count nothing twice. The company's thirty days of it are kept on its desk record (`In30`) for its page.
 - An outside contract earns its fee a day by the cover it was given and is billed every 30 days: the support company's takings.
+- **The income options** (`TechProfitRules`): **Other tech company income (%)** moves what an outside client pays (`FeeOf`, `OutsideTicket`) from the day a contract is signed. An offer that waits is named at what it would be signed for now (`FeeNow`) on both interfaces and in the desk session; a signed contract keeps its fee. What the player's own firms bill each other is a transfer and stays, and the customers' support charge is a share of the product's month, so it follows that product's own figure.
 
 ## Outside clients
 
 - **Who.** The city's companies that a tech firm can work for (`CityClient`) and the rivals' products with at least 300 customers of which a hash lets 40 per cent buy outside (`BuysOutside`).
 - **Offers.** A client shops for 14 days in each 120 (`Shopping`). A support company with a team is asked on about 7 per cent of days at a middling name, more with a better one. On one such day in three the asker is a rival's product if one is shopping and free (`RivalAsks`), otherwise a company in six picks (`Make`). An offer waits 7 days; a company holds 3 offers and 12 contracts.
-- **The fee** (`FeeOf`): the tickets at the level's ticket fee plus 25 per cent, and a retainer by the client's size and level, times the term's factor (six months 110 per cent, a year 100, two years 92).
+- **The fee** (`FeeOf`): the tickets at the level's ticket fee plus 25 per cent, and a retainer by the client's size and level, times the term's factor (six months 110 per cent, a year 100, two years 92), at the other tech companies' income option.
 - **Signing.** In the Contract talks session at the owner's desk (the term, the level a step up or down, sign, decline or leave), or on the page while desk sessions are off.
 - **Service.** A client expects 60, 75 or 90 per cent of its tickets answered by its level. A day under that is counted, a day at it takes one off; at two the player is told, at six the client is lost, with what it owed since the last bill, and the firm's name falls 4 points. A term run out adds 0.6 of a point. Ending early pays the days served and costs 2 points. A client that left, lapsed, was declined or was ended does not ask the same firm again for 90 days (`Holds`).
 
@@ -56,7 +68,7 @@ Four of the city's companies sell support (`SupportCatalogue.RivalProviders`) an
 ## The pages
 
 - **A product's page** (both interfaces): the Customer support card with who answers, the level and its charge, what the tickets take in agents and account managers, the cover, satisfaction and churn, the fee within the group, and the buttons Hand its support over, Take its support back, Put on support only and Back into development.
-- **A support company's page**: what to do next with its button, the team, the queue by customer type, the money of the last day and the last 30 days, the order of answering, the team's week, the products handed to it, its contracts and offers, and the city's providers. The RLO interface has an overview with three figures and two tables and a Support section. The sector's own page of a firm, where a page shows a firm of any kind, counts a support company's agents as its team.
+- **A support company's page**: what to do next with its button, the team, its team plan, the queue by customer type, the money of the last day and the last 30 days, the order of answering, the team's week, the products handed to it, its contracts and offers, and the city's providers. The RLO interface has an overview with three figures and two tables and a Support section, and no Products section, since the company makes none. The sector's own page of a firm, where a page shows a firm of any kind, counts a support company's agents as its team.
 - **Desk sessions**, in the game's work panel at the owner's desk: the Support queue review (weekly, a manager may hold it) and Contract talks (while an offer waits, the owner's alone). With these two a support company holds ten kinds of session, the office's own among them.
 - **Staff and roles**: the support company and its four lines.
 
@@ -80,4 +92,4 @@ Options, Tests: a product's support handed to the first support company, its que
 
 ## Checks
 
-`EconomyCheck --support` (`SupportChecks.cs`, `SupportChecks.Day.cs`, `SupportChecks.Sources.cs`, also in the whole run): the catalogue, the team's day, the sharing out by each order, satisfaction and churn at every level, the money within the group to the cent, contracts from the offer to each kind of end, offers by the firm's name and by kind of client, the providers and the rivals' churn, the records' mending and moving, the save both ways and an older save, the roles and the desk, the sector's page of a support company, the day's cost, the texts in three languages and the sources where the parts join. The same flag runs the neighbours the new kind of firm touches: the competitors, the staff reference, the businesses' lines, the firms' internet and the careers' hiring run.
+`EconomyCheck --support` (`SupportChecks.cs`, `SupportChecks.Day.cs`, `SupportChecks.Plan.cs`, `SupportChecks.Sources.cs`, also in the whole run): the catalogue, the team's day, the sharing out by each order, satisfaction and churn at every level, the money within the group to the cent, contracts from the offer to each kind of end, offers by the firm's name and by kind of client, the providers and the rivals' churn, the records' mending and moving, the save both ways and an older save, the roles and the desk, the income options' reach, the team plan against every team tried by hand and against the day itself (the team it names answers everything, one person fewer does not), the sector's page of a support company, the day's cost, the texts in three languages and the sources where the parts join. The same flag runs the neighbours the new kind of firm touches: the competitors, the staff reference, the businesses' lines, the firms' internet and the careers' hiring run.

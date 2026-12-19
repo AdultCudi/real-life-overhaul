@@ -44737,7 +44737,7 @@
   "reallife_sup_state_asking": "剩余答复天数：{days}",
   "reallife_sup_state_running": "剩余服务天数：{days}",
   "reallife_sup_note_back": "{product}曾交给一家已不再是客服公司的公司。它所属公司的团队重新负责答复它的顾客。",
-  "reallife_sup_note_product": "{firm}只答复了{product}{cover}的工单。顾客满意度下降，流失也更快。请招聘客服人员，或收回它的客服支持。",
+  "reallife_sup_note_product": "{firm}对{product}的工单只答复了{cover}。顾客满意度下降，流失也更快。请招聘客服人员，或收回它的客服支持。",
   "reallife_sup_note_offer": "{client}向{firm}请求报价：{level}服务，每月{fee}。请在{days}天内到你在那里的办公桌进行合同洽谈。",
   "reallife_sup_note_offer_here": "{client}向{firm}请求报价：{level}服务，每月{fee}。请在{days}天内于公司页面签约或拒绝。",
   "reallife_sup_note_gone": "{client}已不再销售，因此它与{firm}的合同已结束。已服务的天数已付清。",
