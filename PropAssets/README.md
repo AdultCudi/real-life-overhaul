@@ -782,6 +782,54 @@ Scenes: `scene_server_room`, `scene_hq_lobby`, `scene_tech_office`, `scene_dc_fr
 |---|---|---|---|---|
 | `basketball` | 0.24 x 0.24 x 0.24 | 320 | the middle of the ball | Shoot hoops (`Scripts\Leisure\Activities\Hoops.cs`): in the player's right hand from the start of the throw to the release of `throw_ball`, then flown to the rim and let fall; its plain stand-in (`LeisureProps`) is an orange drum with a black band, of the same size |
 
+### The pets (`scripts\make_pets.py`; `scripts\pets_preview.py` stands each animal up from its parts and renders it)
+
+Animals of a few parts that the mod moves by code, and the things that stand for them in a home. Plain finishes only, so nothing
+of theirs is drawn into the atlas but swatches. The joints are the table `RIG` in `make_pets.py`; `Scripts\Pets\PetRig.cs` holds
+the same numbers and EconomyCheck's `--pets` proves it. Fur is the light swatch `linen`, drawn tinted (`PropLibrary.Tinted`).
+
+| id | size (X x Y x Z, Unity) | triangles | pivot and facing | use |
+|---|---|---|---|---|
+| `pet_dog_retriever_body` | 0.27 x 0.42 x 0.74 | 238 | the ground under the middle of the torso; the breast towards +Z | a dog's torso with its neck, drawn tinted with the breed's colour (`Scripts\Pets\PetBody`) |
+| `pet_dog_retriever_head` | 0.24 x 0.20 x 0.33 | 592 | the neck's joint at the top of the neck; the nose towards +Z | the head: turns to look at the player, tinted; the nose and the eyes stay dark |
+| `pet_dog_retriever_tail` | 0.06 x 0.20 x 0.43 | 54 | the tail's root inside the rump | wags about its root, tinted |
+| `pet_dog_retriever_leg` | 0.10 x 0.39 x 0.15 | 130 | the hip joint; the leg hangs down from it | four of the same, swung from the hip, tinted |
+| `pet_dog_retriever_collar` | 0.18 x 0.16 x 0.17 | 132 | as the body's | the collar with its tag, drawn untinted (red) |
+| `pet_dog_terrier_body` | 0.16 x 0.25 x 0.42 | 238 | as the retriever's | the small dog's torso, tinted near white |
+| `pet_dog_terrier_head` | 0.14 x 0.15 x 0.21 | 596 | as the retriever's | brown ears and a brown patch at one eye on a near white coat |
+| `pet_dog_terrier_tail` | 0.04 x 0.16 x 0.08 | 34 | as the retriever's | a short tail held up |
+| `pet_dog_terrier_leg` | 0.06 x 0.22 x 0.09 | 130 | as the retriever's | four of the same |
+| `pet_dog_terrier_collar` | 0.12 x 0.10 x 0.10 | 132 | as the body's | untinted (blue) |
+| `pet_dog_shepherd_body` | 0.25 x 0.44 x 0.80 | 238 | as the retriever's | the large dog's torso with a black saddle that a tint leaves black |
+| `pet_dog_shepherd_head` | 0.19 x 0.24 x 0.34 | 504 | as the retriever's | upright ears and a black muzzle |
+| `pet_dog_shepherd_tail` | 0.08 x 0.43 x 0.27 | 54 | as the retriever's | a long tail that hangs, black at its tip |
+| `pet_dog_shepherd_leg` | 0.10 x 0.42 x 0.15 | 130 | as the retriever's | four of the same |
+| `pet_dog_shepherd_collar` | 0.18 x 0.16 x 0.16 | 132 | as the body's | untinted (red) |
+| `pet_cat_body` | 0.13 x 0.19 x 0.42 | 360 | the ground under the middle of the torso | the cat's torso with grey stripes: a ginger or grey tint makes them a darker shade of the coat, a black one hides them |
+| `pet_cat_head` | 0.14 x 0.13 x 0.13 | 352 | the neck's joint | tinted |
+| `pet_cat_eyes` | 0.07 x 0.02 x 0.01 | 172 | the neck's joint, as the head's | yellow eyes with upright pupils, drawn untinted over the head so a black cat has its eyes |
+| `pet_cat_tail` | 0.03 x 0.23 x 0.20 | 106 | the tail's root | a long tail with rings, tinted |
+| `pet_cat_leg` | 0.05 x 0.17 x 0.06 | 86 | the hip joint | four of the same, tinted |
+| `pet_cat_collar` | 0.10 x 0.09 x 0.09 | 132 | as the body's | untinted (blue) |
+| `pet_hamster` | 0.10 x 0.12 x 0.17 | 598 | the ground under its middle; the nose towards +Z | one piece, tinted whole |
+| `pet_budgie` | 0.07 x 0.17 x 0.21 | 436 | the ground under its feet; the beak towards +Z | the budgie without its wings, untinted (green and yellow) |
+| `pet_budgie_wing` | 0.02 x 0.10 x 0.07 | 100 | the shoulder joint | the right wing; the left is the same mirrored across (scale x of -1); flaps about +Z |
+| `pet_parrot` | 0.13 x 0.33 x 0.43 | 562 | the ground under its feet | the parrot without its wings, untinted (red) |
+| `pet_parrot_wing` | 0.03 x 0.19 x 0.13 | 100 | the shoulder joint | as the budgie's |
+| `pet_bed` | 0.62 x 0.15 x 0.62 | 284 | ground centre | a dog's or a cat's bed in the home |
+| `pet_bowls` | 0.46 x 0.10 x 0.26 | 248 | ground centre | a food and a water bowl on a mat |
+| `pet_litter` | 0.42 x 0.11 x 0.32 | 24 | ground centre | a cat's litter tray |
+| `pet_scratch_post` | 0.36 x 0.56 x 0.36 | 272 | ground centre | a cat's scratching post |
+| `pet_cage` | 0.50 x 0.32 x 0.34 | 692 | ground centre | a hamster's cage with its wheel; the hamster stands inside on the floor of the tray |
+| `pet_birdcage` | 0.42 x 0.67 x 0.35 | 676 | ground centre | a budgie's cage; the bird sits on the perch 0.26 m up |
+| `pet_perch` | 0.51 x 1.10 x 0.38 | 212 | ground centre | a parrot's stand; the bird sits on the bar 1.05 m up |
+| `pet_ball` | 0.09 x 0.08 x 0.08 | 232 | the middle of the ball | a toy on the floor, and the ball thrown in a game of play |
+| `pet_bone` | 0.06 x 0.04 x 0.19 | 252 | its middle | a chew toy on the floor |
+| `pet_food_bag` | 0.31 x 0.48 x 0.15 | 36 | ground centre | the bag of food beside the bowls while the cupboard has meals |
+| `pet_lead_grip` | 0.09 x 0.01 x 0.09 | 96 | its middle | the loop of the lead in the walker's hand |
+
+All of them: 37 props, 9 362 triangles.
+
 ## Fit to the character
 
 `CharacterAssets\scripts\extract_reference.py <game data> PropAssets\_reference PropAssets\_tools\pylib` (needs
