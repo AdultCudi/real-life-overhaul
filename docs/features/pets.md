@@ -65,7 +65,7 @@ Food, fun and the coat run down by the hour and the mess at their place grows, a
 - **Tricks**: a dog and a parrot learn them, about 17 lessons to learn them all.
 - **Neglect**: an animal that starves or lives in filth loses its health each day and is told of; it falls ill three times as easily.
 
-**The people at home** help if the player lets them (the Care tab): the partner, the household's cleaner, cook or butler, a roommate and the children of school age feed a hungry animal at 8:00, and all but the children walk a bored dog at 18:00; the staff also clean up. An empty cupboard costs the player a meal they buy on the way. What they do keeps an animal well and its bond from fading, but builds none, and their walks are not counted among its walks with the player. A child at home is company for an animal. When an animal comes home the partner says what they think of it, the children are glad, and later the home (or a neighbour) has a word about the mess or the noise, once in 30 days at the most.
+**The people at home** help if the player lets them (the Care tab): the partner, the household's cleaner, cook or butler, a roommate and the children of school age feed a hungry animal at 8:00, and all but the children walk a bored dog at 18:00; the staff also clean up. An empty cupboard costs the player a meal they buy on the way. What they do keeps an animal well and its bond from fading, but builds none, and their walks are not counted among its walks with the player. A child at home, however small, is company for an animal: a little fun a day. When an animal comes home the partner says what they think of it, the children are glad, and later the home (or a neighbour) has a word about the mess or the noise, once in 30 days at the most.
 
 ## Illness, age and goodbye
 
@@ -98,8 +98,8 @@ Now and then somebody walks a dog along a street near the player, the first stre
 ## What it costs to run
 
 - Nothing exists far away. The animals' bodies and things are made when the player comes in at home or at one of the places, or starts a walk, and taken out when they leave; the city's dogs are a pool of two, inactive between walks.
-- **At most four skinned animals are in a street at once**: the city's two, the player's own, and one sent home that is gone within 25 seconds. At home there are the player's own, four at the most; at the shop the week's four.
-- An animal beyond 60 m is not drawn (`CullRules.NearBand`, looked at twice a second), one out of view is not moved, and its skin is not worked out (`updateWhenOffscreen` is off). A frame of a walking dog is a few sums in closed form with no allocation; EconomyCheck measures both.
+- **At most four skinned animals are in a street at once**: the city's two, the player's own, and one sent home that is gone within 25 seconds. At home there are the player's own, four at the most; at the pet shop the week's four, and the player's dog when it comes along on its lead.
+- An animal beyond 60 m is not drawn, its bones rest and no floor is looked up under it (`CullRules.NearBand`, looked at twice a second): only its place goes on, a few sums a frame. One near but out of the camera's view has its bones at rest too, and its skin is not worked out (`updateWhenOffscreen` is off). The sums that pose a walking dog (`PetRig.Solve`) are in closed form; EconomyCheck measures their time and that they allocate nothing.
 - One look a second (`PetDirector.Tick`), needs by the hour, the day's round through `DaySpread`, a piece a frame, never in the midnight frame. The panels are the game's own box, one for all of the feature.
 - The bundle is read once a session behind the loading screen with the other props' (`PropLibrary`). Without it the animals are plain shapes of two pieces, the city's walkers stay away, and the log says what is missing.
 

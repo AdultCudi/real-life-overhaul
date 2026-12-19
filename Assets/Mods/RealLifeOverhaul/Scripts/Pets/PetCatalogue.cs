@@ -270,7 +270,7 @@ namespace RealLifeOverhaul.Pets
         public const int CarerWalkHour = 18;           // the hour a carer walks a dog
         public const int CarerWalkFunBelow = 55;
         public const int CarerFoodCost = 6;            // a carer buys a meal when the cupboard is empty, at the start's prices, from the player's money
-        public const int ChildBond = 1;                // points of bond a day a child at home adds to a pet they play with
+        public const int ChildFun = 2;                 // points of fun a day that a child at home is to an animal
         public const int ClaimsKept = 8;               // the vet's bills an insurer answered, kept for the Insurance app's claims
 
         // ---- food and the pet shop's goods

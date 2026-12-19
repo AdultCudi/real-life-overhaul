@@ -202,7 +202,7 @@ namespace RealLifeOverhaul.Family
         public static int Children => Active ? FamilyState.AtHome() : 0;
 
         /// <summary>How many of the children at home are of school age or older: old enough to do something by themselves.</summary>
-        public static int SchoolChildren => Active ? FamilyState.AtHome(FamilyBalance.SchoolFrom) : 0;
+        public static int SchoolChildren => Active ? FamilyState.SchoolAgeAtHome() : 0;
         public static string PartnerName => Active && FamilyState.HasPartner ? Partner.Name : null;
 
         /// <summary>Today's family dinner at Mom's by name ("Thanksgiving") while her table is set, else null: Mom's own call offers going over then.</summary>

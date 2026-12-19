@@ -19,6 +19,9 @@ namespace RealLifeOverhaul.Pets
 
         public static string Whole(int n) => n.ToString(Inv);
 
+        /// <summary>A whole hour of the day on the player's own clock: "09:00", or "09:00 AM" with the game's 12 hour option.</summary>
+        public static string Hour(int hour) => Ui.UiClock.Hour(hour);
+
         /// <summary>A sum at the start's prices as the game writes money now.</summary>
         public static string Money(int atStart) => FinanceText.Money(Prices.At(atStart));
 

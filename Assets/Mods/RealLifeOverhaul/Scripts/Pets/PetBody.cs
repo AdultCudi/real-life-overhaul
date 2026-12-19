@@ -28,7 +28,8 @@ namespace RealLifeOverhaul.Pets
     /// them, on a walk, in a shop's care, beside a city walker) and is made and let go by the director, which never has more than four out in the street. COST: one Update a body
     /// while it stands: a step along a route whose corners were read into a buffer when the goal was set, the floor under it looked up five times a second while it walks in the
     /// home or the street (one ray), and some twenty turns written to its bones, only while the skin is drawn: out of view the engine leaves the skin alone (updateWhenOffscreen
-    /// is off) and so does this, and beyond <see cref="SeenWithin"/> of the player it is not drawn at all. Nothing is allocated or searched in a frame.
+    /// is off) and so does this, and beyond <see cref="SeenWithin"/> of the player it is not drawn, its bones rest and no floor is looked up: only its place goes on, a few sums.
+    /// Nothing is allocated or searched in a frame.
     /// </summary>
     public sealed class PetBody : MonoBehaviour
     {
@@ -446,7 +447,11 @@ namespace RealLifeOverhaul.Pets
             Vector3 p = t.position + t.forward * (_speed * dt);
             if (readGround)
             {
-                if (_time >= _nextGround)
+                if (_far)
+                {
+                    _groundY = height;   // not drawn: as high as its way goes, with no look at the floor
+                }
+                else if (_time >= _nextGround)
                 {
                     _nextGround = _time + GroundEvery;
                     _groundY = FloorAt(new Vector3(p.x, height, p.z)).y;

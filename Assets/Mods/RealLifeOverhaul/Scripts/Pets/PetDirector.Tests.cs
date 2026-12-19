@@ -166,8 +166,8 @@ namespace RealLifeOverhaul.Pets
             _s.ShowDay = PetGame.Day;
             _s.ShowPet = dog.Id;
             Touch();
-            PetText.Say(NotificationType.Info, "reallife_pet_note_show_today", "name", dog.Name, "from", PetText.Whole(PetCatalogue.ShowFrom),
-                "until", PetText.Whole(PetCatalogue.ShowHour));
+            PetText.Say(NotificationType.Info, "reallife_pet_note_show_today", "name", dog.Name, "from", PetText.Hour(PetCatalogue.ShowFrom),
+                "until", PetText.Hour(PetCatalogue.ShowHour));
             Logger?.Info("Pets check (test, the show is today): " + dog.Name + " is entered for day " + _s.ShowDay + ", the ring open from " + PetCatalogue.ShowFrom + " to "
                          + PetCatalogue.ShowHour + ": PASS.");
         }

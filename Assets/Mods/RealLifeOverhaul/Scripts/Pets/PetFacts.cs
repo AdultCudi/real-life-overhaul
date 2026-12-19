@@ -75,6 +75,7 @@ namespace RealLifeOverhaul.Pets
         public int ShowIn;                   // days to the next show that can be entered
         public int ShowFee, ShowEntered;     // the fee; the pet entered (its id), 0 for none
         public int ShowEnteredIn;            // days to the show it is entered for
+        public string ShowOpens, ShowShuts;  // the ring's hours on the player's clock (PetText.Hour); the page falls back to the 24 hour one
         public int Trophies, ShowLastPlace;  // the last ring's placing, 0 for none yet
         public int Rivals;                   // rival tycoons in business: each has a dog in the ring
 

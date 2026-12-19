@@ -255,7 +255,8 @@ namespace RealLifeOverhaul.Pets
                 PetText.Say(NotificationType.Info, MeetKeys[line % MeetKeys.Length], "name", p.Name, "kind", PetText.KindName(other.Def != null ? KindOf(other.Def) : p.Kind));
                 if (Verbose)
                 {
-                    Logger?.Info("Pets check (meeting): " + p.Name + " met another owner's dog " + Mathf.Sqrt(CitySpots.Flat(other.transform.position - player.position)).ToString("0.0")
+                    float apart = Mathf.Sqrt(CitySpots.Flat(other.transform.position - player.position));
+                    Logger?.Info("Pets check (meeting): " + p.Name + " met another owner's dog " + apart.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)
                                  + " m away, " + PetCatalogue.MeetFun + " points of fun: PASS.");
                 }
                 break;

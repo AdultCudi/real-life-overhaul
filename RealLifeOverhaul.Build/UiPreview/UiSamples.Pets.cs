@@ -131,6 +131,8 @@ internal static partial class UiSamples
         {
             f.ShowEntered = 3;
             f.ShowEnteredIn = f.ShowIn;
+            f.ShowOpens = UiClockRules.Format(PetCatalogue.ShowFrom, 0, true);   // the 12 hour clock, the longer of the two; the other samples fall back to the 24 hour one
+            f.ShowShuts = UiClockRules.Format(PetCatalogue.ShowHour, 0, true);
             f.Pets[0].Entered = true;
             f.Trophies = 1;
             f.ShowLastPlace = 2;

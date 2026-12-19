@@ -449,8 +449,8 @@ namespace RealLifeOverhaul.Pets
             {
                 box.RowWords(T("reallife_pet_row_show_last"), PetText.Fill("reallife_pet_show_place_value", "n", PetText.Whole(f.ShowLastPlace)));
             }
-            box.Note(PetText.Fill("reallife_pet_show_how", "days", PetText.Whole(PetCatalogue.ShowEnterAhead), "from", PetText.Whole(PetCatalogue.ShowFrom),
-                "until", PetText.Whole(PetCatalogue.ShowHour)));
+            box.Note(PetText.Fill("reallife_pet_show_how", "days", PetText.Whole(PetCatalogue.ShowEnterAhead), "from", PetText.Hour(PetCatalogue.ShowFrom),
+                "until", PetText.Hour(PetCatalogue.ShowHour)));
             box.Note(T("reallife_pet_show_tips"));
             InfoBox.Button(box.ButtonRow(), InfoBox.Additional, "reallife_pet_way_shelter", () => { Live.Guide(PetFacts.ShelterPlace); Refresh(); });
             return PetColumns.Dogs;
