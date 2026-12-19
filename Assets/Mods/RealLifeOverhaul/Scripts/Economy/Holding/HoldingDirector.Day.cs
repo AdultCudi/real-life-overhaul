@@ -36,6 +36,7 @@ namespace RealLifeOverhaul.Economy.Holding
                 else if (_file != null)
                 {
                     DayGroup(day);
+                    TalksQueue();   // the boards' talks have their day in a later frame
                 }
                 UnlockWatch();
                 BuildAlerts(day);

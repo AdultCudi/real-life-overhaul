@@ -466,6 +466,11 @@ namespace RealLifeOverhaul.Meta
                 .Data(Economy.Holding.HoldingCatalogue.Key, Economy.Holding.HoldingCatalogue.TestKey)
                 .Cleanup(() => Economy.Holding.HoldingDirector.Instance?.StopAll(), -3)
                 .ResetData(() => Economy.Holding.HoldingDirector.Instance?.Forget()));   // the director opens the feature afresh from the (now empty) save on its next second
+            // The boards' talks keep their state in the group's own line: no data, no clean-up and no reset of their own.
+            Economy.Holding.BoardsGuide.AddFacts(Features.Add("economy_boards", "reallife_meta_title_economy_boards")
+                .Group("reallife_hold_header")
+                .About("reallife_guide_economy_boards_about").Help("reallife_guide_economy_boards")
+                .Owns(Settings.EconomyHoldingBoardsId));
         }
 
         // The companies listed when a market opens.

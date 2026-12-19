@@ -291,6 +291,68 @@ namespace RealLifeOverhaul.Markets
             return true;
         }
 
+        // ------------------------------------------------------------------------------------------------ a rival's holding merges with a company
+
+        /// <summary>
+        /// A rival's listed holding and a listed company of the city agree to merge (Extras/MergerRules), on a market of this machine's own: the company's holders are offered a
+        /// price over its close and vote when the notice ends. It stands as a bid by the holding, so the save, the tape and an older reader see nothing new. True if it stands.
+        /// </summary>
+        public bool MergerBy(int stockId, int holdingId, int premiumBp)
+        {
+            Finish();
+            Stock s = State.Stock(stockId), x = State.Stock(holdingId);
+            if (State.Following || !MergerRules.CanJoin(State, x, s))
+            {
+                return false;
+            }
+            int day = State.Day;
+            s.BidCents = Math.Max(1, (int)Math.Round(s.Mid * (10000 + Math.Max(0, premiumBp)) / 10000.0 * 100.0));
+            s.Mis -= s.Sent;
+            s.Sent = 0.0;
+            s.BidDay = day;
+            s.BidEndDay = MarketTrading.MarketDays(day, ExtrasCatalogue.MergerNoticeDays);
+            s.BidderId = x.Id;
+            Say(new MarketNews { Day = day, Kind = MarketNewsKind.Bid, Stock = s.Id, A = s.BidCents, B = s.BidEndDay, C = x.Id });
+            return true;
+        }
+
+        // The holders' vote on a merger with a rival's holding, on the day its notice ends: their chance comes from the two companies' figures as they stand that day, and the
+        // roll from the day's secret, so every machine that plays the day gets the same answer. Yes: the holding takes the company's business on and the company leaves, its
+        // holders paid. No: the offer falls, and its day stays on the company so the holding rests (MergerRules.Rested). True when the company has left.
+        private bool MergerVote(Stock s, int day)
+        {
+            Stock x = State.Stock(s.BidderId);
+            int against = -1, chance = 0;
+            if (x != null && x.Listed)
+            {
+                chance = MergerRules.Chance(s, x, out against);   // a holding that left the market since has no offer to vote on
+            }
+            if (MarketRandom.Unit(_secret, MarketRandom.Takeover, s.Id, 2) * 1000.0 >= chance)
+            {
+                s.BidCents = 0;
+                s.BidEndDay = day;   // with its bidder: the day the holders said no
+                Say(new MarketNews { Day = day, Kind = MarketNewsKind.BidFailed, Stock = s.Id, A = against + 1, B = chance, C = s.BidderId });
+                return false;
+            }
+            int by = x.Id;
+            Absorb(x, s, MergerRules.Paid(s), day);
+            Leave(s, day, GoneReason.TakenOver, s.BidCents, MarketNewsKind.BidDone, by);
+            return true;
+        }
+
+        // The holding takes the company on: its turnover and its debt, and what its holders are paid as debt of the holding's own. Nothing is made of it: the holding's price
+        // stays where it closed, eased by what was paid over the company's worth (the same settling as every close's, MarketEngine.Settle).
+        private void Absorb(Stock x, Stock y, double paid, int day)
+        {
+            double over = Math.Max(0.0, paid - y.MarketValue);
+            double ease = Math.Min(0.2, over / Math.Max(1.0, x.MarketValue));
+            x.Rev += y.Rev;
+            x.Debt += y.Debt + paid;
+            x.Distress = MarketValuation.DistressOf(x, State.Env);
+            x.Mis += Math.Log(1.0 - ease);
+            Settle(x, day);
+        }
+
         // ------------------------------------------------------------------------------------------------ a bank of the player's
 
         /// <summary>The price the bank's book comes to this morning, drawn from the day's secret as a company's is; 0: called off.</summary>

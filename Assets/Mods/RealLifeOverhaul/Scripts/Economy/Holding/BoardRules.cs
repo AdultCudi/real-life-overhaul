@@ -11,7 +11,7 @@ namespace RealLifeOverhaul.Economy.Holding
     public static class BoardRules
     {
         // Holder kinds as Tech's HolderKind numbers them (a check holds the two equal).
-        public const int KindPool = 1, KindVc = 2, KindAngel = 3, KindFund = 4, KindPlayer = 5, KindPublic = 6;
+        public const int KindFounders = 0, KindPool = 1, KindVc = 2, KindAngel = 3, KindFund = 4, KindPlayer = 5, KindPublic = 6;
 
         public const int EmphasisNone = 0, EmphasisMoney = 1, EmphasisFuture = 2, EmphasisRights = 3;
 
@@ -74,6 +74,9 @@ namespace RealLifeOverhaul.Economy.Holding
                 case KindPool:
                     w = new[] { 40, 15, 30, 15, 0, 0 };
                     break;
+                case KindFounders:
+                    w = new[] { 35, 15, 25, 10, 15, 0 };   // co-founders: what their shares are worth, where the firm is going, and their say
+                    break;
                 default:
                     w = new[] { 40, 30, 15, 15, 0, 0 };
                     break;
@@ -112,7 +115,8 @@ namespace RealLifeOverhaul.Economy.Holding
             else
             {
                 int was = Math.Max(50, g.ShareBeforeMille);
-                sc[(int)BoardWant.Control] = Clamp((g.ShareAfterMille - g.ShareBeforeMille) * 1000 / was / 5, -100, 100);
+                int seat = g.SeatsAfter > g.Seats ? HoldingCatalogue.SeatScore : g.SeatsAfter < g.Seats ? -HoldingCatalogue.SeatScore : 0;   // a seat at the joint table is say too
+                sc[(int)BoardWant.Control] = Clamp((g.ShareAfterMille - g.ShareBeforeMille) * 1000 / was / 5 + seat, -100, 100);
             }
             if (g.PrefBefore > 0)
             {
@@ -134,6 +138,8 @@ namespace RealLifeOverhaul.Economy.Holding
                     return 500;
                 case KindPool:
                     return 600;
+                case KindFounders:
+                    return 540;
                 case KindPlayer:
                     return 1000;
                 default:
@@ -199,7 +205,9 @@ namespace RealLifeOverhaul.Economy.Holding
             {
                 chance = 1000;
             }
-            bool needed = (g.Kind == KindVc || g.Kind == KindAngel || g.Kind == KindFund) && (g.Seats > 0 || g.ShareBeforeMille >= HoldingCatalogue.ConsentMille);
+            // an investor with a seat or a large stake must agree, and so must co-founders who hold a large stake between them
+            bool needed = ((g.Kind == KindVc || g.Kind == KindAngel || g.Kind == KindFund) && (g.Seats > 0 || g.ShareBeforeMille >= HoldingCatalogue.ConsentMille))
+                          || (g.Kind == KindFounders && g.ShareBeforeMille >= HoldingCatalogue.ConsentMille);
             return new BoardVerdict
             {
                 Key = g.Key, Kind = g.Kind, Who = g.Who, Chance = chance, Required = needed, Votes = g.Kind == KindPublic, Lean = lean, Want = best, Against = worst,

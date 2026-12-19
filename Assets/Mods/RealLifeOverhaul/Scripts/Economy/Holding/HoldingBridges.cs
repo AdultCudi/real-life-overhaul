@@ -197,11 +197,19 @@ namespace RealLifeOverhaul.Economy.Holding
         /// <summary>Makes the merger of two firms' cap tables at the talks' terms: pays the cash to the other firm's outside owners, makes one table, and folds product lines if asked. Default: refused.</summary>
         public static Func<BoardTalks, BoardMade> BoardMerge;
 
+        /// <summary>True for a business whose tech firm stands on one cap table with another's since their boards merged them: its company is not split. Null with the tech sector off.</summary>
+        public static Func<string, bool> Joined;
+
+        /// <summary>The Options' test: two of the market's listed companies merge now, as they do on their own days. The sentence that was told, or null when none could.</summary>
+        public static Func<string> RivalMergerNow;
+
         public static void Reset()
         {
             BoardPick = null;
             BoardPlanner = null;
             BoardMerge = null;
+            Joined = null;
+            RivalMergerNow = null;
             Mood = null;
             Question = null;
             TaxLate = null;

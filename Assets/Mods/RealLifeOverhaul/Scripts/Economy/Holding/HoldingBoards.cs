@@ -32,7 +32,7 @@ namespace RealLifeOverhaul.Economy.Holding
     public enum BoardWhy
     {
         Ok = 0, NoSuch = 1, Same = 2, NotSeated = 3, Strained = 4, NotPooled = 5, Rest = 6, TooBig = 7, InSession = 8, NoFirm = 9, TwoBoards = 10, Raising = 11, BothPublic = 12,
-        Talking = 13, Off = 14, NoValue = 15, NoPlan = 16, Cash = 17, TooManyLines = 18, Plain = 19, PublicOther = 20
+        Talking = 13, Off = 14, NoValue = 15, NoPlan = 16, Cash = 17, TooManyLines = 18, Plain = 19, PublicOther = 20, Contract = 21, OnWay = 22
     }
 
     /// <summary>
@@ -160,6 +160,13 @@ namespace RealLifeOverhaul.Economy.Holding
         public long Fee, Cash, OpinionFee, Daily, Integration;
         public string Blocked = string.Empty;   // a text key: why the boards cannot sit now, or empty
         public int ChanceVote;          // the public's own chance, thousandths, when it votes
+        public BoardWhy Why;            // why the talks that stand cannot go on now by the group's own rules or the plan, or Ok
+        public int Rest;                // days of rest behind that reason
+        public bool AtHouse;            // the shareholders' meeting is held at the Exchange House's desk; false: from this page
+        public string HouseWords = string.Empty;   // where that is, in words
+        public bool CanSwap;            // the other firm could run the joint company instead
+        public bool Desks;              // desk sessions are on: the boards can sit
+        public int Options;             // the talks' own switch is on (1) or off (0)
 
         public void Clear()
         {
@@ -175,6 +182,11 @@ namespace RealLifeOverhaul.Economy.Holding
             SittingsLeft = NextIn = ExpiresIn = VoteIn = 0;
             Fee = Cash = OpinionFee = Daily = Integration = 0;
             Blocked = string.Empty;
+            Why = BoardWhy.Ok;
+            Rest = 0;
+            AtHouse = CanSwap = Desks = false;
+            HouseWords = string.Empty;
+            Options = 0;
         }
     }
 }

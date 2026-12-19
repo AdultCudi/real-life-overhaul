@@ -34,6 +34,8 @@ internal static partial class UiSamples
         public void CycleJoin() => Did("cycle_join");
         public void DraftMerge(int a, int b) => Did("draft_merge");
         public void DraftDemerge(int entity) => Did("draft_demerge");
+        public void OpenTalks(int a, int b) => Did("open_talks");
+        public void Board(int button) => Did("board_" + button);
     }
 
     public static HoldingFacts HoldingFactsOf(string state)

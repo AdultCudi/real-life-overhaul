@@ -207,6 +207,7 @@ namespace RealLifeOverhaul.Economy.Holding
         public const int EmphasisMost = 60;         // the most a case made at the sitting adds to a chance
         public const int TrimIntegrationBp = 7000;  // cutting the posts the two firms share costs this much of the integration
         public const int TrimMood = 3;              // ...and each employee of both companies loses this many mood points more
+        public const int SeatScore = 40;            // a seat gained on the joint board counts this much for an owner's say (of 100); a seat lost, as much against
         public const int TrimProfitBp = 300;        // ...and the owners expect this much more profit of the joint firm
         public const int StaffNoMood = 2;           // staff who were against it lose this many mood points more
         public const int FoldKeepMille = 600;       // per mille of a folded line's customers that move to the stronger one (Tech's VentureCatalogue.BoughtKeep; a check holds them equal)

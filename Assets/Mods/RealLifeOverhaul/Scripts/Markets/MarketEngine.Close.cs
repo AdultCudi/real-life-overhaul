@@ -211,7 +211,14 @@ namespace RealLifeOverhaul.Markets
                     continue;
                 }
                 bool holding = s.Def != null && s.Def.Holding;   // a rival tycoon's leaves only with its tycoon
-                if (s.BidCents > 0 && s.BidEndDay <= day)
+                if (s.BidCents > 0 && s.BidEndDay <= day && MergerRules.IsMerger(State, s))
+                {
+                    if (MergerVote(s, day))   // a merger with a rival's holding: its holders vote by the boards' rules (Extras/MarketEngine.Extras.cs)
+                    {
+                        continue;
+                    }
+                }
+                else if (s.BidCents > 0 && s.BidEndDay <= day)
                 {
                     if (MarketRandom.Unit(_secret, MarketRandom.Takeover, s.Id, 1) < MarketCatalogue.TakeoverFailChance)
                     {
@@ -390,7 +397,7 @@ namespace RealLifeOverhaul.Markets
         }
 
         // A company leaves the market: what is left is paid to its holders (a short closed at the same price); its orders go.
-        private void Leave(Stock s, int day, GoneReason reason, int centsEach, MarketNewsKind kind = MarketNewsKind.Count)
+        private void Leave(Stock s, int day, GoneReason reason, int centsEach, MarketNewsKind kind = MarketNewsKind.Count, int by = 0)
         {
             FundRules.Left(State, s, centsEach);   // the fund held it: what its holders are paid is what the fund is
             Reweigh(s, false);
@@ -456,7 +463,7 @@ namespace RealLifeOverhaul.Markets
             {
                 kind = reason == GoneReason.TakenOver ? MarketNewsKind.BidDone : reason == GoneReason.Delisted ? MarketNewsKind.Delisted : MarketNewsKind.Failure;
             }
-            Say(new MarketNews { Day = day, Kind = kind, Stock = s.Id, A = s.GoneCents });
+            Say(new MarketNews { Day = day, Kind = kind, Stock = s.Id, A = s.GoneCents, C = by });   // by: the holding it merged into (MergerVote), else nobody
         }
 
         // The next pipeline company; when it is empty, one gone two years or more may come back.

@@ -43,6 +43,11 @@ namespace RealLifeOverhaul
                 });
                 PaperDesk.Providers.Add(new PaperProvider
                 {
+                    // the shareholders' meeting of a listed firm whose boards agreed a merger (Economy/Holding, the boards' talks): its heading stands only while one is called
+                    Kind = "boards", HeadingKey = "reallife_xh_head_boards", NothingKey = "reallife_xh_none_boards", Fill = BoardsFill, Sign = BoardsSign
+                });
+                PaperDesk.Providers.Add(new PaperProvider
+                {
                     Kind = "register", ReadOnly = true, HeadingKey = "reallife_xh_head_register", NothingKey = "reallife_xh_none_register", Fill = RegisterFill, Sign = RegisterSign
                 });
             }
@@ -187,6 +192,25 @@ namespace RealLifeOverhaul
             private static void RegisterSign(int page, int id, Action again)
             {
                 again?.Invoke();   // a line of the register has no button
+            }
+
+            private static bool BoardsFill(int page, System.Collections.Generic.List<PaperOffer> into)
+            {
+                Economy.Holding.HoldingDirector d = Economy.Holding.HoldingDirector.Instance;
+                return d != null && Settings.Economy && Settings.EconomyHolding && d.VotePaper(page, into);
+            }
+
+            private static void BoardsSign(int page, int id, Action again)
+            {
+                Economy.Holding.HoldingDirector d = Economy.Holding.HoldingDirector.Instance;
+                if (d != null)
+                {
+                    d.VoteSign(again);
+                }
+                else
+                {
+                    again?.Invoke();
+                }
             }
 
             private static bool FirmsFill(int page, System.Collections.Generic.List<PaperOffer> into)

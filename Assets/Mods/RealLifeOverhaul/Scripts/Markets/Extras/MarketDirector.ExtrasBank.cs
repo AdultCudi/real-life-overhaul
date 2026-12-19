@@ -382,7 +382,75 @@ namespace RealLifeOverhaul.Markets
                     arm = "; listed " + listedArm.Name + " (" + listedArm.Ticker + ") at " + listedArm.Last + " cents";
                 }
             }
-            Logger?.Info("Stock market: " + name + " looked at the market on day " + day + ": " + units + " unit(s) of the fund bought (" + book.Units + " held)" + dealt + arm + ".");
+            string merger = listed ? RivalProposes(s, t, day, book, holderStock, false) : string.Empty;
+            Logger?.Info("Stock market: " + name + " looked at the market on day " + day + ": " + units + " unit(s) of the fund bought (" + book.Units + " held)" + dealt + arm + merger + ".");
+        }
+
+        // A tycoon's listed holding proposes a merger to a company they have held a block of for long enough (Extras/MergerRules), while the boards' talks are on: the
+        // company's holders vote when the notice ends, and the market's news says so. now: the Options' test, which waits for no draw and no time held. What was done, for the log.
+        private string RivalProposes(MarketState s, int tycoon, int day, RivalBook book, int holderStock, bool now)
+        {
+            Func<bool> on = ExtrasBridges.MergersOn;
+            Stock holding = s.Stock(holderStock);
+            if (on == null || !on() || holding == null || (now && MergerRules.Pending(s, holderStock)))
+            {
+                return string.Empty;
+            }
+            int target = now ? 0 : MergerRules.Proposes(s, tycoon, day, book, holding);
+            for (int i = 0; now && target == 0 && i < book.Stakes.Count; i++)
+            {
+                target = MergerRules.CanJoin(s, holding, s.Stock(book.Stakes[i].Stock)) ? book.Stakes[i].Stock : 0;
+            }
+            for (int i = 0; now && target == 0 && i < s.Stocks.Count; i++)
+            {
+                target = MergerRules.CanJoin(s, holding, s.Stocks[i]) ? s.Stocks[i].Id : 0;   // the test alone: a company they hold no block of
+            }
+            int premium = MergerRules.PremiumBp(s, tycoon, day);
+            if (target == 0 || !_engine.MergerBy(target, holderStock, premium))
+            {
+                return string.Empty;
+            }
+            Stock k = s.Stock(target);
+            int chance = MergerRules.Chance(k, holding, out int _);
+            if (Meta.Dev.Verbose)
+            {
+                Logger?.Info("Stock market check (a holding's merger): " + holding.Name + " and " + k.Name + " at " + k.BidCents + " cents a share (" + premium + " bp over the close), "
+                             + "the holders vote on day " + k.BidEndDay + " at a chance of " + chance + " thousandths from the two companies' figures: PASS");
+            }
+            return "; proposed a merger to " + k.Name + " at " + k.BidCents + " cents a share, the vote on day " + k.BidEndDay;
+        }
+
+        /// <summary>The Options' test: the first tycoon whose holding is listed proposes a merger now, to a company they hold or the first that can join. The news line, or null.</summary>
+        public string TestRivalMerger()
+        {
+            RivalLook look = ExtrasBridges.Rival;
+            if (!ExtrasOpen || look == null || Save == null)
+            {
+                return null;
+            }
+            FinishMoment();
+            MarketState s = _engine.State;
+            for (int t = 0; t < s.Extras.Rivals.Length; t++)
+            {
+                if (!look(t, out long _, out int holderStock, out string _, out string _, out bool listed) || !listed)
+                {
+                    continue;
+                }
+                if (RivalProposes(s, t, Save.Day, s.Extras.Rivals[t], holderStock, true).Length == 0)
+                {
+                    continue;
+                }
+                Changes();
+                for (int i = s.News.Count - 1; i >= 0; i--)
+                {
+                    if (s.News[i].Kind == MarketNewsKind.Bid && s.News[i].C == holderStock)
+                    {
+                        return MarketText.News(s.News[i], s);
+                    }
+                }
+                return string.Empty;
+            }
+            return null;
         }
 
         // A tycoon's block of a company bought with so much money: within what they may hold of it, on the tape as a trade is. What was done, for the log.

@@ -241,11 +241,21 @@ namespace RealLifeOverhaul.Economy.Holding
                 string why = HoldingView.MergeWhyWord(picked, HoldingText.Words);
                 box.Line(why ?? HoldingText.T("reallife_hold_merge_ready"), why != null ? CellTone.Yellow : CellTone.Green);
                 box.Note(HoldingText.T("reallife_hold_merge_clash_note", "sign", HoldingCatalogue.ClashSign.ToString(), "monday", HoldingCatalogue.ClashMonday.ToString()));
+                string boards = BoardView.PartnerWord(picked, HoldingText.Words);
+                if (boards != null)
+                {
+                    // a firm's investors refuse the plain merger: the two boards can talk instead, or the reason they cannot
+                    box.Line(boards, picked.Board == BoardWhy.Ok ? CellTone.Green : CellTone.Yellow);
+                }
                 Transform buttons = box.ButtonRow();
                 int a = f.PartnersFor, b = picked.Entity;
                 if (picked.Why == MergeWhy.Ok)
                 {
                     InfoBox.Button(buttons, InfoBox.Positive, "reallife_hold_merge_draft", () => HoldingActions.DraftMerge(a, b));
+                }
+                else if (boards != null && picked.Board == BoardWhy.Ok && !f.InSession)
+                {
+                    InfoBox.Button(buttons, InfoBox.Positive, "reallife_board_open_button", () => OpenTalks(a, b));
                 }
                 if (picked.Place.Length > 0)
                 {
@@ -485,6 +495,159 @@ namespace RealLifeOverhaul.Economy.Holding
             box.Line(HoldingView.HeldLine(h, HoldingText.Words, Money), h.Gone ? CellTone.Yellow : CellTone.Plain);
             box.Note(HoldingText.T("reallife_hold_held_note", "days", HoldingCatalogue.HeldDividendDays.ToString(), "percent", HoldingView.Percent(HoldingCatalogue.HeldMarginMille)));
             InfoBox.Button(box.ButtonRow(), InfoBox.Additional, "reallife_hold_back", ClosePick);
+        }
+
+        // ------------------------------------------------------------------------------------------------- Boards
+
+        private readonly List<BoardBlock> _blocks = new List<BoardBlock>(24);
+        private readonly List<BoardButton> _buttons = new List<BoardButton>(10);
+
+        private void Put(InfoBox box)
+        {
+            for (int i = 0; i < _blocks.Count; i++)
+            {
+                BoardBlock k = _blocks[i];
+                if (k.Kind == BoardBlockKind.Section)
+                {
+                    box.SectionWords(k.Label);
+                }
+                else if (k.Kind == BoardBlockKind.Row)
+                {
+                    box.RowWords(k.Label, k.Value, Tone(k.Tone));
+                }
+                else if (k.Tone == HoldingTone.Plain)
+                {
+                    box.Note(k.Label);
+                }
+                else
+                {
+                    box.Line(k.Label, Tone(k.Tone));
+                }
+            }
+            _blocks.Clear();
+        }
+
+        // The boards' talks. None stand: the table lists the pairs of companies whose boards could talk, and the box says how the talks go or, for the pair picked, what opening
+        // them does or why they cannot. Talks stand: the table lists every body of owners with its share and worth before and after; the box has the terms, what the merger costs,
+        // what comes next and the buttons, or for the body picked what it gets, what it says and what the player can do about it.
+        private TableSpec Boards(InfoBox box, ref string selected)
+        {
+            HoldingFacts f = _facts;
+            BoardFacts b = f.Boards;
+            if (!b.Stand)
+            {
+                return Pairs(box, f, b, ref selected);
+            }
+            BoardOwnerFacts picked = null;
+            for (int i = 0; i < b.Owners.Count; i++)
+            {
+                BoardOwnerFacts o = b.Owners[i];
+                TableRow row = Row("o:" + o.Kind + ":" + o.Who, true);
+                row.Set(0, BoardView.OwnerName(o.Kind, o.Name, HoldingText.Words));
+                row.Set(1, BoardView.ShareChange(o, HoldingText.Words));
+                row.Set(2, BoardView.WorthChange(o, HoldingText.Words, Money));
+                row.Set(3, BoardView.RoleWord(o, HoldingText.Words), Tone(BoardView.OwnerTone(o)));
+                if (row.Id == _pick)
+                {
+                    selected = row.Id;
+                    picked = o;
+                }
+            }
+            if (b.Owners.Count == 0)
+            {
+                Say("none", BoardView.WhyWord(b.Why != BoardWhy.Ok ? b.Why : BoardRules.PlanWhy(b.Plan), b.Rest, HoldingText.Words));
+            }
+            if (picked != null)
+            {
+                box.Title(BoardView.OwnerName(picked.Kind, picked.Name, HoldingText.Words));
+                BoardView.Owner(picked, HoldingText.Words, Money, _blocks);
+                Put(box);
+                BackButton(box);
+                return HoldingTables.Owners;
+            }
+            box.Title(HoldingText.T("reallife_hold_merge_names", "a", b.NameA, "b", b.NameB));
+            if (f.InSession)
+            {
+                box.Line(HoldingText.T("reallife_hold_why_session"), CellTone.Yellow);
+            }
+            _buttons.Clear();
+            if (!f.InSession)
+            {
+                BoardView.Buttons(b, _buttons);
+            }
+            BoardView.Next(b, HoldingText.Words, HoldingText.Day, _blocks);
+            Put(box);
+            BoardButtons(box, false, null);
+            BoardView.Terms(b, HoldingText.Words, Money, _blocks);
+            Put(box);
+            BoardButtons(box, true, HoldingText.T("reallife_board_sec_change"));
+            BoardView.Owners(b, HoldingText.Words, Money, _blocks, false);
+            Put(box);
+            return HoldingTables.Owners;
+        }
+
+        // The page's buttons of one group in a row of their own: the ones that change a term under a heading, or the others (the way to the desk or the vote, and the way out).
+        // A button that cannot be pressed now is left out: the reason is said under "What comes next".
+        private void BoardButtons(InfoBox box, bool terms, string heading)
+        {
+            Transform row = null;
+            for (int i = 0; i < _buttons.Count; i++)
+            {
+                BoardButton k = _buttons[i];
+                if (k.Disabled || (k.Weight == 1) != terms)
+                {
+                    continue;
+                }
+                if (row == null)
+                {
+                    if (heading != null)
+                    {
+                        box.SectionWords(heading);
+                    }
+                    row = box.ButtonRow();
+                }
+                int id = k.Id;
+                InfoBox.Button(row, k.Weight == 0 ? InfoBox.Positive : k.Weight == 2 ? InfoBox.Negative : InfoBox.Additional, k.Key, () => BoardActions.Press(id));
+            }
+        }
+
+        private TableSpec Pairs(InfoBox box, HoldingFacts f, BoardFacts b, ref string selected)
+        {
+            BoardPairFacts picked = null;
+            string off = !f.Signed ? HoldingText.T("reallife_hold_row_not_signed") : BoardView.PairsOff(b, HoldingText.Words);
+            for (int i = 0; off == null && i < b.Pairs.Count; i++)
+            {
+                BoardPairFacts p = b.Pairs[i];
+                TableRow row = Row("b:" + p.A + ":" + p.B, true);
+                row.Set(0, BoardView.PairName(p, HoldingText.Words));
+                row.Set(1, BoardView.PairState(p, HoldingText.Words), p.Why == BoardWhy.Ok ? CellTone.Green : CellTone.Yellow);
+                if (row.Id == _pick)
+                {
+                    selected = row.Id;
+                    picked = p;
+                }
+            }
+            if (off != null)
+            {
+                Say("none", off);
+            }
+            if (picked != null)
+            {
+                box.Title(BoardView.PairName(picked, HoldingText.Words));
+                box.Line(BoardView.PairSays(picked, HoldingText.Words), picked.Why == BoardWhy.Ok ? CellTone.Green : CellTone.Yellow);
+                Transform buttons = box.ButtonRow();
+                int x = picked.A, y = picked.B;
+                if (picked.Why == BoardWhy.Ok && !f.InSession)
+                {
+                    InfoBox.Button(buttons, InfoBox.Positive, "reallife_board_open_button", () => OpenTalks(x, y));
+                }
+                InfoBox.Button(buttons, InfoBox.Additional, "reallife_hold_back", ClosePick);
+                return HoldingTables.Pairs;
+            }
+            box.Title(HoldingText.T("reallife_board_tab"));
+            BoardView.About(HoldingText.Words, _blocks);
+            Put(box);
+            return HoldingTables.Pairs;
         }
 
         // ------------------------------------------------------------------------------------------------- Log

@@ -116,6 +116,7 @@ namespace RealLifeOverhaul.Sessions
                     Array.Resize(ref _labels, _labels.Length + 1);
                     _labels[_labels.Length - 1] = DeskGame.Label(SessionText.Fill("reallife_session_label_carry", "done", SessionText.Whole(carry.Done), "total", SessionText.Whole(carry.Length)), 1);
                 }
+                OwnLines(def);
                 bool work = SessionBridges.WorkHereNow(_station);   // the owner's own work at this desk, when it is the firm's only free one (Tech's own desk)
                 SessionRules.PageButtons pb = SessionRules.Buttons(can, _defs.Length, hand, work);
                 int n = 1 + (pb.Begin ? 1 : 0) + (pb.Next ? 1 : 0) + (pb.Hand ? 1 : 0) + (pb.Work ? 1 : 0), k = 0;
@@ -143,6 +144,7 @@ namespace RealLifeOverhaul.Sessions
                 return;
             }
             SessionStep step = def.Steps[_step];
+            string[] own = _director.LinesOf(def, _step, _choices);   // the kind's own sentence before a choice's trade: what it would do today (SessionDef.Lines)
             _labels = new LabelInfo[1 + step.Choices.Length];
             _labels[0] = DeskGame.Label(SessionText.T(step.TitleKey), 1);
             _buttons = new ButtonInfo[1 + step.Choices.Length];
@@ -150,10 +152,36 @@ namespace RealLifeOverhaul.Sessions
             for (int i = 0; i < step.Choices.Length; i++)
             {
                 SessionChoice c = step.Choices[i];
-                _labels[1 + i] = DeskGame.Label(SessionText.Fill("reallife_session_label_choice", "choice", SessionText.T(c.NameKey), "trade", SessionText.T(c.TradeKey)), 0);
+                string trade = SessionText.T(c.TradeKey);
+                trade = own != null && i < own.Length && !string.IsNullOrEmpty(own[i]) ? own[i] + " " + trade : trade;
+                _labels[1 + i] = DeskGame.Label(SessionText.Fill("reallife_session_label_choice", "choice", SessionText.T(c.NameKey), "trade", trade), 0);
                 int pick = i;
                 PlayerAction key = i == 0 ? PlayerAction.Confirm : i == 1 ? PlayerAction.SecondaryInteract : PlayerAction.Interact;
                 _buttons[1 + i] = new ButtonInfo("StartRealLifeSessionChoice" + i, c.NameKey, i == 0 ? "blue" : "gray", Guard.Wrap(() => Choose(pick)), key);
+            }
+        }
+
+        // The kind's own words under the first page (SessionDef.Lines), each a label of the game's panel: who is at the table and what they say.
+        private void OwnLines(SessionDef def)
+        {
+            string[] lines = _director.LinesOf(def, _step, _choices);
+            int n = 0;
+            for (int i = 0; lines != null && i < lines.Length; i++)
+            {
+                n += string.IsNullOrEmpty(lines[i]) ? 0 : 1;
+            }
+            if (n == 0)
+            {
+                return;
+            }
+            int at = _labels.Length;
+            Array.Resize(ref _labels, at + n);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (!string.IsNullOrEmpty(lines[i]))
+                {
+                    _labels[at++] = DeskGame.Label(lines[i], 0);
+                }
             }
         }
 

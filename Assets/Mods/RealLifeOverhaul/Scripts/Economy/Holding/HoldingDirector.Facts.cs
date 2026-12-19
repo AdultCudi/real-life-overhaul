@@ -57,6 +57,8 @@ namespace RealLifeOverhaul.Economy.Holding
             f.Purchase = default(PurchaseQuote);
             f.Partners.Clear();
             f.Synergies.Clear();
+            f.Boards.Clear();
+            f.TalksStand = false;
             f.Linked = 0;
             f.CompanyNow = 0;
             f.MergeSaving = 0;
@@ -159,7 +161,7 @@ namespace RealLifeOverhaul.Economy.Holding
                     CompanyValue = CompanyValue(s.Entity), Rest = HoldingRules.RestLeft(g, s.Entity, day), ClashLeft = e != null && day < e.ClashUntil && e.ClashSteps < HoldingCatalogue.ClashMondays
                         ? e.ClashUntil - day : 0,
                     IntegrationLeft = HoldingRules.IntegrationLeft(g, s.Entity, day), IntegrationDay = e != null ? e.IntegrationDay : 0,
-                    DemergeWhy = HoldingRules.DemergeCheck(g, s.Entity, day, f.InSession), DemergeWait = HoldingRules.DemergeWait(g, s.Entity, day),
+                    DemergeWhy = DemergeWhyNow(s.Entity, day), DemergeWait = HoldingRules.DemergeWait(g, s.Entity, day),
                     DemergeFee = HoldingRules.DemergeFee(CompanyValue(s.Entity), f.Level)
                 });
             }
@@ -185,6 +187,11 @@ namespace RealLifeOverhaul.Economy.Holding
                 {
                     BuildJoins(f, g.Draft);
                 }
+            }
+            f.TalksStand = g.Talks != null;
+            if (f.WantBoards)
+            {
+                BuildBoards(f, day);
             }
             try
             {
@@ -263,12 +270,17 @@ namespace RealLifeOverhaul.Economy.Holding
                     IfMissed = HoldingText.T("reallife_hold_plan_head_missed")
                 });
             }
+            TalksAlert(day);
         }
 
-        private static readonly string[] WhyKeys = { "reallife_alert_holding_paper", "reallife_alert_holding_board", "reallife_alert_holding_seat" };
-        private readonly int[] _parts = new int[3];
+        private static readonly string[] WhyKeys =
+        {
+            "reallife_alert_holding_paper", "reallife_alert_holding_board", "reallife_alert_holding_seat", "reallife_alert_holding_talks"
+        };
 
-        /// <summary>How many things wait for the player: a paper to sign, a board to hold, a seat to find.</summary>
+        private readonly int[] _parts = new int[4];
+
+        /// <summary>How many things wait for the player: a paper to sign, a board to hold, a seat to find, the boards' talks to sit or to put to the vote.</summary>
         public int Waiting()
         {
             Array.Clear(_parts, 0, _parts.Length);
@@ -287,6 +299,7 @@ namespace RealLifeOverhaul.Economy.Holding
             n[0] = _file.Draft.Any && desks ? 1 : 0;
             n[1] = desks && HoldingRules.BoardDue(_file, Save.Day) ? 1 : 0;
             n[2] = _file.State == GroupState.Unseated ? 1 : 0;
+            n[3] = TalksWait(Save.Day) ? 1 : 0;
         }
 
         // ------------------------------------------------------------------------------------------------- what other features ask

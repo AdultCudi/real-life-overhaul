@@ -61,7 +61,7 @@ namespace RealLifeOverhaul.Ui
             {
                 return;
             }
-            view.Tab = Math.Max(0, Math.Min(4, _wantTab));
+            view.Tab = Math.Max(0, Math.Min(HoldingPages.TabLast, _wantTab));
             view.Pick = _wantPick;
             view.From = null;
             view.Page = 0;
@@ -77,6 +77,7 @@ namespace RealLifeOverhaul.Ui
             HoldingDirector d = HoldingDirector.Instance;
             _facts.PartnersFor = v.Tab == HoldingPages.TabCompanies ? HoldingPages.PartnerEntity(v, _facts) : 0;
             _facts.WantDeals = v.Tab == HoldingPages.TabDeals;
+            _facts.WantBoards = v.Tab == HoldingPages.TabBoards;
             if (d == null || !d.Facts(_facts) || SaveGameManager.Current == null)
             {
                 _facts.Ready = false;
@@ -85,6 +86,7 @@ namespace RealLifeOverhaul.Ui
                 _facts.Targets.Clear();
                 _facts.Partners.Clear();
                 _facts.Synergies.Clear();
+                _facts.Boards.Clear();
             }
             else if (v.Tab == HoldingPages.TabCompanies)
             {
@@ -156,6 +158,18 @@ namespace RealLifeOverhaul.Ui
         public void DraftTarget(HoldingTarget target)
         {
             HoldingActions.DraftTarget(target);
+            _local++;
+        }
+
+        public void OpenTalks(int a, int b)
+        {
+            BoardActions.Open(a, b);
+            _local++;
+        }
+
+        public void Board(int button)
+        {
+            BoardActions.Press(button);
             _local++;
         }
     }

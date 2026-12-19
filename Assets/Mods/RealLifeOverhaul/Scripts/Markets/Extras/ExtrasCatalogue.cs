@@ -59,6 +59,14 @@ namespace RealLifeOverhaul.Markets
         public const int RivalArmChance = 250;           // per mille a look: a tycoon whose holding is listed puts a bank or a lab of its own on the market
         public const int RivalArmWorthBp = 800;          // of their worth, what the arm is worth when it lists
         public const int RivalSellChance = 200;          // per mille a look: a tycoon sells a block they hold
+
+        // A rival's listed holding merges with a listed company it holds a block of (Extras/MergerRules), by the rules of the player's own boards (Economy/Holding/BoardRules).
+        public const int MergerChance = 150;             // per mille a look: a tycoon whose holding is listed and rested proposes a merger to a company they hold a block of
+        public const int MergerHeldDays = 60;            // days they have held the block before they propose
+        public const int MergerMostBp = 1500;            // the company is worth at most this share of the holding
+        public const int MergerPremiumLeastBp = 500, MergerPremiumMostBp = 3000, MergerPremiumStepBp = 500;   // what the holders are offered over the close
+        public const int MergerNoticeDays = 10;          // market days of notice before the holders vote
+        public const int MergerRestDays = 60;            // days a holding rests after a merger made or refused
         public static readonly string[] ArmWords = { "Bank", "Labs" };   // the arm's name after the holding's first word: never translated
 
         public static int Clamp(int v, int lo, int hi) => v < lo ? lo : v > hi ? hi : v;

@@ -37,6 +37,8 @@ namespace RealLifeOverhaul
                 ExtrasBridges.Dealt = Dealt;
                 ExtrasBridges.Rival = Rival;
                 ExtrasBridges.RivalGain = RivalGain;
+                // a rival's listed holding proposes a merger only while the boards' talks are on (the group's own option): what the player can do, the rivals do
+                ExtrasBridges.MergersOn = () => Settings.Economy && Settings.EconomyHolding && Settings.EconomyHoldingBoards;
                 OwnBankBridges.OwnerPart = OwnerPart;
                 OwnBankBridges.DayBooked = DayBooked;
                 RivalBridges.MarketLine = tycoon => MarketDirector.Instance != null ? MarketDirector.Instance.RivalMarketLine(tycoon) : string.Empty;

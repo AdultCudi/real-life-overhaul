@@ -48,6 +48,8 @@ namespace RealLifeOverhaul.Economy.Holding
         public int Members, Distance, Rest;
         public long Fee, Integration, Daily, Saved;
         public MergeWhy Why;
+        public BoardWhy Board = BoardWhy.NoSuch;   // for a partner refused for a firm's investors: whether the two boards can talk (stage D), and the days of rest behind a no
+        public int BoardRest;
     }
 
     /// <summary>One of the five synergies as the Synergies tab shows it.</summary>
@@ -164,6 +166,7 @@ namespace RealLifeOverhaul.Economy.Holding
         // The boards' talks (stage D). WantBoards is set by the Boards tab: the pairs of companies that could talk are read only then.
         public bool WantBoards;
         public readonly BoardFacts Boards = new BoardFacts();
+        public bool TalksStand;                 // talks stand, whatever the tab: the Boards tab is marked
 
         public bool HasDraft => DraftKind != DraftKind.None;
     }

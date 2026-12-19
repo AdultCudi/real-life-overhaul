@@ -12,7 +12,8 @@ namespace RealLifeOverhaul.Economy.Holding
     /// <summary>Why a company cannot be split, or Ok.</summary>
     public enum DemergeWhy
     {
-        Ok = 0, NoSuch = 1, NotMerged = 2, TooSoon = 3, NotSeated = 4, Strained = 5, InSession = 6
+        Ok = 0, NoSuch = 1, NotMerged = 2, TooSoon = 3, NotSeated = 4, Strained = 5, InSession = 6,
+        Joined = 7      // two of its tech firms stand on one cap table since their boards merged them: said by the director, never by DemergeCheck
     }
 
     /// <summary>What a merger of two companies costs and does, worked out from what the director read.</summary>

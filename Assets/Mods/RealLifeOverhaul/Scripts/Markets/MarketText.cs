@@ -101,6 +101,21 @@ namespace RealLifeOverhaul.Markets
             return key.Length > 0 ? Fill(key, data) : string.Empty;
         }
 
+        // Why a company's holders voted a merger with a rival's holding down: nothing named, then what weighed most against it (a BoardWant: what they were paid, the profit, the
+        // growth and the debt of the two together; the last two wants are an owner's with a say or a preference, which a public holder has not).
+        private static readonly string[] MergerRefusedKeys =
+        {
+            "reallife_mkt_news_merger_refused", "reallife_mkt_news_merger_refused_value", "reallife_mkt_news_merger_refused_profit", "reallife_mkt_news_merger_refused_growth",
+            "reallife_mkt_news_merger_refused_debt", "reallife_mkt_news_merger_refused", "reallife_mkt_news_merger_refused"
+        };
+
+        // True for a line about a merger of a company with a rival's listed holding: the line names the holding (C), which a takeover's never is.
+        private static bool Merger(in MarketNews n, MarketState s, Stock k)
+        {
+            Stock holding = n.C > 0 && s != null && k != null ? s.Stock(n.C) : null;
+            return holding != null && holding.Def != null && holding.Def.Holding && k.Own == null && k.Def != null && !k.Def.Holding;
+        }
+
         /// <summary>A piece of news as its sentence's key and names, which the City Ledger keeps; an empty key for a kind it does not know.</summary>
         public static string NewsKey(in MarketNews n, MarketState s, out string[] data)
         {
@@ -132,12 +147,30 @@ namespace RealLifeOverhaul.Markets
                     data = new[] { "name", name, "price", Price(n.A) };
                     return n.A > 0 ? "reallife_mkt_news_failed_paid" : "reallife_mkt_news_failed";
                 case MarketNewsKind.Bid:
+                    if (Merger(n, s, k))
+                    {
+                        // a rival's holding and the company agreed to merge (Extras/MergerRules): the chance is the holders' as the figures stand when the line is read
+                        Stock holding = s.Stock(n.C);
+                        int chance = k.BidCents > 0 ? MergerRules.Chance(k, holding, out int _) : 0;
+                        data = new[] { "name", name, "price", Price(n.A), "day", n.B.ToString(), "bidder", holding.Name, "chance", (chance / 10).ToString() };
+                        return k.BidCents > 0 ? "reallife_mkt_news_merger" : "reallife_mkt_news_merger_was";
+                    }
                     data = new[] { "name", name, "price", Price(n.A), "day", n.B.ToString(), "bidder", s != null && s.Stock(n.C) != null ? s.Stock(n.C).Name : string.Empty };
                     return n.C > 0 ? "reallife_mkt_news_bid_by" : "reallife_mkt_news_bid";
                 case MarketNewsKind.BidDone:
+                    if (Merger(n, s, k))
+                    {
+                        data = new[] { "name", name, "price", Price(n.A), "bidder", s.Stock(n.C).Name };
+                        return "reallife_mkt_news_merged";
+                    }
                     data = new[] { "name", name, "price", Price(n.A) };
                     return "reallife_mkt_news_taken_over";
                 case MarketNewsKind.BidFailed:
+                    if (Merger(n, s, k))
+                    {
+                        data = new[] { "name", name, "bidder", s.Stock(n.C).Name, "chance", (n.B / 10).ToString(), "days", ExtrasCatalogue.MergerRestDays.ToString() };
+                        return MergerRefusedKeys[Math.Max(0, Math.Min(MergerRefusedKeys.Length - 1, n.A))];
+                    }
                     data = new[] { "name", name };
                     return "reallife_mkt_news_bid_failed";
                 case MarketNewsKind.Split:

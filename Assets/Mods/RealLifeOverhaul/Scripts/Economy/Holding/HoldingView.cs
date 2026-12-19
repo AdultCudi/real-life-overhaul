@@ -418,6 +418,8 @@ namespace RealLifeOverhaul.Economy.Holding
                     return w("reallife_hold_why_seat");
                 case DemergeWhy.InSession:
                     return w("reallife_hold_why_session");
+                case DemergeWhy.Joined:
+                    return w("reallife_board_demerge_why_joined");
                 default:
                     return w("reallife_hold_why_gone");
             }

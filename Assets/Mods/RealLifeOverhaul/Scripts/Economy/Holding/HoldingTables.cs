@@ -45,6 +45,19 @@ namespace RealLifeOverhaul.Economy.Holding
             .Column("reallife_hold_col_price", 240f, TableSort.None, right: true)
             .Empty("reallife_hold_empty_deals");
 
+        /// <summary>The Boards tab while no talks stand: each pair of companies whose boards could talk, and whether they can now.</summary>
+        public static readonly TableSpec Pairs = new TableSpec("Holding", "Pairs")
+            .Column("reallife_board_col_pair", 760f, TableSort.None, flexible: true)
+            .Column("reallife_hold_col_status", 380f, TableSort.None, right: true)
+            .Empty("reallife_board_pairs_none");
+
+        /// <summary>The Boards tab while talks stand: each body of owners, its share and its worth before and after, and what its answer counts for.</summary>
+        public static readonly TableSpec Owners = new TableSpec("Holding", "Owners")
+            .Column("reallife_board_col_owner", 360f, TableSort.None, flexible: true)
+            .Column("reallife_board_col_share", 260f, TableSort.None)
+            .Column("reallife_board_col_worth", 440f, TableSort.None)
+            .Column("reallife_board_col_answer", 380f, TableSort.None, right: true);
+
         /// <summary>The log, newest first: the day and what happened.</summary>
         public static readonly TableSpec Log = new TableSpec("Holding", "Log")
             .Column("reallife_hold_col_day", 200f, TableSort.None)
