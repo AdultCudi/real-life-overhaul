@@ -44496,7 +44496,7 @@
   "reallife_goods_season_2": "verão",
   "reallife_goods_season_3": "outono",
   "reallife_contract_part_goods_items": "o preço de mercado dos produtos próprios do mod, e as imagens deles nas listas de itens do jogo",
-  "reallife_contract_part_goods_prefabs": "os produtos próprios do mod e as prateleiras que os mostram, entregues ao jogo com os nomes pelos quais ele procura os seus prefabs",
+  "reallife_contract_part_goods_prefabs": "os produtos próprios do mod e as prateleiras que os mostram, entregues ao jogo com os nomes pelos quais ele procura os seus modelos",
   "reallife_meta_report_goods": "Produtos de academia e flores voltaram a ser as flores, energéticos, donuts e presentes do próprio jogo, onde o save os nomeava: {count}",
   "reallife_rosered": "Rosa vermelha",
   "reallife_rosepink": "Rosa rosada",

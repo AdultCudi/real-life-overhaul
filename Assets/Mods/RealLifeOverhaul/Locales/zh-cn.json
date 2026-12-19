@@ -44496,7 +44496,7 @@
   "reallife_goods_season_2": "夏季",
   "reallife_goods_season_3": "秋季",
   "reallife_contract_part_goods_items": "模组自有商品的市场价格，以及它们在游戏物品列表中的图片",
-  "reallife_contract_part_goods_prefabs": "模组自有的商品和展示它们的货架，以游戏查找其预制体所用的名称交给游戏",
+  "reallife_contract_part_goods_prefabs": "模组自有的商品和展示它们的货架，以游戏查找其模型所用的名称交给游戏",
   "reallife_meta_report_goods": "健身房商品和花卉在存档中被命名的地方，又变回游戏自带的花、能量饮料、甜甜圈和礼物：{count}",
   "reallife_rosered": "红玫瑰",
   "reallife_rosepink": "粉玫瑰",
