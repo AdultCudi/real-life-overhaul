@@ -266,7 +266,7 @@ namespace RealLifeOverhaul.Ui
             }
             else if (p.Stage == 2 && !p.Ageless)
             {
-                right.Add(VentBlock.Note(w.T("reallife_pet_state_old", "It is old now: it sleeps more, tires sooner and falls ill more easily. It is glad of your company.")));
+                right.Add(VentBlock.Note(w.T("reallife_pet_state_old", "It is old now: it sleeps more, needs a rest sooner and falls ill more easily. It is glad of your company.")));
             }
             right.Add(VentBlock.Switch(w.T("reallife_pet_switch_ageless", "Never grows old"), p.Ageless, runs.Add(() => { act.Ageless(id, !p.Ageless); return true; })));
             right.Add(VentBlock.Buttons(

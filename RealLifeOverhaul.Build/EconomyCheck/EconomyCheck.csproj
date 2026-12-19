@@ -560,7 +560,7 @@
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Dynasty\DynastyBooking.cs" Link="Mod\Dynasty\DynastyBooking.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Ui\Ventures\DynastyPages.cs" Link="Mod\Ventures\DynastyPages.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Pets\PetCatalogue.cs" Link="Mod\Pets\PetCatalogue.cs" />
-    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Pets\PetState.cs" Link="Mod\Pets\PetState.cs" />
+    <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Pets\PetSave.cs" Link="Mod\Pets\PetSave.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Pets\PetStore.cs" Link="Mod\Pets\PetStore.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Pets\PetRules.cs" Link="Mod\Pets\PetRules.cs" />
     <Compile Include="..\..\Assets\Mods\RealLifeOverhaul\Scripts\Pets\PetRig.cs" Link="Mod\Pets\PetRig.cs" />

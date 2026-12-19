@@ -13,7 +13,7 @@ The player adopts a dog, a cat, a hamster or a budgie at the animal shelter, or 
 
 ```
 PetCatalogue                  every figure, each with its unit and its reason: the kinds, the traits, the needs, the vet, the walk, the show, the counter
-PetState, PetStore            the records and the save line reallife:pets (version 1)
+PetSave, PetStore             the records and the save line reallife:pets (version 1)
 PetRules                      game-free: needs, mood, bond, the day, the vet's bill, the policy, the offers, the landlord, the show, the counter
 PetRig                        game-free: the animals' joints and how a dog, a cat, a hamster or a bird is held and moves
 PetFacts                      what the pages read
