@@ -476,7 +476,8 @@ namespace RealLifeOverhaul.Pets
         private void Reactions(PetRecord p, PetHome home)
         {
             int atHome = home.Valid && PetBridges.AtHome != null ? PetBridges.AtHome(home.Street, home.Number) : 0;
-            if ((atHome & PetRules.HelpPartner) != 0)
+            int who = PetRules.Welcome(atHome, _s.Told);
+            if (who == 1)
             {
                 int takes = PetRules.Attitude(_s.Seed, 1, p.Species);
                 string partner = PetBridges.PartnerName?.Invoke() ?? string.Empty;
@@ -488,12 +489,12 @@ namespace RealLifeOverhaul.Pets
                 }
                 _s.Told |= PetRules.ToldPartner;
             }
-            else if ((atHome & PetRules.HelpChild) != 0 && (_s.Told & PetRules.ToldKids) == 0)
+            else if (who == 2)
             {
                 _s.Told |= PetRules.ToldKids;
                 PetText.Say(NotificationType.Info, "reallife_pet_react_kids", "pet", p.Name);
             }
-            else if ((atHome & PetRules.HelpMate) != 0 && (_s.Told & PetRules.ToldRoommates) == 0)
+            else if (who == 3)
             {
                 _s.Told |= PetRules.ToldRoommates;
                 string mate = PetBridges.MateName?.Invoke() ?? string.Empty;
@@ -672,8 +673,8 @@ namespace RealLifeOverhaul.Pets
                 {
                     bool open = hour >= PetCatalogue.ShowFrom && hour < PetCatalogue.ShowHour;
                     bool here = _walkPet == entered.Id;
-                    panel.Lines(title, PetText.Fill("reallife_pet_show_today", "name", entered.Name, "from", PetText.Whole(PetCatalogue.ShowFrom),
-                            "until", PetText.Whole(PetCatalogue.ShowHour)),
+                    panel.Lines(title, PetText.Fill("reallife_pet_show_today", "name", entered.Name, "from", PetText.Hour(PetCatalogue.ShowFrom),
+                            "until", PetText.Hour(PetCatalogue.ShowHour)),
                         here ? (open ? PetText.T("reallife_pet_show_ready") : PetText.T("reallife_pet_show_closed")) : PetText.Fill("reallife_pet_show_bring", "name", entered.Name),
                         here && open ? WorldPanel.Green() : WorldPanel.Yellow());
                     if (here && open)
@@ -734,7 +735,7 @@ namespace RealLifeOverhaul.Pets
             _s.ShowDay = next;
             _s.ShowPet = dog.Id;
             PetText.Say(NotificationType.Success, "reallife_pet_show_entered_note", "name", dog.Name, "when", PetText.When(next - day),
-                "from", PetText.Whole(PetCatalogue.ShowFrom), "until", PetText.Whole(PetCatalogue.ShowHour));
+                "from", PetText.Hour(PetCatalogue.ShowFrom), "until", PetText.Hour(PetCatalogue.ShowHour));
             Touch();
         }
 

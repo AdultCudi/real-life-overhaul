@@ -194,7 +194,9 @@ internal static partial class Program
         "reallife_guide_economy_hierarchy:mgr_digest_hour,hier_staff_hour", "reallife_lmk_paper_match_day:hour", "reallife_lmk_panel_match_today:hour", "reallife_lmk_panel_match_next:hour",
         "reallife_session_status_manager_due:hour", "reallife_guide_trips:give_hour", "reallife_hc_row_booked_value:hour", "reallife_hc_call_booked:hour", "reallife_hc_call_done:hour",
         "reallife_hc_note_booked:hour", "reallife_guide_rivals_seen:seen_head_from,seen_head_to", "reallife_seen_today:hour", "reallife_seen_dealings_open:from,to",
-        "reallife_mgr_limit_reviews_value:hour", "reallife_cold_trips_note:hour", "reallife_guide_coldstore:cs_delivery_hour"
+        "reallife_mgr_limit_reviews_value:hour", "reallife_cold_trips_note:hour", "reallife_guide_coldstore:cs_delivery_hour",
+        "reallife_pet_show_today:from,until", "reallife_pet_show_entered_note:from,until", "reallife_pet_note_show_today:from,until",
+        "reallife_pet_show_how:from,until", "reallife_guide_pets:pets_show_from,pets_show_until"
     };
 
     private static string ClockRoot() => System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, @"..\..\..\..\..\Assets\Mods\RealLifeOverhaul"));
@@ -311,6 +313,7 @@ internal static partial class Program
         // Each hour fact the Guide's texts stand in a time reads the option (UiClock.HourFact, or the one helper of its page that calls it).
         string[] facts =
         {
+            "pets_show_from", "pets_show_until",
             "family_wedding_from", "family_wedding_to", "family_holiday_from", "family_holiday_to", "family_moms_from", "co_late_hour", "co_early_hour", "rota_early_hour", "rota_late_hour",
             "rota_round_hour", "rota_delivery_hour", "online_same_latest", "online_warehouse_from", "online_warehouse_until", "online_next_morning", "online_next_hour", "online_drive_from",
             "online_drive_until", "online_cutoff", "flare_manager_hour", "mgr_rota_hour", "mgr_price_hour", "mgr_staff_hour", "mgr_hire_hour", "mgr_digest_hour", "mgr_stock_hour",
@@ -373,7 +376,7 @@ internal static partial class Program
             new[] { @"Health\HealthApp.cs", "Ui.UiClock.Hour(f.BookedHour)" }, new[] { @"Health\HealthDoctor.cs", "Ui.UiClock.Hour(a.Hour)" },
             new[] { @"Ui\Ventures\HealthLive.cs", "UiClock.Hour(a.Hour)" },
             new[] { @"Health\HealthDirector.Facts.cs", "Ui.UiClock.Hour(a.Hour)" }, new[] { @"RivalsSeen\SeenLines.cs", "w.Hour(at)" }, new[] { @"RivalsSeen\SeenText.cs", "Ui.UiClock.Hour(hour)" },
-            new[] { @"RivalsSeen\SeenDialog.cs", "Ui.UiClock.Hour(SeenCatalogue.WorkFrom)" }
+            new[] { @"RivalsSeen\SeenDialog.cs", "Ui.UiClock.Hour(SeenCatalogue.WorkFrom)" }, new[] { @"Pets\PetText.cs", "Ui.UiClock.Hour(hour)" }
         };
         int absent = 0;
         string absentFirst = string.Empty;

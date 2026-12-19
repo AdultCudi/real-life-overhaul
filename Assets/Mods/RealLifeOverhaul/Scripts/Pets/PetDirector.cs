@@ -472,11 +472,7 @@ namespace RealLifeOverhaul.Pets
             for (int i = 0; i < _s.Pets.Count; i++)
             {
                 PetRecord p = _s.Pets[i];
-                if ((atHome & PetRules.HelpChild) != 0)
-                {
-                    p.Bond = Math.Min(PetCatalogue.BondMax, p.Bond + PetCatalogue.ChildBond);   // a child at home is company for it
-                    p.Fun = Math.Min(PetCatalogue.NeedMax, p.Fun + 2);
-                }
+                PetRules.Company(p, atHome);
                 happy |= PetRules.Mood(p) >= PetCatalogue.MoodFine && p.Bond >= PetCatalogue.BondSteps[1];
             }
             if (happy)
@@ -495,8 +491,8 @@ namespace RealLifeOverhaul.Pets
             }
             if (_s.ShowDay == day && _s.Find(_s.ShowPet) != null)
             {
-                PetText.Say(NotificationType.Info, "reallife_pet_note_show_today", "name", _s.Find(_s.ShowPet).Name, "from", PetText.Whole(PetCatalogue.ShowFrom),
-                    "until", PetText.Whole(PetCatalogue.ShowHour));
+                PetText.Say(NotificationType.Info, "reallife_pet_note_show_today", "name", _s.Find(_s.ShowPet).Name, "from", PetText.Hour(PetCatalogue.ShowFrom),
+                    "until", PetText.Hour(PetCatalogue.ShowHour));
             }
         }
 

@@ -253,6 +253,17 @@ internal static partial class Program
             PetRules.Day(fed, d, 60, 9, true);
         }
         Check(fed.Bond == 300, "pets care: looked after by others for a month, the bond with the player neither grows nor fades");
+        PetRecord glad = PetOne(0), small = PetOne(0), quiet = PetOne(0);
+        glad.Fun = small.Fun = quiet.Fun = 40;
+        PetRules.Company(glad, PetRules.HelpChild);
+        PetRules.Company(small, PetRules.YoungChild | PetRules.HelpPartner);
+        PetRules.Company(quiet, PetRules.HelpPartner | PetRules.HelpStaff | PetRules.HelpMate);
+        Check(glad.Fun == 40 + PetCatalogue.ChildFun && small.Fun == glad.Fun && quiet.Fun == 40 && glad.Bond == 0 && small.Bond == 0,
+            "pets care: a child at home, however small, is a little fun a day for an animal, and no bond of the player's");
+        Check(PetRules.Welcome(PetRules.HelpPartner | PetRules.AnyChild, 0) == 1 && PetRules.Welcome(PetRules.YoungChild, 0) == 2 && PetRules.Welcome(PetRules.HelpChild, 0) == 2
+              && PetRules.Welcome(PetRules.YoungChild | PetRules.HelpMate, PetRules.ToldKids) == 3 && PetRules.Welcome(PetRules.HelpMate, PetRules.ToldRoommates) == 0
+              && PetRules.Welcome(PetRules.HelpStaff, 0) == 0,
+            "pets care: the partner has a word about every animal that comes, the children, small ones too, and a roommate once each");
         int meetings = Enumerable.Range(0, 1000).Count(i => PetRules.Meet(3, 1, i, 0)), stops = Enumerable.Range(0, 1000).Count(i => PetRules.Stop(3, 1, i));
         Check(Math.Abs(meetings - PetCatalogue.MeetChance * 10) < 80 && stops > 600 && stops < 800, "pets walk: about " + meetings / 10
             + " of 100 chances are a meeting, and the dog stops at " + stops / 10 + " of 100 places");
@@ -955,6 +966,12 @@ internal static partial class Program
             Check(r.Eat[0] > 0.4f && r.Eat[0] <= 1f && r.Eat[1] > r.Head[0] * 0.9f && r.Eat[1] < r.Head[0] + r.Length * 0.35f, "pets walk: the " + r.Id
                 + "'s nose comes to its bowl from where it is sent to stand");
         }
+        // What an animal costs that is far off or out of view, held in the source: the sums themselves are measured below.
+        string body = ModSource(@"Pets\PetBody.cs"), step = MemberText(body, "private void Step(Transform t, float dt, Vector3 flat, float pace, float height, bool readGround)");
+        Check(body.Contains("_skin.updateWhenOffscreen = false;") && MemberText(body, "private void Band(Transform t)").Contains("_skin.forceRenderingOff = far;")
+              && MemberText(body, "private void Posing(Transform t, float dt)").Contains("if (_skin == null || _far || (_posed && !_skin.isVisible))")
+              && step.IndexOf("if (_far)", StringComparison.Ordinal) > 0 && step.IndexOf("if (_far)", StringComparison.Ordinal) < step.IndexOf("FloorAt(", StringComparison.Ordinal),
+            "pets walk: an animal far from the player is not drawn, its bones rest and no floor is looked up; one out of view has its bones at rest");
         PetSolveCost(turns, out double micro, out long bytes);
         Check(bytes == 0, "pets walk: holding an animal allocates nothing (" + bytes + " bytes in 20,000 frames)");
         Check(micro < 20.0, "pets walk: a frame of a walking dog costs " + micro.ToString("0.00", CultureInfo.InvariantCulture) + " microseconds of sums");

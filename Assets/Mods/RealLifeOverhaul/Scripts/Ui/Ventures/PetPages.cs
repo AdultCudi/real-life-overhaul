@@ -453,8 +453,8 @@ namespace RealLifeOverhaul.Ui
                 left.Add(VentBlock.Row(w.T("reallife_pet_row_show_last", "Your last ring"), w.F("reallife_pet_show_place_value", "Place {n}", "n", f.ShowLastPlace.ToString())));
             }
             left.Add(VentBlock.Note(w.F("reallife_pet_show_how", "Enter a dog at the animal shelter's desk up to {days} days ahead. On the day bring it there on its lead between"
-                + " {from}:00 and {until}:00, walk it round the ring and stand still for the judge.", "days", PetCatalogue.ShowEnterAhead.ToString(),
-                "from", PetCatalogue.ShowFrom.ToString(), "until", PetCatalogue.ShowHour.ToString())));
+                + " {from} and {until}, walk it round the ring and stand still for the judge.", "days", PetCatalogue.ShowEnterAhead.ToString(),
+                "from", f.ShowOpens ?? UiClockRules.Format(PetCatalogue.ShowFrom, 0, false), "until", f.ShowShuts ?? UiClockRules.Format(PetCatalogue.ShowHour, 0, false))));
             left.Add(VentBlock.Link(w.T("reallife_pet_way_shelter", "Show the way to the animal shelter"), runs.Add(() => { act.Guide(PetFacts.ShelterPlace); return true; })));
             right.Add(VentBlock.Section(w.T("reallife_pet_sec_dogs", "Your dogs")));
             var dogs = new List<VentItem>(4);

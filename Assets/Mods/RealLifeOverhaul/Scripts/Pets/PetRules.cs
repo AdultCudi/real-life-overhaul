@@ -72,13 +72,29 @@ namespace RealLifeOverhaul.Pets
 
         // Who may feed and walk the pets beside the player (the save's Helpers; the same bits say who is at home).
         public const int HelpPartner = 1, HelpStaff = 2, HelpMate = 4, HelpChild = 8, HelpAll = 15;
-        public const int YoungChild = 16;   // (only of who is at home: the children there are all too small to help)
+        public const int YoungChild = 16;                       // (only of who is at home: the children there are all too small to help)
+        public const int AnyChild = HelpChild | YoungChild;     // a child at home, of whatever age
 
         /// <summary>Who of the people at home sees to the pets at a carer's hour: the partner first, then the staff, a roommate, a child; 0 nobody. 1 to 4 as a pet's Carer.</summary>
         public static int Helper(int atHome, int allowed)
         {
             int can = atHome & allowed;
             return (can & HelpPartner) != 0 ? 1 : (can & HelpStaff) != 0 ? 2 : (can & HelpMate) != 0 ? 3 : (can & HelpChild) != 0 ? 4 : 0;
+        }
+
+        /// <summary>A day with a child at home, however small, is company for an animal: a little fun. The bond is the player's own and stays as it was.</summary>
+        public static void Company(PetRecord p, int atHome)
+        {
+            if ((atHome & AnyChild) != 0)
+            {
+                p.Fun = Math.Min(PetCatalogue.NeedMax, p.Fun + PetCatalogue.ChildFun);
+            }
+        }
+
+        /// <summary>Who of the home has a word when an animal comes to it: 1 the partner (each time), 2 the children and 3 a roommate (each once in a save), 0 nobody.</summary>
+        public static int Welcome(int atHome, int told)
+        {
+            return (atHome & HelpPartner) != 0 ? 1 : (atHome & AnyChild) != 0 && (told & ToldKids) == 0 ? 2 : (atHome & HelpMate) != 0 && (told & ToldRoommates) == 0 ? 3 : 0;
         }
 
         // ---- the draw

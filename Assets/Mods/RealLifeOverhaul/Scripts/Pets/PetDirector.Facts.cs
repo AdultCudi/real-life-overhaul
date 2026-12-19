@@ -44,6 +44,8 @@ namespace RealLifeOverhaul.Pets
             f.ShowFee = Prices.At(PetCatalogue.ShowFee);
             f.ShowEntered = _s.ShowDay >= day && _s.Find(_s.ShowPet) != null ? _s.ShowPet : 0;
             f.ShowEnteredIn = f.ShowEntered != 0 ? _s.ShowDay - day : 0;
+            f.ShowOpens = PetText.Hour(PetCatalogue.ShowFrom);
+            f.ShowShuts = PetText.Hour(PetCatalogue.ShowHour);
             f.Trophies = _s.Trophies;
             f.ShowLastPlace = _s.ShowLast > 0 ? _s.ShowPlace : 0;
             f.Rivals = 0;
