@@ -317,12 +317,14 @@ namespace RealLifeOverhaul.Ui
             {
                 int bit = HelperBits[i];
                 bool on = (f.Helpers & bit) != 0;
-                string where = (f.AtHome & bit) != 0 ? w.T("reallife_pet_helper_here", "lives here") : w.T("reallife_pet_helper_away", "not here");
+                string where = (f.AtHome & bit) != 0 ? w.T("reallife_pet_helper_here", "in this home")
+                    : bit == PetRules.HelpChild && (f.AtHome & PetRules.YoungChild) != 0 ? w.T("reallife_pet_helper_young", "still too young")
+                    : w.T("reallife_pet_helper_away", "not in this home");
                 right.Add(VentBlock.Switch(w.F("reallife_pet_helper_line", "{who} ({where})", "who", w.T(HelperKeys[i], HelperEnglish[i]), "where", where), on,
                     runs.Add(() => { act.Helper(bit, !on); return true; })));
             }
             right.Add(VentBlock.Note(w.T("reallife_pet_helpers_note", "Those you allow feed a hungry animal in the morning and walk a dog in the evening when it has had"
-                + " little play. With an empty cupboard they buy a meal with your money. A child feeds but does not walk a dog alone.")));
+                + " little play. With an empty cupboard they buy a meal with your money. A child of school age feeds but does not walk a dog alone.")));
             right.Add(VentBlock.Section(w.T("reallife_pet_sec_places", "Places in the city")));
             var items = new VentItem[PetFacts.PlaceCount];
             for (int i = 0; i < items.Length; i++)

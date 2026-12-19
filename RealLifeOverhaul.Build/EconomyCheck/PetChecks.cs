@@ -216,6 +216,43 @@ internal static partial class Program
         half.Fun = 20;
         PetRules.Walked(half, PetCatalogue.WalkMetres / 2, 200);
         Check(half.Fun > 20 && half.Fun < walk.Fun, "pets walk: half a walk gives half");
+        // The game saved in the middle of a walk, at any metre of it: the walk gives what it gives in one piece.
+        bool savedSame = true;
+        foreach (int whole in new[] { PetCatalogue.WalkPart, 180, PetCatalogue.WalkMetres, 700 })
+        {
+            for (int at = 0; at <= whole; at += 7)
+            {
+                PetRecord one = PetOne(0), two = PetOne(0);
+                one.Fun = two.Fun = 20;
+                one.Mess = two.Mess = 90;
+                one.Food = two.Food = 50;
+                one.Health = two.Health = 60;
+                PetRules.Walked(one, whole, 200);
+                PetRules.Walked(two, at, 200);
+                PetRules.Walked(two, whole, 200, at);
+                savedSame &= one.Fun == two.Fun && Math.Abs(one.Mess - two.Mess) <= 1 && one.Food == two.Food && one.Health == two.Health && one.Bond == two.Bond
+                             && one.Walks == 1 && two.Walks == 1 && one.Metres == whole && two.Metres == whole;
+            }
+        }
+        Check(savedSame, "pets walk: a walk the game was saved in gives what it gives in one piece, with every metre on the record");
+        // What the others of the home do keeps an animal well, and is neither the player's bond with it nor a walk of theirs.
+        PetRecord fed = PetOne(0, 1, 5), led = PetOne(0);
+        fed.Bond = led.Bond = 300;
+        fed.Food = 30;
+        led.Fun = 20;
+        led.Mess = 60;
+        Check(PetRules.Do(fed, PetAct.Feed, 200, 4800, true, 1) == PetResult.Done && fed.Food == PetCatalogue.FeedFills && fed.Carer == 1 && fed.LastTouch == 200 && fed.Bond == 300,
+            "pets care: a meal from the partner fills it, is noted as theirs and builds no bond with the player");
+        PetRules.Walked(led, PetCatalogue.WalkMetres, 200, 0, 2);
+        Check(led.Fun == 20 + PetCatalogue.WalkFun && led.Mess == 0 && led.LastWalk == 200 && led.Bond == 300 && led.Walks == 0 && led.Metres == 0 && led.Carer == 0,
+            "pets walk: a walk with the staff does a dog the same good, and is not among its walks with the player");
+        for (int d = 201; d <= 230; d++)
+        {
+            fed.Food = 30;
+            PetRules.Do(fed, PetAct.Feed, d, d * 24 + PetCatalogue.CarerFeedHour, true, 1);
+            PetRules.Day(fed, d, 60, 9, true);
+        }
+        Check(fed.Bond == 300, "pets care: looked after by others for a month, the bond with the player neither grows nor fades");
         int meetings = Enumerable.Range(0, 1000).Count(i => PetRules.Meet(3, 1, i, 0)), stops = Enumerable.Range(0, 1000).Count(i => PetRules.Stop(3, 1, i));
         Check(Math.Abs(meetings - PetCatalogue.MeetChance * 10) < 80 && stops > 600 && stops < 800, "pets walk: about " + meetings / 10
             + " of 100 chances are a meeting, and the dog stops at " + stops / 10 + " of 100 places");
@@ -230,7 +267,7 @@ internal static partial class Program
             alone.Food = 80;
             PetRules.Day(alone, d, 60, 9, true);
         }
-        Check(alone.Bond < 100 && alone.Bond > 40, "pets care: left to others for weeks it grows apart, slowly (" + alone.Bond + " of 100)");
+        Check(alone.Bond < 100 && alone.Bond > 40, "pets care: left alone for weeks it grows apart, slowly (" + alone.Bond + " of 100)");
     }
 
     // ---- what it does next, left to itself
@@ -992,8 +1029,11 @@ internal static partial class Program
         VentModel care = UiSamples.Pets(ModEnglish(), "care", null, press);
         VentBlock child = care.Right.Where(b => b.Kind == VentBlockKind.Switch).ElementAt(3);
         care.Runs[child.Run]();
-        Check(press.Last == "helper" && press.A == PetRules.HelpChild && press.On && child.Text == "Your children (lives here)", "pets pages: the children may be let feed them");
+        Check(press.Last == "helper" && press.A == PetRules.HelpChild && press.On && child.Text == "Your children (in this home)", "pets pages: the children may be let feed them");
         VentModel rented = UiSamples.Pets(ModEnglish(), "care_rented", null, press);
+        Check(rented.Right.Where(b => b.Kind == VentBlockKind.Switch).ElementAt(3).Text == "Your children (still too young)"
+            && PetRules.Helper(PetRules.YoungChild, PetRules.HelpAll) == 0 && PetRules.Helper(PetRules.YoungChild | PetRules.HelpChild, PetRules.HelpAll) == 4,
+            "pets pages: a child under school age is said to be too young, and sees to nothing");
         Check(rented.Left.First(b => b.Kind == VentBlockKind.Actions).Actions[0].Disabled && rented.Left.Any(b => b.Value == "Allows no dogs" && b.Tone == UiRole.Warn),
             "pets pages: one bag at a time is on its way, and a landlord who allows no dogs is in the warning's tone");
         VentModel cover = UiSamples.Pets(ModEnglish(), "vet_cover", null, press);

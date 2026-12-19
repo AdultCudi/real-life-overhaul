@@ -286,13 +286,13 @@ namespace RealLifeOverhaul.Pets
                 _s.LastStamp = stamp;   // the clock went back (a loaded older save): nothing runs backwards
                 return;
             }
-            for (int i = 0; i < _s.Pets.Count; i++)
-            {
-                PetRules.Run(_s.Pets[i], from, to);
-            }
             int dpy = PetGame.DaysPerYear;
             for (int h = from + 1; h <= to; h++)
             {
+                for (int i = 0; i < _s.Pets.Count; i++)
+                {
+                    PetRules.Run(_s.Pets[i], h - 1, h);   // (an hour at a time, so that a meal in the middle of a skip counts from its own hour)
+                }
                 int hour = h % 24;
                 Carers(h / 24, hour);
                 if (hour == PetCatalogue.ShowHour)
@@ -576,16 +576,12 @@ namespace RealLifeOverhaul.Pets
                 if (hour == PetCatalogue.CarerFeedHour && p.Food < 60)
                 {
                     bool meal = TakeMeal() || PetGame.Pay(PetCatalogue.CarerFoodCost, PetGame.FoodKey);   // an empty cupboard: they buy a meal on the way, with the player's money
-                    if (PetRules.Do(p, PetAct.Feed, day, stamp, meal) == PetResult.Done)
-                    {
-                        p.Carer = who;
-                    }
+                    PetRules.Do(p, PetAct.Feed, day, stamp, meal, who);
                 }
                 else if (hour == PetCatalogue.CarerWalkHour && who != 4 && PetRules.Walkable(p.Def) && p.Fun < PetCatalogue.CarerWalkFunBelow && p.Ill == 0 && p.Food > 25
                          && day != p.LastWalk)
                 {
-                    PetRules.Walked(p, PetCatalogue.WalkMetres, day);
-                    p.Carer = who;
+                    PetRules.Walked(p, PetCatalogue.WalkMetres, day, 0, who);
                 }
                 if (p.Mess >= PetCatalogue.MessSick - 20 && (atHome & _s.Helpers & PetRules.HelpStaff) != 0)
                 {

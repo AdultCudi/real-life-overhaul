@@ -97,7 +97,7 @@ internal static partial class UiSamples
         f.Due = state == "care_rented" ? PetCatalogue.MealsPerBag : 0;
         f.BagPrice = PetCatalogue.BagPrice + PetCatalogue.BagDeliveryFee;
         f.CanOrder = !f.Guest && f.Due == 0;
-        f.AtHome = PetRules.HelpPartner | PetRules.HelpChild;
+        f.AtHome = state == "care_rented" ? PetRules.HelpPartner | PetRules.YoungChild : PetRules.HelpPartner | PetRules.HelpChild;
         f.Helpers = PetRules.HelpAll & ~PetRules.HelpChild;
         f.HasHome = state != "care_none";
         f.Owned = state != "care_rented";

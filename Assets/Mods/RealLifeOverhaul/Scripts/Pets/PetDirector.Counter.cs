@@ -24,7 +24,7 @@ namespace RealLifeOverhaul.Pets
         private BuildingRegistration _counterShop;   // the shop, looked up when the player comes in
         private PetBody _customer;                 // a customer's dog at the grooming table
         private bool _wasInside, _inShop, _counterUp, _grooming, _customerLeaving;
-        private int _counterLevelUp, _counterSpotCount, _counterAgent, _customers;
+        private int _counterLevelUp, _counterSpotCount, _counterAgent, _counterFails, _customers;
         private float _customerAt, _groomUntil, _customerGone;
 
         // ---- the app's buttons
@@ -161,6 +161,7 @@ namespace RealLifeOverhaul.Pets
             if (inside != _wasInside)
             {
                 _wasInside = inside;
+                _counterFails = 0;
                 _counterShop = inside && Mine && _s.CounterLevel > 0 ? PetGame.Shop(_s.CounterPlace) : null;
                 _inShop = _counterShop != null && PetGame.InsideShop(_counterShop);
             }
@@ -181,9 +182,20 @@ namespace RealLifeOverhaul.Pets
             {
                 CounterDown("the counter's level changed");
             }
-            if (!_counterUp && !CounterUp(player))
+            if (!_counterUp)
             {
-                return;
+                if (_counterFails >= HomeTries)
+                {
+                    return;
+                }
+                if (!CounterUp(player))
+                {
+                    if (++_counterFails == HomeTries)
+                    {
+                        Logger?.Info("Pets check (counter): no clear floor on a navigation mesh was found in this shop, so the pet counter is not shown on this visit (it still trades): FAIL.");
+                    }
+                    return;
+                }
             }
             for (int i = 0; i < _counterBodies.Count; i++)
             {

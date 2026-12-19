@@ -72,6 +72,7 @@ namespace RealLifeOverhaul.Pets
 
         // Who may feed and walk the pets beside the player (the save's Helpers; the same bits say who is at home).
         public const int HelpPartner = 1, HelpStaff = 2, HelpMate = 4, HelpChild = 8, HelpAll = 15;
+        public const int YoungChild = 16;   // (only of who is at home: the children there are all too small to help)
 
         /// <summary>Who of the people at home sees to the pets at a carer's hour: the partner first, then the staff, a roommate, a child; 0 nobody. 1 to 4 as a pet's Carer.</summary>
         public static int Helper(int atHome, int allowed)
@@ -288,8 +289,11 @@ namespace RealLifeOverhaul.Pets
             return r < come ? PetWish.Come : r < come + wander ? PetWish.Wander : r < come + wander + play ? PetWish.Play : PetWish.Rest;
         }
 
-        /// <summary>Does what a press asks of a pet and says what happened. Nothing is charged here: the meal is taken from the cupboard by the director before a feed.</summary>
-        public static PetResult Do(PetRecord p, PetAct act, int day, int stamp, bool meal)
+        /// <summary>
+        /// Does what a press asks of a pet and says what happened. Nothing is charged here: the meal is taken from the cupboard by the director before a feed. A meal given by one
+        /// of the home's people (<paramref name="carer"/>, as <see cref="Helper"/> gives them; 0 the player) keeps the bond from fading and builds none.
+        /// </summary>
+        public static PetResult Do(PetRecord p, PetAct act, int day, int stamp, bool meal, int carer = 0)
         {
             PetKindDef d = p.Def;
             PetResult result = PetResult.Done;
@@ -304,11 +308,11 @@ namespace RealLifeOverhaul.Pets
                     {
                         return PetResult.NoFood;
                     }
-                    p.Bond = Math.Min(PetCatalogue.BondMax, p.Bond + Gain(p, PetCatalogue.BondFeed[p.Food < 50 ? 1 : 0]));
+                    p.Bond = Math.Min(PetCatalogue.BondMax, p.Bond + (carer == 0 ? Gain(p, PetCatalogue.BondFeed[p.Food < 50 ? 1 : 0]) : 0));
                     p.Food = PetCatalogue.FeedFills;
                     p.LastFed = day;
                     p.Ate = stamp;
-                    p.Carer = 0;
+                    p.Carer = carer;
                     break;
                 case PetAct.Play:
                     if (p.Ill == (int)PetIllness.Serious)
@@ -385,23 +389,39 @@ namespace RealLifeOverhaul.Pets
 
         // ---- the walk
 
-        /// <summary>What a walk of so many metres does for a dog: the fun, the bond, the mess taken away and the day.</summary>
-        public static void Walked(PetRecord p, int metres, int day)
+        /// <summary>
+        /// What a walk of so many metres does for a dog: the fun, the mess taken away, the bond, the day and its record. <paramref name="counted"/> of the metres are on the
+        /// record already when the game was saved in the middle of the walk: only what is new is added, so a save in a walk changes nothing. A walk with one of the home's
+        /// people (<paramref name="carer"/>, as <see cref="Helper"/> gives them; 0 the player) does it the same good, but builds no bond and is no walk with the player.
+        /// </summary>
+        public static void Walked(PetRecord p, int metres, int day, int counted = 0, int carer = 0)
         {
-            if (metres < PetCatalogue.WalkPart)
+            if (metres < PetCatalogue.WalkPart || metres <= counted)
             {
                 return;
             }
-            int part = Math.Min(metres, PetCatalogue.WalkMetres);
-            p.Fun = Math.Min(PetCatalogue.NeedMax, p.Fun + PetCatalogue.WalkFun * part / PetCatalogue.WalkMetres);
-            p.Mess = p.Mess * (PetCatalogue.NeedMax - PetCatalogue.WalkMessCuts * part / PetCatalogue.WalkMetres) / PetCatalogue.NeedMax;
-            p.Food = Math.Max(0, p.Food - 6);
-            p.Bond = Math.Min(PetCatalogue.BondMax, p.Bond + Gain(p, PetCatalogue.BondWalk));
-            p.Health = Math.Min(PetCatalogue.HealthMax, p.Health + 1);
+            bool first = counted < PetCatalogue.WalkPart;
+            int before = first ? 0 : counted;
+            int from = Math.Min(before, PetCatalogue.WalkMetres), to = Math.Min(metres, PetCatalogue.WalkMetres);
+            p.Fun = Math.Min(PetCatalogue.NeedMax, p.Fun + PetCatalogue.WalkFun * to / PetCatalogue.WalkMetres - PetCatalogue.WalkFun * from / PetCatalogue.WalkMetres);
+            int left = PetCatalogue.NeedMax - PetCatalogue.WalkMessCuts * from / PetCatalogue.WalkMetres;   // per cent of the mess that was left at the save
+            if (left > 0)
+            {
+                p.Mess = p.Mess * (PetCatalogue.NeedMax - PetCatalogue.WalkMessCuts * to / PetCatalogue.WalkMetres) / left;
+            }
+            if (first)
+            {
+                p.Food = Math.Max(0, p.Food - 6);
+                p.Health = Math.Min(PetCatalogue.HealthMax, p.Health + 1);
+            }
+            if (carer == 0)
+            {
+                p.Bond = Math.Min(PetCatalogue.BondMax, p.Bond + (first ? Gain(p, PetCatalogue.BondWalk) : 0));
+                p.Walks += first ? 1 : 0;
+                p.Metres = (int)Math.Min(int.MaxValue / 2, (long)p.Metres + metres - before);
+            }
             p.LastWalk = day;
             p.LastTouch = day;
-            p.Walks++;
-            p.Metres = (int)Math.Min(int.MaxValue / 2, (long)p.Metres + part);
         }
 
         /// <summary>Whether the n-th place it could stop at is a stop, by a draw of the save's own.</summary>

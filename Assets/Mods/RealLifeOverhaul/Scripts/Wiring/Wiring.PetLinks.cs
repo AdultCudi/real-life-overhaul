@@ -16,7 +16,7 @@ namespace RealLifeOverhaul
         /// <summary>
         /// Pets (Pets/PetBridges) with the rest of the mod:
         ///
-        ///   AtHome                 who lives at the home and can feed and walk a pet: the partner who moved in, the household's staff, the roommate, the children
+        ///   AtHome                 who lives at the home and can feed and walk a pet: the partner who moved in, the household's staff, the roommate, a child of school age
         ///   PartnerName, MateName  their first names, for the lines about them
         ///   PartnerMinds           a partner who minds the animal is let down a little, by the family's own call
         ///   Moment                 a pet came home, a dog won the show, a pet's goodbye: a draft for the player's Flare account
@@ -66,13 +66,13 @@ namespace RealLifeOverhaul
                 InsuranceBridges.PetClaims = null;
             }
 
-            // Who of the home can see to a pet, as bits: a partner who lives in, staff at this address (a cleaner, a cook or a butler), a roommate of this home, a child.
+            // Who of the home can see to a pet, as bits: a partner who lives in, staff at this address (a cleaner, a cook or a butler), a roommate of this home, a child of school age.
             internal static int AtHome(string street, int number)
             {
                 try
                 {
                     int who = FamilyApi.LivesTogether ? PetRules.HelpPartner : 0;
-                    who |= FamilyApi.Children > 0 ? PetRules.HelpChild : 0;
+                    who |= FamilyApi.SchoolChildren > 0 ? PetRules.HelpChild : FamilyApi.Children > 0 ? PetRules.YoungChild : 0;
                     HouseholdDirector staff = HouseholdDirector.Instance;
                     if (staff != null && staff.Running && (staff.State.Has(StaffKind.Butler, street, number) || staff.State.Has(StaffKind.Cleaner, street, number)
                                                           || staff.State.Has(StaffKind.Cook, street, number)))

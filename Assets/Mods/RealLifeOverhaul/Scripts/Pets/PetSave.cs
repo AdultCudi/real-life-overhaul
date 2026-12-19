@@ -18,14 +18,14 @@ namespace RealLifeOverhaul.Pets
         public int IllSince;
         public int LastCheck;       // the day of its last check at the vet
         public int JabsUntil;       // the last day its jabs hold
-        public int LastFed, LastPlay, LastGroom, LastWalk, LastTouch;
-        public int Walks, Metres;   // all its walks, with the player
+        public int LastFed, LastPlay, LastGroom, LastWalk, LastTouch;   // the days of each, whoever of the home did it
+        public int Walks, Metres;   // all its walks with the player (one with somebody else of the home is not among them)
         public int Toys;            // 0 to 3
         public bool Ageless;        // this pet never grows old (set on its page)
         public int Shows, Wins;     // dog shows entered and won
         public int Carer;           // who fed it last: 0 the player, 1 the partner, 2 the household's staff, 3 a roommate, 4 a child
         public int WarnedOld;       // 1 once it was told that this pet is old, 2 once that it is slowing
-        public int Ate;             // the hour stamp of its last meal: the walk does not ask a pet that has just eaten to run
+        public int Ate;             // the hour stamp of its last meal
 
         public PetKindDef Def => PetCatalogue.Kind(Kind);
         public PetSpecies Species => PetCatalogue.SpeciesOf(Kind);

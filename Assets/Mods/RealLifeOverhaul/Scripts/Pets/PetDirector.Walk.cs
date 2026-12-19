@@ -443,16 +443,16 @@ namespace RealLifeOverhaul.Pets
             Touch();
         }
 
-        // The metres walked so far go on the dog's record once: at the walk's end, or when the game is saved in the middle of one.
+        // The metres walked so far go on the dog's record: at the walk's end, and when the game is saved in the middle of one (what was counted then is not counted again).
         private void Counted(PetRecord p, int metres)
         {
-            if (_walkCounted != 0 || metres < PetCatalogue.WalkPart)
+            if (metres < PetCatalogue.WalkPart || metres <= _walkCounted)
             {
                 return;
             }
+            PetRules.Walked(p, metres, PetGame.Day, _walkCounted);
+            _s.Metres = (int)Math.Min(int.MaxValue / 2, (long)_s.Metres + metres - _walkCounted);
             _walkCounted = metres;
-            PetRules.Walked(p, metres, PetGame.Day);
-            _s.Metres = (int)Math.Min(int.MaxValue / 2, (long)_s.Metres + metres);
         }
 
         // A save in the middle of a walk keeps what it has given so far (the walk itself is not saved: after a load the dog is at home).
